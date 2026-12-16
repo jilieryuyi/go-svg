@@ -6644,3 +6644,15 @@ Extend the float stop parser to Lab, LCH, OKLab, OKLCH, HWB, rgb()/rgba(), and h
 ## Phase L56 — computed color propagation for currentColor and CSS variables (planned 2026-12-16)
 
 Carry a structured float64 color value through computed SVG/CSS style resolution, including inherited `color`, `currentColor`, `stop-color`, CSS custom properties and `var()` fallback resolution. Avoid reparsing or quantizing at intermediate style boundaries. Preserve existing paint-server and fallback semantics. Add focused tests for inherited currentColor, variable substitution, nested fallback, alpha, and gradient href/template inheritance. Keep gradient-specific cases in gradient_test.go and validate with Go tests plus an independent browser renderer.
+
+
+### L374 — currentColor and CSS variable precision
+
+- Gradient stops resolve `currentColor` from the inherited `color` chain without quantizing functional colors.
+- Added gradient-specific custom-property lookup and nested `var()` / fallback substitution with cycle-depth protection.
+- Added consolidated regressions for precise currentColor, inherited variables, and nested fallback.
+- This is not yet a complete CSS cascade implementation; stylesheet selectors and shared computed-style precision propagation remain open.
+
+## Phase L57 — unify precise computed SVG color values (planned 2026-12-16)
+
+Replace gradient-only precision resolution with a shared computed-color representation carrying normalized float64 RGBA and a compatibility `color.Color`. Integrate inherited `color`/`currentColor`, custom properties and `var()` fallback into the same cascade used by presentation attributes, inline styles, and stylesheet rules. Preserve CSS-wide keywords, invalid-at-computed-value fallback, stop-opacity ordering, and paint-server fallback behavior. Add tests for selector specificity/important ordering, custom-property case sensitivity, cycles, nested fallbacks, currentColor on descendants, and href-inherited gradient stops. Keep gradient-specific cases in gradient_test.go. Verify with focused/full Go tests and browser/reference comparisons when an executable environment is available.
