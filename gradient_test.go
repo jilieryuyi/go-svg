@@ -1400,3 +1400,68 @@ func TestRadialGradientHrefFromLinearInheritsOnlySharedAndRadialAttributes(t *te
 	}
 	if len(g.stops)!=2 { t.Fatalf("expected inherited stops, got %d",len(g.stops)) }
 }
+
+// L358: gradientTransform is copied as an attribute through indirect template
+// references. A local transform replaces that inherited attribute value.
+func TestLinearGradientTransformMultiLevelHrefInheritanceAndOverride(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg">
+		<defs>
+			<linearGradient id="base" gradientUnits="userSpaceOnUse"
+				x1="10" y1="20" x2="110" y2="20" gradientTransform="translate(7 9)">
+				<stop stop-color="red"/><stop offset="1" stop-color="blue"/>
+			</linearGradient>
+			<linearGradient id="middle" href="#base"/>
+			<linearGradient id="inherited" href="#middle"/>
+			<linearGradient id="overridden" href="#middle" gradientTransform="scale(2)"/>
+		</defs>
+	</svg>`))
+	if err != nil { t.Fatal(err) }
+	gradients := parseGradients(root)
+	base, inherited, overridden := gradients["base"], gradients["inherited"], gradients["overridden"]
+	if base == nil || inherited == nil || overridden == nil {
+		t.Fatalf("template chain unresolved: base=%#v inherited=%#v overridden=%#v",base,inherited,overridden)
+	}
+	if inherited.transform != base.transform {
+		t.Fatalf("multi-level transform = %#v, want inherited template transform %#v",inherited.transform,base.transform)
+	}
+	wantOverride, err := parseTransformList("scale(2)")
+	if err != nil { t.Fatal(err) }
+	if overridden.transform != wantOverride {
+		t.Fatalf("local transform = %#v, want replacement %#v",overridden.transform,wantOverride)
+	}
+	if inherited.x1 != 10 || inherited.y1 != 20 || inherited.x2 != 110 || inherited.y2 != 20 {
+		t.Fatalf("multi-level linear coordinates were not inherited: %#v",inherited)
+	}
+	if len(inherited.stops)!=2 || len(overridden.stops)!=2 {
+		t.Fatalf("template stops not inherited through chain: inherited=%d overridden=%d",len(inherited.stops),len(overridden.stops))
+	}
+}
+
+// L358: gradientTransform inherited through a nested SVG template scope must
+// remain attached to the locally resolved gradient.
+func TestNestedGradientTransformHrefInheritanceRendersLikeOuterTemplate(t *testing.T) {
+	base := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20">
+		<defs><linearGradient id="paint" gradientUnits="userSpaceOnUse"
+			x1="0" y1="0" x2="40" y2="0" gradientTransform="translate(5 0)">
+			<stop stop-color="red"/><stop offset="1" stop-color="blue"/>
+		</linearGradient></defs>
+		<rect width="40" height="20" fill="url(#paint)"/>
+	</svg>`)
+	nested := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20">
+		<defs><linearGradient id="paint" gradientUnits="userSpaceOnUse"
+			x1="0" y1="0" x2="40" y2="0" gradientTransform="translate(5 0)">
+			<stop stop-color="red"/><stop offset="1" stop-color="blue"/>
+		</linearGradient></defs>
+		<svg x="0" y="0" width="40" height="20">
+			<defs><linearGradient id="nested-paint" href="#paint"/></defs>
+			<rect width="40" height="20" fill="url(#nested-paint)"/>
+		</svg>
+	</svg>`)
+	baseImage, err := Render(base, Options{Width:40,Height:20})
+	if err != nil { t.Fatal(err) }
+	nestedImage, err := Render(nested, Options{Width:40,Height:20})
+	if err != nil { t.Fatal(err) }
+	if !bytes.Equal(baseImage.Pix,nestedImage.Pix) {
+		t.Fatal("nested gradient template lost or changed inherited gradientTransform")
+	}
+}
