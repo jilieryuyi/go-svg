@@ -11196,3 +11196,66 @@ func TestMarkerMaskMarkerCrossReferenceCycleUnwinds(t *testing.T) {
 			budget.maskStack, budget.filterStack, budget.activeReferenceScopes, budget.usedPixels)
 	}
 }
+
+
+// L671: errors while rendering Marker descendants must release both the
+// Marker reference scope and its isolated surface, allowing a same-budget retry.
+func TestMarkerDescendantFailureReleasesReferenceAndAllowsRetry(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="0 0 12 8">
+		<defs>
+			<marker id="retry-marker" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4"
+				refX="0" refY="0" orient="0">
+				<rect id="marker-child" x="0" y="0" width="4" height="4" fill="red"
+					transform="translate(1)"/>
+			</marker>
+		</defs>
+		<path d="M2 3 L3 3" fill="none" stroke="none" marker-end="url(#retry-marker)"/>
+	</svg>`)
+	root, err := parseSVG(bytes.NewReader(source))
+	if err != nil {
+		t.Fatalf("parseSVG() error = %v", err)
+	}
+	budget := &temporarySurfaceBudget{}
+	dst := image.NewRGBA(image.Rect(0, 0, 12, 8))
+	if _, _, err := renderTreeWithBudget(root, dst, budget); !errors.Is(err, ErrUnsupportedTransform) {
+		t.Fatalf("first renderTreeWithBudget() error = %v, want ErrUnsupportedTransform", err)
+	}
+	if len(budget.maskStack) != 0 || len(budget.filterStack) != 0 ||
+		budget.activeReferenceScopes != 0 || budget.usedPixels != 0 {
+		t.Fatalf("failed Marker render leaked state: masks=%v filters=%v scopes=%d pixels=%d",
+			budget.maskStack, budget.filterStack, budget.activeReferenceScopes, budget.usedPixels)
+	}
+
+	var markerChild *svgNode
+	var findChild func(*svgNode)
+	findChild = func(node *svgNode) {
+		if node == nil {
+			return
+		}
+		if node.attrs["id"] == "marker-child" {
+			markerChild = node
+			return
+		}
+		for _, child := range node.children {
+			findChild(child)
+		}
+	}
+	findChild(root)
+	if markerChild == nil {
+		t.Fatal("parsed fixture is missing Marker child")
+	}
+	delete(markerChild.attrs, "transform")
+
+	if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
+		t.Fatalf("same-document, same-budget retry failed: %v", err)
+	}
+	got := color.NRGBAModel.Convert(dst.At(4, 4)).(color.NRGBA)
+	if got.R < 200 || got.G > 30 || got.B > 30 || got.A < 240 {
+		t.Fatalf("retried Marker pixel = %#v, want opaque red", got)
+	}
+	if len(budget.maskStack) != 0 || len(budget.filterStack) != 0 ||
+		budget.activeReferenceScopes != 0 || budget.usedPixels != 0 {
+		t.Fatalf("successful Marker retry leaked state: masks=%v filters=%v scopes=%d pixels=%d",
+			budget.maskStack, budget.filterStack, budget.activeReferenceScopes, budget.usedPixels)
+	}
+}

@@ -9483,3 +9483,9 @@ Added a grouped Render regression proving Pattern tile paint and tile transparen
 ### L670 progress — Marker → Mask → Marker recursion (2026-12-17)
 
 Added an integration regression for a cross-kind recursion chain where Marker content applies a Mask and that Mask content references the active Marker. The recursive instance is skipped, the outer Marker must still render, and shared Mask/reference/pixel state must return to zero. Execution remains pending. Next test failure-path cleanup and same-budget retry.
+
+
+
+### L671 progress — Marker error-path recovery (2026-12-17)
+
+Added a regression where a malformed transform inside Marker content triggers a descendant render error. It verifies the Marker reference scope and temporary layer allocation are released, then repairs the already-parsed node and successfully retries using the same render budget. Execution remains pending. Next audit comparable nested Mask/ClipPath/Filter error paths.

@@ -4120,3 +4120,11 @@ Added a Render-level regression for a Marker child painted by a user-space Patte
 Added a parsed-document/shared-budget regression for a Marker whose masked content references that same Marker again. The nested Marker must fail closed at the active reference, while the outer Marker remains visible and the render-wide Mask/reference/pixel counters unwind to zero. Test remains in `marker_test.go`.
 
 **Status: source committed, not executed.** Next extend cleanup assertions to an error path inside nested Marker resource rendering and verify a subsequent retry with the same parsed document and budget.
+
+
+
+### L671 progress — Marker descendant error cleanup and retry (2026-12-17)
+
+Added a failure-path integration regression: a malformed transform in a Marker child forces rendering to return `ErrUnsupportedTransform` after the Marker reference scope and isolated surface have been acquired. The test checks reference stacks and temporary pixel reservations return to zero, repairs the parsed child node, and retries with the same document and budget; the Marker must then paint successfully. Test remains in `marker_test.go`.
+
+**Status: source committed, not executed.** Next audit equivalent error cleanup in nested Mask/ClipPath and Filter resource renderers, prioritizing shared-budget retry coverage over duplicating Marker-only cases.
