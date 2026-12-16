@@ -30999,12 +30999,10 @@ func gaussianBlurRGBAWithEdgeMode(dst, tmp, src *image.RGBA, sx, sy float64, edg
 	horizontal := gaussianKernel(sx)
 	vertical := gaussianKernel(sy)
 	if sx > 0 && sy > 0 && tmp == nil { return }
-	firstPass, secondPass := dst, tmp
+	firstPass, secondPass := dst, dst
 	if sx > 0 && sy > 0 {
 		firstPass, secondPass = tmp, dst
 	} else if sx > 0 {
-		firstPass = dst
-	} else {
 		firstPass = dst
 	}
 
