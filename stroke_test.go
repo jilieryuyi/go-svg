@@ -1,0 +1,640 @@
+package svg2image
+
+import (
+	"image"
+	"image/color"
+	"math"
+	"testing"
+)
+
+// --- Consolidated from stroke_dash_test.go ---
+func TestSplitDashRunsBoundsFragmentationWork(t *testing.T) {
+	points := []pathPoint{{0, 0}, {1, 0}}
+	// This would otherwise create tens of millions of alternating dash runs.
+	if runs := splitDashRuns(points, false, []float64{1e-8, 1e-8}, 0); len(runs) != 0 {
+		t.Fatalf("splitDashRuns returned %d runs for over-budget dash pattern, want rejection", len(runs))
+	}
+}
+
+func TestSplitDashRunsBoundsTinyDashIntervals(t *testing.T) {
+	points := []pathPoint{{0, 0}, {1e300, 0}}
+	if runs := splitDashRuns(points, false, []float64{1e-300, 1e-300}, 0); len(runs) != 0 {
+		t.Fatalf("splitDashRuns returned %d runs for non-advancing dash steps, want rejection", len(runs))
+	}
+}
+
+// FuzzSplitDashRunsRejectsMalformedGeometryWithoutProducingInvalidPoints
+// exercises the dash splitter with arbitrary finite paths, zero-length dash
+// entries, odd-length patterns, and positive or negative offsets.
+func FuzzSplitDashRunsRejectsMalformedGeometryWithoutProducingInvalidPoints(f *testing.F) {
+	f.Add([]byte{0, 0, 0, 8, 0, 2, 10, 5, 2})
+	f.Add([]byte{1, 2, 3, 4, 0, 2, 2, 0, 255})
+	f.Add([]byte{0, 0, 0, 0, 0, 0, 0, 0, 0, 0})
+
+	f.Fuzz(func(t *testing.T, data []byte) {
+		if len(data) < 6 {
+			return
+		}
+
+		pointCount := 2 + int(data[0]%4)
+		required := 1 + pointCount*2
+		if len(data) <= required {
+			return
+		}
+
+		points := make([]pathPoint, pointCount)
+		for i := range points {
+			x := float64(int8(data[1+i*2]))
+			y := float64(int8(data[2+i*2]))
+			points[i] = pathPoint{x: x, y: y}
+		}
+
+		patternStart := required
+		patternCount := 1 + int(data[patternStart]%8)
+		if len(data) < patternStart+1+patternCount {
+			return
+		}
+		pattern := make([]float64, patternCount)
+		for i := range pattern {
+			pattern[i] = float64(data[patternStart+1+i] % 16)
+		}
+
+		offsetByte := data[len(data)-1]
+		offset := float64(int8(offsetByte)) / 2
+		closed := data[0]&1 != 0
+
+		runs := splitDashRuns(points, closed, pattern, offset)
+		for runIndex, run := range runs {
+			if len(run) < 2 {
+				t.Fatalf("run %d has fewer than two points: %#v", runIndex, run)
+			}
+			for pointIndex, point := range run {
+				if math.IsNaN(point.x) || math.IsInf(point.x, 0) ||
+					math.IsNaN(point.y) || math.IsInf(point.y, 0) {
+					t.Fatalf("run %d point %d is non-finite: %#v", runIndex, pointIndex, point)
+				}
+			}
+		}
+	})
+}
+
+func TestSplitDashRunsCarriesPatternAcrossVertices(t *testing.T) {
+	points := []pathPoint{{0, 0}, {5, 0}, {10, 0}}
+	runs := splitDashRuns(points, false, []float64{7, 3}, 0)
+	if len(runs) != 1 {
+		t.Fatalf("got %d dash runs, want 1", len(runs))
+	}
+	want := []pathPoint{{0, 0}, {5, 0}, {7, 0}}
+	if len(runs[0]) != len(want) {
+		t.Fatalf("run has %d points, want %d: %#v", len(runs[0]), len(want), runs[0])
+	}
+	for i := range want {
+		if runs[0][i] != want[i] {
+			t.Fatalf("run point %d = %#v, want %#v", i, runs[0][i], want[i])
+		}
+	}
+}
+
+func TestSplitDashRunsMergesClosedSubpathAcrossSeam(t *testing.T) {
+	points := []pathPoint{{0, 0}, {10, 0}, {10, 10}, {0, 10}, {0, 0}}
+	runs := splitDashRuns(points, true, []float64{15, 5}, 5)
+	if len(runs) != 2 {
+		t.Fatalf("got %d dash runs, want 2 (including one merged across the seam): %#v", len(runs), runs)
+	}
+	seamRun := runs[0]
+	if len(seamRun) != 3 {
+		t.Fatalf("merged seam run has %d points, want 3: %#v", len(seamRun), seamRun)
+	}
+	want := []pathPoint{{0, 5}, {0, 0}, {10, 0}}
+	for i := range want {
+		if seamRun[i] != want[i] {
+			t.Fatalf("seam run point %d = %#v, want %#v", i, seamRun[i], want[i])
+		}
+	}
+}
+
+func TestSplitDashRunsPreservesTinyPathIntervals(t *testing.T) {
+	points := []pathPoint{{0, 0}, {5e-11, 0}}
+	runs := splitDashRuns(points, false, []float64{2.5e-11, 2.5e-11}, 0)
+	if len(runs) != 1 || len(runs[0]) != 2 {
+		t.Fatalf("got tiny dash runs %#v, want one two-point run", runs)
+	}
+	if runs[0][0] != (pathPoint{0, 0}) || runs[0][1] != (pathPoint{2.5e-11, 0}) {
+		t.Fatalf("tiny dash endpoints = %#v, want (0,0) and (2.5e-11,0)", runs[0])
+	}
+}
+
+func TestSplitDashRunsDoesNotBridgeTinyGaps(t *testing.T) {
+	points := []pathPoint{{0, 0}, {4e-12, 0}}
+	runs := splitDashRuns(points, false, []float64{1e-12, 1e-12}, 0)
+	if len(runs) != 2 {
+		t.Fatalf("got %d dash runs (%#v), want two runs separated by a tiny gap", len(runs), runs)
+	}
+	want := [][]pathPoint{
+		{{0, 0}, {1e-12, 0}},
+		{{2e-12, 0}, {3e-12, 0}},
+	}
+	for i := range want {
+		if len(runs[i]) != len(want[i]) || runs[i][0] != want[i][0] || runs[i][1] != want[i][1] {
+			t.Fatalf("run %d = %#v, want %#v", i, runs[i], want[i])
+		}
+	}
+}
+
+func TestSplitDashRunsSkipsZeroLengthPatternEntries(t *testing.T) {
+	points := []pathPoint{{0, 0}, {6, 0}}
+	runs := splitDashRuns(points, false, []float64{0, 2, 2, 0}, 0)
+	if len(runs) != 1 || len(runs[0]) != 2 {
+		t.Fatalf("got zero-entry dash runs %#v, want one two-point run", runs)
+	}
+	if runs[0][0] != (pathPoint{2, 0}) || runs[0][1] != (pathPoint{4, 0}) {
+		t.Fatalf("zero-entry dash endpoints = %#v, want (2,0) and (4,0)", runs[0])
+	}
+}
+
+func TestSplitDashRunsPreservesExactPolylineVertex(t *testing.T) {
+	points := []pathPoint{{0.1, 0.2}, {1.3, 2.7}, {3.1, 4.2}}
+	runs := splitDashRuns(points, false, []float64{10, 1}, 0)
+	if len(runs) != 1 || len(runs[0]) != 3 {
+		t.Fatalf("got vertex-spanning runs %#v, want one three-point run", runs)
+	}
+	if runs[0][1] != points[1] {
+		t.Fatalf("shared vertex = %#v, want exact input vertex %#v", runs[0][1], points[1])
+	}
+}
+
+func TestSplitDashRunsMergesDashAcrossClosedSeam(t *testing.T) {
+	points := []pathPoint{{0, 0}, {8, 0}, {8, 8}, {0, 8}}
+	runs := splitDashRuns(points, true, []float64{10, 5}, 0)
+	if len(runs) != 2 {
+		t.Fatalf("got %d closed dash runs (%#v), want one seam-spanning run and one interior run", len(runs), runs)
+	}
+	seamRun := runs[0]
+	if seamRun[0] != (pathPoint{0, 2}) || seamRun[len(seamRun)-1] != (pathPoint{2, 0}) {
+		t.Fatalf("seam-spanning run endpoints = %#v, want (0,2) through (2,0)", seamRun)
+	}
+	foundSeam := false
+	for _, point := range seamRun {
+		if point == (pathPoint{0, 0}) {
+			foundSeam = true
+			break
+		}
+	}
+	if !foundSeam {
+		t.Fatalf("seam-spanning run does not retain the exact closed-path seam: %#v", seamRun)
+	}
+}
+
+func TestSplitDashRunsZeroLengthGeometryDoesNotConsumePattern(t *testing.T) {
+	points := []pathPoint{{0, 0}, {0, 0}, {6, 0}}
+	runs := splitDashRuns(points, false, []float64{2, 2}, 0)
+	if len(runs) != 2 {
+		t.Fatalf("got %d runs across zero-length geometry (%#v), want two", len(runs), runs)
+	}
+	if runs[0][0] != (pathPoint{0, 0}) || runs[0][1] != (pathPoint{2, 0}) ||
+		runs[1][0] != (pathPoint{4, 0}) || runs[1][1] != (pathPoint{6, 0}) {
+		t.Fatalf("zero-length geometry changed dash phase: %#v", runs)
+	}
+}
+
+func TestSplitDashRunsMergesOffsetDashAcrossClosedSeam(t *testing.T) {
+	// A negative offset is normalized into the same phase as +2. The first
+	// and last on-intervals must form one run with the seam as an interior join.
+	points := []pathPoint{{0, 0}, {0, 0}, {8, 0}, {8, 8}, {0, 8}}
+	runs := splitDashRuns(points, true, []float64{10, 5}, -13)
+	if len(runs) != 2 {
+		t.Fatalf("got %d runs for a closed path with a negative dash offset: %#v", len(runs), runs)
+	}
+	seamRun := runs[0]
+	want := []pathPoint{{0, 4}, {0, 0}, {8, 0}}
+	if len(seamRun) != len(want) {
+		t.Fatalf("seam-spanning run = %#v, want %#v", seamRun, want)
+	}
+	for i := range want {
+		if seamRun[i] != want[i] {
+			t.Fatalf("seam-spanning run point %d = %#v, want %#v", i, seamRun[i], want[i])
+		}
+	}
+}
+
+func TestStyledPolylineDashUsesBoundedSplitter(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		draw func(*image.RGBA, []pathPoint, bool, color.Color, float64, svgStyle)
+	}{
+		{
+			name: "float",
+			draw: drawStyledPolylineFloat,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dst := image.NewRGBA(image.Rect(0, 0, 8, 8))
+			style := svgStyle{dashArray: []float64{1e-12, 1e-12}, lineCap: "round", lineJoin: "round", miterLimit: 4}
+			tc.draw(dst, []pathPoint{{1, 4}, {1 + 4e-12, 4}}, false, color.White, 2, style)
+		})
+	}
+}
+
+func TestIntegerStyledPolylineDashUsesBoundedSplitter(t *testing.T) {
+	dst := image.NewRGBA(image.Rect(0, 0, 8, 8))
+	style := svgStyle{dashArray: []float64{1, 1}, lineCap: "butt", lineJoin: "round", miterLimit: 4}
+	drawStyledPolyline(dst, []image.Point{{1, 4}, {7, 4}}, false, color.White, 2, style)
+	if dst.RGBAAt(1, 4).A == 0 {
+		t.Fatal("expected first dash to render")
+	}
+	if dst.RGBAAt(2, 4).A != 0 {
+		t.Fatal("expected dash gap to remain transparent")
+	}
+}
+
+func TestClosedDashWithoutGapsUsesJoinAtSeam(t *testing.T) {
+	floatPath := []pathPoint{{2, 2}, {10, 2}, {10, 10}, {2, 10}}
+	floatSolid := image.NewRGBA(image.Rect(0, 0, 14, 14))
+	floatDashed := image.NewRGBA(image.Rect(0, 0, 14, 14))
+	solidStyle := svgStyle{lineCap: "round", lineJoin: "miter", miterLimit: 4}
+	dashedStyle := solidStyle
+	dashedStyle.dashArray = []float64{100, 10}
+	drawStyledPolylineFloat(floatSolid, floatPath, true, color.White, 4, solidStyle)
+	drawStyledPolylineFloat(floatDashed, floatPath, true, color.White, 4, dashedStyle)
+	if string(floatSolid.Pix) != string(floatDashed.Pix) {
+		t.Fatal("fully dashed closed float stroke differs from solid closed stroke")
+	}
+
+	intPath := []image.Point{{2, 2}, {10, 2}, {10, 10}, {2, 10}}
+	intSolid := image.NewRGBA(image.Rect(0, 0, 14, 14))
+	intDashed := image.NewRGBA(image.Rect(0, 0, 14, 14))
+	drawStyledPolyline(intSolid, intPath, true, color.White, 4, solidStyle)
+	drawStyledPolyline(intDashed, intPath, true, color.White, 4, dashedStyle)
+	if string(intSolid.Pix) != string(intDashed.Pix) {
+		t.Fatal("fully dashed closed integer stroke differs from solid closed stroke")
+	}
+}
+
+func TestAffineDashDoesNotCloseRunAcrossTinyRealGap(t *testing.T) {
+	path := []pathPoint{{2, 2}, {8, 2}, {8, 8}, {2, 8}, {2, 2 + 1e-10}}
+	style := svgStyle{
+		dashArray: []float64{23.9999999999, 1},
+		lineCap: "butt",
+		lineJoin: "round",
+		miterLimit: 4,
+	}
+	runs := splitDashRuns(path, true, style.dashArray, 0)
+	if len(runs) != 1 || runs[0][0] == runs[0][len(runs[0])-1] {
+		t.Fatalf("fixture should produce one open dash run near the seam, got %#v", runs)
+	}
+	style.dashArray = nil
+	want := image.NewRGBA(image.Rect(0, 0, 12, 12))
+	got := image.NewRGBA(image.Rect(0, 0, 12, 12))
+	affineStrokeSolid(want, runs[0], false, func(_, _ float64) color.Color { return color.White }, 2, style, identity())
+	style.dashArray = []float64{23.9999999999, 1}
+	affineStrokePolygon(got, path, true, color.White, 2, style, identity())
+	if string(got.Pix) != string(want.Pix) {
+		t.Fatal("dash run separated from the closed seam by a real gap was rendered as closed")
+	}
+}
+
+func TestSplitDashRunsRejectsNonFiniteInputs(t *testing.T) {
+	tests := []struct {
+		name    string
+		points  []pathPoint
+		pattern []float64
+		offset  float64
+	}{
+		{name: "nan offset", points: []pathPoint{{0, 0}, {10, 0}}, pattern: []float64{2, 2}, offset: math.NaN()},
+		{name: "infinite offset", points: []pathPoint{{0, 0}, {10, 0}}, pattern: []float64{2, 2}, offset: math.Inf(1)},
+		{name: "nan pattern", points: []pathPoint{{0, 0}, {10, 0}}, pattern: []float64{2, math.NaN()}, offset: 0},
+		{name: "negative pattern", points: []pathPoint{{0, 0}, {10, 0}}, pattern: []float64{2, -1}, offset: 0},
+		{name: "non finite point", points: []pathPoint{{0, 0}, {math.Inf(1), 0}}, pattern: []float64{2, 2}, offset: 0},
+		{name: "overflowing segment", points: []pathPoint{{-1e308, 0}, {1e308, 0}}, pattern: []float64{2, 2}, offset: 0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := splitDashRuns(tt.points, false, tt.pattern, tt.offset); len(got) != 0 {
+				t.Fatalf("splitDashRuns returned %d runs for invalid input, want none", len(got))
+			}
+		})
+	}
+}
+
+func TestSplitDashRunsRetainsValidPattern(t *testing.T) {
+	points := []pathPoint{{0, 0}, {10, 0}}
+	runs := splitDashRuns(points, false, []float64{2, 2}, 0)
+	if len(runs) != 3 {
+		t.Fatalf("splitDashRuns returned %d runs, want 3", len(runs))
+	}
+	for i, run := range runs {
+		if len(run) != 2 {
+			t.Fatalf("run %d has %d points, want 2", i, len(run))
+		}
+	}
+}
+
+// --- Consolidated from stroke_miter_safety_test.go ---
+func TestStrokeMiterPointRejectsUnstableGeometry(t *testing.T) {
+	vertex := pathPoint{0, 0}
+	p1 := pathPoint{0, 1}
+	p2 := pathPoint{1, 0}
+	tests := []struct {
+		name string
+		r, limit float64
+		ax, ay, bx, by float64
+	}{
+		{name: "zero radius", r: 0, limit: 4, ax: 1, by: 1},
+		{name: "infinite radius", r: math.Inf(1), limit: 4, ax: 1, by: 1},
+		{name: "nan limit", r: 1, limit: math.NaN(), ax: 1, by: 1},
+		{name: "infinite limit", r: 1, limit: math.Inf(1), ax: 1, by: 1},
+		{name: "parallel edges", r: 1, limit: 4, ax: 1, bx: 1},
+		{name: "near parallel edges", r: 1, limit: 4, ax: 1, ay: 1e-15, bx: 1, by: 0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if point, ok := strokeMiterPoint(vertex, p1, p2, tt.ax, tt.ay, tt.bx, tt.by, tt.r, tt.limit); ok {
+				t.Fatalf("unexpected miter point %#v for unstable geometry", point)
+			}
+		})
+	}
+}
+
+func TestStrokeMiterPointHonorsLimitAndAllowsValidCorner(t *testing.T) {
+	vertex := pathPoint{0, 0}
+	p1 := pathPoint{0, 1}
+	p2 := pathPoint{1, 0}
+	point, ok := strokeMiterPoint(vertex, p1, p2, 1, 0, 0, 1, 1, 4)
+	if !ok {
+		t.Fatal("expected a valid right-angle miter")
+	}
+	if math.IsNaN(point.x) || math.IsInf(point.x, 0) || math.IsNaN(point.y) || math.IsInf(point.y, 0) {
+		t.Fatalf("miter point is not finite: %#v", point)
+	}
+	if _, ok := strokeMiterPoint(vertex, p1, p2, 1, 0, 0, 1, 1, 0.5); ok {
+		t.Fatal("miter exceeding limit should fall back to bevel")
+	}
+}
+
+func TestDrawFloatStrokeJoinIgnoresNonFiniteWidth(t *testing.T) {
+	dst := image.NewRGBA(image.Rect(0, 0, 8, 8))
+	points := []pathPoint{{1, 1}, {4, 1}, {4, 4}}
+	for _, width := range []float64{math.NaN(), math.Inf(1), math.Inf(-1)} {
+		drawFloatStrokeJoin(dst, points[0], points[1], points[2], color.White, width, "miter", 4)
+	}
+	for i, value := range dst.Pix {
+		if value != 0 {
+			t.Fatalf("non-finite stroke width modified destination at byte %d", i)
+		}
+	}
+}
+
+// --- Consolidated from stroke_numeric_safety_test.go ---
+func TestFloatStrokePolygonUnionsRejectNonFiniteVertices(t *testing.T) {
+	dst := image.NewRGBA(image.Rect(0, 0, 4, 4))
+	invalid := [][]pathPoint{{
+		{x: 0, y: 0}, {x: 4, y: 0}, {x: 4, y: 4},
+		{x: math.NaN(), y: 4}, {x: 0, y: 4},
+	}}
+	calls := 0
+	sample := func(_, _ float64) color.Color {
+		calls++
+		return color.White
+	}
+
+	fillFloatPolygonUnion(dst, invalid, color.White)
+	fillFloatPolygonUnionPaint(dst, invalid, sample)
+	if calls != 0 {
+		t.Fatalf("paint sampler called %d times for polygon with NaN vertex, want 0", calls)
+	}
+	for y := 0; y < 4; y++ {
+		for x := 0; x < 4; x++ {
+			if got := dst.RGBAAt(x, y); got.A != 0 {
+				t.Fatalf("invalid polygon painted pixel (%d,%d): %#v", x, y, got)
+			}
+		}
+	}
+}
+
+func TestFloatStrokePolygonUnionsHandleExtremeCoordinates(t *testing.T) {
+	dst := image.NewRGBA(image.Rect(0, 0, 4, 4))
+	extreme := [][]pathPoint{{
+		{x: -1e300, y: -1e300},
+		{x: 1e300, y: -1e300},
+		{x: 1e300, y: 1e300},
+		{x: -1e300, y: 1e300},
+	}}
+	fillFloatPolygonUnion(dst, extreme, color.White)
+	if got := dst.RGBAAt(1, 1); got.A == 0 {
+		t.Fatalf("extreme polygon should cover destination interior, got %#v", got)
+	}
+}
+
+// --- Consolidated from stroke_opacity_inheritance_render_test.go ---
+func renderStrokeOpacityFixture(t *testing.T, body string) []byte {
+	t.Helper()
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="16">` + body + `</svg>`)
+	img, err := Render(source, Options{Width: 24, Height: 16})
+	if err != nil {
+		t.Fatalf("Render stroke-opacity fixture: %v", err)
+	}
+	return append([]byte(nil), img.Pix...)
+}
+
+func TestSVGStrokeOpacityIsInheritedAndCanBeOverridden(t *testing.T) {
+	inherited := renderStrokeOpacityFixture(t, `
+		<g fill="none" stroke="red" stroke-width="4" stroke-opacity=".5">
+			<rect x="3" y="3" width="7" height="8"/>
+			<rect x="14" y="3" width="7" height="8" stroke-opacity="1"/>
+		</g>
+	`)
+	explicit := renderStrokeOpacityFixture(t, `
+		<rect x="3" y="3" width="7" height="8" fill="none" stroke="red" stroke-width="4" stroke-opacity=".5"/>
+		<rect x="14" y="3" width="7" height="8" fill="none" stroke="red" stroke-width="4" stroke-opacity="1"/>
+	`)
+	if string(inherited) != string(explicit) {
+		t.Fatal("inherited stroke-opacity differs from explicit child values, including child override")
+	}
+	low := inherited[(3*24+6)*4+3]
+	high := inherited[(3*24+17)*4+3]
+	if low < 126 || low > 129 {
+		t.Fatalf("inherited stroke alpha = %d, want about 128", low)
+	}
+	if high < 253 {
+		t.Fatalf("overridden stroke alpha = %d, want opaque", high)
+	}
+}
+
+func TestSVGFillAndStrokeOpacityApplyIndependently(t *testing.T) {
+	both := renderStrokeOpacityFixture(t, `
+		<rect x="4" y="3" width="16" height="10" fill="red" stroke="blue"
+			stroke-width="4" fill-opacity=".25" stroke-opacity=".75"/>
+	`)
+	fillOnly := renderStrokeOpacityFixture(t, `
+		<rect x="4" y="3" width="16" height="10" fill="red" fill-opacity=".25"/>
+	`)
+	strokeOnly := renderStrokeOpacityFixture(t, `
+		<rect x="4" y="3" width="16" height="10" fill="none" stroke="blue"
+			stroke-width="4" stroke-opacity=".75"/>
+	`)
+	fillPixel := (7*24 + 12) * 4
+	strokePixel := (3*24 + 12) * 4
+	for i, want := range []struct{name string; got, expected byte}{
+		{"fill alpha", both[fillPixel+3], fillOnly[fillPixel+3]},
+		{"stroke alpha", both[strokePixel+3], strokeOnly[strokePixel+3]},
+	} {
+		if want.got != want.expected {
+			t.Fatalf("%s changed when the other paint component was added: got %d want %d (case %d)", want.name, want.got, want.expected, i)
+		}
+	}
+	if a := both[fillPixel+3]; a < 62 || a > 65 {
+		t.Fatalf("fill alpha = %d, want about 64", a)
+	}
+	if a := both[strokePixel+3]; a < 190 || a > 192 {
+		t.Fatalf("stroke alpha = %d, want about 191", a)
+	}
+}
+
+// --- Consolidated from stroke_paint_test.go ---
+func TestGradientStrokeOnPrimitiveAndPath(t *testing.T) {
+	tests := []struct {
+		name string
+		body string
+		leftX, rightX int
+		y int
+	}{
+		{
+			name: "rectangle",
+			body: `<rect x="10" y="10" width="80" height="30" fill="none" stroke="url(#paint)" stroke-width="8"/>`,
+			leftX: 15, rightX: 85, y: 10,
+		},
+		{
+			name: "path",
+			body: `<path d="M 10 25 L 90 25" fill="none" style="stroke: url(#paint); stroke-width: 8"/>`,
+			leftX: 15, rightX: 85, y: 25,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50" viewBox="0 0 100 50">
+				<defs><linearGradient id="paint" gradientUnits="userSpaceOnUse" x1="10" y1="0" x2="90" y2="0">
+					<stop offset="0%" stop-color="#ff0000"/>
+					<stop offset="100%" stop-color="#0000ff"/>
+				</linearGradient></defs>` + tt.body + `</svg>`)
+			opts := DefaultOptions()
+			opts.Width, opts.Height = 100, 50
+			img, err := Render(svg, opts)
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			left := color.NRGBAModel.Convert(img.At(tt.leftX, tt.y)).(color.NRGBA)
+			right := color.NRGBAModel.Convert(img.At(tt.rightX, tt.y)).(color.NRGBA)
+			if left.A == 0 || left.R <= left.B {
+				t.Errorf("left stroke should be red-dominant, got %#v", left)
+			}
+			if right.A == 0 || right.B <= right.R {
+				t.Errorf("right stroke should be blue-dominant, got %#v", right)
+			}
+		})
+	}
+}
+
+
+func TestGradientStrokeInheritedFromGroupAndOpacity(t *testing.T) {
+	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50" viewBox="0 0 100 50">
+		<defs><linearGradient id="paint" gradientUnits="userSpaceOnUse" x1="10" y1="0" x2="90" y2="0">
+			<stop offset="0%" stop-color="#ff0000"/>
+			<stop offset="100%" stop-color="#0000ff"/>
+		</linearGradient></defs>
+		<g stroke="url(#paint)" stroke-width="8" stroke-opacity="0.5">
+			<path d="M 10 25 L 90 25" fill="none"/>
+		</g>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 100, 50
+	img, err := Render(svg, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	left := color.NRGBAModel.Convert(img.At(15, 25)).(color.NRGBA)
+	right := color.NRGBAModel.Convert(img.At(85, 25)).(color.NRGBA)
+	if left.A < 120 || left.A > 136 || left.R <= left.B {
+		t.Errorf("inherited left stroke should be half-alpha red, got %#v", left)
+	}
+	if right.A < 120 || right.A > 136 || right.B <= right.R {
+		t.Errorf("inherited right stroke should be half-alpha blue, got %#v", right)
+	}
+}
+
+// --- Consolidated from stroke_vector_effect_geometry_test.go ---
+func renderVectorEffectTest(t *testing.T, source string) *image.RGBA {
+	t.Helper()
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 40, 40
+	img, err := Render([]byte(source), opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	return img
+}
+
+func alphaAt(img image.Image, x, y int) uint8 {
+	return color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA).A
+}
+
+func TestNonScalingStrokeDashPatternUsesTransformedPathLength(t *testing.T) {
+	img := renderVectorEffectTest(t, `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40">
+		<path d="M2 10 L12 10" transform="scale(2,3)" fill="none" stroke="black"
+			stroke-width="2" stroke-dasharray="2 2" vector-effect="non-scaling-stroke"/>
+	</svg>`)
+
+	if got := alphaAt(img, 5, 30); got < 200 {
+		t.Fatalf("first dash alpha = %d, want >=200", got)
+	}
+	if got := alphaAt(img, 7, 30); got != 0 {
+		t.Fatalf("dash gap alpha = %d, want 0", got)
+	}
+	if got := alphaAt(img, 9, 30); got < 200 {
+		t.Fatalf("second dash alpha = %d, want >=200", got)
+	}
+}
+
+func TestNonScalingStrokeSquareCapUsesHostCoordinateWidth(t *testing.T) {
+	img := renderVectorEffectTest(t, `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40">
+		<path d="M4 4 L10 4" transform="scale(2,3)" fill="none" stroke="black"
+			stroke-width="2" stroke-linecap="square" vector-effect="non-scaling-stroke"/>
+		<path d="M4 8 L10 8" transform="scale(2,3)" fill="none" stroke="black"
+			stroke-width="2" stroke-linecap="square"/>
+	</svg>`)
+
+	if got := alphaAt(img, 6, 12); got != 0 {
+		t.Fatalf("non-scaling square cap extended too far: alpha = %d, want 0", got)
+	}
+	if got := alphaAt(img, 6, 24); got < 200 {
+		t.Fatalf("ordinary square cap alpha = %d, want >=200", got)
+	}
+}
+
+// --- Consolidated from stroke_vector_effect_test.go ---
+func TestNonScalingStrokeUsesHostCoordinateWidth(t *testing.T) {
+    src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 30 30">
+        <path d="M2 4 L10 4" transform="scale(2,3)" fill="none" stroke="black" stroke-width="2" vector-effect="non-scaling-stroke"/>
+        <path d="M2 8 L10 8" transform="scale(2,3)" fill="none" stroke="black" stroke-width="2"/>
+    </svg>`)
+    opts:=DefaultOptions();opts.Width,opts.Height=30,30
+    img,err:=Render(src,opts)
+    if err!=nil { t.Fatalf("Render() error = %v",err) }
+    alpha:=func(x,y int) uint8 { return color.NRGBAModel.Convert(img.At(x,y)).(color.NRGBA).A }
+    if got:=alpha(10,10);got!=0 { t.Fatalf("non-scaling stroke expanded beyond its host-space width: alpha=%d, want 0",got) }
+    if got:=alpha(10,11);got<200 { t.Fatalf("non-scaling stroke interior alpha=%d, want >=200",got) }
+    if got:=alpha(10,21);got<200 { t.Fatalf("ordinary scaled stroke interior alpha=%d, want >=200",got) }
+    if got:=alpha(10,18);got!=0 { t.Fatalf("ordinary stroke unexpectedly became non-scaling: alpha=%d, want 0",got) }
+}
+
+func TestNonScalingStrokeVectorEffectIsNotInherited(t *testing.T) {
+    src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 30 30">
+        <g vector-effect="non-scaling-stroke" transform="scale(2,3)">
+            <path d="M2 4 L10 4" fill="none" stroke="black" stroke-width="2"/>
+        </g>
+    </svg>`)
+    opts:=DefaultOptions();opts.Width,opts.Height=30,30
+    img,err:=Render(src,opts)
+    if err!=nil { t.Fatalf("Render() error = %v",err) }
+    alpha:=color.NRGBAModel.Convert(img.At(10,10)).(color.NRGBA).A
+    if alpha==0 { t.Fatal("vector-effect on a group should not be inherited by its child path") }
+}
