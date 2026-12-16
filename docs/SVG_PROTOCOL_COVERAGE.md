@@ -2841,3 +2841,11 @@ L417 implementation evidence (2026-12-16): root zero dimensions now disable pain
 ### L418 — Root SVG CSS sizing cascade
 
 Audit target: root `width` and `height` are presentation attributes and may be overridden by CSS sizing properties. Check stylesheet and inline style precedence against the existing CSS cascade implementation, then make output-size inference and render suppression consume the same resolved values. Grouped tests belong in `svg2image_test.go`; no new test file planned.
+
+
+L418 implementation evidence (2026-12-16): root width and height now resolve through the existing CSS cascade function rather than reading only raw XML attributes. This allows stylesheet and inline CSS dimensions to override presentation attributes for intrinsic aspect ratio and zero-size suppression. Invalid negative numeric CSS declarations fall back to the presentation attribute. Added grouped public API regressions in `svg2image_test.go` for inline style, stylesheet, negative style fallback, and zero CSS width. Test-file count unchanged. Runtime validation remains pending; status Partial / unverified.
+
+
+### L419 — Root percentage sizing contract
+
+Audit target: establish the difference between the SVG intrinsic-sizing algorithm used for embedded content and this library's standalone byte-to-raster API. Percentage width/height must not be assigned a fabricated containing block. Keep the existing `viewBox` intrinsic ratio fallback where appropriate, and document any host-layout behavior the API cannot represent. Tests remain grouped in existing sizing test modules.
