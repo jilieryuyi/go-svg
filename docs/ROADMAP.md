@@ -9884,3 +9884,16 @@ SVG sizing work (L713 continued, 2026-12-17): added explicit-width/auto-height i
 
 
 PreserveAspectRatio update (L713, 2026-12-17): constrained image positioning rectangles are tested with default meet and preserveAspectRatio="none" using non-square intrinsic image data. The constraint result is shared by bounds and paint before preserveAspectRatio mapping. Slice/alignment/defer cases and embedded-SVG intrinsic dimensions remain open.
+
+## L714 — SVG image preserveAspectRatio conformance matrix (2026-12-17)
+
+L713 established CSS min/max sizing for image positioning rectangles and verified that the constrained rectangle is shared by geometry bounds and raster painting. The remaining work is to complete the image-specific preserveAspectRatio contract rather than treating the current default-meet and none fixtures as complete coverage.
+
+Execution order:
+1. Extend the grouped engine_viewport_test.go preserveAspectRatio grammar matrix to cover every alignment token, omitted/explicit meet, slice, defer, malformed token counts, and invalid alignment/mode values. Keep parser grammar tests together; do not create one file per keyword.
+2. Add rendered image fixtures for all nine alignments under both meet and slice, including non-square intrinsic data and a constrained positioning rectangle. Assert absolute painted and transparent pixels at each edge, not only whole-image equality.
+3. Verify defer behavior by resource type: raster images use the ordinary preserveAspectRatio mapping; embedded SVG references require the referenced SVG viewport behavior to be audited separately. Keep external document/network loading excluded.
+4. Cross-check geometry bounds against the pre-mapping positioning rectangle and raster output after alignment/cropping. Include zero-sized and invalid intrinsic dimensions as negative controls.
+5. Run focused tests, go test ./..., go vet ./..., and compare exact fixtures with a pinned independent renderer when a local Go environment is available.
+
+Status: planned / regression-authored — unverified. The current source-level matrix does not establish complete SVG image preserveAspectRatio conformance. No global coverage percentage is published; the S0 denominator and deliberate static-rendering exclusions remain prerequisites.
