@@ -8783,3 +8783,6 @@ L599 follow-up: extended the mixed feImage/use reference chain in `use_test.go` 
 
 
 L599 follow-up: added `TestNestedFeImageFailureAllowsRetryWithSameRenderState` to the existing `filter_test.go`. It exercises an unresolved nested feImage failure, verifies recursion/surface/background cleanup, repairs the target, then successfully retries with the same renderer budget and maps. Maximum-depth failure recovery remains open. No new test file created; test remains unverified until Go execution is available.
+
+
+L599 depth-guard follow-up: added `TestFilterReferenceDepthFailureAllowsRetryAfterUnwinding` in `filter_test.go`. It verifies deterministic rejection at 256 active reference scopes, no mutation of caller stacks, and successful retry with the same render state after one outer scope unwinds. This complements the nested-feImage unresolved-reference retry. Source-authored; not yet executed.
