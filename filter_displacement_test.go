@@ -11,6 +11,7 @@ import (
 
 // Source: filter_displacement_test.go
 // Source: filter_displacement_test.go
+// Source: filter_displacement_test.go
 // Source: filter_displacement_map_axis_test.go
 func TestDisplacementMapUsesIndependentSelectedChannelsForAxes(t *testing.T) {
 	bounds := image.Rect(0, 0, 3, 3)
@@ -878,5 +879,343 @@ func TestDisplacementMapAlphaSelectorUsesMapAlpha(t *testing.T) {
 	}
 	if pixel := got.RGBAAt(2, 0); pixel != (color.RGBA{}) {
 		t.Fatalf("alpha-selected edge pixel = %#v, want transparent", pixel)
+	}
+}
+
+// Source: filter_displacement_map_omitted_in2_previous_result_render_test.go
+func TestSVGDisplacementMapOmittedIn2UsesPreviousPrimitiveResult(t *testing.T) {
+	render := func(in2 string) []byte {
+		secondInput := ""
+		if in2 != "" { secondInput = ` in2="` + in2 + `"` }
+		source := `<svg xmlns="http://www.w3.org/2000/svg" width="6" height="4">
+			<defs><filter id="displacement-default" filterUnits="userSpaceOnUse" x="0" y="0" width="6" height="4" color-interpolation-filters="sRGB">
+				<feFlood flood-color="white" result="map"/>
+				<feDisplacementMap in="SourceGraphic"` + secondInput + ` scale="2" xChannelSelector="R" yChannelSelector="G"/>
+			</filter></defs>
+			<g filter="url(#displacement-default)">
+				<rect width="2" height="4" fill="red"/>
+				<rect x="2" width="2" height="4" fill="lime"/>
+				<rect x="4" width="2" height="4" fill="blue"/>
+			</g>
+		</svg>`
+		img, err := Render([]byte(source), Options{Width: 6, Height: 4})
+		if err != nil { t.Fatalf("Render() error = %v", err) }
+		return append([]byte(nil), img.Pix...)
+	}
+	implicit := render("")
+	explicit := render("map")
+	if !bytes.Equal(implicit, explicit) {
+		t.Fatal("feDisplacementMap with omitted in2 must match explicit reference to previous feFlood result")
+	}
+}
+
+// Source: filter_displacement_map_partial_alpha_render_test.go
+func TestSVGDisplacementMapUnpremultipliesPartialAlphaMapInput(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="3" height="2">
+		<defs>
+			<filter id="partial-alpha-displacement" filterUnits="userSpaceOnUse"
+				x="0" y="0" width="3" height="2" primitiveUnits="userSpaceOnUse">
+				<feFlood flood-color="red" flood-opacity="0.5" result="map"/>
+				<feDisplacementMap in="SourceGraphic" in2="map" scale="2"
+					xChannelSelector="R" yChannelSelector="A"/>
+			</filter>
+		</defs>
+		<g filter="url(#partial-alpha-displacement)">
+			<rect x="0" y="0" width="1" height="2" fill="red"/>
+			<rect x="1" y="0" width="1" height="2" fill="lime"/>
+			<rect x="2" y="0" width="1" height="2" fill="blue"/>
+		</g>
+	</svg>`)
+	img, err := Render(source, Options{Width: 3, Height: 2})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+
+	// The map's stored premultiplied red is about 128 at alpha 128.
+	// SVG channel selection uses the unpremultiplied red value (255),
+	// yielding +1px; alpha remains 128 and therefore gives zero Y offset.
+	got := img.RGBAAt(0, 0)
+	if got.G < 245 || got.R > 10 || got.B > 10 || got.A < 245 {
+		t.Fatalf("displaced pixel = %#v, want opaque green source pixel at x=1", got)
+	}
+}
+
+// Source: filter_displacement_map_primitive_region_render_test.go
+func TestSVGDisplacementMapClipsOutputToPrimitiveSubregion(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="3" height="3">
+		<defs>
+			<filter id="displacement-output-region" filterUnits="userSpaceOnUse"
+				x="0" y="0" width="3" height="3" primitiveUnits="userSpaceOnUse">
+				<feFlood flood-color="white" result="map"/>
+				<feDisplacementMap in="SourceGraphic" in2="map" scale="2"
+					xChannelSelector="R" yChannelSelector="G"
+					x="1" y="1" width="1" height="1"/>
+			</filter>
+		</defs>
+		<g filter="url(#displacement-output-region)">
+			<rect width="1" height="1" fill="red"/>
+			<rect x="1" width="1" height="1" fill="lime"/>
+			<rect x="2" width="1" height="1" fill="blue"/>
+			<rect y="1" width="1" height="1" fill="yellow"/>
+			<rect x="1" y="1" width="1" height="1" fill="cyan"/>
+			<rect x="2" y="1" width="1" height="1" fill="magenta"/>
+			<rect y="2" width="1" height="1" fill="black"/>
+			<rect x="1" y="2" width="1" height="1" fill="white"/>
+			<rect x="2" y="2" width="1" height="1" fill="orange"/>
+		</g>
+	</svg>`)
+	img, err := Render(source, Options{Width: 3, Height: 3})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for y := 0; y < 3; y++ {
+		for x := 0; x < 3; x++ {
+			got := img.RGBAAt(x, y)
+			if x == 1 && y == 1 {
+				if got.R < 245 || got.G < 155 || got.G > 175 || got.B > 10 || got.A < 245 {
+					t.Errorf("primitive-region pixel = %#v, want opaque orange sampled from (2,2)", got)
+				}
+			} else if got.A != 0 {
+				t.Errorf("pixel outside primitive subregion at (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
+
+func TestSVGDisplacementMapTransparentMapPixelUsesZeroChannels(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="3" height="3">
+		<defs>
+			<filter id="transparent-map-pixel" filterUnits="userSpaceOnUse"
+				x="0" y="0" width="3" height="3" primitiveUnits="userSpaceOnUse">
+				<feFlood flood-color="white" result="opaque-map"/>
+				<feFlood flood-color="red" flood-opacity="0" x="1" y="1" width="1" height="1" result="map"/>
+				<feDisplacementMap in="SourceGraphic" in2="map" scale="2"
+					xChannelSelector="R" yChannelSelector="A"/>
+			</filter>
+		</defs>
+		<g filter="url(#transparent-map-pixel)">
+			<rect width="1" height="1" fill="red"/>
+			<rect x="1" width="1" height="1" fill="lime"/>
+			<rect x="2" width="1" height="1" fill="blue"/>
+			<rect y="1" width="1" height="1" fill="yellow"/>
+			<rect x="1" y="1" width="1" height="1" fill="cyan"/>
+			<rect x="2" y="1" width="1" height="1" fill="magenta"/>
+			<rect y="2" width="1" height="1" fill="black"/>
+			<rect x="1" y="2" width="1" height="1" fill="white"/>
+			<rect x="2" y="2" width="1" height="1" fill="orange"/>
+		</g>
+	</svg>`)
+	img, err := Render(source, Options{Width: 3, Height: 3})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+
+	// At (1,1), alpha is zero, so both selected channels are zero.
+	// scale=2 therefore samples one pixel up and left: the red source pixel.
+	got := img.RGBAAt(1, 1)
+	if got.R < 245 || got.G > 10 || got.B > 10 || got.A < 245 {
+		t.Fatalf("center pixel = %#v, want opaque red sampled from (0,0)", got)
+	}
+}
+
+// Source: filter_displacement_map_primitive_subregion_render_test.go
+func TestSVGDisplacementMapOutputIsClippedByPrimitiveSubregion(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="5">
+		<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="5"
+			primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+			<feDisplacementMap in="SourceGraphic" in2="SourceGraphic" scale="2"
+				xChannelSelector="R" yChannelSelector="G" x="3" y="1" width="2" height="3"/>
+		</filter></defs>
+		<rect x="2" y="1" width="4" height="3" fill="red" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 8, Height: 5})
+	if err != nil {
+		t.Fatalf("Render(): %v", err)
+	}
+	inside := false
+	for y := 0; y < 5; y++ {
+		for x := 0; x < 8; x++ {
+			got := img.RGBAAt(x, y)
+			if x >= 3 && x < 5 && y >= 1 && y < 4 {
+				if got.A > 0 {
+					inside = true
+				}
+				continue
+			}
+			if got.A != 0 {
+				t.Fatalf("pixel (%d,%d) = %#v, want transparent outside primitive subregion", x, y, got)
+			}
+		}
+	}
+	if !inside {
+		t.Fatal("displacement map produced no output inside primitive subregion")
+	}
+}
+
+// Source: filter_displacement_map_render_test.go
+func TestSVGDisplacementMapUsesSelectedChannelsForIndependentAxes(t *testing.T) {
+	const artwork = `<g>
+		<rect x="0" y="0" width="1" height="1" fill="#ff0000"/>
+		<rect x="1" y="0" width="1" height="1" fill="#00ff00"/>
+		<rect x="2" y="0" width="1" height="1" fill="#0000ff"/>
+		<rect x="0" y="1" width="1" height="1" fill="#ffff00"/>
+		<rect x="1" y="1" width="1" height="1" fill="#00ffff"/>
+		<rect x="2" y="1" width="1" height="1" fill="#ff00ff"/>
+		<rect x="0" y="2" width="1" height="1" fill="#808080"/>
+		<rect x="1" y="2" width="1" height="1" fill="#c0c0c0"/>
+		<rect x="2" y="2" width="1" height="1" fill="#404040"/>
+	</g>`
+
+	render := func(withFilter bool) *image.RGBA {
+		filter := ""
+		if withFilter {
+			filter = `<defs><filter id="shift" x="0" y="0" width="3" height="3" filterUnits="userSpaceOnUse">
+				<feFlood flood-color="#ff0000" result="map"/>
+				<feDisplacementMap in="SourceGraphic" in2="map" scale="2" xChannelSelector="R" yChannelSelector="A"/>
+			</filter></defs>`
+		}
+		target := artwork
+		if withFilter {
+			target = `<g filter="url(#shift)">` + artwork + `</g>`
+		}
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="3" height="3">` + filter + target + `</svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 3, 3
+		img, err := Render(src, opts)
+		if err != nil {
+			t.Fatalf("Render(withFilter=%t): %v", withFilter, err)
+		}
+		return img
+	}
+
+	plain := render(false)
+	displaced := render(true)
+	if got, want := displaced.RGBAAt(1, 1), plain.RGBAAt(2, 2); got != want {
+		t.Fatalf("displaced center pixel = %#v, want source pixel at (2,2): %#v", got, want)
+	}
+}
+
+
+func TestSVGDisplacementMapTurbulenceUsesInheritedFilterColorSpace(t *testing.T) {
+	render := func(rootStyle, filterStyle, targetStyle string) []byte {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" style="` + rootStyle + `">
+			<defs><filter id="combined" style="` + filterStyle + `">
+				<feTurbulence type="fractalNoise" baseFrequency="0.19 0.13" numOctaves="2" seed="41" result="map"/>
+				<feDisplacementMap in="SourceGraphic" in2="map" scale="5" xChannelSelector="R" yChannelSelector="G"/>
+			</filter></defs>
+			<g style="` + targetStyle + `">
+				<g filter="url(#combined)"><rect x="0" width="4" height="16" fill="#d02020"/><rect x="4" width="4" height="16" fill="#20d040"/><rect x="8" width="4" height="16" fill="#2040d0"/><rect x="12" width="4" height="16" fill="#e0c020"/></g>
+			</g>
+		</svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 16, 16
+		img, err := Render(source, opts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+
+	inheritedSRGB := render("color-interpolation-filters: sRGB", "", "color-interpolation-filters: linearRGB")
+	explicitFilterSRGB := render("color-interpolation-filters: linearRGB", "color-interpolation-filters: sRGB", "color-interpolation-filters: linearRGB")
+	inheritedLinear := render("color-interpolation-filters: linearRGB", "", "color-interpolation-filters: sRGB")
+	explicitFilterLinear := render("color-interpolation-filters: sRGB", "color-interpolation-filters: linearRGB", "color-interpolation-filters: sRGB")
+	if !bytes.Equal(inheritedSRGB, explicitFilterSRGB) {
+		t.Fatal("turbulence and displacement primitives should use inherited filter-definition sRGB despite conflicting target style")
+	}
+	if !bytes.Equal(inheritedLinear, explicitFilterLinear) {
+		t.Fatal("turbulence and displacement primitives should use inherited filter-definition linearRGB despite conflicting target style")
+	}
+	if bytes.Equal(inheritedSRGB, inheritedLinear) {
+		t.Fatal("sRGB and linearRGB displacement chains should produce different pixels for non-uniform source content")
+	}
+}
+
+
+func TestSVGColorMatrixDisplacementChainUsesInheritedFilterColorSpace(t *testing.T) {
+	render := func(rootStyle, filterStyle, targetStyle string) []byte {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8" style="` + rootStyle + `">
+			<defs><filter id="matrix-map" style="` + filterStyle + `">
+				<feFlood flood-color="#808080" result="raw-map"/>
+				<feColorMatrix in="raw-map" type="matrix" values="1 0 0 0 0.2  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0" result="map"/>
+				<feDisplacementMap in="SourceGraphic" in2="map" scale="5" xChannelSelector="R" yChannelSelector="G"/>
+			</filter></defs>
+			<g style="` + targetStyle + `">
+				<g filter="url(#matrix-map)">
+					<rect width="4" height="8" fill="#d02020"/>
+					<rect x="4" width="4" height="8" fill="#20d040"/>
+					<rect x="8" width="4" height="8" fill="#2040d0"/>
+					<rect x="12" width="4" height="8" fill="#e0c020"/>
+				</g>
+			</g>
+		</svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 16, 8
+		img, err := Render(source, opts)
+		if err != nil { t.Fatal(err) }
+		return append([]byte(nil), img.Pix...)
+	}
+
+	inheritedSRGB := render("color-interpolation-filters: sRGB", "", "color-interpolation-filters: linearRGB")
+	explicitFilterSRGB := render("color-interpolation-filters: linearRGB", "color-interpolation-filters: sRGB", "color-interpolation-filters: linearRGB")
+	inheritedLinear := render("color-interpolation-filters: linearRGB", "", "color-interpolation-filters: sRGB")
+	explicitFilterLinear := render("color-interpolation-filters: sRGB", "color-interpolation-filters: linearRGB", "color-interpolation-filters: sRGB")
+	if !bytes.Equal(inheritedSRGB, explicitFilterSRGB) {
+		t.Fatal("feColorMatrix → feDisplacementMap should preserve inherited filter-definition sRGB")
+	}
+	if !bytes.Equal(inheritedLinear, explicitFilterLinear) {
+		t.Fatal("feColorMatrix → feDisplacementMap should preserve inherited filter-definition linearRGB")
+	}
+	if bytes.Equal(inheritedSRGB, inheritedLinear) {
+		t.Fatal("matrix-generated displacement map should produce different pixels in sRGB and linearRGB")
+	}
+}
+
+
+func TestSVGComponentTransferDisplacementChainUsesInheritedFilterColorSpace(t *testing.T) {
+	render := func(rootStyle, filterStyle, targetStyle string) []byte {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8" style="` + rootStyle + `">
+			<defs><filter id="transfer-map" style="` + filterStyle + `">
+				<feFlood flood-color="#808080" result="raw-map"/>
+				<feColorMatrix in="raw-map" type="matrix" values="1 0 0 0 0.15  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0" result="matrix-map"/>
+				<feComponentTransfer in="matrix-map" result="map">
+					<feFuncR type="gamma" amplitude="1" exponent="2" offset="0"/>
+					<feFuncG type="identity"/>
+					<feFuncB type="identity"/>
+					<feFuncA type="identity"/>
+				</feComponentTransfer>
+				<feDisplacementMap in="SourceGraphic" in2="map" scale="6" xChannelSelector="R" yChannelSelector="G"/>
+			</filter></defs>
+			<g style="` + targetStyle + `">
+				<g filter="url(#transfer-map)">
+					<rect width="4" height="8" fill="#d02020"/>
+					<rect x="4" width="4" height="8" fill="#20d040"/>
+					<rect x="8" width="4" height="8" fill="#2040d0"/>
+					<rect x="12" width="4" height="8" fill="#e0c020"/>
+				</g>
+			</g>
+		</svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 16, 8
+		img, err := Render(source, opts)
+		if err != nil { t.Fatal(err) }
+		return append([]byte(nil), img.Pix...)
+	}
+
+	inheritedSRGB := render("color-interpolation-filters: sRGB", "", "color-interpolation-filters: linearRGB")
+	explicitFilterSRGB := render("color-interpolation-filters: linearRGB", "color-interpolation-filters: sRGB", "color-interpolation-filters: linearRGB")
+	inheritedLinear := render("color-interpolation-filters: linearRGB", "", "color-interpolation-filters: sRGB")
+	explicitFilterLinear := render("color-interpolation-filters: sRGB", "color-interpolation-filters: linearRGB", "color-interpolation-filters: sRGB")
+	if !bytes.Equal(inheritedSRGB, explicitFilterSRGB) {
+		t.Fatal("feColorMatrix → feComponentTransfer → feDisplacementMap should preserve inherited sRGB")
+	}
+	if !bytes.Equal(inheritedLinear, explicitFilterLinear) {
+		t.Fatal("feColorMatrix → feComponentTransfer → feDisplacementMap should preserve inherited linearRGB")
+	}
+	if bytes.Equal(inheritedSRGB, inheritedLinear) {
+		t.Fatal("component-transfer-generated displacement map should differ between sRGB and linearRGB")
 	}
 }
