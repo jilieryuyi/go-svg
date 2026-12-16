@@ -4188,6 +4188,37 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 	if err != nil {
 		return bounds, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err)
 	}
+	if target.name == "symbol" {
+		// A symbol is instantiated as an SVG viewport by <use>. Its viewBox
+		// and preserveAspectRatio mapping therefore belong in the measured
+		// instance bounds, just as they do in renderNodeContent.
+		instance := *target
+		instance.name = "svg"
+		instance.attrs = make(map[string]string, len(target.attrs)+2)
+		for key, value := range target.attrs {
+			instance.attrs[key] = value
+		}
+		delete(instance.attrs, "x")
+		delete(instance.attrs, "y")
+		if width, ok := n.attrs["width"]; ok && validUseViewportDimensionOverride(width, fontSize, rootFontSize) {
+			instance.attrs["width"] = width
+		}
+		if height, ok := n.attrs["height"]; ok && validUseViewportDimensionOverride(height, fontSize, rootFontSize) {
+			instance.attrs["height"] = height
+		}
+		viewportWidth, viewportHeight := nestedSVGViewportSizeInParent(&instance, viewportWidth, viewportHeight, fontSize, rootFontSize)
+		viewportMatrix, visible, viewportErr := nestedSVGViewportMatrix(&instance, identity(), viewportWidth, viewportHeight, viewportWidth, viewportHeight, fontSize, rootFontSize)
+		if viewportErr != nil {
+			return bounds, viewportErr
+		}
+		if !visible {
+			return bounds, nil
+		}
+		instanceMatrix, err = multiplyFiniteMatrices(instanceMatrix, viewportMatrix)
+		if err != nil {
+			return bounds, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err)
+		}
+	}
 	if err := bounds.addBoundsChecked(targetBounds, instanceMatrix); err != nil {
 		return bounds, err
 	}
@@ -4240,7 +4271,7 @@ func nodeGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string
 				}
 			}
 		}
-	case "g","svg":
+	case "g","svg","symbol":
 		for _,child:=range n.children {
 			cb,err:=nodeGeometryBounds(child,ids,useStack);if err!=nil{return b,err}
 			cm:=identity()
