@@ -3962,3 +3962,8 @@ Added focused tests for fragment-only URI decoding: ASCII IDs, percent-encoded p
 ## L335 — `<use>` percent-encoded fragment integration (2026-12-16)
 
 Added an end-to-end render regression in the existing `use_test.go` module. It resolves both a percent-encoded punctuation ID (`shape%2Done`) and a percent-encoded UTF-8 ID (`%E2%9C%93`) through `<use href="#…">`, then checks rendered pixels. This verifies the fragment decoder is connected to actual element lookup, not only its helper. Runtime test execution remains pending. Follow-up: reconcile empty `href` fallback behavior across `<use>`, gradient references, and filter image helpers against the applicable SVG2 rules before changing behavior.
+
+
+## L336 — SVG2 href precedence audit (2026-12-16)
+
+Audited href selection paths for <use> (three code paths in engine.go), <image>, <feImage>, Gradient, and Pattern. They select href whenever the attribute is present and consult xlink:href only when href is absent. Corrected the existing <use> regression test, which had incorrectly expected an explicitly empty href to fall back to xlink:href. The test now requires the empty modern attribute to remain authoritative and render no referenced target. This is a test expectation correction; implementation paths already use presence-based precedence. Runtime execution pending.
