@@ -5,10 +5,12 @@ import (
 	"errors"
 	"fmt"
 	"image"
+	"image/color"
 	"math"
 	"testing"
 )
 
+// Source: filter_blend_test.go
 // Source: filter_blend_test.go
 // Source: filter_blend_test.go
 // Source: filter_blend_test.go
@@ -1436,5 +1438,361 @@ func TestBlendFilterSurfacesPreservesPremultipliedOutputBounds(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// Source: filter_blend_public_render_pixel_matrix_test.go
+// These expected pixels are computed from the W3C blend-mode equations for
+// opaque source #cc4d1a and backdrop #336699 in sRGB. Keeping this as a
+// public-Render test exercises SVG input resolution, primitive dispatch,
+// compositing, and final surface encoding together.
+func TestSVGFeBlendAllModesPublicRenderPixelMatrix(t *testing.T) {
+	tests := []struct {
+		mode string
+		want [4]uint8
+	}{
+		{"normal", [4]uint8{204, 77, 26, 255}},
+		{"multiply", [4]uint8{41, 31, 16, 255}},
+		{"screen", [4]uint8{214, 148, 163, 255}},
+		{"overlay", [4]uint8{82, 62, 72, 255}},
+		{"darken", [4]uint8{51, 77, 26, 255}},
+		{"lighten", [4]uint8{204, 102, 153, 255}},
+		{"color-dodge", [4]uint8{255, 146, 170, 255}},
+		{"color-burn", [4]uint8{0, 0, 0, 255}},
+		{"hard-light", [4]uint8{173, 62, 31, 255}},
+		{"soft-light", [4]uint8{89, 78, 104, 255}},
+		{"difference", [4]uint8{153, 25, 127, 255}},
+		{"exclusion", [4]uint8{173, 117, 148, 255}},
+		{"hue", [4]uint8{146, 74, 44, 255}},
+		{"saturation", [4]uint8{20, 109, 198, 255}},
+		{"color", [4]uint8{187, 60, 9, 255}},
+		{"luminosity", [4]uint8{68, 119, 170, 255}},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.mode, func(t *testing.T) {
+			svg := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1">
+				<defs><filter id="f" color-interpolation-filters="sRGB">
+					<feFlood flood-color="#cc4d1a" result="source"/>
+					<feFlood flood-color="#336699" result="backdrop"/>
+					<feBlend in="source" in2="backdrop" mode="%s"/>
+				</filter></defs>
+				<rect width="1" height="1" fill="white" filter="url(#f)"/>
+			</svg>`, tc.mode)
+			img, err := Render([]byte(svg), Options{Width: 1, Height: 1})
+			if err != nil {
+				t.Fatalf("Render rejected valid mode %q: %v", tc.mode, err)
+			}
+			got := img.RGBAAt(0, 0)
+			pixel := [4]uint8{got.R, got.G, got.B, got.A}
+			for channel, want := range tc.want {
+				if pixel[channel] != want {
+					t.Errorf("%s channel %d = %d, want %d; pixel=%v", tc.mode, channel, pixel[channel], want, pixel)
+				}
+			}
+		})
+	}
+}
+
+// Source: filter_blend_second_input_allocation_failure_test.go
+func TestSVGFilterBlendReleasesFirstLinearInputWhenSecondAllocationFailsFromfilterblendsecondinputallocationfailuretestgo(t *testing.T) {
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "2", "height": "2",
+			"color-interpolation-filters": "linearRGB",
+		},
+		children: []*svgNode{{
+			name: "feBlend",
+			attrs: map[string]string{
+				"in": "SourceGraphic", "in2": "SourceGraphic", "mode": "multiply",
+			},
+		}},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "2", "height": "2", "fill": "red",
+	}}
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	dst.SetRGBA(0, 0, color.RGBA{B: 89, A: 255})
+	before := append([]byte(nil), dst.Pix...)
+
+	// SourceGraphic and the first linearRGB input conversion fit; the
+	// second converted input must fail without leaking the first allocation.
+	baseline := maxTemporarySurfacePixels - 8
+	budget := &temporarySurfaceBudget{
+		usedPixels: baseline,
+		filterStack: make(map[string]bool),
+	}
+	ids := map[string]*svgNode{"blend-second-input": filter}
+
+	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), budget, "blend-second-input")
+	if !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("linearRGB feBlend second input allocation error = %v, want ErrTemporaryPixelLimit", err)
+	}
+	if got := budget.usedPixels; got != baseline {
+		t.Fatalf("temporary pixels after failed second blend input allocation = %d, want baseline %d", got, baseline)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("filter recursion stack after failed blend = %v, want empty", budget.filterStack)
+	}
+	if !bytes.Equal(dst.Pix, before) {
+		t.Fatal("destination changed after second linearRGB blend input allocation failure")
+	}
+
+	// sRGB requires no input conversion surfaces and must succeed with the
+	// same remaining budget, proving that failed scratch was fully released.
+	filter.attrs["color-interpolation-filters"] = "sRGB"
+	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), budget, "blend-second-input"); err != nil {
+		t.Fatalf("sRGB feBlend retry after second input allocation failure = %v", err)
+	}
+	if got := budget.usedPixels; got != baseline {
+		t.Fatalf("temporary pixels after sRGB blend retry = %d, want baseline %d", got, baseline)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("filter recursion stack after blend retry = %v, want empty", budget.filterStack)
+	}
+	if got := dst.RGBAAt(0, 0); got.A == 0 {
+		t.Fatal("sRGB blend retry produced a transparent output pixel")
+	}
+}
+
+func TestSVGFilterBlendReleasesBothLinearInputsWhenOutputAllocationFails(t *testing.T) {
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "2", "height": "2",
+			"color-interpolation-filters": "linearRGB",
+		},
+		children: []*svgNode{{
+			name: "feBlend",
+			attrs: map[string]string{
+				"in": "SourceGraphic", "in2": "SourceGraphic", "mode": "screen",
+			},
+		}},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "2", "height": "2", "fill": "blue",
+	}}
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	dst.SetRGBA(0, 0, color.RGBA{R: 67, A: 255})
+	before := append([]byte(nil), dst.Pix...)
+
+	// SourceGraphic and both linearRGB input conversions fit. The blend
+	// output allocation must fail, releasing both converted inputs.
+	baseline := maxTemporarySurfacePixels - 12
+	budget := &temporarySurfaceBudget{
+		usedPixels: baseline,
+		filterStack: make(map[string]bool),
+	}
+	ids := map[string]*svgNode{"blend-output": filter}
+
+	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), budget, "blend-output")
+	if !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("linearRGB feBlend output allocation error = %v, want ErrTemporaryPixelLimit", err)
+	}
+	if got := budget.usedPixels; got != baseline {
+		t.Fatalf("temporary pixels after failed blend output allocation = %d, want baseline %d", got, baseline)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("filter recursion stack after failed blend output = %v, want empty", budget.filterStack)
+	}
+	if !bytes.Equal(dst.Pix, before) {
+		t.Fatal("destination changed after linearRGB blend output allocation failure")
+	}
+
+	filter.attrs["color-interpolation-filters"] = "sRGB"
+	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), budget, "blend-output"); err != nil {
+		t.Fatalf("sRGB feBlend retry after output allocation failure = %v", err)
+	}
+	if got := budget.usedPixels; got != baseline {
+		t.Fatalf("temporary pixels after sRGB blend output retry = %d, want baseline %d", got, baseline)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("filter recursion stack after blend output retry = %v, want empty", budget.filterStack)
+	}
+	if got := dst.RGBAAt(0, 0); got.A == 0 {
+		t.Fatal("sRGB blend output retry produced a transparent output pixel")
+	}
+}
+
+// Source: filter_blend_separable_modes_test.go
+func TestBlendSeparableChannelW3CFormulas(t *testing.T) {
+	tests := []struct {
+		mode          string
+		backdrop      float64
+		source        float64
+		want          float64
+	}{
+		{"color-dodge", 0.25, 0.75, 1},
+		{"color-dodge", 0, 0.4, 0},
+		{"color-dodge", 0.4, 1, 1},
+		{"color-burn", 0.75, 0.25, 0},
+		{"color-burn", 1, 0.4, 1},
+		{"color-burn", 0.4, 0, 0},
+		{"hard-light", 0.4, 0.25, 0.2},
+		{"overlay", 0.4, 0.25, 0.2},
+		{"overlay", 0.75, 0.25, 0.625},
+		{"hard-light", 0.4, 0.75, 0.7},
+		{"overlay", 0.4, 0.75, 0.6},
+		{"soft-light", 0.25, 0.75, 0.375},
+		{"soft-light", 0.5, 0.25, 0.375},
+		{"difference", 0.7, 0.2, 0.5},
+		{"exclusion", 0.2, 0.3, 0.38},
+	}
+	for _, tc := range tests {
+		t.Run(fmt.Sprintf("%s/backdrop=%g/source=%g", tc.mode, tc.backdrop, tc.source), func(t *testing.T) {
+			if got := blendSeparableChannel(tc.backdrop, tc.source, tc.mode); got < tc.want-1e-12 || got > tc.want+1e-12 {
+				t.Fatalf("blendSeparableChannel(%g, %g, %q) = %.12f, want %.12f", tc.backdrop, tc.source, tc.mode, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestBlendSeparableChannelReturnsNormalizedResults(t *testing.T) {
+	for _, tc := range []struct {
+		mode string
+		cb   float64
+		cs   float64
+		want float64
+	}{
+		{"color-dodge", 0.5, 0.75, 1},
+		{"color-burn", 0.5, 0.25, 0},
+		{"difference", 0.25, 0.75, 0.5},
+		{"exclusion", 1, 1, 0},
+	} {
+		if got := blendSeparableChannel(tc.cb, tc.cs, tc.mode); got != tc.want {
+			t.Errorf("%s(%g,%g) = %g, want %g", tc.mode, tc.cb, tc.cs, got, tc.want)
+		}
+	}
+}
+
+func TestBlendFilterSurfacesNewModesPreservePremultipliedBounds(t *testing.T) {
+	modes := []string{"color-dodge", "color-burn", "hard-light", "soft-light", "difference", "exclusion", "overlay"}
+	samples := [][2][4]uint8{
+		{{64, 32, 16, 128}, {32, 64, 96, 128}},
+		{{0, 0, 0, 0}, {20, 40, 60, 96}},
+		{{255, 0, 0, 255}, {0, 0, 0, 0}},
+		{{0, 128, 0, 128}, {32, 16, 64, 128}},
+	}
+	for _, mode := range modes {
+		t.Run(mode, func(t *testing.T) {
+			for i, sample := range samples {
+				a := image.NewRGBA(image.Rect(0, 0, 1, 1))
+				b := image.NewRGBA(image.Rect(0, 0, 1, 1))
+				dst := image.NewRGBA(image.Rect(0, 0, 1, 1))
+				copy(a.Pix, sample[0][:])
+				copy(b.Pix, sample[1][:])
+				blendFilterSurfaces(dst, a, b, mode)
+				if dst.Pix[0] > dst.Pix[3] || dst.Pix[1] > dst.Pix[3] || dst.Pix[2] > dst.Pix[3] {
+					t.Errorf("sample %d produced invalid premultiplied pixel %v", i, dst.Pix)
+				}
+			}
+		})
+	}
+}
+
+// Source: filter_blend_translucent_partial_overlap_render_test.go
+func TestSVGBlendTranslucentPartiallyOverlappingInputs(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="3">
+		<defs>
+			<filter id="blend-translucent-partial-overlap" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="3" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+				<feFlood flood-color="red" flood-opacity="0.5" x="1" y="1" width="4" height="1" result="source"/>
+				<feFlood flood-color="blue" flood-opacity="0.5" x="3" y="1" width="4" height="1" result="backdrop"/>
+				<feBlend in="source" in2="backdrop" mode="normal"/>
+			</filter>
+		</defs>
+		<rect width="8" height="3" fill="white" filter="url(#blend-translucent-partial-overlap)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 8, Height: 3})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	assertPixel := func(x, y int, want [4]uint8, tolerance uint8) {
+		t.Helper()
+		got := img.RGBAAt(x, y)
+		values := [4]uint8{got.R, got.G, got.B, got.A}
+		for channel := range values {
+			delta := int(values[channel]) - int(want[channel])
+			if delta < 0 {
+				delta = -delta
+			}
+			if delta > int(tolerance) {
+				t.Errorf("pixel at (%d,%d) channel %d = %d, want %d ± %d (pixel %#v)", x, y, channel, values[channel], want[channel], tolerance, got)
+			}
+		}
+	}
+	for y := 0; y < 3; y++ {
+		for x := 0; x < 8; x++ {
+			switch {
+			case y == 1 && x >= 1 && x < 3:
+				assertPixel(x, y, [4]uint8{128, 0, 0, 128}, 3)
+			case y == 1 && x >= 3 && x < 5:
+				// Half-alpha red over half-alpha blue: premultiplied
+				// output is red=.5, blue=.25, alpha=.75.
+				assertPixel(x, y, [4]uint8{128, 0, 64, 191}, 4)
+			case y == 1 && x >= 5 && x < 7:
+				assertPixel(x, y, [4]uint8{0, 0, 128, 128}, 3)
+			default:
+				if got := img.RGBAAt(x, y); got.A != 0 {
+					t.Errorf("pixel outside translucent input union at (%d,%d) = %#v, want transparent", x, y, got)
+				}
+			}
+		}
+	}
+}
+
+// Source: filter_blend_unequal_alpha_overlap_render_test.go
+func TestSVGBlendPartiallyOverlappingInputsWithUnequalAlpha(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="3">
+		<defs>
+			<filter id="blend-unequal-alpha-overlap" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="3" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+				<feFlood flood-color="red" flood-opacity="0.25" x="1" y="1" width="4" height="1" result="source"/>
+				<feFlood flood-color="blue" flood-opacity="0.75" x="3" y="1" width="4" height="1" result="backdrop"/>
+				<feBlend in="source" in2="backdrop" mode="normal"/>
+			</filter>
+		</defs>
+		<rect width="8" height="3" fill="white" filter="url(#blend-unequal-alpha-overlap)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 8, Height: 3})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	assertPixel := func(x, y int, want [4]uint8, tolerance uint8) {
+		t.Helper()
+		got := img.RGBAAt(x, y)
+		values := [4]uint8{got.R, got.G, got.B, got.A}
+		for channel := range values {
+			delta := int(values[channel]) - int(want[channel])
+			if delta < 0 {
+				delta = -delta
+			}
+			if delta > int(tolerance) {
+				t.Errorf("pixel at (%d,%d) channel %d = %d, want %d ± %d (pixel %#v)", x, y, channel, values[channel], want[channel], tolerance, got)
+			}
+		}
+	}
+	for y := 0; y < 3; y++ {
+		for x := 0; x < 8; x++ {
+			switch {
+			case y == 1 && x >= 1 && x < 3:
+				assertPixel(x, y, [4]uint8{64, 0, 0, 64}, 3)
+			case y == 1 && x >= 3 && x < 5:
+				// 25%-alpha red over 75%-alpha blue:
+				// R=.25, B=.75*(1-.25)=.5625, A=.25+.75*.75=.8125.
+				assertPixel(x, y, [4]uint8{64, 0, 143, 207}, 4)
+			case y == 1 && x >= 5 && x < 7:
+				assertPixel(x, y, [4]uint8{0, 0, 191, 191}, 3)
+			default:
+				if got := img.RGBAAt(x, y); got.A != 0 {
+					t.Errorf("pixel outside unequal-alpha input union at (%d,%d) = %#v, want transparent", x, y, got)
+				}
+			}
+		}
 	}
 }
