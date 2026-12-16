@@ -6749,3 +6749,9 @@ Next: audit namespace declaration ordering and stylesheet scope.
 Added escaped URL whitespace decoding and tests for style-element scope, declaration ordering, and empty default namespace behavior.
 
 Next: validate namespace selectors against XML expanded names end-to-end.
+
+## 2026-12-16 — wildcard namespace matching L402
+
+Fixed compound-selector short-circuiting and universal namespace attribute value matching. Added positive/negative grouped regression tests.
+
+Next: audit XML expanded-name matching and reserved namespace attributes.
