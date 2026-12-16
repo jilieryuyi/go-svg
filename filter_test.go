@@ -37745,3 +37745,67 @@ func TestSVGFilterRequiredPrimitiveInputRegionsClippedUnionsSourceGraphicAndAlph
 		t.Fatalf("combined built-in input region = %v, want union %v", got[-1], want)
 	}
 }
+
+
+// L583: feDropShadow needs both the direct source and the offset/blurred
+// source footprint. The union is clipped only after it reaches the producer's
+// own primitive subregion.
+func TestSVGFilterRequiredPrimitiveInputRegionsClippedDropShadowUnionsDirectAndShadowInputs(t *testing.T) {
+	viewport := image.Rect(0, 0, 30, 30)
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "30", "height": "30",
+	}}
+	tests := []struct {
+		name       string
+		dx, dy     string
+		wantSource image.Rectangle
+	}{
+		{
+			name: "positive-x-negative-y-offset",
+			dx: "2", dy: "-1",
+			// Shadow support before producer clipping is [5,8)-[13,16).
+			wantSource: image.Rect(7, 8, 13, 14),
+		},
+		{
+			name: "negative-x-positive-y-offset",
+			dx: "-2", dy: "1",
+			// Shadow support before producer clipping is [9,6)-[17,14).
+			wantSource: image.Rect(9, 7, 14, 14),
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			filter := &svgNode{name: "filter", attrs: map[string]string{
+				"filterUnits": "userSpaceOnUse",
+				"x": "0", "y": "0", "width": "30", "height": "30",
+				"primitiveUnits": "userSpaceOnUse",
+			}, children: []*svgNode{
+				{name: "feFlood", attrs: map[string]string{
+					"x": "7", "y": "7", "width": "7", "height": "7",
+					"result": "source",
+				}},
+				{name: "feDropShadow", attrs: map[string]string{
+					"in": "source", "dx": tc.dx, "dy": tc.dy,
+					"stdDeviation": "1 2",
+					"x": "10", "y": "10", "width": "2", "height": "2",
+				}},
+			}}
+			requested := image.Rect(10, 10, 12, 12)
+			got, ok, err := svgFilterRequiredPrimitiveInputRegionsClipped(
+				viewport, viewport, target, filter, 1, identity(), nil, 30, 30,
+			)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !ok {
+				t.Fatal("bounded DropShadow direct and shadow dependencies should be analyzable")
+			}
+			if got[1] != requested {
+				t.Fatalf("DropShadow output dependency = %v; want %v", got[1], requested)
+			}
+			if got[0] != tc.wantSource {
+				t.Fatalf("clipped source dependency = %v; want direct-plus-shadow union clipped to producer region %v", got[0], tc.wantSource)
+			}
+		})
+	}
+}
