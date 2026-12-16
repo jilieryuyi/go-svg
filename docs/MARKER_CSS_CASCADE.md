@@ -62,3 +62,21 @@ The tests exercise `markerCascadeProperty` directly and are committed but have *
 3. Verify inline-style rollback against stylesheet declarations, based on CSS Cascade's treatment of element-attached declarations.
 4. Exercise the computed Marker property path and end-to-end rendering, not only the cascade helper.
 5. Run focused tests and the full Go test/vet suites when an execution environment is available.
+
+
+## Increment: nested and anonymous layer rollback
+
+Extended the existing Marker cascade test file with three nested-layer cases:
+- A later nested normal layer using `revert-layer` exposes the preceding sibling layer.
+- An earlier nested important layer using `revert-layer` exposes the next sibling in the reversed important-layer order.
+- An anonymous nested important layer rolls back to a following named sibling layer.
+
+These cases specifically exercise the nested-layer flattening performed by `collectCSSRules`, including anonymous layer identity. They are committed as regression tests but have **not** been executed. The parser's current flattening strategy still needs broader conformance checks for complex nested ordering and repeated layer statements.
+
+## Next steps
+
+1. Cover repeated nested layer statements and nested layer-order statements.
+2. Test shorthand/longhand interactions across different layers.
+3. Clarify and test inline-style `revert-layer` behavior against layered and unlayered stylesheet declarations.
+4. Exercise computed Marker resolution and end-to-end SVG rendering.
+5. Run focused Go tests and the full test/vet suites when execution is available.
