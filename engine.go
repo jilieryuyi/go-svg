@@ -3289,11 +3289,11 @@ func cssVarFunctionEnd(raw string, open int) (int, bool) {
   ch := raw[i]
   if quote != 0 {
    if escaped { escaped = false; continue }
-   if ch == '\\\\' { escaped = true; continue }
+   if ch == '\\' { escaped = true; continue }
    if ch == quote { quote = 0 }
    continue
   }
-  if ch == '\\\\' { i++; continue }
+  if ch == '\\' { i++; continue }
   if ch == '"' || ch == '\\'' { quote = ch; continue }
   if ch == '(' { depth++ }
   if ch == ')' {
@@ -3313,11 +3313,11 @@ func cssVarArguments(body string) (string, string, bool, bool) {
   ch := body[i]
   if quote != 0 {
    if escaped { escaped = false; continue }
-   if ch == '\\\\' { escaped = true; continue }
+   if ch == '\\' { escaped = true; continue }
    if ch == quote { quote = 0 }
    continue
   }
-  if ch == '\\\\' { i++; continue }
+  if ch == '\\' { i++; continue }
   if ch == '"' || ch == '\\'' { quote = ch; continue }
   if ch == '(' { depth++ }
   if ch == ')' { depth--; if depth < 0 { return "", "", false, false } }
@@ -3344,12 +3344,12 @@ func resolveCSSVariablesWithStack(n *svgNode, raw string, stack map[string]bool,
   ch := raw[i]
   if quote != 0 {
    out.WriteByte(ch)
-   if ch == '\\\\' && i+1 < len(raw) { i++; out.WriteByte(raw[i])
+   if ch == '\\' && i+1 < len(raw) { i++; out.WriteByte(raw[i])
    } else if ch == quote { quote = 0 }
    i++
    continue
   }
-  if ch == '\\\\' {
+  if ch == '\\' {
    out.WriteByte(ch)
    if i+1 < len(raw) { i++; out.WriteByte(raw[i]) }
    i++
@@ -3367,14 +3367,15 @@ func resolveCSSVariablesWithStack(n *svgNode, raw string, stack map[string]bool,
    var resolved string
    if exists && !stack[name] {
     stack[name] = true
-    resolved, ok = resolveCSSVariablesWithStack(n, replacement, stack, depth+1)
+    resolvedValue, resolveErr := resolveCSSVariablesWithStack(n, replacement, stack, depth+1)
     delete(stack, name)
-    if !ok { exists = false }
+    if resolveErr != nil { exists = false } else { resolved = resolvedValue }
    } else { exists = false }
    if !exists {
     if !hasFallback { return "", fmt.Errorf("unresolved or cyclic CSS custom property %s", name) }
-    resolved, ok = resolveCSSVariablesWithStack(n, fallback, stack, depth+1)
-    if !ok { return "", ok }
+    resolvedFallback, fallbackErr := resolveCSSVariablesWithStack(n, fallback, stack, depth+1)
+    if fallbackErr != nil { return "", fallbackErr }
+    resolved = resolvedFallback
    }
    out.WriteString(resolved)
    i = close+1

@@ -763,9 +763,6 @@ func arcToPoints(start, end pathPoint, rx, ry, rotation float64, largeArc, sweep
   if strings.EqualFold(raw, "revert-layer") {
    return "", fmt.Errorf("CSS d revert-layer requires layer-aware cascade resolution")
   }
-  if strings.HasPrefix(strings.ToLower(raw), "var(") {
-   return "", fmt.Errorf("CSS d var() substitution is not implemented")
-  }
   if len(raw) < 5 || !strings.EqualFold(raw[:5], "path(") {
    return raw, nil
   }
