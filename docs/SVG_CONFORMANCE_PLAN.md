@@ -5437,4 +5437,10 @@ Status: **Implemented — unverified**. Next combine transformed `use` ancestors
 
 **Scope:** compose host-level `clip-path` and `mask` with a Marker-bearing path instantiated through `symbol`/`use` under a transformed use instance inside a nested SVG viewport. Compare the instance against a direct-path control using geometrically equivalent clipping and masking regions; probe the intersection and each independently excluded region, as well as the nested viewport edge.
 
-**Acceptance:** keep the test in `marker_test.go`; use distinct clip and mask boundaries so each effect is independently observable. Validate property application at the referencing/use host against SVG 2 and an independent renderer. Status: planned; focused/full Go tests and independent renderer comparison remain required.
+**Progress:** added `TestSymbolMarkerUseHostClipMaskComposeInNestedViewport` to `marker_test.go`. It compares direct and symbol/use Marker hosts under equivalent transforms with host-level ClipPath and alpha Mask. Full-raster parity and separate probes cover the intersection, each independent exclusion, and the nested viewport edge. **Status: Implemented — unverified.** Focused/full Go tests and independent SVG 2 renderer comparison remain required before acceptance.
+
+## S4 marker composition plan — L159 (2026-12-17)
+
+**Scope:** verify transform-order and coordinate-space boundaries when the `<use>` element carries both a transform and host-level `clip-path`/`mask`, while the referenced symbol has a non-zero-origin viewBox. Use deliberately asymmetric clip and mask regions so incorrect transform order or accidental objectBoundingBox interpretation is observable. Compare the symbol instance with an independently authored direct-path control and assert absolute pixel locations, not only parity.
+
+**Acceptance:** keep the regression in `marker_test.go`; include a retained intersection pixel and excluded controls on each side of the transformed boundaries. Record the exact SVG 2 rule and compare against a named independent renderer/version before marking conformant. Status: planned; focused/full Go tests and independent renderer comparison remain required.
