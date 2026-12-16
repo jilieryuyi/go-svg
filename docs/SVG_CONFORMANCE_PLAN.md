@@ -3877,3 +3877,9 @@ Status: source and regression committed; Go execution and independent renderer c
 A source-wide audit found seven duplicated feImage execution branches in filter.go. The initial L321 fix had changed only one branch; the remaining seven case-sensitive data: checks would still misclassify uppercase/mixed-case schemes when those execution variants were reached. All seven remaining checks now call isSVGDataURI, matching validation and the first execution path. The regression remains consolidated in filter_image_test.go.
 
 Status: source correction and regression are committed. This is source-level consistency evidence; the Go test suite has not been executed, and each duplicated execution variant has not been independently exercised. Next continue the cross-feature href audit (Gradient, Pattern, use, Marker, ClipPath, Mask), prioritizing presence-based href/xlink precedence and strict same-document fragment handling.
+
+## L322 — use href precedence in background dependency traversal (2026-12-16)
+
+Audit found one secondary traversal that did not follow the renderer's existing SVG 2 use-reference precedence: containerHasDescendantBackgroundFilter treated an empty href as absent and fell back to xlink:href. The geometry and render paths already select XLink only when the unqualified href attribute is absent. Update the background dependency walk to use attribute-presence semantics and add a direct regression in the existing background_filter_inputs_test.go for both present-empty and absent-href cases.
+
+Status: source and regression committed; Go tests and integration rendering remain pending. Continue auditing shared href selection and fragment handling across use, Gradient, Pattern, Marker, ClipPath, and Mask.
