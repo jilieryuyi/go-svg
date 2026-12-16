@@ -5488,3 +5488,10 @@ Status: **Implemented — unverified**. Next combine transformed `use` ancestors
 **Scope:** validate the parser-to-marker directionality contract for zero-length cubic/quadratic segments and curves with coincident control points. Inspect parser-generated vertex, incoming, and outgoing arrays at open-subpath starts and at interior zero-length boundaries. Confirm that zero-length curves inherit from eligible adjacent segments within the same subpath, and that degenerate but non-zero curves use the nearest valid endpoint-control vector fallback.
 
 **Progress:** added TestMarkerOrientationUsesParserCurveTangentsAcrossZeroLengthSegments to the existing marker_test.go. It exercises zero-length cubic and quadratic segments followed by non-zero lines, an interior zero-length cubic between horizontal and vertical segments, and a cubic with coincident control points but a non-zero endpoint. **Status: Implemented — unverified.** Runtime tests and independent SVG 2 comparison remain required. Next, audit zero-length and degenerate elliptical arcs.
+
+
+## S4 marker directionality plan — L167 (2026-12-17)
+
+**Scope:** cover degenerate SVG elliptical arc behavior at marker vertices. Zero radii must use the straight-line fallback and preserve line direction; an arc whose endpoint equals its current point must be omitted rather than creating an extra coincident marker vertex.
+
+**Progress:** path.go now suppresses vertex/tangent insertion for same-endpoint arc commands while retaining existing zero-radius line fallback. Added TestMarkerOrientationArcDegeneraciesFollowSVGPathRules to marker_test.go for vertical/horizontal zero-radius arcs and a coincident-endpoint arc embedded between line segments. **Status: Implemented — unverified.** Focused/full Go tests, vet, formatting, and independent SVG 2 renderer comparison remain required. Next audit analytic arc endpoint tangents for rotated ellipses and sweep/large-arc combinations.
