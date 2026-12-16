@@ -3257,7 +3257,7 @@ func markerCascadeProperty(n *svgNode, key, inherited string) string {
   switch strings.ToLower(value) {
   case "inherit", "unset": return inherited
   case "initial": return "none"
-  case "revert": return inherited // No lower-origin marker source is currently modeled.
+  case "revert": return "none" // No user-origin stylesheets are modeled; revert to the UA initial value.
   case "revert-layer":
    if best.layer == "" || excludedLayers[best.layer] { return inherited }
    excludedLayers[best.layer] = true
