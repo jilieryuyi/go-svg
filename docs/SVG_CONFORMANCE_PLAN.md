@@ -5854,3 +5854,25 @@ Added grouped tests to existing `pattern_test.go`: `TestPatternUseSubtreeInherit
 5. Keep tests grouped in `pattern_test.go` and extend existing CSS tests only if a shared resolver contract needs direct unit coverage. Run focused/full Go tests, gofmt, vet, and independent renderer checks when available; CI runner failures do not block development.
 
 Acceptance: nested use inheritance matches nearest-scope cascade for dependency discovery; cyclic/invalid vars terminate deterministically; fallback and unrelated Pattern definitions remain correct.
+
+
+### L623 progress — nested use inheritance chains and custom-property invalidation
+
+Replaced the single inherited use-host pointer with an ordered fallback chain. During Pattern dependency discovery, nested use hosts are prepended so the nearest host wins, while outer use hosts remain available as fallback scopes. The renderer now carries the same fallback chain in `svgStyle` into each referenced instance, and resolves both fill and stroke `var()` expressions against it. This closes the previous mismatch where dependency discovery could find a host-provided Gradient but the referenced renderer subtree could not resolve that same custom property.
+
+Added grouped tests to existing `pattern_test.go`:
+- `TestPatternNestedUseCustomPropertyScopesPreferNearestHost`: inner use host overrides outer host;
+- `TestPatternNestedUseOuterVariableAndCyclicFallback`: outer-host variable survives an inner use boundary and cyclic custom property uses a nested fallback;
+- `TestPatternUseHostInheritedStrokePaintDependency`: use-host stroke paint is discovered and inherited by referenced geometry.
+
+**L623 implementation complete — unverified.** No Go tests, gofmt, vet, or independent renderer run is claimed.
+
+## Next phase — L624: custom-property shadow-tree semantics and reference-boundary coverage
+
+1. Compare custom-property inheritance through referenced target ancestors with SVG/CSS use shadow-tree semantics; do not assume the original DOM ancestor chain always participates in the instance.
+2. Cover custom properties on the referenced target root, its ordinary descendants, the use host, and ancestors of the use host; verify the nearest applicable instance scope wins.
+3. Cover nested use chains at the exact `maxSVGReferenceDepth` boundary and one beyond it, ensuring dependency scanning and actual rendering terminate consistently without stale Pattern cache entries.
+4. Cover mutually cyclic custom properties, invalid substitutions without fallback, fallback containing multiple nested functions, and independent valid Pattern siblings.
+5. Keep all Pattern cases in `pattern_test.go`; only add direct resolver tests to an existing CSS/gradient test file if needed to isolate parser semantics. Run focused/full Go tests, gofmt, vet, and independent renderer comparisons when available; CI runner failures remain non-blocking.
+
+Acceptance: dependency discovery and rendered use instances resolve the same effective paint-server values under nearest-scope inheritance; invalid/cyclic substitutions terminate predictably; depth boundaries are consistent and do not poison sibling definitions.
