@@ -3441,10 +3441,11 @@ func cssCustomPropertyValue(n *svgNode, name string) (string, bool) {
    if valid && key == name {
     value, important := stripCSSImportantDeclaration(rawValue)
     layerRank := 1 << 30
-    // Inline declarations are element-attached styles and outrank every
-    // stylesheet declaration of the same importance, including layered
-    // important declarations.
-    if important { layerRank = 1 << 30 }
+    // Normal inline declarations belong to the unlayered author layer and
+    // outrank layered normal declarations. Important declarations reverse
+    // layer order, so unlayered inline important declarations rank below
+    // every important declaration in an explicit cascade layer.
+    if important { layerRank = -1 }
     candidates = append(candidates, candidate{
      value:value, important:important, layerRank:layerRank,
      layer:"\x00inline", inline:true, declarationOrder:inlineOrder,
