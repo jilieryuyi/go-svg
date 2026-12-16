@@ -10,6 +10,7 @@ import (
 )
 
 // Source: filter_lighting_test.go
+// Source: filter_lighting_test.go
 // Source: filter_lighting_affine_kernel_regression_test.go
 // A planar alpha height field has a constant device-space gradient. Sampling
 // it through rotated, sheared and non-uniformly scaled kernel vectors must
@@ -2672,5 +2673,936 @@ func TestSVGFilterDistantLightAzimuthWrapAndElevationEndpoints(t *testing.T) {
 		if math.Abs(got.x) > 1e-12 || math.Abs(got.y) > 1e-12 || math.Abs(got.z-tc.wantZ) > 1e-12 {
 			t.Fatalf("elevation %v direction = %+v, want (0,0,%v)", tc.elevation, got, tc.wantZ)
 		}
+	}
+}
+
+// Source: filter_lighting_larger_input_region_render_test.go
+func TestSVGFilterLightingLargerInputRegionDoesNotExpandPrimitiveOutput(t *testing.T) {
+	for _, primitiveTag := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		t.Run(primitiveTag, func(t *testing.T) {
+			lightingAttrs := `surfaceScale="1" lighting-color="#ffffff"`
+			if primitiveTag == "feDiffuseLighting" {
+				lightingAttrs += ` diffuseConstant="1"`
+			} else {
+				lightingAttrs += ` specularConstant="1" specularExponent="1"`
+			}
+			svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="6">
+				<defs>
+					<filter id="large-light-input" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="6" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+						<feFlood flood-color="white" x="0" y="0" width="8" height="6" result="height-map"/>
+						<PRIMITIVE in="height-map" x="3" y="2" width="2" height="2" ` + lightingAttrs + `>
+							<feDistantLight azimuth="0" elevation="90"/>
+						</PRIMITIVE>
+					</filter>
+				</defs>
+				<rect width="8" height="6" fill="black" filter="url(#large-light-input)"/>
+			</svg>`
+			svg = strings.ReplaceAll(svg, "PRIMITIVE", primitiveTag)
+			img, err := Render([]byte(svg), Options{Width: 8, Height: 6})
+			if err != nil {
+				t.Fatalf("Render %s with input region larger than output region: %v", primitiveTag, err)
+			}
+			for y := 0; y < 6; y++ {
+				for x := 0; x < 8; x++ {
+					got := img.RGBAAt(x, y)
+					inside := x >= 3 && x < 5 && y >= 2 && y < 4
+					if inside {
+						if got.R != 255 || got.G != 255 || got.B != 255 || got.A != 255 {
+							t.Errorf("inside lighting output (%d,%d) = %#v, want opaque white", x, y, got)
+						}
+					} else if got.A != 0 {
+						t.Errorf("outside lighting output (%d,%d) = %#v, want transparent; larger input must not expand primitive output", x, y, got)
+					}
+				}
+			}
+		})
+	}
+}
+
+// Source: filter_lighting_named_nonuniform_height_subregion_render_test.go
+func TestSVGFilterLightingNamedTurbulenceHeightAndPrimitiveSubregion(t *testing.T) {
+	for _, primitiveTag := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		t.Run(primitiveTag, func(t *testing.T) {
+			lightingAttrs := `surfaceScale="4" lighting-color="#d08040"`
+			if primitiveTag == "feDiffuseLighting" {
+				lightingAttrs += ` diffuseConstant="1"`
+			} else {
+				lightingAttrs += ` specularConstant="1" specularExponent="8"`
+			}
+			svg := `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="12">
+				<defs><filter id="noise-light" filterUnits="userSpaceOnUse" x="0" y="0" width="14" height="12" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+					<feTurbulence type="fractalNoise" baseFrequency="0.19 0.13" numOctaves="2" seed="7" result="height-field"/>
+					<PRIMITIVE in="height-field" x="3" y="2" width="7" height="7" ` + lightingAttrs + `>
+						<feDistantLight azimuth="35" elevation="55"/>
+					</PRIMITIVE>
+				</filter></defs>
+				<rect width="14" height="12" fill="black" filter="url(#noise-light)"/>
+			</svg>`
+			svg = strings.ReplaceAll(svg, "PRIMITIVE", primitiveTag)
+			img, err := Render([]byte(svg), Options{Width: 14, Height: 12})
+			if err != nil {
+				t.Fatalf("Render %s with named non-uniform alpha height field: %v", primitiveTag, err)
+			}
+
+			seen := make(map[[4]uint8]bool)
+			for y := 0; y < 12; y++ {
+				for x := 0; x < 14; x++ {
+					p := img.RGBAAt(x, y)
+					inside := x >= 3 && x < 10 && y >= 2 && y < 9
+					if !inside {
+						if p.A != 0 {
+							t.Errorf("outside %s primitive subregion (%d,%d) = %#v, want transparent", primitiveTag, x, y, p)
+						}
+						continue
+					}
+					if primitiveTag == "feDiffuseLighting" && p.A != 255 {
+						t.Errorf("inside diffuse subregion (%d,%d) alpha = %d, want 255", x, y, p.A)
+					}
+					if primitiveTag == "feSpecularLighting" && p.A != max(p.R, max(p.G, p.B)) {
+						t.Errorf("inside specular subregion (%d,%d) alpha = %d, want max RGB %d", x, y, p.A, max(p.R, max(p.G, p.B)))
+					}
+					seen[[4]uint8{p.R, p.G, p.B, p.A}] = true
+				}
+			}
+			if len(seen) < 3 {
+				t.Fatalf("%s output has only %d distinct pixels in clipped region; expected non-uniform height-driven lighting", primitiveTag, len(seen))
+			}
+		})
+	}
+}
+
+// Source: filter_lighting_named_result_reuse_render_test.go
+func TestSVGFilterLightingReadsLatestReusedNamedResultAfterInterveningPrimitives(t *testing.T) {
+	for _, primitiveTag := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		t.Run(primitiveTag, func(t *testing.T) {
+			lightingAttrs := `surfaceScale="1" lighting-color="white"`
+			if primitiveTag == "feDiffuseLighting" {
+				lightingAttrs += ` diffuseConstant="1"`
+			} else {
+				lightingAttrs += ` specularConstant="1" specularExponent="1"`
+			}
+			svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+				<defs><filter id="lighting-result-reuse" filterUnits="userSpaceOnUse"
+					x="0" y="0" width="8" height="4" primitiveUnits="userSpaceOnUse">
+					<feFlood flood-color="white" x="0" y="0" width="2" height="4" result="height"/>
+					<feFlood flood-color="red" x="2" y="0" width="2" height="4" result="intervening"/>
+					<feFlood flood-color="white" x="5" y="0" width="2" height="4" result="height"/>
+					<PRIMITIVE in="height" x="0" y="0" width="8" height="4" ` + lightingAttrs + `>
+						<feDistantLight azimuth="0" elevation="90"/>
+					</PRIMITIVE>
+				</filter></defs>
+				<rect width="8" height="4" fill="black" filter="url(#lighting-result-reuse)"/>
+			</svg>`
+			svg = strings.ReplaceAll(svg, "PRIMITIVE", primitiveTag)
+			img, err := Render([]byte(svg), Options{Width: 8, Height: 4})
+			if err != nil {
+				t.Fatalf("Render %s reading a redefined named result: %v", primitiveTag, err)
+			}
+
+			latestResultVisible := false
+			for y := 0; y < 4; y++ {
+				for x := 0; x < 8; x++ {
+					pixel := img.RGBAAt(x, y)
+					inLatestResult := x >= 5 && x < 7
+					if inLatestResult && pixel.A != 0 {
+						latestResultVisible = true
+					}
+					if !inLatestResult && pixel.A != 0 {
+						t.Errorf("%s output outside latest height result at (%d,%d) = %#v, want transparent", primitiveTag, x, y, pixel)
+					}
+				}
+			}
+			if !latestResultVisible {
+				t.Fatalf("%s produced no output from the most recent result named height", primitiveTag)
+			}
+		})
+	}
+}
+
+// Source: filter_lighting_named_result_scope_render_test.go
+func TestSVGLightingNamedResultCaseSensitivityAndFilterLocalScope(t *testing.T) {
+	for _, primitiveTag := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		t.Run(primitiveTag, func(t *testing.T) {
+			lightingAttrs := `surfaceScale="1" lighting-color="white"`
+			if primitiveTag == "feDiffuseLighting" {
+				lightingAttrs += ` diffuseConstant="1"`
+			} else {
+				lightingAttrs += ` specularConstant="1" specularExponent="2"`
+			}
+			render := func(defs, target string) []byte {
+				t.Helper()
+				svg := `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8">
+					<defs>` + defs + `</defs>` + target + `
+				</svg>`
+				img, err := Render([]byte(svg), Options{Width: 12, Height: 8})
+				if err != nil {
+					t.Fatalf("Render: %v", err)
+				}
+				return append([]byte(nil), img.Pix...)
+			}
+			makeFilter := func(id, input string) string {
+				return `<filter id="` + id + `" filterUnits="userSpaceOnUse" x="0" y="0" width="12" height="8">
+					<feFlood flood-color="white" x="0" y="0" width="3" height="8" result="Height"/>
+					<PRIMITIVE in="` + input + `" ` + lightingAttrs + `>
+						<feDistantLight azimuth="25" elevation="60"/>
+					</PRIMITIVE>
+				</filter>`
+			}
+			t.Run("result names are case-sensitive", func(t *testing.T) {
+				defs := makeFilter("case-sensitive", "height")
+				defs = strings.ReplaceAll(defs, "PRIMITIVE", primitiveTag)
+				target := `<rect x="0" y="0" width="12" height="8" fill="black" filter="url(#case-sensitive)"/>`
+				got := render(defs, target)
+				baselineDefs := makeFilter("case-sensitive", "")
+				baselineDefs = strings.ReplaceAll(baselineDefs, "PRIMITIVE", primitiveTag)
+				want := render(baselineDefs, target)
+				if !bytes.Equal(got, want) {
+					t.Fatal("lowercase height unexpectedly resolved the result named Height; result identifiers must be case-sensitive")
+				}
+			})
+			t.Run("named results do not leak between filter invocations", func(t *testing.T) {
+				producer := `<filter id="producer" filterUnits="userSpaceOnUse" x="0" y="0" width="12" height="8">
+					<feFlood flood-color="white" result="private-height"/>
+					<feOffset dx="0" dy="0"/>
+				</filter>`
+				consumer := makeFilter("consumer", "private-height")
+				consumer = strings.ReplaceAll(consumer, "PRIMITIVE", primitiveTag)
+				baseline := makeFilter("consumer", "")
+				baseline = strings.ReplaceAll(baseline, "PRIMITIVE", primitiveTag)
+				target := `<rect x="0" y="0" width="5" height="8" fill="white" filter="url(#producer)"/>
+					<rect x="6" y="0" width="5" height="8" fill="black" filter="url(#consumer)"/>`
+				got := render(producer+consumer, target)
+				want := render(producer+baseline, target)
+				if !bytes.Equal(got, want) {
+					t.Fatal("consumer filter resolved a named result created by a different filter invocation")
+				}
+			})
+		})
+	}
+}
+
+// Source: filter_lighting_negative_fractional_input_origin_render_test.go
+func TestSVGFilterLightingNegativeFractionalNamedInputOrigins(t *testing.T) {
+	cases := []struct {
+		name, x, y, width, height string
+	}{
+		{name: "negative x origin", x: "-0.75", y: "1.25", width: "3.5", height: "2.5"},
+		{name: "negative y origin", x: "1.25", y: "-0.5", width: "2.5", height: "3.5"},
+		{name: "negative x and y origins", x: "-0.75", y: "-0.5", width: "3.5", height: "3.5"},
+	}
+	for _, primitiveTag := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		for _, tc := range cases {
+			t.Run(primitiveTag+"/"+tc.name, func(t *testing.T) {
+				lightingAttrs := `surfaceScale="1" lighting-color="#ffffff"`
+				if primitiveTag == "feDiffuseLighting" {
+					lightingAttrs += ` diffuseConstant="1"`
+				} else {
+					lightingAttrs += ` specularConstant="1" specularExponent="1"`
+				}
+				svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="7">
+					<defs>
+						<filter id="negative-light-input" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="7" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+							<feFlood flood-color="white" x="` + tc.x + `" y="` + tc.y + `" width="` + tc.width + `" height="` + tc.height + `" result="height-map"/>
+							<PRIMITIVE in="height-map" x="0" y="0" width="4" height="4" ` + lightingAttrs + `>
+								<feDistantLight azimuth="0" elevation="90"/>
+							</PRIMITIVE>
+						</filter>
+					</defs>
+					<rect width="8" height="7" fill="black" filter="url(#negative-light-input)"/>
+				</svg>`
+				svg = strings.ReplaceAll(svg, "PRIMITIVE", primitiveTag)
+				img, err := Render([]byte(svg), Options{Width: 8, Height: 7})
+				if err != nil {
+					t.Fatalf("Render %s with %s: %v", primitiveTag, tc.name, err)
+				}
+				for y := 0; y < 7; y++ {
+					for x := 0; x < 8; x++ {
+						got := img.RGBAAt(x, y)
+						inside := x < 4 && y < 4
+						if inside && got.A != 255 {
+							t.Errorf("inside output region (%d,%d) = %#v, want opaque lighting output", x, y, got)
+						} else if !inside && got.A != 0 {
+							t.Errorf("outside output region (%d,%d) = %#v, want transparent", x, y, got)
+						}
+					}
+				}
+			})
+		}
+	}
+}
+
+// Source: filter_lighting_nested_feimage_background_scope_render_test.go
+func TestSVGLightingKeepsCallerBackdropAcrossNestedFeImageFilter(t *testing.T) {
+	for _, primitiveTag := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		t.Run(primitiveTag, func(t *testing.T) {
+			lightingAttrs := `surfaceScale="2" lighting-color="#e0c080"`
+			if primitiveTag == "feDiffuseLighting" {
+				lightingAttrs += ` diffuseConstant="1"`
+			} else {
+				lightingAttrs += ` specularConstant="1" specularExponent="6"`
+			}
+			render := func(nestedBackdropRead bool) []byte {
+				t.Helper()
+				innerFilter, nestedFilter := "", ""
+				if nestedBackdropRead {
+					innerFilter = `<filter id="inner-backdrop">
+						<feBlend in="SourceGraphic" in2="BackgroundImage" mode="multiply"/>
+						<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+					</filter>`
+					nestedFilter = `filter="url(#inner-backdrop)"`
+				}
+				svg := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="8">
+					<defs>
+						` + innerFilter + `
+						<filter id="outer-filter" filterUnits="userSpaceOnUse" x="0" y="0" width="10" height="8">
+							<feOffset in="BackgroundImage" dx="0" dy="0" result="caller-backdrop"/>
+							<feImage href="#nested-target" x="0" y="0" width="10" height="8" result="nested-image"/>
+							<PRIMITIVE in="BackgroundAlpha" ` + lightingAttrs + `>
+								<feDistantLight azimuth="35" elevation="55"/>
+							</PRIMITIVE>
+						</filter>
+						<rect id="nested-target" width="10" height="8" fill="#80c0e0" ` + nestedFilter + `/>
+					</defs>
+					<g enable-background="new">
+						<rect width="10" height="8" fill="#d04020" opacity="0.55"/>
+						<rect width="10" height="8" fill="#204080" filter="url(#outer-filter)"/>
+					</g>
+				</svg>`
+				svg = strings.ReplaceAll(svg, "PRIMITIVE", primitiveTag)
+				img, err := Render([]byte(svg), Options{Width: 10, Height: 8})
+				if err != nil {
+					t.Fatalf("Render nested backdrop Lighting fixture: %v", err)
+				}
+				return append([]byte(nil), img.Pix...)
+			}
+
+			withNestedBackdropRead := render(true)
+			withoutNestedBackdropRead := render(false)
+			if !bytes.Equal(withNestedBackdropRead, withoutNestedBackdropRead) {
+				t.Fatal("nested feImage filter changed the caller's pinned BackgroundAlpha used by Lighting")
+			}
+		})
+	}
+}
+
+// Source: filter_lighting_nested_feimage_scope_render_test.go
+func TestSVGLightingNamedResultsAreIsolatedAcrossNestedFeImageFilters(t *testing.T) {
+	for _, primitiveTag := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		t.Run(primitiveTag, func(t *testing.T) {
+			lightingAttrs := `surfaceScale="1" lighting-color="white"`
+			if primitiveTag == "feDiffuseLighting" {
+				lightingAttrs += ` diffuseConstant="1"`
+			} else {
+				lightingAttrs += ` specularConstant="1" specularExponent="3"`
+			}
+			render := func(outerLightingInput, innerLightingInput string) []byte {
+				t.Helper()
+				inner := `<filter id="inner" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="8">
+					<PRIMITIVE in="` + innerLightingInput + `" ` + lightingAttrs + `>
+						<feDistantLight azimuth="35" elevation="55"/>
+					</PRIMITIVE>
+					<feFlood flood-color="white" result="inner-secret"/>
+				</filter>`
+				outer := `<filter id="outer" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="8">
+					<feFlood flood-color="white" result="outer-secret"/>
+					<feImage href="#nested-shape" x="0" y="0" width="8" height="8"/>
+					<feFlood flood-color="white" result="outer-secret-copy"/>
+					<PRIMITIVE in="` + outerLightingInput + `" ` + lightingAttrs + `>
+						<feDistantLight azimuth="35" elevation="55"/>
+					</PRIMITIVE>
+				</filter>`
+				inner = strings.ReplaceAll(inner, "PRIMITIVE", primitiveTag)
+				outer = strings.ReplaceAll(outer, "PRIMITIVE", primitiveTag)
+				svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+					<defs>` + inner + outer + `</defs>
+					<rect id="nested-shape" width="8" height="8" fill="#80a0c0" filter="url(#inner)"/>
+					<rect width="8" height="8" fill="#406080" filter="url(#outer)"/>
+				</svg>`
+				img, err := Render([]byte(svg), Options{Width: 8, Height: 8})
+				if err != nil {
+					t.Fatalf("Render nested feImage filter: %v", err)
+				}
+				return append([]byte(nil), img.Pix...)
+			}
+
+			t.Run("inner filter cannot resolve outer result", func(t *testing.T) {
+				got := render("", "outer-secret")
+				want := render("", "")
+				if !bytes.Equal(got, want) {
+					t.Fatal("nested filter resolved a named result belonging to its outer filter invocation")
+				}
+			})
+			t.Run("outer filter cannot resolve inner result", func(t *testing.T) {
+				got := render("inner-secret", "")
+				want := render("", "")
+				if !bytes.Equal(got, want) {
+					t.Fatal("outer filter resolved a named result created by nested feImage rendering")
+				}
+			})
+			t.Run("outer result survives nested filter invocation", func(t *testing.T) {
+				got := render("outer-secret", "")
+				want := render("outer-secret-copy", "")
+				if !bytes.Equal(got, want) {
+					t.Fatal("nested filter invocation displaced an outer named result that should remain available")
+				}
+			})
+		})
+	}
+}
+
+// Source: filter_lighting_nonplanar_fractional_anisotropic_reference_test.go
+// lightingTestBilinearAlpha independently evaluates a pixel-center bilinear
+// sample. The fixture keeps every requested coordinate inside the source.
+func lightingTestBilinearAlpha(src *image.RGBA, x, y float64) float64 {
+	fx, fy := x-0.5, y-0.5
+	x0, y0 := int(math.Floor(fx)), int(math.Floor(fy))
+	tx, ty := fx-float64(x0), fy-float64(y0)
+	alpha := func(px, py int) float64 {
+		return float64(src.RGBAAt(px, py).A) / 255
+	}
+	a := alpha(x0, y0)*(1-tx) + alpha(x0+1, y0)*tx
+	b := alpha(x0, y0+1)*(1-tx) + alpha(x0+1, y0+1)*tx
+	return a*(1-ty) + b*ty
+}
+
+func TestSVGFilterSurfaceNormalNonPlanarFractionalAnisotropicReference(t *testing.T) {
+	bounds := image.Rect(3, 5, 14, 16)
+	src := image.NewRGBA(bounds)
+	// The cross term makes the local gradient position-dependent.
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			u, v := float64(x-bounds.Min.X), float64(y-bounds.Min.Y)
+			alpha := 30 + 3*u + 2*v + u*v
+			setLightingAlpha(src, x, y, uint8(alpha))
+		}
+	}
+
+	const (
+		x, y        = 8, 10
+		kx, ky      = 0.65, 1.35
+		surfaceScale = 2.25
+	)
+	transforms := []struct {
+		name string
+		m    matrix
+	}{
+		{"identity", matrix{a: 1, d: 1}},
+		{"rotation", matrix{a: 0, b: 1, c: -1, d: 0}},
+		{"non-uniform-scale", matrix{a: 2, d: 0.5}},
+		{"shear", matrix{a: 1, b: 0.4, c: 0.7, d: 1}},
+	}
+	for _, test := range transforms {
+		t.Run(test.name, func(t *testing.T) {
+			m := test.m
+			var sumX, sumY float64
+			for row := -1; row <= 1; row++ {
+				for col := -1; col <= 1; col++ {
+					sx := float64(x) + 0.5 + float64(col)*m.a*kx + float64(row)*m.c*ky
+					sy := float64(y) + 0.5 + float64(col)*m.b*kx + float64(row)*m.d*ky
+					sample := lightingTestBilinearAlpha(src, sx, sy)
+					wx := []float64{1, 2, 1}[row+1] * []float64{-1, 0, 1}[col+1]
+					wy := []float64{-1, 0, 1}[row+1] * []float64{1, 2, 1}[col+1]
+					sumX += wx * sample
+					sumY += wy * sample
+				}
+			}
+			du := surfaceScale * sumX / (4 * kx)
+			dv := surfaceScale * sumY / (4 * ky)
+			got, err := svgFilterSurfaceNormalForTransform(src, x, y, surfaceScale, kx, ky, m)
+			if err != nil {
+				t.Fatal(err)
+			}
+			det := m.a*m.d - m.b*m.c
+			gx := (m.d*du - m.b*dv) / det
+			gy := (-m.c*du + m.a*dv) / det
+			want, ok := (svgFilterVector3{x: -gx, y: -gy, z: 1}).normalized()
+			if !ok {
+				t.Fatal("failed to normalize independently calculated normal")
+			}
+			if math.Abs(got.x-want.x) > 1e-12 ||
+				math.Abs(got.y-want.y) > 1e-12 ||
+				math.Abs(got.z-want.z) > 1e-12 {
+				t.Fatalf("normal = %+v, independent reference = %+v (du=%v dv=%v)", got, want, du, dv)
+			}
+		})
+	}
+}
+
+// Source: filter_lighting_nonuniform_sheared_fractional_height_render_test.go
+func TestSVGFilterLightingNonuniformAlphaAcrossShearedFractionalBoundary(t *testing.T) {
+	for _, primitiveTag := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		t.Run(primitiveTag, func(t *testing.T) {
+			lightingAttrs := `surfaceScale="3" lighting-color="#d08040"`
+			if primitiveTag == "feDiffuseLighting" {
+				lightingAttrs += ` diffuseConstant="1"`
+			} else {
+				lightingAttrs += ` specularConstant="1" specularExponent="4"`
+			}
+			svg := `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="16">
+				<defs>
+					<filter id="sheared-fractional-height" filterUnits="userSpaceOnUse" x="0" y="0" width="20" height="16" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+						<feTurbulence type="fractalNoise" baseFrequency="0.31 0.23" numOctaves="2" seed="19" result="noise"/>
+						<feComponentTransfer in="noise" result="height-map"><feFuncA type="discrete" tableValues="0 0.25 1"/></feComponentTransfer>
+						<PRIMITIVE in="height-map" x="0.24" y="0.22" width="0.52" height="0.56" ` + lightingAttrs + `>
+							<feDistantLight azimuth="35" elevation="55"/>
+						</PRIMITIVE>
+					</filter>
+				</defs>
+				<rect x="2" y="2" width="10" height="8" transform="matrix(1 0 0.35 1 0.25 0.5)" fill="black" filter="url(#sheared-fractional-height)"/>
+			</svg>`
+			svg = strings.ReplaceAll(svg, "PRIMITIVE", primitiveTag)
+			img, err := Render([]byte(svg), Options{Width: 20, Height: 16})
+			if err != nil {
+				t.Fatalf("Render %s with non-uniform sheared fractional height field: %v", primitiveTag, err)
+			}
+
+			seen := make(map[[4]uint8]bool)
+			for y := 0; y < 16; y++ {
+				for x := 0; x < 20; x++ {
+					p := img.RGBAAt(x, y)
+					// The target's sheared bounding box is [2.95,15.75] x
+					// [2.5,10.5]. The primitive subregion is strictly inside
+					// that box; assert clipping to the target's conservative
+					// raster bounds without overfitting fractional edge rounding.
+					if p.A != 0 {
+						if x < 2 || x >= 16 || y < 2 || y >= 11 {
+							t.Errorf("%s leaked outside transformed target bounds at (%d,%d): %#v", primitiveTag, x, y, p)
+						}
+						seen[[4]uint8{p.R, p.G, p.B, p.A}] = true
+					}
+					if primitiveTag == "feDiffuseLighting" && p.A != 0 && p.A != 255 {
+						t.Errorf("diffuse alpha at (%d,%d) = %d, want opaque when covered", x, y, p.A)
+					}
+					if primitiveTag == "feSpecularLighting" && p.A != max(p.R, max(p.G, p.B)) {
+						t.Errorf("specular alpha at (%d,%d) = %d, want max RGB %d", x, y, p.A, max(p.R, max(p.G, p.B)))
+					}
+				}
+			}
+			if len(seen) < 3 {
+				t.Fatalf("%s produced %d distinct nontransparent pixels; want height-field variation", primitiveTag, len(seen))
+			}
+		})
+	}
+}
+
+// Source: filter_lighting_paint_clip_mask_render_test.go
+func TestSVGLightingPaintBuiltinsRespectClipAndMaskAlpha(t *testing.T) {
+	cases := []struct {
+		name string
+		input string
+		target string
+	}{
+		{
+			name: "fill-clip-path",
+			input: "FillPaint",
+			target: `<defs><clipPath id="c"><rect x="2" y="2" width="5" height="7"/></clipPath></defs><rect x="2" y="2" width="10" height="7" fill="#d06030" stroke="none" clip-path="url(#c)" filter="url(#lighting)"/>`,
+		},
+		{
+			name: "stroke-alpha-mask",
+			input: "StrokePaint",
+			target: `<defs><mask id="m" mask-type="alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="16" height="12"><rect x="2" y="2" width="5" height="7" fill="white" fill-opacity="0.5"/></mask></defs><path d="M2 5H12" fill="none" stroke="#30b080" stroke-width="5" mask="url(#m)" filter="url(#lighting)"/>`,
+		},
+		{
+			name: "fill-luminance-mask",
+			input: "FillPaint",
+			target: `<defs><mask id="m" mask-type="luminance" maskUnits="userSpaceOnUse" x="0" y="0" width="16" height="12"><rect x="2" y="2" width="5" height="7" fill="#808080"/></mask></defs><rect x="2" y="2" width="10" height="7" fill="#d06030" stroke="none" mask="url(#m)" filter="url(#lighting)"/>`,
+		},
+		{
+			name: "fill-clip-and-alpha-mask",
+			input: "FillPaint",
+			target: `<defs><clipPath id="c"><rect x="2" y="2" width="8" height="7"/></clipPath><mask id="m" mask-type="alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="16" height="12"><rect x="5" y="2" width="5" height="7" fill="white" fill-opacity="0.4"/></mask></defs><rect x="2" y="2" width="10" height="7" fill="#d06030" stroke="none" clip-path="url(#c)" mask="url(#m)" filter="url(#lighting)"/>`,
+		},
+		{
+			name: "transformed-stroke-alpha-mask",
+			input: "StrokePaint",
+			target: `<defs><mask id="m" mask-type="alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="16" height="12"><rect x="2" y="2" width="7" height="7" fill="white" fill-opacity="0.6"/></mask></defs><g transform="translate(1 0) scale(0.9 1)"><path d="M2 5H12" fill="none" stroke="#30b080" stroke-width="5" mask="url(#m)" filter="url(#lighting)"/></g>`,
+		},
+	}
+	for _, primitive := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		for _, tc := range cases {
+			t.Run(primitive+"/"+tc.name, func(t *testing.T) {
+				got := renderLightingPaintAlphaInput(t, primitive, tc.input, tc.target)
+				want := renderLightingPaintAlphaInput(t, primitive, "SourceGraphic", tc.target)
+				if !bytes.Equal(got, want) {
+					t.Fatalf("%s Lighting paint input differs from SourceGraphic after clip/mask composition", tc.input)
+				}
+			})
+		}
+	}
+}
+
+// Source: filter_lighting_paint_fallback_current_color_render_test.go
+func TestSVGLightingPaintFallbackCurrentColorMatchesSourceGraphic(t *testing.T) {
+	cases := []struct {
+		name string
+		input string
+		target string
+	}{
+		{
+			name: "fill-currentColor-fallback",
+			input: "FillPaint",
+			target: `<g color="#8040c0"><rect x="2" y="2" width="10" height="7" fill="url(#missing-fill) currentColor" stroke="none" filter="url(#lighting)"/></g>`,
+		},
+		{
+			name: "stroke-currentColor-fallback",
+			input: "StrokePaint",
+			target: `<g color="#20a060"><path d="M2 5H12" fill="none" stroke="url('#missing-stroke') currentColor" stroke-width="5" filter="url(#lighting)"/></g>`,
+		},
+	}
+	for _, primitive := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		for _, tc := range cases {
+			t.Run(primitive+"/"+tc.name, func(t *testing.T) {
+				got := renderLightingPaintAlphaInput(t, primitive, tc.input, tc.target)
+				want := renderLightingPaintAlphaInput(t, primitive, "SourceGraphic", tc.target)
+				if !bytes.Equal(got, want) {
+					t.Fatalf("%s Lighting %s fallback differs from SourceGraphic", primitive, tc.name)
+				}
+			})
+		}
+	}
+}
+
+// Source: filter_lighting_paint_fallback_reference_render_test.go
+func TestSVGLightingPaintFallbackWithCyclicServersMatchesSourceGraphic(t *testing.T) {
+	cases := []struct {
+		name string
+		input string
+		target string
+	}{
+		{
+			name: "fill-cyclic-gradient",
+			input: "FillPaint",
+			target: `<defs><linearGradient id="a" href="#b"/><linearGradient id="b" href="#a"/></defs><rect x="2" y="2" width="10" height="7" fill="url(#a) #d05030" stroke="none" filter="url(#lighting)"/>`,
+		},
+		{
+			name: "stroke-cyclic-gradient",
+			input: "StrokePaint",
+			target: `<defs><linearGradient id="a" href="#b"/><linearGradient id="b" href="#a"/></defs><path d="M2 5H12" fill="none" stroke="url(#a) #30b080" stroke-width="5" filter="url(#lighting)"/>`,
+		},
+		{
+			name: "fill-cyclic-pattern",
+			input: "FillPaint",
+			target: `<defs><pattern id="a" href="#b"/><pattern id="b" href="#a"/></defs><rect x="2" y="2" width="10" height="7" fill="url(#a) #d05030" stroke="none" filter="url(#lighting)"/>`,
+		},
+	}
+	for _, primitive := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		for _, tc := range cases {
+			t.Run(primitive+"/"+tc.name, func(t *testing.T) {
+				got := renderLightingPaintAlphaInput(t, primitive, tc.input, tc.target)
+				want := renderLightingPaintAlphaInput(t, primitive, "SourceGraphic", tc.target)
+				if !bytes.Equal(got, want) {
+					t.Fatalf("%s fallback paint input differs from SourceGraphic for %s", tc.input, tc.name)
+				}
+			})
+		}
+	}
+}
+
+
+func TestSVGLightingResolvedPaintServersOverrideFallback(t *testing.T) {
+	cases := []struct {
+		name string
+		input string
+		target string
+	}{
+		{
+			name: "fill-inherited-gradient",
+			input: "FillPaint",
+			target: `<defs><linearGradient id="base"><stop offset="0" stop-color="#d05030"/><stop offset="1" stop-color="#d05030"/></linearGradient><linearGradient id="paint" href="#base"/></defs><rect x="2" y="2" width="10" height="7" fill="url(#paint) blue" stroke="none" filter="url(#lighting)"/>`,
+		},
+		{
+			name: "stroke-inherited-pattern",
+			input: "StrokePaint",
+			target: `<defs><pattern id="base" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="4" height="4" fill="#30b080"/></pattern><pattern id="paint" href="#base"/></defs><path d="M2 5H12" fill="none" stroke="url(#paint) blue" stroke-width="5" filter="url(#lighting)"/>`,
+		},
+	}
+	for _, primitive := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		for _, tc := range cases {
+			t.Run(primitive+"/"+tc.name, func(t *testing.T) {
+				got := renderLightingPaintAlphaInput(t, primitive, tc.input, tc.target)
+				want := renderLightingPaintAlphaInput(t, primitive, "SourceGraphic", tc.target)
+				if !bytes.Equal(got, want) {
+					t.Fatalf("%s resolved server did not preserve its paint over fallback for %s", tc.input, tc.name)
+				}
+			})
+		}
+	}
+}
+
+// Source: filter_lighting_parse_test.go
+func lightingNode(name string, attrs map[string]string, children ...*svgNode) *svgNode {
+	if attrs == nil { attrs = map[string]string{} }
+	return &svgNode{name: name, attrs: attrs, children: children}
+}
+
+func TestParseSVGFilterLightingDefaultsAndLightSources(t *testing.T) {
+	tests := []struct {
+		name string
+		primitive *svgNode
+		wantKind string
+	}{
+		{
+			name: "diffuse distant light",
+			primitive: lightingNode("feDiffuseLighting", nil,
+				lightingNode("metadata", nil, lightingNode("rdf:RDF", nil, lightingNode("rdf:Description", nil))),
+				lightingNode("feDistantLight", nil)),
+			wantKind: "feDistantLight",
+		},
+		{
+			name: "diffuse point light",
+			primitive: lightingNode("feDiffuseLighting", map[string]string{"surfaceScale":"2.5", "diffuseConstant":"0.8", "kernelUnitLength":"2 3"},
+				lightingNode("fePointLight", map[string]string{"x":"10", "y":"20", "z":"30"})),
+			wantKind: "fePointLight",
+		},
+		{
+			name: "specular spot light",
+			primitive: lightingNode("feSpecularLighting", map[string]string{"specularConstant":"0.7", "specularExponent":"24", "lighting-color":"#abcdef"},
+				lightingNode("title", nil), lightingNode("feSpotLight", map[string]string{"x":"1", "y":"2", "z":"3", "pointsAtX":"4", "pointsAtY":"5", "pointsAtZ":"6", "specularExponent":"8", "limitingConeAngle":"45"})),
+			wantKind: "feSpotLight",
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			got, err := parseSVGFilterLighting(test.primitive)
+			if err != nil { t.Fatal(err) }
+			if got.light.kind != test.wantKind { t.Fatalf("light kind = %q, want %q", got.light.kind, test.wantKind) }
+			if got.lightingColor == "" { t.Fatal("lighting-color default was not populated") }
+		})
+	}
+}
+
+func TestParseSVGFilterLightingRejectsInvalidContent(t *testing.T) {
+	tests := []struct {
+		name string
+		primitive *svgNode
+		want string
+	}{
+		{"missing light", lightingNode("feDiffuseLighting", nil), "requires exactly one"},
+		{"duplicate lights", lightingNode("feDiffuseLighting", nil, lightingNode("fePointLight", nil), lightingNode("feDistantLight", nil)), "exactly one"},
+		{"unknown child", lightingNode("feDiffuseLighting", nil, lightingNode("feUnknownLight", nil)), "lighting child"},
+		{"nested light child", lightingNode("feDiffuseLighting", nil, lightingNode("fePointLight", nil, lightingNode("g", nil))), "must not contain child"},
+		{"negative surface scale", lightingNode("feDiffuseLighting", map[string]string{"surfaceScale":"-1"}, lightingNode("fePointLight", nil)), "surfaceScale"},
+		{"negative diffuse constant", lightingNode("feDiffuseLighting", map[string]string{"diffuseConstant":"-0.1"}, lightingNode("fePointLight", nil)), "diffuseConstant"},
+		{"specular exponent too high", lightingNode("feSpecularLighting", map[string]string{"specularExponent":"129"}, lightingNode("fePointLight", nil)), "specularExponent"},
+		{"zero kernel unit", lightingNode("feDiffuseLighting", map[string]string{"kernelUnitLength":"0"}, lightingNode("fePointLight", nil)), "kernelUnitLength"},
+		{"invalid lighting color", lightingNode("feDiffuseLighting", map[string]string{"lighting-color":"not-a-color"}, lightingNode("fePointLight", nil)), "lighting-color"},
+		{"distant elevation range", lightingNode("feDiffuseLighting", nil, lightingNode("feDistantLight", map[string]string{"elevation":"91"})), "elevation"},
+		{"spot exponent range", lightingNode("feSpecularLighting", nil, lightingNode("feSpotLight", map[string]string{"specularExponent":"0"})), "specularExponent"},
+		{"spot cone range", lightingNode("feDiffuseLighting", nil, lightingNode("feSpotLight", map[string]string{"limitingConeAngle":"181"})), "limitingConeAngle"},
+		{"non-finite coordinate", lightingNode("feDiffuseLighting", nil, lightingNode("fePointLight", map[string]string{"x":"NaN"})), "invalid SVG"},
+		{"non-SVG hexadecimal number", lightingNode("feDiffuseLighting", nil, lightingNode("fePointLight", map[string]string{"x":"0x1p2"})), "invalid SVG"},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			_, err := parseSVGFilterLighting(test.primitive)
+			if err == nil || !strings.Contains(err.Error(), test.want) {
+				t.Fatalf("parseSVGFilterLighting error = %v, want substring %q", err, test.want)
+			}
+		})
+	}
+}
+
+func TestParseSVGFilterLightingRequiresLightingPrimitive(t *testing.T) {
+	if _, err := parseSVGFilterLighting(lightingNode("feOffset", nil)); err == nil {
+		t.Fatal("expected non-lighting primitive to be rejected")
+	}
+}
+
+ 
+func TestParseSVGFilterLightingAcceptsWideSpotCone(t *testing.T) {
+	got, err := parseSVGFilterLighting(lightingNode("feDiffuseLighting", nil,
+		lightingNode("feSpotLight", map[string]string{"limitingConeAngle": "120"})))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if angle := got.light.values["limitingConeAngle"]; angle != 120 {
+		t.Fatalf("limitingConeAngle = %v, want 120", angle)
+	}
+}
+
+
+func TestParseSVGFilterLightingAppliesNormativeDefaults(t *testing.T) {
+	tests := []struct {
+		name string
+		primitive *svgNode
+		wantKind string
+		wantValues map[string]float64
+	}{
+		{
+			name: "diffuse distant light",
+			primitive: lightingNode("feDiffuseLighting", nil, lightingNode("feDistantLight", nil)),
+			wantKind: "feDistantLight",
+			wantValues: map[string]float64{"azimuth": 0, "elevation": 0},
+		},
+		{
+			name: "diffuse point light",
+			primitive: lightingNode("feDiffuseLighting", nil, lightingNode("fePointLight", nil)),
+			wantKind: "fePointLight",
+			wantValues: map[string]float64{"x": 0, "y": 0, "z": 0},
+		},
+		{
+			name: "specular spot light",
+			primitive: lightingNode("feSpecularLighting", nil, lightingNode("feSpotLight", nil)),
+			wantKind: "feSpotLight",
+			wantValues: map[string]float64{
+				"x": 0, "y": 0, "z": 0,
+				"pointsAtX": 0, "pointsAtY": 0, "pointsAtZ": 0,
+				"specularExponent": 1,
+			},
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := parseSVGFilterLighting(tc.primitive)
+			if err != nil {
+				t.Fatalf("parseSVGFilterLighting: %v", err)
+			}
+			if got.surfaceScale != 1 {
+				t.Errorf("surfaceScale = %v, want default 1", got.surfaceScale)
+			}
+			if got.kernelUnitX != 1 || got.kernelUnitY != 1 {
+				t.Errorf("kernelUnitLength defaults = (%v,%v), want (1,1)", got.kernelUnitX, got.kernelUnitY)
+			}
+			if got.lightingColor != "white" {
+				t.Errorf("lighting-color default = %q, want white", got.lightingColor)
+			}
+			if got.light.kind != tc.wantKind {
+				t.Fatalf("light kind = %q, want %q", got.light.kind, tc.wantKind)
+			}
+			for key, want := range tc.wantValues {
+				if value, ok := got.light.values[key]; !ok || value != want {
+					t.Errorf("light %s = %v (present %v), want %v", key, value, ok, want)
+				}
+			}
+			if _, exists := got.light.values["limitingConeAngle"]; exists {
+				t.Error("omitted limitingConeAngle must remain absent, not become an explicit zero-degree cone")
+			}
+			if tc.primitive.name == "feDiffuseLighting" {
+				if got.diffuseConstant != 1 {
+					t.Errorf("diffuseConstant default = %v, want 1", got.diffuseConstant)
+				}
+			}
+			if tc.wantKind == "feSpecularLighting" {
+				if got.specularConstant != 1 || got.specularExponent != 1 {
+					t.Errorf("specular defaults = constant %v, exponent %v; want (1,1)", got.specularConstant, got.specularExponent)
+				}
+			}
+		})
+	}
+}
+
+
+func TestParseSVGFilterLightingDistinguishesOmittedAndZeroLimitingCone(t *testing.T) {
+	parse := func(attrs map[string]string) svgFilterLightingParameters {
+		t.Helper()
+		got, err := parseSVGFilterLighting(lightingNode("feDiffuseLighting", nil,
+			lightingNode("feSpotLight", attrs)))
+		if err != nil {
+			t.Fatalf("parseSVGFilterLighting(%v): %v", attrs, err)
+		}
+		return got
+	}
+
+	omitted := parse(nil)
+	if _, exists := omitted.light.values["limitingConeAngle"]; exists {
+		t.Fatal("omitted limitingConeAngle must not create a limiting cone")
+	}
+
+	explicitZero := parse(map[string]string{"limitingConeAngle": "0"})
+	if angle, exists := explicitZero.light.values["limitingConeAngle"]; !exists || angle != 0 {
+		t.Fatalf("explicit limitingConeAngle=0 stored as (%v, present %v), want (0, true)", angle, exists)
+	}
+
+	explicitMaximum := parse(map[string]string{"limitingConeAngle": "180"})
+	if angle, exists := explicitMaximum.light.values["limitingConeAngle"]; !exists || angle != 180 {
+		t.Fatalf("explicit limitingConeAngle=180 stored as (%v, present %v), want (180, true)", angle, exists)
+	}
+}
+
+
+func TestParseSVGFilterLightingExpandsKernelUnitLengthComponents(t *testing.T) {
+	tests := []struct {
+		name string
+		raw string
+		wantX, wantY float64
+	}{
+		{name: "single value expands to both axes", raw: "1.25", wantX: 1.25, wantY: 1.25},
+		{name: "comma-separated anisotropic values", raw: "0.5, 2.75", wantX: 0.5, wantY: 2.75},
+		{name: "whitespace-separated anisotropic values", raw: "0.75 3.5", wantX: 0.75, wantY: 3.5},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := parseSVGFilterLighting(lightingNode("feDiffuseLighting",
+				map[string]string{"kernelUnitLength": tc.raw},
+				lightingNode("feDistantLight", nil)))
+			if err != nil {
+				t.Fatalf("parseSVGFilterLighting: %v", err)
+			}
+			if got.kernelUnitX != tc.wantX || got.kernelUnitY != tc.wantY {
+				t.Fatalf("kernelUnitLength = (%v,%v), want (%v,%v)", got.kernelUnitX, got.kernelUnitY, tc.wantX, tc.wantY)
+			}
+		})
+	}
+}
+
+
+func TestParseSVGFilterDistantLightAcceptsAzimuthWrapAndElevationEndpoints(t *testing.T) {
+	tests := []struct {
+		name string
+		azimuth, elevation string
+		wantAzimuth, wantElevation float64
+	}{
+		{name: "negative multi-turn azimuth and lower elevation endpoint", azimuth: "-720", elevation: "-90", wantAzimuth: -720, wantElevation: -90},
+		{name: "wrapped azimuth and upper elevation endpoint", azimuth: "450", elevation: "90", wantAzimuth: 450, wantElevation: 90},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := parseSVGFilterLighting(lightingNode("feDiffuseLighting", nil,
+				lightingNode("feDistantLight", map[string]string{
+					"azimuth": tc.azimuth, "elevation": tc.elevation,
+				})))
+			if err != nil {
+				t.Fatalf("parseSVGFilterLighting: %v", err)
+			}
+			if got.light.values["azimuth"] != tc.wantAzimuth || got.light.values["elevation"] != tc.wantElevation {
+				t.Fatalf("DistantLight angles = (%v,%v), want (%v,%v)",
+					got.light.values["azimuth"], got.light.values["elevation"], tc.wantAzimuth, tc.wantElevation)
+			}
+		})
+	}
+}
+
+
+func TestParseSVGFilterLightingAcceptsInertAnimationChildrenOnLightSource(t *testing.T) {
+	for _, name := range []string{"feDistantLight", "fePointLight", "feSpotLight"} {
+		t.Run(name, func(t *testing.T) {
+			light := lightingNode(name, nil,
+				lightingNode("title", nil),
+				lightingNode("animate", map[string]string{"attributeName": "x"}),
+				lightingNode("script", nil),
+				lightingNode("set", map[string]string{"attributeName": "y"}))
+			primitive := lightingNode("feDiffuseLighting", nil, light)
+			if _, err := parseSVGFilterLighting(primitive); err != nil {
+				t.Fatalf("expected permitted inert light-source children: %v", err)
+			}
+		})
+	}
+}
+
+func TestParseSVGFilterLightingRejectsUnsupportedLightSourceChild(t *testing.T) {
+	primitive := lightingNode("feDiffuseLighting", nil,
+		lightingNode("fePointLight", nil, lightingNode("feOffset", nil)))
+	if _, err := parseSVGFilterLighting(primitive); err == nil {
+		t.Fatal("expected unsupported light-source child to be rejected")
+	}
+}
+
+func TestParseSVGFilterLightingRejectsAnimationDirectlyOnPrimitive(t *testing.T) {
+	primitive := lightingNode("feDiffuseLighting", nil,
+		lightingNode("animate", nil),
+		lightingNode("fePointLight", nil))
+	if _, err := parseSVGFilterLighting(primitive); err == nil {
+		t.Fatal("expected animation directly inside lighting primitive to be rejected")
 	}
 }
