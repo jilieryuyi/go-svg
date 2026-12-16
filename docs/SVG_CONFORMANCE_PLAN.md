@@ -4540,3 +4540,12 @@ SVG 1.1 Appendix F.6.2 and SVG 2 §9.5.1 specify that negative signs on elliptic
 Implementation: removed the premature negative-radius rejection in the A/a path-command parser. The existing arc conversion remains responsible for using absolute radii. Added TestSVGArcNegativeRadiiUseAbsoluteValues to the consolidated path_parser_test.go; it compares parsed geometry and rendered pixels for negative rx, negative ry, and both negative.
 
 Status: implementation and regression tests committed; tests not executed in this environment. Focused/full Go test runs and independent renderer comparison remain pending. Next: handle out-of-range arc flag numeric values per the SVG 1.1/2 implementation notes, and verify parser tokenization permits the complete specified flag grammar.
+
+
+## L417 — Zero-length SVG subpath stroke-linecap (2026-12-16)
+
+SVG 2 §9.4 and §9.5.3 define effective path direction and require zero-length subpaths to paint round/square linecaps. For a wholly zero-length path, its effective tangent points along positive X. The renderer already emitted a round disk but omitted square caps because its cap construction returned when the adjacent-point distance was zero.
+
+Implementation: affineStrokeSolid now detects a wholly zero-length subpath before building segment polygons. It paints a full disk for round, an axis-aligned centered square for square (positive-X effective tangent), and nothing for butt. The generated geometry is transformed and passed through the same paint-union path as other stroke geometry.
+
+Added TestSVGZeroLengthSubpathLineCapRendering to path_parser_test.go, checking butt/round/square at center, corner, and outside pixels. Status: implementation and tests committed; not executed. Follow-up: verify zero-length segments at the start/end of otherwise non-zero paths use the nearest non-zero segment's effective tangent, and cover closed subpaths plus marker vertices.
