@@ -38058,7 +38058,7 @@ func TestSVGFilterGaussianEdgeModesOnePixelAxisMatchSamplingAndBounds(t *testing
 		src.SetRGBA(bounds.Min.X, bounds.Min.Y+y, color.RGBA{R: value, G: value, B: value, A: 255})
 	}
 	const sx, sy = 0.75, 1.25
-	vertical := gaussianKernel(sy)
+	horizontal, vertical := gaussianKernel(sx), gaussianKernel(sy)
 	for _, mode := range []string{"none", "duplicate", "wrap", "mirror"} {
 		t.Run(mode, func(t *testing.T) {
 			dst, tmp := image.NewRGBA(bounds), image.NewRGBA(bounds)
@@ -38067,9 +38067,15 @@ func TestSVGFilterGaussianEdgeModesOnePixelAxisMatchSamplingAndBounds(t *testing
 				var want float64
 				for k, weight := range vertical {
 					index, ok := blurEdgeIndex(y+k-len(vertical)/2, bounds.Min.Y, bounds.Max.Y, mode)
-					if ok {
-						want += float64(src.RGBAAt(bounds.Min.X, index).R) * weight
+					if !ok { continue }
+					var horizontalSum float64
+					for hk, horizontalWeight := range horizontal {
+						xIndex, xOK := blurEdgeIndex(bounds.Min.X+hk-len(horizontal)/2, bounds.Min.X, bounds.Max.X, mode)
+						if xOK {
+							horizontalSum += float64(src.RGBAAt(xIndex, index).R) * horizontalWeight
+						}
 					}
+					want += float64(filterByte(horizontalSum)) * weight
 				}
 				if got, expected := dst.RGBAAt(bounds.Min.X, y).R, filterByte(want); got != expected {
 					t.Fatalf("one-pixel-axis %s blur at y=%d = %d, want %d", mode, y, got, expected)
