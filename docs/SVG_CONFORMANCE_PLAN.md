@@ -3804,3 +3804,17 @@ Both fixtures are authored but unexecuted. They do not establish conformance unt
 - `TestPatternHrefMiddleChildrenReplaceBasePatternContent`
 
 测试均为已编写、未执行状态。下一阶段继续验证 Pattern units 和几何属性逐项继承/覆盖，不把未经执行的测试标记为通过。
+
+
+### L313 — Pattern 坐标系统与几何属性独立继承（2026-12-16）
+
+新增六项整图像素对照测试：
+
+- `TestPatternHrefPatternUnitsOverridesIndependently`
+- `TestPatternHrefPatternContentUnitsOverridesIndependently`
+- `TestPatternHrefXOverrideDoesNotChangeOtherGeometry`
+- `TestPatternHrefYOverrideDoesNotChangeOtherGeometry`
+- `TestPatternHrefWidthOverrideDoesNotChangeOtherGeometry`
+- `TestPatternHrefHeightOverrideDoesNotChangeOtherGeometry`
+
+覆盖两个 units 属性独立覆盖，以及 x/y/width/height 各自覆盖时其他几何属性仍沿 href 链继承。全部为已编写、未执行状态。下一步补充混合层级组合覆盖、百分比坐标与非法值边界，并根据执行结果决定是否修改生产实现。
