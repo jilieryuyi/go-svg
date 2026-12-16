@@ -4651,3 +4651,10 @@ Strengthened `TestNestedMarkerReferencesRespectReferenceDepthLimit` to call `ren
 
 
 L447 follow-up: the pattern-cache cleanup assertion checks that the cache pointer is nil after `renderTreeWithBudget` closes the render-scoped cache.
+
+
+## L481 — Marker percentage reference coordinates and viewBox mapping (2026-12-16)
+
+Added `TestRenderMarkerPercentageReferenceCoordinatesMatchViewBoxUnits` to the existing `marker_test.go`. It compares complete rendered rasters for percentage and equivalent numeric reference coordinates under a non-zero-origin, non-square marker viewBox with `xMidYMid meet`. This is regression coverage only; it does not claim runtime success or full SVG marker conformance. No new test file and no production change.
+
+Next: L482 — exercise marker-start/mid/end placement across compound subpaths under composed rotation, non-uniform scale, and skew, using equivalent world-space fixtures and the same consolidated test file. Run focused Go tests, full `go test ./...`, `go vet ./...`, and a named independent renderer comparison when local execution is available.
