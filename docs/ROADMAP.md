@@ -9209,3 +9209,14 @@ L641 follow-up (2026-12-17): added viewport-aware percentage resolution for `cir
 
 
 L641 nested image follow-up (2026-12-17): added `TestImagePercentageLengthsUseNestedViewBoxViewport` to the existing `image_element_test.go`. The test checks image bounds in nested viewBox user units and rendered pixels after the nested viewport transform, including samples outside the image and viewport. No additional test file was introduced. Both root and nested image percentage tests are source-authored and remain unexecuted.
+
+
+### L641 progress — SVG image intrinsic auto sizing (2026-12-17)
+
+- Added shared `svgImageConcreteSize` logic for `image` width/height values omitted or set to `auto`. For decoded raster resources, both auto dimensions use intrinsic pixel dimensions; a single auto dimension is derived from the intrinsic aspect ratio while the explicit dimension retains its viewport-aware length resolution.
+- Updated raster painting to decode before finalizing auto dimensions, then use the concrete size for image positioning, clipping, and sampling.
+- Updated viewport-aware image geometry measurement to obtain intrinsic decoded dimensions when either dimension is auto, using the render-scoped resource budget when supplied (and a bounded local budget for standalone geometry queries).
+- Added `TestImageAutoDimensionsUseIntrinsicRasterSize` to the existing `image_element_test.go`, covering omitted dimensions, explicit `auto`, width-only and height-only sizing, geometry bounds, and rendered pixels. No new test file was created.
+- Scope note: this implementation currently uses decoded raster dimensions as intrinsic dimensions. SVG data-URI intrinsic sizing metadata (absolute intrinsic dimensions vs aspect-ratio-only/default object sizing) still needs a dedicated spec-aligned pass; do not treat this as complete coverage of every embedded SVG auto-sizing case.
+
+**Status: committed source and regression tests — not executed.** No local Go test, gofmt, vet, or external renderer comparison has been run. L641 remains open.
