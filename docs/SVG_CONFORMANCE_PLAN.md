@@ -4779,3 +4779,8 @@ Source audit found that the `rect`, `circle`, and `ellipse` render branches pain
 ## L498 — Assert visible Marker output on every SVG basic shape (2026-12-16)
 
 Added `TestRenderMarkersPaintVisiblePixelsOnAllBasicShapes` to the existing `marker_test.go`. The regression covers line, polyline, polygon, rect, circle, and ellipse. For each, it renders with marker-start/end and without marker properties, requires visible red marker pixels, and requires the output to differ from the no-marker rendering. This closes an important test-quality gap: differential parity alone can pass when both sides omit marker paint. Status: authored, not executed. Next: verify actual pixel placement/orientation and ensure closed basic-shape paths produce correct seam vertices.
+
+
+## L498 — Assert visible Marker output on every SVG basic shape (2026-12-16)
+
+Added `TestRenderMarkersPaintVisiblePixelsOnAllBasicShapes` to the existing `marker_test.go`. The regression covers line, polyline, polygon, rect, circle, and ellipse. For each, it renders with marker-start/end and without marker properties, requires visible red marker pixels, and requires the output to differ from the no-marker rendering. This closes an important test-quality gap: differential parity alone can pass when both sides omit marker paint. Status: authored, not executed. Next: verify actual pixel placement/orientation and ensure closed basic-shape paths produce correct seam vertices.
