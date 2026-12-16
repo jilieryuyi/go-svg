@@ -416,3 +416,32 @@ func TestNestedSVGViewportClipsOverflowByDefaultAndHonorsVisible(t *testing.T) {
 		}
 	}
 }
+
+func TestUseWidthAndHeightDoNotResizeReferencedGraphicsElement(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="0 0 12 8">
+		<defs>
+			<rect id="ordinary-rect" x="1" y="1" width="2" height="2" fill="orange"/>
+		</defs>
+		<use href="#ordinary-rect" x="5" y="2" width="6" height="4"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 12, 8
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render(use width/height on ordinary graphics element): %v", err)
+	}
+	isOrange := func(x, y int) bool {
+		p := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+		return p.R > 200 && p.G > 80 && p.G < 210 && p.B < 40 && p.A > 240
+	}
+	for _, p := range [][2]int{{6, 3}, {7, 3}, {6, 4}, {7, 4}} {
+		if !isOrange(p[0], p[1]) {
+			t.Errorf("pixel %v should contain the unscaled referenced rectangle", p)
+		}
+	}
+	for _, p := range [][2]int{{5, 3}, {8, 3}, {9, 3}, {6, 2}, {6, 5}, {10, 5}} {
+		if isOrange(p[0], p[1]) {
+			t.Errorf("pixel %v should remain outside the native-size use instance", p)
+		}
+	}
+}
