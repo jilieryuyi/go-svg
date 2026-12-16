@@ -4598,3 +4598,8 @@ Added TestClosedAllZeroLengthPathMarkerOrientationFallback for closed subpaths c
 Added `TestMarkerOverflowClippingPrecedesMarkerOpacity` to the existing consolidated `marker_test.go`. The grouped hidden/visible overflow cases render marker content extending beyond its viewport while the marker element has `opacity="0.5"`. The test checks that an interior marker pixel is composited at half opacity, hidden overflow leaves the exterior pixel transparent, and visible overflow retains the half-opacity exterior pixel.
 
 This pins the ordering between marker viewport clipping and marker-level opacity without creating another test file. It exercises the existing isolated marker surface and viewport compositing paths; no production behavior was changed. Status: authored, not executed. Focused/full Go execution and independent renderer comparison remain outstanding. Next marker slice: audit marker clipping interactions with transformed viewBox mapping and nested marker content, then test marker opacity with overlapping start/mid/end instances at coincident coordinates.
+
+
+## L438 — Marker descendant ClipPath composition (2026-12-16)
+
+Added `TestMarkerDescendantClipPathRestrictsMarkerContent` to the consolidated `marker_test.go`. The marker viewport is wider than a child rect's userSpaceOnUse ClipPath, and the rendered assertions distinguish a pixel inside the clip region from a pixel outside it but still inside the marker viewport. This checks that marker descendants preserve normal clipPath processing in the marker's mapped coordinate system. No production change was made. Status: authored, not executed. Next: cover marker descendants using Mask, then Filter, retaining the same single marker test file.
