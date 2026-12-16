@@ -6081,3 +6081,10 @@ The test is committed but unexecuted. CSS geometry-property cascade, explicit ze
 Added `TestNestedUsePreservesInnerSymbolViewportAndIgnoresOuterDimensions`. The outer `<use>` references an inner `<use>`; the inner instance references a `<symbol>` and supplies its own x/y and 3×2 viewport override. Assertions verify that the two translations compose, the inner symbol viewport controls the rendered size, and width/height on the outer use do not resize its referenced `<use>` (which does not itself establish a viewport).
 
 This is a regression-coverage increment; no production change was made. The test is committed but unexecuted. Remaining work includes percentage dimensions through nested use chains, transform composition, and style/context inheritance.
+
+
+### SVG protocol increment — L294 percentage geometry through nested use
+
+Added `TestNestedUsePercentagePositionAndSymbolSizeUseContainingViewport`. Both outer and inner `<use>` positions use percentages, and the inner use supplies percentage width/height for the referenced symbol. Pixel assertions cover the expected combined position and 8×4 symbol viewport, and verify that outer width/height do not resize the referenced `<use>` element.
+
+No production change was made. The test is committed but unexecuted; next coverage targets transform composition and context-style inheritance through the same nested reference chain.
