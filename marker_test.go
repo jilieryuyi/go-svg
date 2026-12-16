@@ -3130,3 +3130,32 @@ func TestNonCurveCommandsResetSmoothMarkerTangents(t *testing.T) {
 		})
 	}
 }
+
+// L465 — mixed absolute/relative smooth sequences preserve Marker tangent directions.
+func TestMixedAbsoluteRelativeSmoothSequencesMatchExplicitMarkerTangents(t *testing.T) {
+	render := func(pathData string) []byte {
+		t.Helper()
+		src := []byte(fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="112" height="56" viewBox="0 0 112 56">
+			<defs><marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8"
+				viewBox="0 0 8 8" refX="4" refY="4" orient="auto">
+				<path d="M0 0 L8 4 L0 8 Z" fill="red"/>
+			</marker></defs>
+			<path d="%s" fill="none" stroke="none" marker-start="url(#arrow)"
+				marker-mid="url(#arrow)" marker-end="url(#arrow)"/>
+		</svg>`, pathData))
+		img, err := Render(src, Options{Width:112,Height:56})
+		if err != nil { t.Fatalf("Render(%q): %v",pathData,err) }
+		return append([]byte(nil),img.Pix...)
+	}
+	tests := []struct { name, shorthand, explicit string }{
+		{name:"T t T", shorthand:"M4 40 Q12 8 20 24 T36 24 t16 0 T68 24", explicit:"M4 40 Q12 8 20 24 Q28 40 36 24 Q44 8 52 24 Q60 40 68 24"},
+		{name:"S s S", shorthand:"M4 12 C12 40 20 40 28 24 S44 8 52 24 s16 16 24 0 S92 8 100 24", explicit:"M4 12 C12 40 20 40 28 24 C36 8 44 8 52 24 C60 40 68 40 76 24 C84 8 92 8 100 24"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name,func(t *testing.T){
+			if got,want:=render(tc.shorthand),render(tc.explicit); !bytes.Equal(got,want) {
+				t.Fatalf("mixed absolute/relative smooth commands changed Marker output")
+			}
+		})
+	}
+}
