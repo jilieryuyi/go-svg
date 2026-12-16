@@ -1250,3 +1250,26 @@ func TestCSSAtRulesAreSkippedWithoutDroppingFollowingRules(t *testing.T) {
 		t.Error("unsupported @media block unexpectedly applied nested declaration")
 	}
 }
+
+
+func TestCSSDeclarationTokenizationPreservesNestedAndQuotedSeparators(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg"><style>
+		rect {
+			--label: "value:semi; !important";
+			opacity: calc(1; 2);
+			st\72 oke: blue;
+			fill: red);
+			stroke-width: 3;
+		}
+	</style><rect id="target"/></svg>`))
+	if err != nil { t.Fatal(err) }
+	rect := root.children[1]
+	for property, want := range map[string]string{"--label":`"value:semi; !important"`, "opacity":"calc(1; 2)", "stroke":"blue", "stroke-width":"3"} {
+		if got, ok := styleProperty(rect, property); !ok || got != want {
+			t.Errorf("declaration %s = %q, %v; want %q", property, got, ok, want)
+		}
+	}
+	if _, ok := styleProperty(rect, "fill"); ok {
+		t.Error("malformed declaration with unmatched closing delimiter was accepted")
+	}
+}
