@@ -3066,3 +3066,52 @@ func TestUseSymbolFontRelativeViewportDimensionParity(t *testing.T) {
 		})
 	}
 }
+
+
+// L530: isolate affine transform cases for percentage viewport sizing.
+func TestUseSymbolPercentageDimensionsUnderIndividualTransforms(t *testing.T) {
+	for _, transform := range []string{"rotate(17)", "skewX(23)"} {
+		t.Run(transform, func(t *testing.T) {
+			render := func(width, height string) *image.RGBA {
+				src := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"80\">" +
+					"<defs><symbol id=\"tile\" viewBox=\"0 0 10 10\"><rect width=\"10\" height=\"10\" fill=\"red\"/></symbol></defs>" +
+					"<svg x=\"25\" y=\"20\" width=\"40\" height=\"20\" viewBox=\"5 7 40 20\" transform=\"" + transform + "\">" +
+					"<use href=\"#tile\" x=\"5\" y=\"7\" width=\"" + width + "\" height=\"" + height + "\"/>" +
+					"</svg></svg>")
+				img, err := Render(src, Options{Width: 100, Height: 80})
+				if err != nil { t.Fatalf("Render(%s, %q, %q): %v", transform, width, height, err) }
+				return img
+			}
+			got, want := render("50%", "100%"), render("20", "20")
+			for y:=0;y<80;y++ { for x:=0;x<100;x++ {
+				if a,b:=want.RGBAAt(x,y),got.RGBAAt(x,y); a!=b {
+					t.Fatalf("percentage viewport under %s differs at (%d,%d): got %#v, want %#v",transform,x,y,b,a)
+				}
+			} }
+		})
+	}
+}
+
+// use presentation attributes and stylesheet-computed properties are inherited
+// by descendants of the referenced symbol instance.
+func TestUseSymbolPresentationStyleInheritance(t *testing.T) {
+	for _, tt := range []struct{name, useAttrs, style string}{
+		{"presentation attribute", "fill=\"blue\"", ""},
+		{"inline style", "style=\"fill:blue\"", ""},
+		{"stylesheet", "class=\"paint\"", "<style>.paint { fill: blue; }</style>"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			src := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">" +
+				tt.style +
+				"<defs><symbol id=\"tile\" viewBox=\"0 0 10 10\"><rect width=\"10\" height=\"10\"/></symbol></defs>" +
+				"<use href=\"#tile\" x=\"0\" y=\"0\" width=\"10\" height=\"10\" " + tt.useAttrs + "/>" +
+				"</svg>")
+			img, err := Render(src, Options{Width: 20, Height: 20})
+			if err != nil { t.Fatalf("Render(): %v", err) }
+			got := img.RGBAAt(5,5)
+			if got.B < 250 || got.R > 5 || got.G > 5 || got.A < 250 {
+				t.Fatalf("inherited symbol paint = %#v, want opaque blue", got)
+			}
+		})
+	}
+}
