@@ -2936,3 +2936,4 @@ The escaped `inherit` regression uses a parent with a non-initial viewport align
 CSS-wide keyword coverage now includes stylesheet declarations as well as inline style: uppercase `INITIAL` must override a presentation attribute, and uppercase `INHERIT` must use a styled ancestor computed value. Tests remain source-level until executed.
 
 CSS declaration priority recognizes escaped CSS identifiers for the trailing `!important` flag. The consolidated viewport cascade tests include `!impor\74 ant` followed by a later normal declaration and check that important priority is retained. Runtime validation is pending.
+The viewport regression matrix also checks comment-separated escaped priority syntax and rejects a longer identifier near-match; runtime validation is pending.
