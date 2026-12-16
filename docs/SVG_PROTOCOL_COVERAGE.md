@@ -3913,3 +3913,14 @@ Grouped regressions added to existing `pattern_test.go`:
 - `TestPatternUseDependencyUsesFinalIDTarget`: duplicate ID confirms traversal follows the final target.
 
 Evidence status: **Implemented — unverified**. Go tests, gofmt, vet, and independent renderer comparison have not been executed. Next audit: use-instance inherited style/custom properties and href edge cases (L622).
+
+
+## Paint servers — L622 use-instance custom properties and href edge cases (2026-12-17)
+
+Implemented in `gradient.go` and `pattern.go`: the custom-property resolver supports a fallback ancestor chain for referenced use content. Referenced subtree declarations and ancestors take precedence; missing custom properties can inherit from the use host and its ancestors. Pattern dependency discovery now supplies that host context when traversing a local use target.
+
+Grouped regressions added to existing `pattern_test.go`:
+- `TestPatternUseSubtreeInheritsHostCustomProperties`: nested `var()` fallback resolves a Gradient URL supplied by the use host;
+- `TestPatternUseHrefEmptyAndXLinkFallbackPrecedence`: XLink-only references work, while an explicitly present empty SVG 2 href suppresses XLink fallback.
+
+Evidence status: **Implemented — unverified**. Go tests, gofmt, vet, and independent renderer comparison have not been executed. Next audit: nested use inheritance ordering and custom-property invalidation (L623).
