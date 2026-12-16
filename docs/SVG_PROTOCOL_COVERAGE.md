@@ -3249,3 +3249,5 @@ L581 follow-up — targeted test-symbol hygiene: further scans identified duplic
 
 
 L582 progress — added skewed-transform dependency-bound regressions to the existing filter_test.go tables: fractional 5×3 mirror convolution at a negative, non-zero, one-pixel output origin, and Gaussian mirror blur under the same skewed transform. Expected rectangles include the bilinear sampling fringe. Allocation cropping remains disabled pending execution and independent sampling-footprint verification.
+
+L582 follow-up (2026-12-16): added a grouped fractional anisotropic Gaussian dependency-bound matrix to the existing `filter_test.go`. It covers quarter-turn, skew, and non-uniform-scale transforms, negative/non-zero origins, one-pixel output rectangles, and zero-axis/zero-deviation boundaries. The cases assert transformed `ceil(3*sigma)` support with outward integer rounding. No new test file was added, no production change was justified, and allocation cropping remains disabled. This is authored source-level evidence only; repository-wide declaration validation, gofmt, Go execution, and independent-renderer comparisons remain outstanding.
