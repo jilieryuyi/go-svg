@@ -4818,9 +4818,10 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 		y := svgViewportLength(svgGeometryProperty(n, "y"), 0, viewportHeight, shapeStyle.fontSize, rootFontSize)
 		w := svgViewportLength(svgGeometryProperty(n, "width"), 0, viewportWidth, shapeStyle.fontSize, rootFontSize)
 		h := svgViewportLength(svgGeometryProperty(n, "height"), 0, viewportHeight, shapeStyle.fontSize, rootFontSize)
-		if w < 0 || h < 0 {
-			return floatBounds{}, errors.New("negative rectangle dimensions")
-		}
+		// Negative width/height compute to auto; on rect auto has a used
+		// value of zero. Bounds therefore remain empty instead of failing.
+		if w < 0 { w = 0 }
+		if h < 0 { h = 0 }
 		var bounds floatBounds
 		if w > 0 && h > 0 {
 			bounds.addPoint(x, y)
@@ -5020,7 +5021,9 @@ func nodeGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string
 		y := svgViewportLength(svgGeometryProperty(n, "y"), 0, viewportHeight, 16, 16)
 		w := svgViewportLength(svgGeometryProperty(n, "width"), 0, viewportWidth, 16, 16)
 		h := svgViewportLength(svgGeometryProperty(n, "height"), 0, viewportHeight, 16, 16)
-		if w < 0 || h < 0 { return b, errors.New("negative rectangle dimensions") }
+		// For rect, negative width/height compute to auto and use zero.
+		if w < 0 { w = 0 }
+		if h < 0 { h = 0 }
 		if w > 0 && h > 0 {
 			b.addPoint(x, y)
 			b.addPoint(x+w, y+h)
@@ -5598,6 +5601,12 @@ func svgImageDimensionIsAuto(raw string) bool {
 	return raw == "" || strings.EqualFold(raw, "auto")
 }
 
+func svgDimensionIsNegative(raw string, reference, fontSize, rootFontSize float64) bool {
+	if svgImageDimensionIsAuto(raw) { return false }
+	value := nestedSVGLengthWithFont(raw, math.NaN(), reference, fontSize, rootFontSize)
+	return finiteMatrixValue(value) && value < 0
+}
+
 // svgGeometryProperty resolves SVG geometry properties through the CSS
 // cascade and substitutes custom properties at computed-value time, so
 // measurement and painting use the same winning, computed declaration.
@@ -5674,14 +5683,12 @@ func svgCircleRadius(raw string, viewportWidth, viewportHeight, fontSize, rootFo
 // svgImageConcreteSize applies SVG 2 image auto-sizing after intrinsic image
 // dimensions are known. Explicit lengths retain the current viewport basis.
 func svgImageConcreteSize(rawWidth, rawHeight string, viewportWidth, viewportHeight, fontSize, rootFontSize, intrinsicWidth, intrinsicHeight float64) (float64, float64, error) {
-	widthAuto, heightAuto := svgImageDimensionIsAuto(rawWidth), svgImageDimensionIsAuto(rawHeight)
+	widthAuto := svgImageDimensionIsAuto(rawWidth) || svgDimensionIsNegative(rawWidth, viewportWidth, fontSize, rootFontSize)
+	heightAuto := svgImageDimensionIsAuto(rawHeight) || svgDimensionIsNegative(rawHeight, viewportHeight, fontSize, rootFontSize)
 	width := svgViewportLength(rawWidth, 0, viewportWidth, fontSize, rootFontSize)
 	height := svgViewportLength(rawHeight, 0, viewportHeight, fontSize, rootFontSize)
 	if widthAuto { width = 0 }
 	if heightAuto { height = 0 }
-	if width < 0 || height < 0 {
-		return 0, 0, errors.New("negative SVG image dimensions")
-	}
 	if widthAuto || heightAuto {
 		if intrinsicWidth <= 0 || intrinsicHeight <= 0 || !finiteMatrixValue(intrinsicWidth) || !finiteMatrixValue(intrinsicHeight) {
 			return 0, 0, errors.New("SVG image has invalid intrinsic dimensions")
@@ -5770,7 +5777,14 @@ func nestedSVGViewportProperty(n *svgNode, key string) string {
 }
 
 func nestedSVGViewportSizeInParent(n *svgNode, parentWidth, parentHeight, fontSize, rootFontSize float64) (float64, float64) {
-	return nestedSVGLengthWithFont(nestedSVGViewportProperty(n, "width"), parentWidth, parentWidth, fontSize, rootFontSize), nestedSVGLengthWithFont(nestedSVGViewportProperty(n, "height"), parentHeight, parentHeight, fontSize, rootFontSize)
+	rawWidth, rawHeight := nestedSVGViewportProperty(n, "width"), nestedSVGViewportProperty(n, "height")
+	width := nestedSVGLengthWithFont(rawWidth, parentWidth, parentWidth, fontSize, rootFontSize)
+	height := nestedSVGLengthWithFont(rawHeight, parentHeight, parentHeight, fontSize, rootFontSize)
+	// SVG width/height negative values compute to auto; SVG viewport auto
+	// resolves to 100% of the containing viewport.
+	if svgDimensionIsNegative(rawWidth, parentWidth, fontSize, rootFontSize) { width = parentWidth }
+	if svgDimensionIsNegative(rawHeight, parentHeight, fontSize, rootFontSize) { height = parentHeight }
+	return width, height
 }
 
 // SVG x/y percentages are resolved against the containing viewport, not this
