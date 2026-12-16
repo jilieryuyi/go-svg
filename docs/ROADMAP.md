@@ -7249,3 +7249,9 @@ Added grouped cases to the existing `marker_test.go`:
 - A non-degenerate elliptical arc between quadratic and cubic segments must render a visible `marker-mid`, exercising a real curve/arc/curve junction.
 
 No new test file or production implementation change. Status: authored, not executed; verify the fixture's expected Marker-mid geometry when Go tests can run. Next: add tangent-sensitive comparisons for quadratic/cubic endpoint derivatives adjacent to elliptical arcs, then cover smooth `T`/`S` command reflection at those joins.
+
+## 2026-12-16 — L455 smooth Bezier tangent reflection in Marker rendering
+
+Added a four-case raster-equivalence table to the consolidated `marker_test.go`. It compares smooth quadratic `T` and smooth cubic `S` commands with explicit `Q`/`C` control points, both after their matching curve command and after an elliptical arc (where the smooth command must not inherit an unrelated prior curve control point).
+
+No new test file or production change. Status: authored, not executed. The explicit-control fixtures should be reviewed alongside the renderer's smooth-command parser before treating them as conformance evidence. Next: extend smooth-command equivalence to repeated relative commands and multiple subpaths, then resume arc endpoint tangent comparisons against analytically equivalent curve fixtures.
