@@ -2486,3 +2486,10 @@ Confirmed SVG gradient interpolation is per-channel RGBA interpolation in the se
 Added four grouped regressions to gradient_test.go: transparent red to opaque lime vectors in both color spaces, zero-alpha RGB retention, transparent-keyword semantics, and public Render source-over composition over white. No new test file.
 
 Evidence status: test source committed on main but not executed. gofmt, focused/full Go tests, vet, and independent renderer comparison remain outstanding; no CI pass is claimed.
+
+
+### L365 — Alpha-bearing stop-color syntax and computed alpha (2026-12-16)
+
+Added regression coverage for rgba(), modern rgb() slash-alpha, 4-digit hex, and 8-digit hex stop colors. Verified stop-opacity multiplies the stop-color alpha component; the resulting alpha is then interpolated independently from RGB in sRGB and linearRGB. Added currentColor and explicit inherit tests with alpha-bearing computed colors. Four test functions were added to the existing gradient_test.go; no new test file or production code change.
+
+Evidence status: tests committed on main but not executed. GitHub Actions workflow file is configured for main pushes, but no run was returned for the latest test commit. Formatting, focused/full Go tests, vet, and independent renderer comparison remain outstanding.
