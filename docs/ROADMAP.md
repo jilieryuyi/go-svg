@@ -7188,3 +7188,7 @@ Fixed marker direction metadata for SVG elliptical arcs. The parser previously i
 ## 2026-12-16 — L436 rotated and large-arc tangent coverage
 
 Added consolidated marker regressions for rotated elliptical arcs, large-arc selection, reverse sweep, and rotation-sensitive endpoint derivatives. The test rejects invalid/zero tangent vectors and checks that parameter changes which select different arc geometry do not collapse to the same tangent direction. Tests remain in marker_test.go. Execution and independent reference-vector comparison are pending.
+
+## 2026-12-16 — L437 independent Arc tangent references
+
+Added reference checks derived directly from ellipse parameterization and its analytic derivative for rotated small arcs, rotated large arcs, and reverse sweep. Added a radii-correction fixture whose endpoint chord forces the SVG radii scaling step, with expected tangent directions from the corrected ellipse. All cases remain consolidated in marker_test.go. Execution is pending; do not treat these regressions as passing until run in a Go environment.
