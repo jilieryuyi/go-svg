@@ -2697,3 +2697,9 @@ Runtime validation remains pending.
 Improved An+B formula token validation and `nth-child(... of ...)` clause scanning. Regression coverage includes malformed whitespace, filtered sibling lists, reverse positions, and foreign namespace type positions. Tests remain grouped in color_test.go.
 
 Runtime validation remains pending.
+
+### L398 — namespace selector boundaries
+
+Namespace-qualified universal type selectors and escaped pipe/local-name handling are now covered. Escaped pipes are no longer treated as namespace separators during selector preprocessing. Regressions remain in color_test.go.
+
+Runtime validation remains pending.
