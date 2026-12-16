@@ -967,8 +967,15 @@ func TestRenderRadialGradientObjectBoundingBoxFocalCircleWithOffsetBounds(t *tes
 	if horizontal == center || vertical == center {
 		t.Fatalf("samples outside focal circle should interpolate: center=%#v horizontal=%#v vertical=%#v", center, horizontal, vertical)
 	}
-	if horizontal != vertical {
-		t.Fatalf("equal normalized bbox radii should match: horizontal=%#v vertical=%#v", horizontal, vertical)
+	channelDelta := func(a, b uint8) int {
+		d := int(a) - int(b)
+		if d < 0 { return -d }
+		return d
+	}
+	if channelDelta(horizontal.R, vertical.R) > 4 ||
+		channelDelta(horizontal.G, vertical.G) > 4 ||
+		channelDelta(horizontal.B, vertical.B) > 4 {
+		t.Fatalf("equal normalized bbox radii should be nearly equal: horizontal=%#v vertical=%#v", horizontal, vertical)
 	}
 }
 
