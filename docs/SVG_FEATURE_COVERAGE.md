@@ -741,7 +741,7 @@ This slice does not claim complete closed-path marker conformance.
 
 | Feature slice | Status | Evidence | Remaining gap |
 |---|---|---|---|
-| Marker-start/end produce visible output on line, polyline, polygon, rect, circle, and ellipse | Regression authored; unverified | `marker_test.go` — `TestRenderMarkersPaintVisiblePixelsOnAllBasicShapes` | Execute test; assert per-shape marker locations and orientation, not only nonzero red pixels |
+| Marker-start/end produce visible output on line, polyline, polygon, rect, circle, and ellipse | Regression authored; unverified | `marker_test.go` — `TestRenderMarkersAreVisibleAtExpectedVerticesOnAllBasicShapes` | Execute test; assert per-shape marker locations and orientation, not only nonzero red pixels |
 
 
 ## L499–L501 — Marker viewport overflow and placement
@@ -751,3 +751,11 @@ This slice does not claim complete closed-path marker conformance.
 | Omitted marker overflow clips like explicit hidden under composed affine transforms | Regression authored; unverified | `marker_test.go` — `TestRenderMarkerOverflowDefaultsToHiddenUnderAffineTransforms` | Execute locally and confirm viewport clipping under the renderer's transform composition. |
 | Explicit marker overflow auto behaves like visible; scroll behaves like hidden | Production fix and regression authored; unverified | `marker.go` marker viewport compositing; L499 regression | Verify CSS cascade/presentation-attribute precedence and execute focused tests. |
 | Marker-start/end paint at expected vertices on all six SVG basic shapes; marker-mid at known vertices | Regression authored; unverified | `marker_test.go` — `TestRenderMarkersAreVisibleAtExpectedVerticesOnAllBasicShapes` | Execute locally; validate closed-shape seam semantics and curve marker locations against SVG 2/reference output. |
+
+
+## L502 — Nested-transform parity fixture correction
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Rect vs equivalent Path under nested affine transforms with start/mid/end markers | Fixture corrected; unverified | `marker_test.go` — `TestRenderBasicShapeMarkersUnderNestedTransformsMatchEquivalentPath` | Execute test and verify pixel parity; continue with closed-shape seam orientation |
+| Basic-shape marker visibility and expected vertices | Regression retained; unverified | `TestRenderMarkersAreVisibleAtExpectedVerticesOnAllBasicShapes` | Confirm direction/orientation at closed seams and generated ellipse vertices |
