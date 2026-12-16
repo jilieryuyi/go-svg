@@ -3972,3 +3972,8 @@ Audited href selection paths for <use> (three code paths in engine.go), <image>,
 ## L337 — Empty href precedence in paint-server templates (2026-12-16)
 
 Added regression coverage for Gradient and Pattern definitions that contain both href="" and a valid xlink:href. Gradient parsing must keep the derived Gradient standalone with no inherited stops; Pattern rendering must not inherit the referenced template's tile content. These cases exercise actual resolver/render paths and pin down attribute-presence precedence across both paint-server template types. Tests are consolidated into existing gradient_test.go and pattern_test.go. Runtime execution pending.
+
+
+## L338 — Empty href precedence for feImage (2026-12-16)
+
+Added `TestSVGFilterFeImagePresentEmptyHrefDoesNotUseXLinkFallback` in the existing `filter_test.go`. The fixture supplies an empty unprefixed `href` and a valid `xlink:href` target. Filter execution must reject the missing/empty source rather than render the legacy target, and the temporary pixel budget must remain unchanged. Existing `<image>` coverage already includes the equivalent empty-href fallback regression. Runtime execution pending.
