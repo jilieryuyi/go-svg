@@ -9180,3 +9180,13 @@ L640 completed its source-level transform-order and effect-target geometry audit
 - Keep viewBox origin, nested viewport, transformed target, zero/negative dimensions, and finite-overflow boundaries explicit. Do not silently treat parser acceptance as rendering coverage.
 
 **Exit criteria:** rendering and geometry bounds agree for each supported percentage basis; focused/full Go tests and vet execute successfully; representative effect composition is reference-compared. Until then, mark authored source as unverified.
+
+
+### L641 progress — rectangle percentage lengths and nested viewBox geometry (2026-12-17)
+
+- Added `TestClipPathObjectBoundingBoxTracksPercentageRectInNestedViewBox` to the existing `clip_test.go`. The fixture uses a nested SVG whose physical viewport is 20×10 while its viewBox is 10×10; a percentage-positioned/sized rectangle must be measured in viewBox user units, mapped through the nested viewport, then clipped against the resulting object bounding box.
+- Added viewport-aware rectangle geometry measurement for x/y/width/height and changed rectangle raster rendering to use the same active viewport percentage basis (and the existing physical/font-relative length parser).
+- Corrected viewport-aware geometry traversal to pass viewBox width/height—not the physical nested viewport dimensions—to descendants when a nested SVG has a viewBox. This keeps percentage geometry bounds aligned with the raster coordinate system.
+- Kept the regression in `clip_test.go`; no new test file was created.
+
+**Status: Source and regression committed — not executed.** L641 remains open for direct geometry assertions, invalid/zero/negative dimensions, and the remaining circle/ellipse/line/image percentage bases. No Go tests, gofmt, vet, or independent renderer comparisons have been run.
