@@ -99,3 +99,10 @@ L353 implementation update — userSpaceOnUse gradient percentages:
 - Preserved raw percentage values through href inheritance and resolve them in the final gradientUnits context.
 - Added explicit-value and default-value tests for both gradient types, plus radial end-to-end rendering with a non-zero viewBox origin. All remain in existing `gradient_test.go`; no new test file.
 - Still outstanding: nested viewport coverage, formatting, Go tests, and browser-reference comparison.
+
+L354 nested viewport update:
+- On entry to a nested `svg`, parse gradients declared in that subtree using its local viewBox dimensions (or nested viewport dimensions without viewBox).
+- Overlay local gradient definitions on the inherited map for descendants; preserve outer gradients when there are no local definitions.
+- Added two end-to-end regressions to existing `gradient_test.go`: nested radial percentage values with a non-zero viewBox origin, and outer gradient reuse inside a nested SVG.
+- No new test file.
+- Known gap: href template parents declared outside the nested subtree are not yet included in the local parse. Nested cross-viewport inheritance, browser comparison, gofmt, and Go tests remain pending.
