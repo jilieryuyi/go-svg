@@ -39141,3 +39141,50 @@ func TestNestedFeImageFailurePhasesShareCleanupInvariants(t *testing.T) {
 		})
 	}
 }
+
+
+// L599: a failed filter invocation must release its recursion and surface
+// scopes so the same renderer state can be reused for a subsequent success.
+func TestNestedFeImageFailureAllowsRetryWithSameRenderState(t *testing.T) {
+	bounds := image.Rect(0, 0, 3, 2)
+	backdrop := image.NewRGBA(bounds)
+	backdrop.SetRGBA(0, 0, color.RGBA{R: 70, G: 110, B: 150, A: 190})
+	beforeBackdrop := append([]byte(nil), backdrop.Pix...)
+	background := &backgroundContext{mode: enableBackgroundNew, available: true, surface: backdrop}
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse", "x": "0", "y": "0", "width": "3", "height": "2",
+		},
+		children: []*svgNode{{
+			name: "feImage",
+			attrs: map[string]string{"href": "#retry-target", "width": "3", "height": "2"},
+		}},
+	}
+	ids := map[string]*svgNode{"retry-filter": filter}
+	target := &svgNode{name: "rect", attrs: map[string]string{"width": "3", "height": "2"}}
+	useStack, clipStack := make(map[string]bool), make(map[string]bool)
+	budget := &temporarySurfaceBudget{background: background, filterStack: make(map[string]bool)}
+	dst := image.NewRGBA(bounds)
+
+	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil, ids, useStack, clipStack, budget, "retry-filter"); err == nil {
+		t.Fatal("first applySVGFilter() unexpectedly succeeded with an unresolved feImage reference")
+	}
+	if len(budget.filterStack) != 0 || len(useStack) != 0 || len(clipStack) != 0 || budget.usedPixels != 0 {
+		t.Fatalf("failed filter left state behind: filter=%v feImage=%v clip=%v usedPixels=%d", budget.filterStack, useStack, clipStack, budget.usedPixels)
+	}
+	if budget.background != background || !bytes.Equal(backdrop.Pix, beforeBackdrop) {
+		t.Fatal("failed filter changed caller background state")
+	}
+
+	ids["retry-target"] = &svgNode{name: "rect", attrs: map[string]string{"width": "3", "height": "2", "fill": "red"}}
+	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil, ids, useStack, clipStack, budget, "retry-filter"); err != nil {
+		t.Fatalf("second applySVGFilter() with the same render state failed: %v", err)
+	}
+	if len(budget.filterStack) != 0 || len(useStack) != 0 || len(clipStack) != 0 || budget.usedPixels != 0 {
+		t.Fatalf("successful retry left state behind: filter=%v feImage=%v clip=%v usedPixels=%d", budget.filterStack, useStack, clipStack, budget.usedPixels)
+	}
+	if budget.background != background || !bytes.Equal(backdrop.Pix, beforeBackdrop) {
+		t.Fatal("successful retry changed caller background state")
+	}
+}
