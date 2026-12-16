@@ -3687,3 +3687,98 @@ func TestSVGPathNumberAndSeparatorGrammarMatrix(t *testing.T) {
 		})
 	}
 }
+
+
+// L510 — SVG path numbers retain representable float64 edge values and reject
+// values that overflow or underflow the implementation's numeric domain.
+func TestSVGPathFloat64RepresentabilityBoundaries(t *testing.T) {
+	tests := []struct {
+		name, number string
+		want float64
+	}{
+		{name: "smallest positive subnormal", number: "4.9406564584124654e-324", want: math.SmallestNonzeroFloat64},
+		{name: "largest finite", number: "1.7976931348623157e308", want: math.MaxFloat64},
+		{name: "negative zero", number: "-0", want: math.Copysign(0, -1)},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			tokens, err := tokenizePath("M" + tc.number + " 0")
+			if err != nil {
+				t.Fatalf("tokenizePath(%q): %v", tc.number, err)
+			}
+			if len(tokens) != 3 || tokens[1].value != tc.want {
+				t.Fatalf("parsed number = %#v, want %g", tokens, tc.want)
+			}
+			if tc.name == "negative zero" && !math.Signbit(tokens[1].value) {
+				t.Fatalf("negative zero lost its sign bit")
+			}
+		})
+	}
+	for _, tc := range []struct {
+		name, number string
+	}{
+		{name: "positive overflow", number: "1.7976931348623159e308"},
+		{name: "negative overflow", number: "-1.7976931348623159e308"},
+		{name: "positive underflow", number: "1e-4000"},
+		{name: "negative underflow", number: "-1e-4000"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if _, err := tokenizePath("M" + tc.number + " 0"); err == nil {
+				t.Fatalf("tokenizePath accepted unrepresentable number %q", tc.number)
+			}
+		})
+	}
+}
+
+// L510 — only SVG path command letters and SVG whitespace are accepted as
+// lexical separators; unsupported commands and Unicode lookalike whitespace
+// must fail rather than being silently normalized.
+func TestSVGPathRejectsUnsupportedCommandsAndNonGrammarWhitespace(t *testing.T) {
+	invalid := []struct {
+		name, path string
+	}{
+		{name: "unsupported uppercase command", path: "M0 0 R1 2"},
+		{name: "unsupported lowercase command", path: "M0 0 r1 2"},
+		{name: "non-breaking space", path: "M0\u00a00"},
+		{name: "em space", path: "M0\u20030"},
+		{name: "form feed", path: "M0\f0"},
+		{name: "vertical tab", path: "M0\v0"},
+	}
+	for _, tc := range invalid {
+		t.Run(tc.name, func(t *testing.T) {
+			if _, err := parsePath(tc.path); err == nil {
+				t.Fatalf("parsePath(%q) accepted non-SVG path syntax", tc.path)
+			}
+		})
+	}
+}
+
+// L510 — every parameterized command rejects a truncated final group without
+// returning partially parsed path geometry.
+func TestSVGPathRejectsTruncatedCommandParameterGroups(t *testing.T) {
+	tests := []struct {
+		name, suffix string
+	}{
+		{name: "moveto", suffix: "M1"},
+		{name: "lineto", suffix: "L1"},
+		{name: "horizontal lineto", suffix: "H"},
+		{name: "vertical lineto", suffix: "V"},
+		{name: "cubic bezier", suffix: "C1 2 3 4 5"},
+		{name: "smooth cubic bezier", suffix: "S1 2 3"},
+		{name: "quadratic bezier", suffix: "Q1 2 3"},
+		{name: "smooth quadratic bezier", suffix: "T1"},
+		{name: "elliptical arc", suffix: "A1 2 3 0 1 4"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			path := "M0 0 L1 1 " + tc.suffix
+			got, err := parsePath(path)
+			if err == nil {
+				t.Fatalf("parsePath(%q) unexpectedly succeeded with %#v", path, got)
+			}
+			if got != nil {
+				t.Fatalf("parsePath(%q) returned partial geometry %#v on error", path, got)
+			}
+		})
+	}
+}
