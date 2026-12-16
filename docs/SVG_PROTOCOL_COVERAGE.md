@@ -3232,3 +3232,10 @@ This is source-level implementation and regression evidence only. Runtime Go tes
 L580 follow-up: expanded the same grouped `filter_test.go` matrix with rotated fractional-`kernelUnitLength` cases for convolution `duplicate` and `mirror`, plus a non-uniformly scaled Gaussian blur case. These assert the transformed local support rather than only identity-transform bounds.
 
 Next: L581 — audit transformed blur/convolution dependency bounds at fractional kernel positions and primitive-subregion boundaries, including negative/non-zero origins and one-pixel inputs. Confirm the local support expansion remains conservative after inverse/forward transform rounding; add only missing cases to `filter_test.go` and keep allocation cropping disabled.
+
+
+## L581 — Filter source integrity recovery prerequisite (2026-12-16)
+
+A follow-up source audit found that filter.go contains eight repeated copies of the filter implementation region: 79 helper functions have eight top-level declarations each, and filterPrimitiveRequiredInputBounds has 16 declarations. Copies differ; the earliest contains the display:none SourceGraphic correction while later copies preserve older behavior, and the recent Gaussian/convolution edge-mode edits are not consistently represented. This is a structural source defect and invalidates any assumption that the previous localized analyzer patch consistently updated the authoritative implementation.
+
+The next work is to reconstruct one canonical filter implementation from Git history and all eight copies, preserve unique later changes, remove duplicate declarations, and then run formatting, repository-wide declaration checks, Go tests, and vet. No protocol coverage percentage is claimed. Existing filter_test.go remains the sole home for grouped filter regression tests. Transformed-bound coverage is deferred until source integrity is restored.
