@@ -36555,3 +36555,30 @@ func TestSVGFilterGaussianBlurMirrorEdgeModeAndInvalidValue(t *testing.T) {
 		t.Fatal("invalid feGaussianBlur edgeMode should fail")
 	}
 }
+
+
+func TestGaussianBlurRGBAEdgeModesMatchExtendedKernelSamples(t *testing.T) {
+	bounds:=image.Rect(-5,2,-2,3)
+	src:=image.NewRGBA(bounds)
+	for x,v:=range []uint8{15,75,190} {
+		src.SetRGBA(bounds.Min.X+x,bounds.Min.Y,color.RGBA{R:v,G:v,B:v,A:255})
+	}
+	sigma:=0.9
+	kernel:=gaussianKernel(sigma)
+	for _,mode:=range []string{"none","duplicate","wrap","mirror"} {
+		t.Run(mode,func(t *testing.T){
+			dst:=image.NewRGBA(bounds)
+			gaussianBlurRGBAWithEdgeMode(dst,nil,src,sigma,0,mode)
+			for x:=0;x<bounds.Dx();x++ {
+				var sums float64
+				for k,w:=range kernel {
+					index,ok:=blurEdgeIndex(bounds.Min.X+x+k-len(kernel)/2,bounds.Min.X,bounds.Max.X,mode)
+					if ok { sums+=float64(src.RGBAAt(index,bounds.Min.Y).R)*w }
+				}
+				if got,want:=dst.RGBAAt(bounds.Min.X+x,bounds.Min.Y).R,filterByte(sums);got!=want {
+					t.Errorf("pixel %d = %d, want %d",x,got,want)
+				}
+			}
+		})
+	}
+}
