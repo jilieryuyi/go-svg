@@ -581,3 +581,73 @@ func TestPatternHrefExternalReferenceDoesNotDisableSelfContainedPattern(t *testi
 	if err != nil { t.Fatalf("Render(self-contained Pattern with external href): %v", err) }
 	assertUseContextPatternImagesEqual(t, want, got)
 }
+
+
+func TestPatternHrefMissingLocalTargetPreservesOwnContent(t *testing.T) {
+	chained := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs>
+		<pattern id="paint" href="#missing" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse"
+			width="4" height="4"><rect width="4" height="4" fill="red"/></pattern>
+	</defs><rect width="8" height="8" fill="url(#paint)"/></svg>`)
+	explicit := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs>
+		<pattern id="expected" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse"
+			width="4" height="4"><rect width="4" height="4" fill="red"/></pattern>
+	</defs><rect width="8" height="8" fill="url(#expected)"/></svg>`)
+	want, err := Render(explicit, Options{Width: 8, Height: 8})
+	if err != nil { t.Fatalf("Render(explicit): %v", err) }
+	got, err := Render(chained, Options{Width: 8, Height: 8})
+	if err != nil { t.Fatalf("Render(missing local target): %v", err) }
+	assertUseContextPatternImagesEqual(t, want, got)
+}
+
+func TestPatternHrefSelfReferencePreservesOwnContent(t *testing.T) {
+	chained := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs>
+		<pattern id="paint" href="#paint" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse"
+			width="4" height="4"><rect width="4" height="4" fill="blue"/></pattern>
+	</defs><rect width="8" height="8" fill="url(#paint)"/></svg>`)
+	explicit := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs>
+		<pattern id="expected" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse"
+			width="4" height="4"><rect width="4" height="4" fill="blue"/></pattern>
+	</defs><rect width="8" height="8" fill="url(#expected)"/></svg>`)
+	want, err := Render(explicit, Options{Width: 8, Height: 8})
+	if err != nil { t.Fatalf("Render(explicit): %v", err) }
+	got, err := Render(chained, Options{Width: 8, Height: 8})
+	if err != nil { t.Fatalf("Render(self-reference): %v", err) }
+	assertUseContextPatternImagesEqual(t, want, got)
+}
+
+func TestPatternHrefLegacyXLinkUsedWhenSVG2HrefAbsent(t *testing.T) {
+	chained := []byte(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="8" height="8"><defs>
+		<pattern id="base" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse"
+			width="4" height="4"><rect width="4" height="4" fill="green"/></pattern>
+		<pattern id="paint" xlink:href="#base"/>
+	</defs><rect width="8" height="8" fill="url(#paint)"/></svg>`)
+	explicit := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs>
+		<pattern id="expected" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse"
+			width="4" height="4"><rect width="4" height="4" fill="green"/></pattern>
+	</defs><rect width="8" height="8" fill="url(#expected)"/></svg>`)
+	want, err := Render(explicit, Options{Width: 8, Height: 8})
+	if err != nil { t.Fatalf("Render(explicit): %v", err) }
+	got, err := Render(chained, Options{Width: 8, Height: 8})
+	if err != nil { t.Fatalf("Render(xlink fallback): %v", err) }
+	assertUseContextPatternImagesEqual(t, want, got)
+}
+
+func TestPatternHrefEmptySVG2HrefDoesNotFallBackToXLink(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="8" height="8"><defs>
+		<pattern id="base" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse"
+			width="4" height="4"><rect width="4" height="4" fill="green"/></pattern>
+		<pattern id="paint" href="" xlink:href="#base" patternUnits="userSpaceOnUse"
+			patternContentUnits="userSpaceOnUse" width="4" height="4">
+			<rect width="4" height="4" fill="red"/>
+		</pattern>
+	</defs><rect width="8" height="8" fill="url(#paint)"/></svg>`)
+	explicit := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs>
+		<pattern id="expected" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse"
+			width="4" height="4"><rect width="4" height="4" fill="red"/></pattern>
+	</defs><rect width="8" height="8" fill="url(#expected)"/></svg>`)
+	want, err := Render(explicit, Options{Width: 8, Height: 8})
+	if err != nil { t.Fatalf("Render(explicit): %v", err) }
+	got, err := Render(src, Options{Width: 8, Height: 8})
+	if err != nil { t.Fatalf("Render(empty SVG2 href): %v", err) }
+	assertUseContextPatternImagesEqual(t, want, got)
+}
