@@ -6088,3 +6088,10 @@ This is a regression-coverage increment; no production change was made. The test
 Added `TestNestedUsePercentagePositionAndSymbolSizeUseContainingViewport`. Both outer and inner `<use>` positions use percentages, and the inner use supplies percentage width/height for the referenced symbol. Pixel assertions cover the expected combined position and 8×4 symbol viewport, and verify that outer width/height do not resize the referenced `<use>` element.
 
 No production change was made. The test is committed but unexecuted; next coverage targets transform composition and context-style inheritance through the same nested reference chain.
+
+
+### SVG protocol increment — L295 nested use transform composition
+
+Added `TestNestedUseComposesOuterAndInnerTransformsInInstanceOrder`. The outer use contributes its own translation and x/y placement; the referenced inner use contributes a rotate transform and its own x/y placement; the symbol contributes a 2×1 rectangle. Pixel assertions verify the resulting rotated footprint and nearby transparent pixels. Inspection shows transforms are accumulated through the use instance matrix before the referenced node's own transform and nested use translation; this increment adds a focused regression test without changing production code.
+
+The test is committed but unexecuted. Next: cover context-fill/context-stroke and inherited style through nested use instances.
