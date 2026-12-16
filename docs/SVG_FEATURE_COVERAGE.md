@@ -372,3 +372,17 @@ Twenty-one original small files are reduced to four cohesive test files. Test ca
 | `pattern_viewbox_slice_render_test.go` | 8 | Slice rendering, tile geometry, scale, nested transforms, rotated/skewed targets |
 
 Pattern href + viewBox slice cleanup now groups 37 formerly fragmented files into 6 cohesive files. Tests remain unexecuted.
+
+## S0 normative inventory seed — paths and basic shapes (L407, 2026-12-16)
+
+Bounded source audit against SVG 1.1 Second Edition Chapter 8 (Paths) and Chapter 9 (Basic Shapes), with SVG 2 Geometry Properties tracked as a separate delta. Existing implementation traces are in `engine.go`; current focused test evidence is grouped in `path_parser_test.go` and `geometry_bounds_test.go`.
+
+| Feature slice | Status | Evidence | Remaining normative gap |
+|---|---|---|---|
+| Path command families M/L/H/V/C/S/Q/T/A/Z | Partial | `path_parser_test.go`, `geometry_bounds_test.go` | Arc flags, repeated groups, separators, close-path state, degenerate segments |
+| Rect geometry | Partial | `geometry_bounds_test.go` | Coupled `rx`/`ry` defaults, invalid negatives, radius clamping |
+| Circle / ellipse geometry | Partial | `geometry_bounds_test.go` | Percentage basis, zero radii, negative-value handling and raster edge cases |
+| Line geometry | Partial | `geometry_bounds_test.go` | Zero-length cap and marker interactions |
+| Polyline / polygon geometry | Partial | `geometry_bounds_test.go` | Points grammar, malformed pairs, implicit closure and fill semantics |
+
+These are clause inventory rows, not acceptance claims. Full test execution and independent-renderer comparison remain outstanding.
