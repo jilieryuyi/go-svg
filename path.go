@@ -505,7 +505,35 @@ func arcEndpointTangents(start, end pathPoint, rx, ry, rotation float64, largeAr
 		return startTangent, pathPoint{x: -startTangent.x, y: -startTangent.y}
 	}
 	if rxn == 0 || ryn == 0 {
-		return pathPoint{}, pathPoint{}
+		// Keep the ellipse-space endpoint coordinates in their own scale.
+		// Dividing the already-normalized radii can erase a representable
+		// minor-axis ratio and incorrectly collapse both marker tangents.
+		ux, uy := xp/rxCorrected, yp/ryCorrected
+		lambda := math.Hypot(ux, uy)
+		if !finitePositive(lambda) {
+			return pathPoint{}, pathPoint{}
+		}
+		lambda = math.Min(1, lambda)
+		factor := math.Sqrt(math.Max(0, (1-lambda)*(1+lambda)))
+		centerX, centerY := (uy/lambda)*factor, -(ux/lambda)*factor
+		if largeArc == sweep {
+			centerX, centerY = -centerX, -centerY
+		}
+		startCos, startSin := ux-centerX, uy-centerY
+		endCos, endSin := -ux-centerX, -uy-centerY
+		tangent := func(cosTheta, sinTheta float64) pathPoint {
+			localX, localY := -rxCorrected*sinTheta, ryCorrected*cosTheta
+			magnitude := math.Max(math.Abs(localX), math.Abs(localY))
+			if magnitude == 0 || math.IsInf(magnitude, 0) || math.IsNaN(magnitude) {
+				return pathPoint{}
+			}
+			localX, localY = localX/magnitude, localY/magnitude
+			if !sweep {
+				localX, localY = -localX, -localY
+			}
+			return pathPoint{x: cosPhi*localX - sinPhi*localY, y: sinPhi*localX + cosPhi*localY}
+		}
+		return tangent(startCos, startSin), tangent(endCos, endSin)
 	}
 	cx, cy, ok := arcCenterOffset(xpn, ypn, rxn, ryn, largeArc, sweep)
 	if !ok {
