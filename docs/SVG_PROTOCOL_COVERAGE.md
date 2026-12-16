@@ -2440,3 +2440,12 @@ Implemented the SVG Working Group's radial-gradient edge case: when fr=0, the fo
 Added grouped regression coverage in the existing gradient_test.go for several outward positions, the inward control position, and multi-level negative r/fr template inheritance with valid derived overrides. No new test file was added.
 
 Evidence status: implementation and regression source committed; gofmt, Go test execution, vet, and independent-renderer comparison remain unverified. Do not count this as accepted conformance until those checks are run.
+
+
+### L360 — Gradient stop CSS-wide values and inline declaration cascade (2026-12-16)
+
+Implemented computed-value handling for gradient stop stop-color and stop-opacity: explicit inherit resolves against the gradient definition tree; initial and unset use the non-inherited initial values (black and 1); unspecified values retain those defaults. Stop declarations now consistently use the shared inline-style parser, preserving presentation-attribute precedence, duplicate declaration order, and !important. Percentage stop opacity remains supported and is clamped to [0,1].
+
+Added three parser/render regressions to the existing gradient_test.go; no new test file was created.
+
+Evidence status: implementation and regression source committed on main, not executed. gofmt, focused/full Go tests, vet, and independent renderer comparison remain outstanding. CSS revert / revert-layer remain unsupported because stylesheet origin/layer cascade is not represented. Gradient color-interpolation is the next paint-server audit target (L361).
