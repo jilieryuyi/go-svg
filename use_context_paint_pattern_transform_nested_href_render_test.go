@@ -89,3 +89,41 @@ func TestUseContextFillPatternResolvesHrefDerivedNestedPattern(t *testing.T) {
 	assertUseContextPatternPixels(t, img, []image.Point{{0, 2}, {4, 2}}, false)
 	assertUseContextPatternTransparent(t, img, []image.Point{{1, 2}, {2, 2}, {3, 2}, {5, 2}, {6, 2}, {7, 2}})
 }
+
+func TestNestedUseContextFillPatternComposesPatternAndUseTransforms(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="8">
+		<defs>
+			<pattern id="composed-context-pattern" patternUnits="userSpaceOnUse"
+				patternContentUnits="userSpaceOnUse" x="0" y="0" width="4" height="4"
+				patternTransform="translate(1 0) scale(2 1)">
+				<rect x="0" y="0" width="1" height="4" fill="red"/>
+			</pattern>
+			<g id="composed-pattern-leaf">
+				<rect width="8" height="4" fill="context-fill"/>
+			</g>
+			<g id="composed-pattern-wrapper">
+				<use href="#composed-pattern-leaf" transform="scale(1.5 1)"/>
+			</g>
+		</defs>
+		<use href="#composed-pattern-wrapper" transform="translate(2 1)"
+			fill="url(#composed-context-pattern)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 20, Height: 8})
+	if err != nil {
+		t.Fatalf("Render(composed nested Pattern transforms): %v", err)
+	}
+	// The patternTransform maps the one-unit red stripe to two user units;
+	// the nested use scales the target geometry, and the outer use translates it.
+	for _, point := range []image.Point{{4, 2}, {5, 2}, {10, 2}, {11, 2}} {
+		got := img.RGBAAt(point.X, point.Y)
+		if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+			t.Errorf("composed context Pattern at %v = %#v, want opaque red", point, got)
+		}
+	}
+	for _, point := range []image.Point{{2, 2}, {3, 2}, {8, 2}, {9, 2}, {14, 2}} {
+		got := img.RGBAAt(point.X, point.Y)
+		if got.A != 0 {
+			t.Errorf("composed context Pattern gap at %v = %#v, want transparent", point, got)
+		}
+	}
+}
