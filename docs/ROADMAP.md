@@ -7309,3 +7309,9 @@ No new test file or production change. Status: authored, not executed. Next: cov
 Added paired parser and Marker tests in the existing module files. Quadratic `T` and cubic `S` commands are checked after switching from the other curve family and after arc/line commands. Each shorthand path is compared with an explicit curve whose first control point is the current point, verifying that unrelated stale reflection state is not reused.
 
 No new test file or production change. Status: authored, not executed. Next: test mixed absolute/relative repeated `T`/`S` sequences and transitions through closepath, horizontal/vertical lines, and move commands, including Marker endpoint direction.
+
+## 2026-12-16 — L464 smooth-state reset after non-curve commands
+
+Added paired parser and Marker comparisons for `T`/`S` after horizontal/vertical lines, closepath, and a new moveto. The shorthand forms are compared with explicit curves starting with their first control point at the current point, including automatic Marker orientation.
+
+No new test file or production change. Status: authored, not executed. Next: inspect repeated mixed absolute/relative smooth-command groups and curve endpoint tangent handling, then attempt focused test execution if a working repository checkout is available.
