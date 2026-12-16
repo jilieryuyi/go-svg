@@ -4318,3 +4318,8 @@ L384 follow-up: completed the attribute-selector matching path for all six suppo
 ### L385 — attribute flags and malformed combinators
 
 Implemented `[attr operator value i]` and `[attr operator value s]` handling with ASCII-only case folding for `i`. Default matching remains case-sensitive. Improved combinator syntax validation for dangling and repeated operators. Grouped tests remain in `color_test.go`. Next: CSS escaped identifiers and string escapes, then pseudo-elements and at-rule handling. Runtime validation remains outstanding.
+
+
+### L386 — escaped identifiers
+
+Implemented escaped identifier parsing for ID, class, and type selectors, including simple escapes and hexadecimal code-point escapes. The scanner no longer treats escaped whitespace or punctuation as selector separators. Added tests in the existing `color_test.go`. Remaining work includes attribute-name escapes, CSS string escapes, full tokenization, pseudo-elements, and at-rules. Runtime validation remains outstanding.
