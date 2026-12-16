@@ -7275,3 +7275,9 @@ No new test file or production change. Status: authored, not executed. Next: ver
 Added `TestSVGRepeatedRelativeSmoothCommandsCompactGrammar` to the existing consolidated `path_parser_test.go`. It compares compact and expanded path parsing for relative `t`/`s`, comma-separated parameters, repeated implicit coordinate groups, and adjacent signed coordinates.
 
 No new test file or production change. Status: authored, not executed. Parser cases should be validated against the actual SVG path-data grammar when Go tests can run; in particular, preserve strict handling of malformed comma placement and incomplete parameter groups. Next: add Marker-render equivalence for compact repeated relative smooth commands and explicit-curve forms, then cover subpath reset after relative moveto.
+
+## 2026-12-16 — L459 compact smooth-command Marker rendering
+
+Added `TestCompactRepeatedRelativeSmoothMarkersMatchExplicitCurves` to the existing `marker_test.go`. It compares rendered `marker-mid` output for comma-separated repeated relative `t`/`s` groups and adjacent signed numeric arguments against equivalent explicit quadratic/cubic segments.
+
+No new test file or production change. Status: authored, not executed. Next: cover relative `m` subpath starts followed by `t`/`s`, ensuring both the current point and smooth-control state are reset correctly; add malformed compact smooth-command parser cases only where required by the SVG grammar.
