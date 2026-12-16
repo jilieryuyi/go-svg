@@ -225,7 +225,7 @@ func renderMarkers(dst *image.RGBA, node *svgNode, paths [][]pathPoint, closed [
 		if marker==nil || marker.name!="marker" { continue }
 		if useStack[id] { continue }
 		if activeSVGReferenceDepth(useStack, clipStack, budget)>=maxSVGReferenceDepth { return ErrDocumentTooComplex }
-		useStack[id]=true
+		leaveMarkerReference := enterSVGReferenceStackWithBudget(useStack, id, budget)
 		units:=strings.TrimSpace(marker.attrs["markerUnits"])
 		unitScale:=1.0
 		// markerUnits is an enumerated SVG attribute whose invalid value
@@ -235,14 +235,14 @@ func renderMarkers(dst *image.RGBA, node *svgNode, paths [][]pathPoint, closed [
 		width,widthErr:=markerViewportLength(marker.attrs["markerWidth"],budget.viewportWidth)
 		height,heightErr:=markerViewportLength(marker.attrs["markerHeight"],budget.viewportHeight)
 		if widthErr!=nil || heightErr!=nil {
-			delete(useStack,id)
+			leaveMarkerReference()
 			if widthErr!=nil { return widthErr }
 			return heightErr
 		}
-		if width==0 || height==0 { delete(useStack,id);continue }
+		if width==0 || height==0 { leaveMarkerReference();continue }
 		refWidth,refHeight:=width,height
 		_,_,viewBoxWidth,viewBoxHeight,hasViewBox,viewBoxErr:=parseViewBox(marker.attrs["viewBox"])
-		if viewBoxErr!=nil { delete(useStack,id);return viewBoxErr }
+		if viewBoxErr!=nil { leaveMarkerReference();return viewBoxErr }
 		if hasViewBox { refWidth,refHeight=viewBoxWidth,viewBoxHeight }
 		markerStyle:=styleFor(marker,style)
 		rootFontSize:=rootComputedFontSize(marker)
@@ -289,10 +289,10 @@ if nonScalingMarker {
                 placement:=matrix{a:1,d:1,e:vertex.x,f:vertex.y}.mul(matrix{a:math.Cos(rad),b:math.Sin(rad),c:-math.Sin(rad),d:math.Cos(rad)}).mul(matrix{a:unitScale,d:unitScale})
                 var viewportWorld matrix;var err error
                 if nonScalingMarker {viewportWorld=placement} else {viewportWorld,err=multiplyFiniteMatrices(transform,placement)}
-                if err!=nil{delete(useStack,id);return ErrUnsupportedTransform}
+                if err!=nil{leaveMarkerReference();return ErrUnsupportedTransform}
 				// A marker establishes its own viewport. Render into an isolated
 				// surface so the viewport can clip overflow before compositing.
-				layer,release,allocErr:=budget.allocate(dst.Bounds());if allocErr!=nil{delete(useStack,id);return allocErr}
+				layer,release,allocErr:=budget.allocate(dst.Bounds());if allocErr!=nil{leaveMarkerReference();return allocErr}
 				markerSVG:=*marker
 				markerSVG.name="svg"
 				markerSVG.attrs=make(map[string]string,len(marker.attrs)+2)
@@ -301,11 +301,11 @@ if nonScalingMarker {
 				markerSVG.attrs["width"]=strconv.FormatFloat(width,'g',-1,64)
 				markerSVG.attrs["height"]=strconv.FormatFloat(height,'g',-1,64)
 				viewWorld,visible,mapErr:=nestedSVGViewportMatrix(&markerSVG,viewportWorld,width,height,width,height)
-				if mapErr!=nil { release();delete(useStack,id);return mapErr }
+				if mapErr!=nil { release();leaveMarkerReference();return mapErr }
 				if visible {
 					// refX/refY are in marker content coordinates, after viewBox mapping.
 					viewWorld,mapErr=multiplyFiniteMatrices(viewWorld,matrix{a:1,d:1,e:-refX,f:-refY})
-					if mapErr!=nil { release();delete(useStack,id);return ErrUnsupportedTransform }
+					if mapErr!=nil { release();leaveMarkerReference();return ErrUnsupportedTransform }
 					// Marker content inherits from the marker's own tree, not from
 					// the referencing graphics element. Only context paint is
 					// transferred across this boundary.
@@ -318,18 +318,18 @@ if nonScalingMarker {
 					markerOpacity:=markerStyle.opacity
 					markerStyle.opacity=1
 					for _,child:=range marker.children {
-						if err:=renderNode(layer,child,markerStyle,viewWorld,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{release();delete(useStack,id);return err}
+						if err:=renderNode(layer,child,markerStyle,viewWorld,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{release();leaveMarkerReference();return err}
 					}
 					if markerOverflowAllowsVisible(marker) {
 						compositeOpacity(dst,layer,markerOpacity)
 					} else if err:=compositeNestedSVGViewport(dst,layer,viewportWorld,0,0,width,height,markerOpacity);err!=nil {
-						release();delete(useStack,id);return err
+						release();leaveMarkerReference();return err
 					}
 				}
 				release()
 			}
 		}
-		delete(useStack,id)
+		leaveMarkerReference()
 	}
 	return nil
 }
