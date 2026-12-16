@@ -2337,3 +2337,9 @@ Evidence: all seven source occurrences were changed and committed. Go tests and 
 Fixed a secondary traversal mismatch: containerHasDescendantBackgroundFilter previously fell back to xlink:href whenever href was empty, even when SVG 2 href was explicitly present. It now falls back only when href is absent, matching use geometry and rendering. Added a paired direct regression in the existing background_filter_inputs_test.go covering present-empty href and absent href. This keeps test organization module-based and avoids a new single-case file.
 
 Evidence status: implementation and regression source committed, not executed. This is a narrow SVG 2 href-precedence correction, not complete use/reference conformance.
+
+### SVG image href-over-XLink presence precedence (2026-12-16)
+
+Fixed ordinary image source selection: drawSVGImage previously treated an empty href as absent and incorrectly fell back to xlink:href. It now falls back only when the href attribute is not present. Added a public-render regression to the existing image_element_test.go; existing alternate-prefix XLink-only coverage preserves the valid fallback case.
+
+Evidence status: implementation and test source committed, not executed. This is a narrow href precedence correction, not full image resource URI conformance.
