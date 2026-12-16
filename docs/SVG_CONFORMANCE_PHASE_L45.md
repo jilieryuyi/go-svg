@@ -83,3 +83,10 @@ Status: source and test committed; not executed. gofmt, focused/full Go tests, v
 Implemented adjacent (`+`) and general (`~`) sibling combinators, plus `:root`, `:first-child`, `:last-child`, and `:only-child`. Pseudo-class specificity is counted at the class level. Added grouped tests in `color_test.go`; also normalized raw-string fixture delimiters that had been escaped in the preceding selector test additions.
 
 Not covered: functional pseudo-classes such as `:nth-child()`, pseudo-elements, namespace selectors, CSS escapes, attribute case flags, and full CSS tokenization. Source/tests are committed but remain unexecuted; gofmt, focused/full Go tests, and vet are outstanding.
+
+
+## L382 implementation progress — 2026-12-16
+
+Added four nth structural pseudo-classes: `:nth-child()`, `:nth-last-child()`, `:nth-of-type()`, and `:nth-last-of-type()`. The formula parser handles integers, odd/even, signed coefficients, offsets, and whitespace normalization; malformed formulas are rejected. Of-type position calculation filters siblings by element name. Added grouped regressions to the existing `color_test.go`.
+
+Not implemented: Selectors Level 4 `of S) clause, nested functional selector lists (`:not()`, `:is()`, `:where()`), pseudo-elements, namespaces, CSS escapes, and complete tokenization. Source and tests are committed but not run; gofmt, focused/full tests, vet, and browser comparison remain outstanding.
