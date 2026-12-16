@@ -7219,3 +7219,11 @@ Added two grouped render-equivalence regressions to the existing `marker_test.go
 - A coincident-endpoint arc with start/end Markers must render like a move-only path, ensuring the degenerate arc contributes no additional geometry or tangent.
 
 The cases reuse the consolidated Marker test module; no new test file or production change was introduced. Status: authored, not executed. Local Go tests, vet, and independent renderer comparison remain outstanding. Next audit zero-length arc segments embedded between non-degenerate path segments and verify Marker-mid placement/tangent inheritance at those repeated vertices.
+
+## 2026-12-16 — L451 degenerate arcs embedded between Marker vertices
+
+Added two render-equivalence cases to the consolidated `marker_test.go`:
+- A zero-radius arc between ordinary line segments must preserve the same `marker-mid` vertices as its equivalent sequence of straight segments.
+- A coincident-endpoint arc inserted between two line segments must not add or alter a `marker-mid` vertex compared with the path that omits the arc.
+
+These cases exercise interior path vertices rather than only isolated start/end markers, extending L450's degenerate-arc checks. No new test file or production change. Status: authored, not executed; focused/full Go tests and independent SVG renderer comparison remain pending. Next: cover closed-subpath joins where a degenerate arc sits immediately before/after `Z`, including start/end marker direction and the closing-segment mid marker.
