@@ -65,3 +65,45 @@ func TestSVGFilterOutputRespectsNestedViewportOverflow(t *testing.T) {
 		t.Errorf("translated overflow=visible exterior = %#v, want opaque red", got)
 	}
 }
+
+
+func TestSVGFilterOutputRespectsRotatedNestedViewportOverflow(t *testing.T) {
+	render := func(overflow string) *image.RGBA {
+		t.Helper()
+		overflowAttr := ""
+		if overflow != "" {
+			overflowAttr = ` overflow="` + overflow + `"`
+		}
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12" viewBox="0 0 16 12">
+			<defs>
+				<filter id="f" filterUnits="userSpaceOnUse" x="-2" y="-2" width="14" height="14">
+					<feFlood flood-color="red"/>
+				</filter>
+			</defs>
+			<svg x="4" y="2" width="6" height="4" viewBox="0 0 6 4"
+				transform="rotate(90 7 4)"` + overflowAttr + `>
+				<rect x="-2" y="-2" width="10" height="10" filter="url(#f)"/>
+			</svg>
+		</svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 16, 12
+		img, err := Render(src, opts)
+		if err != nil {
+			t.Fatalf("Render(rotated nested viewport, overflow=%q): %v", overflow, err)
+		}
+		return img
+	}
+
+	hidden := render("")
+	if got := hidden.RGBAAt(7, 3); got.R < 240 || got.A < 240 || got.G > 10 || got.B > 10 {
+		t.Errorf("rotated viewport interior = %#v, want opaque red", got)
+	}
+	if got := hidden.RGBAAt(4, 4); got.A != 0 {
+		t.Errorf("outside rotated viewport = %#v, want transparent", got)
+	}
+
+	visible := render("visible")
+	if got := visible.RGBAAt(4, 4); got.R < 240 || got.A < 240 || got.G > 10 || got.B > 10 {
+		t.Errorf("overflow=visible outside rotated viewport = %#v, want opaque red", got)
+	}
+}
