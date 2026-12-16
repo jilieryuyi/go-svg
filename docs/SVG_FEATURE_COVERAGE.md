@@ -816,3 +816,14 @@ L507 implementation update: circle and ellipse Marker placement now uses SVG 2's
 | Equivalent-path semantic vertices across all basic shapes | Planned | `engine.go`, `marker_test.go` | Audit line, polygon, polyline, rect, circle, ellipse including degenerate geometry |
 | Marker shorthand, inheritance, CSS cascade, and coincident-vertex paint order | Planned | `marker_test.go` | Add compact cases and verify style resolver behavior |
 | Marker tangent parity under affine and non-scaling-stroke transforms | Planned | Existing transformed Marker tests | Extend differential cases and run reference renderer |
+
+
+L508 implementation update: marker longhands now resolve through the SVG `marker` shorthand and inherited ancestor values (`markerProperty` in `marker.go`). Evidence: `TestRenderMarkerShorthandAndInheritance` in `marker_test.go` covers presentation shorthand, stylesheet shorthand inherited from a group, child longhand override, and child shorthand override. Status: implementation/tests authored, runtime unverified. Remaining: same-element shorthand/longhand cascade ordering, coincident marker paint order, nested `<use>` inheritance, and transformed tangent parity.
+
+## L509 — Marker declaration cascade and coincident vertex ordering
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Marker shorthand and inherited longhand resolution | Authored, unverified | `marker.go` `markerProperty`; `TestRenderMarkerShorthandAndInheritance` | Validate runtime and same-element cascade order |
+| Coincident start/mid/end marker painting order | Planned | `marker.go` `renderMarkers`; `marker_test.go` | Add overlap tests at closed seams and repeated vertices |
+| Inherited markers through nested `<use>` | Planned | `marker.go`, `engine.go` | Verify reference-instance inheritance and add regression |
