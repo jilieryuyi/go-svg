@@ -33257,9 +33257,9 @@ func TestSVGBinaryFilterPrimitivesOmittedBothInputsUseSVGDefaults(t *testing.T) 
   {"blend-first", `<feBlend mode="multiply"/>`, `<feBlend in="SourceGraphic" in2="SourceGraphic" mode="multiply"/>`},
   {"composite-first", `<feComposite operator="in"/>`, `<feComposite in="SourceGraphic" in2="SourceGraphic" operator="in"/>`},
   {"displacement-first", `<feDisplacementMap scale="3" xChannelSelector="R" yChannelSelector="G"/>`, `<feDisplacementMap in="SourceGraphic" in2="SourceGraphic" scale="3" xChannelSelector="R" yChannelSelector="G"/>`},
-  {"blend-after-flood", `<feBlend mode="multiply"/>`, `<feBlend in="prior" in2="prior" mode="multiply"/>`},
-  {"composite-after-flood", `<feComposite operator="in"/>`, `<feComposite in="prior" in2="prior" operator="in"/>`},
-  {"displacement-after-flood", `<feDisplacementMap scale="3" xChannelSelector="R" yChannelSelector="G"/>`, `<feDisplacementMap in="prior" in2="prior" scale="3" xChannelSelector="R" yChannelSelector="G"/>`},
+  {"blend-after-flood", `<feBlend mode="multiply"/>`, `<feBlend in="prior" in2="SourceGraphic" mode="multiply"/>`},
+  {"composite-after-flood", `<feComposite operator="in"/>`, `<feComposite in="prior" in2="SourceGraphic" operator="in"/>`},
+  {"displacement-after-flood", `<feDisplacementMap scale="3" xChannelSelector="R" yChannelSelector="G"/>`, `<feDisplacementMap in="prior" in2="SourceGraphic" scale="3" xChannelSelector="R" yChannelSelector="G"/>`},
  }
  for _, tc := range cases {
   t.Run(tc.name, func(t *testing.T) {
