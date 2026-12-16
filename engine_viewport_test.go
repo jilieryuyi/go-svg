@@ -2004,3 +2004,59 @@ func TestGeometryNestedAndAnonymousCascadeLayerRollback(t *testing.T) {
 		})
 	}
 }
+
+
+// L691: layer-order statements and layer identities are shared across style
+// elements. Keep the regression matrix with the existing geometry tests.
+func TestGeometryCascadeLayerOrderingAcrossStyleElements(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg">
+		<style>
+			@layer early, late;
+			@layer early {
+				rect#normal { x: 10 }
+				rect#important { x: 10 !important }
+				rect#merged { x: 10 }
+			}
+		</style>
+		<style>
+			@layer late {
+				rect#normal { x: 20 }
+				rect#important { x: 20 !important }
+			}
+		</style>
+		<style>@layer early { rect#merged { x: 30 } }</style>
+		<style>@layer { rect#anonymousRollback { x: 11 } }</style>
+		<style>@layer { rect#anonymousRollback { x: revert-layer } }</style>
+		<rect id="normal" x="1"/>
+		<rect id="important" x="2"/>
+		<rect id="merged" x="3"/>
+		<rect id="anonymousRollback" x="4"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(markup))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	findByID := func(id string) *svgNode {
+		var found *svgNode
+		var walk func(*svgNode)
+		walk = func(n *svgNode) {
+			if n == nil || found != nil { return }
+			if n.attrs["id"] == id { found = n; return }
+			for _, child := range n.children { walk(child) }
+		}
+		walk(root)
+		return found
+	}
+	for _, tc := range []struct{ id, want string }{
+		{"normal", "20"},
+		{"important", "10"},
+		{"merged", "30"},
+		{"anonymousRollback", "11"},
+	} {
+		t.Run(tc.id, func(t *testing.T) {
+			node := findByID(tc.id)
+			if node == nil { t.Fatalf("element %q not found", tc.id) }
+			if got := svgGeometryProperty(node, "x"); got != tc.want {
+				t.Errorf("computed x = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
