@@ -305,6 +305,21 @@ func parseCSSURLFunction(raw string) (target, rest string, ok bool) {
 				break
 			}
 			if value[i] == '\\' {
+				// CSS strings permit escaped newline continuations. They
+				// contribute no character to the decoded URL target.
+				if i+1 < len(value) {
+					switch value[i+1] {
+					case '\n', '\f':
+						i += 2
+						continue
+					case '\r':
+						i += 2
+						if i < len(value) && value[i] == '\n' {
+							i++
+						}
+						continue
+					}
+				}
 				if !appendCSSURLEscape(value, &i, &decoded) {
 					return "", "", false
 				}
@@ -382,7 +397,12 @@ func appendCSSURLEscape(raw string, index *int, dst *strings.Builder) bool {
 			return false
 		}
 		if i < len(raw) && isCSSURLWhitespace(raw[i]) {
-			i++
+			// CSS consumes CRLF as one newline token after a hex escape.
+			if raw[i] == '\r' && i+1 < len(raw) && raw[i+1] == '\n' {
+				i += 2
+			} else {
+				i++
+			}
 		}
 		r := rune(code)
 		if r == 0 || r > utf8.MaxRune || r >= 0xD800 && r <= 0xDFFF {
