@@ -960,7 +960,7 @@ func attributedSVG(attributeCount int) string {
 	return b.String()
 }
 
-func TestParseSVGElementDepthLimitBoundary(t *testing.T) {
+func TestParseSVGElementDepthLimitBoundaryXMLConsolidated2(t *testing.T) {
 	if _, err := parseSVG(strings.NewReader(nestedSVG(maxSVGElementDepth))); err != nil {
 		t.Fatalf("parseSVG() rejected depth limit %d: %v", maxSVGElementDepth, err)
 	}
@@ -970,7 +970,7 @@ func TestParseSVGElementDepthLimitBoundary(t *testing.T) {
 	}
 }
 
-func TestParseSVGElementCountLimitBoundary(t *testing.T) {
+func TestParseSVGElementCountLimitBoundaryXMLConsolidated2(t *testing.T) {
 	if _, err := parseSVG(strings.NewReader(countedSVG(maxSVGElementCount))); err != nil {
 		t.Fatalf("parseSVG() rejected element count limit %d: %v", maxSVGElementCount, err)
 	}
@@ -980,7 +980,7 @@ func TestParseSVGElementCountLimitBoundary(t *testing.T) {
 	}
 }
 
-func TestParseSVGAttributeCountLimitBoundary(t *testing.T) {
+func TestParseSVGAttributeCountLimitBoundaryXMLConsolidated2(t *testing.T) {
 	if _, err := parseSVG(strings.NewReader(attributedSVG(maxSVGAttributesPerElement))); err != nil {
 		t.Fatalf("parseSVG() rejected attribute limit %d: %v", maxSVGAttributesPerElement, err)
 	}
