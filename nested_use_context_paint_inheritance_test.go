@@ -35,3 +35,30 @@ func TestNestedUseInheritsComputedPaintForContextFillAndContextStroke(t *testing
 		t.Errorf("pixel outside nested use = %#v, want transparent", outside)
 	}
 }
+
+func TestNestedUseContextPaintUsesNearestExplicitUsePaint(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="0 0 12 8">
+		<defs>
+			<symbol id="nearest-context-symbol" viewBox="0 0 6 4" width="6" height="4" preserveAspectRatio="none">
+				<rect x="1" y="1" width="4" height="2" fill="context-fill" stroke="context-stroke" stroke-width="1"/>
+			</symbol>
+			<use id="inner-explicit-context-use" href="#nearest-context-symbol" fill="green" stroke="yellow" stroke-width="1"/>
+		</defs>
+		<use href="#inner-explicit-context-use" x="2" y="2" fill="blue" stroke="red" stroke-width="1"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 12, 8
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render(nearest nested use context paints): %v", err)
+	}
+
+	green := color.NRGBAModel.Convert(img.At(4, 4)).(color.NRGBA)
+	if green.G < 100 || green.R > 30 || green.B > 30 || green.A < 240 {
+		t.Errorf("nested use interior = %#v, want opaque green from nearest use context-fill", green)
+	}
+	yellow := color.NRGBAModel.Convert(img.At(3, 4)).(color.NRGBA)
+	if yellow.R < 200 || yellow.G < 200 || yellow.B > 40 || yellow.A < 240 {
+		t.Errorf("nested use outline = %#v, want opaque yellow from nearest use context-stroke", yellow)
+	}
+}
