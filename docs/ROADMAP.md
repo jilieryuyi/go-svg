@@ -9419,3 +9419,8 @@ Status: committed, not executed. Continue with CSS-wide rollback semantics and d
 - Added layer rollback candidate filtering for ordinary stylesheet properties, including the unlayered bucket.
 - `revert` no longer falls through to a presentation attribute in styleProperty; absence delegates to existing property-specific behavior.
 - Added grouped path_parser_test.go regressions. Committed but not executed; full origin semantics and user/UA origin rollback remain out of scope.
+
+### L659 progress — opacity inheritance correction (2026-12-17)
+
+- `styleFor` now resets opacity to its initial value for each element; explicit inherit remains supported and inherited fill-opacity is retained.
+- Added grouped parent/child computed-style regressions in path_parser_test.go. Committed but not executed; rendered group-opacity regression and full Go validation remain outstanding.
