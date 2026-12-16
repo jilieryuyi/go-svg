@@ -7633,3 +7633,16 @@ L508 implementation update: added inherited `markerProperty` resolution in `mark
 - Run focused/full Go tests and browser/reference-renderer comparisons.
 
 Status: planned before next implementation; CI runner errors remain deferred.
+
+
+L509 implementation update: added pixel-level overlap coverage proving SVG marker painting order at coincident vertices: marker-start first, marker-mid next, marker-end last. Also moved marker shorthand/inheritance into computed `svgStyle` (`markerStart`, `markerMid`, `markerEnd`) so inherited values flow through render contexts, including `<use>` instances; `renderMarkers` now consumes computed values rather than walking source-tree parents. Added `TestRenderMarkerInheritanceThroughUseInstance` to `marker_test.go`. Remaining: shorthand/longhand precedence when both appear on the same element and expanded tests for `!important`/inline cascade. Tests authored, not executed.
+
+## L510 — Marker shorthand cascade precedence and degenerate shapes
+
+- Correct shorthand-versus-longhand cascade order for same-element declarations, including stylesheet source order, selector specificity, `!important`, and inline declarations.
+- Verify marker properties inherited through nested `<use>` and nested SVG/group boundaries.
+- Audit zero-radius/zero-size basic shapes: disabled rendering must not emit marker artwork.
+- Add compact regression matrices in `marker_test.go` only; avoid new test files.
+- Run focused and full Go tests plus browser/reference-renderer comparisons.
+
+Status: planned before implementation. CI runner failures remain deferred.
