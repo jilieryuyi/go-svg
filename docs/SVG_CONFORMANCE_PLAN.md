@@ -5481,3 +5481,10 @@ Status: **Implemented — unverified**. Next combine transformed `use` ancestors
 **Scope:** verify zero-length segment direction inheritance at compound-path boundaries and closed-subpath seams. A fully degenerate open subpath must use the positive X-axis fallback and must not borrow a tangent from the next moveto subpath. A closed subpath may wrap incoming/outgoing direction lookup across its own closepath seam, including repeated zero-length segments immediately adjacent to the seam.
 
 **Progress:** added the grouped table-driven regression `TestMarkerOrientationZeroLengthDirectionsStayWithinSubpathAndWrapClosedSeams` to the existing `marker_test.go`. It covers an all-zero open subpath, a following independent subpath, and both start/end orientations at a closed seam with repeated leading/trailing zero-length segments. **Status: Implemented — unverified.** Focused/full Go tests, vet, and independent SVG 2 renderer comparison remain required. The next audit will inspect parser-generated tangent arrays for zero-length curve segments and coincident control points.
+
+
+## S4 marker directionality plan — L166 (2026-12-17)
+
+**Scope:** validate the parser-to-marker directionality contract for zero-length cubic/quadratic segments and curves with coincident control points. Inspect parser-generated vertex, incoming, and outgoing arrays at open-subpath starts and at interior zero-length boundaries. Confirm that zero-length curves inherit from eligible adjacent segments within the same subpath, and that degenerate but non-zero curves use the nearest valid endpoint-control vector fallback.
+
+**Progress:** added TestMarkerOrientationUsesParserCurveTangentsAcrossZeroLengthSegments to the existing marker_test.go. It exercises zero-length cubic and quadratic segments followed by non-zero lines, an interior zero-length cubic between horizontal and vertical segments, and a cubic with coincident control points but a non-zero endpoint. **Status: Implemented — unverified.** Runtime tests and independent SVG 2 comparison remain required. Next, audit zero-length and degenerate elliptical arcs.
