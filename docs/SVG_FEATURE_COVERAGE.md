@@ -49,3 +49,9 @@ The following SVG feature families have not yet been systematically compared aga
 | Reverse input dependency bounds for offset, blur, morphology, convolution, displacement, and drop shadow | Covered (targeted) | `filter_primitive_required_input_bounds_test.go`, `filter_dependency_plan_test.go` | Complete unsupported/global dependency and secondary-input matrix; retain full-region fallback where unproven |
 | Enclosing plus target-local affine transform composition in region analysis | Covered (targeted) | `filter_dependency_plan_test.go` | Add nested SVG viewport, group, and use Render parity fixtures |
 | Global dependency fallback for feTile producer chains | Covered (targeted) | `filter_dependency_plan_test.go` | Audit all primitives and secondary input slots; do not integrate allocation until proven |
+
+
+| Area | Status | Current evidence | Remaining work |
+|---|---|---|---|
+| Filter output clipped by nested SVG viewport overflow | Covered (targeted) | `filter_nested_svg_viewport_render_test.go` | Execute test; add transformed viewport and use-instance parity cases |
+| Filter output with nested SVG `overflow="visible"` | Covered (targeted) | `filter_nested_svg_viewport_render_test.go` | Verify transformed overflow-visible behavior and outer viewport clipping |
