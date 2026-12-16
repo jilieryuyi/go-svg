@@ -951,23 +951,20 @@ func TestRootPreserveAspectRatioUsesCSSCascade(t *testing.T) {
 	}
 }
 
-// L423: defer is accepted syntactically, but on a root SVG it does not change
-// the ordinary alignment mapping used for the standalone document viewport.
-func TestRootPreserveAspectRatioDeferDoesNotChangeAlignment(t *testing.T) {
-	for _, value := range []string{"xMinYMin meet", "defer xMinYMin meet"} {
-		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100" preserveAspectRatio="` + value + `"><rect width="100" height="100" fill="red"/></svg>`)
-		img, err := Render(src, Options{Width: 120, Height: 80})
-		if err != nil { t.Fatalf("Render(%q) error = %v", value, err) }
-		if got := img.RGBAAt(5, 40); got != (color.RGBA{R:255,A:255}) {
-			t.Errorf("Render(%q) left aligned pixel = %#v, want opaque red", value, got)
-		}
+// L423: SVG 2 preserveAspectRatio grammar does not include the SVG 1.1
+// compatibility token defer; reject it rather than silently dropping it.
+func TestRootPreserveAspectRatioRejectsDefer(t *testing.T) {
+	value := "defer xMinYMin meet"
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100" preserveAspectRatio="` + value + `"><rect width="100" height="100" fill="red"/></svg>`)
+	if _, err := Render(src, Options{Width: 120, Height: 80}); err == nil {
+		t.Fatalf("Render(%q) error = nil, want SVG 2 grammar error", value)
 	}
 }
 
 
 // L424: invalid alignment/mode tokens are rejected rather than silently
-// normalized; defer requires exactly one following alignment and none still
-// accepts only the defined optional meetOrSlice token.
+// normalized; SVG 2 rejects the legacy defer token and none still accepts
+// only the defined optional meetOrSlice token.
 func TestPreserveAspectRatioParserBoundaries(t *testing.T) {
 	for _, tc := range []struct {
 		value string
@@ -978,9 +975,9 @@ func TestPreserveAspectRatioParserBoundaries(t *testing.T) {
 		{value: "xMinYMax slice"},
 		{value: "none meet"},
 		{value: "none slice"},
-		{value: "defer xMaxYMax meet"},
-		{value: "defer"},
-		{value: "defer xMidYMid extra"},
+		{value: "defer xMaxYMax meet", wantError: true},
+		{value: "defer", wantError: true},
+		{value: "defer xMidYMid extra", wantError: true},
 		{value: "xCenterYMid"},
 		{value: "xMinYMin stretch"},
 		{value: "xMinYMin meet slice"},
