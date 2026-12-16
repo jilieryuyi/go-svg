@@ -928,6 +928,6 @@ L511 semantic correction: author-origin revert on an inherited custom property n
 - Descendant elements in the referenced subtree still undergo conditional processing independently.
 - Added an all-of `requiredExtensions` URI token evaluator using SVG whitespace rules. An empty value is false; every URI token must be present in the capability set.
 - The renderer currently registers no extension URI capabilities, so production rendering correctly rejects all present `requiredExtensions` values without falsely advertising support.
-- Added tests for referenced-target eligibility, URI list conjunction, whitespace tokenization, empty values, unknown URIs, and the empty renderer capability registry.
+- Added tests for referenced-target eligibility, preservation of descendant conditions, URI list conjunction, whitespace tokenization, empty values, unknown URIs, and the empty renderer capability registry.
 
 **Status: implementation, tests, and documentation committed on main; Go test execution pending.**
