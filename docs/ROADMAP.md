@@ -6990,3 +6990,18 @@ Plan:
 5. Fix only demonstrable parser/cascade inconsistencies and document any remaining CSS grammar limitations.
 
 Acceptance: root and nested viewport mappings resolve effective values consistently, and invalid values have deterministic behavior.
+
+
+L424 implementation update (2026-12-16): extended the existing viewport test module with parser boundary cases for missing/invalid alignment, unsupported meetOrSlice tokens, extra tokens, and the `defer` prefix; verified that `none meet` and `none slice` are accepted. Added nested SVG integration cases proving stylesheet alignment and inline override use the same CSS cascade as root SVG. Added public API error assertions for invalid effective root values. The L423 resolver change already covered nested SVG production behavior, so no additional production change was necessary. Invalid effective values remain explicit render errors rather than being silently replaced. No new test file. Runtime Go tests, gofmt, vet, and external renderer comparison remain unexecuted.
+
+## 2026-12-16 — L425 viewport property inheritance and cascade precedence
+
+Plan:
+
+1. Verify root and nested `preserveAspectRatio` behavior when declarations use `!important`, selector specificity, and equal-specificity source order.
+2. Confirm that a nested SVG's viewport property is not accidentally inherited from its parent when omitted, and that its initial alignment remains centered meet.
+3. Test root and nested style isolation across sibling nested SVG elements.
+4. Keep cases in `engine_viewport_test.go`; do not add test files.
+5. Correct any mismatch between the generic CSS cascade resolver and the property-specific initial/inheritance behavior.
+
+Acceptance: explicit declarations obey cascade precedence; omitted nested values use the defined initial behavior; sibling viewport mappings do not leak state.
