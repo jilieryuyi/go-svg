@@ -2493,3 +2493,10 @@ Evidence status: test source committed on main but not executed. gofmt, focused/
 Added regression coverage for rgba(), modern rgb() slash-alpha, 4-digit hex, and 8-digit hex stop colors. Verified stop-opacity multiplies the stop-color alpha component; the resulting alpha is then interpolated independently from RGB in sRGB and linearRGB. Added currentColor and explicit inherit tests with alpha-bearing computed colors. Four test functions were added to the existing gradient_test.go; no new test file or production code change.
 
 Evidence status: tests committed on main but not executed. GitHub Actions workflow file is configured for main pushes, but no run was returned for the latest test commit. Formatting, focused/full Go tests, vet, and independent renderer comparison remain outstanding.
+
+
+### L366 — Stop color() spaces and sRGB gamut mapping (2026-12-16)
+
+Added coverage for CSS color(srgb ...) and color(srgb-linear ...) stop colors, verifying transfer conversion to 8-bit sRGB (neutral 0.5 maps to 128 and 188 respectively). Added a Display-P3 red stop test to check conversion/gamut mapping into the renderer's sRGB output. The parser also supports additional Color 4 spaces and Lab-family functions through the shared parseColor path, but those are not all independently covered yet. Two tests added to gradient_test.go; no new test file or production change.
+
+Evidence status: tests committed on main but not executed. Wide-gamut and linear-light source colors are quantized to 8-bit NRGBA at stop parsing; this precision limitation is documented and remains open.
