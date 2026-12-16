@@ -8652,3 +8652,7 @@ Added a grouped `feMergeNode` fallback-region matrix to the existing `filter_tes
 ## 2026-12-16 — SVG conformance L589
 
 Added `TestSVGFilterRequiredPrimitiveInputRegionsSecondaryFallbackMatrix` to the existing `filter_test.go`. It covers first-primitive forward secondary references and later unresolved secondary references for Blend, Composite, and DisplacementMap, asserting SourceGraphic versus CURRENT fallback and distinct primary/secondary producers. No new test file was created. Runtime and independent renderer validation remain pending. L590 will audit default/empty secondary input behavior separately from explicit unresolved names and check built-in SourceAlpha/SourceGraphic aliasing without losing shared-source region unions.
+
+## 2026-12-16 — SVG conformance L590
+
+Added `TestSVGFilterRequiredPrimitiveInputRegionsSecondaryDefaultAndBuiltInAliases` to the existing `filter_test.go`. It verifies omitted and whitespace-only secondary inputs default to SourceGraphic for Blend, Composite, and DisplacementMap; SourceGraphic and SourceAlpha share the built-in dependency-region bucket without losing the named input edges; and built-in secondary dependencies remain distinct from named primary producers. No new test file was created. Runtime and independent renderer validation remain pending. L591 will examine mixed built-in inputs (BackgroundImage/BackgroundAlpha/FillPaint/StrokePaint), especially shared dependency bucket behavior and source-allocation discovery consistency.
