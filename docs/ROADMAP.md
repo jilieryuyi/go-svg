@@ -5795,3 +5795,22 @@ Next:
 3. Verify namespace normalization against XML namespace URI semantics, including undeclared prefixes and prefix rebinding scopes.
 4. Expand cross-element fragment decoding, malformed URI, external-document, missing-target, duplicate-ID, and cyclic-reference matrices.
 5. Continue SVG 1.1/SVG 2 feature-by-feature coverage; the current tests are targeted regression slices, not evidence of 100% protocol coverage.
+
+### SVG 2 empty href precedence in use — ninth slice
+
+A source audit found a real consistency defect in both `use` reference consumers:
+
+- `renderNode` selected `xlink:href` whenever the trimmed SVG 2 `href` value was empty.
+- `nodeGeometryBounds` used the same value-based fallback.
+
+This contradicted SVG 2 precedence semantics already enforced for Gradient, Pattern, and feImage: attribute presence is authoritative, including an explicitly empty value. Both consumers now select `xlink:href` only when the unprefixed `href` attribute is absent.
+
+Added `use_href_empty_precedence_test.go` with two regressions:
+- Render-level proof that `<use href="" xlink:href="#legacy-target"/>` does not instantiate the XLink target.
+- Geometry-bounds proof that the same element does not inherit the legacy target's bounds (important for objectBoundingBox and clipping calculations).
+
+Next:
+1. Run the focused use href and geometry tests plus the complete Go suite when execution is available.
+2. Audit other value-based href fallback sites; attribute-presence precedence must be consistent across every consumer.
+3. Add percent-encoded and malformed fragment cases for Marker, ClipPath, Mask, and Filter URL references.
+4. Continue the SVG 1.1/SVG 2 reference and value grammar matrix; do not infer full protocol coverage from these targeted fixes.
