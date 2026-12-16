@@ -6318,3 +6318,10 @@ Preserve literal plus signs in non-Base64 feImage data URIs using URI path-unesc
 Aligned ordinary raster `image` Data URI decoding with the non-Base64 RFC 2397 payload form already supported by `feImage`. PNG/JPEG/GIF payloads are decoded with URI path semantics (literal plus preserved), with encoded and decoded byte bounds, malformed-percent rejection, and unchanged MIME/format validation. Embedded SVG documents remain on their budgeted Base64-only path for now. Regression coverage is consolidated in `image_element_test.go`; no new test file was created.
 
 Status: source and regression commits are present on main. Go tests, gofmt, and independent renderer comparison have not been run. Next: inspect embedded SVG document percent-decoding and byte-budget design, then test shared size boundaries across ordinary image and feImage.
+
+
+### SVG protocol increment — L330 embedded SVG percent-encoded Data URI payloads
+
+Extend the ordinary `image` resource decoder so `image/svg+xml` accepts RFC 2397 percent-encoded payloads as well as strict Base64. Preserve pre-decode size bounds and reserve decoded source bytes against the embedded-SVG render budget before parsing. Keep nested image rejection, reference-cycle checks, and pixel accounting. Regression cases remain in `image_element_test.go`.
+
+Status: implementation and test source committed on main; execution, gofmt, and independent renderer comparison pending. Next: audit default Data URI media type and MIME parameter parsing, then add shared boundary tests for image/feImage.
