@@ -6457,3 +6457,24 @@ Acceptance: SVG presentation attributes enter the modeled cascade at their speci
 6. Run focused tests, `go test ./...`, and `go vet ./...` when Go execution is available; compare representative computed geometry with an independent SVG renderer.
 
 Acceptance: only the SVG 2-defined presentation attributes on eligible SVG-namespace elements contribute XML attribute values to the cascade; CSS declarations remain independently applicable, and unsupported/foreign attributes are not silently reclassified as presentation hints.
+
+
+### L699 progress — geometry presentation-attribute element and namespace mapping (2026-12-17)
+
+- Implemented `svgGeometryPresentationAttributeApplies` in the existing `engine.go` cascade path. XML geometry attributes now enter the CSS presentation-hint fallback only when the node is in the SVG namespace and its element is eligible under SVG 2 §6.6.
+- Enforced the geometry attribute matrix: `cx`/`cy` on circle/ellipse; `r` on circle; `x`/`y`/`width`/`height` on foreignObject/image/rect/svg/symbol/use. Same-named attributes on other SVG elements and foreign-namespace elements no longer become geometry presentation attributes.
+- Kept stylesheet and style-attribute declarations independent of XML-attribute eligibility: they continue through the CSS cascade even when the same-named XML attribute is ineligible.
+- Added a consolidated element/namespace matrix to `engine_viewport_test.go`, including group `x`, radialGradient `r`, circle/ellipse radii and centers, rect dimensions, and a foreign-namespace rect. No new test file was added.
+- Tests, full suite, vet, and independent renderer comparison remain **not executed**. This is implementation and source-level regression coverage only.
+- Normative basis: SVG 2 §6.6, Presentation attributes: https://www.w3.org/TR/SVG2/styling.html#PresentationAttributes.
+
+## Next phase — L700: general presentation-attribute whitelist and invalid-value semantics
+
+1. Audit the renderer's non-geometry style-property reads against the SVG 2 §6.6 presentation-attribute table; avoid treating every same-named XML attribute as a CSS declaration.
+2. Add an explicit, maintainable mapping for implemented presentation properties and preserve element-specific restrictions where the specification lists them.
+3. Verify XML attributes in foreign namespaces and attributes on non-SVG namespace elements cannot inject presentation styles, while CSS rules and style attributes remain applicable.
+4. Verify presentation attributes are parsed as CSS property values rather than declaration lists: `!important` must invalidate the attribute value instead of elevating its priority.
+5. Cover duplicate XML attributes / malformed XML handling and case-sensitive XML attribute names without conflating them with CSS property-name normalization.
+6. Keep the cascade regressions in `engine_viewport_test.go`; run focused tests, full Go tests, vet, and independent-renderer comparisons when execution is available.
+
+Acceptance: only specification-defined presentation attributes enter the author cascade, with the correct namespace, element applicability, value parsing, and zero-specificity/low-priority semantics. Unsupported properties remain explicitly unsupported rather than being inferred from attribute-name coincidence.
