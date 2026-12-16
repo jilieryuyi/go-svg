@@ -3438,3 +3438,15 @@ Completed the missing graph-to-region connection for the analysis path.
 No production rendering/allocation behavior changed. Tests are committed but Go tests have not been run.
 
 Next phase L267: audit nested Filter/Group/`use` transforms, nested SVG viewport clipping, unsupported primitives and secondary inputs; add conservative-fallback tests and compare analysis output with renderer subregion behavior. Keep allocation integration blocked until that audit is complete.
+
+
+### L267 — nested transform composition and conservative dependency fallback (2026-12-16)
+
+Extended the analysis-only audit with two focused regressions in `filter_dependency_plan_test.go`:
+
+- A bounded `feFlood` region under an enclosing affine transform plus a target-local transform. The expected device-space region verifies that the region resolver composes the outer viewport/group/use matrix with the target transform before clipping.
+- An `feTile` producer feeding a secondary-input `feBlend`. Since tile repetition may depend on the full source subregion, reverse propagation must return `ok=false` and preserve the conservative full-filter-region fallback rather than inventing a local bound.
+
+This is a bounded transform/fallback slice, not a complete nested viewport audit. The analysis remains disconnected from renderer allocations. It does not establish that the actual renderer's nested SVG viewport clipping and nested filter/group/use transform stacks are equivalent.
+
+Status: regression sources committed directly to `main`; Go tests have not been run. Next L268: audit nested SVG viewport clip composition and filter transform propagation through nested `svg`, `g`, and `use`; add paired Render-versus-analysis fixtures for translation, rotation, non-uniform scale, and shear. Keep allocation integration blocked until those comparisons and unsupported secondary-input cases are complete.
