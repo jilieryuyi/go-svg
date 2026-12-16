@@ -1338,3 +1338,56 @@ func TestCSSWhereForgivingListDoesNotAddArgumentSpecificity(t *testing.T) {
 		t.Errorf(":where() specificity = (%d,%d,%v), want (0,1,true)", classes, types, ok)
 	}
 }
+
+
+func TestCSSAttributeSelectorsEmptyValuesAndCaseFlags(t *testing.T) {
+	n := &svgNode{attrs: map[string]string{
+		"empty": "",
+		"code": "AbC-123",
+		"words": "alpha beta gamma",
+		"language": "en-US",
+	}}
+	cases := []struct { selector string; want bool }{
+		{`[empty=""]`, true},
+		{`[missing=""]`, false},
+		{`[code="abc-123" i]`, true},
+		{`[code="abc-123" s]`, false},
+		{`[code^=""]`, false},
+		{`[code$=""]`, false},
+		{`[code*=""]`, false},
+		{`[words~="beta"]`, true},
+		{`[words~=""]`, false},
+		{`[language|="en"]`, true},
+		{`[language|=""]`, false},
+	}
+	for _, tc := range cases {
+		if got := matchCSSAttribute(n, tc.selector); got != tc.want {
+			t.Errorf("matchCSSAttribute(%q) = %v; want %v", tc.selector, got, tc.want)
+		}
+	}
+}
+
+func TestCSSAttributeNamespaceWildcardsMatchAllCandidates(t *testing.T) {
+	n := &svgNode{attrs: map[string]string{
+		"role": "plain",
+		"{urn:first}role": "first",
+		"{urn:second}role": "second",
+		"{urn:first}kind": "shape",
+	}}
+	cases := []struct { selector string; want bool }{
+		{`[{urn:first}role="first"]`, true},
+		{`[{urn:missing}role]`, false},
+		{`[{*}role="second"]`, true},
+		{`[{*}role="first"]`, true},
+		{`[{urn:first}*="shape"]`, true},
+		{`[{urn:second}*]`, true},
+		{`[*]`, true},
+		{`[{*}*]`, true},
+		{`[*="plain"]`, false},
+	}
+	for _, tc := range cases {
+		if got := matchCSSAttribute(n, tc.selector); got != tc.want {
+			t.Errorf("matchCSSAttribute(%q) = %v; want %v", tc.selector, got, tc.want)
+		}
+	}
+}
