@@ -16,6 +16,7 @@ import (
 )
 
 // Consolidated from filter_test.go
+// Consolidated from filter_test.go
 func TestSVGFilterOffsetMovesSourceGraphic(t *testing.T) {
 	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12">
 		<defs><filter id="f"><feOffset dx="3" dy="2"/></filter></defs>
@@ -3710,6 +3711,231 @@ func TestSVGTilePrimitiveIsClippedToItsSubregion(t *testing.T) {
 				}
 			} else if got.A != 0 {
 				t.Errorf("pixel outside feTile subregion at (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
+
+// Consolidated from filter_convolve_kernel_unit_length_viewport_render_test.go
+func TestSVGConvolveKernelUnitLengthFractionalSpacingAtViewportEdge(t *testing.T) {
+	render := func(edgeMode string) byte {
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="5" height="1">
+			<defs><filter id="f">
+				<feConvolveMatrix order="2 1" kernelMatrix="0 1"
+					targetX="0" targetY="0" kernelUnitLength="1.5"
+					edgeMode="` + edgeMode + `"/>
+			</filter></defs>
+			<rect width="5" height="1" fill="#646464" filter="url(#f)"/>
+		</svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 5, 1
+		img, err := Render(source, opts)
+		if err != nil {
+			t.Fatalf("Render(edgeMode=%q): %v", edgeMode, err)
+		}
+		return img.RGBAAt(4, 0).A
+	}
+	if got := render("duplicate"); got != 255 {
+		t.Errorf("duplicate edge alpha = %d, want 255", got)
+	}
+	if got := render("none"); got != 0 {
+		t.Errorf("none edge alpha = %d, want 0", got)
+	}
+}
+
+// Consolidated from filter_offset_default_displacement_test.go
+func TestSVGOffsetDefaultsToZeroDisplacement(t *testing.T) {
+	render := func(offset string) []byte {
+		offsetAttributes := ""
+		if offset != "" {
+			offsetAttributes = " " + offset
+		}
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="6" height="4">
+			<defs>
+				<filter id="offset-default" x="0" y="0" width="6" height="4" filterUnits="userSpaceOnUse">
+					<feOffset` + offsetAttributes + `/>
+				</filter>
+			</defs>
+			<rect x="1" y="1" width="3" height="2" fill="#4080c0" filter="url(#offset-default)"/>
+		</svg>`)
+		img, err := Render(source, Options{Width: 6, Height: 4})
+		if err != nil {
+			t.Fatalf("Render(offset=%q): %v", offset, err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+
+	implicit := render("")
+	explicit := render(`dx="0" dy="0"`)
+	if !bytes.Equal(implicit, explicit) {
+		t.Fatal("feOffset without dx/dy must behave exactly like dx=0 and dy=0")
+	}
+}
+
+// Consolidated from filter_tile_primitive_region_render_test.go
+func TestSVGTilePrimitiveIsClippedToItsSubregion(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="6" height="6">
+		<defs>
+			<filter id="tile" filterUnits="userSpaceOnUse" x="0" y="0" width="6" height="6">
+				<feTile x="2" y="1" width="2" height="3"/>
+			</filter>
+		</defs>
+		<rect width="6" height="6" fill="red" filter="url(#tile)"/>
+	</svg>`)
+
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 6, 6
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for y := 0; y < 6; y++ {
+		for x := 0; x < 6; x++ {
+			got := img.RGBAAt(x, y)
+			inside := x >= 2 && x < 4 && y >= 1 && y < 4
+			if inside {
+				if got.R < 240 || got.A < 240 {
+					t.Errorf("pixel inside feTile subregion at (%d,%d) = %#v, want opaque red", x, y, got)
+				}
+			} else if got.A != 0 {
+				t.Errorf("pixel outside feTile subregion at (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
+
+// Consolidated from filter_tile_subregion_test.go
+func TestTileFilterSurfaceUsesInputSubregionIncludingTransparentPixels(t *testing.T) {
+ src := image.NewRGBA(image.Rect(0, 0, 6, 4))
+ sourceRegion := image.Rect(1, 1, 4, 3)
+ src.SetRGBA(1, 1, color.RGBA{R: 255, A: 255})
+ src.SetRGBA(3, 1, color.RGBA{B: 255, A: 255})
+ src.SetRGBA(2, 2, color.RGBA{G: 255, A: 255})
+
+ dst := image.NewRGBA(image.Rect(0, 0, 8, 5))
+ tileFilterSurface(dst, src, sourceRegion)
+
+ for y := 0; y < dst.Bounds().Dy(); y++ {
+  for x := 0; x < dst.Bounds().Dx(); x++ {
+   sx := sourceRegion.Min.X + ((x-sourceRegion.Min.X)%sourceRegion.Dx()+sourceRegion.Dx())%sourceRegion.Dx()
+   sy := sourceRegion.Min.Y + ((y-sourceRegion.Min.Y)%sourceRegion.Dy()+sourceRegion.Dy())%sourceRegion.Dy()
+   want := src.RGBAAt(sx, sy)
+   if got := dst.RGBAAt(x, y); got != want {
+    t.Errorf("tiled pixel (%d,%d) = %#v, want source (%d,%d) %#v", x, y, got, sx, sy, want)
+   }
+  }
+ }
+}
+
+// Consolidated from filter_tile_empty_named_input_render_test.go
+func TestSVGFilterTileWithEmptyNamedInputRemainsTransparent(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="5">
+		<defs>
+			<filter id="tile-empty" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="5" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+				<feFlood flood-color="red" x="2" y="1" width="0" height="2" result="empty"/>
+				<feFlood flood-color="blue" x="1" y="1" width="6" height="3"/>
+				<feTile in="empty"/>
+			</filter>
+		</defs>
+		<rect width="8" height="5" fill="white" filter="url(#tile-empty)"/>
+	</svg>`
+
+	img, err := Render([]byte(source), Options{Width: 8, Height: 5})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for y := 0; y < 5; y++ {
+		for x := 0; x < 8; x++ {
+			if got := img.RGBAAt(x, y); got.A != 0 {
+				t.Errorf("pixel tiled from empty named input at (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
+
+// Consolidated from filter_morphology_source_alpha_test.go
+func TestSVGFilterMorphologyDilatesSourceAlphaWithoutSourceColor(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="5" height="1">
+		<defs>
+			<filter id="alpha-morph" x="0" y="0" width="5" height="1" filterUnits="userSpaceOnUse">
+				<feMorphology in="SourceAlpha" operator="dilate" radius="1 0"/>
+			</filter>
+		</defs>
+		<rect x="2" y="0" width="1" height="1" fill="red" filter="url(#alpha-morph)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 5, 1
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for x := 0; x < 5; x++ {
+		got := img.RGBAAt(x, 0)
+		wantAlpha := uint8(0)
+		if x >= 1 && x <= 3 {
+			wantAlpha = 255
+		}
+		if got.A != wantAlpha {
+			t.Errorf("SourceAlpha dilation at x=%d has alpha %d, want %d", x, got.A, wantAlpha)
+		}
+		if got.R != 0 || got.G != 0 || got.B != 0 {
+			t.Errorf("SourceAlpha dilation at x=%d leaked source color: %#v", x, got)
+		}
+	}
+}
+
+// Consolidated from filter_result_reserved_keyword_precedence_render_test.go
+// Standard filter inputs take precedence over a result attribute with the
+// same spelling. Whitespace around the result value is normalized before
+// publication, so " SourceGraphic " must not shadow the reserved input.
+func TestSVGFilterResultCannotShadowReservedSourceGraphic(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="3" height="3">
+		<defs><filter id="f" color-interpolation-filters="sRGB">
+			<feFlood flood-color="red" result=" SourceGraphic "/>
+			<feMerge><feMergeNode in=" SourceGraphic "/></feMerge>
+		</filter></defs>
+		<rect width="3" height="3" fill="lime" filter="url(#f)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 3, Height: 3})
+	if err != nil {
+		t.Fatalf("Render: %v", err)
+	}
+	got := img.RGBAAt(1, 1)
+	if got.R < 5 || got.G < 250 || got.B > 5 || got.A < 250 {
+		t.Fatalf("center pixel = %#v, want opaque lime SourceGraphic; a result must not shadow the reserved keyword", got)
+	}
+}
+
+// Consolidated from filter_convolve_none_2d_test.go
+func TestConvolveMatrixNoneLeavesOutOfBoundsTapsTransparentIn2D(t *testing.T) {
+	bounds := image.Rect(-4, 3, -1, 5)
+	src := image.NewRGBA(bounds)
+	values := [][]uint8{
+		{10, 20, 30},
+		{40, 50, 60},
+	}
+	for y, row := range values {
+		for x, red := range row {
+			src.SetRGBA(bounds.Min.X+x, bounds.Min.Y+y, color.RGBA{R: red, A: 255})
+		}
+	}
+
+	dst := image.NewRGBA(bounds)
+	// The upper-left tap samples (x-1,y-1). With edgeMode=none,
+	// samples outside either axis contribute transparent black.
+	convolveMatrixRGBA(dst, src, []float64{1, 0, 0, 0}, 2, 2, 1, 0, 1, 1, "none", false)
+
+	want := [][]color.RGBA{
+		{{}, {}, {}},
+		{{}, {R: 10, A: 255}, {R: 20, A: 255}},
+	}
+	for y, row := range want {
+		for x, expected := range row {
+			point := image.Pt(bounds.Min.X+x, bounds.Min.Y+y)
+			if got := dst.RGBAAt(point.X, point.Y); got != expected {
+				t.Errorf("pixel at %v = %#v, want %#v", point, got, expected)
 			}
 		}
 	}
