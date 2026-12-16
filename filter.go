@@ -108,14 +108,10 @@ func svgFilterDependencyPlan(filter *svgNode) ([]svgFilterDependency, error) {
 		default:
 			if producer, ok := resultProducer[name]; ok {
 				dependencies = append(dependencies, svgFilterDependency{PrimitiveIndex: consumer, SourceIndex: producer, InputName: name})
-			} else if defaultPrevious {
-				// Forward and unresolved references use the primitive's
-				// default input, which is the immediately preceding result.
-				dependencies = append(dependencies, svgFilterDependency{PrimitiveIndex: consumer, SourceIndex: previousPrimitive, InputName: "CURRENT"})
 			} else {
-				// lookup() treats an unresolved secondary input as its
-				// default SourceGraphic input.
-				dependencies = append(dependencies, svgFilterDependency{PrimitiveIndex: consumer, SourceIndex: -1, InputName: "SourceGraphic"})
+				// lookup() treats unresolved and forward references as the
+				// immediately preceding primitive result, regardless of slot.
+				dependencies = append(dependencies, svgFilterDependency{PrimitiveIndex: consumer, SourceIndex: previousPrimitive, InputName: "CURRENT"})
 			}
 		}
 	}
