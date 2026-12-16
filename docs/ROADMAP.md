@@ -9230,3 +9230,17 @@ L641 nested image follow-up (2026-12-17): added `TestImagePercentageLengthsUseNe
 - Kept the regression in the existing image-element test file.
 
 **Status: source and regression committed — not executed.** No local Go tests, gofmt, vet, or external renderer comparison have been run. The broader CSS geometry resolver change needs focused regression execution before being considered verified. L641 remains open; embedded SVG intrinsic auto-size semantics and SVG2 default object sizing remain outstanding.
+
+
+### L641 follow-up — SVG 2 rectangle corner radii (2026-12-17)
+
+- Added `svgRectCornerRadii` to resolve the CSS/presentation geometry properties `rx` and `ry` for rectangles.
+- Horizontal `rx` percentages resolve against the current SVG viewport width; vertical `ry` percentages resolve against viewport height.
+- Implements SVG 2 `auto` behavior: both auto resolve to zero; a single auto radius copies the other resolved absolute radius. Negative or invalid radius values are treated as auto for used-value resolution.
+- Clamps used `rx` to at most half the rectangle width and `ry` to at most half its height, preventing overlapping rounded corners.
+- Rectangle rasterization now uses the shared resolver, including CSS geometry declarations through the geometry-property cascade.
+- Added `TestRectCornerRadiiUseSVG2AutoPercentagesAndClamping` in the existing `engine_viewport_test.go`. It covers both-auto, either-axis auto, independent percentage bases, clamping, negative-as-auto, CSS override, and rendered corner/interior pixels.
+
+The radius rules follow SVG 2 Geometry Properties and Basic Shapes. See https://www.w3.org/TR/SVG2/geometry.html and https://www.w3.org/TR/SVG2/shapes.html.
+
+**Status: source, regression test, and roadmap committed — not executed.** No local Go tests, gofmt, vet, or external renderer comparison have been run. L641 remains open.
