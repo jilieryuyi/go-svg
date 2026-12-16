@@ -3000,3 +3000,38 @@ func TestUseSymbolPercentageDimensionsUnderTransformedViewBoxParity(t *testing.T
 		}
 	}
 }
+
+
+// L528: use/symbol viewport dimensions accept SVG absolute CSS length units.
+// Equivalent physical lengths must produce the same viewport as CSS pixels.
+func TestUseSymbolPhysicalLengthViewportDimensionParity(t *testing.T) {
+	render := func(width, height string) *image.RGBA {
+		src := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"120\" height=\"60\">" +
+			"<defs><symbol id=\"tile\" viewBox=\"0 0 96 48\"><rect width=\"96\" height=\"48\" fill=\"red\"/></symbol></defs>" +
+			"<use href=\"#tile\" x=\"0\" y=\"0\" width=\"" + width + "\" height=\"" + height + "\"/>" +
+			"</svg>")
+		img, err := Render(src, Options{Width: 120, Height: 60})
+		if err != nil { t.Fatalf("Render(width=%q, height=%q): %v", width, height, err) }
+		return img
+	}
+	baseline := render("96px", "48px")
+	for _, tt := range []struct{ name, width, height string }{
+		{"inches", "1in", "0.5in"},
+		{"centimeters", "2.54cm", "1.27cm"},
+		{"millimeters", "25.4mm", "12.7mm"},
+		{"quarter-millimeters", "101.6q", "50.8q"},
+		{"points", "72pt", "36pt"},
+		{"picas", "6pc", "3pc"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			got := render(tt.width, tt.height)
+			for y := 0; y < 60; y++ {
+				for x := 0; x < 120; x++ {
+					if a, b := baseline.RGBAAt(x, y), got.RGBAAt(x, y); a != b {
+						t.Fatalf("physical viewport differs from px baseline at (%d,%d): got %#v, want %#v", x, y, b, a)
+					}
+				}
+			}
+		})
+	}
+}
