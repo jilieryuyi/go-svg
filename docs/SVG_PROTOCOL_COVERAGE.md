@@ -4157,3 +4157,14 @@ Added a failure-path integration regression: a malformed transform in a Marker c
 - Mask, ClipPath, and Filter tests remain grouped in their existing module test files. No new test files or production changes were needed.
 
 **L629 source-level acceptance criteria covered — unverified.** Local Go execution, vet, race/fuzz checks, and independent renderer comparisons remain pending. Next audit mixed-kind reference cycles and depth accounting across `<use>`, ClipPath, Mask, Filter, Pattern, Marker, and `feImage`.
+
+
+### L675 progress — Marker in mixed SVG reference-depth coverage (2026-12-17)
+
+- Extended the grouped mixed-depth regression in `mask_test.go` to include a Marker reference nested inside Mask content.
+- The Marker child simultaneously enters an inner ClipPath and Filter/`feImage`; an optional nested Mask supplies the one-beyond-boundary case.
+- The test retains one-below, exact-limit, and one-over scenarios and exercises same-document/same-budget retry after depth rejection.
+- This validates that Marker references, represented in the shared use-reference stack, contribute to aggregate depth alongside ClipPath, Mask, Filter, and `feImage`.
+- No production change or new test file was required.
+
+**Status: source committed, not executed.** Next audit contextual Pattern build scopes when Pattern tiles create fresh local use/clip maps.
