@@ -3057,3 +3057,8 @@ Added `TestMarkerNonScalingStrokeAutoStartReverseClosedPathSeam` to `marker_test
 ### L547 — zero-length closed-seam segments
 
 Added `TestMarkerNonScalingStrokeClosedSeamSkipsZeroLengthSegments` to `marker_test.go`. It compares complete rasters for a baseline closed path and variants with a leading zero-length segment, trailing zero-length segment, repeated seam vertex, and both leading/trailing degeneracies. All cases use a nested affine transform and `vector-effect="non-scaling-stroke"`, checking that the start marker retains the same seam orientation and placement. Source coverage only; runtime and independent renderer validation remain pending.
+
+
+### L548 — closed marker seam degeneracies with strokeWidth units
+
+Added `TestMarkerStrokeWidthClosedSeamSkipsZeroLengthSegments` to the existing `marker_test.go`. It mirrors the L547 closed-subpath zero-length segment matrix using the default `markerUnits="strokeWidth"` behavior, an affine transform, and `orient="auto-start-reverse"`. Complete raster comparisons cover leading/trailing zero-length segments, an explicit repeated seam vertex, and combined degeneracies. Source-authored regression only: Go execution and independent-renderer comparison remain pending; no protocol coverage percentage is inferred.

@@ -8125,3 +8125,13 @@ Status: source regression committed on `main`; execution and independent rendere
 - Keep all regressions grouped in `marker_test.go`.
 
 Status: source regression committed on `main`; execution and independent renderer validation pending.
+
+
+## L548 — zero-length closed marker seam segments with strokeWidth units (2026-12-16)
+
+- Mirror the L547 closed-seam degeneracy matrix with the default `markerUnits="strokeWidth"` behavior.
+- Compare a baseline closed path against leading, trailing, repeated-seam, and combined zero-length segment variants.
+- Use an affine transform and `orient="auto-start-reverse"` so the seam tangent and start-only reversal remain observable after marker scaling.
+- Keep the regression in the existing `marker_test.go`; do not create another test file.
+
+Status: source regression committed on `main`; Go execution and independent-renderer validation remain pending. This increment does not claim runtime conformance or increase a measured protocol-coverage percentage.

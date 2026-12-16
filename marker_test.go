@@ -7420,3 +7420,46 @@ func TestMarkerNonScalingStrokeClosedSeamSkipsZeroLengthSegments(t *testing.T) {
 		})
 	}
 }
+
+
+// L548 — zero-length closed marker seam segments with strokeWidth marker units.
+func TestMarkerStrokeWidthClosedSeamSkipsZeroLengthSegments(t *testing.T) {
+	const transform = "translate(3 2) skewX(17) scale(1.1 .9)"
+	render := func(pathData string) (image.Image, error) {
+		src := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"48\">" +
+			"<defs><marker id=\"seam-arrow\" markerUnits=\"strokeWidth\" markerWidth=\"10\" markerHeight=\"8\" " +
+			"refX=\"0\" refY=\"4\" orient=\"auto-start-reverse\">" +
+			"<path d=\"M0 0 L9 4 L0 8 Z\" fill=\"red\"/></marker></defs>" +
+			"<path transform=\"" + transform + "\" d=\"" + pathData + "\" " +
+			"fill=\"none\" stroke=\"none\" stroke-width=\"2\" marker-start=\"url(#seam-arrow)\"/>" +
+			"</svg>")
+		return Render(src, Options{Width: 64, Height: 48})
+	}
+	base, err := render("M8 8 L20 16 L20 24 Z")
+	if err != nil {
+		t.Fatalf("Render(base closed path): %v", err)
+	}
+	variants := []struct{ name, path string }{
+		{name: "leading zero-length segment", path: "M8 8 L8 8 L20 16 L20 24 Z"},
+		{name: "trailing zero-length segment", path: "M8 8 L20 16 L20 24 L20 24 Z"},
+		{name: "explicit repeated seam vertex", path: "M8 8 L20 16 L20 24 L8 8 Z"},
+		{name: "leading and trailing zero-length segments", path: "M8 8 L8 8 L20 16 L20 24 L20 24 Z"},
+	}
+	for _, tc := range variants {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := render(tc.path)
+			if err != nil {
+				t.Fatalf("Render(%q): %v", tc.path, err)
+			}
+			for y := 0; y < 48; y++ {
+				for x := 0; x < 64; x++ {
+					a := color.NRGBAModel.Convert(got.At(x, y)).(color.NRGBA)
+					b := color.NRGBAModel.Convert(base.At(x, y)).(color.NRGBA)
+					if a != b {
+						t.Fatalf("%s changed strokeWidth closed-seam start marker at (%d,%d): got %#v want %#v", tc.name, x, y, a, b)
+					}
+				}
+			}
+		})
+	}
+}
