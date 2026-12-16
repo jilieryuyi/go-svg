@@ -6500,3 +6500,93 @@ func TestMarkerViewBoxReferenceCoordinates(t *testing.T) {
 		}
 	}
 }
+
+
+// L534 — slice alignment clips excess viewBox content at the Marker viewport.
+// The wide and tall viewBox fixtures independently create horizontal and
+// vertical overflow; the vertical auto-oriented host must be a rotated copy
+// of the same local Marker raster.
+func TestMarkerViewBoxSliceAlignmentAndAutoOrientation(t *testing.T) {
+	tests := []struct {
+		name, preserve string
+		xOffset, yOffset int
+	}{
+		{"xMinYMin", "xMinYMin slice", 0, 0},
+		{"xMidYMin", "xMidYMin slice", -2, 0},
+		{"xMaxYMin", "xMaxYMin slice", -4, 0},
+		{"xMinYMid", "xMinYMid slice", 0, -5},
+		{"xMidYMid", "xMidYMid slice", -2, -5},
+		{"xMaxYMid", "xMaxYMid slice", -4, -5},
+		{"xMinYMax", "xMinYMax slice", 0, -10},
+		{"xMidYMax", "xMidYMax slice", -2, -10},
+		{"xMaxYMax", "xMaxYMax slice", -4, -10},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			for _, fixture := range []struct {
+				name, viewBox string
+				painted func(x, y int) bool
+			}{
+				{
+					name: "horizontal overflow",
+					viewBox: "0 0 4 2",
+					painted: func(x, y int) bool {
+						return float64(x)+0.5 >= float64(tt.xOffset) &&
+							float64(x)+0.5 < float64(tt.xOffset+8) &&
+							y >= 0 && y < 8
+					},
+				},
+				{
+					name: "vertical overflow",
+					viewBox: "0 0 2 3",
+					painted: func(x, y int) bool {
+						return x >= 0 && x < 12 &&
+							float64(y)+0.5 >= float64(tt.yOffset) &&
+							float64(y)+0.5 < float64(tt.yOffset+12)
+					},
+				},
+			} {
+				t.Run(fixture.name, func(t *testing.T) {
+					src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="24">
+						<defs>
+							<marker id="slice-marker" markerUnits="userSpaceOnUse"
+								markerWidth="12" markerHeight="8" viewBox="` + fixture.viewBox + `"
+								preserveAspectRatio="` + tt.preserve + `" refX="0" refY="0">
+								<rect width="2" height="2" fill="red"/>
+							</marker>
+						</defs>
+						<path d="M4 8 H8" fill="none" stroke="none" marker-end="url(#slice-marker)"/>
+						<path d="M24 4 V8" fill="none" stroke="none" marker-end="url(#slice-marker)"/>
+					</svg>`)
+					img, err := Render(src, Options{Width: 36, Height: 24})
+					if err != nil {
+						t.Fatalf("Render(Marker slice preserveAspectRatio=%q, viewBox=%q): %v", tt.preserve, fixture.viewBox, err)
+					}
+
+					red := color.NRGBA{R: 255, A: 255}
+					transparent := color.NRGBA{}
+					for y := 0; y < 8; y++ {
+						for x := 0; x < 12; x++ {
+							want := transparent
+							if fixture.painted(x, y) {
+								want = red
+							}
+							horizontal := color.NRGBAModel.Convert(img.At(9+x, 9+y)).(color.NRGBA)
+							if horizontal != want {
+								t.Errorf("horizontal local pixel (%d,%d): got %#v, want %#v", x, y, horizontal, want)
+							}
+
+							// A 90-degree auto orientation maps local pixel
+							// (x,y) to screen pixel (23-y,8+x).
+							vertical := color.NRGBAModel.Convert(img.At(23-y, 8+x)).(color.NRGBA)
+							if vertical != horizontal {
+								t.Errorf("vertical auto-oriented pixel for local (%d,%d) = %#v, want rotated horizontal pixel %#v", x, y, vertical, horizontal)
+							}
+						}
+					}
+				})
+			}
+		})
+	}
+}
