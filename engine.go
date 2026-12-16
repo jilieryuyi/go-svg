@@ -1973,13 +1973,59 @@ func hasStyleProperty(style,key string) bool {
 
 type cssStyleRule struct { selector string; declarations map[string]string; important map[string]bool; ids, classes, types, order int }
 func cssNameByte(c byte) bool { return c=='-'||c=='_'||c>='0'&&c<='9'||c>='a'&&c<='z'||c>='A'&&c<='Z'||c>=0x80 }
-func cssSpecificity(s string)(int,int,int,bool){
- s=strings.TrimSpace(s);if s==""||strings.ContainsAny(s," >+~:["){return 0,0,0,false};a,b,c:=0,0,0
- for i:=0;i<len(s);{switch s[i]{case '#','.' : marker:=s[i];i++;start:=i;for i<len(s)&&cssNameByte(s[i]){i++};if start==i{return 0,0,0,false};if marker=='#'{a++}else{b++};case '*':i++;default:start:=i;for i<len(s)&&cssNameByte(s[i]){i++};if start==i{return 0,0,0,false};c++}}
- return a,b,c,true
+type cssSelectorPart struct { compound string; combinator byte }
+func parseCSSSelector(s string)([]cssSelectorPart,bool){
+ var parts []cssSelectorPart; var b strings.Builder; quote:=byte(0); bracket:=0
+ flush:=func(comb byte){v:=strings.TrimSpace(b.String());b.Reset();if v!=""{parts=append(parts,cssSelectorPart{v,comb})}}
+ for i:=0;i<len(s);i++{c:=s[i];if quote!=0{b.WriteByte(c);if c==quote{quote=0};continue};if bracket>0&&(c=='"'||c=='\''){quote=c;b.WriteByte(c);continue};if c=='['{bracket++};if c==']'{bracket-- ;if bracket<0{return nil,false}}
+  if bracket==0&&(c=='>'||c==' '||c=='\t'||c=='\n'||c=='\r'){if b.Len()>0{flush(' ')};if c=='>'{if len(parts)==0{return nil,false};parts[len(parts)-1].combinator='>';};continue};b.WriteByte(c)
+ }
+ if quote!=0||bracket!=0{return nil,false};flush(0);if len(parts)==0{return nil,false};return parts,true
+}
+func parseCSSAttribute(s string)(name,op,value string,ok bool){
+ s=strings.TrimSpace(s);if !strings.HasPrefix(s,"[")||!strings.HasSuffix(s,"]"){return "","","",false}
+ inner:=strings.TrimSpace(s[1:len(s)-1]);for _,candidate:=range []string{"~=","|=","^=","$=","*=","="}{if i:=strings.Index(inner,candidate);i>=0{name=strings.TrimSpace(inner[:i]);value=strings.TrimSpace(inner[i+len(candidate):]);if len(value)>=2&&(value[0]=='"'&&value[len(value)-1]=='"'||value[0]=='\''&&value[len(value)-1]=='\''){value=value[1:len(value)-1]};if name==""||value==""{return "","","",false};return name,candidate,value,true}}
+ if inner==""||strings.ContainsAny(inner," \t\r\n"){return "","","",false};return inner,"","",true
+}
+func cssCompoundSpecificity(s string)(ids,classes,types int,ok bool){
+ for i:=0;i<len(s);{switch s[i]{
+ case '#','.' :marker:=s[i];i++;st:=i;for i<len(s)&&cssNameByte(s[i]){i++};if st==i{return 0,0,0,false};if marker=='#'{ids++}else{classes++}
+ case '[':j:=i+1;quote:=byte(0);for j<len(s){c:=s[j];if quote!=0{if c==quote{quote=0}}else if c=='"'||c=='\''{quote=c}else if c==']'{break};j++};if j>=len(s){return 0,0,0,false};if _,_,_,valid:=parseCSSAttribute(s[i:j+1]);!valid{return 0,0,0,false};classes++;i=j+1
+ case '*':i++
+ default:st:=i;for i<len(s)&&cssNameByte(s[i]){i++};if st==i{return 0,0,0,false};types++
+ }};return ids,classes,types,true
+}
+func cssSpecificity(s string)(ids,classes,types int,ok bool){
+ parts,valid:=parseCSSSelector(s);if !valid{return 0,0,0,false};for _,p:=range parts{a,b,c,valid:=cssCompoundSpecificity(p.compound);if !valid{return 0,0,0,false};ids+=a;classes+=b;types+=c};return ids,classes,types,true
+}
+func matchCSSAttribute(n *svgNode,raw string)bool{
+ name,op,want,ok:=parseCSSAttribute(raw);if !ok{return false};got,exists:=n.attrs[name];if !exists{return false};switch op{
+ case "":return true
+ case "=":return got==want
+ case "~=":for _,v:=range strings.Fields(got){if v==want{return true}};return false
+ case "|=":return got==want||strings.HasPrefix(got,want+"-")
+ case "^=":return strings.HasPrefix(got,want)
+ case "$=":return strings.HasSuffix(got,want)
+ case "*=":return strings.Contains(got,want)
+ };return false
 }
 func matchCSSCompound(n *svgNode,s string)bool{
- s=strings.TrimSpace(s);for i:=0;i<len(s);{switch s[i]{case '#','.' : marker:=s[i];i++;start:=i;for i<len(s)&&cssNameByte(s[i]){i++};if start==i{return false};v:=s[start:i];if marker=='#'{if n.attrs["id"]!=v{return false}}else{found:=false;for _,cl:=range strings.Fields(n.attrs["class"]){if cl==v{found=true}};if !found{return false}};case '*':i++;default:start:=i;for i<len(s)&&cssNameByte(s[i]){i++};if start==i||n.name!=s[start:i]{return false}}};return true
+ for i:=0;i<len(s);{switch s[i]{
+ case '#','.' :marker:=s[i];i++;st:=i;for i<len(s)&&cssNameByte(s[i]){i++};if st==i{return false};v:=s[st:i];if marker=='#'{if n.attrs["id"]!=v{return false}}else{found:=false;for _,cl:=range strings.Fields(n.attrs["class"]){if cl==v{found=true;break}};if !found{return false}}
+ case '[':j:=i+1;quote:=byte(0);for j<len(s){c:=s[j];if quote!=0{if c==quote{quote=0}}else if c=='"'||c=='\''{quote=c}else if c==']'{break};j++};if j>=len(s)||!matchCSSAttribute(n,s[i:j+1]){return false};i=j+1
+ case '*':i++
+ default:st:=i;for i<len(s)&&cssNameByte(s[i]){i++};if st==i||n.name!=s[st:i]{return false}
+ }};return true
+}
+func matchCSSSelector(n *svgNode,selector string)bool{
+ parts,ok:=parseCSSSelector(selector);if !ok{return false}
+ var match func(*svgNode,int)bool
+ match=func(node *svgNode,index int)bool{
+  if node==nil||!matchCSSCompound(node,parts[index].compound){return false};if index==0{return true}
+  if parts[index-1].combinator=='>'{return match(node.parent,index-1)}
+  for p:=node.parent;p!=nil;p=p.parent{if match(p,index-1){return true}};return false
+ }
+ return match(n,len(parts)-1)
 }
 func collectCSSRules(root *svgNode)[]cssStyleRule{
  var out []cssStyleRule;order:=0;var walk func(*svgNode)
@@ -1987,7 +2033,7 @@ func collectCSSRules(root *svgNode)[]cssStyleRule{
 }
 func stylesheetProperty(n *svgNode,key string)(string,bool,bool,int,int,int,int){
  root:=n;for root!=nil&&root.parent!=nil{root=root.parent};found,imp:=false,false;value:="";bi,bc,bt,bo:=-1,-1,-1,-1
- for _,r:=range collectCSSRules(root){if !matchCSSCompound(n,r.selector){continue};v,ok:=r.declarations[key];if !ok{continue};ri:=r.important[key];better:=!found||ri&&!imp||ri==imp&&(r.ids>bi||r.ids==bi&&(r.classes>bc||r.classes==bc&&(r.types>bt||r.types==bt&&r.order>=bo)));if better{value,found,imp,bi,bc,bt,bo=v,true,ri,r.ids,r.classes,r.types,r.order}}
+ for _,r:=range collectCSSRules(root){if !matchCSSSelector(n,r.selector){continue};v,ok:=r.declarations[key];if !ok{continue};ri:=r.important[key];better:=!found||ri&&!imp||ri==imp&&(r.ids>bi||r.ids==bi&&(r.classes>bc||r.classes==bc&&(r.types>bt||r.types==bt&&r.order>=bo)));if better{value,found,imp,bi,bc,bt,bo=v,true,ri,r.ids,r.classes,r.types,r.order}}
  return value,found,imp,bi,bc,bt,bo
 }
 func styleProperty(n *svgNode,key string)(string,bool){
