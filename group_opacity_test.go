@@ -317,6 +317,8 @@ func TestSystemLanguageMatchesPreferredLanguagePrefix(t *testing.T) {
 		{"zh, en", []string{"zh-TW"}, true},
 		{"en", []string{"en-US"}, true},
 		{"en-US", []string{"en"}, true},
+		{"en", []string{"en-US"}, true},
+		{"zh-Hans", []string{"zh-Hans-CN"}, true},
 		{"fr", []string{"en-US", "zh-CN"}, false},
 		{" , ", []string{"en"}, false},
 		{"EN", []string{"en-us"}, true},
