@@ -839,3 +839,14 @@ L509 implementation update: computed marker longhands now live in `svgStyle` and
 | Marker inheritance through `<use>` | Authored, unverified | `TestRenderMarkerInheritanceThroughUseInstance` | Run tests; extend nested use cases |
 | Coincident marker painting order | Authored, unverified | `TestRenderMarkerPaintingOrderAtCoincidentVertices` | Run pixel-level tests and compare reference renderer |
 | Zero-size basic shapes do not emit markers | Planned | `engine.go` circle/ellipse/rect branches | Add zero-radius and zero-dimension marker regressions |
+
+
+L510 implementation update: zero-size basic shapes no longer emit marker artwork. Evidence: early exits in `engine.go` rect/circle/ellipse branches and `TestRenderZeroSizeBasicShapesDoNotRenderMarkers` in `marker_test.go`. Circle/ellipse semantic geometry helper is now located in `marker.go`. Status: authored, runtime unverified. Remaining: same-element shorthand/longhand declaration-order cascade.
+
+## L511 — Marker shorthand declaration ordering and reference edge cases
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Zero-size basic shapes suppress marker rendering | Authored, unverified | `TestRenderZeroSizeBasicShapesDoNotRenderMarkers` | Run focused tests/reference renderer |
+| Same-element marker shorthand/longhand cascade | Planned | `computedMarkerProperty`, `styleProperty` | Preserve declaration order across stylesheet and inline declarations |
+| Invalid, unresolved, and cyclic marker references | Planned | `renderMarkers` | Add compact reference edge-case matrix |
