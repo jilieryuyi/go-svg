@@ -13,6 +13,10 @@ import (
 type gradientStop struct {
 	offset float64
 	col color.NRGBA
+	// rgba retains unassociated normalized channels through stop-opacity and
+	// interpolation. col remains the 8-bit compatibility view used by tests
+	// and existing internal callers; painting uses rgba until raster output.
+	rgba [4]float64
 }
 
 type svgGradient struct {
@@ -75,21 +79,51 @@ func linearToSRGB8(value float64) uint8 {
 	return uint8(math.Max(0, math.Min(255, math.Round(value*255))))
 }
 
-func interpolateGradientStopColor(a, b color.NRGBA, t float64, colorSpace string) color.NRGBA {
-	if colorSpace != "linearRGB" {
-		return color.NRGBA{
-			R: lerp8(a.R, b.R, t),
-			G: lerp8(a.G, b.G, t),
-			B: lerp8(a.B, b.B, t),
-			A: lerp8(a.A, b.A, t),
+func gradientStopRGBA(stop gradientStop) [4]float64 {
+	if stop.rgba != ([4]float64{}) || stop.col == (color.NRGBA{}) {
+		return stop.rgba
+	}
+	// Preserve compatibility with package-local fixtures that construct stops
+	// using the historical {offset, col} literal form.
+	return [4]float64{
+		float64(stop.col.R) / 255, float64(stop.col.G) / 255,
+		float64(stop.col.B) / 255, float64(stop.col.A) / 255,
+	}
+}
+
+func gradientColorFromRGBA(rgba [4]float64) color.NRGBA64 {
+	channel := func(value float64) uint16 {
+		value = math.Max(0, math.Min(1, value))
+		return uint16(math.Round(value * 65535))
+	}
+	return color.NRGBA64{R: channel(rgba[0]), G: channel(rgba[1]), B: channel(rgba[2]), A: channel(rgba[3])}
+}
+
+func interpolateGradientStops(a, b gradientStop, t float64, colorSpace string) color.NRGBA64 {
+	left, right := gradientStopRGBA(a), gradientStopRGBA(b)
+	var result [4]float64
+	for i := 0; i < 3; i++ {
+		start, end := left[i], right[i]
+		if colorSpace == "linearRGB" {
+			start = srgbToLinear(start)
+			end = srgbToLinear(end)
+			result[i] = linearToSRGB(start + (end-start)*t)
+		} else {
+			result[i] = start + (end-start)*t
 		}
 	}
-	return color.NRGBA{
-		R: linearToSRGB8(srgb8ToLinear(a.R)+(srgb8ToLinear(b.R)-srgb8ToLinear(a.R))*t),
-		G: linearToSRGB8(srgb8ToLinear(a.G)+(srgb8ToLinear(b.G)-srgb8ToLinear(a.G))*t),
-		B: linearToSRGB8(srgb8ToLinear(a.B)+(srgb8ToLinear(b.B)-srgb8ToLinear(a.B))*t),
-		A: lerp8(a.A, b.A, t),
-	}
+	result[3] = left[3] + (right[3]-left[3])*t
+	return gradientColorFromRGBA(result)
+}
+
+func srgbToLinear(value float64) float64 {
+	if value <= 0.04045 { return value / 12.92 }
+	return math.Pow((value+0.055)/1.055, 2.4)
+}
+
+func linearToSRGB(value float64) float64 {
+	if value <= 0.0031308 { return value * 12.92 }
+	return 1.055*math.Pow(value, 1/2.4)-0.055
 }
 
 func parseGradientPercentageValue(raw string) (float64, bool) {
@@ -299,8 +333,14 @@ func parseGradientsWithViewportAndFallback(root *svgNode, viewportWidth, viewpor
 				c := color.NRGBAModel.Convert(stopColor).(color.NRGBA)
 				opacity := computedGradientStopOpacity(child)
 				opacity = math.Max(0, math.Min(1, opacity))
-				c.A=uint8(float64(c.A)*opacity+0.5)
-				g.stops=append(g.stops,gradientStop{offset,c})
+				alpha := float64(c.A) / 255 * opacity
+				c.A=uint8(math.Round(alpha * 255))
+				stop := gradientStop{offset: offset, col: c}
+				stop.rgba = [4]float64{
+					float64(c.R) / 255, float64(c.G) / 255,
+					float64(c.B) / 255, alpha,
+				}
+				g.stops=append(g.stops,stop)
 			}
 		}
 		resolved[id]=g
@@ -351,7 +391,7 @@ func (g *svgGradient) sampleWithBounds(x, y float64, bounds floatBounds, m matri
 		// the end circle and therefore produces no gradient.
 		if g.r == 0 {
 			if g.fr > 0 { return nil }
-			return g.stops[len(g.stops)-1].col
+			return gradientColorFromRGBA(gradientStopRGBA(g.stops[len(g.stops)-1]))
 		}
 	}
 	// A zero-length linear gradient is also a solid final-stop paint.
@@ -394,7 +434,7 @@ func (g *svgGradient) sampleWithBounds(x, y float64, bounds floatBounds, m matri
 	}
 	switch g.spread {case "repeat":t=t-math.Floor(t);case "reflect":q:=math.Mod(t,2);if q<0{q+=2};if q>1{t=2-q}else{t=q};default:if t<0{t=0};if t>1{t=1}}
 	if t < g.stops[0].offset {
-		return g.stops[0].col
+		return gradientColorFromRGBA(gradientStopRGBA(g.stops[0]))
 	}
 	for i := 1; i < len(g.stops); i++ {
 		a, b := g.stops[i-1], g.stops[i]
@@ -409,7 +449,7 @@ func (g *svgGradient) sampleWithBounds(x, y float64, bounds floatBounds, m matri
 		if span > 0 {
 			u = (t - a.offset) / span
 		}
-		return interpolateGradientStopColor(a.col, b.col, u, g.colorInterpolation)
+		return interpolateGradientStops(a, b, u, g.colorInterpolation)
 	}
 	return g.stops[len(g.stops)-1].col
 }
@@ -432,39 +472,22 @@ func radialGradientFocalPointOnEndCircle(g *svgGradient) bool {
 // radialGradientRepeatBoundaryAverage integrates the piecewise-linear stop
 // ramp over its offset domain. The result is the offset-weighted average
 // required for the degenerate repeat interval at a boundary focal point.
-func radialGradientRepeatBoundaryAverage(stops []gradientStop) color.NRGBA {
-	if len(stops) == 0 {
-		return color.NRGBA{}
-	}
-	if len(stops) == 1 {
-		return stops[0].col
-	}
+func radialGradientRepeatBoundaryAverage(stops []gradientStop) color.NRGBA64 {
+	if len(stops) == 0 { return color.NRGBA64{} }
+	if len(stops) == 1 { return gradientColorFromRGBA(gradientStopRGBA(stops[0])) }
 	var sums [4]float64
 	total := 0.0
 	for i := 1; i < len(stops); i++ {
-		left, right := stops[i-1], stops[i]
-		span := right.offset - left.offset
-		if span <= 0 {
-			continue
-		}
-		// Trapezoidal integration is exact for the renderer's linear
-		// interpolation between adjacent gradient stops.
+		left, right := gradientStopRGBA(stops[i-1]), gradientStopRGBA(stops[i])
+		span := stops[i].offset - stops[i-1].offset
+		if span <= 0 { continue }
 		weight := span * 0.5
-		sums[0] += (float64(left.col.R) + float64(right.col.R)) * weight
-		sums[1] += (float64(left.col.G) + float64(right.col.G)) * weight
-		sums[2] += (float64(left.col.B) + float64(right.col.B)) * weight
-		sums[3] += (float64(left.col.A) + float64(right.col.A)) * weight
+		for channel := range sums { sums[channel] += (left[channel] + right[channel]) * weight }
 		total += span
 	}
-	if total == 0 {
-		return stops[len(stops)-1].col
-	}
-	return color.NRGBA{
-		R: uint8(math.Round(sums[0] / total)),
-		G: uint8(math.Round(sums[1] / total)),
-		B: uint8(math.Round(sums[2] / total)),
-		A: uint8(math.Round(sums[3] / total)),
-	}
+	if total == 0 { return gradientColorFromRGBA(gradientStopRGBA(stops[len(stops)-1])) }
+	for channel := range sums { sums[channel] /= total }
+	return gradientColorFromRGBA(sums)
 }
 
 // radialGradientFocalCircleParameter returns the interpolation parameter for
