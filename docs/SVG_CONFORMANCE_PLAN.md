@@ -5746,3 +5746,22 @@ Threaded an optional render budget through `nodeGeometryBounds`, `nodeGeometryBo
 Added `TestGeometryBoundsUseReferencesShareRenderBudget` to the existing `geometry_bounds_test.go`. It exercises both geometry helper paths with three nested `<use>` scopes at combined depths 255/256/257, simulates active caller scopes in the budget, and verifies the counter and local cycle map unwind to their baseline after both success and error.
 
 **Status: Implemented — unverified.** Focused/full Go tests, gofmt, vet, and independent-renderer validation remain outstanding. The L603 source changes are grouped in existing engine and geometry test files; no new test file was added.
+
+
+### L603 completion — geometry prepasses share the render reference budget
+
+Completed the budget propagation audit for geometry-bound calculations in both engine.go and filter.go. The active render budget now reaches ClipPath/Mask target bounds, referenced-use context bounds, Filter region and primitive-subregion geometry, and feConvolveMatrix kernel-unit geometry. The filter-region analysis helper also accepts an optional budget so existing package-local callers remain source-compatible while budget-aware paths preserve outer reference scopes.
+
+Closed two lifecycle gaps found during the audit: Marker scope release is now deferred immediately after entry (the release helper is idempotent, preserving existing early cleanup paths), and Filter region-analysis helpers propagate the budget rather than silently starting a fresh geometry traversal. Related regression tests remain grouped in geometry_bounds_test.go, marker_test.go, and existing Filter tests.
+
+**L603 source implementation complete — unverified.** No local Go test, gofmt, vet, or independent renderer run is claimed. The 255/256/257 geometry test currently simulates pre-existing caller scopes through the budget counter; it does not replace full runtime integration coverage. GitHub CI runner-allocation failures remain waived.
+
+## Next phase — L604: audit non-rendering reference prepasses and traversal bounds
+
+1. Audit every pre-render traversal that follows same-document references, especially Filter background-dependency discovery, Filter image-cycle validation, and geometry/paint-server analysis helpers.
+2. Ensure acyclic use chains cannot cause unbounded recursion or bypass the shared depth contract in analysis-only passes; preserve cycle detection and existing return semantics.
+3. Where a prepass cannot return an error, introduce an explicit bounded result/status rather than silently treating a truncated traversal as a complete negative result.
+4. Add focused boundary, cycle, and failure-recovery tests to existing filter_test.go, use_test.go, and geometry_bounds_test.go; do not create per-case files.
+5. Audit every runtime push/pop for exact-once budget accounting and every optional helper callsite for budget propagation. Then run focused/full Go tests, gofmt, vet, and independent-renderer comparisons when executable validation is available.
+
+Acceptance: every reference-following prepass has a documented finite bound and cannot mistake an incomplete traversal for a proven absence of a feature; runtime scope counts are balanced on success and all error paths.
