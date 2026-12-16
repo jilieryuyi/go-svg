@@ -6396,3 +6396,7 @@ Repository tree after consolidation: 997 entries total, 955 root-level entries, 
 
 
 Follow-up audit: the paint fallback grammar test that had been placed in the URL-reference aggregate was moved into paint_test.go, where it belongs. The aggregate-file scan now reports no duplicate Test/Benchmark/Fuzz function names across the 14 consolidated module files. This is a first consolidation pass, not a claim that every remaining filter/background/pattern test file has already been merged; further same-module batches remain planned.
+
+### Test suite consolidation — Filter input-region bounds (L343, 2026-12-16)
+
+Merged three focused Filter input-bounds test files into the existing `filter_test.go` suite, covering offset/blur/morphology, convolution/displacement primary and secondary inputs, and drop-shadow bounds. Updated the old unsupported-dependency test so it no longer expects the now-analyzed `feConvolveMatrix` and `feDisplacementMap` primitives to fall back. The aggregate now has 210 test functions; no new test file was added. The three original files were removed after their test bodies were incorporated. GitHub source changes are confirmed; local gofmt, Go tests, and renderer comparisons remain unrun and are not claimed as passing.
