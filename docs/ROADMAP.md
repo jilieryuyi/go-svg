@@ -6443,3 +6443,7 @@ Status: source and test changes are committed on `main`, but gofmt, focused/full
 Added grouped regressions to the existing `gradient_test.go` for the SVG 2 radial-gradient repeat-boundary weighted average using non-uniform stop offsets and distinct alpha values, plus ULP-scaled focal-point/end-circle tolerance. The test checks both the integrated RGBA result and multiple outward samples. No new test file was created.
 
 Status: test source and L350 progress documentation are committed on `main`. gofmt, focused/full Go tests, go vet, and independent renderer comparison remain unrun; no passing result is claimed. Continue with radial-gradient coordinate/template parity before moving to other paint-server families. Keep SVG 1.1 and SVG 2 distinctions explicit and do not report a global percentage without a fixed clause-level denominator.
+
+### L351 — radial-gradient coordinate-system parity
+
+Added grouped cases to `gradient_test.go` for non-square objectBoundingBox focal-circle mapping, userSpaceOnUse coordinates, gradientTransform translation, and template inheritance/override of gradientUnits and gradientTransform. No new test file was added. Commit is on `main`; formatting, Go tests, vet, and independent-renderer validation remain pending. Next: add public-SVG end-to-end cases for non-zero bounds and viewport percentages before closing the radial-gradient template matrix.
