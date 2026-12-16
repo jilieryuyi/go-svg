@@ -3902,3 +3902,10 @@ Status: test source and plan entry committed; Go tests not executed. Next cover 
 RFC 4648 requires rejection of non-alphabet characters and non-zero unused pad bits unless a referring specification explicitly permits liberal decoding. The feImage data-URI decoder previously used Go's permissive StdEncoding.DecodeString, which ignores CR/LF and accepts non-canonical trailing pad bits. It now rejects CR/LF explicitly and uses StdEncoding.Strict(). Added regression cases for CR, LF, non-zero pad bits, misplaced padding, and trailing data in the existing filter_image_decode_formats_test.go. Existing payload size and temporary pixel-budget checks remain in place.
 
 Status: implementation and regression source committed; Go tests not executed. Follow up by auditing the separate embedded ordinary-image Base64 path so both SVG image consumers apply compatible strict decoding without enabling external resources.
+
+
+## L326 — strict Base64 validation for ordinary SVG image resources (2026-12-16)
+
+The separate embedded ordinary-image path used streaming StdEncoding decoders, which also ignore CR/LF and accept non-canonical pad bits. Align it with L325: reject CR/LF before decoding, use Strict().NewDecoder for raster image inspection/decode, and Strict().DecodeString for embedded SVG documents. Add PNG and SVG data-URI regressions in the existing image_element_test.go. External resources remain disabled; this change only tightens embedded data URI validation.
+
+Status: source and test committed; Go tests not executed. Next audit whether URI percent-decoding, MIME parameter handling, and payload size limits are consistently applied to both ordinary image and feImage paths.
