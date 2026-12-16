@@ -9759,3 +9759,23 @@ Acceptance: supported layer-order statements, nested named-layer identity, and a
 5. Document unsupported CSS layer syntax and retain the explicit limitation that user-origin/UA-origin cascade is not modeled.
 
 Acceptance: valid supported layer names and order statements have stable identity/order across style elements; malformed layer syntax does not corrupt following valid rules, and unsupported syntax is clearly recorded.
+
+
+### L692 progress — CSS cascade layer-name validation and error recovery (2026-12-17)
+
+- Added a focused layer-name parser for the supported dotted-identifier subset. Named layer blocks and comma-separated order statements now validate every component before registering a layer.
+- Layer-order statements are treated atomically: an empty or malformed entry prevents partial registration, so an invalid list cannot silently reorder otherwise valid layers. Malformed named blocks are skipped while parsing resumes after their closing brace.
+- Comma splitting now respects CSS identifier escapes. Escaped dots are deliberately rejected because the current internal dotted-path representation would otherwise alias an escaped dot inside an identifier with a nested-layer separator; this limitation remains explicit.
+- Added grouped tests to the existing `engine_viewport_test.go` for nested order statements, empty list entries, malformed names, and recovery to later valid layer rules. No new test file was added.
+- Source commits: `1239adb5759080ebb6ca10fae1a71361822ddb6e` and `4c886e4244ef0b025471929a3e99bdc063d882ec`.
+- Tests, full suite, vet, and independent browser comparison remain **not executed**. The implementation and test cases are committed but not runtime-verified.
+
+## Next phase — L693: cascade-layer identity and CSS escape conformance
+
+1. Replace or safely extend the dotted internal layer-path representation so escaped dots in CSS identifiers cannot alias nested layer separators.
+2. Verify CSS escape decoding, case sensitivity, repeated named-layer identity, and nested anonymous-layer identity.
+3. Audit recovery boundaries for malformed nested blocks and escaped delimiters without consuming following valid at-rules.
+4. Add compact tests to the existing `engine_viewport_test.go`; avoid new test files.
+5. Keep the supported CSS grammar and unsupported user-origin/UA-origin cascade behavior explicit; run focused tests and the full suite when execution is available.
+
+Acceptance: valid escaped CSS layer identifiers preserve distinct identities from nested paths, malformed syntax recovers deterministically, and all remaining parser-subset limitations are documented.
