@@ -5455,4 +5455,10 @@ Status: **Implemented — unverified**. Next combine transformed `use` ancestors
 
 **Scope:** test CSS cascade and inherited host effects on a symbol-instantiating `<use>` element: `clip-path` and `mask` supplied through stylesheet rules, overridden by inline style, and reset with CSS-wide keywords where supported. Keep the Marker-bearing path inside the symbol and the nested viewport in place. Compare each computed-style case with an equivalent explicit presentation-attribute or inline-style control.
 
-**Acceptance:** consolidate cases in `marker_test.go`; include positive and negative pixel probes proving whether the computed ClipPath/Mask affects Marker paint as part of the complete use instance. Do not infer CSS-wide keyword correctness from parser acceptance alone. Status: planned; focused/full Go tests and independent SVG 2 renderer comparison remain required.
+**Progress:** added `TestSymbolMarkerUseHostClipMaskCSSCascade` to `marker_test.go`. Four cases exercise stylesheet declarations, inline normal overrides, stylesheet `!important` over inline normal, and inline `!important` over stylesheet `!important`, comparing direct and symbol/use hosts with pixel probes. **Status: Implemented — unverified.** CSS-wide keywords remain open; focused/full Go tests and independent SVG 2 renderer comparison are required.
+
+## S4 marker composition plan — L162 (2026-12-17)
+
+**Scope:** cover CSS-wide keywords and cascade rollback for host-level `clip-path` and `mask` on symbol-instantiating `<use>`: `initial`, `unset`, `inherit`, and `revert` where supported. Set parent computed values deliberately, and compare each result against an explicit `none` or URL-valued control. Include at least one case where resetting only ClipPath leaves Mask active and one where resetting only Mask leaves ClipPath active, proving the properties resolve independently.
+
+**Acceptance:** keep a table-driven regression in `marker_test.go`; compare direct and use-instance rendering and assert both retained and excluded pixel coordinates. Record unsupported CSS-wide keywords as limitations rather than silently treating them as conformant. Status: planned; focused/full Go tests and independent SVG 2 renderer comparison remain required.
