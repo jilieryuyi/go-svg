@@ -6546,3 +6546,14 @@ Add independent reference vectors for gradients with fully transparent colored s
 ## Phase L49 — Alpha-bearing stop color syntax and computed values (planned 2026-12-16)
 
 Extend gradient tests to CSS Color alpha-bearing color syntaxes supported by parseColor: legacy rgba(), modern rgb() with slash alpha, and 4/8-digit hex. Verify stop-opacity multiplies color alpha rather than replacing it, then verify independent interpolation of resulting alpha and RGB in both sRGB and linearRGB. Include currentColor and explicit CSS-wide values on stop-color where the computed color itself has alpha. Keep all tests in gradient_test.go; do not add a separate test file. Acceptance requires gofmt, focused/full Go tests, vet, and independent SVG renderer comparison.
+
+
+### L365 — Alpha-bearing stop-color syntax and computed alpha
+
+- Added grouped tests for rgba(), modern rgb() slash alpha, 4/8-digit hex, stop-opacity multiplication, independent alpha interpolation in sRGB/linearRGB, currentColor alpha, and explicit inherit.
+- All cases remain in gradient_test.go; no production code change and no new test file.
+- Tests are committed on main but not executed; the push workflow file exists, but no run is visible for this commit.
+
+## Phase L50 — Gradient stop color-space syntax and gamut handling (planned 2026-12-16)
+
+Audit all color syntaxes currently accepted by parseColor that can appear in stop-color, including color(srgb ...), color(srgb-linear ...), display-p3, Lab/OKLab families, HWB, and named/currentColor values. Determine the SVG 1.1/SVG 2 conformance boundary for each, then add tests for the conversion into the renderer's interpolation space, out-of-gamut clipping, and 8-bit sRGB output quantization. Explicitly distinguish unsupported CSS Color 4 extensions from SVG 2 required behavior. Keep all gradient tests in gradient_test.go. Acceptance requires focused/full Go tests, vet, formatting, and independent reference-renderer comparisons.
