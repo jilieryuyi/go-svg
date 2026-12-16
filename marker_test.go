@@ -4612,3 +4612,28 @@ func TestRenderMarkerPaintingOrderAtCoincidentVertices(t *testing.T) {
 		})
 	}
 }
+
+
+// L509 — marker properties inherited from a use instance reach referenced descendants.
+func TestRenderMarkerInheritanceThroughUseInstance(t *testing.T) {
+	render := func(t *testing.T, content string) image.Image {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="42" height="30">
+			<defs><marker id="m" markerUnits="userSpaceOnUse" markerWidth="5" markerHeight="5"
+				viewBox="0 0 5 5" refX="2.5" refY="2.5" orient="0">
+				<rect width="5" height="5" fill="red"/>
+			</marker></defs>
+			` + content + `
+		</svg>`)
+		img, err := Render(src, Options{Width: 42, Height: 30})
+		if err != nil {
+			t.Fatalf("Render() content %q: %v", content, err)
+		}
+		return img
+	}
+	instanced := render(t, `<defs><g id="shape"><path d="M6 8 L20 8 L34 8" fill="none" stroke="none"/></g></defs>
+		<use href="#shape" marker="url(#m)"/>`)
+	direct := render(t, `<path d="M6 8 L20 8 L34 8" fill="none" stroke="none"
+		marker-start="url(#m)" marker-mid="url(#m)" marker-end="url(#m)"/>`)
+	assertMarkerImagesEqual(t, instanced, direct, "marker shorthand inherited from use into referenced path")
+}
