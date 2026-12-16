@@ -7877,3 +7877,34 @@ func TestMarkerReferenceExUnitUsesDocumentedHalfEmApproximation(t *testing.T) {
 		t.Fatalf("current 2ex conversion = %v, want documented 12px half-em approximation", got)
 	}
 }
+
+
+// L145 — absolute pixel probes independently pin out-of-range refX placement.
+func TestMarkerOutOfRangeReferenceCoordinatePixelProbes(t *testing.T) {
+	tests := []struct {
+		name, refX string
+		pathEnd, sampleInside, sampleOutside int
+	}{
+		{name: "negative percentage shifts marker right", refX: "-25%", pathEnd: 8, sampleInside: 10, sampleOutside: 9},
+		{name: "overflow percentage shifts marker left", refX: "150%", pathEnd: 16, sampleInside: 5, sampleOutside: 13},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="12">
+				<defs><marker id="m" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="4"
+					viewBox="0 0 8 4" preserveAspectRatio="none" refX="` + tt.refX + `" refY="0" orient="0">
+					<rect width="8" height="4" fill="red"/>
+				</marker></defs>
+				<path d="M4 6 H` + fmt.Sprint(tt.pathEnd) + `" fill="none" stroke="none" marker-end="url(#m)"/>
+			</svg>`)
+			img, err := Render(src, Options{Width: 24, Height: 12})
+			if err != nil { t.Fatalf("Render(refX=%q): %v", tt.refX, err) }
+			inside := color.NRGBAModel.Convert(img.At(tt.sampleInside, 6)).(color.NRGBA)
+			if inside.R < 240 || inside.G > 20 || inside.B > 20 || inside.A < 240 {
+				t.Fatalf("inside pixel (%d,6) = %#v, want opaque red", tt.sampleInside, inside)
+			}
+			outside := color.NRGBAModel.Convert(img.At(tt.sampleOutside, 6)).(color.NRGBA)
+			if outside.A != 0 { t.Fatalf("outside pixel (%d,6) = %#v, want transparent", tt.sampleOutside, outside) }
+		})
+	}
+}
