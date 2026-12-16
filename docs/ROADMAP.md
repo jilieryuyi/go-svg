@@ -9684,3 +9684,23 @@ Acceptance: geometry properties have documented, consistent cascade and computed
 5. Record unsupported cascade features explicitly; do not claim full CSS cascade conformance without independent validation.
 
 Acceptance: geometry CSS-wide keywords roll back to the correct modeled cascade level, and remaining unsupported cascade-origin behavior is documented precisely.
+
+
+### L688 progress — inline CSS cascade rollback (2026-12-17)
+
+- Refactored stylesheet property lookup to accept an excluded-layer set, allowing inline `revert-layer` to roll back the unlayered author layer and reveal the strongest remaining layered declaration.
+- Updated style-attribute winner selection to preserve source order among declarations of equal importance and correctly retain an earlier `!important` declaration when followed by a normal declaration.
+- Added grouped regression tests in existing `engine_viewport_test.go` for inline `revert-layer` exposing a layered geometry declaration, `!important` surviving a later normal duplicate, and last-declaration wins for equal importance.
+- Source commits: `1a52faf`, `62295cf`.
+
+**Status: source committed, not executed.** Go tests, vet, and renderer comparison have not been run. The current implementation models author styles and presentation attributes; user-origin and UA-origin stylesheets are not modeled, so `revert` remains limited to the renderer's initial-value fallback. Inline `revert-layer` with important layered declarations and nested layer ordering still require additional focused coverage.
+
+## Next phase — L689: CSS cascade rollback across geometry element families
+
+1. Extend the rollback regression matrix from line geometry to basic shapes, images, nested SVG viewports, and `use` symbol viewport overrides.
+2. Verify normal and important layer ordering, nested layers, anonymous layers, and unlayered declarations for the supported parser subset.
+3. Verify stylesheet `revert` and `revert-layer` behavior when presentation attributes are present, without incorrectly resurrecting declarations from the rolled-back origin/layer.
+4. Consolidate duplicate style-attribute declaration handling so geometry and custom-property resolution share consistent importance/source-order rules where appropriate.
+5. Document unsupported user-origin/UA-origin behavior and unsupported CSS syntax rather than claiming complete CSS cascade conformance.
+
+Acceptance: all implemented geometry consumers use the same cascade rollback semantics, with unsupported cascade origins and syntax explicitly identified.
