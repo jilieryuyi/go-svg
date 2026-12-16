@@ -7102,3 +7102,8 @@ Fixed the `M x y Z` closed-subpath path through the stroke pipeline: one-point c
 ## 2026-12-16 — L419 zero-length segment marker direction
 
 Added marker orientation regressions in marker_test.go for leading/trailing zero segments, zero segments between perpendicular segments, multiple consecutive zero segments, and an entirely zero-length path (positive-X fallback). Existing markerOrientation nearest-tangent logic is now covered more broadly; no production change in this slice. Tests not executed. Next validate rendered marker presence/count for repeated moveto and zero-length vertices.
+
+
+## 2026-12-16 — L420 rendered markers on zero-length and moveto vertices
+
+Added two end-to-end marker rendering tests in marker_test.go: marker-mid at a repeated vertex from a zero-length line segment, and marker-mid at an intermediate moveto-only subpath in a sequence of consecutive moveto commands. No production code change; existing marker index enumeration appears to cover both. Tests not executed. Next cover marker-start/end on single-point first/last subpaths and closed-path edge cases.
