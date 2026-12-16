@@ -977,3 +977,43 @@ func TestDecodeEmbeddedSVGDocumentRejectsMalformedPercentEncodingAndBudgetOverfl
 		})
 	}
 }
+
+
+func TestDecodeEmbeddedSVGImageAcceptsMIMEParametersAndCaseVariants(t *testing.T) {
+	pngURI := embeddedPNG(t)
+	payload := strings.TrimPrefix(pngURI, "data:image/png;base64,")
+	for _, tc := range []struct{name, uri string}{
+		{name: "PNG MIME parameters", uri: "data:IMAGE/PNG;name=fixture;base64," + payload},
+		{name: "Base64 marker casing", uri: "data:image/png;BASE64," + payload},
+		{name: "SVG charset parameter", uri: "data:image/svg+xml;charset=utf-8," + url.PathEscape(`<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><rect width="1" height="1" fill="red"/></svg>`)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			img, release, err := decodeEmbeddedSVGImage(tc.uri, &temporarySurfaceBudget{}, 2, 2)
+			if err != nil {
+				t.Fatalf("decodeEmbeddedSVGImage() error = %v", err)
+			}
+			if img == nil || release == nil {
+				t.Fatalf("decodeEmbeddedSVGImage() returned image=%T release=%v, want image and release", img, release != nil)
+			}
+			release()
+		})
+	}
+}
+
+func TestDecodeEmbeddedSVGImageRejectsMissingAndNonImageMediaTypes(t *testing.T) {
+	for _, uri := range []string{
+		"data:," + url.PathEscape("plain text"),
+		"data:text/plain;charset=US-ASCII,hello",
+	} {
+		t.Run(uri, func(t *testing.T) {
+			img, release, err := decodeEmbeddedSVGImage(uri, &temporarySurfaceBudget{}, 2, 2)
+			if err == nil {
+				if release != nil { release() }
+				t.Fatalf("accepted unsupported Data URI media type (image %T)", img)
+			}
+			if img != nil || release != nil {
+				t.Fatalf("rejected URI returned image=%T release=%v", img, release != nil)
+			}
+		})
+	}
+}
