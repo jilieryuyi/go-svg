@@ -5884,3 +5884,39 @@ func TestMarkerContextStrokePatternContentClipsAtTileEdges(t *testing.T) {
 		t.Fatal("Marker did not render the host's red Pattern context-stroke")
 	}
 }
+
+
+// L525 — Marker overflow controls whether content outside its marker
+// viewport is clipped before the marker surface is composited.
+func TestMarkerOverflowControlsViewportClipping(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="28" height="24">
+		<defs>
+			<marker id="clipped-marker" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8"
+				viewBox="0 0 8 8" refX="0" refY="4" orient="0" overflow="hidden">
+				<rect x="-4" y="0" width="16" height="8" fill="red"/>
+			</marker>
+			<marker id="visible-marker" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8"
+				viewBox="0 0 8 8" refX="0" refY="4" orient="0" overflow="visible">
+				<rect x="-4" y="0" width="16" height="8" fill="blue"/>
+			</marker>
+		</defs>
+		<path d="M4 4 H12" fill="none" stroke="none" marker-end="url(#clipped-marker)"/>
+		<path d="M4 20 H12" fill="none" stroke="none" marker-end="url(#visible-marker)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 28, Height: 24})
+	if err != nil {
+		t.Fatalf("Render(Marker overflow viewport clipping): %v", err)
+	}
+	hiddenOutside := color.NRGBAModel.Convert(img.At(10, 4)).(color.NRGBA)
+	if hiddenOutside.A != 0 {
+		t.Errorf("overflow=hidden painted outside the Marker viewport at (10,4): %#v", hiddenOutside)
+	}
+	visibleOutside := color.NRGBAModel.Convert(img.At(10, 20)).(color.NRGBA)
+	if visibleOutside != (color.NRGBA{B: 255, A: 255}) {
+		t.Errorf("overflow=visible should paint outside the Marker viewport at (10,20), got %#v", visibleOutside)
+	}
+	visibleInside := color.NRGBAModel.Convert(img.At(14, 20)).(color.NRGBA)
+	if visibleInside != (color.NRGBA{B: 255, A: 255}) {
+		t.Errorf("overflow=visible lost content inside the Marker viewport at (14,20): %#v", visibleInside)
+	}
+}
