@@ -5000,3 +5000,14 @@ L528 implementation update (2026-12-16): added TestMarkerOverflowAndPatternTileC
 - Acceptance requires focused/full Go tests and comparison against a named independent SVG renderer.
 
 L529 implementation update (2026-12-16): added TestMarkerPatternPhaseStableAcrossNonPeriodTranslation. The six-unit instance separation is deliberately not divisible by the four-unit Pattern period. Source authored; pixel locations and renderer parity remain unverified.
+
+
+## L530 — Auto-oriented Marker Pattern coordinate frame (2026-12-16)
+
+- Reuse one Marker with a two-color userSpaceOnUse Pattern on horizontal and vertical host segments.
+- Use orient="auto" so the second Marker rotates by the host tangent; assert red/blue phase in corresponding Marker-local coordinates after rotation.
+- Keep the test in marker_test.go; exact sample coordinates are an initial oracle and require execution before being treated as verified.
+- Next: repeat the orientation test with context-fill/context-stroke Pattern paints and inspect clipping at rotated viewport corners.
+- Acceptance requires focused/full Go tests and a named independent SVG renderer comparison.
+
+L530 implementation update (2026-12-16): added TestMarkerAutoOrientationRotatesPatternCoordinateFrame. The source asserts red/blue samples for horizontal and vertical placements; Go execution and independent renderer parity remain pending.
