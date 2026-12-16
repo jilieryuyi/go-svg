@@ -3188,3 +3188,61 @@ func TestMixedFeImageUseReferenceDepthAcceptsOneBelowLimit(t *testing.T) {
 		t.Fatalf("Render() one below mixed feImage/use reference-depth limit returned error: %v", err)
 	}
 }
+
+
+func TestUseXLinkNamespacePrefixAndLocalFragmentMatrix(t *testing.T) {
+	tests := []struct {
+		name       string
+		useAttrs   string
+		want       string
+	}{
+		{
+			name:     "alternate XLink namespace prefix",
+			useAttrs: `legacy:href="#red"`,
+			want:     "red",
+		},
+		{
+			name:     "percent-encoded SVG2 href",
+			useAttrs: `href="#shape%2Done"`,
+			want:     "red",
+		},
+		{
+			name:     "malformed SVG2 href does not fall back to XLink",
+			useAttrs: `href="#bad%2" legacy:href="#blue"`,
+			want:     "transparent",
+		},
+		{
+			name:     "external SVG2 href does not fall back to XLink",
+			useAttrs: `href="other.svg#red" legacy:href="#blue"`,
+			want:     "transparent",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:legacy="http://www.w3.org/1999/xlink" width="4" height="4" viewBox="0 0 4 4">
+				<defs>
+					<rect id="red" width="4" height="4" fill="red"/>
+					<rect id="shape-one" width="4" height="4" fill="red"/>
+					<rect id="blue" width="4" height="4" fill="blue"/>
+				</defs>
+				<use ` + tt.useAttrs + `/>
+			</svg>`)
+			img, err := Render(src, Options{Width: 4, Height: 4})
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			got := color.NRGBAModel.Convert(img.At(2, 2)).(color.NRGBA)
+			switch tt.want {
+			case "red":
+				if got.R < 200 || got.G > 30 || got.B > 30 || got.A < 240 {
+					t.Fatalf("use pixel = %#v, want opaque red", got)
+				}
+			case "transparent":
+				if got.A != 0 {
+					t.Fatalf("use pixel = %#v, want transparent", got)
+				}
+			}
+		})
+	}
+}
