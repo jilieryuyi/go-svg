@@ -9524,3 +9524,8 @@ Extended the existing `marker_test.go` Pattern-backed Marker regression with a h
 ### L678 progress — Pattern/Marker/Filter failure recovery
 
 Added a grouped same-tree/same-budget recovery test in `marker_test.go`: Pattern-backed Marker painting is followed by a host Filter `feImage` resolution failure; after cleanup assertions, the same parsed tree is repaired and rendered again. The test checks the Marker pixel and temporary pixel accounting after cache close. Source is committed but not executed. Next verify completed cache-entry integrity and sibling isolation.
+
+
+### L679 progress — Pattern cache integrity
+
+The Marker/host Filter recovery regression now inspects each retained Pattern cache entry after failure and retry, requiring a valid tile, consistent bounds, pixel accounting, and a release callback. A successful retry must leave at least one completed tile before cache close. The source is committed but not executed. Next: sibling Marker isolation and failure during Pattern tile construction.
