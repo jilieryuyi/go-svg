@@ -3460,3 +3460,9 @@ Status: **Implemented — unverified**. This is source-authored coverage only. F
 Added `TestSymbolMarkerUseHostClipMaskComposeInNestedViewport` to the existing `marker_test.go`. It compares a direct Marker-bearing path under a transformed group with an equivalent `symbol` instance whose `<use>` host carries the same transform, user-space ClipPath, and alpha Mask. Full-raster parity is checked, followed by independent probes for the ClipPath/Mask intersection, Mask exclusion, ClipPath exclusion, and the nested SVG viewport edge.
 
 Status: **Implemented — unverified**. This is source-authored coverage only. Focused/full Go tests and comparison with a named independent SVG 2 renderer/version remain required; parity and authored pixel probes do not constitute conformance acceptance.
+
+## Non-zero-origin symbol viewBox with transformed Marker host ClipPath/Mask — L159
+
+Added `TestSymbolMarkerUseHostClipMaskWithNonZeroViewBox` to the existing `marker_test.go`. It compares a direct-path control with a `symbol`/`use` instance whose symbol viewBox has a non-zero origin. The use host carries a transform, user-space ClipPath, and alpha Mask inside a nested SVG viewport. Full-raster parity and independent probes cover the retained intersection, Mask exclusion, ClipPath exclusion, and viewport boundary.
+
+Status: **Implemented — unverified**. Runtime Go tests and independent SVG 2 renderer comparison remain outstanding. This test adds a non-zero-origin viewBox case but does not establish every transform-order permutation.
