@@ -2320,7 +2320,17 @@ func parseCSSPseudoAt(s string, start int) (name, argument string, next int, ok 
 	name=s[begin:i]
 	if i<len(s)&&s[i]=='(' {
 		depth:=1;j:=i+1;quote:=byte(0)
-		for ;j<len(s);j++ { ch:=s[j];if quote!=0{if ch==quote{quote=0};continue};if ch=='"'||ch=='\''{quote=ch;continue};if ch=='('{depth++};if ch==')'{depth--;if depth==0{break}} }
+		for ;j<len(s);j++ {
+			ch:=s[j]
+			if quote!=0 {
+				if ch=='\\' { next,valid:=consumeCSSStringEscape(s,j);if !valid{return "","",start,false};j=next-1;continue }
+				if ch==quote{quote=0};continue
+			}
+			if ch=='\\' { next,valid:=consumeCSSIdentifierEscape(s,j);if !valid{return "","",start,false};j=next-1;continue }
+			if ch=='"'||ch=='\''{quote=ch;continue}
+			if ch=='('{depth++;if depth>maxCSSNestingDepth{return "","",start,false}}
+			if ch==')'{depth--;if depth==0{break}}
+		}
 		if j>=len(s)||depth!=0{return "","",start,false}
 		argument=strings.TrimSpace(s[i+1:j]);i=j+1
 	}
@@ -2349,9 +2359,37 @@ func cssMaxSpecificity(selector string)(ids,classes,types int,ok bool) {
 	return
 }
 func splitCSSSelectorList(raw string) []string {
-	var out []string;start:=0;depth:=0;bracket:=0;quote:=byte(0)
-	for i:=0;i<len(raw);i++ { ch:=raw[i];if quote!=0{if ch==quote{quote=0};continue};if ch=='"'||ch=='\\''{quote=ch;continue};if ch=='['{bracket++};if ch==']'{bracket--};if bracket==0 {if ch=='('{depth++};if ch==')'{depth--};if ch==','&&depth==0{out=append(out,strings.TrimSpace(raw[start:i]));start=i+1}} }
-	out=append(out,strings.TrimSpace(raw[start:]));return out
+	var out []string
+	start, depth, bracket := 0, 0, 0
+	quote := byte(0)
+	for i := 0; i < len(raw); i++ {
+		ch := raw[i]
+		if quote != 0 {
+			if ch == '\\' {
+				next, ok := consumeCSSStringEscape(raw, i)
+				if ok { i = next - 1; continue }
+			}
+			if ch == quote { quote = 0 }
+			continue
+		}
+		if ch == '\\' {
+			next, ok := consumeCSSIdentifierEscape(raw, i)
+			if ok { i = next - 1; continue }
+		}
+		if ch == '"' || ch == '\'' { quote = ch; continue }
+		if ch == '[' { bracket++ }
+		if ch == ']' { bracket-- }
+		if bracket == 0 {
+			if ch == '(' { depth++ }
+			if ch == ')' { depth-- }
+			if ch == ',' && depth == 0 {
+				out = append(out, strings.TrimSpace(raw[start:i]))
+				start = i + 1
+			}
+		}
+	}
+	out = append(out, strings.TrimSpace(raw[start:]))
+	return out
 }
 func cssCompoundSpecificity(s string)(ids,classes,types int,ok bool){
 	for i:=0;i<len(s);{
