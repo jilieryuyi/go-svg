@@ -6101,3 +6101,9 @@ The test is committed but unexecuted. Next: cover context-fill/context-stroke an
 Added `TestNestedUseInheritsComputedPaintForContextFillAndContextStroke`. The outer `<use>` supplies blue fill and red stroke, references an inner `<use>`, and the inner instance renders a symbol rectangle using `context-fill` and `context-stroke`. Pixel assertions cover the inherited blue interior, red outline, and transparent exterior.
 
 The fixture is authored and committed but not executed. It is one nested-use inheritance case only; explicit inner-use paint overrides, paint-server inheritance, broader computed-style properties, and renderer parity remain open. Next: test nearest-use context override behavior and explicit inner paint values, then run the focused nested-use/context-paint tests.
+
+### SVG protocol increment — L297 nearest nested-use context override
+
+Added `TestNestedUseContextPaintUsesNearestExplicitUsePaint`. The inner `<use>` explicitly supplies green fill and yellow stroke, while the outer `<use>` supplies blue/red. The symbol uses `context-fill` and `context-stroke`; assertions target the nearest inner use's paints.
+
+The test is authored and committed but not executed. It covers solid-color nearest-context selection only. Next: cover context paint-server references and invalid/cyclic references through nested use, then execute the accumulated context-paint subset.
