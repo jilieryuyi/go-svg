@@ -6422,17 +6422,17 @@ func TestMarkerViewBoxMeetAlignmentModes(t *testing.T) {
 				x, y int
 				painted bool
 			}{
-				{"top-left", 13, 9, tt.xStart <= 1 && tt.yStart <= 1},
-				{"top-middle", 15, 9, tt.xStart <= 3 && tt.yStart <= 1},
-				{"top-right", 17, 9, tt.xStart <= 5 && tt.yStart <= 1},
-				{"top-trailing", 21, 9, tt.xStart <= 9 && tt.yStart <= 1},
-				{"middle-left", 13, 11, tt.xStart <= 1 && tt.yStart <= 3},
-				{"middle-center", 15, 11, tt.xStart <= 3 && tt.yStart <= 3},
-				{"middle-right", 17, 11, tt.xStart <= 5 && tt.yStart <= 3},
-				{"bottom-left", 13, 13, tt.xStart <= 1 && tt.yStart <= 5},
-				{"bottom-center", 15, 13, tt.xStart <= 3 && tt.yStart <= 5},
-				{"bottom-right", 17, 13, tt.xStart <= 5 && tt.yStart <= 5},
-				{"bottom-trailing", 21, 15, tt.xStart <= 9 && tt.yStart <= 7},
+				{"top-left", 13, 9, tt.xStart <= 1 && 1 < tt.xStart+8 && tt.yStart <= 1 && 1 < tt.yStart+4},
+				{"top-middle", 15, 9, tt.xStart <= 3 && 3 < tt.xStart+8 && tt.yStart <= 1 && 1 < tt.yStart+4},
+				{"top-right", 17, 9, tt.xStart <= 5 && 5 < tt.xStart+8 && tt.yStart <= 1 && 1 < tt.yStart+4},
+				{"top-trailing", 21, 9, tt.xStart <= 9 && 9 < tt.xStart+8 && tt.yStart <= 1 && 1 < tt.yStart+4},
+				{"middle-left", 13, 11, tt.xStart <= 1 && 1 < tt.xStart+8 && tt.yStart <= 3 && 3 < tt.yStart+4},
+				{"middle-center", 15, 11, tt.xStart <= 3 && 3 < tt.xStart+8 && tt.yStart <= 3 && 3 < tt.yStart+4},
+				{"middle-right", 17, 11, tt.xStart <= 5 && 5 < tt.xStart+8 && tt.yStart <= 3 && 3 < tt.yStart+4},
+				{"bottom-left", 13, 13, tt.xStart <= 1 && 1 < tt.xStart+8 && tt.yStart <= 5 && 5 < tt.yStart+4},
+				{"bottom-center", 15, 13, tt.xStart <= 3 && 3 < tt.xStart+8 && tt.yStart <= 5 && 5 < tt.yStart+4},
+				{"bottom-right", 17, 13, tt.xStart <= 5 && 5 < tt.xStart+8 && tt.yStart <= 5 && 5 < tt.yStart+4},
+				{"bottom-trailing", 21, 15, tt.xStart <= 9 && 9 < tt.xStart+8 && tt.yStart <= 7 && 7 < tt.yStart+4},
 			} {
 				want := transparent
 				if sample.painted { want = red }
