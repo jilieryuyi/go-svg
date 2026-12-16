@@ -2954,3 +2954,8 @@ No production change was justified by inspection. These cases are authored and c
 ### L481 — Marker percentage reference coordinates with nontrivial viewBox
 
 Added a consolidated render-level comparison in `marker_test.go`: a non-zero-origin, non-square marker viewBox with `xMidYMid meet` compares `refX="50%"` / `refY="25%"` against numeric viewBox-unit equivalents `refX="4"` / `refY="1"`. The full raster is compared, not only a helper return value. No production code changed. Runtime execution and independent-renderer validation remain pending; status Partial / unverified.
+
+
+### L482 — Compound-subpath marker positions under affine transforms
+
+Added a full-raster equivalence regression to the consolidated `marker_test.go`. One path contains two subpaths and applies `marker-start`, `marker-mid`, and `marker-end` simultaneously; the transformed version uses a composed affine matrix with non-uniform scale, shear, and translation, while the reference fixture uses equivalent world-space vertices. `auto-start-reverse` and `non-scaling-stroke` are included. No production change was made. Runtime and independent-renderer validation remain pending; status Partial / unverified.
