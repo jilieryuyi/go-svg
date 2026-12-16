@@ -3418,3 +3418,9 @@ Status: **Implemented — unverified**. This remains source-level coverage until
 Added `TestNestedSVGViewportClipsMarkerPaint` to the existing `marker_test.go`. A marker extends beyond a nested `svg` element's viewport. The regression checks an opaque red sample inside the nested viewport and transparent samples immediately beyond and farther outside its right edge.
 
 Status: **Implemented — unverified**. The fixture is source-level evidence only; focused/full Go test execution and independent SVG renderer comparison are still required. This case targets the outer nested-SVG viewport clip, distinct from the Marker element's own viewport overflow behavior.
+
+## Nested SVG viewport overflow and Marker paint — L152
+
+Added `TestNestedSVGViewportOverflowVisiblePreservesMarkerPaint` to `marker_test.go`. The same Marker fixture is rendered with nested SVG `overflow="hidden"` and `overflow="visible"`. Both must retain paint inside the nested viewport; the sample just beyond its edge must be transparent for hidden and opaque red for visible.
+
+Status: **Implemented — unverified**. Runtime tests and independent renderer comparison remain outstanding.
