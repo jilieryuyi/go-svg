@@ -425,3 +425,16 @@ Do not count new unexecuted regression cases as verified runtime conformance.
 
 Do not count these unexecuted integration tests as verified conformance.
 
+
+
+## L411 — `<use>` viewport coordinate integration
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| `<use>` x/y percentage against active viewport | Regression added; unverified | `renderNodeContent` use branch; `engine_viewport_test.go` L411 | Nested viewport and nested `<use>` chains |
+| `<use>` x/y absolute unit conversion | Regression added; unverified | `nestedSVGLength`; `engine_viewport_test.go` L411 | Additional units and invalid-value behavior at rendering boundary |
+| `<use>` node transform composition | Regression added; unverified | `multiplyFiniteMatrices`; `engine_viewport_test.go` L411 | Transform ordering across symbol viewports and nested SVG |
+| Missing viewport-context fallback under skew | Partial / known gap | `nestedSVGParentViewportSize` | Propagate explicit viewport context instead of inferring from destination bounds |
+
+Do not count these unexecuted integration tests as verified conformance.
+
