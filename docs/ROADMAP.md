@@ -7117,3 +7117,8 @@ Added a combined pixel-rendering test for marker-start and marker-end on the fir
 ## 2026-12-16 — L422 markers around zero-length closepath
 
 Added a table-driven rendering regression for marker-mid on the repeated vertex immediately before Z and marker-end on the explicit closing vertex introduced by Z. Both vertices occupy the same coordinate, so the test verifies that vertex identity/position in path data is not collapsed merely because coordinates coincide. Tests not executed; no production change in this slice.
+
+
+## 2026-12-16 — L423 coincident marker paint order
+
+Added a rendering regression for marker-start, marker-mid, and marker-end at the same coordinate. Distinct colors assert that marker-end is painted last and remains visible. Current renderer ordering matches this expected sequence; no production code change in this slice. Test execution remains pending.
