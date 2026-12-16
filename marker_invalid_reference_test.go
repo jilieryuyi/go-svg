@@ -19,6 +19,18 @@ func TestInvalidMarkerReferencesAreIgnored(t *testing.T) {
 			defs: `<linearGradient id="not-a-marker"><stop offset="0" stop-color="red"/></linearGradient>`,
 			ref:  "url(#not-a-marker)",
 		},
+		{
+			name: "external document reference is not resolved",
+			ref:  "url(other.svg#external-marker)",
+		},
+		{
+			name: "empty fragment reference",
+			ref:  "url(#)",
+		},
+		{
+			name: "unterminated URL function",
+			ref:  "url(#missing",
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
