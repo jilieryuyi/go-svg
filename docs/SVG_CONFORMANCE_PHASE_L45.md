@@ -440,3 +440,20 @@ The implementation's existing zero-sum fallback already selects the incoming vec
 ### Next increment L489
 
 Cover direction inheritance at the first and last vertices of open subpaths containing leading/trailing zero-length segments, and verify that a fully degenerate subpath uses the SVG-defined positive X-axis fallback.
+
+
+## L489 — Open-subpath endpoint directionality (2026-12-16)
+
+SVG 2 path directionality specifies that zero-length segments inherit direction from the nearest eligible non-zero segment within the same subpath. If the entire subpath has zero length, both endpoint directions align with the positive X axis. At an open-subpath start/end, automatic marker orientation follows the path direction. See [SVG 2 Paths — Path directionality](https://www.w3.org/TR/SVG/upcoming/paths.html#PathDirectionality) and [SVG 2 Painting — Rendering Markers](https://www.w3.org/TR/SVG/latest/painting.html#RenderingMarkers).
+
+Added three tests to the existing `marker_test.go`:
+
+- `TestRenderMarkerAutoStartSkipsLeadingZeroLengthSegments`
+- `TestRenderMarkerAutoEndSkipsTrailingZeroLengthSegments`
+- `TestRenderMarkerAutoAllZeroLengthEndUsesPositiveXAxis`
+
+These compare automatic orientation against explicit `0deg`. No production change was made in this increment. Tests are authored but not executed.
+
+### Next increment L490
+
+Audit multi-subpath boundaries and closed-subpath seam behavior when zero-length segments occur immediately before or after the closepath vertex. Verify that tangent lookup never leaks across a moveto boundary, while closed-subpath lookup wraps only within the closed subpath.
