@@ -254,3 +254,9 @@ The following SVG feature families have not yet been systematically compared aga
 | Area | Status | Current evidence | Remaining work |
 |---|---|---|---|
 | Pattern `patternTransform` inheritance and local override through `href` | Regression tests authored (unexecuted) | `use_context_paint_pattern_transform_nested_href_render_test.go` — `TestPatternHrefInheritsPatternTransformFromReferencedPattern`, `TestPatternHrefLocalPatternTransformOverridesReferencedValue` | Execute; audit transform-list parsing/order and inherited attributes across Pattern reference chains |
+
+
+| Area | Status | Current evidence | Remaining work |
+|---|---|---|---|
+| Multi-hop Pattern `href` inherits tile geometry, content children, and `patternTransform` | Regression test authored (unexecuted) | `use_context_paint_pattern_transform_nested_href_render_test.go` — `TestPatternHrefMultiHopInheritsTransformGeometryAndChildren` | Execute; add intermediate/leaf override precedence and compare with SVG 2/reference renderer |
+| Mutual Pattern `href` cycles terminate without recursive rendering or partial paint | Regression test authored (unexecuted) | `use_context_paint_pattern_transform_nested_href_render_test.go` — `TestPatternHrefCycleTerminatesWithoutPainting` | Execute; verify self-cycle, longer cycles, depth boundary, and invalid/external references |
