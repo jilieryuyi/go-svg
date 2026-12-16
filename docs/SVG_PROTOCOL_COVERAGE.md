@@ -3808,3 +3808,8 @@ Authored grouped regression coverage in `filter_test.go` for unresolved nested f
 ## Filter Effects — referenced subtree render failure (L596, 2026-12-17)
 
 Authored a grouped regression in `filter_test.go` for a valid feImage fragment whose referenced subtree fails during descendant rendering. It checks caller backdrop immutability, zero leaked temporary pixels, and restored recursion stacks. Evidence status: **Implemented — unverified**; Go execution and independent renderer comparison remain outstanding.
+
+
+## Filter Effects — referenced viewport transform failure (L597, 2026-12-17)
+
+Authored a regression in `filter_test.go` for a valid feImage reference whose subtree transform is non-finite. It verifies error classification, backdrop immutability, temporary-surface release, and recursion-stack restoration. Evidence status: **Implemented — unverified**; Go execution and independent renderer comparison remain outstanding.
