@@ -53,3 +53,6 @@ L44 implementation has started on `main`:
 - `gradient_test.go`: add grouped direct and pixel-level cases for concentric/offset circles, interpolation, template inheritance/override, malformed inherited values, negative `fr`, cone clipping, containment, and non-finite inputs. No new test file was added.
 
 Status: source and regression fixtures committed, but gofmt, focused/full Go tests, go vet, and independent-renderer comparison are still outstanding. The next L44 increment must cover negative `r/fr` across multi-level templates and focal-point-on-edge `spreadMethod="repeat"` weighted-average behavior. Do not mark this phase accepted until all validation gates are actually run.
+
+
+L44 follow-up: the radial solver now also uses the SVG 2 two-circle model when the focal point lies outside the end circle, including the cone's transparent no-intersection region. Added an outer-boundary regression for the outside-focal-point case to the existing `gradient_test.go`. The special focal-point-on-circle-edge `spreadMethod="repeat"` weighted-average rule remains open.
