@@ -9566,3 +9566,23 @@ Acceptance: valid custom-property values and fallback chains affect root/nested 
 5. Keep all cases in the existing API test file; no new test file. Validate intrinsic-ratio inference and zero-viewport suppression separately.
 
 Acceptance: root width/height custom properties participate in CSS computed sizing without changing percentage or explicit output-surface semantics. Runtime and independent-renderer validation remain required.
+
+
+### L682 progress — root SVG intrinsic sizing with CSS custom properties (2026-12-17)
+
+- Updated `rootSVGDimensionValue` to substitute CSS `var()` expressions before absolute-length and zero-viewport evaluation.
+- A declared but unresolved/cyclic variable now computes to the non-inherited dimension's initial/auto behavior instead of incorrectly reviving the presentation attribute it superseded.
+- Added grouped public-API coverage in the existing `svg2image_test.go` for width/height variables, nested fallback chains, cyclic-variable fallback, and unresolved-variable auto sizing. Cases assert inferred raster width and visible output.
+- No new test file was created. Source commits: `1dd5506` and `765c080`.
+
+**Status: source committed, not executed.** Focused/full Go tests, vet, and independent renderer comparison remain pending.
+
+## Next phase — L683: nested SVG viewport lengths and CSS custom properties
+
+1. Audit nested `svg` viewport `x`, `y`, `width`, and `height` resolution. Confirm which values already use CSS geometry cascade and which still read raw presentation attributes.
+2. Resolve custom properties only after the correct cascade winner is selected; preserve percentage bases, absolute CSS units, font-relative units, and viewport-context behavior.
+3. Add grouped render regressions in existing `engine_viewport_test.go` for variable-backed placement and dimensions, inherited variables, fallback chains, and invalid computed values.
+4. Verify nested viewport clipping and sibling viewport restoration remain unchanged; include non-zero viewBox origins and at least one transformed parent.
+5. Keep all tests in the existing viewport module. No new test file; runtime and independent-renderer validation remain required.
+
+Acceptance: nested SVG viewport geometry uses computed CSS values consistently without changing its containing-viewport percentage basis or leaking viewport state.
