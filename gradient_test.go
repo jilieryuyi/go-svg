@@ -674,3 +674,47 @@ func TestNegativeFocalRadiusRadialGradientRemainsInvalid(t *testing.T) {
 		t.Fatalf("negative focal radius radial gradient = %#v, want nil", got)
 	}
 }
+
+
+func TestRadialGradientFocalCircleTransparentConeAndContainment(t *testing.T) {
+	if _, ok := radialGradientFocalCircleParameter(0, 2, 0, 0, 2, 0, 1, .2); ok {
+		t.Fatal("point outside the focal-circle cone unexpectedly resolved")
+	}
+	g := &svgGradient{
+		kind: "radialGradient", units: "userSpaceOnUse", spread: "pad",
+		cx: 0, cy: 0, fx: 0, fy: 0, r: .5, fr: .7,
+		transform: identity(),
+		stops: []gradientStop{
+			{offset: 0, col: color.NRGBA{R: 255, A: 255}},
+			{offset: 1, col: color.NRGBA{B: 255, A: 255}},
+		},
+	}
+	if got := g.sample(.1, 0, image.Rect(0, 0, 1, 1), identity()); got != nil {
+		t.Fatalf("fully containing focal circle produced paint %#v, want transparent/no paint", got)
+	}
+}
+
+func TestRadialGradientMalformedFocalRadiusUsesInheritedValue(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg">
+		<defs>
+			<radialGradient id="base" fr=".25"><stop stop-color="red"/></radialGradient>
+			<radialGradient id="derived" href="#base" fr="not-a-length"/>
+		</defs>
+	</svg>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := parseGradients(root)["derived"]
+	if got == nil || got.fr != .25 {
+		t.Fatalf("malformed derived fr = %#v, want inherited .25", got)
+	}
+}
+
+func TestRadialGradientFocalCircleParameterRejectsNonFiniteValues(t *testing.T) {
+	if parameter, ok := radialGradientFocalCircleParameter(math.NaN(), 0, 0, 0, 0, 0, 1, .2); ok {
+		t.Fatalf("non-finite focal-circle parameter = %g, want rejection", parameter)
+	}
+	if parameter, ok := radialGradientFocalCircleParameter(0, 0, 0, 0, 0, 0, 1, math.Inf(1)); ok {
+		t.Fatalf("infinite focal radius parameter = %g, want rejection", parameter)
+	}
+}
