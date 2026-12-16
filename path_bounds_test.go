@@ -2,7 +2,9 @@ package svg2image
 
 import (
 	"errors"
+	"fmt"
 	"math"
+	"math/big"
 	"strings"
 	"testing"
 )
@@ -526,4 +528,549 @@ func TestTokenizePathWhitespaceDoesNotReserveByInputLength(t *testing.T) {
 	tokens, err := tokenizePath(input)
 	if err != nil { t.Fatalf("tokenizePath returned error: %v", err) }
 	if len(tokens) != 0 { t.Fatalf("token count = %d, want 0", len(tokens)) }
+}
+
+// Consolidated from path_arc_angle_precision_test.go
+func TestNearlyCollinearArcVectorsRemainFiniteAndBounded(t *testing.T) {
+	cases := []struct {
+		name string
+		start, end pathPoint
+		rx, ry, rotation float64
+	}{
+		{
+			name: "tiny vertical separation",
+			start: pathPoint{0, 0}, end: pathPoint{20, 1e-12},
+			rx: 10.0000001, ry: 10, rotation: 0,
+		},
+		{
+			name: "large coordinates with shallow chord",
+			start: pathPoint{-1e8, 3}, end: pathPoint{1e8, 3.000001},
+			rx: 1e8, ry: 1e8, rotation: 17,
+		},
+		{
+			name: "almost tangent eccentric ellipse",
+			start: pathPoint{0, 0}, end: pathPoint{2e6, 1e-5},
+			rx: 1e6, ry: 1e-2, rotation: 0.0001,
+		},
+	}
+
+	for _, tc := range cases {
+		for _, largeArc := range []bool{false, true} {
+			for _, sweep := range []bool{false, true} {
+				t.Run(tc.name, func(t *testing.T) {
+					points, err := arcToPoints(tc.start, tc.end, tc.rx, tc.ry,
+						tc.rotation, largeArc, sweep, 0.1, maxSVGPathPoints)
+					if err != nil {
+						t.Fatalf("arcToPoints: %v", err)
+					}
+					if len(points) == 0 || points[len(points)-1] != tc.end {
+						t.Fatalf("arc endpoint missing or changed: %#v", points)
+					}
+					for i, p := range points {
+						if !finitePathPoint(p) {
+							t.Fatalf("point %d is not finite: %#v", i, p)
+						}
+					}
+
+					var bounds floatBounds
+					if err := exactArcBounds(&bounds, tc.start, tc.end, tc.rx, tc.ry,
+						tc.rotation, largeArc, sweep); err != nil {
+						t.Fatalf("exactArcBounds: %v", err)
+					}
+					scale := math.Max(1, math.Max(math.Abs(tc.start.x), math.Max(math.Abs(tc.start.y),
+						math.Max(math.Abs(tc.end.x), math.Abs(tc.end.y)))))
+					margin := scale * 1e-11
+					for i, p := range points {
+						if p.x < bounds.minX-margin || p.x > bounds.maxX+margin ||
+							p.y < bounds.minY-margin || p.y > bounds.maxY+margin {
+							t.Fatalf("point %d escaped analytic bounds: %#v vs %#v", i, p, bounds)
+						}
+					}
+				})
+			}
+		}
+	}
+}
+
+func TestNearCollinearArcBoundsMatchCompensatedSamplingAngle(t *testing.T) {
+	cases := []struct {
+		name string
+		start, end pathPoint
+		rx, ry, rotation float64
+	}{
+		{
+			name: "shallow chord",
+			start: pathPoint{-1e8, 3},
+			end: pathPoint{1e8, 3.000001},
+			rx: 1e8, ry: 1e8, rotation: 17,
+		},
+		{
+			name: "tiny vertical separation",
+			start: pathPoint{0, 0},
+			end: pathPoint{20, 1e-12},
+			rx: 10.0000001, ry: 10, rotation: 0,
+		},
+	}
+	for _, tc := range cases {
+		for _, largeArc := range []bool{false, true} {
+			for _, sweep := range []bool{false, true} {
+				t.Run(tc.name, func(t *testing.T) {
+					points, err := arcToPoints(tc.start, tc.end, tc.rx, tc.ry,
+						tc.rotation, largeArc, sweep, 0.1, maxSVGPathPoints)
+					if err != nil {
+						t.Fatalf("arcToPoints: %v", err)
+					}
+					var bounds floatBounds
+					if err := exactArcBounds(&bounds, tc.start, tc.end, tc.rx, tc.ry,
+						tc.rotation, largeArc, sweep); err != nil {
+						t.Fatalf("exactArcBounds: %v", err)
+					}
+					scale := math.Max(1, math.Max(math.Abs(tc.start.x),
+						math.Max(math.Abs(tc.start.y), math.Max(math.Abs(tc.end.x), math.Abs(tc.end.y)))))
+					margin := scale * 2e-12
+					for i, point := range points {
+						if point.x < bounds.minX-margin || point.x > bounds.maxX+margin ||
+							point.y < bounds.minY-margin || point.y > bounds.maxY+margin {
+							t.Fatalf("sample %d escaped exact bounds: point=%#v bounds=%#v", i, point, bounds)
+						}
+					}
+				})
+			}
+		}
+	}
+}
+
+// Consolidated from path_arc_angle_vector_test.go
+func TestArcVectorAngleRetainsNearCollinearCrossProduct(t *testing.T) {
+	const (
+		ax = 0.1
+		ay = 0.3
+		bx = 0.2
+		by = 0.6000000000000001
+	)
+
+	got := arcVectorAngle(ax, ay, bx, by)
+
+	// Use exact float64 inputs with extra precision to build an independent
+	// determinant oracle. The naive two-product subtraction loses low bits.
+	precise := func(v float64) *big.Float {
+		return new(big.Float).SetPrec(256).SetFloat64(v)
+	}
+	left := new(big.Float).SetPrec(256).Mul(precise(ax), precise(by))
+	right := new(big.Float).SetPrec(256).Mul(precise(ay), precise(bx))
+	cross, _ := new(big.Float).SetPrec(256).Sub(left, right).Float64()
+	dotLeft := new(big.Float).SetPrec(256).Mul(precise(ax), precise(bx))
+	dotRight := new(big.Float).SetPrec(256).Mul(precise(ay), precise(by))
+	dot, _ := new(big.Float).SetPrec(256).Add(dotLeft, dotRight).Float64()
+	want := math.Atan2(cross, dot)
+
+	if math.Signbit(got) != math.Signbit(want) || math.Abs(got-want) > math.Abs(want)*1e-12 {
+		t.Fatalf("arcVectorAngle = %.17g, want %.17g", got, want)
+	}
+}
+
+func TestArcVectorAngleReversesWhenVectorsAreSwapped(t *testing.T) {
+	got := arcVectorAngle(0.1, 0.3, 0.2, 0.6000000000000001)
+	reversed := arcVectorAngle(0.2, 0.6000000000000001, 0.1, 0.3)
+	if math.Abs(got+reversed) > math.Abs(got)*1e-12 {
+		t.Fatalf("reversed angle = %.17g, want %.17g", reversed, -got)
+	}
+}
+
+// Consolidated from path_arc_bounds_consistency_test.go
+func TestArcSamplesStayInsideExactBounds(t *testing.T) {
+	tests := []struct {
+		name string
+		start, end pathPoint
+		rx, ry, rotation float64
+		largeArc, sweep bool
+	}{
+		{
+			name: "ordinary rotated ellipse",
+			start: pathPoint{3, -4}, end: pathPoint{27, 13},
+			rx: 18, ry: 9, rotation: 37, sweep: true,
+		},
+		{
+			name: "highly eccentric ellipse",
+			start: pathPoint{0, 0}, end: pathPoint{1e100, 0},
+			rx: 1e100, ry: 1e-100, rotation: 0, sweep: true,
+		},
+		{
+			name: "radius correction just above threshold",
+			start: pathPoint{0, 0}, end: pathPoint{20.0000000001, 0},
+			rx: 10, ry: 10, rotation: 0, sweep: true,
+		},
+		{
+			name: "near semicircle with rotation",
+			start: pathPoint{-7, 2}, end: pathPoint{7, 2.0000001},
+			rx: 7.000001, ry: 3.5, rotation: 89.999, sweep: true,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			points, err := arcToPoints(tc.start, tc.end, tc.rx, tc.ry, tc.rotation,
+				tc.largeArc, tc.sweep, 0.01, maxSVGPathPoints)
+			if err != nil {
+				t.Fatalf("arcToPoints: %v", err)
+			}
+			var bounds floatBounds
+			if err := exactArcBounds(&bounds, tc.start, tc.end, tc.rx, tc.ry,
+				tc.rotation, tc.largeArc, tc.sweep); err != nil {
+				t.Fatalf("exactArcBounds: %v", err)
+			}
+			if !bounds.valid {
+				t.Fatal("exactArcBounds returned invalid bounds")
+			}
+
+			scale := math.Max(1, math.Max(math.Abs(tc.start.x), math.Max(math.Abs(tc.start.y),
+				math.Max(math.Abs(tc.end.x), math.Abs(tc.end.y)))))
+			margin := scale * 2e-12
+			for i, p := range points {
+				if p.x < bounds.minX-margin || p.x > bounds.maxX+margin ||
+					p.y < bounds.minY-margin || p.y > bounds.maxY+margin {
+					t.Fatalf("sample %d (%g,%g) escaped bounds [%g,%g]x[%g,%g]",
+						i, p.x, p.y, bounds.minX, bounds.maxX, bounds.minY, bounds.maxY)
+				}
+			}
+		})
+	}
+}
+
+// Consolidated from path_arc_bounds_sampling_test.go
+// TestExactPathBoundsArcContainsFlattenedSamples checks that analytic arc
+// extrema enclose the independently generated polyline used by the renderer.
+// It covers all large-arc/sweep combinations, rotated ellipses, corrected
+// radii, eccentric ellipses, and coordinate scales that stress normalization.
+func TestExactPathBoundsArcContainsFlattenedSamples(t *testing.T) {
+	cases := []struct {
+		name                 string
+		start, end           pathPoint
+		rx, ry, rotation     float64
+	}{
+		{
+			name: "rotated ellipse",
+			start: pathPoint{x: -17, y: 8}, end: pathPoint{x: 29, y: -13},
+			rx: 31, ry: 7, rotation: 37,
+		},
+		{
+			name: "radius correction",
+			start: pathPoint{x: 0, y: 0}, end: pathPoint{x: 80, y: 12},
+			rx: 9, ry: 4, rotation: 71,
+		},
+		{
+			name: "high eccentricity",
+			start: pathPoint{x: 4, y: -3}, end: pathPoint{x: 44, y: 21},
+			rx: 100, ry: 0.25, rotation: -23,
+		},
+		{
+			name: "large coordinates",
+			start: pathPoint{x: -8e199, y: 3e199}, end: pathPoint{x: 7e199, y: -6e199},
+			rx: 9e199, ry: 4e199, rotation: 113,
+		},
+		{
+			name: "small coordinates",
+			start: pathPoint{x: -8e-200, y: 3e-200}, end: pathPoint{x: 7e-200, y: -6e-200},
+			rx: 9e-200, ry: 4e-200, rotation: 113,
+		},
+	}
+
+	for _, tc := range cases {
+		for _, largeArc := range []bool{false, true} {
+			for _, sweep := range []bool{false, true} {
+				name := fmt.Sprintf("%s/large=%v/sweep=%v", tc.name, largeArc, sweep)
+				t.Run(name, func(t *testing.T) {
+					var bounds floatBounds
+					if err := exactArcBounds(&bounds, tc.start, tc.end, tc.rx, tc.ry, tc.rotation, largeArc, sweep); err != nil {
+						t.Fatalf("exactArcBounds: %v", err)
+					}
+					scale := math.Max(math.Max(math.Abs(tc.start.x), math.Abs(tc.start.y)),
+						math.Max(math.Max(math.Abs(tc.end.x), math.Abs(tc.end.y)), math.Max(tc.rx, tc.ry)))
+					if scale == 0 {
+						scale = 1
+					}
+					margin := scale * 1e-8
+					flattenTolerance := scale * 1e-4
+					points, err := arcToPoints(tc.start, tc.end, tc.rx, tc.ry, tc.rotation,
+						largeArc, sweep, math.Max(flattenTolerance, math.SmallestNonzeroFloat64), maxSVGPathPoints)
+					if err != nil {
+						t.Fatalf("arcToPoints: %v", err)
+					}
+					for i, point := range points {
+						if point.x < bounds.minX-margin || point.x > bounds.maxX+margin ||
+							point.y < bounds.minY-margin || point.y > bounds.maxY+margin {
+							t.Fatalf("sample %d %#v escaped analytic bounds %#v (margin %g)", i, point, bounds, margin)
+						}
+					}
+				})
+			}
+		}
+	}
+}
+
+// Consolidated from path_arc_center_test.go
+func TestArcCenterOffsetStableForEccentricEllipses(t *testing.T) {
+	tests := []struct {
+		name string
+		xpn, ypn, rxn, ryn float64
+		wantX, wantY float64
+	}{
+		{
+			name: "very small normalized minor axis",
+			xpn: 0, ypn: 5e-301, rxn: 1, ryn: 1e-300,
+			wantX: math.Sqrt(0.75), wantY: 0,
+		},
+		{
+			name: "very small normalized major axis",
+			xpn: 5e-301, ypn: 0, rxn: 1e-300, ryn: 1,
+			wantX: 0, wantY: -math.Sqrt(0.75),
+		},
+		{
+			name: "near radius correction boundary",
+			xpn: math.Nextafter(1, 0), ypn: 0, rxn: 1, ryn: 1,
+			wantX: 0, wantY: -math.Sqrt((1-math.Nextafter(1, 0))*(1+math.Nextafter(1, 0))),
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			x, y, ok := arcCenterOffset(tc.xpn, tc.ypn, tc.rxn, tc.ryn, false, true)
+			if !ok {
+				t.Fatal("arcCenterOffset rejected finite normalized geometry")
+			}
+			if math.IsNaN(x) || math.IsInf(x, 0) || math.IsNaN(y) || math.IsInf(y, 0) {
+				t.Fatalf("non-finite center offset (%g,%g)", x, y)
+			}
+			if math.Abs(x-tc.wantX) > 1e-12*math.Max(1, math.Abs(tc.wantX)) ||
+				math.Abs(y-tc.wantY) > 1e-12*math.Max(1, math.Abs(tc.wantY)) {
+				t.Fatalf("center offset=(%.17g,%.17g), want (%.17g,%.17g)", x, y, tc.wantX, tc.wantY)
+			}
+		})
+	}
+}
+
+func TestArcCenterOffsetSelectsOppositeCentersForArcFlags(t *testing.T) {
+	x1, y1, ok := arcCenterOffset(0.5, 0, 1, 1, false, true)
+	if !ok {
+		t.Fatal("arcCenterOffset rejected valid geometry")
+	}
+	x2, y2, ok := arcCenterOffset(0.5, 0, 1, 1, true, true)
+	if !ok {
+		t.Fatal("arcCenterOffset rejected valid geometry")
+	}
+	if x1 != -x2 || y1 != -y2 {
+		t.Fatalf("large-arc flag did not select opposite center: (%g,%g) and (%g,%g)", x1, y1, x2, y2)
+	}
+}
+
+// Consolidated from path_arc_flags_test.go
+func TestTokenizePathAcceptsCompactArcFlags(t *testing.T) {
+	for _, input := range []string{
+		"M0 0 A10 10 0 0110 20",
+		"M0 0 A10 10 0 0,1,10,20",
+		"M0 0 a10 10 0 01 10 20",
+	} {
+		tokens, err := tokenizePath(input)
+		if err != nil {
+			t.Fatalf("tokenizePath(%q): %v", input, err)
+		}
+		paths, err := parsePath(input)
+		if err != nil {
+			t.Fatalf("parsePath(%q): %v", input, err)
+		}
+		if len(paths) != 1 || len(paths[0].points) < 2 {
+			t.Fatalf("parsePath(%q) returned unexpected geometry: %#v", input, paths)
+		}
+		if got := paths[0].points[len(paths[0].points)-1]; got != (pathPoint{x: 10, y: 20}) {
+			t.Fatalf("parsePath(%q) endpoint = %#v, want (10, 20)", input, got)
+		}
+		if len(tokens) != 11 {
+			t.Fatalf("tokenizePath(%q) token count = %d, want 11", input, len(tokens))
+		}
+	}
+}
+
+func TestTokenizePathRejectsNonBinaryCompactArcFlags(t *testing.T) {
+	for _, input := range []string{
+		"M0 0 A10 10 0 0210 20",
+		"M0 0 A10 10 0 0x10 20",
+	} {
+		if _, err := tokenizePath(input); err == nil {
+			t.Fatalf("tokenizePath(%q) succeeded, want invalid arc flag error", input)
+		}
+	}
+}
+
+// Consolidated from path_arc_radii_extreme_test.go
+func TestCorrectArcRadiiHandlesOverflowingScaleFactor(t *testing.T) {
+	const tiny = 2e-321
+	rx, ry, err := correctArcRadii(1, 0, tiny, tiny)
+	if err != nil {
+		t.Fatalf("correctArcRadii rejected representable corrected radii: %v", err)
+	}
+	if math.Abs(rx-1) > 1e-12 || math.Abs(ry-1) > 1e-12 {
+		t.Fatalf("corrected radii = (%g, %g), want approximately (1, 1)", rx, ry)
+	}
+}
+
+func TestTinySVGArcRadiiAreCorrectedForRenderingAndBounds(t *testing.T) {
+	const data = "M0 0 A1e-320 1e-320 0 0 1 10 0"
+	paths, err := parsePath(data)
+	if err != nil {
+		t.Fatalf("parsePath rejected SVG radii that should be corrected: %v", err)
+	}
+	if len(paths) != 1 || len(paths[0].points) < 2 {
+		t.Fatalf("unexpected arc geometry: %#v", paths)
+	}
+	if got := paths[0].points[len(paths[0].points)-1]; got != (pathPoint{10, 0}) {
+		t.Fatalf("arc endpoint = %#v, want (10, 0)", got)
+	}
+
+	bounds, err := exactPathBounds(data)
+	if err != nil {
+		t.Fatalf("exactPathBounds rejected SVG radii that should be corrected: %v", err)
+	}
+	if !bounds.valid || bounds.minX > 0 || bounds.maxX < 10 ||
+		math.Max(math.Abs(bounds.minY), math.Abs(bounds.maxY)) < 4.9 {
+		t.Fatalf("unexpected corrected semicircle bounds: %#v", bounds)
+	}
+	for i, point := range paths[0].points {
+		if point.x < bounds.minX-1e-9 || point.x > bounds.maxX+1e-9 ||
+			point.y < bounds.minY-1e-9 || point.y > bounds.maxY+1e-9 {
+			t.Fatalf("rendered arc point %d %#v escaped analytic bounds %#v", i, point, bounds)
+		}
+	}
+}
+
+
+func TestSmallestSubnormalArcRadiiSurviveNormalization(t *testing.T) {
+	const data = "M0 0 A4.9406564584124654e-324 4.9406564584124654e-324 0 0 1 10 0"
+	paths, err := parsePath(data)
+	if err != nil {
+		t.Fatalf("parsePath rejected representable corrected arc: %v", err)
+	}
+	if len(paths) != 1 || len(paths[0].points) < 2 {
+		t.Fatalf("unexpected arc geometry: %#v", paths)
+	}
+	if got := paths[0].points[len(paths[0].points)-1]; got != (pathPoint{10, 0}) {
+		t.Fatalf("arc endpoint = %#v, want (10, 0)", got)
+	}
+
+	bounds, err := exactPathBounds(data)
+	if err != nil {
+		t.Fatalf("exactPathBounds rejected representable corrected arc: %v", err)
+	}
+	if !bounds.valid || math.Abs(bounds.minY+5) > 1e-8 || math.Abs(bounds.maxY) > 1e-8 {
+		t.Fatalf("unexpected subnormal-radius arc bounds: %#v", bounds)
+	}
+}
+
+func TestCorrectArcRadiiPreservesHighlyAsymmetricSubnormalInput(t *testing.T) {
+	tiny := math.SmallestNonzeroFloat64
+	rx, ry, err := correctArcRadii(5, 2, tiny, 1e-300)
+	if err != nil {
+		t.Fatalf("correctArcRadii rejected representable corrected radii: %v", err)
+	}
+	if !finitePositive(rx) || !finitePositive(ry) {
+		t.Fatalf("corrected radii are not finite and positive: (%g, %g)", rx, ry)
+	}
+	lambda := math.Hypot(5/rx, 2/ry)
+	if math.IsNaN(lambda) || math.IsInf(lambda, 0) || math.Abs(lambda-1) > 1e-12 {
+		t.Fatalf("corrected radii do not satisfy endpoint constraint: lambda=%g, radii=(%g, %g)", lambda, rx, ry)
+	}
+}
+
+// Consolidated from path_arc_regression_test.go
+func TestArcToPointsPreservesExactEndpointForAllArcFlags(t *testing.T) {
+	start := pathPoint{x: 3, y: -4}
+	end := pathPoint{x: 27, y: 13}
+
+	for _, largeArc := range []bool{false, true} {
+		for _, sweep := range []bool{false, true} {
+			points, err := arcToPoints(start, end, 18, 9, 37, largeArc, sweep, 0.25, maxSVGPathPoints)
+			if err != nil {
+				t.Fatalf("arcToPoints(largeArc=%v, sweep=%v): %v", largeArc, sweep, err)
+			}
+			if len(points) == 0 {
+				t.Fatalf("arcToPoints(largeArc=%v, sweep=%v) returned no points", largeArc, sweep)
+			}
+			if got := points[len(points)-1]; got != end {
+				t.Fatalf("arc endpoint = %#v, want exact endpoint %#v (largeArc=%v, sweep=%v)", got, end, largeArc, sweep)
+			}
+			for i, point := range points {
+				if !finitePathPoint(point) {
+					t.Fatalf("arc point %d is not finite: %#v", i, point)
+				}
+			}
+		}
+	}
+}
+
+func TestArcToPointsNormalizesEquivalentRotations(t *testing.T) {
+	start := pathPoint{x: 0, y: 0}
+	end := pathPoint{x: 24, y: 7}
+	base, err := arcToPoints(start, end, 16, 8, 23, false, true, 0.25, maxSVGPathPoints)
+	if err != nil {
+		t.Fatalf("arcToPoints(base rotation): %v", err)
+	}
+
+	for _, rotation := range []float64{383, -337, 743} {
+		got, err := arcToPoints(start, end, 16, 8, rotation, false, true, 0.25, maxSVGPathPoints)
+		if err != nil {
+			t.Fatalf("arcToPoints(rotation=%v): %v", rotation, err)
+		}
+		if len(got) != len(base) {
+			t.Fatalf("rotation %v produced %d points, want %d", rotation, len(got), len(base))
+		}
+		for i := range base {
+			if math.Abs(got[i].x-base[i].x) > 1e-10 || math.Abs(got[i].y-base[i].y) > 1e-10 {
+				t.Fatalf("rotation %v point %d = %#v, want approximately %#v", rotation, i, got[i], base[i])
+			}
+		}
+	}
+}
+
+
+func TestParsePathDegenerateArcs(t *testing.T) {
+	tests := []struct {
+		name string
+		data string
+		want []pathPoint
+	}{
+		{name: "zero x radius", data: "M2 3 A0 8 0 0 1 12 13", want: []pathPoint{{2, 3}, {12, 13}}},
+		{name: "zero y radius", data: "M2 3 A8 0 45 1 0 12 13", want: []pathPoint{{2, 3}, {12, 13}}},
+		{name: "coincident endpoints", data: "M2 3 A8 8 45 1 0 2 3", want: []pathPoint{{2, 3}}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			paths, err := parsePath(tt.data)
+			if err != nil {
+				t.Fatalf("parsePath(%q): %v", tt.data, err)
+			}
+			if len(paths) != 1 || len(paths[0].points) != len(tt.want) {
+				t.Fatalf("parsed paths = %#v, want one subpath with %#v", paths, tt.want)
+			}
+			for i := range tt.want {
+				if paths[0].points[i] != tt.want[i] {
+					t.Fatalf("point %d = %#v, want %#v", i, paths[0].points[i], tt.want[i])
+				}
+			}
+		})
+	}
+}
+
+func TestParsePathRepeatedMovetoPairsBecomeLineSegments(t *testing.T) {
+	paths, err := parsePath("M1 2 3 4 5 6")
+	if err != nil {
+		t.Fatalf("parsePath: %v", err)
+	}
+	want := []pathPoint{{1, 2}, {3, 4}, {5, 6}}
+	if len(paths) != 1 || len(paths[0].points) != len(want) {
+		t.Fatalf("parsed paths = %#v, want one subpath with %#v", paths, want)
+	}
+	for i := range want {
+		if paths[0].points[i] != want[i] {
+			t.Fatalf("point %d = %#v, want %#v", i, paths[0].points[i], want[i])
+		}
+	}
 }
