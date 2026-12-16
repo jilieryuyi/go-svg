@@ -3061,3 +3061,81 @@ func TestSVGCurveFlatteningExtremeFiniteCoordinatesAndPointBudgets(t *testing.T)
 		}
 	})
 }
+
+
+// L471 — normalized distance arithmetic preserves finite offsets at extreme scales.
+func TestSVGPathPointLineDistanceExtremeFiniteScales(t *testing.T) {
+	tests := []struct {
+		name string
+		point, start, end pathPoint
+		want float64
+	}{
+		{
+			name: "horizontal line spanning opposite extremes",
+			point: pathPoint{x: 0, y: 1e100},
+			start: pathPoint{x: -1e308, y: 0},
+			end: pathPoint{x: 1e308, y: 0},
+			want: 1e100,
+		},
+		{
+			name: "vertical line spanning opposite extremes",
+			point: pathPoint{x: -1e100, y: 0},
+			start: pathPoint{x: 0, y: -1e308},
+			end: pathPoint{x: 0, y: 1e308},
+			want: 1e100,
+		},
+		{
+			name: "degenerate line with extreme coordinates",
+			point: pathPoint{x: 1e100, y: 1e100},
+			start: pathPoint{x: -1e308, y: -1e308},
+			end: pathPoint{x: -1e308, y: -1e308},
+			want: math.Hypot(1e308, 1e308),
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := pointLineDistance(tc.point, tc.start, tc.end)
+			if math.IsNaN(got) || math.IsInf(got, 0) {
+				t.Fatalf("pointLineDistance returned non-finite value %v", got)
+			}
+			tolerance := math.Max(math.Abs(tc.want)*1e-12, 1e-12)
+			if math.Abs(got-tc.want) > tolerance {
+				t.Fatalf("pointLineDistance = %.17g, want %.17g (tolerance %.3g)", got, tc.want, tolerance)
+			}
+		})
+	}
+}
+
+// L471 — depth-limited subdivision must still stop at the caller's point budget.
+func TestSVGCurveFlatteningDepthLimitRespectsPointBudget(t *testing.T) {
+	t.Run("quadratic", func(t *testing.T) {
+		out := []pathPoint{}
+		err := flattenQuadratic(&out,
+			pathPoint{x: 0, y: 0},
+			pathPoint{x: 0.5, y: 1},
+			pathPoint{x: 1, y: 0},
+			1e-300, 0, 32)
+		if err != ErrDocumentTooComplex {
+			t.Fatalf("quadratic depth/budget error = %v, want ErrDocumentTooComplex", err)
+		}
+		if len(out) > 32 {
+			t.Fatalf("quadratic emitted %d points beyond budget 32", len(out))
+		}
+	})
+
+	t.Run("cubic", func(t *testing.T) {
+		out := []pathPoint{}
+		err := flattenCubic(&out,
+			pathPoint{x: 0, y: 0},
+			pathPoint{x: 0.25, y: 1},
+			pathPoint{x: 0.75, y: -1},
+			pathPoint{x: 1, y: 0},
+			1e-300, 0, 32)
+		if err != ErrDocumentTooComplex {
+			t.Fatalf("cubic depth/budget error = %v, want ErrDocumentTooComplex", err)
+		}
+		if len(out) > 32 {
+			t.Fatalf("cubic emitted %d points beyond budget 32", len(out))
+		}
+	})
+}
