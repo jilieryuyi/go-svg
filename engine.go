@@ -4195,10 +4195,28 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 	if n.name == "image" {
 		x := svgViewportLength(n.attrs["x"], 0, viewportWidth, shapeStyle.fontSize, rootFontSize)
 		y := svgViewportLength(n.attrs["y"], 0, viewportHeight, shapeStyle.fontSize, rootFontSize)
-		w := svgViewportLength(n.attrs["width"], 0, viewportWidth, shapeStyle.fontSize, rootFontSize)
-		h := svgViewportLength(n.attrs["height"], 0, viewportHeight, shapeStyle.fontSize, rootFontSize)
-		if w < 0 || h < 0 {
-			return floatBounds{}, errors.New("negative SVG image dimensions")
+		intrinsicWidth, intrinsicHeight := 0.0, 0.0
+		if svgImageDimensionIsAuto(n.attrs["width"]) || svgImageDimensionIsAuto(n.attrs["height"]) {
+			href := strings.TrimSpace(n.attrs["href"])
+			if href == "" { href = strings.TrimSpace(n.attrs["xlink:href"]) }
+			if href != "" {
+				imageBudget := budget
+				if imageBudget == nil { imageBudget = &temporarySurfaceBudget{} }
+				explicitWidth := svgViewportLength(n.attrs["width"], 0, viewportWidth, shapeStyle.fontSize, rootFontSize)
+				explicitHeight := svgViewportLength(n.attrs["height"], 0, viewportHeight, shapeStyle.fontSize, rootFontSize)
+				source, release, decodeErr := decodeEmbeddedSVGImage(href, imageBudget, explicitWidth, explicitHeight)
+				if decodeErr != nil { return floatBounds{}, decodeErr }
+				intrinsicWidth, intrinsicHeight = float64(source.Bounds().Dx()), float64(source.Bounds().Dy())
+				release()
+			}
+		}
+		w, h, sizeErr := svgImageConcreteSize(n.attrs["width"], n.attrs["height"], viewportWidth, viewportHeight,
+			shapeStyle.fontSize, rootFontSize, intrinsicWidth, intrinsicHeight)
+		if sizeErr != nil {
+			if svgImageDimensionIsAuto(n.attrs["width"]) || svgImageDimensionIsAuto(n.attrs["height"]) {
+				if strings.TrimSpace(n.attrs["href"]) == "" && strings.TrimSpace(n.attrs["xlink:href"]) == "" { return floatBounds{}, nil }
+			}
+			return floatBounds{}, sizeErr
 		}
 		var bounds floatBounds
 		if w > 0 && h > 0 {
@@ -4950,6 +4968,41 @@ func svgViewportLength(raw string, fallback, reference, fontSize, rootFontSize f
 	}
 	return value
 }
+
+func svgImageDimensionIsAuto(raw string) bool {
+	raw = strings.TrimSpace(raw)
+	return raw == "" || strings.EqualFold(raw, "auto")
+}
+
+// svgImageConcreteSize applies SVG 2 image auto-sizing after intrinsic image
+// dimensions are known. Explicit lengths retain the current viewport basis.
+func svgImageConcreteSize(rawWidth, rawHeight string, viewportWidth, viewportHeight, fontSize, rootFontSize, intrinsicWidth, intrinsicHeight float64) (float64, float64, error) {
+	widthAuto, heightAuto := svgImageDimensionIsAuto(rawWidth), svgImageDimensionIsAuto(rawHeight)
+	width := svgViewportLength(rawWidth, 0, viewportWidth, fontSize, rootFontSize)
+	height := svgViewportLength(rawHeight, 0, viewportHeight, fontSize, rootFontSize)
+	if widthAuto { width = 0 }
+	if heightAuto { height = 0 }
+	if width < 0 || height < 0 {
+		return 0, 0, errors.New("negative SVG image dimensions")
+	}
+	if intrinsicWidth <= 0 || intrinsicHeight <= 0 || !finiteMatrixValue(intrinsicWidth) || !finiteMatrixValue(intrinsicHeight) {
+		return 0, 0, errors.New("SVG image has invalid intrinsic dimensions")
+	}
+	ratio := intrinsicWidth / intrinsicHeight
+	switch {
+	case widthAuto && heightAuto:
+		width, height = intrinsicWidth, intrinsicHeight
+	case widthAuto:
+		width = height * ratio
+	case heightAuto:
+		height = width / ratio
+	}
+	if !finiteMatrixValue(width) || !finiteMatrixValue(height) {
+		return 0, 0, errors.New("SVG image dimensions are not finite")
+	}
+	return width, height, nil
+}
+
 
 func svgViewportNormalizedDiagonal(width, height float64) float64 {
 	if !finiteMatrixValue(width) || !finiteMatrixValue(height) || width < 0 || height < 0 {
