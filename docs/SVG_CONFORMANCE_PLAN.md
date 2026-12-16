@@ -3984,3 +3984,10 @@ Added `TestSVGFilterFeImagePresentEmptyHrefDoesNotUseXLinkFallback` in the exist
 Added an end-to-end public-render regression to the existing `feimage_reference_target_type_test.go`. The fixture uses uppercase `DATA:` and `IMAGE/SVG+XML` with a percent-encoded embedded SVG document, then verifies the expected raster pixel. This locks case-insensitive URI-scheme and media-type handling through the complete feImage decode/render path rather than only testing the shared header parser.
 
 Status: test source committed on `main`; local Go execution, gofmt, and independent renderer comparison remain outstanding. No global SVG coverage percentage is published because S0's clause-level denominator is still being built. Next: audit feImage same-document target categories and reference-stack behavior (including nested image/use references and cycles), consolidating any new cases in the existing feImage test modules.
+
+
+## L340 — feImage use targets and nested reference cycles (2026-12-16)
+
+Added two end-to-end regressions to the existing feimage_reference_target_type_test.go: a fragment reference to a use element must render its referenced graphics instance, and a nested filter/feImage reference back to the active target must terminate with an error rather than recurse indefinitely. These fixtures extend target-category and reference-stack coverage without adding a test file.
+
+Status: test source committed on main; Go execution and independent renderer comparison remain outstanding. Next inspect nested fragment rendering with referenced elements that themselves contain use / feImage, including shared-target reuse after a successful nested render, and verify temporary-surface/reference-stack cleanup on error paths.
