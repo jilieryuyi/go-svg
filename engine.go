@@ -4982,6 +4982,32 @@ func svgGeometryProperty(n *svgNode, key string) string {
 	return nodeProperty(n, key)
 }
 
+// svgRectCornerRadii resolves SVG 2 rx/ry geometry properties. Percentages
+// use the corresponding viewport axis; auto copies the other resolved radius.
+// The used radii are clamped so rounded corners cannot overlap.
+func svgRectCornerRadii(rawRX, rawRY string, viewportWidth, viewportHeight, width, height, fontSize, rootFontSize float64) (float64, float64) {
+	resolve := func(raw string, reference float64) (float64, bool) {
+		raw = strings.TrimSpace(raw)
+		if raw == "" || strings.EqualFold(raw, "auto") { return 0, false }
+		value := nestedSVGLengthWithFont(raw, math.NaN(), reference, fontSize, rootFontSize)
+		if !finiteMatrixValue(value) || value < 0 { return 0, false }
+		return value, true
+	}
+	rx, hasRX := resolve(rawRX, viewportWidth)
+	ry, hasRY := resolve(rawRY, viewportHeight)
+	switch {
+	case !hasRX && !hasRY:
+		rx, ry = 0, 0
+	case !hasRX:
+		rx = ry
+	case !hasRY:
+		ry = rx
+	}
+	if rx > width/2 { rx = width/2 }
+	if ry > height/2 { ry = height/2 }
+	return rx, ry
+}
+
 // svgImageConcreteSize applies SVG 2 image auto-sizing after intrinsic image
 // dimensions are known. Explicit lengths retain the current viewport basis.
 func svgImageConcreteSize(rawWidth, rawHeight string, viewportWidth, viewportHeight, fontSize, rootFontSize, intrinsicWidth, intrinsicHeight float64) (float64, float64, error) {
@@ -5216,10 +5242,8 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		// SVG rectangles with a zero width or height are non-rendering
 		// geometry; they must not paint stroke or vertex markers.
 		if w == 0 || h == 0 { break }
-		rx,hasRX:=n.attrs["rx"];ry,hasRY:=n.attrs["ry"]
-		radiusX,radiusY:=number(rx,0),number(ry,0)
-		if hasRX&&!hasRY{radiusY=radiusX};if hasRY&&!hasRX{radiusX=radiusY}
-		if radiusX<0||radiusY<0{return errors.New("negative rectangle corner radius")}
+		radiusX, radiusY := svgRectCornerRadii(svgGeometryProperty(n, "rx"), svgGeometryProperty(n, "ry"),
+			viewportWidth, viewportHeight, w, h, s.fontSize, rootFontSize)
 		local:=roundedRectPath(x,y,w,h,radiusX,radiusY,0.25/matrixMaxScale(m))
 		fillShape(dst,[][]pathPoint{local},s,m,gradients,patterns,floatBounds{minX:x,minY:y,maxX:x+w,maxY:y+h,valid:true})
 		renderStrokePaint(dst,local,true,s,m,gradients,patterns)
