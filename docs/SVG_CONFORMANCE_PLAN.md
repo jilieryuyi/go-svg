@@ -3916,3 +3916,10 @@ Status: source and test committed; Go tests not executed. Next audit whether URI
 The ordinary embedded-image path already has MIME-parameter regression coverage; the feImage-specific data-URI parser did not. Add equivalent coverage to the existing filter_image_validation_test.go for RFC 2397 media-type parameters placed before the terminal ;base64 marker, including mixed/uppercase metadata. Exercise both validation and full decode, and assert temporary pixel-budget release. No parser behavior change is needed: mime.ParseMediaType already handles this valid parameter form.
 
 Status: regression source committed; Go tests not executed. Next compare percent-encoded non-base64 payload handling and ensure plus signs remain literal in URI data, then review parameter parsing across SVG raster and SVG-document data URIs.
+
+
+## L328 — feImage literal-plus URI payload handling (2026-12-16)
+
+RFC 2397 non-Base64 data is percent-decoded as URI data, not form data. Go url.PathUnescape preserves a literal '+' while QueryUnescape would convert it to a space. Add a regression in the existing filter_image_decode_formats_test.go that builds a valid PNG containing a literal plus byte, percent-escapes all other bytes, and verifies successful decode plus resource-budget release. Existing malformed-percent coverage remains in place. No production change is needed because the current PathUnescape implementation has the correct semantics.
+
+Status: regression source committed; Go tests not executed. Next inspect SVG image data URI policy: ordinary image currently intentionally accepts Base64 only, while feImage accepts RFC 2397 percent-encoded payloads. Decide and document the supported profile, then align size-limit tests for both paths.
