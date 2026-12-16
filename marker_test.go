@@ -1717,7 +1717,7 @@ func TestMarkerMidTargetsInteriorVerticesAcrossMixedSubpaths(t *testing.T) {
 				x, color.NRGBAModel.Convert(img.At(x, 2)))
 		}
 	}
-	for _, x := range []int{1, 14} {
+	for _, x := range []int{1, 15} {
 		if isRed(x, 2) {
 			t.Errorf("marker-mid unexpectedly rendered at excluded first/final vertex neighborhood x=%d",
 				x)
