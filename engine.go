@@ -4828,6 +4828,8 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 		y := svgViewportLength(svgGeometryProperty(n, "y"), 0, viewportHeight, shapeStyle.fontSize, rootFontSize)
 		w := svgViewportLength(svgGeometryProperty(n, "width"), 0, viewportWidth, shapeStyle.fontSize, rootFontSize)
 		h := svgViewportLength(svgGeometryProperty(n, "height"), 0, viewportHeight, shapeStyle.fontSize, rootFontSize)
+		w = svgConstrainGeometrySize(n, "width", w, viewportWidth, shapeStyle.fontSize, rootFontSize)
+		h = svgConstrainGeometrySize(n, "height", h, viewportHeight, shapeStyle.fontSize, rootFontSize)
 		// Negative width/height compute to auto; on rect auto has a used
 		// value of zero. Bounds therefore remain empty instead of failing.
 		if w < 0 { w = 0 }
@@ -5035,6 +5037,8 @@ func nodeGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string
 		y := svgViewportLength(svgGeometryProperty(n, "y"), 0, viewportHeight, 16, 16)
 		w := svgViewportLength(svgGeometryProperty(n, "width"), 0, viewportWidth, 16, 16)
 		h := svgViewportLength(svgGeometryProperty(n, "height"), 0, viewportHeight, 16, 16)
+		w = svgConstrainGeometrySize(n, "width", w, viewportWidth, 16, 16)
+		h = svgConstrainGeometrySize(n, "height", h, viewportHeight, 16, 16)
 		// For rect, negative width/height compute to auto and use zero.
 		if w < 0 { w = 0 }
 		if h < 0 { h = 0 }
@@ -5614,6 +5618,49 @@ func svgViewportLength(raw string, fallback, reference, fontSize, rootFontSize f
 	return value
 }
 
+
+// svgConstrainGeometrySize applies CSS min/max sizing constraints to the used
+// width or height of SVG elements that accept the corresponding geometry
+// property. Percentages resolve against the containing SVG viewport axis.
+func svgConstrainGeometrySize(n *svgNode, axis string, used, viewportSize, fontSize, rootFontSize float64) float64 {
+	if n == nil || !finiteMatrixValue(used) || !finiteMatrixValue(viewportSize) {
+		return used
+	}
+	geometryProperty := "width"
+	minProperty, maxProperty := "min-width", "max-width"
+	if axis == "height" {
+		geometryProperty = "height"
+		minProperty, maxProperty = "min-height", "max-height"
+	}
+	if !svgGeometryCSSPropertyApplies(n, geometryProperty) {
+		return used
+	}
+	resolveConstraint := func(property string) (float64, bool) {
+		raw, ok := styleProperty(n, property)
+		if !ok { return 0, false }
+		raw = strings.TrimSpace(raw)
+		if raw == "" || strings.EqualFold(raw, "none") || strings.EqualFold(raw, "auto") {
+			return 0, false
+		}
+		if strings.EqualFold(raw, "initial") || strings.EqualFold(raw, "unset") ||
+			strings.EqualFold(raw, "revert") || strings.EqualFold(raw, "revert-layer") {
+			return 0, false
+		}
+		resolved, err := resolveCSSVariables(n, raw)
+		if err != nil { return 0, false }
+		value := nestedSVGLengthWithFont(strings.TrimSpace(resolved), math.NaN(), viewportSize, fontSize, rootFontSize)
+		if !finiteMatrixValue(value) || value < 0 { return 0, false }
+		return value, true
+	}
+	if maximum, ok := resolveConstraint(maxProperty); ok && used > maximum {
+		used = maximum
+	}
+	if minimum, ok := resolveConstraint(minProperty); ok && used < minimum {
+		used = minimum
+	}
+	return used
+}
+
 func svgImageDimensionIsAuto(raw string) bool {
 	raw = strings.TrimSpace(raw)
 	return raw == "" || strings.EqualFold(raw, "auto")
@@ -6104,6 +6151,8 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		y := svgViewportLength(svgGeometryProperty(n, "y"), 0, viewportHeight, s.fontSize, rootFontSize)
 		w := svgViewportLength(svgGeometryProperty(n, "width"), 0, viewportWidth, s.fontSize, rootFontSize)
 		h := svgViewportLength(svgGeometryProperty(n, "height"), 0, viewportHeight, s.fontSize, rootFontSize)
+		w = svgConstrainGeometrySize(n, "width", w, viewportWidth, s.fontSize, rootFontSize)
+		h = svgConstrainGeometrySize(n, "height", h, viewportHeight, s.fontSize, rootFontSize)
 		// Negative width/height compute to auto; for rect the used value
 		// of auto is zero, so this element paints nothing without aborting
 		// rendering of the rest of the SVG document.
