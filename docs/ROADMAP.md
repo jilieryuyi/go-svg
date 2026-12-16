@@ -6868,3 +6868,6 @@ Plan:
 6. Record exact tests and remaining limitations. Do not report chapter-wide coverage percentages from this bounded audit.
 
 Acceptance: deterministic distinction between output surface and root viewport; explicit, tested behavior for absolute, absent, and percentage root dimensions; no regression to existing physical-unit sizing.
+
+
+L416 implementation update (2026-12-16): the public `Render` API derives an omitted output dimension from a root intrinsic-size pair. Added `rootSVGIntrinsicSize` so a complete pair of positive absolute root `width` / `height` lengths (including physical units resolved at 96 CSS px/in) supplies that ratio ahead of a conflicting square/non-square `viewBox`. If either root dimension is context-dependent or unavailable, a usable `viewBox` remains the aspect-ratio fallback; percentages are not misclassified as absolute lengths because this API has no external containing viewport. With no usable viewBox, existing output-size fallbacks remain. Added grouped public-API regressions in the existing `svg2image_test.go` for absolute dimensions overriding viewBox ratio, physical units, and percentage fallback. No new test file was created. Runtime Go tests, gofmt, vet, and external renderer comparison have not been executed.
