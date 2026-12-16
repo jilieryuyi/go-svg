@@ -2092,3 +2092,66 @@ func TestGradientStopHWBColorFunction(t *testing.T) {
 	want := color.NRGBA{R: 255, A: 128}
 	if got := g.stops[0].col; got != want { t.Fatalf("HWB stop = %#v, want %#v", got, want) }
 }
+
+
+// L368: every supported RGB/XYZ color() source space must preserve the
+// achromatic black and white endpoints when converted to the sRGB stop store.
+func TestGradientStopColorFunctionWideSpaceAchromaticEndpoints(t *testing.T) {
+	spaces := []string{
+		"srgb", "srgb-linear", "display-p3", "display-p3-linear",
+		"a98-rgb", "rec2020", "prophoto-rgb", "xyz",
+		"xyz-d50", "xyz-d65",
+	}
+	for _, space := range spaces {
+		for _, endpoint := range []struct {
+			name, channels string
+			want uint8
+		}{
+			{name: "black", channels: "0 0 0", want: 0},
+			{name: "white", channels: "1 1 1", want: 255},
+		} {
+			t.Run(space+"/"+endpoint.name, func(t *testing.T) {
+				root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="g">
+					<stop offset="0" stop-color="color(` + space + ` ` + endpoint.channels + ` / 40%)"/>
+					<stop offset="1" stop-color="black"/>
+				</linearGradient></defs></svg>`))
+				if err != nil { t.Fatal(err) }
+				g := parseGradients(root)["g"]
+				if g == nil || len(g.stops) != 2 { t.Fatalf("gradient stops = %#v", g) }
+				got := g.stops[0].col
+				if got.R != endpoint.want || got.G != endpoint.want || got.B != endpoint.want || got.A != 102 {
+					t.Fatalf("color(%s %s) = %#v, want neutral %d with alpha 102", space, endpoint.channels, got, endpoint.want)
+				}
+			})
+		}
+	}
+}
+
+// L368: alpha is independent of source color-space conversion, including
+// wide-gamut coordinates which are subsequently mapped into the sRGB gamut.
+func TestGradientStopWideColorSpacePreservesAlpha(t *testing.T) {
+	for _, fixture := range []struct {
+		space, channels string
+	}{
+		{space: "display-p3", channels: "1 0 0"},
+		{space: "display-p3-linear", channels: "1 0 0"},
+		{space: "a98-rgb", channels: "1 0 0"},
+		{space: "rec2020", channels: "1 0 0"},
+		{space: "prophoto-rgb", channels: "1 0 0"},
+		{space: "xyz-d50", channels: "0.4361 0.2225 0.0139"},
+		{space: "xyz-d65", channels: "0.4124 0.2126 0.0193"},
+	} {
+		t.Run(fixture.space, func(t *testing.T) {
+			root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="g">
+				<stop offset="0" stop-color="color(` + fixture.space + ` ` + fixture.channels + ` / 37%)"/>
+				<stop offset="1" stop-color="black"/>
+			</linearGradient></defs></svg>`))
+			if err != nil { t.Fatal(err) }
+			g := parseGradients(root)["g"]
+			if g == nil || len(g.stops) != 2 { t.Fatalf("gradient stops = %#v", g) }
+			if got := g.stops[0].col.A; got != 94 {
+				t.Fatalf("color(%s ...) alpha = %d, want 94", fixture.space, got)
+			}
+		})
+	}
+}
