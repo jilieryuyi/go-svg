@@ -4411,3 +4411,21 @@ Acceptance: all implemented geometry consumers use the same cascade rollback sem
 5. Record unsupported cascade syntax and origins precisely; run focused Go tests and full suite when execution is available.
 
 Acceptance: layer rollback follows the implemented CSS cascade ordering for named, nested, anonymous, important, and unlayered declarations, with geometry consumers sharing one resolver.
+
+
+### L690 progress — nested and anonymous CSS cascade-layer rollback (2026-12-17)
+
+- Added grouped regression coverage to the existing `engine_viewport_test.go` for named nested layers, multiple anonymous layers, nested `revert-layer`, repeated rollback across consecutive layers, and important declarations in nested layers.
+- The tests exercise the shared `svgGeometryProperty` resolver; they also check that important declarations in earlier nested layers outrank later nested layers and inline `!important` under the currently modeled author cascade ordering.
+- No production source change or new test file was needed in this slice: the audit produced targeted conformance tests for the existing layer-tree ordering and rollback implementation.
+- Test execution, full Go suite, `go vet`, and independent browser-renderer comparison have **not** been performed. Treat this as test coverage added, not runtime conformance proven.
+
+## Next phase — L691: cascade-layer statement ordering and cross-stylesheet identity
+
+1. Audit named layer ordering statements (`@layer a, b;`) across multiple style elements and verify first declaration order is stable even when layer blocks are encountered later.
+2. Verify anonymous layer identity remains unique across style elements and nested contexts, while repeated references to the same named nested layer merge into one layer.
+3. Add compact grouped tests in the existing `engine_viewport_test.go` for ordering statements before/after layer blocks, repeated named paths, anonymous-layer isolation, and both normal/important declarations.
+4. Verify rollback does not accidentally cross from one anonymous layer into another or discard declarations from a distinct named nested layer.
+5. Keep user-origin/UA-origin stylesheets and unsupported at-rule syntax explicitly out of the conformance claim; run focused tests, full suite, vet, and an independent browser comparison when execution is available.
+
+Acceptance: supported layer-order statements, nested named-layer identity, and anonymous-layer identity produce deterministic rollback results across multiple embedded style elements, with unsupported CSS cascade features documented rather than implied.
