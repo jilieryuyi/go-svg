@@ -6609,3 +6609,16 @@ Audit the CSS/SVG color parsing pipeline so wide-gamut `color()` and Lab-family 
 ### L369 validation environment note
 
 GitHub Actions push run #7573 for commit `274f93fc738a40b482d0a547572daf0fffb28ec6` completed with failure before assigning a runner (`runner_id: 0`, empty runner name, and no job steps). This is the same runner-allocation infrastructure failure covered by the temporary waiver above; it does not provide a test result. No local Go toolchain execution was available through the repository connector in this session.
+
+
+### L370 — fractional CSS Color 4 color() gradient stops
+
+- Added a float64 parser for CSS `color()` stop values, preserving fractional channels through source-space conversion and sRGB gamut mapping.
+- Applied stop-opacity once to the independent alpha channel and retained the 8-bit NRGBA compatibility view.
+- Added fractional sRGB/Display-P3 and alpha regressions in gradient_test.go.
+- Limitation: Lab/LCH/OKLab/OKLCH, HWB, rgb()/hsl(), and named/hex source colors still enter through the legacy 8-bit path.
+- Tests are committed but unexecuted; gofmt, Go tests, vet, and independent reference comparisons remain outstanding.
+
+## Phase L55 — Float-precision Lab-family and functional color stop parsing (planned 2026-12-16)
+
+Extend the float stop parser to Lab, LCH, OKLab, OKLCH, HWB, rgb()/rgba(), and hsl()/hsla(), without converting through `color.NRGBA`. Keep hue handling, missing components, CSS alpha syntax, and gamut mapping consistent with the current parser. Then make computed stop-color resolution carry both the computed color and precise representation through inherited values and currentColor. Add reference vectors for fractional components, alpha, achromatic axes, and out-of-gamut colors. Keep all gradient regressions in gradient_test.go. Acceptance requires gofmt, focused/full tests, vet, and independent browser/reference-renderer comparisons.
