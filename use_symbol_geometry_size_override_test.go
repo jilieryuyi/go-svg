@@ -275,3 +275,34 @@ func TestUsePercentagePositionUsesNearestNestedSVGViewBox(t *testing.T) {
 		}
 	}
 }
+
+func TestUsePercentagePositionWithNonZeroNestedViewBoxOrigin(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8" viewBox="0 0 16 8">
+		<defs>
+			<symbol id="offset-viewbox" width="8" height="4" viewBox="0 0 2 2" preserveAspectRatio="none">
+				<rect width="2" height="2" fill="yellow"/>
+			</symbol>
+		</defs>
+		<svg x="0" y="0" width="8" height="4" viewBox="10 20 16 8" preserveAspectRatio="none">
+			<use href="#offset-viewbox" x="75%" y="275%"/>
+		</svg>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 16, 8
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render(use percentage position with non-zero viewBox origin): %v", err)
+	}
+	for _, p := range [][2]int{{1, 1}, {3, 1}, {1, 2}, {4, 2}} {
+		got := color.NRGBAModel.Convert(img.At(p[0], p[1])).(color.NRGBA)
+		if got.R < 200 || got.G < 200 || got.B > 30 || got.A < 240 {
+			t.Errorf("non-zero viewBox percentage use pixel %v = %#v, want opaque yellow", p, got)
+		}
+	}
+	for _, p := range [][2]int{{0, 1}, {5, 1}, {1, 0}, {1, 3}} {
+		got := color.NRGBAModel.Convert(img.At(p[0], p[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("pixel %v = %#v, want transparent outside non-zero viewBox positioned symbol", p, got)
+		}
+	}
+}
