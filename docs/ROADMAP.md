@@ -8358,3 +8358,14 @@ Status: source-level regression committed on main. Runtime Go tests, `go vet ./.
 Status: source-level regression committed on main. Runtime Go tests, `go vet ./...`, and reference-renderer comparisons remain pending; this stage is not runtime-verified.
 
 Next: L577 — filter graph result lifetime and aliasing audit. Verify that redefined result names cannot mutate previously consumed inputs, that multiple downstream consumers can safely reuse a named result, and that auxiliary surfaces do not alias live result surfaces after release/reallocation. Exercise nested filter references and allocation-budget rollback. Keep coverage in `filter_test.go`; change surface ownership only if a reproducible aliasing defect is found.
+
+## L576 — Filter subregion compositing and surface isolation audit (2026-12-16)
+
+- Audited the end-to-end filter execution path in `applySVGFilter`: each primitive receives a newly budget-allocated surface, the computed primitive subregion is clipped before it becomes the current/named result, and named-result replacement updates both the surface and its declared region.
+- Confirmed grouped render regressions already cover transparent pixels outside explicit/empty primitive regions, named-result region propagation and redefinition, transparent named results, multi-input region unions, and later-primitive failure cleanup.
+- Confirmed the surface-isolation helpers already have focused coverage for clearing outside a clip, disjoint/empty clips, non-zero-origin subimages, and preserving pixels outside a subimage's backing view. Tile output also has regressions for transparent and empty source regions clearing the destination.
+- No additional test or production change was justified: the targeted cases are already consolidated in `filter_test.go`, and the source audit did not reveal a reproducible leak or caller-visible partial mutation. Avoid duplicating equivalent tests.
+
+Status: L576 source/test audit complete; existing regression coverage identified. Runtime Go tests, `go vet ./...`, and reference-renderer comparisons remain pending and are not claimed as passing. GitHub CI remains intentionally out of scope for this pass.
+
+Next: L577 — filter primitive output isolation matrix. Audit each primitive family (single-input, generated-output, multi-input, lighting, and image/tile) against a shared invariant: every allocated output is fully initialized before clipping and publication, including error/empty-input paths. Add only missing cases to `filter_test.go`; fix implementation only when a concrete stale-pixel or partial-publication regression is demonstrated.
