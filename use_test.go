@@ -3480,3 +3480,34 @@ func TestUseGeometryDepthFailureUnwindsReferenceStackForShallowRetry(t *testing.
 		t.Fatalf("reference stack after shallow retry = %#v, want empty", stack)
 	}
 }
+
+
+func TestUseSymbolContextPaintBoundsResolvePercentageGeometryInViewport(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10" viewBox="0 0 20 10">
+		<defs>
+			<pattern id="viewport-context-pattern" patternUnits="userSpaceOnUse" x="0" y="0" width="4" height="4">
+				<rect width="1" height="4" fill="red"/>
+			</pattern>
+			<symbol id="viewport-context-symbol" viewBox="0 0 10 10" preserveAspectRatio="none">
+				<rect width="100%" height="100%" fill="context-fill"/>
+			</symbol>
+		</defs>
+		<use href="#viewport-context-symbol" width="20" height="10" fill="url(#viewport-context-pattern)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 20, Height: 10})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for _, point := range [][2]int{{0, 2}, {1, 2}, {8, 2}, {9, 2}, {16, 2}, {17, 2}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.R < 200 || got.G > 30 || got.B > 30 || got.A < 240 {
+			t.Errorf("viewport context Pattern pixel %v = %#v, want opaque red", point, got)
+		}
+	}
+	for _, point := range [][2]int{{3, 2}, {4, 2}, {12, 2}, {19, 2}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("viewport context Pattern gap %v = %#v, want transparent", point, got)
+		}
+	}
+}
