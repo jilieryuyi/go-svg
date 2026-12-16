@@ -2639,6 +2639,70 @@ func skipCSSAtRule(raw string) (string, bool) {
 	return raw, false
 }
 
+func cssSkipWhitespace(raw string, i int) int {
+	for i < len(raw) && (raw[i] == ' ' || raw[i] == '\t' || raw[i] == '\r' || raw[i] == '\n' || raw[i] == '\f') { i++ }
+	return i
+}
+
+func cssReadNamespaceToken(raw string, i int) (string, int, bool) {
+	if i >= len(raw) { return "", i, false }
+	start := i
+	if raw[i] == '"' || raw[i] == '\'' {
+		quote := raw[i]
+		i++
+		for i < len(raw) {
+			if raw[i] == '\\' {
+				next, ok := consumeCSSStringEscape(raw, i)
+				if !ok { return "", i, false }
+				i = next
+				continue
+			}
+			if raw[i] == quote { return raw[start:i+1], i+1, true }
+			if raw[i] == '\n' || raw[i] == '\r' || raw[i] == '\f' { return "", i, false }
+			i++
+		}
+		return "", i, false
+	}
+	if i+4 <= len(raw) && strings.EqualFold(raw[i:i+4], "url(") {
+		depth, quote := 1, byte(0)
+		i += 4
+		for i < len(raw) {
+			ch := raw[i]
+			if quote != 0 {
+				if ch == '\\' { next, ok := consumeCSSStringEscape(raw, i); if !ok { return "", i, false }; i = next; continue }
+				if ch == quote { quote = 0 }
+				i++
+				continue
+			}
+			if ch == '"' || ch == '\'' { quote = ch; i++; continue }
+			if ch == '\\' { next, ok := consumeCSSIdentifierEscape(raw, i); if !ok { return "", i, false }; i = next; continue }
+			if ch == '(' { depth++ }
+			if ch == ')' { depth--; if depth == 0 { return raw[start:i+1], i+1, true } }
+			i++
+		}
+		return "", i, false
+	}
+	for i < len(raw) && raw[i] != ' ' && raw[i] != '\t' && raw[i] != '\r' && raw[i] != '\n' && raw[i] != '\f' && raw[i] != ';' { i++ }
+	if i == start { return "", i, false }
+	return raw[start:i], i, true
+}
+
+func parseCSSNamespaceURI(token string) (string, bool) {
+	token = strings.TrimSpace(token)
+	if len(token) >= 2 && (token[0] == '"' || token[0] == '\'') && token[len(token)-1] == token[0] {
+		return decodeCSSString(token[1:len(token)-1])
+	}
+	if len(token) >= 5 && strings.EqualFold(token[:4], "url(") && token[len(token)-1] == ')' {
+		inside := strings.TrimSpace(token[4:len(token)-1])
+		if len(inside) >= 2 && (inside[0] == '"' || inside[0] == '\'') && inside[len(inside)-1] == inside[0] {
+			return decodeCSSString(inside[1:len(inside)-1])
+		}
+		if strings.ContainsAny(inside, "\"'() \t\r\n\f") { return "", false }
+		return decodeCSSString(inside)
+	}
+	return "", false
+}
+
 func parseCSSNamespacePrelude(raw string) (map[string]string, string, bool) {
 	namespaces := map[string]string{"xml": "http://www.w3.org/XML/1998/namespace"}
 	for {
@@ -2662,36 +2726,36 @@ func parseCSSNamespacePrelude(raw string) (map[string]string, string, bool) {
 				continue
 			}
 			if ch == '"' || ch == '\'' { quote = ch; continue }
+			if ch == '\\' { next, ok := consumeCSSIdentifierEscape(trimmed, i); if !ok { return namespaces, "", false }; i = next-1; continue }
 			if ch == '(' { depth++ }
-			if ch == ')' { depth-- }
+			if ch == ')' { depth--; if depth < 0 { return namespaces, "", false } }
 			if ch == ';' && depth == 0 { end = i; break }
 		}
 		if end < 0 { return namespaces, "", false }
-		fields := strings.Fields(strings.TrimSpace(trimmed[len("@namespace"):end]))
-		if len(fields) < 1 || len(fields) > 2 { return namespaces, trimmed[end+1:], false }
-		prefix, uriToken := "", fields[0]
-		if len(fields) == 2 { prefix, uriToken = fields[0], fields[1] }
-		if prefix != "" {
-			decoded, ok := decodeCSSIdentifierToken(prefix)
-			if !ok { return namespaces, trimmed[end+1:], false }
-			prefix = decoded
+		declaration := strings.TrimSpace(trimmed[len("@namespace"):end])
+		i := cssSkipWhitespace(declaration, 0)
+		prefix := ""
+		if i < len(declaration) && declaration[i] != '"' && declaration[i] != '\'' && !strings.HasPrefix(strings.ToLower(declaration[i:]), "url(") {
+			token, next, ok := cssReadNamespaceToken(declaration, i)
+			if !ok { raw = trimmed[end+1:]; continue }
+			decoded, valid := decodeCSSIdentifierToken(token)
+			if !valid { raw = trimmed[end+1:]; continue }
+			prefix, i = decoded, cssSkipWhitespace(declaration, next)
 		}
-		uri := ""
-		if len(uriToken) >= 2 && (uriToken[0] == '"' || uriToken[0] == '\'') && uriToken[len(uriToken)-1] == uriToken[0] {
-			decoded, ok := decodeCSSString(uriToken[1:len(uriToken)-1]); if !ok { return namespaces, trimmed[end+1:], false }; uri = decoded
-		} else if strings.HasPrefix(uriToken, "url(") && strings.HasSuffix(uriToken, ")") {
-			inside := strings.TrimSpace(uriToken[4:len(uriToken)-1])
-			if len(inside) >= 2 && (inside[0] == '"' || inside[0] == '\'') && inside[len(inside)-1] == inside[0] {
-				decoded, ok := decodeCSSString(inside[1:len(inside)-1]); if !ok { return namespaces, trimmed[end+1:], false }; uri = decoded
-			} else { uri = inside }
-		} else { return namespaces, trimmed[end+1:], false }
-		if prefix == "xml" && uri != "http://www.w3.org/XML/1998/namespace" { return namespaces, trimmed[end+1:], false }
-		if prefix == "xmlns" { return namespaces, trimmed[end+1:], false }
+		uriToken, next, ok := cssReadNamespaceToken(declaration, i)
+		if !ok || cssSkipWhitespace(declaration, next) != len(declaration) {
+			raw = trimmed[end+1:]
+			continue
+		}
+		uri, valid := parseCSSNamespaceURI(uriToken)
+		if !valid || prefix == "xmlns" || prefix == "xml" && uri != "http://www.w3.org/XML/1998/namespace" {
+			raw = trimmed[end+1:]
+			continue
+		}
 		namespaces[prefix] = uri
 		raw = trimmed[end+1:]
 	}
 }
-
 func resolveCSSNamespaceSelectors(selector string, namespaces map[string]string) (string, bool) {
 	var out strings.Builder
 	quote := byte(0)
