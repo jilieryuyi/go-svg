@@ -1004,3 +1004,76 @@ func TestRenderRadialGradientUserSpaceFocalCircleWithGradientTransform(t *testin
 		t.Fatalf("translation did not move the focal center: center=%#v untranslated=%#v", center, untranslated)
 	}
 }
+
+// L352: radial-gradient percentage coordinates in objectBoundingBox are
+// normalized to the same unit-box values as equivalent unitless numbers.
+func TestRadialGradientObjectBoundingBoxPercentagesMatchUnitCoordinates(t *testing.T) {
+	parse := func(src string) *svgGradient {
+		root, err := parseSVG(strings.NewReader(src))
+		if err != nil {
+			t.Fatal(err)
+		}
+		gradients := parseGradients(root)
+		if gradients["g"] == nil {
+			t.Fatalf("gradient not resolved in %s", src)
+		}
+		return gradients["g"]
+	}
+	percent := parse(`<svg xmlns="http://www.w3.org/2000/svg"><defs>
+		<radialGradient id="g" cx="50%" cy="40%" fx="55%" fy="40%" r="45%" fr="5%">
+			<stop stop-color="red"/><stop offset="1" stop-color="blue"/>
+		</radialGradient>
+	</defs></svg>`)
+	unit := parse(`<svg xmlns="http://www.w3.org/2000/svg"><defs>
+		<radialGradient id="g" cx=".5" cy=".4" fx=".55" fy=".4" r=".45" fr=".05">
+			<stop stop-color="red"/><stop offset="1" stop-color="blue"/>
+		</radialGradient>
+	</defs></svg>`)
+	if percent.units != "objectBoundingBox" || unit.units != "objectBoundingBox" {
+		t.Fatalf("default gradientUnits = %q / %q, want objectBoundingBox", percent.units, unit.units)
+	}
+	got := []float64{percent.cx, percent.cy, percent.fx, percent.fy, percent.r, percent.fr}
+	want := []float64{unit.cx, unit.cy, unit.fx, unit.fy, unit.r, unit.fr}
+	for i := range got {
+		if math.Abs(got[i]-want[i]) > 1e-12 {
+			t.Fatalf("percentage coordinate %d = %.17g, unitless equivalent = %.17g", i, got[i], want[i])
+		}
+	}
+
+	bounds := image.Rect(20, 10, 120, 60)
+	for _, point := range [][2]float64{{75, 30}, {80, 30}, {95, 35}, {110, 45}} {
+		a := color.NRGBAModel.Convert(percent.sample(point[0], point[1], bounds, identity())).(color.NRGBA)
+		b := color.NRGBAModel.Convert(unit.sample(point[0], point[1], bounds, identity())).(color.NRGBA)
+		if a != b {
+			t.Fatalf("percentage/unitless sample mismatch at %v: %#v != %#v", point, a, b)
+		}
+	}
+}
+
+// L352: percentages remain normalized when inherited through a radial
+// gradient template, and a derived explicit percentage replaces the parent.
+func TestRadialGradientPercentageCoordinatesInheritAndOverride(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg">
+		<defs>
+			<radialGradient id="base" cx="25%" cy="75%" r="40%" fr="5%">
+				<stop stop-color="red"/><stop offset="1" stop-color="blue"/>
+			</radialGradient>
+			<radialGradient id="inherited" href="#base"/>
+			<radialGradient id="overridden" href="#inherited" cx="60%" fr="10%"/>
+		</defs>
+	</svg>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	gradients := parseGradients(root)
+	base, inherited, overridden := gradients["base"], gradients["inherited"], gradients["overridden"]
+	if base == nil || inherited == nil || overridden == nil {
+		t.Fatalf("base/inherited/overridden gradients unresolved: %#v %#v %#v", base, inherited, overridden)
+	}
+	if inherited.cx != .25 || inherited.cy != .75 || inherited.r != .4 || inherited.fr != .05 {
+		t.Fatalf("percentage inheritance = %#v, want cx=.25 cy=.75 r=.4 fr=.05", inherited)
+	}
+	if overridden.cx != .6 || overridden.cy != .75 || overridden.r != .4 || overridden.fr != .1 {
+		t.Fatalf("percentage override = %#v, want cx=.6 cy=.75 r=.4 fr=.1", overridden)
+	}
+}
