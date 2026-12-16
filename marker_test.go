@@ -4756,3 +4756,42 @@ func TestRenderInvalidAndRecursiveMarkerReferences(t *testing.T) {
 	</marker></defs>`, `marker-start="url(#m)" marker-mid="url(#m)" marker-end="url(#m)"`)
 	if cyclic == nil { t.Fatal("recursive marker reference returned a nil image") }
 }
+
+
+func TestMarkerReferenceCoordinateFontRelativeUnits(t *testing.T) {
+	tests := []struct {
+		name, raw string
+		fontSize, want float64
+	}{
+		{name:"em",raw:"1.5em",fontSize:12,want:18},
+		{name:"ex",raw:"2ex",fontSize:12,want:12},
+		{name:"rem",raw:"1.25rem",fontSize:16,want:20},
+		{name:"zero font fallback",raw:"1em",fontSize:0,want:0},
+		{name:"invalid font fallback",raw:"1ex",fontSize:math.NaN(),want:0},
+	}
+	for _,tt:=range tests {
+		t.Run(tt.name,func(t *testing.T) {
+			got:=markerReferenceCoordinateWithFontSize(tt.raw,100,0,tt.fontSize)
+			if math.Abs(got-tt.want)>1e-9 { t.Fatalf("coordinate(%q, font-size=%v)=%v, want %v",tt.raw,tt.fontSize,got,tt.want) }
+		})
+	}
+}
+
+func TestComputedFontSizeResolvesRelativeAndAbsoluteUnits(t *testing.T) {
+	tests:=[]struct{name,raw string; parent,want float64}{
+		{name:"default em",raw:"1.5em",parent:16,want:24},
+		{name:"ex",raw:"2ex",parent:16,want:16},
+		{name:"percentage",raw:"125%",parent:16,want:20},
+		{name:"px",raw:"18px",parent:16,want:18},
+		{name:"inch",raw:"0.25in",parent:16,want:24},
+		{name:"larger",raw:"larger",parent:10,want:12},
+		{name:"smaller",raw:"smaller",parent:12,want:10},
+	}
+	for _,tt:=range tests {
+		t.Run(tt.name,func(t *testing.T) {
+			if got:=computedFontSize(tt.raw,tt.parent); math.Abs(got-tt.want)>1e-9 {
+				t.Fatalf("computedFontSize(%q,%v)=%v, want %v",tt.raw,tt.parent,got,tt.want)
+			}
+		})
+	}
+}
