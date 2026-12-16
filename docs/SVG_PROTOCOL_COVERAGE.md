@@ -3344,3 +3344,6 @@ Filter Effects follow-up (2026-12-16, L594): added `TestNestedFeImageBackdropRea
 Added `TestMarkerReferenceCoordinatesWithNonSquareViewBox` to the existing `marker_test.go`. The grouped matrix uses a non-zero-origin 2:1 viewBox fitted into a non-square marker viewport and compares percentage and keyword reference coordinates with equivalent absolute marker-content coordinates. It covers xMinYMin meet, xMaxYMax meet, xMidYMid slice, and preserveAspectRatio none.
 
 Status: regression authored; execution and independent-renderer comparison are pending. This is not a numeric global SVG coverage claim. Continue with L145's marker viewport percentage basis and transformed/nested-host cases; keep all marker tests grouped in `marker_test.go`.
+
+
+L145 progress (2026-12-17): `marker_test.go` now includes a nested-SVG marker viewport percentage regression. The fixture distinguishes the nested user viewport's viewBox dimensions from the physical nested viewport and compares percentage dimensions against equivalent absolute lengths under a transformed host. Runtime and independent-renderer validation remain pending.
