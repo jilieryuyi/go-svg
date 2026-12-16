@@ -1390,3 +1390,31 @@ func TestCoincidentStartMidEndMarkersUseSVGPaintOrder(t *testing.T) {
 		t.Fatalf("coincident marker pixel = %#v, want blue marker-end painted over start and mid", got)
 	}
 }
+
+
+// L424 — closed-path endpoint markers use the wrapped closing and opening
+// tangents, including when the closepath segment has zero length.
+func TestClosedPathMarkerOrientationWrapsAcrossZeroLengthClose(t *testing.T) {
+	tests := []struct {
+		name, d, orient string
+		index, position int
+		want float64
+	}{
+		{name: "start uses incoming close and outgoing first segment", d: "M0 0 L10 0 L0 0 Z", orient: "auto", index: 0, position: 0, want: 180},
+		{name: "end uses incoming close and outgoing first segment", d: "M0 0 L10 0 L0 0 Z", orient: "auto", index: 3, position: 2, want: 180},
+		{name: "auto-start-reverse reverses start tangent", d: "M0 0 L10 0 L0 0 Z", orient: "auto-start-reverse", index: 0, position: 0, want: 360},
+		{name: "non-degenerate closed corner bisects wrapped tangents", d: "M0 0 L10 0 L10 10 Z", orient: "auto", index: 0, position: 0, want: -67.5},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			paths, err := parsePath(tt.d)
+			if err != nil { t.Fatalf("parsePath(%q): %v", tt.d, err) }
+			if len(paths) != 1 { t.Fatalf("got %d subpaths, want 1", len(paths)) }
+			sub := paths[0]
+			got := markerOrientation(tt.orient, sub.vertices, sub.incoming, sub.outgoing, tt.index, sub.closed, tt.position)
+			if math.Abs(got-tt.want) > 1e-9 {
+				t.Fatalf("markerOrientation(%q, vertex %d) = %v, want %v; vertices=%#v incoming=%#v outgoing=%#v", tt.orient, tt.index, got, tt.want, sub.vertices, sub.incoming, sub.outgoing)
+			}
+		})
+	}
+}
