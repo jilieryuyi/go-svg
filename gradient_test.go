@@ -941,3 +941,59 @@ func TestRadialGradientCoordinateAndTransformTemplateInheritance(t *testing.T) {
 		t.Fatalf("explicit gradientTransform override was not applied: %#v", got)
 	}
 }
+
+// L351 end-to-end: a non-zero, non-square target bounding box maps normalized
+// radial-gradient circles to ellipses in user space without losing the bbox
+// origin offset.
+func TestRenderRadialGradientObjectBoundingBoxFocalCircleWithOffsetBounds(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="70" viewBox="0 0 120 70">
+		<defs><radialGradient id="g" cx="50%" cy="50%" r="50%" fx="50%" fy="50%" fr="10%">
+			<stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/>
+		</radialGradient></defs>
+		<rect x="20" y="10" width="80" height="40" fill="url(#g)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 120, 70
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	center := color.NRGBAModel.Convert(img.At(60, 30)).(color.NRGBA)
+	horizontal := color.NRGBAModel.Convert(img.At(80, 30)).(color.NRGBA)
+	vertical := color.NRGBAModel.Convert(img.At(60, 40)).(color.NRGBA)
+	if center.R <= center.B {
+		t.Fatalf("bbox focal center = %#v, want red-dominant first stop", center)
+	}
+	if horizontal == center || vertical == center {
+		t.Fatalf("samples outside focal circle should interpolate: center=%#v horizontal=%#v vertical=%#v", center, horizontal, vertical)
+	}
+	if horizontal != vertical {
+		t.Fatalf("equal normalized bbox radii should match: horizontal=%#v vertical=%#v", horizontal, vertical)
+	}
+}
+
+// L351 end-to-end: gradientTransform is applied to userSpaceOnUse radial
+// coordinates before the rendered target samples are mapped back to the ramp.
+func TestRenderRadialGradientUserSpaceFocalCircleWithGradientTransform(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50" viewBox="0 0 100 50">
+		<defs><radialGradient id="g" gradientUnits="userSpaceOnUse" gradientTransform="translate(10,0)"
+			cx="50" cy="25" r="25" fx="50" fy="25" fr="5">
+			<stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/>
+		</radialGradient></defs>
+		<rect width="100" height="50" fill="url(#g)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 100, 50
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	center := color.NRGBAModel.Convert(img.At(60, 25)).(color.NRGBA)
+	untranslated := color.NRGBAModel.Convert(img.At(50, 25)).(color.NRGBA)
+	if center.R <= center.B {
+		t.Fatalf("translated user-space focal center = %#v, want red-dominant first stop", center)
+	}
+	if untranslated == center {
+		t.Fatalf("translation did not move the focal center: center=%#v untranslated=%#v", center, untranslated)
+	}
+}
