@@ -5744,3 +5744,21 @@ Next:
 2. Check equivalent href precedence in other SVG reference-bearing elements; avoid assuming every element shares the same parsing helper.
 3. Add malformed and percent-encoded fragment coverage to feImage's href matrix.
 4. Continue protocol coverage from URI/reference semantics into SVG filter primitive attributes and value grammar.
+
+### feImage fragment encoding and validation — sixth slice
+
+Added Render-level coverage for URI fragment decoding:
+
+- Percent-encoded hyphens resolve to the matching XML ID.
+- Literal plus remains a literal plus; it is not decoded as form-urlencoded whitespace.
+- Percent-encoded plus resolves to an ID containing plus.
+- Percent-encoded UTF-8 resolves to a non-ASCII ID.
+- Truncated and malformed percent escapes, plus percent-encoded invalid UTF-8, are rejected.
+
+These tests exercise the end-to-end `feImage` path and the shared strict same-document fragment decoder. They are committed to `main`; execution has not yet been performed.
+
+Next:
+1. Run the focused `TestSVGFilterFeImage` tests and fix any discrepancies between test expectations and implementation.
+2. Audit XML namespace-aware handling of `xlink:href` and ensure the parser's normalized attribute keys match these tests.
+3. Apply the same encoded-fragment matrix to `use`, paint servers, Gradient, Pattern, Marker, ClipPath, Mask, and Filter.
+4. Continue the filter primitive attribute/value grammar matrix, then compare behavior against SVG 1.1/SVG 2 specifications and independent renderers.
