@@ -2349,3 +2349,10 @@ Evidence status: implementation and test source committed, not executed. This is
 Added decoder-level coverage for lowercase, uppercase, and mixed-case `data:`, image MIME type, and `;base64` marker combinations. The current parser lowercases the complete metadata header before parsing, so this confirms intended case-insensitive behavior without a production code change. Test added to the existing filter_image_decode_formats_test.go; no new test file.
 
 Evidence status: source committed, test execution pending. Does not imply complete RFC 2397 or SVG image URI conformance.
+
+
+### L325 — strict feImage Base64 payload validation (2026-12-16)
+
+feImage Base64 decoding now rejects embedded CR/LF and non-canonical trailing pad bits via explicit line-break rejection and strict standard Base64 decoding. Regression coverage includes line feed, carriage return, non-zero unused pad bits, invalid padding position, and data after padding. Tests remain consolidated in filter_image_decode_formats_test.go; no new test file.
+
+Evidence status: source and test committed, execution pending. Existing encoded-size, decoded-size, MIME, format, and pixel-budget checks remain unchanged.
