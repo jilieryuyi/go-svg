@@ -4140,3 +4140,19 @@ Added three grouped regressions to the existing gradient_test.go: explicit paren
 Status: source and test edits committed directly to main; local gofmt, focused/full Go tests, vet, and independent-renderer comparison have not been executed. revert and revert-layer remain outside the current inline-style/presentation-attribute cascade model.
 
 Next L221: audit color-interpolation on linear/radial gradients and stop interpolation against SVG 1.1 / SVG 2 computed-property rules. Establish whether the property is inherited from ancestors and/or overridden on the gradient definition, derive independent sRGB and linearRGB interpolation vectors (including partially transparent stops), then implement only after the normative alpha/interpolation model is pinned down. Keep all tests in gradient_test.go; do not claim full paint-server conformance from parser-only or source-only evidence.
+
+
+### L221 — gradient color-interpolation semantics (2026-12-16)
+
+Normative basis: SVG 2 Painting §13.9 defines color-interpolation as inherited, initial sRGB, with values auto, sRGB, and linearRGB. It controls interpolation between gradient stops. For href-based paint servers, the property value comes from the gradient element directly referenced by fill/stroke, rather than being copied from its template. The renderer deterministically maps auto to sRGB.
+
+Implementation in gradient.go:
+- Resolve the inherited computed value on each gradient definition, including inline declarations and inherit/initial/unset.
+- Do not copy color-interpolation from an href template; resolve the property from the gradient directly referenced by the paint operation and its ancestor style chain.
+- Interpolate RGB channels in encoded sRGB for sRGB/auto, or decode to linear light, interpolate, then encode to sRGB for linearRGB. Alpha is interpolated linearly and independently.
+
+Added four grouped public-Render regressions to the existing gradient_test.go: sRGB versus linearRGB midpoint vectors with partial stop alpha, ancestor inheritance versus referencing-element style, href-template property boundary, and CSS-wide/inline-style values. No new test file was added.
+
+Status: source and tests committed directly to main, not executed. gofmt, focused/full Go tests, vet, and independent browser/reference-renderer comparison remain outstanding. The implementation returns 8-bit sRGB pixels; wide-gamut preservation and exact parity at all quantization boundaries remain outside this increment.
+
+Next L222: audit gradient stop interpolation around duplicate/equal offsets, repeated/reflect spread boundaries, and partially transparent colors at zero-alpha endpoints. Compare the piecewise interpolation and color-space conversion against normative SVG vectors and independent browser output; retain the regression suite in gradient_test.go.
