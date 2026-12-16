@@ -8648,3 +8648,7 @@ L587 fallback-region follow-up (2026-12-16): added `TestSVGFilterRequiredPrimiti
 ## 2026-12-16 — SVG conformance L588
 
 Added a grouped `feMergeNode` fallback-region matrix to the existing `filter_test.go`. It verifies first-primitive forward references fall back to SourceGraphic, later unresolved names fall back to CURRENT, and omitted MergeNode inputs also use CURRENT; the latter cases assert clipping to the preceding producer's subregion. No new test file was created. Source-level coverage only: Go execution, `go vet ./...`, declaration audit, and independent renderer comparison remain pending. L589 will audit fallback behavior for the secondary input slot of `feBlend`, `feComposite`, and `feDisplacementMap`, including first-primitive and later-primitive defaults, while retaining the existing grouped filter test module.
+
+## 2026-12-16 — SVG conformance L589
+
+Added `TestSVGFilterRequiredPrimitiveInputRegionsSecondaryFallbackMatrix` to the existing `filter_test.go`. It covers first-primitive forward secondary references and later unresolved secondary references for Blend, Composite, and DisplacementMap, asserting SourceGraphic versus CURRENT fallback and distinct primary/secondary producers. No new test file was created. Runtime and independent renderer validation remain pending. L590 will audit default/empty secondary input behavior separately from explicit unresolved names and check built-in SourceAlpha/SourceGraphic aliasing without losing shared-source region unions.
