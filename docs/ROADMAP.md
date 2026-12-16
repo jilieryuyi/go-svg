@@ -6755,3 +6755,10 @@ Next: validate namespace selectors against XML expanded names end-to-end.
 Fixed compound-selector short-circuiting and universal namespace attribute value matching. Added positive/negative grouped regression tests.
 
 Next: audit XML expanded-name matching and reserved namespace attributes.
+## 2026-12-16 — SVG CSS namespace conformance L403–L404
+
+L403 audited XML expanded-name consistency through stylesheet matching and added grouped end-to-end tests for SVG element namespaces, the reserved XML namespace (`xml:lang` / `xml:space`), alias prefixes, wildcard namespaces, and no-namespace attributes/elements. A public Render pixel assertion confirms stylesheet matching reaches raster output.
+
+L404 extended namespace resolution recursively into `:is()`, `:where()`, `:not()`, and `:nth-child(... of ...)`. Forgiving `:is()` / `:where()` lists discard only unresolved members; strict `:not()` and filtered structural selector lists reject unresolved members. Explicit `|name` now selects the no-namespace name without requiring a default namespace declaration. Regressions remain grouped in `color_test.go`.
+
+Both increments are committed on `main`. Go formatting, focused/full Go tests, vet, and independent browser comparison remain unexecuted and are not considered passing. Next: L405 audits XML language/space metadata and CSS `:lang()` / `[xml|lang]` interactions.
