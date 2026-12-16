@@ -8455,3 +8455,11 @@ Still required:
 - Added transformed dependency-bound cases to the existing convolve/blur tables: a 5×3 fractional-kernel mirror convolution under skew at a negative one-pixel output origin, and a Gaussian mirror blur under the same skew/negative-origin condition. Expected bounds include the bilinear sampling fringe; no allocation cropping is enabled.
 
 Validation status: latest push workflow run 49817682271 failed; its job-steps endpoint returned an empty list and logs remain unavailable. The cause is unknown and is not classified as runner-allocation failure. Local go test/go vet have not been run. SVG protocol coverage percentage remains unclaimed.
+
+## L582 follow-up — fractional transformed Gaussian support (2026-12-16)
+
+- Added `TestSVGFilterGaussianBlurFractionalTransformedInputBounds` to the existing `filter_test.go` table-driven regression area.
+- The matrix covers fractional anisotropic `stdDeviation` under quarter-turn, skew, and non-uniform scale; negative/non-zero origins; one-pixel requested output rectangles; and zero-axis/zero-deviation boundaries.
+- Expected bounds use the transformed support radii and outward rounding. No production change was made because this increment adds missing source-level assertions rather than demonstrating an implementation defect.
+- No new test file was created. Reverse-bound analysis is still not connected to allocation cropping.
+- Validation remains pending: repository-wide duplicate declaration scan, gofmt, local `go test ./...` and `go vet ./...`, and independent-renderer comparisons. GitHub Actions remains temporarily waived, but its failure is not treated as test evidence.
