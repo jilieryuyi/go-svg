@@ -92,3 +92,8 @@ The following SVG feature families have not yet been systematically compared aga
 | Area | Status | Current evidence | Remaining work |
 |---|---|---|---|
 | Filter + Mask + clipPath + nested viewport under rotated ancestor | Covered (targeted) | `filter_nested_svg_viewport_render_test.go` | Execute test; add direct-versus-`use` parity and broader mask coordinate-unit matrix |
+
+
+| Area | Status | Current evidence | Remaining work |
+|---|---|---|---|
+| Direct versus symbol-`use` nested SVG Filter + Mask + clipPath pixel parity | Covered (targeted) | `use_transformed_nested_svg_filter_clip_render_test.go` | Execute test; add transformed `<use>`, alternate viewBox scaling, and mask/clip unit variants |
