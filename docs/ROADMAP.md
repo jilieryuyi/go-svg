@@ -7180,3 +7180,7 @@ Added a render-level regression for marker-mid over a path containing an open fi
 ## 2026-12-16 — L434 auto-start-reverse continuation
 
 Added a render-level regression that compares `auto-start-reverse` marker-start output against the explicit angle obtained by adding 180 degrees to the inherited automatic orientation. Cases cover implicit line continuation, zero-length continuation skipping, quadratic continuation, and explicit moveto isolation. Tests remain consolidated in marker_test.go. Execution and external conformance comparison remain pending.
+
+## 2026-12-16 — L435 analytic arc marker tangents
+
+Fixed marker direction metadata for SVG elliptical arcs. The parser previously inferred endpoint tangents from the first and last flattened chords; it now derives start/end directions from the SVG endpoint-to-center arc geometry and ellipse derivatives. Degenerate same-endpoint arcs yield zero tangents; zero-radius arcs use the straight-line direction; radii are normalized by absolute value. Added focused tests and an implicit closed-subpath arc-continuation regression in the existing marker_test.go. Execution remains pending; next add rotated ellipse, large-arc, and sweep-direction coverage.
