@@ -9873,3 +9873,5 @@ Acceptance: the candidate list is re-evaluated after each rollback, and the rema
 5. Keep tests grouped in engine_viewport_test.go and document unsupported UA/user/animation origins without overstating conformance.
 
 Acceptance: SVG presentation attributes enter the modeled cascade at their specified author-presentational-hint position; style attributes and stylesheet declarations override them according to origin/importance/layer ordering, and rollback keywords reveal only the origins/layers they are specified to reveal.
+
+SVG sizing work (L712, 2026-12-17): outermost SVG intrinsic/output dimension inference now applies CSS min/max width and height constraints, preserves zero dimensions until constraints are resolved, and has grouped regression coverage for explicit dimensions, inferred output ratio, and percentage constraints against a supplied fallback viewport. Remaining gaps: external containing-block percentage resolution when an output axis is omitted, image intrinsic-ratio transfer under min/max constraints, and foreignObject geometry (HTML layout remains unsupported). Validation commands and browser comparison have not been run.
