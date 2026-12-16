@@ -651,3 +651,64 @@ func TestPatternHrefEmptySVG2HrefDoesNotFallBackToXLink(t *testing.T) {
 	if err != nil { t.Fatalf("Render(empty SVG2 href): %v", err) }
 	assertUseContextPatternImagesEqual(t, want, got)
 }
+
+
+func TestPatternObjectBoundingBoxPercentagesMatchFractions(t *testing.T) {
+	percent := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"><defs>
+		<pattern id="paint" patternUnits="objectBoundingBox" patternContentUnits="userSpaceOnUse"
+			x="10%" y="20%" width="50%" height="40%"><rect width="2" height="2" fill="purple"/></pattern>
+	</defs><rect x="2" y="1" width="16" height="8" fill="url(#paint)"/></svg>`)
+	fraction := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"><defs>
+		<pattern id="expected" patternUnits="objectBoundingBox" patternContentUnits="userSpaceOnUse"
+			x=".1" y=".2" width=".5" height=".4"><rect width="2" height="2" fill="purple"/></pattern>
+	</defs><rect x="2" y="1" width="16" height="8" fill="url(#expected)"/></svg>`)
+	want, err := Render(fraction, Options{Width: 20, Height: 10})
+	if err != nil { t.Fatalf("Render(fraction): %v", err) }
+	got, err := Render(percent, Options{Width: 20, Height: 10})
+	if err != nil { t.Fatalf("Render(percent): %v", err) }
+	assertUseContextPatternImagesEqual(t, want, got)
+}
+
+func TestPatternNegativeObjectBoundingBoxOffsetIsAllowed(t *testing.T) {
+	percent := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8"><defs>
+		<pattern id="paint" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox"
+			x="-25%" y="0" width="50%" height="50%"><rect width=".5" height=".5" fill="orange"/></pattern>
+	</defs><rect width="12" height="8" fill="url(#paint)"/></svg>`)
+	fraction := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8"><defs>
+		<pattern id="expected" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox"
+			x="-.25" y="0" width=".5" height=".5"><rect width=".5" height=".5" fill="orange"/></pattern>
+	</defs><rect width="12" height="8" fill="url(#expected)"/></svg>`)
+	want, err := Render(fraction, Options{Width: 12, Height: 8})
+	if err != nil { t.Fatalf("Render(fraction): %v", err) }
+	got, err := Render(percent, Options{Width: 12, Height: 8})
+	if err != nil { t.Fatalf("Render(negative offset): %v", err) }
+	assertUseContextPatternImagesEqual(t, want, got)
+}
+
+func TestPatternZeroWidthDisablesPainting(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs>
+		<pattern id="paint" patternUnits="userSpaceOnUse" width="0" height="4">
+			<rect width="4" height="4" fill="red"/></pattern>
+	</defs><rect width="8" height="8" fill="url(#paint)"/></svg>`)
+	transparent := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<rect width="8" height="8" fill="none"/></svg>`)
+	want, err := Render(transparent, Options{Width: 8, Height: 8})
+	if err != nil { t.Fatalf("Render(transparent): %v", err) }
+	got, err := Render(src, Options{Width: 8, Height: 8})
+	if err != nil { t.Fatalf("Render(zero-width Pattern): %v", err) }
+	assertUseContextPatternImagesEqual(t, want, got)
+}
+
+func TestPatternNegativeHeightDisablesInvalidPattern(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs>
+		<pattern id="paint" patternUnits="userSpaceOnUse" width="4" height="-1">
+			<rect width="4" height="4" fill="red"/></pattern>
+	</defs><rect width="8" height="8" fill="url(#paint)"/></svg>`)
+	transparent := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<rect width="8" height="8" fill="none"/></svg>`)
+	want, err := Render(transparent, Options{Width: 8, Height: 8})
+	if err != nil { t.Fatalf("Render(transparent): %v", err) }
+	got, err := Render(src, Options{Width: 8, Height: 8})
+	if err != nil { t.Fatalf("Render(negative-height Pattern): %v", err) }
+	assertUseContextPatternImagesEqual(t, want, got)
+}
