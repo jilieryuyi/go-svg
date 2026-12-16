@@ -2841,3 +2841,41 @@ func TestSVGPresentationAttributeImportantIsInvalid(t *testing.T) {
 		t.Errorf("stylesheet winner = (%q, %v), want (blue, true)", got, ok)
 	}
 }
+
+
+// L702: SVG geometry CSS lengths accept the CSS absolute-unit family using
+// the 96dpi CSS reference pixel.
+func TestSVGGeometryAbsoluteCSSLengthUnits(t *testing.T) {
+	for _, tc := range []struct {
+		name, raw string
+		want float64
+	}{
+		{"inch", "1in", 96},
+		{"centimeter", "2.54cm", 96},
+		{"millimeter", "25.4mm", 96},
+		{"quarter-millimeter", "101.6q", 96},
+		{"point", "72pt", 96},
+		{"pica", "6pc", 96},
+		{"pixel", "96px", 96},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := svgViewportLength(tc.raw, math.NaN(), 100, 16, 16); math.Abs(got-tc.want) > 1e-9 {
+				t.Errorf("svgViewportLength(%q) = %v, want %v", tc.raw, got, tc.want)
+			}
+		})
+	}
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg">
+		<rect id="absolute" x="1in" width="2.54cm" style="height:72pt"/>
+	</svg>`))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	node := root.children[0]
+	if got := svgViewportLength(svgGeometryProperty(node, "x"), math.NaN(), 100, 16, 16); got != 96 {
+		t.Errorf("geometry x = %v, want 96 CSS px", got)
+	}
+	if got := svgViewportLength(svgGeometryProperty(node, "width"), math.NaN(), 100, 16, 16); got != 96 {
+		t.Errorf("geometry width = %v, want 96 CSS px", got)
+	}
+	if got := svgViewportLength(svgGeometryProperty(node, "height"), math.NaN(), 100, 16, 16); got != 96 {
+		t.Errorf("geometry height = %v, want 96 CSS px", got)
+	}
+}
