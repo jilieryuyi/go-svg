@@ -5523,3 +5523,17 @@ Source audit in `engine.go` shows the renderer captures computed fill/stroke on 
 Status: both regression sources are committed to `main`; no Go tests were executed and no pixel results are claimed. The context-paint fixture may need adjustment after the first actual run if raster edge sampling differs from the authored pixel oracle. No production code or Filter allocation behavior changed.
 
 Next: validate all L268/L269 fixtures with focused Go test execution; then add nested-use cycle/depth cases that include viewport/filter resources and compare output against a standards-conformant renderer. Do not integrate reverse dependency surface allocation until these composed fixtures pass.
+
+
+## SVG protocol increment — L269 nested reference cycle and mixed-depth coverage
+
+Added `use_nested_reference_cycle_depth_render_test.go`.
+
+- The cycle fixture combines a Symbol instance, a nested SVG viewport, a Filter flood, a ClipPath, and a cycle crossing from the Symbol subtree through a referenced Group back to the Symbol. It asserts that rendering terminates safely while preserving the non-cyclic filtered/clipped content.
+- The depth fixture uses a chain of Symbol instances, each establishing a nested SVG viewport, and targets the existing `maxSVGReferenceDepth` boundary. This extends the existing Group/use depth tests to a mixed Symbol/viewport shape.
+
+The fixture imports and boundary count were reviewed against the current `renderNode` reference-stack guard: the terminal Symbol is reached at the accepted depth rather than adding an accidental extra reference. This is a source-level review only.
+
+Status: regression source committed directly to `main`; no Go execution or pixel output is claimed. No production code changed. Reference-cycle and depth tests now cover ordinary Group chains and a composed Symbol/nested-viewport scenario, but cross-resource cycles involving external SVG image documents and all Filter/Mask/ClipPath reference graphs still require separate audit.
+
+Next: inspect and test the SVG reference graph boundaries for gradients, patterns, masks, clip paths, filters, and embedded SVG images; distinguish same-resource cycles (which may be safely empty) from over-depth or unsupported external-resource cases. Then execute the focused L268/L269 suite before any Filter surface-allocation optimization.
