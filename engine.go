@@ -3160,9 +3160,13 @@ func validSVGGeometryLengthValue(key, raw string, presentationAttribute bool) bo
 		if !presentationAttribute && numberValue != 0 { return false }
 	} else if unit != "%" {
 		switch unit {
-		case "px", "in", "cm", "mm", "q", "pt", "pc", "em", "rem", "ex",
-			"ch", "cap", "ic", "lh", "rlh", "vw", "vh", "vi", "vb",
-			"vmin", "vmax", "svw", "svh", "lvw", "lvh", "dvw", "dvh":
+		case "px", "in", "cm", "mm", "q", "pt", "pc",
+			"em", "rem", "ex", "rex", "ch", "rch", "cap", "rcap", "ic", "ric", "lh", "rlh",
+			"vw", "vh", "vi", "vb", "vmin", "vmax",
+			"svw", "svh", "svi", "svb", "svmin", "svmax",
+			"lvw", "lvh", "lvi", "lvb", "lvmin", "lvmax",
+			"dvw", "dvh", "dvi", "dvb", "dvmin", "dvmax",
+			"cqw", "cqh", "cqi", "cqb", "cqmin", "cqmax":
 		default:
 			return false
 		}
