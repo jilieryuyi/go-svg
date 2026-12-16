@@ -250,3 +250,13 @@ Implementation and grouped tests are committed on main. Tests remain in color_te
 Audit CSS namespace declarations and selector preprocessing end-to-end: escaped prefix decoding, duplicate/redeclared prefixes, malformed URI tokens, default namespace reset, and nested pseudo selector-list forgiving/strict behavior after namespace resolution. Check invalid prefixed selectors are discarded without affecting sibling selector-list entries. Keep regressions in color_test.go.
 
 L399 follow-up: namespace resolution now retains the selector-list error policy of functional pseudo-classes. Invalid members are discarded for forgiving `:is()` / `:where()` lists, while an invalid member invalidates strict `:not()` lists. Added grouped regression coverage in color_test.go.
+
+## L400 — CSS namespace declaration tokenization (2026-12-16)
+
+Replaced whitespace-based `@namespace` parsing with token-aware scanning for quoted URI strings and `url(...)` values, including escaped content and nested parentheses. Prefix identifiers are decoded before insertion. Repeated prefix declarations update the binding; the reserved `xml` prefix cannot be rebound to a different URI, and `xmlns` declarations are rejected. Invalid declarations are skipped without discarding subsequent valid namespace declarations or following style rules. Added grouped regressions for quoted URI whitespace, URL forms, escaped prefixes, duplicate declarations, reserved prefixes, default namespace declarations, and invalid declaration isolation.
+
+Tests remain grouped in color_test.go; no new test file was created. Go tests, gofmt, vet, and browser differential validation remain unexecuted.
+
+### Next increment L401
+
+Audit namespace scope and ordering: declarations after qualified style rules, `@import`/`@charset` ordering, multiple style elements, and whether namespace maps leak between style elements. Validate default namespace reset (`@namespace ""`) and escaped/unquoted URL parsing. Ensure malformed `@namespace` statements do not consume later rules and test namespace resolution through full stylesheet collection.
