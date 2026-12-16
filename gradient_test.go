@@ -2350,3 +2350,34 @@ func TestGradientInheritedFunctionalStopColorPreservesPrecision(t *testing.T) {
 		}
 	}
 }
+
+
+// L374: currentColor and inherited CSS custom properties retain float channels.
+func TestGradientCurrentColorAndVariableStopsPreservePrecision(t *testing.T) {
+	for _, fixture := range []struct{name, markup string; want [4]float64}{
+		{
+			name: "currentColor from precise inherited color",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="g" color="color(srgb 0.31415 0.27182 0.16180 / 0.618)"><stop offset="0" stop-color="currentColor"/><stop offset="1" stop-color="black"/></linearGradient></defs></svg>`,
+			want: [4]float64{0.31415,0.27182,0.16180,0.618},
+		},
+		{
+			name: "custom property with nested fallback",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="g" style="--unused: var(--missing, color(srgb 0.27182 0.31415 0.16180 / 0.73))"><stop offset="0" stop-color="var(--unused)"/><stop offset="1" stop-color="black"/></linearGradient></defs></svg>`,
+			want: [4]float64{0.27182,0.31415,0.16180,0.73},
+		},
+		{
+			name: "inherited custom property",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="g" style="--brand: color(srgb 0.12345 0.23456 0.34567 / 0.81)"><stop offset="0" stop-color="var(--brand)"/><stop offset="1" stop-color="black"/></linearGradient></defs></svg>`,
+			want: [4]float64{0.12345,0.23456,0.34567,0.81},
+		},
+	} {
+		t.Run(fixture.name, func(t *testing.T) {
+			root, err := parseSVG(strings.NewReader(fixture.markup))
+			if err != nil { t.Fatal(err) }
+			g := parseGradients(root)["g"]
+			if g == nil || len(g.stops)!=2 { t.Fatalf("gradient stops = %#v",g) }
+			got:=gradientStopRGBA(g.stops[0])
+			for i:=range fixture.want { if math.Abs(got[i]-fixture.want[i])>1e-12 { t.Fatalf("channel %d = %.15f, want %.15f",i,got[i],fixture.want[i]) } }
+		})
+	}
+}
