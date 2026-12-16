@@ -9377,3 +9377,13 @@ L651 verification refinement — corrected escaped-name test fixtures and added 
 - Added grouped path geometry tests for all three behaviors, including the no-fallback invalidation case.
 
 Status: committed, not executed. Next implement layer-aware custom-property revert-layer and clarify author-only revert semantics.
+
+
+### L653 progress — custom-property revert keywords (2026-12-17)
+
+- Custom-property resolution now retains matching author declarations as candidates and recomputes the cascade after rollback.
+- revert-layer removes all candidates from the winning cascade layer, exposing the next eligible layer or unlayered declaration.
+- revert rolls back the represented author origin; with no lower-origin custom-property declarations in the renderer, the value becomes guaranteed-invalid and var() fallback applies.
+- Added grouped tests for named-layer rollback, unlayered rollback, and author-origin rollback.
+
+Status: committed, not executed. Next audit nested/anonymous layers and inline important precedence.

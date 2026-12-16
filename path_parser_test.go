@@ -4359,3 +4359,40 @@ func TestSVGPathGeometryCustomPropertyCSSWideKeywords(t *testing.T) {
   if got!=tc.want{t.Fatalf("computed d=%q, want %q",got,tc.want)}
  })}
 }
+
+
+func TestSVGPathGeometryCustomPropertyRevertLayerAndRevert(t *testing.T) {
+ tests := []struct { name, style, stylesheet, want string }{
+  {
+   name:"revert-layer reveals previous normal layer",
+   style:"d: path(var(--shape))",
+   stylesheet:"@layer base { .shape { --shape: \"M1 1 H4 V4 Z\"; } } @layer override { .shape { --shape: revert-layer; } }",
+   want:"M1 1 H4 V4 Z",
+  },
+  {
+   name:"revert-layer in unlayered declaration reveals layered value",
+   style:"d: path(var(--shape))",
+   stylesheet:"@layer base { .shape { --shape: \"M2 2 H6 V6 Z\"; } } .shape { --shape: revert-layer; }",
+   want:"M2 2 H6 V6 Z",
+  },
+  {
+   name:"revert removes author origin and activates var fallback",
+   style:"d: path(var(--shape, \"M5 5 H9 V9 Z\"))",
+   stylesheet:".shape { --shape: revert; }",
+   want:"M5 5 H9 V9 Z",
+  },
+ }
+ for _, tc := range tests {
+  t.Run(tc.name, func(t *testing.T) {
+   root := &svgNode{name:"svg", attrs:map[string]string{}, children:[]*svgNode{}}
+   if tc.stylesheet != "" {
+    style := &svgNode{name:"style", text:tc.stylesheet, parent:root}
+    root.children = append(root.children, style)
+   }
+   n := &svgNode{name:"path", parent:root, attrs:map[string]string{"class":"shape", "style":tc.style}}
+   got, err := svgPathData(n)
+   if err != nil { t.Fatalf("svgPathData: %v", err) }
+   if got != tc.want { t.Fatalf("computed d=%q, want %q", got, tc.want) }
+  })
+ }
+}

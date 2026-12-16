@@ -3294,36 +3294,12 @@ func cssCustomPropertyValue(n *svgNode, name string) (string, bool) {
   value string
   important bool
   layerRank int
+  layer string
   inline bool
   ids, classes, types int
   ruleOrder, declarationOrder int
-  found bool
  }
- best := candidate{}
- consider := func(c candidate) {
-  better := !best.found
-  if best.found {
-   switch {
-   case c.important != best.important:
-    better = c.important
-   case c.layerRank != best.layerRank:
-    better = c.layerRank > best.layerRank
-   case c.inline != best.inline:
-    better = c.inline
-   case c.ids != best.ids:
-    better = c.ids > best.ids
-   case c.classes != best.classes:
-    better = c.classes > best.classes
-   case c.types != best.types:
-    better = c.types > best.types
-   case c.ruleOrder != best.ruleOrder:
-    better = c.ruleOrder > best.ruleOrder
-   default:
-    better = c.declarationOrder >= best.declarationOrder
-   }
-  }
-  if better { c.found = true; best = c }
- }
+ var candidates []candidate
  root := n
  for root != nil && root.parent != nil { root = root.parent }
  for _, rule := range collectCSSRules(root) {
@@ -3337,9 +3313,11 @@ func cssCustomPropertyValue(n *svgNode, name string) (string, bool) {
   } else if rule.important[name] {
    layerRank = -1
   }
-  consider(candidate{value:value, important:rule.important[name], layerRank:layerRank,
+  candidates = append(candidates, candidate{
+   value:value, important:rule.important[name], layerRank:layerRank, layer:rule.layer,
    ids:rule.ids, classes:rule.classes, types:rule.types,
-   ruleOrder:rule.order, declarationOrder:rule.declarationOrder[name]})
+   ruleOrder:rule.order, declarationOrder:rule.declarationOrder[name],
+  })
  }
  inlineOrder := 0
  for _, declaration := range splitCSSDeclarations(stripCSSComments(n.attrs["style"])) {
@@ -3350,25 +3328,63 @@ func cssCustomPropertyValue(n *svgNode, name string) (string, bool) {
     value, important := stripCSSImportantDeclaration(rawValue)
     layerRank := 1 << 30
     if important { layerRank = -1 }
-    consider(candidate{value:value, important:important, layerRank:layerRank, inline:true, declarationOrder:inlineOrder})
+    candidates = append(candidates, candidate{
+     value:value, important:important, layerRank:layerRank,
+     layer:"\x00inline", inline:true, declarationOrder:inlineOrder,
+    })
    }
   }
   inlineOrder++
  }
- if best.found {
-  switch strings.ToLower(strings.TrimSpace(best.value)) {
+ better := func(a, b candidate) bool {
+  switch {
+  case a.important != b.important:
+   return a.important
+  case a.layerRank != b.layerRank:
+   return a.layerRank > b.layerRank
+  case a.inline != b.inline:
+   return a.inline
+  case a.ids != b.ids:
+   return a.ids > b.ids
+  case a.classes != b.classes:
+   return a.classes > b.classes
+  case a.types != b.types:
+   return a.types > b.types
+  case a.ruleOrder != b.ruleOrder:
+   return a.ruleOrder > b.ruleOrder
+  default:
+   return a.declarationOrder >= b.declarationOrder
+  }
+ }
+ for len(candidates) > 0 {
+  best := 0
+  for i := 1; i < len(candidates); i++ {
+   if better(candidates[i], candidates[best]) { best = i }
+  }
+  winner := candidates[best]
+  keyword := strings.ToLower(strings.TrimSpace(winner.value))
+  switch keyword {
+  case "revert-layer":
+   layer := winner.layer
+   kept := candidates[:0]
+   for _, c := range candidates {
+    if c.layer != layer { kept = append(kept, c) }
+   }
+   candidates = kept
+   continue
+  case "revert":
+   // This renderer currently models author styles only.
+   return "", false
   case "inherit", "unset":
    return cssCustomPropertyValue(n.parent, name)
   case "initial":
-   // Custom properties have the guaranteed-invalid initial value.
    return "", false
   default:
-   return best.value, true
+   return winner.value, true
   }
  }
  return cssCustomPropertyValue(n.parent, name)
 }
-
 // cssVarFunctionEnd finds the closing parenthesis for a var() function while
 // respecting nested functions, strings, and CSS escapes.
 func cssVarFunctionEnd(raw string, open int) (int, bool) {

@@ -747,3 +747,21 @@ Status: source and regression tests committed — not executed. Exact revert and
 3. Add nested-layer and unlayered-vs-layered normal/important regressions.
 4. Ensure stylesheet and inline style parsing share consistent declaration validation for CSS d.
 5. Run gofmt and focused/full Go tests when a local Go checkout is available.
+
+
+## L511 — Custom-property revert and revert-layer
+
+- Changed custom-property resolution to retain the complete set of matching author-origin candidates and recalculate the winner after CSS-wide rollback keywords.
+- Implemented revert-layer by excluding all declarations in the winning cascade layer (the inline style attribute is modeled as a separate candidate layer) and resolving the next candidate.
+- Implemented author-only revert: since this renderer currently has no user or user-agent custom-property origin candidates, revert produces the guaranteed-invalid custom-property value and permits var() fallback.
+- Added grouped tests for reverting a named layer, reverting an unlayered declaration to a layered declaration, and author-origin revert fallback.
+
+Status: committed, not executed. The implementation is scoped to the renderer's represented author styles; it does not claim full cross-origin cascade support. Nested-layer grouping and the exact CSS cascade ordering around inline important declarations remain audit items.
+
+### Next increment L512
+
+1. Verify nested layer rollback and anonymous layer behavior.
+2. Reconcile inline important ordering with layered author-important declarations.
+3. Add stylesheet d: revert-layer / d: revert behavior tests, not only custom-property tests.
+4. Audit CSS-wide keyword behavior for the d property and presentation attributes.
+5. Run gofmt and focused/full Go tests when a local Go checkout is available.
