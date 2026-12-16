@@ -1264,6 +1264,7 @@ func TestPreserveAspectRatioEscapedAndCaseInsensitiveCSSWideKeywords(t *testing.
 	for _, tc := range []struct { name, declaration string }{
 		{name: "uppercase initial", declaration: "INITIAL"},
 		{name: "uppercase unset", declaration: "UNSET"},
+		{name: "uppercase inherit", declaration: "INHERIT"},
 		{name: "escaped inherit", declaration: `in\68 erit`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
