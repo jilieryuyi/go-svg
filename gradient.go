@@ -221,6 +221,13 @@ func resolveCSSCustomProperties(n *svgNode, value string, depth int) (string, bo
 // use subtree. The referenced node's own ancestry wins; only when it has no
 // declaration do custom properties inherited from the use host apply.
 func resolveCSSCustomPropertiesWithFallback(n, inherited *svgNode, value string, depth int) (string, bool) {
+	if inherited == nil { return resolveCSSCustomPropertiesWithFallbacks(n, nil, value, depth) }
+	return resolveCSSCustomPropertiesWithFallbacks(n, []*svgNode{inherited}, value, depth)
+}
+
+// resolveCSSCustomPropertiesWithFallbacks resolves custom properties from the
+// referenced subtree first, then from use hosts ordered nearest to farthest.
+func resolveCSSCustomPropertiesWithFallbacks(n *svgNode, inherited []*svgNode, value string, depth int) (string, bool) {
 	if depth > 32 { return "", false }
 	for {
 		lower := strings.ToLower(value)
@@ -244,16 +251,19 @@ func resolveCSSCustomPropertiesWithFallback(n, inherited *svgNode, value string,
 			if v,ok:=cssCustomPropertyValue(current,name); ok { custom,found=v,true; break }
 		}
 		if !found {
-			for current:=inherited; current!=nil; current=current.parent {
-				if v,ok:=cssCustomPropertyValue(current,name); ok { custom,found=v,true; break }
+			for _, host := range inherited {
+				for current:=host; current!=nil; current=current.parent {
+					if v,ok:=cssCustomPropertyValue(current,name); ok { custom,found=v,true; break }
+				}
+				if found { break }
 			}
 		}
 		if !found {
 			if comma < 0 { return "", false }
 			custom = fallback
 		}
-		resolved, ok := resolveCSSCustomPropertiesWithFallback(n, inherited, custom, depth+1)
-		if !ok { if comma < 0 { return "", false }; resolved,ok=resolveCSSCustomPropertiesWithFallback(n,inherited,fallback,depth+1); if !ok { return "",false } }
+		resolved, ok := resolveCSSCustomPropertiesWithFallbacks(n, inherited, custom, depth+1)
+		if !ok { if comma < 0 { return "", false }; resolved,ok=resolveCSSCustomPropertiesWithFallbacks(n,inherited,fallback,depth+1); if !ok { return "",false } }
 		value = value[:i]+resolved+value[close+1:]
 	}
 }
