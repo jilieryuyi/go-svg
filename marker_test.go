@@ -4248,7 +4248,7 @@ func TestRenderMarkersAreVisibleOnAllSVGBasicShapes(t *testing.T) {
 				viewBox="0 0 6 6" refX="3" refY="3" orient="0">
 				<rect width="6" height="6" fill="red"/>
 			</marker></defs>
-			` + element + ` fill="none" stroke="none" ` + property + `="url(#m)"/>
+			` + strings.TrimSuffix(element, "/>") + ` fill="none" stroke="none" ` + property + `="url(#m)"/>
 		</svg>`)
 		img, err := Render(src, Options{Width: 32, Height: 28})
 		if err != nil {
