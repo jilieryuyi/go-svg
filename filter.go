@@ -36,8 +36,8 @@ func svgSameDocumentFragmentID(href string) (string, bool) {
 	if !strings.HasPrefix(href, "#") || len(href) == 1 {
 		return "", false
 	}
-	id, err := url.PathUnescape(href[1:])
-	if err != nil || id == "" {
+	id, valid := decodeSVGFragmentIdentifier(href[1:])
+	if !valid {
 		return "", false
 	}
 	return id, true
