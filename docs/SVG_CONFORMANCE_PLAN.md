@@ -3654,3 +3654,10 @@ Added `TestUsePercentagePositionComposesWithNestedSVGTransform`. The fixture com
 The fixture is committed but not executed. Rotation/skew transforms, viewport clipping edges, and CSS geometry-property cascade remain open.
 
 Next: add rotate/skew transform combinations and boundary clipping assertions before testing ordinary referenced SVG width/height behavior.
+
+
+### L290 — rotate/skew transforms with percentage use positioning (2026-12-16)
+
+Added `TestUsePercentagePositionComposesWithRotateAndSkewTransforms`. It covers percentage-positioned symbol instances under `translate(12 -4) rotate(90)` and `translate(1 0) skewX(10)`, with pixel assertions for expected blue interior samples and transparent exterior samples.
+
+The fixture is committed but not executed. Confirm matrix order, rasterization boundaries, and transform interactions by running the focused test. Nested viewport clipping and ordinary referenced SVG width/height behavior remain next.
