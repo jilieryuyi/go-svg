@@ -37809,3 +37809,86 @@ func TestSVGFilterRequiredPrimitiveInputRegionsClippedDropShadowUnionsDirectAndS
 		})
 	}
 }
+
+
+// L584: feTile repeats the complete input subregion, not just the requested
+// output rectangle. Named, CURRENT, and built-in inputs have distinct source
+// bounds; an explicitly empty named result must remain empty.
+func TestSVGFilterRequiredPrimitiveInputRegionsClippedUsesFullFeTileSourceRegion(t *testing.T) {
+	viewport := image.Rect(0, 0, 40, 40)
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "40", "height": "40",
+	}}
+	tests := []struct {
+		name            string
+		input           string
+		producer        bool
+		producerWidth   string
+		wantSourceIndex int
+		wantSource      image.Rectangle
+	}{
+		{
+			name: "named-producer",
+			input: "tile-source", producer: true, producerWidth: "8",
+			wantSourceIndex: 0, wantSource: image.Rect(5, 6, 13, 15),
+		},
+		{
+			name: "current-input",
+			producer: true, producerWidth: "8",
+			wantSourceIndex: 0, wantSource: image.Rect(5, 6, 13, 15),
+		},
+		{
+			name: "empty-named-producer",
+			input: "empty-source", producer: true, producerWidth: "0",
+			wantSourceIndex: 0, wantSource: image.Rectangle{},
+		},
+		{
+			name: "built-in-source-graphic",
+			input: "SourceGraphic",
+			wantSourceIndex: -1, wantSource: viewport,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			children := make([]*svgNode, 0, 2)
+			outputIndex := 0
+			if tc.producer {
+					attrs := map[string]string{
+						"x": "5", "y": "6", "width": tc.producerWidth, "height": "9",
+					}
+					if tc.name == "named-producer" || tc.name == "empty-named-producer" {
+						attrs["result"] = tc.input
+					}
+					children = append(children, &svgNode{name: "feFlood", attrs: attrs})
+					outputIndex = 1
+				}
+				tileAttrs := map[string]string{
+					"x": "20", "y": "20", "width": "4", "height": "4",
+				}
+				if tc.input != "" {
+					tileAttrs["in"] = tc.input
+				}
+				children = append(children, &svgNode{name: "feTile", attrs: tileAttrs})
+				filter := &svgNode{name: "filter", attrs: map[string]string{
+					"filterUnits": "userSpaceOnUse",
+					"x": "0", "y": "0", "width": "40", "height": "40",
+					"primitiveUnits": "userSpaceOnUse",
+				}, children: children}
+				got, ok, err := svgFilterRequiredPrimitiveInputRegionsClipped(
+					viewport, viewport, target, filter, outputIndex, identity(), nil, 40, 40,
+				)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if !ok {
+					t.Fatal("feTile source-region dependency should be analyzable")
+				}
+				if want := image.Rect(20, 20, 24, 24); got[outputIndex] != want {
+					t.Fatalf("feTile output dependency = %v; want %v", got[outputIndex], want)
+				}
+				if got[tc.wantSourceIndex] != tc.wantSource {
+					t.Fatalf("feTile source dependency = %v; want complete input region %v", got[tc.wantSourceIndex], tc.wantSource)
+				}
+		})
+	}
+}
