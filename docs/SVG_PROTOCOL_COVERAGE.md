@@ -4020,3 +4020,8 @@ Evidence status: implementation and test source committed; local execution and i
 The opacity isolation path now includes use elements. A use instance with opacity below 1 renders its referenced subtree to an offscreen surface and composites the flattened result once. This matches the SVG 2 rendering model's use shadow-content compositing group. Regression coverage is kept in group_opacity_test.go.
 
 Validation remains source-level only; local Go tests and independent renderer comparisons have not yet been run.
+
+
+## Marker opacity compositing (2026-12-17)
+
+Marker definitions already render into a dedicated viewport surface. The marker's computed opacity is removed from the descendant style context and applied once when that complete marker surface is composited. Added a focused overlapping-child regression in marker_test.go; this increment verifies existing behavior rather than claiming a new implementation. Execution and independent renderer comparison remain pending.
