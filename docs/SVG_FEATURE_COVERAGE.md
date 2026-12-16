@@ -463,3 +463,13 @@ These unexecuted tests are evidence targets, not verified conformance. The affin
 
 The new tests are unexecuted and must not be counted as verified protocol conformance. The missing-context affine fallback under skew remains Partial.
 
+
+
+## L414 — SVG path arc degeneracy
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Zero x/y radius converts an elliptical arc to a line for every flag combination | Regression added; unverified | TestSVGArcDegenerateRenderingMatchesLineAndNoOp in path_parser_test.go | Execute focused/full Go tests; compare pixel output with an independent renderer |
+| Coincident arc endpoints contribute no segment for every flag combination | Regression added; unverified | Same consolidated render-equivalence test | Execute and verify marker behavior at coincident endpoints |
+
+These are authored regressions only; no runtime pass or global SVG coverage percentage is claimed.
