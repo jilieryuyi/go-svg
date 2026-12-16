@@ -5970,3 +5970,8 @@ Added a regression in the existing `filter_test.go` proving the Background depen
 5. Compare the resource renderers' cleanup invariants and fix production code only if a regression exposes a leak or caller-state mutation.
 
 Acceptance: failure and retry behavior is consistent across the three resource kinds; caller-owned stack entries are preserved; no temporary pixel reservation or active reference scope survives a completed call.
+
+
+L629 progress (2026-12-17): Added same-render-state failure/retry regressions for Mask and ClipPath descendants in the existing `mask_test.go` and `clip_test.go`. Both inject a non-finite child transform after resource setup, assert the expected error and cleanup of resource/use/clip stacks plus temporary pixel reservations, repair the parsed child, and retry successfully with the same budget. Filter already has nested `feImage` failure-phase and same-state retry coverage in `filter_test.go` (L598–L599); its exact caller-owned stack preservation and comparable assertion matrix remain to be audited. These are source-level tests only; no execution or independent renderer comparison is claimed.
+
+**L629 remains in progress.** Next inspect the existing Filter failure/retry tests for parity with the Mask/ClipPath invariants, then add only the smallest missing case to `filter_test.go`. Keep all tests in existing module files.
