@@ -834,3 +834,12 @@ L511 semantic correction: author-origin revert on an inherited custom property n
 - `revert` currently falls back to inherited marker state because lower-origin marker values are not modeled separately.
 
 **Status: implementation and tests committed; tests not executed.**
+
+## L663 — Marker custom-property values and unlayered rollback (2026-12-17)
+
+- Fixed `revert-layer` candidate exclusion to normalize unnamed rules to the unlayered bucket and to exclude inline declarations from that same bucket on retry.
+- Presentation attributes participate as low-order, zero-specificity unlayered author hints, so unlayered rollback removes them together with other declarations in that layer.
+- Marker computed values now resolve `var()` after cascade selection, using inherited `<use>` custom-property fallback scopes; invalid/cyclic substitutions fall back to the inherited marker value.
+- Added grouped tests for inline and stylesheet custom properties, `var()` fallback and cyclic-value recovery.
+
+**Status: source and tests committed; not executed.**
