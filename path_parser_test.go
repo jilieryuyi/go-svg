@@ -2649,3 +2649,27 @@ func TestSVGArcNegativeRadiiUseAbsoluteValues(t *testing.T) {
 		})
 	}
 }
+
+
+// L417 — A subpath with zero total length still paints a round or square
+// linecap. With no non-zero segment, SVG 2 defines its effective tangent as +X.
+func TestSVGZeroLengthSubpathLineCapRendering(t *testing.T) {
+	for _, tc := range []struct {
+		name, cap string
+		center, corner, outside bool
+	}{
+		{name: "butt paints nothing", cap: "butt", center: false, corner: false, outside: false},
+		{name: "round paints disk", cap: "round", center: true, corner: false, outside: false},
+		{name: "square paints centered square", cap: "square", center: true, corner: true, outside: false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><path d="M10 10 L10 10" fill="none" stroke="red" stroke-width="6" stroke-linecap="` + tc.cap + `"/></svg>`)
+			img, err := Render(svg, Options{Width: 20, Height: 20})
+			if err != nil { t.Fatalf("Render: %v", err) }
+			alpha := func(x,y int) uint8 { return img.RGBAAt(x,y).A }
+			if got := alpha(10,10)>0; got != tc.center { t.Errorf("center painted = %v, want %v", got, tc.center) }
+			if got := alpha(7,7)>0; got != tc.corner { t.Errorf("corner painted = %v, want %v", got, tc.corner) }
+			if got := alpha(6,10)>0; got != tc.outside { t.Errorf("outside painted = %v, want %v", got, tc.outside) }
+		})
+	}
+}
