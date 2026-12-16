@@ -2507,3 +2507,10 @@ Evidence status: tests committed on main but not executed. Wide-gamut and linear
 Added gradient stop regressions for lab(), lch(), oklab(), oklch(), and hwb() using the existing shared parser. Neutral lightness vectors and HWB red with slash alpha are checked. Tests remain in gradient_test.go; no production code or additional test file.
 
 Evidence status: tests committed on main but not executed. These CSS Color 4 parser paths are tracked separately from the SVG 2 baseline requirement set; independent renderer comparison and full test execution remain outstanding.
+
+
+### L368 — Wide RGB/XYZ source-space endpoints and alpha (2026-12-16)
+
+Added black/reference-white endpoint tests for ten supported CSS color() source spaces, including the distinct XYZ D50 and D65 white points. Added alpha preservation tests across representative Display-P3, A98 RGB, Rec.2020, ProPhoto RGB, and XYZ inputs. All cases remain in gradient_test.go; no production change or new test file.
+
+Evidence status: tests committed on main but not executed. Independent reference-renderer/color-science comparison, gofmt, focused/full tests, and vet remain outstanding.
