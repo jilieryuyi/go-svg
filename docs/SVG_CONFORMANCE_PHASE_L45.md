@@ -494,3 +494,14 @@ Status: production change and grouped regression authored; gofmt, focused/full G
 ### Next increment L493
 
 Audit arc endpoint tangent calculations for radii correction, sweep direction, and rotated ellipses. Compare analytic incoming/outgoing vectors with numerically sampled points near both endpoints, and verify marker orientation for each sweep/large-arc combination. Keep arc parser and marker assertions grouped in existing path/marker test files.
+
+
+## L493 — Elliptical arc tangent oracle: all sweep/large-arc combinations (2026-12-17)
+
+Reviewed the existing analytic endpoint-derivative oracle in marker_test.go against SVG 2's arc selection rules. The four-case matrix already checks positive small/large sweeps and reverse small/large sweeps, but its reverse traversal from the alternate endpoint incorrectly left largeArc=false. For the 20° to 100° endpoint pair traversed in the negative direction, the selected sweep is 280° and therefore requires large-arc-flag=1. Corrected the fixture to set largeArc=true; without this, the independent ellipse derivative oracle described a different arc from the one requested by the SVG flags.
+
+No production change was justified by this audit. Existing tests also cover rotated ellipses, radii correction, and analytic endpoint derivatives. Runtime execution remains unavailable in this environment; gofmt, focused/full Go tests, and vet are still unverified.
+
+### Next increment L494
+
+Inspect arc tangent stability near semicircle boundaries and extreme but finite ellipse eccentricities. Add scale-aware derivative assertions for values close to 180° and for very small/large radii, ensuring finite nonzero endpoint directions and agreement with independent parameterized derivatives. Keep tests in marker_test.go and path_parser_test.go.
