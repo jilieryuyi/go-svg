@@ -1,0 +1,64 @@
+package svg2image
+
+import (
+	"testing"
+)
+
+func TestSVGFilterFeImageNonRenderableResourceTargetsStayTransparent(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		target string
+	}{
+		{
+			name: "gradient resource",
+			target: `<linearGradient id="target"><stop offset="0" stop-color="red"/></linearGradient>`,
+		},
+		{
+			name: "clipPath resource",
+			target: `<clipPath id="target"><rect width="4" height="4"/></clipPath>`,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+				<defs>
+					` + tc.target + `
+					<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="8" primitiveUnits="userSpaceOnUse">
+						<feImage href="#target" x="0" y="0" width="8" height="8" preserveAspectRatio="none"/>
+					</filter>
+				</defs>
+				<rect width="8" height="8" fill="none" filter="url(#f)"/>
+			</svg>`)
+			img, err := Render(src, Options{Width: 8, Height: 8})
+			if err != nil {
+				t.Fatalf("feImage of a non-renderable resource should safely produce an empty image: %v", err)
+			}
+			if got := img.RGBAAt(4, 4); got.A != 0 {
+				t.Fatalf("feImage target %q produced pixels: %#v, want transparent", tc.name, got)
+			}
+		})
+	}
+}
+
+func TestSVGFilterFeImageSymbolTargetUsesPrimitiveViewport(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs>
+			<symbol id="target" viewBox="0 0 2 2">
+				<rect width="2" height="2" fill="red"/>
+			</symbol>
+			<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="8" primitiveUnits="userSpaceOnUse">
+				<feImage href="#target" x="2" y="2" width="4" height="4" preserveAspectRatio="none"/>
+			</filter>
+		</defs>
+		<rect width="8" height="8" fill="none" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 8})
+	if err != nil {
+		t.Fatalf("feImage of a Symbol should render through its primitive-sized viewport: %v", err)
+	}
+	if got := img.RGBAAt(3, 3); got.R < 240 || got.A < 240 {
+		t.Fatalf("Symbol target interior pixel = %#v, want opaque red", got)
+	}
+	if got := img.RGBAAt(1, 1); got.A != 0 {
+		t.Fatalf("pixel outside feImage primitive viewport = %#v, want transparent", got)
+	}
+}
