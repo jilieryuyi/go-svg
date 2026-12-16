@@ -6229,3 +6229,8 @@ All four new tests are authored but unexecuted. Code inspection confirms the res
 ### SVG protocol increment — L316 Pattern geometry boundaries
 
 Added four image-parity regressions covering objectBoundingBox percentage/fraction equivalence, negative objectBoundingBox offsets, zero tile width disabling paint, and negative tile height invalidating the Pattern. SVG 2 specifies that objectBoundingBox percentages correspond to fractions (50% = 0.5), permits numeric offsets outside [0,1], and defines zero width/height as disabling rendering while negative width/height is an error. No production change was made in this increment; tests remain unexecuted.
+
+
+### SVG protocol increment — L317 inherited Pattern percentages across nested viewports
+
+Added a whole-image parity regression that reuses one href-inherited Pattern definition in two nested SVG viewports with different viewBox extents. The inherited percentage-based x/y/width/height must resolve against each active viewport independently and match equivalent explicit per-viewport definitions. Existing focused tests already cover non-zero viewBox origins, meet/slice alignment, transformed nested viewports, and multi-level viewBox/preserveAspectRatio inheritance; this increment composes those behaviors with href reuse. The new regression is authored but unexecuted.
