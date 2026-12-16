@@ -3293,7 +3293,13 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		target:=ids[id]
 		if id!="" && target!=nil && !useStack[id] {
 			if activeSVGReferenceDepth(useStack, clipStack, budget)>=maxSVGReferenceDepth { return ErrDocumentTooComplex }
-			useMatrix,composeErr:=multiplyFiniteMatrices(m,matrix{a:1,d:1,e:number(n.attrs["x"],0),f:number(n.attrs["y"],0)});if composeErr!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,composeErr)}
+			parentViewportWidth, parentViewportHeight := budget.viewportWidth, budget.viewportHeight
+			if parentViewportWidth <= 0 || parentViewportHeight <= 0 {
+				parentViewportWidth, parentViewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
+			}
+			useX := nestedSVGLength(n.attrs["x"], 0, parentViewportWidth)
+			useY := nestedSVGLength(n.attrs["y"], 0, parentViewportHeight)
+			useMatrix,composeErr:=multiplyFiniteMatrices(m,matrix{a:1,d:1,e:useX,f:useY});if composeErr!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,composeErr)}
 			instance := target
 			if target.name == "symbol" {
 				// A symbol is a reusable template, not a directly painted
