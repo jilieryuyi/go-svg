@@ -5614,3 +5614,23 @@ Added `TestNestedFeImageContentRenderFailureRestoresBackdropScope` to the existi
 Added `TestNestedFeImageViewportTransformFailureRestoresBackdropScope` to the existing `filter_test.go`. The fragment and reference graph are valid, but a non-finite transform fails while setting up the referenced subtree's geometry. The test verifies the error remains classified as `ErrUnsupportedTransform`, the caller backdrop is unchanged, temporary surfaces are released, and filter/feImage/clip stacks unwind.
 
 **Status: Implemented — unverified.** Focused/full Go execution, `go vet ./...`, formatting, and independent renderer comparison remain pending. L598 will consolidate the failure-path invariants across reference validation, nested filter execution, descendant dispatch, and geometry setup to guard against inconsistent cleanup.
+
+
+
+## L598 — Nested feImage failure cleanup matrix (2026-12-17)
+
+Add one consolidated regression matrix to the existing `filter_test.go` covering five nested-reference failure phases: nested filter primitive dispatch, unresolved nested fragment, recursive nested fragment, referenced-descendant dispatch, and referenced viewport/transform setup. Every case starts after the caller filter has consumed both BackgroundImage and BackgroundAlpha, then checks the same invariants: caller backdrop pixels remain immutable, the original background context is restored, temporary-surface accounting returns to zero, and filter/feImage/clip recursion stacks are empty. Expected error classes are pinned where the renderer contract is specific.
+
+The matrix supplements the focused L594-L597 regressions rather than replacing them; it provides a single cross-phase contract so future cleanup changes cannot fix one failure path while regressing another. Keep all cases in `filter_test.go`.
+
+**Status: Implemented — unverified.** The source and regression matrix are committed on `main`; focused/full Go execution, `go vet ./...`, formatting, declaration audit, and independent renderer comparison remain outstanding.
+
+## Next phase — L599: mixed reference recursion and depth-boundary cleanup
+
+1. Audit the interaction between nested `feImage` fragment rendering and `<use>` instantiation, including a mixed cycle that crosses both reference mechanisms.
+2. Cover just-below, at, and just-above the configured reference-depth boundary; assert deterministic error classification and complete cleanup of both stacks.
+3. Exercise the same boundary when the referenced subtree contains a nested SVG viewport and a filter, so viewport and filter scopes are not leaked on early return.
+4. Add a successful follow-up render using the same render state after each failure, proving cleanup is not merely reflected by empty maps but is operationally reusable.
+5. Keep regressions grouped in `filter_test.go` and the existing `use_test.go`; do not add per-case test files.
+
+Acceptance gate: focused tests, full `go test ./...`, `go vet ./...`, gofmt, declaration uniqueness audit, and named independent-renderer comparisons for successful rendering semantics. Until execution is recorded, L598/L599 remain authored or implemented-unverified, not accepted.
