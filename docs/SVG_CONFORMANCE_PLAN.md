@@ -6043,3 +6043,22 @@ No new test file or production change was introduced. The source is committed bu
 5. Keep all cases grouped in existing module test files; do not add per-case test files.
 
 Acceptance: Pattern-backed Marker rendering remains correct under host Filter/feImage, and a failed nested render is fully recoverable without stale cache or resource state.
+
+
+### L633 progress — Pattern/Marker/Filter same-tree recovery
+
+Added `TestPatternMarkerFilterFailureReleasesCacheAndAllowsRetry` to the existing `marker_test.go`. The fixture paints a Pattern from Marker content, then fails the host Filter's same-document `feImage` resolution. It asserts the failed render unwinds Mask/Filter stacks, the shared reference-scope counter, temporary pixel reservations, and active Pattern build markers. The test then repairs the `feImage` href and adds its target to the same parsed tree, retries with the same render budget, checks the Pattern-backed Marker pixel, and closes the Pattern cache.
+
+This specifically tests recovery after Pattern-backed Marker painting has been reached and the enclosing host Filter fails. A successfully completed Pattern tile may remain cached across a later host Filter failure; the invariant is that no *active build marker or partial tile* is retained. The current assertion checks active build markers and cache close accounting; a follow-up can strengthen completed-entry validation if the cache representation exposes a stable completion invariant.
+
+**Status: source committed, not executed.** No production change was made.
+
+## Next phase — L634: verify completed Pattern cache entries and sibling isolation
+
+1. Inspect the Pattern context cache entry representation and add an assertion that every retained entry after host Filter failure is a completed tile, not an in-progress or partial build.
+2. Add an independent sibling Pattern-backed Marker to the same fixture; prove a failed Filter dependency does not poison the sibling's cache entry or paint.
+3. Exercise a failure inside the Pattern tile itself (not only the enclosing host Filter), after a temporary surface has been reserved, then retry after repairing the same parsed subtree.
+4. Assert all reference counters, Filter/Mask/ClipPath/Marker/use stacks, cache build markers, and pixel reservations return to their caller-owned baseline.
+5. Keep tests grouped in `marker_test.go` and `pattern_test.go`; avoid new per-case files.
+
+Acceptance: completed tiles remain reusable, failed tile construction is never published, and independent siblings remain renderable after a same-budget retry.
