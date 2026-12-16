@@ -6224,3 +6224,8 @@ These tests are authored but unexecuted. They do not establish passing conforman
 Added four pixel-parity regressions for a missing local target, a self-reference, legacy XLink fallback when SVG 2 href is absent, and the rule that an explicitly present empty SVG 2 href does not fall back to XLink. Existing mutual-cycle coverage remains in L311.
 
 All four new tests are authored but unexecuted. Code inspection confirms the resolver currently distinguishes href-attribute presence from its value and only uses xlink:href when href is absent; this increment locks that behavior down without claiming execution or a production fix. Next: verify malformed fragment parsing and invalid geometry/default handling against SVG 2 before extending assertions.
+
+
+### SVG protocol increment — L316 Pattern geometry boundaries
+
+Added four image-parity regressions covering objectBoundingBox percentage/fraction equivalence, negative objectBoundingBox offsets, zero tile width disabling paint, and negative tile height invalidating the Pattern. SVG 2 specifies that objectBoundingBox percentages correspond to fractions (50% = 0.5), permits numeric offsets outside [0,1], and defines zero width/height as disabling rendering while negative width/height is an error. No production change was made in this increment; tests remain unexecuted.
