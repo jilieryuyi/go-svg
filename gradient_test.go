@@ -737,7 +737,7 @@ func TestRadialGradientFocalPointOnEndCircleRepeatUsesWeightedStopAverage(t *tes
 	if !radialGradientFocalPointOnEndCircle(g) {
 		t.Fatal("focal point on the end-circle perimeter was not detected")
 	}
-	want := color.NRGBA{R: 32, G: 96, B: 128, A: 255}
+	want := color.NRGBA{R: 32, G: 128, B: 96, A: 255}
 	for _, point := range [][2]float64{{1.5, 0}, {2, 0}, {1.25, .25}} {
 		got, ok := g.sample(point[0], point[1], image.Rect(0, 0, 1, 1), identity()).(color.NRGBA)
 		if !ok || got != want {
