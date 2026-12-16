@@ -4674,3 +4674,54 @@ func TestRenderZeroSizeBasicShapesDoNotRenderMarkers(t *testing.T) {
 		})
 	}
 }
+
+
+// L511 — marker shorthand and longhands participate in one declaration-order-aware cascade.
+func TestRenderMarkerShorthandLonghandCascadeOrder(t *testing.T) {
+	render := func(t *testing.T, css, inlineStyle, expected string) image.Image {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="24">
+			<style>` + css + `</style>
+			<defs><marker id="m" markerUnits="userSpaceOnUse" markerWidth="5" markerHeight="5"
+				viewBox="0 0 5 5" refX="2.5" refY="2.5" orient="0">
+				<rect width="5" height="5" fill="red"/>
+			</marker></defs>
+			<path d="M6 12 L20 12 L34 12" fill="none" stroke="none" style="` + inlineStyle + `"
+				marker-start="none" marker-mid="none" marker-end="none"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 40, Height: 24})
+		if err != nil { t.Fatalf("Render() css=%q inline=%q: %v", css, inlineStyle, err) }
+		return img
+	}
+	wantAll := `marker-start="url(#m)" marker-mid="url(#m)" marker-end="url(#m)"`
+	wantStart := `marker-start="url(#m)" marker-mid="none" marker-end="none"`
+	wantNone := `marker-start="none" marker-mid="none" marker-end="none"`
+	renderExpected := func(t *testing.T, attrs string) image.Image {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="24">
+			<defs><marker id="m" markerUnits="userSpaceOnUse" markerWidth="5" markerHeight="5"
+				viewBox="0 0 5 5" refX="2.5" refY="2.5" orient="0"><rect width="5" height="5" fill="red"/></marker></defs>
+			<path d="M6 12 L20 12 L34 12" fill="none" stroke="none" ` + attrs + `/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 40, Height: 24})
+		if err != nil { t.Fatalf("Render() expected attrs=%q: %v", attrs, err) }
+		return img
+	}
+	tests := []struct { name, css, inline, want string }{
+		{"inline shorthand after longhand resets all", "", `marker-start:url(#m); marker:none`, wantNone},
+		{"inline longhand after shorthand overrides one", "", `marker:none; marker-start:url(#m)`, wantStart},
+		{"stylesheet shorthand after longhand resets all", `path { marker-start:url(#m); marker:none }`, "", wantNone},
+		{"stylesheet longhand after shorthand overrides one", `path { marker:none; marker-start:url(#m) }`, "", wantStart},
+		{"important longhand beats later normal shorthand", `path { marker-start:url(#m) !important; marker:none }`, "", wantStart},
+		{"important shorthand beats normal longhand", `path { marker-start:url(#m); marker:none !important }`, "", wantNone},
+		{"higher specificity shorthand beats lower specificity longhand", `#target { marker:none } path { marker-start:url(#m) }`, "", wantStart},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := render(t, tt.css, tt.inline, "")
+			want := renderExpected(t, tt.want)
+			assertMarkerImagesEqual(t, got, want, tt.name)
+		})
+	}
+	_ = wantAll
+}
