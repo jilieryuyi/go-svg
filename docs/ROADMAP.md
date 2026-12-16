@@ -5682,3 +5682,10 @@ Next audit URI-bearing attributes by grammar: `feImage` `href`/ `xlink:href`, im
 Reused the shared strict percent-decoder in `svgSameDocumentFragmentID`, so `feImage` fragment references now reject invalid UTF-8 consistently with Gradient/Pattern/`use`/paint-server references. Added an end-to-end render test for `feImage href="#source%2Dshape"` and expanded malformed-reference tests. Tightened the XML href parser so it does not remove quote characters from already-parsed attribute values.
 
 The regular `image` element remains on its dedicated embedded-image resource path; do not treat arbitrary image href values as same-document element references. Next: inspect SVG image fragment semantics and external resource policy separately, then proceed to wrong-target-type behavior matrices and run targeted Go tests when an execution environment is available.
+
+
+### Wrong-target-type matrix — first slice
+
+Added `reference_wrong_target_type_matrix_test.go` with actual Render-level assertions for ClipPath, Mask, and Filter type mismatches. Expected outcomes are deliberately feature-specific: ClipPath mismatch is ignored, while Mask and Filter mismatches are reported as unsupported elements. Existing tests cover Gradient inheritance from a non-Gradient target, Pattern href mismatch/failure behavior, and Marker references to non-Marker elements.
+
+Next: extend the matrix to paint-server fill/stroke, feImage, use, and cross-target combinations; check whether the current policies align with SVG error handling and fallback semantics. Run focused Go tests before treating these behaviors as validated. Then audit ID lookup/duplicate-ID handling and external fragment policy.
