@@ -7855,3 +7855,11 @@ Status: regression authored; unverified.
 - Cover a shared Marker with a non-identity Pattern transform on differently oriented host paths.
 - Retain separate phase-sensitive tests as follow-up; color presence alone does not prove exact tile-origin alignment.
 - Status: regression authored; Go and independent renderer verification pending.
+
+
+## L527 — Marker Pattern tile phase stability (2026-12-16)
+
+- Add phase-sensitive pixel samples for two Marker instances separated by an integer number of Pattern periods.
+- Keep this distinct from L526's broad Pattern transform color-presence test.
+- Follow with combined Marker viewport and Pattern tile clipping coverage.
+- Status: regression authored; Go and independent renderer verification pending.
