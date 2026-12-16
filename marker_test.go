@@ -7629,3 +7629,23 @@ func TestMarkerOverflowCascadeLayerAcrossStyleElements(t *testing.T) {
 		if outside.A != tt.wantOutsideAlpha { t.Fatalf("outside alpha = %d, want %d", outside.A, tt.wantOutsideAlpha) }
 	}) }
 }
+
+
+// L556 — nested cascade layers are grouped under their parent in layer order.
+func TestMarkerOverflowNestedCascadeLayerOrder(t *testing.T) {
+	tests := []struct { name, stylesheet string; wantOutsideAlpha uint8 }{
+		{name: "later top-level layer follows earlier parent's late nested layer", stylesheet: "@layer framework, utilities; @layer utilities { marker { overflow: hidden; } } @layer framework.theme { marker { overflow: visible; } }", wantOutsideAlpha: 0},
+		{name: "parent normal declaration follows nested sublayer", stylesheet: "@layer framework { marker { overflow: visible; } @layer theme { marker { overflow: hidden; } } }", wantOutsideAlpha: 128},
+		{name: "nested important declaration precedes parent important declaration", stylesheet: "@layer framework { marker { overflow: hidden !important; } @layer theme { marker { overflow: visible !important; } } }", wantOutsideAlpha: 128},
+	}
+	for _, tt := range tests { t.Run(tt.name, func(t *testing.T) {
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="6" viewBox="0 0 12 6"><style>` + tt.stylesheet + `</style>
+		<defs><marker id="box" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="2" refX="0" refY="0" orient="0" opacity="0.5">
+		<rect x="0" y="0" width="8" height="2" fill="red"/></marker></defs>
+		<path d="M3 3 L3 3" fill="none" stroke="none" marker-end="url(#box)"/></svg>`)
+		opts := DefaultOptions(); opts.Width, opts.Height = 12, 6
+		img, err := Render(src, opts); if err != nil { t.Fatalf("Render() error = %v", err) }
+		outside := color.NRGBAModel.Convert(img.At(7, 3)).(color.NRGBA)
+		if outside.A != tt.wantOutsideAlpha { t.Fatalf("outside alpha = %d, want %d", outside.A, tt.wantOutsideAlpha) }
+	}) }
+}
