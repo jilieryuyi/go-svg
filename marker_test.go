@@ -5812,3 +5812,39 @@ func TestMarkerTransformedHostPreservesPatternContextStroke(t *testing.T) {
 		t.Fatal("transformed Marker lost the second host's blue Pattern context-stroke")
 	}
 }
+
+
+// L523 — Pattern content extending beyond its tile must remain clipped when
+// the Pattern is passed into Marker content through context-fill.
+func TestMarkerContextFillPatternContentClipsAtTileEdges(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="16">
+		<defs>
+			<pattern id="edge-pattern" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse"
+				x="0" y="0" width="4" height="4">
+				<rect x="3" y="1" width="3" height="2" fill="red"/>
+			</pattern>
+			<marker id="edge-marker" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8"
+				viewBox="0 0 8 8" refX="0" refY="4" orient="0">
+				<rect width="8" height="8" fill="context-fill"/>
+			</marker>
+		</defs>
+		<path d="M4 8 L20 8" fill="url(#edge-pattern)" stroke="none" marker-end="url(#edge-marker)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 36, Height: 16})
+	if err != nil {
+		t.Fatalf("Render(Marker context-fill Pattern tile clipping): %v", err)
+	}
+	red := color.NRGBA{R: 255, A: 255}
+	// The Pattern child extends three units from x=3, but only its one-unit
+	// intersection with each four-unit tile may contribute to the Marker.
+	for _, x := range []int{23, 24, 27} {
+		if got := color.NRGBAModel.Convert(img.At(x, 5)).(color.NRGBA); got != red {
+			t.Errorf("expected clipped Pattern tile segment at (%d,5) to be red, got %#v", x, got)
+		}
+	}
+	for _, x := range []int{20, 21, 22, 25, 26} {
+		if got := color.NRGBAModel.Convert(img.At(x, 5)).(color.NRGBA); got.A != 0 {
+			t.Errorf("Pattern content leaked across tile edge at (%d,5): %#v", x, got)
+		}
+	}
+}
