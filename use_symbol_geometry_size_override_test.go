@@ -339,3 +339,37 @@ func TestUsePercentagePositionComposesWithNestedSVGTransform(t *testing.T) {
 		}
 	}
 }
+
+func TestUsePercentagePositionComposesWithRotateAndSkewTransforms(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10" viewBox="0 0 20 10">
+		<defs>
+			<symbol id="transformed" width="4" height="2" viewBox="0 0 2 2" preserveAspectRatio="none">
+				<rect width="2" height="2" fill="blue"/>
+			</symbol>
+		</defs>
+		<g transform="translate(12 -4) rotate(90)">
+			<use href="#transformed" x="40%" y="20%"/>
+		</g>
+		<g transform="translate(1 0) skewX(10)">
+			<use href="#transformed" x="60%" y="20%"/>
+		</g>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 20, 10
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render(use percentage position with rotate/skew): %v", err)
+	}
+	for _, p := range [][2]int{{8, 4}, {9, 5}, {13, 2}, {15, 3}} {
+		got := color.NRGBAModel.Convert(img.At(p[0], p[1])).(color.NRGBA)
+		if got.B < 200 || got.R > 30 || got.G > 30 || got.A < 240 {
+			t.Errorf("rotated/skewed percentage use pixel %v = %#v, want opaque blue", p, got)
+		}
+	}
+	for _, p := range [][2]int{{7, 4}, {10, 6}, {12, 2}, {17, 3}} {
+		got := color.NRGBAModel.Convert(img.At(p[0], p[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("pixel %v = %#v, want transparent outside transformed instances", p, got)
+		}
+	}
+}
