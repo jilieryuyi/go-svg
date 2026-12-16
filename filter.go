@@ -221,17 +221,22 @@ func svgFilterRequiredPrimitiveInputRegions(filter *svgNode, outputPrimitive int
 			switch {
 			case dependency.InputSlot == "merge":
 				input, ok = requested, true
-			case primitive.name == "feTile":
-				// feTile repeats the complete input tile region to fill its
-				// output subregion. A local output rectangle is therefore not
-				// a safe bound for the source: use the resolved producer
-				// subregion, or the full filter region for built-in inputs.
-				if dependency.SourceIndex >= 0 {
-					var exists bool
-					input, exists = primitiveRegions[dependency.SourceIndex]
-					ok = exists
+			case primitive.name == "feTile" ||
+				(primitive.name == "feGaussianBlur" && strings.TrimSpace(primitive.attrs["edgeMode"]) == "wrap"):
+				// feTile repeats its complete input tile; wrapped Gaussian
+				// sampling can reach the opposite edge of the complete input.
+				// Neither dependency is bounded by the requested output region.
+				input, ok = filterCompleteInputDependencyRegion(dependency.SourceIndex, filterRegion, primitiveRegions)
+			case primitive.name == "feConvolveMatrix":
+				_, _, _, _, _, _, _, edgeMode, _, parseErr := parseConvolveMatrix(primitive)
+				if parseErr != nil {
+					return nil, false, parseErr
+				}
+				if edgeMode == "wrap" {
+					input, ok = filterCompleteInputDependencyRegion(dependency.SourceIndex, filterRegion, primitiveRegions)
 				} else {
-					input, ok = filterRegion, true
+					input, ok, err = filterPrimitiveRequiredInputBounds(primitive, requested, transform)
+					if err != nil { return nil, false, err }
 				}
 			case dependency.InputSlot == "in2":
 				if primitive.name == "feDisplacementMap" {
@@ -315,6 +320,17 @@ func svgFilterRequiredPrimitiveInputRegionsClipped(viewport, requested image.Rec
 		return map[int]image.Rectangle{outputPrimitive: image.Rectangle{}}, true, nil
 	}
 	return svgFilterRequiredPrimitiveInputRegionsWithSubregions(filter, outputPrimitive, clippedOutput, transform, filterRegion, primitiveRegions)
+}
+
+// filterCompleteInputDependencyRegion returns the complete image domain
+// that a non-local sampling primitive may read. Built-in inputs use the filter
+// region; produced inputs use the producer's resolved primitive subregion.
+func filterCompleteInputDependencyRegion(sourceIndex int, filterRegion image.Rectangle, primitiveRegions map[int]image.Rectangle) (image.Rectangle, bool) {
+	if sourceIndex < 0 {
+		return filterRegion, true
+	}
+	region, ok := primitiveRegions[sourceIndex]
+	return region, ok
 }
 
 // svgFilterRequiredPrimitiveInputRegionsWithSubregions propagates requested
