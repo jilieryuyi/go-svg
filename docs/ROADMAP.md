@@ -7289,3 +7289,9 @@ Added matching parser and rendering regressions in the existing consolidated tes
 - `marker_test.go`: the same paths compare Start/Mid/End Marker rasters, checking that smooth tangent state from the closed prior subpath does not leak into the new subpath.
 
 No new test file or production change. Status: authored, not executed. Next: review and tighten compact-number grammar edge cases (sign-delimited values, comma-wsp, and invalid repeated separators) in the existing path parser tests, then add end-to-end Marker comparisons for the valid compact forms.
+
+## 2026-12-16 — L461 malformed compact smooth-command arguments
+
+Added `TestSVGCompactSmoothCommandRejectsMalformedArguments` to the existing `path_parser_test.go`. It checks that `T` and `S` reject doubled commas, commas immediately after command letters, trailing commas, and incomplete coordinate/control-point groups.
+
+No new test file or production change. Status: authored, not executed; confirm that each rejection matches SVG path-data grammar and that parser errors remain deterministic. Next: run focused parser/Marker tests when repository access is available, then use any failures to correct implementation rather than weakening conformance assertions.
