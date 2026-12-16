@@ -417,6 +417,7 @@ func (b *temporarySurfaceBudget) accumulateBackgroundSurface(layer *image.RGBA, 
 type svgNode struct {
 	name string
 	attrs map[string]string
+	text string
 	parent *svgNode
 	children []*svgNode
 }
@@ -809,6 +810,10 @@ func parseSVG(r io.Reader) (*svgNode,error) {
 		case xml.CharData:
 			if !isValidXML10String(string(t)) {
 				return nil, errors.New("invalid XML character in character data")
+			}
+			if len(stack) > 0 && stack[len(stack)-1].name == "style" {
+				stack[len(stack)-1].text += string(t)
+				if len(stack[len(stack)-1].text) > 1<<20 { return nil, ErrDocumentTooComplex }
 			}
 			// XML permits whitespace around the document element, but any
 			// non-whitespace character data outside it makes the document
@@ -1966,10 +1971,29 @@ func hasStyleProperty(style,key string) bool {
 	return ok
 }
 
-func styleProperty(n *svgNode,key string) (string,bool) {
-	if value,ok:=cssDeclarations(n.attrs["style"])[strings.ToLower(key)]; ok { return value,true }
-	value,ok:=n.attrs[key]
-	return value,ok
+type cssStyleRule struct { selector string; declarations map[string]string; important map[string]bool; ids, classes, types, order int }
+func cssNameByte(c byte) bool { return c=='-'||c=='_'||c>='0'&&c<='9'||c>='a'&&c<='z'||c>='A'&&c<='Z'||c>=0x80 }
+func cssSpecificity(s string)(int,int,int,bool){
+ s=strings.TrimSpace(s);if s==""||strings.ContainsAny(s," >+~:["){return 0,0,0,false};a,b,c:=0,0,0
+ for i:=0;i<len(s);{switch s[i]{case '#','.' : marker:=s[i];i++;start:=i;for i<len(s)&&cssNameByte(s[i]){i++};if start==i{return 0,0,0,false};if marker=='#'{a++}else{b++};case '*':i++;default:start:=i;for i<len(s)&&cssNameByte(s[i]){i++};if start==i{return 0,0,0,false};c++}}
+ return a,b,c,true
+}
+func matchCSSCompound(n *svgNode,s string)bool{
+ s=strings.TrimSpace(s);for i:=0;i<len(s);{switch s[i]{case '#','.' : marker:=s[i];i++;start:=i;for i<len(s)&&cssNameByte(s[i]){i++};if start==i{return false};v:=s[start:i];if marker=='#'{if n.attrs["id"]!=v{return false}}else{found:=false;for _,cl:=range strings.Fields(n.attrs["class"]){if cl==v{found=true}};if !found{return false}};case '*':i++;default:start:=i;for i<len(s)&&cssNameByte(s[i]){i++};if start==i||n.name!=s[start:i]{return false}}};return true
+}
+func collectCSSRules(root *svgNode)[]cssStyleRule{
+ var out []cssStyleRule;order:=0;var walk func(*svgNode)
+ walk=func(n *svgNode){if n==nil{return};if n.name=="style"{raw:=stripCSSComments(n.text);for len(raw)>0{open:=strings.IndexByte(raw,'{');if open<0{break};rel:=strings.IndexByte(raw[open+1:],'}');if rel<0{break};sel:=strings.TrimSpace(raw[:open]);body:=raw[open+1:open+1+rel];raw=raw[open+2+rel:];if strings.HasPrefix(sel,"@"){continue};decls:=map[string]string{};imps:=map[string]bool{};for _,d:=range splitCSSDeclarations(body){p,v,ok:=splitCSSPropertyValue(d);if !ok{continue};k,ok:=decodeCSSPropertyName(p);if !ok{continue};value,imp:=stripCSSImportantDeclaration(v);if imps[k]&&!imp{continue};decls[k]=value;imps[k]=imp};for _,s:=range strings.Split(sel,","){a,b,c,ok:=cssSpecificity(s);if ok{out=append(out,cssStyleRule{strings.TrimSpace(s),decls,imps,a,b,c,order});order++}}}};for _,ch:=range n.children{walk(ch)}};walk(root);return out
+}
+func stylesheetProperty(n *svgNode,key string)(string,bool,bool,int,int,int,int){
+ root:=n;for root!=nil&&root.parent!=nil{root=root.parent};found,imp:=false,false;value:="";bi,bc,bt,bo:=-1,-1,-1,-1
+ for _,r:=range collectCSSRules(root){if !matchCSSCompound(n,r.selector){continue};v,ok:=r.declarations[key];if !ok{continue};ri:=r.important[key];better:=!found||ri&&!imp||ri==imp&&(r.ids>bi||r.ids==bi&&(r.classes>bc||r.classes==bc&&(r.types>bt||r.types==bt&&r.order>=bo)));if better{value,found,imp,bi,bc,bt,bo=v,true,ri,r.ids,r.classes,r.types,r.order}}
+ return value,found,imp,bi,bc,bt,bo
+}
+func styleProperty(n *svgNode,key string)(string,bool){
+ key=strings.ToLower(key);value,found:=n.attrs[key]
+ if v,ok,_,_,_,_,_:=stylesheetProperty(n,key);ok{value,found=v,true}
+ if v,ok:=cssDeclarations(n.attrs["style"])[key];ok{return v,true};return value,found
 }
 
 func parsePaintColor(value string,current color.Color) color.Color {
@@ -2043,12 +2067,7 @@ func inheritedSVGStyleForNode(n *svgNode) svgStyle {
 func styleFor(n *svgNode, parent svgStyle) svgStyle {
 	s := parent
 	s.nonScalingStroke = false
-	declarations := cssDeclarations(n.attrs["style"])
-	property := func(key string) (string, bool) {
-		if value, ok := declarations[strings.ToLower(key)]; ok { return value, true }
-		value, ok := n.attrs[key]
-		return value, ok
-	}
+	property := func(key string) (string, bool) { return styleProperty(n,key) }
 	if value, ok := property("color"); ok {
 		if strings.EqualFold(value, "initial") { s.currentColor = color.Black
 		} else if !strings.EqualFold(value, "inherit") && !strings.EqualFold(value, "unset") {
