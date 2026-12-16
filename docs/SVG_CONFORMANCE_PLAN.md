@@ -5523,3 +5523,10 @@ Status: **Implemented — unverified**. Next combine transformed `use` ancestors
 **Scope:** exercise SVG automatic arc radii correction immediately below, at, and above the feasibility boundary, including marker endpoint tangent stability.
 
 **Progress:** added TestArcMarkerTangentsRemainFiniteAcrossRadiiCorrectionBoundary in marker_test.go and TestCorrectArcRadiiAtChordFeasibilityBoundary in path_parser_test.go. The tests verify unchanged radii at/below the boundary, proportional correction above it, and finite nonzero endpoint tangents for both sweep directions on rotated eccentric geometry. **Status: Implemented — unverified.** No production change is claimed. Next broaden the oracle to rotated chords with both local components nonzero.
+
+
+## S4 marker directionality plan — L172 (2026-12-17)
+
+**Scope:** validate automatic arc radii correction for rotated chords with both local components nonzero, including strongly eccentric ellipses where either normalized axis dominates.
+
+**Progress:** added TestCorrectArcRadiiForTwoComponentRotatedChords in path_parser_test.go and TestArcMarkerTangentsRemainFiniteForRotatedCorrectionComponents in marker_test.go. The correction-factor oracle is independently calculated from normalized fixture coordinates; the marker test checks both sweep directions. **Status: Implemented — unverified.** Next inspect representability limits in the extreme-eccentricity correction/tangent pipeline.
