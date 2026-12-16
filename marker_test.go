@@ -8468,3 +8468,51 @@ func TestNestedSVGAndMarkerOverflowCompose(t *testing.T) {
 		})
 	}
 }
+
+// L154 — a Marker host instantiated through <use> remains clipped by its nested SVG viewport.
+func TestUseInstantiatedMarkerHostRespectsNestedSVGViewport(t *testing.T) {
+	render := func(useInstance bool) (image.Image, error) {
+		host := `<path d="M1 2 L1 2" fill="none" stroke="none" marker-end="url(#use-nested-viewport-marker)"/>`
+		if useInstance {
+			host = `<use href="#use-nested-viewport-host"/>`
+		}
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="14" height="8">
+			<defs>
+				<path id="use-nested-viewport-host" d="M1 2 L1 2" fill="none" stroke="none"
+					marker-end="url(#use-nested-viewport-marker)"/>
+				<marker id="use-nested-viewport-marker" markerUnits="userSpaceOnUse"
+					markerWidth="6" markerHeight="2" viewBox="0 0 6 2"
+					preserveAspectRatio="none" refX="0" refY="0" orient="0">
+					<rect width="6" height="2" fill="red"/>
+				</marker>
+			</defs>
+			<svg x="2" y="1" width="4" height="4" overflow="hidden">` + host + `</svg>
+		</svg>`)
+		return Render(src, Options{Width: 14, Height: 8})
+	}
+	direct, err := render(false)
+	if err != nil {
+		t.Fatalf("Render(direct marker host in nested SVG): %v", err)
+	}
+	instanced, err := render(true)
+	if err != nil {
+		t.Fatalf("Render(use-instantiated marker host in nested SVG): %v", err)
+	}
+	for y := 0; y < 8; y++ {
+		for x := 0; x < 14; x++ {
+			got := color.NRGBAModel.Convert(instanced.At(x, y)).(color.NRGBA)
+			want := color.NRGBAModel.Convert(direct.At(x, y)).(color.NRGBA)
+			if got != want {
+				t.Fatalf("direct/use nested viewport marker output differs at (%d,%d): direct=%#v use=%#v", x, y, want, got)
+			}
+		}
+	}
+	inside := color.NRGBAModel.Convert(instanced.At(4, 3)).(color.NRGBA)
+	if inside.R < 240 || inside.G > 20 || inside.B > 20 || inside.A < 240 {
+		t.Fatalf("use-instantiated marker inside nested viewport = %#v, want opaque red", inside)
+	}
+	outside := color.NRGBAModel.Convert(instanced.At(6, 3)).(color.NRGBA)
+	if outside.A != 0 {
+		t.Fatalf("use-instantiated marker beyond nested viewport = %#v, want transparent", outside)
+	}
+}
