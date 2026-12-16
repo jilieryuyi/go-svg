@@ -4356,3 +4356,9 @@ Stylesheet scanning now balances nested braces and ignores escaped/quoted brace 
 Runtime validation remains outstanding: Go tests, gofmt, vet, and independent renderer comparison have not been run.
 
 Next L392: harden @namespace grammar/order and at-rule handling for @import, @media, @supports, @layer, and unknown at-rules.
+
+### L392 — CSS at-rule isolation (2026-12-16)
+
+Added safe skipping for leading @import/@charset statements and unsupported statement/block at-rules. @namespace declarations after leading imports remain effective; nested @media/@supports/@layer blocks are skipped whole so their declarations are not applied accidentally. Added grouped regressions in color_test.go.
+
+Next L393: declaration tokenizer boundaries for quoted strings, nested functions, escaped identifiers, and top-level !important.
