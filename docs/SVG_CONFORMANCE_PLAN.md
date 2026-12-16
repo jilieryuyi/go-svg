@@ -6587,3 +6587,6 @@ Acceptance: invalid geometry declarations follow CSS parse/computed-value semant
 7. Keep regressions in `engine_viewport_test.go`; run focused/full tests, vet, and browser comparison when execution is available.
 
 Acceptance: malformed CSS declarations are discarded before cascade; syntactically valid but property-invalid negative geometry values compute to the specified initial value and do not reveal lower-priority declarations; every host element uses its own correct `auto` used-value rule.
+
+
+- Follow-up grammar refinement: the geometry declaration validator now recognizes the full CSS font-relative, small/large/dynamic viewport-relative, and container-query length-unit families as length tokens. This is grammar recognition only; actual resolution still requires the correct font/viewport/container context and is not claimed complete in L704.
