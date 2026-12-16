@@ -6,11 +6,15 @@ import (
 )
 
 func TestSVGFilterOutputRespectsNestedViewportOverflow(t *testing.T) {
-	render := func(overflow string) *image.RGBA {
+	render := func(overflow, transform string) *image.RGBA {
 		t.Helper()
 		overflowAttr := ""
 		if overflow != "" {
 			overflowAttr = ` overflow="` + overflow + `"`
+		}
+		transformAttr := ""
+		if transform != "" {
+			transformAttr = ` transform="` + transform + `"`
 		}
 		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12" viewBox="0 0 16 12">
 			<defs>
@@ -18,7 +22,7 @@ func TestSVGFilterOutputRespectsNestedViewportOverflow(t *testing.T) {
 					<feFlood flood-color="red"/>
 				</filter>
 			</defs>
-			<svg x="4" y="2" width="6" height="6" viewBox="0 0 6 6"` + overflowAttr + `>
+			<svg x="4" y="2" width="6" height="6" viewBox="0 0 6 6"` + overflowAttr + transformAttr + `>
 				<rect x="-2" y="-2" width="10" height="10" filter="url(#f)"/>
 			</svg>
 		</svg>`)
@@ -26,12 +30,12 @@ func TestSVGFilterOutputRespectsNestedViewportOverflow(t *testing.T) {
 		opts.Width, opts.Height = 16, 12
 		img, err := Render(src, opts)
 		if err != nil {
-			t.Fatalf("Render(overflow=%q) error = %v", overflow, err)
+			t.Fatalf("Render(overflow=%q, transform=%q) error = %v", overflow, transform, err)
 		}
 		return img
 	}
 
-	hidden := render("")
+	hidden := render("", "")
 	for _, point := range [][2]int{{4, 2}, {7, 5}, {9, 7}} {
 		got := hidden.RGBAAt(point[0], point[1])
 		if got.R < 240 || got.A < 240 || got.G > 10 || got.B > 10 {
@@ -44,8 +48,20 @@ func TestSVGFilterOutputRespectsNestedViewportOverflow(t *testing.T) {
 		}
 	}
 
-	visible := render("visible")
+	translatedHidden := render("", "translate(2 1)")
+	if got := translatedHidden.RGBAAt(7, 5); got.R < 240 || got.A < 240 || got.G > 10 || got.B > 10 {
+		t.Errorf("translated default-overflow viewport interior = %#v, want opaque red", got)
+	}
+	if got := translatedHidden.RGBAAt(5, 5); got.A != 0 {
+		t.Errorf("translated default-overflow exterior = %#v, want transparent", got)
+	}
+
+	visible := render("visible", "")
 	if got := visible.RGBAAt(3, 5); got.R < 240 || got.A < 240 || got.G > 10 || got.B > 10 {
 		t.Errorf("overflow=visible exterior pixel = %#v, want opaque red", got)
+	}
+	translatedVisible := render("visible", "translate(2 1)")
+	if got := translatedVisible.RGBAAt(5, 5); got.R < 240 || got.A < 240 || got.G > 10 || got.B > 10 {
+		t.Errorf("translated overflow=visible exterior = %#v, want opaque red", got)
 	}
 }
