@@ -77,7 +77,17 @@ func parseGradients(root *svgNode) map[string]*svgGradient {
 // the SVG viewport in user units. Object-bounding-box percentages remain
 // normalized fractions and are deliberately independent of viewport size.
 func parseGradientsWithViewport(root *svgNode, viewportWidth, viewportHeight float64) map[string]*svgGradient {
-	nodes:=make(map[string]*svgNode)
+	return parseGradientsWithViewportAndFallback(root, viewportWidth, viewportHeight, nil)
+}
+
+// parseGradientsWithViewportAndFallback resolves local definitions with access
+// to definitions outside the subtree. Local IDs shadow fallback IDs, allowing
+// nested gradients to inherit href templates declared by an enclosing SVG.
+func parseGradientsWithViewportAndFallback(root *svgNode, viewportWidth, viewportHeight float64, fallback map[string]*svgNode) map[string]*svgGradient {
+	nodes:=make(map[string]*svgNode, len(fallback))
+	for id, node := range fallback {
+		if node != nil && (node.name=="linearGradient" || node.name=="radialGradient") { nodes[id]=node }
+	}
 	var collect func(*svgNode)
 	collect=func(n *svgNode) {
 		if (n.name=="linearGradient"||n.name=="radialGradient") && n.attrs["id"]!="" {
