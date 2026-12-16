@@ -192,9 +192,9 @@ func gradientNodeColorRGBA(n *svgNode, depth int) ([4]float64, bool) {
 	return [4]float64{0,0,0,1}, true
 }
 
-// gradientCustomPropertyValue preserves the case-sensitive identity of
+// cssCustomPropertyValue preserves the case-sensitive identity of
 // CSS custom properties, unlike ordinary CSS property lookup.
-func gradientCustomPropertyValue(n *svgNode, name string) (string, bool) {
+func cssCustomPropertyValue(n *svgNode, name string) (string, bool) {
 	if n == nil { return "", false }
 	value, found := n.attrs[name]
 	sheet, sheetOK, sheetImportant, _, _, _, _ := stylesheetProperty(n, name)
@@ -234,7 +234,7 @@ func resolveCSSCustomProperties(n *svgNode, value string, depth int) (string, bo
 		var custom string
 		found := false
 		for current:=n; current!=nil; current=current.parent {
-			if v,ok:=gradientCustomPropertyValue(current,name); ok { custom,found=v,true; break }
+			if v,ok:=cssCustomPropertyValue(current,name); ok { custom,found=v,true; break }
 		}
 		if !found {
 			if comma < 0 { return "", false }
