@@ -2577,3 +2577,57 @@ func TestZeroRadiusArcBeforeClosePathMatchesExplicitLine(t *testing.T) {
 		t.Fatal("zero-radius arc before closepath differs from its equivalent explicit line")
 	}
 }
+
+// L453 — degenerate arcs in a post-closepath subpath do not inherit prior tangents.
+func TestDegenerateArcAfterClosePathDoesNotLeakMarkerTangents(t *testing.T) {
+	render := func(pathData string) []byte {
+		t.Helper()
+		src := []byte(fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="56" height="44" viewBox="0 0 56 44">
+			<defs>
+				<marker id="start" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8"
+					viewBox="0 0 8 8" refX="0" refY="4" orient="auto-start-reverse">
+					<path d="M0 0 L8 4 L0 8 Z" fill="red"/>
+				</marker>
+				<marker id="mid" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8"
+					viewBox="0 0 8 8" refX="4" refY="4" orient="auto">
+					<path d="M0 0 L8 4 L0 8 Z" fill="green"/>
+				</marker>
+				<marker id="end" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8"
+					viewBox="0 0 8 8" refX="0" refY="4" orient="auto">
+					<path d="M0 0 L8 4 L0 8 Z" fill="blue"/>
+				</marker>
+			</defs>
+			<path d="%s" fill="none" stroke="none" marker-start="url(#start)"
+				marker-mid="url(#mid)" marker-end="url(#end)"/>
+		</svg>`, pathData))
+		img, err := Render(src, Options{Width: 56, Height: 44})
+		if err != nil {
+			t.Fatalf("Render(path=%q): %v", pathData, err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+
+	tests := []struct {
+		name, withDegenerate, withoutDegenerate string
+	}{
+		{
+			name: "zero-radius arc",
+			withDegenerate: "M8 8 L24 8 Z M32 24 A0 0 35 1 0 40 24 L40 32",
+			withoutDegenerate: "M8 8 L24 8 Z M32 24 L40 24 L40 32",
+		},
+		{
+			name: "coincident-endpoint arc",
+			withDegenerate: "M8 8 L24 8 Z M32 24 A14 9 35 1 0 32 24 L40 32",
+			withoutDegenerate: "M8 8 L24 8 Z M32 24 L40 32",
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := render(tc.withDegenerate)
+			want := render(tc.withoutDegenerate)
+			if !bytes.Equal(got, want) {
+				t.Fatalf("%s in the post-closepath subpath changed Marker output", tc.name)
+			}
+		})
+	}
+}
