@@ -3395,8 +3395,10 @@ func svgPresentationAttributeApplies(n *svgNode, key string) bool {
 			return false // These elements use fill as an animation timing attribute.
 		}
 		return true
-	case "transform":
-		return n.name != "pattern" && n.name != "linearGradient" && n.name != "radialGradient"
+ 	case "transform":
+		// patternTransform and gradientTransform are the host-language
+		// presentation-attribute spellings for the CSS transform property.
+		return true
 	case "patterntransform":
 		return n.name == "pattern"
 	case "gradienttransform":
@@ -3425,7 +3427,23 @@ func svgPresentationAttributeApplies(n *svgNode, key string) bool {
 
 func styleProperty(n *svgNode,key string)(string,bool){
  key=strings.ToLower(key)
- value,found:=n.attrs[key]
+ attributeName := key
+ // XML presentation-attribute names are case-sensitive. These SVG host
+ // attributes map to CSS properties with different or camel-cased names.
+ switch key {
+ case "preserveaspectratio":
+	attributeName = "preserveAspectRatio"
+ case "transform":
+	if n != nil {
+		switch n.name {
+		case "pattern":
+			attributeName = "patternTransform"
+		case "linearGradient", "radialGradient":
+			attributeName = "gradientTransform"
+		}
+	}
+ }
+ value,found:=n.attrs[attributeName]
  // A same-named XML attribute is a presentation hint only when SVG 2 §6.6
  // explicitly maps it. Preserve two separately parsed SVG 1.1 compatibility
  // attributes used by this renderer; they are not part of the SVG 2 whitelist.
