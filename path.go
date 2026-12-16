@@ -223,6 +223,7 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 		}
 		point:=func(a,b float64)pathPoint{if relative{return pathPoint{x+a,y+b}};return pathPoint{a,b}}
 		segmentOut,segmentIn:=pathPoint{},pathPoint{}
+		omitArcSegment := false
 		// Smooth commands may reflect only the control point from the
 		// immediately preceding compatible curve command. Any other command
 		// breaks that reflection history.
@@ -269,6 +270,9 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 		case 'A':
 			if (v[3]!=0&&v[3]!=1)||(v[4]!=0&&v[4]!=1){return nil,fmt.Errorf("arc flags must be 0 or 1")}
 			end:=point(v[5],v[6])
+			// SVG treats an arc whose endpoint equals its current point as omitted.
+			// Do not synthesize a duplicate marker vertex for that command.
+			omitArcSegment = end == (pathPoint{x, y})
 			remainingPoints:=maxSVGPathPoints-pointCount
 			if current==nil { remainingPoints-- }
 			arc,arcErr:=arcToPoints(pathPoint{x,y},end,v[0],v[1],v[2],v[3]==1,v[4]==1,tolerance,remainingPoints)
@@ -286,7 +290,7 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 			maxPoints:=len(current.points)+maxSVGPathPoints-pointCount; if pointsBefore==0 { maxPoints-- }; if err:=flattenQuadratic(&current.points,p0,p1,p2,tolerance,0,maxPoints);err!=nil{return nil,err}
 			segmentOut=pathPoint{p1.x-p0.x,p1.y-p0.y};if segmentOut==(pathPoint{}){segmentOut=pathPoint{p2.x-p0.x,p2.y-p0.y}};segmentIn=pathPoint{p2.x-p1.x,p2.y-p1.y};if segmentIn==(pathPoint{}){segmentIn=pathPoint{p2.x-p0.x,p2.y-p0.y}};x,y=p2.x,p2.y;lastQ=p1;lastWasQ=true;lastWasC=false
 		}
-		if op != 'M' && op != 'Z' && current != nil {
+		if op != 'M' && op != 'Z' && current != nil && !omitArcSegment {
 			endpoint := pathPoint{x, y}
 			// Preserve coincident endpoints: SVG requires markers at vertices
 			// created by zero-length path segments as well as ordinary segments.
