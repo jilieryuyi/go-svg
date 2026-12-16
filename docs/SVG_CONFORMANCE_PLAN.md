@@ -5119,3 +5119,15 @@ L549's initial interpretation of `overflow:auto` was incorrect. The SVG 2 snapsh
 - Keep regressions in the existing `marker_test.go`; no new test file.
 
 Status: implementation and source regressions committed on `main`; Go execution and independent-renderer validation remain pending. Next audit invalid overflow tokens and CSS cascade rollback, then test nested marker viewport interactions.
+
+
+## L551 — Marker overflow invalid-value fallback (2026-12-16)
+
+SVG 2 defines an invalid presentation-attribute value as the property's initial value. For `overflow`, that initial value is `visible`; this is distinct from the marker UA stylesheet's default `hidden`. By contrast, an invalid CSS declaration is ignored and must not replace a lower-priority valid declaration.
+
+- Distinguish invalid presentation attributes (resolve to initial `auto`/visible) from invalid stylesheet and inline CSS declarations (ignore).
+- Preserve valid cascade candidates for presentation attribute, stylesheet and inline style, including the existing `!important` handling.
+- Add four raster regressions to the existing `marker_test.go`; no new test file.
+- Audit full CSS cascade invalid-declaration fallback in the shared stylesheet resolver as a later cross-module task; this marker-specific step covers common single-rule fallback cases.
+
+Status: source implementation, tests and plan committed on `main`; Go execution and browser comparison pending.
