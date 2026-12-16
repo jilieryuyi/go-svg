@@ -37763,8 +37763,8 @@ func TestSVGFilterRequiredPrimitiveInputRegionsClippedDropShadowUnionsDirectAndS
 		{
 			name: "positive-x-negative-y-offset",
 			dx: "2", dy: "-1",
-			// Shadow support before producer clipping is [5,8)-[13,16).
-			wantSource: image.Rect(7, 8, 13, 14),
+			// Shadow support before producer clipping is [5,5)-[13,19).
+			wantSource: image.Rect(7, 7, 13, 14),
 		},
 		{
 			name: "negative-x-positive-y-offset",
