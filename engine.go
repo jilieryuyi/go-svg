@@ -3640,6 +3640,9 @@ func rootComputedFontSize(n *svgNode) float64 {
 
 func styleFor(n *svgNode, parent svgStyle) svgStyle {
 	s := parent
+	// opacity is a non-inherited compositing property. Group opacity is
+	// applied when the group is composited, not copied into each descendant.
+	s.opacity = 1
 	if s.fontSize <= 0 || !finiteMatrixValue(s.fontSize) { s.fontSize = 16 }
 	s.nonScalingStroke = false
 	property := func(key string) (string, bool) { return styleProperty(n,key) }
