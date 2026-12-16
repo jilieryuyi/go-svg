@@ -7504,3 +7504,8 @@ Extended `marker_test.go` with full-raster comparisons for the six basic SVG sha
 ## 2026-12-16 — L493 Degenerate basic-shape marker semantics
 
 Added differential render coverage in the existing `marker_test.go` for zero-length and degenerate basic shapes, comparing each with equivalent Path data for marker-start/mid/end under `auto-start-reverse`. The fixtures deliberately assert equivalence rather than assuming degenerate shapes paint markers. No production change was made. Tests remain unexecuted and unverified. Next: audit negative dimensions and rounded-rectangle marker equivalence, adding cases only where SVG shape-to-path semantics leave a real gap.
+
+
+## 2026-12-16 — L494 Rounded-rectangle Marker endpoints
+
+Added rounded-rectangle endpoint comparisons in the existing `marker_test.go`, covering independent corner radii, `rx` inheritance, and radii clamping against equivalent cubic Path outlines. No production implementation was changed. Tests are authored but not executed; their cubic fixtures must be verified by Go tests and an independent renderer. Next: inspect negative dimensions and invalid basic-shape geometry against SVG normative behavior before adding assertions.
