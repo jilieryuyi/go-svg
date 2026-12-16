@@ -200,3 +200,7 @@ The following SVG feature families have not yet been systematically compared aga
 | Area | Status | Current evidence | Remaining work |
 |---|---|---|---|
 | Nested `<use>` context paints resolve from the nearest use with explicit computed fill/stroke | Regression test authored (unexecuted) | `nested_use_context_paint_inheritance_test.go` — `TestNestedUseContextPaintUsesNearestExplicitUsePaint` | Execute; cover paint-server references, opacity, CSS cascade, and context-frame transforms |
+
+| Area | Status | Current evidence | Remaining work |
+|---|---|---|---|
+| `<use>` context-fill preserves a referenced linearGradient paint server | Regression test authored (unexecuted) | `nested_use_context_paint_inheritance_test.go` — `TestNestedUseContextFillPreservesGradientPaintServer` | Execute; cover context-stroke, userSpaceOnUse transforms, inherited gradients, and nested instances |
