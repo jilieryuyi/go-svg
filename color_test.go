@@ -1533,3 +1533,37 @@ func TestCSSDefaultNamespacePreservesForgivingAndStrictPseudoLists(t *testing.T)
 		t.Error(":not() must reject a selector list containing an invalid member")
 	}
 }
+
+
+func TestCSSNamespacePreludeTokenizesQuotedAndURLValues(t *testing.T) {
+	raw := `@charset "utf-8";
+@import url("theme.css");
+@namespace svg "urn:svg space";
+@namespace bad url("urn:bad space");
+@namespace s\76 g url(urn:svg-final);
+@namespace "urn:default space";
+@namespace xmlns "urn:forbidden";
+@namespace xml "urn:wrong";
+rect { fill: red; }`
+	namespaces, remaining, ok := parseCSSNamespacePrelude(raw)
+	if !ok { t.Fatal("valid stylesheet prelude was rejected") }
+	if namespaces["svg"] != "urn:svg space" { t.Errorf("quoted URI = %q", namespaces["svg"]) }
+	if namespaces["svg"] != "urn:svg-final" { t.Errorf("redeclared prefix should use last declaration, got %q", namespaces["svg"]) }
+	if namespaces[""] != "urn:default space" { t.Errorf("default namespace = %q", namespaces[""]) }
+	if _, exists := namespaces["bad"]; exists { t.Error("invalid unquoted URL containing whitespace was accepted") }
+	if namespaces["xml"] != "http://www.w3.org/XML/1998/namespace" { t.Error("reserved xml namespace was overwritten") }
+	if !strings.Contains(remaining, "rect { fill: red; }") { t.Errorf("following style rule was lost: %q", remaining) }
+}
+
+func TestCSSNamespacePreludeIgnoresMalformedDeclarations(t *testing.T) {
+	raw := `@namespace broken;
+@namespace xmlns "urn:reserved";
+@namespace good url("urn:good");
+circle { stroke: blue; }`
+	namespaces, remaining, ok := parseCSSNamespacePrelude(raw)
+	if !ok { t.Fatal("malformed namespace declarations should not discard the remaining stylesheet") }
+	if _, exists := namespaces["broken"]; exists { t.Error("missing URI declaration was accepted") }
+	if _, exists := namespaces["xmlns"]; exists { t.Error("reserved xmlns prefix was accepted") }
+	if namespaces["good"] != "urn:good" { t.Errorf("valid declaration after invalid declarations = %q", namespaces["good"]) }
+	if !strings.Contains(remaining, "circle { stroke: blue; }") { t.Errorf("following rule was lost: %q", remaining) }
+}
