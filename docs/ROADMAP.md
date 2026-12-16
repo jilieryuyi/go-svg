@@ -8235,3 +8235,16 @@ Next: L567 — audit feMorphology radius/operator grammar and edge behavior, inc
 Status: source-level parser/render regressions committed on main. Runtime Go tests and independent-renderer validation remain pending.
 
 Next: L568 — audit feConvolveMatrix order, kernelMatrix list grammar, targetX/targetY defaults, divisor/bias, preserveAlpha, and edgeMode interactions; add focused missing cases to filter_test.go.
+
+
+## L568 — feConvolveMatrix defaults and kernel-list grammar audit (2026-12-16)
+
+- Audit `order` number-optional-number parsing, including sign-delimited values, comma-wsp forms, bounds, and malformed separators.
+- Extend grouped `filter_test.go` coverage for kernelMatrix comma-wsp and sign-delimited numeric tokens, exponent signs, malformed/trailing/repeated separators, and exact coefficient counts.
+- Verify the SVG defaults and interactions for divisor (kernel sum, with zero-sum fallback to 1), bias (0), targetX/targetY (integer kernel center), edgeMode (duplicate), and preserveAlpha (false); verify explicit values and invalid tokens.
+- Keep the existing edge-mode, target-bound, preserve-alpha, numeric-boundary, and kernel-resource tests together in `filter_test.go`; do not create a new test file.
+- Audit `kernelUnitLength` as a related convolution attribute, but keep its dedicated fractional sampling and transform tests grouped with the existing convolution tests.
+- Make a production change only if the SVG 1.1/SVG 2 audit finds a concrete mismatch; retain bounded kernel dimensions/coefficient limits as renderer safety constraints.
+- Runtime Go tests and independent-renderer comparison remain pending and must not be represented as passing until actually executed.
+
+Status: L568 plan recorded on main; implementation and source-level regressions are next.
