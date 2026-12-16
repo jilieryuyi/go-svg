@@ -1806,3 +1806,62 @@ func TestLineGeometryCSSWideKeywords(t *testing.T) {
 		})
 	}
 }
+
+
+func TestLineGeometryInlineRevertLayerUsesPreviousCascadeLayer(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60" viewBox="0 0 100 60">
+		<style>
+			@layer base { line { x1: 10; y1: 11; x2: 70; y2: 41 } }
+			line { x1: 30; y1: 31; x2: 90; y2: 51 }
+		</style>
+		<line x1="5" y1="6" x2="7" y2="8"
+			style="x1: revert-layer; y1: revert-layer; x2: revert-layer; y2: revert-layer"
+			stroke="red" stroke-width="2"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(markup))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	var line *svgNode
+	var find func(*svgNode)
+	find = func(n *svgNode) {
+		if n == nil || line != nil { return }
+		if n.name == "line" { line = n; return }
+		for _, child := range n.children { find(child) }
+	}
+	find(root)
+	if line == nil { t.Fatal("line element not found") }
+	for key, want := range map[string]string{"x1":"10", "y1":"11", "x2":"70", "y2":"41"} {
+		if got := svgGeometryProperty(line, key); got != want {
+			t.Errorf("%s = %q, want previous cascade layer value %q", key, got, want)
+		}
+	}
+}
+
+func TestLineGeometryInlineDeclarationImportanceAndDuplicates(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg">
+		<style>
+			@layer base { line { x1: 10 } }
+			line { x1: 30 }
+		</style>
+		<line id="important" style="x1: 15 !important; x1: revert-layer"/>
+		<line id="duplicate" style="x1: revert-layer; x1: 22"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(markup))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	findByID := func(id string) *svgNode {
+		var found *svgNode
+		var walk func(*svgNode)
+		walk = func(n *svgNode) {
+			if n == nil || found != nil { return }
+			if n.attrs["id"] == id { found = n; return }
+			for _, child := range n.children { walk(child) }
+		}
+		walk(root)
+		return found
+	}
+	if got := svgGeometryProperty(findByID("important"), "x1"); got != "15" {
+		t.Errorf("important declaration winner = %q, want 15", got)
+	}
+	if got := svgGeometryProperty(findByID("duplicate"), "x1"); got != "22" {
+		t.Errorf("last same-importance declaration = %q, want 22", got)
+	}
+}
