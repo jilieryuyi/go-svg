@@ -5408,3 +5408,9 @@ Status: **Implemented — unverified**. Next investigate interactions between ne
 Added a four-combination regression for nested SVG overflow × Marker overflow in `marker_test.go`. Separate probes target the nested viewport boundary and the Marker viewport boundary, so the two clipping responsibilities are tested independently rather than inferred from a single outside pixel.
 
 Status: **Implemented — unverified**. Next cover Marker paint instantiated through `symbol`/ `use` inside nested SVG viewports, then add focused edge cases for transforms and clipping. Keep related tests consolidated.
+
+## S4 marker composition progress — L154 (2026-12-17)
+
+Added a direct-versus-`<use>` parity regression for a Marker-bearing path inside a nested SVG viewport. The test compares the complete raster output and explicitly probes the nested viewport boundary, covering the interaction among use-instance expansion, Marker painting, and nested SVG clipping.
+
+Status: **Implemented — unverified**. Next extend this composition to `symbol`-based instances and transformed use ancestors, then continue protocol edge cases. Keep Marker tests consolidated in `marker_test.go`.
