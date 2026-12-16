@@ -6004,3 +6004,10 @@ Added `TestUseSymbolPercentageGeometryDefaultsResolveAgainstContainingViewport` 
 This is authored but unexecuted. Percentage reference-basis behavior still needs validation against the engine's viewport propagation and the SVG 2 geometry rules; no conformance pass is claimed. Percentage use overrides, nested viewport percentage bases, and zero/negative dimensions remain open.
 
 Next: add zero-size and percentage override cases, then execute the focused symbol geometry suite and fix any confirmed implementation mismatch.
+
+
+### SVG protocol increment — L283 zero-sized symbol/use viewport suppression
+
+Added `TestUseSymbolZeroWidthOrHeightDisablesInstanceRendering` to `use_symbol_geometry_size_override_test.go`. The fixture checks independent zero-width and zero-height use instances, both of which must render no pixels, alongside a default-sized control instance that must remain visible.
+
+The test is authored but unexecuted. Negative use dimensions are intentionally excluded from this increment because SVG 2 specifies that negative width/height values are invalid and ignored, whereas zero disables rendering. Next: add explicit negative-value fallback tests and correct the instance sizing path if they expose suppression instead of ignoring the invalid value.
