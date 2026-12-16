@@ -2207,3 +2207,96 @@ func TestCSSLayerNameSegmentsAndCommentedPreludes(t *testing.T) {
 		t.Errorf("computed x = %q, want 27", got)
 	}
 }
+
+
+// L694: custom properties used by geometry values must follow the same
+// reversed important layer order as ordinary declarations.
+func TestGeometryCustomPropertyImportantLayerOrdering(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg">
+		<style>
+			@layer first {
+				rect#layered { --geometry-x: 11 !important }
+				rect#inlineImportant { --geometry-x: 11 !important }
+			}
+			@layer second {
+				rect#layered { --geometry-x: 22 !important }
+				rect#inlineImportant { --geometry-x: 22 !important }
+			}
+			rect#layered { --geometry-x: 33 !important }
+			rect#inlineImportant { --geometry-x: 33 !important }
+			@layer first { rect#inlineNormal { --geometry-x: 10 } }
+			@layer second { rect#inlineNormal { --geometry-x: 20 } }
+		</style>
+		<rect id="layered" style="x: var(--geometry-x)"/>
+		<rect id="inlineImportant" style="--geometry-x: 44 !important; x: var(--geometry-x)"/>
+		<rect id="inlineNormal" style="--geometry-x: 55; x: var(--geometry-x)"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(markup))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	findByID := func(id string) *svgNode {
+		var found *svgNode
+		var walk func(*svgNode)
+		walk = func(n *svgNode) {
+			if n == nil || found != nil { return }
+			if n.attrs["id"] == id { found = n; return }
+			for _, child := range n.children { walk(child) }
+		}
+		walk(root)
+		return found
+	}
+	for _, tc := range []struct{ id, want string }{
+		{"layered", "11"},
+		{"inlineImportant", "44"},
+		{"inlineNormal", "55"},
+	} {
+		t.Run(tc.id, func(t *testing.T) {
+			node := findByID(tc.id)
+			if node == nil { t.Fatalf("element %q not found", tc.id) }
+			if got := svgGeometryProperty(node, "x"); got != tc.want {
+				t.Errorf("computed x = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+// L694: declarations in the implicit parent layer follow its nested layers
+// for normal cascade order, but precede them for important cascade order.
+func TestGeometryCascadeLayerParentOwnDeclarations(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg">
+		<style>
+			@layer outer {
+				rect#normalParent { x: 10 }
+				@layer child { rect#normalParent { x: 20 } }
+				rect#importantParent { x: 10 !important }
+				@layer child { rect#importantParent { x: 20 !important } }
+			}
+		</style>
+		<rect id="normalParent" x="1"/>
+		<rect id="importantParent" x="2"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(markup))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	findByID := func(id string) *svgNode {
+		var found *svgNode
+		var walk func(*svgNode)
+		walk = func(n *svgNode) {
+			if n == nil || found != nil { return }
+			if n.attrs["id"] == id { found = n; return }
+			for _, child := range n.children { walk(child) }
+		}
+		walk(root)
+		return found
+	}
+	for _, tc := range []struct{ id, want string }{
+		{"normalParent", "20"},
+		{"importantParent", "10"},
+	} {
+		t.Run(tc.id, func(t *testing.T) {
+			node := findByID(tc.id)
+			if node == nil { t.Fatalf("element %q not found", tc.id) }
+			if got := svgGeometryProperty(node, "x"); got != tc.want {
+				t.Errorf("computed x = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
