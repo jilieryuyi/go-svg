@@ -4374,3 +4374,9 @@ Next L394: bounded :dir(ltr)/:dir(rtl) matching using explicit inherited dir att
 Implemented :dir(ltr)/:dir(rtl) using explicit inherited dir attributes only. Nearest override wins; dir=auto and invalid values remain unresolved rather than guessed. Added grouped tests for inheritance, override, validation, and specificity.
 
 Next L395: validate functional pseudo-class selector lists and nested specificity/error handling.
+
+### L395 — functional pseudo-class selector lists (2026-12-16)
+
+Separated forgiving selector lists (:is(), :where()) from strict lists (:not(), nth-child(... of ...)). Invalid members are ignored only for forgiving forms; strict forms reject the selector. :where() arguments are validated without adding specificity. Added grouped tests in color_test.go.
+
+Next L396: audit attribute selector flags, operators, escaping, empty values, and namespace matching.
