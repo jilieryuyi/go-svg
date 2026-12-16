@@ -16616,3 +16616,42 @@ func TestNestedDerivedPatternLocalCustomPropertyDiscoversPatternDependency(t *te
 		t.Errorf("derived dependency/style mutated the outer template: %#v %#v", img.RGBAAt(0, 13), img.RGBAAt(3, 13))
 	}
 }
+
+// L617: a nested href-derived Pattern's local child can resolve a Gradient
+// dependency through an inherited CSS custom property after template replacement.
+func TestNestedDerivedPatternLocalCustomPropertyDiscoversGradientDependency(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="16" viewBox="0 0 20 16">
+		<defs>
+			<pattern id="outer-template" patternUnits="userSpaceOnUse" width="4" height="4">
+				<rect width="4" height="4" fill="green"/>
+			</pattern>
+			<linearGradient id="inner-gradient" x1="0" y1="0" x2="4" y2="0">
+				<stop offset="0" stop-color="blue"/>
+				<stop offset="1" stop-color="blue"/>
+			</linearGradient>
+		</defs>
+		<svg x="0" y="0" width="8" height="8" viewBox="0 0 8 8">
+			<defs>
+				<pattern id="nested-gradient" href="#outer-template"
+					patternUnits="userSpaceOnUse" width="4" height="4"
+					style="--paint: url(#inner-gradient)">
+					<rect width="4" height="4" fill="var(--paint)"/>
+				</pattern>
+			</defs>
+			<rect width="8" height="8" fill="url(#nested-gradient)"/>
+		</svg>
+		<rect x="0" y="10" width="8" height="6" fill="url(#outer-template)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 20, Height: 16})
+	if err != nil { t.Fatalf("render nested Pattern Gradient dependency through custom property: %v", err) }
+	for _, point := range [][2]int{{1, 2}, {5, 2}} {
+		got := img.RGBAAt(point[0], point[1])
+		if got.B < 240 || got.R > 20 || got.G > 20 || got.A < 240 {
+			t.Errorf("nested derived Pattern Gradient dependency missing at %v: %#v", point, got)
+		}
+	}
+	got := img.RGBAAt(1, 12)
+	if got.G < 100 || got.R > 20 || got.B > 20 || got.A < 240 {
+		t.Errorf("Gradient dependency changed outer template paint: %#v", got)
+	}
+}
