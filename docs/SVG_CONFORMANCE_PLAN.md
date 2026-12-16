@@ -3598,3 +3598,12 @@ Added `TestUseSymbolZeroWidthOrHeightDisablesInstanceRendering`. It creates sepa
 The test is committed but not executed. Per SVG 2, zero disables rendering when use width/height affects a referenced symbol viewport. Negative values have different semantics (invalid and ignored) and are reserved for the next increment. No production code change or conformance pass is claimed.
 
 Next: test negative width/height fallback to symbol defaults and fix the use-instance viewport handling if necessary.
+
+
+### L284 — ignore negative use-level symbol dimensions (2026-12-16)
+
+Production change: added `validUseViewportDimensionOverride` and applied it when copying width/height from a `<use>` element onto the cloned `<symbol>` viewport. Negative or malformed values are ignored, preserving the referenced symbol's declared dimension. Zero remains a valid override and continues to suppress rendering.
+
+Regression test: `TestUseSymbolNegativeDimensionsAreIgnoredAndSymbolDefaultsRemain`, covering negative width and negative height independently. Test source and implementation are committed but unexecuted. Length units beyond supported numeric/percentage parsing still need dedicated coverage.
+
+Next: add percentage use-level overrides (including negative percentage rejection) and nested viewport reference-basis cases; execute the focused tests.
