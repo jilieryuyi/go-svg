@@ -214,6 +214,13 @@ func cssCustomPropertyValue(n *svgNode, name string) (string, bool) {
 // resolveCSSCustomProperties resolves var() references against the nearest
 // ancestor declaration, including nested fallback values and cycle detection.
 func resolveCSSCustomProperties(n *svgNode, value string, depth int) (string, bool) {
+	return resolveCSSCustomPropertiesWithFallback(n, nil, value, depth)
+}
+
+// resolveCSSCustomPropertiesWithFallback resolves values in a referenced
+// use subtree. The referenced node's own ancestry wins; only when it has no
+// declaration do custom properties inherited from the use host apply.
+func resolveCSSCustomPropertiesWithFallback(n, inherited *svgNode, value string, depth int) (string, bool) {
 	if depth > 32 { return "", false }
 	for {
 		lower := strings.ToLower(value)
@@ -237,11 +244,16 @@ func resolveCSSCustomProperties(n *svgNode, value string, depth int) (string, bo
 			if v,ok:=cssCustomPropertyValue(current,name); ok { custom,found=v,true; break }
 		}
 		if !found {
+			for current:=inherited; current!=nil; current=current.parent {
+				if v,ok:=cssCustomPropertyValue(current,name); ok { custom,found=v,true; break }
+			}
+		}
+		if !found {
 			if comma < 0 { return "", false }
 			custom = fallback
 		}
-		resolved, ok := resolveCSSCustomProperties(n, custom, depth+1)
-		if !ok { if comma < 0 { return "", false }; resolved,ok=resolveCSSCustomProperties(n,fallback,depth+1); if !ok { return "",false } }
+		resolved, ok := resolveCSSCustomPropertiesWithFallback(n, inherited, custom, depth+1)
+		if !ok { if comma < 0 { return "", false }; resolved,ok=resolveCSSCustomPropertiesWithFallback(n,inherited,fallback,depth+1); if !ok { return "",false } }
 		value = value[:i]+resolved+value[close+1:]
 	}
 }
