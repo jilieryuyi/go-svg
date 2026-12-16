@@ -46,7 +46,7 @@ func markerOrientation(raw string, points []pathPoint, incoming,outgoing []pathP
 			if inLen>0 {inX/=inLen;inY/=inLen}
 			if outLen>0 {outX/=outLen;outY/=outLen}
 			dx,dy:=inX+outX,inY+outY
-			if math.Hypot(dx,dy)<1e-12 {dx,dy=inX,inY}
+			if dx == 0 && dy == 0 {dx,dy=inX,inY}
 			angle:=math.Atan2(dy,dx)*180/math.Pi
 			if position==0 && strings.EqualFold(value,"auto-start-reverse") {angle+=180}
 			return angle
