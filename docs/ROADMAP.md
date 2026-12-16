@@ -9665,3 +9665,22 @@ Acceptance: supported SVG CSS geometry properties have a consistent computed-val
 5. Keep tests in existing module test files. Runtime, full-suite, vet, and independent renderer validation remain required.
 
 Acceptance: geometry properties have documented, consistent cascade and computed-value behavior across their supported element families.
+
+
+### L687 progress — CSS-wide keywords for SVG geometry properties (2026-12-17)
+
+- Extended `svgGeometryProperty` to interpret CSS-wide computed-value keywords. Explicit `inherit` resolves the parent's computed geometry property; `initial` and non-inherited `unset` select the property's initial geometry value (represented as the renderer's empty/zero-or-auto input). `revert` and `revert-layer` currently map to the renderer's initial fallback where no lower-origin/layer value is exposed by the geometry accessor.
+- Added grouped tests in existing `engine_viewport_test.go` for explicit inheritance, initial/unset not reviving presentation attributes, and stylesheet declarations overriding presentation attributes.
+- No new test file was created. Source commits: `ce5f04c` and `b851170`.
+
+**Status: source committed, not executed.** Focused/full Go tests, vet, and independent renderer comparison remain pending. The `revert-layer` case still needs a more complete cascade-layer-specific regression and must not be considered fully conformant yet.
+
+## Next phase — L688: cascade-layer and inline CSS-wide keyword semantics
+
+1. Audit the interaction of inline `revert` / `revert-layer` with stylesheet declarations, presentation attributes, importance, and cascade layers.
+2. Implement rollback to the correct earlier cascade origin/layer rather than treating every geometry `revert-layer` as an initial value.
+3. Add compact grouped tests for layered geometry declarations, inline styles, `!important`, and duplicate declarations; keep them in existing viewport/geometry test files.
+4. Confirm `inherit`, `initial`, `unset`, `revert`, and `revert-layer` behavior is consistent for line, shape, image, and use geometry consumers.
+5. Record unsupported cascade features explicitly; do not claim full CSS cascade conformance without independent validation.
+
+Acceptance: geometry CSS-wide keywords roll back to the correct modeled cascade level, and remaining unsupported cascade-origin behavior is documented precisely.
