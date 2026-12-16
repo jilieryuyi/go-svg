@@ -6119,3 +6119,7 @@ The test is authored and committed but not executed. Next: cover context-stroke 
 Added `TestNestedUseContextStrokePreservesGradientPaintServer`, complementing L298's context-fill gradient fixture. A use-provided linear gradient is consumed through `context-stroke` in the referenced symbol, with pixel checks at opposite ends of the stroke.
 
 Committed but not executed. Next: verify userSpaceOnUse gradient coordinates through transformed use instances.
+
+### SVG protocol increment — L300 userSpaceOnUse context gradient frame
+
+Added `TestUseContextFillUserSpaceGradientTracksUseTranslation` to exercise a userSpaceOnUse gradient passed through `context-fill` into a symbol instantiated at a translated use position. The test checks gradient direction at both ends of the translated instance. Committed, not executed. Next: nested use and additional transform composition.
