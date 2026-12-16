@@ -1037,3 +1037,26 @@ func TestCSSSelectorRejectsMalformedCombinators(t *testing.T) {
  for _,selector:=range []string{"rect >","rect + + circle","rect ~ > path","> rect","rect >> path"}{if _,ok:=parseCSSSelector(selector);ok{t.Errorf("parseCSSSelector(%q) unexpectedly succeeded",selector)}}
  for _,selector:=range []string{"rect > circle","rect + circle","g rect","rect~path"}{if _,ok:=parseCSSSelector(selector);!ok{t.Errorf("parseCSSSelector(%q) unexpectedly failed",selector)}}
 }
+
+
+func TestSVGStylesheetEscapedIdentifiers(t *testing.T) {
+ root,err:=parseSVG(strings.NewReader("<svg xmlns=\"http://www.w3.org/2000/svg\"><style>#my\\\\:shape { fill: red } .wide\\\\ name { stroke: blue } rect\\\\2d special { opacity: 0.5 } #caf\\\\e9 { color: green }</style><rect id=\"my:shape\" class=\"wide name\"/><rect id=\"other\" class=\"wide name\"/><rect id=\"café\"/></svg>"))
+ if err!=nil{t.Fatal(err)}
+ cases:=[]struct{node *svgNode;property,want string}{
+  {root.children[1],"fill","red"},
+  {root.children[1],"stroke","blue"},
+  {root.children[2],"opacity","0.5"},
+  {root.children[3],"color","green"},
+ }
+ for _,tc:=range cases{if got,ok:=styleProperty(tc.node,tc.property);!ok||got!=tc.want{t.Errorf("%s on %q = %q, %v; want %q",tc.property,tc.node.attrs["id"],got,ok,tc.want)}}
+}
+func TestCSSIdentifierEscapeDecoding(t *testing.T) {
+ cases:=[]struct{raw,want string}{
+  {"my\\\\:shape","my:shape"},
+  {"wide\\\\ name","wide name"},
+  {"caf\\\\e9","café"},
+  {"rect\\\\2d special","rect-special"},
+ }
+ for _,tc:=range cases{got,ok:=decodeCSSIdentifier(tc.raw);if !ok||got!=tc.want{t.Errorf("decodeCSSIdentifier(%q)=(%q,%v), want %q",tc.raw,got,ok,tc.want)}}
+ if _,ok:=decodeCSSIdentifier("bad\\\\");ok{t.Error("trailing escape accepted")}
+}
