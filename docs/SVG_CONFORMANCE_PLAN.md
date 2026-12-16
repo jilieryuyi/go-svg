@@ -5336,3 +5336,6 @@ L145 progress (2026-12-17): direct helper cases now characterize negative and gr
 
 
 L145 progress (2026-12-17): `marker_test.go` now contains absolute pixel probes for out-of-range `refX` percentages, with expected sample coordinates derived from the marker endpoint and viewBox extent. These probes reduce reliance on equivalence-only fixtures. Runtime execution and independent renderer/version comparison remain required.
+
+
+L145 progress (2026-12-17): vertical reference-coordinate probes now assert a visible pixel for negative `refY` and a clipped pixel for overflow `refY`, exercising the marker viewport boundary rather than only coordinate conversion. Focused/full test execution and independent renderer comparison remain open.
