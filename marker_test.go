@@ -1955,3 +1955,36 @@ func TestMarkerOverflowClippingPrecedesMarkerOpacity(t *testing.T) {
 		})
 	}
 }
+
+
+// L438 — marker descendants retain their own clipPath coordinate system.
+// The marker viewport is wider than the clip region so the two clipping
+// boundaries can be distinguished in the final raster.
+func TestMarkerDescendantClipPathRestrictsMarkerContent(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="6" viewBox="0 0 12 6">
+		<defs>
+			<clipPath id="marker-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="0" y="0" width="2" height="2"/>
+			</clipPath>
+			<marker id="clipped" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="2"
+				refX="0" refY="0" orient="0">
+				<rect x="0" y="0" width="4" height="2" fill="red" clip-path="url(#marker-clip)"/>
+			</marker>
+		</defs>
+		<path d="M3 3 L3 3" fill="none" stroke="none" marker-end="url(#clipped)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 12, 6
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	inside := color.NRGBAModel.Convert(img.At(4, 3)).(color.NRGBA)
+	if inside.R < 200 || inside.G > 30 || inside.B > 30 || inside.A < 240 {
+		t.Fatalf("marker content inside clipPath = %#v, want opaque red", inside)
+	}
+	outside := color.NRGBAModel.Convert(img.At(6, 3)).(color.NRGBA)
+	if outside.A != 0 {
+		t.Fatalf("marker content outside descendant clipPath = %#v, want transparent", outside)
+	}
+}
