@@ -37929,6 +37929,11 @@ func TestSVGFilterRequiredPrimitiveInputRegionsClippedUsesFullWrappedSamplingInp
 			name: "convolve-built-in", primitive: "feConvolveMatrix",
 			input: "SourceGraphic", wantSourceIndex: -1, wantSource: viewport,
 		},
+		{
+			name: "tile-named", primitive: "feTile",
+			input: "wrapped-source", producer: true, named: true,
+			wantSourceIndex: 0, wantSource: image.Rect(5, 6, 13, 15),
+		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -37950,13 +37955,17 @@ func TestSVGFilterRequiredPrimitiveInputRegionsClippedUsesFullWrappedSamplingInp
 			if tc.input != "" {
 				attrs["in"] = tc.input
 			}
-			if tc.primitive == "feGaussianBlur" {
+			switch tc.primitive {
+			case "feGaussianBlur":
 				attrs["stdDeviation"] = "1"
 				attrs["edgeMode"] = "wrap"
-			} else {
+			case "feConvolveMatrix":
 				attrs["order"] = "3"
 				attrs["kernelMatrix"] = "0 0 0 0 1 0 0 0 0"
 				attrs["edgeMode"] = "wrap"
+			case "feTile":
+				// feTile repeats its complete input tile regardless of the
+				// requested output footprint.
 			}
 			children = append(children, &svgNode{name: tc.primitive, attrs: attrs})
 			filter := &svgNode{name: "filter", attrs: map[string]string{
