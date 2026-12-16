@@ -3695,3 +3695,12 @@ Next: test percentage dimensions and transform composition across nested use ins
 Added `TestNestedUsePercentagePositionAndSymbolSizeUseContainingViewport`. Outer and inner use x/y percentages resolve against the active containing viewport, and the inner use's percentage width/height size the referenced symbol viewport. The outer use's width/height remain ineffective because its target is another use element. Assertions verify the combined position and symbol dimensions.
 
 Test committed, not executed; no production change required by this case. Next: nested-use transform composition and context paint/style inheritance.
+
+
+### L295 — transform composition through nested use (2026-12-16)
+
+Added `TestNestedUseComposesOuterAndInnerTransformsInInstanceOrder`. The outer `<use>` has translate plus x/y; its target is another `<use>` with rotate plus x/y; that inner use instantiates a symbol. Pixel assertions cover the expected rotated 2×1 footprint and exclude adjacent pixels. This locks down the order of outer transform, outer instance translation, referenced element transform, and inner instance translation.
+
+No production change made. Test committed, not executed.
+
+Next: nested-use context-fill/context-stroke and inherited style.
