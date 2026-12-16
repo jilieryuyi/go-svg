@@ -2833,3 +2833,11 @@ Implemented a bounded correction to omitted output-dimension inference in `Rende
 ### L417 — Root SVG zero, negative, and percentage dimensions
 
 Next audit: distinguish root viewport dimensions from the L416 intrinsic aspect-ratio calculation. Verify SVG behavior for explicit zero and negative root width/height, omitted values, and percentage lengths when no external containing block is available. Trace both public `Render` output-size inference and `renderTreeWithBudget` mapping so they cannot disagree. No implementation claim is made yet; expected behavior must be established before adding regression tests. Existing `svg2image_test.go` and `length_units_test.go` are the intended test locations; no new test file.
+
+
+L417 implementation evidence (2026-12-16): root zero dimensions now disable painting even when a viewBox is present; zero percentage values are recognized as zero. Negative dimensions are invalid and fall back instead of becoming negative root user-space dimensions. A shared root intrinsic-size resolver is used by both `Render` output-dimension inference and `renderTreeWithBudget` when no viewBox exists. Added grouped render-level regressions in `svg2image_test.go`; test-file count unchanged. The W3C SVG 2 coordinate-system rules state that zero viewport dimensions disable rendering; the SVG 2 intrinsic-sizing rules exclude percentage values from intrinsic width/height and use the absolute width/height pair before viewBox when deriving intrinsic aspect ratio. CSS cascade integration remains open for L418. Status Partial / unverified pending execution.
+
+
+### L418 — Root SVG CSS sizing cascade
+
+Audit target: root `width` and `height` are presentation attributes and may be overridden by CSS sizing properties. Check stylesheet and inline style precedence against the existing CSS cascade implementation, then make output-size inference and render suppression consume the same resolved values. Grouped tests belong in `svg2image_test.go`; no new test file planned.
