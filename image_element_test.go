@@ -1485,3 +1485,52 @@ func TestEmbeddedImageMinMaxSizingMatchesGeometryBounds(t *testing.T) {
 		t.Fatalf("pixel inside constrained embedded image = %#v, want opaque image color", inside)
 	}
 }
+
+
+// SVG 2 image auto sizing uses the CSS replaced-element constraint table:
+// min/max constraints transfer through the intrinsic ratio when both axes
+// are auto, so independent per-axis clamping would be incorrect.
+func TestImageAutoDimensionsTransferMinMaxConstraintsThroughIntrinsicRatio(t *testing.T) {
+	tests := []struct {
+		name, style string
+		wantWidth, wantHeight float64
+	}{
+		{name:"min width transfers to auto height", style:"min-width:4px", wantWidth:4, wantHeight:4},
+		{name:"max width transfers to auto height", style:"max-width:1px", wantWidth:1, wantHeight:1},
+		{name:"max height transfers to auto width", style:"max-height:1px", wantWidth:1, wantHeight:1},
+		{name:"opposing width minimum and height maximum", style:"min-width:4px; max-height:3px", wantWidth:4, wantHeight:3},
+		{name:"both minimum constraints", style:"min-width:4px; min-height:3px", wantWidth:4, wantHeight:4},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 12 12">
+				<image x="1" y="1" style="`+tt.style+`" href="`+embeddedPNG(t)+`"/>
+			</svg>`)
+			root, err := parseSVG(bytes.NewReader(src))
+			if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+			node := root.children[0]
+			bounds, err := nodeGeometryBoundsWithViewport(node, nil, make(map[string]bool), 12, 12, 16, 16)
+			if err != nil { t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err) }
+			if !bounds.valid || bounds.minX != 1 || bounds.minY != 1 ||
+				bounds.maxX != 1+tt.wantWidth || bounds.maxY != 1+tt.wantHeight {
+				t.Fatalf("auto image bounds = %#v, want [1,1]-[%g,%g]", bounds, 1+tt.wantWidth, 1+tt.wantHeight)
+			}
+			img, err := Render(src, Options{Width:12, Height:12})
+			if err != nil { t.Fatalf("Render() error = %v", err) }
+			insideX := int(math.Floor(1 + tt.wantWidth/2))
+			insideY := int(math.Floor(1 + tt.wantHeight/2))
+			inside := color.NRGBAModel.Convert(img.At(insideX, insideY)).(color.NRGBA)
+			if inside.R < 200 || inside.G > 60 || inside.B > 70 || inside.A < 240 {
+				t.Fatalf("constrained image interior (%d,%d) = %#v, want opaque image color", insideX, insideY, inside)
+			}
+			outsideX := int(math.Ceil(1 + tt.wantWidth))
+			outsideY := int(math.Floor(1 + tt.wantHeight/2))
+			if outsideX < 12 {
+				outside := color.NRGBAModel.Convert(img.At(outsideX, outsideY)).(color.NRGBA)
+				if outside.A != 0 {
+					t.Fatalf("pixel outside constrained image = %#v, want transparent", outside)
+				}
+			}
+		})
+	}
+}
