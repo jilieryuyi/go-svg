@@ -4987,7 +4987,7 @@ func TestRenderMarkerContextPaintThroughNestedUse(t *testing.T) {
 					<use href="#marker-content" fill="context-fill" stroke="context-stroke"/>
 				</marker>
 			</defs>
-			<path d="M6 12 L20 12" fill="` + "`+hostFill+`" + `" stroke="` + "`+hostStroke+`" + `"
+			<path d="M6 12 L20 12" fill="` + hostFill + `" stroke="` + hostStroke + `"
 				stroke-width="2" marker-end="url(#m)"/>
 		</svg>`)
 		img, err := Render(src, Options{Width: 36, Height: 24})
