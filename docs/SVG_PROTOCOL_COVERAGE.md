@@ -4580,3 +4580,8 @@ SVG 2 presentation-attribute whitelist update (L700, 2026-12-17): `engine.go` no
 
 
 SVG 2 presentation-attribute mapping audit (L701, 2026-12-17): corrected transform mapping to match the 2026 SVG 2 Candidate Recommendation §6.6: ordinary `transform` is not the XML presentation attribute on pattern/linearGradient/radialGradient; those elements use `patternTransform` and `gradientTransform`. Removed `mask-type` from the SVG 2 presentation-attribute whitelist because it is absent from the current §6.6 table. Confirmed foreign namespace attributes remain namespace-qualified in the XML parser and cannot alias unqualified presentation attributes; added regression coverage. Tests remain consolidated in `engine_viewport_test.go`. Runtime execution and independent-renderer checks remain pending. L702 will audit geometry CSS value grammars, initial/invalid values, and rx/ry auto behavior.
+
+
+
+
+SVG geometry absolute CSS length update (L702, 2026-12-17): extended `nestedSVGLengthWithFont` to resolve `in`, `cm`, `mm`, `q`, `pt`, `pc`, and `px` using the 96dpi CSS reference pixel. Added one grouped regression in `engine_viewport_test.go` for each unit and for geometry attributes/style declarations. Existing tests already cover ellipse `auto`/negative radii and negative circle radii; those were reviewed but not duplicated. Go tests and independent-renderer checks remain pending. This does not imply support for every CSS font-relative/viewport-relative unit or math function; L703 is planned to audit those remaining value grammars.
