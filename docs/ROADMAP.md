@@ -9519,3 +9519,8 @@ Added two cases to the existing `pattern_test.go` depth-boundary test: contextua
 ### L677 progress — Pattern-backed Marker + host Filter/feImage
 
 Extended the existing `marker_test.go` Pattern-backed Marker regression with a host Filter using same-document `feImage` and `feComposite`. The integration now combines Pattern paint inside Marker content with host Filter, ClipPath, and Mask composition; existing pixel checks cover paint, tile gaps, and excluded regions. Test renamed to reflect Filter coverage. Source is committed but not executed; next add failure/retry and cache-integrity assertions in existing module test files.
+
+
+### L678 progress — Pattern/Marker/Filter failure recovery
+
+Added a grouped same-tree/same-budget recovery test in `marker_test.go`: Pattern-backed Marker painting is followed by a host Filter `feImage` resolution failure; after cleanup assertions, the same parsed tree is repaired and rendered again. The test checks the Marker pixel and temporary pixel accounting after cache close. Source is committed but not executed. Next verify completed cache-entry integrity and sibling isolation.
