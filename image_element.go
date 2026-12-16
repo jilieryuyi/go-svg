@@ -246,9 +246,25 @@ func validatePreserveAspectRatio(n *svgNode) error {
 
 // drawSVGImage paints an SVG image element in local user coordinates. Sampling
 // is bilinear and the element transform is handled by inverse mapping.
-func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget *temporarySurfaceBudget) error {
-	x, y := number(n.attrs["x"], 0), number(n.attrs["y"], 0)
-	w, h := number(n.attrs["width"], 0), number(n.attrs["height"], 0)
+func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget *temporarySurfaceBudget, fontSizes ...float64) error {
+	viewportWidth, viewportHeight := 0.0, 0.0
+	if budget != nil {
+		viewportWidth, viewportHeight = budget.viewportWidth, budget.viewportHeight
+	}
+	if viewportWidth <= 0 || viewportHeight <= 0 {
+		viewportWidth, viewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
+	}
+	fontSize, rootFontSize := 16.0, 16.0
+	if len(fontSizes) > 0 && finiteMatrixValue(fontSizes[0]) && fontSizes[0] > 0 {
+		fontSize = fontSizes[0]
+	}
+	if len(fontSizes) > 1 && finiteMatrixValue(fontSizes[1]) && fontSizes[1] > 0 {
+		rootFontSize = fontSizes[1]
+	}
+	x := svgViewportLength(n.attrs["x"], 0, viewportWidth, fontSize, rootFontSize)
+	y := svgViewportLength(n.attrs["y"], 0, viewportHeight, fontSize, rootFontSize)
+	w := svgViewportLength(n.attrs["width"], 0, viewportWidth, fontSize, rootFontSize)
+	h := svgViewportLength(n.attrs["height"], 0, viewportHeight, fontSize, rootFontSize)
 	if w < 0 || h < 0 { return errors.New("negative SVG image dimensions") }
 	// A zero-sized image paints nothing. Return before parsing or decoding its
 	// href so inert elements cannot consume decode time or temporary pixels.
