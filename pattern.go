@@ -1190,8 +1190,30 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 		// allows nested patterns while making cyclic paint-server chains
 		// terminate as transparent references instead of recursing indefinitely.
 		cyclicDependency := false
+		useStack := make(map[string]bool)
 		var resolveDependencies func(*svgNode)
 		resolveDependencies = func(n *svgNode) {
+			if n == nil {
+				return
+			}
+			// A use instance contributes the referenced element's subtree to
+			// the effective Pattern content. Follow only the final same-document
+			// ID target, using the same href/XLink precedence and depth bound as
+			// the renderer's other local-reference paths.
+			if n.name == "use" {
+				href, hasHref := n.attrs["href"]
+				if !hasHref {
+					href = n.attrs["xlink:href"]
+				}
+				ref := parseSVGLocalFragmentReference(strings.TrimSpace(href))
+				if ref != "" && !useStack[ref] && len(useStack) < maxSVGReferenceDepth {
+					if target := ids[ref]; target != nil {
+						useStack[ref] = true
+						resolveDependencies(target)
+						delete(useStack, ref)
+					}
+				}
+			}
 			for _, property := range []string{"fill", "stroke"} {
 				if raw, exists := styleProperty(n, property); exists {
 					if resolved, valid := resolveCSSCustomProperties(n, raw, 0); valid { raw = resolved } else { raw = "" }
