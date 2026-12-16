@@ -861,3 +861,14 @@ L511 implementation update: marker shorthand and longhands now participate in a 
 | Shorthand/longhand declaration-order cascade | Authored, unverified | `markerCascadeProperty`; `TestRenderMarkerShorthandLonghandCascadeOrder` | Run tests and compare browser behavior |
 | Missing, none, and recursive marker references | Authored, unverified | `TestRenderInvalidAndRecursiveMarkerReferences` | Run tests; validate cycle handling against reference renderer |
 | Marker viewport overflow, viewBox, preserveAspectRatio, refX/refY | Planned | `renderMarkers` | Expand geometry/viewport conformance matrix |
+
+
+L512 implementation update: marker viewport mapping and clipping already have coverage for viewBox, preserveAspectRatio meet/slice/none, overflow, percentage dimensions, nested transforms, and descendant filters/masks/clip paths. `markerReferenceCoordinate` now converts absolute CSS units (`px`, `in`, `cm`, `mm`, `pt`, `pc`) to CSS reference pixels before viewBox mapping. Existing consolidated test `TestMarkerReferenceCoordinateSupportsSVG2Keywords` now includes unit cases. Status: code and test cases authored; runtime unverified. Font-relative `em`/`ex` remain unsupported pending computed font-size handling.
+
+## L513 — Marker computed lengths and inherited context
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Marker viewport/viewBox/preserveAspectRatio/clipping | Existing test coverage | `TestMarkerViewBoxMapsAndClipsViewport`, `TestRenderMarkerViewBoxSliceAndNoneHaveDistinctFootprints`, `TestRenderMarkerViewportClippingUnderRotatedSkewedAncestor` | Run tests and browser comparison |
+| Absolute refX/refY CSS length units | Authored, unverified | `markerReferenceCoordinate`; `TestMarkerReferenceCoordinateSupportsSVG2Keywords` | Font-relative em/ex and computed CSS values |
+| Context paint through nested references | Existing test coverage | Marker and nested-use context paint tests in `marker_test.go` | Broader computed-style/currentColor audit |
