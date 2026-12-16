@@ -5324,3 +5324,6 @@ Status: regression source committed on `main`; Go execution and independent rend
 - Keep all cases in `marker_test.go`; do not add per-feature test files.
 
 Status: planned after the L144 non-square viewBox matrix. No runtime or independent-renderer acceptance is implied.
+
+
+L145 implementation progress (2026-12-17): added a grouped nested-viewBox markerWidth/markerHeight percentage parity case in `marker_test.go`. Remaining work: add a nested viewport without viewBox, check percentage dimensions across rotated/skewed host transforms, and establish independent absolute pixel probes. Do not close L145 based on the metamorphic parity test alone.
