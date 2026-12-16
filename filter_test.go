@@ -38044,3 +38044,52 @@ func TestSVGFilterPrimitiveRequiredInputBoundsShearedLocalFootprints(t *testing.
 		})
 	}
 }
+
+
+// L586: exercise both separable Gaussian passes on a one-pixel-wide source
+// with a non-zero/negative origin. The horizontal pass must remain stable for
+// every extension mode, while the vertical pass must match independently
+// accumulated kernel samples. The reverse-bound check is kept beside the
+// sampling regression so the two contracts cannot drift independently.
+func TestSVGFilterGaussianEdgeModesOnePixelAxisMatchSamplingAndBounds(t *testing.T) {
+	bounds := image.Rect(-4, 6, -3, 9)
+	src := image.NewRGBA(bounds)
+	for y, value := range []uint8{25, 110, 230} {
+		src.SetRGBA(bounds.Min.X, bounds.Min.Y+y, color.RGBA{R: value, G: value, B: value, A: 255})
+	}
+	const sx, sy = 0.75, 1.25
+	horizontal, vertical := gaussianKernel(sx), gaussianKernel(sy)
+	for _, mode := range []string{"none", "duplicate", "wrap", "mirror"} {
+		t.Run(mode, func(t *testing.T) {
+			dst, tmp := image.NewRGBA(bounds), image.NewRGBA(bounds)
+			gaussianBlurRGBAWithEdgeMode(dst, tmp, src, sx, sy, mode)
+			for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+				var want float64
+				for k, weight := range vertical {
+					index, ok := blurEdgeIndex(y+k-len(vertical)/2, bounds.Min.Y, bounds.Max.Y, mode)
+					if ok {
+						want += float64(src.RGBAAt(bounds.Min.X, index).R) * horizontal[len(horizontal)/2] * weight
+					}
+				}
+				if got, expected := dst.RGBAAt(bounds.Min.X, y).R, filterByte(want); got != expected {
+					t.Fatalf("one-pixel-axis %s blur at y=%d = %d, want %d", mode, y, got, expected)
+				}
+			}
+			primitive := &svgNode{name: "feGaussianBlur", attrs: map[string]string{
+				"stdDeviation": "0.75 1.25", "edgeMode": mode,
+			}}
+			got, supported, err := filterPrimitiveRequiredInputBounds(primitive, bounds, identity())
+			if mode == "wrap" {
+				if err != nil || supported {
+					t.Fatalf("wrap reverse bound = %v supported=%v err=%v; want full-region fallback", got, supported, err)
+				}
+				return
+			}
+			wantBounds := image.Rect(-7, 2, 0, 13)
+			if err != nil || !supported || got != wantBounds {
+				t.Fatalf("%s reverse bound = %v supported=%v err=%v; want %v", mode, got, supported, err, wantBounds)
+			}
+		}
+		)
+	}
+}
