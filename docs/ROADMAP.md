@@ -8524,3 +8524,22 @@ Status: source-level regression authored on `main`; local Go tests, `go vet ./..
 - Do not enable allocation cropping until the dependency analysis is validated against actual rendering and an independent reference renderer.
 
 Status: planned. Runtime Go tests, `go vet ./...`, SVG specification review, and reference-renderer comparisons are required before acceptance.
+
+
+## L584 — SVG Filter Effects non-local feTile sampling dependency (completed 2026-12-16)
+
+- Confirmed the renderer's `filterTileInputRegion` contract: a named input uses the producer's declared subregion, CURRENT uses the immediately preceding primitive's subregion, and built-in inputs use the full filter region.
+- Extended `svgFilterRequiredPrimitiveInputRegionsWithSubregions` with a graph-specific `feTile` dependency. It now requests the complete resolved producer region rather than incorrectly treating the requested output rectangle as a local sampling bound; built-in inputs retain the filter-region bound.
+- Added `TestSVGFilterRequiredPrimitiveInputRegionsClippedUsesFullFeTileSourceRegion` to the existing `filter_test.go`, covering named, CURRENT, built-in SourceGraphic, and explicitly empty named-result inputs at non-zero origins.
+- No new test file was created. The change only improves reverse dependency analysis; it does not enable allocation cropping or alter rendered output.
+
+Status: source-level implementation and regression authored on `main`. Runtime Go tests, `go vet ./...`, and independent-renderer comparisons remain pending; no SVG conformance percentage is inferred.
+
+## L585 — SVG Filter Effects wrapped-edge sampling dependencies (planned, 2026-12-16)
+
+- Extend non-local dependency analysis to `feGaussianBlur edgeMode="wrap"` and `feConvolveMatrix edgeMode="wrap"`. Wrapped sampling may read from the opposite edge of the complete input image, so a requested output rectangle cannot be treated as a finite local kernel expansion.
+- For a known named/CURRENT producer, use its complete resolved primitive subregion as the required input; for built-in inputs, use the complete filter region. Preserve empty producer regions and clip only at the producer boundary.
+- Add grouped tests for Gaussian and convolution wrap modes, positive and negative/non-zero origins, partial producer subregions, and built-in inputs. Keep them in `filter_test.go`.
+- Retain conservative fallback for invalid parameters, unsupported transforms, and unresolved dependency graphs. Keep allocation cropping disabled until reference-renderer comparison validates every supported path.
+
+Status: planned. Runtime Go tests, `go vet ./...`, SVG specification review, and independent-renderer comparison are required before acceptance.
