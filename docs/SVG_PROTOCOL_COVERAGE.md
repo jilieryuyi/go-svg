@@ -3478,3 +3478,9 @@ Status: **Implemented — unverified**. The fixture is source-authored only. Foc
 Added `TestSymbolMarkerUseHostClipMaskCSSCascade` to the existing `marker_test.go`. Four cascade cases cover stylesheet declarations, inline normal overrides, stylesheet `!important` overriding inline normal, and inline `!important` overriding stylesheet `!important`. Both the direct-path control and symbol/use instance receive the same host class/style. Each case compares full raster output and probes an expected retained intersection pixel plus an excluded pixel.
 
 Status: **Implemented — unverified**. CSS selector/cascade support for these exact declarations must be confirmed by executing the Go test; focused/full tests and independent SVG 2 renderer comparison remain required. CSS-wide keywords and inherited computed-value cases are still open.
+
+## CSS-wide ClipPath/Mask keywords on symbol/use Marker host — L162
+
+Added `TestSymbolMarkerUseHostClipMaskCSSWideKeywords` to the existing `marker_test.go`. The table covers `initial` on ClipPath while Mask remains active, `unset` on non-inherited Mask while ClipPath remains active, explicit `inherit` from a parent with computed URL values, and `revert` for both properties. Direct-path and symbol/use outputs are compared across the full raster with retained/excluded pixel probes.
+
+Status: **Implemented — unverified**. Runtime CSS cascade behavior for these declarations is not yet confirmed. Focused/full Go tests and independent SVG 2 renderer comparison remain required; CSS origin rollback semantics must be checked before conformance acceptance.
