@@ -2483,3 +2483,54 @@ func TestGradientCustomPropertiesUseStylesheetCascade(t *testing.T) {
  if !ok||got!="color(srgb 0.4 0.5 0.6 / 0.7)"{t.Fatalf("cascaded custom property = %q, %v",got,ok)}
  if _,ok:=resolveGradientCSSVariables(gradient,"var(--brand)",0);ok{t.Fatal("custom property names must remain case-sensitive")}
 }
+
+
+// L560: same-document href parsing is shared by Gradient, Pattern, and use.
+// URI fragment decoding must preserve literal plus signs, decode percent
+// escapes exactly once, and reject malformed escapes or invalid UTF-8.
+func TestSVGLocalFragmentReferenceGrammar(t *testing.T) {
+	tests := []struct {
+		name string
+		raw  string
+		want string
+	}{
+		{name: "trim surrounding XML whitespace", raw: " \t#target\n", want: "target"},
+		{name: "decode percent-encoded plus", raw: "#target%2Bname", want: "target+name"},
+		{name: "preserve literal plus", raw: "#target+name", want: "target+name"},
+		{name: "decode UTF-8 fragment", raw: "#%E4%B8%AD%E6%96%87", want: "中文"},
+		{name: "decode escaped slash", raw: "#a%2Fb", want: "a/b"},
+		{name: "reject empty fragment", raw: "#", want: ""},
+		{name: "reject external document", raw: "other.svg#target", want: ""},
+		{name: "reject absolute external URI", raw: "https://example.invalid/a.svg#target", want: ""},
+		{name: "reject malformed escape", raw: "#target%2", want: ""},
+		{name: "reject invalid UTF-8", raw: "#%FF", want: ""},
+		{name: "reject CSS url wrapper", raw: "url(#target)", want: ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := parseSVGLocalFragmentReference(tt.raw); got != tt.want {
+				t.Fatalf("parseSVGLocalFragmentReference(%q) = %q, want %q", tt.raw, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestGradientHrefPercentEncodedFragmentAndMalformedReference(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg">
+		<defs>
+			<linearGradient id="shared+target"><stop offset="0" stop-color="red"/></linearGradient>
+			<linearGradient id="encoded" href="#shared%2Btarget"/>
+			<linearGradient id="malformed" href="#shared%2Gtarget"><stop offset="0" stop-color="blue"/></linearGradient>
+		</defs>
+	</svg>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	gradients := parseGradients(root)
+	if got := gradients["encoded"]; got == nil || len(got.stops) != 1 || got.stops[0].col.R < 240 {
+		t.Fatalf("percent-encoded same-document Gradient href did not resolve: %#v", got)
+	}
+	if got := gradients["malformed"]; got == nil || len(got.stops) != 1 || got.stops[0].col.B < 240 {
+		t.Fatalf("malformed fragment should be ignored while retaining own Gradient stops: %#v", got)
+	}
+}
