@@ -214,3 +214,33 @@ func TestUseSymbolPercentageOverridesResolveOnceAndNegativePercentagesAreIgnored
 		}
 	}
 }
+
+func TestUseSymbolPercentageXAndYResolveAgainstContainingViewport(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8" viewBox="0 0 16 8">
+		<defs>
+			<symbol id="positioned" width="4" height="2" viewBox="0 0 2 2" preserveAspectRatio="none">
+				<rect width="2" height="2" fill="magenta"/>
+			</symbol>
+		</defs>
+		<use href="#positioned" x="25%" y="25%"/>
+		<use href="#positioned" x="50%" y="50%"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 16, 8
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render(percentage use x/y): %v", err)
+	}
+	for _, p := range [][2]int{{4, 2}, {7, 3}, {8, 4}, {11, 5}} {
+		got := color.NRGBAModel.Convert(img.At(p[0], p[1])).(color.NRGBA)
+		if got.R < 200 || got.B < 200 || got.G > 30 || got.A < 240 {
+			t.Errorf("percentage-positioned symbol pixel %v = %#v, want opaque magenta", p, got)
+		}
+	}
+	for _, p := range [][2]int{{3, 2}, {8, 3}, {12, 4}, {4, 5}} {
+		got := color.NRGBAModel.Convert(img.At(p[0], p[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("pixel %v = %#v, want transparent outside percentage-positioned instances", p, got)
+		}
+	}
+}
