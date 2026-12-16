@@ -1807,7 +1807,7 @@ func parseSVGPaintReference(raw string, current color.Color) (reference string, 
 		return "", nil, false
 	}
 	target = strings.TrimSpace(target)
-	if target == "" || strings.ContainsAny(target, " \\t\\r\\n\\f") {
+	if target == "" || strings.ContainsAny(target, " \t\r\n\f") {
 		return "", nil, false
 	}
 	// Local fragments are keyed by their fragment identifier. Preserve an
