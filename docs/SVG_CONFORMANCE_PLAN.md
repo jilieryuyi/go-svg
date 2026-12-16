@@ -5084,3 +5084,10 @@ Status: Implemented — unverified. Focused tests, `go test ./...`, `go vet ./..
 Added `TestMarkerNonScalingStrokeAutoStartReverseAcrossSkewsAndPositions` to the existing `marker_test.go`. The regression covers `skewX(20)` and `skewY(-15)` on an oblique path with `vector-effect="non-scaling-stroke"`. Expected start orientation is computed by applying the corresponding linear skew to the path tangent and reversing it by 180 degrees. Mid and end positions are checked against ordinary `auto`, ensuring `auto-start-reverse` only changes marker-start. No production code or new test file.
 
 Status: Implemented — unverified. Focused tests, `go test ./...`, `go vet ./...`, and independent renderer comparisons remain pending. Next cover closed-path seams and nested affine transforms in the non-scaling-stroke coordinate path.
+
+
+## L546 — closed-path non-scaling marker seam semantics (2026-12-16)
+
+Added `TestMarkerNonScalingStrokeAutoStartReverseClosedPathSeam` to the existing `marker_test.go`. It exercises a closed path under `vector-effect="non-scaling-stroke"` and an affine matrix with both off-diagonal terms. The start-marker expected angle uses the seam bisector: transform the closing-segment incoming vector and first-segment outgoing vector, normalize both, sum them, and reverse the resulting angle by 180 degrees. Mid and end positions are compared against `auto`, checking that reversal is restricted to marker-start. No production code or new test file.
+
+Status: Implemented — unverified. Focused tests, `go test ./...`, `go vet ./...`, and independent renderer comparisons remain pending. Next extend closed-path seam coverage to nested transform lists and degenerate/zero-length seam segments.
