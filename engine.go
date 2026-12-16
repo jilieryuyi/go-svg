@@ -4920,7 +4920,9 @@ func renderTreeWithBudget(root *svgNode, dst *image.RGBA, sharedBudget *temporar
 		// A zero viewBox extent disables rendering of the root SVG element.
 		return 0, 0, nil
 	}
-	if !hasViewBox {vw=number(root.attrs["width"],float64(dst.Bounds().Dx()));vh=number(root.attrs["height"],float64(dst.Bounds().Dy()))}
+	if !hasViewBox {
+		vw, vh = rootSVGIntrinsicSize(root, float64(dst.Bounds().Dx()), float64(dst.Bounds().Dy()))
+	}
 	if vw<=0||vh<=0{return 0,0,errors.New("SVG has no usable viewport")}
 	sx:=float64(dst.Bounds().Dx())/vw;sy:=float64(dst.Bounds().Dy())/vh
 	align, mode, parErr := parsePreserveAspectRatio(root.attrs["preserveAspectRatio"])
