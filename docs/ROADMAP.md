@@ -7953,3 +7953,6 @@ L533 test-oracle correction (2026-12-16): the nine-way meet test originally used
 - Acceptance: focused Marker tests, go test ./..., go vet ./..., and pixel comparison with a named independent SVG renderer. Keep runtime and reference-renderer status explicitly pending until executed; continue to defer GitHub Actions runner-allocation failures.
 
 Status: planned after the L533 meet-oracle correction. No claim of full Marker or SVG protocol conformance is implied.
+
+
+L534 implementation update (2026-12-16): added TestMarkerViewBoxSliceAlignmentAndAutoOrientation to the existing marker_test.go. The table covers all nine xMin/xMid/xMax × YMin/YMid/YMax slice alignments with separate wide and tall viewBox fixtures so horizontal and vertical overflow are independently observable. Pixel assertions cover every pixel in the 12×8 Marker viewport, including transparent clipped regions. Each fixture also compares the vertical orient=auto instance against the corresponding 90-degree-rotated horizontal raster. No production mapping change or new test file was introduced. This is source-authored coverage only; focused Go execution and independent-renderer parity remain pending.
