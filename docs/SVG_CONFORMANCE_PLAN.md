@@ -4665,3 +4665,16 @@ Next: L482 — exercise marker-start/mid/end placement across compound subpaths 
 Added `TestRenderCompoundSubpathMarkersUnderAffineTransformMatchWorldGeometry` to the existing `marker_test.go`. It compares full raster output for a compound two-subpath path with all three marker properties under an affine matrix against equivalent world-space path geometry. The matrix combines non-uniform scale, shear, and translation; the fixture also exercises `auto-start-reverse` and `non-scaling-stroke`. This is authored regression coverage, not a verified pass. No production change or new test file.
 
 Next: L483 — isolate open/closed subpath marker-start/mid/end semantics and check which vertices receive each marker according to SVG path marker rules, using the same consolidated test file.
+
+
+## L483 — Marker endpoint semantics across compound and closed subpaths (2026-12-16)
+
+Added three render-level cases to the existing `marker_test.go`:
+
+- `TestRenderMarkerStartAndEndUseWholeCompoundPathEndpoints`
+- `TestRenderMarkerMidCoversInteriorVerticesAcrossSubpathBoundary`
+- `TestRenderClosedCompoundPathMarkersKeepGlobalEndpoints`
+
+These isolate global path-data endpoints from intermediate subpath endpoints and verify mid markers at the interior vertices around a subpath boundary. SVG 2 section 13.7.2 states that marker-start/end refer to the first/last vertex of the path data, and marker-mid applies to every other vertex. Source inspection agrees with the current index selection, so this increment adds tests but does not alter production code. Authored, not executed.
+
+Next: L484 — verify paint order and overlapping marker placement at closed-subpath vertices with distinguishable marker artwork.
