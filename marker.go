@@ -118,18 +118,39 @@ func markerReferenceCoordinate(raw string, extent, fallback float64) float64 {
 	}
 	if strings.HasSuffix(value, "%") {
 		percent := number(strings.TrimSpace(strings.TrimSuffix(value, "%")), math.NaN())
-		if !finiteMatrixValue(percent) {
+		if !finiteMatrixValue(percent) || !finiteMatrixValue(extent) {
 			return fallback
 		}
-		return extent * percent / 100
+		coordinate := extent * (percent / 100)
+		if !finiteMatrixValue(coordinate) {
+			return fallback
+		}
+		return coordinate
 	}
-	return number(value, fallback)
+	coordinate := number(value, fallback)
+	if !finiteMatrixValue(coordinate) {
+		return fallback
+	}
+	return coordinate
 }
 
 func transformMarkerVectors(vectors []pathPoint, transform matrix) []pathPoint {
- out:=make([]pathPoint,len(vectors))
- for i,v:=range vectors { out[i]=pathPoint{x:transform.a*v.x+transform.c*v.y,y:transform.b*v.x+transform.d*v.y} }
- return out
+	out := make([]pathPoint, len(vectors))
+	coefficientScale := math.Max(math.Max(math.Abs(transform.a), math.Abs(transform.b)), math.Max(math.Abs(transform.c), math.Abs(transform.d)))
+	if coefficientScale == 0 || !finiteMatrixValue(coefficientScale) {
+		return out
+	}
+	for i, vector := range vectors {
+		vectorScale := math.Max(math.Abs(vector.x), math.Abs(vector.y))
+		if vectorScale == 0 || !finiteMatrixValue(vectorScale) {
+			continue
+		}
+		x, y := vector.x/vectorScale, vector.y/vectorScale
+		a, b := transform.a/coefficientScale, transform.b/coefficientScale
+		c, d := transform.c/coefficientScale, transform.d/coefficientScale
+		out[i] = pathPoint{x: a*x + c*y, y: b*x + d*y}
+	}
+	return out
 }
 func renderMarkers(dst *image.RGBA, node *svgNode, paths [][]pathPoint, closed []bool, incoming,outgoing [][]pathPoint, style svgStyle, transform matrix, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, useStack, clipStack map[string]bool, budget *temporarySurfaceBudget) error {
 	for _, spec := range []struct{attr string; position int}{ {"marker-start",0}, {"marker-mid",1}, {"marker-end",2} } {
