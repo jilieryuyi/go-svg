@@ -720,3 +720,10 @@ This slice does not claim complete closed-path marker conformance.
 | Feature slice | Status | Evidence | Remaining gap |
 |---|---|---|---|
 | Rounded-rectangle intermediate marker vertices match equivalent cubic Path geometry for auto, auto-start-reverse, and fixed-angle orientation | Differential regressions authored; unverified | `marker_test.go` — `TestRenderRoundedRectMarkerMidMatchesEquivalentCubicPath` | Execute focused/full tests; verify cubic flattening and marker tangents against a reference renderer |
+
+
+## L496 — Invalid negative geometry with markers
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Negative rect width/height and negative circle/ellipse radii do not proceed to marker rendering | Error-contract regression authored; unverified | `marker_test.go` — `TestRenderMarkersOnInvalidNegativeBasicShapesReturnsGeometryError` | Execute tests; compare invalid-value handling against SVG conformance/reference behavior |
