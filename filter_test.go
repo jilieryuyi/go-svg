@@ -36310,8 +36310,12 @@ func TestParseConvolveMatrixOrderSignDelimitedAndMalformedForms(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.raw, func(t *testing.T) {
+			kernel := "1"
+			if !tc.wantErr {
+				kernel = strings.TrimSpace(strings.Repeat("1 ", tc.wantColumns*tc.wantRows))
+			}
 			node := &svgNode{name: "feConvolveMatrix", attrs: map[string]string{
-				"order": tc.raw, "kernelMatrix": strings.Repeat("1 ", tc.wantColumns*tc.wantRows-1) + "1",
+				"order": tc.raw, "kernelMatrix": kernel,
 			}}
 			_, columns, rows, _, _, _, _, _, _, err := parseConvolveMatrix(node)
 			if tc.wantErr {
