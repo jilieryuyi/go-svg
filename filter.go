@@ -108,11 +108,11 @@ func svgFilterDependencyPlan(filter *svgNode) ([]svgFilterDependency, error) {
 			dependencies = append(dependencies, svgFilterDependency{PrimitiveIndex: consumer, SourceIndex: -1, InputName: name, InputSlot: inputSlot})
 		default:
 			if producer, ok := resultProducer[name]; ok {
-				dependencies = append(dependencies, svgFilterDependency{PrimitiveIndex: consumer, SourceIndex: producer, InputName: name})
+				dependencies = append(dependencies, svgFilterDependency{PrimitiveIndex: consumer, SourceIndex: producer, InputName: name, InputSlot: inputSlot})
 			} else {
 				// lookup() treats unresolved and forward references as the
 				// immediately preceding primitive result, regardless of slot.
-				dependencies = append(dependencies, svgFilterDependency{PrimitiveIndex: consumer, SourceIndex: previousPrimitive, InputName: "CURRENT"})
+				dependencies = append(dependencies, svgFilterDependency{PrimitiveIndex: consumer, SourceIndex: previousPrimitive, InputName: "CURRENT", InputSlot: inputSlot})
 			}
 		}
 	}
@@ -134,7 +134,7 @@ func svgFilterDependencyPlan(filter *svgNode) ([]svgFilterDependency, error) {
 			resolve(index, primitive.attrs["in"], true, "in")
 			resolve(index, primitive.attrs["in2"], false, "in2")
 		default:
-			resolve(index, primitive.attrs["in"], true)
+			resolve(index, primitive.attrs["in"], true, "in")
 		}
 		if result := strings.TrimSpace(primitive.attrs["result"]); result != "" {
 			resultProducer[result] = index
