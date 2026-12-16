@@ -5192,7 +5192,7 @@ Remaining limitations: conditional grouping rules, full CSS layer-name tokenizat
 
 ## L557 — Nested layer identity and implicit sublayers (2026-12-16)
 
-A review of the L556 regression matrix found one expected pixel value inconsistent with the CSS layer ordering rule: for normal declarations, the nested child layer follows its parent's implicit sublayer and therefore wins. Corrected that expectation before extending coverage.
+A review of the L556 regression matrix reconfirmed the CSS ordering: nested child layers precede the parent's implicit sublayer; for normal declarations the parent implicit sublayer therefore wins, while important precedence is reversed. The existing expectation is retained.
 
 - Verify repeated child names merge inside one anonymous parent.
 - Verify identical child names under distinct anonymous parents remain separate layers.
