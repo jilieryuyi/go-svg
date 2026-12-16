@@ -2651,3 +2651,30 @@ func TestGradientHrefTemplateRespectsFinalShadowingID(t *testing.T) {
 		t.Fatalf("independent Gradient was affected by shadowed href target: %#v", got)
 	}
 }
+
+// L610: nested viewport Gradient scopes must honor the document's final ID
+// map too; a later non-Gradient duplicate must shadow the earlier local paint
+// server rather than letting the nested scope resurrect it.
+func TestNestedSVGGradientScopeHonorsFinalShadowingID(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8" viewBox="0 0 16 8">
+		<defs>
+			<linearGradient id="independent"><stop offset="0" stop-color="green"/><stop offset="1" stop-color="green"/></linearGradient>
+		</defs>
+		<svg x="0" y="0" width="8" height="8" viewBox="0 0 8 8">
+			<defs>
+				<linearGradient id="nested-shadow"><stop offset="0" stop-color="blue"/><stop offset="1" stop-color="blue"/></linearGradient>
+			</defs>
+			<rect id="nested-shadow" x="0" y="0" width="1" height="1" fill="none"/>
+			<rect x="0" y="0" width="8" height="8" fill="url(#nested-shadow) red"/>
+		</svg>
+		<rect x="8" y="0" width="8" height="8" fill="url(#independent)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 16, Height: 8})
+	if err != nil { t.Fatalf("render nested Gradient with shadowed ID: %v", err) }
+	if got := img.RGBAAt(4, 4); got.R < 240 || got.G > 20 || got.A < 240 {
+		t.Fatalf("nested scope resurrected shadowed Gradient instead of red fallback: %#v", got)
+	}
+	if got := img.RGBAAt(12, 4); got.G < 240 || got.A < 240 {
+		t.Fatalf("independent outer Gradient was affected by nested duplicate ID: %#v", got)
+	}
+}
