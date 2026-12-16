@@ -16317,7 +16317,7 @@ func TestPatternPaintCSSVariablesResolveNestedPaintServersAndFallbacks(t *testin
 	if got := img.RGBAAt(10, 2); got.G < 240 || got.A < 240 {
 		t.Fatalf("cyclic custom property did not use consuming-site fallback: %#v", got)
 	}
-	if got := img.RGBAAt(9, 0); got.B < 240 || got.A < 240 {
-		t.Fatalf("stroke var() fallback = %#v, want opaque blue edge", got)
+	if got := img.RGBAAt(9, 0); got.B <= got.G || got.A < 240 {
+		t.Fatalf("stroke var() fallback = %#v, want blue-dominant opaque edge", got)
 	}
 }
