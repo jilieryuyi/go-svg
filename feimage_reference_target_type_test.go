@@ -338,3 +338,35 @@ func TestSVGFilterFeImageCanReuseFragmentAfterNestedRender(t *testing.T) {
 		t.Fatalf("reused feImage fragment pixel = %#v, want opaque green", got)
 	}
 }
+
+ 
+// L562: SVG data URI parameters and both RFC 2397 payload encodings are
+// accepted by feImage. The media-type parameter belongs to the URI metadata;
+// it must not be mistaken for part of the SVG payload.
+func TestSVGFilterFeImageDataURIMediaParametersAndEncodings(t *testing.T) {
+	const encoded = "data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%221%22%20height%3D%221%22%3E%3Crect%20width%3D%221%22%20height%3D%221%22%20fill%3D%22blue%22%2F%3E%3C%2Fsvg%3E"
+	const base64URI = "data:image/svg+xml;charset=utf-8;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxIiBoZWlnaHQ9IjEiPjxyZWN0IHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9ImJsdWUiLz48L3N2Zz4="
+	for _, tc := range []struct {
+		name string
+		href string
+	}{
+		{name: "percent encoded payload with charset parameter", href: encoded},
+		{name: "base64 payload with charset parameter", href: base64URI},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+				<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="8" primitiveUnits="userSpaceOnUse">
+					<feImage href="` + tc.href + `" x="0" y="0" width="8" height="8" preserveAspectRatio="none"/>
+				</filter></defs>
+				<rect width="8" height="8" fill="none" filter="url(#f)"/>
+			</svg>`)
+			img, err := Render(src, Options{Width: 8, Height: 8})
+			if err != nil {
+				t.Fatalf("Render() with %s: %v", tc.name, err)
+			}
+			if got := img.RGBAAt(4, 4); got.B < 240 || got.A < 240 {
+				t.Fatalf("%s pixel = %#v, want opaque blue", tc.name, got)
+			}
+		})
+	}
+}
