@@ -4095,3 +4095,9 @@ The same viewport-aware path now also handles linearGradient: x1/x2 use viewport
 When entering a nested `svg` element, the renderer now parses gradient definitions declared in that subtree against the nested viewport's user-space dimensions (viewBox width/height when present) and overlays those definitions on the inherited paint-server map for descendants. This preserves outer definitions when the nested subtree has no local gradients. Added two grouped end-to-end tests to the existing `gradient_test.go`: nested radial percentage resolution with a non-zero viewBox origin, and outer gradient availability through a nested SVG without local definitions. No new test file.
 
 Known boundary: this subtree-local parse does not yet resolve a nested gradient's href template parent when that parent is defined outside the nested subtree. Nested gradient inheritance across viewport boundaries, browser comparison, formatting, and Go test execution remain pending.
+
+## L355 — nested gradient href template resolution (2026-12-16)
+
+Nested SVG gradient parsing now receives document-wide gradient definitions as fallback templates. A local gradient can therefore inherit attributes and stop content through a multi-level href chain whose parent is declared outside the nested SVG. The scoped parser returns only definitions declared within the nested subtree, so fallback definitions do not overwrite the enclosing viewport's already-resolved paint servers. Added one end-to-end regression to the existing `gradient_test.go`; no new test file.
+
+The fallback template's raw coordinate values are resolved in the viewport where the derived gradient is used, consistent with SVG 2's userSpaceOnUse reference-time coordinate system. Remaining work: multi-level and cycle/error cases, verify external-template semantics against browser engines, and run formatting/Go tests.
