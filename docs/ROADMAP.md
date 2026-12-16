@@ -7840,3 +7840,11 @@ Status: regression authored; unverified. CI runner-allocation failures remain de
 - No acceptance claim until Go tests and independent renderer comparison are recorded.
 
 Status: regression authored; unverified.
+
+
+## L525 — Marker overflow viewport clipping (2026-12-16)
+
+- Add paired Marker fixtures for overflow hidden and visible.
+- Verify that the Marker viewport clips overflow by default/explicit hidden, while visible permits content outside the viewport.
+- Continue with Pattern tile phase under transformed Marker and host coordinate systems.
+- Status: regression authored; unverified pending Go and independent renderer runs.
