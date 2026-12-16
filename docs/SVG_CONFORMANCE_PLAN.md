@@ -4871,3 +4871,10 @@ L513 implementation update: `svgStyle` now carries inherited computed font size;
 ## L514 — Marker CSS property semantics and font metrics
 
 Implement root-computed `rem`, investigate true font x-height for `ex`, audit CSS-wide values on refX/refY, markerUnits and marker viewport invalid values, and nested context paint/currentColor propagation. Maintain one consolidated marker test file and verify with Go and browser/reference-renderer tests.
+
+
+L514 implementation update: `rem` now resolves against the computed root font size for both computed `font-size` and Marker reference coordinates. `refX`/`refY` now honor `inherit`, `initial`, and `unset` as CSS-wide values, with inherited lengths computed in the ancestor's font context. Invalid `markerUnits` falls back to the SVG initial value `strokeWidth`. Tests added to `marker_test.go` cover root `rem` rendering, CSS-wide inheritance, and invalid `markerUnits`. `ex` remains an explicit approximation pending font x-height metrics. Tests are authored but not run.
+
+## L515 — Marker viewport validation and context paint
+
+Validate marker viewport dimensions and markerUnits invalid values; inspect nested context-fill/context-stroke/currentColor inheritance through marker and use trees. Preserve consolidated tests and defer CI runner failures.
