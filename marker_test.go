@@ -9537,3 +9537,39 @@ func TestArcMarkerTangentsRemainFiniteAcrossRadiiCorrectionBoundary(t *testing.T
 		})
 	}
 }
+
+
+// L497 — rotated endpoint chords with two local components keep corrected arc tangents finite.
+func TestArcMarkerTangentsRemainFiniteForRotatedCorrectionComponents(t *testing.T) {
+	const rotation = 41.0
+	phi := rotation * math.Pi / 180
+	rotate := func(x, y float64) pathPoint {
+		return pathPoint{x: math.Cos(phi)*x - math.Sin(phi)*y, y: math.Sin(phi)*x + math.Cos(phi)*y}
+	}
+	tests := []struct {
+		name string
+		rx, ry float64
+		xRatio, yRatio float64
+	}{
+		{name: "balanced components above boundary", rx: 10, ry: 2, xRatio: 0.800001, yRatio: 0.600001},
+		{name: "x component dominates", rx: 1e120, ry: 1e-120, xRatio: 1.000001, yRatio: 1e-6},
+		{name: "y component dominates", rx: 1e-120, ry: 1e120, xRatio: 1e-6, yRatio: 1.000001},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			xp, yp := tc.rx*tc.xRatio, tc.ry*tc.yRatio
+			mid := rotate(xp, yp)
+			start := pathPoint{x: -mid.x, y: -mid.y}
+			end := pathPoint{x: mid.x, y: mid.y}
+			for _, sweep := range []bool{false, true} {
+				out, in := arcEndpointTangents(start, end, tc.rx, tc.ry, rotation, false, sweep)
+				for label, tangent := range map[string]pathPoint{"start": out, "end": in} {
+					length := math.Hypot(tangent.x, tangent.y)
+					if length == 0 || math.IsNaN(length) || math.IsInf(length, 0) {
+						t.Errorf("sweep=%v %s tangent invalid: %#v", sweep, label, tangent)
+					}
+				}
+			}
+		})
+	}
+}
