@@ -7235,3 +7235,9 @@ Added two closed-path rendering comparisons in `marker_test.go`:
 - A zero-radius arc immediately before `Z` must match the equivalent explicit line segment, including the closing join's Marker directions.
 
 The fixtures use distinct start/mid/end marker colors so differences in marker placement or orientation affect the raster. Tests remain grouped in the existing Marker module. Status: authored, not executed. Next: cover the same degenerate-arc cases immediately after a closepath followed by a new moveto/subpath, ensuring no tangent or marker vertex leaks across subpath boundaries.
+
+## 2026-12-16 — L453 post-closepath subpath tangent isolation
+
+Added a table-driven regression in the existing `marker_test.go` for zero-radius and coincident-endpoint arcs placed in a new subpath after `Z`. Each rendering is compared with an equivalent path that omits the degenerate arc. Distinct start/mid/end marker shapes make the comparison sensitive to accidental tangent or vertex inheritance from the preceding closed subpath.
+
+No new test file or production change. Status: authored, not executed. Next: broaden Path/Marker interaction coverage to quadratic and cubic segments adjacent to degenerate arcs, checking incoming/outgoing tangent selection for `marker-mid` without adding duplicate fixtures outside the existing test module.
