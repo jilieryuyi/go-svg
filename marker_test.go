@@ -11114,7 +11114,7 @@ func TestMarkerHostClipPathAndMaskCompose(t *testing.T) {
 
 // L669: Pattern-backed marker paint remains subject to both host effects.
 // The tile gap is also checked so masking/clipping does not flatten Pattern paint.
-func TestPatternMarkerPaintRespectsHostClipPathAndMask(t *testing.T) {
+func TestPatternMarkerPaintRespectsHostClipPathMaskAndFilter(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="14" height="10" viewBox="0 0 14 10">
 		<defs>
 			<pattern id="stripe" patternUnits="userSpaceOnUse" x="0" y="0" width="2" height="2">
