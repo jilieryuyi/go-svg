@@ -189,8 +189,11 @@ func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget
 	if math.IsNaN(opacity) || math.IsInf(opacity, 0) {
 		return errors.New("non-finite opacity on SVG image")
 	}
-	href := strings.TrimSpace(n.attrs["href"])
-	if href == "" { href = strings.TrimSpace(n.attrs["xlink:href"]) }
+	href, hasHref := n.attrs["href"]
+	if !hasHref {
+		href = n.attrs["xlink:href"]
+	}
+	href = strings.TrimSpace(href)
 	if err := validatePreserveAspectRatio(n); err != nil { return err }
 	inv, ok := newAffineInverse(m)
 	if !ok { return errors.New("singular transform on SVG image") }
