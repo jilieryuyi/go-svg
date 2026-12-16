@@ -142,3 +142,8 @@ The following SVG feature families have not yet been systematically compared aga
 | Area | Status | Current evidence | Remaining work |
 |---|---|---|---|
 | Percentage width/height on symbol use overrides resolve once against the containing viewport; negative percentages are ignored | Implemented; regression test authored (unexecuted) | `engine.go` — single-pass nested viewport dimensions; `use_symbol_geometry_size_override_test.go` — `TestUseSymbolPercentageOverridesResolveOnceAndNegativePercentagesAreIgnored` | Execute symbol/use and nested-SVG suites; cover percentage offsets, nested viewport bases, CSS geometry interactions, and additional supported length units |
+
+
+| Area | Status | Current evidence | Remaining work |
+|---|---|---|---|
+| `<use>` percentage x/y positions resolve against the containing viewport | Implemented; regression test authored (unexecuted) | `engine.go` — use instance translation from active viewport dimensions; `use_symbol_geometry_size_override_test.go` — `TestUseSymbolPercentageXAndYResolveAgainstContainingViewport` | Execute; verify nearest ancestral viewport with nested SVG/viewBox, CSS geometry properties, and transforms/effects |
