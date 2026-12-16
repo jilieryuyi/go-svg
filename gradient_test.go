@@ -1190,3 +1190,56 @@ func TestUserSpaceLinearGradientDefaultEndpointUsesViewportWidth(t *testing.T) {
 		t.Fatalf("default linear endpoints = (%g,%g)-(%g,%g), want (0,0)-(320,0)", g.x1, g.y1, g.x2, g.y2)
 	}
 }
+
+// L354: gradients defined inside a nested SVG use that SVG's own viewBox
+// dimensions for percentage lengths, not the outer document's viewport.
+func TestRenderNestedSVGGradientPercentagesUseNearestViewport(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="120" viewBox="0 0 240 120">
+		<rect width="240" height="120" fill="white"/>
+		<svg x="20" y="10" width="200" height="100" viewBox="10 20 100 50">
+			<defs><radialGradient id="nested" gradientUnits="userSpaceOnUse"
+				cx="50%" cy="50%" r="50%">
+				<stop stop-color="red"/><stop offset="1" stop-color="blue"/>
+			</radialGradient></defs>
+			<rect x="10" y="20" width="100" height="50" fill="url(#nested)"/>
+		</svg>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 240, 120
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	center := color.NRGBAModel.Convert(img.At(120, 60)).(color.NRGBA)
+	edge := color.NRGBAModel.Convert(img.At(30, 60)).(color.NRGBA)
+	if center.R <= center.B {
+		t.Fatalf("nested viewport gradient center should be red-dominant: %#v", center)
+	}
+	if edge.B <= edge.R {
+		t.Fatalf("nested viewport gradient edge should be blue-dominant: %#v", edge)
+	}
+}
+
+// L354: a nested SVG with no local gradients must preserve outer gradient
+// definitions rather than replacing the inherited paint-server map.
+func TestRenderNestedSVGWithoutGradientsKeepsOuterGradient(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50" viewBox="0 0 100 50">
+		<defs><linearGradient id="outer" gradientUnits="userSpaceOnUse" x1="0" x2="100">
+			<stop stop-color="red"/><stop offset="1" stop-color="blue"/>
+		</linearGradient></defs>
+		<svg x="10" y="5" width="80" height="40" viewBox="0 0 80 40">
+			<rect width="80" height="40" fill="url(#outer)"/>
+		</svg>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 100, 50
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	left := color.NRGBAModel.Convert(img.At(15, 25)).(color.NRGBA)
+	right := color.NRGBAModel.Convert(img.At(85, 25)).(color.NRGBA)
+	if left.R <= left.B || right.B <= right.R {
+		t.Fatalf("outer gradient should remain available in nested viewport: left=%#v right=%#v", left, right)
+	}
+}
