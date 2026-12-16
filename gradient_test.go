@@ -2428,3 +2428,48 @@ func TestGradientStopColorInheritedAndUnsetPreservePrecision(t *testing.T) {
 		})
 	}
 }
+
+
+// L377: custom properties and currentColor resolve through the complete
+// document ancestor chain, with the nearest custom-property declaration winning.
+func TestGradientAncestorCustomPropertiesAndCurrentColor(t *testing.T) {
+	for _, fixture := range []struct {
+		name string
+		markup string
+		want [4]float64
+	}{
+		{
+			name: "custom property inherited from root",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" style="--brand: color(srgb 0.12345 0.23456 0.34567 / 0.81)"><defs><linearGradient id="g"><stop offset="0" stop-color="var(--brand)"/><stop offset="1" stop-color="black"/></linearGradient></defs></svg>`,
+			want: [4]float64{0.12345, 0.23456, 0.34567, 0.81},
+		},
+		{
+			name: "nearest ancestor custom property wins",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" style="--brand: color(srgb 0.1 0.2 0.3)"><defs style="--brand: color(srgb 0.4 0.5 0.6 / 0.7)"><linearGradient id="g"><stop offset="0" stop-color="var(--brand)"/><stop offset="1" stop-color="black"/></linearGradient></defs></svg>`,
+			want: [4]float64{0.4, 0.5, 0.6, 0.7},
+		},
+		{
+			name: "stop-local custom property shadows ancestors",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" style="--brand: color(srgb 0.1 0.2 0.3)"><defs><linearGradient id="g" style="--brand: color(srgb 0.4 0.5 0.6)"><stop offset="0" style="--brand: color(srgb 0.7 0.8 0.9 / 0.6)" stop-color="var(--brand)"/><stop offset="1" stop-color="black"/></linearGradient></defs></svg>`,
+			want: [4]float64{0.7, 0.8, 0.9, 0.6},
+		},
+		{
+			name: "currentColor inherited from root",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" color="color(srgb 0.31415 0.27182 0.16180 / 0.618)"><defs><linearGradient id="g"><stop offset="0" stop-color="currentColor"/><stop offset="1" stop-color="black"/></linearGradient></defs></svg>`,
+			want: [4]float64{0.31415, 0.27182, 0.16180, 0.618},
+		},
+	} {
+		t.Run(fixture.name, func(t *testing.T) {
+			root, err := parseSVG(strings.NewReader(fixture.markup))
+			if err != nil { t.Fatal(err) }
+			g := parseGradients(root)["g"]
+			if g == nil || len(g.stops) != 2 { t.Fatalf("gradient stops = %#v", g) }
+			got := gradientStopRGBA(g.stops[0])
+			for i := range fixture.want {
+				if math.Abs(got[i]-fixture.want[i]) > 1e-12 {
+					t.Fatalf("channel %d = %.15f, want %.15f", i, got[i], fixture.want[i])
+				}
+			}
+		})
+	}
+}
