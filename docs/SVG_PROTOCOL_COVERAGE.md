@@ -2949,3 +2949,8 @@ Added grouped public-render regressions in the existing `marker_test.go`:
 - A `non-scaling-stroke` path under combined translation, rotation, and non-uniform scale must render identically to the equivalent path authored directly in world coordinates, including marker-end orientation and footprint.
 
 No production change was justified by inspection. These cases are authored and committed but not runtime-verified; do not count them as passing until focused and full Go tests run. The test-file count is unchanged.
+
+
+### L481 — Marker percentage reference coordinates with nontrivial viewBox
+
+Added a consolidated render-level comparison in `marker_test.go`: a non-zero-origin, non-square marker viewBox with `xMidYMid meet` compares `refX="50%"` / `refY="25%"` against numeric viewBox-unit equivalents `refX="4"` / `refY="1"`. The full raster is compared, not only a helper return value. No production code changed. Runtime execution and independent-renderer validation remain pending; status Partial / unverified.
