@@ -3267,3 +3267,6 @@ Filter dependency-analysis follow-up (2026-12-16): `filter_test.go` now covers t
 
 
 Filter dependency-analysis follow-up (2026-12-16): added `TestSVGFilterRequiredPrimitiveInputRegionsClippedPropagatesBlurThroughMerge` in the existing `filter_test.go`. It checks reverse propagation from a clipped `feMerge` output across two named producers: a Gaussian-blurred branch expands its upstream raw-source requirement by kernel support, while a second flood branch remains output-sized and clipped to its own producer subregion. This is source-level regression coverage only; it does not establish runtime acceptance or a numeric SVG conformance percentage.
+
+
+Filter dependency-analysis follow-up (2026-12-16): added `TestSVGFilterRequiredPrimitiveInputRegionsClippedPropagatesDisplacementThroughMerge` in the existing `filter_test.go`. It verifies a merge consuming a named `feDisplacementMap` output and a second producer, with distinct reverse requirements for the expanded primary source and output-sized secondary displacement map. This is source-level regression coverage only; it does not establish runtime acceptance or a numeric SVG conformance percentage.
