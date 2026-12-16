@@ -7002,3 +7002,40 @@ func TestMarkerAutoStartReverseOrientation(t *testing.T) {
 		})
 	}
 }
+
+
+// L538 — auto-start-reverse orientation is checked through actual marker painting.
+func TestMarkerAutoStartReverseRenderedGeometry(t *testing.T) {
+	render := func(attribute, orient string) (image.Image, error) {
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="28">
+			<defs><marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6"
+				refX="0" refY="2" orient="` + orient + `">
+				<path d="M0 0 L5 2 L0 4 Z" fill="red"/>
+			</marker></defs>
+			<path d="M10 10 L20 10 L20 20" fill="none" stroke="none" ` + attribute + `="url(#arrow)"/>
+		</svg>`)
+		return Render(src, Options{Width: 32, Height: 28})
+	}
+	for _, tc := range []struct {
+		position string
+		baseline string
+	}{
+		{position: "marker-start", baseline: "180"},
+		{position: "marker-mid", baseline: "auto"},
+		{position: "marker-end", baseline: "auto"},
+	} {
+		t.Run(tc.position, func(t *testing.T) {
+			got, err := render(tc.position, "auto-start-reverse")
+			if err != nil { t.Fatalf("Render(auto-start-reverse): %v", err) }
+			want, err := render(tc.position, tc.baseline)
+			if err != nil { t.Fatalf("Render(%s): %v", tc.baseline, err) }
+			for y := 0; y < 28; y++ {
+				for x := 0; x < 32; x++ {
+					a := color.NRGBAModel.Convert(got.At(x, y)).(color.NRGBA)
+					b := color.NRGBAModel.Convert(want.At(x, y)).(color.NRGBA)
+					if a != b { t.Fatalf("auto-start-reverse %s differs from equivalent orientation at (%d,%d): got %#v want %#v", tc.position, x, y, a, b) }
+				}
+			}
+		})
+	}
+}
