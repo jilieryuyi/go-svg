@@ -6355,3 +6355,8 @@ Added integration coverage proving that `<use>` resolves percent-encoded punctua
 ### SVG protocol increment — L336
 
 Corrected a contradictory <use> test expectation and documented the cross-element audit. Keep SVG2 href authoritative whenever present; use xlink:href only when href is absent. Next add integration tests for Gradient and Pattern inheritance with empty and missing href, then audit <image> and <feImage> attribute edge cases.
+
+
+### SVG protocol increment — L337
+
+Added empty-href versus xlink:href regression coverage for Gradient and Pattern. Next audit <image> and <feImage> for the same attribute-presence semantics, malformed/empty fragments, and resource-budget cleanup. Runtime execution remains pending.
