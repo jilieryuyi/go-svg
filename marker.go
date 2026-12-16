@@ -446,9 +446,13 @@ func markerOverflowCascadeValue(marker *svgNode) string {
 			filtered := candidates[:0]
 			for _, item := range candidates { if item.layer != "__inline__" { filtered = append(filtered, item) } }
 			candidates = filtered
-		} else if best.origin == 1 && best.layer != "" {
+		} else if best.origin == 1 {
 			filtered := candidates[:0]
-			for _, item := range candidates { if !(item.origin == 1 && item.layer == best.layer) { filtered = append(filtered, item) } }
+			for _, item := range candidates {
+				// Unlayered author declarations form the implicit outer layer.
+				if item.origin == 1 && item.layer == best.layer { continue }
+				filtered = append(filtered, item)
+			}
 			candidates = filtered
 		} else {
 			// No lower author layer remains; roll back to the UA marker rule.
