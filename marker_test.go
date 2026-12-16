@@ -5966,3 +5966,45 @@ func TestMarkerPatternTransformComposesWithMarkerOrientation(t *testing.T) {
 		}
 	}
 }
+
+
+// L527 — Marker instances translated by whole Pattern periods must preserve
+// the same local tile phase and color sampling.
+func TestMarkerPatternTilePhaseStableAcrossInstances(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="16">
+		<defs>
+			<pattern id="phase-pattern" patternUnits="userSpaceOnUse"
+				patternContentUnits="userSpaceOnUse" x="0" y="0" width="4" height="4">
+				<rect width="2" height="4" fill="red"/>
+				<rect x="2" width="2" height="4" fill="blue"/>
+			</pattern>
+			<marker id="phase-marker" markerUnits="userSpaceOnUse"
+				markerWidth="8" markerHeight="8" viewBox="0 0 8 8"
+				refX="0" refY="4" orient="0">
+				<rect width="8" height="8" fill="url(#phase-pattern)"/>
+			</marker>
+		</defs>
+		<path d="M4 8 H8" fill="none" stroke="none" marker-end="url(#phase-marker)"/>
+		<path d="M16 8 H20" fill="none" stroke="none" marker-end="url(#phase-marker)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 32, Height: 16})
+	if err != nil {
+		t.Fatalf("Render(Marker Pattern tile phase stability): %v", err)
+	}
+	red := color.NRGBA{R: 255, A: 255}
+	blue := color.NRGBA{B: 255, A: 255}
+	for _, sample := range []struct {
+		name string
+		x, y int
+		want color.NRGBA
+	}{
+		{"first marker red phase", 5, 5, red},
+		{"second marker red phase", 17, 5, red},
+		{"first marker blue phase", 7, 5, blue},
+		{"second marker blue phase", 19, 5, blue},
+	} {
+		if got := color.NRGBAModel.Convert(img.At(sample.x, sample.y)).(color.NRGBA); got != sample.want {
+			t.Errorf("%s at (%d,%d): got %#v, want %#v", sample.name, sample.x, sample.y, got, sample.want)
+		}
+	}
+}
