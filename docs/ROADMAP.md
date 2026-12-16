@@ -8044,3 +8044,14 @@ Status: rendered regression authored on `main`; no production change. Runtime an
 - Do not change production code without a reproducible failure. Acceptance requires focused/full Go tests, vet, and independent SVG renderer comparisons; defer GitHub Actions runner-allocation errors.
 
 Status: source regressions committed on `main`; execution and independent-renderer validation remain pending.
+
+
+## L540 — SVG 2 auto-start-reverse on Bezier endpoint tangents (2026-12-16)
+
+- Verify actual rendered marker-start orientation on cubic and quadratic Bezier paths.
+- Include a cubic whose first control point equals the start point, requiring the first usable derivative/control direction to determine the tangent.
+- Compare `orient="auto-start-reverse"` with the equivalent explicit reversed angle on the same geometry.
+- Keep the cases grouped in `marker_test.go`; no new test file.
+- Production changes require a reproducible mismatch. Runtime, full-suite, vet, and independent-renderer acceptance remain mandatory; defer GitHub CI runner-allocation errors.
+
+Status: rendered source regressions committed on `main`; execution and reference-renderer validation pending.
