@@ -8635,3 +8635,6 @@ L586 follow-up (2026-12-16): corrected the clipped reverse-region path so `feTil
 
 
 L587 implementation started (2026-12-16): extended the grouped dependency-region matrix with a chained fan-in case where one named producer feeds both a direct `feBlend` secondary input and an `feOffset`-transformed primary input. The expected region is the union of the direct and translated dependencies, guarding against last-edge-wins behavior. Kept in `filter_test.go`. Runtime verification remains pending; continue with empty/disjoint producer regions, multi-node Merge chains, and graph fallback boundaries.
+
+
+L587 follow-up (2026-12-16): expanded the existing grouped filter dependency tests with `TestSVGFilterRequiredPrimitiveInputRegionsClipsMergeFanInMatrix`. The case exercises five MergeNode edges: two distinct named producers with separated subregions, an empty producer region, a repeated alias to the first producer, and the built-in SourceGraphic input. It asserts independent producer clipping, preservation of empty regions, alias union, and built-in filter-region clipping. No additional test file was created. Source-authored only; runtime Go tests and independent renderer comparison remain pending.
