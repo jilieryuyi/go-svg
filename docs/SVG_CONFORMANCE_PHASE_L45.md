@@ -353,3 +353,18 @@ Status: authored and committed; Go execution, gofmt, vet, and independent-render
 ### Next increment L483
 
 Audit closed and open subpath marker semantics in the same compound path: ensure start/end markers attach to the first and last vertices of the path data, while mid markers cover internal vertices and subpath boundaries according to SVG marker rules. Add focused raster assertions for each position and do not duplicate the affine-equivalence fixture.
+
+
+## L483 — Marker endpoint semantics across compound and closed subpaths (2026-12-16)
+
+The SVG 2 marker rules specify that `marker-start` and `marker-end` refer to the first and last vertices of the complete path data, while `marker-mid` applies to every other vertex. Added three focused render-level tests to the existing `marker_test.go`:
+
+- `TestRenderMarkerStartAndEndUseWholeCompoundPathEndpoints` checks that start/end markers are not repeated at the endpoints of later/earlier open subpaths.
+- `TestRenderMarkerMidCoversInteriorVerticesAcrossSubpathBoundary` checks both interior vertices adjacent to a subpath boundary and excludes the complete-path endpoints.
+- `TestRenderClosedCompoundPathMarkersKeepGlobalEndpoints` checks global start/end placement for a path containing two closed subpaths.
+
+The current index-selection logic agrees with the cited SVG 2 rule, so no production change is made in this test-only increment. Tests are authored but not executed; pixel assertions remain unverified.
+
+### Next increment L484
+
+Audit marker painting order and overlapping markers at closed-subpath vertices, especially the interaction between marker-mid and the global marker-start/marker-end positions. Add a raster fixture with distinguishable marker artwork/colors so ordering and coincident placement are observable.
