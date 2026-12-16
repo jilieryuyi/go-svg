@@ -145,3 +145,18 @@ func TestDecodeSVGFragmentIdentifier(t *testing.T) {
 		}
 	}
 }
+
+func TestParseSVGPaintReferencePercentEncodedFragment(t *testing.T) {
+	ref, fallback, valid := parseSVGPaintReference("url(#paint%2Dserver) blue", parseColor("red"))
+	if !valid || ref != "paint-server" || fallback == nil {
+		t.Fatalf("parseSVGPaintReference() = (%q, %#v, %v), want decoded local ref and blue fallback", ref, fallback, valid)
+	}
+	if got := color.NRGBAModel.Convert(fallback).(color.NRGBA); got.B == 0 {
+		t.Fatalf("fallback = %#v, want blue", got)
+	}
+	for _, raw := range []string{"url(#bad%2) red", "url(#bad%C3%28) red"} {
+		if _, _, valid := parseSVGPaintReference(raw, nil); valid {
+			t.Errorf("parseSVGPaintReference(%q) unexpectedly accepted malformed fragment encoding", raw)
+		}
+	}
+}
