@@ -1,0 +1,50 @@
+# SVG Conformance Phase L43 — Viewport overflow and test consolidation
+
+Date: 2026-12-16
+
+## Development constraints
+
+- Work directly on `main`; do not create branches or pull requests.
+- Keep the runtime dependency set within the Go standard library and preserve the public API.
+- Treat GitHub Actions runner-allocation failures as infrastructure noise during this development window; never describe an unexecuted check as passing.
+- Keep tests for the same implementation module together in one descriptive `*_test.go` file. Add cases to the existing module test file instead of creating one-file-per-regression tests.
+- When consolidating historical tests, preserve every test and helper, merge imports, check for duplicate declarations, and remove the donor file only after the consolidated file is written.
+
+## Completed in this slice
+
+The following legacy test files have been folded into their owning module suites without intentionally changing test logic:
+
+| Destination | Consolidated file |
+|---|---|
+| `path_parser_test.go` | `arc_test.go` |
+| `geometry_bounds_test.go` | `cubic_bounds_regression_test.go` |
+| `stroke_test.go` | `dash_array_limits_test.go` |
+| `paint_test.go` | `current_color_test.go` |
+
+This removes four standalone test files while retaining their cases in the module-level suites. The Go test suite has not been executed in this environment; this change is source consolidation, not a test-pass claim.
+
+## L43 — SVG viewport overflow and clipping audit
+
+The current SVG 2 editor's draft activity includes clarifications around overflow behavior for nested `svg`, `symbol`, and `marker` viewports. The next implementation slice is to audit the renderer's viewport establishment and clipping boundaries against the SVG 2 viewport/overflow rules, while keeping SVG 1.1 behavior separately traceable.
+
+### Work order
+
+1. Trace root and nested `svg` viewport creation, `viewBox` mapping, and overflow clipping.
+2. Trace `symbol` instantiation through `use`, including viewport dimensions, `preserveAspectRatio`, and clipping.
+3. Trace marker viewport clipping independently from marker geometry and host clipping.
+4. Add a compact table-driven pixel matrix for default overflow, explicit `visible`, and clipping values where the selected SVG edition defines them; include nested transforms and non-zero `viewBox` origins.
+5. Add malformed/degenerate viewport and extreme-coordinate cases to preserve bounded behavior.
+6. Compare canonical fixtures with an independent renderer when available; keep authored, executed, and reference-compared evidence separate.
+
+### Acceptance criteria
+
+- Each case is linked to the applicable SVG 1.1 or SVG 2 clause.
+- Viewport clipping is applied at the correct coordinate-space boundary and composes with ancestor clips, masks, and group opacity.
+- No viewport or marker surface is allocated outside existing render/pixel budgets.
+- Tests are grouped in the existing viewport/marker module test files; do not create a separate file for each case.
+- Run focused and full `go test ./...` plus `go vet ./...` when a compatible Go environment is available.
+- Do not publish a global SVG coverage percentage until the S0 clause-level denominator and explicit static-rendering exclusions are fixed.
+
+## Following slices
+
+After L43, continue the S0 clause inventory and close the existing unverified acceptance gates in Pattern, Filter Lighting, and Background inputs. Then audit text/font support and explicitly classify interactive, animated, scripted, accessibility-only, and external-resource-dependent behavior as excluded or separately scoped. A 100% target applies only to a clearly defined static-rendering profile, not all of SVG 1.1/2.

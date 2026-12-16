@@ -47,7 +47,9 @@ Set one output dimension to zero to derive it from the SVG viewport aspect ratio
 ## Development direction
 
 The staged implementation plan, current phase status, CI release gates, and
-acceptance criteria are maintained in [docs/ROADMAP.md](docs/ROADMAP.md).
+acceptance criteria are maintained in [docs/ROADMAP.md](docs/ROADMAP.md). The
+current focused conformance slice and next implementation queue are tracked in
+[docs/SVG_CONFORMANCE_PHASE_L43.md](docs/SVG_CONFORMANCE_PHASE_L43.md).
 The broader SVG 1.1 / SVG 2 clause-level coverage inventory and staged conformance
 workstreams are defined in [docs/SVG_CONFORMANCE_PLAN.md](docs/SVG_CONFORMANCE_PLAN.md).
 Pattern slice clipping follow-up coverage is tracked in [docs/PATTERN_SLICE_CLIPPING.md](docs/PATTERN_SLICE_CLIPPING.md). Pattern implementation and regression inventory are substantially complete,
