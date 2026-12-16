@@ -3229,6 +3229,7 @@ func computedFontSize(raw string, parent float64) float64 {
 
 func styleFor(n *svgNode, parent svgStyle) svgStyle {
 	s := parent
+	if s.fontSize <= 0 || !finiteMatrixValue(s.fontSize) { s.fontSize = 16 }
 	s.nonScalingStroke = false
 	property := func(key string) (string, bool) { return styleProperty(n,key) }
 	if value, ok := property("font-size"); ok { if strings.EqualFold(value,"initial") { s.fontSize=16 } else if !strings.EqualFold(value,"inherit") && !strings.EqualFold(value,"unset") { s.fontSize=computedFontSize(value,parent.fontSize) } }
