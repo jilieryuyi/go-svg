@@ -8095,3 +8095,13 @@ Status: source regression committed on `main`; execution and independent rendere
 - Keep the regression in the existing `marker_test.go`.
 
 Status: source regression committed on `main`; execution and independent renderer validation pending.
+
+
+## L545 — non-scaling marker skew and position semantics (2026-12-16)
+
+- Cover `skewX` and `skewY` on an oblique path with `vector-effect="non-scaling-stroke"`.
+- Compare `marker-start` auto-start-reverse against the explicitly calculated reversed device-space tangent.
+- Verify `marker-mid` and `marker-end` are not reversed by auto-start-reverse.
+- Keep the cases grouped in the existing `marker_test.go`.
+
+Status: source regression committed on `main`; execution and independent renderer validation pending.
