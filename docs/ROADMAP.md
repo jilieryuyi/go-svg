@@ -9645,3 +9645,23 @@ Acceptance: all existing SVG geometry call sites that use the shared property re
 5. Keep tests grouped in existing module test files; no new test file. Runtime and independent-renderer validation remain required.
 
 Acceptance: supported SVG CSS geometry properties have a consistent computed-value path across every consumer, with no raw-attribute bypass in measurement or painting.
+
+
+### L686 progress — invalid computed CSS geometry regression matrix (2026-12-17)
+
+- Added grouped negative-path coverage for `line` geometry: missing and cyclic `var()` values use the initial coordinate value and do not revive overridden presentation attributes.
+- Added grouped negative-path coverage for `<use>` x/y: missing and cyclic custom-property values compute to zero rather than falling back to the XML x/y attributes. Both geometry bounds and raster output are asserted.
+- Existing L685 positive-path tests cover stylesheet/inherited custom properties, line endpoints, use placement, symbol viewport dimensions, and geometry/raster parity. Raw x1/y1/x2/y2 attribute reads have been removed from the renderer and bounds paths.
+- Tests remain consolidated in existing `engine_viewport_test.go` and `use_test.go`; no new test file.
+
+**Status: source committed, not executed.** Focused/full Go tests, vet, and independent renderer comparison remain pending.
+
+## Next phase — L687: geometry property cascade and CSS-wide keyword audit
+
+1. Verify the shared geometry resolver applies CSS-wide keywords (`inherit`, `initial`, `unset`, `revert`, `revert-layer`) according to property inheritance and cascade support, rather than treating them as numeric lengths.
+2. Add grouped cascade tests for geometry properties on basic shapes, lines, images, and `use`, including stylesheet versus presentation attribute versus inline style precedence and duplicate declarations.
+3. Verify custom-property substitution occurs after cascade winner selection and that invalid-at-computed-value declarations do not resurrect lower-priority declarations.
+4. Keep the scope limited to implemented CSS grammar and supported geometry properties; record unsupported cascade layers or keyword behavior explicitly rather than claiming full CSS conformance.
+5. Keep tests in existing module test files. Runtime, full-suite, vet, and independent renderer validation remain required.
+
+Acceptance: geometry properties have documented, consistent cascade and computed-value behavior across their supported element families.
