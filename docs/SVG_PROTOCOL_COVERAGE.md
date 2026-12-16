@@ -3791,3 +3791,6 @@ L521 nested-use follow-up: objectBoundingBox geometry traversal now propagates v
 
 
 L521 nested-SVG follow-up: geometry bounds for nested `<svg>` elements now include their viewport placement and viewBox/preserveAspectRatio mapping, while descendant percentages use the nested user-coordinate viewport. Added `TestClipPathObjectBoundingBoxNestedSVGInSymbolViewport` in the existing `clip_test.go`. Commits: `98e55ed`, `d5b5c26`. **Implemented — unverified**; runtime tests and external renderer comparison remain outstanding.
+
+
+L521 nested viewport overflow follow-up: objectBoundingBox geometry for referenced nested `<svg>` elements now respects viewport clipping for non-visible overflow, including transformed viewport rectangles. Added `TestClipPathObjectBoundingBoxRespectsNestedSVGOverflow` in the existing `clip_test.go`. Commits: `1a64c56`, `bbb7d90`. **Implemented — unverified**; Go tests and independent renderer comparison remain outstanding.
