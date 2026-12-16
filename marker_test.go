@@ -4844,3 +4844,10 @@ func TestRenderMarkerRemReferenceMatchesRootFontSize(t *testing.T) {
 	}
 	assertMarkerImagesEqual(t,render(t,"1rem"),render(t,"24"),"1rem resolves against the 24px root font size")
 }
+
+
+func TestRenderInvalidMarkerUnitsDefaultsToStrokeWidth(t *testing.T) {
+	invalid:=renderMarkerIntegrationFixture(t,"unknown-units","3","hidden")
+	defaulted:=renderMarkerIntegrationFixture(t,"strokeWidth","3","hidden")
+	assertMarkerImagesEqual(t,invalid,defaulted,"invalid markerUnits defaults to strokeWidth")
+}
