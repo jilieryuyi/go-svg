@@ -652,7 +652,7 @@ func TestRootSVGMinMaxSizingConstraintsAffectIntrinsicViewport(t *testing.T) {
 		style="min-width:40px; max-height:5px">
 		<rect width="100%" height="100%" fill="red"/>
 	</svg>`)
-	root, err := parseSVG(bytes.NewReader(src))
+	root, err := parseSVG(strings.NewReader(string(src)))
 	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
 	if gotW, gotH := rootSVGIntrinsicSize(root, 100, 100); gotW != 40 || gotH != 5 {
 		t.Fatalf("root intrinsic used size = (%g,%g), want min-width/max-height constrained (40,5)", gotW, gotH)
