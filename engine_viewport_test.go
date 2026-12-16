@@ -963,3 +963,75 @@ func TestRootPreserveAspectRatioDeferDoesNotChangeAlignment(t *testing.T) {
 		}
 	}
 }
+
+
+// L424: invalid alignment/mode tokens are rejected rather than silently
+// normalized; defer requires exactly one following alignment and none still
+// accepts only the defined optional meetOrSlice token.
+func TestPreserveAspectRatioParserBoundaries(t *testing.T) {
+	for _, tc := range []struct {
+		value string
+		wantError bool
+	}{
+		{value: ""},
+		{value: "xMidYMid"},
+		{value: "xMinYMax slice"},
+		{value: "none meet"},
+		{value: "none slice"},
+		{value: "defer xMaxYMax meet"},
+		{value: "defer"},
+		{value: "defer xMidYMid extra"},
+		{value: "xCenterYMid"},
+		{value: "xMinYMin stretch"},
+		{value: "xMinYMin meet slice"},
+		{value: "none stretch"},
+	} {
+		t.Run(tc.value, func(t *testing.T) {
+			_, _, err := parsePreserveAspectRatio(tc.value)
+			if (err != nil) != tc.wantError {
+				t.Fatalf("parsePreserveAspectRatio(%q) error = %v, wantError %v", tc.value, err, tc.wantError)
+			}
+		})
+	}
+}
+
+// L424: nested SVG viewBox mapping uses the same cascade as the root mapping.
+// Inline style wins over a matching stylesheet declaration.
+func TestNestedSVGPreserveAspectRatioUsesCSSCascade(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		inline string
+		painted [2]int
+		gutter [2]int
+	}{
+		{name: "stylesheet left alignment", painted: [2]int{5, 40}, gutter: [2]int{115, 40}},
+		{name: "inline right alignment", inline: ` style="preserveAspectRatio: xMaxYMax meet"`, painted: [2]int{115, 40}, gutter: [2]int{5, 40}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80"><style>#nested { preserveAspectRatio: xMinYMin meet; }</style><svg id="nested" width="120" height="80" viewBox="0 0 100 100"` + tc.inline + `><rect width="100" height="100" fill="red"/></svg></svg>`)
+			img, err := Render(src, Options{Width: 120, Height: 80})
+			if err != nil { t.Fatalf("Render() error = %v", err) }
+			if got := img.RGBAAt(tc.painted[0], tc.painted[1]); got != (color.RGBA{R:255,A:255}) {
+				t.Errorf("painted point (%d,%d) = %#v", tc.painted[0], tc.painted[1], got)
+			}
+			if got := img.RGBAAt(tc.gutter[0], tc.gutter[1]); got != (color.RGBA{}) {
+				t.Errorf("gutter point (%d,%d) = %#v, want transparent", tc.gutter[0], tc.gutter[1], got)
+			}
+		})
+	}
+}
+
+// L424: an invalid effective preserveAspectRatio value is reported as a
+// rendering error rather than silently falling back to an unrelated mapping.
+func TestInvalidRootPreserveAspectRatioReturnsError(t *testing.T) {
+	for _, declaration := range []string{
+		`preserveAspectRatio="xCenterYMid"`,
+		`style="preserveAspectRatio: xMinYMin stretch"`,
+		`style="preserveAspectRatio: defer"`,
+	} {
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100" ` + declaration + `><rect width="100" height="100" fill="red"/></svg>`)
+		if _, err := Render(src, Options{Width: 80, Height: 80}); err == nil {
+			t.Errorf("Render(%s) error = nil, want invalid preserveAspectRatio error", declaration)
+		}
+	}
+}
