@@ -3284,25 +3284,78 @@ func styleProperty(n *svgNode,key string)(string,bool){
 }
 
 
-// cssCustomPropertyValue returns the cascaded value of a custom property. Unlike
-// ordinary CSS properties, custom property names are case-sensitive and their
-// computed values inherit by default.
+// cssCustomPropertyValue resolves a custom property's winning author declaration.
+// Custom property names remain case-sensitive; layer ordering is reversed for
+// important declarations, while inline declarations participate at style-attribute
+// specificity. Missing declarations inherit from the nearest ancestor.
 func cssCustomPropertyValue(n *svgNode, name string) (string, bool) {
  if n == nil { return "", false }
- value, found, important, _, _, _, _ := stylesheetProperty(n, name)
- inlineValue, inlineFound, inlineImportant := "", false, false
+ type candidate struct {
+  value string
+  important bool
+  layerRank int
+  inline bool
+  ids, classes, types int
+  ruleOrder, declarationOrder int
+  found bool
+ }
+ best := candidate{}
+ consider := func(c candidate) {
+  better := !best.found
+  if best.found {
+   switch {
+   case c.important != best.important:
+    better = c.important
+   case c.layerRank != best.layerRank:
+    better = c.layerRank > best.layerRank
+   case c.inline != best.inline:
+    better = c.inline
+   case c.ids != best.ids:
+    better = c.ids > best.ids
+   case c.classes != best.classes:
+    better = c.classes > best.classes
+   case c.types != best.types:
+    better = c.types > best.types
+   case c.ruleOrder != best.ruleOrder:
+    better = c.ruleOrder > best.ruleOrder
+   default:
+    better = c.declarationOrder >= best.declarationOrder
+   }
+  }
+  if better { c.found = true; best = c }
+ }
+ root := n
+ for root != nil && root.parent != nil { root = root.parent }
+ for _, rule := range collectCSSRules(root) {
+  if !matchCSSSelector(n, rule.selector) { continue }
+  value, ok := rule.declarations[name]
+  if !ok { continue }
+  layerRank := 1 << 30
+  if rule.layer != "" {
+   layerRank = rule.layerOrder
+   if rule.important[name] { layerRank = (1 << 30) - rule.layerOrder }
+  } else if rule.important[name] {
+   layerRank = -1
+  }
+  consider(candidate{value:value, important:rule.important[name], layerRank:layerRank,
+   ids:rule.ids, classes:rule.classes, types:rule.types,
+   ruleOrder:rule.order, declarationOrder:rule.declarationOrder[name]})
+ }
+ inlineOrder := 0
  for _, declaration := range splitCSSDeclarations(stripCSSComments(n.attrs["style"])) {
   property, rawValue, ok := splitCSSPropertyValue(declaration)
-  if !ok { continue }
-  key, ok := decodeCSSPropertyName(property)
-  if !ok || key != name { continue }
-  rawValue, isImportant := stripCSSImportantDeclaration(rawValue)
-  if !inlineFound || isImportant || !inlineImportant {
-   inlineValue, inlineFound, inlineImportant = rawValue, true, isImportant
+  if ok {
+   key, valid := decodeCSSPropertyName(property)
+   if valid && key == name {
+    value, important := stripCSSImportantDeclaration(rawValue)
+    layerRank := 1 << 30
+    if important { layerRank = -1 }
+    consider(candidate{value:value, important:important, layerRank:layerRank, inline:true, declarationOrder:inlineOrder})
+   }
   }
+  inlineOrder++
  }
- if inlineFound && (!important || inlineImportant) { return inlineValue, true }
- if found { return value, true }
+ if best.found { return best.value, true }
  return cssCustomPropertyValue(n.parent, name)
 }
 
@@ -3387,8 +3440,10 @@ func resolveCSSVariablesWithStack(n *svgNode, raw string, stack map[string]bool,
    close, ok := cssVarFunctionEnd(raw, i+3)
    if !ok { return "", fmt.Errorf("malformed CSS var() function") }
    name, fallback, hasFallback, valid := cssVarArguments(raw[i+4:close])
-   if !valid || !strings.HasPrefix(name, "--") || len(name) <= 2 || strings.ContainsAny(name, " \t\r\n,()") {
-    return "", fmt.Errorf("invalid CSS var() argument")
+   if !valid { return "", fmt.Errorf("invalid CSS var() argument") }
+   name, valid = decodeCSSPropertyName(name)
+   if !valid || !strings.HasPrefix(name, "--") || len(name) <= 2 {
+    return "", fmt.Errorf("invalid CSS custom property name in var()")
    }
    replacement, exists := cssCustomPropertyValue(n, name)
    var resolved string

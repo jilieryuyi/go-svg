@@ -709,3 +709,21 @@ Status: source and regression tests committed — not executed. Full CSS tokeniz
 3. Implement layer-aware revert-layer using existing parsed layer metadata where possible.
 4. Verify stylesheet declaration parsing also uses the strict d grammar gate and add stylesheet invalid-declaration fallback tests.
 5. Keep tests in existing module files and run gofmt/focused/full Go tests when a local checkout is available.
+
+
+## L509 — Custom-property cascade and escaped var() names
+
+- Reworked custom-property lookup to compare matching stylesheet declarations and inline declarations as cascade candidates rather than selecting stylesheet and inline values in separate ad-hoc steps.
+- Added cascade ordering for important declarations, inline style precedence, selector specificity, declaration/source order, and reversed layer priority for important declarations.
+- Decoded CSS escapes in custom-property names referenced by var(), preserving case-sensitive custom-property identity.
+- Added grouped regressions for inline-vs-stylesheet priority, important stylesheet declarations, important layer reversal, escaped names, and case sensitivity in the existing path_parser_test.go.
+
+Status: source and regression tests committed — not executed. The cascade model remains limited to author stylesheet and inline style data represented by this renderer; user-agent and user origins, scopes, and complete CSS tokenizer behavior remain outside this increment.
+
+### Next increment L510
+
+1. Audit nested layer ordering and unlayered-vs-layered normal/important declarations for custom properties.
+2. Support escaped custom-property declaration names consistently with escaped references.
+3. Resolve CSS-wide keywords on custom properties, including guaranteed-invalid initial values and inherited unset.
+4. Add stylesheet-level invalid d declaration regressions and ensure CSS declaration parsing is shared consistently.
+5. Run gofmt and focused/full tests when a local Go checkout is available.

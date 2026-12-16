@@ -4324,3 +4324,21 @@ func TestCSSDDeclarationGrammarValidation(t *testing.T) {
  invalid:=[]string{"M0 0","path(M0 0)","path(\"M0 0\") trailing","path()","url(#shape)","path(\"unterminated)"}
  for _,value:=range invalid { if validCSSDDeclaration(value){t.Errorf("invalid CSS d value accepted: %q",value)} }
 }
+
+
+func TestSVGPathGeometryCustomPropertyCascadeAndEscapedNames(t *testing.T) {
+ tests := []struct { name, style, stylesheet, want string }{
+  {name:"inline custom property beats stylesheet normal", style:"--shape: \"M1 1 H4 V4 Z\"; d: path(var(--shape))", stylesheet:".shape { --shape: \"M5 5 H9 V9 Z\"; }", want:"M1 1 H4 V4 Z"},
+  {name:"stylesheet important beats inline normal", style:"--shape: \"M1 1 H4 V4 Z\"; d: path(var(--shape))", stylesheet:".shape { --shape: \"M5 5 H9 V9 Z\" !important; }", want:"M5 5 H9 V9 Z"},
+  {name:"important earlier layer beats later layer", style:"d: path(var(--shape))", stylesheet:"@layer first { .shape { --shape: \"M2 2 H6 V6 Z\" !important; } } @layer second { .shape { --shape: \"M5 5 H9 V9 Z\" !important; } }", want:"M2 2 H6 V6 Z"},
+  {name:"escaped custom property reference", style:"d: path(var(--sh\\\\61 pe))", stylesheet:".shape { --shape: \"M3 3 H8 V8 Z\"; }", want:"M3 3 H8 V8 Z"},
+  {name:"custom property names are case sensitive", style:"--Shape: \"M1 1 H4 V4 Z\"; d: path(var(--shape, \"M6 6 H9 V9 Z\"))", want:"M6 6 H9 V9 Z"},
+ }
+ for _,tc:=range tests { t.Run(tc.name,func(t *testing.T){
+  root:=&svgNode{name:"svg",attrs:map[string]string{},children:[]*svgNode{}}
+  if tc.stylesheet!="" { style:=&svgNode{name:"style",text:tc.stylesheet,parent:root}; root.children=append(root.children,style) }
+  n:=&svgNode{name:"path",parent:root,attrs:map[string]string{"class":"shape","style":tc.style}}
+  got,err:=svgPathData(n);if err!=nil{t.Fatalf("svgPathData: %v",err)}
+  if got!=tc.want{t.Fatalf("computed d=%q, want %q",got,tc.want)}
+ })}
+}

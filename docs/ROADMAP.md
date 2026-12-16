@@ -9355,3 +9355,13 @@ Status: committed, not executed. Next audit custom-property cascade ordering and
 - This aligns the L507 variable resolver tests with L508's declaration/computed-value distinction.
 
 **Status: committed, not executed.**
+
+
+### L650 progress — custom-property cascade and escaped references (2026-12-17)
+
+- Replaced separate stylesheet/inline custom-property selection with candidate-based cascade comparison.
+- Added author cascade priority for !important, inline declarations, selector specificity, source/declaration order, and reversed cascade-layer ordering for important declarations.
+- Decoded escaped custom-property names in var() references while retaining case sensitivity.
+- Added grouped regressions for cascade precedence, layer important reversal, escaped names, and case-sensitive fallback.
+
+Status: committed, not executed. Continue with nested/unlayered layer ordering and custom-property CSS-wide keywords.
