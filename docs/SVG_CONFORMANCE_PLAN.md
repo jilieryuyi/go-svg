@@ -5594,3 +5594,9 @@ L521 nested viewport overflow follow-up: viewport-aware geometry bounds now inte
 L521 symbol-without-viewBox follow-up: referenced symbols are now measured through an SVG instance clone before descendant geometry is resolved. This ensures the `<use>` width/height establish the percentage viewport basis even when the symbol has no `viewBox`; the symbol's own transform remains applied once by the instance host. Added `TestClipPathObjectBoundingBoxSymbolWithoutViewBoxUsesInstanceViewport` to `clip_test.go`. **Status: Implemented — unverified.**
 
 L521 symbol viewport follow-up: repaired the symbol-instance geometry measurement path so it consistently clones symbols into SVG viewport instances, resolves descendants against the use width/height, and applies the referenced symbol transform exactly once. Added a regression for explicit symbol `overflow="hidden"` interacting with objectBoundingBox ClipPath in the existing `clip_test.go`. **Status: Implemented — unverified.**
+
+## L595 — Nested feImage reference failure unwind (2026-12-17)
+
+Added `TestNestedFeImageReferenceFailureRestoresBackdropScope` to the existing `filter_test.go`. The grouped cases cover an unresolved feImage fragment discovered while validating the nested filter and a recursive feImage reference detected while the referenced element is already active. Both paths begin after the caller has pinned BackgroundImage/BackgroundAlpha, then assert backdrop immutability, release of temporary surfaces, and restoration of filter/feImage/clip recursion stacks. No new test file was created.
+
+**Status: Implemented — unverified.** Focused/full Go execution, `go vet ./...`, formatting, and independent renderer comparison remain pending. This slice specifically distinguishes reference-resolution/cycle failure from the nested-primitive failure exercised by L594.
