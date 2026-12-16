@@ -2288,3 +2288,10 @@ These changes refine CSS Syntax token handling; they do not constitute a complet
 Added parser regressions for omitted fallback, `none`, `currentColor`, hexadecimal colors, CSS-wide keywords used incorrectly as URL fallback tokens, multiple fallback tokens, and trailing `!important` text. The tests also distinguish whitespace-only omitted fallback from an invalid fallback token. Added a public-render regression asserting that an unresolved paint-server URL with explicit `none` fallback produces no paint (transparent output).
 
 These are focused grammar and rendering cases, not a complete CSS cascade or SVG 2 paint grammar conformance claim. The Go tests have not been executed locally; independent renderer comparison remains pending.
+
+
+### URI percent-encoded fragment identifiers (2026-12-16)
+
+The shared fragment-identifier decoder now applies URI percent-decoding after CSS `url()` tokenization for local fragment references. It uses path-style decoding (so literal `+` remains plus), rejects malformed percent triplets and invalid UTF-8, and is used by both gradient-reference parsing and SVG 2 paint-server parsing. Added unit cases for encoded hyphens, UTF-8 identifiers, plus signs, encoded spaces/slashes/percent signs, malformed escapes, and invalid UTF-8. Added a public-render regression using an encoded hyphen in a gradient ID.
+
+The CSS quoted-string tokenizer regression fixture was also checked: the Go raw-string input contains literal quote characters, not backslash-plus-quote sequences. Percent-decoding is deliberately separate from CSS escape processing. Other URI-bearing attributes and non-gradient resource lookups still require an audit before this behavior can be called universal.
