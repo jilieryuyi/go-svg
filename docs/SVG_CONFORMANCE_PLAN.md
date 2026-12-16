@@ -4236,3 +4236,8 @@ Added two grouped regression functions to gradient_test.go. The first checks bla
 No production change and no new test file. These are parser/conversion boundary regressions, not yet independent reference-renderer evidence. Tests are committed on main but have not been executed; gofmt, focused/full tests, vet, and independent color-reference comparison remain outstanding.
 
 Next L229: examine whether the stop representation's early 8-bit sRGB quantization creates avoidable errors when color-interpolation=linearRGB; prototype a float/linear-light stop representation and compare reference vectors before changing architecture. Include alpha, href inheritance, and repeated/reflect sampling in precision tests.
+
+
+### L229 — preserve stop opacity and interpolation precision (2026-12-16)
+
+Implemented an internal normalized float64 RGBA payload on each gradient stop while retaining the existing 8-bit NRGBA compatibility view. `stop-opacity` is now multiplied into the stop alpha without an intermediate 8-bit rounding step. Gradient sampling interpolates normalized channels (linear-light conversion for `linearRGB`) and returns NRGBA64; radial repeat-boundary averaging and solid endpoint samples use the same precision path. Added grouped regressions for fractional stop alpha and a linearRGB midpoint. Source stop RGB still originates from the existing 8-bit color parser, so this is a bounded precision improvement, not full wide-gamut/high-precision source preservation. Tests are committed but unexecuted; gofmt, focused/full tests, vet, and browser/reference comparisons remain outstanding.
