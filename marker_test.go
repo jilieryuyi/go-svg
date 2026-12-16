@@ -9761,3 +9761,81 @@ func TestArcMarkerTangentsSubnormalMinorRadiusMatchEllipseDerivativeOracle(t *te
 		}
 	}
 }
+
+
+// L502 — probe normal, subnormal, least-subnormal, and underflowed normalized
+// minor radii while preserving both endpoint chord components in float64.
+func TestArcMarkerTangentsAcrossMinorRadiusRepresentabilityThresholds(t *testing.T) {
+	tests := []struct {
+		name string
+		rx, ry float64
+		wantRatio float64
+	}{
+		{name: "smallest normal ratio", rx: 2.2250738585072014e-148, ry: 1e160, wantRatio: 2.2250738585072014e-308},
+		{name: "subnormal ratio", rx: 1.1e-148, ry: 1e160, wantRatio: 1.1e-308},
+		{name: "deep subnormal ratio", rx: 1e-160, ry: 1e160, wantRatio: 1e-320},
+		{name: "least positive subnormal ratio", rx: 5e-164, ry: 1e160, wantRatio: math.SmallestNonzeroFloat64},
+		{name: "ratio rounds to zero", rx: 1e-165, ry: 1e160, wantRatio: 0},
+	}
+	const xRatio, yRatio = 0.5, 0.8
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			ratio := tc.rx / tc.ry
+			if ratio != tc.wantRatio {
+				t.Fatalf("minor-radius ratio = %.17g, want %.17g", ratio, tc.wantRatio)
+			}
+			localX, localY := tc.rx*xRatio, tc.ry*yRatio
+			if localX == 0 || localY == 0 {
+				t.Fatalf("fixture lost an endpoint chord component: local=(%.17g, %.17g)", localX, localY)
+			}
+			start := pathPoint{x: -localX, y: -localY}
+			end := pathPoint{x: localX, y: localY}
+
+			// This oracle derives the unit-circle center independently from
+			// the normalized chord, then evaluates the ellipse derivatives.
+			centerMagnitude := math.Sqrt(1 - xRatio*xRatio - yRatio*yRatio)
+			for _, largeArc := range []bool{false, true} {
+				for _, sweep := range []bool{false, true} {
+					centerSign := 1.0
+					if largeArc == sweep {
+						centerSign = -1
+					}
+					cx := centerSign * yRatio * centerMagnitude
+					cy := -centerSign * xRatio * centerMagnitude
+					startCos, startSin := xRatio-cx, yRatio-cy
+					endCos, endSin := -xRatio-cx, -yRatio-cy
+					oracle := func(cosTheta, sinTheta float64) pathPoint {
+						x, y := -tc.rx*sinTheta, tc.ry*cosTheta
+						magnitude := math.Max(math.Abs(x), math.Abs(y))
+						if magnitude == 0 || math.IsNaN(magnitude) || math.IsInf(magnitude, 0) {
+							return pathPoint{}
+						}
+						x, y = x/magnitude, y/magnitude
+						if !sweep {
+							x, y = -x, -y
+						}
+						return pathPoint{x: x, y: y}
+					}
+					wantStart, wantEnd := oracle(startCos, startSin), oracle(endCos, endSin)
+					gotStart, gotEnd := arcEndpointTangents(start, end, tc.rx, tc.ry, 0, largeArc, sweep)
+					for label, pair := range map[string][2]pathPoint{
+						"start": {gotStart, wantStart},
+						"end": {gotEnd, wantEnd},
+					} {
+						got, want := pair[0], pair[1]
+						gotLength, wantLength := math.Hypot(got.x, got.y), math.Hypot(want.x, want.y)
+						if gotLength == 0 || math.IsNaN(gotLength) || math.IsInf(gotLength, 0) ||
+							wantLength == 0 || math.IsNaN(wantLength) || math.IsInf(wantLength, 0) {
+							t.Errorf("largeArc=%v sweep=%v %s invalid tangent: got=%#v want=%#v", largeArc, sweep, label, got, want)
+							continue
+						}
+						dot := (got.x/gotLength)*(want.x/wantLength) + (got.y/gotLength)*(want.y/wantLength)
+						if dot < 1-1e-12 {
+							t.Errorf("largeArc=%v sweep=%v %s direction mismatch: got=%#v want=%#v (dot=%.17g)", largeArc, sweep, label, got, want, dot)
+						}
+					}
+				}
+			}
+		})
+	}
+}
