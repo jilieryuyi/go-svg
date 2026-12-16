@@ -5506,7 +5506,10 @@ func nestedSVGLengthWithFont(raw string, fallback, reference, fontSize, rootFont
 		return reference * value / 100
 	}
 	for _, unit := range []struct{ suffix string; scale float64 }{
+		// CSS absolute lengths are defined relative to the 96dpi CSS pixel.
 		{"rem", rootFontSize}, {"em", fontSize}, {"ex", fontSize * 0.5},
+		{"in", 96}, {"cm", 96 / 2.54}, {"mm", 96 / 25.4},
+		{"q", 96 / 101.6}, {"pt", 96 / 72}, {"pc", 16}, {"px", 1},
 	} {
 		if strings.HasSuffix(raw, unit.suffix) {
 			value, err := strconv.ParseFloat(strings.TrimSpace(strings.TrimSuffix(raw, unit.suffix)), 64)
