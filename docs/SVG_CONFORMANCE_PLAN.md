@@ -4481,3 +4481,11 @@ SVG 2 compatibility delta: the 2026 SVG 2 Changes document records removal of th
 
 Remaining coordinate-system gaps: CSS font-relative and viewport-relative units (`em`, `rem`, `vw`, `vh`) require a defined font/CSS viewport context and are not resolved by the current nested viewport helper; transformed containing-block percentage behavior and root/nested clipping still need integration tests. No test execution is claimed.
 
+
+
+## L410 — Transformed nested SVG viewport clipping (2026-12-16)
+
+Added a grouped rendering regression in `engine_viewport_test.go` for a nested SVG with a 45-degree transform and oversized descendant geometry. The case contrasts default/hidden viewport clipping with `overflow="visible"`, checking an interior pixel and a painted point outside the rotated viewport. This extends L408's matrix-level meet/slice coverage into render integration.
+
+Implementation audit: `compositeNestedSVGViewport` inverse-maps destination pixel centers into the parent user coordinate system before testing the viewport rectangle, so the clipping test exercises the intended affine-space behavior. `nestedSVGParentViewportSize` still estimates dimensions from independent matrix-column magnitudes when viewport context is absent; that fallback is not a reliable reconstruction for rotated/skewed containing blocks and remains a known gap. Normal root rendering seeds viewport context in the render budget; do not treat the fallback as conformant under arbitrary affine transforms. The new test has not been executed.
+
