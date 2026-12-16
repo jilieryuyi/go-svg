@@ -9220,3 +9220,13 @@ L641 nested image follow-up (2026-12-17): added `TestImagePercentageLengthsUseNe
 - Scope note: this implementation currently uses decoded raster dimensions as intrinsic dimensions. SVG data-URI intrinsic sizing metadata (absolute intrinsic dimensions vs aspect-ratio-only/default object sizing) still needs a dedicated spec-aligned pass; do not treat this as complete coverage of every embedded SVG auto-sizing case.
 
 **Status: committed source and regression tests — not executed.** No local Go test, gofmt, vet, or external renderer comparison has been run. L641 remains open.
+
+
+### L641 follow-up — CSS geometry cascade for image and SVG geometry (2026-12-17)
+
+- Replaced direct XML attribute reads for image x/y/width/height with the shared CSS-cascade geometry-property resolver. Presentation attributes remain the fallback; stylesheet and inline declarations now participate in property resolution for both geometry bounds and raster placement.
+- Applied the same generic geometry-property resolver to existing rect, nested SVG viewport, and use geometry paths where the renderer already resolves x/y/width/height. This removes inconsistent attribute-only reads in those paths and lets CSS geometry declarations follow the same cascade.
+- Added `TestImageCSSGeometryPropertiesOverridePresentationAttributes` to the existing `image_element_test.go`. The regression uses conflicting presentation attributes and inline CSS percentages, then checks both analytically expected geometry bounds and actual interior/exterior pixels.
+- Kept the regression in the existing image-element test file.
+
+**Status: source and regression committed — not executed.** No local Go tests, gofmt, vet, or external renderer comparison have been run. The broader CSS geometry resolver change needs focused regression execution before being considered verified. L641 remains open; embedded SVG intrinsic auto-size semantics and SVG2 default object sizing remain outstanding.
