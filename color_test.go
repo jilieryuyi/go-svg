@@ -1311,3 +1311,30 @@ func TestCSSDirPseudoClassSpecificityAndValidation(t *testing.T) {
 		}
 	}
 }
+
+
+func TestCSSFunctionalPseudoClassForgivingAndStrictLists(t *testing.T) {
+	cases := []struct {
+		selector string
+		wantOK bool
+		wantClasses int
+	}{
+		{`rect:is(.valid, :unsupported)`, true, 1},
+		{`rect:where(.valid, :unsupported)`, true, 0},
+		{`rect:not(.valid, :unsupported)`, false, 0},
+		{`rect:nth-child(2n of .valid, :unsupported)`, false, 0},
+		{`rect:is(:unsupported)`, false, 0},
+	}
+	for _, tc := range cases {
+		_, classes, _, ok := cssSpecificity(tc.selector)
+		if ok != tc.wantOK { t.Errorf("cssSpecificity(%q) valid = %v; want %v", tc.selector, ok, tc.wantOK) }
+		if ok && classes != tc.wantClasses+1 { t.Errorf("cssSpecificity(%q) classes = %d; want %d", tc.selector, classes, tc.wantClasses+1) }
+	}
+}
+
+func TestCSSWhereForgivingListDoesNotAddArgumentSpecificity(t *testing.T) {
+	_, classes, types, ok := cssSpecificity(`rect:where(#id, .class, :unsupported)`)
+	if !ok || classes != 0 || types != 1 {
+		t.Errorf(":where() specificity = (%d,%d,%v), want (0,1,true)", classes, types, ok)
+	}
+}
