@@ -7103,22 +7103,65 @@ func TestMarkerAutoStartReverseBezierEndpointTangents(t *testing.T) {
 		</svg>`)
 		return Render(src, Options{Width: 36, Height: 32})
 	}
-	tests := []struct { name, path string }{
-		{name: "cubic initial derivative", path: "M8 8 C8 18 18 18 28 8"},
-		{name: "quadratic initial derivative", path: "M8 8 Q8 18 28 8"},
-		{name: "cubic repeated initial control point", path: "M8 8 C8 8 18 18 28 8"},
+	tests := []struct { name, path, explicit string }{
+		{name: "cubic initial derivative", path: "M8 8 C8 18 18 18 28 8", explicit: "270deg"},
+		{name: "quadratic initial derivative", path: "M8 8 Q8 18 28 8", explicit: "270deg"},
+		{name: "cubic repeated initial control point", path: "M8 8 C8 8 18 18 28 8", explicit: "225deg"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			got, err := render(tc.path, "auto-start-reverse")
 			if err != nil { t.Fatalf("Render(auto-start-reverse): %v", err) }
-			want, err := render(tc.path, "270deg")
+			want, err := render(tc.path, tc.explicit)
 			if err != nil { t.Fatalf("Render(270deg): %v", err) }
 			for y := 0; y < 32; y++ {
 				for x := 0; x < 36; x++ {
 					a := color.NRGBAModel.Convert(got.At(x, y)).(color.NRGBA)
 					b := color.NRGBAModel.Convert(want.At(x, y)).(color.NRGBA)
 					if a != b { t.Fatalf("Bezier auto-start-reverse differs from 270deg at (%d,%d): got %#v want %#v", x, y, a, b) }
+				}
+			}
+		})
+	}
+}
+
+
+// L541 — rendered auto-start-reverse uses analytic elliptical-arc tangents.
+func TestMarkerAutoStartReverseArcEndpointTangents(t *testing.T) {
+	tests := []struct {
+		name, path string
+	}{
+		{name: "small clockwise arc", path: "M8 16 A8 8 0 0 1 24 16"},
+		{name: "small counterclockwise arc", path: "M8 16 A8 8 0 0 0 24 16"},
+		{name: "rotated elliptical arc", path: "M8 16 A12 6 35 0 1 24 16"},
+		{name: "large elliptical arc", path: "M8 16 A12 6 35 1 1 24 16"},
+	}
+	render := func(pathData, orient string) (image.Image, error) {
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="32">
+			<defs><marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8"
+				refX="0" refY="3" orient="` + orient + `">
+				<path d="M0 0 L7 3 L0 6 Z" fill="red"/>
+			</marker></defs>
+			<path d="` + pathData + `" fill="none" stroke="none" marker-start="url(#arrow)"/>
+		</svg>`)
+		return Render(src, Options{Width: 40, Height: 32})
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			paths, err := parsePath(tc.path)
+			if err != nil { t.Fatalf("parsePath(%q): %v", tc.path, err) }
+			if len(paths) != 1 || len(paths[0].vertices) < 2 { t.Fatalf("unexpected parsed arc path: %#v", paths) }
+			angle := markerOrientation("auto", paths[0].vertices, paths[0].incoming, paths[0].outgoing, 0, false, 0) + 180
+			explicit := fmt.Sprintf("%.12gdeg", angle)
+			got, err := render(tc.path, "auto-start-reverse")
+			if err != nil { t.Fatalf("Render(auto-start-reverse): %v", err) }
+			want, err := render(tc.path, explicit)
+			if err != nil { t.Fatalf("Render(%s): %v", explicit, err) }
+			for y := 0; y < 32; y++ {
+				for x := 0; x < 40; x++ {
+					a := color.NRGBAModel.Convert(got.At(x, y)).(color.NRGBA)
+					b := color.NRGBAModel.Convert(want.At(x, y)).(color.NRGBA)
+					if a != b { t.Fatalf("arc auto-start-reverse differs from %s at (%d,%d): got %#v want %#v", explicit, x, y, a, b) }
 				}
 			}
 		})
