@@ -1688,3 +1688,40 @@ func TestMarkerOrientationUsesIncomingFallbackOnlyForExactReversal(t *testing.T)
 	}
 }
 
+// L433 — marker-mid applies to every interior vertex in the complete path
+// data, including subpath boundaries and both ends of an intermediate
+// closed subpath, but not to the first or final vertex.
+func TestMarkerMidTargetsInteriorVerticesAcrossMixedSubpaths(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="5" viewBox="0 0 16 5">
+		<defs>
+			<marker id="mid" markerUnits="userSpaceOnUse" orient="0" refX="0" refY="0">
+				<path d="M0 -1 L3 0 L0 1 Z" fill="red"/>
+			</marker>
+		</defs>
+		<path d="M1 2 L3 2 M6 2 L8 2 Z M11 2 L13 2"
+			fill="none" stroke="none" marker-mid="url(#mid)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 16, 5
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	isRed := func(x, y int) bool {
+		got := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+		return got.R > 180 && got.G < 50 && got.B < 50 && got.A > 100
+	}
+	for _, x := range []int{4, 7, 12} {
+		if !isRed(x, 2) {
+			t.Errorf("marker-mid expected at interior vertex with forward marker pixel x=%d; got %#v",
+				x, color.NRGBAModel.Convert(img.At(x, 2)))
+		}
+	}
+	for _, x := range []int{1, 14} {
+		if isRed(x, 2) {
+			t.Errorf("marker-mid unexpectedly rendered at excluded first/final vertex neighborhood x=%d",
+				x)
+		}
+	}
+}
+
