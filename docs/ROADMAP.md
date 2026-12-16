@@ -8786,3 +8786,6 @@ L599 follow-up: added `TestNestedFeImageFailureAllowsRetryWithSameRenderState` t
 
 
 L599 depth-guard follow-up: added `TestFilterReferenceDepthFailureAllowsRetryAfterUnwinding` in `filter_test.go`. It verifies deterministic rejection at 256 active reference scopes, no mutation of caller stacks, and successful retry with the same render state after one outer scope unwinds. This complements the nested-feImage unresolved-reference retry. Source-authored; not yet executed.
+
+
+L599 boundary matrix follow-up: added the missing one-below-limit (255) mixed feImage/use depth case to `use_test.go`. Together with exact-limit acceptance (256) and one-over rejection (257), this completes the boundary triplet, including nested SVG viewport wrappers. Still awaiting Go execution.
