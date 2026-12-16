@@ -6291,3 +6291,8 @@ Aligned ordinary SVG image href selection with SVG 2: an explicitly present empt
 ### L324 — data URI metadata case matrix
 
 Added a consolidated decoder regression covering case-insensitive RFC 2397 scheme, image MIME, and base64 marker handling. Parser already normalizes the header; no production change was needed. Execution remains pending.
+
+
+### L325 — strict feImage Base64 validation
+
+Reject non-canonical Base64 payloads, including embedded line breaks and non-zero trailing pad bits. Add focused regression cases to the existing data-URI decoder test module. Go test execution remains pending.
