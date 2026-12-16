@@ -7558,3 +7558,8 @@ Status: production behavior and regression assertions updated in `marker.go` and
 ## 2026-12-16 — L501 Marker paint location on basic shapes
 
 Added a focused location regression to complement the existing all-shapes non-empty-paint test. It checks marker-start/end near the expected initial/final vertices for line, polyline, polygon, rect, circle, and ellipse, plus marker-mid at known vertices for polyline, polygon, and rect. All cases remain grouped in `marker_test.go`. Tests remain unexecuted; expected endpoint behavior for closed shapes and generated curve vertices must be confirmed against SVG 2/reference rendering.
+
+
+## 2026-12-16 — L502 Correct nested-transform Marker fixture
+
+Repaired the L497 regression so its SVG is well-formed and the comparison genuinely exercises marker-start, marker-mid, and marker-end. Removed the duplicate weaker non-empty-pixel test; retained the stronger per-vertex location regression. No production code changed. Tests remain unexecuted. Next: add orientation-sensitive assertions at the closed seam of rect, polygon, circle, and ellipse, then review marker overflow CSS cascade.
