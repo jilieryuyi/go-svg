@@ -4256,3 +4256,8 @@ Refactored Lab/LCH/OKLab/OKLCH conversion to expose normalized float64 sRGB plus
 ### L232 — float-precision RGB/HSL/HWB and inherited stops (2026-12-16)
 
 Added float64 channel parsing for modern and comma-separated RGB(A), HSL(A), and HWB gradient stop values. HSL conversion and HWB mixing now avoid 8-bit intermediate channels. Explicit `stop-color: inherit` recursively resolves a parent's precise functional color value; CSS-wide `initial`/`unset` are represented as precise opaque black. Consolidated regressions cover numeric/percentage RGB, comma RGB(A), HSL, HWB achromatic handling, alpha, and explicit inheritance. `currentColor` and variable-resolved precise values still fall back to the existing paint resolver. Tests remain unexecuted.
+
+
+### L233 — precise currentColor and custom-property resolution (2026-12-16)
+
+Gradient stop precision now resolves `currentColor` from the inherited `color` property using the float functional-color parser, and resolves CSS custom properties from the nearest ancestor declaration. Nested `var()` values, fallback arguments, missing-variable fallback, and cycle/depth protection are handled before precise color parsing. Regressions cover fractional alpha/channels, inherited custom properties, and nested fallback values. This is a gradient-specific computed-value path; full stylesheet cascade and shared computed-style integration remain incomplete. Tests are committed but unexecuted.
