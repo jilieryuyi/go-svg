@@ -226,3 +226,21 @@ L43 remains open.
 5. Consolidate SVG 2 clause coverage/evidence and run focused/full Go tests and vet when executable access is available.
 
 L43 remains open; no completion claim is made.
+
+
+### L527 — Transformed nested viewBox percentage parity (2026-12-16)
+
+- Added TestUseSymbolPercentageDimensionsUnderTransformedViewBoxParity in use_test.go.
+- The fixture combines a non-zero viewBox origin with nested skew and rotation. It compares percentage dimensions (50% × 100%) against the equivalent resolved absolute dimensions (20 × 20) pixel-for-pixel.
+- This isolates viewport percentage resolution from the affine transform: the transform changes placement/orientation, not the established local viewport dimensions.
+- Test source is authored; execution and independent browser/reference-renderer validation remain pending.
+
+## Next implementation plan — L528
+
+1. Exercise percentage dimensions in nested viewports with rotation-only and skew-only transforms independently, retaining a combined-transform regression.
+2. Audit em/ex and physical CSS length units on use/symbol dimensions against the supported length parser; add tests only for explicitly supported units and document unsupported forms.
+3. Verify stylesheet-computed symbol overflow and presentation-attribute cascade for use instances.
+4. Add finite-value and extreme-dimension guard tests around use/symbol viewport allocation and ensure errors remain deterministic and bounded.
+5. Build a clause-to-test evidence table for SVG 2 symbol/use viewport sizing, clipping, and percentage resolution; run focused/full tests and vet when Go execution is available.
+
+L43 remains open.
