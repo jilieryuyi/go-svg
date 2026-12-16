@@ -3865,3 +3865,16 @@ These tests extend the previously documented L599 mixed feImage/use coverage to 
 
 
 L600 Mask reference-depth boundary: `mask_test.go` now builds nested same-document Mask chains and tests one-below (255), exact (256), and one-over (257) active Mask scopes. Expected outcomes are successful opaque rendering at 255/256 and `ErrDocumentTooComplex` at 257. This isolates mask-stack contribution to the shared depth guard. **Implemented — unverified**.
+
+
+## SVG references — shared depth in geometry and Filter prepasses (L603, 2026-12-17)
+
+Extended the render-wide reference-depth budget into geometry calculations that execute before or during Filter processing:
+- ClipPath and Mask object-bounding-box geometry;
+- referenced use instance/context bounds;
+- Filter region and primitive-subregion geometry;
+- feConvolveMatrix kernel-unit geometry.
+
+Marker reference scopes now defer release immediately after entry, including early validation/viewport failures. Filter geometry helpers accept and propagate the active render budget rather than creating unbudgeted nested use traversals. Regression coverage is grouped in the existing geometry_bounds_test.go and marker_test.go with related Filter tests kept in filter_test.go.
+
+Evidence status: **Implemented — unverified**. The 255/256/257 geometry-prepass test exercises both geometry helper paths and verifies local stack/counter restoration, but uses a synthetic baseline counter to represent outer caller scopes. Go tests, gofmt, vet, and independent-renderer parity remain outstanding. Next: audit analysis-only reference traversals for bounded recursion and incomplete-result handling (L604).
