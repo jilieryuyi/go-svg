@@ -8591,3 +8591,7 @@ Added a consolidated symbol/use viewport dimension matrix in the existing use_te
 ## 2026-12-16 — SVG conformance L525
 
 Added two consolidated use-module regressions: sibling symbol instances with different viewport sizes remain isolated, and percentage dimensions resolve against the nearest nested SVG viewport. Source inspection confirms per-instance symbol cloning; test execution and reference-renderer evidence remain pending. Next: L526 cross-feature clipping/compositing and transformed percentage viewport coverage.
+
+## 2026-12-16 — SVG conformance L526
+
+Added a combined symbol/use regression for symbol overflow clipping composed with ancestor clipPath, mask, and group opacity. The overlap alpha assertion distinguishes one-time group compositing from per-child opacity. Test execution and independent renderer comparison remain pending; L527 targets transformed percentage viewports and dimension-unit auditing.
