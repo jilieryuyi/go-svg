@@ -760,3 +760,61 @@ func TestNestedSVGParentViewportSizeSingularFallbackIsFinite(t *testing.T) {
 		t.Fatalf("singular fallback dimensions = (%g,%g), want finite positive values", width, height)
 	}
 }
+
+
+// L415: viewBox coordinates must not replace the CSS-pixel viewport dimensions
+// when a nested SVG omits width/height. The nested viewport defaults to the
+// containing viewport and its clipping region must match the viewBox mapping.
+func TestNestedSVGViewBoxUsesDefaultContainingViewportDimensions(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="60">
+		<svg x="20" y="10" viewBox="0 0 10 10">
+			<rect width="10" height="10" fill="red"/>
+		</svg>
+	</svg>`)
+	img, err := Render(src, Options{Width: 80, Height: 60})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	// The 10x10 viewBox is mapped into the default 80x60 nested viewport
+	// using meet alignment. The painted square is 60x60 and centered.
+	for _, point := range [][2]int{{31, 11}, {40, 20}, {79, 50}} {
+		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{R: 255, A: 255}) {
+			t.Errorf("pixel (%d,%d) = %#v, want opaque red", point[0], point[1], got)
+		}
+	}
+	if got := img.RGBAAt(25, 20); got != (color.RGBA{}) {
+		t.Fatalf("meet-alignment gutter pixel = %#v, want transparent", got)
+	}
+}
+
+// L415: a nested SVG without explicit dimensions or viewBox still establishes
+// a default containing-viewport-sized clip; overflow="visible" disables it.
+func TestNestedSVGDefaultViewportClippingWithoutDimensionsOrViewBox(t *testing.T) {
+	render := func(overflow string) *image.RGBA {
+		overflowAttr := ""
+		if overflow != "" {
+			overflowAttr = ` overflow="` + overflow + `"`
+		}
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="60">
+			<svg x="-10" y="-10"` + overflowAttr + `>
+				<rect x="-20" y="-20" width="120" height="100" fill="red"/>
+			</svg>
+		</svg>`)
+		img, err := Render(src, Options{Width: 80, Height: 60})
+		if err != nil {
+			t.Fatalf("Render(overflow=%q) error = %v", overflow, err)
+		}
+		return img
+	}
+	hidden := render("")
+	visible := render("visible")
+	if got := hidden.RGBAAt(65, 25); got != (color.RGBA{R: 255, A: 255}) {
+		t.Fatalf("pixel inside default nested viewport = %#v, want opaque red", got)
+	}
+	if got := hidden.RGBAAt(75, 25); got != (color.RGBA{}) {
+		t.Fatalf("pixel outside default nested viewport = %#v, want transparent", got)
+	}
+	if got := visible.RGBAAt(75, 25); got != (color.RGBA{R: 255, A: 255}) {
+		t.Fatalf("overflow-visible pixel = %#v, want opaque red", got)
+	}
+}
