@@ -1604,3 +1604,54 @@ func TestClosedContinuationMarkerStartMatchesExplicitOrientation(t *testing.T) {
 	}
 }
 
+// L431 — the first segment of an implicit continuation may be a curve;
+// zero-length curve segments must not hide the first usable outgoing tangent.
+func TestClosedPathMarkerOrientationUsesFollowingCurveTangent(t *testing.T) {
+	tests := []struct {
+		name  string
+		d     string
+		index int
+		want  float64
+	}{
+		{name: "cubic continuation", d: "M0 0 L10 0 Z C0 10 10 10 10 0", index: 0, want: 135},
+		{name: "quadratic continuation", d: "M0 0 L10 0 Z Q0 10 10 0", index: 2, want: 135},
+		{name: "zero-length quadratic before cubic", d: "M0 0 L10 0 Z Q0 0 0 0 C0 10 10 10 10 0", index: 0, want: 135},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			paths, err := parsePath(tt.d)
+			if err != nil {
+				t.Fatalf("parsePath(%q): %v", tt.d, err)
+			}
+			if len(paths) != 2 || !paths[0].closed {
+				t.Fatalf("paths = %#v, want a closed subpath and its implicit continuation", paths)
+			}
+			sub := paths[0]
+			got := markerOrientation("auto", sub.vertices, sub.incoming, sub.outgoing, tt.index, sub.closed, 1)
+			if math.Abs(got-tt.want) > 1e-9 {
+				t.Errorf("closed-path marker angle at vertex %d = %v, want %v; closed outgoing=%#v continuation outgoing=%#v",
+					tt.index, got, tt.want, sub.outgoing, paths[1].outgoing)
+			}
+			if len(sub.outgoing) == 0 || sub.outgoing[0] == (pathPoint{}) {
+				t.Errorf("closed subpath outgoing start tangent = %#v, want continuation tangent", sub.outgoing)
+			}
+		})
+	}
+}
+
+func TestClosedPathMarkerOrientationChainsImplicitContinuations(t *testing.T) {
+	paths, err := parsePath("M0 0 L10 0 Z L10 10 Z L20 10")
+	if err != nil {
+		t.Fatalf("parsePath(): %v", err)
+	}
+	if len(paths) != 3 || !paths[0].closed || !paths[1].closed {
+		t.Fatalf("paths = %#v, want two closed subpaths followed by an open continuation", paths)
+	}
+	if got, want := paths[0].outgoing[0], (pathPoint{10, 10}); got != want {
+		t.Errorf("first closed subpath outgoing tangent = %#v, want first continuation segment %#v", got, want)
+	}
+	if got, want := paths[1].outgoing[0], (pathPoint{20, 10}); got != want {
+		t.Errorf("second closed subpath outgoing tangent = %#v, want second continuation segment %#v", got, want)
+	}
+}
+
