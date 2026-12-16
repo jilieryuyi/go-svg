@@ -521,3 +521,76 @@ func TestRenderRootSizingCascadeOverridesZeroPresentationAttribute(t *testing.T)
 		t.Fatalf("stylesheet override should restore painting, got center pixel %#v", got)
 	}
 }
+
+
+// L519 — a nested parent/child transform chain must render identically to
+// the same ordered transform list flattened onto the graphics element.
+func TestNestedTransformChainMatchesFlattenedElementTransform(t *testing.T) {
+	const nested = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 30">
+		<g transform="translate(8 6) rotate(17 4 3)">
+			<g transform="scale(1.4 0.8) skewX(11)">
+				<g transform="translate(2 1)">
+					<rect x="1" y="1" width="9" height="6" fill="#e02020"/>
+					<path d="M1 1 L10 7" fill="none" stroke="#2040e0" stroke-width="0.8"/>
+				</g>
+			</g>
+		</g>
+	</svg>`
+	const flattened = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 30">
+		<g transform="translate(8 6) rotate(17 4 3) scale(1.4 0.8) skewX(11) translate(2 1)">
+			<rect x="1" y="1" width="9" height="6" fill="#e02020"/>
+			<path d="M1 1 L10 7" fill="none" stroke="#2040e0" stroke-width="0.8"/>
+		</g>
+	</svg>`
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 120, 90
+	got, err := Render([]byte(nested), opts)
+	if err != nil {
+		t.Fatalf("Render(nested): %v", err)
+	}
+	want, err := Render([]byte(flattened), opts)
+	if err != nil {
+		t.Fatalf("Render(flattened): %v", err)
+	}
+	if got.Bounds() != want.Bounds() {
+		t.Fatalf("image bounds differ: nested=%v flattened=%v", got.Bounds(), want.Bounds())
+	}
+	painted := 0
+	for y := got.Bounds().Min.Y; y < got.Bounds().Max.Y; y++ {
+		for x := got.Bounds().Min.X; x < got.Bounds().Max.X; x++ {
+			gr, gg, gb, ga := got.At(x, y).RGBA()
+			wr, wg, wb, wa := want.At(x, y).RGBA()
+			if gr != wr || gg != wg || gb != wb || ga != wa {
+				t.Fatalf("nested and flattened renders differ at (%d,%d): (%d,%d,%d,%d) != (%d,%d,%d,%d)",
+					x, y, gr, gg, gb, ga, wr, wg, wb, wa)
+			}
+			if ga != 0 {
+				painted++
+			}
+		}
+	}
+	if painted == 0 {
+		t.Fatal("transform comparison rendered no visible pixels")
+	}
+}
+
+// L519 — a malformed transform on a nested child must fail the render and
+// must not return a partially painted image.
+func TestNestedMalformedChildTransformReturnsNoPartialImage(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 10">
+		<rect width="5" height="5" fill="red"/>
+		<g transform="translate(4 0)">
+			<rect x="6" width="5" height="5" fill="blue" transform="rotate(10 2)"/>
+		</g>
+	</svg>`)
+	img, err := Render(src, Options{Width: 40, Height: 20})
+	if err == nil {
+		t.Fatalf("Render() image=%v, want malformed nested transform error", img)
+	}
+	if img != nil {
+		t.Fatalf("Render() returned a partial image %v with error %v", img.Bounds(), err)
+	}
+	if !errors.Is(err, ErrUnsupportedTransform) {
+		t.Fatalf("Render() error = %v, want ErrUnsupportedTransform", err)
+	}
+}
