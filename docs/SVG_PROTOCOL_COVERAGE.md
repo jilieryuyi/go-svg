@@ -3998,3 +3998,7 @@ Expanded CSS-wide keyword handling for stroke-linecap/join/miterlimit/dasharray/
 ## CSS computed values — L661 paint and markers (2026-12-17)
 
 Grouped tests now cover `fill`, `stroke`, `color` and marker-start/mid/end CSS-wide keywords, including preservation/reset of paint references and marker initial value `none`. Marker cascade layer and rollback behavior remains an explicit gap. Evidence status: **Tests committed — unverified**.
+
+## Marker cascade layers — L662 (2026-12-17)
+
+Marker shorthand and marker-start/mid/end now use layer-aware cascade selection. `revert-layer` excludes the winning named layer and recomputes, including shorthand candidates. `revert` currently resolves to inherited state as a documented partial implementation. Regression tests committed but not executed.
