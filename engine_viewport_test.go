@@ -708,3 +708,55 @@ func TestUseViewportDimensionOverrideValidation(t *testing.T) {
 		})
 	}
 }
+
+
+// L414: when viewport context is unavailable, recover the source dimensions
+// from the transformed destination extents, including skew and non-uniform
+// scale. Singular absolute-extent matrices retain the finite legacy fallback.
+func TestNestedSVGParentViewportSizeRecoversAffineExtents(t *testing.T) {
+	tests := []struct {
+		name string
+		parent matrix
+		bounds image.Rectangle
+		wantWidth, wantHeight float64
+	}{
+		{
+			name: "horizontal skew",
+			parent: matrix{a: 1, b: 0, c: 0.5, d: 1},
+			bounds: image.Rect(0, 0, 120, 80),
+			wantWidth: 80, wantHeight: 80,
+		},
+		{
+			name: "combined skew and non-uniform scale",
+			parent: matrix{a: 2, b: 0.5, c: 1, d: 2},
+			bounds: image.Rect(0, 0, 240, 200),
+			wantWidth: 80, wantHeight: 80,
+		},
+		{
+			name: "reflected axes",
+			parent: matrix{a: -2, b: 0, c: 0, d: -4},
+			bounds: image.Rect(0, 0, 120, 80),
+			wantWidth: 60, wantHeight: 20,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			width, height := nestedSVGParentViewportSize(tc.parent, tc.bounds)
+			if math.Abs(width-tc.wantWidth) > 1e-9 || math.Abs(height-tc.wantHeight) > 1e-9 {
+				t.Fatalf("nestedSVGParentViewportSize() = (%g,%g), want (%g,%g)",
+					width, height, tc.wantWidth, tc.wantHeight)
+			}
+		})
+	}
+}
+
+func TestNestedSVGParentViewportSizeSingularFallbackIsFinite(t *testing.T) {
+	// A 45-degree rotation makes the absolute-extent system singular, so the
+	// helper must use its deterministic fallback rather than divide by zero.
+	rootHalf := math.Sqrt(0.5)
+	parent := matrix{a: rootHalf, b: rootHalf, c: -rootHalf, d: rootHalf}
+	width, height := nestedSVGParentViewportSize(parent, image.Rect(0, 0, 120, 80))
+	if !finiteMatrixValue(width) || !finiteMatrixValue(height) || width <= 0 || height <= 0 {
+		t.Fatalf("singular fallback dimensions = (%g,%g), want finite positive values", width, height)
+	}
+}
