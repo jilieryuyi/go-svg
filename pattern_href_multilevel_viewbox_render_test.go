@@ -37,3 +37,28 @@ func TestPatternHrefMultiLevelViewBoxAndPreserveAspectRatioRender(t *testing.T) 
 		}
 	}
 }
+
+
+func TestPatternHrefLeafPreserveAspectRatioOverridesMiddleViewBox(t *testing.T) {
+	inherited := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8" viewBox="0 0 16 8"><defs>
+		<pattern id="base" patternUnits="userSpaceOnUse" width="4" height="4"
+			viewBox="10 20 4 2" preserveAspectRatio="none">
+			<rect x="20" y="30" width="1" height="1" fill="red"/>
+			<rect x="21" y="31" width="1" height="1" fill="blue"/>
+		</pattern>
+		<pattern id="middle" href="#base" viewBox="20 30 2 4"/>
+		<pattern id="leaf" href="#middle" preserveAspectRatio="xMaxYMin slice"/>
+	</defs><rect width="16" height="8" fill="url(#leaf)"/></svg>`)
+	explicit := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8" viewBox="0 0 16 8"><defs>
+		<pattern id="expected" patternUnits="userSpaceOnUse" width="4" height="4"
+			viewBox="20 30 2 4" preserveAspectRatio="xMaxYMin slice">
+			<rect x="20" y="30" width="1" height="1" fill="red"/>
+			<rect x="21" y="31" width="1" height="1" fill="blue"/>
+		</pattern>
+	</defs><rect width="16" height="8" fill="url(#expected)"/></svg>`)
+	want, err := Render(explicit, Options{Width: 16, Height: 8})
+	if err != nil { t.Fatalf("Render(explicit effective definition): %v", err) }
+	got, err := Render(inherited, Options{Width: 16, Height: 8})
+	if err != nil { t.Fatalf("Render(multi-level href definition): %v", err) }
+	assertUseContextPatternImagesEqual(t, want, got)
+}
