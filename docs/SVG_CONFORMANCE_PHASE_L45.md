@@ -268,3 +268,13 @@ Extended unquoted `url(...)` namespace URI decoding to accept escaped whitespace
 ### Next increment L402
 
 Audit namespace-aware selector matching end-to-end against XML expanded names: ensure element and attribute namespace matching uses namespace URI plus local name consistently, test default namespace exclusion from attributes, and verify `xml`/`xmlns` reserved namespace edge cases. Include escaped identifiers and wildcard namespace cases through actual stylesheet matching, not only helper-level tests.
+
+## L402 — wildcard namespace selector matching audit (2026-12-16)
+
+Fixed two end-to-end selector matching defects. Universal namespace type selectors no longer return early from compound matching, so subsequent class/ID/attribute/pseudo constraints are still evaluated. Universal namespace attribute selectors now evaluate candidate values for equality and other operators rather than treating any existing attribute as a match. Added grouped regressions for compound continuation, positive/negative attribute values, and presence matching.
+
+Tests remain in color_test.go; no new test file was created. Go tests, gofmt, vet, and browser differential validation remain unexecuted.
+
+### Next increment L403
+
+Audit expanded-name consistency for XML-parsed nodes: local-name normalization, namespace URI matching, no-namespace attributes, XML namespace attributes (`xml:lang`, `xml:space`), and the reserved `xmlns` namespace. Add full stylesheet-level matching tests for exact, wildcard, and empty namespaces.
