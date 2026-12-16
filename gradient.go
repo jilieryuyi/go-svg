@@ -4,6 +4,7 @@ import (
 	"image"
 	"image/color"
 	"math"
+	"net/url"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -421,6 +422,17 @@ func appendCSSURLEscape(raw string, index *int, dst *strings.Builder) bool {
 	return true
 }
 
+// decodeSVGFragmentIdentifier applies URI percent-decoding after CSS url()
+// tokenization. PathUnescape is intentional: unlike QueryUnescape it preserves
+// literal plus signs, which are valid fragment identifier characters.
+func decodeSVGFragmentIdentifier(raw string) (string, bool) {
+	decoded, err := url.PathUnescape(raw)
+	if err != nil || decoded == "" || !utf8.ValidString(decoded) {
+		return "", false
+	}
+	return decoded, true
+}
+
 func parseGradientReference(raw string) string {
 	target, rest, ok := parseCSSURLFunction(raw)
 	if !ok || rest != "" {
@@ -430,6 +442,10 @@ func parseGradientReference(raw string) string {
 	if !strings.HasPrefix(target, "#") || len(target) == 1 {
 		return ""
 	}
-	return target[1:]
+	decoded, valid := decodeSVGFragmentIdentifier(target[1:])
+	if !valid {
+		return ""
+	}
+	return decoded
 }
 
