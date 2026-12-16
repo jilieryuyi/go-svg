@@ -3246,3 +3246,37 @@ func TestUseXLinkNamespacePrefixAndLocalFragmentMatrix(t *testing.T) {
 		})
 	}
 }
+
+
+func TestUseNestedInstancesResolveReferencedPaintServersIndependently(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="6" viewBox="0 0 12 6">
+		<defs>
+			<linearGradient id="shared-gradient">
+				<stop offset="0" stop-color="red"/>
+				<stop offset="1" stop-color="red"/>
+			</linearGradient>
+			<rect id="painted-tile" width="3" height="3" fill="url(#shared-gradient)"/>
+			<g id="nested-wrapper"><use href="#painted-tile" x="1" y="1"/></g>
+		</defs>
+		<use href="#nested-wrapper" x="0" y="0"/>
+		<use href="#nested-wrapper" x="6" y="0"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 12, 6
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for _, point := range [][2]int{{2, 2}, {8, 2}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.R < 200 || got.G > 30 || got.B > 30 || got.A < 240 {
+			t.Errorf("nested use paint-server pixel %v = %#v, want opaque red", point, got)
+		}
+	}
+	for _, point := range [][2]int{{5, 2}, {11, 2}, {0, 0}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("pixel %v = %#v, want transparent outside nested use instances", point, got)
+		}
+	}
+}
