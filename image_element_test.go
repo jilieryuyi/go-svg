@@ -1569,3 +1569,25 @@ func TestImageAutoMinMaxPercentagesUseNestedViewportForRatioTransfer(t *testing.
 		t.Fatalf("pixel outside nested viewport constrained image = %#v, want transparent", outside)
 	}
 }
+
+
+func TestImageOneExplicitDimensionKeepsIndependentMinMaxConstraint(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 12 12">
+		<image x="1" y="1" width="4" height="auto" style="min-height:4px"
+			href="`+embeddedPNGWithDimensions(t, 4, 2)+`"/>
+	</svg>`)
+	root, err := parseSVG(bytes.NewReader(src))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	node := root.children[0]
+	bounds, err := nodeGeometryBoundsWithViewport(node, nil, make(map[string]bool), 12, 12, 16, 16)
+	if err != nil { t.Fatalf("image bounds error = %v", err) }
+	if !bounds.valid || bounds.minX != 1 || bounds.minY != 1 || bounds.maxX != 5 || bounds.maxY != 5 {
+		t.Fatalf("one-explicit-dimension bounds = %#v, want [1,1]-[5,5]", bounds)
+	}
+	img, err := Render(src, Options{Width:12, Height:12})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	inside := color.NRGBAModel.Convert(img.At(3, 3)).(color.NRGBA)
+	if inside.R < 200 || inside.G > 60 || inside.B > 70 || inside.A < 240 {
+		t.Fatalf("one-explicit-dimension constrained pixel = %#v, want opaque image color", inside)
+	}
+}
