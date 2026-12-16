@@ -7132,3 +7132,10 @@ Added markerOrientation tests for closed-path start/end vertices with a zero-len
 ## 2026-12-16 — L425 all-zero closed path orientation
 
 Added orientation regression cases for an all-zero closed line path and a closed path containing a fully degenerate cubic curve. All vertices use the positive-X fallback for auto, while auto-start-reverse at the start uses 180 degrees. Tests not executed.
+
+
+## 2026-12-16 — L426 closed-path marker tangent wrap across leading zero-length segments
+
+Added a grouped table-driven regression in the existing `marker_test.go`. It covers a closed path whose first segment is zero-length, ensuring the start and leading repeated-coordinate vertex inherit the nearest non-zero closing tangent across the subpath boundary. It also checks `auto-start-reverse` against the reversed wrapped angle. No new test file and no production change in this slice; the existing nearest-tangent logic is the behavior under test.
+
+Validation remains pending: execute the focused marker test and full Go test suite, run gofmt/vet, and compare marker angles with an independent SVG renderer. Next extend the same marker test module with trailing and consecutive zero-length segments in closed paths, then audit marker placement and orientation for degenerate quadratic/arc segments and multi-subpath closed paths. GitHub Actions failures remain outside this work slice as requested.
