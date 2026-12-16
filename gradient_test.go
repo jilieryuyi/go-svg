@@ -2518,8 +2518,8 @@ func TestSVGLocalFragmentReferenceGrammar(t *testing.T) {
 func TestGradientHrefPercentEncodedFragmentAndMalformedReference(t *testing.T) {
 	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg">
 		<defs>
-			<linearGradient id="shared+target"><stop offset="0" stop-color="red"/></linearGradient>
-			<linearGradient id="encoded" href="#shared%2Btarget"/>
+			<linearGradient id="sharedé"><stop offset="0" stop-color="red"/></linearGradient>
+			<linearGradient id="encoded" href="#shared%C3%A9"/>
 			<linearGradient id="malformed" href="#shared%2Gtarget"><stop offset="0" stop-color="blue"/></linearGradient>
 		</defs>
 	</svg>`))
