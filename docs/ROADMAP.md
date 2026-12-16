@@ -5428,3 +5428,10 @@ Status: committed to `main`; Go test execution is pending. Next: propagate reque
 Dependency edges now preserve their input slot. Added analysis-only reverse region propagation from a requested output primitive through named-result producers. Supported primitive influence bounds are reused; pointwise blend/composite and merge inputs retain output coordinates; displacement-map secondary inputs use their dedicated bounds; shared upstream requirements are unioned. Built-in source requirements are aggregated at index `-1`. Unsupported primitives force a conservative fallback.
 
 Tests cover an offset/blur/blend chain, SourceGraphic dependency bounds, unsupported fallback, and input-independent flood. The renderer still uses full destination-sized intermediate surfaces: primitive/filter subregion clipping and nested transform safety are not yet part of the analysis. Next: model those clipping stages independently and add integration coverage before any allocation optimization.
+
+
+## SVG protocol increment — L265 composed filter/primitive clipping
+
+Added an analysis-only wrapper that resolves the filter region and selected primitive subregion using the existing transform-aware helpers, intersects the requested output with both regions and the viewport, then passes the bounded output into L264 reverse dependency propagation. Empty intersections are valid no-work results. The caller explicitly supplies the already-resolved input-derived default subregion, preserving partial primitive attribute inheritance.
+
+Tests cover combined filter/primitive clipping and empty output; existing suites cover coordinate units, partial attributes, percentages, transforms, and fractional bounds. Rendering allocations remain unchanged. Next: connect per-primitive input-derived default subregions, expand graph-level named/merge/multi-input clipping tests, and audit nested filter transforms.
