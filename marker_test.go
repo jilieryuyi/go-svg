@@ -3260,3 +3260,30 @@ func TestParseMarkerAngleRejectsNonFiniteConvertedDegrees(t *testing.T) {
 		})
 	}
 }
+
+
+// L476 — percentage Marker references fall back rather than leaking overflow.
+func TestMarkerReferenceCoordinatePercentageOverflowUsesFallback(t *testing.T) {
+	if got := markerReferenceCoordinate("1e308%", 1e308, 17); got != 17 {
+		t.Fatalf("overflowing percentage reference = %v, want fallback 17", got)
+	}
+	if got := markerReferenceCoordinate("50%", 1e308, 17); got != 5e307 {
+		t.Fatalf("large finite percentage reference = %v, want 5e307", got)
+	}
+	if got := markerReferenceCoordinate("1e309", 1e308, 17); got != 17 {
+		t.Fatalf("non-finite numeric reference = %v, want fallback 17", got)
+	}
+}
+
+// L476 — transformed tangent directions remain finite for extreme finite inputs.
+func TestTransformMarkerVectorsScalesExtremeFiniteInputs(t *testing.T) {
+	vectors := []pathPoint{{x: math.MaxFloat64, y: math.MaxFloat64}}
+	transform := matrix{a: math.MaxFloat64, d: math.MaxFloat64}
+	got := transformMarkerVectors(vectors, transform)
+	if len(got) != 1 || !finitePathPoint(got[0]) {
+		t.Fatalf("transformed tangent = %#v, want one finite vector", got)
+	}
+	if math.Abs(got[0].x-1) > 1e-12 || math.Abs(got[0].y-1) > 1e-12 {
+		t.Fatalf("transformed tangent = %#v, want direction (1,1)", got[0])
+	}
+}
