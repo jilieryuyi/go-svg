@@ -4618,3 +4618,8 @@ Added `TestMarkerDescendantFilterOffsetsMarkerContent` to the consolidated `mark
 ## L441 — Marker viewBox meet mapping and reference coordinates (2026-12-16)
 
 Added `TestMarkerViewBoxMeetMappingAppliesReferenceCoordinates` to `marker_test.go`. The marker viewBox has a different aspect ratio from its viewport and uses `xMidYMid meet`; assertions check painted content at the mapped reference anchor and transparency in the horizontal letterbox. This exercises viewBox scale/translation and refX/refY composition in end-to-end marker rendering. No production change was made. Status: authored, not executed. Next: add a combined descendant-effect regression (Filter + Mask + ClipPath), then inspect marker transform and non-scaling-stroke behavior.
+
+
+## L442 — Marker descendant Filter + Mask + ClipPath composition (2026-12-16)
+
+Added `TestMarkerDescendantFilterMaskAndClipPathCompose` to the consolidated `marker_test.go`. One marker child paint applies an `feOffset` filter, a bounded alpha mask, and a user-space clipPath together. Pixel assertions verify visible output within the combined region and transparency beyond the mask/clip boundary while remaining inside the marker viewport. This is a cross-effect integration regression; no production code changed. Status: authored, not executed. Next: cover `vector-effect="non-scaling-stroke"` marker placement and inspect the existing transformed-path tangent handling.
