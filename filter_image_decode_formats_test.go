@@ -314,3 +314,29 @@ func TestDecodeFilterImageDataURIAcceptsCaseInsensitiveHeader(t *testing.T) {
 		})
 	}
 }
+
+
+func TestDecodeFilterImageDataURIRejectsNonCanonicalBase64(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		payload string
+	}{
+		{name: "embedded line feed", payload: "AA==\n"},
+		{name: "embedded carriage return", payload: "AA==\r"},
+		{name: "non-zero trailing padding bits", payload: "AB=="},
+		{name: "invalid padding position", payload: "AA=A"},
+		{name: "data after padding", payload: "AA==AA"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			budget := &temporarySurfaceBudget{}
+			img, release, err := decodeFilterImageDataURI("data:image/png;base64,"+tc.payload, budget)
+			if err == nil {
+				if release != nil { release() }
+				t.Fatalf("accepted non-canonical base64 payload (image %T)", img)
+			}
+			if img != nil || release != nil || budget.usedPixels != 0 {
+				t.Fatalf("rejected URI retained image=%T release=%v pixels=%d", img, release != nil, budget.usedPixels)
+			}
+		})
+	}
+}
