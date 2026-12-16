@@ -1130,3 +1130,188 @@ func TestMaskRegionClampsExtremeCoordinatesBeforeRasterBounds(t *testing.T) {
 		t.Fatalf("extreme but intersecting mask region should remain bounded and visible: %#v", got)
 	}
 }
+
+// Consolidated related test coverage.
+func renderMaskOpacityFixture(t *testing.T, body string) []byte {
+	t.Helper()
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="12">` + body + `</svg>`)
+	img, err := Render(source, Options{Width: 36, Height: 12})
+	if err != nil {
+		t.Fatalf("Render mask-opacity fixture: %v", err)
+	}
+	return append([]byte(nil), img.Pix...)
+}
+
+func alphaAt(pix []byte, x, y int) byte {
+	return pix[(y*36+x)*4+3]
+}
+
+func TestSVGMaskLuminanceMultipliesLinearLightByMaskAlpha(t *testing.T) {
+	pix := renderMaskOpacityFixture(t, `
+		<defs>
+			<mask id="alpha" mask-type="alpha"><rect width="1" height="1" fill="white" opacity=".5"/></mask>
+			<mask id="black" mask-type="luminance"><rect width="1" height="1" fill="black" opacity=".5"/></mask>
+			<mask id="gray" mask-type="luminance"><rect width="1" height="1" fill="#808080" opacity=".5"/></mask>
+		</defs>
+		<rect x="1" y="1" width="10" height="10" fill="red" mask="url(#alpha)"/>
+		<rect x="13" y="1" width="10" height="10" fill="red" mask="url(#black)"/>
+		<rect x="25" y="1" width="10" height="10" fill="red" mask="url(#gray)"/>
+	`)
+	if a := alphaAt(pix, 5, 5); a < 126 || a > 129 {
+		t.Fatalf("alpha mask retained alpha = %d, want about 128 regardless of white luminance", a)
+	}
+	if a := alphaAt(pix, 17, 5); a != 0 {
+		t.Fatalf("black luminance mask alpha = %d, want 0", a)
+	}
+	// #808080 is approximately 0.216 linear-light luminance. With mask
+	// element opacity .5, the effective mask coverage is about 0.108.
+	if a := alphaAt(pix, 29, 5); a < 26 || a > 29 {
+		t.Fatalf("half-alpha gray luminance mask alpha = %d, want about 27", a)
+	}
+}
+
+func TestSVGGroupOpacityComposesOnceBeforeAlphaMaskCoverage(t *testing.T) {
+	pix := renderMaskOpacityFixture(t, `
+		<defs>
+			<mask id="half" mask-type="alpha">
+				<rect width="1" height="1" fill="white" opacity=".5"/>
+			</mask>
+		</defs>
+		<g opacity=".5" mask="url(#half)">
+			<rect x="1" y="1" width="20" height="10" fill="red"/>
+			<rect x="10" y="1" width="20" height="10" fill="blue"/>
+		</g>
+	`)
+	// The overlapping children first form an opaque group pixel. Group
+	// opacity .5 and mask coverage .5 are each applied once: 25% alpha.
+	if a := alphaAt(pix, 15, 5); a < 62 || a > 65 {
+		t.Fatalf("overlap alpha = %d, want about 64 after group opacity and mask", a)
+	}
+	if a := alphaAt(pix, 5, 5); a < 62 || a > 65 {
+		t.Fatalf("single-child alpha = %d, want about 64 after group opacity and mask", a)
+	}
+	if a := alphaAt(pix, 34, 5); a != 0 {
+		t.Fatalf("outside group alpha = %d, want 0", a)
+	}
+}
+
+func TestSVGMaskTypePresentationAttributeAndInlineStyleCascade(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="30" height="12">
+		<defs>
+			<mask id="attribute-luminance" mask-type="luminance">
+				<rect width="1" height="1" fill="black"/>
+			</mask>
+			<mask id="attribute-alpha" mask-type="alpha" style="mask-type: luminance">
+				<rect width="1" height="1" fill="black"/>
+			</mask>
+			<mask id="inline-alpha" mask-type="luminance" style="mask-type: alpha">
+				<rect width="1" height="1" fill="black"/>
+			</mask>
+			<mask id="inline-luminance" mask-type="alpha" style="mask-type: luminance">
+				<rect width="1" height="1" fill="black"/>
+			</mask>
+		</defs>
+		<rect x="1" y="1" width="6" height="8" fill="red" mask="url(#attribute-luminance)"/>
+		<rect x="8" y="1" width="6" height="8" fill="red" mask="url(#attribute-alpha)"/>
+		<rect x="15" y="1" width="6" height="8" fill="red" mask="url(#inline-alpha)"/>
+		<rect x="22" y="1" width="6" height="8" fill="red" mask="url(#inline-luminance)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 30, 12
+	img, err := Render(source, opts)
+	if err != nil {
+		t.Fatalf("Render(mask-type cascade): %v", err)
+	}
+	alphaAt := func(x, y int) uint8 {
+		return img.RGBAAt(x, y).A
+	}
+	if got := alphaAt(3, 4); got != 0 {
+		t.Errorf("presentation attribute luminance mask alpha = %d, want 0 for opaque black", got)
+	}
+	if got := alphaAt(10, 4); got != 0 {
+		t.Errorf("inline luminance style must override alpha presentation attribute: alpha = %d, want 0", got)
+	}
+	if got := alphaAt(17, 4); got != 255 {
+		t.Errorf("inline alpha style must override luminance presentation attribute: alpha = %d, want 255", got)
+	}
+	if got := alphaAt(24, 4); got != 0 {
+		t.Errorf("inline luminance style must override alpha presentation attribute: alpha = %d, want 0", got)
+	}
+}
+
+func TestUserSpaceMaskPercentagesUseCurrentViewport(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80">
+		<defs>
+			<mask id="m" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse"
+				x="50%" y="25%" width="20" height="20">
+				<rect x="45" y="15" width="20" height="20" fill="white"/>
+			</mask>
+		</defs>
+		<rect x="45" y="15" width="20" height="20" fill="red" mask="url(#m)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 100, Height: 80})
+	if err != nil {
+		t.Fatalf("Render failed: %v", err)
+	}
+
+	red := color.RGBA{R: 255, A: 255}
+	// 50% and 25% resolve against the 100x80 viewport, producing
+	// a mask region at (50,20) with size 20x20.
+	if got := img.RGBAAt(55, 25); got != red {
+		t.Fatalf("pixel inside viewport-relative mask region = %#v, want %#v", got, red)
+	}
+	if got := img.RGBAAt(47, 17); got != (color.RGBA{}) {
+		t.Fatalf("pixel outside viewport-relative mask region = %#v, want transparent", got)
+	}
+}
+
+func TestUserSpaceMaskDefaultRegionUsesCurrentViewport(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80">
+		<defs>
+			<mask id="m" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse">
+				<rect x="10" y="10" width="20" height="20" fill="white"/>
+			</mask>
+		</defs>
+		<rect x="10" y="10" width="20" height="20" fill="red" mask="url(#m)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 100, Height: 80})
+	if err != nil {
+		t.Fatalf("Render failed: %v", err)
+	}
+
+	red := color.RGBA{R: 255, A: 255}
+	// The default user-space region is (-10%,-10%) with size
+	// (120%,120%) of the current 100x80 viewport, so it contains
+	// the entire target even though the target itself is only 20x20.
+	if got := img.RGBAAt(25, 25); got != red {
+		t.Fatalf("pixel inside default viewport-relative mask region = %#v, want %#v", got, red)
+	}
+}
+
+func TestUserSpaceMaskPercentagesUseNestedViewBoxExtent(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="60" height="50" viewBox="0 0 60 50">
+		<svg x="10" y="10" width="40" height="40" viewBox="10 20 40 40">
+			<defs>
+				<mask id="m" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse"
+					x="50%" y="50%" width="20" height="20">
+					<rect x="10" y="20" width="20" height="20" fill="white"/>
+				</mask>
+			</defs>
+			<rect x="10" y="20" width="20" height="20" fill="red" mask="url(#m)"/>
+		</svg>
+	</svg>`)
+	img, err := Render(src, Options{Width: 60, Height: 50})
+	if err != nil {
+		t.Fatalf("Render failed: %v", err)
+	}
+
+	red := color.RGBA{R: 255, A: 255}
+	// The nested viewBox is 40x40, so the mask region begins at
+	// user-space (20,20), not at 50% of the 20x20 target bounds.
+	if got := img.RGBAAt(25, 15); got != red {
+		t.Fatalf("pixel inside nested viewport-relative mask region = %#v, want %#v", got, red)
+	}
+	if got := img.RGBAAt(15, 15); got != (color.RGBA{}) {
+		t.Fatalf("pixel outside nested viewport-relative mask region = %#v, want transparent", got)
+	}
+}
