@@ -6731,3 +6731,23 @@ Acceptance: percentage reference bases match SVG 2 for each property; stylesheet
 6. Keep tests consolidated in engine_viewport_test.go, image_element_test.go, and use_test.go; run focused/full Go tests and vet when executable validation is available.
 
 Acceptance: rect and image min/max constraints affect used sizes consistently in painting and bounds; unsupported CSS hosts remain unaffected; outermost svg and foreignObject behavior is explicitly implemented or documented as unsupported rather than silently approximated.
+
+
+### L712 progress — outermost SVG min/max viewport sizing
+
+- Added root-specific min/max constraint resolution for the outermost SVG element. The used root width/height now pass through max then min constraints, including absolute CSS lengths, percentages relative to the supplied fallback viewport, and custom-property substitution.
+- Root intrinsic-size inference applies these constraints after resolving the explicit dimension pair, viewBox ratio, or fallback viewport. A zero root dimension is preserved through used-value constraint resolution, so a positive min-width/min-height can prevent the zero-viewport early-out.
+- Added grouped tests in svg2image_test.go for constrained intrinsic ratio/output dimension inference, zero width overridden by min-width, and percentage min/max constraints.
+- Scope remains deliberately bounded: when Render has no external containing block, percentage constraints on an omitted output axis cannot be resolved with full host-document CSS sizing semantics. Embedded root SVG viewport sizing with an explicit viewBox and caller-specified raster dimensions remains governed by the caller's output viewport. foreignObject painting/embedded HTML layout is still unsupported; its geometry host applicability is recognized but no HTML layout is claimed.
+- Go tests, full suite, vet, and independent browser comparison remain **not executed**.
+
+## Next phase — L713: replaced-image aspect-ratio constraints and foreignObject geometry
+
+1. Audit the CSS default sizing algorithm for image with both dimensions auto, one dimension auto, intrinsic ratio, min/max constraints, and preserveAspectRatio; avoid independently clamping one axis when CSS sizing requires ratio transfer.
+2. Add grouped embedded-image tests for auto width/height, intrinsic ratio, min/max conflict, and paint/bounds parity.
+3. Implement or explicitly scope foreignObject's SVG positioning rectangle and min/max used dimensions while keeping embedded HTML content layout unsupported.
+4. Verify percentage constraints in nested SVG viewports and transformed geometry use the correct containing viewport.
+5. Reconcile root SVG percentage min/max resolution with Render's explicit/omitted output dimensions and document the external-containing-block limitation.
+6. Keep tests grouped in svg2image_test.go, engine_viewport_test.go, and image_element_test.go; update protocol coverage and roadmap with verified progress only.
+
+Acceptance: outermost SVG min/max sizing affects intrinsic/output dimension inference consistently; image intrinsic aspect ratio is preserved where the CSS default sizing algorithm requires it; foreignObject's SVG geometry is not confused with embedded HTML layout.
