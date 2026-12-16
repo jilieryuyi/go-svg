@@ -4723,3 +4723,12 @@ Added two cases in `marker_test.go` for repeated vertices and all-zero-length pa
 Authored, not executed; no production change.
 
 Next: L488 — establish the normative auto-orientation fallback at exact reversals and at repeated zero-length vertices around closed seams.
+
+
+## L488 — Reversal fallback and repeated zero-length vertices (2026-12-16)
+
+Added two regression cases to `marker_test.go`: exact 180-degree reversal uses the incoming direction; multiple repeated zero-length vertices retain the same inherited direction. This matches SVG 2's marker orientation and path directionality rules. Existing implementation already has the incoming-vector fallback; no production code changed.
+
+Authored, not executed.
+
+Next: L489 — cover leading/trailing zero-length segments at open-subpath endpoints and the positive-X fallback for fully degenerate subpaths.
