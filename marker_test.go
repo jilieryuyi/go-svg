@@ -11120,6 +11120,11 @@ func TestPatternMarkerPaintRespectsHostClipPathAndMask(t *testing.T) {
 			<pattern id="stripe" patternUnits="userSpaceOnUse" x="0" y="0" width="2" height="2">
 				<rect x="0" y="0" width="1" height="2" fill="red"/>
 			</pattern>
+			<rect id="filter-white" x="0" y="0" width="14" height="10" fill="white"/>
+			<filter id="host-filter" filterUnits="userSpaceOnUse" x="0" y="0" width="14" height="10">
+				<feImage href="#filter-white" x="0" y="0" width="14" height="10" result="white"/>
+				<feComposite in="SourceGraphic" in2="white" operator="in"/>
+			</filter>
 			<clipPath id="host-clip" clipPathUnits="userSpaceOnUse">
 				<rect x="0" y="0" width="8" height="10"/>
 			</clipPath>
@@ -11133,7 +11138,7 @@ func TestPatternMarkerPaintRespectsHostClipPathAndMask(t *testing.T) {
 			</marker>
 		</defs>
 		<path d="M3 3 L4 4" fill="none" stroke="none"
-			marker-end="url(#pattern-tip)" clip-path="url(#host-clip)" mask="url(#host-mask)"/>
+			marker-end="url(#pattern-tip)" clip-path="url(#host-clip)" mask="url(#host-mask)" filter="url(#host-filter)"/>
 	</svg>`)
 	opts := DefaultOptions()
 	opts.Width, opts.Height = 14, 10
