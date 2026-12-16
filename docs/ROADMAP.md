@@ -6699,3 +6699,9 @@ Next: harden declaration tokenization around quoted/function delimiters and top-
 Added malformed-delimiter recovery and regression coverage for quoted/function-contained separators, escaped property names, custom-property text containing !important, and subsequent valid declarations after malformed input. Tests remain grouped in color_test.go.
 
 Next: implement static :dir() matching only where direction is explicitly available through inherited dir attributes.
+
+## 2026-12-16 — CSS direction selector L394
+
+Added bounded :dir(ltr)/:dir(rtl) matching from inherited explicit dir attributes. The nearest declaration wins; auto/invalid values are not guessed. Tests remain grouped in color_test.go.
+
+Next: tighten functional pseudo-class argument validation and nested specificity behavior.
