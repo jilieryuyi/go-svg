@@ -2579,3 +2579,84 @@ func TestGeometryStylesheetRevertAndCustomPropertyInheritance(t *testing.T) {
 		})
 	}
 }
+
+
+// L698: SVG presentation attributes participate as author presentational
+// hints: stylesheet declarations override them, while revert-layer can expose
+// the hint and revert removes the author hint along with author declarations.
+func TestGeometryPresentationAttributeCascadeAndRollback(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg">
+		<style>
+			rect#normal { x: 12 }
+			rect#important { x: 13 !important }
+			rect#inlineNormal { x: 14 }
+			rect#inlineImportant { x: 15 !important }
+			rect#rollbackLayer { x: revert-layer }
+			rect#rollbackRevert { x: revert }
+			@layer only { rect#layerRollback { x: revert-layer } }
+			X: 99;
+		</style>
+		<rect id="normal" x="1"/>
+		<rect id="important" x="2"/>
+		<rect id="inlineNormal" x="3" style="x: 16"/>
+		<rect id="inlineImportant" x="4" style="x: 17 !important"/>
+		<rect id="rollbackLayer" x="41"/>
+		<rect id="rollbackRevert" x="42"/>
+		<rect id="layerRollback" x="43"/>
+		<rect id="caseInsensitive" x="5" style="X: 53"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(markup))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	findByID := func(id string) *svgNode {
+		var found *svgNode
+		var walk func(*svgNode)
+		walk = func(n *svgNode) {
+			if n == nil || found != nil { return }
+			if n.attrs["id"] == id { found = n; return }
+			for _, child := range n.children { walk(child) }
+		}
+		walk(root)
+		return found
+	}
+	for _, tc := range []struct{ id, want string }{
+		{"normal", "12"},
+		{"important", "13"},
+		{"inlineNormal", "16"},
+		{"inlineImportant", "17"},
+		{"rollbackLayer", "41"},
+		{"rollbackRevert", ""},
+		{"layerRollback", "43"},
+		{"caseInsensitive", "53"},
+	} {
+		t.Run(tc.id, func(t *testing.T) {
+			node := findByID(tc.id)
+			if node == nil { t.Fatalf("element %q not found", tc.id) }
+			if got := svgGeometryProperty(node, "x"); got != tc.want {
+				t.Errorf("computed x = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+// L698: XML attributes that resemble CSS custom properties are not
+// presentation attributes and must not become var() custom-property sources.
+func TestGeometryPresentationAttributeDoesNotDefineCustomProperty(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg">
+		<rect id="custom" x="1" --geometry-x="77"
+			style="x: var(--geometry-x, 29)"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(markup))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	var target *svgNode
+	var walk func(*svgNode)
+	walk = func(n *svgNode) {
+		if n == nil || target != nil { return }
+		if n.attrs["id"] == "custom" { target = n; return }
+		for _, child := range n.children { walk(child) }
+	}
+	walk(root)
+	if target == nil { t.Fatal("custom-property fixture not found") }
+	if got := svgGeometryProperty(target, "x"); got != "29" {
+		t.Errorf("computed x = %q, want var() fallback 29", got)
+	}
+}
