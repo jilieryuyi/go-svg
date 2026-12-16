@@ -4963,10 +4963,10 @@ func TestRenderMarkerRootContextFillUsesReferencingPaint(t *testing.T) {
 	}
 	red := render(t, "red")
 	blue := render(t, "blue")
-	if color.NRGBAModel.Convert(red.At(21, 10)).(color.NRGBA).R < 200 {
+	if color.NRGBAModel.Convert(red.At(22, 12)).(color.NRGBA).R < 200 {
 		t.Fatal("marker root context-fill did not inherit the host red paint")
 	}
-	if color.NRGBAModel.Convert(blue.At(21, 10)).(color.NRGBA).B < 200 {
+	if color.NRGBAModel.Convert(blue.At(22, 12)).(color.NRGBA).B < 200 {
 		t.Fatal("marker root context-fill did not inherit the host blue paint")
 	}
 }
