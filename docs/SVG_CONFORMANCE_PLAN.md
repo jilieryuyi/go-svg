@@ -5678,3 +5678,6 @@ This extends L599's mixed reference-depth coverage to Mask and ClipPath particip
 4. Audit other reference-bearing features (paint servers, markers, patterns, gradients) for cross-kind depth accounting and cycle policy.
 
 Keep related cases in `mask_test.go`, `filter_test.go`, and `use_test.go`; do not create per-scenario test files.
+
+
+L600 Mask depth-boundary follow-up: added `buildNestedMaskReferenceChainSVG` and a grouped 255/256/257 boundary matrix to the existing `mask_test.go`. One-below and exact-limit chains must render opaque output; one-over must return `ErrDocumentTooComplex`. The fixture isolates Mask stack accounting and complements (rather than substitutes for) the mixed feImage/use integration matrix. **Implemented — unverified**.
