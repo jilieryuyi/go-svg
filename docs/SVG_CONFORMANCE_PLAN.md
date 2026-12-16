@@ -6672,3 +6672,23 @@ Acceptance: CSS geometry properties affect only the SVG 2-defined hosts; present
 6. Keep related regressions grouped in engine_viewport_test.go and run focused/full Go tests and vet when execution is available.
 
 Acceptance: unsupported CSS geometry declarations never affect geometry; applicable CSS declarations resolve identically for paint and bounds; XML-only attributes remain unaffected by CSS host filtering.
+
+
+### L709 progress — stylesheet geometry cascade and XML/CSS host distinction
+
+- Added stylesheet-driven geometry regressions for rect and ellipse, including percentage radii, negative CSS radius fallback to auto, and an unsupported CSS geometry declaration on rect. The tests exercise computed geometry resolution and rendered pixels; related cases remain in engine_viewport_test.go.
+- Corrected an over-restriction introduced in L707: SVG 2 §6.6's XML presentation-attribute mapping for x/y/width/height also includes symbol and use, and nested svg dimensions. This mapping is distinct from the CSS geometry-property applicability matrix. Restored those XML attribute hosts while retaining the CSS gate that ignores width/height on nested svg, symbol, and use and ignores x/y on symbol/use.
+- Updated the consolidated host-matrix regression to assert both sides independently: XML presentation attributes are recognized on symbol/use, but corresponding CSS geometry properties are not accepted there.
+- Normative reference: SVG 2 §6.6 presentation attributes and Chapter 7 geometry properties; see the SVG 2 single-page specification and the per-property applies-to definitions.
+- Go tests, full suite, vet, and browser comparison remain **not executed**.
+
+## Next phase — L710: CSS sizing constraints and computed geometry parity
+
+1. Audit min-width/max-width/min-height/max-height for outermost svg, rect, image, and foreignObject; verify constraints do not leak onto nested svg, use, or symbol.
+2. Trace percentage and font-relative geometry values through computed-value and used-value stages, especially nested viewports and inherited font-size context.
+3. Add bounds-versus-render tests for stylesheet-driven cx/cy/r/rx/ry/x/y/width/height on each supported host.
+4. Verify negative x/y remain valid translations while negative r resolves to zero and negative rx/ry resolve as auto; distinguish CSS declarations from invalid XML presentation attributes.
+5. Check CSS-wide keywords and custom-property substitution for invalid-at-computed-value behavior on geometry properties.
+6. Keep tests consolidated in engine_viewport_test.go and use_test.go; run focused/full Go tests and vet when executable validation is available.
+
+Acceptance: the XML presentation-attribute host table matches SVG 2 §6.6; CSS geometry host restrictions match Chapter 7; stylesheet values, used geometry, rendered pixels, and analytical bounds agree for covered cases.
