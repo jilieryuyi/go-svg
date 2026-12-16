@@ -10808,3 +10808,29 @@ func TestMarkerShorthandPresentationAttributeSurvivesUnlayeredRevertLayer(t *tes
 		t.Fatalf("shorthand presentation-attribute marker pixel = %#v, want opaque blue", got)
 	}
 }
+
+
+func TestMarkerOpacityCompositesOverlappingChildrenOnce(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20">
+		<defs>
+			<marker id="m" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10"
+				viewBox="0 0 10 10" refX="0" refY="5" orient="0" opacity=".5">
+				<rect width="7" height="10" fill="red"/>
+				<rect x="3" width="7" height="10" fill="blue"/>
+			</marker>
+		</defs>
+		<path d="M2 10 L5 10" fill="none" stroke="none" marker-end="url(#m)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 20, Height: 20})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	for _, x := range []int{9, 14} {
+		got := color.NRGBAModel.Convert(img.At(x, 10)).(color.NRGBA)
+		if got.A < 126 || got.A > 129 {
+			t.Errorf("marker pixel alpha at x=%d = %d, want about 128 from one marker composite", x, got.A)
+		}
+	}
+	got := color.NRGBAModel.Convert(img.At(9, 10)).(color.NRGBA)
+	if got.B < 200 || got.R > 30 {
+		t.Fatalf("overlapping marker child should remain blue: %#v", got)
+	}
+}
