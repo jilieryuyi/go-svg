@@ -2795,3 +2795,54 @@ func TestUseHrefPercentEncodedFragmentAndMalformedReference(t *testing.T) {
 		t.Fatalf("malformed use href unexpectedly resolved a target: %#v", malformed)
 	}
 }
+
+
+// L523: symbol viewport clipping must match an equivalent nested SVG viewport.
+// Exercise all preserveAspectRatio modes and overflow values through use.
+func TestUseSymbolViewportOverflowAndAspectRatioParity(t *testing.T) {
+	tests := []struct {
+		name, preserve, overflow string
+	}{
+		{"meet hidden", "xMidYMid meet", "hidden"},
+		{"slice hidden", "xMaxYMax slice", "hidden"},
+		{"none hidden", "none", "hidden"},
+		{"none visible", "none", "visible"},
+		{"none clip", "none", "clip"},
+		{"none scroll", "none", "scroll"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			src := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"90\" height=\"30\">" +
+				"<defs><symbol id=\"fixture\" viewBox=\"0 0 10 10\" preserveAspectRatio=\"" + tt.preserve + "\" overflow=\"" + tt.overflow + "\">" +
+				"<rect x=\"-5\" y=\"-5\" width=\"30\" height=\"30\" fill=\"red\"/>" +
+				"</symbol></defs>" +
+				"<svg x=\"0\" y=\"0\" width=\"20\" height=\"10\" viewBox=\"0 0 10 10\" preserveAspectRatio=\"" + tt.preserve + "\" overflow=\"" + tt.overflow + "\">" +
+				"<rect x=\"-5\" y=\"-5\" width=\"30\" height=\"30\" fill=\"red\"/>" +
+				"</svg><use href=\"#fixture\" x=\"40\" y=\"0\" width=\"20\" height=\"10\"/></svg>")
+			img, err := Render(src, Options{Width: 90, Height: 30})
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			for y := 0; y < 12; y++ {
+				for x := 0; x < 22; x++ {
+					direct := img.RGBAAt(x, y)
+					instanced := img.RGBAAt(x+40, y)
+					if direct != instanced {
+						t.Fatalf("direct pixel (%d,%d) = %#v, symbol/use pixel (%d,%d) = %#v; want parity",
+							x, y, direct, x+40, y, instanced)
+					}
+				}
+			}
+			if tt.preserve == "none" {
+				outside := img.RGBAAt(25, 5)
+				if tt.overflow == "visible" {
+					if outside != (color.RGBA{R: 255, A: 255}) {
+						t.Errorf("direct overflow-visible pixel = %#v, want opaque red", outside)
+					}
+				} else if outside != (color.RGBA{}) {
+					t.Errorf("direct overflow=%q pixel outside viewport = %#v, want transparent", tt.overflow, outside)
+				}
+			}
+		})
+	}
+}
