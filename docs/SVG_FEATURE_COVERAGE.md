@@ -592,3 +592,12 @@ This slice does not claim complete closed-path marker conformance.
 | Fully degenerate cubic curve tangent fallback | Unit regression added; unverified | Same test | Execute test |
 | auto-start-reverse on all-zero closed path | Unit regression added; unverified | Same test | Execute test |
 
+
+
+## L426 — Closed-path marker tangent wrap across a leading zero-length segment
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Closed-path start tangent wraps to the closing segment when the first segment is zero-length | Regression test authored; unverified | `marker_test.go` — `TestClosedPathMarkerOrientationWrapsAcrossLeadingZeroLengthSegment` | Execute; broaden to trailing/consecutive zero-length segments and compare against a reference renderer |
+| A leading zero-length marker vertex inherits the nearest non-zero closing tangent | Regression test authored; unverified | Same table-driven test | Execute; verify all marker positions and closed-path endpoint duplication |
+| `auto-start-reverse` reverses the wrapped closed-path start angle | Regression test authored; unverified | Same table-driven test | Execute and compare with SVG 2 reference behavior |
