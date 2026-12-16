@@ -208,3 +208,21 @@ L43 remains open pending percentage reference-viewport and instance-isolation ev
 5. Execute focused and full tests/vet when Go execution is available; do not mark unexecuted tests as passing.
 
 L43 remains open.
+
+
+### L526 — Symbol viewport clipping and ancestor compositing (2026-12-16)
+
+- Added TestUseSymbolViewportClipMaskAndGroupOpacityComposition in use_test.go.
+- One fixture combines symbol overflow hidden, an ancestor user-space clipPath, an ancestor user-space mask, and group opacity.
+- The overlapping symbol children assert that group opacity is applied once to the completed instance (approximately 50% alpha), rather than independently to each child paint; additional pixels assert mask and clip exclusion.
+- Test source is authored but has not been executed; renderer parity remains unverified.
+
+## Next implementation plan — L527
+
+1. Add transformed nested-viewport percentage tests with rotation, skew, and non-zero viewBox origins; verify width/height references remain in the nearest SVG viewport coordinate space.
+2. Audit percentage width/height and CSS absolute units for symbol/use, including em/ex and physical units where the parser supports them.
+3. Add explicit malformed, non-finite, and overflow-sized numeric cases without conflating unsupported CSS syntax with normative SVG requirements.
+4. Review symbol overflow defaults and computed style inheritance in combination with use presentation attributes and stylesheet rules.
+5. Consolidate SVG 2 clause coverage/evidence and run focused/full Go tests and vet when executable access is available.
+
+L43 remains open; no completion claim is made.
