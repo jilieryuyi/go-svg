@@ -7817,3 +7817,6 @@ L521 implementation update (2026-12-16): added `TestMarkerNestedUseContextStroke
 - Do not claim acceptance until focused/full Go execution and independent browser/reference-renderer comparison have been recorded.
 
 Status: source-level regression authored; runtime and renderer parity are unverified. GitHub Actions runner-allocation errors remain deferred as requested.
+
+ 
+L522 follow-up: added the transformed-host Pattern context-stroke counterpart alongside context-fill in marker_test.go. Both cases remain unverified until Go tests and independent renderer comparisons run.
