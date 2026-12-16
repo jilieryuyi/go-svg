@@ -4159,3 +4159,54 @@ func TestSVGPathGeometryPropertyNoneAndInvalidPathFunction(t *testing.T) {
   }
  }
 }
+
+
+// Stylesheet rules participate in the SVG 2 CSS Geometry Properties cascade for d.
+func TestSVGPathGeometryPropertyStylesheetCascadeAndImportant(t *testing.T) {
+ svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="20">
+  <style>
+   path.css-shape { d: path("M10 2 H16 V8 H10 Z") !important; }
+  </style>
+  <path class="css-shape" d="M1 2 H7 V8 H1 Z" fill="red"/>
+  <path class="css-shape" d="M1 11 H7 V17 H1 Z"
+        style='d: path("M20 11 H26 V17 H20 Z") !important' fill="blue"/>
+ </svg>`)
+ img, err := Render(svg, Options{Width: 32, Height: 20})
+ if err != nil { t.Fatalf("Render: %v", err) }
+ if got := img.RGBAAt(12, 4).A; got == 0 {
+  t.Fatal("stylesheet d declaration did not override the presentation attribute")
+ }
+ if got := img.RGBAAt(3, 4).A; got != 0 {
+  t.Fatalf("presentation attribute won over stylesheet !important: alpha=%d", got)
+ }
+ if got := img.RGBAAt(22, 13).A; got == 0 {
+  t.Fatal("inline d !important did not override stylesheet d !important")
+ }
+ if got := img.RGBAAt(12, 13).A; got != 0 {
+  t.Fatalf("stylesheet d !important won over inline d !important: alpha=%d", got)
+ }
+}
+
+func TestSVGPathGeometryPropertyCSSStringEscapesAndNonInheritance(t *testing.T) {
+ escaped := &svgNode{name: "path", attrs: map[string]string{
+  "style": `d: path("\4D 10 2 H16 V8 H10 Z")`,
+ }}
+ data, err := svgPathData(escaped)
+ if err != nil { t.Fatalf("svgPathData(escaped): %v", err) }
+ if want := "M10 2 H16 V8 H10 Z"; data != want {
+  t.Fatalf("CSS-escaped path data = %q, want %q", data, want)
+ }
+
+ parent := &svgNode{name: "g", attrs: map[string]string{
+  "style": `d: path("M10 2 H16 V8 H10 Z")`,
+ }}
+ child := &svgNode{name: "path", parent: parent, attrs: map[string]string{
+  "d": "M1 2 H7 V8 H1 Z",
+ }}
+ parent.children = []*svgNode{child}
+ childData, err := svgPathData(child)
+ if err != nil { t.Fatalf("svgPathData(child): %v", err) }
+ if want := "M1 2 H7 V8 H1 Z"; childData != want {
+  t.Fatalf("child inherited non-inherited d property: got %q, want %q", childData, want)
+ }
+}

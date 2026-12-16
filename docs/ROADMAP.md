@@ -9289,3 +9289,13 @@ Specification references: https://www.w3.org/TR/SVG2/geometry.html and https://w
 - Added grouped tests in the existing `path_parser_test.go` for CSS override of the presentation attribute, computed geometry bounds, rendered pixels, `none`, and malformed path() syntax. No test file was added.
 
 **Status: source and regression committed — not executed.** L642 remains unverified pending gofmt, focused/full Go tests, go vet, and independent SVG renderer comparison. Next audit stylesheet selector cascade and clipPath/marker/objectBoundingBox integration for CSS `d`.
+
+
+### L643 progress — SVG 2 CSS path geometry stylesheet cascade (2026-12-17)
+
+- Added a stylesheet selector regression proving CSS Geometry Properties `d: path(...)` overrides the presentation attribute in rendered output.
+- Covered author stylesheet `!important` versus presentation attributes and inline `!important` versus stylesheet `!important`.
+- Added CSS hexadecimal string escape decoding and confirmed `d` does not inherit from a parent group.
+- All regressions are grouped in the existing `path_parser_test.go`; no additional test file was introduced.
+
+**Status: tests authored and committed, not executed.** Next: audit invalid CSS declaration handling, then exercise stylesheet-driven `d` through clipPath, objectBoundingBox, and Marker geometry.

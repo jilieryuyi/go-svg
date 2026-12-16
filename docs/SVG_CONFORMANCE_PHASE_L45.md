@@ -604,3 +604,21 @@ Audit correction-boundary rounding and the ellipse-space fallback's precondition
 3. Cover escaped CSS path strings, whitespace, commas, and function-token boundaries without accepting malformed CSS tokens.
 4. Verify CSS `d` participates consistently in clipPath geometry, marker placement, and objectBoundingBox calculations.
 5. Run focused path/clip/marker tests, full `go test ./...`, and `go vet ./...` when a compatible Go environment is available; keep reference-renderer evidence separate.
+
+
+## L503 — CSS stylesheet cascade and escaped path strings
+
+- Added an end-to-end stylesheet regression for SVG 2 CSS geometry property `d`: a class selector's `d: path(...)` overrides the presentation attribute.
+- Covered author stylesheet `!important` over a normal presentation attribute and inline `!important` over stylesheet `!important`, verifying the computed geometry with rendered-pixel assertions.
+- Added CSS hexadecimal string escape coverage (`\\4D` decodes to the path command `M`) and a direct non-inheritance regression for `d`.
+- Kept all new cases in the existing `path_parser_test.go`; no new test file was created.
+
+**Status: regression tests authored and committed; not executed.** The existing cascade implementation is exercised, but full CSS grammar validation, invalid-at-computed-value handling, and integration with clipPath/objectBoundingBox remain open.
+
+### Next increment L504
+
+1. Audit the CSS `d` property grammar and invalid declaration handling: malformed CSS values must not silently become path data or override a valid lower-priority declaration.
+2. Verify stylesheet and inline custom-property / CSS-wide keyword interactions for `d`, distinguishing CSS declaration invalidity from malformed SVG path data.
+3. Add an end-to-end clipPath regression using stylesheet-provided `d: path(...)`; verify the target's clipped pixels follow the computed path geometry.
+4. Verify computed CSS path geometry is used by objectBoundingBox calculations and Marker placement.
+5. Continue in existing path/clip/marker test files, and run focused/full Go tests, gofmt, and vet when an executable Go workspace is available.
