@@ -5100,16 +5100,13 @@ Added `TestMarkerNonScalingStrokeClosedSeamSkipsZeroLengthSegments` to the exist
 Status: Implemented — unverified. Focused tests, `go test ./...`, `go vet ./...`, and independent renderer comparisons remain pending. Next cover nested subpaths and multiple closed subpath boundaries, including the distinction between shape-level marker-start/end and per-vertex marker-mid.
 
 
-## L549 — SVG 2 marker overflow:auto clipping (2026-12-16)
+## L549 — SVG 2 marker overflow:auto (2026-12-16; corrected in L550)
 
-The current SVG 2 Candidate Recommendation snapshot and the SVG Working Group's 15 December 2026 resolution for issue #1072 establish that `overflow="auto"` on marker viewports clips like `hidden`. The renderer previously treated `auto` like `visible`, allowing marker descendants to paint beyond the marker viewport.
+The initial implementation incorrectly treated `overflow="auto"` as clipped. The SVG 2 snapshot specifies that `auto` renders child content without clipping when no scrolling mechanism is available. The default clipping of marker elements is a separate SVG user-agent stylesheet rule: `marker { overflow: hidden; }`.
 
-- Change marker viewport compositing so only `overflow="visible"` bypasses viewport clipping; `auto`, `hidden`, and the initial/default behavior use the clipped compositing path.
-- Extend the existing `TestMarkerOverflowClippingPrecedesMarkerOpacity` table in `marker_test.go` with an `auto` case. Assert both the in-viewport half-opacity pixel and zero alpha outside the viewport.
-- Keep the change in the existing Marker implementation and test files; do not add files.
-- Preserve opacity ordering: clip the isolated marker surface before applying marker group opacity.
+L549's initial source change and test expectation were superseded by L550. The corrected behavior is: `auto` and `visible` preserve overflow; `hidden` and `scroll` clip. See L550 for the corrected implementation, CSS cascade handling, and regression matrix.
 
-Status: implementation and source regression committed on `main`; focused Go execution and independent renderer validation remain pending. Next audit marker overflow inheritance/CSS cascade and confirm invalid overflow values resolve through the CSS property initial-value behavior rather than introducing marker-specific parsing.
+Status: corrected in L550; runtime execution and independent-renderer validation remain pending.
 
 
 ## L550 — Marker overflow CSS cascade and CSS-wide keywords (2026-12-16)
