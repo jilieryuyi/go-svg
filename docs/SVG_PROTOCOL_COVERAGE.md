@@ -3548,3 +3548,12 @@ Status: **Implemented — unverified**. No production code change was made. gofm
 Added TestCorrectArcRadiiForTwoComponentRotatedChords in path_parser_test.go and TestArcMarkerTangentsRemainFiniteForRotatedCorrectionComponents in marker_test.go. Coverage includes balanced normalized components, x-dominant and y-dominant components, rotated endpoint chords, both sweep directions, and radius ratios up to 1e240. The expected correction factor uses an independent hypot calculation over fixture-normalized coordinates to avoid test-oracle underflow.
 
 Status: **Implemented — unverified**. No production change was made. Formatting, Go tests, vet, and independent renderer comparison remain outstanding.
+
+
+## Extreme eccentricity marker tangent fallback — L498
+
+A numerical edge case was identified in arcEndpointTangents: common-scale normalization can underflow the minor normalized radius to zero, causing the generic arc-center calculation to return zero endpoint directions even for exact major-axis diameter arcs with well-defined tangents.
+
+Added a narrow analytic fallback for exact major-axis diameter cases in both axis orientations, plus TestArcMarkerTangentsSurviveExtremeEccentricScaling in marker_test.go. The test covers both sweep directions, unit tangent magnitude, opposite endpoint directions, and radius ratios of 1e600.
+
+Status: **Implemented — unverified**. The fallback is intentionally limited to exact major-axis diameter geometry; general near-diameter extreme-eccentricity arcs remain for L499. Formatting, Go tests, vet, and independent renderer comparison remain outstanding.
