@@ -998,3 +998,19 @@ func TestCSSNthChildOfSpecificityAndInvalidSyntax(t *testing.T) {
  }
  for _,tc:=range cases{a,b,c,ok:=cssSpecificity(tc.selector);if ok!=tc.valid||ok&&(a!=tc.ids||b!=tc.classes||c!=tc.types){t.Errorf("specificity(%q)=(%d,%d,%d,%v), want (%d,%d,%d,%v)",tc.selector,a,b,c,ok,tc.ids,tc.classes,tc.types,tc.valid)}}
 }
+
+
+func TestSVGStylesheetAttributeSelectorOperators(t *testing.T) {
+ root,err:=parseSVG(strings.NewReader("<svg xmlns=\"http://www.w3.org/2000/svg\"><style>[a^=pre] { fill: red } [b$=tail] { stroke: blue } [c*=mid] { opacity: 0.5 } [d|=en] { display: none } [e~=token] { color: green } [missing] { visibility: hidden }</style><rect a=\"prefix\" b=\"detail-tail\" c=\"in-middle\" d=\"en-US\" e=\"one token three\"/></svg>"))
+ if err!=nil{t.Fatal(err)}
+ n:=root.children[1]
+ cases:=map[string]string{"fill":"red","stroke":"blue","opacity":"0.5","display":"none","color":"green"}
+ for property,want:=range cases{if got,ok:=styleProperty(n,property);!ok||got!=want{t.Errorf("%s = %q, %v; want %q",property,got,ok,want)}}
+ if _,ok:=styleProperty(n,"visibility");ok{t.Error("absent attribute unexpectedly matched presence selector")}
+}
+func TestCSSNthOfClauseWhitespace(t *testing.T) {
+ for _,raw:=range []string{"2n of .pick","2n\\t of \\t.pick","odd\\n of\\n#chosen"} {
+  formula,selector,hasOf,ok:=splitCSSNthOfClause(raw)
+  if !ok||!hasOf||formula==""||selector==""{t.Errorf("splitCSSNthOfClause(%q)=(%q,%q,%v,%v)",raw,formula,selector,hasOf,ok)}
+ }
+}
