@@ -242,12 +242,12 @@ func computedGradientStopRGBA(n *svgNode, currentColor [4]float64) ([4]float64, 
 	var zero [4]float64
 	if n == nil { return zero, false }
 	value, specified := styleProperty(n, "stop-color")
-	if !specified { return zero, false }
-	switch strings.ToLower(strings.TrimSpace(value)) {
-	case "inherit":
-		if n.parent == nil { return zero, false }
+	if !specified || strings.EqualFold(strings.TrimSpace(value), "inherit") || strings.EqualFold(strings.TrimSpace(value), "unset") {
+		if n.parent == nil { return [4]float64{0,0,0,1}, true }
 		return computedGradientStopRGBA(n.parent, currentColor)
-	case "initial", "unset":
+	}
+	switch strings.ToLower(strings.TrimSpace(value)) {
+	case "initial":
 		return [4]float64{0,0,0,1}, true
 	case "currentcolor":
 		return currentColor, true
@@ -260,18 +260,14 @@ func computedGradientStopRGBA(n *svgNode, currentColor [4]float64) ([4]float64, 
 
 func computedGradientStopColor(n *svgNode, currentColor color.Color) color.Color {
 	value, specified := styleProperty(n, "stop-color")
-	if !specified {
-		return color.Black
-	}
-	switch strings.ToLower(strings.TrimSpace(value)) {
-	case "initial", "unset":
-		return color.Black
-	case "inherit":
-		if n.parent == nil {
-			return color.Black
-		}
+	if !specified || strings.EqualFold(strings.TrimSpace(value), "inherit") || strings.EqualFold(strings.TrimSpace(value), "unset") {
+		if n.parent == nil { return color.Black }
 		parentStyle := inheritedSVGStyleForNode(n.parent)
 		return computedGradientStopColor(n.parent, parentStyle.currentColor)
+	}
+	switch strings.ToLower(strings.TrimSpace(value)) {
+	case "initial":
+		return color.Black
 	default:
 		if parsed := parsePaintColor(value, currentColor); parsed != nil {
 			return parsed
