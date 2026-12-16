@@ -158,3 +158,45 @@ func TestUseContextFillUserSpaceGradientTracksUseTranslation(t *testing.T) {
 		t.Errorf("right userSpaceOnUse context sample = %#v, want blue-dominant", right)
 	}
 }
+
+func TestNestedUseContextFillUserSpaceGradientPreservesOuterTransform(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="10" viewBox="0 0 16 10">
+		<defs>
+			<linearGradient id="nested-user-space-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="6" y2="0">
+				<stop offset="0%" stop-color="red"/>
+				<stop offset="100%" stop-color="blue"/>
+			</linearGradient>
+			<symbol id="nested-paint-target" viewBox="0 0 6 4" width="6" height="4" preserveAspectRatio="none">
+				<rect x="0" y="0" width="6" height="4" fill="context-fill"/>
+			</symbol>
+			<symbol id="nested-use-wrapper" viewBox="0 0 6 4" width="6" height="4" preserveAspectRatio="none">
+				<use href="#nested-paint-target"/>
+			</symbol>
+		</defs>
+		<use href="#nested-use-wrapper" transform="translate(2 2) scale(1.5 1)" fill="url(#nested-user-space-gradient)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 16, 10
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render(nested use userSpaceOnUse context gradient): %v", err)
+	}
+
+	left := color.NRGBAModel.Convert(img.At(2, 3)).(color.NRGBA)
+	middle := color.NRGBAModel.Convert(img.At(6, 3)).(color.NRGBA)
+	right := color.NRGBAModel.Convert(img.At(10, 3)).(color.NRGBA)
+	for label, sample := range map[string]color.NRGBA{"left": left, "middle": middle, "right": right} {
+		if sample.A == 0 {
+			t.Errorf("%s nested context-gradient sample is transparent: %#v", label, sample)
+		}
+	}
+	if left.R <= left.B {
+		t.Errorf("left nested context-gradient sample = %#v, want red-dominant", left)
+	}
+	if middle.R <= middle.B || middle.B <= 0 {
+		t.Errorf("middle nested context-gradient sample = %#v, want an intermediate gradient color", middle)
+	}
+	if right.B <= right.R {
+		t.Errorf("right nested context-gradient sample = %#v, want blue-dominant", right)
+	}
+}
