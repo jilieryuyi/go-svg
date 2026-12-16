@@ -213,7 +213,7 @@ func svgFilterRequiredPrimitiveInputRegions(filter *svgNode, outputPrimitive int
 		}
 		primitive := primitives[consumer]
 		for _, dependency := range plan {
-			if dependency.PrimitiveIndex != consumer || dependency.SourceIndex < 0 {
+			if dependency.PrimitiveIndex != consumer {
 				continue
 			}
 			var input image.Rectangle
