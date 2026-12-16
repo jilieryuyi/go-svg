@@ -6762,3 +6762,9 @@ L403 audited XML expanded-name consistency through stylesheet matching and added
 L404 extended namespace resolution recursively into `:is()`, `:where()`, `:not()`, and `:nth-child(... of ...)`. Forgiving `:is()` / `:where()` lists discard only unresolved members; strict `:not()` and filtered structural selector lists reject unresolved members. Explicit `|name` now selects the no-namespace name without requiring a default namespace declaration. Regressions remain grouped in `color_test.go`.
 
 Both increments are committed on `main`. Go formatting, focused/full Go tests, vet, and independent browser comparison remain unexecuted and are not considered passing. Next: L405 audits XML language/space metadata and CSS `:lang()` / `[xml|lang]` interactions.
+
+## 2026-12-16 — XML language metadata L405
+
+Audited CSS `:lang()` against per-element XML expanded-name attributes. Added regression coverage for inherited `xml:lang` through SVG and foreign-namespace elements, same-element precedence of `xml:lang` over unqualified `lang`, empty-value inheritance stops, `[xml|lang]` matching, and exact/hyphen-boundary language ranges (`en` does not match `eng`). Tests remain grouped in `color_test.go`; existing XML attribute retention coverage remains in `xml_test.go`.
+
+Commit is on `main`. No formatting, Go test, vet, or browser conformance result is claimed. Next increment L406: effective inherited `xml:space` behavior and its effect on rendered text whitespace.
