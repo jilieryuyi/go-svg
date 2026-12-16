@@ -3443,11 +3443,11 @@ func containerHasDescendantBackgroundFilter(n *svgNode, ids map[string]*svgNode)
 				return true
 			}
 			if node.name == "use" {
-				href := strings.TrimSpace(node.attrs["href"])
-				if href == "" {
-					href = strings.TrimSpace(node.attrs["xlink:href"])
+				href, hasHref := node.attrs["href"]
+				if !hasHref {
+					href = node.attrs["xlink:href"]
 				}
-				id := parseSVGLocalFragmentReference(href)
+				id := parseSVGLocalFragmentReference(strings.TrimSpace(href))
 				if id != "" && !useStack[id] {
 					if target := ids[id]; target != nil {
 						useStack[id] = true
