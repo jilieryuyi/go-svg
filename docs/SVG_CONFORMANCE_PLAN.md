@@ -5313,3 +5313,14 @@ Status: regression source committed on `main`; Go execution and independent rend
 - Keep coverage in the existing `filter_test.go`.
 
 Status: regression source committed on `main`; Go execution and independent renderer comparison remain pending.
+
+
+## L145 — Marker reference-coordinate and viewport percentage semantics (planned, 2026-12-17)
+
+- Audit SVG 2 percentage bases separately: `refX/refY` percentages are relative to the marker viewBox width/height, while `markerWidth/markerHeight` percentages resolve against the referencing viewport.
+- Add grouped rendered-output cases for marker viewport percentages on root and nested SVG hosts, including transformed hosts and non-zero viewBox origins.
+- Verify reference-coordinate font-relative lengths under computed font inheritance; document the `ex` font-metric approximation as a remaining limitation.
+- Include absolute pixel probes derived from fixture geometry and compare them with a named independent renderer.
+- Keep all cases in `marker_test.go`; do not add per-feature test files.
+
+Status: planned after the L144 non-square viewBox matrix. No runtime or independent-renderer acceptance is implied.
