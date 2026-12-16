@@ -3838,3 +3838,8 @@ Reference basis: SVG 2 paint servers, Pattern attributes, and object bounding bo
 ### L317 — Href-inherited percentages in nested viewports (2026-12-16)
 
 Verify that one Pattern definition inherited through href can be sampled in distinct nested SVG viewports without reusing root or previous-viewport percentage geometry. Compare the shared inherited definition against equivalent explicit definitions for each viewport. Related existing evidence includes `pattern_nested_viewport_xy_percent_test.go`, `pattern_nested_viewport_percent_meet_slice_render_test.go`, `pattern_transformed_nested_viewport_percent_render_test.go`, and `pattern_href_multilevel_viewbox_render_test.go`. New test authored, not executed.
+
+
+### L318 — Reverse-order multi-level viewBox templating (2026-12-16)
+
+Exercise independent nearest-definition resolution when viewBox and preserveAspectRatio are provided by different href nodes in the reverse order from the existing coverage: base provides both, middle replaces viewBox, leaf replaces preserveAspectRatio. Compare rendered pixels with an explicit effective definition. The test is authored, not executed. SVG 2 specifies both attributes as Pattern template attributes and applies preserveAspectRatio to the viewBox-to-tile mapping.
