@@ -6568,3 +6568,14 @@ Audit all color syntaxes currently accepted by parseColor that can appear in sto
 ## Phase L51 — Advanced CSS color stop functions and gamut boundaries (planned 2026-12-16)
 
 Add grouped gradient tests for Lab/LCH, OKLab/OKLCH, HWB, XYZ and additional RGB color() spaces already accepted by parseColor. Use neutral and saturated reference vectors, alpha-bearing forms, and values near/outside sRGB gamut boundaries. Confirm that gamut mapping is applied exactly once and that color-interpolation then converts the mapped sRGB stop into its selected interpolation space. Record 8-bit quantization and any CSS Color 4 extensions separately from SVG 2 baseline requirements. Keep tests in gradient_test.go. Acceptance requires focused/full tests, vet, formatting, and independent reference-renderer checks.
+
+
+### L367 — Lab-family and HWB stop-color syntax
+
+- Added grouped tests for Lab/LCH, OKLab/OKLCH neutral vectors and HWB red with alpha.
+- All tests remain in gradient_test.go; no production code change or new test file.
+- Test execution, formatting, vet, and independent renderer parity remain outstanding.
+
+## Phase L52 — Wide-gamut stop conversion reference vectors (planned 2026-12-16)
+
+Add reference vectors for Display-P3, Display-P3-linear, A98 RGB, Rec.2020, ProPhoto RGB, XYZ D50 and XYZ D65 conversion into sRGB, including neutral-axis and primary colors. Check out-of-gamut mapping and clipping at the 8-bit boundary, and ensure stop alpha remains independent of color-space conversion. Where the implementation uses CSS Color 4 extensions, document them as extensions rather than conflating them with SVG 2 core requirements. Keep the regression suite in gradient_test.go. Acceptance requires focused/full Go tests, vet, gofmt, and independent color-reference/browser comparison.
