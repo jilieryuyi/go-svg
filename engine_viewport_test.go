@@ -2397,3 +2397,99 @@ func TestGeometryCustomPropertyCSSWideKeywordResolution(t *testing.T) {
 		})
 	}
 }
+
+
+// L696: layer precedence is resolved before selector specificity; a
+// revert-layer winner removes the whole winning layer, not just its selector.
+func TestGeometryCascadeLayerRollbackBeforeSpecificity(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg">
+		<style>
+			@layer first { #normalRollback { x: 10 } }
+			@layer second { rect { x: 20 } }
+			#normalRollback { x: revert-layer }
+			@layer first { #importantRollback { x: 11 !important } }
+			@layer second { rect { x: 21 !important } }
+			#importantRollback { x: revert-layer !important }
+			@layer first { #customRollback { --geometry-x: 31 } }
+			@layer second { rect { --geometry-x: 32 } }
+			#customRollback { --geometry-x: revert-layer }
+		</style>
+		<rect id="normalRollback" x="1"/>
+		<rect id="importantRollback" x="2"/>
+		<rect id="customRollback" style="x: var(--geometry-x)"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(markup))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	findByID := func(id string) *svgNode {
+		var found *svgNode
+		var walk func(*svgNode)
+		walk = func(n *svgNode) {
+			if n == nil || found != nil { return }
+			if n.attrs["id"] == id { found = n; return }
+			for _, child := range n.children { walk(child) }
+		}
+		walk(root)
+		return found
+	}
+	for _, tc := range []struct{ id, want string }{
+		{"normalRollback", "20"},
+		{"importantRollback", "11"},
+		{"customRollback", "32"},
+	} {
+		t.Run(tc.id, func(t *testing.T) {
+			node := findByID(tc.id)
+			if node == nil { t.Fatalf("element %q not found", tc.id) }
+			if got := svgGeometryProperty(node, "x"); got != tc.want {
+				t.Errorf("computed x = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+// L696: same-named descendants beneath distinct anonymous parents are
+// separate rollback identities; invalid-at-computed-value does not recascade.
+func TestGeometryAnonymousLayerRollbackIdentityAndInvalidVar(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg">
+		<style>
+			@layer {
+				@layer child { rect#anonymousIdentity { x: 10 } }
+			}
+			@layer {
+				@layer child { rect#anonymousIdentity { x: 20 } }
+			}
+			@layer {
+				@layer child { rect#anonymousIdentity { x: revert-layer } }
+			}
+			@layer first { rect#invalidAfterRollback { --geometry-x: 11 } }
+			@layer second { rect#invalidAfterRollback { --geometry-x: var(--missing) } }
+			@layer third { rect#invalidAfterRollback { --geometry-x: revert-layer } }
+		</style>
+		<rect id="anonymousIdentity" x="1"/>
+		<rect id="invalidAfterRollback" style="x: var(--geometry-x, 29)"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(markup))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	findByID := func(id string) *svgNode {
+		var found *svgNode
+		var walk func(*svgNode)
+		walk = func(n *svgNode) {
+			if n == nil || found != nil { return }
+			if n.attrs["id"] == id { found = n; return }
+			for _, child := range n.children { walk(child) }
+		}
+		walk(root)
+		return found
+	}
+	for _, tc := range []struct{ id, want string }{
+		{"anonymousIdentity", "20"},
+		{"invalidAfterRollback", "29"},
+	} {
+		t.Run(tc.id, func(t *testing.T) {
+			node := findByID(tc.id)
+			if node == nil { t.Fatalf("element %q not found", tc.id) }
+			if got := svgGeometryProperty(node, "x"); got != tc.want {
+				t.Errorf("computed x = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
