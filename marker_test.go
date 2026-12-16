@@ -10904,3 +10904,60 @@ func TestMarkerInheritedCustomPropertyRendersReferencedMarker(t *testing.T) {
 		t.Fatalf("inherited custom-property marker pixel = %#v, want opaque red", got)
 	}
 }
+
+
+// L665: marker var() resolution follows the nearest <use> host scope and
+// does not leak custom properties from an outer use host into a nested one.
+func TestMarkerCustomPropertyUseHostFallbackScopes(t *testing.T) {
+	tests := []struct {
+		name, definitions, instances, want string
+	}{
+		{
+			name: "referenced path resolves custom property from use host",
+			definitions: `<g id="shape"><path d="M1 2 L4 2" fill="none" stroke="none" style="marker-end: var(--tip)"/></g>`,
+			instances: `<use href="#shape" style="--tip: url(#red)"/>`,
+			want: "red",
+		},
+		{
+			name: "nearest nested use host overrides outer use host",
+			definitions: `<g id="inner"><path d="M1 2 L4 2" fill="none" stroke="none" style="marker-end: var(--tip)"/></g><g id="outer"><use href="#inner" style="--tip: url(#blue)"/></g>`,
+			instances: `<use href="#outer" style="--tip: url(#red)"/>`,
+			want: "blue",
+		},
+		{
+			name: "referenced subtree custom property overrides use host",
+			definitions: `<g id="shape" style="--tip: url(#blue)"><path d="M1 2 L4 2" fill="none" stroke="none" style="marker-end: var(--tip)"/></g>`,
+			instances: `<use href="#shape" style="--tip: url(#red)"/>`,
+			want: "blue",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+				<defs>
+					<marker id="red" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="0"><path d="M0 -1 L3 0 L0 1 Z" fill="red"/></marker>
+					<marker id="blue" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="0"><path d="M0 -1 L3 0 L0 1 Z" fill="blue"/></marker>
+					` + tt.definitions + `
+				</defs>
+				` + tt.instances + `
+			</svg>`)
+			opts := DefaultOptions()
+			opts.Width, opts.Height = 8, 4
+			img, err := Render(src, opts)
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			got := color.NRGBAModel.Convert(img.At(5, 2)).(color.NRGBA)
+			switch tt.want {
+			case "red":
+				if got.R < 200 || got.G > 30 || got.B > 30 || got.A < 240 {
+					t.Fatalf("use-host marker pixel = %#v, want opaque red", got)
+				}
+			case "blue":
+				if got.B < 200 || got.R > 30 || got.G > 30 || got.A < 240 {
+					t.Fatalf("use-host marker pixel = %#v, want opaque blue", got)
+				}
+			}
+		})
+	}
+}

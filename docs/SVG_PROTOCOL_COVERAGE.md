@@ -4067,3 +4067,13 @@ SVG 2 distinguishes never-rendered resource elements from their content. Conditi
 - All tests are kept in the existing `marker_test.go`; no new test file was introduced and no production source change was required for this integration pass.
 
 **Status: test source committed, not executed.** Next audit marker custom-property resolution through nested `<use>` instance fallback scopes and ensure CSS-wide keywords on the shorthand and longhands share identical computed-value behavior. Local Go validation and independent renderer comparison remain pending.
+
+
+### L665 progress — Marker custom properties across <use> instance scopes (2026-12-17)
+
+- Added end-to-end rendering cases proving a referenced path can resolve `marker-end: var(--tip)` from its `<use>` host.
+- Added nested-use precedence coverage: the nearest nested use host wins over an outer use host.
+- Added an instance-local precedence case: a custom property declared inside the referenced subtree wins over the use host value.
+- Tests remain grouped in the existing `marker_test.go`; no new test file was added.
+
+**Status: test source committed, not executed.** Continue with CSS-wide keyword behavior for marker shorthand and longhands, then audit cascade-origin rollback and cross-resource interactions.

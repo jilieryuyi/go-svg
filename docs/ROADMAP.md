@@ -9451,3 +9451,8 @@ Status: committed, not executed. Continue with CSS-wide rollback semantics and d
 The marker property path now has a focused regression gate for inherited custom-property values, nested `var()` fallback chains, missing-variable fallback, cyclic-variable invalidation, and actual marker rendering from a custom property declared on an ancestor group. Tests are grouped in the existing `marker_test.go` to avoid proliferating files.
 
 Evidence status: tests committed; execution, full Go validation, and independent renderer comparison are pending. The next audit covers custom-property fallback scopes inside nested `<use>` instances and consistent CSS-wide keyword behavior for marker shorthand and longhands.
+
+
+### L665 progress — Marker custom properties across <use> scopes (2026-12-17)
+
+Added grouped render regressions for use-host fallback, nested-use nearest-host precedence, and referenced-subtree local custom-property precedence. All cases remain in `marker_test.go`. Tests are committed but not executed; the next focus is marker shorthand/longhand CSS-wide keyword consistency and cascade-origin rollback.
