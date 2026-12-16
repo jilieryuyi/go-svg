@@ -3472,3 +3472,9 @@ Status: **Implemented — unverified**. Runtime Go tests and independent SVG 2 r
 Added `TestSymbolMarkerUseHostClipMaskWithNonUniformViewportAndRotation` to `marker_test.go`. The symbol uses a non-zero-origin 8×4 viewBox instantiated into a 10×4 use viewport, followed by a rotated use-host transform. Host user-space ClipPath and alpha Mask are applied inside a nested SVG viewport. The test compares the complete direct and symbol-instance rasters, requires opaque Marker pixels in the intersection, and probes Mask, ClipPath, and nested-viewport exclusions.
 
 Status: **Implemented — unverified**. The fixture is source-authored only. Focused/full Go test execution and independent SVG 2 renderer comparison remain required; the existence of red pixels and parity does not alone establish exact transformed boundary conformance.
+
+## CSS cascade on symbol/use Marker host ClipPath and Mask — L161
+
+Added `TestSymbolMarkerUseHostClipMaskCSSCascade` to the existing `marker_test.go`. Four cascade cases cover stylesheet declarations, inline normal overrides, stylesheet `!important` overriding inline normal, and inline `!important` overriding stylesheet `!important`. Both the direct-path control and symbol/use instance receive the same host class/style. Each case compares full raster output and probes an expected retained intersection pixel plus an excluded pixel.
+
+Status: **Implemented — unverified**. CSS selector/cascade support for these exact declarations must be confirmed by executing the Go test; focused/full tests and independent SVG 2 renderer comparison remain required. CSS-wide keywords and inherited computed-value cases are still open.
