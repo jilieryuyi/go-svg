@@ -2052,28 +2052,39 @@ func parseCSSSelector(s string)([]cssSelectorPart,bool){
 	return parts,true
 }
 func matchCSSAttribute(n *svgNode, selector string) bool {
-	if n==nil{return false}
-	name,op,want,flag,ok:=parseCSSAttributeFlags(selector);if !ok{return false}
-	got,present:=n.attrs[name]
-	if name == "{*}*" { return len(n.attrs) > 0 }
-	if !present && strings.HasPrefix(name, "{*}") {
+	if n == nil { return false }
+	name, op, want, flag, ok := parseCSSAttributeFlags(selector)
+	if !ok { return false }
+	matchesValue := func(got string) bool {
+		if flag == "i" { got, want = lowerASCII(got), lowerASCII(want) }
+		switch op {
+		case "": return true
+		case "=": return got == want
+		case "~=":
+			if want == "" { return false }
+			for _, word := range strings.Fields(got) { if word == want { return true } }
+			return false
+		case "|=": return got == want || want != "" && strings.HasPrefix(got, want+"-")
+		case "^=": return want != "" && strings.HasPrefix(got, want)
+		case "$=": return want != "" && strings.HasSuffix(got, want)
+		case "*=": return want != "" && strings.Contains(got, want)
+		default: return false
+		}
+	}
+	if name == "{*}*" {
+		return len(n.attrs) > 0
+	}
+	if strings.HasPrefix(name, "{*}") {
 		local := strings.TrimPrefix(name, "{*}")
-		for key, value := range n.attrs { if key == local || strings.HasSuffix(key, "}"+local) { got, present = value, true; break } }
-	}
-	if !present{return false}
-	if flag=="i"{got=lowerASCII(got);want=lowerASCII(want)}
-	switch op {
-	case "": return true
-	case "=": return got==want
-	case "~=":
-		for _,word:=range strings.Fields(got){if word==want{return true}}
+		for key, value := range n.attrs {
+			if key == local || strings.HasSuffix(key, "}"+local) {
+				if matchesValue(value) { return true }
+			}
+		}
 		return false
-	case "|=": return got==want||strings.HasPrefix(got,want+"-")
-	case "^=": return want!=""&&strings.HasPrefix(got,want)
-	case "$=": return want!=""&&strings.HasSuffix(got,want)
-	case "*=": return want!=""&&strings.Contains(got,want)
-	default: return false
 	}
+	got, present := n.attrs[name]
+	return present && matchesValue(got)
 }
 func consumeCSSStringEscape(s string,i int)(int,bool){
 	if i+1>=len(s)||s[i]!='\\'{return i,false}
@@ -2127,8 +2138,8 @@ func decodeCSSNamespaceName(raw string) (string, bool) {
 	end := strings.IndexByte(raw, '}')
 	if end < 0 || end == len(raw)-1 { return "", false }
 	localRaw := raw[end+1:]
-	local, ok := decodeCSSIdentifierToken(localRaw)
-	if !ok { return "", false }
+	local := localRaw
+	if localRaw != "*" { var valid bool; local, valid = decodeCSSIdentifierToken(localRaw); if !valid { return "", false } }
 	if end == 1 { return local, true }
 	return raw[:end+1] + local, true
 }
@@ -2176,7 +2187,7 @@ func parseCSSAttributeFlags(s string)(name,op,value,flag string,ok bool){
 	}
 	flag=lowerASCII(flag)
 	if flag!=""&&flag!="i"&&flag!="s"{return "","","","",false}
-	if value==""{return "","","","",false}
+	if value=="" && operatorText=="" { return "","","","",false }
 	return name,operatorText,value,flag,true
 }
 func parseCSSAttribute(s string)(name,op,value string,ok bool){
