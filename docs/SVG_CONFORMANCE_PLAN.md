@@ -4251,3 +4251,8 @@ Added a dedicated float64 parser for CSS Color 4 `color()` values used by gradie
 ### L231 — float-precision Lab-family gradient stops (2026-12-16)
 
 Refactored Lab/LCH/OKLab/OKLCH conversion to expose normalized float64 sRGB plus alpha before the legacy NRGBA compatibility conversion. The gradient stop parser now accepts these functional color syntaxes through the same precision path as CSS Color 4 `color()`. Added consolidated regressions for fractional Lab-family components and alpha in gradient_test.go. HWB, rgb()/hsl(), CSS-wide/inherited precise values, and currentColor still require follow-up. Tests remain unexecuted; gofmt, focused/full tests, vet, and independent browser comparisons are outstanding.
+
+
+### L232 — float-precision RGB/HSL/HWB and inherited stops (2026-12-16)
+
+Added float64 channel parsing for modern and comma-separated RGB(A), HSL(A), and HWB gradient stop values. HSL conversion and HWB mixing now avoid 8-bit intermediate channels. Explicit `stop-color: inherit` recursively resolves a parent's precise functional color value; CSS-wide `initial`/`unset` are represented as precise opaque black. Consolidated regressions cover numeric/percentage RGB, comma RGB(A), HSL, HWB achromatic handling, alpha, and explicit inheritance. `currentColor` and variable-resolved precise values still fall back to the existing paint resolver. Tests remain unexecuted.
