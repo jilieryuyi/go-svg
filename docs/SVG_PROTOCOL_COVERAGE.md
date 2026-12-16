@@ -3064,9 +3064,9 @@ Added `TestMarkerNonScalingStrokeClosedSeamSkipsZeroLengthSegments` to `marker_t
 Added `TestMarkerStrokeWidthClosedSeamSkipsZeroLengthSegments` to the existing `marker_test.go`. It mirrors the L547 closed-subpath zero-length segment matrix using the default `markerUnits="strokeWidth"` behavior, an affine transform, and `orient="auto-start-reverse"`. Complete raster comparisons cover leading/trailing zero-length segments, an explicit repeated seam vertex, and combined degeneracies. Source-authored regression only: Go execution and independent-renderer comparison remain pending; no protocol coverage percentage is inferred.
 
 
-### L549 — Marker overflow:auto viewport clipping
+### L549 — Marker overflow:auto viewport behavior (corrected in L550)
 
-SVG 2 marker viewport overflow uses clipping for `overflow="auto"`, just as for `hidden`; only `visible` permits marker descendants to paint outside the marker viewport. Updated `renderMarkers` accordingly and extended the existing `marker_test.go` L437 opacity/clipping table with an explicit `auto` case. The regression checks that in-viewport content retains marker opacity and out-of-viewport content is clipped before opacity compositing. Source change and fixture are committed; Go execution and independent renderer comparison are pending. No new test file was added.
+The initial L549 interpretation incorrectly clipped `overflow="auto"`. SVG 2 specifies that `auto` is visible when no scrolling mechanism is available; the default marker clipping comes from the separate UA stylesheet rule `marker { overflow: hidden; }`. The initial L549 behavior and test expectation were corrected in L550. See L550 for the final semantics and CSS cascade regression matrix.
 
 
 ### L550 — Marker overflow CSS cascade and CSS-wide keywords
