@@ -3280,3 +3280,70 @@ func TestUseNestedInstancesResolveReferencedPaintServersIndependently(t *testing
 		}
 	}
 }
+
+
+func TestUseNestedReferenceGeometryBoundsMatchInstancePlacement(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg">
+		<defs>
+			<rect id="geometry-leaf" x="3" y="4" width="5" height="6"/>
+			<g id="geometry-wrapper"><use href="#geometry-leaf" x="1" y="2"/></g>
+		</defs>
+		<use href="#geometry-wrapper" x="10" y="20"/>
+	</svg>`))
+	if err != nil {
+		t.Fatalf("parseSVG() error = %v", err)
+	}
+	ids := map[string]*svgNode{
+		"geometry-leaf": root.children[0].children[0],
+		"geometry-wrapper": root.children[0].children[1],
+	}
+	bounds, err := nodeGeometryBoundsForUseInstance(root.children[1], ids, make(map[string]bool), 100, 100, 16, 16)
+	if err != nil {
+		t.Fatalf("nodeGeometryBoundsForUseInstance() error = %v", err)
+	}
+	if !bounds.valid {
+		t.Fatal("nested use instance produced invalid geometry bounds")
+	}
+	if bounds.minX != 14 || bounds.minY != 26 || bounds.maxX != 19 || bounds.maxY != 32 {
+		t.Fatalf("nested use bounds = %#v, want [14,26]-[19,32]", bounds)
+	}
+}
+
+func TestUseResourceTargetsDoNotContributeGeometryOrPaint(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<linearGradient id="resource-gradient"><stop offset="0" stop-color="red"/></linearGradient>
+			<g id="resource-defs"><defs><rect width="4" height="4" fill="red"/></defs></g>
+		</defs>
+		<use href="#resource-gradient"/>
+		<use href="#resource-defs" x="4"/>
+	</svg>`)
+	root, err := parseSVG(strings.NewReader(string(src)))
+	if err != nil {
+		t.Fatalf("parseSVG() error = %v", err)
+	}
+	ids := map[string]*svgNode{
+		"resource-gradient": root.children[0].children[0],
+		"resource-defs": root.children[0].children[1],
+	}
+	for i, use := range root.children[1:] {
+		bounds, boundsErr := nodeGeometryBoundsWithViewport(use, ids, make(map[string]bool), 8, 4, 16, 16)
+		if boundsErr != nil {
+			t.Fatalf("geometry bounds for resource use %d: %v", i, boundsErr)
+		}
+		if bounds.valid {
+			t.Errorf("resource use %d contributed geometry bounds: %#v", i, bounds)
+		}
+	}
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 4
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for _, point := range [][2]int{{1, 1}, {5, 1}} {
+		if got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA); got.A != 0 {
+			t.Errorf("resource target pixel %v = %#v, want transparent", point, got)
+		}
+	}
+}
