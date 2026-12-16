@@ -4522,3 +4522,12 @@ Normative slice: SVG path elliptical-arc handling. When either radius is zero, t
 Added TestSVGArcDegenerateRenderingMatchesLineAndNoOp to the existing consolidated path_parser_test.go. It compares rendered pixel buffers for all four large-arc/sweep flag combinations: zero-x-radius arcs against an equivalent line, and coincident-endpoint arcs against a move-only path. This is deliberately grouped in the existing path module test file.
 
 Status: regression authored, not executed. Do not count this row as Executed or Accepted until focused and full Go tests run. Independent renderer comparison remains outstanding. Next S1 work: audit arc radii correction and endpoint-to-center conversion at extreme finite coordinates, then cross-check path fill/stroke/marker behavior for degenerate segments. Keep the nested viewport affine missing-context fallback as a separately tracked known gap.
+
+
+## L415 — SVG path compact arc-flag grammar (2026-12-16)
+
+The elliptical-arc grammar defines each large-arc and sweep flag as a single character. These flags may be adjacent to one another and to the following coordinate, so ordinary floating-point tokenization cannot be applied at those two argument positions. The tokenizer already has command-aware flag handling; this slice adds equivalence regressions to guard it.
+
+Added TestSVGArcCompactFlagTokenization to the consolidated path_parser_test.go. Cases cover adjacent flags plus an adjacent positive x coordinate, a signed x coordinate, relative arc commands, and repeated arc parameter groups. Each compact spelling is parsed and compared structurally with its whitespace-separated equivalent.
+
+Status: tests authored, not executed. Focused and full Go test execution and independent renderer comparison remain pending. Next: verify separator edge cases around compact flags, then path marker semantics at zero-length and degenerate arc vertices.
