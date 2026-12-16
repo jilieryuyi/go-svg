@@ -7887,3 +7887,11 @@ Status: regression authored; unverified.
 - Assert Pattern color phase in Marker-local coordinates after the 90-degree orientation change.
 - Follow with contextual paint-server inheritance and rotated clipping combinations.
 - Status: regression authored; sample coordinates, Go tests, and independent renderer comparison remain unverified.
+
+
+## L531 — Contextual Pattern paints under rotated Markers (2026-12-16)
+
+- Add paired context-fill/context-stroke regressions using Pattern-backed host paints and a vertical host segment with orient="auto".
+- Keep related cases grouped in marker_test.go.
+- Status: source authored; pixel oracle and runtime behavior remain unverified pending Go test execution.
+- Follow-up: rotated Pattern tile clipping, including content at Marker viewport corners, then independent renderer comparison.
