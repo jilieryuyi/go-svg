@@ -353,3 +353,35 @@ func TestSwitchFallsBackWhenNoSystemLanguageMatches(t *testing.T) {
 	got := color.NRGBAModel.Convert(img.At(5, 5)).(color.NRGBA)
 	if got.G < 200 || got.R > 30 { t.Fatalf("switch should select unconditional fallback: %#v", got) }
 }
+
+func TestConditionalProcessingAppliesOutsideSwitch(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10">
+		<rect systemLanguage="fr" width="10" height="10" fill="red"/>
+		<g systemLanguage="zh-Hans"><rect x="10" width="10" height="10" fill="blue"/></g>
+	</svg>`)
+	img, err := Render(src, Options{Width: 20, Height: 10, Languages: []string{"zh-Hans-CN"}})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	left := color.NRGBAModel.Convert(img.At(5, 5)).(color.NRGBA)
+	if left.A != 0 { t.Fatalf("non-matching direct child should not render: %#v", left) }
+	right := color.NRGBAModel.Convert(img.At(15, 5)).(color.NRGBA)
+	if right.B < 200 || right.R > 30 { t.Fatalf("matching conditional container should render descendants: %#v", right) }
+}
+
+func TestConditionalProcessingAppliesToRootSVG(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" systemLanguage="fr"><rect width="10" height="10" fill="red"/></svg>`)
+	img, err := Render(src, Options{Width: 10, Height: 10, Languages: []string{"en-US"}})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	got := color.NRGBAModel.Convert(img.At(5, 5)).(color.NRGBA)
+	if got.A != 0 { t.Fatalf("root SVG failing systemLanguage must suppress its subtree: %#v", got) }
+}
+
+func TestConditionalProcessingAppliesToUseReferencedElement(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
+		<defs><g id="conditional" systemLanguage="fr"><rect width="10" height="10" fill="red"/></g></defs>
+		<use href="#conditional"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 10, Height: 10, Languages: []string{"en-US"}})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	got := color.NRGBAModel.Convert(img.At(5, 5)).(color.NRGBA)
+	if got.A != 0 { t.Fatalf("referenced element failing systemLanguage must not render: %#v", got) }
+}
