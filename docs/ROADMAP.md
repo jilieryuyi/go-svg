@@ -7740,3 +7740,6 @@ L517 implementation update (2026-12-16): added a consolidated Marker regression 
 - Change production code only for a demonstrated mismatch. Run focused/full Go checks and compare representative pixels with a named browser/reference renderer when execution is available.
 
 Status: planned before implementation. GitHub Actions runner-allocation failures remain deferred as requested. Do not claim L517/L518 acceptance until local execution and reference-renderer evidence exist.
+
+
+L518 implementation update (2026-12-16): added a consolidated regression matrix to `marker_test.go` proving that Marker `context-fill` responds to changes in the referencing element's Gradient and Pattern paint servers. The fixtures use bounded local definitions and sample marker content rather than external resources. No production code change and no new test file. These source-level tests are committed but not executed; coordinate-system parity and independent browser comparison remain outstanding. Next: extend coverage to context-stroke paint servers, nested marker/use reference isolation, and cycle/depth cleanup before considering any production change.
