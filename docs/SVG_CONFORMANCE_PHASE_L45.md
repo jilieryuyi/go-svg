@@ -114,3 +114,8 @@ L384 follow-up: added the missing attribute-selector matching routine for the su
 Added CSS attribute selector case flags (`i`/`s`) with ASCII case-insensitive matching for `i` and explicit sensitive matching for `s`. Tightened malformed selector combinator rejection. Added consolidated tests for case flags, flag parsing, and invalid/valid combinator sequences in `color_test.go`.
 
 Not yet implemented: CSS escapes in identifiers and strings, pseudo-elements, namespace selectors, at-rules/media queries, and full tokenization. Go formatting, focused/full tests, vet, and browser comparison remain outstanding.
+
+
+## L386 implementation progress — 2026-12-16
+
+Added escaped CSS identifier decoding and matching for IDs, classes, and type selectors. Hex escapes accept up to six digits and an optional whitespace terminator. Added grouped tests for escaped punctuation, escaped whitespace, Unicode escapes, type selectors, and specificity. Attribute-name escapes and string escape parsing are not yet covered. No Go tests or formatting checks have been run.
