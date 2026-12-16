@@ -9190,3 +9190,6 @@ L640 completed its source-level transform-order and effect-target geometry audit
 - Kept the regression in `clip_test.go`; no new test file was created.
 
 **Status: Source and regression committed — not executed.** L641 remains open for direct geometry assertions, invalid/zero/negative dimensions, and the remaining circle/ellipse/line/image percentage bases. No Go tests, gofmt, vet, or independent renderer comparisons have been run.
+
+
+L641 follow-up (2026-12-17): extended the shared viewport-length resolver to circle, ellipse, and line geometry/rendering. Circle `r` percentages use the normalized viewport diagonal; ellipse `rx/ry` use horizontal/vertical extents; line endpoints use their corresponding axes. Added `TestViewportPercentageLengthsForCircleEllipseAndLine` to the existing `engine_viewport_test.go`, asserting independently calculated geometry bounds and visible/transparent raster samples. All tests remain source-authored and unexecuted; image geometry percentages and additional invalid/overflow boundaries remain open.
