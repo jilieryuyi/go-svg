@@ -7064,4 +7064,4 @@ L428 stylesheet keyword follow-up: add render-level cases for uppercase `INITIAL
 
 ## 2026-12-16 — CSS escaped important priority
 
-The shared declaration-priority parser decodes the trailing CSS identifier before recognizing `!important`, including hexadecimal escapes such as `!impor\74 ant`. Add a viewport cascade regression proving an escaped important declaration cannot be overridden by a later normal duplicate. Keep coverage in the existing consolidated viewport test file. Runtime tests remain pending.
+The shared declaration-priority parser decodes the trailing CSS identifier before recognizing `!important`, including hexadecimal escapes such as `!impor\74 ant`. Added a viewport cascade regression proving an escaped important declaration cannot be overridden by a later normal duplicate. Keep coverage in the existing consolidated viewport test file. Runtime tests remain pending.
