@@ -6067,3 +6067,10 @@ The test is committed but unexecuted. Exact transform-order and edge rasterizati
 Added `TestNestedSVGViewportClipsOverflowByDefaultAndHonorsVisible`. The fixture paints a child rectangle extending beyond a 4×3 nested SVG viewport. It asserts that the default nested viewport clips the excess on all four edges, while explicit `overflow="visible"` preserves the outside pixels. Inspection confirmed that the renderer already has a `compositeNestedSVGViewport` clipping path; this increment adds focused regression coverage rather than changing production behavior.
 
 The test is committed but unexecuted. Transformed viewport clip edges, explicit `overflow="hidden"`/`scroll`, and root-vs-nested SVG distinctions remain to be tested. Next: test clipping after viewport transforms and continue with `<use>` references to ordinary graphics elements.
+
+
+### SVG protocol increment — L292 use dimensions on ordinary graphics targets
+
+Added `TestUseWidthAndHeightDoNotResizeReferencedGraphicsElement`. A referenced `<rect>` has a native 2×2 geometry while its `<use>` instance supplies width=6 and height=4. Assertions verify that only the x/y translation is applied and that the referenced rectangle retains its native dimensions. The renderer currently applies use width/height overrides only when cloning a referenced `<symbol>` into an SVG viewport, so no production change was required.
+
+The test is committed but unexecuted. CSS geometry-property cascade, explicit zero/negative dimensions on ordinary targets, and nested use chains remain open. Next: test nested `<use>` inheritance and dimension overrides.
