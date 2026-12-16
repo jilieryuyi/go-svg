@@ -2492,3 +2492,90 @@ func TestGeometryAnonymousLayerRollbackIdentityAndInvalidVar(t *testing.T) {
 		})
 	}
 }
+
+
+// L697: stylesheet revert-layer removes the winning layer across both
+// importance levels, then re-runs the cascade against the remaining layers.
+func TestGeometryStylesheetRevertLayerAcrossImportanceLevels(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg">
+		<style>
+			@layer first {
+				rect#direct { x: 10 }
+				rect#direct { x: revert-layer !important }
+				rect#custom { --geometry-x: 11 }
+				rect#custom { --geometry-x: revert-layer !important }
+			}
+			@layer second {
+				rect#direct { x: 20 !important }
+				rect#custom { --geometry-x: 21 !important }
+			}
+		</style>
+		<rect id="direct" x="3"/>
+		<rect id="custom" style="x: var(--geometry-x)"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(markup))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	findByID := func(id string) *svgNode {
+		var found *svgNode
+		var walk func(*svgNode)
+		walk = func(n *svgNode) {
+			if n == nil || found != nil { return }
+			if n.attrs["id"] == id { found = n; return }
+			for _, child := range n.children { walk(child) }
+		}
+		walk(root)
+		return found
+	}
+	for _, tc := range []struct{ id, want string }{
+		{"direct", "20"},
+		{"custom", "21"},
+	} {
+		t.Run(tc.id, func(t *testing.T) {
+			node := findByID(tc.id)
+			if node == nil { t.Fatalf("element %q not found", tc.id) }
+			if got := svgGeometryProperty(node, "x"); got != tc.want {
+				t.Errorf("computed x = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+// L697: stylesheet revert excludes author declarations on the element;
+// custom properties then inherit the ancestor's already-computed value.
+func TestGeometryStylesheetRevertAndCustomPropertyInheritance(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg">
+		<style>
+			rect#geometryRollback { x: revert }
+			rect#customRollback { --geometry-x: revert }
+		</style>
+		<g style="--geometry-x: 17">
+			<rect id="geometryRollback" x="9"/>
+			<rect id="customRollback" x="9" style="x: var(--geometry-x)"/>
+		</g>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(markup))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	findByID := func(id string) *svgNode {
+		var found *svgNode
+		var walk func(*svgNode)
+		walk = func(n *svgNode) {
+			if n == nil || found != nil { return }
+			if n.attrs["id"] == id { found = n; return }
+			for _, child := range n.children { walk(child) }
+		}
+		walk(root)
+		return found
+	}
+	for _, tc := range []struct{ id, want string }{
+		{"geometryRollback", ""},
+		{"customRollback", "17"},
+	} {
+		t.Run(tc.id, func(t *testing.T) {
+			node := findByID(tc.id)
+			if node == nil { t.Fatalf("element %q not found", tc.id) }
+			if got := svgGeometryProperty(node, "x"); got != tc.want {
+				t.Errorf("computed x = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
