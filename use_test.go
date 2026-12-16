@@ -3412,8 +3412,9 @@ func TestUseCycleUnwindsBeforeSiblingInstances(t *testing.T) {
 		if boundsErr != nil {
 			t.Fatalf("geometry bounds for sibling %d: %v", i, boundsErr)
 		}
-		if !bounds.valid || bounds.minX != 0 || bounds.minY != 0 || bounds.maxX != 3 || bounds.maxY != 3 {
-			t.Errorf("sibling %d bounds = %#v, want [0,0]-[3,3]", i, bounds)
+		wantMinX := float64(i * 6)
+		if !bounds.valid || bounds.minX != wantMinX || bounds.minY != 0 || bounds.maxX != wantMinX+3 || bounds.maxY != 3 {
+			t.Errorf("sibling %d bounds = %#v, want [%g,0]-[%g,3]", i, bounds, wantMinX, wantMinX+3)
 		}
 		if len(useStack) != 0 {
 			t.Fatalf("reference stack after sibling %d = %#v, want empty", i, useStack)
