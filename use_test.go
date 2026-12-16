@@ -3119,3 +3119,62 @@ func TestUseSymbolPresentationStyleInheritance(t *testing.T) {
 		})
 	}
 }
+
+
+// L599: alternate same-document feImage and use references to ensure the
+// shared reference-depth budget cannot be bypassed by switching mechanisms.
+func buildMixedFeImageUseReferenceChainSVG(referenceCount int) []byte {
+	var source strings.Builder
+	source.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2" viewBox="0 0 2 2"><defs>`)
+	for i := 0; i < referenceCount; i++ {
+		if i+1 == referenceCount {
+			fmt.Fprintf(&source, `<g id="node-%d"><rect width="2" height="2" fill="red"/></g>`, i)
+			continue
+		}
+		if i%2 == 0 {
+			fmt.Fprintf(&source, `<g id="node-%d"><filter id="filter-%d" filterUnits="userSpaceOnUse" x="0" y="0" width="2" height="2"><feImage href="#node-%d" x="0" y="0" width="2" height="2"/></filter><rect width="2" height="2" filter="url(#filter-%d)"/></g>`, i, i, i+1, i)
+		} else {
+			fmt.Fprintf(&source, `<g id="node-%d"><use href="#node-%d"/></g>`, i, i+1)
+		}
+	}
+	source.WriteString(`</defs><use href="#node-0"/></svg>`)
+	return []byte(source.String())
+}
+
+func TestMixedFeImageUseReferenceDepthAcceptsExactLimit(t *testing.T) {
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 2, 2
+	// Root use (1) + 85 feImage/filter pairs (170) + 85 nested use
+	// references (85) = maxSVGReferenceDepth (256).
+	if _, err := Render(buildMixedFeImageUseReferenceChainSVG(171), opts); err != nil {
+		t.Fatalf("Render() at mixed feImage/use reference-depth limit returned error: %v", err)
+	}
+}
+
+func TestMixedFeImageUseReferenceDepthRejectsOneOverLimit(t *testing.T) {
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 2, 2
+	if _, err := Render(buildMixedFeImageUseReferenceChainSVG(172), opts); !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("Render() one over mixed feImage/use reference-depth limit error = %v, want ErrDocumentTooComplex", err)
+	}
+}
+
+func TestMixedFeImageUseReferenceCycleUnwindsWithoutRecursingForever(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4" viewBox="0 0 4 4">
+		<defs>
+			<g id="image-target"><use href="#use-target"/></g>
+			<g id="use-target">
+				<filter id="nested-image" filterUnits="userSpaceOnUse" x="0" y="0" width="4" height="4">
+					<feImage href="#image-target" x="0" y="0" width="4" height="4"/>
+				</filter>
+				<rect width="4" height="4" filter="url(#nested-image)"/>
+			</g>
+		</defs>
+		<use href="#use-target"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 4, 4
+	if _, err := Render(src, opts); err != nil {
+		t.Fatalf("Render() mixed feImage/use cycle should terminate safely, got %v", err)
+	}
+}
