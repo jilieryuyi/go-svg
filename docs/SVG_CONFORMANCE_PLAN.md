@@ -4822,3 +4822,10 @@ L506 implementation follow-up: corrected rounded-rectangle Marker geometry. `rou
 ## L507 — Circle/ellipse marker semantic vertices
 
 Plan: determine the SVG 2 equivalent path for circle and ellipse, then compare implicit basic-shape markers against explicitly authored Path geometry. In particular, verify whether the current adaptive polygon points are incorrectly exposed as `marker-mid` positions. Implement semantic vertices separately from raster tessellation if confirmed. Cover marker-start/mid/end, closure seam, and orientation in the existing `marker_test.go` only. Runtime Go tests and independent renderer comparison are required before marking conformance verified. Status: planned.
+
+
+L507 implementation update: confirmed against SVG 2 Basic Shapes that circle and ellipse equivalent paths consist of four clockwise quarter-arc segments beginning at 3 o'clock. Added `ellipseMarkerGeometry` to provide the four semantic vertices, repeated closing seam, and analytic tangents; the `circle`/`ellipse` rendering branch now uses this geometry for Marker placement while preserving adaptive polygon rasterization. Added consolidated implicit-shape versus explicit-four-arc-Path parity tests for start/mid/end and multiple orient modes in `marker_test.go`. No extra test file. Tests are authored but unexecuted; independent renderer parity remains outstanding.
+
+## L508 — Basic-shape marker parity, shorthand, and painting order
+
+Audit the equivalent-path semantics for all basic shapes and cover marker shorthand/inheritance and coincident-vertex painting order. Verify semantic tangent handling under transforms, including non-scaling-stroke. Extend only `marker_test.go`; production fixes must be tied to demonstrated mismatches. Run focused/full Go tests and independent browser/reference-renderer comparisons before claiming conformance. Status: planned.
