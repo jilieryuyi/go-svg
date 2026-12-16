@@ -7050,3 +7050,7 @@ Plan:
 L428 implementation evidence (2026-12-16): expanded the consolidated `engine_viewport_test.go` matrix for ASCII-case-insensitive CSS property names, duplicate declarations with mixed `!important` priority, later equal-priority declarations, and explicit inheritance from a styled intermediate group. Added a sibling viewport assertion to ensure the inherited computed value does not leak into an undeclared sibling. No new test file was created. Runtime validation remains pending; status Partial / unverified.
 
 L428 follow-up (2026-12-16): extended the same viewport regression table to exercise ASCII-uppercase property names in stylesheet declarations and CSS-escaped property identifiers in inline style. This closes the integration gap between the generic CSS identifier decoder and the viewport property cascade. Test source is committed but still unexecuted; do not claim runtime conformance.
+
+## 2026-12-16 — L428 CSS-wide keyword token decoding
+
+Reuse the shared CSS identifier escape decoder when interpreting single-token CSS-wide keywords for `preserveAspectRatio`; retain multi-token alignment values unchanged. Add grouped render regressions for uppercase `INITIAL`/`UNSET` and escaped `inherit`. Cascade-origin-dependent `revert` remains partial. Implementation committed in `engine.go`; regression coverage stays in `engine_viewport_test.go` with no new file. Runtime tests remain unexecuted.
