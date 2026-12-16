@@ -5537,3 +5537,18 @@ The fixture imports and boundary count were reviewed against the current `render
 Status: regression source committed directly to `main`; no Go execution or pixel output is claimed. No production code changed. Reference-cycle and depth tests now cover ordinary Group chains and a composed Symbol/nested-viewport scenario, but cross-resource cycles involving external SVG image documents and all Filter/Mask/ClipPath reference graphs still require separate audit.
 
 Next: inspect and test the SVG reference graph boundaries for gradients, patterns, masks, clip paths, filters, and embedded SVG images; distinguish same-resource cycles (which may be safely empty) from over-depth or unsupported external-resource cases. Then execute the focused L268/L269 suite before any Filter surface-allocation optimization.
+
+
+## SVG protocol increment — Gradient href depth boundaries
+
+Added `gradient_reference_depth_test.go`.
+
+- Builds a local `linearGradient` href chain and verifies that a chain containing exactly `maxSVGReferenceDepth` definitions resolves and inherits the terminal stops.
+- Verifies that a chain one definition deeper is rejected by the existing bounded resolver.
+- Verifies that an unrelated valid Gradient still resolves when another pair of Gradient definitions forms a cycle.
+
+Source review of `gradient.go` confirms that Gradient resolution uses a per-call visiting set, a depth guard, and a resolved-definition cache. The new tests exercise the public parser-level resolution result; they do not establish rendered pixel conformance.
+
+Status: test source committed directly to `main`; Go tests were not executed in this environment. No production implementation changed. This closes a missing explicit depth-boundary test for Gradient href inheritance, not the complete Gradient specification surface.
+
+Next: audit Gradient href type/URI handling and rendering inheritance semantics against SVG 1.1/SVG 2, then cover remaining reference-bearing resources (Mask, ClipPath, Filter, Marker, and embedded SVG image) with exact-boundary, cycle-isolation, and wrong-target-type cases.
