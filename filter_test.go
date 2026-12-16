@@ -38936,3 +38936,54 @@ func TestNestedFeImageReferenceFailureRestoresBackdropScope(t *testing.T) {
 		})
 	}
 }
+
+
+// L596: failure while painting the referenced subtree (before any nested
+// filter is entered) must release the feImage surface and restore the caller.
+func TestNestedFeImageContentRenderFailureRestoresBackdropScope(t *testing.T) {
+	bounds := image.Rect(0, 0, 3, 2)
+	backdrop := image.NewRGBA(bounds)
+	backdrop.SetRGBA(0, 0, color.RGBA{R: 190, G: 30, B: 20, A: 72})
+	backdrop.SetRGBA(1, 0, color.RGBA{R: 20, G: 140, B: 60, A: 144})
+	backdrop.SetRGBA(2, 0, color.RGBA{R: 30, G: 70, B: 210, A: 216})
+	beforeBackdrop := append([]byte(nil), backdrop.Pix...)
+	background := &backgroundContext{
+		mode: enableBackgroundNew, available: true, surface: backdrop,
+	}
+	outerFilter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{"filterUnits": "userSpaceOnUse", "x": "0", "y": "0", "width": "3", "height": "2"},
+		children: []*svgNode{
+			{name: "feOffset", attrs: map[string]string{"in": "BackgroundImage", "dx": "0", "dy": "0", "result": "caller-image"}},
+			{name: "feOffset", attrs: map[string]string{"in": "BackgroundAlpha", "dx": "0", "dy": "0", "result": "caller-alpha"}},
+			{name: "feImage", attrs: map[string]string{"href": "#nested-target", "width": "3", "height": "2"}},
+			{name: "feMerge", children: []*svgNode{
+				{name: "feMergeNode", attrs: map[string]string{"in": "caller-image"}},
+				{name: "feMergeNode", attrs: map[string]string{"in": "caller-alpha"}},
+			}},
+		},
+	}
+	nestedTarget := &svgNode{
+		name: "g",
+		children: []*svgNode{{name: "unsupported-descendant"}},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{"width": "3", "height": "2"}}
+	ids := map[string]*svgNode{"outer": outerFilter, "nested-target": nestedTarget}
+	budget := &temporarySurfaceBudget{background: background, filterStack: make(map[string]bool)}
+	useStack, clipStack := make(map[string]bool), make(map[string]bool)
+	dst := image.NewRGBA(bounds)
+
+	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil, ids, useStack, clipStack, budget, "outer")
+	if !errors.Is(err, ErrUnsupportedElement) {
+		t.Fatalf("nested referenced-content render error = %v, want ErrUnsupportedElement", err)
+	}
+	if !bytes.Equal(backdrop.Pix, beforeBackdrop) {
+		t.Fatal("nested referenced-content failure mutated the caller's backdrop pixels")
+	}
+	if budget.background != background || budget.usedPixels != 0 {
+		t.Fatalf("nested content failure changed caller background or leaked surfaces: background=%p usedPixels=%d", budget.background, budget.usedPixels)
+	}
+	if len(budget.filterStack) != 0 || len(useStack) != 0 || len(clipStack) != 0 {
+		t.Fatalf("nested content failure left recursion state: filter=%v feImage=%v clip=%v", budget.filterStack, useStack, clipStack)
+	}
+}
