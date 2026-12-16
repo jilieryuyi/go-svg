@@ -136,3 +136,10 @@ L358 gradientTransform:
 - Added a nested-SVG render comparison to verify scoped template resolution preserves the transform.
 - Tests remain grouped in `gradient_test.go`; no new test file.
 - External-document href resolution, browser comparison, gofmt and Go tests remain pending.
+
+L359 descriptive children and gradient stops:
+- SVG 2 treats title, desc and metadata as descriptive content; they do not suppress template child-content cloning.
+- Fixed stop inheritance so descriptive-only gradients inherit template stops, while a non-descriptive child suppresses inherited child content unless local stops are supplied.
+- Local stop elements continue to replace template stops.
+- Added parser cases and a render-equivalence regression to existing `gradient_test.go`; no new test file.
+- Full SVG2 shadow-tree style behavior, browser comparison, gofmt and Go tests remain pending.
