@@ -8343,3 +8343,36 @@ func TestHostClipPathAndMaskIntersectOnMarkerPaint(t *testing.T) {
 		t.Fatalf("marker pixel excluded by host ClipPath = %#v, want transparent", clipExcluded)
 	}
 }
+
+// L151 — a nested SVG viewport clips marker paint at its viewport boundary.
+func TestNestedSVGViewportClipsMarkerPaint(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="14" height="8">
+		<svg x="2" y="1" width="4" height="4">
+			<defs>
+				<marker id="nested-svg-viewport-marker" markerUnits="userSpaceOnUse"
+					markerWidth="6" markerHeight="2" viewBox="0 0 6 2"
+					preserveAspectRatio="none" refX="0" refY="0" orient="0">
+					<rect width="6" height="2" fill="red"/>
+				</marker>
+			</defs>
+			<path d="M1 2 L1 2" fill="none" stroke="none"
+				marker-end="url(#nested-svg-viewport-marker)"/>
+		</svg>
+	</svg>`)
+	img, err := Render(src, Options{Width: 14, Height: 8})
+	if err != nil {
+		t.Fatalf("Render(Marker crossing nested SVG viewport): %v", err)
+	}
+	inside := color.NRGBAModel.Convert(img.At(4, 3)).(color.NRGBA)
+	if inside.R < 240 || inside.G > 20 || inside.B > 20 || inside.A < 240 {
+		t.Fatalf("marker pixel inside nested SVG viewport = %#v, want opaque red", inside)
+	}
+	outside := color.NRGBAModel.Convert(img.At(6, 3)).(color.NRGBA)
+	if outside.A != 0 {
+		t.Fatalf("marker pixel beyond nested SVG viewport = %#v, want transparent", outside)
+	}
+	parentOutside := color.NRGBAModel.Convert(img.At(8, 3)).(color.NRGBA)
+	if parentOutside.A != 0 {
+		t.Fatalf("marker pixel farther beyond nested SVG viewport = %#v, want transparent", parentOutside)
+	}
+}
