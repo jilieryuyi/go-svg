@@ -809,3 +809,11 @@ L511 semantic correction: author-origin revert on an inherited custom property n
 - Added a grouped styleFor regression matrix to path_parser_test.go for absent, inherit, initial, unset, and a neighboring inherited property control.
 
 **Status: source and tests committed — not executed.** This is a targeted computed-value correction; continue auditing remaining SVG properties and verify group compositing with rendered output.
+
+## L660 — SVG stroke and visibility CSS-wide keywords (2026-12-17)
+
+- Added explicit `initial`, `inherit`, and `unset` computation for stroke-linecap (butt), stroke-linejoin (miter), stroke-miterlimit (4), stroke-dasharray (none), stroke-dashoffset (0), fill-rule/clip-rule (nonzero), and visibility (visible).
+- `vector-effect` is treated as non-inherited: initial/unset resolve to none; explicit inherit copies the parent value.
+- Added grouped regression coverage in path_parser_test.go, including inherited-property and non-inherited-property contrasts.
+
+**Status: source and tests committed — not executed.** Rendering-level checks and complete property-wide keyword auditing remain outstanding.
