@@ -719,3 +719,71 @@ func TestRadialGradientFocalCircleParameterRejectsNonFiniteValues(t *testing.T) 
 		t.Fatalf("infinite focal radius parameter = %g, want rejection", parameter)
 	}
 }
+
+
+// SVG 2 retains the SVG 1.1 weighted-average result when spreadMethod=repeat
+// and the zero-radius focal point lies exactly on the end-circle perimeter.
+func TestRadialGradientFocalPointOnEndCircleRepeatUsesWeightedStopAverage(t *testing.T) {
+	stops := []gradientStop{
+		{offset: 0, col: color.NRGBA{R: 255, A: 255}},
+		{offset: .25, col: color.NRGBA{G: 255, A: 255}},
+		{offset: 1, col: color.NRGBA{B: 255, A: 255}},
+	}
+	g := &svgGradient{
+		kind: "radialGradient", units: "userSpaceOnUse", spread: "repeat",
+		cx: 0, cy: 0, fx: 1, fy: 0, r: 1, fr: 0,
+		transform: identity(), stops: stops,
+	}
+	if !radialGradientFocalPointOnEndCircle(g) {
+		t.Fatal("focal point on the end-circle perimeter was not detected")
+	}
+	want := color.NRGBA{R: 32, G: 96, B: 128, A: 255}
+	for _, point := range [][2]float64{{1.5, 0}, {2, 0}, {1.25, .25}} {
+		got, ok := g.sample(point[0], point[1], image.Rect(0, 0, 1, 1), identity()).(color.NRGBA)
+		if !ok || got != want {
+			t.Fatalf("outward boundary sample at %v = %#v (ok=%v), want weighted average %#v", point, got, ok, want)
+		}
+	}
+	inside := color.NRGBAModel.Convert(g.sample(.5, 0, image.Rect(0, 0, 1, 1), identity())).(color.NRGBA)
+	if inside == want || inside.A != 255 {
+		t.Fatalf("inward sample = %#v, want ordinary gradient interpolation", inside)
+	}
+}
+
+func TestRadialGradientNegativeRadiusValuesPropagateThroughMultiLevelTemplates(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg">
+		<defs>
+			<radialGradient id="base-r" r="-.25"><stop stop-color="red"/></radialGradient>
+			<radialGradient id="middle-r" href="#base-r"/>
+			<radialGradient id="derived-r" href="#middle-r"/>
+			<radialGradient id="fixed-r" href="#middle-r" r=".4"/>
+			<radialGradient id="base-fr" fr="-.15"><stop stop-color="blue"/></radialGradient>
+			<radialGradient id="middle-fr" href="#base-fr"/>
+			<radialGradient id="derived-fr" href="#middle-fr"/>
+			<radialGradient id="fixed-fr" href="#middle-fr" fr=".05"/>
+		</defs>
+	</svg>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	gradients := parseGradients(root)
+	for _, id := range []string{"base-r", "middle-r", "derived-r", "base-fr", "middle-fr", "derived-fr"} {
+		g := gradients[id]
+		if g == nil {
+			t.Fatalf("gradient %q did not resolve", id)
+		}
+		if id == "base-r" || id == "middle-r" || id == "derived-r" {
+			if g.r >= 0 {
+				t.Fatalf("negative r did not propagate through %q: %#v", id, g)
+			}
+		} else if g.fr >= 0 {
+			t.Fatalf("negative fr did not propagate through %q: %#v", id, g)
+		}
+	}
+	if got := gradients["fixed-r"]; got == nil || got.r != .4 {
+		t.Fatalf("valid derived r override = %#v, want .4", got)
+	}
+	if got := gradients["fixed-fr"]; got == nil || got.fr != .05 {
+		t.Fatalf("valid derived fr override = %#v, want .05", got)
+	}
+}
