@@ -4628,3 +4628,7 @@ PreserveAspectRatio interaction update (L713, 2026-12-17): added non-square intr
 ### L713 — SVG image preserveAspectRatio grammar follow-up (2026-12-17)
 
 Added a table-driven regression to the existing engine_viewport_test.go module test file. It covers all nine alignment tokens with both meet and slice, omitted meet, none with an optional meetOrSlice token, defer-prefixed values, and malformed token-count/alignment/mode inputs. This is parser-level evidence only: it does not establish rendered image alignment, slice clipping, or embedded-SVG defer behavior. Status: authored — unverified; no Go execution or independent renderer comparison is claimed. L713 remains open.
+
+### L713 — image preserveAspectRatio rendered alignment matrix (2026-12-17)
+
+Added `TestDrawSVGImageNineAlignmentsMeetAndSlicePixels` to the existing `image_element_test.go`. It uses a non-square 4×2 two-color embedded PNG and checks all nine alignments with both meet and slice: meet verifies vertical letterbox placement, while slice verifies full viewport coverage and left/center/right horizontal crop color. The image renderer and early validation now share `parsePreserveAspectRatio`, preventing grammar drift between validation and raster painting. Tests are authored but have not been executed in this environment. Embedded-SVG `defer` behavior remains open; external resource loading remains unsupported by design.
