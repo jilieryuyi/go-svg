@@ -36354,11 +36354,11 @@ func TestMirrorConvolveIndexUsesEdgeInclusiveReflection(t *testing.T) {
 	tests := []struct {
 		input, want int
 	}{
-		{input: -8, want: -1},
-		{input: -7, want: -2},
-		{input: -6, want: -3},
-		{input: -5, want: -3},
-		{input: -4, want: -2},
+		{input: -8, want: -2},
+		{input: -7, want: -1},
+		{input: -6, want: -1},
+		{input: -5, want: -2},
+		{input: -4, want: -3},
 		{input: -3, want: -3},
 		{input: -2, want: -2},
 		{input: -1, want: -1},
