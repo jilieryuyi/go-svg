@@ -581,3 +581,34 @@ func TestNestedSVGViewportClipHonorsTransformAndOverflow(t *testing.T) {
 		t.Fatalf("overflow-visible pixel outside viewport = %#v, want opaque red", got)
 	}
 }
+
+
+// L411: use x/y are resolved against the active SVG viewport and accept
+// absolute CSS/SVG lengths, including when the use node is transformed.
+func TestUseCoordinatesResolveAgainstActiveViewport(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80">
+		<defs><rect id="target" width="8" height="8" fill="red"/></defs>
+		<use href="#target" x="50%" y="50%"/>
+		<use href="#target" x="1in" y="0" transform="translate(0 10)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 100, Height: 80})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for _, tc := range []struct {
+		name string
+		x, y int
+	}{
+		{"percentage use origin", 51, 41},
+		{"absolute-unit use origin with transform", 97, 11},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := img.RGBAAt(tc.x, tc.y); got != (color.RGBA{R: 255, A: 255}) {
+				t.Fatalf("pixel (%d,%d) = %#v, want opaque red", tc.x, tc.y, got)
+			}
+		})
+	}
+	if got := img.RGBAAt(1, 1); got != (color.RGBA{}) {
+		t.Fatalf("unreferenced origin pixel = %#v, want transparent", got)
+	}
+}
