@@ -8583,3 +8583,7 @@ The active viewport/overflow audit remains open. Added a consolidated table-driv
 ## 2026-12-16 — SVG conformance L523
 
 Added a consolidated symbol/use viewport regression to the existing use_test.go. It compares direct nested SVG and symbol instances across preserveAspectRatio meet/slice/none and checks overflow hidden/visible/clip/scroll, including pixels outside the viewport. Runtime and independent reference-renderer validation remain pending. L524 will focus on symbol viewport dimension overrides and style/sibling isolation.
+
+## 2026-12-16 — SVG conformance L524
+
+Added a consolidated symbol/use viewport dimension matrix in the existing use_test.go. It covers invalid negative/malformed overrides falling back to symbol dimensions, zero-sized viewports, absolute overrides, and percentage overrides. Tests are authored but not executed; L525 will examine nearest-viewport percentage resolution and sibling-instance isolation.
