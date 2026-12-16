@@ -4754,3 +4754,8 @@ Extended the consolidated `marker_test.go` with `TestRenderSVGBasicShapeMarkerOr
 ## L493 — Degenerate basic-shape marker semantics (2026-12-16)
 
 Added `TestRenderDegenerateSVGBasicShapeMarkersMatchEquivalentPath` to the consolidated `marker_test.go`. Cases cover a zero-length line, repeated polyline vertices, a collinear polygon, zero-width/zero-height rectangles, a zero-radius circle, and ellipses with one zero radius. For each case, complete rasters are compared with equivalent degenerate Path data for marker-start/mid/end using `auto-start-reverse`. These are differential regressions, not assertions that any particular degenerate marker must paint. Status: authored, not executed. If parity fails, determine the normative equivalent-path behavior before changing shape conversion. Next: inspect marker placement for basic shapes with negative dimensions and rounded rectangles; retain the existing test file and do not claim runtime or reference-renderer acceptance.
+
+
+## L494 — Rounded-rectangle marker endpoint parity (2026-12-16)
+
+Added `TestRenderRoundedRectMarkerEndpointsMatchEquivalentPath` to `marker_test.go`. The fixtures cover independent `rx/ry`, radius inheritance, and radii clamping, comparing rounded-rectangle marker-start/end output with equivalent cubic Path outlines. The comparison focuses on endpoints because intermediate marker vertices depend on the implementation's curve flattening tolerance. Status: authored, not executed; cubic control points and rendering equivalence still require runtime verification. Next: inspect negative dimensions/invalid basic-shape geometry against SVG rules and add focused rejection/no-paint assertions only after confirming the renderer's error contract.
