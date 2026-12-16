@@ -457,3 +457,16 @@ These compare automatic orientation against explicit `0deg`. No production chang
 ### Next increment L490
 
 Audit multi-subpath boundaries and closed-subpath seam behavior when zero-length segments occur immediately before or after the closepath vertex. Verify that tangent lookup never leaks across a moveto boundary, while closed-subpath lookup wraps only within the closed subpath.
+
+
+## L490 — Zero-length directions at moveto boundaries and closed seams (2026-12-17)
+
+Audited marker tangent lookup against SVG 2 Path directionality. Zero-length segments inherit directions only from eligible segments in the same subpath; a wholly degenerate open subpath falls back to the positive X axis. A closed subpath may wrap direction lookup across its own closepath seam, including repeated zero-length segments at the seam. A following moveto starts an independent subpath and must not supply a tangent to the preceding one. See [SVG 2 Paths, §9.4 Path directionality](https://www.w3.org/TR/SVG/paths.html#PathDirectionality) and [§9.5.3 Zero-length path segments](https://www.w3.org/TR/SVG/paths.html#ZeroLengthPathSegments).
+
+Added one grouped table-driven regression to the existing `marker_test.go`: `TestMarkerOrientationZeroLengthDirectionsStayWithinSubpathAndWrapClosedSeams`. It checks a fully degenerate open subpath, the independent direction of the following open subpath, and both start/end marker orientations at a closed seam with repeated leading/trailing zero-length segments. No new test file or production change was needed.
+
+Status: regression authored; gofmt, focused/full Go tests, vet, and independent renderer comparison have not been run. Treat expected angles as unverified until runtime execution.
+
+### Next increment L491
+
+Audit the actual path-geometry tangent arrays produced for cubic and quadratic curves at zero-length boundaries, including coincident control points and a zero-length segment adjacent to a non-zero curve. Verify that parser-generated incoming/outgoing vectors agree with the SVG 2 segment-direction rules, not merely the markerOrientation fallback logic. Keep all cases in `marker_test.go` and change production code only when a concrete mismatch is demonstrated.
