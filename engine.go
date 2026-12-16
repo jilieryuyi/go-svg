@@ -4264,21 +4264,18 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		groupStyle:=styleFor(n,parent)
 		opacity:=groupStyle.opacity
 		if opacity<0 {opacity=0};if opacity>1 {opacity=1}
-		_, hasWidth := n.attrs["width"]
-		_, hasHeight := n.attrs["height"]
 		parentViewportWidth, parentViewportHeight := budget.viewportWidth, budget.viewportHeight
 		if parentViewportWidth <= 0 || parentViewportHeight <= 0 {
 			parentViewportWidth, parentViewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
 		}
+		// Width/height describe the nested viewport in the containing
+		// coordinate system. viewBox describes its user coordinate system and
+		// must not replace the viewport dimensions when width/height are omitted.
 		viewportWidth, viewportHeight := nestedSVGViewportSizeInParent(n, parentViewportWidth, parentViewportHeight)
-		_, _, viewBoxWidth, viewBoxHeight, hasViewBox, viewBoxErr := parseViewBox(n.attrs["viewBox"])
-		if viewBoxErr != nil { return viewBoxErr }
-		if hasViewBox {
-			if !hasWidth { viewportWidth = viewBoxWidth }
-			if !hasHeight { viewportHeight = viewBoxHeight }
-		}
 		overflow := strings.TrimSpace(nodeProperty(n,"overflow"))
-		clipViewport := n.name=="svg" && (hasWidth && hasHeight || hasViewBox) && viewportWidth > 0 && viewportHeight > 0 && !strings.EqualFold(overflow,"visible")
+		// Every nested <svg> establishes a viewport, including the default
+		// 100%-by-100% viewport when width/height and viewBox are omitted.
+		clipViewport := n.name=="svg" && viewportWidth > 0 && viewportHeight > 0 && !strings.EqualFold(overflow,"visible")
 		if opacity<1 || clipViewport {
 			layer,releaseLayer,allocErr:=budget.allocate(dst.Bounds());if allocErr!=nil{return allocErr};defer releaseLayer()
 			childParent:=parent;childParent.opacity=1
