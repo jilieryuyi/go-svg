@@ -5936,3 +5936,20 @@ Removed raw XML-attribute lookup from `cssCustomPropertyValue`. A CSS custom pro
 5. Keep tests in existing `pattern_test.go` and `gradient_test.go`; no per-case test files.
 
 Acceptance: only CSS declarations define custom properties; cascade order is correct within each scope; mixed symbol/use chains resolve identically in dependency discovery and rendering; reference-limit exhaustion fails closed.
+
+
+### L627 progress — nested use inside symbol instances
+
+Added `TestPatternNestedUseInsideSymbolInstanceScopes` to the existing `pattern_test.go`. The test covers a nested use that inherits from a symbol-root custom property and a second nested use that falls back to the outer use host, while an unrelated original-DOM ancestor provides a conflicting value. This checks both symbol-root precedence and outer-host availability through nested symbol content.
+
+**L627 test coverage added — unverified.** No Go tests, gofmt, vet, or renderer comparison is claimed.
+
+## Next phase — L628: dependency scanner reference-limit fail-closed behavior
+
+1. Make Pattern dependency traversal explicitly track reference-depth exhaustion rather than silently skipping a local use target when the bound is reached.
+2. Ensure a Pattern whose dependency scan cannot fully inspect its referenced subtree is not rasterized/cached as if dependency discovery were complete.
+3. Preserve cycle detection separately from depth exhaustion; cycles remain safely rejected without poisoning unrelated sibling definitions.
+4. Add exact-limit and over-limit dependency tests with paint-server dependencies near the terminal use node, grouped in `pattern_test.go`.
+5. Compare the scanner's per-kind stack count with renderer `activeSVGReferenceDepth`; document any intentional difference and ensure cross-kind scopes cannot bypass the complexity bound.
+
+Acceptance: dependency discovery never silently accepts a partially traversed use subtree; limit exhaustion fails closed and does not cache an incomplete Pattern tile.
