@@ -5577,3 +5577,6 @@ L521 percentage-position follow-up: aligned the `userSpaceOnUse` clip frame for 
 
 
 L521 objectBoundingBox percentage-placement follow-up: ClipPath bounds for a `<use>` host now resolve the instance's x/y with the active parent viewport and computed font context before constructing the object bounding box. This aligns the clip's measured instance bounds with the placement used by actual `<use>` rendering. Added `TestClipPathObjectBoundingBoxResolvesPercentageUsePosition` to the existing `clip_test.go`. Production commit: `8886318`; regression commit: `eef6f53`. **Status: Implemented — unverified.**
+
+
+L521 symbol-instance follow-up: `nodeGeometryBounds` now includes symbol child geometry, and the `<use>` instance-bounds path applies the symbol's instantiated viewport dimensions, viewBox mapping, and preserveAspectRatio mapping before objectBoundingBox clipping. Added `TestClipPathObjectBoundingBoxUsesSymbolViewport` to the existing `clip_test.go`. Implementation commits: `fb191df`, `63de5d3`; regression commit: `2651d37`. **Status: Implemented — unverified.**
