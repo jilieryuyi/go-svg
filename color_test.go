@@ -1725,3 +1725,59 @@ func TestCSSReservedXMLNamespaceSelectorBindings(t *testing.T) {
 		})
 	}
 }
+
+
+func TestCSSNamespaceResolutionInsideFunctionalSelectorLists(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" xmlns:c="urn:custom">
+		<style>
+			@namespace s "http://www.w3.org/2000/svg";
+			@namespace c "urn:custom";
+			:is(s|rect, missing|rect).pick { fill: red }
+			:where(*|rect).pick { stroke: blue }
+			:not(s|circle, missing|circle).pick { opacity: 0.25 }
+			:nth-child(2 of :is(s|rect, c|rect), |rect).pick { color: green }
+			:is(s|rect, c|rect, |rect).pick { visibility: visible }
+		</style>
+		<g>
+			<rect id="svg" class="pick"/>
+			<c:rect id="custom" class="pick"/>
+			<rect xmlns="" id="plain" class="pick"/>
+			<circle id="circle" class="pick"/>
+		</g>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(source))
+	if err != nil {
+		t.Fatalf("parseSVG() error = %v", err)
+	}
+	children := root.children[1].children
+	svgRect, customRect, plainRect, circle := children[0], children[1], children[2], children[3]
+
+	for _, node := range []*svgNode{svgRect, customRect} {
+		if got, ok := styleProperty(node, "fill"); !ok || got != "red" {
+			t.Errorf("forgiving :is() namespace selector fill = %q, %v; want red", got, ok)
+		}
+	}
+	for _, node := range []*svgNode{svgRect, customRect, plainRect} {
+		if got, ok := styleProperty(node, "stroke"); !ok || got != "blue" {
+			t.Errorf("wildcard namespace :where() stroke = %q, %v; want blue", got, ok)
+		}
+		if got, ok := styleProperty(node, "visibility"); !ok || got != "visible" {
+			t.Errorf("exact/wildcard/empty namespace :is() visibility = %q, %v; want visible", got, ok)
+		}
+		if _, ok := styleProperty(node, "opacity"); ok {
+			t.Error(":not() with an unresolved namespace member should be invalid as a strict selector list")
+		}
+	}
+	if got, ok := styleProperty(customRect, "color"); !ok || got != "green" {
+		t.Errorf("nested :is() in nth-child of-list color = %q, %v; want green", got, ok)
+	}
+	if _, ok := styleProperty(svgRect, "color"); ok {
+		t.Error("first matching child unexpectedly matched :nth-child(2 of ...)")
+	}
+	if _, ok := styleProperty(plainRect, "color"); ok {
+		t.Error("third matching child unexpectedly matched :nth-child(2 of ...)")
+	}
+	if _, ok := styleProperty(circle, "fill"); ok {
+		t.Error(":is() matched an element outside its valid namespace selector members")
+	}
+}
