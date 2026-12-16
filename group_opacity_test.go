@@ -443,3 +443,44 @@ func TestConditionalProcessingStillAppliesToUseDescendants(t *testing.T) {
 	got := color.NRGBAModel.Convert(img.At(5, 5)).(color.NRGBA)
 	if got.A != 0 { t.Fatalf("conditional processing on a referenced target's descendants must remain active: %#v", got) }
 }
+
+func TestConditionalProcessingInsideMaskContent(t *testing.T) {
+	for _, tc := range []struct { language string; wantVisible bool }{{"en", false}, {"fr", true}} {
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><defs><mask id="m" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="10" height="10"><rect width="10" height="10" fill="white" systemLanguage="fr"/></mask></defs><rect width="10" height="10" fill="red" mask="url(#m)"/></svg>`)
+		img, err := Render(src, Options{Width: 10, Height: 10, Languages: []string{tc.language}}); if err != nil { t.Fatalf("Render(%s) error = %v", tc.language, err) }
+		got := color.NRGBAModel.Convert(img.At(5, 5)).(color.NRGBA)
+		if (got.A > 0) != tc.wantVisible { t.Errorf("mask child for language %s: alpha=%d, want visible=%v", tc.language, got.A, tc.wantVisible) }
+	}
+}
+
+func TestConditionalProcessingInsideClipPathContent(t *testing.T) {
+	for _, tc := range []struct { language string; wantVisible bool }{{"en", false}, {"fr", true}} {
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><defs><clipPath id="c"><rect width="10" height="10" systemLanguage="fr"/></clipPath></defs><rect width="10" height="10" fill="red" clip-path="url(#c)"/></svg>`)
+		img, err := Render(src, Options{Width: 10, Height: 10, Languages: []string{tc.language}}); if err != nil { t.Fatalf("Render(%s) error = %v", tc.language, err) }
+		got := color.NRGBAModel.Convert(img.At(5, 5)).(color.NRGBA)
+		if (got.A > 0) != tc.wantVisible { t.Errorf("clipPath child for language %s: alpha=%d, want visible=%v", tc.language, got.A, tc.wantVisible) }
+	}
+}
+
+func TestConditionalProcessingInsidePatternContent(t *testing.T) {
+	for _, tc := range []struct { language string; wantVisible bool }{{"en", false}, {"fr", true}} {
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><defs><pattern id="p" patternUnits="userSpaceOnUse" width="10" height="10"><rect width="10" height="10" fill="red" systemLanguage="fr"/></pattern></defs><rect width="10" height="10" fill="url(#p)"/></svg>`)
+		img, err := Render(src, Options{Width: 10, Height: 10, Languages: []string{tc.language}}); if err != nil { t.Fatalf("Render(%s) error = %v", tc.language, err) }
+		got := color.NRGBAModel.Convert(img.At(5, 5)).(color.NRGBA)
+		if (got.A > 0) != tc.wantVisible { t.Errorf("pattern child for language %s: alpha=%d, want visible=%v", tc.language, got.A, tc.wantVisible) }
+	}
+}
+
+func TestConditionalProcessingOnNeverRenderedResourceRootsDoesNotSuppressEffects(t *testing.T) {
+	cases := []struct { name, source string }{
+		{"mask", `<defs><mask id="m" systemLanguage="fr" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="10" height="10"><rect width="10" height="10" fill="white"/></mask></defs><rect width="10" height="10" fill="red" mask="url(#m)"/>`},
+		{"clipPath", `<defs><clipPath id="c" systemLanguage="fr"><rect width="10" height="10"/></clipPath></defs><rect width="10" height="10" fill="red" clip-path="url(#c)"/>`},
+		{"pattern", `<defs><pattern id="p" systemLanguage="fr" patternUnits="userSpaceOnUse" width="10" height="10"><rect width="10" height="10" fill="red"/></pattern></defs><rect width="10" height="10" fill="url(#p)"/>`},
+	}
+	for _, tc := range cases {
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">`+tc.source+`</svg>`)
+		img, err := Render(src, Options{Width: 10, Height: 10, Languages: []string{"en"}}); if err != nil { t.Fatalf("%s Render() error = %v", tc.name, err) }
+		got := color.NRGBAModel.Convert(img.At(5, 5)).(color.NRGBA)
+		if got.A == 0 { t.Errorf("conditional attribute on never-rendered %s resource root must not suppress its effect", tc.name) }
+	}
+}
