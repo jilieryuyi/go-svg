@@ -438,3 +438,15 @@ Do not count these unexecuted integration tests as verified conformance.
 
 Do not count these unexecuted integration tests as verified conformance.
 
+
+
+## L412 — `<use>`-instantiated symbol viewport
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Absolute `use` width/height overrides for symbol | Regression added; unverified | `engine.go` symbol clone path; `engine_viewport_test.go` L412 | Intrinsic symbol dimension defaults and invalid overrides |
+| Percentage `use` width/height against containing viewport | Regression added; unverified | `validUseViewportDimensionOverride`; `nestedSVGLength`; L412 test | Nested `<use>` / nested viewport references |
+| Symbol `viewBox` meet alignment in use instance | Regression added; unverified | Symbol clone to `svg`; `nestedSVGViewportMatrix`; L412 test | `slice`, `none`, preserveAspectRatio variants and clipping integration |
+
+These unexecuted tests are evidence targets, not verified conformance. The affine missing-context fallback remains Partial.
+
