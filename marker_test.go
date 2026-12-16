@@ -8673,3 +8673,77 @@ func TestSymbolMarkerUseElementTransformRespectsNestedSVGViewport(t *testing.T) 
 		t.Fatalf("use-transform symbol marker beyond nested viewport = %#v, want transparent", outside)
 	}
 }
+
+// L158 — symbol-instantiated Marker paint is clipped and masked at the use host.
+func TestSymbolMarkerUseHostClipMaskComposeInNestedViewport(t *testing.T) {
+	render := func(useSymbol bool) (image.Image, error) {
+		host := `<g transform="translate(1 1) scale(1.25)"
+			clip-path="url(#symbol-marker-host-clip)"
+			mask="url(#symbol-marker-host-mask)">
+			<path d="M1 2 L1 2" fill="none" stroke="none"
+				marker-end="url(#symbol-marker-host-marker)"/>
+		</g>`
+		if useSymbol {
+			host = `<use href="#symbol-marker-host" x="0" y="0" width="8" height="4"
+				transform="translate(1 1) scale(1.25)"
+				clip-path="url(#symbol-marker-host-clip)"
+				mask="url(#symbol-marker-host-mask)"/>`
+		}
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
+			<defs>
+				<symbol id="symbol-marker-host" viewBox="0 0 8 4">
+					<path d="M1 2 L1 2" fill="none" stroke="none"
+						marker-end="url(#symbol-marker-host-marker)"/>
+				</symbol>
+				<clipPath id="symbol-marker-host-clip" clipPathUnits="userSpaceOnUse">
+					<rect x="3" y="1" width="4" height="6"/>
+				</clipPath>
+				<mask id="symbol-marker-host-mask" maskUnits="userSpaceOnUse"
+					maskContentUnits="userSpaceOnUse" x="5" y="1" width="4" height="6"
+					mask-type="alpha">
+					<rect x="5" y="1" width="4" height="6" fill="white"/>
+				</mask>
+				<marker id="symbol-marker-host-marker" markerUnits="userSpaceOnUse"
+					markerWidth="6" markerHeight="2" viewBox="0 0 6 2"
+					preserveAspectRatio="none" refX="0" refY="0" orient="0">
+					<rect width="6" height="2" fill="red"/>
+				</marker>
+			</defs>
+			<svg x="2" y="1" width="6" height="6" overflow="hidden">` + host + `</svg>
+		</svg>`)
+		return Render(src, Options{Width: 12, Height: 10})
+	}
+	direct, err := render(false)
+	if err != nil {
+		t.Fatalf("Render(direct Marker host with ClipPath and Mask): %v", err)
+	}
+	instanced, err := render(true)
+	if err != nil {
+		t.Fatalf("Render(symbol/use Marker host with ClipPath and Mask): %v", err)
+	}
+	for y := 0; y < 10; y++ {
+		for x := 0; x < 12; x++ {
+			got := color.NRGBAModel.Convert(instanced.At(x, y)).(color.NRGBA)
+			want := color.NRGBAModel.Convert(direct.At(x, y)).(color.NRGBA)
+			if got != want {
+				t.Fatalf("direct/symbol-use ClipPath+Mask output differs at (%d,%d): direct=%#v symbol-use=%#v", x, y, want, got)
+			}
+		}
+	}
+	inside := color.NRGBAModel.Convert(instanced.At(5, 5)).(color.NRGBA)
+	if inside.R < 240 || inside.G > 20 || inside.B > 20 || inside.A < 240 {
+		t.Fatalf("symbol-use marker inside ClipPath and Mask intersection = %#v, want opaque red", inside)
+	}
+	maskExcluded := color.NRGBAModel.Convert(instanced.At(4, 5)).(color.NRGBA)
+	if maskExcluded.A != 0 {
+		t.Fatalf("symbol-use marker excluded by Mask = %#v, want transparent", maskExcluded)
+	}
+	clipExcluded := color.NRGBAModel.Convert(instanced.At(7, 5)).(color.NRGBA)
+	if clipExcluded.A != 0 {
+		t.Fatalf("symbol-use marker excluded by ClipPath = %#v, want transparent", clipExcluded)
+	}
+	viewportExcluded := color.NRGBAModel.Convert(instanced.At(8, 5)).(color.NRGBA)
+	if viewportExcluded.A != 0 {
+		t.Fatalf("symbol-use marker beyond nested viewport = %#v, want transparent", viewportExcluded)
+	}
+}
