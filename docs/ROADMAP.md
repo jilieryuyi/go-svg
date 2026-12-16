@@ -8603,3 +8603,7 @@ Added a transformed nested-viewBox percentage parity regression: a non-zero view
 ## 2026-12-16 — SVG conformance L528
 
 Nested SVG and use viewport lengths now delegate non-percentage values to the shared SVG length parser, adding the parser's physical-unit conversions (px/in/cm/mm/q/pt/pc). Added a pixel-parity regression for six physical-unit forms. Font-relative units remain pending because they require computed-font context. Test execution/reference-renderer evidence remains pending; L529 tracks the remaining work.
+
+## 2026-12-16 — SVG conformance L529
+
+Added computed-font-aware em/ex/rem resolution for nested SVG viewport geometry and use x/y/width/height. Added font-relative viewport parity regression coverage. The ex path currently uses a 0.5-em approximation, so exact font-metric conformance remains open. Test execution/reference-renderer evidence remains pending.
