@@ -4453,3 +4453,21 @@ Scope guard: this table does not imply all clauses within a cited section are co
 Before implementing the queued rounded-rectangle work, source inspection confirmed that the renderer already couples a lone `rx` / `ry` to the omitted counterpart and rejects negative corner radii. The remaining rounded-rectangle gaps are radius clamping to half the rectangle dimensions, percentage-length resolution, and consistency between painted geometry and analytical bounds. Avoid duplicate tests for already implemented coupling.
 
 The `parseFloatPoints` helper silently drops malformed/non-finite coordinate pairs. Its normative error behavior is not yet resolved; retain this as an audit question rather than changing behavior based on assumption.
+
+
+## L408 — Coordinate systems, viewBox, and preserveAspectRatio (2026-12-16)
+
+Normative inventory increment: SVG 1.1 Second Edition §7 (Coordinate Systems, Transformations and Units), with SVG 2 coordinate-system and geometry-property deltas tracked separately.
+
+| Area | Implementation trace | Existing evidence | Status / next audit |
+|---|---|---|---|
+| `viewBox` parsing | `parseViewBox` in `engine.go` | `viewbox_parser_test.go` | Partial — grammar and negative/zero extent handling are covered in source tests; renderer integration and error recovery need conformance comparison |
+| `preserveAspectRatio` syntax | `parsePreserveAspectRatio` | `viewbox_parser_test.go` | Partial — all nine alignments and meet/slice/none matrix effects now have grouped regression cases; `defer` applicability by element type remains to audit |
+| Root viewport mapping | `renderTreeWithBudget` | root rendering and viewport fixtures | Partial — full matrix alignment, clipping and non-zero destination bounds require broader integration coverage |
+| Nested SVG viewport | `nestedSVGViewportSizeInParent`, `nestedSVGViewportOrigin`, `nestedSVGViewportMatrix` | `engine_viewport_test.go` | Partial — percentages, nested viewport restoration, and viewBox mapping exist; unit suffixes, negative dimensions, and transformed containing blocks need audit |
+| Transform lists | `parseTransformList` and `multiplyFiniteMatrices` | `transform_test.go` | Partial — separators, composition order, finite arithmetic and function budgets have evidence; SVG 2 transform property/origin interactions remain unverified |
+
+L408 adds grouped matrix regression cases for all nine alignments in both `meet` and `slice` modes, plus `none` non-uniform scaling (including ignored meet/slice tokens). These tests were added to the existing `viewbox_parser_test.go`; no test file was created.
+
+Important limitation: source inspection is not runtime validation. No test execution is claimed in this update.
+
