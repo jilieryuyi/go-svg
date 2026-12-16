@@ -4273,3 +4273,10 @@ Corrected gradient custom-property lookup to preserve case-sensitive names, matc
 L45 closes the gap between inline-only style lookup and the static SVG CSS presentation model. Implement a bounded, explicit selector subset in the shared computed-style path; define presentation-attribute, stylesheet, inline, specificity, source-order, and importance precedence; then resolve inherited custom properties and currentColor from computed values. The phase is tracked separately from existing gradient parser support: accepting `var()` in an inline declaration does not mean stylesheet cascade is supported.
 
 Initial evidence baseline (L377): grouped regressions in `gradient_test.go` cover root/intermediate ancestor custom-property inheritance, nearest declaration precedence, stop-local overrides, and inherited root currentColor. These tests are authored but unexecuted. The next implementation increment is style-element parsing and selector matching, followed by public-render pixel regressions. See [SVG_CONFORMANCE_PHASE_L45.md](SVG_CONFORMANCE_PHASE_L45.md).
+
+
+### L378 implementation update — initial stylesheet cascade
+
+The shared style path now reads inline SVG `style` element text and applies a bounded compound-selector subset (type, universal, class, ID, and combinations), with specificity, source order, and `!important` handling. Existing `styleFor` property reads now use this path, so the behavior is not gradient-specific. Tests are grouped in the existing `color_test.go`.
+
+This is a partial static CSS subset only. Combinators, attribute selectors, pseudo-classes, at-rules/media queries, external stylesheets, and full CSS tokenization remain open. Runtime validation and independent browser comparison are still outstanding. Next: close cascade edge cases, add a public-render pixel regression, then expand selector grammar in bounded increments. See [L45](SVG_CONFORMANCE_PHASE_L45.md).
