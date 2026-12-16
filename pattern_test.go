@@ -16088,3 +16088,60 @@ func TestPatternViewportPercentageRejectsInvalidContextAndSyntax(t *testing.T) {
 		})
 	}
 }
+
+
+// L559 — Pattern href invalid-target and optional-reference semantics.
+func TestPatternHrefInvalidTargetsAndSelfContainedFallback(t *testing.T) {
+	tests := []struct {
+		name string
+		defs string
+		pattern string
+		wantRed bool
+	}{
+		{
+			name: "missing local target does not synthesize inherited content",
+			defs: `<pattern id="derived" href="#missing" patternUnits="userSpaceOnUse" width="4" height="4"/>`,
+			pattern: "derived",
+		},
+		{
+			name: "non-Pattern target is ignored",
+			defs: `<rect id="not-a-pattern" width="4" height="4" fill="green"/>
+				<pattern id="derived" href="#not-a-pattern" patternUnits="userSpaceOnUse" width="4" height="4"/>`,
+			pattern: "derived",
+		},
+		{
+			name: "external URI is not treated as a local template",
+			defs: `<pattern id="derived" href="https://example.invalid/pattern.svg#base"
+				patternUnits="userSpaceOnUse" width="4" height="4"><rect width="4" height="4" fill="red"/></pattern>`,
+			pattern: "derived",
+			wantRed: true,
+		},
+		{
+			name: "self-reference does not suppress complete own definition",
+			defs: `<pattern id="derived" href="#derived" patternUnits="userSpaceOnUse"
+				width="4" height="4"><rect width="4" height="4" fill="red"/></pattern>`,
+			pattern: "derived",
+			wantRed: true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4" viewBox="0 0 4 4">
+				<defs>` + tt.defs + `</defs>
+				<rect width="4" height="4" fill="url(#` + tt.pattern + `)"/>
+			</svg>`)
+			img, err := Render(src, Options{Width: 4, Height: 4})
+			if err != nil {
+				t.Fatalf("Render() failed: %v", err)
+			}
+			got := img.RGBAAt(2, 2)
+			if tt.wantRed {
+				if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+					t.Fatalf("self-contained Pattern content = %#v, want opaque red", got)
+				}
+			} else if got.A != 0 {
+				t.Fatalf("invalid Pattern template target unexpectedly painted: %#v", got)
+			}
+		})
+	}
+}
