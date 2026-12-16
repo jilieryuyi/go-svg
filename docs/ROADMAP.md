@@ -7590,3 +7590,6 @@ Keep all Marker regressions in `marker_test.go`; do not add a new test file.
 - Keep SVG protocol coverage evidence explicit: authored regressions are not passing until Go tests and reference-renderer checks actually run.
 
 Status: phase plan recorded before implementation. Next: inspect marker-mid vertex construction and computed-style cascade, then add the smallest consolidated regression set. GitHub Actions runner failures remain deferred as requested.
+
+
+L506 implementation update: audited the marker pipeline and confirmed path rendering passes authored `pathSubpath.vertices` (not cubic flattening samples) to Marker placement. Added a regression proving a single cubic segment has no interior `marker-mid` vertex. Extended the existing overflow cascade regression with element/class/ID specificity, equal-specificity source order, and `!important` priority cases. All cases remain in `marker_test.go`; no new test file or production change was needed. Tests are authored but unexecuted. Next: validate rounded-rectangle marker-mid semantic vertices against its generated path representation and run the focused Marker suite when local execution is available.
