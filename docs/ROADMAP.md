@@ -6187,3 +6187,15 @@ Added two focused Pattern-reference regressions in `use_context_paint_pattern_tr
 - `TestPatternHrefCycleTerminatesWithoutPainting` checks that a mutual Pattern href cycle terminates and fails closed to transparent output instead of recursing or producing partial paint.
 
 Status: regression source and this record are committed together; execution and independent renderer comparison remain outstanding. Next: inspect SVG 2 Pattern template rules for which attributes and children inherit at each hop, add local-override cases at intermediate and leaf nodes, then run the focused Pattern href/context-paint suite when a local Go environment is available.
+
+
+### L312 — Pattern href 属性覆盖优先级与内容替换（2026-12-16）
+
+新增四项逐像素对照回归：
+
+- `TestPatternHrefIntermediateNodeOverridesInheritedAttributes`：中间 Pattern 节点覆盖 `width` 与 `patternTransform`，末端节点继续继承。
+- `TestPatternHrefLeafOverridesIntermediatePatternTransform`：叶节点的 `patternTransform` 覆盖中间节点与基础节点。
+- `TestPatternHrefLeafChildrenReplaceInheritedPatternContent`：叶节点提供子元素时使用叶节点内容，而不是叠加基础内容。
+- `TestPatternHrefMiddleChildrenReplaceBasePatternContent`：中间节点提供内容后，末端空节点沿链继承该内容。
+
+每项均与等价的显式 Pattern 定义比较整张图像。测试源已提交，尚未执行；不能据此宣称当前实现通过。下一步覆盖 `patternUnits`、`patternContentUnits`、`x/y/width/height` 的独立继承与覆盖，并审查无效及外部 href。
