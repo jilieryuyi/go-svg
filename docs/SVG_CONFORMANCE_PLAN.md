@@ -5035,3 +5035,10 @@ Status: Implemented — unverified. The test is committed on `main`; local Go ex
 Added `TestMarkerAutoStartReverseRenderedGeometry` to the existing `marker_test.go`. It renders a non-symmetric arrow marker and compares full rasters: marker-start with `auto-start-reverse` versus explicit 180 degrees; marker-mid and marker-end with `auto-start-reverse` versus `auto`. This supplements L537's direct angle-helper test with actual SVG parsing, placement, viewport mapping, and composition. No production code or new test file was added.
 
 Status: Implemented — unverified. Focused/full Go execution, `go vet ./...`, and independent renderer comparison remain pending. If the fixture reveals a discrepancy when executed, isolate it before changing production behavior. Next audit auto-start-reverse under non-axis-aligned and closed-path geometry, then continue the remaining Marker contract matrix.
+
+
+## L539 — Complex path tangents for SVG 2 auto-start-reverse (2026-12-16)
+
+Added `TestMarkerAutoStartReverseComplexPathGeometry` to the existing `marker_test.go`. It compares complete rendered rasters for (1) a diagonal open start against an explicit 225-degree orientation, (2) a closed-path seam whose incoming -X and outgoing 45-degree tangents yield a 112.5-degree bisector and a 292.5-degree reversed orientation, and (3) a leading zero-length segment against the equivalent simplified path. All cases use asymmetric marker artwork to make orientation differences observable. No production change or test-file addition.
+
+Status: Implemented — unverified. The fixtures are committed but not executed; focused tests, `go test ./...`, `go vet ./...`, and independent renderer comparisons remain pending. If runtime execution finds a discrepancy, first determine whether the expected angle or renderer behavior is incorrect before changing implementation. Next continue Marker's normative audit and preserve explicit distinction between authored and verified coverage.
