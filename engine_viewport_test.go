@@ -3438,13 +3438,28 @@ func TestForeignObjectGeometryBoundsApplyCSSMinMaxWithoutHTMLLayout(t *testing.T
 	}
 }
 
-// L714: preserveAspectRatio token grammar is shared by root and nested SVG viewports.
+// L713: preserveAspectRatio token grammar is shared by root and nested SVG viewports.
 // defer is an optional image hint; none accepts but ignores meetOrSlice.
 func TestPreserveAspectRatioGrammarAndDeferMatrix(t *testing.T) {
+	alignments := []string{
+		"xMinYMin", "xMidYMin", "xMaxYMin",
+		"xMinYMid", "xMidYMid", "xMaxYMid",
+		"xMinYMax", "xMidYMax", "xMaxYMax",
+	}
+	for _, align := range alignments {
+		for _, mode := range []string{"meet", "slice"} {
+			value := align + " " + mode
+			t.Run(value, func(t *testing.T) {
+				gotAlign, gotMode, err := parsePreserveAspectRatio(value)
+				if err != nil { t.Fatalf("parsePreserveAspectRatio(%q) error = %v", value, err) }
+				if gotAlign != align || gotMode != mode {
+					t.Errorf("parsePreserveAspectRatio(%q) = (%q,%q), want (%q,%q)", value, gotAlign, gotMode, align, mode)
+				}
+			})
+		}
+	}
 	valid := []struct { value, align, mode string }{
 		{"xMidYMid", "xMidYMid", "meet"},
-		{"xMinYMin slice", "xMinYMin", "slice"},
-		{"xMaxYMax meet", "xMaxYMax", "meet"},
 		{"none", "none", "meet"},
 		{"none slice", "none", "slice"},
 		{"defer xMidYMid", "xMidYMid", "meet"},
@@ -3452,10 +3467,10 @@ func TestPreserveAspectRatioGrammarAndDeferMatrix(t *testing.T) {
 	}
 	for _, tc := range valid {
 		t.Run(tc.value, func(t *testing.T) {
-			align, mode, err := parsePreserveAspectRatio(tc.value)
+			gotAlign, gotMode, err := parsePreserveAspectRatio(tc.value)
 			if err != nil { t.Fatalf("parsePreserveAspectRatio(%q) error = %v", tc.value, err) }
-			if align != tc.align || mode != tc.mode {
-				t.Errorf("parsePreserveAspectRatio(%q) = (%q,%q), want (%q,%q)", tc.value, align, mode, tc.align, tc.mode)
+			if gotAlign != tc.align || gotMode != tc.mode {
+				t.Errorf("parsePreserveAspectRatio(%q) = (%q,%q), want (%q,%q)", tc.value, gotAlign, gotMode, tc.align, tc.mode)
 			}
 		})
 	}
