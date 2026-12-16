@@ -4418,3 +4418,9 @@ Next L401: audit declaration ordering, style-element namespace scope, imports, a
 Unquoted namespace `url(...)` values now decode escaped whitespace. Regression tests cover independent namespace maps across style elements, declarations appearing after style rules, and empty default namespace behavior.
 
 Next L402: verify namespace-aware type and attribute selector matching against XML expanded names end-to-end.
+
+### L402 — wildcard namespace matching (2026-12-16)
+
+Fixed universal namespace element selectors bypassing remaining compound constraints and universal namespace attribute selectors ignoring requested values. Added grouped positive/negative regression cases in color_test.go.
+
+Next L403: validate expanded-name matching for XML element/attribute namespaces and reserved XML namespace attributes.
