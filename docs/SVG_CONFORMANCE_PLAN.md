@@ -3408,3 +3408,19 @@ Added `svgFilterRequiredPrimitiveInputRegions`, an analysis-only reverse walk th
 Tests cover an offset → blur → blend chain, external SourceGraphic bounds, unsupported primitive fallback, and input-independent feFlood. This remains analysis-only: no renderer allocation or clipping behavior changes. Primitive Subregion and Filter Region clipping are still not incorporated, so destination-sized intermediate allocations remain mandatory.
 
 Status: source/tests committed directly to `main`; Go tests have not been run. Next: model primitive subregion clipping and filter-region clipping as separate stages, then validate nested filter/group transforms before considering allocation changes.
+
+
+### L265 — filter and primitive subregion clipping in reverse analysis (2026-12-16)
+
+Added `svgFilterRequiredPrimitiveInputRegionsClipped` to compose the existing filter-region resolver (`filterUnits`) and primitive-region resolver (`primitiveUnits`) with L264 reverse dependency propagation.
+
+- Resolves the filter region in the active viewport and target coordinate system.
+- Resolves the selected output primitive's explicit/default subregion using the existing geometry and transform-aware implementation.
+- Intersects the caller's requested output with the primitive subregion, filter region, and viewport before propagating dependencies.
+- Treats an empty intersection as a valid no-work result instead of attempting to propagate an empty rectangle.
+- Keeps defaultRegion explicit: callers must supply the primitive's already-resolved input-derived default subregion, preserving partial x/y/width/height inheritance semantics.
+- Does not change renderer allocation, clipping, or raster output.
+
+Added tests for simultaneous filter/primitive clipping and empty clipped output. Existing primitive-region tests cover userSpaceOnUse/objectBoundingBox, partial attributes, percentages, transformed coordinates, and fractional outward rounding.
+
+Status: committed directly to `main`; Go tests have not been run. Next: connect each primitive's resolved input-derived default subregion to this wrapper, add graph-level tests for named/merge/multi-input subregion unions, and audit nested filter transforms before considering any allocation changes.
