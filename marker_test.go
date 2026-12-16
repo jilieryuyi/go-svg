@@ -9323,3 +9323,60 @@ func TestMarkerOrientationUsesParserCurveTangentsAcrossZeroLengthSegments(t *tes
 		})
 	}
 }
+
+
+// L492 — zero-radius arcs retain line tangents; coincident-endpoint arcs are omitted.
+func TestMarkerOrientationArcDegeneraciesFollowSVGPathRules(t *testing.T) {
+	tests := []struct {
+		name string
+		path string
+		want float64
+	}{
+		{
+			name: "zero rx becomes a vertical line",
+			path: "M0 0 A0 5 0 0 1 0 10",
+			want: 90,
+		},
+		{
+			name: "zero ry becomes a horizontal line",
+			path: "M0 0 A5 0 0 0 1 10 0",
+			want: 0,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			paths, err := parsePath(tt.path)
+			if err != nil {
+				t.Fatalf("parsePath(%q) error = %v", tt.path, err)
+			}
+			if len(paths) != 1 || len(paths[0].vertices) != 2 {
+				t.Fatalf("parsed arc geometry = %#v, want one two-vertex line subpath", paths)
+			}
+			subpath := paths[0]
+			got := markerOrientation("auto", subpath.vertices, subpath.incoming, subpath.outgoing, 1, subpath.closed, 2)
+			if math.Abs(got-tt.want) > 1e-9 {
+				t.Fatalf("arc marker orientation = %v degrees, want %v; incoming=%#v outgoing=%#v", got, tt.want, subpath.incoming, subpath.outgoing)
+			}
+		})
+	}
+
+	t.Run("coincident endpoint arc contributes no marker vertex", func(t *testing.T) {
+		paths, err := parsePath("M0 0 L10 0 A5 5 0 0 1 10 0 L10 10")
+		if err != nil {
+			t.Fatalf("parsePath(coincident endpoint arc) error = %v", err)
+		}
+		if len(paths) != 1 {
+			t.Fatalf("parsed subpaths = %d, want 1", len(paths))
+		}
+		vertices := paths[0].vertices
+		want := []pathPoint{{0, 0}, {10, 0}, {10, 10}}
+		if len(vertices) != len(want) {
+			t.Fatalf("vertices = %#v, want %#v; coincident-endpoint arc must be omitted", vertices, want)
+		}
+		for i := range want {
+			if vertices[i] != want[i] {
+				t.Fatalf("vertex %d = %#v, want %#v", i, vertices[i], want[i])
+			}
+		}
+	})
+}
