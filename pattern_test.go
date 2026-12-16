@@ -16321,3 +16321,55 @@ func TestPatternPaintCSSVariablesResolveNestedPaintServersAndFallbacks(t *testin
 		t.Fatalf("stroke var() fallback = %#v, want blue-dominant opaque edge", got)
 	}
 }
+
+// L607: SVG 2 paint-server fallback remains effective after CSS variable
+// substitution, for both fill and stroke, when a local target is unresolved.
+func TestSVG2PaintServerFallbackAfterCSSVariableSubstitution(t *testing.T) {
+	cases := []struct {
+		name string
+		raw string
+		valid bool
+		wantRef string
+		wantFallback color.Color
+	}{
+		{name: "color fallback", raw: "url(#missing) red", valid: true, wantRef: "missing", wantFallback: color.NRGBA{R: 255, A: 255}},
+		{name: "none fallback", raw: "url(#missing) none", valid: true, wantRef: "missing"},
+		{name: "omitted fallback", raw: "url(#missing)", valid: true, wantRef: "missing"},
+		{name: "currentColor fallback", raw: "url(#missing) currentColor", valid: true, wantRef: "missing", wantFallback: color.NRGBA{G: 255, A: 255}},
+		{name: "multiple fallback tokens", raw: "url(#missing) red blue", valid: false},
+		{name: "malformed URL", raw: "url(#missing", valid: false},
+		{name: "empty URL", raw: "url() red", valid: false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			ref, fallback, valid := parseSVGPaintReference(tc.raw, color.NRGBA{G: 255, A: 255})
+			if valid != tc.valid || ref != tc.wantRef {
+				t.Fatalf("parseSVGPaintReference(%q) = (%q, %v), want (%q, %v)", tc.raw, ref, valid, tc.wantRef, tc.valid)
+			}
+			if tc.wantFallback == nil {
+				if fallback != nil { t.Fatalf("fallback = %#v, want nil", fallback) }
+				return
+			}
+			got := color.NRGBAModel.Convert(fallback).(color.NRGBA)
+			want := color.NRGBAModel.Convert(tc.wantFallback).(color.NRGBA)
+			if got != want { t.Fatalf("fallback = %#v, want %#v", got, want) }
+		})
+	}
+
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="8" viewBox="0 0 24 8">
+		<rect x="0" y="0" width="8" height="8" fill="url(#missing) red"/>
+		<rect x="8" y="0" width="8" height="8" style="--paint-fallback: url(#missing) green" fill="var(--paint-fallback)"/>
+		<rect x="16" y="0" width="8" height="8" fill="none" stroke="url(#missing) blue" stroke-width="2"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 24, Height: 8})
+	if err != nil { t.Fatalf("render SVG2 paint fallbacks: %v", err) }
+	if got := img.RGBAAt(4, 4); got.R < 240 || got.G > 20 || got.A < 240 {
+		t.Fatalf("unresolved fill URL fallback = %#v, want opaque red", got)
+	}
+	if got := img.RGBAAt(12, 4); got.G < 240 || got.R > 20 || got.A < 240 {
+		t.Fatalf("CSS-variable URL fallback = %#v, want opaque green", got)
+	}
+	if got := img.RGBAAt(16, 4); got.B < 240 || got.A < 240 {
+		t.Fatalf("unresolved stroke URL fallback = %#v, want opaque blue", got)
+	}
+}
