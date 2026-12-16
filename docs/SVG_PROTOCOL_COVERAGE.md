@@ -3347,3 +3347,6 @@ Status: regression authored; execution and independent-renderer comparison are p
 
 
 L145 progress (2026-12-17): `marker_test.go` now includes a nested-SVG marker viewport percentage regression. The fixture distinguishes the nested user viewport's viewBox dimensions from the physical nested viewport and compares percentage dimensions against equivalent absolute lengths under a transformed host. Runtime and independent-renderer validation remain pending.
+
+
+L145 follow-up (2026-12-17): added grouped cases for markerWidth/markerHeight percentages against a nested SVG viewport without viewBox, transformed host geometry, and font-relative `refX/refY` (`em` relative to marker font size, `rem` relative to root font size). These are source-level regression additions, not verified conformance claims.
