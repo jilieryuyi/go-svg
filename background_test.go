@@ -24,6 +24,7 @@ import (
 // Consolidated from background_test.go
 // Consolidated from background_test.go
 // Consolidated from background_test.go
+// Consolidated from background_test.go
 // Consolidated from background_region_vertical_pixel_center_boundary_test.go
 func TestBackgroundRegionUsesHalfOpenVerticalPixelCenterBoundaries(t *testing.T) {
 	frame := &backgroundContext{
@@ -17059,6 +17060,253 @@ func TestUnavailableNestedNewScopeDoesNotExposeAncestorBackdropToFilters(t *test
 	for x := 0; x < 2; x++ {
 		if got, want := dst.RGBAAt(x, 0), (color.RGBA{R: 255, A: 255}); got != want {
 			t.Errorf("pixel (%d,0) after unavailable-scope background read = %#v, want untouched outer red %#v", x, got, want)
+		}
+	}
+}
+
+// Consolidated from background_unavailable_nested_scope_feimage_backdrop_test.go
+func TestNestedFeImageDoesNotFallBackPastUnavailableNearestNewScope(t *testing.T) {
+	render := func(t *testing.T, filterReferencedTarget bool) *image.RGBA {
+		t.Helper()
+		innerFilter, innerFilterRef := "", ""
+		if filterReferencedTarget {
+			innerFilter = `<filter id="inner-backdrop-read">
+				<feComposite in="SourceGraphic" in2="BackgroundImage" operator="in" result="image-read"/>
+				<feComposite in="image-read" in2="BackgroundAlpha" operator="in"/>
+			</filter>`
+			innerFilterRef = `filter="url(#inner-backdrop-read)"`
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="1">
+			<defs>
+				` + innerFilter + `
+				<filter id="outer-feimage">
+					<feImage href="#nested-target" x="0" y="0" width="2" height="1"/>
+				</filter>
+				<rect id="nested-target" width="2" height="1" fill="lime" ` + innerFilterRef + `/>
+			</defs>
+			<g enable-background="new">
+				<rect width="2" height="1" fill="red"/>
+				<g enable-background="new 0 0 0 1">
+					<rect width="2" height="1" fill="blue" filter="url(#outer-feimage)"/>
+				</g>
+			</g>
+		</svg>`
+		dst := image.NewRGBA(image.Rect(0, 0, 2, 1))
+		if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+			t.Fatalf("render nested feImage unavailable nearest-scope fixture (referenced filter=%t): %v", filterReferencedTarget, err)
+		}
+		return dst
+	}
+
+	withBackdropRead := render(t, true)
+	withoutBackdropRead := render(t, false)
+	for x := 0; x < 2; x++ {
+		if got, want := withBackdropRead.RGBAAt(x, 0), (color.RGBA{R: 255, A: 255}); got != want {
+			t.Errorf("pixel (%d,0) with nested target backdrop reads = %#v, want untouched outer red %#v", x, got, want)
+		}
+		if got := withoutBackdropRead.RGBAAt(x, 0); got == (color.RGBA{R: 255, A: 255}) {
+			t.Errorf("pixel (%d,0) without nested target backdrop filter = %#v, want visible referenced lime image", x, got)
+		}
+	}
+}
+
+// Consolidated from background_unavailable_scope_pattern_filter_failure_retry_test.go
+func TestUnavailableBackgroundScopePatternFilterFailurePreservesAncestorAndRetries(t *testing.T) {
+	bounds := floatBounds{minX: 0, minY: 0, maxX: 4, maxY: 4, valid: true}
+	surfaceBounds := image.Rect(0, 0, 4, 4)
+	budget := &temporarySurfaceBudget{
+		viewportWidth: 4, viewportHeight: 4,
+		filterStack: make(map[string]bool),
+	}
+	restoreOuter := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundNew, regionValid: true,
+	})
+	outer := budget.background
+	if err := budget.ensureBackgroundSurface(surfaceBounds); err != nil {
+		t.Fatalf("allocate ancestor Background: %v", err)
+	}
+	outerPattern := &svgPattern{
+		width: 4, height: 4, scaleX: 1, scaleY: 1,
+		units: "userSpaceOnUse", contentUnits: "objectBoundingBox",
+		transform: identity(), opacity: 1, contextual: true,
+		definitionID: "unavailable-filter-retry-ancestor",
+		content: []*svgNode{{name: "rect", attrs: map[string]string{
+			"width": "1", "height": "1", "fill": "red",
+		}}},
+		budget: budget,
+	}
+	outerTile := outerPattern.contextualTile(bounds, identity())
+	if outerTile == nil {
+		t.Fatal("build ancestor Pattern tile")
+	}
+	outerPixels := append([]byte(nil), outerTile.Pix...)
+	cache := budget.patternContexts
+	if cache == nil || len(cache.entries) != 1 || len(cache.fastPatterns) != 1 {
+		t.Fatalf("ancestor cache initialization: cache=%p entries=%d owners=%d",
+			cache, len(cache.entries), len(cache.fastPatterns))
+	}
+
+	// The nearest new scope is deliberately unavailable. Pattern content must
+	// use a transparent Background input, but its cache still belongs to this
+	// scope and must be reclaimed when the scope exits.
+	restoreInner := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundNew, regionValid: false,
+	})
+	inner := budget.background
+	if inner == nil || activeBackgroundFrame(budget) != nil ||
+		nearestBackgroundNewFrame(budget) != inner {
+		t.Fatal("expected an unavailable nearest Background scope")
+	}
+	brokenFilter := &svgNode{
+		name: "filter",
+		children: []*svgNode{{name: "feUnsupported"}},
+	}
+	innerChild := &svgNode{
+		name: "rect",
+		attrs: map[string]string{
+			"width": "0.5", "height": "1",
+			"fill": "blue", "filter": "url(#unavailable-broken-filter)",
+		},
+	}
+	innerPattern := &svgPattern{
+		width: 4, height: 4, scaleX: 1, scaleY: 1,
+		units: "userSpaceOnUse", contentUnits: "objectBoundingBox",
+		transform: identity(), opacity: 1, contextual: true,
+		definitionID: "unavailable-filter-retry-child",
+		content: []*svgNode{innerChild},
+		ids: map[string]*svgNode{"unavailable-broken-filter": brokenFilter},
+		budget: budget,
+	}
+	parent := &svgPattern{
+		width: 4, height: 4, scaleX: 1, scaleY: 1,
+		units: "userSpaceOnUse", contentUnits: "objectBoundingBox",
+		transform: identity(), opacity: 1, contextual: true,
+		definitionID: "unavailable-filter-retry-parent",
+		content: []*svgNode{{name: "rect", attrs: map[string]string{
+			"width": "1", "height": "1", "fill": "url(#unavailable-child)",
+		}}},
+		patterns: map[string]*svgPattern{"unavailable-child": innerPattern},
+		budget: budget,
+	}
+
+	if tile := parent.contextualTile(bounds, identity()); tile != nil {
+		t.Fatal("parent Pattern published a tile after nested Filter failure")
+	}
+	if budget.background != inner || activeBackgroundFrame(budget) != nil ||
+		nearestBackgroundNewFrame(budget) != inner {
+		t.Fatal("failed nested Filter changed the unavailable Background scope")
+	}
+	if len(cache.entries) != 1 || cache.pixels != 16 || budget.usedPixels != 32 {
+		t.Fatalf("failed build changed ancestor/cache accounting: entries=%d cache=%d reserved=%d, want 1/16/32",
+			len(cache.entries), cache.pixels, budget.usedPixels)
+	}
+	ancestorKey := patternContextKey{
+		definitionID: outerPattern.definitionID,
+		background: outer,
+		backgroundGeneration: outer.generation,
+		backgroundScope: outer,
+	}
+	if entry, ok := cache.entries[ancestorKey]; !ok || entry.tile != outerTile {
+		t.Fatal("failed unavailable-scope build evicted the ancestor Pattern tile")
+	}
+	if !bytes.Equal(outerTile.Pix, outerPixels) {
+		t.Fatal("failed unavailable-scope build mutated ancestor Pattern pixels")
+	}
+	if len(cache.buildingDefinitions) != 0 || len(budget.filterStack) != 0 {
+		t.Fatalf("failed build leaked Pattern/Filter stack state: builds=%v filters=%v",
+			cache.buildingDefinitions, budget.filterStack)
+	}
+
+	// Repair only the nested Filter and retry using the same unavailable scope,
+	// Pattern definitions, cache, and ancestor snapshot.
+	delete(innerChild.attrs, "filter")
+	retried := parent.contextualTile(bounds, identity())
+	if retried == nil {
+		t.Fatal("nested Pattern did not recover after repairing its Filter")
+	}
+	if len(cache.entries) != 3 || cache.pixels != 48 || budget.usedPixels != 64 {
+		t.Fatalf("successful retry accounting: entries=%d cache=%d reserved=%d, want 3/48/64",
+			len(cache.entries), cache.pixels, budget.usedPixels)
+	}
+	for _, pattern := range []*svgPattern{innerPattern, parent} {
+		key := patternContextKey{
+			definitionID: pattern.definitionID,
+			backgroundScope: inner,
+		}
+		if entry, ok := cache.entries[key]; !ok || entry.tile == nil {
+			t.Fatalf("successful retry did not publish %q under unavailable scope identity", pattern.definitionID)
+		}
+	}
+	if !bytes.Equal(outerTile.Pix, outerPixels) {
+		t.Fatal("successful retry mutated ancestor Pattern pixels")
+	}
+	if len(cache.buildingDefinitions) != 0 || len(budget.filterStack) != 0 {
+		t.Fatalf("successful retry leaked Pattern/Filter stack state: builds=%v filters=%v",
+			cache.buildingDefinitions, budget.filterStack)
+	}
+
+	restoreInner()
+	if budget.background != outer || len(cache.entries) != 1 ||
+		len(cache.fastPatterns) != 1 || cache.pixels != 16 || budget.usedPixels != 32 {
+		t.Fatalf("unavailable scope exit did not reclaim only its Pattern resources: frame=%p entries=%d owners=%d cache=%d reserved=%d",
+			budget.background, len(cache.entries), len(cache.fastPatterns), cache.pixels, budget.usedPixels)
+	}
+	for _, pattern := range []*svgPattern{innerPattern, parent} {
+		if pattern.lastContextTile != nil || pattern.lastContextValid ||
+			pattern.lastContextCache != nil || pattern.lastContextBackgroundScope != nil {
+			t.Fatalf("Pattern %q retained fast-path ownership after unavailable scope exit", pattern.definitionID)
+		}
+	}
+	if outerPattern.contextualTile(bounds, identity()) != outerTile ||
+		!bytes.Equal(outerTile.Pix, outerPixels) {
+		t.Fatal("ancestor Pattern cache was not reusable after unavailable-scope retry and unwind")
+	}
+
+	restoreOuter()
+	if budget.background != nil || budget.usedPixels != 0 ||
+		len(cache.entries) != 0 || len(cache.fastPatterns) != 0 || cache.pixels != 0 {
+		t.Fatalf("final Background cleanup leaked resources: frame=%p reserved=%d entries=%d owners=%d cache=%d",
+			budget.background, budget.usedPixels, len(cache.entries), len(cache.fastPatterns), cache.pixels)
+	}
+	budget.closePatternContextCache()
+	if budget.patternContexts != nil || budget.usedPixels != 0 {
+		t.Fatalf("closing empty cache changed released state: cache=%p reserved=%d",
+			budget.patternContexts, budget.usedPixels)
+	}
+}
+
+// Consolidated from background_use_transformed_instance_snapshot_test.go
+func TestBackgroundCapturePublishesTransformedUseInstanceExactlyOnce(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="6" height="2">
+	<defs>
+		<rect id="paint" x="0" y="0" width="2" height="2" fill="blue" opacity="0.5"/>
+		<filter id="observe-background-alpha">
+			<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+		</filter>
+	</defs>
+	<g enable-background="new">
+		<use href="#paint" x="1" transform="translate(1 0)"/>
+		<rect x="0" y="0" width="6" height="2" fill="red"
+			filter="url(#observe-background-alpha)"/>
+	</g>
+	</svg>`
+
+	dst := image.NewRGBA(image.Rect(0, 0, 6, 2))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render transformed use-instance backdrop fixture: %v", err)
+	}
+
+	// The referenced rectangle is translated by both the use x attribute
+	// and its own transform, so its final footprint is [2,4)x[0,2).
+	// Its half-alpha contribution must enter the backdrop exactly once.
+	for _, point := range [][2]int{{2, 0}, {3, 1}} {
+		if got, want := dst.RGBAAt(point[0], point[1]), (color.RGBA{R: 128, G: 0, B: 64, A: 192}); got != want {
+			t.Errorf("pixel inside transformed use instance (%d,%d) = %#v, want %#v", point[0], point[1], got, want)
+		}
+	}
+	for _, point := range [][2]int{{1, 0}, {4, 1}} {
+		if got, want := dst.RGBAAt(point[0], point[1]), (color.RGBA{}); got != want {
+			t.Errorf("pixel outside transformed use instance (%d,%d) = %#v, want transparent %#v", point[0], point[1], got, want)
 		}
 	}
 }
