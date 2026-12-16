@@ -5929,3 +5929,10 @@ Next: combine Filter, Mask, and clipPath at a transformed nested viewport bounda
 Added a Render-level composition fixture with Filter output constrained by a user-space Mask, a user-space clipPath, and the nested SVG viewport. Assertions target the visible intersection and representative excluded pixels. This is axis-aligned and targeted; transformed Mask/clip mapping and direct-versus-`use` parity remain open. Test source is committed but not executed.
 
 Next: cover transformed ancestor/nested viewport composition, then test direct and `use`-instantiated rendering parity.
+
+
+### SVG protocol increment — L274 translated ancestor effect composition
+
+Added a Render-level Filter + Mask + clipPath + nested SVG fixture under a translated parent group. It checks the translated visible intersection and excluded pixels. This is translation-only coverage; rotated ancestor mapping and direct-versus-`use` parity remain open. Test source is committed but not executed.
+
+Next: exercise the same effect stack under a rotated ancestor, then compare direct and `use`-instantiated nested SVG rendering.
