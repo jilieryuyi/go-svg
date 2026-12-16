@@ -612,3 +612,61 @@ func TestClipPathPercentEncodedFragmentReference(t *testing.T) {
 		t.Fatalf("outside percent-encoded ClipPath = %#v, want transparent", got)
 	}
 }
+
+
+// L521: userSpaceOnUse clip geometry shares the referencing element's local
+// coordinate system, including that element's transform attribute. Keep this
+// regression beside the other ClipPath coordinate-system cases.
+func TestClipPathUserSpaceOnUseFollowsTargetTransform(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="24" viewBox="0 0 40 24">
+		<defs>
+			<clipPath id="local" clipPathUnits="userSpaceOnUse">
+				<rect x="0" y="0" width="6" height="12"/>
+			</clipPath>
+		</defs>
+		<rect x="0" y="0" width="20" height="12" transform="translate(10 6)"
+			fill="red" clip-path="url(#local)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 40, Height: 24})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for _, point := range [][2]int{{12, 8}, {15, 15}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.R < 200 || got.A < 240 {
+			t.Errorf("transformed clip interior at %v = %#v, want opaque red", point, got)
+		}
+	}
+	for _, point := range [][2]int{{18, 8}, {5, 8}, {12, 20}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("outside transformed userSpaceOnUse clip at %v = %#v, want transparent", point, got)
+		}
+	}
+}
+
+func TestClipPathUserSpaceOnUseComposesTargetAndAncestorTransforms(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="32" viewBox="0 0 48 32">
+		<defs>
+			<clipPath id="local" clipPathUnits="userSpaceOnUse">
+				<rect x="0" y="0" width="5" height="10"/>
+			</clipPath>
+		</defs>
+		<g transform="translate(8 4)">
+			<rect width="20" height="12" transform="translate(10 8)"
+				fill="blue" clip-path="url(#local)"/>
+		</g>
+	</svg>`)
+	img, err := Render(src, Options{Width: 48, Height: 32})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	inside := color.NRGBAModel.Convert(img.At(20, 15)).(color.NRGBA)
+	outside := color.NRGBAModel.Convert(img.At(25, 15)).(color.NRGBA)
+	if inside.B < 200 || inside.A < 240 {
+		t.Fatalf("ancestor/target transformed clip interior = %#v, want opaque blue", inside)
+	}
+	if outside.A != 0 {
+		t.Fatalf("outside ancestor/target transformed clip = %#v, want transparent", outside)
+	}
+}
