@@ -284,3 +284,44 @@ func TestEllipseTessellationAdaptsToOutputScale(t *testing.T) {
  if stretched<=adaptiveEllipseSegments(100,10,identity()){t.Fatal("ellipse tessellation did not account for affine output scale")}
  if large>4096{t.Fatalf("segment limit exceeded: %d",large)}
 }
+
+
+func TestRenderIntrinsicAspectRatioPrefersExplicitAbsoluteRootDimensions(t *testing.T) {
+	tests := []struct {
+		name string
+		svg string
+		wantWidth, wantHeight int
+	}{
+		{
+			name: "absolute dimensions override square viewBox ratio",
+			svg: `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100" viewBox="0 0 10 10"><rect width="10" height="10" fill="red"/></svg>`,
+			wantWidth: 400, wantHeight: 200,
+		},
+		{
+			name: "physical units determine intrinsic ratio",
+			svg: `<svg xmlns="http://www.w3.org/2000/svg" width="2in" height="25.4mm" viewBox="0 0 10 10"><rect width="10" height="10" fill="red"/></svg>`,
+			wantWidth: 192, wantHeight: 96,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			img, err := Render([]byte(tt.svg), Options{Width: 0, Height: tt.wantHeight})
+			if err != nil { t.Fatalf("Render() error = %v", err) }
+			if got := img.Bounds().Dx(); got != tt.wantWidth {
+				t.Fatalf("output width = %d, want %d", got, tt.wantWidth)
+			}
+			if got := img.Bounds().Dy(); got != tt.wantHeight {
+				t.Fatalf("output height = %d, want %d", got, tt.wantHeight)
+			}
+		})
+	}
+}
+
+func TestRenderIntrinsicAspectRatioFallsBackToViewBoxWhenRootDimensionIsNotAbsolute(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="50%" viewBox="0 0 10 10"><rect width="10" height="10" fill="red"/></svg>`)
+	img, err := Render(src, Options{Width: 0, Height: 120})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	if got := img.Bounds().Dx(); got != 120 {
+		t.Fatalf("output width = %d, want 120 from square viewBox ratio", got)
+	}
+}
