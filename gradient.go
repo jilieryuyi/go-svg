@@ -275,7 +275,8 @@ func radialGradientFocalCircleParameter(x, y, cx, cy, fx, fy, r, fr float64) (fl
 	}
 	return t, true
 }
-\n// radialGradientRayHit returns the larger positive intersection of the
+
+// radialGradientRayHit returns the larger positive intersection of the
 // focal-to-sample ray with the radial gradient circle. Normalization keeps
 // coefficient and discriminant calculations bounded for extreme coordinates.
 func radialGradientRayHit(dx, dy, fcx, fcy, radius float64) (float64, bool) {
