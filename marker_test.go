@@ -4970,3 +4970,50 @@ func TestRenderMarkerRootContextFillUsesReferencingPaint(t *testing.T) {
 		t.Fatal("marker root context-fill did not inherit the host blue paint")
 	}
 }
+
+
+// L517 — context paint crosses the marker boundary through nested <use> content.
+func TestRenderMarkerContextPaintThroughNestedUse(t *testing.T) {
+	render := func(t *testing.T, hostFill, hostStroke string) image.Image {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="24">
+			<defs>
+				<g id="marker-content">
+					<rect width="8" height="8" stroke-width="1"/>
+				</g>
+				<marker id="m" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8"
+					viewBox="0 0 8 8" refX="0" refY="4" orient="0"
+					fill="context-fill" stroke="context-stroke">
+					<use href="#marker-content" fill="context-fill" stroke="context-stroke"/>
+				</marker>
+			</defs>
+			<path d="M6 12 L20 12" fill="` + "`+hostFill+`" + `" stroke="` + "`+hostStroke+`" + `"
+				stroke-width="2" marker-end="url(#m)"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 36, Height: 24})
+		if err != nil {
+			t.Fatalf("Render(host fill=%q stroke=%q): %v", hostFill, hostStroke, err)
+		}
+		return img
+	}
+
+	assertPixel := func(t *testing.T, img image.Image, x, y int, want color.NRGBA, label string) {
+		t.Helper()
+		got := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+		if got != want {
+			t.Fatalf("%s pixel (%d,%d) = %#v, want %#v", label, x, y, got, want)
+		}
+	}
+
+	redBlue := render(t, "red", "blue")
+	assertPixel(t, redBlue, 24, 10, color.NRGBA{R: 255, A: 255}, "nested-use context-fill")
+	assertPixel(t, redBlue, 20, 10, color.NRGBA{B: 255, A: 255}, "nested-use context-stroke")
+
+	blueRed := render(t, "blue", "red")
+	assertPixel(t, blueRed, 24, 10, color.NRGBA{B: 255, A: 255}, "updated nested-use context-fill")
+	assertPixel(t, blueRed, 20, 10, color.NRGBA{R: 255, A: 255}, "updated nested-use context-stroke")
+
+	noFill := render(t, "none", "blue")
+	assertPixel(t, noFill, 24, 10, color.NRGBA{}, "none context-fill")
+	assertPixel(t, noFill, 20, 10, color.NRGBA{B: 255, A: 255}, "independent context-stroke")
+}
