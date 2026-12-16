@@ -4816,8 +4816,8 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 			}
 			return floatBounds{}, sizeErr
 		}
-		w = svgConstrainGeometrySize(n, "width", w, viewportWidth, shapeStyle.fontSize, rootFontSize)
-		h = svgConstrainGeometrySize(n, "height", h, viewportHeight, shapeStyle.fontSize, rootFontSize)
+		w, h = svgImageConstrainConcreteSize(n, svgGeometryProperty(n, "width"), svgGeometryProperty(n, "height"),
+			w, h, viewportWidth, viewportHeight, shapeStyle.fontSize, rootFontSize)
 		var bounds floatBounds
 		if w > 0 && h > 0 {
 			bounds.addPoint(x, y)
