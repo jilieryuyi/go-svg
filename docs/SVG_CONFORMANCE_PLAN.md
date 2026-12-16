@@ -5420,3 +5420,9 @@ Status: **Implemented — unverified**. Next extend this composition to `symbol`
 Added a direct-path versus `symbol`/`use` parity case for Marker content inside a nested SVG viewport. The regression compares the complete raster and checks the viewport edge, extending L154 from ordinary `use` targets to symbol-instantiated content.
 
 Status: **Implemented — unverified**. Next combine transformed `use` ancestors with symbol-instantiated Marker hosts and then exercise deeper viewport/clip combinations. Keep related Marker cases in `marker_test.go`.
+
+## S4 marker composition plan — L156 (2026-12-17)
+
+**Scope:** transformed `symbol`/`use` ancestors hosting Marker-bearing content inside nested SVG viewports. Compare a direct path against an equivalent symbol instance under the same nested viewport and transformed ancestor; assert full-raster parity plus absolute interior/exterior probes. Add a second transform ordering case if the renderer's transform composition path supports it without changing the fixture's intended geometry.
+
+**Acceptance:** keep the regression in `marker_test.go`; inspect Marker host transform propagation, symbol viewBox mapping, use-instance expansion, and nested viewport clipping. Do not treat parity alone as normative proof: pin independent expected pixel coordinates and compare with a named independent SVG 2 renderer/version when available. Status starts as planned; runtime Go tests and independent comparison are required before acceptance. After L156, continue with nested clipPath/Mask composition and symbol/use transforms that cross nested viewport boundaries.
