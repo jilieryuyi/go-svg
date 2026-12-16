@@ -9244,3 +9244,16 @@ L641 nested image follow-up (2026-12-17): added `TestImagePercentageLengthsUseNe
 The radius rules follow SVG 2 Geometry Properties and Basic Shapes. See https://www.w3.org/TR/SVG2/geometry.html and https://www.w3.org/TR/SVG2/shapes.html.
 
 **Status: source, regression test, and roadmap committed — not executed.** No local Go tests, gofmt, vet, or external renderer comparison have been run. L641 remains open.
+
+
+### L641 follow-up — SVG 2 ellipse automatic radii (2026-12-17)
+
+- Generalized the shared `rx`/`ry` used-value resolver so Rect and Ellipse use the same CSS geometry-property cascade, percentage-axis references, `auto` handling, and invalid-negative-to-`auto` behavior.
+- Ellipse `rx:auto` resolves to the used `ry`, and `ry:auto` resolves to the used `rx`; when both are auto (including invalid negative values), both resolve to zero and the ellipse is not rendered.
+- Unlike Rect, Ellipse radii are not clamped to half of any box dimension. Percentage `rx` uses viewport width and percentage `ry` uses viewport height.
+- Both viewport-aware geometry bounds and the raster renderer now use the same resolved ellipse radii, and CSS `rx`/`ry` declarations override presentation attributes.
+- Added `TestEllipseAutoRadiiUseSVG2GeometryProperties` to the existing `engine_viewport_test.go`, covering auto, percentage, negative-to-auto, no-clamping, both-invalid, CSS cascade, bounds, and rendered pixels.
+
+Specification references: https://www.w3.org/TR/SVG/geometry.html and https://www.w3.org/TR/SVG/shapes.html.
+
+**Status: implementation, regression test, and roadmap committed — not executed.** No local Go tests, gofmt, vet, or external renderer comparison have been run. L641 remains open.
