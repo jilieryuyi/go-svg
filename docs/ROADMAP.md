@@ -5915,3 +5915,10 @@ Next: combine a rotated nested viewport with a transformed parent, then add Filt
 Added a public-`Render` regression composing a translated parent group and a rotated nested SVG viewport around Filter output. It checks the transformed viewport interior, the clipped exterior, and the `overflow="visible"` control. This covers one composed affine case only; non-commuting parent rotation/child translation, skew, non-uniform scale, and Mask/clipPath composition remain open. Test source is committed, not executed.
 
 Next: exercise non-commuting parent/child transforms, then combine the nested viewport boundary with Mask and clipPath.
+
+
+### SVG protocol increment — L272 non-commuting nested viewport transforms
+
+Added a public-`Render` regression composing a parent-group rotation and child nested-SVG translation, with Filter output crossing the resulting viewport boundary. It checks default clipping and the `overflow="visible"` control. This is a targeted transform-order case; arbitrary affine stacks, skew, non-uniform scaling, and transformed `use` integration remain open. Test source is committed, not executed.
+
+Next: combine Filter, Mask, and clipPath at a transformed nested viewport boundary, then test direct-versus-`use` rendering parity.
