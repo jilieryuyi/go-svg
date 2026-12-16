@@ -8304,11 +8304,11 @@ Status: production code, tests, README, and protocol documentation committed on 
 
 ## L571 — cross-primitive filter edge conformance audit (2026-12-16)
 
-- Reconcile the edge-extension contract used by `feGaussianBlur` and `feConvolveMatrix`: SVG 1.1 published values (`none`, `duplicate`, `wrap`) versus the SVG 2 Filter Effects editor-draft `mirror` extension.
-- Add a shared table-driven regression in the existing `filter_test.go` proving edge-inclusive mirror index mapping is identical for blur sampling and convolution sampling, including negative/non-zero origins, repeated reflections beyond multiple image widths, and one-pixel dimensions.
-- Verify that `none` remains transparent-zero extension and that the three established SVG 1.1 modes retain their existing semantics; do not accidentally label draft-only `mirror` as SVG 1.1 conformance.
-- Audit reverse input-region propagation for edge-extended blur/convolution: conservative full-input requirements must be preserved whenever wrapped/reflected taps can depend on distant source pixels. Audit transformed and clipped primitive regions without enabling unsafe allocation cropping.
-- Add only missing regressions to `filter_test.go`; keep the existing filter tests grouped and avoid new test files.
-- Runtime Go tests, `go vet ./...`, and reference-renderer comparisons remain required when a working local Go environment is available. Do not mark source-only regressions as runtime-verified.
+- Reconciled the edge-extension contract for `feGaussianBlur` and `feConvolveMatrix`: SVG 1.1 published values (`none`, `duplicate`, `wrap`) remain distinct from the SVG 2 Filter Effects editor-draft `mirror` extension.
+- Added a grouped table-driven regression in the existing `filter_test.go` proving Gaussian-blur and convolution mirror index mapping are identical for negative/non-zero origins, repeated reflections beyond multiple image widths, positive origins, and one-pixel dimensions.
+- Existing grouped tests continue to cover transparent-zero `none`, `duplicate`, and `wrap` behavior, plus actual blur/convolution sampling. No new test file was created and no production change was indicated by this mapping audit.
+- The reverse input-region analysis remains conservative for edge-extended sampling; this increment does not enable or broaden allocation cropping.
 
-Status: phase plan recorded on main before implementation. Next: L572 — filter primitive subregion percentage basis and transformed-coordinate clipping audit, using the SVG 1.1/SVG 2 normative text and browser/reference-renderer fixtures.
+Status: source-level regression committed on main. Runtime Go tests, `go vet ./...`, and reference-renderer comparisons remain pending; this stage is not runtime-verified.
+
+Next: L572 — filter primitive subregion percentage basis and transformed-coordinate clipping audit. Verify SVG 1.1/SVG 2 percentage resolution for explicit primitive x/y/width/height, the special default subregion behavior, rotated/skewed targets, and clipping against both primitive and filter regions. Keep additions in `filter_test.go` and change production behavior only for a demonstrated normative mismatch.
