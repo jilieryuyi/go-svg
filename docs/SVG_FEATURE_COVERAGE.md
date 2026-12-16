@@ -737,16 +737,6 @@ This slice does not claim complete closed-path marker conformance.
 | Rect marker-start/mid/end under nested affine transforms match equivalent Path | Regression authored; unverified | `marker_test.go` — `TestRenderBasicShapeMarkersUnderNestedTransformsMatchEquivalentPath` | Execute tests and fix any geometry/tangent mismatch |
 
 
-## Marker rendering
-
-| Area | Status | Current evidence | Remaining work |
-|---|---|---|---|
-| Actual marker artwork dispatch on `line`, `polyline`, `polygon`, `rect`, `circle`, and `ellipse` | Regression test authored (unexecuted) | `marker_test.go` — `TestRenderMarkersAreVisibleOnAllSVGBasicShapes` | Execute the consolidated visibility test; compare closed-shape endpoint and intermediate-vertex semantics against SVG 2 and an independent renderer; expand transformed basic-shape marker placement only where a mismatch is demonstrated. |
-
-
-| Marker overflow default and transformed viewport clipping | Regression test authored (unexecuted) | `marker_test.go` — `TestRenderMarkerOverflowDefaultsToHiddenUnderAffineTransforms` | Execute locally; verify omitted and explicit hidden are pixel-identical and visible overflow paints beyond the clipped viewport under non-commuting affine transforms. |
-
-
 ## L498 — Visible Marker paint on all six basic shapes
 
 | Feature slice | Status | Evidence | Remaining gap |
@@ -760,4 +750,4 @@ This slice does not claim complete closed-path marker conformance.
 |---|---|---|---|
 | Omitted marker overflow clips like explicit hidden under composed affine transforms | Regression authored; unverified | `marker_test.go` — `TestRenderMarkerOverflowDefaultsToHiddenUnderAffineTransforms` | Execute locally and confirm viewport clipping under the renderer's transform composition. |
 | Explicit marker overflow auto behaves like visible; scroll behaves like hidden | Production fix and regression authored; unverified | `marker.go` marker viewport compositing; L499 regression | Verify CSS cascade/presentation-attribute precedence and execute focused tests. |
-| Marker-start/end paint at expected vertices on all six SVG basic shapes; marker-mid at known vertices | Regression authored; unverified | `marker_test.go` — `TestRenderMarkersAreVisibleOnAllSVGBasicShapes` | Execute locally; validate closed-shape seam semantics and curve marker locations against SVG 2/reference output. |
+| Marker-start/end paint at expected vertices on all six SVG basic shapes; marker-mid at known vertices | Regression authored; unverified | `marker_test.go` — `TestRenderMarkersAreVisibleAtExpectedVerticesOnAllBasicShapes` | Execute locally; validate closed-shape seam semantics and curve marker locations against SVG 2/reference output. |
