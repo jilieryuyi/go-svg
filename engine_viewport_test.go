@@ -3402,4 +3402,10 @@ func TestSVGGeometryMinMaxConstraintsIgnoreUnsupportedCSSHosts(t *testing.T) {
 			t.Errorf("%s CSS min/max width changed XML-only width: got %g, want 30", node.name, got)
 		}
 	}
+	parent.attrs["style"] = "min-width:55px"
+	child := &svgNode{name:"rect", namespaceURI:svgNS, parent:parent,
+		attrs:map[string]string{"style":"min-width:inherit"}}
+	if got := svgConstrainGeometrySize(child, "width", 30, 200, 16, 16); got != 55 {
+		t.Errorf("inherited min-width = %g, want 55", got)
+	}
 }
