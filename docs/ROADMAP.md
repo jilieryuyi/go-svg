@@ -8695,3 +8695,6 @@ L145 progress (2026-12-17): added `TestMarkerViewportPercentagesResolveAgainstNe
 
 
 L145 follow-up (2026-12-17): extended the grouped Marker tests with nested SVG viewport percentages when no viewBox is present, including rotate/skew transforms, and a rendered `em`/`rem` refX/refY parity case using distinct marker/root font sizes. Both cases are regression-authored only; execute focused/full Go tests and compare independently before acceptance. Tests remain in `marker_test.go`.
+
+
+L145 progress (2026-12-17): added direct helper coverage for negative and greater-than-100% refX/refY coordinates, plus an explicitly named test that records the current `ex = 0.5em` approximation. The latter is a characterization test only, not proof of font-metric conformance; replacing it requires a real font x-height source or an explicitly documented supported-font metric policy. Independent pixel probes and runtime validation remain open.
