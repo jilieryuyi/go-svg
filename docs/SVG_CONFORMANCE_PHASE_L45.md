@@ -104,3 +104,6 @@ Not implemented: complete nested functional-selector grammar validation, pseudo-
 Added `of S` selector-list filtering for `:nth-child()` and `:nth-last-child()`. Matching computes the position only among siblings matching at least one filter selector. Specificity is the pseudo-class contribution plus the maximum filter-list specificity. `nth-of-type(... of S)` is rejected. Added grouped tests in `color_test.go`.
 
 Next stage: implement CSS attribute selector `i`/`s` flags, escaped identifiers, pseudo-elements where applicable to SVG styling, and harden malformed selector/combinator rejection. Go formatting, tests, vet, and browser comparisons have not been run.
+
+
+L384 follow-up: added the missing attribute-selector matching routine for the supported attribute operators and added consolidated operator tests. Added whitespace regression coverage for the nth `of` clause. No runtime test execution has been performed.
