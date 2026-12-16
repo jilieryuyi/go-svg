@@ -82,3 +82,8 @@ The following SVG feature families have not yet been systematically compared aga
 | Area | Status | Current evidence | Remaining work |
 |---|---|---|---|
 | Filter output constrained by Mask, clipPath, and nested SVG viewport | Covered (targeted) | `filter_nested_svg_viewport_render_test.go` | Execute test; add transformed Mask/clip coordinate mapping and direct-versus-`use` parity |
+
+
+| Area | Status | Current evidence | Remaining work |
+|---|---|---|---|
+| Filter + Mask + clipPath + nested viewport under translated ancestor | Covered (targeted) | `filter_nested_svg_viewport_render_test.go` | Execute test; add rotated ancestor and transformed mask-content coordinate cases |
