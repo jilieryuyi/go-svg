@@ -3909,3 +3909,10 @@ Status: implementation and regression source committed; Go tests not executed. F
 The separate embedded ordinary-image path used streaming StdEncoding decoders, which also ignore CR/LF and accept non-canonical pad bits. Align it with L325: reject CR/LF before decoding, use Strict().NewDecoder for raster image inspection/decode, and Strict().DecodeString for embedded SVG documents. Add PNG and SVG data-URI regressions in the existing image_element_test.go. External resources remain disabled; this change only tightens embedded data URI validation.
 
 Status: source and test committed; Go tests not executed. Next audit whether URI percent-decoding, MIME parameter handling, and payload size limits are consistently applied to both ordinary image and feImage paths.
+
+
+## L327 — feImage MIME parameter conformance matrix (2026-12-16)
+
+The ordinary embedded-image path already has MIME-parameter regression coverage; the feImage-specific data-URI parser did not. Add equivalent coverage to the existing filter_image_validation_test.go for RFC 2397 media-type parameters placed before the terminal ;base64 marker, including mixed/uppercase metadata. Exercise both validation and full decode, and assert temporary pixel-budget release. No parser behavior change is needed: mime.ParseMediaType already handles this valid parameter form.
+
+Status: regression source committed; Go tests not executed. Next compare percent-encoded non-base64 payload handling and ensure plus signs remain literal in URI data, then review parameter parsing across SVG raster and SVG-document data URIs.
