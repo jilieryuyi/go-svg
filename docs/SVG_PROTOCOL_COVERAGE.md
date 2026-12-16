@@ -3881,3 +3881,5 @@ Evidence status: **Implemented — unverified**. The 255/256/257 geometry-prepas
 
 
 L604 follow-up — Filter Background dependency prepass: containerHasDescendantBackgroundFilter follows local use references to discover descendants whose filters read BackgroundImage/BackgroundAlpha. This analysis-only bool helper now stops at maxSVGReferenceDepth and conservatively returns true when another valid local reference remains, avoiding unbounded recursion and false-negative backdrop isolation. Added TestBackgroundDependencyPrepassBoundsNestedUseReferences in filter_test.go. Evidence: **Implemented — unverified**; local Go execution and independent renderer checks remain pending.
+
+L604 follow-up — Filter feImage/use reference validator: retained its existing combined reference-depth limit and cycle semantics, but changed `visiting` (feImage) and `activeUse` stack cleanup to defer immediately after insertion. This guarantees cleanup on all recursive error returns. Existing filter_test.go cases cover direct/indirect feImage cycles, cycles crossing use, permitted use-only cycles, XLink href, and combined 256/257 boundaries. Evidence: **Implemented — unverified**.
