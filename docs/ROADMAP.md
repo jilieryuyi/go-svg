@@ -5583,3 +5583,19 @@ Related resource audit: `feImage` already has explicit same-document fragment UR
 Status: new Gradient target-type tests committed directly to `main`; no production code changed and Go execution remains pending. Gradient URI support still does not claim external-document fetching; current `feImage` handling intentionally limits references to same-document fragments or supported data URIs.
 
 Next: continue auditing SVG resource URL handling against the actual supported resource model, particularly Marker (which uses marker-* URL-valued properties rather than href inheritance), Mask and ClipPath reference behavior, and CSS URL parsing. Prefer explicit unsupported/external-reference tests over silently implying full external-resource support.
+
+
+## SVG protocol increment — Marker invalid URL reference coverage
+
+Extended `marker_invalid_reference_test.go` with cases for:
+- external-document marker URLs (not fetched/resolved by the current renderer);
+- an empty local fragment;
+- an unterminated `url(` function.
+
+These complement the existing missing-ID and wrong-resource-type cases. The expected behavior for unsupported/unresolved Marker references is to ignore the marker decoration rather than fail the entire document, consistent with the renderer's existing invalid-marker handling path.
+
+Source audit in `engine.go` also confirmed that ClipPath and Mask references are resolved against the document ID map and checked for the expected element type. Mask recursion is guarded by a dedicated stack and the shared SVG reference-depth budget; ClipPath recursion uses the clip reference stack. Existing Mask tests cover recursive self-reference and combined ClipPath/Mask rendering. This increment adds targeted Marker URL edge cases rather than claiming comprehensive CSS URL tokenization.
+
+Status: Marker regression tests and this roadmap entry are committed directly to `main`. Go tests were not run in this environment; behavior remains pending execution.
+
+Next: inspect the shared URL-reference extraction helper and CSS value tokenizer for quoting, escaped characters, whitespace, and malformed function boundaries; then add a cross-resource matrix covering Marker, ClipPath, Mask, Filter, and paint-server URL properties without duplicating existing recursion tests.
