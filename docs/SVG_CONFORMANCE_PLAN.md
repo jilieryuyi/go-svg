@@ -3967,3 +3967,8 @@ Added an end-to-end render regression in the existing `use_test.go` module. It r
 ## L336 — SVG2 href precedence audit (2026-12-16)
 
 Audited href selection paths for <use> (three code paths in engine.go), <image>, <feImage>, Gradient, and Pattern. They select href whenever the attribute is present and consult xlink:href only when href is absent. Corrected the existing <use> regression test, which had incorrectly expected an explicitly empty href to fall back to xlink:href. The test now requires the empty modern attribute to remain authoritative and render no referenced target. This is a test expectation correction; implementation paths already use presence-based precedence. Runtime execution pending.
+
+
+## L337 — Empty href precedence in paint-server templates (2026-12-16)
+
+Added regression coverage for Gradient and Pattern definitions that contain both href="" and a valid xlink:href. Gradient parsing must keep the derived Gradient standalone with no inherited stops; Pattern rendering must not inherit the referenced template's tile content. These cases exercise actual resolver/render paths and pin down attribute-presence precedence across both paint-server template types. Tests are consolidated into existing gradient_test.go and pattern_test.go. Runtime execution pending.
