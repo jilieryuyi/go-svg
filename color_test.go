@@ -1691,12 +1691,12 @@ func TestCSSReservedXMLNamespaceSelectorBindings(t *testing.T) {
 	}{
 		{
 			name: "implicit xml prefix",
-			stylesheet: `xml|rect[xml|lang="en"] { fill: red }`,
+			stylesheet: `@namespace s "http://www.w3.org/2000/svg"; s|rect[xml|lang="en"] { fill: red }`,
 			want: "red",
 		},
 		{
 			name: "alternate prefix for xml namespace",
-			stylesheet: `@namespace x "` + xmlNS + `"; x|rect[x|lang="en"] { fill: blue }`,
+			stylesheet: `@namespace s "http://www.w3.org/2000/svg"; @namespace x "` + xmlNS + `"; s|rect[x|lang="en"] { fill: blue }`,
 			want: "blue",
 		},
 		{
