@@ -3799,3 +3799,7 @@ L521 nested viewport overflow follow-up: objectBoundingBox geometry for referenc
 L521 symbol-without-viewBox follow-up: objectBoundingBox geometry now resolves descendants against the instantiated `<use>` viewport for symbols without a `viewBox`, including percentage-sized nested SVG descendants. Regression coverage is grouped in `clip_test.go`. **Implemented — unverified**; runtime tests and independent renderer comparison remain outstanding.
 
 L521 symbol overflow coverage: symbol instances now pass through the same viewport-aware geometry path as nested SVG elements. The new regression exercises overflow clipping before objectBoundingBox clip-frame calculation. **Implemented — unverified**; Go test execution and external renderer comparison are still pending.
+
+## Filter Effects — nested feImage failure unwind (L595, 2026-12-17)
+
+Authored grouped regression coverage in `filter_test.go` for unresolved nested fragment references and recursive feImage references after the caller filter has resolved its backdrop inputs. The tests assert backdrop immutability, zero leaked temporary pixels, and restoration of filter/feImage/clip stacks. Evidence status: **Implemented — unverified**; no Go execution or independent-renderer comparison is claimed.
