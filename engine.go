@@ -3616,6 +3616,24 @@ func affineStrokeSolid(dst *image.RGBA,pts []pathPoint,closed bool,sample func(x
  if len(path)<2{return}
  if closed&&path[0]!=path[len(path)-1]{path=append(path,path[0])}
  r:=width/2
+ // A wholly zero-length subpath is still stroked for round and square
+ // caps. Its effective tangent is the positive x-axis (SVG 2 §9.4).
+ allZero:=true
+ for i:=1;i<len(path);i++ { if path[i]!=path[0] { allZero=false; break } }
+ if allZero {
+  var poly []pathPoint
+  switch style.lineCap {
+  case "round":
+   poly=ellipseFloatPolygon(path[0].x,path[0].y,r,r,identity(),adaptiveEllipseSegments(r,r,m))
+  case "square":
+   x,y:=path[0].x,path[0].y
+   poly=[]pathPoint{{x-r,y-r},{x+r,y-r},{x+r,y+r},{x-r,y+r}}
+  default:
+   return
+  }
+  fillFloatPolygonUnionPaint(dst,[][]pathPoint{transformFloatPoints(poly,m)},sample)
+  return
+ }
  polys:=make([][]pathPoint,0,len(path)*3)
  for i:=0;i+1<len(path);i++{
   a,b:=path[i],path[i+1];dx,dy:=b.x-a.x,b.y-a.y;length:=math.Hypot(dx,dy);if length==0{continue}
