@@ -7281,3 +7281,11 @@ No new test file or production change. Status: authored, not executed. Parser ca
 Added `TestCompactRepeatedRelativeSmoothMarkersMatchExplicitCurves` to the existing `marker_test.go`. It compares rendered `marker-mid` output for comma-separated repeated relative `t`/`s` groups and adjacent signed numeric arguments against equivalent explicit quadratic/cubic segments.
 
 No new test file or production change. Status: authored, not executed. Next: cover relative `m` subpath starts followed by `t`/`s`, ensuring both the current point and smooth-control state are reset correctly; add malformed compact smooth-command parser cases only where required by the SVG grammar.
+
+## 2026-12-16 — L460 relative moveto smooth-state reset
+
+Added matching parser and rendering regressions in the existing consolidated test files:
+- `path_parser_test.go`: relative `m` after `Z` followed by `t` or `s` is compared with an explicit absolute `M` and a curve whose first control point is the current point.
+- `marker_test.go`: the same paths compare Start/Mid/End Marker rasters, checking that smooth tangent state from the closed prior subpath does not leak into the new subpath.
+
+No new test file or production change. Status: authored, not executed. Next: review and tighten compact-number grammar edge cases (sign-delimited values, comma-wsp, and invalid repeated separators) in the existing path parser tests, then add end-to-end Marker comparisons for the valid compact forms.
