@@ -4690,3 +4690,15 @@ Added two tests to the existing `marker_test.go`:
 The tests are authored but not run, so their pixel expectations are not claimed as passing. No production change.
 
 Next: L485 — check marker orientation at coincident closed-path endpoints and sharp joins with asymmetric marker artwork.
+
+
+## L485 — Marker orientation at starts and sharp joins (2026-12-16)
+
+Added two render equivalence cases to the existing `marker_test.go`, using asymmetric arrow artwork:
+
+- `TestRenderMarkerAutoStartReverseMatchesExplicitHalfTurn` compares auto-start-reverse with explicit 180 degrees.
+- `TestRenderMarkerAutoSharpJoinMatchesExplicitBisectorAngle` compares auto orientation at an east-to-north join with an explicit -45-degree angle.
+
+Authored, not executed. No production code changed.
+
+Next: L486 — verify equivalent angle units (deg/grad/rad/turn) and auto tangent wrapping at a closed-subpath seam.
