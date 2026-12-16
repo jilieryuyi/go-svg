@@ -37187,3 +37187,50 @@ func TestSVGFilterGaussianBlurFractionalTransformedInputBounds(t *testing.T) {
 		})
 	}
 }
+
+// L582: convolution dependency bounds include the bilinear sampling fringe
+// after the fractional kernel basis is mapped through the target transform.
+func TestSVGFilterConvolveFractionalTransformedInputBounds(t *testing.T) {
+	tests := []struct {
+		name      string
+		output    image.Rectangle
+		transform matrix
+		want      image.Rectangle
+	}{
+		{
+			name:      "quarter turn",
+			output:    image.Rect(6, -2, 7, -1),
+			transform: matrix{a: 0, b: 1, c: -1, d: 0},
+			want:      image.Rect(3, -4, 10, 1),
+		},
+		{
+			name:      "skew at negative origin",
+			output:    image.Rect(-7, -5, -6, -4),
+			transform: matrix{a: 1, b: 0.5, c: 0.25, d: 1},
+			want:      image.Rect(-10, -8, -3, -1),
+		},
+		{
+			name:      "non-uniform scale",
+			output:    image.Rect(3, 7, 4, 8),
+			transform: matrix{a: 2, d: 0.5},
+			want:      image.Rect(0, 4, 7, 11),
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			primitive := &svgNode{name: "feConvolveMatrix", attrs: map[string]string{
+				"order":            "5 3",
+				"kernelMatrix":     "0 0 0 0 0 0 1 0 0 0 0 0 0 0 0",
+				"targetX":          "2",
+				"targetY":          "1",
+				"kernelUnitLength": "0.5 1.25",
+				"edgeMode":         "mirror",
+			}}
+			got, supported, err := filterPrimitiveRequiredInputBounds(primitive, tc.output, tc.transform)
+			if err != nil || !supported || got != tc.want {
+				t.Fatalf("required bounds = %v supported=%v err=%v; want %v",
+					got, supported, err, tc.want)
+			}
+		})
+	}
+}
