@@ -2651,3 +2651,7 @@ L387 follow-up: attribute identifier tokens are now validated as single CSS iden
 The bounded stylesheet selector subset now recognizes :lang() using inherited xml:lang / lang, nearest-declaration override, empty-value inheritance reset, case-insensitive language-prefix matching, selector lists, and wildcard ranges. Added grouped regressions to color_test.go; no new test file was added.
 
 Evidence is source-only until Go tests, gofmt, vet, and independent browser comparison are executed.
+
+### L389 — selector tokenizer robustness
+
+Hardened selector-list and functional-argument scanning for escaped delimiters, quoted strings, nested functions, and bounded nesting depth. Added grouped regressions to color_test.go without adding test files. Runtime validation remains outstanding.
