@@ -2979,3 +2979,8 @@ Added two asymmetric-marker raster equivalence tests to `marker_test.go`: `auto-
 ### L486 — Explicit angle units and closed-path seam orientation
 
 Added grouped raster checks for explicit angle-unit equivalence (`deg`, `grad`, `rad`, `turn`) and auto orientation at a closed-subpath seam, using asymmetric marker artwork. Runtime and independent-renderer validation remain pending; no production change.
+
+
+### L487 — Degenerate marker tangent fixtures
+
+Added raster equivalence cases for auto orientation at a repeated vertex and on an all-zero-length path, both compared with explicit zero degrees. The 180-degree reversal expectation is deferred pending specification confirmation. Runtime validation remains pending; no production change.
