@@ -735,3 +735,10 @@ This slice does not claim complete closed-path marker conformance.
 |---|---|---|---|
 | Rect/circle/ellipse dispatch generated geometry to Marker placement | Implemented; unverified | `engine.go` basic-shape branches now call `renderMarkers` with closed geometry | Run regression suite; validate orientation and closed-seam behavior |
 | Rect marker-start/mid/end under nested affine transforms match equivalent Path | Regression authored; unverified | `marker_test.go` — `TestRenderBasicShapeMarkersUnderNestedTransformsMatchEquivalentPath` | Execute tests and fix any geometry/tangent mismatch |
+
+
+## Marker rendering
+
+| Area | Status | Current evidence | Remaining work |
+|---|---|---|---|
+| Actual marker artwork dispatch on `line`, `polyline`, `polygon`, `rect`, `circle`, and `ellipse` | Regression test authored (unexecuted) | `marker_test.go` — `TestRenderMarkersAreVisibleOnAllSVGBasicShapes` | Execute the consolidated visibility test; compare closed-shape endpoint and intermediate-vertex semantics against SVG 2 and an independent renderer; expand transformed basic-shape marker placement only where a mismatch is demonstrated. |
