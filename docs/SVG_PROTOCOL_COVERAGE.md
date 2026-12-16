@@ -3890,3 +3890,14 @@ L604 follow-up — Gradient/Pattern href resolver audit: Pattern and Gradient te
 ## Paint servers — L620 planned coverage
 
 Next audit: Pattern dependency ordering and cycle behavior. Required cases are forward Pattern references, a multi-level forward-reference chain, cyclic Pattern dependencies, and isolation of an unrelated valid Pattern. Tests must remain grouped in the existing `pattern_test.go`. This is a planned audit only; no L620 implementation or runtime evidence is claimed until the regression work is recorded below.
+
+
+## Paint servers — L620 Pattern dependency ordering (2026-12-17)
+
+Implemented in `pattern.go`: recursive Pattern dependency construction now propagates cycle membership along the active dependency path and refuses to publish any tile whose dependency graph closes a cycle. This closes the partial-tile cache hazard while retaining recursive construction for forward references.
+
+Grouped regressions added to existing `pattern_test.go`:
+- `TestPatternForwardDependenciesResolveTransitively`: three-level forward-reference chain, checked under forward and reverse definition order;
+- `TestPatternDependencyCycleFailsClosedWithoutPoisoningSiblings`: cyclic pair uses the consuming paint fallback and an independent Pattern remains renderable.
+
+Evidence status: **Implemented — unverified**. Tests, gofmt, vet, and independent renderer comparison have not been executed. Next audit: Pattern dependency discovery through referenced `<use>` subtrees (L621).
