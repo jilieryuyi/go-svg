@@ -4192,6 +4192,21 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 		return nodeGeometryBoundsForUseInstance(n, ids, useStack, viewportWidth, viewportHeight, fontSize, rootFontSize, budget)
 	}
 	shapeStyle := styleFor(n, svgStyle{fontSize: fontSize})
+	if n.name == "image" {
+		x := svgViewportLength(n.attrs["x"], 0, viewportWidth, shapeStyle.fontSize, rootFontSize)
+		y := svgViewportLength(n.attrs["y"], 0, viewportHeight, shapeStyle.fontSize, rootFontSize)
+		w := svgViewportLength(n.attrs["width"], 0, viewportWidth, shapeStyle.fontSize, rootFontSize)
+		h := svgViewportLength(n.attrs["height"], 0, viewportHeight, shapeStyle.fontSize, rootFontSize)
+		if w < 0 || h < 0 {
+			return floatBounds{}, errors.New("negative SVG image dimensions")
+		}
+		var bounds floatBounds
+		if w > 0 && h > 0 {
+			bounds.addPoint(x, y)
+			bounds.addPoint(x+w, y+h)
+		}
+		return bounds, nil
+	}
 	if n.name == "rect" {
 		x := svgViewportLength(n.attrs["x"], 0, viewportWidth, shapeStyle.fontSize, rootFontSize)
 		y := svgViewportLength(n.attrs["y"], 0, viewportHeight, shapeStyle.fontSize, rootFontSize)
