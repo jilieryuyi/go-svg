@@ -5070,3 +5070,58 @@ func TestRenderMarkerContextFillUsesHostGradientAndPattern(t *testing.T) {
 		render(t, pattern("blue"), "url(#p)"),
 		"Pattern context-fill")
 }
+
+
+// L518 — context-stroke retains host Gradient and Pattern paint servers.
+func TestRenderMarkerContextStrokeUsesHostGradientAndPattern(t *testing.T) {
+	render := func(t *testing.T, defs, paint string) image.Image {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="24">
+			<defs>` + defs + `
+				<marker id="m" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8"
+					viewBox="0 0 8 8" refX="0" refY="4" orient="0"
+					fill="none" stroke="context-stroke" stroke-width="2">
+					<rect width="8" height="8"/>
+				</marker>
+			</defs>
+			<path d="M6 12 L20 12" fill="none" stroke="` + paint + `"
+				stroke-width="2" marker-end="url(#m)"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 36, Height: 24})
+		if err != nil {
+			t.Fatalf("Render(stroke=%q): %v", paint, err)
+		}
+		return img
+	}
+	assertSamplesChange := func(t *testing.T, first, second image.Image, label string) {
+		t.Helper()
+		a := color.NRGBAModel.Convert(first.At(20, 10)).(color.NRGBA)
+		b := color.NRGBAModel.Convert(second.At(20, 10)).(color.NRGBA)
+		if a.A == 0 || b.A == 0 {
+			t.Fatalf("%s marker stroke samples are transparent: first=%#v second=%#v", label, a, b)
+		}
+		if a == b {
+			t.Fatalf("%s marker stroke did not respond to host paint-server change: %#v", label, a)
+		}
+	}
+
+	gradient := func(first, second string) string {
+		return `<linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="36" y2="0">
+			<stop offset="0" stop-color="` + first + `"/><stop offset="1" stop-color="` + second + `"/>
+		</linearGradient>`
+	}
+	assertSamplesChange(t,
+		render(t, gradient("red", "blue"), "url(#g)"),
+		render(t, gradient("green", "yellow"), "url(#g)"),
+		"Gradient context-stroke")
+
+	pattern := func(stroke string) string {
+		return `<pattern id="p" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse" width="2" height="2">
+			<rect width="2" height="2" fill="` + stroke + `"/>
+		</pattern>`
+	}
+	assertSamplesChange(t,
+		render(t, pattern("red"), "url(#p)"),
+		render(t, pattern("blue"), "url(#p)"),
+		"Pattern context-stroke")
+}
