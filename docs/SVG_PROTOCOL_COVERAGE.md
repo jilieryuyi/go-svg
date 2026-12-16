@@ -2959,3 +2959,8 @@ Added a consolidated render-level comparison in `marker_test.go`: a non-zero-ori
 ### L482 — Compound-subpath marker positions under affine transforms
 
 Added a full-raster equivalence regression to the consolidated `marker_test.go`. One path contains two subpaths and applies `marker-start`, `marker-mid`, and `marker-end` simultaneously; the transformed version uses a composed affine matrix with non-uniform scale, shear, and translation, while the reference fixture uses equivalent world-space vertices. `auto-start-reverse` and `non-scaling-stroke` are included. No production change was made. Runtime and independent-renderer validation remain pending; status Partial / unverified.
+
+
+### L483 — Compound and closed subpath marker endpoint semantics
+
+Added three grouped render tests in `marker_test.go` for global `marker-start` / `marker-end` endpoints, `marker-mid` at interior vertices across open subpath boundaries, and global endpoint handling with multiple closed subpaths. The behavior is aligned with SVG 2 section 13.7.2: start/end refer to the complete path data, and mid applies to all other vertices. No production change. Runtime validation remains pending; status Partial / unverified.
