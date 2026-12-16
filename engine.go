@@ -5512,8 +5512,15 @@ func systemLanguageMatches(value string, preferred []string) bool {
 		if tag == "" { continue }
 		for _, rawLanguage := range preferred {
 			language := lowerASCII(strings.TrimSpace(rawLanguage))
-			if language == "" { continue }
-			if tag == language || strings.HasPrefix(tag, language+"-") { return true }
+			// Match the preferred language and progressively less-specific
+			// parent tags. Each range may match the candidate exactly or as
+			// a hyphen-delimited prefix, per SVG 2 language matching.
+			for language != "" {
+				if tag == language || strings.HasPrefix(tag, language+"-") { return true }
+				separator := strings.LastIndexByte(language, '-')
+				if separator < 0 { break }
+				language = language[:separator]
+			}
 		}
 	}
 	return false
