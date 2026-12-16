@@ -8692,3 +8692,6 @@ Acceptance gate: focused tests, full package tests, `go vet ./...`, declaration 
 
 
 L145 progress (2026-12-17): added `TestMarkerViewportPercentagesResolveAgainstNestedViewBox` to the existing `marker_test.go`. It compares 50% markerWidth/markerHeight with equivalent absolute dimensions using a nested SVG whose viewBox extent differs from its physical viewport, and a transformed marker host. This is authored source coverage only; execute it and compare with an independent renderer before acceptance.
+
+
+L145 follow-up (2026-12-17): extended the grouped Marker tests with nested SVG viewport percentages when no viewBox is present, including rotate/skew transforms, and a rendered `em`/`rem` refX/refY parity case using distinct marker/root font sizes. Both cases are regression-authored only; execute focused/full Go tests and compare independently before acceptance. Tests remain in `marker_test.go`.
