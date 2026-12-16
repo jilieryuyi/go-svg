@@ -9424,3 +9424,8 @@ Status: committed, not executed. Continue with CSS-wide rollback semantics and d
 
 - `styleFor` now resets opacity to its initial value for each element; explicit inherit remains supported and inherited fill-opacity is retained.
 - Added grouped parent/child computed-style regressions in path_parser_test.go. Committed but not executed; rendered group-opacity regression and full Go validation remain outstanding.
+
+### L660 progress — stroke and visibility CSS-wide keywords (2026-12-17)
+
+- Added property-specific initial/inherit/unset handling for stroke geometry, dash pattern, fill/clip rules and visibility. `vector-effect` now handles explicit inherit separately from initial/unset.
+- Added grouped styleFor tests in path_parser_test.go. Committed but not executed; rendering-level and full test validation remain outstanding.
