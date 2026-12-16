@@ -1125,6 +1125,7 @@ func TestClipPathDescendantFailureReleasesScopeAndAllowsRetry(t *testing.T) {
 	}}
 	ids := map[string]*svgNode{"retry-clip": clip}
 	useStack, clipStack := make(map[string]bool), make(map[string]bool)
+	useStack["caller-scope"] = true
 	budget := &temporarySurfaceBudget{
 		viewportWidth: 4, viewportHeight: 4,
 		maskStack: make(map[string]bool), filterStack: make(map[string]bool),
@@ -1135,7 +1136,7 @@ func TestClipPathDescendantFailureReleasesScopeAndAllowsRetry(t *testing.T) {
 		t.Fatalf("renderNode() with invalid ClipPath descendant transform = %v, want ErrUnsupportedTransform", err)
 	}
 	if len(clipStack) != 0 || len(budget.maskStack) != 0 || len(budget.filterStack) != 0 ||
-		len(useStack) != 0 || budget.usedPixels != 0 {
+		len(useStack) != 1 || !useStack["caller-scope"] || budget.usedPixels != 0 {
 		t.Fatalf("failed ClipPath render leaked state: clip=%v mask=%v filter=%v use=%v pixels=%d",
 			clipStack, budget.maskStack, budget.filterStack, useStack, budget.usedPixels)
 	}
@@ -1145,7 +1146,7 @@ func TestClipPathDescendantFailureReleasesScopeAndAllowsRetry(t *testing.T) {
 		t.Fatalf("renderNode() ClipPath retry with the same document and budget: %v", err)
 	}
 	if len(clipStack) != 0 || len(budget.maskStack) != 0 || len(budget.filterStack) != 0 ||
-		len(useStack) != 0 || budget.usedPixels != 0 {
+		len(useStack) != 1 || !useStack["caller-scope"] || budget.usedPixels != 0 {
 		t.Fatalf("successful ClipPath retry leaked state: clip=%v mask=%v filter=%v use=%v pixels=%d",
 			clipStack, budget.maskStack, budget.filterStack, useStack, budget.usedPixels)
 	}
