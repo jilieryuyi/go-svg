@@ -3442,3 +3442,9 @@ Status: **Implemented — unverified**. Go test execution and independent SVG re
 Added `TestSymbolInstantiatedMarkerHostRespectsNestedSVGViewport` to `marker_test.go`. It compares a direct Marker-bearing path with the same path instantiated through a `symbol`/`use` pair inside a nested SVG viewport. The test checks full-image pixel parity and verifies that marker paint is retained inside, but clipped outside, the nested viewport.
 
 Status: **Implemented — unverified**. Runtime execution and independent SVG renderer comparison remain outstanding.
+
+## Transformed symbol/use Marker host in nested SVG viewport — L156
+
+Added `TestTransformedSymbolMarkerHostRespectsNestedSVGViewport` to the existing `marker_test.go`. It compares direct Marker-bearing path paint with the same path instantiated through `symbol`/`use` beneath a transformed group inside a nested SVG viewport. The test compares the complete raster and pins an opaque red interior sample plus a transparent sample beyond the nested viewport's right edge.
+
+Status: **Implemented — unverified**. The regression is source-authored only: focused/full Go test execution and comparison with a named independent SVG 2 renderer/version remain required. The test does not independently establish all transform-ordering or symbol viewBox edge cases.
