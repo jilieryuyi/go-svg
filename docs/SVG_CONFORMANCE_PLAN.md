@@ -5975,3 +5975,18 @@ Acceptance: failure and retry behavior is consistent across the three resource k
 L629 progress (2026-12-17): Added same-render-state failure/retry regressions for Mask and ClipPath descendants in the existing `mask_test.go` and `clip_test.go`. Both inject a non-finite child transform after resource setup, assert the expected error and cleanup of resource/use/clip stacks plus temporary pixel reservations, repair the parsed child, and retry successfully with the same budget. Filter already has nested `feImage` failure-phase and same-state retry coverage in `filter_test.go` (L598–L599); its exact caller-owned stack preservation and comparable assertion matrix remain to be audited. These are source-level tests only; no execution or independent renderer comparison is claimed.
 
 **L629 remains in progress.** Next inspect the existing Filter failure/retry tests for parity with the Mask/ClipPath invariants, then add only the smallest missing case to `filter_test.go`. Keep all tests in existing module files.
+
+
+L629 completion (2026-12-17): Mask and ClipPath failure/retry tests now also seed a caller-owned `useStack` entry and assert it remains intact after both the failed render and successful retry. This distinguishes cleanup of scopes acquired by the resource from accidental clearing of caller state. Review of the existing Filter cases confirms `TestNestedFeImageFailureAllowsRetryWithSameRenderState` covers failure/retry cleanup and `TestFilterReferenceDepthFailureAllowsRetryAfterUnwinding` verifies caller-owned use-reference entries survive depth rejection and subsequent retry. The three resource paths now have source-level evidence for the shared cleanup contract.
+
+**L629 implementation/test source complete — unverified.** No local Go execution, gofmt, vet, race/fuzz run, or independent renderer comparison is claimed.
+
+## Next phase — L630: cross-kind resource recursion and rollback matrix
+
+1. Audit mixed reference chains across `<use>`, ClipPath, Mask, Filter, Pattern, Marker, and `feImage`; ensure the shared depth limit counts simultaneous scopes across kinds.
+2. Add minimal cycle and over-depth regressions where a cycle crosses resource kinds, asserting the active resource fails closed while unrelated siblings continue rendering.
+3. Verify every resource stack and temporary-surface reservation returns to the caller's prior state after cycle rejection and descendant errors.
+4. Reuse existing module test files (`use_test.go`, `clip_test.go`, `mask_test.go`, `filter_test.go`, `pattern_test.go`, `marker_test.go`); do not create per-case files.
+5. Fix only demonstrated production gaps; keep cycle detection distinct from depth exhaustion and avoid conflating intentional fail-closed rendering with state leakage.
+
+Acceptance: cross-kind reference cycles and depth exhaustion are deterministic, bounded, and recoverable; sibling resources remain usable; caller-owned scopes are preserved.
