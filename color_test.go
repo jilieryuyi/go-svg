@@ -1567,3 +1567,39 @@ circle { stroke: blue; }`
 	if namespaces["good"] != "urn:good" { t.Errorf("valid declaration after invalid declarations = %q", namespaces["good"]) }
 	if !strings.Contains(remaining, "circle { stroke: blue; }") { t.Errorf("following rule was lost: %q", remaining) }
 }
+
+
+func TestCSSNamespacePreludeDecodesEscapedWhitespaceInURL(t *testing.T) {
+	namespaces, remaining, ok := parseCSSNamespacePrelude(`@namespace svg url(urn:svg\ space); rect { fill: red; }`)
+	if !ok { t.Fatal("escaped whitespace in unquoted namespace URL was rejected") }
+	if namespaces["svg"] != "urn:svg space" { t.Errorf("decoded namespace URL = %q", namespaces["svg"]) }
+	if !strings.Contains(remaining, "rect { fill: red; }") { t.Errorf("following rule was lost: %q", remaining) }
+}
+
+func TestCSSNamespaceDeclarationsAreScopedToEachStyleElement(t *testing.T) {
+	root := &svgNode{name: "svg"}
+	first := &svgNode{name: "style", text: `@namespace x "urn:first"; x|rect { fill: red; }`}
+	second := &svgNode{name: "style", text: `@namespace x "urn:second"; x|circle { fill: blue; }`}
+	first.parent, second.parent = root, root
+	root.children = []*svgNode{first, second}
+	rules := collectCSSRules(root)
+	if len(rules) != 2 { t.Fatalf("got %d CSS rules, want 2", len(rules)) }
+	if rules[0].namespaces["x"] != "urn:first" || rules[1].namespaces["x"] != "urn:second" {
+		t.Errorf("namespace maps leaked between style elements: %#v / %#v", rules[0].namespaces, rules[1].namespaces)
+	}
+}
+
+func TestCSSNamespaceDeclarationsAfterStyleRulesAreIgnored(t *testing.T) {
+	root := &svgNode{name: "svg"}
+	style := &svgNode{name: "style", text: `rect { fill: red; } @namespace x "urn:late"; x|circle { fill: blue; }`}
+	style.parent = root
+	root.children = []*svgNode{style}
+	rules := collectCSSRules(root)
+	if len(rules) != 1 { t.Fatalf("got %d rules after late namespace declaration, want only the leading rule", len(rules)) }
+	if rules[0].selector != "rect" { t.Errorf("unexpected selector %q", rules[0].selector) }
+}
+
+func TestCSSDefaultNamespaceEmptyURIResetsToNoNamespace(t *testing.T) {
+	got, ok := applyCSSDefaultNamespace(`rect, *`, "")
+	if !ok || got != `{}rect, {}` { t.Errorf("empty default namespace transform = %q, %v", got, ok) }
+}
