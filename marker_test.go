@@ -8013,3 +8013,31 @@ func TestMarkerViewportPercentagesUseRootViewBoxDimensions(t *testing.T) {
 		}
 	}
 }
+
+
+// L145 — markerUnits=strokeWidth scales the marker viewport as well as its content.
+func TestMarkerViewportDimensionsScaleWithStrokeWidthAbsolutePixels(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="24">
+		<defs><marker id="stroke-scaled-viewport" markerUnits="strokeWidth"
+			markerWidth="4" markerHeight="4" viewBox="0 0 4 4"
+			preserveAspectRatio="none" refX="0" refY="0" orient="0">
+			<rect width="4" height="4" fill="red"/>
+		</marker></defs>
+		<path d="M4 12 H8" fill="none" stroke="none" stroke-width="2"
+			marker-end="url(#stroke-scaled-viewport)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 32, Height: 24})
+	if err != nil { t.Fatalf("Render(strokeWidth-scaled marker viewport): %v", err) }
+	for _, point := range []struct{x,y int}{{9,9},{15,15}} {
+		got := color.NRGBAModel.Convert(img.At(point.x, point.y)).(color.NRGBA)
+		if got.R < 240 || got.G > 20 || got.B > 20 || got.A < 240 {
+			t.Fatalf("inside pixel (%d,%d) = %#v, want opaque red inside the 8x8 scaled marker viewport", point.x, point.y, got)
+		}
+	}
+	for _, point := range []struct{x,y int}{{16,9},{15,16}} {
+		got := color.NRGBAModel.Convert(img.At(point.x, point.y)).(color.NRGBA)
+		if got.A != 0 {
+			t.Fatalf("outside pixel (%d,%d) = %#v, want transparent outside the 8x8 scaled marker viewport", point.x, point.y, got)
+		}
+	}
+}
