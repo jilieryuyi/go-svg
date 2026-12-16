@@ -5950,3 +5950,12 @@ Next: compare direct nested SVG rendering with equivalent `use`-instantiated con
 Added a pixel-by-pixel comparison between direct nested SVG rendering and the same nested SVG effect stack instantiated from a symbol using `<use>`. The fixture combines Filter, user-space Mask, and user-space clipPath and compares the corresponding viewport pixels. Current coverage is 1:1 mapping only; transformed `<use>` and alternate viewBox scaling remain open. Test source is committed but not executed.
 
 Next: exercise transformed `<use>` and non-default symbol/viewBox mappings while retaining the same effect stack.
+
+
+### SVG protocol increment — L277 transformed `use` with non-default symbol viewBox
+
+Added `TestTransformedUseNonDefaultSymbolViewBoxMatchesDirectNestedSVGEffects`. It compares direct nested-SVG rendering with a transformed `<use>` instance whose symbol has a non-1:1 `viewBox` to viewport mapping and `preserveAspectRatio="xMidYMid meet"`. The compared pixels include letterboxed viewport space and the existing Filter + user-space Mask + user-space clipPath stack.
+
+This is a targeted affine-translation and meet-alignment parity case. It does not establish arbitrary rotation/skew of the `use` instance, `slice`/edge alignment, symbol geometry overrides, or all mask/clip unit combinations. Test source is committed but not executed; no production behavior change is claimed.
+
+Next: add a non-commuting affine transform on the `use` instance and compare against the equivalent direct nested SVG, then cover `preserveAspectRatio="slice"` and symbol width/height overrides. Keep Filter intermediate allocation conservative until the parity matrix is executed and reviewed.
