@@ -1659,22 +1659,23 @@ func TestDrawSVGImageNineAlignmentsMeetAndSlicePixels(t *testing.T) {
 func TestDrawEmbeddedSVGImagePreserveAspectRatioViewportSemantics(t *testing.T) {
 	child := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="2" viewBox="0 0 2 2" preserveAspectRatio="xMaxYMax"><rect x="0" y="0" width="1" height="2" fill="#ff0000"/><rect x="1" y="0" width="1" height="2" fill="#0000ff"/></svg>`
 	href := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(child))
-	for _, tc := range []struct { name, preserve string; sampleY int }{
-		{name: "referencing image aligns top", preserve: "xMinYMin meet", sampleY: 0},
-		{name: "referencing image aligns bottom", preserve: "xMaxYMax meet", sampleY: 3},
+	for _, tc := range []struct { name, preserve string; startY int }{
+		{name: "referencing image aligns top", preserve: "xMinYMin meet", startY: 0},
+		{name: "referencing image aligns bottom", preserve: "xMaxYMax meet", startY: 2},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><image x="0" y="0" width="4" height="4" preserveAspectRatio="` + tc.preserve + `" href="` + href + `"/></svg>`
 			img, err := Render([]byte(svg), Options{Width: 4, Height: 4})
 			if err != nil { t.Fatalf("Render() error = %v", err) }
-			red := color.NRGBAModel.Convert(img.At(0, tc.sampleY+0)).(color.NRGBA)
-			blue := color.NRGBAModel.Convert(img.At(3, tc.sampleY+0)).(color.NRGBA)
-			if red.R < 220 || red.B > 35 || red.A < 240 { t.Errorf("left embedded SVG pixel = %#v, want opaque red", red) }
-			if blue.B < 220 || blue.R > 35 || blue.A < 240 { t.Errorf("right embedded SVG pixel = %#v, want opaque blue", blue) }
-			outsideY := 3 - tc.sampleY
-			if outsideY >= 0 && outsideY < 4 && outsideY != tc.sampleY {
-				outside := color.NRGBAModel.Convert(img.At(0, outsideY)).(color.NRGBA)
-				if outside.A != 0 { t.Errorf("outside meet row %d pixel = %#v, want transparent", outsideY, outside) }
+			for y := 0; y < 4; y++ {
+				left := color.NRGBAModel.Convert(img.At(0, y)).(color.NRGBA)
+				right := color.NRGBAModel.Convert(img.At(3, y)).(color.NRGBA)
+				if y >= tc.startY && y < tc.startY+2 {
+					if left.R < 220 || left.B > 35 || left.A < 240 { t.Errorf("left embedded SVG pixel at y=%d = %#v, want opaque red", y, left) }
+					if right.B < 220 || right.R > 35 || right.A < 240 { t.Errorf("right embedded SVG pixel at y=%d = %#v, want opaque blue", y, right) }
+				} else if left.A != 0 || right.A != 0 {
+					t.Errorf("meet letterbox row %d = %#v / %#v, want transparent", y, left, right)
+				}
 			}
 		})
 	}
