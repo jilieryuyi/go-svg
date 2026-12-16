@@ -7765,3 +7765,6 @@ Acceptance:
 - Focused Marker tests, go test ./..., and go vet ./... run locally when a Go environment is available; report unavailable checks as unverified.
 - Compare representative self-cycle, mutual-cycle, and nested-use fixtures with a named independent SVG renderer before claiming conformance.
 - Keep tests consolidated in marker_test.go; update this roadmap and the SVG conformance phase inventory with results.
+
+
+L519 implementation update (2026-12-16): Marker reference admission now uses the renderer's shared activeSVGReferenceDepth counter rather than counting only useStack. This includes active clipPath, mask, and filter references, preventing cross-kind nesting from bypassing the global SVG reference-depth limit. Added a consolidated marker_test.go regression that nests a Marker chain under clipPath and checks ErrDocumentTooComplex plus temporary-surface and reference-stack cleanup. Runtime execution and independent renderer comparison remain pending.
