@@ -6058,3 +6058,45 @@ func TestMarkerOverflowAndPatternTileClippingCompose(t *testing.T) {
 		}
 	}
 }
+
+
+// L529 — A non-period-aligned translation of a Marker instance must not
+// change the Pattern phase within the Marker content coordinate system.
+func TestMarkerPatternPhaseStableAcrossNonPeriodTranslation(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="28" height="16">
+		<defs>
+			<pattern id="translated-phase-pattern" patternUnits="userSpaceOnUse"
+				patternContentUnits="userSpaceOnUse" x="0" y="0" width="4" height="4">
+				<rect width="2" height="4" fill="red"/>
+				<rect x="2" width="2" height="4" fill="blue"/>
+			</pattern>
+			<marker id="translated-phase-marker" markerUnits="userSpaceOnUse"
+				markerWidth="8" markerHeight="8" viewBox="0 0 8 8"
+				refX="0" refY="4" orient="0">
+				<rect width="8" height="8" fill="url(#translated-phase-pattern)"/>
+			</marker>
+		</defs>
+		<path d="M4 8 H8" fill="none" stroke="none" marker-end="url(#translated-phase-marker)"/>
+		<path d="M10 8 H14" fill="none" stroke="none" marker-end="url(#translated-phase-marker)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 28, Height: 16})
+	if err != nil {
+		t.Fatalf("Render(Marker Pattern phase across non-period translation): %v", err)
+	}
+	red := color.NRGBA{R: 255, A: 255}
+	blue := color.NRGBA{B: 255, A: 255}
+	for _, sample := range []struct {
+		name string
+		x, y int
+		want color.NRGBA
+	}{
+		{"first marker local red phase", 9, 5, red},
+		{"translated marker local red phase", 15, 5, red},
+		{"first marker local blue phase", 11, 5, blue},
+		{"translated marker local blue phase", 17, 5, blue},
+	} {
+		if got := color.NRGBAModel.Convert(img.At(sample.x, sample.y)).(color.NRGBA); got != sample.want {
+			t.Errorf("%s at (%d,%d): got %#v, want %#v", sample.name, sample.x, sample.y, got, sample.want)
+		}
+	}
+}
