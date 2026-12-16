@@ -4323,3 +4323,40 @@ func TestRenderMarkerOverflowDefaultsToHiddenUnderAffineTransforms(t *testing.T)
 		t.Fatalf("overflow=visible red pixels = %d, want more than clipped default/hidden count %d", visible, clipped)
 	}
 }
+
+
+// L503 — closed basic shapes place marker-end on the exact marker-start seam vertex.
+func TestRenderClosedBasicShapeMarkerEndUsesStartSeam(t *testing.T) {
+	shapes := []struct {
+		name, element string
+	}{
+		{"rect", `<rect x="5" y="5" width="20" height="16"/>`},
+		{"polygon", `<polygon points="5,5 25,5 15,21"/>`},
+		{"circle", `<circle cx="15" cy="13" r="8"/>`},
+		{"ellipse", `<ellipse cx="15" cy="13" rx="10" ry="6"/>`},
+	}
+	render := func(t *testing.T, element, property, orient string) image.Image {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="28">
+			<defs><marker id="m" markerUnits="userSpaceOnUse" markerWidth="7" markerHeight="7"
+				viewBox="0 0 7 7" refX="1" refY="3.5" orient="` + orient + `">
+				<path d="M0 0 L7 3.5 L0 7 Z" fill="red"/>
+			</marker></defs>
+			` + strings.TrimSuffix(element, "/>") + ` fill="none" stroke="none" ` + property + `="url(#m)"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 32, Height: 28})
+		if err != nil {
+			t.Fatalf("Render() %s %s orient=%s: %v", element, property, orient, err)
+		}
+		return img
+	}
+	for _, shape := range shapes {
+		t.Run(shape.name, func(t *testing.T) {
+			for _, orient := range []string{"0", "auto"} {
+				start := render(t, shape.element, "marker-start", orient)
+				end := render(t, shape.element, "marker-end", orient)
+				assertMarkerImagesEqual(t, start, end, shape.name+" marker-start/end must share the closed-path seam ("+orient+")")
+			}
+		})
+	}
+}
