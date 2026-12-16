@@ -882,3 +882,12 @@ L511 semantic correction: author-origin revert on an inherited custom property n
 - `switch` remains an explicit follow-up: correct support requires SVG conditional-processing selection, not merely treating every child as a normal group.
 
 **Status: source, regression tests, and documentation committed on main; Go test execution and independent renderer comparison remain pending.**
+
+## L668 — Add switch group opacity and conservative conditional fallback (2026-12-17)
+
+- Added `switch` to the shared isolated-container opacity path, including background scope handling and the child opacity reset.
+- `switch` now renders only its first child eligible under the renderer's currently configured capability model. Children declaring `requiredExtensions` are skipped because no extension registry is exposed; children declaring `systemLanguage` are skipped because no preferred-language profile is configured. The first unconditional child is the deterministic fallback.
+- Added `TestSwitchOpacityCompositesSelectedChildOnce` and `TestSwitchSkipsChildWithUnsupportedRequiredExtensions` to the existing group opacity test file.
+- This is deliberately not claimed as complete SVG conditional-processing support: language negotiation and a supported-extension registry remain open.
+
+**Status: source, tests, and documentation committed on main; Go test execution pending.**
