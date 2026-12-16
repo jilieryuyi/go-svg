@@ -5586,3 +5586,6 @@ L521 nested-use follow-up: geometry-bound traversal now carries viewport/font co
 
 
 L521 nested-SVG follow-up: viewport-aware geometry traversal now maps nested `<svg>` descendants through the nested viewport's x/y placement, width/height, viewBox, and preserveAspectRatio transform. Added `TestClipPathObjectBoundingBoxNestedSVGInSymbolViewport` to the existing `clip_test.go`, covering a percentage-sized nested SVG inside a referenced symbol. Implementation commit: `98e55ed`; regression commit: `d5b5c26`. **Status: Implemented — unverified.**
+
+
+L521 nested viewport overflow follow-up: viewport-aware geometry bounds now intersect nested `<svg>` content bounds with its transformed viewport rectangle whenever overflow is not `visible`, matching the renderer's nested viewport clipping behavior. Added `TestClipPathObjectBoundingBoxRespectsNestedSVGOverflow` to the existing `clip_test.go`. Implementation commit: `1a64c56`; regression commit: `bbb7d90`. **Status: Implemented — unverified.**
