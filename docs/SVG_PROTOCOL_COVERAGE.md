@@ -3203,3 +3203,14 @@ Specification distinction: `mirror` is in the 14 December 2026 Filter Effects Le
 ## L571 — cross-primitive filter edge conformance audit (planned, 2026-12-16)
 
 Audit consistency of edge extension across `feConvolveMatrix` and `feGaussianBlur` after L569/L570. Verify SVG 1.1 published values separately from current Filter Effects editor-draft additions; cover defaults, invalid tokens, repeated extension over kernels wider than the source, one-pixel axes, non-zero bounds, premultiplied alpha, and primitive subregion clipping. Then inspect whether filter input-region/dependency calculations preserve all pixels that can be sampled by `wrap` and `mirror`. Add only missing focused regressions to the existing `filter_test.go`; no new test file. Runtime Go tests and independent-renderer comparison remain pending.
+
+
+## L578 — Filter auxiliary-surface alias and reuse boundaries (2026-12-16)
+
+Audited the filter primitive scratch lifecycle for in-place color-space conversion, Gaussian blur's two-pass intermediate, and multi-input operations. The current implementation allocates conversion and blur scratch surfaces separately from upstream named-result surfaces; the two-pass blur fully writes its horizontal intermediate before the vertical pass, and the shared color-space conversion helper supports the intentional in-place output conversion used by several primitives. The budget release callbacks are idempotent, so primitive-local cleanup and the enclosing deferred cleanup can safely overlap.
+
+Added `TestSVGFilterAuxiliaryScratchReusePreservesInputs` to the existing `filter_test.go`. It reuses the same linear-conversion and Gaussian intermediate surfaces for two different non-origin source images, compares each result against a fresh-scratch oracle, and asserts that neither conversion nor blur mutates the upstream source. No production change was justified by this audit and no new test file was created.
+
+This is source-level regression evidence only. Runtime Go tests, `go vet ./...`, and independent-renderer comparison remain pending; no protocol coverage percentage is inferred.
+
+Next: L579 — audit filter input dependency and default-input resolution against primitive execution for single-input, two-input, merge, and built-in inputs. Concentrate on `feDisplacementMap` secondary-input handling, omitted versus explicit input names, forward/unresolved result fallback, and repeated named-result consumers. Add only missing grouped cases to `filter_test.go`; do not enable input-region cropping unless the dependency and subregion analysis is proven conservative for every supported primitive.
