@@ -1992,8 +1992,8 @@ func validateFilterImageReferenceCycles(filter *svgNode, ids map[string]*svgNode
 		target := ids[id]
 		if target == nil { return fmt.Errorf("unresolved SVG feImage reference %q", "#"+id) }
 		visiting[id] = true
+		defer delete(visiting, id)
 		if err := scan(target); err != nil { return err }
-		delete(visiting, id)
 		visited[id] = true
 		return nil
 	}
@@ -2011,9 +2011,8 @@ func validateFilterImageReferenceCycles(filter *svgNode, ids map[string]*svgNode
 				} else if target := ids[id]; target != nil && !activeUse[id] {
 					if len(visiting)+len(activeUse) >= maxSVGReferenceDepth { return ErrDocumentTooComplex }
 					activeUse[id] = true
-					err := scan(target)
-					delete(activeUse, id)
-					if err != nil { return err }
+					defer delete(activeUse, id)
+					if err := scan(target); err != nil { return err }
 				}
 			}
 		}
