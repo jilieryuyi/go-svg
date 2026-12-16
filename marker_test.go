@@ -9268,3 +9268,58 @@ func TestMarkerOrientationZeroLengthDirectionsStayWithinSubpathAndWrapClosedSeam
 		})
 	}
 }
+
+
+// L491 — parser-generated tangent metadata for zero-length and degenerate curve segments.
+func TestMarkerOrientationUsesParserCurveTangentsAcrossZeroLengthSegments(t *testing.T) {
+	tests := []struct {
+		name string
+		path string
+		vertex int
+		want float64
+	}{
+		{
+			name: "zero-length cubic at open-subpath start inherits following line",
+			path: "M0 0 C0 0 0 0 0 0 L0 10",
+			vertex: 1,
+			want: 90,
+		},
+		{
+			name: "zero-length quadratic at open-subpath start inherits following line",
+			path: "M0 0 Q0 0 0 0 L10 0",
+			vertex: 1,
+			want: 0,
+		},
+		{
+			name: "interior zero-length cubic inherits preceding and following segments",
+			path: "M0 0 L10 0 C10 0 10 0 10 0 L10 10",
+			vertex: 2,
+			want: 45,
+		},
+		{
+			name: "coincident cubic control points fall back to endpoint direction",
+			path: "M0 0 C0 0 0 0 0 10",
+			vertex: 1,
+			want: 90,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			paths, err := parsePath(tt.path)
+			if err != nil {
+				t.Fatalf("parsePath(%q) error = %v", tt.path, err)
+			}
+			if len(paths) != 1 {
+				t.Fatalf("parsePath(%q) returned %d subpaths, want 1", tt.path, len(paths))
+			}
+			subpath := paths[0]
+			if tt.vertex < 0 || tt.vertex >= len(subpath.vertices) {
+				t.Fatalf("vertex index %d outside parsed vertices %#v", tt.vertex, subpath.vertices)
+			}
+			got := markerOrientation("auto", subpath.vertices, subpath.incoming, subpath.outgoing, tt.vertex, subpath.closed, 1)
+			if math.Abs(got-tt.want) > 1e-9 {
+				t.Fatalf("marker orientation = %v degrees, want %v; incoming=%#v outgoing=%#v", got, tt.want, subpath.incoming, subpath.outgoing)
+			}
+		})
+	}
+}
