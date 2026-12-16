@@ -712,3 +712,35 @@ func TestPatternNegativeHeightDisablesInvalidPattern(t *testing.T) {
 	if err != nil { t.Fatalf("Render(negative-height Pattern): %v", err) }
 	assertUseContextPatternImagesEqual(t, want, got)
 }
+
+
+func TestPatternHrefInheritedPercentagesResolvePerNestedViewport(t *testing.T) {
+	inherited := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="16" viewBox="0 0 32 16"><defs>
+		<pattern id="base" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse"
+			x="25%" y="25%" width="50%" height="50%"><rect width="1" height="1" fill="red"/></pattern>
+		<pattern id="shared" href="#base"/>
+	</defs>
+	<svg x="0" y="0" width="16" height="8" viewBox="10 20 16 8">
+		<rect x="10" y="20" width="16" height="8" fill="url(#shared)"/>
+	</svg>
+	<svg x="16" y="0" width="16" height="8" viewBox="30 40 8 4">
+		<rect x="30" y="40" width="8" height="4" fill="url(#shared)"/>
+	</svg></svg>`)
+	explicit := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="16" viewBox="0 0 32 16"><defs>
+		<pattern id="first" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse"
+			x="25%" y="25%" width="50%" height="50%"><rect width="1" height="1" fill="red"/></pattern>
+		<pattern id="second" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse"
+			x="25%" y="25%" width="50%" height="50%"><rect width="1" height="1" fill="red"/></pattern>
+	</defs>
+	<svg x="0" y="0" width="16" height="8" viewBox="10 20 16 8">
+		<rect x="10" y="20" width="16" height="8" fill="url(#first)"/>
+	</svg>
+	<svg x="16" y="0" width="16" height="8" viewBox="30 40 8 4">
+		<rect x="30" y="40" width="8" height="4" fill="url(#second)"/>
+	</svg></svg>`)
+	want, err := Render(explicit, Options{Width: 32, Height: 16})
+	if err != nil { t.Fatalf("Render(explicit viewport-specific definitions): %v", err) }
+	got, err := Render(inherited, Options{Width: 32, Height: 16})
+	if err != nil { t.Fatalf("Render(shared inherited definition): %v", err) }
+	assertUseContextPatternImagesEqual(t, want, got)
+}
