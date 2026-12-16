@@ -4566,10 +4566,10 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 		return bounds, nil
 	}
 	if n.name == "line" {
-		x1 := svgViewportLength(n.attrs["x1"], 0, viewportWidth, shapeStyle.fontSize, rootFontSize)
-		y1 := svgViewportLength(n.attrs["y1"], 0, viewportHeight, shapeStyle.fontSize, rootFontSize)
-		x2 := svgViewportLength(n.attrs["x2"], 0, viewportWidth, shapeStyle.fontSize, rootFontSize)
-		y2 := svgViewportLength(n.attrs["y2"], 0, viewportHeight, shapeStyle.fontSize, rootFontSize)
+		x1 := svgViewportLength(svgGeometryProperty(n, "x1"), 0, viewportWidth, shapeStyle.fontSize, rootFontSize)
+		y1 := svgViewportLength(svgGeometryProperty(n, "y1"), 0, viewportHeight, shapeStyle.fontSize, rootFontSize)
+		x2 := svgViewportLength(svgGeometryProperty(n, "x2"), 0, viewportWidth, shapeStyle.fontSize, rootFontSize)
+		y2 := svgViewportLength(svgGeometryProperty(n, "y2"), 0, viewportHeight, shapeStyle.fontSize, rootFontSize)
 		var bounds floatBounds
 		bounds.addPoint(x1, y1)
 		bounds.addPoint(x2, y2)
@@ -4689,10 +4689,10 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 		}
 		delete(clone.attrs, "x")
 		delete(clone.attrs, "y")
-		if width, ok := styleProperty(n, "width"); ok && validUseViewportDimensionOverride(width, fontSize, rootFontSize) {
+		if width := svgGeometryProperty(n, "width"); width != "" && validUseViewportDimensionOverride(width, fontSize, rootFontSize) {
 			clone.attrs["width"] = width
 		}
-		if height, ok := styleProperty(n, "height"); ok && validUseViewportDimensionOverride(height, fontSize, rootFontSize) {
+		if height := svgGeometryProperty(n, "height"); height != "" && validUseViewportDimensionOverride(height, fontSize, rootFontSize) {
 			clone.attrs["height"] = height
 		}
 		instance = &clone
@@ -5777,8 +5777,8 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		}
 		rootFontSize := rootComputedFontSize(n)
 		local := []pathPoint{
-			{svgViewportLength(n.attrs["x1"], 0, viewportWidth, s.fontSize, rootFontSize), svgViewportLength(n.attrs["y1"], 0, viewportHeight, s.fontSize, rootFontSize)},
-			{svgViewportLength(n.attrs["x2"], 0, viewportWidth, s.fontSize, rootFontSize), svgViewportLength(n.attrs["y2"], 0, viewportHeight, s.fontSize, rootFontSize)},
+			{svgViewportLength(svgGeometryProperty(n, "x1"), 0, viewportWidth, s.fontSize, rootFontSize), svgViewportLength(svgGeometryProperty(n, "y1"), 0, viewportHeight, s.fontSize, rootFontSize)},
+			{svgViewportLength(svgGeometryProperty(n, "x2"), 0, viewportWidth, s.fontSize, rootFontSize), svgViewportLength(svgGeometryProperty(n, "y2"), 0, viewportHeight, s.fontSize, rootFontSize)},
 		}
 		renderStrokePaint(dst,local,false,s,m,gradients,patterns)
 		if err:=renderMarkers(dst,n,[][]pathPoint{local},[]bool{false},nil,nil,s,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}
