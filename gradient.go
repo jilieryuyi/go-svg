@@ -438,8 +438,7 @@ func decodeSVGFragmentIdentifier(raw string) (string, bool) {
 // CSS url() syntax or external document URLs.
 func parseSVGLocalFragmentReference(raw string) string {
 	value := strings.TrimSpace(raw)
-	value = strings.Trim(value, "'\"")
-	value = strings.TrimSpace(value)
+
 	if len(value) < 2 || value[0] != '#' {
 		return ""
 	}
