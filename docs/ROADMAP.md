@@ -9514,3 +9514,8 @@ Extended the existing `mask_test.go` mixed-depth fixture so Marker, ClipPath, Ma
 ### L676 progress — contextual Pattern caller-scope boundary
 
 Added two cases to the existing `pattern_test.go` depth-boundary test: contextual Pattern builds may consume the final available reference slot, but must fail closed when caller-owned scopes are already at the limit. Both cases verify the caller counter is preserved and rejected builds do not reserve pixels or publish cache entries. Existing Marker-backed Pattern paint tests already combine Marker with host ClipPath/Mask; next add the missing host Filter/`feImage` overlap and failure/retry coverage. Test source is committed but not executed.
+
+
+### L677 progress — Pattern-backed Marker + host Filter/feImage
+
+Extended the existing `marker_test.go` Pattern-backed Marker regression with a host Filter using same-document `feImage` and `feComposite`. The integration now combines Pattern paint inside Marker content with host Filter, ClipPath, and Mask composition; existing pixel checks cover paint, tile gaps, and excluded regions. Test renamed to reflect Filter coverage. Source is committed but not executed; next add failure/retry and cache-integrity assertions in existing module test files.
