@@ -5412,3 +5412,12 @@ Status: committed to `main`; Go test execution is pending. L262 will analyze feD
 Added primary-input bounds for feDropShadow. Because this primitive composites the original input over a generated shadow, its required input is the union of the direct output rectangle and the inverse-offset/blur-expanded source-alpha dependency. The analysis covers default offsets, signed offsets, anisotropic blur, affine rotation, and the renderer's Gaussian support radius. Invalid or excessive geometry is rejected rather than narrowed unsafely.
 
 Added focused unit tests. This is still analysis-only; destination-sized intermediate allocations remain unchanged. L263 will model reverse dependency traversal for named results, default inputs, secondary inputs, and feMerge nodes before any allocation optimization.
+
+
+## SVG protocol increment — L263 filter dependency graph
+
+Introduced a pure dependency planner for the renderer's existing execution-order input semantics. It tracks named result producers, omitted/default inputs, forward and unresolved reference fallback, built-in source inputs, independent primitives, multi-input primitives, and feMergeNode edges. A reverse traversal now returns the transitive dependency edges for a selected output primitive.
+
+The planner skips non-rendering metadata and display:none primitives and does not alter pixel rendering or allocations. Tests cover named chains, fallback semantics, multi-input merge, independent nodes, reverse traversal, and invalid output indices.
+
+Status: committed to `main`; Go test execution is pending. Next: propagate requested output rectangles backward over this graph, using primitive-specific influence bounds and unioning each input's requirements. Keep full-size allocations until subregion/filter clipping is proven correct.
