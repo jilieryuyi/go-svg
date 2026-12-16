@@ -7255,3 +7255,11 @@ No new test file or production implementation change. Status: authored, not exec
 Added a four-case raster-equivalence table to the consolidated `marker_test.go`. It compares smooth quadratic `T` and smooth cubic `S` commands with explicit `Q`/`C` control points, both after their matching curve command and after an elliptical arc (where the smooth command must not inherit an unrelated prior curve control point).
 
 No new test file or production change. Status: authored, not executed. The explicit-control fixtures should be reviewed alongside the renderer's smooth-command parser before treating them as conformance evidence. Next: extend smooth-command equivalence to repeated relative commands and multiple subpaths, then resume arc endpoint tangent comparisons against analytically equivalent curve fixtures.
+
+## 2026-12-16 — L456 relative/repeated smooth commands and subpath reset
+
+Added two table-driven rendering tests to the existing `marker_test.go`:
+- Relative `t`/`s` and repeated implicit `T`/`S` coordinate groups are compared against equivalent explicit `Q`/`C` paths.
+- A new `M` subpath resets smooth quadratic/cubic control-point reflection; `T`/`S` at the start of that subpath are compared against explicit curves whose first control point is the current point.
+
+No new test file or production change. Status: authored, not executed. Next: add tangent-sensitive Marker checks for smooth commands after arcs and for repeated relative smooth segments, then audit arc-to-Bezier endpoint direction cases with independently calculated fixtures.
