@@ -37706,3 +37706,42 @@ func TestSVGFilterRequiredPrimitiveInputRegionsClippedMergeCurrentAndNamedInputs
 		}
 	}
 }
+
+
+// L582: SourceGraphic and SourceAlpha are distinct semantic inputs but share
+// the built-in dependency sentinel. Their required regions must be unioned,
+// including the larger primary sampling footprint of feDisplacementMap.
+func TestSVGFilterRequiredPrimitiveInputRegionsClippedUnionsSourceGraphicAndAlpha(t *testing.T) {
+	viewport := image.Rect(0, 0, 30, 30)
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "30", "height": "30",
+	}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{
+		"filterUnits": "userSpaceOnUse",
+		"x": "0", "y": "0", "width": "30", "height": "30",
+		"primitiveUnits": "userSpaceOnUse",
+	}, children: []*svgNode{
+		{name: "feDisplacementMap", attrs: map[string]string{
+			"in": "SourceGraphic", "in2": "SourceAlpha", "scale": "4",
+			"xChannelSelector": "R", "yChannelSelector": "G",
+		}},
+	}}
+
+	requested := image.Rect(10, 10, 12, 12)
+	got, ok, err := svgFilterRequiredPrimitiveInputRegionsClipped(
+		viewport, requested, target, filter, 0, identity(), nil, 30, 30,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !ok {
+		t.Fatal("built-in SourceGraphic and SourceAlpha dependencies should have finite bounds")
+	}
+	// Primary sampling expands by ceil(abs(scale)/2)+1 = 3 pixels;
+	// the secondary alpha map only needs the requested output rectangle.
+	// Both built-ins use SourceIndex -1, so the shared entry must contain
+	// the union rather than whichever edge happened to be visited last.
+	if want := image.Rect(7, 7, 15, 15); got[-1] != want {
+		t.Fatalf("combined built-in input region = %v, want union %v", got[-1], want)
+	}
+}
