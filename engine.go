@@ -4561,7 +4561,13 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		local:=roundedRectPath(x,y,w,h,radiusX,radiusY,0.25/matrixMaxScale(m))
 		fillShape(dst,[][]pathPoint{local},s,m,gradients,patterns,floatBounds{minX:x,minY:y,maxX:x+w,maxY:y+h,valid:true})
 		renderStrokePaint(dst,local,true,s,m,gradients,patterns)
-		if err:=renderMarkers(dst,n,[][]pathPoint{local},[]bool{true},nil,nil,s,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}
+		markerPoints := local
+		if len(local) > 0 {
+			// SVG basic shapes are closed for marker placement: marker-end
+			// belongs at the same seam vertex as marker-start.
+			markerPoints = append(append([]pathPoint(nil), local...), local[0])
+		}
+		if err:=renderMarkers(dst,n,[][]pathPoint{markerPoints},[]bool{true},nil,nil,s,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}
 	case "circle","ellipse":
 		if !drawVisible { break }
 		cx:=number(n.attrs["cx"],0);cy:=number(n.attrs["cy"],0);rx:=number(n.attrs["r"],0);ry:=rx
@@ -4570,7 +4576,13 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		local:=ellipseFloatPolygon(cx,cy,rx,ry,identity(),adaptiveEllipseSegments(rx,ry,m))
 		fillShape(dst,[][]pathPoint{local},s,m,gradients,patterns,floatBounds{minX:cx-rx,minY:cy-ry,maxX:cx+rx,maxY:cy+ry,valid:true})
 		renderStrokePaint(dst,local,true,s,m,gradients,patterns)
-		if err:=renderMarkers(dst,n,[][]pathPoint{local},[]bool{true},nil,nil,s,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}
+		markerPoints := local
+		if len(local) > 0 {
+			// ellipseFloatPolygon omits the repeated closing vertex used by
+			// path data; restore it for SVG marker-end and seam tangents.
+			markerPoints = append(append([]pathPoint(nil), local...), local[0])
+		}
+		if err:=renderMarkers(dst,n,[][]pathPoint{markerPoints},[]bool{true},nil,nil,s,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}
 	case "line":
 		if !drawVisible { break }
 		local:=[]pathPoint{{number(n.attrs["x1"],0),number(n.attrs["y1"],0)},{number(n.attrs["x2"],0),number(n.attrs["y2"],0)}}
