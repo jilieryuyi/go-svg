@@ -1477,3 +1477,23 @@ func TestClosedPathMarkerOrientationWrapsAcrossLeadingZeroLengthSegment(t *testi
 		})
 	}
 }
+
+
+// L427 — consecutive leading zero-length segments on a closed path all
+// inherit the same wrapped closing tangent without changing vertex identity.
+func TestClosedPathMarkerOrientationAcrossConsecutiveLeadingZeroLengthSegments(t *testing.T) {
+	paths, err := parsePath("M0 0 L0 0 L0 0 L10 0 L10 10 Z")
+	if err != nil {
+		t.Fatalf("parsePath() error = %v", err)
+	}
+	if len(paths) != 1 || !paths[0].closed {
+		t.Fatalf("paths = %#v, want one closed subpath", paths)
+	}
+	sub := paths[0]
+	for _, index := range []int{0, 1, 2} {
+		got := markerOrientation("auto", sub.vertices, sub.incoming, sub.outgoing, index, sub.closed, index)
+		if math.Abs(got-67.5) > 1e-9 {
+			t.Errorf("auto marker angle at leading vertex %d = %v, want -67.5 degrees from wrapped closing tangent", index, got)
+		}
+	}
+}
