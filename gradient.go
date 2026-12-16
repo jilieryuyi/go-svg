@@ -158,7 +158,22 @@ func parseGradientsWithViewportAndFallback(root *svgNode, viewportWidth, viewpor
 		if _,ok:=n.attrs["cx"];ok { if _,hasFX:=n.attrs["fx"];!hasFX {g.fx=g.cx;g.coordinateValues["fx"]=g.coordinateValues["cx"]} }
 		if _,ok:=n.attrs["cy"];ok { if _,hasFY:=n.attrs["fy"];!hasFY {g.fy=g.cy;g.coordinateValues["fy"]=g.coordinateValues["cy"]} }
 		hasOwnStops:=false
-		for _,child:=range n.children { if child.name=="stop" {hasOwnStops=true;break} }
+		hasNonDescriptiveChild:=false
+		for _,child:=range n.children {
+			switch child.name {
+			case "title", "desc", "metadata":
+				// SVG 2 descriptive children do not suppress template content.
+			case "stop":
+				hasOwnStops=true
+			default:
+				// A non-descriptive child makes this gradient's child content
+				// authoritative, even when it does not contribute a stop.
+				hasNonDescriptiveChild=true
+			}
+		}
+		if hasNonDescriptiveChild && !hasOwnStops {
+			g.stops=nil
+		}
 		if hasOwnStops {
 			g.stops=nil
 			// A stop's currentColor is resolved from its computed color property,
