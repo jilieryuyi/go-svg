@@ -6763,3 +6763,13 @@ Acceptance: outermost SVG min/max sizing affects intrinsic/output dimension infe
 - Remaining L713 work: verify one-explicit/one-auto dimension constraints and intrinsic-ratio edge cases; audit embedded SVG intrinsic dimensions; implement or explicitly scope foreignObject's SVG geometry rectangle and min/max; verify nested viewport percentage bases and preserveAspectRatio cases. Go tests, vet, and independent browser comparison remain **not executed**.
 
 Continue L713 with the remaining foreignObject geometry and nested-viewport sizing audit; do not advance the phase number until those acceptance items are addressed.
+
+
+### L713 progress — explicit-dimension cases, nested percentages, and foreignObject geometry
+
+- Added a regression for an image with one explicit dimension and the other auto, confirming that a min constraint on the auto axis is applied independently under the CSS 2.1 replaced-element rules; the test checks analytical bounds and painted pixels.
+- Added a nested SVG viewport regression proving that percentage min-width resolves against the image's current nested viewport, and that ratio transfer is consistent between local bounds and transformed raster output.
+- Added foreignObject positioning-rectangle measurement to the geometry bounds paths, including object-bounding-box measurement. Its x/y/width/height and min/max constraints are now measurable using the SVG viewport, while embedded HTML content layout and raster painting remain unsupported (the renderer must not claim otherwise).
+- Added grouped tests in image_element_test.go and engine_viewport_test.go. Remaining L713 work: SVG documents embedded as images need intrinsic-dimension/ratio audit; verify preserveAspectRatio interactions for constrained image rectangles; decide whether foreignObject rendering can be safely exposed as an explicit unsupported-element result or needs a separate HTML layout integration. Go tests, vet, and browser comparison remain **not executed**.
+
+Continue L713 until embedded-SVG intrinsic sizing and preserveAspectRatio constraints are audited; then prepare L714 around the remaining SVG sizing host/viewport gaps.
