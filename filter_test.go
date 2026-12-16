@@ -36763,6 +36763,9 @@ func TestSVGFilterPrimitiveRegionAllComponentPresenceCombinations(t *testing.T) 
 				t.Run(fmt.Sprintf("presence-%04b", mask), func(t *testing.T) {
 					attrs := make(map[string]string)
 					values := [4]float64{20, 25, 20, 10}
+					if units == "objectBoundingBox" {
+						values = [4]float64{0.25, 0.25, 0.5, 0.5}
+					}
 					explicitUser := [4]string{"5", "6", "7", "8"}
 					explicitObject := [4]string{"25%", "30%", "40%", "50%"}
 					for i, key := range []string{"x", "y", "width", "height"} {
