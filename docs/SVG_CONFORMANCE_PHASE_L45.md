@@ -516,3 +516,14 @@ No production change was made because this source-level audit has not demonstrat
 ### Next increment L495
 
 Extend the numerical oracle to highly eccentric ellipses (very small minor radius relative to major radius), including endpoint angles near extrema where one derivative component approaches zero. Verify finite, nonzero, correctly oriented endpoint tangents and test the radii-correction boundary when the endpoint chord is just above, equal to, and just below the nominal ellipse diameter. Keep tests in marker_test.go and path_parser_test.go.
+
+
+## L495 — High-eccentricity ellipse endpoint tangents (2026-12-17)
+
+Added TestArcMarkerTangentsRemainStableForHighlyEccentricEllipses to the existing marker_test.go. It exercises 1e12 major/minor radius ratios in both orientations (wide and tall ellipses), rotated in the plane, with endpoints close to the ellipse's x/y extrema. The test compares returned endpoint directions with independently evaluated parametric ellipse derivatives and rejects zero, NaN, or infinite vectors.
+
+This increment is test-only: no production mismatch has been established. The test is authored but unverified; gofmt, focused/full Go tests, vet, and independent renderer comparison remain outstanding.
+
+### Next increment L496
+
+Audit automatic SVG arc radii correction around the feasibility boundary. Add table-driven cases for endpoint chords just below, exactly at, and just above the diameter implied by the supplied radii, with rotated and eccentric ellipses. Verify corrected geometry remains finite and endpoint tangents agree with the selected sweep. Keep assertions in marker_test.go and path_parser_test.go.
