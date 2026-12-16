@@ -1542,3 +1542,30 @@ func TestImageAutoDimensionsTransferMinMaxConstraintsThroughIntrinsicRatio(t *te
 		})
 	}
 }
+
+
+func TestImageAutoMinMaxPercentagesUseNestedViewportForRatioTransfer(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="24" viewBox="0 0 40 24">
+		<svg x="10" y="5" width="20" height="10" viewBox="0 0 10 10" preserveAspectRatio="none">
+			<image x="0" y="0" style="min-width:50%" href="`+embeddedPNGWithDimensions(t, 2, 2)+`"/>
+		</svg>
+	</svg>`)
+	root, err := parseSVG(bytes.NewReader(src))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	nestedImage := root.children[0].children[0]
+	bounds, err := nodeGeometryBoundsWithViewport(nestedImage, nil, make(map[string]bool), 10, 10, 16, 16)
+	if err != nil { t.Fatalf("nested image bounds error = %v", err) }
+	if !bounds.valid || bounds.minX != 0 || bounds.minY != 0 || bounds.maxX != 5 || bounds.maxY != 5 {
+		t.Fatalf("nested percentage-constrained image bounds = %#v, want [0,0]-[5,5]", bounds)
+	}
+	img, err := Render(src, Options{Width:40, Height:24})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	inside := color.NRGBAModel.Convert(img.At(15, 7)).(color.NRGBA)
+	if inside.R < 200 || inside.G > 60 || inside.B > 70 || inside.A < 240 {
+		t.Fatalf("nested viewport constrained image interior = %#v, want opaque image color", inside)
+	}
+	outside := color.NRGBAModel.Convert(img.At(21, 7)).(color.NRGBA)
+	if outside.A != 0 {
+		t.Fatalf("pixel outside nested viewport constrained image = %#v, want transparent", outside)
+	}
+}
