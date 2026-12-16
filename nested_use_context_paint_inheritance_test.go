@@ -92,3 +92,36 @@ func TestNestedUseContextFillPreservesGradientPaintServer(t *testing.T) {
 		t.Errorf("right context-gradient sample = %#v, want blue-dominant", right)
 	}
 }
+
+func TestNestedUseContextStrokePreservesGradientPaintServer(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="0 0 12 8">
+		<defs>
+			<linearGradient id="context-stroke-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+				<stop offset="0%" stop-color="red"/>
+				<stop offset="100%" stop-color="blue"/>
+			</linearGradient>
+			<symbol id="stroke-gradient-symbol" viewBox="0 0 6 4" width="6" height="4" preserveAspectRatio="none">
+				<rect x="1" y="1" width="4" height="2" fill="none" stroke="context-stroke" stroke-width="1"/>
+			</symbol>
+		</defs>
+		<use href="#stroke-gradient-symbol" x="2" y="2" stroke="url(#context-stroke-gradient)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 12, 8
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render(context-stroke gradient): %v", err)
+	}
+
+	left := color.NRGBAModel.Convert(img.At(3, 3)).(color.NRGBA)
+	right := color.NRGBAModel.Convert(img.At(6, 3)).(color.NRGBA)
+	if left.A == 0 || right.A == 0 {
+		t.Fatalf("context-stroke gradient samples must be painted: left=%#v right=%#v", left, right)
+	}
+	if left.R <= left.B {
+		t.Errorf("left context-stroke gradient sample = %#v, want red-dominant", left)
+	}
+	if right.B <= right.R {
+		t.Errorf("right context-stroke gradient sample = %#v, want blue-dominant", right)
+	}
+}
