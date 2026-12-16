@@ -2560,3 +2560,24 @@ func TestSVGURLFragmentReferenceGrammar(t *testing.T) {
 		})
 	}
 }
+
+
+func TestGradientHrefOverDepthRootDoesNotPoisonValidSubchain(t *testing.T) {
+	root := buildGradientHrefChain(maxSVGReferenceDepth + 1)
+	gradients := parseGradients(root)
+	if gradients["gradient-0"] != nil {
+		t.Fatalf("over-depth root gradient should not resolve")
+	}
+	// The terminal definition is independently addressable. Resolving the
+	// over-depth root must unwind its visiting path so a later root can resolve.
+	terminalID := fmt.Sprintf("gradient-%d", maxSVGReferenceDepth)
+	terminal := gradients[terminalID]
+	if terminal == nil || len(terminal.stops) != 2 {
+		t.Fatalf("terminal gradient should resolve independently after rejected ancestor: %#v", terminal)
+	}
+	middleID := fmt.Sprintf("gradient-%d", maxSVGReferenceDepth-1)
+	middle := gradients[middleID]
+	if middle == nil || len(middle.stops) != 2 {
+		t.Fatalf("last in-range gradient should inherit from terminal definition: %#v", middle)
+	}
+}
