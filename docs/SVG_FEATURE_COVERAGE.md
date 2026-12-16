@@ -759,3 +759,11 @@ This slice does not claim complete closed-path marker conformance.
 |---|---|---|---|
 | Rect vs equivalent Path under nested affine transforms with start/mid/end markers | Fixture corrected; unverified | `marker_test.go` — `TestRenderBasicShapeMarkersUnderNestedTransformsMatchEquivalentPath` | Execute test and verify pixel parity; continue with closed-shape seam orientation |
 | Basic-shape marker visibility and expected vertices | Regression retained; unverified | `TestRenderMarkersAreVisibleAtExpectedVerticesOnAllBasicShapes` | Confirm direction/orientation at closed seams and generated ellipse vertices |
+
+
+## L503 — Closed basic-shape Marker seam
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Rect/circle/ellipse marker-end uses the exact closed-path start vertex | Production fix and regression authored; unverified | `engine.go`; `marker_test.go` — `TestRenderClosedBasicShapeMarkerEndUsesStartSeam` | Execute tests; verify auto-start-reverse direction and rounded-rect seam tangents |
+| Polygon closed seam placement | Existing implementation retained; added to seam parity regression | Same L503 test | Execute and validate against reference renderer |
