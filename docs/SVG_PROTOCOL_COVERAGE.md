@@ -3117,3 +3117,10 @@ Fixed unlayered author `revert-layer`: it now removes declarations in the implic
 ### L559 — Pattern href invalid-target and optional-reference semantics
 
 Added a grouped render regression matrix in the existing `pattern_test.go` covering missing local fragment IDs, a local fragment that resolves to a non-Pattern element, external URI references, and a self-reference. Invalid template targets must not cause unrelated content to be inherited or painted. A complete local Pattern remains usable when its optional href is external or cyclic. No production change was made because the current resolver already follows these fallback semantics. Runtime test execution and independent-renderer validation remain pending; status Partial / unverified.
+
+
+## Same-document fragment reference grammar update (L560, 2026-12-16)
+
+The shared parseSVGLocalFragmentReference path used by Gradient href inheritance, Pattern href templating, and use now has a consolidated regression matrix for whitespace trimming, percent-decoding, literal-plus preservation, UTF-8 identifiers, malformed escapes, invalid UTF-8, empty fragments, CSS url() wrappers, and external-document references. Module-local render/parser regressions verify that #shared%2Btarget resolves the literal ID shared+target in all three modules. Malformed fragment escapes do not resolve a different target; Gradient and Pattern preserve their own valid content, while use paints no referenced instance.
+
+These are source-level regression additions only. Do not mark runtime conformance or increase a measured protocol-coverage percentage until local Go tests and applicable independent-renderer comparisons have executed.
