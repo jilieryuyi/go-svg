@@ -3644,4 +3644,14 @@ Planned work: generate deterministic scale families of equivalent elliptical arc
 
 Keep related path tests in path_parser_test.go and tangent tests in marker_test.go. Use a small fixed deterministic matrix, no random dependency, and no new test files. Fix only demonstrated scale-dependent behavior.
 
-Status: **Planned**. L506 tangent consistency cases are committed but unverified.
+Added TestArcTessellationIsInvariantUnderCommonScale to path_parser_test.go. It compares normalized tessellation point sequences and topology for equivalent arcs scaled by 1e-100, 1, and 1e100, across all large-arc/sweep combinations. Added TestArcMarkerTangentsAreInvariantUnderCommonScale to marker_test.go; it compares normalized endpoint tangent directions over the same deterministic scale family.
+
+Status: **Implemented — unverified**. gofmt, focused tests, full Go suite, go vet, and independent SVG 2 renderer comparison remain outstanding.
+
+## SVG arc degenerate and near-degenerate endpoint geometry — L508
+
+Planned work: audit coincident endpoints, zero radii, near-diameter chords, and near-semicircle center construction in both tessellation and marker tangent code. Verify SVG semantics for coincident endpoints (no arc segment), zero-radius fallback to a straight segment, and finite stable behavior as the endpoint chord approaches a diameter. Cover both sides of the floating-point threshold around the diameter, all sweep/large-arc flag combinations where meaningful, and exact endpoint handling.
+
+Keep cases grouped in path_parser_test.go and marker_test.go. Reuse existing helpers and avoid new test files. Do not force a tangent for a truly absent arc; distinguish semantic degeneracy from numerical instability.
+
+Status: **Planned**. L507 scale-invariance tests are committed but unverified.
