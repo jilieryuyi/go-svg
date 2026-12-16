@@ -221,6 +221,17 @@ func svgFilterRequiredPrimitiveInputRegions(filter *svgNode, outputPrimitive int
 			switch {
 			case dependency.InputSlot == "merge":
 				input, ok = requested, true
+			case primitive.name == "feTile":
+				// feTile repeats the complete input tile region to fill its
+				// output subregion. A local output rectangle is therefore not
+				// a safe bound for the source: use the resolved producer
+				// subregion, or the full filter region for built-in inputs.
+				if dependency.SourceIndex >= 0 {
+					input, ok = primitiveRegions[dependency.SourceIndex]
+					_, ok = primitiveRegions[dependency.SourceIndex]
+				} else {
+					input, ok = filterRegion, true
+				}
 			case dependency.InputSlot == "in2":
 				if primitive.name == "feDisplacementMap" {
 					input, ok, err = filterPrimitiveSecondaryInputBounds(primitive, requested)
