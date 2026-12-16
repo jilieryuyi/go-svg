@@ -6147,3 +6147,7 @@ Added `TestNestedUseContextStrokePreservesPatternPaintServer`, the stroke counte
 ### SVG protocol increment — L306 translated Pattern context frame
 
 Added `TestNestedUseContextFillPatternTracksTranslatedInstance`, covering a userSpaceOnUse Pattern inherited through context-fill across a nested use chain with an outer translation. Painted stripes and transparent gaps assert the expected tile phase. Committed, not executed. Next: rotated context-stroke Pattern and transform composition.
+
+### SVG protocol increment — L307 rotated Pattern context-stroke
+
+Added `TestNestedUseContextStrokePatternTracksRotatedInstance`, covering a Pattern stroke inherited through context-stroke by a nested-use leaf after a 90-degree outer rotation. Blue stripe and transparent-gap samples assert the transformed Pattern phase. Committed, not executed. Next: non-commuting Pattern/instance transform composition.
