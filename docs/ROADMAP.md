@@ -8978,3 +8978,12 @@ L624 corrected the custom-property inheritance model to respect use-instance bou
 Added grouped tests to existing `pattern_test.go`: `TestPatternUseCustomPropertiesRespectShadowTreeBoundary` verifies source-DOM ancestors do not leak into an instance and a declaration on the referenced target root still wins; `TestPatternNestedUseReferenceDepthBoundary` generates chains at `maxSVGReferenceDepth` and one beyond, checking exact-boundary success and deterministic complexity rejection. No new test file was added.
 
 **Status: Implemented — unverified.** Go tests, gofmt, vet, and independent renderer comparisons have not been executed. L625 will extend shadow-tree coverage to inherited custom properties on ancestors of a use host, nested scopes whose host lies under a symbol instance, and CSS custom-property cascade/importance interactions. It will also audit depth accounting consistency between Pattern dependency traversal and renderer reference stacks.
+
+
+## 2026-12-17 — L625 use-host inheritance, symbol instances, and custom-property cascade
+
+Extended the use-instance custom-property boundary coverage. A use host may inherit a custom property from its own ancestors, but nested use lookup remains bounded by the containing referenced subtree before consulting outer use scopes. Added symbol-instantiation coverage to ensure declarations on the symbol root remain instance-local and unrelated ancestors outside the symbol do not leak into the clone. Added cascade regressions for stylesheet `!important` versus normal inline declarations and inline `!important` in a use-host scope.
+
+Grouped tests in existing `pattern_test.go`: `TestPatternUseHostAncestorCustomPropertyInheritance`, `TestPatternUseCustomPropertyCascadeWithinScopes`, and `TestPatternUseSymbolCustomPropertyInstanceBoundary`. No new test file was added.
+
+**Status: Implemented — unverified.** Tests, gofmt, vet, and independent renderer comparisons have not been executed. Next L626 will audit declaration cascade across presentation attributes and nested stylesheet scopes, verify nested use under symbol clones with host-ancestor fallback, and reconcile depth accounting between Pattern dependency traversal and the shared renderer reference stack.
