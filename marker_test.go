@@ -10215,3 +10215,56 @@ func TestMarkerCascadeRevertLayerRestoresPresentationHints(t *testing.T) {
 		})
 	}
 }
+
+
+// Important declarations reverse cascade-layer order: the first declared
+// important layer wins. Reverting that layer must expose the next important
+// layer, or the presentation hint when no lower important declaration exists.
+func TestMarkerCascadeImportantRevertLayer(t *testing.T) {
+	tests := []struct {
+		name, property, presentation, stylesheet, want string
+	}{
+		{
+			name: "marker-start exposes lower important layer",
+			property: "marker-start", presentation: "marker-start",
+			stylesheet: "@layer top, base; @layer top { .shape { marker-start: revert-layer !important; } } @layer base { .shape { marker-start: url(#base) !important; } }",
+			want: "url(#base)",
+		},
+		{
+			name: "marker-mid exposes lower important layer",
+			property: "marker-mid", presentation: "marker-mid",
+			stylesheet: "@layer top, base; @layer top { .shape { marker-mid: revert-layer !important; } } @layer base { .shape { marker-mid: url(#base) !important; } }",
+			want: "url(#base)",
+		},
+		{
+			name: "marker-end exposes lower important layer",
+			property: "marker-end", presentation: "marker-end",
+			stylesheet: "@layer top, base; @layer top { .shape { marker-end: revert-layer !important; } } @layer base { .shape { marker-end: url(#base) !important; } }",
+			want: "url(#base)",
+		},
+		{
+			name: "marker shorthand exposes lower important layer",
+			property: "marker-start", presentation: "marker-start",
+			stylesheet: "@layer top, base; @layer top { .shape { marker: revert-layer !important; } } @layer base { .shape { marker: url(#base) !important; } }",
+			want: "url(#base)",
+		},
+		{
+			name: "important revert-layer falls back to presentation hint",
+			property: "marker-end", presentation: "marker-end",
+			stylesheet: "@layer top { .shape { marker-end: url(#top) !important; marker-end: revert-layer !important; } }",
+			want: "url(#hint)",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			root := &svgNode{name: "svg", attrs: map[string]string{}, children: []*svgNode{}}
+			root.children = append(root.children, &svgNode{name: "style", parent: root, text: tt.stylesheet})
+			node := &svgNode{name: "path", parent: root, attrs: map[string]string{
+				"class": "shape", tt.presentation: "url(#hint)",
+			}}
+			if got := markerCascadeProperty(node, tt.property, "url(#inherited)"); got != tt.want {
+				t.Fatalf("%s after important revert-layer = %q, want %q", tt.property, got, tt.want)
+			}
+		})
+	}
+}
