@@ -5351,3 +5351,6 @@ L145 progress (2026-12-17): added `TestMarkerViewportPercentagesAbsolutePixelPro
 
 
 L145 progress (2026-12-17): added `TestMarkerViewportPercentagesUseRootViewBoxDimensions` to the existing `marker_test.go`. The fixture uses a non-zero-origin root viewBox (`10 20 80 60`) mapped to a 160×120 output and asserts absolute inside/outside pixels for 50% marker viewport dimensions. The expected marker viewport is 40×30 root user units (80×60 output pixels), so this checks the percentage basis through the root viewBox mapping rather than only on a no-viewBox root. Source-authored only; runtime execution and independent renderer/version comparison remain required.
+
+
+L145 progress (2026-12-17): added `TestMarkerViewportDimensionsScaleWithStrokeWidthAbsolutePixels` to `marker_test.go`. A 4×4 marker viewport under `markerUnits="strokeWidth"` and host `stroke-width="2"` is checked with absolute raster probes for the expected 8×8 scaled viewport, including right and bottom transparent edge controls. The host path is unpainted so the probes isolate marker output. Source-authored only; execute focused/full Go tests and compare these exact pixels with a named independent SVG renderer/version before acceptance.
