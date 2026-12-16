@@ -2678,3 +2678,34 @@ func TestNestedSVGGradientScopeHonorsFinalShadowingID(t *testing.T) {
 		t.Fatalf("independent outer Gradient was affected by nested duplicate ID: %#v", got)
 	}
 }
+
+// L611: duplicate IDs that resolve to a different Gradient kind must select
+// the final target as the href template, preserving cross-type stop sharing.
+func TestGradientHrefUsesFinalCrossTypeDuplicateIDTarget(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg">
+		<defs>
+			<linearGradient id="shared-template"><stop offset="0" stop-color="red"/><stop offset="1" stop-color="red"/></linearGradient>
+			<radialGradient id="shared-template"><stop offset="0" stop-color="blue"/><stop offset="1" stop-color="blue"/></radialGradient>
+			<linearGradient id="derived" href="#shared-template"/>
+		</defs>
+	</svg>`))
+	if err != nil { t.Fatal(err) }
+	ids := make(map[string]*svgNode)
+	var collect func(*svgNode)
+	collect = func(n *svgNode) {
+		if id := n.attrs["id"]; id != "" { ids[id] = n }
+		for _, child := range n.children { collect(child) }
+	}
+	collect(root)
+	gradients := parseGradientsWithViewportAndIDs(root, 100, 50, ids)
+	if gradients["shared-template"] == nil || gradients["shared-template"].kind != "radialGradient" {
+		t.Fatalf("final duplicate ID target = %#v, want radialGradient", gradients["shared-template"])
+	}
+	derived := gradients["derived"]
+	if derived == nil || len(derived.stops) != 2 {
+		t.Fatalf("derived cross-type Gradient did not inherit final target stops: %#v", derived)
+	}
+	if derived.stops[0].col.B < 240 || derived.stops[0].col.R > 20 {
+		t.Fatalf("derived Gradient inherited earlier shadowed stops instead of final radial target: %#v", derived.stops[0].col)
+	}
+}
