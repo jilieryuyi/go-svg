@@ -5856,3 +5856,15 @@ Next:
 1. Run the focused feImage empty-href render test and CSS URL tokenizer tests; correct any fixture or implementation mismatch.
 2. Add equivalent escaped-fragment consumer tests for marker, clip-path, mask, filter, and paint-server references.
 3. Continue the XML namespace URI and CSS URL syntax matrices, then inventory remaining SVG 1.1/SVG 2 feature gaps.
+
+### CSS Unicode-escaped fragment consumer matrix — twelfth slice
+
+Added `url_reference_css_unicode_consumer_render_test.go`, a rendering-level matrix using a non-ASCII XML ID (`café`) and a CSS hexadecimal escape (`\\E9`) in the URL fragment. The cases exercise Marker, ClipPath, Mask, Filter, and paint-server resolution through their real rendering consumers.
+
+This complements the earlier tokenizer-level Unicode escape tests and the existing consumer smoke tests for quoted URLs and basic escaped identifiers. It is intended to detect consumers that bypass or inconsistently apply the shared CSS URL tokenizer. The test asserts visible red output at representative pixels; it does not claim exhaustive coverage of each element's full SVG grammar.
+
+Next:
+1. Execute the new consumer matrix together with the existing URL tokenizer and consumer render suites; adjust any renderer-specific fixture assumptions exposed by execution.
+2. Add negative consumer cases for malformed CSS escapes and malformed percent-encoded fragments, verifying invalid references do not resolve unintended IDs.
+3. Audit XML namespace handling for XLink by namespace URI, including prefix rebinding and undeclared prefixes.
+4. Start a traceable SVG 1.1/SVG 2 feature inventory with explicit supported/partial/unsupported status and linked tests.
