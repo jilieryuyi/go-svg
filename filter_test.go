@@ -36465,7 +36465,7 @@ func TestGaussianBlurEdgeModeIndexMapping(t *testing.T) {
 		{"mirror", -1, 0, 3, 0, true},
 		{"mirror", -2, 0, 3, 1, true},
 		{"mirror", 3, 0, 3, 2, true},
-		{"mirror", 4, 0, 3, 2, true},
+		{"mirror", 4, 0, 3, 1, true},
 		{"duplicate", -9, 5, 8, 5, true},
 		{"duplicate", 99, 5, 8, 7, true},
 		{"wrap", -1, 5, 8, 7, true},
