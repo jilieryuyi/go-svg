@@ -927,7 +927,7 @@ func TestSVGStylesheetStructuralPseudoClasses(t *testing.T) {
 
 
 func TestSVGStylesheetNthStructuralPseudoClasses(t *testing.T) {
- root,err:=parseSVG(strings.NewReader("<svg xmlns=\"http://www.w3.org/2000/svg\"><style>rect:nth-child(odd) { fill: red } rect:nth-child(-n+2) { stroke: blue } rect:nth-of-type(2n) { opacity: 0.5 } circle:nth-last-child(2) { display: none } rect:nth-last-of-type(1) { visibility: hidden }</style><g><rect id=\"r1\"/><circle id=\"c1\"/><rect id=\"r2\"/><rect id=\"r3\"/><circle id=\"c2\"/><rect id=\"r4\"/></g></svg>"))
+ root,err:=parseSVG(strings.NewReader("<svg xmlns=\"http://www.w3.org/2000/svg\"><style>rect:nth-child(2n + 1) { fill: red } rect:nth-child(-n + 2) { stroke: blue } rect:nth-of-type(2n) { opacity: 0.5 } circle:nth-last-child(2) { display: none } rect:nth-last-of-type(1) { visibility: hidden }</style><g><rect id=\"r1\"/><circle id=\"c1\"/><rect id=\"r2\"/><rect id=\"r3\"/><circle id=\"c2\"/><rect id=\"r4\"/></g></svg>"))
  if err!=nil{t.Fatal(err)}
  g:=root.children[1]
  cases:=[]struct{node *svgNode;property,want string}{
