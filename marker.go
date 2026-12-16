@@ -107,10 +107,14 @@ func parseMarkerAngle(raw string) float64 {
 }
 
 func markerReferenceCoordinate(raw string, extent, fallback float64) float64 {
-	return markerReferenceCoordinateWithFontSize(raw, extent, fallback, 16)
+	return markerReferenceCoordinateWithFontMetrics(raw, extent, fallback, 16, 16)
 }
 
 func markerReferenceCoordinateWithFontSize(raw string, extent, fallback, fontSize float64) float64 {
+	return markerReferenceCoordinateWithFontMetrics(raw, extent, fallback, fontSize, 16)
+}
+
+func markerReferenceCoordinateWithFontMetrics(raw string, extent, fallback, fontSize, rootFontSize float64) float64 {
 	value := strings.TrimSpace(raw)
 	switch strings.ToLower(value) {
 	case "left", "top":
@@ -141,7 +145,7 @@ func markerReferenceCoordinateWithFontSize(raw string, extent, fallback, fontSiz
 	switch {
 	case strings.HasSuffix(lower,"rem"):
 		n,err:=strconv.ParseFloat(strings.TrimSpace(strings.TrimSuffix(lower,"rem")),64)
-		if err!=nil || !finiteMatrixValue(n*16) { return fallback }; unitScale=16; value=strings.TrimSpace(strings.TrimSuffix(lower,"rem"))
+		if err!=nil || !finiteMatrixValue(n*rootFontSize) { return fallback }; unitScale=rootFontSize; value=strings.TrimSpace(strings.TrimSuffix(lower,"rem"))
 	case strings.HasSuffix(lower,"em"):
 		n,err:=strconv.ParseFloat(strings.TrimSpace(strings.TrimSuffix(lower,"em")),64)
 		if err!=nil || !finiteMatrixValue(n*fontSize) { return fallback }; unitScale=fontSize; value=strings.TrimSpace(strings.TrimSuffix(lower,"em"))
@@ -197,7 +201,7 @@ func renderMarkers(dst *image.RGBA, node *svgNode, paths [][]pathPoint, closed [
 		if viewBoxErr!=nil { delete(useStack,id);return viewBoxErr }
 		if hasViewBox { refWidth,refHeight=viewBoxWidth,viewBoxHeight }
 		markerStyle:=styleFor(marker,style)
-		refX,refY:=markerReferenceCoordinateWithFontSize(nodeProperty(marker,"refX"),refWidth,0,markerStyle.fontSize),markerReferenceCoordinateWithFontSize(nodeProperty(marker,"refY"),refHeight,0,markerStyle.fontSize)
+		refX,refY:=markerReferenceCoordinateWithFontMetrics(nodeProperty(marker,"refX"),refWidth,0,markerStyle.fontSize,rootComputedFontSize(marker)),markerReferenceCoordinateWithFontMetrics(nodeProperty(marker,"refY"),refHeight,0,markerStyle.fontSize,rootComputedFontSize(marker))
 		orient:=marker.attrs["orient"]
 		nonScalingMarker:=(units=="" || units=="strokeWidth") && strings.EqualFold(nodeProperty(node,"vector-effect"),"non-scaling-stroke")
 markerPaths,markerIncoming,markerOutgoing:=paths,incoming,outgoing
