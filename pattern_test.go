@@ -16513,3 +16513,61 @@ func TestNestedDefinedPatternInheritsOuterHrefContentPerViewport(t *testing.T) {
 		if !clear(point[0], point[1]) { t.Errorf("href-derived Pattern reused another viewport's tile at %v: %#v", point, img.RGBAAt(point[0], point[1])) }
 	}
 }
+
+// L615: local drawable children replace href-inherited content, and the
+// derived Pattern's own presentation style applies only to its local content.
+func TestNestedDerivedPatternLocalChildrenAndStyleDoNotMutateTemplate(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="20" viewBox="0 0 24 20">
+		<defs>
+			<pattern id="outer-template" patternUnits="userSpaceOnUse"
+				patternContentUnits="userSpaceOnUse" width="4" height="4" style="fill:blue">
+				<rect width="3" height="4"/>
+			</pattern>
+		</defs>
+		<svg x="0" y="0" width="8" height="8" viewBox="0 0 8 8">
+			<defs>
+				<pattern id="nested-local" href="#outer-template"
+					patternUnits="userSpaceOnUse" width="50%" height="100%"
+					style="fill:red">
+					<rect width="1" height="100%"/>
+				</pattern>
+			</defs>
+			<rect width="8" height="8" fill="url(#nested-local)"/>
+		</svg>
+		<svg x="10" y="0" width="12" height="8" viewBox="0 0 12 8">
+			<rect width="12" height="8" fill="url(#nested-local)"/>
+		</svg>
+		<rect x="0" y="10" width="24" height="8" fill="url(#nested-local)"/>
+		<rect x="0" y="18" width="24" height="2" fill="url(#outer-template)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 24, Height: 20})
+	if err != nil { t.Fatalf("render nested href-derived Pattern with local content: %v", err) }
+	isColor := func(x, y int, want string) bool {
+		got := img.RGBAAt(x, y)
+		switch want {
+		case "red": return got.R >= 240 && got.G < 20 && got.B < 20 && got.A >= 240
+		case "blue": return got.B >= 240 && got.R < 20 && got.G < 20 && got.A >= 240
+		default: return false
+		}
+	}
+	clear := func(x, y int) bool { return img.RGBAAt(x, y).A == 0 }
+
+	// The nested viewport (width 8) resolves a four-unit period. Only the
+	// derived Pattern's one-unit local child is painted, in its own red style.
+	if !isColor(0, 3, "red") || !clear(2, 3) {
+		t.Errorf("nested local child/style did not replace inherited template content: origin=%#v gap=%#v", img.RGBAAt(0, 3), img.RGBAAt(2, 3))
+	}
+	// The sibling width 12 resolves a six-unit period, independently.
+	if !isColor(10, 3, "red") || !clear(12, 3) {
+		t.Errorf("sibling viewport reused inherited/local tile state: origin=%#v gap=%#v", img.RGBAAt(10, 3), img.RGBAAt(12, 3))
+	}
+	// Root width 24 resolves a twelve-unit period after nested scopes exit.
+	if !isColor(0, 13, "red") || !clear(2, 13) {
+		t.Errorf("root viewport did not restore derived Pattern style/content: origin=%#v gap=%#v", img.RGBAAt(0, 13), img.RGBAAt(2, 13))
+	}
+	// Referencing the original template must still produce its original blue,
+	// three-unit child; derived style and children must not mutate that source.
+	if !isColor(0, 19, "blue") || !isColor(2, 19, "blue") || !clear(3, 19) {
+		t.Errorf("derived Pattern mutated its outer template: samples=%#v %#v %#v", img.RGBAAt(0, 19), img.RGBAAt(2, 19), img.RGBAAt(3, 19))
+	}
+}
