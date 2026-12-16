@@ -38731,3 +38731,56 @@ func TestBackgroundAlphaSnapshotPreservesAlphaOnlyAcrossNonZeroBounds(t *testing
 		t.Errorf("caller background/recursion state changed: background=%p filterStack=%v", budget.background, budget.filterStack)
 	}
 }
+
+// L593: a nested feImage filter may read either backdrop keyword, but the
+// caller's already-resolved BackgroundImage and BackgroundAlpha inputs remain
+// pinned for the rest of that caller filter invocation.
+func TestFilterPinsBothBackdropInputsAcrossNestedFeImageReads(t *testing.T) {
+	render := func(nestedBackdropRead bool) []byte {
+		t.Helper()
+		innerFilter := ""
+		nestedFilter := ""
+		if nestedBackdropRead {
+			innerFilter = `<filter id="inner-backdrop">
+				<feBlend in="SourceGraphic" in2="BackgroundImage" mode="multiply" result="image-read"/>
+				<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+			</filter>`
+			nestedFilter = `filter="url(#inner-backdrop)"`
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="6">
+			<defs>
+				` + innerFilter + `
+				<filter id="outer-backdrop" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="6">
+					<feOffset in="BackgroundImage" dx="0" dy="0" result="image-before"/>
+					<feOffset in="BackgroundAlpha" dx="0" dy="0" result="alpha-before"/>
+					<feImage href="#nested-target" x="0" y="0" width="8" height="6" result="nested-image"/>
+					<feBlend in="BackgroundImage" in2="image-before" mode="difference" result="image-delta"/>
+					<feBlend in="BackgroundAlpha" in2="alpha-before" mode="difference" result="alpha-delta"/>
+					<feMerge>
+						<feMergeNode in="image-delta"/>
+						<feMergeNode in="alpha-delta"/>
+						<feMergeNode in="image-before"/>
+					</feMerge>
+				</filter>
+				<rect id="nested-target" width="8" height="6" fill="#80c0e0" ` + nestedFilter + `/>
+			</defs>
+			<g enable-background="new">
+				<rect width="8" height="6" fill="#d04020" opacity="0.55"/>
+				<rect width="8" height="6" fill="#204080" filter="url(#outer-backdrop)"/>
+			</g>
+		</svg>`
+		img, err := Render([]byte(svg), Options{Width: 8, Height: 6})
+		if err != nil {
+			t.Fatalf("Render nested feImage backdrop snapshot fixture (nestedBackdropRead=%t): %v", nestedBackdropRead, err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+
+	withoutNestedRead := render(false)
+	for _, nestedRead := range []bool{true} {
+		withNestedRead := render(nestedRead)
+		if !bytes.Equal(withNestedRead, withoutNestedRead) {
+			t.Fatalf("nested feImage BackgroundImage/BackgroundAlpha reads changed the caller's pinned backdrop snapshots (nestedBackdropRead=%t)", nestedRead)
+		}
+	}
+}
