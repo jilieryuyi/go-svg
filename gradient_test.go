@@ -2047,3 +2047,48 @@ func TestGradientStopDisplayP3ColorIsMappedIntoSRGBGamut(t *testing.T) {
 		t.Fatalf("Display-P3 red mapped to sRGB = %#v, want an in-gamut red hue", got)
 	}
 }
+
+
+// L367: the advanced CSS color syntaxes accepted by parseColor are also
+// accepted for SVG stop-color, and neutral Lab-family values remain neutral
+// after conversion into the renderer's sRGB output representation.
+func TestGradientStopLabAndOKLabNeutralColorFunctions(t *testing.T) {
+	fixtures := []struct {
+		name, value string
+		want uint8
+	}{
+		{name: "Lab", value: "lab(50% 0 0)", want: 119},
+		{name: "LCH zero chroma", value: "lch(50% 0 30)", want: 119},
+		{name: "OKLab", value: "oklab(50% 0 0)", want: 99},
+		{name: "OKLCH zero chroma", value: "oklch(50% 0 30)", want: 99},
+	}
+	for _, fixture := range fixtures {
+		t.Run(fixture.name, func(t *testing.T) {
+			root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="g">
+				<stop offset="0" stop-color="` + fixture.value + `"/>
+				<stop offset="1" stop-color="black"/>
+			</linearGradient></defs></svg>`))
+			if err != nil { t.Fatal(err) }
+			g := parseGradients(root)["g"]
+			if g == nil || len(g.stops) != 2 { t.Fatalf("gradient stops = %#v", g) }
+			got := g.stops[0].col
+			if got.R != fixture.want || got.G != fixture.want || got.B != fixture.want || got.A != 255 {
+				t.Fatalf("stop-color %q = %#v, want opaque neutral %d", fixture.value, got, fixture.want)
+			}
+		})
+	}
+}
+
+// L367: HWB stop colors use the same computed color parser as ordinary SVG
+// colors; hue 0 with zero whiteness/blackness is pure red.
+func TestGradientStopHWBColorFunction(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="g">
+		<stop offset="0" stop-color="hwb(0 0% 0% / 50%)"/>
+		<stop offset="1" stop-color="black"/>
+	</linearGradient></defs></svg>`))
+	if err != nil { t.Fatal(err) }
+	g := parseGradients(root)["g"]
+	if g == nil || len(g.stops) != 2 { t.Fatalf("gradient stops = %#v", g) }
+	want := color.NRGBA{R: 255, A: 128}
+	if got := g.stops[0].col; got != want { t.Fatalf("HWB stop = %#v, want %#v", got, want) }
+}
