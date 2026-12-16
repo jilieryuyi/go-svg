@@ -9504,3 +9504,8 @@ Added a grouped `clip_test.go` regression for a descendant transform failure aft
 ### L674 progress — Cross-resource cleanup parity
 
 Mask and ClipPath failure/retry tests now preserve a seeded caller-owned use-reference scope. Existing Filter regressions were reviewed and already cover nested failure phases, retry with the same render state, and caller-scope preservation at the depth boundary. All tests remain in existing module test files. Source-level coverage is complete but unexecuted; next audit mixed resource-kind cycles and shared depth accounting.
+
+
+### L675 progress — Marker included in mixed reference-depth boundary
+
+Extended the existing `mask_test.go` mixed-depth fixture so Marker, ClipPath, Mask, Filter, and `feImage` scopes overlap in one active traversal. One-below, exact-limit, over-limit, and same-budget retry cases are represented without adding a test file. Source is committed but not executed. Next: verify contextual Pattern scopes remain counted when Pattern tiles use fresh local reference maps.
