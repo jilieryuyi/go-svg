@@ -139,15 +139,15 @@ func markerReferenceCoordinateWithFontSize(raw string, extent, fallback, fontSiz
 		}
 	}
 	switch {
+	case strings.HasSuffix(lower,"rem"):
+		n,err:=strconv.ParseFloat(strings.TrimSpace(strings.TrimSuffix(lower,"rem")),64)
+		if err!=nil || !finiteMatrixValue(n*16) { return fallback }; unitScale=16; value=strings.TrimSpace(strings.TrimSuffix(lower,"rem"))
 	case strings.HasSuffix(lower,"em"):
 		n,err:=strconv.ParseFloat(strings.TrimSpace(strings.TrimSuffix(lower,"em")),64)
 		if err!=nil || !finiteMatrixValue(n*fontSize) { return fallback }; unitScale=fontSize; value=strings.TrimSpace(strings.TrimSuffix(lower,"em"))
 	case strings.HasSuffix(lower,"ex"):
 		n,err:=strconv.ParseFloat(strings.TrimSpace(strings.TrimSuffix(lower,"ex")),64)
 		if err!=nil || !finiteMatrixValue(n*fontSize*0.5) { return fallback }; unitScale=fontSize*0.5; value=strings.TrimSpace(strings.TrimSuffix(lower,"ex"))
-	case strings.HasSuffix(lower,"rem"):
-		n,err:=strconv.ParseFloat(strings.TrimSpace(strings.TrimSuffix(lower,"rem")),64)
-		if err!=nil || !finiteMatrixValue(n*16) { return fallback }; unitScale=16; value=strings.TrimSpace(strings.TrimSuffix(lower,"rem"))
 	}
 	parsed,err:=strconv.ParseFloat(value,64)
 	if err!=nil || !finiteMatrixValue(parsed) { return fallback }
