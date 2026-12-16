@@ -594,3 +594,54 @@ func TestNestedMalformedChildTransformReturnsNoPartialImage(t *testing.T) {
 		t.Fatalf("Render() error = %v, want ErrUnsupportedTransform", err)
 	}
 }
+
+
+// L682: root intrinsic sizing must use computed CSS custom-property values.
+// An invalid var() declaration behaves as auto rather than reviving the
+// presentation attribute that it superseded in the cascade.
+func TestRenderRootSVGDimensionsResolveCSSCustomProperties(t *testing.T) {
+	tests := []struct {
+		name, attributes, style string
+		wantWidth int
+	}{
+		{
+			name: "custom property width and height",
+			attributes: `width="100" height="100" viewBox="0 0 20 10"`,
+			style: `--root-width: 240px; --root-height: 120px; width: var(--root-width); height: var(--root-height)`,
+			wantWidth: 200,
+		},
+		{
+			name: "nested fallback chain",
+			attributes: `width="100" height="100" viewBox="0 0 30 10"`,
+			style: `--fallback-width: 300px; width: var(--missing-width, var(--fallback-width)); height: 100px`,
+			wantWidth: 300,
+		},
+		{
+			name: "cyclic variable with fallback",
+			attributes: `width="100" height="100" viewBox="0 0 20 10"`,
+			style: `--width-a: var(--width-b); --width-b: var(--width-a); width: var(--width-a, 400px); height: 100px`,
+			wantWidth: 400,
+		},
+		{
+			name: "unresolved variable computes to auto",
+			attributes: `width="100" height="100" viewBox="0 0 20 10"`,
+			style: `width: var(--missing-width); height: 100px`,
+			wantWidth: 200,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" ` + tt.attributes +
+				` style="` + tt.style + `"><rect width="100%" height="100%" fill="red"/></svg>`)
+			img, err := Render(src, Options{Width: 0, Height: 100})
+			if err != nil { t.Fatalf("Render() error = %v", err) }
+			if got := img.Bounds().Dx(); got != tt.wantWidth {
+				t.Fatalf("inferred output width = %d, want %d", got, tt.wantWidth)
+			}
+			center := color.NRGBAModel.Convert(img.At(tt.wantWidth/2, 50)).(color.NRGBA)
+			if center.R < 200 || center.G > 30 || center.B > 30 || center.A < 240 {
+				t.Fatalf("center pixel = %#v, want opaque red", center)
+			}
+		})
+	}
+}
