@@ -128,3 +128,11 @@ After L43, continue the S0 clause inventory and close the existing unverified ac
 - `TestMarkerNestedUseContextFillPreservesHostPattern` verifies red/blue host Pattern paints remain distinct through a two-level nested `<use>` chain inside Marker content.
 - Corrected `TestMarkerNestedUseErrorRestoresReferenceStacksAndSurface` to inspect the actual shared use-reference stack (which tracks both Marker and `<use>` references) and the separate clip stack. The assertions now reflect the renderer's parameter semantics rather than treating Marker references as a separate stack.
 - Runtime and pixel verification remain pending.
+
+
+#### L521 — Pattern context-stroke through nested Marker/use content
+
+- Added `TestMarkerNestedUseContextStrokePreservesHostPattern` to the existing `marker_test.go`.
+- Two sibling hosts supply distinct red/blue user-space Pattern strokes. Marker content passes `context-stroke` through two nested `<use>` references before painting a rectangle outline.
+- Disjoint pixel-region assertions require each Marker instance to retain its own host Pattern paint, complementing L520's context-fill Pattern case.
+- No new test file or production change. Local Go execution and independent browser/reference-renderer comparison remain pending; status is authored / unverified.
