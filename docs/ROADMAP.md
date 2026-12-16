@@ -5777,3 +5777,21 @@ Next:
 2. Audit namespace handling for all href-bearing elements, especially external namespace attributes that must not be mistaken for XLink.
 3. Extend precedence/fallback cases to Gradient, Pattern, `use`, and other reference-bearing SVG elements, distinguishing shared parser behavior from element-specific resolution.
 4. Continue systematic SVG 1.1/SVG 2 coverage for filter primitive attributes, URI references, and invalid-value handling. Do not report protocol coverage as complete until the feature matrix and executable tests support that claim.
+
+### Gradient and Pattern href namespace matrix — eighth slice
+
+Added `reference_href_namespace_matrix_test.go` with four focused cases:
+
+- Gradient accepts an XLink `href` using an alternate namespace prefix and inherits the referenced stops.
+- Gradient ignores an `href` attribute from an unrelated namespace and retains its own stop content.
+- Pattern accepts an alternate-prefix XLink `href` and inherits the referenced template content.
+- Pattern ignores an unrelated namespace's `href` and does not inherit the referenced Pattern content.
+
+The existing suites already cover SVG 2 `href` precedence, empty-`href` behavior for Gradient/Pattern, and alternate-prefix XLink handling for `use`. This slice closes a specific cross-element namespace gap rather than duplicating those cases.
+
+Next:
+1. Run the new namespace matrix and the existing Gradient/Pattern/use href suites when Go execution is available; fix any mismatches found.
+2. Add the equivalent wrong-namespace and alternate-prefix matrix to Marker, ClipPath, Mask, and Filter reference consumers.
+3. Verify namespace normalization against XML namespace URI semantics, including undeclared prefixes and prefix rebinding scopes.
+4. Expand cross-element fragment decoding, malformed URI, external-document, missing-target, duplicate-ID, and cyclic-reference matrices.
+5. Continue SVG 1.1/SVG 2 feature-by-feature coverage; the current tests are targeted regression slices, not evidence of 100% protocol coverage.
