@@ -6032,3 +6032,10 @@ The production change and test are committed but unexecuted. This sizing path is
 Fixed `<use>` instance positioning so percentage `x` and `y` are resolved against the current containing SVG viewport rather than being parsed as plain numbers (which silently treated percentages as zero). The renderer now uses the active viewport dimensions, with the existing destination-derived fallback when no viewport scope is available. Added `TestUseSymbolPercentageXAndYResolveAgainstContainingViewport` for 25% and 50% positions in a 16×8 viewBox.
 
 Implementation and regression source are committed but unexecuted. The current change covers presentation-attribute values parsed by the renderer; CSS geometry-property cascade and nested viewport reference-basis cases remain open. Next: test `<use>` percentage positioning inside a nested SVG with a non-default viewBox and verify x/y are resolved in the nearest ancestral viewport's user coordinate system.
+
+
+### SVG protocol increment — L287 nested viewport percentage reference
+
+Added `TestUsePercentagePositionUsesNearestNestedSVGViewBox` to cover a symbol use instance positioned at 50%/50% inside a nested SVG with a non-default 16×8 viewBox mapped into an 8×4 viewport. The fixture checks the expected transformed lime pixels and representative transparent exterior pixels.
+
+This test is authored but unexecuted. It specifically targets propagation of the nearest viewport's user-space dimensions through the nested SVG scope; it does not yet cover nested viewBox origins, rotated/skewed parent transforms, or percentage positions with CSS geometry properties. Next: cover non-zero viewBox origins and transformed nested viewport coordinate propagation.
