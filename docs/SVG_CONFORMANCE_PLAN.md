@@ -4623,3 +4623,8 @@ Added `TestMarkerViewBoxMeetMappingAppliesReferenceCoordinates` to `marker_test.
 ## L442 — Marker descendant Filter + Mask + ClipPath composition (2026-12-16)
 
 Added `TestMarkerDescendantFilterMaskAndClipPathCompose` to the consolidated `marker_test.go`. One marker child paint applies an `feOffset` filter, a bounded alpha mask, and a user-space clipPath together. Pixel assertions verify visible output within the combined region and transparency beyond the mask/clip boundary while remaining inside the marker viewport. This is a cross-effect integration regression; no production code changed. Status: authored, not executed. Next: cover `vector-effect="non-scaling-stroke"` marker placement and inspect the existing transformed-path tangent handling.
+
+
+## L443 — Non-scaling marker transformed tangent and anchor (2026-12-16)
+
+Added `TestNonScalingStrokeMarkerMatchesEquivalentTransformedPath` to `marker_test.go`. It compares complete raster output for a non-uniformly scaled path using `vector-effect="non-scaling-stroke"` against the geometrically equivalent path authored directly in transformed coordinates. Equality covers both the marker anchor and its automatic tangent orientation while preserving stroke-width marker sizing. No production change was made. Status: authored, not executed. Next: audit marker reference recursion and depth-limit behavior, including nested markers in marker descendants.
