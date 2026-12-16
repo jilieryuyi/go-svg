@@ -1040,13 +1040,10 @@ func TestCSSSelectorRejectsMalformedCombinators(t *testing.T) {
 
 
 func TestSVGStylesheetEscapedIdentifiers(t *testing.T) {
- root,err:=parseSVG(strings.NewReader("<svg xmlns=\"http://www.w3.org/2000/svg\"><style>#my\\\\:shape { fill: red } .wide\\\\ name { stroke: blue } r\\\\65 ct { opacity: 0.5 } #caf\\\\e9 { color: green }</style><rect id=\"my:shape\" class=\"wide name\"/><rect id=\"other\" class=\"wide name\"/><rect id=\"café\"/></svg>"))
+ root,err:=parseSVG(strings.NewReader("<svg xmlns=\"http://www.w3.org/2000/svg\"><style>#my\\:shape { fill: red } .wide\\ name { stroke: blue } r\\65 ct { opacity: 0.5 } #caf\\e9 { color: green }</style><rect id=\"my:shape\" class=\"wide name\"/><rect id=\"other\" class=\"wide name\"/><rect id=\"café\"/></svg>"))
  if err!=nil{t.Fatal(err)}
  cases:=[]struct{node *svgNode;property,want string}{
-  {root.children[1],"fill","red"},
-  {root.children[1],"stroke","blue"},
-  {root.children[2],"opacity","0.5"},
-  {root.children[3],"color","green"},
+  {root.children[1],"fill","red"},{root.children[1],"stroke","blue"},{root.children[2],"opacity","0.5"},{root.children[3],"color","green"},
  }
  for _,tc:=range cases{if got,ok:=styleProperty(tc.node,tc.property);!ok||got!=tc.want{t.Errorf("%s on %q = %q, %v; want %q",tc.property,tc.node.attrs["id"],got,ok,tc.want)}}
 }
@@ -1066,4 +1063,21 @@ func TestCSSSpecificityWithEscapedIdentifiers(t *testing.T) {
  for _,selector:=range []string{ "#my\\\\:shape", ".wide\\\\ name", "r\\\\65 ct" } {
   if _,_,_,ok:=cssSpecificity(selector);!ok{t.Errorf("escaped selector %q rejected by specificity parser",selector)}
  }
+}
+
+func TestCSSAttributeSelectorEscapes(t *testing.T) {
+ name,op,value,flag,ok:=parseCSSAttributeFlags(`[data\2d name="A\20 B" i]`)
+ if !ok||name!="data-name"||op!="="||value!="A B"||flag!="i"{t.Fatalf("escaped attribute parse = %q %q %q %q %v",name,op,value,flag,ok)}
+ root,err:=parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg"><style>[data\2d name="A\20 B" i] { fill: red } [data-label="line\
+break"] { stroke: blue }</style><rect data-name="A B" data-label="linebreak"/></svg>`))
+ if err!=nil{t.Fatal(err)}
+ n:=root.children[1]
+ for property,want:=range map[string]string{"fill":"red","stroke":"blue"}{if got,found:=styleProperty(n,property);!found||got!=want{t.Errorf("%s = %q, %v; want %q",property,got,found,want)}}
+}
+func TestCSSStringEscapeDecoding(t *testing.T) {
+ cases:=[]struct{raw,want string}{
+  {`A\20 B`,"A B"},{`quote\22 value`,`quote"value`},
+  {"line\\\nbreak","linebreak"},{"line\\\r\nbreak","linebreak"},
+ }
+ for _,tc:=range cases{got,ok:=decodeCSSString(tc.raw);if !ok||got!=tc.want{t.Errorf("decodeCSSString(%q)=(%q,%v), want %q",tc.raw,got,ok,tc.want)}}
 }
