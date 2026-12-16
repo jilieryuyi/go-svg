@@ -5765,3 +5765,10 @@ Closed two lifecycle gaps found during the audit: Marker scope release is now de
 5. Audit every runtime push/pop for exact-once budget accounting and every optional helper callsite for budget propagation. Then run focused/full Go tests, gofmt, vet, and independent-renderer comparisons when executable validation is available.
 
 Acceptance: every reference-following prepass has a documented finite bound and cannot mistake an incomplete traversal for a proven absence of a feature; runtime scope counts are balanced on success and all error paths.
+
+
+### L604 progress — bound Filter Background dependency discovery
+
+Audited the analysis-only Filter Background dependency predicate, which follows same-document use references before rendering but returns only bool and cannot propagate ErrDocumentTooComplex. Its use-reference traversal now enforces maxSVGReferenceDepth. If another valid local reference exists at the boundary, it returns true conservatively so the caller preserves the Background snapshot; the actual render path remains responsible for reporting the over-depth document error. The per-reference map entry is released with defer on every return path.
+
+Added TestBackgroundDependencyPrepassBoundsNestedUseReferences to the existing filter_test.go. It builds an acyclic chain longer than the shared reference limit with a BackgroundImage-reading filter beyond the cutoff and asserts the prepass does not incorrectly report a definite absence. **Implemented — unverified**; Go execution, formatting, vet, and renderer comparison remain pending.
