@@ -3106,4 +3106,4 @@ Replaced the flat global layer index with a tree-aware ordering pass. Dotted lay
 
 ### L557 — Nested layer identity and implicit sublayers
 
-Corrected an L556 test expectation: a nested child layer has later normal precedence than its parent's implicit sublayer. Added regressions for reopening a named child within one anonymous parent, isolating equal child names under distinct anonymous parents, dotted-name/block equivalence, and parent-versus-child normal/important ordering. No claim of complete CSS Cascade Level 5 support; Go execution pending.
+Confirmed the L556 expectation: a parent's implicit sublayer follows nested child layers and therefore wins for normal declarations; important precedence is reversed. Added regressions for reopening a named child within one anonymous parent, isolating equal child names under distinct anonymous parents, dotted-name/block equivalence, and parent-versus-child normal/important ordering. No claim of complete CSS Cascade Level 5 support; Go execution pending.
