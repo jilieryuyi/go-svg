@@ -2919,3 +2919,23 @@ func TestSVGMixedAbsoluteRelativeSmoothCommandSequences(t *testing.T) {
 		})
 	}
 }
+
+// L466 — malformed SVG numeric tokens must not be partially accepted.
+func TestSVGPathRejectsMalformedNumericExponentsAndFractions(t *testing.T) {
+	invalid := []struct { name, path string }{
+		{name:"missing exponent digits", path:"M0 0 L1e 2"},
+		{name:"missing signed exponent digits", path:"M0 0 L1e+ 2"},
+		{name:"repeated exponent sign", path:"M0 0 L1e--2 3"},
+		{name:"multiple decimal points", path:"M0 0 L1..2 3"},
+		{name:"fraction after exponent", path:"M0 0 L1e2.3 4"},
+		{name:"bare decimal point", path:"M0 0 L. 2"},
+		{name:"incomplete exponent in smooth command", path:"M0 0 Q1 2 3 4 T5e- 6"},
+	}
+	for _, tc := range invalid {
+		t.Run(tc.name, func(t *testing.T) {
+			if _, err := parsePath(tc.path); err == nil {
+				t.Fatalf("parsePath(%q) accepted malformed SVG number syntax", tc.path)
+			}
+		})
+	}
+}
