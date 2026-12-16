@@ -106,3 +106,10 @@ L354 nested viewport update:
 - Added two end-to-end regressions to existing `gradient_test.go`: nested radial percentage values with a non-zero viewBox origin, and outer gradient reuse inside a nested SVG.
 - No new test file.
 - Known gap: href template parents declared outside the nested subtree are not yet included in the local parse. Nested cross-viewport inheritance, browser comparison, gofmt, and Go tests remain pending.
+
+L355 nested href inheritance:
+- Nested viewport gradient parsing now receives document-wide gradient definitions as fallback templates.
+- A local gradient can inherit stops and coordinate attributes from an outer gradient via href. Multi-level chains are resolved by the existing bounded resolver.
+- Only definitions local to the nested subtree are returned for overlay; fallback templates do not replace outer scoped entries.
+- Added one end-to-end regression in existing `gradient_test.go`; no new test file.
+- Remaining: multi-level chain/cycle/error regressions, browser comparison, gofmt and Go tests.
