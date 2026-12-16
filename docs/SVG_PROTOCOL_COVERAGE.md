@@ -2309,3 +2309,8 @@ Wired it into both `use` resolution paths (including geometry bounds and backgro
 The `feImage` same-document fragment path now delegates to the shared strict URI fragment decoder used by Gradient, Pattern, `use`, and SVG 2 paint-server references. This aligns malformed-percent and invalid-UTF-8 rejection while preserving literal plus signs. Added invalid UTF-8 coverage and a public render regression for a percent-encoded `feImage` target ID.
 
 The XML href parser was tightened to treat its input as an already-parsed attribute value: quote characters are not silently stripped. A quote-wrapped value is therefore rejected rather than accepted as if quotes were part of a valid URI reference. Ordinary SVG `image` remains on its separate image-resource decode path; it was not incorrectly routed through element-fragment lookup.
+
+
+### Wrong-target-type reference behavior matrix (2026-12-16)
+
+Added public-render regressions for cross-resource type mismatches. The tests codify the renderer's current per-feature policy rather than imposing one generic rule: a non-ClipPath target supplied to `clip-path` is ignored and the original element renders; a non-Mask target supplied to `mask` returns `ErrUnsupportedElement`; a non-Filter target supplied to `filter` returns `ErrUnsupportedElement`. Existing focused suites already cover Gradient href targets, Pattern href targets, and invalid Marker references. The full matrix still needs broader wrong-type permutations and execution under Go tests.
