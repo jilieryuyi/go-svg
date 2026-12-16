@@ -247,3 +247,27 @@ func TestSVGFilterRequiredPrimitiveInputRegionsUnionsBlendInputs(t *testing.T) {
 	if got[0] != image.Rect(1, 2, 4, 6) { t.Fatalf("blend first input = %v", got[0]) }
 	if got[1] != image.Rect(10, 5, 14, 8) { t.Fatalf("blend second input = %v", got[1]) }
 }
+
+func TestFilterPrimitiveInputRegionBlendOmittedIn2UsesSourceGraphic(t *testing.T) {
+	filterRegion := image.Rect(0, 0, 30, 20)
+	current := image.Rect(1, 2, 4, 6)
+	named := map[string]image.Rectangle{"left": current}
+	primitive := &svgNode{name: "feBlend", attrs: map[string]string{"in": "left"}}
+	got := filterPrimitiveInputRegion(primitive, current, filterRegion, named)
+	if got != filterRegion {
+		t.Fatalf("blend default region with omitted in2 = %v; want SourceGraphic region %v", got, filterRegion)
+	}
+}
+
+func TestFilterPrimitiveInputRegionBlendOmittedInUsesCurrent(t *testing.T) {
+	filterRegion := image.Rect(0, 0, 30, 20)
+	current := image.Rect(1, 2, 4, 6)
+	right := image.Rect(10, 5, 14, 8)
+	named := map[string]image.Rectangle{"right": right}
+	primitive := &svgNode{name: "feBlend", attrs: map[string]string{"in2": "right"}}
+	got := filterPrimitiveInputRegion(primitive, current, filterRegion, named)
+	want := current.Union(right)
+	if got != want {
+		t.Fatalf("blend default region with omitted in = %v; want CURRENT union named in2 %v", got, want)
+	}
+}
