@@ -2780,6 +2780,35 @@ func parseCSSNamespacePrelude(raw string) (map[string]string, string, bool) {
 		raw = trimmed[end+1:]
 	}
 }
+func resolveCSSNamespaceSelectorList(raw string, namespaces map[string]string, forgiving bool) (string, bool) {
+	items := splitCSSSelectorList(raw)
+	if len(items) == 0 {
+		return "", false
+	}
+	resolved := make([]string, 0, len(items))
+	for _, item := range items {
+		item = strings.TrimSpace(item)
+		if item == "" {
+			if forgiving {
+				continue
+			}
+			return "", false
+		}
+		updated, ok := resolveCSSNamespaceSelectors(item, namespaces)
+		if !ok {
+			if forgiving {
+				continue
+			}
+			return "", false
+		}
+		resolved = append(resolved, updated)
+	}
+	if len(resolved) == 0 {
+		return "", false
+	}
+	return strings.Join(resolved, ", "), true
+}
+
 func resolveCSSNamespaceSelectors(selector string, namespaces map[string]string) (string, bool) {
 	var out strings.Builder
 	quote := byte(0)
@@ -2787,7 +2816,13 @@ func resolveCSSNamespaceSelectors(selector string, namespaces map[string]string)
 		ch := selector[i]
 		if quote != 0 {
 			out.WriteByte(ch)
-			if ch == '\\' { next, ok := consumeCSSStringEscape(selector, i); if !ok { return "", false }; out.WriteString(selector[i+1:next]); i = next-1; continue }
+			if ch == '\\' {
+				next, ok := consumeCSSStringEscape(selector, i)
+				if !ok { return "", false }
+				out.WriteString(selector[i+1:next])
+				i = next-1
+				continue
+			}
 			if ch == quote { quote = 0 }
 			continue
 		}
@@ -2799,35 +2834,87 @@ func resolveCSSNamespaceSelectors(selector string, namespaces map[string]string)
 			i = next-1
 			continue
 		}
-		if ch != '|' || i+1 < len(selector) && selector[i+1] == '=' { out.WriteByte(ch); continue }
+		if ch == ':' {
+			name, argument, next, ok := parseCSSPseudoAt(selector, i)
+			if !ok { return "", false }
+			switch name {
+			case "is", "where", "not":
+				list, valid := resolveCSSNamespaceSelectorList(argument, namespaces, name != "not")
+				if !valid { return "", false }
+				out.WriteByte(':')
+				if strings.HasPrefix(selector[i+1:next], ":") { out.WriteByte(':') }
+				out.WriteString(name)
+				out.WriteByte('(')
+				out.WriteString(list)
+				out.WriteByte(')')
+				i = next-1
+				continue
+			case "nth-child", "nth-last-child":
+				formula, filter, hasOf, valid := splitCSSNthOfClause(argument)
+				if !valid { return "", false }
+				if hasOf {
+					list, valid := resolveCSSNamespaceSelectorList(filter, namespaces, false)
+					if !valid { return "", false }
+					out.WriteByte(':')
+					out.WriteString(name)
+					out.WriteByte('(')
+					out.WriteString(formula)
+					out.WriteString(" of ")
+					out.WriteString(list)
+					out.WriteByte(')')
+					i = next-1
+					continue
+				}
+				out.WriteString(selector[i:next])
+				i = next-1
+				continue
+			}
+		}
+		if ch != '|' || i+1 < len(selector) && selector[i+1] == '=' {
+			out.WriteByte(ch)
+			continue
+		}
 		// A namespace separator is a single | between a prefix (or an empty
 		// prefix) and a local name. Attribute operators |= are handled above.
 		left := i-1
 		for left >= 0 && (cssNameByte(selector[left]) || selector[left] == '\\' || selector[left] == '*') { left-- }
 		prefixRaw := selector[left+1:i]
 		if prefixRaw == "" && (i == 0 || selector[i-1] != '[' && selector[i-1] != ' ' && selector[i-1] != '\t' && selector[i-1] != '\n') {
-			out.WriteByte(ch); continue
+			out.WriteByte(ch)
+			continue
 		}
 		right := i+1
-		if right < len(selector) && selector[right] == '*' { right++ } else {
+		if right < len(selector) && selector[right] == '*' {
+			right++
+		} else {
 			var ok bool
 			right, ok = cssIdentifierEnd(selector, right)
 			if !ok { return "", false }
 		}
 		localRaw := selector[i+1:right]
 		prefix := ""
-		if prefixRaw == "*" { prefix = "*" } else if prefixRaw != "" {
-			decoded, ok := decodeCSSIdentifierToken(prefixRaw); if !ok { return "", false }; prefix = decoded
+		if prefixRaw == "*" {
+			prefix = "*"
+		} else if prefixRaw != "" {
+			decoded, ok := decodeCSSIdentifierToken(prefixRaw)
+			if !ok { return "", false }
+			prefix = decoded
 		}
 		uri := ""
-		if prefix == "*" { uri = "*" } else {
+		if prefix == "*" {
+			uri = "*"
+		} else {
 			var exists bool
 			uri, exists = namespaces[prefix]
 			if !exists { return "", false }
 		}
 		local := localRaw
-		if localRaw != "*" { decoded, ok := decodeCSSIdentifierToken(localRaw); if !ok { return "", false }; local = decoded }
-		out.WriteString("{"+uri+"}"+local)
+		if localRaw != "*" {
+			decoded, ok := decodeCSSIdentifierToken(localRaw)
+			if !ok { return "", false }
+			local = decoded
+		}
+		out.WriteString("{" + uri + "}" + local)
 		i = right-1
 	}
 	if quote != 0 { return "", false }
