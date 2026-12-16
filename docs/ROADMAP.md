@@ -7303,3 +7303,9 @@ Added focused coverage to the existing consolidated test files:
 - `marker_test.go`: compact signed/fractional/exponent path data is compared against spaced equivalents with automatic Start/Mid/End Marker orientation.
 
 No new test file or production change. Status: authored, not executed. Next: cover mixed absolute/relative `T` and `S` sequences with repeated parameter groups, then test command-family transitions that must clear the previous smooth-control point.
+
+## 2026-12-16 — L463 smooth-control reset across command families
+
+Added paired parser and Marker tests in the existing module files. Quadratic `T` and cubic `S` commands are checked after switching from the other curve family and after arc/line commands. Each shorthand path is compared with an explicit curve whose first control point is the current point, verifying that unrelated stale reflection state is not reused.
+
+No new test file or production change. Status: authored, not executed. Next: test mixed absolute/relative repeated `T`/`S` sequences and transitions through closepath, horizontal/vertical lines, and move commands, including Marker endpoint direction.
