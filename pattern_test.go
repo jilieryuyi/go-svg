@@ -17111,3 +17111,33 @@ func TestPatternUseCustomPropertyCascadeWithinScopes(t *testing.T) {
 		t.Fatalf("inline !important did not resolve in use-host scope: %#v", got)
 	}
 }
+
+
+// Symbol instances clone the viewport root but retain the symbol's own
+// declarations as instance-local values; unrelated defs ancestors stay out.
+func TestPatternUseSymbolCustomPropertyInstanceBoundary(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+		<defs>
+			<linearGradient id="ancestor-red"><stop offset="0" stop-color="red"/><stop offset="1" stop-color="red"/></linearGradient>
+			<linearGradient id="symbol-green"><stop offset="0" stop-color="green"/><stop offset="1" stop-color="green"/></linearGradient>
+			<linearGradient id="host-blue"><stop offset="0" stop-color="blue"/><stop offset="1" stop-color="blue"/></linearGradient>
+			<g style="--paint:url(#ancestor-red)">
+				<symbol id="symbol-target" viewBox="0 0 4 4" style="--paint:url(#symbol-green)">
+					<rect width="4" height="4" fill="var(--paint, red)"/>
+				</symbol>
+			</g>
+			<pattern id="symbol-pattern" patternUnits="userSpaceOnUse" width="4" height="4">
+				<use href="#symbol-target" width="4" height="4" style="--paint:url(#host-blue)"/>
+			</pattern>
+		</defs>
+		<rect width="8" height="4" fill="url(#symbol-pattern)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil { t.Fatalf("render symbol use custom-property instance: %v", err) }
+	for _, point := range [][2]int{{1, 1}, {5, 1}} {
+		got := img.RGBAAt(point[0], point[1])
+		if got.G < 100 || got.R > 20 || got.B > 20 || got.A < 240 {
+			t.Errorf("symbol root custom property should win over host and original ancestor at %v: %#v", point, got)
+		}
+	}
+}
