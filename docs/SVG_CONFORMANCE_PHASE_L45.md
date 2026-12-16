@@ -69,3 +69,10 @@ Status: source and tests committed, but unverified. The Go test/vet toolchain wa
 Extended selector parsing/matching with descendant and child combinators and attribute selectors: presence, exact value, whitespace-token, language-prefix, prefix, suffix, and substring operators. Attribute selector specificity is counted at the class level. Grouped tests were added to the existing `color_test.go`.
 
 Not implemented: adjacent/general sibling combinators, pseudo-classes/elements, namespace-qualified selectors, CSS escapes, attribute case-sensitivity flags, and full CSS tokenization. Tests remain authored but unexecuted; formatting, Go tests, vet, and independent browser comparison are still pending.
+
+
+## L380 implementation progress — 2026-12-16
+
+Integrated stylesheet cascade into gradient custom-property lookup. The existing ancestor walk now checks each ancestor's matching stylesheet declaration as well as inline declarations, retaining custom-property case sensitivity and the intended inline/stylesheet important precedence. Added a grouped regression in `gradient_test.go` for a class-selected ancestor custom property and inherited `var()` resolution.
+
+Status: source and test committed; not executed. gofmt, focused/full Go tests, vet, and independent browser comparison remain outstanding.
