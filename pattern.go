@@ -729,12 +729,16 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 	// Cycle detection alone does not bound an acyclic chain in which each
 	// Pattern references a different nested Pattern. Apply the same document
 	// reference-depth limit to the active paint-server build stack.
-	if cache.buildingDefinitions[p.definitionID] || len(cache.buildingDefinitions) >= maxSVGReferenceDepth {
+	if cache.buildingDefinitions[p.definitionID] || activeSVGReferenceDepth(nil, nil, p.budget) >= maxSVGReferenceDepth {
 		p.budget.notePatternContextFailure()
 		return nil
 	}
 	cache.buildingDefinitions[p.definitionID] = true
-	defer delete(cache.buildingDefinitions, p.definitionID)
+	p.budget.activeReferenceScopes++
+	defer func() {
+		delete(cache.buildingDefinitions, p.definitionID)
+		p.budget.activeReferenceScopes--
+	}()
 	tileBounds, validTileBounds := patternContextTileBounds(p.width, p.height, p.scaleX, p.scaleY)
 	if !validTileBounds {
 		p.budget.notePatternContextFailure()
