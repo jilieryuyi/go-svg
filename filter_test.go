@@ -4576,9 +4576,14 @@ func TestSVGFilterPrimitiveRequiredInputBoundsConvolveMatrix(t *testing.T) {
 			transform: matrix{a: 0, b: 1, c: -1, d: 0}, want: image.Rect(17, 11, 24, 18), supported: true,
 		},
 		{
-			name: "duplicate edge mode requires global input",
+			name: "duplicate edge mode stays within local kernel support",
 			attrs: map[string]string{"kernelMatrix": "1", "order": "1", "edgeMode": "duplicate"},
-			transform: identity(), supported: false,
+			transform: identity(), want: image.Rect(19, 13, 22, 16), supported: true,
+		},
+		{
+			name: "mirror edge mode stays within local kernel support",
+			attrs: map[string]string{"kernelMatrix": "1", "order": "1", "edgeMode": "mirror"},
+			transform: identity(), want: image.Rect(19, 13, 22, 16), supported: true,
 		},
 		{
 			name: "wrap edge mode requires global input",
@@ -37053,5 +37058,43 @@ func TestSVGFilterHiddenPrimitiveDoesNotSuppressSourceGraphic(t *testing.T) {
 	}
 	if got := img.RGBAAt(1, 1); got.A != 0 {
 		t.Fatalf("unfiltered source position = %#v, want transparent", got)
+	}
+}
+
+
+// L580: only wrap crosses to the opposite edge; the other blur/convolution
+// edge modes have a finite dependency bounded by their local kernel support.
+func TestSVGFilterGaussianBlurRequiredInputBoundsByEdgeMode(t *testing.T) {
+	output := image.Rect(20, 14, 21, 15)
+	tests := []struct {
+		name      string
+		edgeMode  string
+		want      image.Rectangle
+		supported bool
+		wantError bool
+	}{
+		{name: "default none", want: image.Rect(17, 11, 24, 18), supported: true},
+		{name: "none", edgeMode: "none", want: image.Rect(17, 11, 24, 18), supported: true},
+		{name: "duplicate", edgeMode: "duplicate", want: image.Rect(17, 11, 24, 18), supported: true},
+		{name: "mirror", edgeMode: "mirror", want: image.Rect(17, 11, 24, 18), supported: true},
+		{name: "wrap", edgeMode: "wrap", supported: false},
+		{name: "invalid", edgeMode: "reflect", wantError: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			primitive := &svgNode{name: "feGaussianBlur", attrs: map[string]string{
+				"stdDeviation": "1", "edgeMode": tc.edgeMode,
+			}}
+			got, supported, err := filterPrimitiveRequiredInputBounds(primitive, output, identity())
+			if tc.wantError {
+				if err == nil || supported {
+					t.Fatalf("required bounds = %v supported=%v err=%v; want invalid edgeMode error", got, supported, err)
+				}
+				return
+			}
+			if err != nil || supported != tc.supported || (supported && got != tc.want) {
+				t.Fatalf("required bounds = %v supported=%v err=%v; want %v supported=%v", got, supported, err, tc.want, tc.supported)
+			}
+		})
 	}
 }
