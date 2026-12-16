@@ -6723,3 +6723,9 @@ Next: audit namespace-aware type selectors and structural pseudo-class sibling f
 Hardened An+B whitespace parsing and escaped/balanced `nth-child(... of ...)` clause scanning. Added grouped regressions for filtered selector-list sibling positions and namespace-aware `:nth-of-type()` behavior.
 
 Next: audit namespace-qualified universal selectors and escaped names.
+
+## 2026-12-16 — CSS namespace universal selectors L398
+
+Added tests for namespace-qualified universal type selectors and preserved escaped pipe characters in identifiers during namespace preprocessing.
+
+Next: audit escaped namespace prefixes and nested functional pseudo-class namespace resolution.
