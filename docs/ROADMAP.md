@@ -6915,3 +6915,18 @@ Plan:
 5. Document any intentionally unsupported host-layout behavior rather than claiming full CSS replaced-element sizing.
 
 Acceptance: standalone rendering has deterministic behavior without fabricating a containing block; intrinsic ratio rules follow SVG 2; unsupported host-layout percentage resolution is explicit.
+
+
+L419 implementation update (2026-12-16): documented the public `Options` contract explicitly: `Width` / `Height` are output raster pixel dimensions and are not an external CSS containing block. Root percentage dimensions are excluded from intrinsic width/height and therefore do not override the `viewBox` intrinsic ratio when one dimension of the output is inferred. When both raster dimensions are explicit, the supplied surface remains authoritative; with no viewBox and no absolute root dimension pair, the renderer retains its deterministic output-surface fallback rather than fabricating host layout. Root `auto` similarly uses the standalone raster fallback. Added grouped tests in the existing `svg2image_test.go` for percentage intrinsic-ratio fallback, explicit output surface, and auto fallback. No new test file. Go tests, gofmt, vet, and external renderer comparison remain unexecuted.
+
+## 2026-12-16 — L420 root SVG intrinsic dimension edge matrix
+
+Plan:
+
+1. Consolidate the root sizing behavior into an explicit matrix covering absolute length pairs, one absolute plus one percentage, two percentages, auto, omitted values, zero, negative, and viewBox absent/present.
+2. Check precedence between CSS-computed values and presentation attributes for each matrix row; distinguish invalid declaration fallback from unsupported units/functions.
+3. Audit non-finite and malformed numeric strings so they cannot be accepted as absolute intrinsic dimensions.
+4. Add table-driven tests in the existing `svg2image_test.go`; keep all root intrinsic sizing tests together and avoid another test file.
+5. Correct any mismatch between documented behavior and code, and mark only cases with deterministic assertions as covered.
+
+Acceptance: one readable table-driven matrix captures the current standalone API contract; malformed/unsupported values never become bogus intrinsic ratios; test-file count remains unchanged.
