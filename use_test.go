@@ -3511,3 +3511,49 @@ func TestUseSymbolContextPaintBoundsResolvePercentageGeometryInViewport(t *testi
 		}
 	}
 }
+
+
+// L640 — non-commuting transforms across an outer group, use host, and target subtree.
+func TestUseNestedNonCommutingTransformsMatchGeometryAndRaster(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="35" viewBox="0 0 40 35">
+		<defs>
+			<g id="transformed-target" transform="translate(2 1)">
+				<rect x="1" y="2" width="2" height="3" transform="scale(2 1)" fill="red"/>
+			</g>
+		</defs>
+		<g transform="translate(30 5) scale(2)">
+			<use href="#transformed-target" x="3" y="4" transform="rotate(90)"/>
+		</g>
+	</svg>`)
+	root, err := parseSVG(strings.NewReader(string(src)))
+	if err != nil {
+		t.Fatalf("parseSVG() error = %v", err)
+	}
+	target := root.children[0].children[0]
+	ids := map[string]*svgNode{"transformed-target": target}
+
+	bounds, err := nodeGeometryBoundsWithViewport(root, ids, make(map[string]bool), 40, 35, 16, 16)
+	if err != nil {
+		t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err)
+	}
+	if !bounds.valid || bounds.minX != 10 || bounds.minY != 19 || bounds.maxX != 16 || bounds.maxY != 27 {
+		t.Fatalf("nested transformed use bounds = %#v, want [10,19]-[16,27]", bounds)
+	}
+
+	img, err := Render(src, Options{Width: 40, Height: 35})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for _, point := range [][2]int{{10, 19}, {12, 22}, {15, 26}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.R < 200 || got.G > 30 || got.B > 30 || got.A < 240 {
+			t.Errorf("transformed use interior pixel %v = %#v, want opaque red", point, got)
+		}
+	}
+	for _, point := range [][2]int{{9, 22}, {16, 22}, {12, 18}, {12, 27}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("transformed use exterior pixel %v = %#v, want transparent", point, got)
+		}
+	}
+}
