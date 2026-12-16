@@ -4825,7 +4825,7 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 		}
 		return bounds, nil
 	}
-	if n.name == "rect" {
+	if n.name == "rect" || n.name == "foreignObject" {
 		x := svgViewportLength(svgGeometryProperty(n, "x"), 0, viewportWidth, shapeStyle.fontSize, rootFontSize)
 		y := svgViewportLength(svgGeometryProperty(n, "y"), 0, viewportHeight, shapeStyle.fontSize, rootFontSize)
 		w := svgViewportLength(svgGeometryProperty(n, "width"), 0, viewportWidth, shapeStyle.fontSize, rootFontSize)
@@ -5030,7 +5030,7 @@ func nodeGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string
 		viewportWidth, viewportHeight := 0.0, 0.0
 		if budget != nil { viewportWidth, viewportHeight = budget.viewportWidth, budget.viewportHeight }
 		return nodeGeometryBoundsWithViewport(n, nil, useStack, viewportWidth, viewportHeight, 16, 16, budget)
-	case "rect":
+	case "rect", "foreignObject":
 		viewportWidth, viewportHeight := 0.0, 0.0
 		if budget != nil {
 			viewportWidth, viewportHeight = budget.viewportWidth, budget.viewportHeight
