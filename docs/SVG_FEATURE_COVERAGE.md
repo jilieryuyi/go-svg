@@ -386,3 +386,17 @@ Bounded source audit against SVG 1.1 Second Edition Chapter 8 (Paths) and Chapte
 | Polyline / polygon geometry | Partial | `geometry_bounds_test.go` | Points grammar, malformed pairs, implicit closure and fill semantics |
 
 These are clause inventory rows, not acceptance claims. Full test execution and independent-renderer comparison remain outstanding.
+
+
+## L408 — Coordinate systems / viewBox / transforms (2026-12-16)
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| viewBox syntax and finite four-number parsing | Partial | `parseViewBox`; `viewbox_parser_test.go` | Full normative invalid-value behavior and root/nested rendering integration |
+| preserveAspectRatio alignment keywords | Partial | `parsePreserveAspectRatio`; `viewbox_parser_test.go` | `defer` applicability and element-specific behavior |
+| preserveAspectRatio meet/slice/none mapping | Partial | New all-nine-alignment matrix cases in `viewbox_parser_test.go` | Clipping and integration behavior across all destination bounds |
+| Nested SVG viewport size/origin | Partial | `nestedSVGViewportSizeInParent`; `nestedSVGViewportOrigin` | Unit suffixes, negative/malformed dimensions, transformed parent percentage basis |
+| Transform list composition | Partial | `transform_test.go` | SVG 2 transform property/origin and full rendering interactions |
+
+No overall SVG coverage percentage is inferred from these bounded rows.
+
