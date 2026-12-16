@@ -7536,3 +7536,15 @@ Keep all Marker regressions in the existing `marker_test.go`; do not create anot
 - Update the feature inventory with the named regression. Keep the test grouped with existing Marker coverage and do not claim execution or reference-renderer acceptance unless performed.
 
 Status: added `TestRenderMarkersAreVisibleOnAllSVGBasicShapes` to the existing `marker_test.go`, using a single shared fixture and the existing red-pixel helper. The test checks visible marker-start/end artwork for all six basic-shape families and marker-mid on polyline, polygon, and rect. Updated `SVG_FEATURE_COVERAGE.md` with the targeted evidence. No production change was made. Tests remain unexecuted in this workflow; all assertions require local Go verification. Next: review marker overflow default/explicit values and marker viewport clipping under non-uniform scale plus rotation, then add only the missing conformance cases to `marker_test.go`.
+
+
+## 2026-12-16 — L499 Marker overflow default under affine transforms
+
+Keep Marker cases in `marker_test.go`.
+
+- Compare omitted `overflow` with explicit `overflow="hidden"` using pixel-identical output.
+- Verify `overflow="visible"` paints beyond the marker viewport.
+- Exercise the same fixture beneath composed rotation, non-uniform scale, and shear so clipping is tested in transformed viewport space.
+- Reuse the existing image equality helper and keep the test in the consolidated Marker file.
+
+Status: added `TestRenderMarkerOverflowDefaultsToHiddenUnderAffineTransforms` to `marker_test.go`. It compares omitted and explicit hidden overflow and checks that visible overflow paints a larger red region under composed affine transforms. Updated the Marker feature inventory. No production change was made because the current marker viewport path already clips every value except explicit visible. Tests remain unexecuted; verify the expected SVG default against the normative specification and run the focused Marker suite before treating this behavior as accepted. Next: audit marker placement and viewport clipping when the marker host has non-uniform scale composed with rotation and shear, including start/mid/end on a closed basic shape.
