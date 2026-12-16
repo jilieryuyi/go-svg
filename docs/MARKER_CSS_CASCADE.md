@@ -23,3 +23,24 @@ Implementation:
 4. Continue the broader SVG 1.1/SVG 2 gap matrix; do not claim 100% protocol coverage from implementation-specific regression counts alone.
 
 Keep related Marker cases together in `marker_test.go` unless a genuinely separate fixture or helper module justifies another file.
+
+
+## Increment: `revert-layer` restores presentation hints
+
+A cascade audit found that Marker presentation attributes were grouped into the same synthetic unlayered bucket as stylesheet and inline declarations. When an unlayered stylesheet declaration used `revert-layer`, excluding that bucket also discarded the presentation hint, even though presentation attributes are lower-priority author declarations that should become visible again.
+
+Implementation:
+- Give presentation hints a distinct synthetic cascade bucket below author stylesheet layers.
+- Keep the shorthand presentation attribute `marker` in that bucket alongside the three longhand presentation attributes.
+- Add four focused cases to the existing `marker_test.go`: `marker-start`, `marker-mid`, `marker-end`, and the `marker` shorthand. Each checks that unlayered `revert-layer` exposes the presentation hint rather than retaining an inherited value.
+
+Validation:
+- **Committed; not locally executed.** The regression cases are authored but have not been run in this environment.
+- This increment does not establish complete `revert-layer` conformance. Important declarations, named/nested layers, inline declarations, and interactions among shorthand and longhand declarations remain in the audit queue.
+
+## Updated next steps
+
+1. Extend the `revert-layer` matrix to important declarations and named/nested layers for all three longhands and shorthand.
+2. Verify inline `revert-layer` behavior with both stylesheet and presentation-hint fallback.
+3. Test shorthand/longhand ordering and inheritance through `<g>`, `<use>`, and nested `<svg>`.
+4. Run focused Marker tests, the complete Go suite, and `go vet` when execution is available; compare representative cases with a named independent SVG renderer.
