@@ -3952,3 +3952,8 @@ Extend the existing filter image decoder regressions for RFC 2397 omitted media 
 ## L333 — Shared Data URI metadata parsing (2026-12-16)
 
 Extracted `parseSVGDataURIHeader` and routed ordinary embedded images plus feImage raster/SVG dispatch and validation through it. The helper centralizes case-insensitive `data:` and `;base64` handling, MIME parameter parsing, media-type normalization, and comma/payload splitting. Image decoding, SVG document parsing, encoded/decoded byte limits, and the distinct temporary-pixel budgets remain caller-owned. Existing image and filter test modules already cover MIME parameters, case variants, missing media type, and malformed inputs. Runtime Go tests and formatting remain pending.
+
+
+## L334 — Same-document fragment identifier regression coverage (2026-12-16)
+
+Added focused tests for fragment-only URI decoding: ASCII IDs, percent-encoded punctuation, percent-encoded UTF-8 identifiers, literal plus preservation, empty fragments, malformed percent escapes, and rejection of non-fragment-only references. Added href precedence tests covering modern `href`, legacy `xlink:href` fallback, whitespace trimming, and the important rule that an explicitly present empty `href` does not fall back to `xlink:href`. Tests are consolidated in the existing filter image test module. Runtime execution pending.
