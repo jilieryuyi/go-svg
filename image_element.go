@@ -18,29 +18,40 @@ import (
 	"strings"
 )
 
+// parseSVGDataURIHeader centralizes RFC 2397 metadata parsing for image and
+// feImage resources. Resource decoding and budgets remain caller-specific.
+func parseSVGDataURIHeader(uri string) (mediaType, payload string, base64Encoded bool, err error) {
+	if len(uri) < len("data:") || !strings.EqualFold(uri[:len("data:")], "data:") {
+		return "", "", false, errors.New("invalid SVG data URI scheme")
+	}
+	meta, payload, ok := strings.Cut(uri[len("data:"):], ",")
+	if !ok {
+		return "", "", false, errors.New("invalid SVG data URI: missing comma separator")
+	}
+	base64Encoded = strings.HasSuffix(strings.ToLower(meta), ";base64")
+	if base64Encoded {
+		meta = meta[:len(meta)-len(";base64")]
+	}
+	mediaType, _, err = mime.ParseMediaType(meta)
+	if err != nil {
+		return "", "", false, fmt.Errorf("invalid SVG data URI MIME type: %w", err)
+	}
+	return strings.ToLower(mediaType), payload, base64Encoded, nil
+}
+
 // decodeEmbeddedSVGImage accepts bounded RFC 2397 data URIs. The renderer
 // never performs network or filesystem access while processing SVG.
 func decodeEmbeddedSVGImage(uri string, budget *temporarySurfaceBudget, targetWidth, targetHeight float64) (image.Image, func(), error) {
 	if budget == nil {
 		return nil, nil, errors.New("nil temporary surface budget for embedded SVG image")
 	}
-	if !strings.HasPrefix(strings.ToLower(uri), "data:") {
-		return nil, nil, errors.New("external SVG image references are not supported")
-	}
-	meta, payload, ok := strings.Cut(uri[5:], ",")
-	if !ok {
-		return nil, nil, errors.New("invalid SVG image data URI: missing comma separator")
-	}
-	base64Encoded := strings.HasSuffix(strings.ToLower(meta), ";base64")
-	mediaTypeHeader := meta
-	if base64Encoded {
-		mediaTypeHeader = meta[:len(meta)-len(";base64")]
-	}
-	mediaType, _, err := mime.ParseMediaType(mediaTypeHeader)
+	mediaType, payload, base64Encoded, err := parseSVGDataURIHeader(uri)
 	if err != nil {
-		return nil, nil, fmt.Errorf("invalid SVG image data MIME type: %w", err)
+		if !strings.HasPrefix(strings.ToLower(uri), "data:") {
+			return nil, nil, errors.New("external SVG image references are not supported")
+		}
+		return nil, nil, fmt.Errorf("invalid SVG image data URI: %w", err)
 	}
-	mediaType = strings.ToLower(mediaType)
 	if strings.ContainsAny(payload, "\r\n") {
 		return nil, nil, errors.New("invalid SVG image data URI: line breaks are not permitted")
 	}
