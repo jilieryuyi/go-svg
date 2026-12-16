@@ -7526,6 +7526,13 @@ Added a focused Marker regression for negative rectangle dimensions and negative
 Fixed a missing Marker dispatch in the `rect`, `circle`, and `ellipse` rendering branches. Each now invokes `renderMarkers` with its generated closed outline after fill/stroke painting. Added a differential regression comparing rect marker-start/mid/end with equivalent Path geometry under nested group transforms and element skew. This audit also means earlier basic-shape Marker parity tests must be re-run: before this fix, those branches could produce matching images without painting markers. Tests remain unexecuted. Next: verify actual Marker placement on all six SVG basic shapes, then expand transform and clipping interactions.
 
 
+## 2026-12-16 — L498 Basic-shape Marker visibility regression
+
+Added a non-parity-based regression requiring red marker pixels and a changed raster when marker attributes are enabled for all six SVG basic shapes. This prevents empty-output false positives in equivalent-Path comparisons. No production code changed in this slice. Tests are authored but not executed. Next: add location/orientation assertions for closed shapes and validate marker placement at their closure seams.
+
+
+
+
 ## 2026-12-16 — L499 Marker overflow default under affine transforms
 
 Keep Marker cases in `marker_test.go`.
@@ -7536,11 +7543,6 @@ Keep Marker cases in `marker_test.go`.
 - Reuse the existing image equality helper and keep the test in the consolidated Marker file.
 
 Status: added `TestRenderMarkerOverflowDefaultsToHiddenUnderAffineTransforms` to `marker_test.go`. It compares omitted and explicit hidden overflow and checks that visible overflow paints a larger red region under composed affine transforms. Updated the Marker feature inventory. No production change was made because the current marker viewport path already clips every value except explicit visible. Tests remain unexecuted; verify the expected SVG default against the normative specification and run the focused Marker suite before treating this behavior as accepted. Next: audit marker placement and viewport clipping when the marker host has non-uniform scale composed with rotation and shear, including start/mid/end on a closed basic shape.
-
-
-## 2026-12-16 — L498 Basic-shape Marker visibility regression
-
-Added a non-parity-based regression requiring red marker pixels and a changed raster when marker attributes are enabled for all six SVG basic shapes. This prevents empty-output false positives in equivalent-Path comparisons. No production code changed in this slice. Tests are authored but not executed. Next: add location/orientation assertions for closed shapes and validate marker placement at their closure seams.
 
 
 ## 2026-12-16 — L500 Explicit marker overflow values
