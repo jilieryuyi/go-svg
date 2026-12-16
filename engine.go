@@ -1016,28 +1016,34 @@ func mapSRGBGamutOKLCH(encoded [3]float64) [3]float64 {
  return encodeLinearSRGB(currentClip)
 }
 
-func parseCSSLabColor(name string, fields []string, alpha float64) color.Color {
-	if len(fields) != 3 { return nil }
+func parseCSSLabColorFloat(name string, fields []string, alpha float64) ([4]float64, bool) {
+	var result [4]float64
+	if len(fields) != 3 { return result, false }
 	lightnessScale := 100.0
 	if name == "oklab" || name == "oklch" { lightnessScale = 1 }
 	L, ok := parseCSSLabComponent(fields[0], lightnessScale)
-	if !ok { return nil }
+	if !ok { return result, false }
 	L = math.Max(0, math.Min(lightnessScale, L))
-	// Do not collapse the lightness endpoints to black/white before parsing
-	// chromatic components: Lab and OKLab permit non-zero a/b at L=0 or 1.
+	// Do not collapse lightness endpoints before parsing chromatic components.
 	var a, b float64
 	if name == "lab" || name == "oklab" {
 		axisScale := 125.0
 		if name == "oklab" { axisScale = 0.4 }
-		a, ok = parseCSSLabComponent(fields[1], axisScale); if !ok { return nil }
-		b, ok = parseCSSLabComponent(fields[2], axisScale); if !ok { return nil }
+		a, ok = parseCSSLabComponent(fields[1], axisScale)
+		if !ok { return result, false }
+		b, ok = parseCSSLabComponent(fields[2], axisScale)
+		if !ok { return result, false }
 	} else {
 		chromaScale := 150.0
 		if name == "oklch" { chromaScale = 0.4 }
-		chroma, valid := parseCSSLabComponent(fields[1], chromaScale); if !valid { return nil }
+		chroma, valid := parseCSSLabComponent(fields[1], chromaScale)
+		if !valid { return result, false }
 		chroma = math.Max(0, chroma)
 		hue := 0.0
-		if !strings.EqualFold(fields[2], "none") { var valid bool; hue, valid = parseHue(fields[2]); if !valid { return nil } }
+		if !strings.EqualFold(fields[2], "none") {
+			hue, valid = parseHue(fields[2])
+			if !valid { return result, false }
+		}
 		radians := hue * 2 * math.Pi
 		a, b = chroma*math.Cos(radians), chroma*math.Sin(radians)
 	}
@@ -1048,11 +1054,16 @@ func parseCSSLabColor(name string, fields []string, alpha float64) color.Color {
 		rgb = cssOKLabToSRGB(L, a, b)
 	}
 	rgb = mapSRGBGamutOKLCH(rgb)
+	result = [4]float64{clampUnit(rgb[0]), clampUnit(rgb[1]), clampUnit(rgb[2]), clampUnit(alpha)}
+	return result, true
+}
+
+func parseCSSLabColor(name string, fields []string, alpha float64) color.Color {
+	rgba, ok := parseCSSLabColorFloat(name, fields, alpha)
+	if !ok { return nil }
 	return color.NRGBA{
-		R:uint8(clampUnit(rgb[0])*255+0.5),
-		G:uint8(clampUnit(rgb[1])*255+0.5),
-		B:uint8(clampUnit(rgb[2])*255+0.5),
-		A:uint8(clampUnit(alpha)*255+0.5),
+		R: uint8(rgba[0]*255+0.5), G: uint8(rgba[1]*255+0.5),
+		B: uint8(rgba[2]*255+0.5), A: uint8(rgba[3]*255+0.5),
 	}
 }
 
@@ -1063,10 +1074,26 @@ func parseCSSLabColor(name string, fields []string, alpha float64) color.Color {
 func parseCSSColorFunctionFloat(raw string) ([4]float64, bool) {
 	var result [4]float64
 	value := strings.TrimSpace(strings.ToLower(raw))
-	if !strings.HasPrefix(value, "color(") || !strings.HasSuffix(value, ")") {
-		return result, false
+	if !strings.HasSuffix(value, ")") { return result, false }
+	open := strings.IndexByte(value, '(')
+	if open <= 0 { return result, false }
+	name := strings.TrimSpace(value[:open])
+	if name == "lab" || name == "lch" || name == "oklab" || name == "oklch" {
+		body := strings.Fields(strings.ReplaceAll(value[open+1:len(value)-1], "/", " / "))
+		slash := -1
+		for i, field := range body {
+			if field == "/" { if slash >= 0 { return result, false }; slash = i }
+		}
+		alpha := 1.0
+		if slash >= 0 {
+			if slash+2 != len(body) { return result, false }
+			parsed, ok := parseCSSAlpha(body[slash+1]); if !ok { return result, false }; alpha = parsed
+			body = body[:slash]
+		}
+		return parseCSSLabColorFloat(name, body, alpha)
 	}
-	fields := strings.Fields(strings.ReplaceAll(value[6:len(value)-1], "/", " / "))
+	if name != "color" { return result, false }
+	fields := strings.Fields(strings.ReplaceAll(value[open+1:len(value)-1], "/", " / "))
 	slash := -1
 	for i, field := range fields {
 		if field == "/" {
