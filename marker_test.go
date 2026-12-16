@@ -1497,3 +1497,36 @@ func TestClosedPathMarkerOrientationAcrossConsecutiveLeadingZeroLengthSegments(t
 		}
 	}
 }
+
+
+// L428 — trailing and interior zero-length runs in closed paths inherit
+// the nearest non-zero incoming/outgoing directions without crossing paths.
+func TestClosedPathMarkerOrientationAcrossTrailingAndInteriorZeroLengthRuns(t *testing.T) {
+	tests := []struct {
+		name  string
+		d     string
+		index int
+		want  float64
+	}{
+		{name: "trailing zero vertex wraps to closing segment", d: "M0 0 L10 0 L10 10 L10 10 Z", index: 3, want: 157.5},
+		{name: "first vertex in interior zero run", d: "M0 0 L10 0 L10 0 L10 0 L10 10 Z", index: 2, want: 45},
+		{name: "second vertex in interior zero run", d: "M0 0 L10 0 L10 0 L10 0 L10 10 Z", index: 3, want: 45},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			paths, err := parsePath(tt.d)
+			if err != nil {
+				t.Fatalf("parsePath(%q) error = %v", tt.d, err)
+			}
+			if len(paths) != 1 || !paths[0].closed {
+				t.Fatalf("paths = %#v, want one closed subpath", paths)
+			}
+			sub := paths[0]
+			got := markerOrientation("auto", sub.vertices, sub.incoming, sub.outgoing, tt.index, sub.closed, 1)
+			if math.Abs(got-tt.want) > 1e-9 {
+				t.Errorf("marker angle at vertex %d = %v, want %v; vertices=%#v incoming=%#v outgoing=%#v",
+					tt.index, got, tt.want, sub.vertices, sub.incoming, sub.outgoing)
+			}
+		})
+	}
+}
