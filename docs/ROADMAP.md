@@ -6166,3 +6166,14 @@ Added two exact image-parity regressions in `use_context_paint_pattern_transform
 Each compares a direct Pattern-painted target against an equivalent nested-`<use>` target consuming the same paint server through `context-fill` or `context-stroke`. The fixtures combine Pattern `patternTransform` translation/rotation/non-uniform scaling with a separately composed nested-use skew and outer translation/rotation. Whole-image pixel equality avoids relying on a few hand-picked samples.
 
 Status: regression source committed; not executed. This does not establish implementation correctness or independent renderer parity. Next: execute these tests and the accumulated Pattern/context-paint suite; investigate any mismatch before expanding to nested SVG viewport boundaries and inherited Pattern transforms.
+
+
+### SVG protocol increment — L310 Pattern transform inheritance through href
+
+Added two whole-image pixel-parity regressions in `use_context_paint_pattern_transform_nested_href_render_test.go`:
+- `TestPatternHrefInheritsPatternTransformFromReferencedPattern` checks that a derived Pattern with no local `patternTransform` renders equivalently to its referenced base Pattern.
+- `TestPatternHrefLocalPatternTransformOverridesReferencedValue` checks that a locally specified transform takes precedence over the referenced Pattern's transform while inherited content and units remain available.
+
+Both compare rendered output against an explicit equivalent Pattern definition, rather than sampling a few selected pixels.
+
+Status: authored and committed; not executed. No claim of complete Pattern href conformance or renderer parity. Next: execute L309–L310 and the existing Pattern href suite; then audit multi-hop Pattern href chains, cycle handling, and transform-list parsing/ordering.
