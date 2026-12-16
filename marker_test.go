@@ -5920,3 +5920,49 @@ func TestMarkerOverflowControlsViewportClipping(t *testing.T) {
 		t.Errorf("overflow=visible lost content inside the Marker viewport at (14,20): %#v", visibleInside)
 	}
 }
+
+
+// L526 — Pattern transforms inside Marker content must compose with the
+// Marker placement transform for differently oriented host paths.
+func TestMarkerPatternTransformComposesWithMarkerOrientation(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="40">
+		<defs>
+			<pattern id="marker-diagonal-pattern" patternUnits="userSpaceOnUse"
+				patternContentUnits="userSpaceOnUse" width="4" height="4"
+				patternTransform="rotate(45)">
+				<rect width="2" height="4" fill="red"/>
+				<rect x="2" width="2" height="4" fill="blue"/>
+			</pattern>
+			<marker id="transformed-pattern-marker" markerUnits="userSpaceOnUse"
+				markerWidth="12" markerHeight="12" viewBox="0 0 12 12"
+				refX="0" refY="6" orient="auto">
+				<rect width="12" height="12" fill="url(#marker-diagonal-pattern)"/>
+			</marker>
+		</defs>
+		<path d="M8 10 H20" fill="none" stroke="none" marker-end="url(#transformed-pattern-marker)"/>
+		<path d="M32 32 V20" fill="none" stroke="none" marker-end="url(#transformed-pattern-marker)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 48, Height: 40})
+	if err != nil {
+		t.Fatalf("Render(Marker Pattern transform composition): %v", err)
+	}
+	countColor := func(bounds image.Rectangle, want color.NRGBA) int {
+		count := 0
+		for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+			for x := bounds.Min.X; x < bounds.Max.X; x++ {
+				if got := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA); got == want {
+					count++
+				}
+			}
+		}
+		return count
+	}
+	for name, bounds := range map[string]image.Rectangle{
+		"horizontal Marker": image.Rect(18, 3, 34, 19),
+		"vertical Marker":   image.Rect(25, 14, 41, 30),
+	} {
+		if red, blue := countColor(bounds, color.NRGBA{R: 255, A: 255}), countColor(bounds, color.NRGBA{B: 255, A: 255}); red == 0 || blue == 0 {
+			t.Errorf("%s did not retain both transformed Pattern colors (red=%d blue=%d)", name, red, blue)
+		}
+	}
+}
