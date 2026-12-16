@@ -1,6 +1,10 @@
 package svg2image
 
-import "testing"
+import (
+	"fmt"
+	"strings"
+	"testing"
+)
 
 func TestUseReferenceCycleWithNestedViewportFilterAndClipPathIsBounded(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="0 0 12 8">
@@ -44,10 +48,10 @@ func TestUseReferenceCycleWithNestedViewportFilterAndClipPathIsBounded(t *testin
 func TestUseReferenceDepthLimitWithSymbolAndNestedViewport(t *testing.T) {
 	var source strings.Builder
 	source.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2" viewBox="0 0 2 2"><defs>`)
-	for i := 0; i < maxSVGReferenceDepth; i++ {
+	for i := 0; i < maxSVGReferenceDepth-1; i++ {
 		fmt.Fprintf(&source, `<symbol id="symbol-%d" viewBox="0 0 2 2"><svg width="2" height="2" viewBox="0 0 2 2"><use href="#symbol-%d"/></svg></symbol>`, i, i+1)
 	}
-	fmt.Fprintf(&source, `<symbol id="symbol-%d" viewBox="0 0 2 2"><rect width="2" height="2" fill="red"/></symbol>`, maxSVGReferenceDepth)
+	fmt.Fprintf(&source, `<symbol id="symbol-%d" viewBox="0 0 2 2"><rect width="2" height="2" fill="red"/></symbol>`, maxSVGReferenceDepth-1)
 	source.WriteString(`</defs><use href="#symbol-0" width="2" height="2"/></svg>`)
 	opts := DefaultOptions()
 	opts.Width, opts.Height = 2, 2
