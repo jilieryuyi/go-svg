@@ -3213,4 +3213,12 @@ Added `TestSVGFilterAuxiliaryScratchReusePreservesInputs` to the existing `filte
 
 This is source-level regression evidence only. Runtime Go tests, `go vet ./...`, and independent-renderer comparison remain pending; no protocol coverage percentage is inferred.
 
-Next: L579 — audit filter input dependency and default-input resolution against primitive execution for single-input, two-input, merge, and built-in inputs. Concentrate on `feDisplacementMap` secondary-input handling, omitted versus explicit input names, forward/unresolved result fallback, and repeated named-result consumers. Add only missing grouped cases to `filter_test.go`; do not enable input-region cropping unless the dependency and subregion analysis is proven conservative for every supported primitive.
+## L579 — Filter input dependency and default-input conformance (2026-12-16)
+
+Audited the dependency planner, execution lookup, and SourceGraphic preallocation decision against the supported primitive input slots. Existing grouped tests already cover all built-in inputs, `feDisplacementMap`'s independent `in2`, omitted and explicit inputs, forward/unresolved result fallback, merge-node input lists, defined-empty named regions, repeated result names, and downstream consumers.
+
+The audit found a concrete mismatch: `filterNeedsSourceGraphic` counted a leading `display:none` primitive when deciding whether the first rendered primitive needed the original SourceGraphic. Execution and dependency planning correctly skip hidden primitives. A hidden input-independent primitive followed by an `feOffset` with omitted `in` could therefore suppress SourceGraphic allocation even though the offset's actual default input is SourceGraphic. Updated the preallocation scan to skip `display:none` primitives, matching execution order, and added `TestSVGFilterHiddenPrimitiveDoesNotSuppressSourceGraphic` to the existing `filter_test.go` with both a direct decision assertion and a public Render pixel regression.
+
+No new test file was created. This is source-level regression evidence only; runtime Go tests, `go vet ./...`, and independent-renderer comparison remain pending. No protocol coverage percentage is inferred.
+
+Next: L580 — audit reverse filter input-region propagation for edge-extended sampling. Cross-check `feGaussianBlur` and `feConvolveMatrix` under `duplicate`, `wrap`, `mirror`, and `none`, including transformed sampling and primitive subregion clipping. Preserve conservative full-input requirements wherever a safe bounded region cannot be proven; add only missing grouped cases to `filter_test.go`.
