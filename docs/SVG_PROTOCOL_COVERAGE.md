@@ -2551,3 +2551,18 @@ Gradient `var()` lookup now preserves custom-property case sensitivity. A cyclic
 The existing inline/presentation-attribute path now has grouped regression source in `gradient_test.go` for root and intermediate-ancestor custom-property inheritance, nearest-declaration precedence, stop-local overrides, and inherited root `currentColor` with fractional RGBA channels. This does not establish stylesheet cascade support. Tests remain unexecuted; gofmt, focused/full Go tests, vet, and independent renderer comparison are outstanding.
 
 Next protocol increment: integrate bounded `<style>` stylesheet rules into shared computed-style resolution, starting with type/class/ID selectors, specificity, source order, and `!important`. Keep gradient tests in `gradient_test.go`.
+
+
+### L378 — initial SVG stylesheet cascade (2026-12-16)
+
+Implemented an initial bounded stylesheet path in the shared style lookup:
+- retain character data from SVG `style` elements, with a 1 MiB per-element bound;
+- collect style rules in document order;
+- match compound type, universal, class, ID, and combined type/class/ID selectors;
+- select declarations by importance, specificity, then source order;
+- apply stylesheet declarations above presentation attributes and below ordinary inline declarations, while honoring stylesheet `!important` over inline normal declarations;
+- route `styleFor` property lookup through the shared cascade path.
+
+Grouped regressions were added to existing `color_test.go` for selector specificity, inline precedence, source order, and `!important`. No new test file was added.
+
+Known exclusions: descendant/child/sibling combinators, attribute selectors, pseudo-classes, escaped identifiers, at-rules, media queries, external stylesheets, and full CSS tokenization are not implemented. The current parser is a deliberately limited static subset, not full CSS conformance. Tests are authored but not executed; gofmt, focused/full Go tests, vet, and browser comparison remain outstanding.
