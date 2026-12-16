@@ -2917,6 +2917,8 @@ func TestSVGGeometryInvalidCSSDeclarationsAreIgnored(t *testing.T) {
 			#inlineFallback { width: 13px }
 			#malformedFallback { width: banana }
 			#unitlessFallback { width: 5 }
+		#sameRuleFallback { width: 9px; width: banana }
+		#negativeX { x: -2px }
 			#negativeRadius { r: -2px }
 			#negativeRX { rx: -3px }
 			#negativeRY { ry: -4px }
@@ -2925,6 +2927,8 @@ func TestSVGGeometryInvalidCSSDeclarationsAreIgnored(t *testing.T) {
 		<rect id="inlineFallback" width="20" height="10" style="width:-1px"/>
 		<rect id="malformedFallback" class="fallback" width="20" height="10" style="width:banana"/>
 		<rect id="unitlessFallback" class="fallback" width="20" height="10" style="width:5"/>
+		<rect id="sameRuleFallback" width="20" height="10"/>
+		<rect id="negativeX" x="0" width="20" height="10"/>
 		<circle id="negativeRadius" r="8"/>
 		<rect id="negativeRX" rx="8" ry="8" width="20" height="20"/>
 		<rect id="negativeRY" rx="8" ry="8" width="20" height="20"/>
@@ -2949,6 +2953,8 @@ func TestSVGGeometryInvalidCSSDeclarationsAreIgnored(t *testing.T) {
 		{"inlineFallback", "width", "-1px", true},
 		{"malformedFallback", "width", "12px", true},
 		{"unitlessFallback", "width", "12px", true},
+		{"sameRuleFallback", "width", "9px", true},
+		{"negativeX", "x", "-2px", true},
 		{"negativeRadius", "r", "-2px", true},
 		{"negativeRX", "rx", "-3px", true},
 		{"negativeRY", "ry", "-4px", true},
