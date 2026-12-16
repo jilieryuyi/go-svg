@@ -608,3 +608,11 @@ This slice does not claim complete closed-path marker conformance.
 | Feature slice | Status | Evidence | Remaining gap |
 |---|---|---|---|
 | Consecutive leading zero-length segments retain distinct marker vertices while inheriting the wrapped closing tangent | Regression test authored; unverified | `marker_test.go` — `TestClosedPathMarkerOrientationAcrossConsecutiveLeadingZeroLengthSegments` | Execute; verify pixel placement and trailing/consecutive zero-length variants |
+
+
+## L428 — Trailing and interior zero-length runs in closed marker paths
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Trailing zero-length vertex inherits incoming direction and wraps outgoing lookup across closepath | Regression test authored; unverified | `marker_test.go` — `TestClosedPathMarkerOrientationAcrossTrailingAndInteriorZeroLengthRuns` | Execute and compare against SVG 2 reference behavior |
+| Interior consecutive zero-length vertices inherit nearest non-zero directions on both sides | Regression test authored; unverified | Same table-driven test | Execute; add rendered marker placement checks |
