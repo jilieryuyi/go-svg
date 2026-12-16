@@ -10360,3 +10360,48 @@ func TestMarkerCascadeInlineRevertLayerExposesNamedLayer(t *testing.T) {
 		t.Fatalf("inline marker-end revert-layer = %q, want named-layer value", got)
 	}
 }
+
+
+// Reopening a named parent layer must preserve its existing child-layer
+// identities and first-declaration order. Dotted layer-order statements must
+// establish the same nested order before the corresponding blocks are parsed.
+func TestMarkerCascadeRepeatedNestedAndDottedLayerOrder(t *testing.T) {
+	tests := []struct {
+		name, property, stylesheet, want string
+	}{
+		{
+			name: "reopened parent retains nested sibling order",
+			property: "marker-start",
+			stylesheet: "@layer components { @layer base { .shape { marker-start: url(#base); } } } @layer components { @layer theme { .shape { marker-start: revert-layer; } } }",
+			want: "url(#base)",
+		},
+		{
+			name: "dotted nested order controls important rollback",
+			property: "marker-mid",
+			stylesheet: "@layer components.theme, components.base; @layer components.theme { .shape { marker-mid: revert-layer !important; } } @layer components.base { .shape { marker-mid: url(#base) !important; } }",
+			want: "url(#base)",
+		},
+		{
+			name: "dotted nested order controls normal winner",
+			property: "marker-end",
+			stylesheet: "@layer components.theme, components.base; @layer components.theme { .shape { marker-end: url(#theme); } } @layer components.base { .shape { marker-end: revert-layer; } }",
+			want: "url(#theme)",
+		},
+		{
+			name: "repeated nested statement does not create a new layer",
+			property: "marker-start",
+			stylesheet: "@layer components { @layer base { .shape { marker-start: url(#first); } } } @layer components { @layer base { .shape { marker-start: revert-layer; } } }",
+			want: "url(#inherited)",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			root := &svgNode{name: "svg", attrs: map[string]string{}, children: []*svgNode{}}
+			root.children = append(root.children, &svgNode{name: "style", parent: root, text: tt.stylesheet})
+			node := &svgNode{name: "path", parent: root, attrs: map[string]string{"class": "shape"}}
+			if got := markerCascadeProperty(node, tt.property, "url(#inherited)"); got != tt.want {
+				t.Fatalf("%s repeated/dotted layer result = %q, want %q", tt.property, got, tt.want)
+			}
+		})
+	}
+}
