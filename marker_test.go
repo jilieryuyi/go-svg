@@ -4637,3 +4637,40 @@ func TestRenderMarkerInheritanceThroughUseInstance(t *testing.T) {
 		marker-start="url(#m)" marker-mid="url(#m)" marker-end="url(#m)"/>`)
 	assertMarkerImagesEqual(t, instanced, direct, "marker shorthand inherited from use into referenced path")
 }
+
+
+// L510 — zero-size basic shapes are disabled and cannot emit vertex markers.
+func TestRenderZeroSizeBasicShapesDoNotRenderMarkers(t *testing.T) {
+	tests := []struct {
+		name, element string
+	}{
+		{"zero-width rectangle", `<rect x="12" y="12" width="0" height="8"/>`},
+		{"zero-height rectangle", `<rect x="12" y="12" width="8" height="0"/>`},
+		{"zero-radius circle", `<circle cx="16" cy="16" r="0"/>`},
+		{"zero-x-radius ellipse", `<ellipse cx="16" cy="16" rx="0" ry="5"/>`},
+		{"zero-y-radius ellipse", `<ellipse cx="16" cy="16" rx="5" ry="0"/>`},
+	}
+	render := func(t *testing.T, content string) image.Image {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32">
+			<defs><marker id="m" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6"
+				viewBox="0 0 6 6" refX="3" refY="3" orient="auto">
+				<rect width="6" height="6" fill="red"/>
+			</marker></defs>
+			` + content + `
+		</svg>`)
+		img, err := Render(src, Options{Width: 32, Height: 32})
+		if err != nil {
+			t.Fatalf("Render() content %q: %v", content, err)
+		}
+		return img
+	}
+	blank := render(t, "")
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := render(t, strings.TrimSuffix(tt.element, "/>")+` fill="none" stroke="none"
+				marker-start="url(#m)" marker-mid="url(#m)" marker-end="url(#m)"/>`)
+			assertMarkerImagesEqual(t, got, blank, tt.name+" must not paint marker artwork")
+		})
+	}
+}
