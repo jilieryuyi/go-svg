@@ -2919,3 +2919,7 @@ L427 implementation evidence (2026-12-16): stylesheet-based nested `inherit` now
 ### L428 — viewport computed-value and CSS parser audit
 
 Next: audit case handling, duplicate declarations, `!important` retention, inheritance through styled intermediate ancestors, and per-sibling computed-value isolation. Keep tests consolidated in `engine_viewport_test.go`. The current `revert` approximation remains a known limitation.
+
+## Viewport CSS cascade follow-up (L428)
+
+The consolidated `engine_viewport_test.go` suite now includes regression fixtures for case-insensitive CSS property names, duplicate inline and stylesheet declarations, mixed-case `!important`, preservation of important priority against later normal declarations, and later important declaration precedence. A nested viewport explicitly inheriting from a styled intermediate group is checked alongside an undeclared sibling to guard computed-value isolation. These are authored source-level regressions only until local Go execution and pixel/reference validation are available. The current `revert` behavior remains an author-only approximation, not full cascade-origin support.
