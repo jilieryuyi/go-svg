@@ -1157,6 +1157,10 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 	const maxAggregatePixels = 4 << 20
 	aggregatePixels := 0
 	building := make(map[string]bool)
+	// A dependency cycle invalidates every Pattern on the active build path.
+	// Do not cache a tile that was rasterized while one of its paint-server
+	// dependencies was still being constructed.
+	cyclic := make(map[string]bool)
 	var releases []func()
 	completed := false
 	defer func() {
@@ -1185,6 +1189,7 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 		// Resolve referenced paint servers before rasterizing this tile. This
 		// allows nested patterns while making cyclic paint-server chains
 		// terminate as transparent references instead of recursing indefinitely.
+		cyclicDependency := false
 		var resolveDependencies func(*svgNode)
 		resolveDependencies = func(n *svgNode) {
 			for _, property := range []string{"fill", "stroke"} {
@@ -1192,7 +1197,15 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 					if resolved, valid := resolveCSSCustomProperties(n, raw, 0); valid { raw = resolved } else { raw = "" }
 					if ref := parseGradientReference(raw); ref != "" {
 						if definitions[ref] != nil {
-							build(ref)
+							if building[ref] {
+								cyclic[ref] = true
+								cyclicDependency = true
+							} else {
+								build(ref)
+								if cyclic[ref] {
+									cyclicDependency = true
+								}
+							}
 						}
 					}
 				}
@@ -1203,6 +1216,10 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 		}
 		for _, child := range resolved.children {
 			resolveDependencies(child)
+		}
+		if cyclicDependency || cyclic[id] {
+			cyclic[id] = true
+			return nil
 		}
 
 		units := resolved.attrs["patternUnits"]
