@@ -2798,7 +2798,12 @@ func applyCSSDefaultNamespaceCompound(compound, namespaceURI string) (string, bo
 				var transformed []string
 				for _, item := range items {
 					updated, ok := applyCSSDefaultNamespace(item, namespaceURI)
-					if !ok { continue }
+					if !ok {
+						// :not() uses a strict selector list, while :is() and
+						// :where() discard invalid members.
+						if name == "not" { return "", false }
+						continue
+					}
 					transformed = append(transformed, updated)
 				}
 				if len(transformed) == 0 { return "", false }
