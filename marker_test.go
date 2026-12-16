@@ -5452,3 +5452,39 @@ func TestMarkerContextPaintIsolatedAcrossMultipleNestedUses(t *testing.T) {
 		}
 	}
 }
+
+ 
+// L520 — paint-server context survives nested use instancing and remains
+// independently resolved for sibling Marker hosts.
+func TestMarkerNestedUseContextFillPreservesHostGradient(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="28">
+		<defs>
+			<linearGradient id="warm" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="36" y2="0">
+				<stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/>
+			</linearGradient>
+			<linearGradient id="cool" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="36" y2="0">
+				<stop offset="0" stop-color="lime"/><stop offset="1" stop-color="purple"/>
+			</linearGradient>
+			<g id="painted"><rect width="8" height="8"/></g>
+			<g id="nested"><use href="#painted" fill="context-fill"/></g>
+			<marker id="m" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8"
+				viewBox="0 0 8 8" refX="0" refY="4" orient="0">
+				<use href="#nested" fill="context-fill"/>
+			</marker>
+		</defs>
+		<path d="M4 7 L20 7" fill="url(#warm)" stroke="none" marker-end="url(#m)"/>
+		<path d="M4 21 L20 21" fill="url(#cool)" stroke="none" marker-end="url(#m)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 36, Height: 28})
+	if err != nil {
+		t.Fatalf("Render(nested-use gradient context-fill): %v", err)
+	}
+	first := color.NRGBAModel.Convert(img.At(24, 5)).(color.NRGBA)
+	second := color.NRGBAModel.Convert(img.At(24, 19)).(color.NRGBA)
+	if first.A < 240 || second.A < 240 {
+		t.Fatalf("nested-use gradient marker samples must be opaque: first=%#v second=%#v", first, second)
+	}
+	if first == second {
+		t.Fatalf("nested-use context-fill did not preserve each host Gradient: first=%#v second=%#v", first, second)
+	}
+}
