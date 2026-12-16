@@ -3264,3 +3264,6 @@ L582 follow-up (2026-12-16): added `TestSVGFilterRequiredPrimitiveInputRegionsCl
 
 
 Filter dependency-analysis follow-up (2026-12-16): `filter_test.go` now covers the aliased-input case where both `feDisplacementMap` `in` and `in2` resolve to the same named result. The expected producer region is the union of the expanded primary source sampling footprint and the output-sized secondary displacement-map footprint, clipped to the producer's primitive subregion. This is source-level regression coverage only; it does not establish runtime acceptance or increase a published SVG conformance percentage.
+
+
+Filter dependency-analysis follow-up (2026-12-16): added `TestSVGFilterRequiredPrimitiveInputRegionsClippedPropagatesBlurThroughMerge` in the existing `filter_test.go`. It checks reverse propagation from a clipped `feMerge` output across two named producers: a Gaussian-blurred branch expands its upstream raw-source requirement by kernel support, while a second flood branch remains output-sized and clipped to its own producer subregion. This is source-level regression coverage only; it does not establish runtime acceptance or a numeric SVG conformance percentage.
