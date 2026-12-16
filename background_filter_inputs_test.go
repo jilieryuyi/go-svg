@@ -1089,3 +1089,17 @@ func TestNestedFeImageFollowupPrimitivesKeepCallerBackdropSnapshot(t *testing.T)
 	}
 }
 
+
+func TestContainerBackgroundFilterTraversalHonorsUseHrefPresencePrecedence(t *testing.T) {
+	filter := &svgNode{name: "filter", children: []*svgNode{{name: "feBlend", attrs: map[string]string{"in": "SourceGraphic", "in2": "BackgroundImage"}}}}
+	target := &svgNode{name: "g", children: []*svgNode{{name: "rect", attrs: map[string]string{"filter": "url(#backdrop-filter)"}}}}
+	ids := map[string]*svgNode{"target": target, "backdrop-filter": filter}
+	root := &svgNode{name: "g", children: []*svgNode{{name: "use", attrs: map[string]string{"href": "", "xlink:href": "#target"}}}}
+	if containerHasDescendantBackgroundFilter(root, ids) {
+		t.Fatal("present empty href must suppress xlink:href fallback during background dependency traversal")
+	}
+	root.children[0].attrs = map[string]string{"xlink:href": "#target"}
+	if !containerHasDescendantBackgroundFilter(root, ids) {
+		t.Fatal("xlink:href must be used when the SVG 2 href attribute is absent")
+	}
+}
