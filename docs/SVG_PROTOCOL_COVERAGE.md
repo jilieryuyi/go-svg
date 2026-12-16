@@ -2881,3 +2881,11 @@ L422 implementation evidence (2026-12-16): added viewport integration coverage t
 ### L423 — Root viewBox and CSS preserveAspectRatio cascade
 
 Next audit: verify whether root `preserveAspectRatio` uses the shared CSS cascade or the raw XML attribute, then cover default, presentation attribute, stylesheet, inline style, and invalid computed values. Keep tests in `engine_viewport_test.go`.
+
+
+L423 implementation evidence (2026-12-16): root and nested SVG viewport transforms now obtain `preserveAspectRatio` through the shared CSS cascade resolver. Added grouped root tests for presentation-attribute alignment, stylesheet override, inline-style override, and `defer` prefix handling. The implementation reuses existing cascade logic and adds no test file. Runtime validation remains pending; status Partial / unverified.
+
+
+### L424 — preserveAspectRatio invalid values and nested SVG cascade
+
+Next audit: test invalid computed values and nested SVG stylesheet/inline overrides after the L423 cascade integration. Keep all cases in `engine_viewport_test.go` and retain deterministic error/fallback semantics.
