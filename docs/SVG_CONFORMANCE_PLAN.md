@@ -4404,3 +4404,5 @@ Next L399: audit escaped namespace prefixes and nested functional pseudo-class n
 Default namespaces now propagate into `:is()`, `:not()`, `:where()`, and `nth-child(... of ...)` selector arguments without rewriting class/ID/attribute selectors. Added tests for nested selectors and escaped namespace prefix/local-name forms, including malformed escapes.
 
 Next L400: audit namespace declaration parsing, redeclarations, invalid URI tokens, and forgiving/strict selector lists after resolution.
+
+L399 follow-up: preserved forgiving versus strict functional selector-list semantics during default namespace expansion (`:is()` / `:where()` versus `:not()`). Regression tests remain in color_test.go.
