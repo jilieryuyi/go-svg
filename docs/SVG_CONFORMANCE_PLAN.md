@@ -4299,4 +4299,4 @@ Added adjacent/general sibling combinators and the structural pseudo-classes `:r
 
 ### L382 — nth-based structural pseudo-classes
 
-Implemented `:nth-child()`, `:nth-last-child()`, `:nth-of-type()`, and `:nth-last-of-type()` with integer, odd/even, and signed `an+b` expressions. Element type filtering is applied for the of-type variants. Added grouped expression and matching regressions to `color_test.go`. The Selectors Level 4 `of S` clause and nested functional selector lists remain future work. Runtime validation remains outstanding.
+Implemented `:nth-child()`, `:nth-last-child()`, `:nth-of-type()`, and `:nth-last-of-type()` with integer, odd/even, and signed `an+b` expressions. Element type filtering is applied for the of-type variants. Functional pseudo-class argument whitespace is preserved by selector tokenization. Added grouped expression and matching regressions to `color_test.go`. The Selectors Level 4 `of S` clause and nested functional selector lists remain future work. Runtime validation remains outstanding.
