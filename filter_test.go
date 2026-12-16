@@ -36435,3 +36435,20 @@ func TestSVGFilterConvolveMatrixMirrorEdgeModeRenders(t *testing.T) {
 		t.Fatalf("rightmost mirror pixel = %#v, want #141414", got)
 	}
 }
+
+
+func TestConvolveMatrixWithUnitLengthMirrorFractionalBoundary(t *testing.T) {
+	bounds := image.Rect(-3, 4, 0, 5)
+	src := image.NewRGBA(bounds)
+	for x, value := range []uint8{10, 20, 30} {
+		src.SetRGBA(bounds.Min.X+x, bounds.Min.Y, color.RGBA{R: value, G: value, B: value, A: 255})
+	}
+	dst := image.NewRGBA(bounds)
+	convolveMatrixRGBAWithUnitLength(
+		dst, src, []float64{0, 1}, 2, 1, 1, 0, 0, 0, "mirror", false,
+		matrix{a: 1.5}, matrix{d: 1},
+	)
+	if got := dst.RGBAAt(bounds.Max.X-1, bounds.Min.Y); got.R != 25 || got.A != 255 {
+		t.Fatalf("fractional kernelUnitLength mirror result = %#v, want opaque channel 25", got)
+	}
+}
