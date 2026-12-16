@@ -310,3 +310,46 @@ func TestSwitchSkipsChildWithUnsupportedRequiredExtensions(t *testing.T) {
 	got := color.NRGBAModel.Convert(img.At(5, 5)).(color.NRGBA)
 	if got.G < 200 || got.R > 30 { t.Fatalf("switch should skip unsupported extension child and select green fallback: %#v", got) }
 }
+
+func TestSystemLanguageMatchesPreferredLanguagePrefix(t *testing.T) {
+	cases := []struct { value string; preferred []string; want bool }{
+		{"zh-Hans, en", []string{"zh-Hans-CN"}, true},
+		{"zh, en", []string{"zh-TW"}, true},
+		{"en", []string{"en-US"}, true},
+		{"en-US", []string{"en"}, true},
+		{"fr", []string{"en-US", "zh-CN"}, false},
+		{" , ", []string{"en"}, false},
+		{"EN", []string{"en-us"}, true},
+	}
+	for _, tc := range cases {
+		if got := systemLanguageMatches(tc.value, tc.preferred); got != tc.want { t.Errorf("systemLanguageMatches(%q, %v) = %v, want %v", tc.value, tc.preferred, got, tc.want) }
+	}
+}
+
+func TestSwitchSelectsFirstMatchingSystemLanguage(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
+		<switch>
+			<rect systemLanguage="fr" width="10" height="10" fill="red"/>
+			<rect systemLanguage="zh-Hans" width="10" height="10" fill="blue"/>
+			<rect width="10" height="10" fill="green"/>
+		</switch>
+	</svg>`)
+	img, err := Render(src, Options{Width: 10, Height: 10, Languages: []string{"zh-Hans-CN"}})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	got := color.NRGBAModel.Convert(img.At(5, 5)).(color.NRGBA)
+	if got.B < 200 || got.R > 30 { t.Fatalf("switch selected wrong language child: %#v", got) }
+}
+
+func TestSwitchFallsBackWhenNoSystemLanguageMatches(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
+		<switch>
+			<rect systemLanguage="fr" width="10" height="10" fill="red"/>
+			<rect systemLanguage="ja" width="10" height="10" fill="blue"/>
+			<rect width="10" height="10" fill="green"/>
+		</switch>
+	</svg>`)
+	img, err := Render(src, Options{Width: 10, Height: 10, Languages: []string{"en-US"}})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	got := color.NRGBAModel.Convert(img.At(5, 5)).(color.NRGBA)
+	if got.G < 200 || got.R > 30 { t.Fatalf("switch should select unconditional fallback: %#v", got) }
+}
