@@ -3862,3 +3862,6 @@ Added to the existing `mask_test.go`:
 - `TestMaskUseCrossReferenceCycleTerminates`: verifies a mixed `mask → use → mask` cycle terminates safely and fails closed to transparent output.
 
 These tests extend the previously documented L599 mixed feImage/use coverage to Mask and ClipPath interactions. Evidence status: **Implemented — unverified**. Runtime tests, vet, formatting, and independent renderer parity remain outstanding.
+
+
+L600 Mask reference-depth boundary: `mask_test.go` now builds nested same-document Mask chains and tests one-below (255), exact (256), and one-over (257) active Mask scopes. Expected outcomes are successful opaque rendering at 255/256 and `ErrDocumentTooComplex` at 257. This isolates mask-stack contribution to the shared depth guard. **Implemented — unverified**.
