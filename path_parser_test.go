@@ -3498,3 +3498,66 @@ func TestArcToPointsAfterExtremeEccentricityRadiusCorrection(t *testing.T) {
 		}
 	}
 }
+
+
+// L507 — equivalent arcs under common coordinate/radius scaling retain
+// normalized geometry and tessellation topology across representable ranges.
+func TestArcTessellationIsInvariantUnderCommonScale(t *testing.T) {
+	const baseRX, baseRY = 1000.0, 500.0
+	const xRatio, yRatio = 0.5, 0.8
+	baseStart := pathPoint{-baseRX * xRatio, -baseRY * yRatio}
+	baseEnd := pathPoint{baseRX * xRatio, baseRY * yRatio}
+	type result struct {
+		points []pathPoint
+		scale float64
+	}
+	var baseline [2][2]result
+	scales := []struct {
+		name string
+		factor float64
+	}{{"small", 1e-100}, {"unit", 1}, {"large", 1e100}}
+	for _, largeArc := range []bool{false, true} {
+		for _, sweep := range []bool{false, true} {
+			var reference []pathPoint
+			for scaleIndex, scale := range scales {
+				t.Run(fmt.Sprintf("large=%v/sweep=%v/%s", largeArc, sweep, scale.name), func(t *testing.T) {
+					factor := scale.factor
+					start := pathPoint{baseStart.x * factor, baseStart.y * factor}
+					end := pathPoint{baseEnd.x * factor, baseEnd.y * factor}
+					points, err := arcToPoints(start, end, baseRX*factor, baseRY*factor, 0, largeArc, sweep, 0.25*factor, 512)
+					if err != nil {
+						t.Fatalf("arcToPoints() error = %v", err)
+					}
+					if len(points) < 2 {
+						t.Fatalf("point count = %d, want tessellation", len(points))
+					}
+					for i, point := range points {
+						if !finitePathPoint(point) {
+							t.Fatalf("point %d is not finite: %#v", i, point)
+						}
+					}
+					if points[len(points)-1] != end {
+						t.Fatalf("final endpoint = %#v, want %#v", points[len(points)-1], end)
+					}
+					if scaleIndex == 0 {
+						reference = make([]pathPoint, len(points))
+						for i, point := range points {
+							reference[i] = pathPoint{point.x / factor, point.y / factor}
+						}
+					} else {
+						if len(points) != len(reference) {
+							t.Fatalf("scaled topology has %d points, reference has %d", len(points), len(reference))
+						}
+						for i, point := range points {
+							got := pathPoint{point.x / factor, point.y / factor}
+							if math.Hypot(got.x-reference[i].x, got.y-reference[i].y) > 1e-8 {
+								t.Errorf("normalized point %d = %#v, reference %#v", i, got, reference[i])
+								break
+							}
+						}
+					}
+				})
+			}
+		}
+	}
+}
