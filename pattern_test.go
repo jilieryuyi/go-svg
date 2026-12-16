@@ -16145,3 +16145,35 @@ func TestPatternHrefInvalidTargetsAndSelfContainedFallback(t *testing.T) {
 		})
 	}
 }
+
+
+// L560: Pattern href uses the same percent-decoded same-document fragment
+// grammar as Gradient and use, and malformed references fail closed without
+// discarding drawable content owned by the referencing Pattern.
+func TestPatternHrefPercentEncodedFragmentAndMalformedReference(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<pattern id="shared+target" patternUnits="userSpaceOnUse" width="4" height="4">
+				<rect width="4" height="4" fill="green"/>
+			</pattern>
+			<pattern id="encoded" href="#shared%2Btarget" patternUnits="userSpaceOnUse" width="4" height="4"/>
+			<pattern id="malformed" href="#shared%2Gtarget" patternUnits="userSpaceOnUse" width="4" height="4">
+				<rect width="4" height="4" fill="red"/>
+			</pattern>
+		</defs>
+		<rect x="0" y="0" width="4" height="4" fill="url(#encoded)"/>
+		<rect x="4" y="0" width="4" height="4" fill="url(#malformed)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	encoded := img.RGBAAt(2, 2)
+	if encoded.G < 200 || encoded.R > 30 || encoded.A < 240 {
+		t.Fatalf("percent-encoded Pattern href pixel = %#v, want opaque green", encoded)
+	}
+	malformed := img.RGBAAt(6, 2)
+	if malformed.R < 240 || malformed.G > 30 || malformed.A < 240 {
+		t.Fatalf("malformed Pattern href should retain own red content, got %#v", malformed)
+	}
+}
