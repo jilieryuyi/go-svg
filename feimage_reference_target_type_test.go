@@ -109,3 +109,42 @@ func TestSVGFilterFeImageExternalDocumentReferenceIsRejected(t *testing.T) {
 		t.Fatal("unsupported external-document feImage references must be rejected")
 	}
 }
+
+func TestSVGFilterFeImageHrefTakesPrecedenceOverXLinkHref(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="8" height="8">
+		<defs>
+			<g id="primary"><rect width="8" height="8" fill="green"/></g>
+			<g id="fallback"><rect width="8" height="8" fill="red"/></g>
+			<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="8" primitiveUnits="userSpaceOnUse">
+				<feImage href="#primary" xlink:href="#fallback" x="0" y="0" width="8" height="8" preserveAspectRatio="none"/>
+			</filter>
+		</defs>
+		<rect width="8" height="8" fill="none" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 8})
+	if err != nil {
+		t.Fatalf("feImage with both href forms should render: %v", err)
+	}
+	if got := img.RGBAAt(4, 4); got.G < 240 || got.R > 15 || got.A < 240 {
+		t.Fatalf("feImage should prefer href over xlink:href, got %#v", got)
+	}
+}
+
+func TestSVGFilterFeImageSupportsXLinkHrefFallback(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="8" height="8">
+		<defs>
+			<g id="target"><rect width="8" height="8" fill="purple"/></g>
+			<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="8" primitiveUnits="userSpaceOnUse">
+				<feImage xlink:href="#target" x="0" y="0" width="8" height="8" preserveAspectRatio="none"/>
+			</filter>
+		</defs>
+		<rect width="8" height="8" fill="none" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 8})
+	if err != nil {
+		t.Fatalf("feImage with xlink:href fallback should render: %v", err)
+	}
+	if got := img.RGBAAt(4, 4); got.R < 100 || got.B < 100 || got.A < 240 {
+		t.Fatalf("xlink:href fallback pixel = %#v, want opaque purple", got)
+	}
+}
