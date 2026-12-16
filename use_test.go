@@ -2768,3 +2768,30 @@ func TestDirectAndUseNestedSVGFilterMaskClipRenderingParity(t *testing.T) {
 		}
 	}
 }
+
+
+// L560: use href follows the shared same-document fragment grammar. Escaped
+// plus signs resolve to the literal plus in an id; malformed escapes do not
+// resolve a partial or differently decoded target.
+func TestUseHrefPercentEncodedFragmentAndMalformedReference(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<rect id="shared+target" width="4" height="4" fill="green"/>
+			<rect id="shared2Gtarget" width="4" height="4" fill="blue"/>
+		</defs>
+		<use href="#shared%2Btarget"/>
+		<use href="#shared%2Gtarget" x="4"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	encoded := color.NRGBAModel.Convert(img.At(2, 2)).(color.NRGBA)
+	if encoded.G < 200 || encoded.R > 30 || encoded.A < 240 {
+		t.Fatalf("percent-encoded use href pixel = %#v, want opaque green", encoded)
+	}
+	malformed := color.NRGBAModel.Convert(img.At(6, 2)).(color.NRGBA)
+	if malformed.A != 0 {
+		t.Fatalf("malformed use href unexpectedly resolved a target: %#v", malformed)
+	}
+}
