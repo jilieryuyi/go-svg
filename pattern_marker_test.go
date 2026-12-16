@@ -2,11 +2,13 @@ package svg2image
 
 import (
 	"bytes"
+	"fmt"
 	"image"
 	"image/color"
 	"testing"
 )
 
+// Source: pattern_marker_test.go
 // Source: pattern_marker_context_absolute_phase_test.go
 // markerPatternPhaseFixture creates a four-pixel tile with an opaque first
 // half and a transparent second half. The exact sample positions below are
@@ -1153,5 +1155,1567 @@ func TestMarkerContextStrokePatternUsesNonCommutingTransformOrder(t *testing.T) 
 	got = translateThenScale[pixel : pixel+4]
 	if got[0] < 240 || got[1] > 20 || got[2] > 20 || got[3] < 240 {
 		t.Fatalf("translate-then-scale context-stroke sample at (0,0) = RGBA%v, want opaque red", got)
+	}
+}
+
+// Source: pattern_marker_context_tile_phase_render_test.go
+// This fixture deliberately paints only the first quarter of each half-bbox
+// Pattern tile. The marker rectangle covers the sample row for both context
+// channels; the thick context-stroke makes its interior sample points part of
+// the stroke geometry instead of relying on a thin triangular outline.
+func renderPartialObjectBBoxMarkerPattern(t *testing.T, hostPaint string) []byte {
+	t.Helper()
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="14" viewBox="0 0 24 14">
+		<defs>
+			<pattern id="paint" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width=".5" height=".5">
+				<rect width=".25" height="1" fill="red"/>
+			</pattern>
+			<marker id="tip" markerUnits="userSpaceOnUse" orient="0" refX="0" refY="2" markerWidth="4" markerHeight="4">
+				<rect x="0" y="0" width="4" height="4" fill="context-fill" stroke="context-stroke" stroke-width="4"/>
+			</marker>
+		</defs>
+		<path d="M1 1 L6 1 L6 5" ` + hostPaint + ` marker-end="url(#tip)"/>
+		<path d="M12 4 L20 4 L20 9" ` + hostPaint + ` marker-end="url(#tip)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 24, Height: 14})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	return append([]byte(nil), img.Pix...)
+}
+
+func assertMarkerPatternSample(t *testing.T, pixels []byte, width, x, y int, wantRed bool, label string) {
+	t.Helper()
+	offset := (y*width + x) * 4
+	if x < 0 || y < 0 || offset < 0 || offset+4 > len(pixels) {
+		t.Fatalf("%s: sample (%d,%d) is outside pixel buffer", label, x, y)
+	}
+	r, g, b, a := pixels[offset], pixels[offset+1], pixels[offset+2], pixels[offset+3]
+	if wantRed {
+		if r < 240 || g > 20 || b > 20 || a < 240 {
+			t.Fatalf("%s: sample (%d,%d) = RGBA(%d,%d,%d,%d), want opaque red Pattern band", label, x, y, r, g, b, a)
+		}
+		return
+	}
+	if a != 0 {
+		t.Fatalf("%s: sample (%d,%d) = RGBA(%d,%d,%d,%d), want transparent Pattern tile gap", label, x, y, r, g, b, a)
+	}
+}
+
+func TestObjectBoundingBoxMarkerContextFillUsesPerHostPatternBandAndGap(t *testing.T) {
+	pixels := renderPartialObjectBBoxMarkerPattern(t, `fill="url(#paint)" stroke="none"`)
+	// The marker rectangle spans these sample rows. The first sample in each
+	// host is in the painted quarter-tile; the second is in its transparent gap.
+	assertMarkerPatternSample(t, pixels, 24, 6, 5, true, "first host context-fill band")
+	assertMarkerPatternSample(t, pixels, 24, 7, 5, false, "first host context-fill gap")
+	assertMarkerPatternSample(t, pixels, 24, 20, 9, true, "second host context-fill band")
+	assertMarkerPatternSample(t, pixels, 24, 22, 9, false, "second host context-fill gap")
+}
+
+func TestObjectBoundingBoxMarkerContextStrokeUsesPerHostPatternBandAndGap(t *testing.T) {
+	// The source path is narrow, while the marker's context-stroke is widened
+	// by its own stroke-width so both samples lie inside marker stroke geometry.
+	pixels := renderPartialObjectBBoxMarkerPattern(t, `fill="none" stroke="url(#paint)" stroke-width=".5"`)
+	assertMarkerPatternSample(t, pixels, 24, 6, 5, true, "first host context-stroke band")
+	assertMarkerPatternSample(t, pixels, 24, 7, 5, false, "first host context-stroke gap")
+	assertMarkerPatternSample(t, pixels, 24, 20, 9, true, "second host context-stroke band")
+	assertMarkerPatternSample(t, pixels, 24, 22, 9, false, "second host context-stroke gap")
+}
+
+
+// UserSpaceOnUse tile and content coordinates use the host user coordinate
+// system. A 2-unit period with a 1-unit painted band gives deterministic
+// absolute samples at both marker endpoints without relying on host bounds.
+func renderUserSpaceMarkerPatternBandGap(t *testing.T, hostPaint string) []byte {
+	t.Helper()
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="14" viewBox="0 0 24 14">
+		<defs>
+			<pattern id="paint" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse" x="0" y="0" width="2" height="4">
+				<rect width="1" height="4" fill="red"/>
+			</pattern>
+			<marker id="tip" markerUnits="userSpaceOnUse" orient="0" refX="0" refY="2" markerWidth="4" markerHeight="4">
+				<rect x="0" y="0" width="4" height="4" fill="context-fill" stroke="context-stroke" stroke-width="4"/>
+			</marker>
+		</defs>
+		<path d="M1 1 L6 1 L6 5" ` + hostPaint + ` marker-end="url(#tip)"/>
+		<path d="M12 4 L20 4 L20 9" ` + hostPaint + ` marker-end="url(#tip)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 24, Height: 14})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	return append([]byte(nil), img.Pix...)
+}
+
+func TestUserSpacePatternMarkerContextFillUsesPerHostAbsoluteBandAndGap(t *testing.T) {
+	pixels := renderUserSpaceMarkerPatternBandGap(t, `fill="url(#paint)" stroke="none"`)
+	assertMarkerPatternSample(t, pixels, 24, 6, 5, true, "first host userSpace context-fill band")
+	assertMarkerPatternSample(t, pixels, 24, 7, 5, false, "first host userSpace context-fill gap")
+	assertMarkerPatternSample(t, pixels, 24, 20, 9, true, "second host userSpace context-fill band")
+	assertMarkerPatternSample(t, pixels, 24, 21, 9, false, "second host userSpace context-fill gap")
+}
+
+func TestUserSpacePatternMarkerContextStrokeUsesPerHostAbsoluteBandAndGap(t *testing.T) {
+	pixels := renderUserSpaceMarkerPatternBandGap(t, `fill="none" stroke="url(#paint)" stroke-width=".5"`)
+	assertMarkerPatternSample(t, pixels, 24, 6, 5, true, "first host userSpace context-stroke band")
+	assertMarkerPatternSample(t, pixels, 24, 7, 5, false, "first host userSpace context-stroke gap")
+	assertMarkerPatternSample(t, pixels, 24, 20, 9, true, "second host userSpace context-stroke band")
+	assertMarkerPatternSample(t, pixels, 24, 21, 9, false, "second host userSpace context-stroke gap")
+}
+
+
+// renderMixedUnitMarkerPattern exercises one of the two mixed Pattern
+// coordinate systems while keeping both marker instances fully on-canvas.
+// The caller selects the context-paint channel through hostPaint.
+func renderMixedUnitMarkerPattern(t *testing.T, patternUnits, contentUnits, tileGeometry, contentGeometry, hostPaint string) []byte {
+	t.Helper()
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="14" viewBox="0 0 24 14">
+		<defs>
+			<pattern id="paint" patternUnits="` + patternUnits + `" patternContentUnits="` + contentUnits + `" ` + tileGeometry + `>
+				<rect ` + contentGeometry + ` fill="red"/>
+			</pattern>
+			<marker id="tip" markerUnits="userSpaceOnUse" orient="0" refX="0" refY="2" markerWidth="4" markerHeight="4">
+				<rect x="0" y="0" width="4" height="4" fill="context-fill" stroke="context-stroke" stroke-width="4"/>
+			</marker>
+		</defs>
+		<path d="M1 1 L6 1 L6 5" ` + hostPaint + ` marker-end="url(#tip)"/>
+		<path d="M12 4 L18 4 L18 9" ` + hostPaint + ` marker-end="url(#tip)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 24, Height: 14})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	return append([]byte(nil), img.Pix...)
+}
+
+func assertMarkerRegionHasPaintAndGap(t *testing.T, pixels []byte, width, x0, y0, x1, y1 int, label string) {
+	t.Helper()
+	painted, transparent := false, false
+	for y := y0; y < y1; y++ {
+		for x := x0; x < x1; x++ {
+			offset := (y*width + x) * 4
+			if offset < 0 || offset+4 > len(pixels) {
+				continue
+			}
+			if pixels[offset+3] == 0 {
+				transparent = true
+			} else if pixels[offset] > 240 && pixels[offset+1] < 20 && pixels[offset+2] < 20 {
+				painted = true
+			}
+		}
+	}
+	if !painted || !transparent {
+		t.Fatalf("%s: marker region painted=%v transparent=%v, want both Pattern band and tile gap", label, painted, transparent)
+	}
+}
+
+func TestMixedPatternUnitsMarkerContextFillHasPerHostPaintAndGap(t *testing.T) {
+	tests := []struct {
+		name, patternUnits, contentUnits, tile, content string
+	}{
+		{
+			name: "objectBoundingBox tile with userSpaceOnUse content",
+			patternUnits: "objectBoundingBox", contentUnits: "userSpaceOnUse",
+			tile: `width=".5" height=".5"`, content: `width="1" height="10"`,
+		},
+		{
+			name: "userSpaceOnUse tile with objectBoundingBox content",
+			patternUnits: "userSpaceOnUse", contentUnits: "objectBoundingBox",
+			tile: `width="2" height="4"`, content: `width=".25" height="1"`,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			pixels := renderMixedUnitMarkerPattern(t, tt.patternUnits, tt.contentUnits, tt.tile, tt.content, `fill="url(#paint)" stroke="none"`)
+			assertMarkerRegionHasPaintAndGap(t, pixels, 24, 6, 3, 10, 7, "first host mixed-unit context-fill")
+			assertMarkerRegionHasPaintAndGap(t, pixels, 24, 18, 7, 22, 11, "second host mixed-unit context-fill")
+		})
+	}
+}
+
+func TestMixedPatternUnitsMarkerContextStrokeHasPerHostPaintAndGap(t *testing.T) {
+	tests := []struct {
+		name, patternUnits, contentUnits, tile, content string
+	}{
+		{
+			name: "objectBoundingBox tile with userSpaceOnUse content",
+			patternUnits: "objectBoundingBox", contentUnits: "userSpaceOnUse",
+			tile: `width=".5" height=".5"`, content: `width="1" height="10"`,
+		},
+		{
+			name: "userSpaceOnUse tile with objectBoundingBox content",
+			patternUnits: "userSpaceOnUse", contentUnits: "objectBoundingBox",
+			tile: `width="2" height="4"`, content: `width=".25" height="1"`,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			pixels := renderMixedUnitMarkerPattern(t, tt.patternUnits, tt.contentUnits, tt.tile, tt.content, `fill="none" stroke="url(#paint)" stroke-width=".5"`)
+			assertMarkerRegionHasPaintAndGap(t, pixels, 24, 6, 3, 10, 7, "first host mixed-unit context-stroke")
+			assertMarkerRegionHasPaintAndGap(t, pixels, 24, 18, 7, 22, 11, "second host mixed-unit context-stroke")
+		})
+	}
+}
+
+
+// renderMixedUnitMarkerPatternOrder keeps two disjoint marker hosts identical
+// while allowing their DOM declaration order to be reversed.
+func renderMixedUnitMarkerPatternOrder(t *testing.T, patternUnits, contentUnits, tileGeometry, contentGeometry, hostPaint string, reverse bool) []byte {
+	t.Helper()
+	first := `<path d="M1 1 L6 1 L6 5" ` + hostPaint + ` marker-end="url(#tip)"/>`
+	second := `<path d="M12 4 L18 4 L18 9" ` + hostPaint + ` marker-end="url(#tip)"/>`
+	paths := first + second
+	if reverse { paths = second + first }
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="14" viewBox="0 0 24 14">
+		<defs>
+			<pattern id="paint" patternUnits="` + patternUnits + `" patternContentUnits="` + contentUnits + `" ` + tileGeometry + `>
+				<rect ` + contentGeometry + ` fill="red"/>
+			</pattern>
+			<marker id="tip" markerUnits="userSpaceOnUse" orient="0" refX="0" refY="2" markerWidth="4" markerHeight="4">
+				<rect x="0" y="0" width="4" height="4" fill="context-fill" stroke="context-stroke" stroke-width="4"/>
+			</marker>
+		</defs>` + paths + `
+	</svg>`)
+	img, err := Render(src, Options{Width: 24, Height: 14})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	return append([]byte(nil), img.Pix...)
+}
+
+func TestMixedPatternUnitsMarkerContextIsIndependentOfHostDeclarationOrder(t *testing.T) {
+	modes := []struct{name, patternUnits, contentUnits, tile, content string}{
+		{name: "objectBoundingBox/objectBoundingBox", patternUnits: "objectBoundingBox", contentUnits: "objectBoundingBox", tile: `width=".5" height=".5"`, content: `width=".25" height="1"`},
+		{name: "userSpaceOnUse/userSpaceOnUse", patternUnits: "userSpaceOnUse", contentUnits: "userSpaceOnUse", tile: `width="2" height="4"`, content: `width="1" height="4"`},
+		{name: "objectBoundingBox/userSpaceOnUse", patternUnits: "objectBoundingBox", contentUnits: "userSpaceOnUse", tile: `width=".5" height=".5"`, content: `width="1" height="10"`},
+		{name: "userSpaceOnUse/objectBoundingBox", patternUnits: "userSpaceOnUse", contentUnits: "objectBoundingBox", tile: `width="2" height="4"`, content: `width=".25" height="1"`},
+	}
+	channels := []struct{name, paint string}{
+		{name: "context-fill", paint: `fill="url(#paint)" stroke="none"`},
+		{name: "context-stroke", paint: `fill="none" stroke="url(#paint)" stroke-width=".5"`},
+	}
+	for _, mode := range modes {
+		for _, channel := range channels {
+			t.Run(mode.name+"/"+channel.name, func(t *testing.T) {
+				forward := renderMixedUnitMarkerPatternOrder(t, mode.patternUnits, mode.contentUnits, mode.tile, mode.content, channel.paint, false)
+				reversed := renderMixedUnitMarkerPatternOrder(t, mode.patternUnits, mode.contentUnits, mode.tile, mode.content, channel.paint, true)
+				if !bytes.Equal(forward, reversed) { t.Fatalf("%s raster changes when disjoint host declaration order is reversed", channel.name) }
+			})
+		}
+	}
+}
+
+// Source: pattern_marker_context_transform_order_render_test.go
+// These cases exercise the non-commuting order of Pattern transforms while a
+// paint server is forwarded through Marker context paint. The host group has a
+// non-uniform scale and translation, so swapping the transform-list order
+// changes the sampled Pattern phase.
+func renderMarkerContextPatternTransformOrder(t *testing.T, paintAttribute, patternTransform string) []byte {
+	t.Helper()
+	definition := `<pattern id="base" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse" x="0" y="0" width="4" height="3" patternTransform="` + patternTransform + `"><rect width="2" height="3" fill="red"/></pattern>
+		<pattern id="derived" href="#base"/>`
+	return renderTransformedMultiHostUserSpacePatternFixture(t, definition, paintAttribute)
+}
+
+func TestMarkerContextFillPatternTransformListOrderIsObservable(t *testing.T) {
+	translateThenScale := renderMarkerContextPatternTransformOrder(t,
+		`fill="url(#derived)" stroke="none"`, "translate(1 0) scale(2 1)")
+	scaleThenTranslate := renderMarkerContextPatternTransformOrder(t,
+		`fill="url(#derived)" stroke="none"`, "scale(2 1) translate(1 0)")
+	assertPatternPixelsHaveColor(t, translateThenScale, 255, 0, 0, "context-fill translate then scale")
+	assertPatternPixelsHaveColor(t, scaleThenTranslate, 255, 0, 0, "context-fill scale then translate")
+	if bytes.Equal(translateThenScale, scaleThenTranslate) {
+		t.Fatal("non-commuting Pattern transform-list orders produced identical Marker context-fill output")
+	}
+}
+
+func TestMarkerContextStrokePatternTransformListOrderIsObservable(t *testing.T) {
+	translateThenScale := renderMarkerContextPatternTransformOrder(t,
+		`fill="none" stroke="url(#derived)" stroke-width="2"`, "translate(1 0) scale(2 1)")
+	scaleThenTranslate := renderMarkerContextPatternTransformOrder(t,
+		`fill="none" stroke="url(#derived)" stroke-width="2"`, "scale(2 1) translate(1 0)")
+	assertPatternPixelsHaveColor(t, translateThenScale, 255, 0, 0, "context-stroke translate then scale")
+	assertPatternPixelsHaveColor(t, scaleThenTranslate, 255, 0, 0, "context-stroke scale then translate")
+	if bytes.Equal(translateThenScale, scaleThenTranslate) {
+		t.Fatal("non-commuting Pattern transform-list orders produced identical Marker context-stroke output")
+	}
+}
+
+
+func TestMarkerContextFillPatternShearTranslationOrderIsObservable(t *testing.T) {
+	shearThenTranslate := renderMarkerContextPatternTransformOrder(t,
+		`fill="url(#derived)" stroke="none"`, "skewX(25) translate(1 0)")
+	translateThenShear := renderMarkerContextPatternTransformOrder(t,
+		`fill="url(#derived)" stroke="none"`, "translate(1 0) skewX(25)")
+	assertPatternPixelsHaveColor(t, shearThenTranslate, 255, 0, 0, "context-fill skewX then translate")
+	assertPatternPixelsHaveColor(t, translateThenShear, 255, 0, 0, "context-fill translate then skewX")
+	if bytes.Equal(shearThenTranslate, translateThenShear) {
+		t.Fatal("non-commuting skew/translation Pattern transforms produced identical Marker context-fill output")
+	}
+}
+
+func TestMarkerContextStrokePatternShearTranslationOrderIsObservable(t *testing.T) {
+	shearThenTranslate := renderMarkerContextPatternTransformOrder(t,
+		`fill="none" stroke="url(#derived)" stroke-width="2"`, "skewX(25) translate(1 0)")
+	translateThenShear := renderMarkerContextPatternTransformOrder(t,
+		`fill="none" stroke="url(#derived)" stroke-width="2"`, "translate(1 0) skewX(25)")
+	assertPatternPixelsHaveColor(t, shearThenTranslate, 255, 0, 0, "context-stroke skewX then translate")
+	assertPatternPixelsHaveColor(t, translateThenShear, 255, 0, 0, "context-stroke translate then skewX")
+	if bytes.Equal(shearThenTranslate, translateThenShear) {
+		t.Fatal("non-commuting skew/translation Pattern transforms produced identical Marker context-stroke output")
+	}
+}
+
+// Source: pattern_marker_context_transform_render_test.go
+func renderMarkerPatternContextFixture(t *testing.T, patternDefinition, hostPaint string) []byte {
+	t.Helper()
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="0 0 12 8">
+		<defs>
+			` + patternDefinition + `
+			<marker id="tip" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="0">
+				<path d="M0 -2 L4 0 L0 2 Z" fill="context-fill" stroke="context-stroke"/>
+			</marker>
+		</defs>
+		<path d="M1 1 L6 1 L6 5 L1 5 Z" ` + hostPaint + ` marker-end="url(#tip)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 12, Height: 8})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	return append([]byte(nil), img.Pix...)
+}
+
+func TestHrefDerivedPatternTransformFlowsIntoMarkerContextFill(t *testing.T) {
+	derived := renderMarkerPatternContextFixture(t,
+		`<pattern id="base" patternUnits="userSpaceOnUse" width="2" height="2"><rect width="1" height="2" fill="red"/></pattern>
+		 <pattern id="derived" href="#base" patternTransform="translate(1 0)"/>`,
+		`fill="url(#derived)" stroke="none"`)
+	explicit := renderMarkerPatternContextFixture(t,
+		`<pattern id="derived" patternUnits="userSpaceOnUse" width="2" height="2" patternTransform="translate(1 0)"><rect width="1" height="2" fill="red"/></pattern>`,
+		`fill="url(#derived)" stroke="none"`)
+	if !bytes.Equal(derived, explicit) {
+		t.Fatal("href-derived Pattern transform changed marker context-fill output")
+	}
+}
+
+func TestHrefDerivedPatternTransformFlowsIntoMarkerContextStroke(t *testing.T) {
+	derived := renderMarkerPatternContextFixture(t,
+		`<pattern id="base" patternUnits="userSpaceOnUse" width="2" height="2"><rect width="1" height="2" fill="blue"/></pattern>
+		 <pattern id="derived" href="#base" patternTransform="translate(1 0)"/>`,
+		`fill="none" stroke="url(#derived)" stroke-width="2"`)
+	explicit := renderMarkerPatternContextFixture(t,
+		`<pattern id="derived" patternUnits="userSpaceOnUse" width="2" height="2" patternTransform="translate(1 0)"><rect width="1" height="2" fill="blue"/></pattern>`,
+		`fill="none" stroke="url(#derived)" stroke-width="2"`)
+	if !bytes.Equal(derived, explicit) {
+		t.Fatal("href-derived Pattern transform changed marker context-stroke output")
+	}
+}
+
+func TestHrefDerivedObjectBoundingBoxPatternFlowsIntoMarkerContextFill(t *testing.T) {
+	derived := renderMarkerPatternContextFixture(t,
+		`<pattern id="base" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width=".5" height=".5"><rect width=".5" height=".5" fill="red"/></pattern>
+		 <pattern id="derived" href="#base"/>`,
+		`fill="url(#derived)" stroke="none"`)
+	explicit := renderMarkerPatternContextFixture(t,
+		`<pattern id="derived" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width=".5" height=".5"><rect width=".5" height=".5" fill="red"/></pattern>`,
+		`fill="url(#derived)" stroke="none"`)
+	if !bytes.Equal(derived, explicit) {
+		t.Fatal("href-derived objectBoundingBox Pattern changed marker context-fill output")
+	}
+}
+
+func TestHrefDerivedObjectBoundingBoxPatternFlowsIntoMarkerContextStroke(t *testing.T) {
+	derived := renderMarkerPatternContextFixture(t,
+		`<pattern id="base" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width=".5" height=".5"><rect width=".5" height=".5" fill="blue"/></pattern>
+		 <pattern id="derived" href="#base"/>`,
+		`fill="none" stroke="url(#derived)" stroke-width="2"`)
+	explicit := renderMarkerPatternContextFixture(t,
+		`<pattern id="derived" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width=".5" height=".5"><rect width=".5" height=".5" fill="blue"/></pattern>`,
+		`fill="none" stroke="url(#derived)" stroke-width="2"`)
+	if !bytes.Equal(derived, explicit) {
+		t.Fatal("href-derived objectBoundingBox Pattern changed marker context-stroke output")
+	}
+}
+
+// Source: pattern_marker_context_transformed_host_render_test.go
+// renderTransformedMarkerPatternContext renders two spatially disjoint hosts
+// through the same affine transform. Reversing their document order must not
+// change either marker's target-specific Pattern tile.
+func renderTransformedMarkerPatternContext(t *testing.T, patternUnits, contentUnits, tileGeometry, contentGeometry, hostPaint string, reverse bool) []byte {
+	t.Helper()
+	first := `<g transform="translate(2 1) scale(1.25 1)"><path d="M1 1 L6 1 L6 5" ` + hostPaint + ` marker-end="url(#tip)"/></g>`
+	second := `<g transform="translate(2 1) scale(1.25 1)"><path d="M12 4 L18 4 L18 9" ` + hostPaint + ` marker-end="url(#tip)"/></g>`
+	hosts := first + second
+	if reverse {
+		hosts = second + first
+	}
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="18" viewBox="0 0 36 18">
+		<defs>
+			<pattern id="paint" patternUnits="` + patternUnits + `" patternContentUnits="` + contentUnits + `" ` + tileGeometry + `>
+				<rect ` + contentGeometry + ` fill="red"/>
+			</pattern>
+			<marker id="tip" markerUnits="userSpaceOnUse" orient="0" refX="0" refY="2" markerWidth="4" markerHeight="4">
+				<rect x="0" y="0" width="4" height="4" fill="context-fill" stroke="context-stroke" stroke-width="4"/>
+			</marker>
+		</defs>` + hosts + `
+	</svg>`)
+	img, err := Render(src, Options{Width: 36, Height: 18})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	return append([]byte(nil), img.Pix...)
+}
+
+func assertTransformedMarkerRegionHasPatternBandAndGap(t *testing.T, pixels []byte, x0, y0, x1, y1 int, label string) {
+	t.Helper()
+	painted, transparent := false, false
+	for y := y0; y < y1; y++ {
+		for x := x0; x < x1; x++ {
+			offset := (y*36 + x) * 4
+			if offset < 0 || offset+4 > len(pixels) {
+				t.Fatalf("%s: sample (%d,%d) outside pixel buffer", label, x, y)
+			}
+			r, g, b, a := pixels[offset], pixels[offset+1], pixels[offset+2], pixels[offset+3]
+			if a == 0 {
+				transparent = true
+			} else if r > 240 && g < 20 && b < 20 {
+				painted = true
+			}
+		}
+	}
+	if !painted || !transparent {
+		t.Fatalf("%s: marker region painted=%v transparent=%v; want both Pattern band and tile gap", label, painted, transparent)
+	}
+}
+
+func TestTransformedMarkerContextPatternTilesAreHostIsolatedAcrossCoordinateModes(t *testing.T) {
+	modes := []struct {
+		name, patternUnits, contentUnits, tile, content string
+	}{
+		{name: "objectBoundingBox/objectBoundingBox", patternUnits: "objectBoundingBox", contentUnits: "objectBoundingBox", tile: `width=".5" height=".5"`, content: `width=".25" height="1"`},
+		{name: "userSpaceOnUse/userSpaceOnUse", patternUnits: "userSpaceOnUse", contentUnits: "userSpaceOnUse", tile: `width="2" height="4"`, content: `width="1" height="4"`},
+		{name: "objectBoundingBox/userSpaceOnUse", patternUnits: "objectBoundingBox", contentUnits: "userSpaceOnUse", tile: `width=".5" height=".5"`, content: `width="1" height="10"`},
+		{name: "userSpaceOnUse/objectBoundingBox", patternUnits: "userSpaceOnUse", contentUnits: "objectBoundingBox", tile: `width="2" height="4"`, content: `width=".25" height="1"`},
+	}
+	channels := []struct{name, paint string}{
+		{name: "context-fill", paint: `fill="url(#paint)" stroke="none"`},
+		{name: "context-stroke", paint: `fill="none" stroke="url(#paint)" stroke-width=".5"`},
+	}
+	for _, mode := range modes {
+		for _, channel := range channels {
+			t.Run(mode.name+"/"+channel.name, func(t *testing.T) {
+				forward := renderTransformedMarkerPatternContext(t, mode.patternUnits, mode.contentUnits, mode.tile, mode.content, channel.paint, false)
+				reversed := renderTransformedMarkerPatternContext(t, mode.patternUnits, mode.contentUnits, mode.tile, mode.content, channel.paint, true)
+				if !bytes.Equal(forward, reversed) {
+					t.Fatal("transformed marker Pattern raster changes when disjoint host declaration order is reversed")
+				}
+				// The transformed marker viewports are [9.5,13.5)×[4,8)
+				// and [24.5,28.5)×[8,12), respectively.
+				assertTransformedMarkerRegionHasPatternBandAndGap(t, forward, 10, 4, 14, 8, "first transformed host "+channel.name)
+				assertTransformedMarkerRegionHasPatternBandAndGap(t, forward, 25, 8, 29, 12, "second transformed host "+channel.name)
+			})
+		}
+	}
+}
+
+// Source: pattern_marker_context_transformed_href_mixed_units_render_test.go
+// renderTransformedMarkerWithHrefPattern renders identical Marker context
+// paint using either a base Pattern directly or an attribute-free two-level
+// href chain. The transformed hosts exercise inherited mixed coordinate modes
+// through the actual Marker paint-server path.
+func renderTransformedMarkerWithHrefPattern(t *testing.T, patternUnits, contentUnits, tileGeometry, contentGeometry, channel string, useHref bool) []byte {
+	t.Helper()
+	patternRef := "base"
+	if useHref {
+		patternRef = "leaf"
+	}
+	hostPaint := `fill="url(#` + patternRef + `)" stroke="none"`
+	if channel == "context-stroke" {
+		hostPaint = `fill="none" stroke="url(#` + patternRef + `)" stroke-width=".5"`
+	}
+	chain := ""
+	if useHref {
+		chain = `<pattern id="middle" href="#base"/><pattern id="leaf" href="#middle"/>`
+	}
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="24" viewBox="0 0 36 24">
+		<defs>
+			<pattern id="base" patternUnits="` + patternUnits + `" patternContentUnits="` + contentUnits + `" x="-.3" y="0" ` + tileGeometry + `>
+				<rect ` + contentGeometry + ` fill="red"/>
+			</pattern>
+			` + chain + `
+			<marker id="tip" markerUnits="userSpaceOnUse" orient="0" refX="0" refY="2" markerWidth="4" markerHeight="4">
+				<rect x="0" y="0" width="4" height="4" fill="context-fill" stroke="context-stroke" stroke-width="4"/>
+			</marker>
+		</defs>
+		<g transform="translate(8 5) rotate(13) skewX(9) scale(1.2 .85)">
+			<path d="M1 1 L6 1 L6 5" ` + hostPaint + ` marker-end="url(#tip)"/>
+			<path d="M12 4 L18 4 L18 9" ` + hostPaint + ` marker-end="url(#tip)"/>
+		</g>
+	</svg>`)
+	img, err := Render(src, Options{Width: 36, Height: 24})
+	if err != nil {
+		t.Fatalf("Render(transformed Marker with href Pattern, channel %s, href=%v) error = %v", channel, useHref, err)
+	}
+	return append([]byte(nil), img.Pix...)
+}
+
+func TestTransformedMarkerContextPaintInheritsMixedUnitPatternThroughHrefChain(t *testing.T) {
+	modes := []struct {
+		name, patternUnits, contentUnits, tile, content string
+	}{
+		{
+			name: "objectBoundingBox tile with userSpaceOnUse content",
+			patternUnits: "objectBoundingBox", contentUnits: "userSpaceOnUse",
+			tile: `width=".5" height=".5"`, content: `width="1" height="10"`,
+		},
+		{
+			name: "userSpaceOnUse tile with objectBoundingBox content",
+			patternUnits: "userSpaceOnUse", contentUnits: "objectBoundingBox",
+			tile: `width="2" height="4"`, content: `width=".25" height="1"`,
+		},
+	}
+	for _, mode := range modes {
+		for _, channel := range []string{"context-fill", "context-stroke"} {
+			t.Run(mode.name+"/"+channel, func(t *testing.T) {
+				direct := renderTransformedMarkerWithHrefPattern(t, mode.patternUnits, mode.contentUnits, mode.tile, mode.content, channel, false)
+				inherited := renderTransformedMarkerWithHrefPattern(t, mode.patternUnits, mode.contentUnits, mode.tile, mode.content, channel, true)
+				if !bytes.Equal(direct, inherited) {
+					t.Fatalf("%s: two-level href-derived Pattern raster differs from its base Pattern under transformed Marker context paint", channel)
+				}
+			})
+		}
+	}
+}
+
+
+// renderTransformedMarkerWithHrefPatternTransform checks nearest-definition
+// patternTransform selection while the Pattern is consumed as Marker context
+// paint. The direct fixture represents the effective middle transform; the
+// chained fixture must inherit that transform through an attribute-free leaf.
+func renderTransformedMarkerWithHrefPatternTransform(t *testing.T, patternUnits, contentUnits, tileGeometry, contentGeometry, channel string, useHref bool) []byte {
+	t.Helper()
+	patternRef := "direct"
+	definitions := `<pattern id="direct" patternUnits="` + patternUnits + `" patternContentUnits="` + contentUnits + `" x="-.3" y="0" patternTransform="translate(2 0)" ` + tileGeometry + `><rect ` + contentGeometry + ` fill="red"/></pattern>`
+	if useHref {
+		patternRef = "leaf"
+		definitions = `<pattern id="base" patternUnits="` + patternUnits + `" patternContentUnits="` + contentUnits + `" x="-.3" y="0" patternTransform="translate(1 0)" ` + tileGeometry + `><rect ` + contentGeometry + ` fill="red"/></pattern>
+			<pattern id="middle" href="#base" patternTransform="translate(2 0)"/>
+			<pattern id="leaf" href="#middle"/>`
+	}
+	hostPaint := `fill="url(#` + patternRef + `)" stroke="none"`
+	if channel == "context-stroke" {
+		hostPaint = `fill="none" stroke="url(#` + patternRef + `)" stroke-width=".5"`
+	}
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="24" viewBox="0 0 36 24">
+		<defs>` + definitions + `
+			<marker id="tip" markerUnits="userSpaceOnUse" orient="0" refX="0" refY="2" markerWidth="4" markerHeight="4">
+				<rect x="0" y="0" width="4" height="4" fill="context-fill" stroke="context-stroke" stroke-width="4"/>
+			</marker>
+		</defs>
+		<g transform="translate(8 5) rotate(13) skewX(9) scale(1.2 .85)">
+			<path d="M1 1 L6 1 L6 5" ` + hostPaint + ` marker-end="url(#tip)"/>
+			<path d="M12 4 L18 4 L18 9" ` + hostPaint + ` marker-end="url(#tip)"/>
+		</g>
+	</svg>`)
+	img, err := Render(src, Options{Width: 36, Height: 24})
+	if err != nil {
+		t.Fatalf("Render(transformed Marker with inherited Pattern transform, channel %s, href=%v) error = %v", channel, useHref, err)
+	}
+	return append([]byte(nil), img.Pix...)
+}
+
+func TestTransformedMarkerContextPaintUsesNearestPatternTransformInHrefChain(t *testing.T) {
+	modes := []struct {
+		name, patternUnits, contentUnits, tile, content string
+	}{
+		{
+			name: "objectBoundingBox tile with userSpaceOnUse content",
+			patternUnits: "objectBoundingBox", contentUnits: "userSpaceOnUse",
+			tile: `width=".5" height=".5"`, content: `width="1" height="10"`,
+		},
+		{
+			name: "userSpaceOnUse tile with objectBoundingBox content",
+			patternUnits: "userSpaceOnUse", contentUnits: "objectBoundingBox",
+			tile: `width="2" height="4"`, content: `width=".25" height="1"`,
+		},
+	}
+	for _, mode := range modes {
+		for _, channel := range []string{"context-fill", "context-stroke"} {
+			t.Run(mode.name+"/"+channel, func(t *testing.T) {
+				direct := renderTransformedMarkerWithHrefPatternTransform(t, mode.patternUnits, mode.contentUnits, mode.tile, mode.content, channel, false)
+				inherited := renderTransformedMarkerWithHrefPatternTransform(t, mode.patternUnits, mode.contentUnits, mode.tile, mode.content, channel, true)
+				if !bytes.Equal(direct, inherited) {
+					t.Fatalf("%s: href chain did not apply the nearest Pattern patternTransform in transformed Marker context paint", channel)
+				}
+			})
+		}
+	}
+}
+
+
+// renderTransformedMarkerWithLeafPatternTransformOverride verifies that the
+// leaf's patternTransform takes precedence over both base and middle values.
+func renderTransformedMarkerWithLeafPatternTransformOverride(t *testing.T, patternUnits, contentUnits, tileGeometry, contentGeometry, channel string, useHref bool) []byte {
+	t.Helper()
+	patternRef := "direct"
+	definitions := `<pattern id="direct" patternUnits="` + patternUnits + `" patternContentUnits="` + contentUnits + `" x="-.3" y="0" patternTransform="translate(3 0)" ` + tileGeometry + `><rect ` + contentGeometry + ` fill="red"/></pattern>`
+	if useHref {
+		patternRef = "leaf"
+		definitions = `<pattern id="base" patternUnits="` + patternUnits + `" patternContentUnits="` + contentUnits + `" x="-.3" y="0" patternTransform="translate(1 0)" ` + tileGeometry + `><rect ` + contentGeometry + ` fill="red"/></pattern>
+			<pattern id="middle" href="#base" patternTransform="translate(2 0)"/>
+			<pattern id="leaf" href="#middle" patternTransform="translate(3 0)"/>`
+	}
+	hostPaint := `fill="url(#` + patternRef + `)" stroke="none"`
+	if channel == "context-stroke" {
+		hostPaint = `fill="none" stroke="url(#` + patternRef + `)" stroke-width=".5"`
+	}
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="24" viewBox="0 0 36 24">
+		<defs>` + definitions + `
+			<marker id="tip" markerUnits="userSpaceOnUse" orient="0" refX="0" refY="2" markerWidth="4" markerHeight="4">
+				<rect x="0" y="0" width="4" height="4" fill="context-fill" stroke="context-stroke" stroke-width="4"/>
+			</marker>
+		</defs>
+		<g transform="translate(8 5) rotate(13) skewX(9) scale(1.2 .85)">
+			<path d="M1 1 L6 1 L6 5" ` + hostPaint + ` marker-end="url(#tip)"/>
+			<path d="M12 4 L18 4 L18 9" ` + hostPaint + ` marker-end="url(#tip)"/>
+		</g>
+	</svg>`)
+	img, err := Render(src, Options{Width: 36, Height: 24})
+	if err != nil {
+		t.Fatalf("Render(transformed Marker with leaf Pattern transform override, channel %s, href=%v) error = %v", channel, useHref, err)
+	}
+	return append([]byte(nil), img.Pix...)
+}
+
+func TestTransformedMarkerContextPaintUsesLeafPatternTransformOverride(t *testing.T) {
+	modes := []struct {
+		name, patternUnits, contentUnits, tile, content string
+	}{
+		{
+			name: "objectBoundingBox tile with userSpaceOnUse content",
+			patternUnits: "objectBoundingBox", contentUnits: "userSpaceOnUse",
+			tile: `width=".5" height=".5"`, content: `width="1" height="10"`,
+		},
+		{
+			name: "userSpaceOnUse tile with objectBoundingBox content",
+			patternUnits: "userSpaceOnUse", contentUnits: "objectBoundingBox",
+			tile: `width="2" height="4"`, content: `width=".25" height="1"`,
+		},
+	}
+	for _, mode := range modes {
+		for _, channel := range []string{"context-fill", "context-stroke"} {
+			t.Run(mode.name+"/"+channel, func(t *testing.T) {
+				direct := renderTransformedMarkerWithLeafPatternTransformOverride(t, mode.patternUnits, mode.contentUnits, mode.tile, mode.content, channel, false)
+				inherited := renderTransformedMarkerWithLeafPatternTransformOverride(t, mode.patternUnits, mode.contentUnits, mode.tile, mode.content, channel, true)
+				if !bytes.Equal(direct, inherited) {
+					t.Fatalf("%s: leaf Pattern patternTransform override did not match the equivalent direct Pattern in transformed Marker context paint", channel)
+				}
+			})
+		}
+	}
+}
+
+// Source: pattern_marker_context_transformed_mixed_unit_phase_render_test.go
+// renderTransformedMixedUnitMarkerPattern renders a transformed Marker host
+// with one of the mixed Pattern coordinate systems. The Pattern origin is
+// parameterized so equivalent origins one tile period apart can be compared.
+func renderTransformedMixedUnitMarkerPattern(t *testing.T, patternUnits, contentUnits, tileGeometry, contentGeometry, hostPaint, origin string) []byte {
+	t.Helper()
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="24" viewBox="0 0 36 24">
+		<defs>
+			<pattern id="paint" patternUnits="` + patternUnits + `" patternContentUnits="` + contentUnits + `" x="` + origin + `" y="0" ` + tileGeometry + `>
+				<rect ` + contentGeometry + ` fill="red"/>
+			</pattern>
+			<marker id="tip" markerUnits="userSpaceOnUse" orient="0" refX="0" refY="2" markerWidth="4" markerHeight="4">
+				<rect x="0" y="0" width="4" height="4" fill="context-fill" stroke="context-stroke" stroke-width="4"/>
+			</marker>
+		</defs>
+		<g transform="translate(8 5) rotate(13) skewX(9) scale(1.2 .85)">
+			<path d="M1 1 L6 1 L6 5" ` + hostPaint + ` marker-end="url(#tip)"/>
+			<path d="M12 4 L18 4 L18 9" ` + hostPaint + ` marker-end="url(#tip)"/>
+		</g>
+	</svg>`)
+	img, err := Render(src, Options{Width: 36, Height: 24})
+	if err != nil {
+		t.Fatalf("Render(transformed mixed-unit Marker Pattern origin %s) error = %v", origin, err)
+	}
+	return append([]byte(nil), img.Pix...)
+}
+
+func assertTransformedMixedUnitMarkerPatternHasBandAndGap(t *testing.T, pixels []byte, label string) {
+	t.Helper()
+	painted, transparent := false, false
+	for i := 0; i+3 < len(pixels); i += 4 {
+		if pixels[i+3] == 0 {
+			transparent = true
+		} else if pixels[i] > 240 && pixels[i+1] < 20 && pixels[i+2] < 20 {
+			painted = true
+		}
+	}
+	if !painted || !transparent {
+		t.Fatalf("%s: painted=%v transparent=%v; want visible Pattern band and transparent tile gap", label, painted, transparent)
+	}
+}
+
+func TestTransformedMixedUnitMarkerPatternPreservesAbsolutePeriodicity(t *testing.T) {
+	modes := []struct {
+		name, patternUnits, contentUnits, tile, content, origin, shifted string
+	}{
+		{
+			name: "objectBoundingBox tile with userSpaceOnUse content",
+			patternUnits: "objectBoundingBox", contentUnits: "userSpaceOnUse",
+			tile: `width=".5" height=".5"`, content: `width="1" height="10"`,
+			origin: "-.3", shifted: ".2",
+		},
+		{
+			name: "userSpaceOnUse tile with objectBoundingBox content",
+			patternUnits: "userSpaceOnUse", contentUnits: "objectBoundingBox",
+			tile: `width="2" height="4"`, content: `width=".25" height="1"`,
+			origin: "-1", shifted: "1",
+		},
+	}
+	channels := []struct{name, paint string}{
+		{name: "context-fill", paint: `fill="url(#paint)" stroke="none"`},
+		{name: "context-stroke", paint: `fill="none" stroke="url(#paint)" stroke-width=".5"`},
+	}
+	for _, mode := range modes {
+		for _, channel := range channels {
+			t.Run(mode.name+"/"+channel.name, func(t *testing.T) {
+				original := renderTransformedMixedUnitMarkerPattern(t, mode.patternUnits, mode.contentUnits, mode.tile, mode.content, channel.paint, mode.origin)
+				shifted := renderTransformedMixedUnitMarkerPattern(t, mode.patternUnits, mode.contentUnits, mode.tile, mode.content, channel.paint, mode.shifted)
+				if !bytes.Equal(original, shifted) {
+					t.Fatal("mixed-unit Pattern origins separated by exactly one tile period produced different transformed Marker rasters")
+				}
+				assertTransformedMixedUnitMarkerPatternHasBandAndGap(t, original, channel.name)
+			})
+		}
+	}
+}
+
+// Source: pattern_marker_context_transformed_negative_phase_render_test.go
+// renderTransformedMarkerFractionalPatternOrigin applies a composed affine
+// host transform to a Marker whose context paint is a fractional-origin
+// userSpaceOnUse Pattern. Origins separated by one tile period must remain
+// visually equivalent after the transform for both context channels.
+func renderTransformedMarkerFractionalPatternOrigin(t *testing.T, hostPaint, markerPaint, origin string) []byte {
+	t.Helper()
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="18" viewBox="0 0 24 18">
+		<defs>
+			<pattern id="phase" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse"
+				x="` + origin + `" y="-.65" width="2.5" height="3.25">
+				<rect x="0" y="0" width="1" height="3.25" fill="red"/>
+			</pattern>
+			<marker id="tip" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4"
+				viewBox="0 0 4 4" preserveAspectRatio="none" refX="0" refY="0" orient="0" overflow="hidden">
+				<rect x="-2" y="-2" width="8" height="8" fill="` + markerPaint + `"/>
+			</marker>
+		</defs>
+		<g transform="translate(8 5) rotate(23) skewX(17) scale(1.25 .8)">
+			<path d="M1 3 L3 3" ` + hostPaint + ` marker-end="url(#tip)"/>
+		</g>
+	</svg>`)
+	img, err := Render(src, Options{Width: 24, Height: 18})
+	if err != nil {
+		t.Fatalf("Render(transformed Marker Pattern origin %s) error = %v", origin, err)
+	}
+	return append([]byte(nil), img.Pix...)
+}
+
+func assertEquivalentTransformedFractionalPatternOrigins(t *testing.T, hostPaint, markerPaint, label string) {
+	t.Helper()
+	negativeOrigin := renderTransformedMarkerFractionalPatternOrigin(t, hostPaint, markerPaint, "-1.8")
+	onePeriodShift := renderTransformedMarkerFractionalPatternOrigin(t, hostPaint, markerPaint, "0.7")
+	if !bytes.Equal(negativeOrigin, onePeriodShift) {
+		t.Fatalf("%s: transformed Pattern origins separated by one 2.5-unit period produced different rasters", label)
+	}
+	hasPaint := false
+	for i := 3; i < len(negativeOrigin); i += 4 {
+		if negativeOrigin[i] != 0 {
+			hasPaint = true
+			break
+		}
+	}
+	if !hasPaint {
+		t.Fatalf("%s: transformed equivalent-origin Pattern render produced no visible pixels", label)
+	}
+}
+
+func TestTransformedMarkerContextFillPatternPreservesNegativeFractionalPeriodicity(t *testing.T) {
+	assertEquivalentTransformedFractionalPatternOrigins(t, `fill="url(#phase)" stroke="none"`, "context-fill", "transformed context-fill")
+}
+
+func TestTransformedMarkerContextStrokePatternPreservesNegativeFractionalPeriodicity(t *testing.T) {
+	assertEquivalentTransformedFractionalPatternOrigins(t, `fill="none" stroke="url(#phase)" stroke-width=".2"`, "context-stroke", "transformed context-stroke")
+}
+
+// Source: pattern_marker_context_two_host_clip_render_test.go
+// renderTwoHostAxisAlignedMarkerOverflow gives each disjoint host its own
+// axis-aligned Marker viewport. The two viewport origins are x=10 and x=30;
+// the oversized Marker child also reaches two device pixels to the left.
+func renderTwoHostAxisAlignedMarkerOverflow(t *testing.T, patternUnits, contentUnits, tileGeometry, contentGeometry, channel, overflow string) []byte {
+	t.Helper()
+	hostPaint := `fill="url(#leaf)" stroke="none"`
+	markerPaint := "context-fill"
+	if channel == "context-stroke" {
+		hostPaint = `fill="none" stroke="url(#leaf)" stroke-width=".5"`
+		markerPaint = "context-stroke"
+	}
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="44" height="14" viewBox="0 0 44 14">
+		<defs>
+			<pattern id="base" patternUnits="` + patternUnits + `" patternContentUnits="` + contentUnits + `" x="-.3" y="0" ` + tileGeometry + `>
+				<rect ` + contentGeometry + ` fill="red"/>
+			</pattern>
+			<pattern id="middle" href="#base"/>
+			<pattern id="leaf" href="#middle"/>
+			<marker id="tip" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4"
+				viewBox="0 0 4 4" preserveAspectRatio="none" refX="0" refY="0" orient="0" ` + overflow + `>
+				<rect x="-2" y="-2" width="8" height="8" fill="` + markerPaint + `"/>
+			</marker>
+		</defs>
+		<g transform="translate(4 2) scale(2 1)">
+			<path d="M1 3 L3 3" ` + hostPaint + ` marker-end="url(#tip)"/>
+		</g>
+		<g transform="translate(24 2) scale(2 1)">
+			<path d="M1 3 L3 3" ` + hostPaint + ` marker-end="url(#tip)"/>
+		</g>
+	</svg>`)
+	img, err := Render(src, Options{Width: 44, Height: 14})
+	if err != nil {
+		t.Fatalf("Render(two-host Marker overflow) error = %v", err)
+	}
+	return append([]byte(nil), img.Pix...)
+}
+
+func TestTwoHostTransformedHrefMarkerClipsEachExactExteriorStrip(t *testing.T) {
+	modes := []struct {
+		name, patternUnits, contentUnits, tile, content string
+	}{
+		{
+			name: "objectBoundingBox tile with userSpaceOnUse content",
+			patternUnits: "objectBoundingBox", contentUnits: "userSpaceOnUse",
+			tile: `width=".5" height=".5"`, content: `width="1" height="10"`,
+		},
+		{
+			name: "userSpaceOnUse tile with objectBoundingBox content",
+			patternUnits: "userSpaceOnUse", contentUnits: "objectBoundingBox",
+			tile: `width="2" height="4"`, content: `width=".25" height="1"`,
+		},
+	}
+	for _, mode := range modes {
+		for _, channel := range []string{"context-fill", "context-stroke"} {
+			t.Run(mode.name+"/"+channel, func(t *testing.T) {
+				hidden := renderTwoHostAxisAlignedMarkerOverflow(t, mode.patternUnits, mode.contentUnits, mode.tile, mode.content, channel, `overflow="hidden"`)
+				visible := renderTwoHostAxisAlignedMarkerOverflow(t, mode.patternUnits, mode.contentUnits, mode.tile, mode.content, channel, `overflow="visible"`)
+				for _, host := range []struct {
+					name string
+					left int
+				}{
+					{name: "first host", left: 10},
+					{name: "second host", left: 30},
+				} {
+					// Each Marker viewport is [left,left+8) x [5,9);
+					// its oversized child reaches [left-2,left).
+					interiorPaint := false
+					for y := 5; y < 9; y++ {
+						for x := host.left; x < host.left+8; x++ {
+							offset := (y*44 + x) * 4
+							if hidden[offset] > 240 && hidden[offset+1] < 20 && hidden[offset+2] < 20 && hidden[offset+3] > 240 {
+								interiorPaint = true
+							}
+						}
+					}
+					if !interiorPaint {
+						t.Fatalf("%s: %s has no opaque red Pattern sample inside its own Marker viewport", channel, host.name)
+					}
+					visibleExteriorPaint := false
+					for y := 5; y < 9; y++ {
+						for x := host.left - 2; x < host.left; x++ {
+							offset := (y*44 + x) * 4
+							if hidden[offset+3] != 0 {
+								t.Fatalf("%s: %s hidden overflow leaked at (%d,%d): alpha=%d", channel, host.name, x, y, hidden[offset+3])
+							}
+							if visible[offset+3] > 0 {
+								visibleExteriorPaint = true
+							}
+						}
+					}
+					if !visibleExteriorPaint {
+						t.Fatalf("%s: %s visible overflow did not paint its own exterior strip", channel, host.name)
+					}
+				}
+			})
+		}
+	}
+}
+
+// Source: pattern_marker_context_unit_combinations_render_test.go
+// renderMarkerPatternUnitCombination renders a Marker contextual paint using
+// one of the four patternUnits/patternContentUnits combinations. Moving the
+// Pattern origin by one complete tile period must preserve the repeated paint.
+func renderMarkerPatternUnitCombination(t *testing.T, hostPaint, markerPaint, patternUnits, contentUnits, origin string) []byte {
+	t.Helper()
+	period := "2.5"
+	patternWidth := period
+	patternHeight := "4"
+	paintWidth := "1"
+	paintHeight := "4"
+	if patternUnits == "objectBoundingBox" {
+		period = "0.5"
+		patternWidth = period
+		patternHeight = "1"
+	}
+	if contentUnits == "objectBoundingBox" {
+		paintWidth = "0.25"
+		paintHeight = "1"
+	}
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12" viewBox="0 0 16 12">
+		<defs>
+			<pattern id="p" patternUnits="` + patternUnits + `" patternContentUnits="` + contentUnits + `"
+				x="` + origin + `" y="0" width="` + patternWidth + `" height="` + patternHeight + `">
+				<rect width="` + paintWidth + `" height="` + paintHeight + `" fill="red"/>
+			</pattern>
+			<marker id="m" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4"
+				viewBox="0 0 4 4" preserveAspectRatio="none" refX="0" refY="0" orient="0" overflow="hidden">
+				<rect x="-2" y="-2" width="8" height="8" fill="` + markerPaint + `"/>
+			</marker>
+		</defs>
+		<path d="M2 2 L6 2 L6 6 Z" ` + hostPaint + ` marker-end="url(#m)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 16, Height: 12})
+	if err != nil {
+		t.Fatalf("Render(%s/%s origin=%s): %v", patternUnits, contentUnits, origin, err)
+	}
+	return append([]byte(nil), img.Pix...)
+}
+
+func assertMarkerPatternUnitPeriodicity(t *testing.T, hostPaint, markerPaint, patternUnits, contentUnits, label string) {
+	t.Helper()
+	origin := "0"
+	shifted := "0"
+	if patternUnits == "objectBoundingBox" {
+		origin = "-0.2"
+		shifted = "0.3" // exactly one 0.5-unit tile period
+	} else {
+		origin = "-1.8"
+		shifted = "0.7" // exactly one 2.5-unit tile period
+	}
+	a := renderMarkerPatternUnitCombination(t, hostPaint, markerPaint, patternUnits, contentUnits, origin)
+	b := renderMarkerPatternUnitCombination(t, hostPaint, markerPaint, patternUnits, contentUnits, shifted)
+	if !bytes.Equal(a, b) {
+		t.Errorf("%s: shifting Pattern origin by one tile period changed the rendered pixels", label)
+	}
+	hasPaint := false
+	for i := 3; i < len(a); i += 4 {
+		if a[i] != 0 {
+			hasPaint = true
+			break
+		}
+	}
+	if !hasPaint {
+		t.Errorf("%s: rendered Marker contains no visible paint; periodicity comparison would be vacuous", label)
+	}
+}
+
+func TestMarkerContextFillPatternAllUnitCombinationsArePeriodic(t *testing.T) {
+	for _, units := range []struct {
+		pattern string
+		content string
+	}{
+		{"userSpaceOnUse", "userSpaceOnUse"},
+		{"userSpaceOnUse", "objectBoundingBox"},
+		{"objectBoundingBox", "userSpaceOnUse"},
+		{"objectBoundingBox", "objectBoundingBox"},
+	} {
+		name := units.pattern + "/" + units.content
+		t.Run(name, func(t *testing.T) {
+			assertMarkerPatternUnitPeriodicity(t, `fill="url(#p)" stroke="none"`, "context-fill", units.pattern, units.content, name)
+		})
+	}
+}
+
+func TestMarkerContextStrokePatternAllUnitCombinationsArePeriodic(t *testing.T) {
+	for _, units := range []struct {
+		pattern string
+		content string
+	}{
+		{"userSpaceOnUse", "userSpaceOnUse"},
+		{"userSpaceOnUse", "objectBoundingBox"},
+		{"objectBoundingBox", "userSpaceOnUse"},
+		{"objectBoundingBox", "objectBoundingBox"},
+	} {
+		name := units.pattern + "/" + units.content
+		t.Run(name, func(t *testing.T) {
+			assertMarkerPatternUnitPeriodicity(t, `fill="none" stroke="url(#p)" stroke-width="0.5"`, "context-stroke", units.pattern, units.content, name)
+		})
+	}
+}
+
+// Source: pattern_marker_context_viewport_clip_render_test.go
+// renderMarkerContextPatternViewportClip paints an oversized marker child with
+// the host's Pattern paint. The marker viewBox is the clipping viewport; the
+// painted child extends two units beyond each horizontal edge.
+func renderMarkerContextPatternViewportClip(t *testing.T, hostPaint, markerPaint, overflow string) []byte {
+	t.Helper()
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="0 0 12 8">
+		<defs>
+			<pattern id="paint" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse" x="0" y="0" width="2" height="4">
+				<rect width="1" height="4" fill="red"/>
+			</pattern>
+			<marker id="tip" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4"
+				viewBox="0 0 4 4" preserveAspectRatio="none" refX="0" refY="0" orient="0" ` + overflow + `>
+				<rect x="-2" y="-2" width="8" height="8" fill="` + markerPaint + `"/>
+			</marker>
+		</defs>
+		<path d="M1 3 L3 3" ` + hostPaint + ` marker-end="url(#tip)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 12, Height: 8})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	return append([]byte(nil), img.Pix...)
+}
+
+func TestMarkerContextFillPatternIsClippedToMarkerViewBox(t *testing.T) {
+	defaultOverflow := renderMarkerContextPatternViewportClip(t, `fill="url(#paint)" stroke="none"`, "context-fill", "")
+	explicitHidden := renderMarkerContextPatternViewportClip(t, `fill="url(#paint)" stroke="none"`, "context-fill", `overflow="hidden"`)
+	if !bytes.Equal(defaultOverflow, explicitHidden) {
+		t.Fatal("default Marker overflow does not match explicit overflow=hidden for context-fill Pattern")
+	}
+	foundRed := false
+	for y := 3; y < 7; y++ {
+		for x := 3; x < 7; x++ {
+			o := (y*12 + x) * 4
+			if defaultOverflow[o] > 240 && defaultOverflow[o+1] < 20 && defaultOverflow[o+2] < 20 && defaultOverflow[o+3] > 240 {
+				foundRed = true
+			}
+		}
+	}
+	if !foundRed {
+		t.Fatal("context-fill Pattern produced no red pixels inside the Marker viewBox")
+	}
+	for _, p := range [][2]int{{2, 3}, {7, 3}, {6, 2}, {6, 7}} {
+		o := (p[1]*12 + p[0]) * 4
+		if defaultOverflow[o+3] != 0 {
+			t.Fatalf("context-fill Pattern leaked beyond Marker viewBox at (%d,%d): alpha=%d", p[0], p[1], defaultOverflow[o+3])
+		}
+	}
+}
+
+func TestMarkerContextStrokePatternIsClippedToMarkerViewBox(t *testing.T) {
+	defaultOverflow := renderMarkerContextPatternViewportClip(t, `fill="none" stroke="url(#paint)" stroke-width=".2"`, "context-stroke", "")
+	explicitHidden := renderMarkerContextPatternViewportClip(t, `fill="none" stroke="url(#paint)" stroke-width=".2"`, "context-stroke", `overflow="hidden"`)
+	if !bytes.Equal(defaultOverflow, explicitHidden) {
+		t.Fatal("default Marker overflow does not match explicit overflow=hidden for context-stroke Pattern")
+	}
+	foundRed := false
+	for y := 3; y < 7; y++ {
+		for x := 3; x < 7; x++ {
+			o := (y*12 + x) * 4
+			if defaultOverflow[o] > 240 && defaultOverflow[o+1] < 20 && defaultOverflow[o+2] < 20 && defaultOverflow[o+3] > 240 {
+				foundRed = true
+			}
+		}
+	}
+	if !foundRed {
+		t.Fatal("context-stroke Pattern produced no red pixels inside the Marker viewBox")
+	}
+	for _, p := range [][2]int{{2, 3}, {7, 3}, {6, 2}, {6, 7}} {
+		o := (p[1]*12 + p[0]) * 4
+		if defaultOverflow[o+3] != 0 {
+			t.Fatalf("context-stroke Pattern leaked beyond Marker viewBox at (%d,%d): alpha=%d", p[0], p[1], defaultOverflow[o+3])
+		}
+	}
+}
+
+func TestMarkerContextFillPatternOverflowVisibleExposesChildOutsideViewBox(t *testing.T) {
+	hidden := renderMarkerContextPatternViewportClip(t, `fill="url(#paint)" stroke="none"`, "context-fill", `overflow="hidden"`)
+	visible := renderMarkerContextPatternViewportClip(t, `fill="url(#paint)" stroke="none"`, "context-fill", `overflow="visible"`)
+	// Pixel (2,3) lies outside the marker viewport but inside the oversized
+	// child. The Pattern's 2-unit period makes this sample part of its red band.
+	o := (3*12 + 2) * 4
+	if hidden[o+3] != 0 {
+		t.Fatalf("overflow=hidden exterior control at (2,3) alpha=%d, want 0", hidden[o+3])
+	}
+	if visible[o] < 240 || visible[o+1] > 20 || visible[o+2] > 20 || visible[o+3] < 240 {
+		t.Fatalf("overflow=visible exterior sample at (2,3) = RGBA%v, want opaque red", visible[o:o+4])
+	}
+}
+
+func TestMarkerContextStrokePatternOverflowVisibleExposesChildOutsideViewBox(t *testing.T) {
+	hidden := renderMarkerContextPatternViewportClip(t, `fill="none" stroke="url(#paint)" stroke-width=".2"`, "context-stroke", `overflow="hidden"`)
+	visible := renderMarkerContextPatternViewportClip(t, `fill="none" stroke="url(#paint)" stroke-width=".2"`, "context-stroke", `overflow="visible"`)
+	o := (3*12 + 2) * 4
+	if hidden[o+3] != 0 {
+		t.Fatalf("overflow=hidden exterior control at (2,3) alpha=%d, want 0", hidden[o+3])
+	}
+	if visible[o] < 240 || visible[o+1] > 20 || visible[o+2] > 20 || visible[o+3] < 240 {
+		t.Fatalf("overflow=visible exterior sample at (2,3) = RGBA%v, want opaque red", visible[o:o+4])
+	}
+}
+
+func renderTransformedMarkerContextOverflow(t *testing.T, hostPaint, markerPaint, overflow string) []byte {
+	t.Helper()
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12" viewBox="0 0 16 12">
+		<defs>
+			<pattern id="paint" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse" x="0" y="0" width="2" height="4">
+				<rect width="1" height="4" fill="red"/>
+			</pattern>
+			<marker id="tip" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4"
+				viewBox="0 0 4 4" preserveAspectRatio="none" refX="0" refY="0" orient="0" ` + overflow + `>
+				<rect x="-2" y="-2" width="8" height="8" fill="` + markerPaint + `"/>
+			</marker>
+		</defs>
+		<g transform="translate(5 3) rotate(25) scale(1.5 .75)">
+			<path d="M1 3 L3 3" ` + hostPaint + ` marker-end="url(#tip)"/>
+		</g>
+	</svg>`)
+	img, err := Render(src, Options{Width: 16, Height: 12})
+	if err != nil {
+		t.Fatalf("Render(transformed marker) error = %v", err)
+	}
+	return append([]byte(nil), img.Pix...)
+}
+
+func TestTransformedMarkerContextFillOverflowVisibleChangesViewportClip(t *testing.T) {
+	defaultOverflow := renderTransformedMarkerContextOverflow(t, `fill="url(#paint)" stroke="none"`, "context-fill", "")
+	hidden := renderTransformedMarkerContextOverflow(t, `fill="url(#paint)" stroke="none"`, "context-fill", `overflow="hidden"`)
+	visible := renderTransformedMarkerContextOverflow(t, `fill="url(#paint)" stroke="none"`, "context-fill", `overflow="visible"`)
+	if !bytes.Equal(defaultOverflow, hidden) {
+		t.Fatal("transformed Marker default overflow differs from explicit hidden (context-fill)")
+	}
+	if bytes.Equal(hidden, visible) {
+		t.Fatal("transformed Marker overflow visible produced no pixels beyond the clipped result (context-fill)")
+	}
+}
+
+func TestTransformedMarkerContextStrokeOverflowVisibleChangesViewportClip(t *testing.T) {
+	defaultOverflow := renderTransformedMarkerContextOverflow(t, `fill="none" stroke="url(#paint)" stroke-width=".2"`, "context-stroke", "")
+	hidden := renderTransformedMarkerContextOverflow(t, `fill="none" stroke="url(#paint)" stroke-width=".2"`, "context-stroke", `overflow="hidden"`)
+	visible := renderTransformedMarkerContextOverflow(t, `fill="none" stroke="url(#paint)" stroke-width=".2"`, "context-stroke", `overflow="visible"`)
+	if !bytes.Equal(defaultOverflow, hidden) {
+		t.Fatal("transformed Marker default overflow differs from explicit hidden (context-stroke)")
+	}
+	if bytes.Equal(hidden, visible) {
+		t.Fatal("transformed Marker overflow visible produced no pixels beyond the clipped result (context-stroke)")
+	}
+}
+
+func assertMarkerViewportContainsPatternBandAndGap(t *testing.T, pixels []byte, label string) {
+	t.Helper()
+	painted, gap := false, false
+	for y := 3; y < 7; y++ {
+		for x := 3; x < 7; x++ {
+			offset := (y*12 + x) * 4
+			if pixels[offset+3] == 0 {
+				gap = true
+			} else if pixels[offset] > 240 && pixels[offset+1] < 20 && pixels[offset+2] < 20 {
+				painted = true
+			}
+		}
+	}
+	if !painted || !gap {
+		t.Fatalf("%s: Marker viewport painted=%v tileGap=%v, want both Pattern band and transparent tile gap", label, painted, gap)
+	}
+}
+
+func TestMarkerContextFillPatternTileGapSurvivesViewportClipping(t *testing.T) {
+	pixels := renderMarkerContextPatternViewportClip(t, `fill="url(#paint)" stroke="none"`, "context-fill", `overflow="hidden"`)
+	assertMarkerViewportContainsPatternBandAndGap(t, pixels, "context-fill")
+}
+
+func TestMarkerContextStrokePatternTileGapSurvivesViewportClipping(t *testing.T) {
+	pixels := renderMarkerContextPatternViewportClip(t, `fill="none" stroke="url(#paint)" stroke-width=".2"`, "context-stroke", `overflow="hidden"`)
+	assertMarkerViewportContainsPatternBandAndGap(t, pixels, "context-stroke")
+}
+
+
+// renderTransformedMixedUnitHrefMarkerOverflow combines transformed host
+// geometry, mixed Pattern coordinate systems, href inheritance, and the
+// Marker viewBox overflow switch. The oversized child makes clipping observable
+// without depending on a particular transformed exterior pixel coordinate.
+func renderTransformedMixedUnitHrefMarkerOverflow(t *testing.T, patternUnits, contentUnits, tileGeometry, contentGeometry, hostPaint, markerPaint, overflow string) []byte {
+	t.Helper()
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="16" viewBox="0 0 20 16">
+		<defs>
+			<pattern id="base" patternUnits="` + patternUnits + `" patternContentUnits="` + contentUnits + `" x="-.3" y="0" ` + tileGeometry + `>
+				<rect ` + contentGeometry + ` fill="red"/>
+			</pattern>
+			<pattern id="paint" href="#base"/>
+			<marker id="tip" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4"
+				viewBox="0 0 4 4" preserveAspectRatio="none" refX="0" refY="0" orient="0" ` + overflow + `>
+				<rect x="-2" y="-2" width="8" height="8" fill="` + markerPaint + `"/>
+			</marker>
+		</defs>
+		<g transform="translate(7 4) rotate(19) skewX(8) scale(1.2 .9)">
+			<path d="M1 3 L3 3" ` + hostPaint + ` marker-end="url(#tip)"/>
+		</g>
+	</svg>`)
+	img, err := Render(src, Options{Width: 20, Height: 16})
+	if err != nil {
+		t.Fatalf("Render(transformed mixed-unit href Marker overflow) error = %v", err)
+	}
+	return append([]byte(nil), img.Pix...)
+}
+
+func TestTransformedMixedUnitHrefPatternContextPaintRespectsMarkerOverflow(t *testing.T) {
+	modes := []struct {
+		name, patternUnits, contentUnits, tile, content string
+	}{
+		{
+			name: "objectBoundingBox tile with userSpaceOnUse content",
+			patternUnits: "objectBoundingBox", contentUnits: "userSpaceOnUse",
+			tile: `width=".5" height=".5"`, content: `width="1" height="10"`,
+		},
+		{
+			name: "userSpaceOnUse tile with objectBoundingBox content",
+			patternUnits: "userSpaceOnUse", contentUnits: "objectBoundingBox",
+			tile: `width="2" height="4"`, content: `width=".25" height="1"`,
+		},
+	}
+	for _, mode := range modes {
+		for _, channel := range []struct {
+			name, hostPaint, markerPaint string
+		}{
+			{name: "context-fill", hostPaint: `fill="url(#paint)" stroke="none"`, markerPaint: "context-fill"},
+			{name: "context-stroke", hostPaint: `fill="none" stroke="url(#paint)" stroke-width=".5"`, markerPaint: "context-stroke"},
+		} {
+			t.Run(mode.name+"/"+channel.name, func(t *testing.T) {
+				defaultOverflow := renderTransformedMixedUnitHrefMarkerOverflow(t, mode.patternUnits, mode.contentUnits, mode.tile, mode.content, channel.hostPaint, channel.markerPaint, "")
+				hidden := renderTransformedMixedUnitHrefMarkerOverflow(t, mode.patternUnits, mode.contentUnits, mode.tile, mode.content, channel.hostPaint, channel.markerPaint, `overflow="hidden"`)
+				visible := renderTransformedMixedUnitHrefMarkerOverflow(t, mode.patternUnits, mode.contentUnits, mode.tile, mode.content, channel.hostPaint, channel.markerPaint, `overflow="visible"`)
+				if !bytes.Equal(defaultOverflow, hidden) {
+					t.Fatalf("%s: default Marker overflow differs from explicit hidden for mixed-unit href Pattern", channel.name)
+				}
+				if bytes.Equal(hidden, visible) {
+					t.Fatalf("%s: overflow=visible did not change the transformed mixed-unit href Pattern raster", channel.name)
+				}
+			})
+		}
+	}
+}
+
+
+// renderTransformedHrefPatternTransformMarkerOverflow combines a three-level
+// Pattern href chain and nearest patternTransform override with Marker viewport
+// clipping. The direct fixture represents the effective leaf definition.
+func renderTransformedHrefPatternTransformMarkerOverflow(t *testing.T, patternUnits, contentUnits, tileGeometry, contentGeometry, channel, overflow string, useHref bool) []byte {
+	t.Helper()
+	patternRef := "direct"
+	definitions := `<pattern id="direct" patternUnits="` + patternUnits + `" patternContentUnits="` + contentUnits + `" x="-.3" y="0" patternTransform="translate(3 0)" ` + tileGeometry + `><rect ` + contentGeometry + ` fill="red"/></pattern>`
+	if useHref {
+		patternRef = "leaf"
+		definitions = `<pattern id="base" patternUnits="` + patternUnits + `" patternContentUnits="` + contentUnits + `" x="-.3" y="0" patternTransform="translate(1 0)" ` + tileGeometry + `><rect ` + contentGeometry + ` fill="red"/></pattern>
+			<pattern id="middle" href="#base" patternTransform="translate(2 0)"/>
+			<pattern id="leaf" href="#middle" patternTransform="translate(3 0)"/>`
+	}
+	hostPaint := `fill="url(#` + patternRef + `)" stroke="none"`
+	markerPaint := "context-fill"
+	if channel == "context-stroke" {
+		hostPaint = `fill="none" stroke="url(#` + patternRef + `)" stroke-width=".5"`
+		markerPaint = "context-stroke"
+	}
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="16" viewBox="0 0 20 16">
+		<defs>` + definitions + `
+			<marker id="tip" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4"
+				viewBox="0 0 4 4" preserveAspectRatio="none" refX="0" refY="0" orient="0" ` + overflow + `>
+				<rect x="-2" y="-2" width="8" height="8" fill="` + markerPaint + `"/>
+			</marker>
+		</defs>
+		<g transform="translate(7 4) rotate(19) skewX(8) scale(1.2 .9)">
+			<path d="M1 3 L3 3" ` + hostPaint + ` marker-end="url(#tip)"/>
+		</g>
+	</svg>`)
+	img, err := Render(src, Options{Width: 20, Height: 16})
+	if err != nil {
+		t.Fatalf("Render(transformed href Pattern transform Marker overflow) error = %v", err)
+	}
+	return append([]byte(nil), img.Pix...)
+}
+
+func TestTransformedMarkerHrefPatternTransformOverrideRespectsViewportOverflow(t *testing.T) {
+	modes := []struct {
+		name, patternUnits, contentUnits, tile, content string
+	}{
+		{
+			name: "objectBoundingBox tile with userSpaceOnUse content",
+			patternUnits: "objectBoundingBox", contentUnits: "userSpaceOnUse",
+			tile: `width=".5" height=".5"`, content: `width="1" height="10"`,
+		},
+		{
+			name: "userSpaceOnUse tile with objectBoundingBox content",
+			patternUnits: "userSpaceOnUse", contentUnits: "objectBoundingBox",
+			tile: `width="2" height="4"`, content: `width=".25" height="1"`,
+		},
+	}
+	for _, mode := range modes {
+		for _, channel := range []string{"context-fill", "context-stroke"} {
+			t.Run(mode.name+"/"+channel, func(t *testing.T) {
+				render := func(overflow string, useHref bool) []byte {
+					return renderTransformedHrefPatternTransformMarkerOverflow(t, mode.patternUnits, mode.contentUnits, mode.tile, mode.content, channel, overflow, useHref)
+				}
+				directHidden := render(`overflow="hidden"`, false)
+				inheritedHidden := render(`overflow="hidden"`, true)
+				if !bytes.Equal(directHidden, inheritedHidden) {
+					t.Fatalf("%s: leaf transform override through href chain changed clipped Marker raster", channel)
+				}
+				defaultOverflow := render("", true)
+				if !bytes.Equal(defaultOverflow, inheritedHidden) {
+					t.Fatalf("%s: default overflow differs from explicit hidden for transformed href Pattern", channel)
+				}
+				visible := render(`overflow="visible"`, true)
+				if bytes.Equal(inheritedHidden, visible) {
+					t.Fatalf("%s: overflow=visible did not alter transformed href Pattern raster", channel)
+				}
+			})
+		}
+	}
+}
+
+
+// renderAxisAlignedTransformedHrefMarkerOverflow keeps the Marker viewport
+// axis-aligned after a non-uniform host transform, so clipping can be checked
+// in narrow, deterministic exterior strips rather than by whole-raster change.
+func renderAxisAlignedTransformedHrefMarkerOverflow(t *testing.T, patternUnits, contentUnits, tileGeometry, contentGeometry, channel, overflow string) []byte {
+	t.Helper()
+	hostPaint := `fill="url(#leaf)" stroke="none"`
+	markerPaint := "context-fill"
+	if channel == "context-stroke" {
+		hostPaint = `fill="none" stroke="url(#leaf)" stroke-width=".5"`
+		markerPaint = "context-stroke"
+	}
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="14" viewBox="0 0 24 14">
+		<defs>
+			<pattern id="base" patternUnits="` + patternUnits + `" patternContentUnits="` + contentUnits + `" x="-.3" y="0" ` + tileGeometry + `><rect ` + contentGeometry + ` fill="red"/></pattern>
+			<pattern id="middle" href="#base"/>
+			<pattern id="leaf" href="#middle"/>
+			<marker id="tip" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4"
+				viewBox="0 0 4 4" preserveAspectRatio="none" refX="0" refY="0" orient="0" ` + overflow + `>
+				<rect x="-2" y="-2" width="8" height="8" fill="` + markerPaint + `"/>
+			</marker>
+		</defs>
+		<g transform="translate(4 2) scale(2 1)">
+			<path d="M1 3 L3 3" ` + hostPaint + ` marker-end="url(#tip)"/>
+		</g>
+	</svg>`)
+	img, err := Render(src, Options{Width: 24, Height: 14})
+	if err != nil {
+		t.Fatalf("Render(axis-aligned transformed href Marker overflow) error = %v", err)
+	}
+	return append([]byte(nil), img.Pix...)
+}
+
+func TestAxisAlignedTransformedHrefMarkerClipsExactExteriorStrips(t *testing.T) {
+	modes := []struct {
+		name, patternUnits, contentUnits, tile, content string
+	}{
+		{
+			name: "objectBoundingBox tile with userSpaceOnUse content",
+			patternUnits: "objectBoundingBox", contentUnits: "userSpaceOnUse",
+			tile: `width=".5" height=".5"`, content: `width="1" height="10"`,
+		},
+		{
+			name: "userSpaceOnUse tile with objectBoundingBox content",
+			patternUnits: "userSpaceOnUse", contentUnits: "objectBoundingBox",
+			tile: `width="2" height="4"`, content: `width=".25" height="1"`,
+		},
+	}
+	for _, mode := range modes {
+		for _, channel := range []string{"context-fill", "context-stroke"} {
+			t.Run(mode.name+"/"+channel, func(t *testing.T) {
+				hidden := renderAxisAlignedTransformedHrefMarkerOverflow(t, mode.patternUnits, mode.contentUnits, mode.tile, mode.content, channel, `overflow="hidden"`)
+				visible := renderAxisAlignedTransformedHrefMarkerOverflow(t, mode.patternUnits, mode.contentUnits, mode.tile, mode.content, channel, `overflow="visible"`)
+				// The transformed Marker viewport is [10,18) x [5,9).
+				// x=8..9 is inside the oversized child but strictly outside
+				// the viewport; x=10..17 is the corresponding interior.
+				visibleExteriorPaint := false
+				for y := 5; y < 9; y++ {
+					for x := 8; x < 10; x++ {
+						offset := (y*24 + x) * 4
+						if hidden[offset+3] != 0 {
+							t.Fatalf("%s: hidden overflow leaked outside viewport at (%d,%d): alpha=%d", channel, x, y, hidden[offset+3])
+						}
+						if visible[offset+3] > 0 {
+							visibleExteriorPaint = true
+						}
+					}
+				}
+				if !visibleExteriorPaint {
+					t.Fatalf("%s: visible overflow produced no painted samples in the known exterior strip", channel)
+				}
+				interiorPaint := false
+				for y := 5; y < 9; y++ {
+					for x := 10; x < 18; x++ {
+						offset := (y*24 + x) * 4
+						if hidden[offset] > 240 && hidden[offset+1] < 20 && hidden[offset+2] < 20 && hidden[offset+3] > 240 {
+							interiorPaint = true
+						}
+					}
+				}
+				if !interiorPaint {
+					t.Fatalf("%s: hidden overflow has no opaque red Pattern sample inside the transformed Marker viewport", channel)
+				}
+			})
+		}
+	}
+}
+
+// Source: pattern_marker_context_viewport_percentage_origin_test.go
+// userSpaceOnUse Pattern percentages resolve against the active SVG viewport
+// extent (24 by 12 in renderMultiHostMarkerPatternFixture). Compare each
+// percentage coordinate with its equivalent user-space length through Marker
+// context-fill and context-stroke.
+func TestMarkerContextPaintUserSpacePatternPercentageOrigin(t *testing.T) {
+	channels := []struct {
+		name  string
+		paint string
+	}{
+		{name: "context-fill", paint: `fill="url(#paint)" stroke="none"`},
+		{name: "context-stroke", paint: `fill="none" stroke="url(#paint)" stroke-width="2"`},
+	}
+	cases := []struct {
+		name       string
+		percentage string
+		absolute   string
+	}{
+		{
+			name:       "x percentage uses viewport width",
+			percentage: `x="25%" y="0"`,
+			absolute:   `x="6" y="0"`,
+		},
+		{
+			name:       "y percentage uses viewport height",
+			percentage: `x="0" y="50%"`,
+			absolute:   `x="0" y="6"`,
+		},
+		{
+			name:       "both percentage coordinates",
+			percentage: `x="25%" y="50%"`,
+			absolute:   `x="6" y="6"`,
+		},
+	}
+	makePattern := func(origin string) string {
+		return `<pattern id="paint" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse" ` + origin + ` width="4" height="4">
+			<rect width="2" height="2" fill="red"/>
+		</pattern>`
+	}
+	for _, channel := range channels {
+		for _, tc := range cases {
+			t.Run(channel.name+"/"+tc.name, func(t *testing.T) {
+				percentage := renderMultiHostMarkerPatternFixture(t, makePattern(tc.percentage), channel.paint)
+				absolute := renderMultiHostMarkerPatternFixture(t, makePattern(tc.absolute), channel.paint)
+				if !bytes.Equal(percentage, absolute) {
+					t.Fatalf("userSpaceOnUse Pattern percentage origin differs from viewport-resolved coordinate (%s)", tc.name)
+				}
+				assertPatternPixelsHaveColor(t, percentage, 255, 0, 0, channel.name+" viewport-percentage Pattern")
+			})
+		}
+	}
+}
+
+// Source: pattern_marker_href_inheritance_test.go
+func TestMarkerGeometryUsesMultiLevelHrefDerivedPattern(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="6" viewBox="0 0 12 6">
+		<defs>
+			<pattern id="base-paint" patternUnits="userSpaceOnUse" x="0" y="0" width="2" height="2">
+				<rect x="0" y="0" width="1" height="2" fill="blue"/>
+			</pattern>
+			<pattern id="middle-paint" href="#base-paint" width="4"/>
+			<pattern id="marker-paint" href="#middle-paint"/>
+			<marker id="tip" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="2"
+				viewBox="0 0 4 2" preserveAspectRatio="none" refX="0" refY="0" orient="0">
+				<rect x="0" y="0" width="4" height="2" fill="url(#marker-paint)"/>
+			</marker>
+		</defs>
+		<path d="M1 3 L4 3" fill="none" stroke="black" marker-end="url(#tip)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 12, 6
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	blue := func(x int) bool {
+		got := color.NRGBAModel.Convert(img.At(x, 3)).(color.NRGBA)
+		return got.B > 200 && got.R < 30 && got.G < 30 && got.A > 240
+	}
+	if !blue(4) {
+		t.Fatal("marker geometry did not render the base Pattern child inherited through the two-level href chain")
+	}
+	if got := color.NRGBAModel.Convert(img.At(5, 3)).(color.NRGBA); got.A != 0 {
+		t.Fatalf("middle Pattern width override was not applied inside marker; x=5 pixel = %#v, want transparent tile gap", got)
+	}
+}
+
+// Source: pattern_marker_transform_test.go
+func TestPatternTransformComposesWithTransformedMarkerPlacement(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="6" viewBox="0 0 12 6">
+		<defs>
+			<pattern id="stripe" patternUnits="userSpaceOnUse" x="0" y="0" width="4" height="2"
+				patternTransform="translate(1 0)">
+				<rect x="0" y="0" width="1" height="2" fill="red"/>
+			</pattern>
+			<marker id="tip" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="2"
+				viewBox="0 0 4 2" preserveAspectRatio="none" refX="0" refY="0" orient="0">
+				<rect x="0" y="0" width="4" height="2" fill="url(#stripe)"/>
+			</marker>
+		</defs>
+		<path d="M2 3 L3 3" transform="translate(1 0)" fill="none" stroke="black" marker-end="url(#tip)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 12, 6
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	red := func(x int) bool {
+		got := color.NRGBAModel.Convert(img.At(x, 3)).(color.NRGBA)
+		return got.R > 200 && got.G < 30 && got.B < 30 && got.A > 240
+	}
+	if red(4) {
+		t.Fatal("Pattern stripe unexpectedly remained at its untransformed marker-local x coordinate")
+	}
+	if !red(5) {
+		t.Fatal("Pattern stripe did not compose with the transformed marker placement")
+	}
+}
+
+// Source: pattern_marker_units_test.go
+func TestPatternPaintUsesMarkerUnitsStrokeWidthScale(t *testing.T) {
+	render := func(markerUnits string, markerSize, patternSize, paintedWidth float64) []color.NRGBA {
+		t.Helper()
+		src := []byte(fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="0 0 12 8">
+			<defs>
+				<pattern id="paint" patternUnits="userSpaceOnUse" width="%g" height="%g">
+					<rect width="%g" height="%g" fill="red"/>
+				</pattern>
+				<marker id="marker" markerUnits="%s" markerWidth="%g" markerHeight="%g"
+					refX="0" refY="0" orient="0">
+					<rect width="%g" height="%g" fill="url(#paint)"/>
+				</marker>
+			</defs>
+			<path d="M2 4 L3 4" fill="none" stroke="black" stroke-width="2" marker-end="url(#marker)"/>
+		</svg>`, patternSize, patternSize, paintedWidth, patternSize, markerUnits,
+			markerSize, markerSize, markerSize, markerSize))
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 12, 8
+		img, err := Render(src, opts)
+		if err != nil {
+			t.Fatalf("Render(%s) error = %v", markerUnits, err)
+		}
+		pixels := make([]color.NRGBA, 0, 12*8)
+		for y := 0; y < 8; y++ {
+			for x := 0; x < 12; x++ {
+				pixels = append(pixels, color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA))
+			}
+		}
+		return pixels
+	}
+
+	// A strokeWidth marker scales its local geometry by the host stroke width.
+	// The userSpaceOnUse fixture spells out the equivalent doubled coordinates.
+	got := render("strokeWidth", 2, 1, 0.5)
+	want := render("userSpaceOnUse", 4, 2, 1)
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("Pattern marker pixel %d differs: strokeWidth=%#v userSpaceOnUse equivalent=%#v", i, got[i], want[i])
+		}
 	}
 }
