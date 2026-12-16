@@ -3437,3 +3437,34 @@ func TestForeignObjectGeometryBoundsApplyCSSMinMaxWithoutHTMLLayout(t *testing.T
 		t.Fatalf("foreignObject geometry bounds = %#v, want [10,5]-[40,13]", bounds)
 	}
 }
+
+// L714: preserveAspectRatio token grammar is shared by root and nested SVG viewports.
+// defer is an optional image hint; none accepts but ignores meetOrSlice.
+func TestPreserveAspectRatioGrammarAndDeferMatrix(t *testing.T) {
+	valid := []struct { value, align, mode string }{
+		{"xMidYMid", "xMidYMid", "meet"},
+		{"xMinYMin slice", "xMinYMin", "slice"},
+		{"xMaxYMax meet", "xMaxYMax", "meet"},
+		{"none", "none", "meet"},
+		{"none slice", "none", "slice"},
+		{"defer xMidYMid", "xMidYMid", "meet"},
+		{"defer xMaxYMin slice", "xMaxYMin", "slice"},
+	}
+	for _, tc := range valid {
+		t.Run(tc.value, func(t *testing.T) {
+			align, mode, err := parsePreserveAspectRatio(tc.value)
+			if err != nil { t.Fatalf("parsePreserveAspectRatio(%q) error = %v", tc.value, err) }
+			if align != tc.align || mode != tc.mode {
+				t.Errorf("parsePreserveAspectRatio(%q) = (%q,%q), want (%q,%q)", tc.value, align, mode, tc.align, tc.mode)
+			}
+		})
+	}
+	invalid := []string{"defer", "xMinYMin meet slice", "xCenterYMid", "xMinYMin stretch", "none meet slice"}
+	for _, value := range invalid {
+		t.Run("invalid/"+value, func(t *testing.T) {
+			if align, mode, err := parsePreserveAspectRatio(value); err == nil {
+				t.Errorf("parsePreserveAspectRatio(%q) = (%q,%q), want an error", value, align, mode)
+			}
+		})
+	}
+}
