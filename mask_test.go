@@ -1459,12 +1459,17 @@ func TestNestedMaskReferenceDepthRejectsOneOverLimit(t *testing.T) {
 // reference chain. At the deepest feImage entry, active scopes are:
 // outer ClipPath + inner ClipPath + maskCount Masks + useCount <use>
 // instances + one Marker + one Filter. feImage contributes the final scope.
-func buildMixedMaskUseFilterReferenceDepthSVG(maskCount, useCount int) []byte {
+func buildMixedMaskUseFilterReferenceDepthSVG(maskCount, useCount int, extraMarkerMask bool) []byte {
 	var source strings.Builder
 	source.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1" viewBox="0 0 1 1"><defs>`)
 	source.WriteString(`<rect id="mixed-filter-source" width="1" height="1" fill="white"/>`)
 	source.WriteString(`<filter id="mixed-filter" filterUnits="userSpaceOnUse" x="0" y="0" width="1" height="1"><feImage href="#mixed-filter-source" x="0" y="0" width="1" height="1"/></filter>`)
-	source.WriteString(`<marker id="mixed-marker" markerUnits="userSpaceOnUse" markerWidth="1" markerHeight="1" refX="0" refY="0" orient="0"><rect width="1" height="1" fill="white" clip-path="url(#mixed-inner-clip)" filter="url(#mixed-filter)"/></marker>`)
+	markerMask := ""
+	if extraMarkerMask {
+		source.WriteString(`<mask id="mixed-extra-marker-mask" mask-type="alpha"><rect width="1" height="1" fill="white"/></mask>`)
+		markerMask = ` mask="url(#mixed-extra-marker-mask)"`
+	}
+	fmt.Fprintf(&source, `<marker id="mixed-marker" markerUnits="userSpaceOnUse" markerWidth="1" markerHeight="1" refX="0" refY="0" orient="0"><rect width="1" height="1" fill="white" clip-path="url(#mixed-inner-clip)" filter="url(#mixed-filter)"%s/></marker>`, markerMask)
 	source.WriteString(`<clipPath id="mixed-outer-clip"><rect width="1" height="1"/></clipPath>`)
 	source.WriteString(`<clipPath id="mixed-inner-clip"><rect width="1" height="1"/></clipPath>`)
 	for i := 0; i < maskCount; i++ {
@@ -1495,17 +1500,18 @@ func TestMixedMaskClipUseFilterReferenceDepthBoundary(t *testing.T) {
 		maskCount int
 		useCount  int
 		wantDepth int
+		extraMarkerMask bool
 		wantErr   bool
 	}{
-		{name: "one below", maskCount: 126, useCount: 124, wantDepth: maxSVGReferenceDepth - 1},
+		{name: "one below", maskCount: 125, useCount: 124, extraMarkerMask: true, wantDepth: maxSVGReferenceDepth - 1},
 		{name: "exact limit", maskCount: 126, useCount: 125, wantDepth: maxSVGReferenceDepth},
-		{name: "one over", maskCount: 127, useCount: 125, wantDepth: maxSVGReferenceDepth + 1, wantErr: true},
+		{name: "one over", maskCount: 126, useCount: 125, extraMarkerMask: true, wantDepth: maxSVGReferenceDepth + 1, wantErr: true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			opts := DefaultOptions()
 			opts.Width, opts.Height = 1, 1
-			img, err := Render(buildMixedMaskUseFilterReferenceDepthSVG(tc.maskCount, tc.useCount), opts)
+			img, err := Render(buildMixedMaskUseFilterReferenceDepthSVG(tc.maskCount, tc.useCount, tc.extraMarkerMask), opts)
 			if tc.wantErr {
 				if !errors.Is(err, ErrDocumentTooComplex) {
 					t.Fatalf("Render() at mixed reference depth %d error = %v, want ErrDocumentTooComplex", tc.wantDepth, err)
@@ -1526,7 +1532,7 @@ func TestMixedMaskClipUseFilterReferenceDepthBoundary(t *testing.T) {
 // L601/L630: after a mixed reference-depth failure, the same render budget and
 // parsed document must be reusable once the over-depth edge is repaired.
 func TestMixedMaskClipUseFilterReferenceFailureAllowsSameBudgetRetry(t *testing.T) {
-	source := buildMixedMaskUseFilterReferenceDepthSVG(127, 125)
+	source := buildMixedMaskUseFilterReferenceDepthSVG(126, 125, true)
 	root, err := parseSVG(bytes.NewReader(source))
 	if err != nil {
 		t.Fatalf("parseSVG() mixed reference fixture: %v", err)
