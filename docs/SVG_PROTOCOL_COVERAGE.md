@@ -3594,4 +3594,14 @@ For every representable ratio, compare both endpoint directions against the inde
 
 Keep all related cases grouped in marker_test.go. No production change unless a failing threshold case demonstrates a defect. After implementation, run gofmt, focused marker tests, the full Go suite, go vet, and an independent SVG 2 renderer comparison where available. GitHub CI failures remain non-blocking for this development pass.
 
-Status: **Planned**. L501's single 1e-320 case is implemented but unverified; the threshold matrix and local validation remain outstanding.
+Added TestArcMarkerTangentsAcrossMinorRadiusRepresentabilityThresholds to marker_test.go. The grouped matrix covers the smallest normal ratio, a subnormal ratio, 1e-320, the least positive float64 subnormal, and a ratio that rounds to zero after normalization. Each fixture preserves both endpoint chord components and checks both endpoint derivative directions for all large-arc/sweep combinations. No production code change was made.
+
+Status: **Implemented — unverified**. gofmt, focused marker tests, the full Go suite, go vet, and independent SVG 2 renderer comparison have not been run.
+
+## SVG arc tessellation with an underflowed normalized minor radius — L503
+
+Planned work: audit arcToPoints separately from arcEndpointTangents. SVG path arcs with finite, nonzero radii and representable endpoint geometry must not be rejected solely because common-scale normalization rounds one radius to zero. Derive center and endpoint angles in dimensionless ellipse space, preserve the corrected radii when generating tessellation points, and retain existing point-budget/tolerance safeguards. Distinguish truly unrepresentable geometry from normalization-only underflow.
+
+Add grouped tests to the existing path parser test module for normal, subnormal, least-subnormal, and zero-after-normalization ratios. Assert finite points, exact final endpoint replacement, sweep/large-arc behavior, and deterministic ErrDocumentTooComplex when the requested tolerance exceeds the point budget. Do not create a new test file. Make a production change only where a failing regression demonstrates a valid SVG arc is incorrectly rejected.
+
+Status: **Planned**. L502 threshold tests are committed but unverified; L503 production and rendering behavior remain unaudited.
