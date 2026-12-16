@@ -4937,7 +4937,13 @@ func TestRenderMarkerContentStyleDoesNotLeakFromReferencingElement(t *testing.T)
 	hostBlue := render(t, "blue", "green")
 	assertMarkerImagesEqual(t, hostRed, hostBlue, "host color does not leak into marker currentColor")
 	markerBlue := render(t, "red", "blue")
-	if imagesEqual(hostRed, markerBlue) {
-		t.Fatal("changing marker's own color did not change currentColor marker content")
+	equal := true
+	for y := hostRed.Bounds().Min.Y; y < hostRed.Bounds().Max.Y && equal; y++ {
+		for x := hostRed.Bounds().Min.X; x < hostRed.Bounds().Max.X; x++ {
+			a := color.NRGBAModel.Convert(hostRed.At(x, y)).(color.NRGBA)
+			b := color.NRGBAModel.Convert(markerBlue.At(x, y)).(color.NRGBA)
+			if a != b { equal = false; break }
+		}
 	}
+	if equal { t.Fatal("changing marker's own color did not change currentColor marker content") }
 }
