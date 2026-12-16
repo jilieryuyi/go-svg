@@ -869,3 +869,27 @@ func TestSVGImagePresentEmptyHrefDoesNotUseXLinkFallback(t *testing.T) {
 		t.Fatalf("present empty href must not fall back to xlink:href; Render() error = %v", err)
 	}
 }
+
+
+func TestEmbeddedSVGImageRejectsNonCanonicalBase64(t *testing.T) {
+	for _, tc := range []struct {
+		name, mediaType, payload string
+	}{
+		{name: "image line feed", mediaType: "image/png", payload: "AA==\n"},
+		{name: "image non-zero pad bits", mediaType: "image/png", payload: "AB=="},
+		{name: "SVG line feed", mediaType: "image/svg+xml", payload: "AA==\n"},
+		{name: "SVG non-zero pad bits", mediaType: "image/svg+xml", payload: "AB=="},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			uri := "data:" + tc.mediaType + ";base64," + tc.payload
+			img, release, err := decodeEmbeddedSVGImage(uri, &temporarySurfaceBudget{}, 2, 2)
+			if err == nil {
+				if release != nil { release() }
+				t.Fatalf("accepted non-canonical embedded image payload (image %T)", img)
+			}
+			if img != nil || release != nil {
+				t.Fatalf("rejected URI returned image=%T release=%v", img, release != nil)
+			}
+		})
+	}
+}
