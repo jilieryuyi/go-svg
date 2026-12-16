@@ -6131,3 +6131,7 @@ Added `TestNestedUseContextFillUserSpaceGradientPreservesOuterTransform`, coveri
 ### SVG protocol increment — L302 rotated context gradient
 
 Added `TestUseContextFillUserSpaceGradientFollowsRotation`, exercising a userSpaceOnUse gradient passed through context-fill to a symbol instantiated by a translated 90-degree-rotated use. Top/bottom pixel samples assert the transformed gradient direction. Committed, not executed; next cover rotated context-stroke and Pattern context paints.
+
+### SVG protocol increment — L303 rotated context-stroke
+
+Added `TestUseContextStrokeUserSpaceGradientFollowsRotation`, complementing L302's context-fill rotation case. The fixture applies a userSpaceOnUse gradient to a horizontal symbol path via context-stroke, then rotates the use instance and samples the resulting vertical stroke. Committed, not executed; next cover Pattern context paints.
