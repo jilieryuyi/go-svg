@@ -16153,10 +16153,10 @@ func TestPatternHrefInvalidTargetsAndSelfContainedFallback(t *testing.T) {
 func TestPatternHrefPercentEncodedFragmentAndMalformedReference(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
 		<defs>
-			<pattern id="shared+target" patternUnits="userSpaceOnUse" width="4" height="4">
+			<pattern id="sharedé" patternUnits="userSpaceOnUse" width="4" height="4">
 				<rect width="4" height="4" fill="green"/>
 			</pattern>
-			<pattern id="encoded" href="#shared%2Btarget" patternUnits="userSpaceOnUse" width="4" height="4"/>
+			<pattern id="encoded" href="#shared%C3%A9" patternUnits="userSpaceOnUse" width="4" height="4"/>
 			<pattern id="malformed" href="#shared%2Gtarget" patternUnits="userSpaceOnUse" width="4" height="4">
 				<rect width="4" height="4" fill="red"/>
 			</pattern>
