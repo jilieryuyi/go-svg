@@ -7895,3 +7895,14 @@ Status: regression authored; unverified.
 - Keep related cases grouped in marker_test.go.
 - Status: source authored; pixel oracle and runtime behavior remain unverified pending Go test execution.
 - Follow-up: rotated Pattern tile clipping, including content at Marker viewport corners, then independent renderer comparison.
+
+## L532 — Rotated Marker Pattern tile clipping at viewport corners (2026-12-16)
+
+- Extend L531's auto-orientation coverage with a Pattern whose child geometry crosses tile edges, then render it inside a Marker rotated by `orient="auto"`.
+- Assert both tile-period clipping and Marker viewport clipping at the transformed viewport corners; include samples on the retained tile intersection and on the transparent side of each tile edge.
+- Cover context-fill and context-stroke transfer where practical, but keep the fixture focused enough that failures identify the transform/clipping boundary rather than paint-server setup.
+- Consolidate all cases in `marker_test.go`; do not create a new test file.
+- Change production code only when a focused regression demonstrates a defect. Compare representative pixels with a named independent renderer before claiming conformance.
+- Acceptance requires focused Marker tests, `go test ./...`, and `go vet ./...` when a local Go environment is available. Until then, label source fixtures unverified; GitHub Actions runner-allocation failures remain deferred as requested.
+
+Status: plan recorded before implementation. L531's source-level fixtures remain unverified; this phase does not imply full Marker or SVG protocol conformance.
