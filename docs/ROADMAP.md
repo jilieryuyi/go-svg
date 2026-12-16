@@ -8452,5 +8452,6 @@ Still required:
 - Continue fractional kernelUnitLength and Gaussian support-bound tests for negative/non-zero origins, one-pixel axes, kernels wider than source, quarter-turn/skew/non-uniform transforms, and primitive-subregion clipping.
 - Compare reverse dependency bounds with actual sampling footprints. Keep allocation cropping disabled until the analyzer is proven conservative.
 - Keep filter regression cases in filter_test.go and avoid adding test files for individual cases.
+- Added transformed dependency-bound cases to the existing convolve/blur tables: a 5×3 fractional-kernel mirror convolution under skew at a negative one-pixel output origin, and a Gaussian mirror blur under the same skew/negative-origin condition. Expected bounds include the bilinear sampling fringe; no allocation cropping is enabled.
 
 Validation status: latest push workflow run 49816850096 failed; its job-steps endpoint returned an empty list and logs remain unavailable. The cause is unknown and is not classified as runner-allocation failure. Local go test/go vet have not been run. SVG protocol coverage percentage remains unclaimed.
