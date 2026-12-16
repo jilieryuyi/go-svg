@@ -1,6 +1,7 @@
 package svg2image
 
 import (
+	"bytes"
 	"fmt"
 	"image"
 	"image/color"
@@ -8,6 +9,7 @@ import (
 	"testing"
 )
 
+// Consolidated from pattern_test.go
 func renderPatternFixture(t *testing.T, patternAttrs string) *image.RGBA {
 	t.Helper()
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8" viewBox="0 0 16 8">
@@ -2758,5 +2760,192 @@ func TestPatternEmptyHrefDoesNotFallBackToXLinkHref(t *testing.T) {
 	if err != nil { t.Fatalf("Render() error = %v", err) }
 	if got := img.RGBAAt(2, 2); got.A != 0 {
 		t.Fatalf("empty SVG2 href unexpectedly inherited XLink Pattern content: %#v", got)
+	}
+}
+
+// Consolidated from pattern_object_bbox_rotation_center_test.go
+func TestPatternObjectBoundingBoxRotationAroundCenterMatchesEquivalentMatrix(t *testing.T) {
+	got := renderObjectBoundingBoxPatternTransform(t, "rotate(90 0.5 0.5)")
+	want := renderObjectBoundingBoxPatternTransform(t, "matrix(0 1 -1 0 1 0)")
+	if !bytes.Equal(got, want) {
+		t.Fatal("objectBoundingBox Pattern centered rotation differs from its equivalent affine matrix")
+	}
+}
+
+// Consolidated from pattern_object_bbox_transform_scale_test.go
+func TestPatternObjectBoundingBoxScaleTransformsTileAndContentTogether(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<pattern id="p" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox"
+				x="0" y="0" width="0.5" height="1" patternTransform="scale(2)">
+				<rect width="0.25" height="1" fill="blue"/>
+			</pattern>
+		</defs>
+		<rect x="2" y="1" width="4" height="2" fill="url(#p)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, x := range []int{2, 3} {
+		if got := img.RGBAAt(x, 2); got.B < 240 || got.A < 240 {
+			t.Fatalf("scaled Pattern content missing at x=%d: %#v", x, got)
+		}
+	}
+	for _, x := range []int{4, 5} {
+		if got := img.RGBAAt(x, 2); got.A != 0 {
+			t.Fatalf("scaled Pattern tile/content should leave x=%d transparent: %#v", x, got)
+		}
+	}
+}
+
+// Consolidated from pattern_stroke_vector_effect_inheritance_test.go
+func TestPatternStrokeDoesNotInheritNonScalingVectorEffect(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 30 30">
+		<defs>
+			<pattern id="solid-red" patternUnits="userSpaceOnUse" width="2" height="2">
+				<rect width="2" height="2" fill="red"/>
+			</pattern>
+		</defs>
+		<g vector-effect="non-scaling-stroke" transform="scale(2,3)">
+			<path d="M2 4 L10 4" fill="none" stroke="url(#solid-red)" stroke-width="2"/>
+		</g>
+	</svg>`)
+	img, err := Render(src, Options{Width: 30, Height: 30})
+	if err != nil {
+		t.Fatalf("Render failed: %v", err)
+	}
+
+	insideScaledStroke := img.RGBAAt(10, 10)
+	if insideScaledStroke.R < 240 || insideScaledStroke.G > 15 || insideScaledStroke.B > 15 || insideScaledStroke.A < 240 {
+		t.Errorf("Pattern stroke should use the ordinary transformed child stroke geometry because vector-effect is not inherited, got %#v", insideScaledStroke)
+	}
+}
+
+// Consolidated from pattern_marker_paint_server_test.go
+func TestMarkerGeometryUsesReferencedPatternFill(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<pattern id="marker-paint" patternUnits="userSpaceOnUse" width="2" height="2">
+				<rect width="2" height="2" fill="red"/>
+			</pattern>
+			<marker id="tip" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="0">
+				<path d="M0 -1 L3 0 L0 1 Z" fill="url(#marker-paint)"/>
+			</marker>
+		</defs>
+		<path d="M1 2 L4 2" fill="none" stroke="black" marker-end="url(#tip)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 4
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	got := color.NRGBAModel.Convert(img.At(5, 2)).(color.NRGBA)
+	if got.R < 200 || got.G > 30 || got.B > 30 || got.A < 240 {
+		t.Fatalf("marker geometry Pattern fill pixel = %#v, want opaque red", got)
+	}
+}
+
+// Consolidated from pattern_marker_context_fill_test.go
+func TestPatternFillFlowsIntoMarkerContextFill(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<pattern id="paint" patternUnits="userSpaceOnUse" width="2" height="2">
+				<rect width="2" height="2" fill="red"/>
+			</pattern>
+			<marker id="tip" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="0">
+				<path d="M0 -1 L3 0 L0 1 Z" fill="context-fill"/>
+			</marker>
+		</defs>
+		<path d="M1 2 L4 2" fill="url(#paint)" stroke="black" marker-end="url(#tip)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 4
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	got := color.NRGBAModel.Convert(img.At(5, 2)).(color.NRGBA)
+	if got.R < 200 || got.G > 30 || got.B > 30 || got.A < 240 {
+		t.Fatalf("marker context-fill from Pattern-painted host = %#v, want opaque red", got)
+	}
+}
+
+// Consolidated from pattern_marker_context_stroke_test.go
+func TestPatternStrokeFlowsIntoMarkerContextStroke(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<pattern id="paint" patternUnits="userSpaceOnUse" width="2" height="2">
+				<rect width="2" height="2" fill="red"/>
+			</pattern>
+			<marker id="tip" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="0">
+				<path d="M0 -1 L3 0 L0 1 Z" fill="context-stroke"/>
+			</marker>
+		</defs>
+		<path d="M1 2 L4 2" fill="none" stroke="url(#paint)" marker-end="url(#tip)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 4
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	got := color.NRGBAModel.Convert(img.At(5, 2)).(color.NRGBA)
+	if got.R < 200 || got.G > 30 || got.B > 30 || got.A < 240 {
+		t.Fatalf("marker context-stroke from Pattern-painted host = %#v, want opaque red", got)
+	}
+}
+
+// Consolidated from pattern_object_bbox_transform_test.go
+func TestPatternObjectBoundingBoxTransformMovesTileInTargetSpace(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<pattern id="p" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox"
+				x="0" y="0" width="0.5" height="1" patternTransform="translate(0.25 0)">
+				<rect width="0.25" height="1" fill="red"/>
+			</pattern>
+		</defs>
+		<rect x="2" y="1" width="4" height="2" fill="url(#p)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, x := range []int{2, 4, 6} {
+		if got := img.RGBAAt(x, 2); got.A != 0 {
+			t.Fatalf("translated objectBoundingBox Pattern unexpectedly painted x=%d: %#v", x, got)
+		}
+	}
+	for _, x := range []int{3, 5} {
+		if got := img.RGBAAt(x, 2); got.R < 240 || got.A < 240 {
+			t.Fatalf("translated objectBoundingBox Pattern tile missing at x=%d: %#v", x, got)
+		}
+	}
+}
+
+// Consolidated from pattern_viewbox_content_units_override_test.go
+func TestPatternViewBoxOverridesObjectBoundingBoxContentUnits(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" x="1" y="1" width="4" height="2"
+				patternContentUnits="objectBoundingBox" viewBox="0 0 4 2">
+				<rect width="1" height="2" fill="red"/>
+			</pattern>
+		</defs>
+		<rect x="1" y="1" width="4" height="2" fill="url(#p)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := img.RGBAAt(1, 1); got.R < 240 || got.A < 240 {
+		t.Fatalf("viewBox-mapped content missing at first tile pixel: %#v", got)
+	}
+	if got := img.RGBAAt(2, 1); got.A != 0 {
+		t.Fatalf("patternContentUnits unexpectedly scaled content despite viewBox: %#v", got)
+	}
+	if got := img.RGBAAt(4, 1); got.A != 0 {
+		t.Fatalf("viewBox content unexpectedly filled beyond its one-unit width in next tile: %#v", got)
 	}
 }
