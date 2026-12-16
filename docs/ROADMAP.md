@@ -5599,3 +5599,20 @@ Source audit in `engine.go` also confirmed that ClipPath and Mask references are
 Status: Marker regression tests and this roadmap entry are committed directly to `main`. Go tests were not run in this environment; behavior remains pending execution.
 
 Next: inspect the shared URL-reference extraction helper and CSS value tokenizer for quoting, escaped characters, whitespace, and malformed function boundaries; then add a cross-resource matrix covering Marker, ClipPath, Mask, Filter, and paint-server URL properties without duplicating existing recursion tests.
+
+
+## SVG protocol increment — shared CSS URL tokenizer (2026-12-16)
+
+Implemented a shared tokenizer for CSS `url()` functions and routed both local resource-reference extraction and SVG 2 paint-server fallback parsing through it.
+
+- Function names are matched case-insensitively.
+- Quoted and unquoted URL targets are parsed separately.
+- CSS escapes, including hexadecimal escapes and escaped closing parentheses, are decoded.
+- Malformed functions, invalid unquoted whitespace, empty local fragments, and external URLs in local-resource resolution are rejected.
+- Paint-server parsing continues to preserve unresolved external IRIs so an explicit SVG 2 fallback paint can be applied without fetching external resources.
+
+Added `url_reference_tokenizer_test.go` for valid token forms, malformed/external local references, and SVG 2 paint fallback behavior.
+
+Status: source and regression tests are committed directly to `main`; no Go tests were executed in this environment. This is a focused tokenizer increment, not complete CSS Syntax or URL Standard conformance.
+
+Next: add a cross-resource integration matrix that exercises the shared tokenizer through Marker, ClipPath, Mask, Filter, Gradient/Pattern paint servers, and SVG 2 paint fallback. Cover quoted/escaped IDs, malformed functions, wrong target types, and external-resource rejection without duplicating existing cycle/depth tests. Then continue the separately tracked L267 Filter dependency audit and execute the focused Go suite when a local Go environment is available.
