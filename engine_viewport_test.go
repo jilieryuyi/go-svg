@@ -1361,3 +1361,53 @@ func TestNestedSVGOverflowClippingValueMatrix(t *testing.T) {
 		})
 	}
 }
+
+
+
+// L641: circle radii use the normalized viewport diagonal; ellipse axes and
+// line endpoints use their respective horizontal/vertical viewport bases.
+func TestViewportPercentageLengthsForCircleEllipseAndLine(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60" viewBox="0 0 100 60">
+		<circle cx="25%" cy="25%" r="25%" fill="red"/>
+		<ellipse cx="75%" cy="50%" rx="10%" ry="20%" fill="blue"/>
+		<line x1="10%" y1="90%" x2="90%" y2="90%" stroke="green" stroke-width="2"/>
+	</svg>`)
+	root, err := parseSVG(strings.NewReader(string(src)))
+	if err != nil {
+		t.Fatalf("parseSVG() error = %v", err)
+	}
+	bounds, err := nodeGeometryBoundsWithViewport(root, nil, make(map[string]bool), 100, 60, 16, 16)
+	if err != nil {
+		t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err)
+	}
+	radius := math.Hypot(100, 60) / math.Sqrt2 * 0.25
+	if !bounds.valid ||
+		math.Abs(bounds.minX-(25-radius)) > 1e-9 ||
+		math.Abs(bounds.minY-(15-radius)) > 1e-9 ||
+		bounds.maxX != 90 || bounds.maxY != 54 {
+		t.Fatalf("percentage basic-shape bounds = %#v, want min=(%g,%g) max=(90,54)", bounds, 25-radius, 15-radius)
+	}
+
+	img, err := Render(src, Options{Width: 100, Height: 60})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	red := color.NRGBAModel.Convert(img.At(25, 15)).(color.NRGBA)
+	if red.R < 200 || red.G > 30 || red.B > 30 || red.A < 240 {
+		t.Fatalf("percentage circle center = %#v, want opaque red", red)
+	}
+	if got := color.NRGBAModel.Convert(img.At(47, 15)).(color.NRGBA); got.A != 0 {
+		t.Fatalf("outside percentage circle = %#v, want transparent", got)
+	}
+	blue := color.NRGBAModel.Convert(img.At(75, 30)).(color.NRGBA)
+	if blue.B < 200 || blue.R > 30 || blue.G > 30 || blue.A < 240 {
+		t.Fatalf("percentage ellipse center = %#v, want opaque blue", blue)
+	}
+	if got := color.NRGBAModel.Convert(img.At(86, 30)).(color.NRGBA); got.A != 0 {
+		t.Fatalf("outside percentage ellipse = %#v, want transparent", got)
+	}
+	green := color.NRGBAModel.Convert(img.At(50, 54)).(color.NRGBA)
+	if green.G < 100 || green.R > 80 || green.A < 200 {
+		t.Fatalf("percentage line sample = %#v, want visible green stroke", green)
+	}
+}
