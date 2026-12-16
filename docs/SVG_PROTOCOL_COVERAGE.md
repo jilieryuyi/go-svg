@@ -2295,3 +2295,10 @@ These are focused grammar and rendering cases, not a complete CSS cascade or SVG
 The shared fragment-identifier decoder now applies URI percent-decoding after CSS `url()` tokenization for local fragment references. It uses path-style decoding (so literal `+` remains plus), rejects malformed percent triplets and invalid UTF-8, and is used by both gradient-reference parsing and SVG 2 paint-server parsing. Added unit cases for encoded hyphens, UTF-8 identifiers, plus signs, encoded spaces/slashes/percent signs, malformed escapes, and invalid UTF-8. Added a public-render regression using an encoded hyphen in a gradient ID.
 
 The CSS quoted-string tokenizer regression fixture was also checked: the Go raw-string input contains literal quote characters, not backslash-plus-quote sequences. Percent-decoding is deliberately separate from CSS escape processing. Other URI-bearing attributes and non-gradient resource lookups still require an audit before this behavior can be called universal.
+
+
+### Same-document URI href normalization (2026-12-16)
+
+Added `parseSVGLocalFragmentReference` for same-document URI-valued attributes. It strips only optional surrounding quotes/whitespace, requires a local `#fragment`, applies the shared URI percent-decoder, preserves literal plus signs, and rejects malformed escapes/invalid UTF-8. This is intentionally distinct from the CSS `url()` tokenizer.
+
+Wired it into both `use` resolution paths (including geometry bounds and background-filter dependency traversal), Gradient `href` inheritance, and Pattern `href` templating. Added parser tests and render/inheritance regressions for percent-encoded `use`, Gradient, and Pattern references. Other URI-bearing attributes such as filter primitive `feImage` and image `href` still require separate syntax-aware review.
