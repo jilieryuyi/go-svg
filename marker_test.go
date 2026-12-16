@@ -7715,3 +7715,51 @@ func TestMarkerPercentEncodedFragmentReference(t *testing.T) {
 		t.Fatalf("percent-encoded Marker reference pixel = %#v, want opaque red", got)
 	}
 }
+
+
+// L144 — refX/refY percentages and keywords use non-square viewBox content coordinates.
+func TestMarkerReferenceCoordinatesWithNonSquareViewBox(t *testing.T) {
+	cases := []struct {
+		name, percentX, percentY, absoluteX, absoluteY, keywordX, keywordY string
+	}{
+		{name: "center", percentX: "50%", percentY: "50%", absoluteX: "30", absoluteY: "30", keywordX: "center", keywordY: "center"},
+		{name: "quarter-three-quarter", percentX: "25%", percentY: "75%", absoluteX: "20", absoluteY: "35"},
+		{name: "left-bottom", percentX: "0%", percentY: "100%", absoluteX: "10", absoluteY: "40", keywordX: "left", keywordY: "bottom"},
+		{name: "right-top", percentX: "100%", percentY: "0%", absoluteX: "50", absoluteY: "20", keywordX: "right", keywordY: "top"},
+	}
+	alignments := []string{"xMinYMin meet", "xMaxYMax meet", "xMidYMid slice", "none"}
+	for _, alignment := range alignments {
+		t.Run(strings.ReplaceAll(alignment, " ", "_"), func(t *testing.T) {
+			render := func(refX, refY string) (image.Image, error) {
+				src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="24">
+					<defs><marker id="non-square-ref" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="8"
+						viewBox="10 20 40 20" preserveAspectRatio="` + alignment + `" refX="` + refX + `" refY="` + refY + `" orient="0">
+						<rect x="10" y="20" width="40" height="20" fill="red"/>
+					</marker></defs>
+					<path d="M8 12 H14" fill="none" stroke="none" marker-end="url(#non-square-ref)"/>
+				</svg>`)
+				return Render(src, Options{Width: 32, Height: 24})
+			}
+			for _, tc := range cases {
+				percent, err := render(tc.percentX, tc.percentY)
+				if err != nil { t.Fatalf("Render(%s percentage refs): %v", tc.name, err) }
+				absolute, err := render(tc.absoluteX, tc.absoluteY)
+				if err != nil { t.Fatalf("Render(%s absolute refs): %v", tc.name, err) }
+				for y := 0; y < 24; y++ { for x := 0; x < 32; x++ {
+					got := color.NRGBAModel.Convert(percent.At(x, y)).(color.NRGBA)
+					want := color.NRGBAModel.Convert(absolute.At(x, y)).(color.NRGBA)
+					if got != want { t.Fatalf("%s %s percentage refs differ from viewBox-space lengths at (%d,%d): got %#v want %#v", alignment, tc.name, x, y, got, want) }
+				} }
+				if tc.keywordX != "" {
+					keyword, err := render(tc.keywordX, tc.keywordY)
+					if err != nil { t.Fatalf("Render(%s keyword refs): %v", tc.name, err) }
+					for y := 0; y < 24; y++ { for x := 0; x < 32; x++ {
+						got := color.NRGBAModel.Convert(keyword.At(x, y)).(color.NRGBA)
+						want := color.NRGBAModel.Convert(absolute.At(x, y)).(color.NRGBA)
+						if got != want { t.Fatalf("%s %s keyword refs differ from viewBox-space lengths at (%d,%d): got %#v want %#v", alignment, tc.name, x, y, got, want) }
+					} }
+				}
+			}
+		})
+	}
+}
