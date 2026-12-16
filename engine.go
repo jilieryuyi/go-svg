@@ -4170,6 +4170,12 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 	childViewportWidth, childViewportHeight := viewportWidth, viewportHeight
 	if n.name == "svg" {
 		childViewportWidth, childViewportHeight = nestedSVGViewportSizeInParent(n, viewportWidth, viewportHeight, style.fontSize, rootFontSize)
+	} else if n.name == "symbol" {
+		if _, _, viewWidth, viewHeight, hasViewBox, err := parseViewBox(n.attrs["viewBox"]); err != nil {
+			return floatBounds{}, err
+		} else if hasViewBox && viewWidth > 0 && viewHeight > 0 {
+			childViewportWidth, childViewportHeight = viewWidth, viewHeight
+		}
 	}
 	for _, child := range n.children {
 		childBounds, err := nodeGeometryBoundsWithViewport(child, ids, useStack, childViewportWidth, childViewportHeight, style.fontSize, rootFontSize)
