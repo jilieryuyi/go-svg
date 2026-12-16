@@ -181,7 +181,7 @@ func gradientNodeColorRGBA(n *svgNode, depth int) ([4]float64, bool) {
 		if n.parent != nil { return gradientNodeColorRGBA(n.parent, depth+1) }
 		return [4]float64{0,0,0,1}, true
 	}
-	value, ok := resolveGradientCSSVariables(n, value, 0)
+	value, ok := resolveCSSCustomProperties(n, value, 0)
 	if !ok { if n.parent != nil { return gradientNodeColorRGBA(n.parent, depth+1) }; return [4]float64{0,0,0,1}, true }
 	if strings.EqualFold(strings.TrimSpace(value), "initial") { return [4]float64{0,0,0,1}, true }
 	if precise, ok := parseCSSColorFunctionFloat(value); ok { return precise, true }
@@ -211,9 +211,9 @@ func gradientCustomPropertyValue(n *svgNode, name string) (string, bool) {
 	return value, found
 }
 
-// resolveGradientCSSVariables resolves var() references against the nearest
+// resolveCSSCustomProperties resolves var() references against the nearest
 // ancestor declaration, including nested fallback values and cycle detection.
-func resolveGradientCSSVariables(n *svgNode, value string, depth int) (string, bool) {
+func resolveCSSCustomProperties(n *svgNode, value string, depth int) (string, bool) {
 	if depth > 32 { return "", false }
 	for {
 		lower := strings.ToLower(value)
@@ -240,8 +240,8 @@ func resolveGradientCSSVariables(n *svgNode, value string, depth int) (string, b
 			if comma < 0 { return "", false }
 			custom = fallback
 		}
-		resolved, ok := resolveGradientCSSVariables(n, custom, depth+1)
-		if !ok { if comma < 0 { return "", false }; resolved,ok=resolveGradientCSSVariables(n,fallback,depth+1); if !ok { return "",false } }
+		resolved, ok := resolveCSSCustomProperties(n, custom, depth+1)
+		if !ok { if comma < 0 { return "", false }; resolved,ok=resolveCSSCustomProperties(n,fallback,depth+1); if !ok { return "",false } }
 		value = value[:i]+resolved+value[close+1:]
 	}
 }
@@ -260,7 +260,7 @@ func computedGradientStopRGBA(n *svgNode, currentColor [4]float64) ([4]float64, 
 	case "currentcolor":
 		return currentColor, true
 	default:
-		resolved, ok := resolveGradientCSSVariables(n, value, 0)
+		resolved, ok := resolveCSSCustomProperties(n, value, 0)
 		if !ok { return zero, false }
 		return parseCSSColorFunctionFloat(resolved)
 	}
