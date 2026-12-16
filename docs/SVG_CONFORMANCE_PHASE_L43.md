@@ -114,3 +114,10 @@ After L43, continue the S0 clause inventory and close the existing unverified ac
 - Added `TestMarkerNestedUseTransformsPreserveHostContextFill` to `marker_test.go`.
 - Nested reusable groups apply translation and scaling at different `<use>` levels inside a Marker.
 - Pixel-region assertions require the transformed marker instances to retain the red and blue `context-fill` supplied by their respective hosts. Runtime verification remains pending.
+
+
+#### L520 follow-up — Transformed context-stroke and nested-use error cleanup
+
+- `TestMarkerNestedUseTransformsPreserveHostContextStroke` checks host-specific red/blue `context-stroke` through nested translated/scaled `<use>` instances in Marker content.
+- `TestMarkerNestedUseErrorRestoresReferenceStacksAndSurface` exercises an invalid descendant transform reached through a Marker child `<use>`, asserting the shared reference stack and temporary surface budget are restored.
+- These are static regression additions; runtime/pixel validation remains pending.
