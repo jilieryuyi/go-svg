@@ -3394,11 +3394,9 @@ func TestSVGGeometryMinMaxSizingConstraints(t *testing.T) {
 func TestSVGGeometryMinMaxConstraintsIgnoreUnsupportedCSSHosts(t *testing.T) {
 	parent := &svgNode{name:"svg", namespaceURI:svgNS}
 	nested := &svgNode{name:"svg", namespaceURI:svgNS, parent:parent,
-		attrs:map[string]string{"width":"30", "height":"20"},
-		style:map[string]string{"width":"90px", "min-width":"100px", "max-width":"120px"}}
+		attrs:map[string]string{"width":"30", "height":"20", "style":"width:90px; min-width:100px; max-width:120px"}}
 	use := &svgNode{name:"use", namespaceURI:svgNS,
-		attrs:map[string]string{"width":"30", "height":"20"},
-		style:map[string]string{"width":"90px", "min-width":"100px"}}
+		attrs:map[string]string{"width":"30", "height":"20", "style":"width:90px; min-width:100px"}}
 	for _, node := range []*svgNode{nested, use} {
 		if got := svgConstrainGeometrySize(node, "width", 30, 200, 16, 16); got != 30 {
 			t.Errorf("%s CSS min/max width changed XML-only width: got %g, want 30", node.name, got)
