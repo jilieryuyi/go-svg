@@ -4206,8 +4206,8 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 		if height, ok := n.attrs["height"]; ok && validUseViewportDimensionOverride(height, fontSize, rootFontSize) {
 			instance.attrs["height"] = height
 		}
-		viewportWidth, viewportHeight := nestedSVGViewportSizeInParent(&instance, viewportWidth, viewportHeight, fontSize, rootFontSize)
-		viewportMatrix, visible, viewportErr := nestedSVGViewportMatrix(&instance, identity(), viewportWidth, viewportHeight, viewportWidth, viewportHeight, fontSize, rootFontSize)
+		symbolViewportWidth, symbolViewportHeight := nestedSVGViewportSizeInParent(&instance, viewportWidth, viewportHeight, fontSize, rootFontSize)
+		viewportMatrix, visible, viewportErr := nestedSVGViewportMatrix(&instance, identity(), symbolViewportWidth, symbolViewportHeight, viewportWidth, viewportHeight, fontSize, rootFontSize)
 		if viewportErr != nil {
 			return bounds, viewportErr
 		}
