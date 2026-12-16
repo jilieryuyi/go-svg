@@ -7335,3 +7335,45 @@ func TestMarkerNonScalingStrokeAutoStartReverseAcrossSkewsAndPositions(t *testin
 		}
 	}
 }
+
+
+// L546 — closed-subpath marker positions under non-scaling-stroke use the
+// transformed seam tangent, and auto-start-reverse only reverses marker-start.
+func TestMarkerNonScalingStrokeAutoStartReverseClosedPathSeam(t *testing.T) {
+	const transform = "matrix(1 0.25 0.4 1 8 8)"
+	const pathData = "M8 8 L20 16 L20 24 Z"
+	// The first segment vector (12, 8) maps to (15.2, 11) under
+	// the matrix's linear part. marker-start reverses that tangent.
+	startAngle := math.Atan2(11, 15.2)*180/math.Pi + 180
+	render := func(position, orient string) (image.Image, error) {
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="48">
+			<defs><marker id="seam-arrow" markerWidth="10" markerHeight="8" refX="0" refY="4"
+				orient="` + orient + `">
+				<path d="M0 0 L9 4 L0 8 Z" fill="red"/>
+			</marker></defs>
+			<path transform="` + transform + `" d="` + pathData + `"
+				fill="none" stroke="none" stroke-width="2"
+				vector-effect="non-scaling-stroke" marker-` + position + `="url(#seam-arrow)"/>
+		</svg>`)
+		return Render(src, Options{Width: 64, Height: 48})
+	}
+	for _, tc := range []struct { position, expected string }{
+		{position: "start", expected: fmt.Sprintf("%.12gdeg", startAngle)},
+		{position: "mid", expected: "auto"},
+		{position: "end", expected: "auto"},
+	} {
+		t.Run(tc.position, func(t *testing.T) {
+			got, err := render(tc.position, "auto-start-reverse")
+			if err != nil { t.Fatalf("Render(auto-start-reverse): %v", err) }
+			want, err := render(tc.position, tc.expected)
+			if err != nil { t.Fatalf("Render(%s): %v", tc.expected, err) }
+			for y := 0; y < 48; y++ {
+				for x := 0; x < 64; x++ {
+					a := color.NRGBAModel.Convert(got.At(x, y)).(color.NRGBA)
+					b := color.NRGBAModel.Convert(want.At(x, y)).(color.NRGBA)
+					if a != b { t.Fatalf("closed path %s marker differs from expected %s orientation at (%d,%d): got %#v want %#v", tc.position, tc.expected, x, y, a, b) }
+				}
+			}
+		})
+	}
+}
