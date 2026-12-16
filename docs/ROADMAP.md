@@ -7908,3 +7908,13 @@ Status: regression authored; unverified.
 Status: plan recorded before implementation. L531's source-level fixtures remain unverified; this phase does not imply full Marker or SVG protocol conformance.
 
 L532 implementation update (2026-12-16): added `TestMarkerAutoOrientationClipsPatternTilesAtViewportCorners` to the existing `marker_test.go`. The fixture reuses one userSpaceOnUse Pattern across horizontal and vertical auto-oriented Marker instances, with Pattern child geometry extending across a tile edge and Marker content extending beyond the viewport. Pixel assertions cover the retained tile segment, the adjacent transparent tile gap, and samples outside both rotated Marker viewports. No production change and no new test file. Runtime Go execution and independent renderer comparison remain outstanding; this is authored source-level coverage, not accepted conformance.
+
+## L533 — Marker viewBox preserveAspectRatio under auto orientation (2026-12-16)
+
+- Audit the Marker viewport mapping for `preserveAspectRatio`: default `xMidYMid meet`, explicit `none`, and `slice` must map marker content into markerWidth/markerHeight consistently.
+- Exercise both horizontal and vertical hosts with `orient="auto"`; rotation must apply to the already-resolved Marker viewport mapping without changing meet/none/slice semantics.
+- Include pixel assertions for letterbox/overflow regions and for content retained by the viewport clip. Avoid relying only on non-transparent pixel counts.
+- Keep all regressions in the existing `marker_test.go`; no new test file. Change production mapping only if the fixture exposes a specific mismatch.
+- Acceptance requires focused tests, `go test ./...`, `go vet ./...`, and comparison with a named independent renderer. Do not claim conformance while runtime checks remain unavailable; continue to defer GitHub Actions runner-allocation failures.
+
+Status: planned. L532 remains source-authored and unverified; L533 starts a separate viewport mapping audit rather than assuming L532 passed.
