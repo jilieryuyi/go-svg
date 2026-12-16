@@ -3323,3 +3323,5 @@ L587 nested fan-in follow-up (2026-12-16): added a regression for a shared produ
 
 
 L587 fallback-region coverage (2026-12-16): grouped regression now verifies both first-primitive forward-reference fallback to SourceGraphic and later unresolved-result fallback to CURRENT/previous producer, including producer-subregion clipping. No new test file was added. Tests are authored but not yet executed.
+
+Filter dependency-analysis follow-up (2026-12-16, L588): added `TestSVGFilterRequiredPrimitiveInputRegionsMergeFallbackMatrix` to the existing `filter_test.go`. The grouped cases cover a first-primitive forward reference falling back to SourceGraphic, a later unresolved MergeNode name falling back to CURRENT, and an omitted MergeNode input defaulting to CURRENT; producer-subregion clipping is asserted for the latter two. This is source-level regression coverage only. Go execution, `go vet ./...`, declaration audit, and independent renderer comparison remain pending; no numeric conformance percentage is inferred.
