@@ -1615,10 +1615,10 @@ func TestDrawSVGImageNineAlignmentsMeetAndSlicePixels(t *testing.T) {
 	}
 	if err := png.Encode(&encoded, source); err != nil { t.Fatalf("png.Encode() error = %v", err) }
 	href := "data:image/png;base64," + base64.StdEncoding.EncodeToString(encoded.Bytes())
-	alignments := []struct { name, value string; xOffset, yOffset int }{
-		{"xMinYMin", "xMinYMin", 0, 0}, {"xMidYMin", "xMidYMin", 0, 0}, {"xMaxYMin", "xMaxYMin", 0, 0},
-		{"xMinYMid", "xMinYMid", 0, 1}, {"xMidYMid", "xMidYMid", 0, 1}, {"xMaxYMid", "xMaxYMid", 0, 1},
-		{"xMinYMax", "xMinYMax", 0, 2}, {"xMidYMax", "xMidYMax", 0, 2}, {"xMaxYMax", "xMaxYMax", 0, 2},
+	alignments := []struct { name, value string; yOffset int }{
+		{"xMinYMin", "xMinYMin", 0}, {"xMidYMin", "xMidYMin", 0}, {"xMaxYMin", "xMaxYMin", 0},
+		{"xMinYMid", "xMinYMid", 1}, {"xMidYMid", "xMidYMid", 1}, {"xMaxYMid", "xMaxYMid", 1},
+		{"xMinYMax", "xMinYMax", 2}, {"xMidYMax", "xMidYMax", 2}, {"xMaxYMax", "xMaxYMax", 2},
 	}
 	for _, alignment := range alignments {
 		for _, mode := range []string{"meet", "slice"} {
