@@ -3782,3 +3782,13 @@ Next: add non-commuting `patternTransform` and instance transforms, then cross-c
 Added `TestNestedUseContextFillPatternComposesPatternAndUseTransforms`. The inherited userSpaceOnUse Pattern applies a non-identity `patternTransform` (translation plus non-uniform scale), the nested use scales the target geometry, and the outer use translates the instance. Painted stripe and transparent-gap samples exercise the combined coordinate mappings. This fixture is committed but not executed; its expected pixels must be confirmed against the renderer and SVG transform-order semantics before treating it as passing.
 
 Next: add a non-commuting rotation/skew case and the equivalent context-stroke fixture; then validate Pattern href inheritance with the same composed transforms.
+
+
+### L311 — multi-hop Pattern href inheritance and cycle handling (2026-12-16)
+
+Added two end-to-end rendering regressions:
+
+- `TestPatternHrefMultiHopInheritsTransformGeometryAndChildren` compares direct base Pattern rendering with a two-hop `href` chain. The comparison covers inherited tile geometry, user-space content coordinates, child content, and Pattern transform composition.
+- `TestPatternHrefCycleTerminatesWithoutPainting` verifies a mutual-reference cycle terminates safely and produces transparent output.
+
+Both fixtures are authored but unexecuted. They do not establish conformance until local Go tests and reference-renderer comparisons are completed. Next: add intermediate/leaf override precedence and validate multi-hop inheritance boundaries against the SVG 2 Pattern element rules.
