@@ -3936,3 +3936,14 @@ Grouped regressions in existing `pattern_test.go`:
 - `TestPatternUseHostInheritedStrokePaintDependency`: inherited use-host stroke paint dependency is prebuilt.
 
 Evidence status: **Implemented — unverified**. Go tests, gofmt, vet, and independent renderer comparison have not been executed. Next: L624 custom-property shadow-tree semantics and reference-depth boundary coverage.
+
+
+## Paint servers — L624 use shadow-tree custom-property boundaries (2026-12-17)
+
+Implemented explicit per-instance custom-property scopes. Referenced subtree lookup stops at its own root; use-host ancestor lookup is bounded by the containing instance; outer use scopes remain available in nearest-first order. Symbol clones also carry an instance-root boundary. Pattern dependency discovery and renderer fill/stroke resolution now share this scope model, preventing unrelated original-DOM ancestors from leaking into referenced instances.
+
+Grouped regressions in existing `pattern_test.go`:
+- `TestPatternUseCustomPropertiesRespectShadowTreeBoundary`: original source ancestor does not override use-host inheritance; target-root custom property wins;
+- `TestPatternNestedUseReferenceDepthBoundary`: exact reference-depth limit is accepted and one additional use reference is rejected as `ErrDocumentTooComplex`.
+
+Evidence status: **Implemented — unverified**. Go tests, gofmt, vet, and independent renderer comparison have not been executed. Next: L625 host-ancestor/symbol scope and CSS cascade fidelity.
