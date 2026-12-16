@@ -6155,3 +6155,14 @@ Added `TestNestedUseContextStrokePatternTracksRotatedInstance`, covering a Patte
 ### SVG protocol increment — L308 Pattern/use transform composition
 
 Added `TestNestedUseContextFillPatternComposesPatternAndUseTransforms`, combining Pattern `patternTransform`, nested-use scale, and outer-use translation while the leaf consumes the paint through context-fill. Pixel samples target stripe coverage and gaps. Committed, not executed; next cover non-commuting transforms and context-stroke.
+
+
+### SVG protocol increment — L309 non-commuting Pattern and nested-use transforms
+
+Added two exact image-parity regressions in `use_context_paint_pattern_transform_nested_href_render_test.go`:
+- `TestNestedUseContextFillPatternNonCommutingTransformsMatchDirectPaint`
+- `TestNestedUseContextStrokePatternNonCommutingTransformsMatchDirectPaint`
+
+Each compares a direct Pattern-painted target against an equivalent nested-`<use>` target consuming the same paint server through `context-fill` or `context-stroke`. The fixtures combine Pattern `patternTransform` translation/rotation/non-uniform scaling with a separately composed nested-use skew and outer translation/rotation. Whole-image pixel equality avoids relying on a few hand-picked samples.
+
+Status: regression source committed; not executed. This does not establish implementation correctness or independent renderer parity. Next: execute these tests and the accumulated Pattern/context-paint suite; investigate any mismatch before expanding to nested SVG viewport boundaries and inherited Pattern transforms.
