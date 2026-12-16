@@ -592,3 +592,23 @@ func TestNestedClipPathStacksRestoreAfterInnerMaskBudgetFailure(t *testing.T) {
 		t.Fatalf("successful nested clip retained %d temporary pixels", budget.usedPixels)
 	}
 }
+
+
+// L561: ClipPath url() references percent-decode the same local fragment
+// identifiers as the other SVG resource consumers.
+func TestClipPathPercentEncodedFragmentReference(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs><clipPath id="clipé" clipPathUnits="userSpaceOnUse"><rect width="4" height="4"/></clipPath></defs>
+		<rect width="8" height="4" fill="red" clip-path="url(#clip%C3%A9)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	if got := img.RGBAAt(2, 2); got.R < 240 || got.A < 240 {
+		t.Fatalf("inside percent-encoded ClipPath = %#v, want opaque red", got)
+	}
+	if got := img.RGBAAt(6, 2); got.A != 0 {
+		t.Fatalf("outside percent-encoded ClipPath = %#v, want transparent", got)
+	}
+}
