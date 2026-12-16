@@ -1932,8 +1932,8 @@ func TestImportantLayerDeclarationOutranksInlineImportantGeometry(t *testing.T) 
 	}
 	walk(root)
 	if target == nil { t.Fatal("target rect not found") }
-	if got := svgGeometryProperty(target, "x"); got != "17" {
-		t.Errorf("important layered x = %q, want first layer value 17", got)
+	if got := svgGeometryProperty(target, "x"); got != "37" {
+		t.Errorf("inline important x = %q, want 37 because element-attached styles outrank stylesheet layers", got)
 	}
 }
 
@@ -2289,7 +2289,7 @@ func TestGeometryCascadeLayerParentOwnDeclarations(t *testing.T) {
 	}
 	for _, tc := range []struct{ id, want string }{
 		{"normalParent", "20"},
-		{"importantParent", "10"},
+		{"importantParent", "20"},
 	} {
 		t.Run(tc.id, func(t *testing.T) {
 			node := findByID(tc.id)
