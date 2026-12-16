@@ -2984,3 +2984,8 @@ Added grouped raster checks for explicit angle-unit equivalence (`deg`, `grad`, 
 ### L487 — Degenerate marker tangent fixtures
 
 Added raster equivalence cases for auto orientation at a repeated vertex and on an all-zero-length path, both compared with explicit zero degrees. The 180-degree reversal expectation is deferred pending specification confirmation. Runtime validation remains pending; no production change.
+
+
+### L488 — Reversal fallback and repeated zero-length vertices
+
+Added regression tests for the SVG 2 exact-reversal rule (zero vector sum falls back to the incoming direction) and multiple repeated zero-length vertices. The current implementation already contains the incoming-direction fallback; no production change. Runtime validation remains pending. References: [SVG 2 Rendering Markers](https://www.w3.org/TR/SVG2/painting/#RenderingMarkers), [SVG 2 Path directionality](https://www.w3.org/TR/SVG2/paths.html#PathDirectionality).
