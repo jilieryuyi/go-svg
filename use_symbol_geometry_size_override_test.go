@@ -509,3 +509,35 @@ func TestNestedUsePercentagePositionAndSymbolSizeUseContainingViewport(t *testin
 		}
 	}
 }
+
+func TestNestedUseComposesOuterAndInnerTransformsInInstanceOrder(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="10" viewBox="0 0 16 10">
+		<defs>
+			<symbol id="transform-symbol" viewBox="0 0 2 1" preserveAspectRatio="none">
+				<rect width="2" height="1" fill="red"/>
+			</symbol>
+			<use id="transformed-inner" href="#transform-symbol" x="1" y="1" transform="rotate(90)"/>
+		</defs>
+		<use href="#transformed-inner" x="8" y="2" transform="translate(1 0)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 16, 10
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render(nested use transform composition): %v", err)
+	}
+	isRed := func(x, y int) bool {
+		p := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+		return p.R > 220 && p.G < 40 && p.B < 40 && p.A > 240
+	}
+	for _, p := range [][2]int{{7, 3}, {7, 4}, {8, 3}, {8, 4}} {
+		if !isRed(p[0], p[1]) {
+			t.Errorf("pixel %v should be inside the composed transformed symbol instance", p)
+		}
+	}
+	for _, p := range [][2]int{{6, 3}, {9, 3}, {7, 2}, {7, 5}, {10, 4}} {
+		if isRed(p[0], p[1]) {
+			t.Errorf("pixel %v should be outside the composed transformed symbol instance", p)
+		}
+	}
+}
