@@ -8755,3 +8755,10 @@ Source-authored only: focused/full Go tests, `go vet ./...`, formatting, declara
 Added `TestNestedFeImageContentRenderFailureRestoresBackdropScope` to the existing `filter_test.go`. The fragment resolves successfully, but an unsupported descendant fails while painting the referenced subtree, before a nested Filter is entered. The outer filter has already pinned BackgroundImage/BackgroundAlpha; the test checks backdrop immutability, temporary-surface release, and restoration of filter/feImage/clip stacks. No new test file was created.
 
 Source-authored only: focused/full Go tests, `go vet ./...`, formatting, declaration audit, and independent renderer comparison remain outstanding. L597 will audit nested viewport/transform geometry failure and its rollback separately.
+
+
+## 2026-12-17 — SVG conformance L597
+
+Added `TestNestedFeImageViewportTransformFailureRestoresBackdropScope` to the existing `filter_test.go`. The feImage target and fragment graph resolve, but a non-finite transform fails during referenced-subtree geometry setup. The regression verifies `ErrUnsupportedTransform`, caller backdrop immutability, zero leaked temporary pixels, and restoration of filter/feImage/clip stacks. No new test file was created.
+
+Source-authored only: focused/full Go tests, `go vet ./...`, formatting, declaration audit, and independent renderer comparison remain outstanding. L598 will consolidate the cleanup invariants across all nested feImage failure phases.
