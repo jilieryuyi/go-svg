@@ -1508,7 +1508,10 @@ func TestCSSNamespacePrefixHexEscapesAndMalformedEscapes(t *testing.T) {
 	namespaces := map[string]string{"svg": "http://www.w3.org/2000/svg"}
 	got, ok := resolveCSSNamespaceSelectors("s\\76 g|r\\65 ct", namespaces)
 	if !ok || got != "{http://www.w3.org/2000/svg}rect" { t.Errorf("hex-escaped namespace selector = %q, %v", got, ok) }
-	for _, selector := range []string{"s\\|rect", "s\\", "s\\0|rect"} {
+	if got, ok := resolveCSSNamespaceSelectors("s\\|rect", namespaces); !ok || got != "s\\|rect" {
+		t.Errorf("escaped pipe identifier should remain an ordinary selector, got %q, %v", got, ok)
+	}
+	for _, selector := range []string{"s\\", "missing|rect", "s|"} {
 		if _, ok := resolveCSSNamespaceSelectors(selector, namespaces); ok { t.Errorf("malformed or unresolved namespace selector %q unexpectedly resolved", selector) }
 	}
 }
