@@ -4513,3 +4513,12 @@ Added two grouped regressions to `engine_viewport_test.go`: (1) a symbol instanc
 
 The current helper treats zero as a syntactically valid non-negative override; the viewport renderer subsequently treats a zero used dimension as non-rendering. Negative or malformed overrides are ignored so the referenced symbol's own dimension remains. This implementation behavior is now pinned by tests but still requires exact normative cross-check for symbol intrinsic defaults and all value classes. The arbitrary-skew missing-context fallback remains unresolved; no speculative production change was made in this pass.
 
+
+
+## L414 — SVG path arc degeneracy and rendering equivalence (2026-12-16)
+
+Normative slice: SVG path elliptical-arc handling. When either radius is zero, the arc segment is rendered as a straight line to the endpoint; when the endpoint equals the current point, the arc contributes no segment. The large-arc and sweep flags do not change either degeneracy rule.
+
+Added TestSVGArcDegenerateRenderingMatchesLineAndNoOp to the existing consolidated path_parser_test.go. It compares rendered pixel buffers for all four large-arc/sweep flag combinations: zero-x-radius arcs against an equivalent line, and coincident-endpoint arcs against a move-only path. This is deliberately grouped in the existing path module test file.
+
+Status: regression authored, not executed. Do not count this row as Executed or Accepted until focused and full Go tests run. Independent renderer comparison remains outstanding. Next S1 work: audit arc radii correction and endpoint-to-center conversion at extreme finite coordinates, then cross-check path fill/stroke/marker behavior for degenerate segments. Keep the nested viewport affine missing-context fallback as a separately tracked known gap.
