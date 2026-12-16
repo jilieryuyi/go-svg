@@ -1057,49 +1057,89 @@ func parseCSSLabColor(name string, fields []string, alpha float64) color.Color {
 }
 
 
- // parseCSSColorFunctionFloat parses CSS Color 4 color() values without
- // quantizing the converted sRGB channels to 8-bit. Gradient stops use this
- // path so fractional source coordinates survive until interpolation.
- func parseCSSColorFunctionFloat(raw string) ([4]float64, bool) {
-  var result [4]float64
-  value := strings.TrimSpace(strings.ToLower(raw))
-  if !strings.HasPrefix(value, "color(") || !strings.HasSuffix(value, ")") { return result, false }
-  fields := strings.Fields(strings.ReplaceAll(value[6:len(value)-1], "/", " / "))
-  slash := -1
-  for i, field := range fields { if field == "/" { if slash >= 0 { return result, false }; slash = i } }
-  alpha := 1.0
-  if slash >= 0 {
-   if slash+2 != len(fields) { return result, false }
-   parsed, ok := parseCSSAlpha(fields[slash+1]); if !ok { return result, false }; alpha = parsed
-   fields = fields[:slash]
-  }
-  if len(fields) != 4 { return result, false }
-  space := fields[0]
-  if space != "srgb" && space != "srgb-linear" && space != "display-p3" && space != "display-p3-linear" && space != "a98-rgb" && space != "rec2020" && space != "prophoto-rgb" && space != "xyz" && space != "xyz-d50" && space != "xyz-d65" { return result, false }
-  channels := [3]float64{}
-  for i, component := range fields[1:] {
-   channel, ok := parseColorComponent(component); if !ok { return result, false }
-   switch space {
-   case "display-p3": channel = decodeSRGB(channel)
-   case "a98-rgb": channel = decodeA98RGB(channel)
-   case "rec2020": channel = decodeRec2020(channel)
-   case "prophoto-rgb": channel = decodeProPhotoRGB(channel)
-   }
-   channels[i] = channel
-  }
-  switch space {
-  case "display-p3", "display-p3-linear": channels = displayP3ToSRGB(channels)
-  case "a98-rgb": channels = a98RGBToSRGB(channels)
-  case "rec2020": channels = rec2020ToSRGB(channels)
-  case "prophoto-rgb": channels = proPhotoRGBToSRGB(channels)
-  case "xyz-d50": channels = xyzD50ToSRGB(channels)
-  case "xyz", "xyz-d65": channels = xyzD65ToSRGB(channels)
-  case "srgb-linear": for i, channel := range channels { channels[i] = encodeSRGB(channel) }
-  }
-  channels = mapSRGBGamutOKLCH(channels)
-  result = [4]float64{clampUnit(channels[0]), clampUnit(channels[1]), clampUnit(channels[2]), clampUnit(alpha)}
-  return result, true
- }
+// parseCSSColorFunctionFloat parses CSS Color 4 color() values without
+// quantizing the converted sRGB channels to 8-bit. Gradient stops use this
+// path so fractional source coordinates survive until interpolation.
+func parseCSSColorFunctionFloat(raw string) ([4]float64, bool) {
+	var result [4]float64
+	value := strings.TrimSpace(strings.ToLower(raw))
+	if !strings.HasPrefix(value, "color(") || !strings.HasSuffix(value, ")") {
+		return result, false
+	}
+	fields := strings.Fields(strings.ReplaceAll(value[6:len(value)-1], "/", " / "))
+	slash := -1
+	for i, field := range fields {
+		if field == "/" {
+			if slash >= 0 {
+				return result, false
+			}
+			slash = i
+		}
+	}
+	alpha := 1.0
+	if slash >= 0 {
+		if slash+2 != len(fields) {
+			return result, false
+		}
+		parsed, ok := parseCSSAlpha(fields[slash+1])
+		if !ok {
+			return result, false
+		}
+		alpha = parsed
+		fields = fields[:slash]
+	}
+	if len(fields) != 4 {
+		return result, false
+	}
+	space := fields[0]
+	switch space {
+	case "srgb", "srgb-linear", "display-p3", "display-p3-linear", "a98-rgb", "rec2020", "prophoto-rgb", "xyz", "xyz-d50", "xyz-d65":
+	default:
+		return result, false
+	}
+	channels := [3]float64{}
+	for i, component := range fields[1:] {
+		channel, ok := parseColorComponent(component)
+		if !ok {
+			return result, false
+		}
+		switch space {
+		case "display-p3":
+			channel = decodeSRGB(channel)
+		case "a98-rgb":
+			channel = decodeA98RGB(channel)
+		case "rec2020":
+			channel = decodeRec2020(channel)
+		case "prophoto-rgb":
+			channel = decodeProPhotoRGB(channel)
+		}
+		channels[i] = channel
+	}
+	switch space {
+	case "display-p3", "display-p3-linear":
+		channels = displayP3ToSRGB(channels)
+	case "a98-rgb":
+		channels = a98RGBToSRGB(channels)
+	case "rec2020":
+		channels = rec2020ToSRGB(channels)
+	case "prophoto-rgb":
+		channels = proPhotoRGBToSRGB(channels)
+	case "xyz-d50":
+		channels = xyzD50ToSRGB(channels)
+	case "xyz", "xyz-d65":
+		channels = xyzD65ToSRGB(channels)
+	case "srgb-linear":
+		for i, channel := range channels {
+			channels[i] = encodeSRGB(channel)
+		}
+	}
+	channels = mapSRGBGamutOKLCH(channels)
+	result = [4]float64{
+		clampUnit(channels[0]), clampUnit(channels[1]),
+		clampUnit(channels[2]), clampUnit(alpha),
+	}
+	return result, true
+}
 
 func parseColor(s string) color.Color {
  s=strings.TrimSpace(strings.ToLower(s))
