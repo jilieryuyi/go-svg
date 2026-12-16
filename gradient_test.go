@@ -787,3 +787,62 @@ func TestRadialGradientNegativeRadiusValuesPropagateThroughMultiLevelTemplates(t
 		t.Fatalf("valid derived fr override = %#v, want .05", got)
 	}
 }
+
+// L350: the SVG 2 repeat-boundary average is weighted by stop-offset span,
+// and each RGBA channel is integrated over the piecewise-linear stop ramp.
+func TestRadialGradientFocalPointRepeatBoundaryUsesNonUniformOffsetAndAlphaAverage(t *testing.T) {
+	stops := []gradientStop{
+		{offset: .1, col: color.NRGBA{R: 255, A: 255}},
+		{offset: .3, col: color.NRGBA{G: 255, A: 64}},
+		{offset: .9, col: color.NRGBA{B: 255, A: 128}},
+	}
+	want := color.NRGBA{R: 32, G: 128, B: 96, A: 112}
+	got := radialGradientRepeatBoundaryAverage(stops)
+	if got != want {
+		t.Fatalf("non-uniform stop average = %#v, want %#v", got, want)
+	}
+
+	g := &svgGradient{
+		kind: "radialGradient", units: "userSpaceOnUse", spread: "repeat",
+		cx: 0, cy: 0, fx: 1, fy: 0, r: 1, fr: 0,
+		transform: identity(), stops: stops,
+	}
+	for _, point := range [][2]float64{{1.25, 0}, {2, 0}, {1.5, .5}} {
+		got, ok := g.sample(point[0], point[1], image.Rect(0, 0, 1, 1), identity()).(color.NRGBA)
+		if !ok || got != want {
+			t.Fatalf("outward sample at %v = %#v (ok=%v), want weighted RGBA average %#v", point, got, ok, want)
+		}
+	}
+}
+
+// The edge predicate uses a small ULP-scaled tolerance: representational noise
+// around the circle is accepted, but a visibly distinct radius is not.
+func TestRadialGradientFocalPointOnEndCircleUsesULPScaledTolerance(t *testing.T) {
+	g := &svgGradient{fr: 0, cx: 0, cy: 0, fx: 1, fy: 0, r: 1}
+	if !radialGradientFocalPointOnEndCircle(g) {
+		t.Fatal("exact end-circle boundary was not detected")
+	}
+
+	inside := 1.0
+	outside := 1.0
+	for i := 0; i < 4; i++ {
+		inside = math.Nextafter(inside, 0)
+		outside = math.Nextafter(outside, math.Inf(1))
+	}
+	g.fx = inside
+	if !radialGradientFocalPointOnEndCircle(g) {
+		t.Fatalf("four-ULP inward boundary perturbation was rejected: fx=%0.17g", inside)
+	}
+	g.fx = outside
+	if !radialGradientFocalPointOnEndCircle(g) {
+		t.Fatalf("four-ULP outward boundary perturbation was rejected: fx=%0.17g", outside)
+	}
+
+	for i := 0; i < 12; i++ {
+		outside = math.Nextafter(outside, math.Inf(1))
+	}
+	g.fx = outside
+	if radialGradientFocalPointOnEndCircle(g) {
+		t.Fatalf("boundary predicate accepted a sixteen-ULP displacement: fx=%0.17g", outside)
+	}
+}
