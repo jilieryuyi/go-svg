@@ -3352,9 +3352,36 @@ func stylesheetPropertyExcludingLayers(n *svgNode,key string, excludedLayers map
   return value,true,imp,bi,bc,bt,bo,bestLayerRank
  }
 }
+// svgGeometryPresentationAttributeApplies enforces the SVG 2 §6.6
+// element matrix for geometry attributes. CSS declarations remain independent
+// of this XML-attribute eligibility check.
+func svgGeometryPresentationAttributeApplies(n *svgNode, key string) bool {
+	if n == nil || n.namespaceURI != "http://www.w3.org/2000/svg" {
+		return false
+	}
+	switch key {
+	case "cx", "cy":
+		return n.name == "circle" || n.name == "ellipse"
+	case "r":
+		return n.name == "circle"
+	case "x", "y", "width", "height":
+		switch n.name {
+		case "foreignObject", "image", "rect", "svg", "symbol", "use":
+			return true
+		}
+	}
+	return false
+}
+
 func styleProperty(n *svgNode,key string)(string,bool){
  key=strings.ToLower(key)
  value,found:=n.attrs[key]
+ // A same-named XML attribute is not automatically a CSS presentation
+ // attribute. In particular, geometry attributes are only presentational
+ // hints on the SVG 2-defined element types and in the SVG namespace.
+ if key == "cx" || key == "cy" || key == "r" || key == "x" || key == "y" || key == "width" || key == "height" {
+  if !svgGeometryPresentationAttributeApplies(n, key) { value,found = "",false }
+ }
  sheet,sheetOK,sheetImportant,_,_,_,_,_:=stylesheetProperty(n,key)
  inlineValue,inlineOK,inlineImportant:=cssDeclarationValue(n.attrs["style"],key)
  // Element-attached declarations outrank stylesheet rules at equal importance.
