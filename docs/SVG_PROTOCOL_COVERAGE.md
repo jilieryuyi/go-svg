@@ -3097,3 +3097,8 @@ Marker overflow now recognizes `revert-layer` and re-runs its candidate cascade 
 ### L555 — Layer identity across style elements
 
 Added Marker overflow regressions for layer-order statements spanning multiple style elements, reopening a named layer, and distinct anonymous layer blocks. The layer registry is shared for a complete SVG stylesheet walk; named layers retain their established order and anonymous blocks receive unique identities. Nested layer tree ordering, conditional group rules, and `@import layer()` are not claimed as supported. Go execution pending.
+
+
+### L556 — Hierarchical cascade layer ordering
+
+Replaced the flat global layer index with a tree-aware ordering pass. Dotted layer names create missing ancestor identities; top-level and nested siblings retain first-declaration order; nested layers remain grouped under their parent even if discovered after a later top-level sibling. The parent's own implicit sublayer is ordered after nested children, yielding the expected normal/important reversal. Added three Marker raster regressions. Conditional grouping, escaped layer identifiers, `@import layer()`, and independent renderer verification remain unsupported/pending.
