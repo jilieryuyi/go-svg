@@ -3290,3 +3290,60 @@ func TestSVGGeometryStylesheetCascadeAndNegativeRadiusValues(t *testing.T) {
 		t.Fatalf("stylesheet ellipse center = %#v, want opaque blue", ovalCenter)
 	}
 }
+
+
+// L710: stylesheet geometry values must produce identical used geometry for
+// analytical bounds and raster painting across rect, ellipse, and circle.
+func TestSVGStylesheetGeometryBoundsMatchRenderedPixels(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80" viewBox="0 0 100 80">
+		<style>
+			#rect { x: 10%; y: 10%; width: 20%; height: 15%; }
+			#ellipse { cx: 55%; cy: 40%; rx: 10%; ry: 10%; }
+			#circle { cx: 85%; cy: 25%; r: 6%; }
+		</style>
+		<rect id="rect" fill="red"/>
+		<ellipse id="ellipse" fill="blue"/>
+		<circle id="circle" fill="green"/>
+	</svg>`)
+	root, err := parseSVG(strings.NewReader(string(src)))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	findByID := func(id string) *svgNode {
+		for _, child := range root.children {
+			if child.attrs["id"] == id { return child }
+		}
+		return nil
+	}
+	for _, tc := range []struct {
+		id string
+		want floatBounds
+	}{
+		{"rect", floatBounds{minX:10, minY:8, maxX:30, maxY:20, valid:true}},
+		{"ellipse", floatBounds{minX:45, minY:24, maxX:65, maxY:40, valid:true}},
+		{"circle", floatBounds{minX:79, minY:14, maxX:91, maxY:26, valid:true}},
+	} {
+		node := findByID(tc.id)
+		if node == nil { t.Fatalf("missing %s node", tc.id) }
+		got, err := nodeGeometryBoundsWithViewport(node, nil, nil, 100, 80, 16, 16)
+		if err != nil { t.Fatalf("%s bounds error = %v", tc.id, err) }
+		if !got.valid || math.Abs(got.minX-tc.want.minX) > 1e-9 ||
+			math.Abs(got.minY-tc.want.minY) > 1e-9 ||
+			math.Abs(got.maxX-tc.want.maxX) > 1e-9 ||
+			math.Abs(got.maxY-tc.want.maxY) > 1e-9 {
+			t.Errorf("%s bounds = %#v, want %#v", tc.id, got, tc.want)
+		}
+	}
+	img, err := Render(src, Options{Width:100, Height:80})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	for _, tc := range []struct {
+		id string
+		x, y int
+		check func(color.NRGBA) bool
+	}{
+		{"rect", 15, 12, func(c color.NRGBA) bool { return c.R > 200 && c.G < 40 && c.B < 40 && c.A > 240 }},
+		{"ellipse", 55, 32, func(c color.NRGBA) bool { return c.B > 200 && c.R < 40 && c.G < 40 && c.A > 240 }},
+		{"circle", 85, 20, func(c color.NRGBA) bool { return c.G > 80 && c.R < 40 && c.B < 40 && c.A > 240 }},
+	} {
+		got := color.NRGBAModel.Convert(img.At(tc.x, tc.y)).(color.NRGBA)
+		if !tc.check(got) { t.Errorf("%s pixel (%d,%d) = %#v, unexpected fill", tc.id, tc.x, tc.y, got) }
+	}
+}
