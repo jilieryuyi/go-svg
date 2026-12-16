@@ -2932,3 +2932,5 @@ L428 follow-up: CSS-wide keyword recognition for `preserveAspectRatio` now uses 
 L428 correction: CSS-wide keyword matching now applies ASCII case folding after CSS escape decoding; uppercase `INHERIT` is included in the consolidated regression table.
 
 The escaped `inherit` regression uses a parent with a non-initial viewport alignment and checks rendered pixels, proving inheritance rather than merely accepting the token on a root element.
+
+CSS-wide keyword coverage now includes stylesheet declarations as well as inline style: uppercase `INITIAL` must override a presentation attribute, and uppercase `INHERIT` must use a styled ancestor computed value. Tests remain source-level until executed.
