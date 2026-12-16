@@ -4586,3 +4586,8 @@ Added an end-to-end rendering test with a three-vertex all-zero path and distinc
 ## L424 — Closed-path endpoint marker orientation (2026-12-16)
 
 Added table-driven unit coverage for markerOrientation at both ends of a closed path whose closepath segment is zero-length, confirming wrapped tangent lookup and the opposing-tangent fallback. Also covers auto-start-reverse and a non-degenerate closed corner's bisected tangent. This is regression coverage for the existing implementation; no production change made. Tests not executed. Next cover marker orientation when the entire closed subpath has no non-zero segments and curve segments degenerate to zero length.
+
+
+## L425 — All-zero closed line and curve marker orientation (2026-12-16)
+
+Added TestClosedAllZeroLengthPathMarkerOrientationFallback for closed subpaths composed entirely of zero-length line segments and entirely of a degenerate cubic curve. It asserts the positive-X fallback at every vertex and the 180-degree auto-start-reverse result at the start vertex. No production change made; tests not executed. Next assess SVG marker rendering with marker clipping and opacity when multiple coincident markers overlap.
