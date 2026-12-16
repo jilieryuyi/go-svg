@@ -4323,3 +4323,8 @@ Implemented `[attr operator value i]` and `[attr operator value s]` handling wit
 ### L386 — escaped identifiers
 
 Implemented escaped identifier parsing for ID, class, and type selectors, including simple escapes and hexadecimal code-point escapes. The scanner no longer treats escaped whitespace or punctuation as selector separators. Added tests in the existing `color_test.go`. Remaining work includes attribute-name escapes, CSS string escapes, full tokenization, pseudo-elements, and at-rules. Runtime validation remains outstanding.
+
+
+### L387 — attribute selector escapes
+
+Implemented escape decoding in CSS attribute selectors: escaped attribute names, unquoted values, quoted string values, escaped quotes, hexadecimal code points, and newline continuations. Updated selector scanning so escaped delimiters do not terminate attribute selectors. Regression tests remain grouped in `color_test.go`. Remaining selector work includes namespace handling, pseudo-elements, full tokenization, and at-rules. Runtime validation remains outstanding.
