@@ -9655,3 +9655,64 @@ func TestArcMarkerTangentsSurviveNearDiameterExtremeEccentricity(t *testing.T) {
 		})
 	}
 }
+
+
+// L500 — independently derive ellipse endpoint derivatives from unit-circle
+// center geometry and compare directions, not only finiteness.
+func TestArcMarkerTangentsNearDiameterMatchEllipseDerivativeOracle(t *testing.T) {
+	tests := []struct {
+		name string
+		rx, ry float64
+		xRatio, yRatio float64
+		rotation float64
+	}{
+		{name: "minor x axis", rx: 1e-300, ry: 1e300, xRatio: 0.5, yRatio: 0.8, rotation: 0},
+		{name: "minor y axis", rx: 1e300, ry: 1e-300, xRatio: 0.8, yRatio: 0.5, rotation: 90},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			phi := tc.rotation * math.Pi / 180
+			c, s := math.Cos(phi), math.Sin(phi)
+			localX, localY := tc.rx*tc.xRatio, tc.ry*tc.yRatio
+			mid := pathPoint{x: c*localX - s*localY, y: s*localX + c*localY}
+			startPoint := pathPoint{x: -mid.x, y: -mid.y}
+			endPoint := pathPoint{x: mid.x, y: mid.y}
+
+			// Independent unit-circle center construction. For a chord whose
+			// half-vector is (u,v), the center offset magnitude is sqrt(1-u²-v²).
+			centerMagnitude := math.Sqrt(1 - tc.xRatio*tc.xRatio - tc.yRatio*tc.yRatio)
+			for _, largeArc := range []bool{false, true} {
+				for _, sweep := range []bool{false, true} {
+					centerSign := 1.0
+					if largeArc == sweep {
+						centerSign = -1
+					}
+					cx := centerSign * tc.yRatio * centerMagnitude
+					cy := -centerSign * tc.xRatio * centerMagnitude
+					startCos, startSin := tc.xRatio-cx, tc.yRatio-cy
+					endCos, endSin := -tc.xRatio-cx, -tc.yRatio-cy
+					oracle := func(cosTheta, sinTheta float64) pathPoint {
+						tx, ty := -tc.rx*sinTheta, tc.ry*cosTheta
+						mag := math.Max(math.Abs(tx), math.Abs(ty))
+						tx, ty = tx/mag, ty/mag
+						if !sweep {
+							tx, ty = -tx, -ty
+						}
+						return pathPoint{x: c*tx - s*ty, y: s*tx + c*ty}
+					}
+					wantStart, wantEnd := oracle(startCos, startSin), oracle(endCos, endSin)
+					gotStart, gotEnd := arcEndpointTangents(startPoint, endPoint, tc.rx, tc.ry, tc.rotation, largeArc, sweep)
+					for label, pair := range map[string][2]pathPoint{"start": {gotStart, wantStart}, "end": {gotEnd, wantEnd}} {
+						got, want := pair[0], pair[1]
+						gotLength := math.Hypot(got.x, got.y)
+						wantLength := math.Hypot(want.x, want.y)
+						dot := (got.x*want.x + got.y*want.y) / (gotLength * wantLength)
+						if gotLength == 0 || math.IsNaN(gotLength) || math.IsInf(gotLength, 0) || dot < 1-1e-12 {
+							t.Errorf("largeArc=%v sweep=%v %s tangent=%#v, want direction %#v (dot=%g)", largeArc, sweep, label, got, want, dot)
+						}
+					}
+				}
+			}
+		})
+	}
+}
