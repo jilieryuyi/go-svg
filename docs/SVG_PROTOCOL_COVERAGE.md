@@ -2534,3 +2534,8 @@ Lab-family conversion now has a float64 result path, preserving fractional conve
 ### L372–L373 — RGB/HSL/HWB and inherited functional stop precision (2026-12-16)
 
 RGB(A), HSL(A), and HWB gradient stops now have float64 conversion paths, including modern slash-alpha and legacy comma-separated RGB(A) syntax. HSL and HWB conversion avoid 8-bit intermediate values. Explicit `stop-color: inherit` preserves a parent's fractional functional color channels. Regression cases are consolidated in gradient_test.go. `currentColor`, CSS variable substitution, and complete computed-style precision propagation remain follow-up work; no local Go tests or independent browser comparisons have run.
+
+
+### L374 — currentColor and CSS custom-property precision (2026-12-16)
+
+Added float-preserving `currentColor` resolution from inherited `color` declarations and gradient-local `var()` substitution. Custom properties are searched through the ancestor chain; nested references, fallback arguments, missing references, and recursion limits are supported. Tests are grouped in gradient_test.go. Remaining work includes integrating precision into the shared computed-style/cascade pipeline, stylesheet rules, CSS-wide invalid-at-computed-value behavior across all paint properties, and gradient href edge cases. No Go test or browser-reference run was performed.
