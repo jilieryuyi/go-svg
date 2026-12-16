@@ -2846,3 +2846,53 @@ func TestUseSymbolViewportOverflowAndAspectRatioParity(t *testing.T) {
 		})
 	}
 }
+
+
+// L524: use-level symbol viewport dimensions override the dimensions carried
+// by the symbol template only when the supplied value is valid.
+func TestUseSymbolViewportDimensionOverrideMatrix(t *testing.T) {
+	render := func(width, height string) *image.RGBA {
+		widthAttr, heightAttr := "", ""
+		if width != "" { widthAttr = " width=\"" + width + "\"" }
+		if height != "" { heightAttr = " height=\"" + height + "\"" }
+		src := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"80\" height=\"40\">" +
+			"<defs><symbol id=\"s\" width=\"10\" height=\"10\" viewBox=\"0 0 10 10\">" +
+			"<rect width=\"10\" height=\"10\" fill=\"red\"/>" +
+			"</symbol></defs><use href=\"#s\"" + widthAttr + heightAttr + "/></svg>")
+		img, err := Render(src, Options{Width: 80, Height: 40})
+		if err != nil { t.Fatalf("Render(width=%q, height=%q): %v", width, height, err) }
+		return img
+	}
+	base := render("", "")
+	for _, tt := range []struct{ name, width, height string }{
+		{"negative width ignored", "-1", ""},
+		{"malformed width ignored", "wide", ""},
+		{"negative height ignored", "", "-1"},
+		{"malformed height ignored", "", "tall"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			got := render(tt.width, tt.height)
+			for y := 0; y < 12; y++ {
+				for x := 0; x < 12; x++ {
+					if a, b := base.RGBAAt(x, y), got.RGBAAt(x, y); a != b {
+						t.Fatalf("pixel (%d,%d) = %#v, baseline = %#v; invalid override should be ignored", x, y, b, a)
+					}
+				}
+			}
+		})
+	}
+	for _, tt := range []struct{ name, width, height string; point [2]int; wantPaint bool }{
+		{"zero width disables viewport", "0", "", [2]int{1, 1}, false},
+		{"zero height disables viewport", "", "0", [2]int{1, 1}, false},
+		{"absolute override expands viewport", "20", "10", [2]int{15, 5}, true},
+		{"percentage override resolves against parent", "50%", "50%", [2]int{30, 15}, true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			got := render(tt.width, tt.height).RGBAAt(tt.point[0], tt.point[1])
+			painted := got.A != 0
+			if painted != tt.wantPaint {
+				t.Fatalf("pixel %v = %#v, painted=%v; want painted=%v", tt.point, got, painted, tt.wantPaint)
+			}
+		})
+	}
+}
