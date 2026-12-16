@@ -4155,6 +4155,38 @@ func (b *floatBounds) addBounds(other floatBounds,m matrix) {
 // nodeGeometryBoundsForUseInstance resolves a use host's placement in its
 // active parent viewport before measuring the referenced geometry. The
 // viewport/font inputs mirror renderNodeContent's use-instance placement.
+func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStack map[string]bool, viewportWidth, viewportHeight, fontSize, rootFontSize float64) (floatBounds, error) {
+	if n == nil || strings.EqualFold(nodeProperty(n, "display"), "none") {
+		return floatBounds{}, nil
+	}
+	if n.name == "use" {
+		return nodeGeometryBoundsForUseInstance(n, ids, useStack, viewportWidth, viewportHeight, fontSize, rootFontSize)
+	}
+	if n.name != "g" && n.name != "svg" && n.name != "symbol" {
+		return nodeGeometryBounds(n, ids, useStack)
+	}
+	var bounds floatBounds
+	style := styleFor(n, nil)
+	childViewportWidth, childViewportHeight := viewportWidth, viewportHeight
+	if n.name == "svg" {
+		childViewportWidth, childViewportHeight = nestedSVGViewportSizeInParent(n, viewportWidth, viewportHeight, style.fontSize, rootFontSize)
+	}
+	for _, child := range n.children {
+		childBounds, err := nodeGeometryBoundsWithViewport(child, ids, useStack, childViewportWidth, childViewportHeight, style.fontSize, rootFontSize)
+		if err != nil {
+			return bounds, err
+		}
+		childTransform, err := nodeTransform(child)
+		if err != nil {
+			return bounds, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err)
+		}
+		if err := bounds.addBoundsChecked(childBounds, childTransform); err != nil {
+			return bounds, err
+		}
+	}
+	return bounds, nil
+}
+
 func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useStack map[string]bool, viewportWidth, viewportHeight, fontSize, rootFontSize float64) (floatBounds, error) {
 	var bounds floatBounds
 	href, hasHref := n.attrs["href"]
@@ -4173,7 +4205,7 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 		return bounds, nil
 	}
 	useStack[id] = true
-	targetBounds, err := nodeGeometryBounds(target, ids, useStack)
+	targetBounds, err := nodeGeometryBoundsWithViewport(target, ids, useStack, viewportWidth, viewportHeight, fontSize, rootFontSize)
 	delete(useStack, id)
 	if err != nil {
 		return bounds, err
