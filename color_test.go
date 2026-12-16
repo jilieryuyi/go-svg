@@ -973,3 +973,28 @@ func TestCSSFunctionalPseudoClassSpecificity(t *testing.T) {
  }
  for _,tc:=range cases{a,b,c,ok:=cssSpecificity(tc.selector);if !ok||a!=tc.ids||b!=tc.classes||c!=tc.types{t.Errorf("specificity(%q)=(%d,%d,%d,%v), want (%d,%d,%d,true)",tc.selector,a,b,c,ok,tc.ids,tc.classes,tc.types)}}
 }
+
+
+func TestSVGStylesheetNthChildOfSelectorList(t *testing.T) {
+ root,err:=parseSVG(strings.NewReader("<svg xmlns=\"http://www.w3.org/2000/svg\"><style>rect:nth-child(2n of .pick) { fill: red } rect:nth-last-child(1 of [data-kind='chosen']) { stroke: blue } rect:nth-child(odd of .pick, #special) { opacity: 0.5 }</style><g><rect id=\"a\" class=\"pick\"/><rect id=\"b\"/><rect id=\"c\" class=\"pick\"/><rect id=\"special\"/><rect id=\"d\" class=\"pick\" data-kind=\"chosen\"/></g></svg>"))
+ if err!=nil{t.Fatal(err)}
+ g:=root.children[1]
+ cases:=[]struct{node *svgNode;property,want string}{
+  {g.children[2],"fill","red"},
+  {g.children[4],"stroke","blue"},
+  {g.children[0],"opacity","0.5"},
+  {g.children[2],"opacity","0.5"},
+  {g.children[3],"opacity","0.5"},
+ }
+ for _,tc:=range cases{if got,ok:=styleProperty(tc.node,tc.property);!ok||got!=tc.want{t.Errorf("%s on %s = %q, %v; want %q",tc.property,tc.node.attrs["id"],got,ok,tc.want)}}
+ if _,ok:=styleProperty(g.children[1],"fill");ok{t.Error("non-matching sibling unexpectedly counted in nth-child of filter")}
+}
+func TestCSSNthChildOfSpecificityAndInvalidSyntax(t *testing.T) {
+ cases:=[]struct{selector string;ids,classes,types int;valid bool}{
+  {"rect:nth-child(2n of .pick)",0,2,1,true},
+  {"rect:nth-last-child(odd of #target)",1,1,1,true},
+  {"rect:nth-of-type(2 of .pick)",0,0,0,false},
+  {"rect:nth-child(of .pick)",0,0,0,false},
+ }
+ for _,tc:=range cases{a,b,c,ok:=cssSpecificity(tc.selector);if ok!=tc.valid||ok&&(a!=tc.ids||b!=tc.classes||c!=tc.types){t.Errorf("specificity(%q)=(%d,%d,%d,%v), want (%d,%d,%d,%v)",tc.selector,a,b,c,ok,tc.ids,tc.classes,tc.types,tc.valid)}}
+}
