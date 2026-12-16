@@ -281,3 +281,36 @@ func TestDecodeFilterImageDataURIRejectsMalformedPercentEncoding(t *testing.T) {
 		t.Fatalf("rejected URI retained image=%T release=%v pixels=%d", img, release != nil, budget.usedPixels)
 	}
 }
+
+// RFC 2397 data URI metadata is case-insensitive. Exercise the complete header,
+// not only the data: scheme, so MIME and the ;base64 marker stay normalized.
+func TestDecodeFilterImageDataURIAcceptsCaseInsensitiveHeader(t *testing.T) {
+	var encoded bytes.Buffer
+	if err := png.Encode(&encoded, image.NewRGBA(image.Rect(0, 0, 2, 1))); err != nil {
+		t.Fatal(err)
+	}
+	payload := base64.StdEncoding.EncodeToString(encoded.Bytes())
+	for _, header := range []string{
+		"data:image/png;base64,",
+		"DATA:IMAGE/PNG;BASE64,",
+		"DaTa:ImAgE/PnG;BaSe64,",
+	} {
+		t.Run(header, func(t *testing.T) {
+			budget := &temporarySurfaceBudget{}
+			img, release, err := decodeFilterImageDataURI(header+payload, budget)
+			if err != nil {
+				t.Fatalf("decode case-insensitive data URI header: %v", err)
+			}
+			if img == nil || release == nil {
+				t.Fatalf("decoded image=%T release=%v, want image and release", img, release != nil)
+			}
+			if budget.usedPixels != 2 {
+				t.Fatalf("reserved pixels = %d, want 2", budget.usedPixels)
+			}
+			release()
+			if budget.usedPixels != 0 {
+				t.Fatalf("pixels after release = %d, want 0", budget.usedPixels)
+			}
+		})
+	}
+}
