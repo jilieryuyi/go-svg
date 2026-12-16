@@ -3027,3 +3027,8 @@ Added grouped rendered-raster comparisons in `marker_test.go` for cubic and quad
 ### L541 — elliptical-arc auto-start-reverse rendering
 
 Added `TestMarkerAutoStartReverseArcEndpointTangents` to `marker_test.go`. It covers both sweep directions, a rotated elliptical arc, and a large-arc selection. For each path, the expected explicit angle is derived from the parsed analytic start tangent plus 180 degrees, and the full raster is compared with `orient="auto-start-reverse"`. Authored source coverage only; runtime and independent-renderer conformance remain unverified.
+
+
+### L542 — arc marker-start/end/mid orientation semantics
+
+Added `TestMarkerAutoStartReverseArcPositionSemantics` to the existing `marker_test.go`. The rendered tests check that the arc's analytic start tangent is reversed for `marker-start`, while `marker-end` and an intermediate `marker-mid` at an arc-to-arc join retain ordinary `auto` orientation. Full raster comparisons use asymmetric marker artwork. Source coverage only; runtime and independent-renderer validation remain pending.
