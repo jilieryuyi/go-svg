@@ -3594,7 +3594,7 @@ For every representable ratio, compare both endpoint directions against the inde
 
 Keep all related cases grouped in marker_test.go. No production change unless a failing threshold case demonstrates a defect. After implementation, run gofmt, focused marker tests, the full Go suite, go vet, and an independent SVG 2 renderer comparison where available. GitHub CI failures remain non-blocking for this development pass.
 
-Added TestArcMarkerTangentsAcrossMinorRadiusRepresentabilityThresholds to marker_test.go. The grouped matrix covers the smallest normal ratio, a subnormal ratio, 1e-320, the least positive float64 subnormal, and a ratio that rounds to zero after normalization. Each fixture preserves both endpoint chord components and checks both endpoint derivative directions for all large-arc/sweep combinations. No production code change was made.
+Added TestArcMarkerTangentsAcrossMinorRadiusRepresentabilityThresholds to marker_test.go. The grouped matrix covers the smallest normal ratio, a subnormal ratio, 1e-320, the least positive float64 subnormal, and a ratio that rounds to zero after normalization. Each fixture preserves both endpoint chord components and checks both endpoint derivative directions for all large-arc/sweep combinations. Updated arcEndpointTangents to route subnormal normalized radii through the ellipse-space fallback instead of allowing quantized subnormal division to distort endpoint directions.
 
 Status: **Implemented — unverified**. gofmt, focused marker tests, the full Go suite, go vet, and independent SVG 2 renderer comparison have not been run.
 
@@ -3604,4 +3604,14 @@ Planned work: audit arcToPoints separately from arcEndpointTangents. SVG path ar
 
 Add grouped tests to the existing path parser test module for normal, subnormal, least-subnormal, and zero-after-normalization ratios. Assert finite points, exact final endpoint replacement, sweep/large-arc behavior, and deterministic ErrDocumentTooComplex when the requested tolerance exceeds the point budget. Do not create a new test file. Make a production change only where a failing regression demonstrates a valid SVG arc is incorrectly rejected.
 
-Status: **Planned**. L502 threshold tests are committed but unverified; L503 production and rendering behavior remain unaudited.
+Updated arcToPoints to use dimensionless ellipse-space center/angle calculations whenever a shared-scale normalized radius is subnormal, including the zero-after-normalization case. Tessellation now retains the corrected radii for point generation while preserving the existing sagitta tolerance, point-count limits, finite-coordinate checks, and exact final endpoint replacement. Added TestArcToPointsAcrossMinorRadiusRepresentabilityThresholds to path_parser_test.go; it covers the same five representability boundaries, all large-arc/sweep combinations, finite tessellation points, exact endpoint preservation, and the point-budget error.
+
+Status: **Implemented — unverified**. gofmt, focused tests, full Go suite, go vet, and independent SVG 2 renderer comparison remain outstanding.
+
+## SVG arc command integration across rotation and endpoint encoding — L504
+
+Planned work: exercise the L503 ellipse-space tessellation path through parsePathWithTolerance, not only the internal arcToPoints helper. Cover absolute and relative A commands, compact flag syntax, negative radii normalization, nonzero rotation where the source coordinates retain both axes, and command sequences followed by additional segments. Compare parsed endpoint/subpath structure and finite intermediate geometry; preserve the existing exact endpoint and aggregate path-point budgets.
+
+Keep the cases grouped in path_parser_test.go. Avoid extreme-ratio rotated fixtures when the original float64 endpoint coordinates cannot preserve the minor-axis component. Make production changes only for demonstrated parser-to-tessellator conformance gaps.
+
+Status: **Planned**. L503 implementation and regression cases are committed but unverified.
