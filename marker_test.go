@@ -5373,3 +5373,44 @@ func TestMarkerReferenceStackIsRestoredAfterEarlyErrors(t *testing.T) {
 		})
 	}
 }
+
+ 
+// L519 — failures while painting Marker descendants release both the
+// temporary viewport and the active Marker reference.
+func TestMarkerReferenceStackAndSurfaceAreRestoredAfterChildRenderError(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	stack := make(map[string]bool)
+	marker := &svgNode{
+		name: "marker",
+		attrs: map[string]string{
+			"markerUnits": "userSpaceOnUse",
+			"markerWidth": "2",
+			"markerHeight": "2",
+		},
+		children: []*svgNode{{
+			name: "rect",
+			attrs: map[string]string{
+				"x": "0", "y": "0", "width": "1", "height": "1",
+				"transform": "not-a-transform",
+			},
+		}},
+	}
+	err := renderMarkers(
+		image.NewRGBA(image.Rect(0, 0, 4, 4)),
+		&svgNode{name: "path"},
+		[][]pathPoint{{{x: 1, y: 1}, {x: 2, y: 1}}},
+		[]bool{false}, [][]pathPoint{{}}, [][]pathPoint{{}},
+		svgStyle{markerEnd: "url(#marker)", strokeWidth: 1},
+		identity(), nil, nil, map[string]*svgNode{"marker": marker},
+		stack, make(map[string]bool), budget,
+	)
+	if !errors.Is(err, ErrUnsupportedTransform) {
+		t.Fatalf("renderMarkers() error = %v, want ErrUnsupportedTransform", err)
+	}
+	if len(stack) != 0 {
+		t.Errorf("Marker reference stack after child render error = %#v, want empty", stack)
+	}
+	if budget.usedPixels != 0 {
+		t.Errorf("temporary pixel budget after child render error = %d, want 0", budget.usedPixels)
+	}
+}
