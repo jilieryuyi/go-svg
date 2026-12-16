@@ -5600,3 +5600,10 @@ L521 symbol viewport follow-up: repaired the symbol-instance geometry measuremen
 Added `TestNestedFeImageReferenceFailureRestoresBackdropScope` to the existing `filter_test.go`. The grouped cases cover an unresolved feImage fragment discovered while validating the nested filter and a recursive feImage reference detected while the referenced element is already active. Both paths begin after the caller has pinned BackgroundImage/BackgroundAlpha, then assert backdrop immutability, release of temporary surfaces, and restoration of filter/feImage/clip recursion stacks. No new test file was created.
 
 **Status: Implemented — unverified.** Focused/full Go execution, `go vet ./...`, formatting, and independent renderer comparison remain pending. This slice specifically distinguishes reference-resolution/cycle failure from the nested-primitive failure exercised by L594.
+
+
+## L596 — Nested feImage referenced-content render failure (2026-12-17)
+
+Added `TestNestedFeImageContentRenderFailureRestoresBackdropScope` to the existing `filter_test.go`. The referenced fragment resolves successfully, but painting its descendant fails with `ErrUnsupportedElement` before any nested filter is entered. The caller filter has already pinned BackgroundImage/BackgroundAlpha; the regression verifies backdrop immutability, temporary-surface release, and filter/feImage/clip stack restoration.
+
+**Status: Implemented — unverified.** Focused/full Go execution, `go vet ./...`, formatting, and independent renderer comparison remain pending. L597 will cover failure while resolving nested viewport/transform geometry, keeping that distinct from descendant dispatch failure.
