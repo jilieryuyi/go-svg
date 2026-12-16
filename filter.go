@@ -533,8 +533,8 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	if budget.filterStack==nil {budget.filterStack=make(map[string]bool)}
 	if budget.filterStack[ref] {return fmt.Errorf("cyclic SVG filter reference %q",ref)}
 	if activeSVGReferenceDepth(useStack, clipStack, budget)>=maxSVGReferenceDepth {return ErrDocumentTooComplex}
-	budget.filterStack[ref]=true
-	defer delete(budget.filterStack,ref)
+	leaveFilterReference := enterSVGReferenceStackWithBudget(budget.filterStack, ref, budget)
+	defer leaveFilterReference()
 	filterMatrix := m
 	viewportWidth, viewportHeight := budget.viewportWidth, budget.viewportHeight
 	nestedViewportClip := false
@@ -1105,7 +1105,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 					fragmentStyle := styleFor(p, parent)
 					fragmentStyle.opacity = 1
 					return renderNode(out, instance, fragmentStyle, m, gradients, patterns, ids, useStack, clipStack, budget)
-				})
+				}, budget)
 				if renderErr != nil { return renderErr }
 			}
 			if primitiveOpacity < 1 {
@@ -2126,20 +2126,25 @@ func enterSVGReferenceStack(stack map[string]bool, key string) func() {
 	return func() { delete(stack, key) }
 }
 
-func renderWithSVGReferenceStack(stack map[string]bool, key string, render func() error) error {
-	leave := enterSVGReferenceStack(stack, key)
+func renderWithSVGReferenceStack(stack map[string]bool, key string, render func() error, budgets ...*temporarySurfaceBudget) error {
+	var leave func()
+	if len(budgets) > 0 && budgets[0] != nil {
+		leave = enterSVGReferenceStackWithBudget(stack, key, budgets[0])
+	} else {
+		leave = enterSVGReferenceStack(stack, key)
+	}
 	defer leave()
 	return render()
 }
 
-func renderFeImageFragment(out *image.RGBA, region image.Rectangle, useStack map[string]bool, stackKey string, release func(), render func() error) error {
+func renderFeImageFragment(out *image.RGBA, region image.Rectangle, useStack map[string]bool, stackKey string, release func(), render func() error, budgets ...*temporarySurfaceBudget) error {
 	keepSurface := false
 	defer func() {
 		if !keepSurface && release != nil {
 			release()
 		}
 	}()
-	if err := renderWithSVGReferenceStack(useStack, stackKey, render); err != nil {
+	if err := renderWithSVGReferenceStack(useStack, stackKey, render, budgets...); err != nil {
 		return err
 	}
 	clipFilterSurface(out, region)
