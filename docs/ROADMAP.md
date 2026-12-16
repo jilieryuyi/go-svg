@@ -8994,3 +8994,10 @@ Grouped tests in existing `pattern_test.go`: `TestPatternUseHostAncestorCustomPr
 Audited the custom-property declaration source and removed a non-CSS shortcut: `cssCustomPropertyValue` previously treated a raw XML attribute named like a custom property as a declaration. CSS custom properties are declared through CSS declarations (stylesheet rules or the `style` attribute), not SVG presentation attributes or arbitrary XML attributes. The resolver now considers stylesheet and inline CSS declarations only, while retaining stylesheet/inline importance handling. Added `TestCSSCustomPropertyIgnoresNonCSSXMLAttribute` to existing `gradient_test.go`, checking that a raw node attribute is ignored but the same property in `style` is resolved.
 
 **Status: Implemented — unverified.** No Go tests, gofmt, vet, or renderer comparison have been executed. Next L627 will audit stylesheet declaration priority and shorthand/escaped custom-property names, then add mixed nested symbol/use coverage and align Pattern dependency traversal's depth-limit behavior with renderer reference accounting.
+
+
+## 2026-12-17 — L627 nested use inside symbol instances
+
+Added `TestPatternNestedUseInsideSymbolInstanceScopes` to existing `pattern_test.go`. It exercises two symbol instances whose content contains a nested `<use>`: one inherits a custom property from the symbol root (which must beat the outer use host), and the other falls back through the nested use to the outer use host. Both are placed beneath an unrelated original-DOM ancestor declaration to guard the instance boundary. No production code changed in this slice; the test locks down the current scope behavior for future implementation work.
+
+**Status: Test added — unverified.** Next L628 will focus on dependency scanner reference-depth exhaustion and mixed reference accounting. Tests and static formatting remain unexecuted.
