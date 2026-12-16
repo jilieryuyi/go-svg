@@ -929,3 +929,35 @@ func TestClipPathObjectBoundingBoxRespectsNestedSVGOverflow(t *testing.T) {
 		t.Fatalf("outside nested SVG overflow objectBoundingBox clip = %#v, want transparent", outside)
 	}
 }
+
+
+// L521: a symbol without viewBox still uses the <use> viewport as the
+// percentage basis for nested SVG descendants.
+func TestClipPathObjectBoundingBoxSymbolWithoutViewBoxUsesInstanceViewport(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20" viewBox="0 0 40 20">
+		<defs>
+			<symbol id="tile">
+				<svg x="50%" y="0" width="50%" height="100%">
+					<rect width="100%" height="100%"/>
+				</svg>
+			</symbol>
+			<clipPath id="half" clipPathUnits="objectBoundingBox">
+				<rect width="0.5" height="1"/>
+			</clipPath>
+		</defs>
+		<use href="#tile" x="5" y="5" width="20" height="10"
+			fill="teal" clip-path="url(#half)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 40, Height: 20})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	inside := color.NRGBAModel.Convert(img.At(17, 8)).(color.NRGBA)
+	outside := color.NRGBAModel.Convert(img.At(22, 8)).(color.NRGBA)
+	if inside.G < 80 || inside.B < 80 || inside.A < 240 {
+		t.Fatalf("symbol without viewBox clip interior = %#v, want opaque teal", inside)
+	}
+	if outside.A != 0 {
+		t.Fatalf("outside symbol without viewBox objectBoundingBox clip = %#v, want transparent", outside)
+	}
+}
