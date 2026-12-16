@@ -3535,3 +3535,12 @@ Added `TestDirectAndUseNestedSVGFilterMaskClipRenderingParity`. The fixture rend
 This is a targeted parity fixture for a 1:1 symbol viewport mapping. It does not cover transformed `<use>`, non-uniform symbol scaling, `preserveAspectRatio` variants, or all mask/clip coordinate units. Test source is committed but not executed; no production behavior change is claimed.
 
 Next: extend parity to transformed `<use>` and alternate symbol/viewBox mappings, then broaden mask and clip coordinate-unit combinations.
+
+
+### L277 — transformed `use` and non-default symbol viewBox parity (2026-12-16)
+
+Added `TestTransformedUseNonDefaultSymbolViewBoxMatchesDirectNestedSVGEffects`. The fixture compares the full corresponding viewport pixels for direct nested SVG content and a translated `<use>` instance of a symbol whose `viewBox` (12×4) maps into an 8×6 viewport using `xMidYMid meet`. Both paths retain the Filter + user-space Mask + user-space clipPath effect stack.
+
+This verifies one non-1:1 symbol viewport mapping with a translation transform; it does not cover rotation/skew, non-commuting transforms, `slice` alignment, symbol geometry overrides, or all mask/clip units. The test is committed but not executed. No production behavior change is claimed.
+
+Next: test non-commuting affine transforms on `use`, then `preserveAspectRatio="slice"` and symbol width/height overrides. Do not optimize Filter intermediate allocation based on unexecuted fixtures.
