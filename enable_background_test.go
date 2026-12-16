@@ -1,6 +1,7 @@
 package svg2image
 
 import (
+	"errors"
 	"image"
 	"image/color"
 	"testing"
@@ -370,5 +371,485 @@ func TestRenderNodeMaskCloneRestoresBackgroundScope(t *testing.T) {
 	}
 	if got := dst.RGBAAt(2, 2); got != (color.RGBA{A: 255}) {
 		t.Fatalf("masked target pixel = %#v, want opaque black", got)
+	}
+}
+
+func TestRenderNodeMaskAndClipFailuresRestoreBackgroundScopeForRetry(t *testing.T) {
+	tests := []struct {
+		name      string
+		attribute string
+		definition *svgNode
+	}{
+		{
+			name:      "mask",
+			attribute: "mask",
+			definition: &svgNode{
+				name: "mask",
+				attrs: map[string]string{"id": "effect", "mask-type": "alpha"},
+				children: []*svgNode{{
+					name: "rect",
+					attrs: map[string]string{"width": "10", "height": "10", "fill": "white"},
+				}},
+			},
+		},
+		{
+			name:      "clip-path",
+			attribute: "clip-path",
+			definition: &svgNode{
+				name: "clipPath",
+				attrs: map[string]string{"id": "effect"},
+				children: []*svgNode{{
+					name: "rect",
+					attrs: map[string]string{"width": "10", "height": "10"},
+				}},
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rootValue := enableBackground{
+				mode: enableBackgroundAccumulate, regionValid: true,
+			}
+			root := &backgroundContext{
+				mode: rootValue.mode,
+				value: rootValue,
+			}
+			target := &svgNode{
+				name: "g",
+				attrs: map[string]string{
+					tt.attribute: "url(#effect)",
+					"enable-background": "new",
+				},
+				children: []*svgNode{{
+					name: "rect",
+					attrs: map[string]string{
+						"x": "1", "y": "1", "width": "4", "height": "4",
+					},
+				}},
+			}
+			base := svgStyle{
+				fill: color.Black, visibility: "visible", opacity: 1,
+				fillOpacity: 1, strokeOpacity: 1, strokeWidth: 1,
+				lineCap: "butt", lineJoin: "miter", miterLimit: 4,
+			}
+			dst := image.NewRGBA(image.Rect(0, 0, 10, 10))
+			baseline := maxTemporarySurfacePixels - 1
+			budget := &temporarySurfaceBudget{
+				background: root,
+				usedPixels: baseline,
+			}
+			ids := map[string]*svgNode{"effect": tt.definition}
+
+			err := renderNode(dst, target, base, identity(), nil, nil,
+				ids, nil, make(map[string]bool), budget)
+			if !errors.Is(err, ErrTemporaryPixelLimit) {
+				t.Fatalf("renderNode() error = %v, want ErrTemporaryPixelLimit", err)
+			}
+			if budget.background != root {
+				t.Fatal("failed effect evaluation leaked its cloned Background scope")
+			}
+			if budget.usedPixels != baseline {
+				t.Fatalf("pixel budget after failed effect = %d, want baseline %d", budget.usedPixels, baseline)
+			}
+
+			// Retry the exact same node after restoring available capacity.
+			// The previous failure must not leave a stale scope or reservation.
+			budget.usedPixels = 0
+			if err := renderNode(dst, target, base, identity(), nil, nil,
+				ids, nil, make(map[string]bool), budget); err != nil {
+				t.Fatalf("renderNode() retry after %s allocation failure = %v", tt.name, err)
+			}
+			if budget.background != root {
+				t.Fatal("successful retry leaked its cloned Background scope")
+			}
+			if budget.usedPixels != 0 {
+				t.Fatalf("pixel budget after successful retry = %d, want 0", budget.usedPixels)
+			}
+			if got := dst.RGBAAt(2, 2).A; got == 0 {
+				t.Fatal("successful retry produced no visible target pixel")
+			}
+		})
+	}
+}
+
+func TestRenderNodeContentNestedBackgroundScopesRestoreOnError(t *testing.T) {
+	rootValue := enableBackground{mode: enableBackgroundAccumulate, regionValid: true}
+	root := &backgroundContext{mode: rootValue.mode, value: rootValue}
+	budget := &temporarySurfaceBudget{background: root}
+	node := &svgNode{
+		name: "g",
+		attrs: map[string]string{"enable-background": "new"},
+		children: []*svgNode{
+			{
+				name: "svg",
+				attrs: map[string]string{"enable-background": "inherit"},
+				children: []*svgNode{{name: "text", attrs: map[string]string{}}},
+			},
+		},
+	}
+	base := svgStyle{fill: color.Black, visibility: "visible", opacity: 1, fillOpacity: 1, strokeOpacity: 1, strokeWidth: 1, lineCap: "butt", lineJoin: "miter", miterLimit: 4}
+	err := renderNodeContent(image.NewRGBA(image.Rect(0, 0, 10, 10)), node, base, identity(), nil, nil, nil, nil, nil, budget)
+	if err == nil {
+		t.Fatal("renderNodeContent() error = nil, want unsupported text descendant error")
+	}
+	if budget.background != root {
+		t.Fatal("nested container scopes were not fully restored after descendant error")
+	}
+}
+
+func TestPushBackgroundScopeRestoresParent(t *testing.T) {
+	root := &backgroundContext{mode: enableBackgroundAccumulate}
+	budget := &temporarySurfaceBudget{background: root}
+
+	restoreNew := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundNew,
+		region: enableBackgroundRegion{x: 1, y: 2, width: 30, height: 40},
+		hasRegion: true,
+		regionValid: true,
+	})
+	newScope := budget.background
+	if newScope == root || newScope.parent != root {
+		t.Fatalf("new scope = %#v, want child of root %#v", newScope, root)
+	}
+	if !newScope.available || newScope.region != (enableBackgroundRegion{x: 1, y: 2, width: 30, height: 40}) {
+		t.Fatalf("new scope lost availability or region: %#v", newScope)
+	}
+
+	restoreAccumulate := budget.pushBackgroundScope(enableBackground{mode: enableBackgroundAccumulate, regionValid: true})
+	accumulateScope := budget.background
+	if accumulateScope.parent != newScope || !accumulateScope.available {
+		t.Fatalf("accumulate scope did not retain active ancestor availability: %#v", accumulateScope)
+	}
+	restoreAccumulate()
+	if budget.background != newScope {
+		t.Fatal("restoring nested scope did not restore exact parent pointer")
+	}
+	restoreNew()
+	if budget.background != root {
+		t.Fatal("restoring new scope did not restore root pointer")
+	}
+}
+
+func TestPushBackgroundScopeDoesNotEnableInvalidNewRegion(t *testing.T) {
+	root := &backgroundContext{mode: enableBackgroundAccumulate}
+	budget := &temporarySurfaceBudget{background: root}
+	restore := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundNew,
+		region: enableBackgroundRegion{width: 0, height: 10},
+		hasRegion: true,
+		regionValid: true,
+	})
+	defer restore()
+	if budget.background.available {
+		t.Fatal("zero-area new region unexpectedly enabled background access")
+	}
+	if budget.background.surface != nil {
+		t.Fatal("structural scope unexpectedly allocated a background surface")
+	}
+}
+
+func TestPushBackgroundScopeRestoreIsOneShot(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	restoreOuter := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundNew, regionValid: true,
+	})
+	outer := budget.background
+	if err := budget.ensureBackgroundSurface(image.Rect(0, 0, 2, 2)); err != nil {
+		t.Fatalf("allocate outer Background surface: %v", err)
+	}
+	if budget.usedPixels == 0 {
+		t.Fatal("outer Background surface did not reserve pixels")
+	}
+
+	restoreOuter()
+	if budget.background != nil || budget.usedPixels != 0 || outer.surface != nil || outer.release != nil {
+		t.Fatal("first restore did not fully release the outer scope")
+	}
+
+	restoreInner := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundNew, regionValid: true,
+	})
+	inner := budget.background
+	restoreOuter() // Simulate an explicit restore followed by a deferred restore.
+	if budget.background != inner {
+		t.Fatal("repeated outer restore popped a newer active scope")
+	}
+	restoreInner()
+	if budget.background != nil || budget.usedPixels != 0 {
+		t.Fatalf("inner restore left scope state: background=%p reserved=%d", budget.background, budget.usedPixels)
+	}
+}
+
+func TestPushBackgroundScopeRestoreWaitsForChildScope(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	restoreOuter := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundNew, regionValid: true,
+	})
+	outer := budget.background
+	if err := budget.ensureBackgroundSurface(image.Rect(0, 0, 2, 2)); err != nil {
+		t.Fatalf("allocate outer Background surface: %v", err)
+	}
+	outerSurface := outer.surface
+	restoreInner := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundAccumulate, regionValid: true,
+	})
+	inner := budget.background
+	if inner.surface != outerSurface {
+		t.Fatal("inner accumulate scope did not share the outer Background surface")
+	}
+
+	// An out-of-order restore must not release the shared surface or pop
+	// the active child. The same closure remains usable after the child exits.
+	restoreOuter()
+	if budget.background != inner || outer.surface != outerSurface ||
+		budget.usedPixels != 4 || outer.release == nil {
+		t.Fatal("outer restore disturbed resources while its child was active")
+	}
+
+	restoreInner()
+	if budget.background != outer {
+		t.Fatal("child restore did not return to the outer frame")
+	}
+	restoreOuter()
+	if budget.background != nil || outer.surface != nil ||
+		outer.release != nil || budget.usedPixels != 0 {
+		t.Fatalf("outer restore after child exit failed: background=%p surface=%p release=%v reserved=%d",
+			budget.background, outer.surface, outer.release != nil, budget.usedPixels)
+	}
+}
+
+func TestSiblingBackgroundScopesAreIsolatedAndOrderIndependent(t *testing.T) {
+	rootValue := enableBackground{mode: enableBackgroundAccumulate, regionValid: true}
+	root := &backgroundContext{mode: rootValue.mode, value: rootValue}
+	budget := &temporarySurfaceBudget{background: root}
+
+	firstValue := enableBackground{
+		mode: enableBackgroundNew,
+		region: enableBackgroundRegion{x: 1, y: 2, width: 10, height: 11},
+		hasRegion: true,
+		regionValid: true,
+	}
+	restoreFirst := budget.pushBackgroundScope(firstValue)
+	first := budget.background
+	if first.parent != root || !first.available {
+		t.Fatalf("first sibling scope = %#v, want independent active scope under root", first)
+	}
+	restoreFirst()
+	if budget.background != root {
+		t.Fatal("first sibling did not restore root before next sibling")
+	}
+
+	secondValue := enableBackground{
+		mode: enableBackgroundNew,
+		region: enableBackgroundRegion{x: 20, y: 30, width: 40, height: 50},
+		hasRegion: true,
+		regionValid: true,
+	}
+	restoreSecond := budget.pushBackgroundScope(secondValue)
+	second := budget.background
+	if second.parent != root {
+		t.Fatalf("second sibling parent = %p, want root %p; sibling scope leaked", second.parent, root)
+	}
+	if second == first || second.region == first.region {
+		t.Fatalf("second sibling reused first sibling scope/region: first=%#v second=%#v", first, second)
+	}
+	restoreSecond()
+	if budget.background != root {
+		t.Fatal("second sibling did not restore root")
+	}
+}
+
+func TestRenderNodeContentSiblingContainersRestoreScopeDuringTraversal(t *testing.T) {
+	rootValue := enableBackground{mode: enableBackgroundAccumulate, regionValid: true}
+	root := &backgroundContext{mode: rootValue.mode, value: rootValue}
+	budget := &temporarySurfaceBudget{background: root}
+	first := &svgNode{
+		name: "g",
+		attrs: map[string]string{"enable-background": "new 0 0 2 2"},
+		children: []*svgNode{{
+			name: "rect",
+			attrs: map[string]string{"x": "0", "y": "0", "width": "2", "height": "2", "fill": "red"},
+		}},
+	}
+	second := &svgNode{
+		name: "g",
+		attrs: map[string]string{"enable-background": "new 4 4 2 2"},
+		children: []*svgNode{{
+			name: "rect",
+			attrs: map[string]string{"x": "4", "y": "4", "width": "2", "height": "2", "fill": "blue"},
+		}},
+	}
+	parent := &svgNode{name: "g", children: []*svgNode{first, second}}
+	base := svgStyle{
+		fill: color.Black, currentColor: color.Black, visibility: "visible",
+		strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4,
+	}
+	dst := image.NewRGBA(image.Rect(0, 0, 8, 8))
+	if err := renderNodeContent(dst, parent, base, identity(), nil, nil, nil, nil, nil, budget); err != nil {
+		t.Fatalf("renderNodeContent() sibling traversal error = %v", err)
+	}
+	if budget.background != root {
+		t.Fatal("parent or sibling container scope leaked after renderer traversal")
+	}
+	if got := dst.RGBAAt(0, 0); got != (color.RGBA{R: 255, A: 255}) {
+		t.Fatalf("first sibling pixel = %#v, want opaque red", got)
+	}
+	if got := dst.RGBAAt(4, 4); got != (color.RGBA{B: 255, A: 255}) {
+		t.Fatalf("second sibling pixel = %#v, want opaque blue", got)
+	}
+}
+
+func TestRenderNodeContentNestedBackgroundScopesRestoreAfterSuccess(t *testing.T) {
+	rootValue := enableBackground{mode: enableBackgroundAccumulate, regionValid: true}
+	root := &backgroundContext{mode: rootValue.mode, value: rootValue}
+	budget := &temporarySurfaceBudget{
+		background: root,
+		viewportWidth: 10,
+		viewportHeight: 10,
+	}
+	node := &svgNode{
+		name: "g",
+		attrs: map[string]string{"enable-background": "new"},
+		children: []*svgNode{
+			{
+				name: "svg",
+				attrs: map[string]string{
+					"x": "0", "y": "0", "width": "10", "height": "10",
+					"enable-background": "inherit",
+				},
+				children: []*svgNode{
+					{name: "rect", attrs: map[string]string{"x": "1", "y": "1", "width": "3", "height": "3"}},
+				},
+			},
+		},
+	}
+	base := svgStyle{
+		fill: color.Black, visibility: "visible", opacity: 1,
+		fillOpacity: 1, strokeOpacity: 1, strokeWidth: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4,
+	}
+	dst := image.NewRGBA(image.Rect(0, 0, 10, 10))
+	if err := renderNodeContent(dst, node, base, identity(), nil, nil, nil, nil, nil, budget); err != nil {
+		t.Fatalf("renderNodeContent() error = %v", err)
+	}
+	if budget.background != root {
+		t.Fatal("nested container scopes were not fully restored after successful rendering")
+	}
+	if got := dst.RGBAAt(2, 2); got != (color.RGBA{A: 255}) {
+		t.Fatalf("nested child was not rendered; pixel = %#v, want black", got)
+	}
+}
+
+func TestEnsureBackgroundSurfaceOwnsBudgetedTransparentPixels(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	restore := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundNew, regionValid: true,
+	})
+	bounds := image.Rect(2, 3, 6, 8)
+	if err := budget.ensureBackgroundSurface(bounds); err != nil {
+		t.Fatalf("ensureBackgroundSurface() error = %v", err)
+	}
+	frame := budget.background
+	if frame.surface == nil || frame.surface.Bounds() != bounds {
+		t.Fatalf("owned surface = %#v, want bounds %v", frame.surface, bounds)
+	}
+	if frame.release == nil || budget.usedPixels != int64(bounds.Dx()*bounds.Dy()) {
+		t.Fatalf("surface budget = %d, release present = %v", budget.usedPixels, frame.release != nil)
+	}
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			if got := frame.surface.RGBAAt(x, y); got != (color.RGBA{}) {
+				t.Fatalf("new background pixel (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+	restore()
+	if budget.usedPixels != 0 || frame.surface != nil || frame.release != nil {
+		t.Fatalf("scope restore did not release owned surface: used=%d surface=%v release=%v", budget.usedPixels, frame.surface, frame.release != nil)
+	}
+}
+
+func TestAccumulateBackgroundSurfaceSharesNearestNewOwner(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	restoreNew := budget.pushBackgroundScope(enableBackground{mode: enableBackgroundNew, regionValid: true})
+	if err := budget.ensureBackgroundSurface(image.Rect(0, 0, 2, 2)); err != nil {
+		t.Fatal(err)
+	}
+	owned := budget.background.surface
+	restoreAccumulate := budget.pushBackgroundScope(enableBackground{mode: enableBackgroundAccumulate, regionValid: true})
+	if budget.background.surface != owned {
+		t.Fatal("accumulate scope did not share its nearest new ancestor surface")
+	}
+	foreground := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	foreground.SetRGBA(1, 1, color.RGBA{R: 255, A: 255})
+	budget.accumulateBackgroundSurface(foreground, 1)
+	if got := owned.RGBAAt(1, 1); got != (color.RGBA{R: 255, A: 255}) {
+		t.Fatalf("accumulated pixel = %#v, want opaque red", got)
+	}
+	restoreAccumulate()
+	if budget.background.surface != owned {
+		t.Fatal("restoring accumulate scope lost ancestor surface")
+	}
+	restoreNew()
+	if budget.usedPixels != 0 {
+		t.Fatalf("new scope surface leaked %d budgeted pixels", budget.usedPixels)
+	}
+}
+
+func TestInvalidNewBackgroundDoesNotAllocateSurface(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	restore := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundNew,
+		region: enableBackgroundRegion{width: 0, height: 5},
+		hasRegion: true, regionValid: true,
+	})
+	defer restore()
+	if err := budget.ensureBackgroundSurface(image.Rect(0, 0, 4, 4)); err != nil {
+		t.Fatal(err)
+	}
+	if budget.background.surface != nil || budget.usedPixels != 0 {
+		t.Fatalf("invalid new region allocated surface: surface=%v used=%d", budget.background.surface, budget.usedPixels)
+	}
+}
+
+func TestNestedNewBackgroundSurfacesHaveIndependentOwners(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	restoreOuter := budget.pushBackgroundScope(enableBackground{mode: enableBackgroundNew, regionValid: true})
+	if err := budget.ensureBackgroundSurface(image.Rect(0, 0, 2, 2)); err != nil {
+		t.Fatal(err)
+	}
+	outer := budget.background.surface
+	restoreInner := budget.pushBackgroundScope(enableBackground{mode: enableBackgroundNew, regionValid: true})
+	if err := budget.ensureBackgroundSurface(image.Rect(0, 0, 3, 2)); err != nil {
+		t.Fatal(err)
+	}
+	inner := budget.background.surface
+	if inner == nil || inner == outer {
+		t.Fatal("nested new scope did not receive an independent surface")
+	}
+	if budget.usedPixels != 10 {
+		t.Fatalf("nested surface budget = %d, want 10", budget.usedPixels)
+	}
+	restoreInner()
+	if budget.background.surface != outer || budget.usedPixels != 4 {
+		t.Fatalf("inner unwind did not restore outer owner: surface=%p want=%p used=%d", budget.background.surface, outer, budget.usedPixels)
+	}
+	restoreOuter()
+	if budget.usedPixels != 0 {
+		t.Fatalf("outer surface leaked %d budgeted pixels", budget.usedPixels)
+	}
+}
+
+func TestEnsureBackgroundSurfaceAllocationFailureDoesNotAttachSurface(t *testing.T) {
+	budget := &temporarySurfaceBudget{usedPixels: maxTemporarySurfacePixels}
+	restore := budget.pushBackgroundScope(enableBackground{mode: enableBackgroundNew, regionValid: true})
+	defer restore()
+	if err := budget.ensureBackgroundSurface(image.Rect(0, 0, 1, 1)); err != ErrTemporaryPixelLimit {
+		t.Fatalf("ensureBackgroundSurface() error = %v, want %v", err, ErrTemporaryPixelLimit)
+	}
+	if budget.background.surface != nil || budget.background.release != nil {
+		t.Fatal("failed allocation left a partially initialized background owner")
 	}
 }
