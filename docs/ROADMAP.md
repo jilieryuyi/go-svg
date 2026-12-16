@@ -8987,3 +8987,10 @@ Extended the use-instance custom-property boundary coverage. A use host may inhe
 Grouped tests in existing `pattern_test.go`: `TestPatternUseHostAncestorCustomPropertyInheritance`, `TestPatternUseCustomPropertyCascadeWithinScopes`, and `TestPatternUseSymbolCustomPropertyInstanceBoundary`. No new test file was added.
 
 **Status: Implemented — unverified.** Tests, gofmt, vet, and independent renderer comparisons have not been executed. Next L626 will audit declaration cascade across presentation attributes and nested stylesheet scopes, verify nested use under symbol clones with host-ancestor fallback, and reconcile depth accounting between Pattern dependency traversal and the shared renderer reference stack.
+
+
+## 2026-12-17 — L626 custom-property declaration origin
+
+Audited the custom-property declaration source and removed a non-CSS shortcut: `cssCustomPropertyValue` previously treated a raw XML attribute named like a custom property as a declaration. CSS custom properties are declared through CSS declarations (stylesheet rules or the `style` attribute), not SVG presentation attributes or arbitrary XML attributes. The resolver now considers stylesheet and inline CSS declarations only, while retaining stylesheet/inline importance handling. Added `TestCSSCustomPropertyIgnoresNonCSSXMLAttribute` to existing `gradient_test.go`, checking that a raw node attribute is ignored but the same property in `style` is resolved.
+
+**Status: Implemented — unverified.** No Go tests, gofmt, vet, or renderer comparison have been executed. Next L627 will audit stylesheet declaration priority and shorthand/escaped custom-property names, then add mixed nested symbol/use coverage and align Pattern dependency traversal's depth-limit behavior with renderer reference accounting.
