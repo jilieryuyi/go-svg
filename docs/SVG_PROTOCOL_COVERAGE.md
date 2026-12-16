@@ -3566,3 +3566,12 @@ Added an ellipse-space fallback in arcEndpointTangents for cases where common-sc
 Added TestArcMarkerTangentsSurviveNearDiameterExtremeEccentricity in marker_test.go. It covers both minor-axis orientations, both large-arc flags, both sweep directions, and nonzero but near-diameter chord components.
 
 Status: **Implemented — unverified**. This extends the exact-diameter fallback from L498. Independent tangent-direction oracle, rotated fixtures, gofmt, Go tests, vet, and renderer comparison remain outstanding.
+
+
+## Independent tangent-direction oracle for extreme eccentric arcs — L500
+
+Added TestArcMarkerTangentsNearDiameterMatchEllipseDerivativeOracle in marker_test.go. The test independently derives the unit-circle center from the normalized half-chord, evaluates analytic ellipse endpoint derivatives, and compares normalized directions for both minor-axis orientations and all large-arc/sweep combinations.
+
+Extreme-ratio rotated fixtures are intentionally excluded: mixing a tiny-axis component into a major-axis coordinate exceeds float64's ability to preserve the original input component. This representability limitation is documented rather than hidden by an unreliable fixture.
+
+Status: **Implemented — unverified**. No production code change was made. gofmt, focused/full Go tests, vet, and renderer comparison remain outstanding.
