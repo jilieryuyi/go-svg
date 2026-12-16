@@ -6854,3 +6854,17 @@ Acceptance: viewport clipping uses the same resolved width/height as the viewpor
 
 
 L415 implementation update (2026-12-16): corrected the nested `<svg>` wrapper so its clipping rectangle uses the same resolved viewport width/height as `nestedSVGViewportMatrix`. Removed the incorrect substitution of `viewBox` extents for omitted CSS-pixel viewport dimensions; the viewBox now affects only the user-coordinate mapping and descendant percentage context. Also corrected the clipping predicate so every nested SVG establishes its default containing-viewport-sized clip unless `overflow="visible"`, even when width/height and viewBox are omitted. Added two grouped render regressions to the existing `engine_viewport_test.go`: viewBox-only default viewport sizing/alignment, and default viewport clipping with an overflow-visible control. No new test file was created. Runtime execution and independent renderer comparison remain pending.
+
+
+## 2026-12-16 — L416 root SVG viewport sizing audit
+
+Plan:
+
+1. Trace how `Render` chooses output surface dimensions versus the root `<svg>` element's intrinsic `width` / `height`, including absent values and absolute units.
+2. Audit percentage root dimensions against the renderer's available containing viewport. Do not silently treat an unsupported percentage as the full output size without first establishing the intended viewport contract.
+3. Separate three concepts in the protocol notes: output raster dimensions, root SVG viewport dimensions, and root viewBox user-coordinate dimensions.
+4. Add grouped tests in the existing `length_units_test.go` or `engine_viewport_test.go` after the expected sizing contract is confirmed. Prefer the existing length-unit module for scalar conversion and viewport integration tests in the existing viewport module.
+5. Implement only behavior that can be grounded in the public SVG/CSS sizing rules and current API contract; retain explicit unsupported behavior where no containing viewport exists.
+6. Record exact tests and remaining limitations. Do not report chapter-wide coverage percentages from this bounded audit.
+
+Acceptance: deterministic distinction between output surface and root viewport; explicit, tested behavior for absolute, absent, and percentage root dimensions; no regression to existing physical-unit sizing.
