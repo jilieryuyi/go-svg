@@ -2849,3 +2849,11 @@ L418 implementation evidence (2026-12-16): root width and height now resolve thr
 ### L419 — Root percentage sizing contract
 
 Audit target: establish the difference between the SVG intrinsic-sizing algorithm used for embedded content and this library's standalone byte-to-raster API. Percentage width/height must not be assigned a fabricated containing block. Keep the existing `viewBox` intrinsic ratio fallback where appropriate, and document any host-layout behavior the API cannot represent. Tests remain grouped in existing sizing test modules.
+
+
+L419 implementation evidence (2026-12-16): documented `Options.Width` / `Height` as output raster pixel dimensions, not an external CSS containing block. Root percentage dimensions are excluded from intrinsic width/height calculations; when one output dimension is inferred, a valid `viewBox` supplies the intrinsic ratio unless both root dimensions are absolute lengths. With both output dimensions explicit, the caller's raster surface is authoritative. For no-viewBox standalone rendering, percentage and `auto` root dimensions retain the deterministic output-surface fallback; this does not claim host-document CSS layout or external containing-block percentage resolution. Added grouped public API tests in the existing `svg2image_test.go` for percentage ratio fallback, explicit raster surface, and auto fallback. No new test file. Runtime verification remains pending; status Partial / unverified.
+
+
+### L420 — Root SVG intrinsic dimension edge matrix
+
+Next audit: consolidate absolute, percentage, auto, omitted, zero, negative, malformed, and unsupported root width/height values into a single table-driven matrix. Verify CSS cascade precedence and ensure malformed values cannot be interpreted as absolute intrinsic dimensions. Tests remain grouped in `svg2image_test.go`; no new test file.
