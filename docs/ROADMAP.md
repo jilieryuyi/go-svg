@@ -6717,3 +6717,9 @@ Next: audit CSS attribute selector namespace handling, flags, escaping, and oper
 Added empty-value handling, explicit `i`/`s` case behavior, namespace-specific wildcard local names, and deterministic wildcard namespace candidate evaluation. Added grouped tests to color_test.go.
 
 Next: audit namespace-aware type selectors and structural pseudo-class sibling filtering.
+
+## 2026-12-16 — CSS structural pseudo-class parsing L397
+
+Hardened An+B whitespace parsing and escaped/balanced `nth-child(... of ...)` clause scanning. Added grouped regressions for filtered selector-list sibling positions and namespace-aware `:nth-of-type()` behavior.
+
+Next: audit namespace-qualified universal selectors and escaped names.
