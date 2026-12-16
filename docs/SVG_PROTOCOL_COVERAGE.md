@@ -4621,3 +4621,6 @@ SVG image intrinsic-ratio sizing (L713, 2026-12-17): added CSS 2.1 replaced-elem
 
 
 Additional L713 sizing coverage (2026-12-17): image sizing tests now cover one-explicit/one-auto dimension behavior, nested viewport percentage min-width transfer through intrinsic ratio, and paint/bounds parity. foreignObject x/y/width/height geometry is included in analytical geometry bounds and object-bounding-box measurement, with CSS min/max constraints; embedded HTML layout and raster painting remain unsupported. Embedded-SVG intrinsic sizing and preserveAspectRatio constraint interactions remain open. Tests and browser comparison have not been executed.
+
+
+PreserveAspectRatio interaction update (L713, 2026-12-17): added non-square intrinsic-image regression cases proving that min/max constraint transfer establishes the image positioning rectangle before preserveAspectRatio mapping. Tests compare default meet letterboxing with preserveAspectRatio="none" filling the constrained rectangle. Broader slice/alignment/defer coverage remains open.
