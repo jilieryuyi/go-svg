@@ -1531,3 +1531,39 @@ func TestCircleGeometryPropertiesUseCSSCascadeAndNormalizedDiagonal(t *testing.T
 		}
 	}
 }
+
+
+func TestLegacyGeometryBoundsUseCSSShapeProperties(t *testing.T) {
+	circle := &svgNode{name:"circle",attrs:map[string]string{
+		"cx":"1","cy":"2","r":"3","style":"cx:20; cy:30; r:10",
+	}}
+	bounds,err:=nodeGeometryBounds(circle,nil,nil)
+	if err!=nil { t.Fatalf("nodeGeometryBounds(circle) error = %v",err) }
+	if !bounds.valid||bounds.minX!=10||bounds.maxX!=30||bounds.minY!=20||bounds.maxY!=40 {
+		t.Fatalf("circle bounds = %#v, want [10,20]-[30,40]",bounds)
+	}
+
+	ellipse:=&svgNode{name:"ellipse",attrs:map[string]string{
+		"cx":"50","cy":"40","rx":"2","ry":"3","style":"rx:12; ry:auto",
+	}}
+	bounds,err=nodeGeometryBounds(ellipse,nil,nil)
+	if err!=nil { t.Fatalf("nodeGeometryBounds(ellipse) error = %v",err) }
+	if !bounds.valid||bounds.minX!=38||bounds.maxX!=62||bounds.minY!=28||bounds.maxY!=52 {
+		t.Fatalf("ellipse bounds = %#v, want [38,28]-[62,52]",bounds)
+	}
+
+	negative:=&svgNode{name:"circle",attrs:map[string]string{"cx":"10","cy":"10","r":"-2"}}
+	bounds,err=nodeGeometryBounds(negative,nil,nil)
+	if err!=nil { t.Fatalf("negative circle radius should disable shape, got %v",err) }
+	if bounds.valid { t.Fatalf("negative circle bounds = %#v, want empty",bounds) }
+
+	percent:=&svgNode{name:"circle",attrs:map[string]string{"cx":"50%","cy":"50%","r":"25%"}}
+	budget:=&temporarySurfaceBudget{viewportWidth:100,viewportHeight:60}
+	bounds,err=nodeGeometryBounds(percent,nil,nil,budget)
+	if err!=nil { t.Fatalf("percentage circle bounds error = %v",err) }
+	r:=math.Hypot(100,60)/math.Sqrt2*.25
+	if !bounds.valid||math.Abs(bounds.minX-(50-r))>1e-9||math.Abs(bounds.maxX-(50+r))>1e-9||
+		math.Abs(bounds.minY-(30-r))>1e-9||math.Abs(bounds.maxY-(30+r))>1e-9 {
+		t.Fatalf("percentage circle bounds = %#v, want radius %g around (50,30)",bounds,r)
+	}
+}
