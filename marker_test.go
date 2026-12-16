@@ -8302,3 +8302,44 @@ func TestHostMaskRestrictsMarkerPaint(t *testing.T) {
 		t.Fatalf("marker pixel outside host mask region = %#v, want transparent", outside)
 	}
 }
+
+// L150 — host ClipPath and Mask intersect on the complete marker paint.
+func TestHostClipPathAndMaskIntersectOnMarkerPaint(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="6">
+		<defs>
+			<clipPath id="host-marker-intersection-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="0" y="0" width="6" height="6"/>
+			</clipPath>
+			<mask id="host-marker-intersection-mask" maskUnits="userSpaceOnUse"
+				maskContentUnits="userSpaceOnUse" x="4" y="0" width="4" height="6"
+				mask-type="alpha">
+				<rect x="4" y="0" width="4" height="6" fill="white"/>
+			</mask>
+			<marker id="host-marker-intersection" markerUnits="userSpaceOnUse"
+				markerWidth="4" markerHeight="2" viewBox="0 0 4 2"
+				preserveAspectRatio="none" refX="0" refY="0" orient="0">
+				<rect width="4" height="2" fill="red"/>
+			</marker>
+		</defs>
+		<path d="M3 3 L3 3" fill="none" stroke="none"
+			clip-path="url(#host-marker-intersection-clip)"
+			mask="url(#host-marker-intersection-mask)"
+			marker-end="url(#host-marker-intersection)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 12, Height: 6})
+	if err != nil {
+		t.Fatalf("Render(host ClipPath and Mask on Marker host): %v", err)
+	}
+	inside := color.NRGBAModel.Convert(img.At(4, 3)).(color.NRGBA)
+	if inside.R < 240 || inside.G > 20 || inside.B > 20 || inside.A < 240 {
+		t.Fatalf("marker pixel inside both host ClipPath and Mask = %#v, want opaque red", inside)
+	}
+	maskExcluded := color.NRGBAModel.Convert(img.At(3, 3)).(color.NRGBA)
+	if maskExcluded.A != 0 {
+		t.Fatalf("marker pixel excluded by host Mask = %#v, want transparent", maskExcluded)
+	}
+	clipExcluded := color.NRGBAModel.Convert(img.At(6, 3)).(color.NRGBA)
+	if clipExcluded.A != 0 {
+		t.Fatalf("marker pixel excluded by host ClipPath = %#v, want transparent", clipExcluded)
+	}
+}
