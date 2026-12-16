@@ -4412,3 +4412,9 @@ L399 follow-up: preserved forgiving versus strict functional selector-list seman
 Reworked `@namespace` parsing to tokenize quoted URI and `url(...)` values rather than splitting on whitespace. Prefix escapes are decoded; duplicate prefixes update bindings; reserved `xml`/`xmlns` handling is enforced. Invalid declarations are skipped while later declarations and rules remain available. Tests cover URI whitespace, URL values, default namespaces, escaped prefixes, redeclarations, and malformed declarations.
 
 Next L401: audit declaration ordering, style-element namespace scope, imports, and default namespace reset.
+
+### L401 — namespace scope and URL escapes (2026-12-16)
+
+Unquoted namespace `url(...)` values now decode escaped whitespace. Regression tests cover independent namespace maps across style elements, declarations appearing after style rules, and empty default namespace behavior.
+
+Next L402: verify namespace-aware type and attribute selector matching against XML expanded names end-to-end.
