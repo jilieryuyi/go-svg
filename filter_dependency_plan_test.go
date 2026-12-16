@@ -161,7 +161,7 @@ func TestSVGFilterRequiredPrimitiveInputRegionsClipsFilterAndPrimitiveRegions(t 
 	}}
 	requested := image.Rect(0, 0, 20, 20)
 	got, ok, err := svgFilterRequiredPrimitiveInputRegionsClipped(
-		viewport, requested, viewport, target, filter, 0, identity(), nil, 20, 20,
+		viewport, requested, target, filter, 0, identity(), nil, 20, 20,
 	)
 	if err != nil { t.Fatal(err) }
 	if !ok { t.Fatal("independent flood should have a finite clipped region") }
@@ -179,7 +179,7 @@ func TestSVGFilterRequiredPrimitiveInputRegionsClippedEmptyOutput(t *testing.T) 
 		{name: "feFlood", attrs: map[string]string{"x": "12", "y": "12", "width": "2", "height": "2"}},
 	}}
 	got, ok, err := svgFilterRequiredPrimitiveInputRegionsClipped(
-		viewport, viewport, viewport, target, filter, 0, identity(), nil, 20, 20,
+		viewport, viewport, target, filter, 0, identity(), nil, 20, 20,
 	)
 	if err != nil { t.Fatal(err) }
 	if !ok { t.Fatal("empty clipped output should be a valid no-work result") }
@@ -197,7 +197,7 @@ func TestSVGFilterRequiredPrimitiveInputRegionsClipsNamedProducerSubregion(t *te
 		{name: "feOffset", attrs: map[string]string{"in": "small", "dx": "1", "x": "0", "y": "0", "width": "12", "height": "12"}},
 	}}
 	got, ok, err := svgFilterRequiredPrimitiveInputRegionsClipped(
-		viewport, image.Rect(0, 0, 20, 20), viewport, target, filter, 1, identity(), nil, 20, 20,
+		viewport, image.Rect(0, 0, 20, 20), target, filter, 1, identity(), nil, 20, 20,
 	)
 	if err != nil { t.Fatal(err) }
 	if !ok { t.Fatal("named producer chain should have finite region dependencies") }
@@ -220,7 +220,7 @@ func TestSVGFilterRequiredPrimitiveInputRegionsUnionsMergeProducerSubregions(t *
 		}},
 	}}
 	got, ok, err := svgFilterRequiredPrimitiveInputRegionsClipped(
-		viewport, image.Rect(0, 0, 30, 20), viewport, target, filter, 2, identity(), nil, 30, 20,
+		viewport, image.Rect(0, 0, 30, 20), target, filter, 2, identity(), nil, 30, 20,
 	)
 	if err != nil { t.Fatal(err) }
 	if !ok { t.Fatal("merge producer graph should have finite region dependencies") }
@@ -240,7 +240,7 @@ func TestSVGFilterRequiredPrimitiveInputRegionsUnionsBlendInputs(t *testing.T) {
 		{name: "feBlend", attrs: map[string]string{"in": "left", "in2": "right"}},
 	}}
 	got, ok, err := svgFilterRequiredPrimitiveInputRegionsClipped(
-		viewport, image.Rect(0, 0, 30, 20), viewport, target, filter, 2, identity(), nil, 30, 20,
+		viewport, image.Rect(0, 0, 30, 20), target, filter, 2, identity(), nil, 30, 20,
 	)
 	if err != nil { t.Fatal(err) }
 	if !ok { t.Fatal("blend producer graph should have finite region dependencies") }
