@@ -2897,3 +2897,11 @@ L424 implementation evidence (2026-12-16): added parser boundary coverage for va
 ### L425 — preserveAspectRatio cascade precedence and nested initial behavior
 
 Next audit: cover `!important`, specificity, source order, omitted nested values, and sibling isolation for root/nested viewport mappings. Keep tests grouped in `engine_viewport_test.go`.
+
+
+L425 implementation evidence (2026-12-16): added root viewport tests for `!important`, ID-versus-class specificity, and equal-specificity source order. Added nested viewport coverage proving omitted `preserveAspectRatio` uses centered `meet` and sibling mappings remain isolated. No production change or test file addition was required. Runtime validation remains pending; status Partial / unverified.
+
+
+### L426 — root/nested viewport style semantics audit
+
+Next audit: determine and test the supported CSS-wide keyword behavior (`inherit`, `initial`, `unset`, `revert`) for `preserveAspectRatio`, including empty declarations and presentation-attribute fallback. Keep tests in `engine_viewport_test.go`.
