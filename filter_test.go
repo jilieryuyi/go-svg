@@ -37892,3 +37892,93 @@ func TestSVGFilterRequiredPrimitiveInputRegionsClippedUsesFullFeTileSourceRegion
 		})
 	}
 }
+
+
+// L585: wrap sampling can reach any pixel in the complete input image, so
+// reverse analysis must retain the producer region (or filter region for a
+// built-in input) instead of expanding only around the requested output.
+func TestSVGFilterRequiredPrimitiveInputRegionsClippedUsesFullWrappedSamplingInput(t *testing.T) {
+	viewport := image.Rect(0, 0, 40, 40)
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "40", "height": "40",
+	}}
+	tests := []struct {
+		name            string
+		primitive       string
+		input           string
+		producer        bool
+		named           bool
+		wantSourceIndex int
+		wantSource      image.Rectangle
+	}{
+		{
+			name: "gaussian-named", primitive: "feGaussianBlur",
+			input: "wrapped-source", producer: true, named: true,
+			wantSourceIndex: 0, wantSource: image.Rect(5, 6, 13, 15),
+		},
+		{
+			name: "gaussian-current", primitive: "feGaussianBlur",
+			producer: true, wantSourceIndex: 0, wantSource: image.Rect(5, 6, 13, 15),
+		},
+		{
+			name: "convolve-named", primitive: "feConvolveMatrix",
+			input: "wrapped-source", producer: true, named: true,
+			wantSourceIndex: 0, wantSource: image.Rect(5, 6, 13, 15),
+		},
+		{
+			name: "convolve-built-in", primitive: "feConvolveMatrix",
+			input: "SourceGraphic", wantSourceIndex: -1, wantSource: viewport,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			children := make([]*svgNode, 0, 2)
+			outputIndex := 0
+			if tc.producer {
+					attrs := map[string]string{
+						"x": "5", "y": "6", "width": "8", "height": "9",
+					}
+					if tc.named {
+						attrs["result"] = "wrapped-source"
+					}
+					children = append(children, &svgNode{name: "feFlood", attrs: attrs})
+					outputIndex = 1
+			}
+			attrs := map[string]string{
+				"x": "20", "y": "20", "width": "4", "height": "4",
+			}
+			if tc.input != "" {
+				attrs["in"] = tc.input
+			}
+			if tc.primitive == "feGaussianBlur" {
+				attrs["stdDeviation"] = "1"
+				attrs["edgeMode"] = "wrap"
+			} else {
+				attrs["order"] = "3"
+				attrs["kernelMatrix"] = "0 0 0 0 1 0 0 0 0"
+				attrs["edgeMode"] = "wrap"
+			}
+			children = append(children, &svgNode{name: tc.primitive, attrs: attrs})
+			filter := &svgNode{name: "filter", attrs: map[string]string{
+				"filterUnits": "userSpaceOnUse",
+				"x": "0", "y": "0", "width": "40", "height": "40",
+				"primitiveUnits": "userSpaceOnUse",
+			}, children: children}
+			got, ok, err := svgFilterRequiredPrimitiveInputRegionsClipped(
+				viewport, viewport, target, filter, outputIndex, identity(), nil, 40, 40,
+			)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !ok {
+				t.Fatal("wrapped filter input dependency should be analyzable")
+			}
+			if want := image.Rect(20, 20, 24, 24); got[outputIndex] != want {
+				t.Fatalf("wrapped primitive output dependency = %v; want %v", got[outputIndex], want)
+			}
+			if got[tc.wantSourceIndex] != tc.wantSource {
+				t.Fatalf("wrapped primitive source dependency = %v; want complete input region %v", got[tc.wantSourceIndex], tc.wantSource)
+			}
+		})
+	}
+}
