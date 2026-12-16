@@ -3722,3 +3722,9 @@ This fixture is authored but unexecuted. It tests the nearest-use override rule 
 Added `TestNestedUseContextFillPreservesGradientPaintServer` to verify that a `<use>` instance supplying `fill="url(#context-gradient)"` makes the referenced symbol's `context-fill` resolve to the gradient rather than degrading to a solid fallback. The fixture samples opposite sides of a horizontal red-to-blue gradient.
 
 The test is authored and committed but not executed. It is an initial objectBoundingBox gradient case; userSpaceOnUse transforms, gradient inheritance, spread methods, stroke context paint servers, and nested use chains remain open. Next: inspect paint-server resolution for context-stroke and add userSpaceOnUse frame tests.
+
+### L299 — context-stroke gradient Paint Server through use (2026-12-16)
+
+Added `TestNestedUseContextStrokePreservesGradientPaintServer`. The use instance supplies a horizontal linear gradient as its stroke; the referenced symbol uses `stroke="context-stroke"`. Pixel samples on opposite sides of the stroked rectangle assert that the paint-server reference survives context propagation and retains its color progression.
+
+The test is authored and committed but not executed. Stroke sampling and paint-server frame behavior still require runtime verification. Next: cover `gradientUnits="userSpaceOnUse"` with a non-identity use transform and compare the expected coordinate frame.
