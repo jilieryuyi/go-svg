@@ -244,3 +244,8 @@ The following SVG feature families have not yet been systematically compared aga
 | Area | Status | Current evidence | Remaining work |
 |---|---|---|---|
 | Nested context-fill Pattern combines `patternTransform`, nested-use scale, and outer-use translation | Regression test authored (unexecuted) | `use_context_paint_pattern_transform_nested_href_render_test.go` — `TestNestedUseContextFillPatternComposesPatternAndUseTransforms` | Execute; verify sample mapping; add non-commuting rotation/skew and context-stroke counterpart |
+
+
+| Area | Status | Current evidence | Remaining work |
+|---|---|---|---|
+| Nested `<use>` context-fill/context-stroke Pattern paint matches direct paint under non-commuting Pattern and instance transforms | Regression tests authored (unexecuted) | `use_context_paint_pattern_transform_nested_href_render_test.go` — `TestNestedUseContextFillPatternNonCommutingTransformsMatchDirectPaint`, `TestNestedUseContextStrokePatternNonCommutingTransformsMatchDirectPaint` | Execute exact pixel-parity comparisons; audit patternTransform list order, nested viewports, and renderer parity |
