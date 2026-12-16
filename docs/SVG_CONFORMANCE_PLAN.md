@@ -4156,3 +4156,6 @@ Added four grouped public-Render regressions to the existing gradient_test.go: s
 Status: source and tests committed directly to main, not executed. gofmt, focused/full Go tests, vet, and independent browser/reference-renderer comparison remain outstanding. The implementation returns 8-bit sRGB pixels; wide-gamut preservation and exact parity at all quantization boundaries remain outside this increment.
 
 Next L222: audit gradient stop interpolation around duplicate/equal offsets, repeated/reflect spread boundaries, and partially transparent colors at zero-alpha endpoints. Compare the piecewise interpolation and color-space conversion against normative SVG vectors and independent browser output; retain the regression suite in gradient_test.go.
+
+
+L221 radial-gradient follow-up: added a public-Render midpoint regression for a userSpaceOnUse radial gradient using linearRGB. It exercises the shared stop interpolation path with focal/outer-circle geometry, alongside the linear-gradient vectors. The test remains in gradient_test.go; execution and independent-renderer comparison are still pending.
