@@ -1453,3 +1453,69 @@ func TestNestedMaskReferenceDepthRejectsOneOverLimit(t *testing.T) {
 		t.Fatalf("Render() one over mask reference-depth limit error = %v, want ErrDocumentTooComplex", err)
 	}
 }
+
+
+// buildMixedMaskUseFilterReferenceDepthSVG builds a deliberately mixed
+// reference chain. At the deepest feImage entry, active scopes are:
+// outer ClipPath + inner ClipPath + maskCount Masks + useCount <use>
+// instances + one Filter. feImage then contributes the final scope.
+func buildMixedMaskUseFilterReferenceDepthSVG(maskCount, useCount int) []byte {
+	var source strings.Builder
+	source.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1" viewBox="0 0 1 1"><defs>`)
+	source.WriteString(`<rect id="mixed-filter-source" width="1" height="1" fill="white"/>`)
+	source.WriteString(`<filter id="mixed-filter" filterUnits="userSpaceOnUse" x="0" y="0" width="1" height="1"><feImage href="#mixed-filter-source" x="0" y="0" width="1" height="1"/></filter>`)
+	source.WriteString(`<clipPath id="mixed-outer-clip"><rect width="1" height="1"/></clipPath>`)
+	source.WriteString(`<clipPath id="mixed-inner-clip"><rect width="1" height="1"/></clipPath>`)
+	for i := 0; i < maskCount; i++ {
+		if i < useCount {
+			fmt.Fprintf(&source, `<mask id="mixed-mask-%d" mask-type="alpha"><use href="#mixed-use-%d"/></mask>`, i, i)
+			continue
+		}
+		source.WriteString(`<mask id="mixed-mask-` + fmt.Sprint(i) + `" mask-type="alpha"><rect width="1" height="1" fill="white" clip-path="url(#mixed-inner-clip)" filter="url(#mixed-filter)"/></mask>`)
+	}
+	for i := 0; i < useCount; i++ {
+		if i+1 < maskCount {
+			fmt.Fprintf(&source, `<g id="mixed-use-%d"><rect width="1" height="1" fill="white" mask="url(#mixed-mask-%d)"/></g>`, i, i+1)
+		} else {
+			fmt.Fprintf(&source, `<g id="mixed-use-%d"><rect width="1" height="1" fill="white" clip-path="url(#mixed-inner-clip)" filter="url(#mixed-filter)"/></g>`, i)
+		}
+	}
+	source.WriteString(`</defs><rect width="1" height="1" fill="red" mask="url(#mixed-mask-0)" clip-path="url(#mixed-outer-clip)"/></svg>`)
+	return []byte(source.String())
+}
+
+// L601: exercise the shared reference budget across ClipPath, Mask, <use>,
+// Filter, and feImage. The triplet is derived from active stack entries:
+// 2 ClipPaths + M Masks + U use instances + 1 Filter + 1 feImage.
+func TestMixedMaskClipUseFilterReferenceDepthBoundary(t *testing.T) {
+	tests := []struct {
+		name      string
+		maskCount int
+		useCount  int
+		wantDepth int
+		wantErr   bool
+	}{
+		{name: "one below", maskCount: 126, useCount: 125, wantDepth: maxSVGReferenceDepth - 1},
+		{name: "exact limit", maskCount: 126, useCount: 126, wantDepth: maxSVGReferenceDepth},
+		{name: "one over", maskCount: 127, useCount: 126, wantDepth: maxSVGReferenceDepth + 1, wantErr: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			opts := DefaultOptions()
+			opts.Width, opts.Height = 1, 1
+			img, err := Render(buildMixedMaskUseFilterReferenceDepthSVG(tc.maskCount, tc.useCount), opts)
+			if tc.wantErr {
+				if !errors.Is(err, ErrDocumentTooComplex) {
+					t.Fatalf("Render() at mixed reference depth %d error = %v, want ErrDocumentTooComplex", tc.wantDepth, err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("Render() at mixed reference depth %d returned error: %v", tc.wantDepth, err)
+			}
+			if got := img.RGBAAt(0, 0); got.R < 240 || got.A < 240 {
+				t.Fatalf("mixed reference depth %d output = %#v, want opaque red", tc.wantDepth, got)
+			}
+		})
+	}
+}
