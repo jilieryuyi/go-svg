@@ -3112,3 +3112,8 @@ Confirmed the L556 expectation: a parent's implicit sublayer follows nested chil
 ### L558 — Nested and unlayered `revert-layer`
 
 Fixed unlayered author `revert-layer`: it now removes declarations in the implicit outer author layer and reruns the cascade, allowing explicit layers and presentation hints to participate. Added four Marker raster regressions for nested normal/important rollback, explicit-layer fallback, and presentation-hint preservation. Inline-important special handling and full origin modeling remain incomplete; Go execution pending.
+
+
+### L559 — Pattern href invalid-target and optional-reference semantics
+
+Added a grouped render regression matrix in the existing `pattern_test.go` covering missing local fragment IDs, a local fragment that resolves to a non-Pattern element, external URI references, and a self-reference. Invalid template targets must not cause unrelated content to be inherited or painted. A complete local Pattern remains usable when its optional href is external or cyclic. No production change was made because the current resolver already follows these fallback semantics. Runtime test execution and independent-renderer validation remain pending; status Partial / unverified.
