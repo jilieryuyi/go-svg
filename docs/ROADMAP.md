@@ -7381,3 +7381,15 @@ Keep the work in the existing path_parser_test.go; do not add another test file.
 - Avoid constructing million-point parser fixtures when the budget helper can be tested directly and deterministically. Only change production code when a reproducible mismatch is found.
 
 Status: source-level regressions added to the existing path_parser_test.go. New table-driven cases cover empty, exact-limit, one-over-limit, negative, and invalid aggregate counts; a separate test verifies that moveto consumes exactly one point and a rejected moveto does not mutate accounting. Review found the helper's subtraction guarded by the valid point-count range, and the move reservation rejects before mutation. Existing geometry_bounds_test.go already covers finite geometry, non-finite rejection, transformed overflow, and cubic extrema; no additional bounds change was justified from this pass. Tests have not been executed. Next: audit arc and implicit-subpath accounting with focused command-level tests, then inspect the bounds implementation for finite-but-extreme values.
+
+
+## 2026-12-16 — L473 arc and implicit-subpath budget conformance
+
+Continue in path_parser_test.go; keep arc and Path parser cases grouped with the existing Path tests.
+
+- Reconcile existing arc tessellator budget tests with parser-level accounting, including same-endpoint arcs (zero emitted points), zero-radius arcs (one endpoint), and arcs that need more points than the remaining allowance.
+- Cover implicit subpath starts after closepath for line, quadratic/cubic, and arc commands, checking that the restored current point is counted once and geometry is equivalent to an explicit moveto form.
+- Audit parser point-count deltas against generated points for every command family, including repeated parameter groups and relative commands.
+- Inspect finite extreme-coordinate bounds behavior in the existing geometry tests; change production code only for a reproducible discrepancy.
+
+Status: planned. Existing tests already cover direct arc tessellation budget limits and implicit curve starts; L473 should add only missing parser-level combinations and avoid duplicating those cases. Tests have not been executed in this workflow.
