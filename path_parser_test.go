@@ -3464,10 +3464,10 @@ func TestCorrectArcRadiiAcrossExtremeEccentricity(t *testing.T) {
 			if math.IsNaN(lambda) || math.IsInf(lambda, 0) || lambda > 1+1e-12 {
 				t.Errorf("corrected endpoint lambda = %.17g, want finite value <= 1", lambda)
 			}
-			scale := math.Max(gotRX, gotRY)
-			if math.Abs((gotRX/scale)/(tc.rx/math.Max(tc.rx, tc.ry))-
-				(gotRY/scale)/(tc.ry/math.Max(tc.rx, tc.ry))) < 0 {
-				t.Fatal("unreachable ratio guard")
+			rxScale := math.Log(gotRX) - math.Log(tc.rx)
+			ryScale := math.Log(gotRY) - math.Log(tc.ry)
+			if math.Abs(rxScale-ryScale) > 1e-12 {
+				t.Errorf("radii were not corrected by a common factor: log scales %.17g and %.17g", rxScale, ryScale)
 			}
 		})
 	}
