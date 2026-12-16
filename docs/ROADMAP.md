@@ -8085,3 +8085,13 @@ Status: rendered regression source committed on `main`; execution and reference-
 - Keep all cases in the existing `marker_test.go`; no new test file.
 
 Status: source regression committed on `main`; execution and independent renderer validation pending.
+
+
+## L544 — non-scaling-stroke marker orientation vectors (2026-12-16)
+
+- Exercise `auto-start-reverse` on a path with `vector-effect="non-scaling-stroke"` and a non-uniform host transform.
+- Compare against the explicit reversed angle of the transformed device-space tangent, not the untransformed path tangent.
+- Use asymmetric marker artwork and complete raster equality.
+- Keep the regression in the existing `marker_test.go`.
+
+Status: source regression committed on `main`; execution and independent renderer validation pending.
