@@ -1301,3 +1301,37 @@ func TestMarkerMidRendersAtIntermediateMovetoOnlySubpath(t *testing.T) {
 		t.Fatalf("moveto-only marker-mid pixel = %#v, want visible red marker at intermediate moveto vertex", got)
 	}
 }
+
+
+// L421 — marker-start and marker-end attach to the first and last vertices
+// of the complete path data, even when those vertices are moveto-only
+// single-point subpaths.
+func TestMarkerStartAndEndRenderOnSinglePointBoundarySubpaths(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="14" height="5" viewBox="0 0 14 5">
+		<defs>
+			<marker id="startTip" markerUnits="userSpaceOnUse" orient="auto-start-reverse" refX="0" refY="0">
+				<path d="M0 -1 L3 0 L0 1 Z" fill="red"/>
+			</marker>
+			<marker id="endTip" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="0">
+				<path d="M0 -1 L3 0 L0 1 Z" fill="blue"/>
+			</marker>
+		</defs>
+		<path d="M5 2 M9 2" fill="none" stroke="black"
+			marker-start="url(#startTip)" marker-end="url(#endTip)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 14, 5
+	img, err := Render(src, opts)
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	isColor := func(x, y int, wantRed bool) bool {
+		got := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+		if wantRed { return got.R > 180 && got.G < 50 && got.B < 50 && got.A > 100 }
+		return got.B > 180 && got.R < 50 && got.G < 50 && got.A > 100
+	}
+	if !isColor(3, 2, true) {
+		t.Fatalf("marker-start missing from first single-point subpath; pixel = %#v", color.NRGBAModel.Convert(img.At(3, 2)))
+	}
+	if !isColor(11, 2, false) {
+		t.Fatalf("marker-end missing from last single-point subpath; pixel = %#v", color.NRGBAModel.Convert(img.At(11, 2)))
+	}
+}
