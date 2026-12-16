@@ -1419,3 +1419,38 @@ func TestImageCSSGeometryPropertiesOverridePresentationAttributes(t *testing.T) 
 		if got.A != 0 { t.Errorf("CSS image exterior %v = %#v, want transparent",point,got) }
 	}
 }
+
+
+// SVG 2 CSS geometry properties on image elements accept inherited custom
+// properties and nested var() fallbacks for their viewport lengths.
+func TestImageCSSGeometryPropertiesResolveCustomProperties(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60" viewBox="0 0 100 60">
+		<g style="--image-x:20%; --image-y:25%; --image-width:25%">
+			<image x="0" y="0" width="80" height="50"
+				style="x:var(--image-x); y:var(--image-y); width:var(--missing-width, var(--image-width)); height:var(--missing-height, 25%)"
+				href="` + embeddedPNG(t) + `" preserveAspectRatio="none"/>
+		</g>
+	</svg>`)
+	root, err := parseSVG(bytes.NewReader(src))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	imageNode := root.children[0].children[0]
+	bounds, err := nodeGeometryBoundsWithViewport(imageNode, nil, make(map[string]bool), 100, 60, 16, 16)
+	if err != nil { t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err) }
+	if !bounds.valid || bounds.minX != 20 || bounds.minY != 15 || bounds.maxX != 45 || bounds.maxY != 30 {
+		t.Fatalf("custom-property image bounds = %#v, want [20,15]-[45,30]", bounds)
+	}
+	img, err := Render(src, Options{Width: 100, Height: 60})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	for _, point := range [][2]int{{25, 20}, {40, 25}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.R < 200 || got.G > 60 || got.B > 70 || got.A < 240 {
+			t.Errorf("custom-property image interior %v = %#v, want opaque image color", point, got)
+		}
+	}
+	for _, point := range [][2]int{{19, 20}, {46, 20}, {25, 31}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("custom-property image exterior %v = %#v, want transparent", point, got)
+		}
+	}
+}
