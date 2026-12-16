@@ -16900,3 +16900,59 @@ func TestPatternUseHrefEmptyAndXLinkFallbackPrecedence(t *testing.T) {
 		t.Fatalf("empty href must suppress XLink target and render local red child: %#v", got)
 	}
 }
+
+
+// L623: nested use instances must resolve custom properties from the nearest
+// use host first, without losing variables inherited from outer use hosts.
+func TestPatternNestedUseCustomPropertyScopesPreferNearestHost(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+		<defs>
+			<linearGradient id="outer-gradient"><stop offset="0" stop-color="red"/><stop offset="1" stop-color="red"/></linearGradient>
+			<linearGradient id="inner-gradient"><stop offset="0" stop-color="blue"/><stop offset="1" stop-color="blue"/></linearGradient>
+			<g id="inner-target"><rect width="4" height="4" fill="var(--paint, green)"/></g>
+			<g id="outer-target"><use href="#inner-target" style="--paint:url(#inner-gradient)"/></g>
+			<pattern id="nested-use-pattern" patternUnits="userSpaceOnUse" width="4" height="4">
+				<use href="#outer-target" style="--paint:url(#outer-gradient)"/>
+			</pattern>
+		</defs>
+		<rect width="8" height="4" fill="url(#nested-use-pattern)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil { t.Fatalf("render nested use custom-property scopes: %v", err) }
+	for _, point := range [][2]int{{1, 1}, {5, 1}} {
+		got := img.RGBAAt(point[0], point[1])
+		if got.B < 240 || got.R > 20 || got.G > 20 || got.A < 240 {
+			t.Errorf("nearest inner use custom property should select blue Gradient at %v: %#v", point, got)
+		}
+	}
+}
+
+// L623: a nested use can inherit a variable from an outer host, and a cyclic
+// custom-property value can still take the var() fallback without poisoning
+// an unrelated Pattern that uses a valid Gradient directly.
+func TestPatternNestedUseOuterVariableAndCyclicFallback(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+		<defs>
+			<linearGradient id="outer-gradient"><stop offset="0" stop-color="blue"/><stop offset="1" stop-color="blue"/></linearGradient>
+			<linearGradient id="sibling-gradient"><stop offset="0" stop-color="green"/><stop offset="1" stop-color="green"/></linearGradient>
+			<g id="inner-target"><rect width="4" height="4" fill="var(--outer-paint, red)"/></g>
+			<g id="outer-target"><use href="#inner-target" style="--cycle:var(--cycle)"/></g>
+			<pattern id="outer-var-pattern" patternUnits="userSpaceOnUse" width="4" height="4">
+				<use href="#outer-target" style="--outer-paint:url(#outer-gradient)"/>
+			</pattern>
+			<pattern id="sibling-pattern" patternUnits="userSpaceOnUse" width="4" height="4">
+				<rect width="4" height="4" fill="url(#sibling-gradient)"/>
+			</pattern>
+		</defs>
+		<rect width="4" height="4" fill="url(#outer-var-pattern)"/>
+		<rect x="4" width="4" height="4" fill="url(#sibling-pattern)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil { t.Fatalf("render nested use outer custom property: %v", err) }
+	if got := img.RGBAAt(1, 1); got.B < 240 || got.R > 20 || got.G > 20 || got.A < 240 {
+		t.Fatalf("outer use variable was not inherited through inner use: %#v", got)
+	}
+	if got := img.RGBAAt(5, 1); got.G < 100 || got.R > 20 || got.B > 20 || got.A < 240 {
+		t.Fatalf("cyclic custom property handling poisoned sibling Pattern: %#v", got)
+	}
+}
