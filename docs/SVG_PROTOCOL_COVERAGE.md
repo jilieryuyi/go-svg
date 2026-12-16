@@ -3773,3 +3773,6 @@ Status: **Implemented — unverified**. Commits: `a3fc38d` (renderer) and `4ab5e
 
 
 L521 follow-up: userSpaceOnUse ClipPath geometry on a `<use>` host now follows the instance's `x`/`y` placement. The objectBoundingBox path does not receive a second offset because its measured target bounds already contain the use placement. Added one grouped regression to `clip_test.go`. Status: **Implemented — unverified**; runtime and independent renderer checks remain outstanding.
+
+
+L521 validation expansion: added existing-file regressions for transformed-target `objectBoundingBox` clipping and combined `<use>` transform plus x/y positioning under `userSpaceOnUse`. Test commit: `6c99123`. **Implemented — unverified**; no runtime test result is claimed.
