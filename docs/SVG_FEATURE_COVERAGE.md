@@ -562,3 +562,12 @@ This slice covers start/end placement at the extremes of multi-subpath path data
 | Distinct path-data vertices at identical coordinates | Partial regression coverage | Path `M1 2 L6 2 L1 2 Z` | Verify overlap/stacking and orientation |
 
 This slice does not claim complete closed-path marker conformance.
+
+
+## L423 — Coincident marker paint order
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| start → mid → end paint order at one coordinate | Rendering regression added; unverified | TestCoincidentStartMidEndMarkersUseSVGPaintOrder | Execute test |
+| Overlap of three marker instances at one vertex | Partial regression coverage | All-zero three-vertex path with distinct marker colors | Verify opacity, clipping, and complex marker content |
+
