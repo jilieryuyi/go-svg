@@ -495,3 +495,57 @@ func TestStripCSSCommentsStopsAtFirstClosingDelimiter(t *testing.T) {
 		t.Fatalf("stripCSSComments() = %q, want %q", got, want)
 	}
 }
+
+
+// L409: nested SVG viewport and use coordinates share SVG/CSS absolute
+// length conversion (CSS px at 96 dpi) as well as viewport-relative percent.
+func TestNestedSVGLengthResolvesAbsoluteUnitsAndPercentages(t *testing.T) {
+	cases := []struct {
+		input string
+		reference float64
+		want float64
+	}{
+		{"12", 200, 12},
+		{"12px", 200, 12},
+		{"1in", 200, 96},
+		{"2.54cm", 200, 96},
+		{"25.4mm", 200, 96},
+		{"101.6Q", 200, 96},
+		{"72pt", 200, 96},
+		{"6pc", 200, 96},
+		{"25%", 200, 50},
+		{"-10%", 200, -20},
+	}
+	for _, tc := range cases {
+		t.Run(tc.input, func(t *testing.T) {
+			got := nestedSVGLength(tc.input, -999, tc.reference)
+			if math.Abs(got-tc.want) > 1e-10 {
+				t.Fatalf("nestedSVGLength(%q) = %g, want %g", tc.input, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestNestedSVGLengthRejectsUnsupportedOrNonFiniteUnits(t *testing.T) {
+	for _, input := range []string{"1em", "1rem", "1vw", "1e999px", "NaNpx", "Infpx", "12 px"} {
+		t.Run(input, func(t *testing.T) {
+			if got := nestedSVGLength(input, 37, 200); got != 37 {
+				t.Fatalf("nestedSVGLength(%q) = %g, want fallback 37", input, got)
+			}
+		})
+	}
+}
+
+func TestNestedSVGViewportSizeAndOriginResolveAbsoluteUnits(t *testing.T) {
+	n := &svgNode{name: "svg", attrs: map[string]string{
+		"x": "1in", "y": "25.4mm", "width": "2.54cm", "height": "72pt",
+	}}
+	width, height := nestedSVGViewportSizeInParent(n, 300, 200)
+	if math.Abs(width-96) > 1e-10 || math.Abs(height-96) > 1e-10 {
+		t.Fatalf("viewport size = (%g,%g), want (96,96)", width, height)
+	}
+	x, y := nestedSVGViewportOrigin(n, 300, 200)
+	if math.Abs(x-96) > 1e-10 || math.Abs(y-96) > 1e-10 {
+		t.Fatalf("viewport origin = (%g,%g), want (96,96)", x, y)
+	}
+}
