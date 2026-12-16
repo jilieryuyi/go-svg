@@ -530,3 +530,13 @@ This is a focused correction to L417, not full zero-length segment or marker con
 | Entirely zero-length path | Regression added; unverified | Positive-X fallback test | Execute tests; repeated moveto marker placement |
 
 This slice expands marker direction evidence; it does not establish complete marker rendering conformance.
+
+
+## L420 — Marker rendering at zero-length and moveto vertices
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| marker-mid at a zero-length line vertex | Rendering regression added; unverified | TestMarkerMidRendersAtZeroLengthSegmentVertex | Execute test; test repeated-marker overlap |
+| marker-mid at intermediate consecutive moveto vertex | Rendering regression added; unverified | TestMarkerMidRendersAtIntermediateMovetoOnlySubpath | Execute test; verify start/end on single-point subpaths |
+
+This adds rendered-output coverage for two SVG 2 marker cases. It does not claim complete marker conformance.
