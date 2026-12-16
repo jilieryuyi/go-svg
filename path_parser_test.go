@@ -2,6 +2,7 @@ package svg2image
 
 import (
 	"errors"
+	"math"
 	"reflect"
 	"strings"
 	"testing"
@@ -505,4 +506,421 @@ func TestSmoothCurveAfterClosePathStartsWithNoPreviousControl(t *testing.T) {
 			"M0 0 Q5 10 10 0 Z Q0 0 20 0",
 		)
 	})
+}
+
+// --- Consolidated from path_parser_regression_test.go ---
+func TestParsePathAcceptsCompactNumberSeparators(t *testing.T) {
+	tests := []struct {
+		name string
+		data string
+		want pathPoint
+	}{
+		{
+			name: "sign separates adjacent coordinates",
+			data: "M10-5L.5.6",
+			want: pathPoint{x: 0.5, y: 0.6},
+		},
+		{
+			name: "exponent followed by signed coordinate",
+			data: "M1e2-3e1",
+			want: pathPoint{x: 100, y: -30},
+		},
+		{
+			name: "adjacent arc flags and coordinate",
+			data: "M0 0A10 10 0 0110 20",
+			want: pathPoint{x: 10, y: 20},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			paths, err := parsePath(tt.data)
+			if err != nil {
+				t.Fatalf("parsePath(%q) returned error: %v", tt.data, err)
+			}
+			if len(paths) == 0 || len(paths[len(paths)-1].points) == 0 {
+				t.Fatalf("parsePath(%q) returned no geometry", tt.data)
+			}
+			got := paths[len(paths)-1].points[len(paths[len(paths)-1].points)-1]
+			if got != tt.want {
+				t.Fatalf("final point = %#v, want %#v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestTokenizePathRejectsMalformedCommaSeparators(t *testing.T) {
+	for _, data := range []string{
+		",M0 0",
+		"M0 0,",
+		"M0,,0",
+		"M0 , L1 1",
+		"M0 0,L1 1",
+		"M0 0L1, Z",
+	} {
+		t.Run(data, func(t *testing.T) {
+			if _, err := tokenizePath(data); err == nil {
+				t.Fatalf("tokenizePath(%q) unexpectedly accepted malformed separators", data)
+			}
+		})
+	}
+}
+
+
+func TestParsePathRelativeMovetoPairsUseImplicitLineto(t *testing.T) {
+	paths, err := parsePath("m10 10 5 0 0 5")
+	if err != nil {
+		t.Fatalf("parsePath: %v", err)
+	}
+	want := []pathPoint{{10, 10}, {15, 10}, {15, 15}}
+	if len(paths) != 1 || len(paths[0].points) != len(want) {
+		t.Fatalf("parsed paths = %#v, want one subpath with %#v", paths, want)
+	}
+	for i := range want {
+		if paths[0].points[i] != want[i] {
+			t.Fatalf("point %d = %#v, want %#v", i, paths[0].points[i], want[i])
+		}
+	}
+}
+
+func TestParsePathRelativeMovetoAfterCloseStartsAtSubpathOrigin(t *testing.T) {
+	paths, err := parsePath("M10 10 L20 10 Z m2 3")
+	if err != nil {
+		t.Fatalf("parsePath: %v", err)
+	}
+	if len(paths) != 2 {
+		t.Fatalf("got %d subpaths, want 2: %#v", len(paths), paths)
+	}
+	if !paths[0].closed {
+		t.Fatal("first subpath should be closed")
+	}
+	if len(paths[1].points) != 1 {
+		t.Fatalf("second subpath points = %#v, want one point", paths[1].points)
+	}
+	want := pathPoint{12, 13}
+	if got := paths[1].points[0]; got != want {
+		t.Fatalf("second subpath starts at %#v, want %#v", got, want)
+	}
+}
+
+// --- Consolidated from path_parser_fuzz_test.go ---
+// FuzzParsePath checks parser safety and the geometry invariants relied on by
+// the renderer for arbitrary, potentially malformed path data.
+func FuzzParsePath(f *testing.F) {
+	for _, seed := range []string{
+		"M0 0",
+		"M10-5L.5.6",
+		"M0 0A10 10 0 0110 20",
+		"m10 10 5 0 0 5",
+		"M0 0 C1 2 3 4 5 6",
+		"M0 0 Q1 2 3 4 T5 6",
+		"M0 0Z",
+		"M0 0L1,,2",
+		"M1e999 0",
+		"M0 0 A-1 2 0 0 1 3 4",
+	} {
+		f.Add(seed)
+	}
+
+	f.Fuzz(func(t *testing.T, data string) {
+		paths, err := parsePath(data)
+		if err != nil {
+			return
+		}
+
+		pointCount := 0
+		for pathIndex, subpath := range paths {
+			if len(subpath.points) == 0 {
+				t.Fatalf("successful parse returned empty subpath %d", pathIndex)
+			}
+			pointCount += len(subpath.points)
+			if pointCount > maxSVGPathPoints {
+				t.Fatalf("successful parse returned %d points; limit is %d", pointCount, maxSVGPathPoints)
+			}
+			for pointIndex, point := range subpath.points {
+				if math.IsNaN(point.x) || math.IsInf(point.x, 0) ||
+					math.IsNaN(point.y) || math.IsInf(point.y, 0) {
+					t.Fatalf("successful parse returned non-finite point at [%d][%d]: %#v",
+						pathIndex, pointIndex, point)
+				}
+			}
+		}
+	})
+}
+
+// --- Consolidated from path_point_budget_test.go ---
+func TestPathPointBudgetExceeded(t *testing.T) {
+	tests := []struct {
+		name       string
+		count      int
+		additional int
+		want       bool
+	}{
+		{name: "empty budget usage", count: 0, additional: 1, want: false},
+		{name: "exact limit", count: maxSVGPathPoints - 1, additional: 1, want: false},
+		{name: "one point over", count: maxSVGPathPoints, additional: 1, want: true},
+		{name: "implicit subpath needs two points", count: maxSVGPathPoints - 2, additional: 2, want: false},
+		{name: "implicit subpath exceeds remaining budget", count: maxSVGPathPoints - 1, additional: 2, want: true},
+		{name: "negative count", count: -1, additional: 1, want: true},
+		{name: "count beyond limit", count: maxSVGPathPoints + 1, additional: 0, want: true},
+		{name: "negative addition", count: 0, additional: -1, want: true},
+		{name: "negative remaining allowance", count: maxSVGPathPoints, additional: -1, want: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := pathPointBudgetExceeded(tt.count, tt.additional); got != tt.want {
+				t.Fatalf("pathPointBudgetExceeded(%d, %d) = %v, want %v",
+					tt.count, tt.additional, got, tt.want)
+			}
+		})
+	}
+}
+
+func FuzzPathPointBudgetExceededNeverAcceptsInvalidCounts(f *testing.F) {
+	maxInt := int(^uint(0) >> 1)
+	minInt := -maxInt - 1
+	for _, seed := range [][2]int{
+		{0, 0},
+		{maxSVGPathPoints - 1, 1},
+		{maxSVGPathPoints, 1},
+		{-1, 1},
+		{maxInt, maxInt},
+		{minInt, minInt},
+		{maxSVGPathPoints, -1},
+	} {
+		f.Add(seed[0], seed[1])
+	}
+	f.Fuzz(func(t *testing.T, count, additional int) {
+		if pathPointBudgetExceeded(count, additional) {
+			return
+		}
+		if count < 0 || count > maxSVGPathPoints || additional < 0 ||
+			additional > maxSVGPathPoints-count {
+			t.Fatalf("accepted invalid budget values: count=%d additional=%d", count, additional)
+		}
+	})
+}
+
+// --- Consolidated from path_separator_test.go ---
+func TestPathTokenizerRejectsMalformedCommaSeparators(t *testing.T) {
+	for _, input := range []string{
+		"M,0 0",
+		"M0,,0",
+		"M0 0,",
+		"M0 0,L1 1",
+		"M0 0, L1 1",
+		"M0 0 , L1 1",
+	} {
+		t.Run(input, func(t *testing.T) {
+			if _, err := tokenizePath(input); err == nil {
+				t.Fatalf("tokenizePath(%q) unexpectedly accepted malformed comma separator", input)
+			}
+		})
+	}
+}
+
+func TestPathTokenizerAcceptsValidCommaSeparators(t *testing.T) {
+	for _, input := range []string{
+		"M0,0 L10,10",
+		"M0 0 L10, 10",
+		"M0 0 L10 ,10",
+		"M0 0L10-10",
+		"M0,0,10,10",
+	} {
+		t.Run(input, func(t *testing.T) {
+			if _, err := parsePath(input); err != nil {
+				t.Fatalf("parsePath(%q) returned error: %v", input, err)
+			}
+		})
+	}
+}
+
+func TestPathTokenizerAcceptsWhitespaceAroundComma(t *testing.T) {
+	for _, input := range []string{
+		"M0,\n0 L10,\t10",
+		"M0\r,0 L10,10",
+	} {
+		t.Run(input, func(t *testing.T) {
+			if _, err := parsePath(input); err != nil {
+				t.Fatalf("parsePath(%q) returned error: %v", input, err)
+			}
+		})
+	}
+}
+
+
+func TestPathTokenizerAcceptsCompactArcFlags(t *testing.T) {
+	for _, input := range []string{
+		"M0 0 A10 10 0 0110 10",
+		"M0 0 A10 10 0 01 10 10",
+		"M0 0 a10 10 0 10-10-10",
+	} {
+		t.Run(input, func(t *testing.T) {
+			if _, err := parsePath(input); err != nil {
+				t.Fatalf("parsePath(%q) rejected compact arc flags: %v", input, err)
+			}
+		})
+	}
+}
+
+func TestPathTokenizerRejectsInvalidCompactArcFlags(t *testing.T) {
+	for _, input := range []string{
+		"M0 0 A10 10 0 0210 10",
+		"M0 0 A10 10 0 0x10 10",
+	} {
+		t.Run(input, func(t *testing.T) {
+			if _, err := parsePath(input); err == nil {
+				t.Fatalf("parsePath(%q) accepted an invalid arc flag", input)
+			}
+		})
+	}
+}
+
+
+func TestPathTokenizerHandlesRepeatedCompactArcParameterGroups(t *testing.T) {
+	input := "M0 0 A10 10 0 0110 10 10 10 0 0110 20"
+	paths, err := parsePath(input)
+	if err != nil {
+		t.Fatalf("parsePath(%q): %v", input, err)
+	}
+	if len(paths) != 1 || len(paths[0].points) < 3 {
+		t.Fatalf("parsePath(%q) returned unexpected geometry: %#v", input, paths)
+	}
+	last := paths[0].points[len(paths[0].points)-1]
+	if last.x != 10 || last.y != 20 {
+		t.Fatalf("last arc endpoint = %#v, want (10, 20)", last)
+	}
+
+	bounds, err := exactPathBounds(input)
+	if err != nil {
+		t.Fatalf("exactPathBounds(%q): %v", input, err)
+	}
+	if !bounds.valid || bounds.minX > 0 || bounds.maxX < 10 || bounds.minY > 0 || bounds.maxY < 20 {
+		t.Fatalf("exactPathBounds(%q) did not cover both arc segments: %#v", input, bounds)
+	}
+}
+
+// --- Consolidated from path_smooth_control_test.go ---
+func TestSmoothCubicAfterNonCurveCommandDoesNotReflectOldControl(t *testing.T) {
+	got, err := parsePath("M0 0 C0 10 10 10 10 0 L20 0 S30 10 40 0")
+	if err != nil { t.Fatal(err) }
+	want, err := parsePath("M0 0 C0 10 10 10 10 0 L20 0 C20 0 30 10 40 0")
+	if err != nil { t.Fatal(err) }
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("smooth cubic after line used stale control point\ngot:  %#v\nwant: %#v", got, want)
+	}
+}
+
+func TestSmoothQuadraticAfterNonCurveCommandDoesNotReflectOldControl(t *testing.T) {
+	got, err := parsePath("M0 0 Q10 10 20 0 L30 0 T40 0")
+	if err != nil { t.Fatal(err) }
+	want, err := parsePath("M0 0 Q10 10 20 0 L30 0 Q30 0 40 0")
+	if err != nil { t.Fatal(err) }
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("smooth quadratic after line used stale control point\ngot:  %#v\nwant: %#v", got, want)
+	}
+}
+
+func TestSmoothCurveCommandsStillReflectCompatibleControlPoints(t *testing.T) {
+	cubic, err := parsePath("M0 0 C0 10 10 10 10 0 S20 -10 30 0")
+	if err != nil { t.Fatal(err) }
+	cubicExplicit, err := parsePath("M0 0 C0 10 10 10 10 0 C10 -10 20 -10 30 0")
+	if err != nil { t.Fatal(err) }
+	if !reflect.DeepEqual(cubic, cubicExplicit) {
+		t.Fatal("smooth cubic should reflect the preceding cubic control point")
+	}
+
+	quadratic, err := parsePath("M0 0 Q10 10 20 0 T40 0")
+	if err != nil { t.Fatal(err) }
+	quadraticExplicit, err := parsePath("M0 0 Q10 10 20 0 Q30 -10 40 0")
+	if err != nil { t.Fatal(err) }
+	if !reflect.DeepEqual(quadratic, quadraticExplicit) {
+		t.Fatal("smooth quadratic should reflect the preceding quadratic control point")
+	}
+}
+
+// --- Consolidated from path_tokenizer_syntax_test.go ---
+func TestTokenizePathCompactNumberSeparators(t *testing.T) {
+	for _, data := range []string{
+		"M.5.6L1e2-3e1",
+		"M+1-2L3. 4.",
+		"M1e-3,2E+2",
+	} {
+		if _, err := tokenizePath(data); err != nil {
+			t.Errorf("tokenizePath(%q): %v", data, err)
+		}
+	}
+}
+
+func TestTokenizePathCompactArcFlags(t *testing.T) {
+	data := "M0 0 A10 10 0 0110 20"
+	paths, err := parsePath(data)
+	if err != nil {
+		t.Fatalf("parsePath(%q): %v", data, err)
+	}
+	if len(paths) != 1 || len(paths[0].points) < 2 {
+		t.Fatalf("unexpected parsed arc: %#v", paths)
+	}
+	if got, want := paths[0].points[len(paths[0].points)-1], (pathPoint{x: 10, y: 20}); got != want {
+		t.Fatalf("arc endpoint = %#v, want %#v", got, want)
+	}
+	if _, err := exactPathBounds(data); err != nil {
+		t.Fatalf("exactPathBounds(%q): %v", data, err)
+	}
+}
+
+func TestTokenizePathRejectsInvalidCommaAndArcFlags(t *testing.T) {
+	for _, data := range []string{
+		"M,1 2",
+		"M1,,2",
+		"M1, 2,",
+		"M1 2,L3 4",
+		"M0 0 A10 10 0 2 0 20 20",
+		"M0 0 A10 10 0 0 3 20 20",
+		"M0 0 A10 10 0 .0 1 20 20",
+	} {
+		if _, err := tokenizePath(data); err == nil {
+			t.Errorf("tokenizePath(%q) unexpectedly succeeded", data)
+		}
+	}
+}
+
+// --- Consolidated from path_bounds_parser_consistency_test.go ---
+// exactPathBounds is a second path-data walker used for clipping and sizing.
+// It must reject command tokens embedded in a parameter group just like
+// parsePath does; otherwise malformed input can produce misleading bounds.
+func TestExactPathBoundsRejectsCommandInsideParameterGroup(t *testing.T) {
+	for _, data := range []string{
+		"M0 0 L10 Z 20 30",
+		"M0 0 C1 2 L3 4 5 6 7",
+		"M0 0 A10 10 0 0 Z 20 20",
+		"M0 0 Q10 20 M30 40 50 60",
+	} {
+		t.Run(data, func(t *testing.T) {
+			if _, err := parsePath(data); err == nil {
+				t.Fatalf("parsePath(%q) unexpectedly accepted malformed parameter group", data)
+			}
+			if _, err := exactPathBounds(data); err == nil {
+				t.Fatalf("exactPathBounds(%q) unexpectedly accepted malformed parameter group", data)
+			}
+		})
+	}
+}
+
+func TestExactPathBoundsAcceptsCompleteParameterGroups(t *testing.T) {
+	for _, data := range []string{
+		"M0 0 L10 20",
+		"M0 0 C1 2 3 4 5 6",
+		"M0 0 A10 10 0 0 1 20 20",
+		"M0 0 Q10 20 30 40",
+	} {
+		t.Run(data, func(t *testing.T) {
+			if _, err := parsePath(data); err != nil {
+				t.Fatalf("parsePath(%q): %v", data, err)
+			}
+			if _, err := exactPathBounds(data); err != nil {
+				t.Fatalf("exactPathBounds(%q): %v", data, err)
+			}
+		})
+	}
 }
