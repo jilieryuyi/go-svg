@@ -739,7 +739,7 @@ func TestRadialGradientFocalPointOnEndCircleRepeatUsesWeightedStopAverage(t *tes
 	}
 	want := color.NRGBA{R: 32, G: 128, B: 96, A: 255}
 	for _, point := range [][2]float64{{1.5, 0}, {2, 0}, {1.25, .25}} {
-		got, ok := g.sample(point[0], point[1], image.Rect(0, 0, 1, 1), identity()).(color.NRGBA)
+		got, ok := color.NRGBAModel.Convert(g.sample(point[0], point[1], image.Rect(0, 0, 1, 1), identity())).(color.NRGBA)
 		if !ok || got != want {
 			t.Fatalf("outward boundary sample at %v = %#v (ok=%v), want weighted average %#v", point, got, ok, want)
 		}
@@ -797,7 +797,7 @@ func TestRadialGradientFocalPointRepeatBoundaryUsesNonUniformOffsetAndAlphaAvera
 		{offset: .9, col: color.NRGBA{B: 255, A: 128}},
 	}
 	want := color.NRGBA{R: 32, G: 128, B: 96, A: 112}
-	got := radialGradientRepeatBoundaryAverage(stops)
+	got := color.NRGBAModel.Convert(radialGradientRepeatBoundaryAverage(stops)).(color.NRGBA)
 	if got != want {
 		t.Fatalf("non-uniform stop average = %#v, want %#v", got, want)
 	}
