@@ -3046,8 +3046,13 @@ func collectCSSRules(root *svgNode) []cssStyleRule {
 	var out []cssStyleRule
 	order := 0
 	layerOrder := make(map[string]int)
-	ensureLayer := func(name string) int {
+	var ensureLayer func(name string) int
+	ensureLayer = func(name string) int {
 		if index, ok := layerOrder[name]; ok { return index }
+		// A dotted name creates its missing ancestor layers as well.
+		if dot := strings.LastIndex(name, "."); dot > 0 {
+			ensureLayer(name[:dot])
+		}
 		index := len(layerOrder)
 		layerOrder[name] = index
 		return index
@@ -3072,7 +3077,7 @@ func collectCSSRules(root *svgNode) []cssStyleRule {
 				semi := strings.IndexByte(rest, ';')
 				if blockOK && open >= 0 && (semi < 0 || open < semi) {
 					layerName := strings.TrimSpace(rest[:open])
-					if layerName == "" { layerName = fmt.Sprintf("__anonymous_%d", len(layerOrder)) }
+					if layerName == "" { layerName = fmt.Sprintf("\x00anonymous_%d", len(layerOrder)) }
 					fullName := layerName
 					if currentLayer != "" { fullName = currentLayer + "." + layerName }
 					ensureLayer(fullName)
@@ -3135,6 +3140,40 @@ func collectCSSRules(root *svgNode) []cssStyleRule {
 		for _, child := range node.children { walk(child) }
 	}
 	walk(root)
+
+	// Flatten the layer tree in cascade order. Nested layers are grouped
+	// within their parent, and the parent's own (implicit) sublayer follows
+	// its nested children. This preserves grouping even when a child is first
+	// encountered after a later top-level sibling.
+	children := make(map[string][]string)
+	var topLevel []string
+	for name := range layerOrder {
+		if dot := strings.LastIndex(name, "."); dot > 0 {
+			parent := name[:dot]
+			children[parent] = append(children[parent], name)
+		} else {
+			topLevel = append(topLevel, name)
+		}
+	}
+	byFirstDeclaration := func(names []string) {
+		sort.Slice(names, func(i, j int) bool { return layerOrder[names[i]] < layerOrder[names[j]] })
+	}
+	byFirstDeclaration(topLevel)
+	for parent := range children { byFirstDeclaration(children[parent]) }
+	ordered := make(map[string]int, len(layerOrder))
+	appendTree := func(name string, visit func(string)) {}
+	_ = appendTree
+	var visitLayer func(string)
+	nextOrder := 0
+	visitLayer = func(name string) {
+		for _, child := range children[name] { visitLayer(child) }
+		ordered[name] = nextOrder
+		nextOrder++
+	}
+	for _, name := range topLevel { visitLayer(name) }
+	for i := range out {
+		if out[i].layer != "" { out[i].layerOrder = ordered[out[i].layer] }
+	}
 	return out
 }
 
