@@ -6500,3 +6500,25 @@ Acceptance: only specification-defined presentation attributes enter the author 
 6. Keep tests grouped in `engine_viewport_test.go`; run focused tests, full suite, vet, and independent-renderer comparisons when execution is available.
 
 Acceptance: the SVG 2 presentation-attribute mapping is explicit and testable; XML attribute parsing, CSS property resolution, and rendering consumers share one coherent cascade path. Unsupported CSS properties remain documented as unsupported even if their XML names are recognized.
+
+
+### L701 progress — presentation-attribute mapping edge cases and SVG 2 table correction (2026-12-17)
+
+- Re-audited the complete presentation-attribute table in the 2026 SVG 2 Candidate Recommendation. Corrected the transform host-attribute mapping: ordinary `transform` applies to SVG-namespace elements except `pattern`, `linearGradient`, and `radialGradient`; those three use only `patternTransform` or `gradientTransform`, respectively. The renderer now rejects a same-named ordinary `transform` XML attribute on those special elements and accepts the mapped spelling.
+- Removed `mask-type` from the SVG 2 presentation-attribute whitelist. It is a CSS property in some SVG processing contexts, but it is not listed as an SVG 2 presentation attribute in the current §6.6 table. CSS declarations remain independent and are not blocked by the XML-attribute whitelist.
+- Confirmed the XML parser preserves namespaced non-XLink attributes under a namespace-qualified key, so a foreign `fill` attribute cannot alias the unqualified SVG `fill` presentation attribute. Added a regression for this boundary.
+- Corrected the L700 transform test table: removed contradictory duplicate expectations and now checks the valid aliases, invalid ordinary transform spellings on pattern/gradient, normal transform on another SVG element, and CSS transform consumer behavior.
+- Added regressions in `engine_viewport_test.go` for wrong transform spellings, namespace-qualified `fill`, and non-whitelisted `mask-type`. No new test file was added.
+- Runtime tests, full suite, vet, and independent renderer comparison remain **not executed**; source-level changes are not runtime acceptance.
+- Normative basis: SVG 2 2026 Candidate Recommendation §6.6, https://www.w3.org/TR/2026/CR-SVG2-20261006/styling.html#PresentationAttributes.
+
+## Next phase — L702: audit CSS property validity and geometry computed/used values
+
+1. Separate presentation-attribute recognition from property-value validation. A whitelisted attribute with an invalid value must not be treated as a valid computed value or revive a raw XML fallback.
+2. Audit geometry properties `x`, `y`, `width`, `height`, `cx`, `cy`, `r`, `rx`, `ry`, and `d` against their CSS value grammars, initial values, negative-value rules, and element applicability.
+3. Verify `auto` handling for `rx`/`ry` on ellipse and rect, including one-sided auto resolution and clamping to half the relevant dimensions.
+4. Verify transform attribute aliasing and CSS transform declarations are resolved consistently without conflating XML attribute spellings.
+5. Test namespaced attributes, case-sensitive XML names, and CSS-wide keywords for geometry attributes in the same consolidated test file.
+6. Keep all regressions in `engine_viewport_test.go`; run focused tests, full suite, vet, and independent-renderer comparisons when Go execution is available.
+
+Acceptance: the XML presentation-attribute mapping matches the current SVG 2 §6.6 table, and geometry values proceed through a coherent CSS computed/used-value path with invalid values handled according to the relevant property definitions.
