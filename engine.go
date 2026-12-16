@@ -4625,23 +4625,35 @@ func compositeOpacity(dst, layer *image.RGBA, opacity float64) {
 }
 
 // nestedSVGViewportMatrix applies a nested SVG element's x/y origin and viewBox mapping.
-func nestedSVGLength(raw string, fallback, reference float64) float64 {
-	raw = strings.TrimSpace(raw)
+func nestedSVGLengthWithFont(raw string, fallback, reference, fontSize, rootFontSize float64) float64 {
+	raw = strings.TrimSpace(strings.ToLower(raw))
 	if strings.HasSuffix(raw, "%") {
 		value := number(strings.TrimSpace(strings.TrimSuffix(raw, "%")), math.NaN())
 		if !finiteMatrixValue(value) { return fallback }
 		return reference * value / 100
 	}
-	// number() resolves SVG absolute CSS length units (px, in, cm, mm,
-	// q, pt, and pc) to CSS pixels. Keep percentages viewport-relative above.
+	for _, unit := range []struct{ suffix string; scale float64 }{
+		{"rem", rootFontSize}, {"em", fontSize}, {"ex", fontSize * 0.5},
+	} {
+		if strings.HasSuffix(raw, unit.suffix) {
+			value, err := strconv.ParseFloat(strings.TrimSpace(strings.TrimSuffix(raw, unit.suffix)), 64)
+			resolved := value * unit.scale
+			if err != nil || !finiteMatrixValue(resolved) { return fallback }
+			return resolved
+		}
+	}
 	return number(raw, fallback)
+}
+
+func nestedSVGLength(raw string, fallback, reference float64) float64 {
+	return nestedSVGLengthWithFont(raw, fallback, reference, 16, 16)
 }
 
 // validUseViewportDimensionOverride reports whether a use-level dimension is
 // a valid non-negative value. SVG 2 ignores negative or malformed overrides,
 // allowing the referenced svg/symbol dimension to remain the used value.
-func validUseViewportDimensionOverride(raw string) bool {
-	value := nestedSVGLength(raw, math.NaN(), 1)
+func validUseViewportDimensionOverride(raw string, fontSize, rootFontSize float64) bool {
+	value := nestedSVGLengthWithFont(raw, math.NaN(), 1, fontSize, rootFontSize)
 	return finiteMatrixValue(value) && value >= 0
 }
 
@@ -4679,14 +4691,14 @@ func nestedSVGParentViewportSize(parent matrix, dst image.Rectangle) (float64, f
 	return parentWidth, parentHeight
 }
 
-func nestedSVGViewportSizeInParent(n *svgNode, parentWidth, parentHeight float64) (float64, float64) {
-	return nestedSVGLength(n.attrs["width"], parentWidth, parentWidth), nestedSVGLength(n.attrs["height"], parentHeight, parentHeight)
+func nestedSVGViewportSizeInParent(n *svgNode, parentWidth, parentHeight, fontSize, rootFontSize float64) (float64, float64) {
+	return nestedSVGLengthWithFont(n.attrs["width"], parentWidth, parentWidth, fontSize, rootFontSize), nestedSVGLengthWithFont(n.attrs["height"], parentHeight, parentHeight, fontSize, rootFontSize)
 }
 
 // SVG x/y percentages are resolved against the containing viewport, not this
 // nested SVG element's own width and height.
-func nestedSVGViewportOrigin(n *svgNode, parentViewportWidth, parentViewportHeight float64) (float64, float64) {
-	return nestedSVGLength(n.attrs["x"], 0, parentViewportWidth), nestedSVGLength(n.attrs["y"], 0, parentViewportHeight)
+func nestedSVGViewportOrigin(n *svgNode, parentViewportWidth, parentViewportHeight, fontSize, rootFontSize float64) (float64, float64) {
+	return nestedSVGLengthWithFont(n.attrs["x"], 0, parentViewportWidth, fontSize, rootFontSize), nestedSVGLengthWithFont(n.attrs["y"], 0, parentViewportHeight, fontSize, rootFontSize)
 }
 
 func nestedSVGViewportMatrix(n *svgNode, parent matrix, viewportWidth, viewportHeight, parentViewportWidth, parentViewportHeight float64) (matrix, bool, error) {
@@ -4746,12 +4758,15 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		defer restoreBackground()
 		backgroundFrame = budget.background
 	}
+	// Resolve computed font context before geometry lengths such as em/ex/rem.
+	containerStyle := styleFor(n, parent)
+	rootFontSize := rootComputedFontSize(n)
 	viewportWidth, viewportHeight := 0.0, 0.0
 	parentViewportWidth, parentViewportHeight := 0.0, 0.0
 	if n.name == "svg" {
 		parentViewportWidth, parentViewportHeight = budget.viewportWidth, budget.viewportHeight
 		if parentViewportWidth <= 0 || parentViewportHeight <= 0 {			parentViewportWidth, parentViewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())		}
-		viewportWidth, viewportHeight = nestedSVGViewportSizeInParent(n, parentViewportWidth, parentViewportHeight)
+		viewportWidth, viewportHeight = nestedSVGViewportSizeInParent(n, parentViewportWidth, parentViewportHeight, containerStyle.fontSize, rootFontSize)
 	}
 	viewBoxX, viewBoxY, viewBoxWidth, viewBoxHeight := 0.0, 0.0, 0.0, 0.0
 	hasViewBox := false
@@ -4792,7 +4807,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			return err
 		}
 	}
-	s:=styleFor(n,parent)
+	s:=containerStyle
 	// A nested container with descendant BackgroundImage/BackgroundAlpha
 	// consumers needs a private, incrementally updated snapshot. The completed
 	// container contribution is published to its enclosing snapshot only once,
@@ -4880,8 +4895,8 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			if parentViewportWidth <= 0 || parentViewportHeight <= 0 {
 				parentViewportWidth, parentViewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
 			}
-			useX := nestedSVGLength(n.attrs["x"], 0, parentViewportWidth)
-			useY := nestedSVGLength(n.attrs["y"], 0, parentViewportHeight)
+			useX := nestedSVGLengthWithFont(n.attrs["x"], 0, parentViewportWidth, s.fontSize, rootComputedFontSize(n))
+			useY := nestedSVGLengthWithFont(n.attrs["y"], 0, parentViewportHeight, s.fontSize, rootComputedFontSize(n))
 			useMatrix,composeErr:=multiplyFiniteMatrices(m,matrix{a:1,d:1,e:useX,f:useY});if composeErr!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,composeErr)}
 			instance := target
 			if target.name == "symbol" {
@@ -4896,10 +4911,10 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 					}
 					delete(clone.attrs, "x")
 					delete(clone.attrs, "y")
-					if width, ok := n.attrs["width"]; ok && validUseViewportDimensionOverride(width) {
+					if width, ok := n.attrs["width"]; ok && validUseViewportDimensionOverride(width, s.fontSize, rootComputedFontSize(n)) {
 						clone.attrs["width"] = width
 					}
-					if height, ok := n.attrs["height"]; ok && validUseViewportDimensionOverride(height) {
+					if height, ok := n.attrs["height"]; ok && validUseViewportDimensionOverride(height, s.fontSize, rootComputedFontSize(n)) {
 						clone.attrs["height"] = height
 					}
 					instance = &clone
