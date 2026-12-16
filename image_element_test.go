@@ -1389,3 +1389,33 @@ func TestImageAutoDimensionsUseIntrinsicRasterSize(t *testing.T) {
 		})
 	}
 }
+
+
+// CSS geometry properties participate in the cascade and override the
+// corresponding SVG presentation attributes for both bounds and painting.
+func TestImageCSSGeometryPropertiesOverridePresentationAttributes(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60" viewBox="0 0 100 60">
+		<image x="0" y="0" width="80" height="50"
+			style="x:25%; y:25%; width:25%; height:25%;"
+			href="` + embeddedPNG(t) + `" preserveAspectRatio="none"/>
+	</svg>`)
+	root, err := parseSVG(bytes.NewReader(src))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 100, 60, 16, 16)
+	if err != nil { t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err) }
+	if !bounds.valid || bounds.minX != 25 || bounds.minY != 15 || bounds.maxX != 50 || bounds.maxY != 30 {
+		t.Fatalf("CSS image bounds = %#v, want [25,15]-[50,30]", bounds)
+	}
+	img, err := Render(src, Options{Width: 100, Height: 60})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	for _, point := range [][2]int{{30,20},{45,25}} {
+		got := color.NRGBAModel.Convert(img.At(point[0],point[1])).(color.NRGBA)
+		if got.R < 200 || got.G > 60 || got.B > 70 || got.A < 240 {
+			t.Errorf("CSS image interior %v = %#v, want opaque image color",point,got)
+		}
+	}
+	for _, point := range [][2]int{{10,10},{55,20},{30,35}} {
+		got := color.NRGBAModel.Convert(img.At(point[0],point[1])).(color.NRGBA)
+		if got.A != 0 { t.Errorf("CSS image exterior %v = %#v, want transparent",point,got) }
+	}
+}
