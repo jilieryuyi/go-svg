@@ -1,6 +1,7 @@
 package svg2image
 
 import (
+	"fmt"
 	"image"
 	"math"
 	"strconv"
@@ -195,6 +196,26 @@ func computedMarkerReferenceCoordinate(marker *svgNode, key string, extent, fall
 	return markerReferenceCoordinateWithFontMetrics(raw,extent,fallback,fontSize,rootFontSize)
 }
 
+
+// markerViewportLength resolves SVG markerWidth/markerHeight values.
+// SVG 2 defines a default of 3, permits length-percentage values, disables
+// painting for zero, and treats negative values as an error.
+func markerViewportLength(raw string, reference float64) (float64, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" { return 3, nil }
+	var value float64
+	if strings.HasSuffix(raw, "%") {
+		percent := number(strings.TrimSpace(strings.TrimSuffix(raw, "%")), math.NaN())
+		if !finiteMatrixValue(percent) { return 3, nil }
+		value = reference * percent / 100
+	} else {
+		value = parseCSSAbsoluteLength(raw, math.NaN())
+	}
+	if !finiteMatrixValue(value) { return 3, nil }
+	if value < 0 { return 0, fmt.Errorf("negative marker viewport dimension %q", raw) }
+	return value, nil
+}
+
 func renderMarkers(dst *image.RGBA, node *svgNode, paths [][]pathPoint, closed []bool, incoming,outgoing [][]pathPoint, style svgStyle, transform matrix, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, useStack, clipStack map[string]bool, budget *temporarySurfaceBudget) error {
 	for _, spec := range []struct{attr string; position int}{ {"marker-start",0}, {"marker-mid",1}, {"marker-end",2} } {
 		raw:=strings.TrimSpace([]string{style.markerStart,style.markerMid,style.markerEnd}[spec.position])
@@ -211,8 +232,14 @@ func renderMarkers(dst *image.RGBA, node *svgNode, paths [][]pathPoint, closed [
 		// defaults to strokeWidth; malformed author input must not abort the
 		// entire SVG render.
 		if units!="userSpaceOnUse" { unitScale=style.strokeWidth }
-		width,height:=nestedSVGLength(marker.attrs["markerWidth"],3,budget.viewportWidth),nestedSVGLength(marker.attrs["markerHeight"],3,budget.viewportHeight)
-		if width<=0 || height<=0 { delete(useStack,id);continue }
+		width,widthErr:=markerViewportLength(marker.attrs["markerWidth"],budget.viewportWidth)
+		height,heightErr:=markerViewportLength(marker.attrs["markerHeight"],budget.viewportHeight)
+		if widthErr!=nil || heightErr!=nil {
+			delete(useStack,id)
+			if widthErr!=nil { return widthErr }
+			return heightErr
+		}
+		if width==0 || height==0 { delete(useStack,id);continue }
 		refWidth,refHeight:=width,height
 		_,_,viewBoxWidth,viewBoxHeight,hasViewBox,viewBoxErr:=parseViewBox(marker.attrs["viewBox"])
 		if viewBoxErr!=nil { delete(useStack,id);return viewBoxErr }
