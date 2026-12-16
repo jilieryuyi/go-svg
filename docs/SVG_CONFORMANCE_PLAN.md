@@ -5077,3 +5077,10 @@ Status: Implemented — unverified. Focused tests, `go test ./...`, `go vet ./..
 Added `TestMarkerNonScalingStrokeAutoStartReverseUsesTransformedTangent` to `marker_test.go`. It verifies that an oblique path under non-uniform scaling uses the transformed device-space tangent for `auto-start-reverse` when `vector-effect="non-scaling-stroke"` is active. The expected explicit angle is calculated from the linear transform of the source tangent, then reversed by 180 degrees. The full raster is compared using asymmetric marker geometry. No production code or new test file.
 
 Status: Implemented — unverified. Focused tests, `go test ./...`, `go vet ./...`, and independent renderer comparisons remain pending. Next, extend this distinction to skew and nested transforms, then cover the interaction with marker viewBox and preserveAspectRatio.
+
+
+## L545 — non-scaling marker skew and position semantics (2026-12-16)
+
+Added `TestMarkerNonScalingStrokeAutoStartReverseAcrossSkewsAndPositions` to the existing `marker_test.go`. The regression covers `skewX(20)` and `skewY(-15)` on an oblique path with `vector-effect="non-scaling-stroke"`. Expected start orientation is computed by applying the corresponding linear skew to the path tangent and reversing it by 180 degrees. Mid and end positions are checked against ordinary `auto`, ensuring `auto-start-reverse` only changes marker-start. No production code or new test file.
+
+Status: Implemented — unverified. Focused tests, `go test ./...`, `go vet ./...`, and independent renderer comparisons remain pending. Next cover closed-path seams and nested affine transforms in the non-scaling-stroke coordinate path.
