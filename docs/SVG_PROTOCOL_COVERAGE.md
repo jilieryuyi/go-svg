@@ -3688,4 +3688,12 @@ Status: **Implemented — unverified**. No production change was justified by th
 
 Planned work: audit every command's required parameter arity and transitions between command families. Cover command letters encountered before a complete parameter group, repeated groups ending mid-command, implicit command continuation followed by a new command, moveto's first-pair/subsequent-pair distinction, and closepath followed by numeric data without a new command. Verify tokenizer/parser errors are deterministic and no partial geometry escapes. Add boundary cases for empty path data and whitespace-only path data. Keep tests in existing parser test files; change production code only for demonstrated conformance defects.
 
-Status: **Planned**. L511 closepath state regressions are committed but unverified.
+L512 adds parser transition tests in path_parser_test.go. Every parameterized command family M/L/H/V/C/S/Q/T/A is exercised with a command letter interrupting an incomplete parameter group; each must fail without returning partial geometry. Additional cases verify that numbers after Z/z require a new command and that empty or SVG-whitespace-only path data produces no synthetic subpath.
+
+Status: **Implemented — unverified**. Existing parser behavior appears consistent with these tested state transitions; no production change was made. gofmt, focused tests, full Go suite, go vet, and independent SVG 2 parser comparison remain outstanding.
+
+## SVG path arc-flag grammar and compact token boundaries — L513
+
+Planned work: complete the arc-specific lexical matrix for flag adjacency and coordinate boundaries. Cover all four large-arc/sweep flag combinations in compact and separated forms; ensure flags are exactly one character each and are not parsed as general numbers; test adjacency to signed, decimal, and exponent-form endpoint coordinates; reject non-binary flags, extra digits, missing flags, and ambiguous comma placements. Compare compact and expanded forms for equivalent parsed geometry, and keep cases grouped in path_parser_test.go.
+
+Status: **Planned**. L512 command-arity and empty-path regressions are committed but unverified.
