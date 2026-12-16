@@ -2407,9 +2407,8 @@ func TestGeometryCascadeLayerRollbackBeforeSpecificity(t *testing.T) {
 			@layer first { #normalRollback { x: 10 } }
 			@layer second { rect { x: 20 } }
 			#normalRollback { x: revert-layer }
-			@layer first { #importantRollback { x: 11 !important } }
+			@layer first { #importantRollback { x: revert-layer !important } }
 			@layer second { rect { x: 21 !important } }
-			#importantRollback { x: revert-layer !important }
 			@layer first { #customRollback { --geometry-x: 31 } }
 			@layer second { rect { --geometry-x: 32 } }
 			#customRollback { --geometry-x: revert-layer }
@@ -2433,7 +2432,7 @@ func TestGeometryCascadeLayerRollbackBeforeSpecificity(t *testing.T) {
 	}
 	for _, tc := range []struct{ id, want string }{
 		{"normalRollback", "20"},
-		{"importantRollback", "11"},
+		{"importantRollback", "21"},
 		{"customRollback", "32"},
 	} {
 		t.Run(tc.id, func(t *testing.T) {
