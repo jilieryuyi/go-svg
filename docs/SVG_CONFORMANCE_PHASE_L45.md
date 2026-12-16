@@ -76,3 +76,10 @@ Not implemented: adjacent/general sibling combinators, pseudo-classes/elements, 
 Integrated stylesheet cascade into gradient custom-property lookup. The existing ancestor walk now checks each ancestor's matching stylesheet declaration as well as inline declarations, retaining custom-property case sensitivity and the intended inline/stylesheet important precedence. Added a grouped regression in `gradient_test.go` for a class-selected ancestor custom property and inherited `var()` resolution.
 
 Status: source and test committed; not executed. gofmt, focused/full Go tests, vet, and independent browser comparison remain outstanding.
+
+
+## L381 implementation progress — 2026-12-16
+
+Implemented adjacent (`+`) and general (`~`) sibling combinators, plus `:root`, `:first-child`, `:last-child`, and `:only-child`. Pseudo-class specificity is counted at the class level. Added grouped tests in `color_test.go`; also normalized raw-string fixture delimiters that had been escaped in the preceding selector test additions.
+
+Not covered: functional pseudo-classes such as `:nth-child()`, pseudo-elements, namespace selectors, CSS escapes, attribute case flags, and full CSS tokenization. Source/tests are committed but remain unexecuted; gofmt, focused/full Go tests, and vet are outstanding.
