@@ -107,3 +107,10 @@ After L43, continue the S0 clause inventory and close the existing unverified ac
 - Added `TestMarkerNestedUseContextFillPreservesHostGradient` in `marker_test.go`.
 - A Marker traverses two nested `<use>` references before painting with `context-fill`; sibling hosts provide distinct `userSpaceOnUse` gradients.
 - The test checks opaque, distinct output samples to catch paint-server context loss or cross-host leakage. Runtime and reference-renderer verification remain pending.
+
+
+#### L520 follow-up — Context paint with nested use transforms
+
+- Added `TestMarkerNestedUseTransformsPreserveHostContextFill` to `marker_test.go`.
+- Nested reusable groups apply translation and scaling at different `<use>` levels inside a Marker.
+- Pixel-region assertions require the transformed marker instances to retain the red and blue `context-fill` supplied by their respective hosts. Runtime verification remains pending.
