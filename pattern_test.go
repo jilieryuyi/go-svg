@@ -16956,3 +16956,27 @@ func TestPatternNestedUseOuterVariableAndCyclicFallback(t *testing.T) {
 		t.Fatalf("cyclic custom property handling poisoned sibling Pattern: %#v", got)
 	}
 }
+
+
+// L623: a use host's inherited stroke paint is part of the referenced
+// instance's computed style and must be discovered before Pattern rasterization.
+func TestPatternUseHostInheritedStrokePaintDependency(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+		<defs>
+			<linearGradient id="stroke-gradient"><stop offset="0" stop-color="blue"/><stop offset="1" stop-color="blue"/></linearGradient>
+			<rect id="stroke-target" x="1" y="1" width="2" height="2"/>
+			<pattern id="stroke-use-pattern" patternUnits="userSpaceOnUse" width="4" height="4">
+				<use href="#stroke-target" fill="none" stroke="url(#stroke-gradient)" stroke-width="2"/>
+			</pattern>
+		</defs>
+		<rect width="8" height="4" fill="url(#stroke-use-pattern)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil { t.Fatalf("render Pattern with use-host stroke paint: %v", err) }
+	for _, point := range [][2]int{{1, 2}, {5, 2}} {
+		got := img.RGBAAt(point[0], point[1])
+		if got.B < 240 || got.R > 20 || got.G > 20 || got.A < 240 {
+			t.Errorf("use-host inherited stroke Gradient missing at %v: %#v", point, got)
+		}
+	}
+}
