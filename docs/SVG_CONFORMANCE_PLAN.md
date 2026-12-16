@@ -5876,3 +5876,24 @@ Added grouped tests to existing `pattern_test.go`:
 5. Keep all Pattern cases in `pattern_test.go`; only add direct resolver tests to an existing CSS/gradient test file if needed to isolate parser semantics. Run focused/full Go tests, gofmt, vet, and independent renderer comparisons when available; CI runner failures remain non-blocking.
 
 Acceptance: dependency discovery and rendered use instances resolve the same effective paint-server values under nearest-scope inheritance; invalid/cyclic substitutions terminate predictably; depth boundaries are consistent and do not poison sibling definitions.
+
+
+### L624 progress — custom-property shadow-tree semantics and reference boundary
+
+Introduced `cssCustomPropertyScope` to represent each use-instance boundary. A scope records the use host, the root of the referenced source subtree, the containing instance boundary for host-ancestor lookup, and an optional cloned instance root (for symbol-to-svg instantiation). Variable lookup now stops at the current referenced shadow root rather than leaking declarations from unrelated original-DOM ancestors. It then checks use hosts nearest-first, bounding each host's ancestor lookup to its containing instance before consulting outer scopes. Pattern dependency discovery and renderer `styleFor` share this scope model for both fill and stroke resolution.
+
+Added grouped tests to existing `pattern_test.go`:
+- `TestPatternUseCustomPropertiesRespectShadowTreeBoundary`: source-DOM ancestor values do not leak; target-root declarations override use-host values;
+- `TestPatternNestedUseReferenceDepthBoundary`: exactly `maxSVGReferenceDepth` use references render, while one additional reference returns `ErrDocumentTooComplex`.
+
+**L624 implementation complete — unverified.** No Go tests, gofmt, vet, or independent renderer comparison is claimed.
+
+## Next phase — L625: inherited host ancestors, symbol instances, and cascade fidelity
+
+1. Cover custom properties declared on ancestors of the use host, including a use nested inside a referenced subtree; verify host lookup stops at the containing instance root and then continues through outer use scopes.
+2. Cover `<symbol>` instantiated as an SVG viewport: custom properties on the symbol root and descendants must resolve without leaking from the symbol's original DOM ancestors. Include the cloned instance root boundary.
+3. Verify stylesheet declarations, presentation attributes, inline declarations, and `!important` priority for custom properties across source target and use-host scopes; ensure nearest-scope lookup does not bypass cascade within a node.
+4. Compare Pattern dependency discovery and actual fill/stroke rendering for the same inherited custom-property URL under nested use and symbol cases.
+5. Audit reference depth accounting for chains containing Pattern href templates and use references; retain exact-limit acceptance and over-limit rejection. Keep cases grouped in existing `pattern_test.go` and relevant existing CSS/gradient test files only.
+
+Acceptance: use shadow-tree variable inheritance follows the correct instance boundaries, symbol clones behave consistently, cascade priority is respected within each scope, and dependency discovery matches rendered paint resolution.
