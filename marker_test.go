@@ -8747,3 +8747,77 @@ func TestSymbolMarkerUseHostClipMaskComposeInNestedViewport(t *testing.T) {
 		t.Fatalf("symbol-use marker beyond nested viewport = %#v, want transparent", viewportExcluded)
 	}
 }
+
+// L159 — non-zero-origin symbol viewBox keeps transformed use-host ClipPath/Mask coordinates stable.
+func TestSymbolMarkerUseHostClipMaskWithNonZeroViewBox(t *testing.T) {
+	render := func(useSymbol bool) (image.Image, error) {
+		host := `<g transform="translate(1 1) scale(1.25)"
+			clip-path="url(#symbol-marker-nonzero-clip)"
+			mask="url(#symbol-marker-nonzero-mask)">
+			<path d="M1 2 L1 2" fill="none" stroke="none"
+				marker-end="url(#symbol-marker-nonzero-marker)"/>
+		</g>`
+		if useSymbol {
+			host = `<use href="#symbol-marker-nonzero-host" x="0" y="0" width="8" height="4"
+				transform="translate(1 1) scale(1.25)"
+				clip-path="url(#symbol-marker-nonzero-clip)"
+				mask="url(#symbol-marker-nonzero-mask)"/>`
+		}
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
+			<defs>
+				<symbol id="symbol-marker-nonzero-host" viewBox="10 20 8 4">
+					<path d="M11 22 L11 22" fill="none" stroke="none"
+						marker-end="url(#symbol-marker-nonzero-marker)"/>
+				</symbol>
+				<clipPath id="symbol-marker-nonzero-clip" clipPathUnits="userSpaceOnUse">
+					<path d="M3 1 H7 V7 H3 Z"/>
+				</clipPath>
+				<mask id="symbol-marker-nonzero-mask" maskUnits="userSpaceOnUse"
+					maskContentUnits="userSpaceOnUse" x="5" y="1" width="4" height="6"
+					mask-type="alpha">
+					<path d="M5 1 H9 V7 H5 Z" fill="white"/>
+				</mask>
+				<marker id="symbol-marker-nonzero-marker" markerUnits="userSpaceOnUse"
+					markerWidth="6" markerHeight="2" viewBox="0 0 6 2"
+					preserveAspectRatio="none" refX="0" refY="0" orient="0">
+					<rect width="6" height="2" fill="red"/>
+				</marker>
+			</defs>
+			<svg x="2" y="1" width="6" height="6" overflow="hidden">` + host + `</svg>
+		</svg>`)
+		return Render(src, Options{Width: 12, Height: 10})
+	}
+	direct, err := render(false)
+	if err != nil {
+		t.Fatalf("Render(direct Marker host with non-zero-origin symbol equivalent): %v", err)
+	}
+	instanced, err := render(true)
+	if err != nil {
+		t.Fatalf("Render(non-zero-origin symbol Marker host with ClipPath and Mask): %v", err)
+	}
+	for y := 0; y < 10; y++ {
+		for x := 0; x < 12; x++ {
+			got := color.NRGBAModel.Convert(instanced.At(x, y)).(color.NRGBA)
+			want := color.NRGBAModel.Convert(direct.At(x, y)).(color.NRGBA)
+			if got != want {
+				t.Fatalf("direct/non-zero-origin symbol output differs at (%d,%d): direct=%#v symbol=%#v", x, y, want, got)
+			}
+		}
+	}
+	inside := color.NRGBAModel.Convert(instanced.At(5, 5)).(color.NRGBA)
+	if inside.R < 240 || inside.G > 20 || inside.B > 20 || inside.A < 240 {
+		t.Fatalf("non-zero-origin symbol marker inside ClipPath/Mask intersection = %#v, want opaque red", inside)
+	}
+	maskExcluded := color.NRGBAModel.Convert(instanced.At(4, 5)).(color.NRGBA)
+	if maskExcluded.A != 0 {
+		t.Fatalf("non-zero-origin symbol marker excluded by Mask = %#v, want transparent", maskExcluded)
+	}
+	clipExcluded := color.NRGBAModel.Convert(instanced.At(7, 5)).(color.NRGBA)
+	if clipExcluded.A != 0 {
+		t.Fatalf("non-zero-origin symbol marker excluded by ClipPath = %#v, want transparent", clipExcluded)
+	}
+	viewportExcluded := color.NRGBAModel.Convert(instanced.At(8, 5)).(color.NRGBA)
+	if viewportExcluded.A != 0 {
+		t.Fatalf("non-zero-origin symbol marker beyond nested viewport = %#v, want transparent", viewportExcluded)
+	}
+}
