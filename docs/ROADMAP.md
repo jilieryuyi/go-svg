@@ -7917,6 +7917,9 @@ L532 implementation update (2026-12-16): added `TestMarkerAutoOrientationClipsPa
 - Keep all regressions in the existing `marker_test.go`; no new test file. Change production mapping only if the fixture exposes a specific mismatch.
 - Acceptance requires focused tests, `go test ./...`, `go vet ./...`, and comparison with a named independent renderer. Do not claim conformance while runtime checks remain unavailable; continue to defer GitHub Actions runner-allocation failures.
 
-Status: planned. L532 remains source-authored and unverified; L533 starts a separate viewport mapping audit rather than assuming L532 passed.
+Status: in progress. L532 remains source-authored and unverified; L533 starts a separate viewport mapping audit rather than assuming L532 passed.
 
 L533 implementation update (2026-12-16): added `TestMarkerViewBoxPreserveAspectRatioModes` to the existing `marker_test.go`. The consolidated table-driven regression covers the default meet behavior, explicit `none`, and `xMidYMid slice` for a non-square Marker viewport, checking the left viewport band and central painted content. No production change and no new test file. This is an initial horizontal-host mapping fixture; vertical auto-orientation parity remains follow-up work. Go execution and independent renderer comparison remain outstanding, so the fixture is not accepted conformance.
+
+
+L533 follow-up update (2026-12-16): corrected the horizontal letterbox sample so it lies inside the Marker viewport (the prior x-coordinate was outside the viewport and therefore could not distinguish preserveAspectRatio modes). The fixture now uses `orient="auto"` with both horizontal and vertical host paths and checks the corresponding letterbox/content samples after 0° and 90° orientation. This correction improves the test's ability to detect mapping regressions, but expected pixels are still source-authored and require runtime plus independent-renderer verification. L533 remains in progress.
