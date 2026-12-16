@@ -127,3 +127,16 @@ Added escaped attribute-name and attribute-value support, including CSS quoted-s
 
 
 L387 follow-up: malformed attribute identifier tokens with unescaped whitespace are rejected and covered in `color_test.go`.
+
+
+## L388 — CSS language pseudo-class (2026-12-16)
+
+Implemented a bounded :lang() selector for SVG stylesheet matching. Language is resolved from the nearest explicit xml:lang (XML namespace) or unqualified lang attribute on the element/ancestor chain; an explicitly empty value stops inheritance. Matching is ASCII case-insensitive and supports comma-separated language ranges, quoted strings, wildcard *, and a terminal -* subtag range. :lang() contributes class-level specificity and malformed/empty selector-list items are rejected.
+
+Grouped regressions were added to the existing color_test.go for inherited xml:lang, nearest lang override, empty-language reset, case-insensitive prefix matching, list/wildcard ranges, specificity, and malformed syntax. No new test file was created.
+
+Status: implementation and test source committed on main; no Go toolchain execution or independent browser comparison is available in this run. This is a focused selector increment, not complete CSS Selectors Level 4 conformance.
+
+### Next increment L389
+
+Audit and implement the CSS :dir() pseudo-class only if the renderer can derive direction from SVG/CSS computed values without inventing bidi layout. In parallel, harden selector-list tokenization around escaped delimiters and quoted functional arguments, and add malformed nested-function/depth-budget regressions. Keep tests in color_test.go; do not add per-feature files.
