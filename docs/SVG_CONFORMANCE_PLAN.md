@@ -4101,3 +4101,9 @@ Known boundary: this subtree-local parse does not yet resolve a nested gradient'
 Nested SVG gradient parsing now receives document-wide gradient definitions as fallback templates. A local gradient can therefore inherit attributes and stop content through a multi-level href chain whose parent is declared outside the nested SVG. The scoped parser returns only definitions declared within the nested subtree, so fallback definitions do not overwrite the enclosing viewport's already-resolved paint servers. Added one end-to-end regression to the existing `gradient_test.go`; no new test file.
 
 The fallback template's raw coordinate values are resolved in the viewport where the derived gradient is used, consistent with SVG 2's userSpaceOnUse reference-time coordinate system. Remaining work: multi-level and cycle/error cases, verify external-template semantics against browser engines, and run formatting/Go tests.
+
+## L356 — nested gradient template-chain regressions (2026-12-16)
+
+Expanded nested gradient href coverage in the existing `gradient_test.go` with three focused cases: multi-level template inheritance from outer definitions, local coordinate override before viewport percentage conversion, and cyclic template rejection. The multi-level test verifies that inherited raw percentage coordinates are resolved against the derived gradient's nested viewport and that stop content is inherited. No new test file.
+
+The SVG 2 paint-server template model permits indirect template chains; initial values are used only after valid references are exhausted. The current implementation bounds recursion using the renderer's reference-depth limit. Remaining: add a full render-level multi-level chain case, verify cross-type references and invalid URL behavior against browsers, and execute gofmt/Go tests when a runnable environment is available.
