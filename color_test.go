@@ -1522,3 +1522,14 @@ func TestCSSDefaultNamespaceDoesNotRewriteAttributeSelectors(t *testing.T) {
 	want := "[href]:is({"+svgNS+"}a[href], .external)"
 	if !ok || got != want { t.Errorf("default namespace rewrite = %q, %v; want %q", got, ok, want) }
 }
+
+
+func TestCSSDefaultNamespacePreservesForgivingAndStrictPseudoLists(t *testing.T) {
+	const svgNS = "http://www.w3.org/2000/svg"
+	if got, ok := applyCSSDefaultNamespace(":is(rect, :unsupported)", svgNS); !ok || got != ":is({"+svgNS+"}rect)" {
+		t.Errorf(":is() should discard invalid members during namespace resolution, got %q, %v", got, ok)
+	}
+	if _, ok := applyCSSDefaultNamespace(":not(rect, :unsupported)", svgNS); ok {
+		t.Error(":not() must reject a selector list containing an invalid member")
+	}
+}
