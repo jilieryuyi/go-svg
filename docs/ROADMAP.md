@@ -7092,3 +7092,8 @@ Corrected a normative mismatch: negative elliptical-arc radii are now accepted a
 ## 2026-12-16 — L417 zero-length subpath linecaps
 
 Fixed a rendering gap in affineStrokeSolid: wholly zero-length subpaths now paint a centered round disk or square for stroke-linecap round/square, while butt remains invisible. The square uses SVG 2's positive-X effective tangent when the entire subpath has zero length. Added grouped pixel regressions in path_parser_test.go. Tests remain unexecuted; partial tangent handling for zero-length segments adjoining non-zero segments and closed-path/marker cases remain open.
+
+
+## 2026-12-16 — L418 closed single-point zero-length subpaths
+
+Fixed the `M x y Z` closed-subpath path through the stroke pipeline: one-point closed paths now pass renderStrokePaint, affineStrokePaintPolygon, and affineStrokeSolid, allowing the existing zero-length round/square cap geometry to render. Open one-point paths remain skipped. Added grouped pixel tests for butt/round/square. Not executed; dashed zero-length closed paths and tangent propagation through adjacent non-zero segments remain open.
