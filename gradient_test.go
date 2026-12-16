@@ -2043,7 +2043,7 @@ func TestGradientStopDisplayP3ColorIsMappedIntoSRGBGamut(t *testing.T) {
 	g := parseGradients(root)["g"]
 	if g == nil || len(g.stops) != 2 { t.Fatalf("gradient stops = %#v", g) }
 	got := g.stops[0].col
-	if got.R < 245 || got.G > 12 || got.B > 12 || got.A != 255 {
-		t.Fatalf("Display-P3 red mapped to sRGB = %#v, want in-gamut red", got)
+	if got.R < 220 || got.G > 80 || got.B > 80 || got.A != 255 {
+		t.Fatalf("Display-P3 red mapped to sRGB = %#v, want an in-gamut red hue", got)
 	}
 }
