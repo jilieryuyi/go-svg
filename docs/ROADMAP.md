@@ -9406,3 +9406,10 @@ L654 correction — custom-property revert now exposes the parent's inherited co
 - Added grouped regressions for inline-important precedence, reversed ordering between important layers, and layered-important precedence over unlayered-important declarations in the existing path geometry test file.
 
 Status: committed source and tests; not executed. The local Go test/vet gate and independent browser comparison remain outstanding. GitHub Actions runner-allocation failures remain temporarily waived as requested.
+
+### L657 progress — ordinary property cascade layers (2026-12-17)
+
+- Applied cascade layer priority to stylesheetProperty for all ordinary SVG style properties.
+- Added grouped tests for normal/important layer order, unlayered precedence, and layer priority versus selector specificity in path_parser_test.go.
+
+Status: committed, not executed. Continue with CSS-wide rollback semantics and declaration-origin tests.
