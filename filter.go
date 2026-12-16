@@ -920,6 +920,11 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		var release func()
 		switch p.name {
 		case "feGaussianBlur":
+			edgeMode := strings.TrimSpace(p.attrs["edgeMode"])
+			if edgeMode == "" { edgeMode = "none" }
+			if edgeMode != "duplicate" && edgeMode != "wrap" && edgeMode != "mirror" && edgeMode != "none" {
+				return fmt.Errorf("unsupported SVG feGaussianBlur edgeMode %q", edgeMode)
+			}
 			sx, sy, e := parseFilterDeviation(p.attrs["stdDeviation"])
 			if e != nil { return e }
 			if sx > 64 || sy > 64 { return fmt.Errorf("SVG filter blur deviation exceeds limit") }
@@ -940,7 +945,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if sx == 0 && sy == 0 {
 				copyFilterSurface(out, in1)
 			} else if sx == 0 || sy == 0 {
-				gaussianBlurRGBAOneAxis(out, blurInput, sx, sy)
+				gaussianBlurRGBAWithEdgeMode(out, nil, blurInput, sx, sy, edgeMode)
 			} else {
 				tmp, releaseTmp, e := allocateAuxiliarySurface()
 				if e != nil {
@@ -948,7 +953,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 					if releaseLinearInput != nil { releaseLinearInput() }
 					return e
 				}
-				gaussianBlurRGBA(out, tmp, blurInput, sx, sy)
+				gaussianBlurRGBAWithEdgeMode(out, tmp, blurInput, sx, sy, edgeMode)
 				releaseTmp()
 			}
 			if releaseLinearInput != nil {
@@ -4749,6 +4754,11 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		var release func()
 		switch p.name {
 		case "feGaussianBlur":
+			edgeMode := strings.TrimSpace(p.attrs["edgeMode"])
+			if edgeMode == "" { edgeMode = "none" }
+			if edgeMode != "duplicate" && edgeMode != "wrap" && edgeMode != "mirror" && edgeMode != "none" {
+				return fmt.Errorf("unsupported SVG feGaussianBlur edgeMode %q", edgeMode)
+			}
 			sx, sy, e := parseFilterDeviation(p.attrs["stdDeviation"])
 			if e != nil { return e }
 			if sx > 64 || sy > 64 { return fmt.Errorf("SVG filter blur deviation exceeds limit") }
@@ -4769,7 +4779,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if sx == 0 && sy == 0 {
 				copyFilterSurface(out, in1)
 			} else if sx == 0 || sy == 0 {
-				gaussianBlurRGBAOneAxis(out, blurInput, sx, sy)
+				gaussianBlurRGBAWithEdgeMode(out, nil, blurInput, sx, sy, edgeMode)
 			} else {
 				tmp, releaseTmp, e := allocateAuxiliarySurface()
 				if e != nil {
@@ -4777,7 +4787,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 					if releaseLinearInput != nil { releaseLinearInput() }
 					return e
 				}
-				gaussianBlurRGBA(out, tmp, blurInput, sx, sy)
+				gaussianBlurRGBAWithEdgeMode(out, tmp, blurInput, sx, sy, edgeMode)
 				releaseTmp()
 			}
 			if releaseLinearInput != nil {
@@ -8565,6 +8575,11 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		var release func()
 		switch p.name {
 		case "feGaussianBlur":
+			edgeMode := strings.TrimSpace(p.attrs["edgeMode"])
+			if edgeMode == "" { edgeMode = "none" }
+			if edgeMode != "duplicate" && edgeMode != "wrap" && edgeMode != "mirror" && edgeMode != "none" {
+				return fmt.Errorf("unsupported SVG feGaussianBlur edgeMode %q", edgeMode)
+			}
 			sx, sy, e := parseFilterDeviation(p.attrs["stdDeviation"])
 			if e != nil { return e }
 			if sx > 64 || sy > 64 { return fmt.Errorf("SVG filter blur deviation exceeds limit") }
@@ -8585,7 +8600,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if sx == 0 && sy == 0 {
 				copyFilterSurface(out, in1)
 			} else if sx == 0 || sy == 0 {
-				gaussianBlurRGBAOneAxis(out, blurInput, sx, sy)
+				gaussianBlurRGBAWithEdgeMode(out, nil, blurInput, sx, sy, edgeMode)
 			} else {
 				tmp, releaseTmp, e := allocateAuxiliarySurface()
 				if e != nil {
@@ -8593,7 +8608,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 					if releaseLinearInput != nil { releaseLinearInput() }
 					return e
 				}
-				gaussianBlurRGBA(out, tmp, blurInput, sx, sy)
+				gaussianBlurRGBAWithEdgeMode(out, tmp, blurInput, sx, sy, edgeMode)
 				releaseTmp()
 			}
 			if releaseLinearInput != nil {
@@ -12381,6 +12396,11 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		var release func()
 		switch p.name {
 		case "feGaussianBlur":
+			edgeMode := strings.TrimSpace(p.attrs["edgeMode"])
+			if edgeMode == "" { edgeMode = "none" }
+			if edgeMode != "duplicate" && edgeMode != "wrap" && edgeMode != "mirror" && edgeMode != "none" {
+				return fmt.Errorf("unsupported SVG feGaussianBlur edgeMode %q", edgeMode)
+			}
 			sx, sy, e := parseFilterDeviation(p.attrs["stdDeviation"])
 			if e != nil { return e }
 			if sx > 64 || sy > 64 { return fmt.Errorf("SVG filter blur deviation exceeds limit") }
@@ -12401,7 +12421,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if sx == 0 && sy == 0 {
 				copyFilterSurface(out, in1)
 			} else if sx == 0 || sy == 0 {
-				gaussianBlurRGBAOneAxis(out, blurInput, sx, sy)
+				gaussianBlurRGBAWithEdgeMode(out, nil, blurInput, sx, sy, edgeMode)
 			} else {
 				tmp, releaseTmp, e := allocateAuxiliarySurface()
 				if e != nil {
@@ -12409,7 +12429,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 					if releaseLinearInput != nil { releaseLinearInput() }
 					return e
 				}
-				gaussianBlurRGBA(out, tmp, blurInput, sx, sy)
+				gaussianBlurRGBAWithEdgeMode(out, tmp, blurInput, sx, sy, edgeMode)
 				releaseTmp()
 			}
 			if releaseLinearInput != nil {
@@ -16197,6 +16217,11 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		var release func()
 		switch p.name {
 		case "feGaussianBlur":
+			edgeMode := strings.TrimSpace(p.attrs["edgeMode"])
+			if edgeMode == "" { edgeMode = "none" }
+			if edgeMode != "duplicate" && edgeMode != "wrap" && edgeMode != "mirror" && edgeMode != "none" {
+				return fmt.Errorf("unsupported SVG feGaussianBlur edgeMode %q", edgeMode)
+			}
 			sx, sy, e := parseFilterDeviation(p.attrs["stdDeviation"])
 			if e != nil { return e }
 			if sx > 64 || sy > 64 { return fmt.Errorf("SVG filter blur deviation exceeds limit") }
@@ -16217,7 +16242,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if sx == 0 && sy == 0 {
 				copyFilterSurface(out, in1)
 			} else if sx == 0 || sy == 0 {
-				gaussianBlurRGBAOneAxis(out, blurInput, sx, sy)
+				gaussianBlurRGBAWithEdgeMode(out, nil, blurInput, sx, sy, edgeMode)
 			} else {
 				tmp, releaseTmp, e := allocateAuxiliarySurface()
 				if e != nil {
@@ -16225,7 +16250,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 					if releaseLinearInput != nil { releaseLinearInput() }
 					return e
 				}
-				gaussianBlurRGBA(out, tmp, blurInput, sx, sy)
+				gaussianBlurRGBAWithEdgeMode(out, tmp, blurInput, sx, sy, edgeMode)
 				releaseTmp()
 			}
 			if releaseLinearInput != nil {
@@ -20013,6 +20038,11 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		var release func()
 		switch p.name {
 		case "feGaussianBlur":
+			edgeMode := strings.TrimSpace(p.attrs["edgeMode"])
+			if edgeMode == "" { edgeMode = "none" }
+			if edgeMode != "duplicate" && edgeMode != "wrap" && edgeMode != "mirror" && edgeMode != "none" {
+				return fmt.Errorf("unsupported SVG feGaussianBlur edgeMode %q", edgeMode)
+			}
 			sx, sy, e := parseFilterDeviation(p.attrs["stdDeviation"])
 			if e != nil { return e }
 			if sx > 64 || sy > 64 { return fmt.Errorf("SVG filter blur deviation exceeds limit") }
@@ -20033,7 +20063,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if sx == 0 && sy == 0 {
 				copyFilterSurface(out, in1)
 			} else if sx == 0 || sy == 0 {
-				gaussianBlurRGBAOneAxis(out, blurInput, sx, sy)
+				gaussianBlurRGBAWithEdgeMode(out, nil, blurInput, sx, sy, edgeMode)
 			} else {
 				tmp, releaseTmp, e := allocateAuxiliarySurface()
 				if e != nil {
@@ -20041,7 +20071,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 					if releaseLinearInput != nil { releaseLinearInput() }
 					return e
 				}
-				gaussianBlurRGBA(out, tmp, blurInput, sx, sy)
+				gaussianBlurRGBAWithEdgeMode(out, tmp, blurInput, sx, sy, edgeMode)
 				releaseTmp()
 			}
 			if releaseLinearInput != nil {
@@ -23829,6 +23859,11 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		var release func()
 		switch p.name {
 		case "feGaussianBlur":
+			edgeMode := strings.TrimSpace(p.attrs["edgeMode"])
+			if edgeMode == "" { edgeMode = "none" }
+			if edgeMode != "duplicate" && edgeMode != "wrap" && edgeMode != "mirror" && edgeMode != "none" {
+				return fmt.Errorf("unsupported SVG feGaussianBlur edgeMode %q", edgeMode)
+			}
 			sx, sy, e := parseFilterDeviation(p.attrs["stdDeviation"])
 			if e != nil { return e }
 			if sx > 64 || sy > 64 { return fmt.Errorf("SVG filter blur deviation exceeds limit") }
@@ -23849,7 +23884,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if sx == 0 && sy == 0 {
 				copyFilterSurface(out, in1)
 			} else if sx == 0 || sy == 0 {
-				gaussianBlurRGBAOneAxis(out, blurInput, sx, sy)
+				gaussianBlurRGBAWithEdgeMode(out, nil, blurInput, sx, sy, edgeMode)
 			} else {
 				tmp, releaseTmp, e := allocateAuxiliarySurface()
 				if e != nil {
@@ -23857,7 +23892,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 					if releaseLinearInput != nil { releaseLinearInput() }
 					return e
 				}
-				gaussianBlurRGBA(out, tmp, blurInput, sx, sy)
+				gaussianBlurRGBAWithEdgeMode(out, tmp, blurInput, sx, sy, edgeMode)
 				releaseTmp()
 			}
 			if releaseLinearInput != nil {
@@ -27645,6 +27680,11 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		var release func()
 		switch p.name {
 		case "feGaussianBlur":
+			edgeMode := strings.TrimSpace(p.attrs["edgeMode"])
+			if edgeMode == "" { edgeMode = "none" }
+			if edgeMode != "duplicate" && edgeMode != "wrap" && edgeMode != "mirror" && edgeMode != "none" {
+				return fmt.Errorf("unsupported SVG feGaussianBlur edgeMode %q", edgeMode)
+			}
 			sx, sy, e := parseFilterDeviation(p.attrs["stdDeviation"])
 			if e != nil { return e }
 			if sx > 64 || sy > 64 { return fmt.Errorf("SVG filter blur deviation exceeds limit") }
@@ -27665,7 +27705,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if sx == 0 && sy == 0 {
 				copyFilterSurface(out, in1)
 			} else if sx == 0 || sy == 0 {
-				gaussianBlurRGBAOneAxis(out, blurInput, sx, sy)
+				gaussianBlurRGBAWithEdgeMode(out, nil, blurInput, sx, sy, edgeMode)
 			} else {
 				tmp, releaseTmp, e := allocateAuxiliarySurface()
 				if e != nil {
@@ -27673,7 +27713,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 					if releaseLinearInput != nil { releaseLinearInput() }
 					return e
 				}
-				gaussianBlurRGBA(out, tmp, blurInput, sx, sy)
+				gaussianBlurRGBAWithEdgeMode(out, tmp, blurInput, sx, sy, edgeMode)
 				releaseTmp()
 			}
 			if releaseLinearInput != nil {
@@ -30917,5 +30957,85 @@ func filterPrimitiveRequiredInputBounds(primitive *svgNode, output image.Rectang
 		// Multi-input, image-generating, and sampling primitives need
 		// dependency-graph-aware analysis; do not guess a finite bound.
 		return image.Rectangle{}, false, nil
+	}
+}
+
+
+// blurEdgeIndex maps an out-of-range Gaussian tap to the source image according
+// to the feGaussianBlur edgeMode. The mirror mapping is edge-inclusive.
+func blurEdgeIndex(value, minValue, maxValue int, mode string) (int, bool) {
+	if value >= minValue && value < maxValue {
+		return value, true
+	}
+	extent := maxValue - minValue
+	if extent <= 0 {
+		return 0, false
+	}
+	switch mode {
+	case "duplicate":
+		return max(minValue, min(maxValue-1, value)), true
+	case "wrap":
+		offset := (value - minValue) % extent
+		if offset < 0 { offset += extent }
+		return minValue + offset, true
+	case "mirror":
+		return mirrorConvolveIndex(value, minValue, maxValue), true
+	default: // none: transparent black
+		return 0, false
+	}
+}
+
+// gaussianBlurRGBAWithEdgeMode performs the separable Gaussian passes using
+// the same boundary extension on each axis. A nil temporary surface is valid
+// for one-axis blur; the existing allocation/budget policy is unchanged.
+func gaussianBlurRGBAWithEdgeMode(dst, tmp, src *image.RGBA, sx, sy float64, edgeMode string) {
+	if edgeMode == "" { edgeMode = "none" }
+	if edgeMode != "duplicate" && edgeMode != "wrap" && edgeMode != "mirror" && edgeMode != "none" {
+		return
+	}
+	bounds := src.Bounds()
+	width, height := bounds.Dx(), bounds.Dy()
+	if width == 0 || height == 0 { return }
+	horizontal := gaussianKernel(sx)
+	vertical := gaussianKernel(sy)
+	if sx > 0 && sy > 0 && tmp == nil { return }
+	firstPass, secondPass := dst, tmp
+	if sx > 0 && sy > 0 {
+		firstPass, secondPass = tmp, dst
+	} else if sx > 0 {
+		firstPass = dst
+	} else {
+		firstPass = dst
+	}
+
+	applyAxis := func(target, input *image.RGBA, kernel []float64, horizontalAxis bool) {
+		radius := len(kernel)/2
+		for y:=bounds.Min.Y; y<bounds.Max.Y; y++ {
+			for x:=bounds.Min.X; x<bounds.Max.X; x++ {
+				var sums [4]float64
+				for k, weight := range kernel {
+					sx, sy := x, y
+					if horizontalAxis { sx += k-radius } else { sy += k-radius }
+					var ok bool
+					if horizontalAxis {
+						sx, ok = blurEdgeIndex(sx, bounds.Min.X, bounds.Max.X, edgeMode)
+					} else {
+						sy, ok = blurEdgeIndex(sy, bounds.Min.Y, bounds.Max.Y, edgeMode)
+					}
+					if !ok { continue }
+					si := input.PixOffset(sx,sy)
+					for ch:=0; ch<4; ch++ { sums[ch] += float64(input.Pix[si+ch])*weight }
+				}
+				writeBlurPixel(target.Pix, target.PixOffset(x,y), sums)
+			}
+		}
+	}
+	if sx > 0 {
+		applyAxis(firstPass, src, horizontal, true)
+	}
+	if sy > 0 {
+		input := src
+		if sx > 0 { input = firstPass }
+		applyAxis(secondPass, input, vertical, false)
 	}
 }
