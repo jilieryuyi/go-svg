@@ -8248,3 +8248,16 @@ Next: L568 — audit feConvolveMatrix order, kernelMatrix list grammar, targetX/
 - Runtime Go tests and independent-renderer comparison remain pending and must not be represented as passing until actually executed.
 
 Status: L568 plan recorded on main; implementation and source-level regressions are next.
+
+
+## L568 — feConvolveMatrix defaults and kernel-list grammar (2026-12-16)
+
+- Added grouped parser regressions in the existing `filter_test.go` for comma-wsp kernel lists, sign-delimited values, exponent signs, malformed separators, unsigned adjacency, and malformed numeric suffixes.
+- Added a defaults/override matrix for omitted `order`, kernel-sum divisor, zero-sum and explicit-zero divisor fallback, zero bias, integer-center target defaults, duplicate edge mode, and explicit edge/preserve-alpha values.
+- Added `order` grammar coverage for sign-delimited dimensions and malformed, out-of-range, and non-integer forms.
+- Existing convolution tests remain together in `filter_test.go`; no new test file was created.
+- The parser audit found the current implementation already handles the covered rules; no production change was necessary.
+
+Status: source-level regression tests committed on main. Runtime Go test execution and independent-renderer comparison remain pending; this stage is not marked runtime-verified.
+
+Next: L569 — audit `feConvolveMatrix` raster semantics for `kernelUnitLength` transformed offsets, fractional bilinear sampling, premultiplied color behavior, `edgeMode` boundaries, and `preserveAlpha` interaction; add only missing focused cases to the existing `filter_test.go`.
