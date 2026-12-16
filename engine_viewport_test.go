@@ -2733,10 +2733,12 @@ func TestSVGPresentationAttributeWhitelistAndSpecialCases(t *testing.T) {
 	markup := `<svg xmlns="http://www.w3.org/2000/svg">
 		<style>
 			g#cssOnly { font-kerning: normal }
+			g#cssTransform { transform: translate(5) }
 		</style>
 		<g id="ordinary" font-kerning="none" fill="red"/>
 		<rect id="wrongCase" FILL="red"/>
 		<g id="cssOnly" font-kerning="none"/>
+		<g id="cssTransform"/>
 		<path id="path" d="M0 0L1 1"/>
 		<rect id="rect" rx="3" ry="4"/>
 		<ellipse id="ellipse" rx="5" ry="6"/>
@@ -2756,6 +2758,19 @@ func TestSVGPresentationAttributeWhitelistAndSpecialCases(t *testing.T) {
 		}
 		walk(root)
 		return found
+	}
+	for _, tc := range []struct{ id string; want float64 }{
+		{"pattern", 2},
+		{"gradient", 4},
+		{"cssTransform", 5},
+	} {
+		t.Run(tc.id+"/transform-consumer", func(t *testing.T) {
+			node := findByID(tc.id)
+			if node == nil { t.Fatalf("element %q not found", tc.id) }
+			got, err := nodeTransform(node)
+			if err != nil { t.Fatalf("nodeTransform() error = %v", err) }
+			if got.e != tc.want { t.Errorf("transform translateX = %v, want %v", got.e, tc.want) }
+		})
 	}
 	for _, tc := range []struct {
 		id, property, want string
