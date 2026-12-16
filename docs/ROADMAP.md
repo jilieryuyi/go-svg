@@ -7263,3 +7263,9 @@ Added two table-driven rendering tests to the existing `marker_test.go`:
 - A new `M` subpath resets smooth quadratic/cubic control-point reflection; `T`/`S` at the start of that subpath are compared against explicit curves whose first control point is the current point.
 
 No new test file or production change. Status: authored, not executed. Next: add tangent-sensitive Marker checks for smooth commands after arcs and for repeated relative smooth segments, then audit arc-to-Bezier endpoint direction cases with independently calculated fixtures.
+
+## 2026-12-16 — L457 arc-to-smooth-Bezier Marker direction equivalence
+
+Added a four-case raster comparison in the existing `marker_test.go`. Absolute and relative smooth quadratic/cubic commands (`T`, `S`, `t`, `s`) immediately following elliptical arcs are compared with explicit `Q`/`C` control-point forms. Fixtures include distinct start, mid, and end markers with automatic orientation, making tangent-direction differences observable across the entire subpath.
+
+No new test file or production change. Status: authored, not executed. Next: verify the path parser's repeated relative smooth-command grouping and add arc endpoint tangent cases where the first/last Bezier control points are deliberately non-coincident with their endpoints.
