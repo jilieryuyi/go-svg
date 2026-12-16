@@ -2927,3 +2927,6 @@ The consolidated `engine_viewport_test.go` suite now includes regression fixture
 L428 CSS identifier integration follow-up: the consolidated viewport cascade regression table now covers uppercase property names in both inline and stylesheet declarations and a hexadecimal CSS escape in the property identifier. This verifies the viewport property uses the shared ASCII-case-folding and CSS-escape decoding path. Runtime execution and independent-renderer validation remain pending.
 
 L428 follow-up: CSS-wide keyword recognition for `preserveAspectRatio` now uses the shared CSS identifier escape decoder before matching. The consolidated viewport tests cover uppercase `INITIAL`, uppercase `UNSET`, and escaped `inherit`. Cascade-origin-aware `revert` and `revert-layer` remain explicit limitations. Runtime validation is pending.
+
+
+L428 correction: CSS-wide keyword matching now applies ASCII case folding after CSS escape decoding; uppercase `INHERIT` is included in the consolidated regression table.
