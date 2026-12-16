@@ -1402,3 +1402,52 @@ func TestMaskUseCrossReferenceCycleTerminates(t *testing.T) {
 		t.Fatalf("mixed mask/use cycle should fail closed to transparent: %#v", got)
 	}
 }
+
+
+// buildNestedMaskReferenceChainSVG creates a same-document mask chain whose
+// active mask-stack depth is exactly maskCount at the deepest invocation.
+func buildNestedMaskReferenceChainSVG(maskCount int) []byte {
+	var source strings.Builder
+	source.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1" viewBox="0 0 1 1"><defs>`)
+	for i := 0; i < maskCount; i++ {
+		if i+1 == maskCount {
+			fmt.Fprintf(&source, `<mask id="mask-%d" mask-type="alpha"><rect width="1" height="1" fill="white"/></mask>`, i)
+			continue
+		}
+		fmt.Fprintf(&source, `<mask id="mask-%d" mask-type="alpha"><rect width="1" height="1" fill="white" mask="url(#mask-%d)"/></mask>`, i, i+1)
+	}
+	source.WriteString(`</defs><rect width="1" height="1" fill="red" mask="url(#mask-0)"/></svg>`)
+	return []byte(source.String())
+}
+
+func TestNestedMaskReferenceDepthAcceptsOneBelowLimit(t *testing.T) {
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 1, 1
+	img, err := Render(buildNestedMaskReferenceChainSVG(maxSVGReferenceDepth-1), opts)
+	if err != nil {
+		t.Fatalf("Render() one below mask reference-depth limit returned error: %v", err)
+	}
+	if got := img.RGBAAt(0, 0); got.R < 240 || got.A < 240 {
+		t.Fatalf("one-below-limit nested mask output = %#v, want opaque red", got)
+	}
+}
+
+func TestNestedMaskReferenceDepthAcceptsExactLimit(t *testing.T) {
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 1, 1
+	img, err := Render(buildNestedMaskReferenceChainSVG(maxSVGReferenceDepth), opts)
+	if err != nil {
+		t.Fatalf("Render() at mask reference-depth limit returned error: %v", err)
+	}
+	if got := img.RGBAAt(0, 0); got.R < 240 || got.A < 240 {
+		t.Fatalf("exact-limit nested mask output = %#v, want opaque red", got)
+	}
+}
+
+func TestNestedMaskReferenceDepthRejectsOneOverLimit(t *testing.T) {
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 1, 1
+	if _, err := Render(buildNestedMaskReferenceChainSVG(maxSVGReferenceDepth+1), opts); !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("Render() one over mask reference-depth limit error = %v, want ErrDocumentTooComplex", err)
+	}
+}
