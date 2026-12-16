@@ -4248,11 +4248,7 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 			r := svgViewportLength(n.attrs["r"], 0, svgViewportNormalizedDiagonal(viewportWidth, viewportHeight), shapeStyle.fontSize, rootFontSize)
 			rx, ry = r, r
 		} else {
-			rx = svgViewportLength(n.attrs["rx"], 0, viewportWidth, shapeStyle.fontSize, rootFontSize)
-			ry = svgViewportLength(n.attrs["ry"], 0, viewportHeight, shapeStyle.fontSize, rootFontSize)
-		}
-		if rx < 0 || ry < 0 {
-			return floatBounds{}, errors.New("negative ellipse radius")
+			rx, ry = svgEllipseRadii(svgGeometryProperty(n, "rx"), svgGeometryProperty(n, "ry"), viewportWidth, viewportHeight, shapeStyle.fontSize, rootFontSize)
 		}
 		var bounds floatBounds
 		if rx > 0 && ry > 0 {
@@ -4985,7 +4981,7 @@ func svgGeometryProperty(n *svgNode, key string) string {
 // svgRectCornerRadii resolves SVG 2 rx/ry geometry properties. Percentages
 // use the corresponding viewport axis; auto copies the other resolved radius.
 // The used radii are clamped so rounded corners cannot overlap.
-func svgRectCornerRadii(rawRX, rawRY string, viewportWidth, viewportHeight, width, height, fontSize, rootFontSize float64) (float64, float64) {
+func svgCornerRadii(rawRX, rawRY string, viewportWidth, viewportHeight, width, height, fontSize, rootFontSize float64, clampToBox bool) (float64, float64) {
 	resolve := func(raw string, reference float64) (float64, bool) {
 		raw = strings.TrimSpace(raw)
 		if raw == "" || strings.EqualFold(raw, "auto") { return 0, false }
@@ -5003,9 +4999,19 @@ func svgRectCornerRadii(rawRX, rawRY string, viewportWidth, viewportHeight, widt
 	case !hasRY:
 		ry = rx
 	}
-	if rx > width/2 { rx = width/2 }
-	if ry > height/2 { ry = height/2 }
+	if clampToBox {
+		if rx > width/2 { rx = width/2 }
+		if ry > height/2 { ry = height/2 }
+	}
 	return rx, ry
+}
+
+func svgRectCornerRadii(rawRX, rawRY string, viewportWidth, viewportHeight, width, height, fontSize, rootFontSize float64) (float64, float64) {
+	return svgCornerRadii(rawRX, rawRY, viewportWidth, viewportHeight, width, height, fontSize, rootFontSize, true)
+}
+
+func svgEllipseRadii(rawRX, rawRY string, viewportWidth, viewportHeight, fontSize, rootFontSize float64) (float64, float64) {
+	return svgCornerRadii(rawRX, rawRY, viewportWidth, viewportHeight, 0, 0, fontSize, rootFontSize, false)
 }
 
 // svgImageConcreteSize applies SVG 2 image auto-sizing after intrinsic image
@@ -5265,10 +5271,8 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			r := svgViewportLength(n.attrs["r"], 0, svgViewportNormalizedDiagonal(viewportWidth, viewportHeight), s.fontSize, rootFontSize)
 			rx, ry = r, r
 		} else {
-			rx = svgViewportLength(n.attrs["rx"], 0, viewportWidth, s.fontSize, rootFontSize)
-			ry = svgViewportLength(n.attrs["ry"], 0, viewportHeight, s.fontSize, rootFontSize)
+			rx, ry = svgEllipseRadii(svgGeometryProperty(n, "rx"), svgGeometryProperty(n, "ry"), viewportWidth, viewportHeight, s.fontSize, rootFontSize)
 		}
-		if rx<0||ry<0{return errors.New("negative ellipse radius")}
 		// A circle/ellipse with a zero used radius is disabled by SVG and
 		// must not emit marker artwork at its degenerate centerline.
 		if rx == 0 || ry == 0 { break }
