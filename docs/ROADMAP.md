@@ -6851,3 +6851,6 @@ Plan before implementation:
 5. Update the protocol matrix with precise Partial evidence. Keep tests in the existing module and do not add a new file.
 
 Acceptance: viewport clipping uses the same resolved width/height as the viewport transform; viewBox dimensions affect user-space mapping only; omitted nested dimensions use the containing viewport; `overflow=visible` continues to bypass clipping. Runtime tests and cross-renderer checks remain separately tracked.
+
+
+L415 implementation update (2026-12-16): corrected the nested `<svg>` wrapper so its clipping rectangle uses the same resolved viewport width/height as `nestedSVGViewportMatrix`. Removed the incorrect substitution of `viewBox` extents for omitted CSS-pixel viewport dimensions; the viewBox now affects only the user-coordinate mapping and descendant percentage context. Also corrected the clipping predicate so every nested SVG establishes its default containing-viewport-sized clip unless `overflow="visible"`, even when width/height and viewBox are omitted. Added two grouped render regressions to the existing `engine_viewport_test.go`: viewBox-only default viewport sizing/alignment, and default viewport clipping with an overflow-visible control. No new test file was created. Runtime execution and independent renderer comparison remain pending.
