@@ -3067,3 +3067,8 @@ Added `TestMarkerStrokeWidthClosedSeamSkipsZeroLengthSegments` to the existing `
 ### L549 — Marker overflow:auto viewport clipping
 
 SVG 2 marker viewport overflow uses clipping for `overflow="auto"`, just as for `hidden`; only `visible` permits marker descendants to paint outside the marker viewport. Updated `renderMarkers` accordingly and extended the existing `marker_test.go` L437 opacity/clipping table with an explicit `auto` case. The regression checks that in-viewport content retains marker opacity and out-of-viewport content is clipped before opacity compositing. Source change and fixture are committed; Go execution and independent renderer comparison are pending. No new test file was added.
+
+
+### L550 — Marker overflow CSS cascade and CSS-wide keywords
+
+Corrected L549's mistaken `auto` behavior against the SVG 2 snapshot: `auto` is visible in an SVG rendering environment without scroll UI, while the UA stylesheet separately defaults marker elements to `hidden`. Marker overflow now distinguishes the UA default from the CSS initial value and resolves `inherit`, `initial`, `unset`, and `revert`. Extended the existing L437 raster matrix with `auto` and `scroll`, and added end-to-end cascade tests for presentation attributes, stylesheet/inline precedence, `!important`, and CSS-wide keywords. Source regressions only; Go execution and independent-renderer comparison remain pending.
