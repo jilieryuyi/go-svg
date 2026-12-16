@@ -477,3 +477,35 @@ func TestNestedUsePreservesInnerSymbolViewportAndIgnoresOuterDimensions(t *testi
 		}
 	}
 }
+
+func TestNestedUsePercentagePositionAndSymbolSizeUseContainingViewport(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12" viewBox="0 0 20 12">
+		<defs>
+			<symbol id="percentage-symbol" viewBox="0 0 2 2" preserveAspectRatio="none">
+				<rect width="2" height="2" fill="blue"/>
+			</symbol>
+			<use id="percentage-inner" href="#percentage-symbol" x="20%" y="20%" width="40%" height="40%"/>
+		</defs>
+		<use href="#percentage-inner" x="10%" y="10%" width="80%" height="80%"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 20, 12
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render(nested use percentage position and symbol size): %v", err)
+	}
+	isBlue := func(x, y int) bool {
+		p := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+		return p.B > 220 && p.R < 40 && p.G < 40 && p.A > 240
+	}
+	for _, p := range [][2]int{{6, 3}, {13, 3}, {6, 6}, {13, 6}} {
+		if !isBlue(p[0], p[1]) {
+			t.Errorf("pixel %v should be inside the 8×4 symbol viewport at (6,3)", p)
+		}
+	}
+	for _, p := range [][2]int{{5, 3}, {14, 3}, {6, 2}, {6, 7}, {16, 8}} {
+		if isBlue(p[0], p[1]) {
+			t.Errorf("pixel %v should be outside the percentage-sized symbol instance", p)
+		}
+	}
+}
