@@ -3254,17 +3254,27 @@ func TestSVGGeometryStylesheetCascadeAndNegativeRadiusValues(t *testing.T) {
 	</svg>`)
 	root, err := parseSVG(strings.NewReader(string(src)))
 	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
-	if got := svgGeometryProperty(root.children[0], "rx"); got != "20%" {
+	findByID := func(id string) *svgNode {
+		for _, child := range root.children {
+			if child.attrs["id"] == id { return child }
+		}
+		return nil
+	}
+	rounded, oval, unsupported := findByID("rounded"), findByID("oval"), findByID("unsupported")
+	if rounded == nil || oval == nil || unsupported == nil {
+		t.Fatal("expected stylesheet test shapes were not found in the parsed tree")
+	}
+	if got := svgGeometryProperty(rounded, "rx"); got != "20%" {
 		t.Fatalf("stylesheet rect rx = %q, want 20%%", got)
 	}
-	if got := svgGeometryProperty(root.children[1], "ry"); got != "-4px" {
+	if got := svgGeometryProperty(oval, "ry"); got != "-4px" {
 		t.Fatalf("stylesheet ellipse ry = %q, want -4px", got)
 	}
-	if got := svgGeometryProperty(root.children[2], "cx"); got != "" {
+	if got := svgGeometryProperty(unsupported, "cx"); got != "" {
 		t.Fatalf("unsupported stylesheet rect cx = %q, want ignored", got)
 	}
-	rx, ry := svgEllipseRadii(svgGeometryProperty(root.children[1], "rx"),
-		svgGeometryProperty(root.children[1], "ry"), 100, 60, 16, 16)
+	rx, ry := svgEllipseRadii(svgGeometryProperty(oval, "rx"),
+		svgGeometryProperty(oval, "ry"), 100, 60, 16, 16)
 	if rx != 20 || ry != 20 {
 		t.Fatalf("negative stylesheet ry used radii = (%g,%g), want (20,20)", rx, ry)
 	}
