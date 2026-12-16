@@ -2634,8 +2634,8 @@ func nodeGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string
 		b=pathBounds
 	case "use":
 		href:=strings.TrimSpace(n.attrs["href"]);if href==""{href=strings.TrimSpace(n.attrs["xlink:href"])}
-		id:=strings.TrimPrefix(strings.Trim(href,"'\""),"#")
-		if id!=""&&id!=href&&!useStack[id] {
+		id:=parseSVGLocalFragmentReference(href)
+		if id!=""&&!useStack[id] {
 			if len(useStack)>=maxSVGReferenceDepth { return b,ErrDocumentTooComplex }
 			target:=ids[id]
 			if target!=nil {
@@ -3273,7 +3273,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 	case "use":
 		href:=strings.TrimSpace(n.attrs["href"])
 		if href=="" { href=strings.TrimSpace(n.attrs["xlink:href"]) }
-		id:=strings.TrimPrefix(strings.Trim(href,`'" `),"#")
+		id:=parseSVGLocalFragmentReference(href)
 		target:=ids[id]
 		if id!="" && target!=nil && !useStack[id] {
 			if activeSVGReferenceDepth(useStack, clipStack, budget)>=maxSVGReferenceDepth { return ErrDocumentTooComplex }
@@ -3425,8 +3425,8 @@ func containerHasDescendantBackgroundFilter(n *svgNode, ids map[string]*svgNode)
 				if href == "" {
 					href = strings.TrimSpace(node.attrs["xlink:href"])
 				}
-				id := strings.TrimPrefix(strings.Trim(href, "'\\""), "#")
-				if id != "" && id != href && !useStack[id] {
+				id := parseSVGLocalFragmentReference(href)
+				if id != "" && !useStack[id] {
 					if target := ids[id]; target != nil {
 						useStack[id] = true
 						found := visit(target, useStack, true)
