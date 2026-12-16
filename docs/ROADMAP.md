@@ -8175,3 +8175,14 @@ Status: parser matrix and ClipPath / Mask / Marker render regressions committed 
 - Runtime Go tests and independent-renderer comparisons remain required before claiming conformance.
 
 Status: source-level regressions committed on main; execution and independent-renderer validation pending. Next: L563 — complete the feImage data URI negative matrix (invalid media-type parameters, malformed percent escapes, malformed Base64, MIME/payload mismatch, and size-budget boundaries), then consolidate the SVG 1.1/SVG 2 reference syntax matrix for href, xlink:href, CSS url(), and data URIs.
+
+
+## L563 — feImage Data URI malformed metadata and payload rejection (2026-12-16)
+
+- Add a grouped negative integration matrix for missing separators, malformed MIME parameters, empty/unsupported media types, malformed percent escapes, invalid/truncated Base64, non-SVG XML payloads, and MIME/payload mismatches.
+- Add direct parser regressions for malformed RFC 2397 metadata in parseSVGDataURIHeader.
+- Keep all cases in feimage_reference_target_type_test.go; do not add another test file.
+- Preserve bounded decoding and fail-closed behavior. The existing implementation enforces embedded SVG byte budgets and strict Base64 decoding; this increment adds regression coverage rather than changing production code.
+- Runtime Go tests, size-budget boundary execution, and independent-renderer comparison remain pending.
+
+Status: negative source-level regression matrix committed on main. Next: L564 — exercise embedded SVG byte-budget boundaries at maxEmbeddedSVGResourceBytes (exact limit, one byte over, Base64 and percent-encoded forms), and verify resource-budget release after malformed payloads and nested-render failures.
