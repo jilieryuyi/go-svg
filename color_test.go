@@ -1488,3 +1488,34 @@ func TestCSSNamespaceQualifiedUniversalTypeSelectors(t *testing.T) {
 		}
 	}
 }
+
+
+func TestCSSDefaultNamespaceAppliesInsideFunctionalSelectorLists(t *testing.T) {
+	const svgNS = "http://www.w3.org/2000/svg"
+	cases := []struct { selector, want string }{
+		{":is(rect, circle)", ":is({"+svgNS+"}rect, {"+svgNS+"}circle)"},
+		{":not(g > rect)", ":not({"+svgNS+"}g > {"+svgNS+"}rect)"},
+		{":where(.shape, path)", ":where(.shape, {"+svgNS+"}path)"},
+		{":nth-child(2 of rect, .pick)", ":nth-child(2 of {"+svgNS+"}rect, .pick)"},
+	}
+	for _, tc := range cases {
+		got, ok := applyCSSDefaultNamespace(tc.selector, svgNS)
+		if !ok || got != tc.want { t.Errorf("applyCSSDefaultNamespace(%q) = %q, %v; want %q", tc.selector, got, ok, tc.want) }
+	}
+}
+
+func TestCSSNamespacePrefixHexEscapesAndMalformedEscapes(t *testing.T) {
+	namespaces := map[string]string{"svg": "http://www.w3.org/2000/svg"}
+	got, ok := resolveCSSNamespaceSelectors("s\\76 g|r\\65 ct", namespaces)
+	if !ok || got != "{http://www.w3.org/2000/svg}rect" { t.Errorf("hex-escaped namespace selector = %q, %v", got, ok) }
+	for _, selector := range []string{"s\\|rect", "s\\", "s\\0|rect"} {
+		if _, ok := resolveCSSNamespaceSelectors(selector, namespaces); ok { t.Errorf("malformed or unresolved namespace selector %q unexpectedly resolved", selector) }
+	}
+}
+
+func TestCSSDefaultNamespaceDoesNotRewriteAttributeSelectors(t *testing.T) {
+	const svgNS = "http://www.w3.org/2000/svg"
+	got, ok := applyCSSDefaultNamespace("[href]:is(a[href], .external)", svgNS)
+	want := "[href]:is({"+svgNS+"}a[href], .external)"
+	if !ok || got != want { t.Errorf("default namespace rewrite = %q, %v; want %q", got, ok, want) }
+}
