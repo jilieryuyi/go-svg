@@ -6950,3 +6950,28 @@ func TestMarkerReferencePercentagesAcrossMarkerUnits(t *testing.T) {
 		if got!=want {t.Fatalf("equivalent markerUnits percentage references differ at (%d,%d): got %#v want %#v",x,y,got,want)}
 	}}
 }
+
+
+// L536 — non-scaling-stroke keeps the marker viewport and reference point fixed in device space.
+func TestMarkerNonScalingStrokeReferenceAndViewportUnderNonUniformScale(t *testing.T) {
+	render := func(transform, pathData string) (image.Image,error) {
+		src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30">
+			<defs><marker id="fixed-marker" markerWidth="6" markerHeight="6"
+				viewBox="0 0 6 6" refX="0" refY="3" orient="0">
+				<rect width="6" height="6" fill="red"/></marker></defs>
+			<path transform="`+transform+`" d="`+pathData+`" fill="none"
+				stroke="none" stroke-width="1" vector-effect="non-scaling-stroke"
+				marker-end="url(#fixed-marker)"/>
+		</svg>`)
+		return Render(src,Options{Width:40,Height:30})
+	}
+	plain,err:=render("translate(4 4)","M4 12 H8")
+	if err!=nil {t.Fatalf("Render(reference marker): %v",err)}
+	scaled,err:=render("translate(4 4) scale(2 3)","M2 4 H4")
+	if err!=nil {t.Fatalf("Render(non-uniformly transformed marker): %v",err)}
+	for y:=0;y<30;y++ {for x:=0;x<40;x++ {
+		got:=color.NRGBAModel.Convert(scaled.At(x,y)).(color.NRGBA)
+		want:=color.NRGBAModel.Convert(plain.At(x,y)).(color.NRGBA)
+		if got!=want {t.Fatalf("non-scaling marker differs under non-uniform host scale at (%d,%d): got %#v want %#v",x,y,got,want)}
+	}}
+}
