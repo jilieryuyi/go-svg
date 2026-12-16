@@ -2389,3 +2389,65 @@ func TestArcMarkerCompactFlagsRenderLikeSeparatedFlags(t *testing.T) {
 		})
 	}
 }
+
+// L450 — zero-radius arcs use line tangents for Marker placement.
+func TestZeroRadiusArcMarkersRenderLikeEquivalentLine(t *testing.T) {
+	render := func(pathData string) []byte {
+		t.Helper()
+		src := []byte(fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="42" viewBox="0 0 48 42">
+			<defs>
+				<marker id="start" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8"
+					viewBox="0 0 8 8" refX="0" refY="4" orient="auto-start-reverse">
+					<path d="M0 0 L8 4 L0 8 Z" fill="red"/>
+				</marker>
+				<marker id="end" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8"
+					viewBox="0 0 8 8" refX="0" refY="4" orient="auto">
+					<path d="M0 0 L8 4 L0 8 Z" fill="blue"/>
+				</marker>
+			</defs>
+			<path d="%s" fill="none" stroke="none" marker-start="url(#start)" marker-end="url(#end)"/>
+		</svg>`, pathData))
+		img, err := Render(src, Options{Width: 48, Height: 42})
+		if err != nil {
+			t.Fatalf("Render(path=%q): %v", pathData, err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+
+	arc := render("M12 10 A0 7 35 1 0 30 28")
+	line := render("M12 10 L30 28")
+	if !bytes.Equal(arc, line) {
+		t.Fatal("zero-radius arc Marker placement differs from the equivalent straight-line segment")
+	}
+}
+
+// L450 — coincident-endpoint arcs contribute no marker direction or geometry.
+func TestCoincidentEndpointArcMarkersRenderLikeMoveOnlyPath(t *testing.T) {
+	render := func(pathData string) []byte {
+		t.Helper()
+		src := []byte(fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="28" viewBox="0 0 32 28">
+			<defs>
+				<marker id="start" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8"
+					viewBox="0 0 8 8" refX="0" refY="4" orient="auto-start-reverse">
+					<path d="M0 0 L8 4 L0 8 Z" fill="red"/>
+				</marker>
+				<marker id="end" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8"
+					viewBox="0 0 8 8" refX="0" refY="4" orient="auto">
+					<path d="M0 0 L8 4 L0 8 Z" fill="blue"/>
+				</marker>
+			</defs>
+			<path d="%s" fill="none" stroke="none" marker-start="url(#start)" marker-end="url(#end)"/>
+		</svg>`, pathData))
+		img, err := Render(src, Options{Width: 32, Height: 28})
+		if err != nil {
+			t.Fatalf("Render(path=%q): %v", pathData, err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+
+	arc := render("M12 10 A14 9 35 1 0 12 10")
+	moveOnly := render("M12 10")
+	if !bytes.Equal(arc, moveOnly) {
+		t.Fatal("coincident-endpoint arc changed the start/end Marker output from a move-only path")
+	}
+}
