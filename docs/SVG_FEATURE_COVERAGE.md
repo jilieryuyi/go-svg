@@ -112,3 +112,8 @@ The following SVG feature families have not yet been systematically compared aga
 | Area | Status | Current evidence | Remaining work |
 |---|---|---|---|
 | Direct versus symbol-`use` parity for `preserveAspectRatio="xMaxYMax slice"` with Filter + Mask + clipPath | Covered (authored; unexecuted) | `use_nested_svg_nondefault_viewbox_effect_parity_render_test.go` — `TestUseSymbolViewBoxSliceAlignmentMatchesDirectNestedSVGEffects` | Execute; add remaining slice alignments, meet/none matrix, transformed slice, and symbol width/height overrides |
+
+
+| Area | Status | Current evidence | Remaining work |
+|---|---|---|---|
+| Symbol width/height geometry defaults with explicit use width/height override | Covered (authored; unexecuted) | `use_symbol_geometry_size_override_test.go` — `TestUseSymbolGeometrySizeDefaultsAndUseOverrides` | Execute; add width-only/height-only, percentage, zero/negative, CSS/XML attribute precedence, and viewBox alignment cases |
