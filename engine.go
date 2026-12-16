@@ -4803,7 +4803,9 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 		w, h, sizeErr := svgImageConcreteSize(svgGeometryProperty(n, "width"), svgGeometryProperty(n, "height"), viewportWidth, viewportHeight,
 			shapeStyle.fontSize, rootFontSize, intrinsicWidth, intrinsicHeight)
 		if sizeErr != nil {
-			if svgImageDimensionIsAuto(svgGeometryProperty(n, "width")) || svgImageDimensionIsAuto(svgGeometryProperty(n, "height")) {
+			if svgImageDimensionIsAuto(svgGeometryProperty(n, "width")) || svgImageDimensionIsAuto(svgGeometryProperty(n, "height")) ||
+				svgDimensionIsNegative(svgGeometryProperty(n, "width"), viewportWidth, shapeStyle.fontSize, rootFontSize) ||
+				svgDimensionIsNegative(svgGeometryProperty(n, "height"), viewportHeight, shapeStyle.fontSize, rootFontSize) {
 				if strings.TrimSpace(n.attrs["href"]) == "" && strings.TrimSpace(n.attrs["xlink:href"]) == "" { return floatBounds{}, nil }
 			}
 			return floatBounds{}, sizeErr
