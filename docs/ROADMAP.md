@@ -5814,3 +5814,27 @@ Next:
 2. Audit other value-based href fallback sites; attribute-presence precedence must be consistent across every consumer.
 3. Add percent-encoded and malformed fragment cases for Marker, ClipPath, Mask, and Filter URL references.
 4. Continue the SVG 1.1/SVG 2 reference and value grammar matrix; do not infer full protocol coverage from these targeted fixes.
+
+### feImage href attribute-presence regression matrix — tenth slice
+
+The cross-consumer audit confirmed that Gradient, Pattern, and feImage already use attribute-presence precedence, while the recent use fix brought both rendering and geometry-bound calculation into line. The feImage helper filterImageHref explicitly documents this contract; this slice adds a focused table-driven regression suite so the behavior cannot silently regress.
+
+Added filter_href_attribute_precedence_test.go covering:
+- Non-empty SVG 2 href overriding XLink.
+- Explicitly empty href suppressing XLink fallback.
+- Whitespace-only href suppressing XLink fallback after trimming.
+- XLink fallback only when SVG 2 href is absent.
+- Both attributes absent.
+
+Audit status:
+- use: fixed in render and geometry-bound consumers; render/bounds regressions added.
+- Gradient: attribute-presence precedence already implemented.
+- Pattern: attribute-presence precedence already implemented.
+- feImage: centralized helper already implements attribute-presence precedence; regression matrix added.
+- Marker uses CSS marker references rather than href inheritance; continue with CSS URL grammar and fragment decoding coverage.
+- ClipPath and Mask are resolved through the shared URL-reference pipeline; continue validating namespace and malformed-reference behavior at their consumer boundaries.
+
+Next:
+1. Add consumer-level rendering tests proving feImage explicit empty href does not load a valid XLink fallback target.
+2. Inspect shared URL reference parsing for malformed escapes, whitespace, quoting, and CSS escapes across fill/stroke, clip-path, mask, filter, and marker properties.
+3. Continue protocol coverage inventory against SVG 1.1 and SVG 2; no percentage-complete claim until measured by a traceable feature matrix.
