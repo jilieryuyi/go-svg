@@ -7807,3 +7807,13 @@ L520 Pattern and cleanup-stack follow-up: added `TestMarkerNestedUseContextFillP
 - Acceptance remains blocked on local Go execution and independent renderer evidence. GitHub Actions runner allocation remains waived as requested.
 
 L521 implementation update (2026-12-16): added `TestMarkerNestedUseContextStrokePreservesHostPattern` in the existing `marker_test.go`. Two sibling path hosts provide red and blue userSpaceOnUse Pattern strokes; Marker content passes context-stroke through two nested `<use>` instances to a stroked rectangle. Pixel-region assertions require each marker instance to retain its own host Pattern color. No new test file and no production change were made because source inspection did not establish a production defect. Runtime tests and browser comparison remain unexecuted; the fixture is authored, not accepted.
+
+ 
+## L522 — Marker Pattern coordinate context under transformed hosts (2026-12-16)
+
+- Add the transformed-host context-fill Pattern regression to the existing marker_test.go, including nested <use> and a non-identity Pattern transform.
+- Keep Marker tests consolidated; no new test file.
+- Next cover the matching context-stroke path, Pattern tile/clipping edges, and error/depth cleanup.
+- Do not claim acceptance until focused/full Go execution and independent browser/reference-renderer comparison have been recorded.
+
+Status: source-level regression authored; runtime and renderer parity are unverified. GitHub Actions runner-allocation errors remain deferred as requested.
