@@ -212,9 +212,6 @@ func radialGradientFocalCircleParameter(x, y, cx, cy, fx, fy, r, fr float64) (fl
 		!finiteMatrixValue(r) || !finiteMatrixValue(fr) {
 		return 0, false
 	}
-	scale := math.Max(math.Max(math.Abs(x), math.Abs(y)),
-		math.Max(math.Max(math.Abs(cx), math.Abs(cy)),
-			math.Max(math.Max(math.Abs(fx), math.Abs(fy)), math.Max(r, fr))))
 	if r < 0 || fr < 0 {
 		return 0, false
 	}
@@ -224,7 +221,7 @@ func radialGradientFocalCircleParameter(x, y, cx, cy, fx, fy, r, fr float64) (fl
 		!finiteMatrixValue(vx) || !finiteMatrixValue(vy) {
 		return 0, false
 	}
-	scale = math.Max(math.Max(math.Abs(qx), math.Abs(qy)),
+	scale := math.Max(math.Max(math.Abs(qx), math.Abs(qy)),
 		math.Max(math.Max(math.Abs(vx), math.Abs(vy)), math.Max(r, fr)))
 	if scale == 0 {
 		return 0, true
