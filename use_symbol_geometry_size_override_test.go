@@ -244,3 +244,34 @@ func TestUseSymbolPercentageXAndYResolveAgainstContainingViewport(t *testing.T) 
 		}
 	}
 }
+
+func TestUsePercentagePositionUsesNearestNestedSVGViewBox(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8" viewBox="0 0 16 8">
+		<defs>
+			<symbol id="nested-position" width="8" height="4" viewBox="0 0 2 2" preserveAspectRatio="none">
+				<rect width="2" height="2" fill="lime"/>
+			</symbol>
+		</defs>
+		<svg x="0" y="0" width="8" height="4" viewBox="0 0 16 8" preserveAspectRatio="none">
+			<use href="#nested-position" x="50%" y="50%"/>
+		</svg>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 16, 8
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render(use percentage position in nested viewBox): %v", err)
+	}
+	for _, p := range [][2]int{{4, 2}, {5, 2}} {
+		got := color.NRGBAModel.Convert(img.At(p[0], p[1])).(color.NRGBA)
+		if got.G < 200 || got.R > 30 || got.B > 30 || got.A < 240 {
+			t.Errorf("nested viewport percentage use pixel %v = %#v, want opaque lime", p, got)
+		}
+	}
+	for _, p := range [][2]int{{3, 2}, {6, 2}, {4, 3}} {
+		got := color.NRGBAModel.Convert(img.At(p[0], p[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("pixel %v = %#v, want transparent outside nested percentage-positioned symbol", p, got)
+		}
+	}
+}
