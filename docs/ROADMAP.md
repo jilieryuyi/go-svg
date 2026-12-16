@@ -6107,3 +6107,9 @@ The fixture is authored and committed but not executed. It is one nested-use inh
 Added `TestNestedUseContextPaintUsesNearestExplicitUsePaint`. The inner `<use>` explicitly supplies green fill and yellow stroke, while the outer `<use>` supplies blue/red. The symbol uses `context-fill` and `context-stroke`; assertions target the nearest inner use's paints.
 
 The test is authored and committed but not executed. It covers solid-color nearest-context selection only. Next: cover context paint-server references and invalid/cyclic references through nested use, then execute the accumulated context-paint subset.
+
+### SVG protocol increment — L298 context-fill gradient paint server
+
+Added `TestNestedUseContextFillPreservesGradientPaintServer`. The use instance supplies a linear-gradient fill, while the referenced symbol paints its geometry with `context-fill`. Pixel samples check the red and blue ends of the gradient, guarding against losing the paint-server reference during context propagation.
+
+The test is authored and committed but not executed. Next: cover context-stroke gradients and userSpaceOnUse paint-server coordinate frames.
