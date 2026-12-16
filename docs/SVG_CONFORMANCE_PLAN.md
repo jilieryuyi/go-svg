@@ -4739,3 +4739,8 @@ Next: L489 — cover leading/trailing zero-length segments at open-subpath endpo
 Added three marker-orientation regression tests for leading zero-length segments at an open start, trailing zero-length segments at an open end, and the positive-X fallback at an all-zero-length open end. The tests follow SVG 2 path directionality and marker rendering rules. Production code unchanged; tests authored but not executed.
 
 Next: L490 — verify tangent lookup isolation across moveto boundaries and wrapping at closed-subpath seams with adjacent zero-length segments.
+
+
+## L491 — Basic-shape marker orientation parity (2026-12-16)
+
+Added `TestRenderSVGBasicShapeMarkerOrientationMatchesEquivalentPath` to the existing `marker_test.go`. For line, polyline, polygon, rectangle, circle, and ellipse, the test compares complete rendered rasters against explicitly equivalent Path geometry for `marker-start`, `marker-mid`, and `marker-end`, using asymmetric marker artwork with `orient="auto"`. This checks both marker vertex selection and automatic tangent resolution without creating another test file. Status: authored, not executed; no production change is claimed. If a parity mismatch appears when tests are run, trace basic-shape path construction and marker dispatch before changing implementation. Next: extend equivalent-geometry parity to `auto-start-reverse` and explicit orientation angles, then inspect zero/degenerate basic-shape dimensions. Independent renderer comparison and Go execution remain outstanding; GitHub CI runner failures remain deferred.
