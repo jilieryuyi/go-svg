@@ -6885,3 +6885,18 @@ Plan:
 6. Record unsupported or context-dependent cases explicitly. Keep protocol status Partial until runtime and standards-based conformance evidence is available.
 
 Acceptance: no contradictory behavior between inferred output size and root viewport rendering; explicit tests for zero, negative, missing, absolute, and percentage dimensions; no new test file.
+
+
+L417 implementation update (2026-12-16): added a shared root-dimension fallback used by both public output-size inference and root render viewport setup. A zero absolute root width/height (including CSS px and absolute-unit zero) or zero percentage disables painting even when a viewBox exists. Negative root dimensions are treated as invalid CSS sizes and fall back rather than becoming negative viewport extents. Percentage values are not used as intrinsic dimensions; the viewBox remains the ratio fallback when available. Added grouped public-API regressions to the existing `svg2image_test.go` for zero width, zero height, zero percent, and negative dimensions with/without viewBox. No new test file. Runtime tests, gofmt, vet, and independent renderer comparison remain unexecuted.
+
+## 2026-12-16 — L418 root SVG CSS sizing cascade
+
+Plan:
+
+1. Audit whether root `width` / `height` presentation attributes are overridden by CSS declarations from stylesheets and inline `style`, as required by SVG/CSS presentation attribute cascade.
+2. Reuse the existing CSS cascade resolver where safe; do not create a second independent parser for width/height values.
+3. Define how invalid CSS width/height declarations fall back to presentation attributes, and how absolute lengths, percentages, `auto`, and unsupported functions behave without an external containing block.
+4. Add grouped public-API regressions in existing `svg2image_test.go` for inline style, stylesheet specificity/order, presentation-attribute fallback, and zero-sized computed dimensions.
+5. Update coverage evidence precisely; keep runtime validation status separate from authored tests.
+
+Acceptance: root intrinsic sizing and root render suppression consume the same resolved CSS width/height values; stylesheet and inline declarations follow the existing cascade rules; unsupported computed values do not silently become arbitrary dimensions.
