@@ -5459,3 +5459,12 @@ Added `filter_nested_transform_analysis_test.go` with rotated-offset, sheared/no
 Status: source audit and focused test source committed directly to `main`. Go execution and independent-renderer comparisons remain pending. No production allocation behavior was changed; destination-sized Filter surfaces remain the correctness baseline.
 
 Next L268: add public-`Render` regressions for Filter on transformed Groups and `use` instances, including non-commuting parent/target transforms, nested SVG `viewBox` mapping, rotated/skewed viewport clips, and Filter output that expands across a viewport or Mask boundary. Then define and test one explicit target-to-device transform contract for the reverse planner. Keep allocation integration deferred until every primitive dependency and every nested clipping boundary is either proven bounded or forces the full-surface fallback.
+
+
+## SVG protocol increment — L268 transformed Group Filter regression
+
+Added `filter_group_transform_render_test.go` with a public-`Render` fixture for a Filter attached directly to a translated Group. The test checks that the Filter Region follows the target's local transform, that the interior is painted by `feFlood`, and that pixels immediately outside the translated region remain transparent.
+
+This is the first L268 integration fixture; it does not yet cover non-commuting transforms, `use` instances, nested SVG viewBox mapping, or Filter expansion across Mask/viewport boundaries. The test source is committed but has not been executed. No production rendering or allocation code was changed.
+
+Next: extend L268 with transformed `use` and nested viewport cases, then compare equivalent composed transforms and audit clip ordering. Keep destination-sized Filter intermediates until all supported and unsupported dependency paths have explicit conservative behavior.
