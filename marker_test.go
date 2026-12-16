@@ -4191,3 +4191,37 @@ func TestRenderMarkersOnInvalidNegativeBasicShapesReturnsGeometryError(t *testin
 		})
 	}
 }
+
+
+// L497 — basic-shape markers under element and ancestor transforms match equivalent Path geometry.
+func TestRenderBasicShapeMarkersUnderNestedTransformsMatchEquivalentPath(t *testing.T) {
+	render := func(geometry, property string) image.Image {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="40">
+			<defs><marker id="m" markerUnits="strokeWidth" markerWidth="5" markerHeight="5"
+				viewBox="0 0 5 5" refX="1" refY="2.5" orient="auto-start-reverse">
+				<path d="M0 0 L5 2.5 L0 5 Z" fill="red"/>
+			</marker></defs>
+			<g transform="translate(8 5) rotate(17 14 12)">
+				<g transform="matrix(1.1 0.25 0.15 0.9 2 1)">
+					` + geometry + ` fill="none" stroke="black" stroke-width="1.5"
+						marker-start="url(#m)" marker-mid="url(#m)" marker-end="url(#m)" ` + property + `
+				</g>
+			</g>
+		</svg>`)
+		img, err := Render(src, Options{Width: 48, Height: 40})
+		if err != nil {
+			t.Fatalf("Render() geometry %q property %q: %v", geometry, property, err)
+		}
+		return img
+	}
+	rect := `<rect x="7" y="6" width="14" height="12" transform="skewX(9)"/>`
+	path := `<path d="M7 6 H21 V18 H7 Z" transform="skewX(9)"/>`
+	for _, property := range []string{"marker-start", "marker-mid", "marker-end"} {
+		t.Run(property, func(t *testing.T) {
+			got := render(rect, property)
+			want := render(path, property)
+			assertMarkerImagesEqual(t, got, want, "nested affine transforms "+property+" rect versus equivalent path")
+		})
+	}
+}
