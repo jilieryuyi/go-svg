@@ -152,26 +152,32 @@ func svgFilterRequiredPrimitiveDependencies(filter *svgNode, outputPrimitive int
 	if err != nil {
 		return nil, err
 	}
-	if outputPrimitive < 0 {
+	primitiveCount := 0
+	for _, primitive := range filter.children {
+		if primitive.name == "title" || primitive.name == "desc" || primitive.name == "metadata" || strings.EqualFold(nodeProperty(primitive, "display"), "none") {
+			continue
+		}
+		primitiveCount++
+	}
+	if outputPrimitive < 0 || outputPrimitive >= primitiveCount {
 		return nil, fmt.Errorf("invalid SVG filter output primitive index")
 	}
 	reachable := map[int]bool{outputPrimitive: true}
+	visitedEdges := make(map[int]bool)
 	selected := make([]svgFilterDependency, 0, len(plan))
 	for changed := true; changed; {
 		changed = false
-		for _, dependency := range plan {
-			if !reachable[dependency.PrimitiveIndex] {
+		for edgeIndex, dependency := range plan {
+			if !reachable[dependency.PrimitiveIndex] || visitedEdges[edgeIndex] {
 				continue
 			}
+			visitedEdges[edgeIndex] = true
 			selected = append(selected, dependency)
 			if dependency.SourceIndex >= 0 && !reachable[dependency.SourceIndex] {
 				reachable[dependency.SourceIndex] = true
 				changed = true
 			}
 		}
-	}
-	if !reachable[outputPrimitive] {
-		return nil, fmt.Errorf("invalid SVG filter output primitive index")
 	}
 	return selected, nil
 }
