@@ -37982,3 +37982,20 @@ func TestSVGFilterRequiredPrimitiveInputRegionsClippedUsesFullWrappedSamplingInp
 		})
 	}
 }
+
+
+// L586: transformed DropShadow bounds must include both the direct input and
+// the offset/anisotropically blurred input, with outward rounding at negative
+// origins under a sheared target transform.
+func TestSVGFilterPrimitiveRequiredInputBoundsDropShadowShearedNegativeOrigin(t *testing.T) {
+	primitive := &svgNode{name: "feDropShadow", attrs: map[string]string{
+		"dx": "2", "dy": "-1", "stdDeviation": "0.5 1",
+	}}
+	output := image.Rect(-7, -5, -6, -4)
+	transform := matrix{a: 1, b: 0.5, c: 0.25, d: 1}
+	got, ok, err := filterPrimitiveRequiredInputBounds(primitive, output, transform)
+	want := image.Rect(-12, -9, -5, 1)
+	if err != nil || !ok || got != want {
+		t.Fatalf("required bounds = %v supported=%v err=%v; want direct-plus-shadow union %v", got, ok, err, want)
+	}
+}
