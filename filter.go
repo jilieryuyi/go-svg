@@ -1984,7 +1984,10 @@ func inspectFilterImageDataURI(uri string) ([]byte, image.Config, error) {
 		if len(payload) > base64.StdEncoding.EncodedLen(maxFilterImageDataBytes)+4 {
 			return nil, image.Config{}, fmt.Errorf("SVG feImage data URI exceeds encoded size limit")
 		}
-		data, err = base64.StdEncoding.DecodeString(payload)
+		if strings.ContainsAny(payload, "\r\n") {
+			return nil, image.Config{}, fmt.Errorf("invalid SVG feImage base64 data: line breaks are not permitted")
+		}
+		data, err = base64.StdEncoding.Strict().DecodeString(payload)
 		if err != nil {
 			return nil, image.Config{}, fmt.Errorf("invalid SVG feImage base64 data: %w", err)
 		}
