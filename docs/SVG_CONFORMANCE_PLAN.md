@@ -3704,3 +3704,9 @@ Added `TestNestedUseComposesOuterAndInnerTransformsInInstanceOrder`. The outer `
 No production change made. Test committed, not executed.
 
 Next: nested-use context-fill/context-stroke and inherited style.
+
+### L296 — context paints and inherited style through nested use (2026-12-16)
+
+Added `TestNestedUseInheritsComputedPaintForContextFillAndContextStroke` in `nested_use_context_paint_inheritance_test.go`. An outer `<use>` supplies computed blue fill and red stroke; its referenced target is another `<use>`, which instantiates a symbol whose rectangle uses `context-fill` and `context-stroke`. Pixel assertions distinguish inherited context fill, context stroke, and transparent exterior.
+
+This is a targeted regression fixture, not full nested-use style conformance. It is committed but not executed; no production behavior change is claimed. Next audit the nearest-use context override rule, explicit inner-use paint overrides, paint-server references, and style properties beyond fill/stroke. Then execute the nested-use and context-paint suites.
