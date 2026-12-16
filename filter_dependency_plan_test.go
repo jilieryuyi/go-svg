@@ -69,3 +69,30 @@ func TestSVGFilterDependencyPlanRejectsInvalidFilter(t *testing.T) {
 		t.Fatal("expected non-filter node to be rejected")
 	}
 }
+
+func TestSVGFilterRequiredPrimitiveDependenciesWalksBackwards(t *testing.T) {
+	filter := &svgNode{name: "filter", children: []*svgNode{
+		{name: "feGaussianBlur", attrs: map[string]string{"result": "blurred"}},
+		{name: "feOffset", attrs: map[string]string{"in": "blurred", "result": "shifted"}},
+		{name: "feFlood", attrs: map[string]string{"result": "independent"}},
+		{name: "feBlend", attrs: map[string]string{"in": "shifted", "in2": "independent"}},
+	}}
+	got, err := svgFilterRequiredPrimitiveDependencies(filter, 3)
+	if err != nil { t.Fatal(err) }
+	want := []svgFilterDependency{
+		{PrimitiveIndex: 3, SourceIndex: 1, InputName: "shifted"},
+		{PrimitiveIndex: 3, SourceIndex: 2, InputName: "independent"},
+		{PrimitiveIndex: 1, SourceIndex: 0, InputName: "blurred"},
+		{PrimitiveIndex: 0, SourceIndex: -1, InputName: "CURRENT"},
+	}
+	if !reflect.DeepEqual(got, want) { t.Fatalf("reverse dependencies = %#v; want %#v", got, want) }
+}
+
+func TestSVGFilterRequiredPrimitiveDependenciesRejectsInvalidIndex(t *testing.T) {
+	filter := &svgNode{name: "filter", children: []*svgNode{{name: "feFlood"}}}
+	for _, index := range []int{-1, 1} {
+		if _, err := svgFilterRequiredPrimitiveDependencies(filter, index); err == nil {
+			t.Fatalf("expected output primitive index %d to fail", index)
+		}
+	}
+}
