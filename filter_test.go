@@ -37999,3 +37999,48 @@ func TestSVGFilterPrimitiveRequiredInputBoundsDropShadowShearedNegativeOrigin(t 
 		t.Fatalf("required bounds = %v supported=%v err=%v; want direct-plus-shadow union %v", got, ok, err, want)
 	}
 }
+
+
+// L586: the remaining local-footprint primitives must preserve conservative
+// bounds under a shear and negative origins, not just under axis-aligned
+// transforms. The table deliberately mixes kernel expansion, bilinear
+// displacement fringe, and inverse offset translation.
+func TestSVGFilterPrimitiveRequiredInputBoundsShearedLocalFootprints(t *testing.T) {
+	output := image.Rect(-7, -5, -6, -4)
+	transform := matrix{a: 1, b: 0.5, c: 0.25, d: 1}
+	tests := []struct {
+		name      string
+		primitive *svgNode
+		want      image.Rectangle
+	}{
+		{
+			name: "fractional morphology radius rounds before shear",
+			primitive: &svgNode{name: "feMorphology", attrs: map[string]string{
+				"radius": "1.5 0.5", "operator": "dilate",
+			}},
+			want: image.Rect(-10, -7, -3, -2),
+		},
+		{
+			name: "displacement includes bilinear fringe after shear",
+			primitive: &svgNode{name: "feDisplacementMap", attrs: map[string]string{
+				"scale": "3", "xChannelSelector": "R", "yChannelSelector": "G",
+			}},
+			want: image.Rect(-11, -10, -2, 1),
+		},
+		{
+			name: "fractional offset is inverse-transformed and rounded outward",
+			primitive: &svgNode{name: "feOffset", attrs: map[string]string{
+				"dx": "1.5", "dy": "-0.5",
+			}},
+			want: image.Rect(-9, -6, -7, -4),
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, ok, err := filterPrimitiveRequiredInputBounds(tc.primitive, output, transform)
+			if err != nil || !ok || got != tc.want {
+				t.Fatalf("required bounds = %v supported=%v err=%v; want %v", got, ok, err, tc.want)
+			}
+		})
+	}
+}
