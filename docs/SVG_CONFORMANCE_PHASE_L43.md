@@ -59,3 +59,10 @@ After L43, continue the S0 clause inventory and close the existing unverified ac
 - The new pixel fixtures require each host to retain its own context-stroke (red versus blue), while recursive re-entry terminates safely.
 - No new test file and no production-code change in this slice. The cases are source-authored and committed; Go execution, full-suite validation, and independent renderer comparison remain pending.
 - Follow-up still required: explicit maximum-depth boundary and error-path cleanup through nested <use> plus Marker references. Do not treat the cycle fixtures as proof of full SVG reference-depth conformance.
+
+
+#### L519 implementation — shared reference-depth accounting
+
+- Production change: Marker traversal now consults the common active reference-depth counter, including active `<use>`, `<clipPath>`, Mask, and Filter reference stacks, instead of counting only the shared use/Marker map.
+- Regression: a Marker chain nested under `<clipPath>` must fail at the aggregate depth limit with `ErrDocumentTooComplex`; temporary pixel allocations and mask/filter stacks must unwind.
+- Test remains consolidated in `marker_test.go`. The source is committed but not yet executed; full-suite and independent reference-renderer checks remain outstanding.
