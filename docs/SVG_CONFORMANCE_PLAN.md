@@ -5509,3 +5509,10 @@ Status: **Implemented — unverified**. Next combine transformed `use` ancestors
 **Scope:** validate endpoint tangent direction immediately below and above the 180-degree arc-selection boundary for both sweep directions. Repeat with very small, unit, and very large finite radii to detect scale-dependent numerical instability.
 
 **Progress:** added TestArcMarkerTangentsRemainStableNearSemicircleAcrossScales to marker_test.go. It checks four combinations of semicircle-adjacent arc selection, rotated ellipse derivatives, and scale factors 1e-150, 1, and 1e150 with normalized direction comparisons. **Status: Implemented — unverified.** No production change was made without a demonstrated mismatch. Runtime test, gofmt, full tests, vet, and independent SVG renderer comparison remain required. Next audit high eccentricity and automatic radii-correction boundaries.
+
+
+## S4 marker directionality plan — L170 (2026-12-17)
+
+**Scope:** validate arc endpoint tangent direction for highly eccentric ellipses, including both wide and tall major-axis orientations and endpoints near ellipse extrema.
+
+**Progress:** added TestArcMarkerTangentsRemainStableForHighlyEccentricEllipses to marker_test.go. It covers a 1e12 radius ratio, two axis orientations, rotated ellipses, and independent parametric derivative comparisons. **Status: Implemented — unverified.** No production change is claimed. Next test automatic radii-correction feasibility boundaries.
