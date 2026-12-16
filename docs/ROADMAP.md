@@ -7357,3 +7357,15 @@ Next Path/Marker conformance increment. Keep all parser regressions in the exist
 - Follow with focused review of the flattening depth cap, extreme-coordinate distance arithmetic, and aggregate accounting across multiple curve commands/subpaths. Only change production behavior when a concrete mismatch is demonstrated.
 
 Status: source-level regressions added to the existing `path_parser_test.go` for extreme finite collinear quadratic/cubic curves, non-finite output prevention, and strict point-budget exhaustion in both flatteners. The parser-level cases also verify finite extreme curves remain accepted. No production mismatch has yet been demonstrated, so implementation code was left unchanged. Go tests, `go vet ./...`, and independent SVG reference-renderer comparisons remain unverified and must not be reported as passing until actually run. GitHub Actions runner-allocation failures remain temporarily waived as requested. Next: inspect aggregate point accounting across multiple curve commands/subpaths and validate the depth-18 fallback semantics.
+
+
+## 2026-12-16 — L471 extreme-distance arithmetic and curve subdivision depth
+
+Continue in the existing Path conformance files; no new test file.
+
+- Lock down pointLineDistance for finite coordinates spanning opposite float64 extremes, including small perpendicular offsets that must remain measurable after normalization.
+- Verify both quadratic and cubic flatteners honor the recursion-depth cap while still respecting the output point budget.
+- Exercise parser-level aggregate accounting across consecutive curve segments and independent subpaths where practical, asserting ErrDocumentTooComplex and no successful partial result.
+- Review the interaction between normalized distance, multiplication back by coordinate scale, midpoint arithmetic, and the depth-18 fallback. Fix production code only for a reproducible geometric or resource-bound violation.
+
+Status: planned. Previous L470 cases remain authored but unexecuted. Run focused Go tests and the full suite when an executable checkout is available; do not infer test success from successful GitHub file commits.
