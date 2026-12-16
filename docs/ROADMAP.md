@@ -8338,4 +8338,13 @@ Status: source-level regression committed on main. Runtime Go tests, `go vet ./.
 
 Status: source-level regression committed on main. Runtime Go tests, `go vet ./...`, and reference-renderer comparisons remain pending; this stage is not runtime-verified.
 
-Next: L575 — filter primitive subregion numeric edge cases and validation. Cover zero/negative dimensions, fractional boundaries, percentage values outside 0–100%, very large finite values, malformed units, and validation behavior when the target/filter/primitive region is empty. Verify fail-closed clipping and no destination mutation on invalid input. Group all additions in `filter_test.go`.
+## L575 — filter primitive subregion numeric edge cases (2026-12-16)
+
+- Added grouped `filter_test.go` cases for negative percentages, percentages above 100%, zero width, negative height, and very large finite coordinates/dimensions.
+- Verified expected region semantics at the source-test level: non-positive dimensions produce an empty region, while out-of-range and very large finite regions are clipped to the active viewport/filter bounds.
+- Existing tests already cover malformed numeric strings and empty-target validation. No production change was made because this audit did not establish a concrete implementation defect.
+- Kept all coverage in `filter_test.go`; no new test file was created.
+
+Status: source-level regression committed on main. Runtime Go tests, `go vet ./...`, and reference-renderer comparisons remain pending; this stage is not runtime-verified.
+
+Next: L576 — end-to-end filter subregion compositing and isolation. Verify that pixels outside each primitive subregion are cleared without leaking prior intermediate-surface contents, that named results retain declared regions across reuse/redefinition, and that invalid primitive geometry does not partially mutate caller-visible output. Keep tests in `filter_test.go` and change implementation only for a reproduced leak or spec mismatch.
