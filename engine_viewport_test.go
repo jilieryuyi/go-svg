@@ -3025,3 +3025,24 @@ func TestSVGNegativeDimensionsResolveAsHostSpecificAuto(t *testing.T) {
 	if err != nil { t.Fatalf("negative rect bounds must not abort geometry measurement: %v", err) }
 	if bounds.valid { t.Errorf("negative rect bounds = %#v, want empty bounds", bounds) }
 }
+
+
+func TestSVGRadiiNegativeValuesResolveAsAuto(t *testing.T) {
+	for _, tc := range []struct {
+		name, rx, ry string
+		wantRX, wantRY float64
+	}{
+		{"negative rx copies ry", "-1px", "6px", 6, 6},
+		{"negative ry copies rx", "4px", "-1px", 4, 4},
+		{"both negative resolve to zero", "-1px", "-2px", 0, 0},
+		{"auto rx copies ry", "auto", "7px", 7, 7},
+		{"auto ry copies rx", "5px", "auto", 5, 5},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			rx, ry := svgEllipseRadii(tc.rx, tc.ry, 100, 100, 16, 16)
+			if rx != tc.wantRX || ry != tc.wantRY {
+				t.Errorf("radii = (%g,%g), want (%g,%g)", rx, ry, tc.wantRX, tc.wantRY)
+			}
+		})
+	}
+}
