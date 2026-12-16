@@ -1995,7 +1995,7 @@ func cssNthMatches(position, a, b int) bool {
 	return delta/a >= 0
 }
 func parseCSSNthExpression(raw string) (int,int,bool) {
-	s:=strings.ToLower(strings.ReplaceAll(strings.TrimSpace(raw)," ",""))
+	s:=strings.ToLower(strings.Join(strings.Fields(raw),""))
 	switch s {
 	case "odd": return 2,1,true
 	case "even": return 2,0,true
