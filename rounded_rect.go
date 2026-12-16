@@ -56,3 +56,33 @@ func roundedRectPath(x, y, width, height, rx, ry, tolerance float64) []pathPoint
 	)
 	return points
 }
+
+
+// roundedRectMarkerVertices returns the semantic path vertices used for SVG
+// marker placement. The raster outline is flattened for painting, but those
+// subdivision samples are not SVG path vertices and must not receive
+// marker-mid instances.
+func roundedRectMarkerVertices(x, y, width, height, rx, ry float64) []pathPoint {
+	if width <= 0 || height <= 0 || rx <= 0 || ry <= 0 {
+		return []pathPoint{
+			{x: x, y: y},
+			{x: x + width, y: y},
+			{x: x + width, y: y + height},
+			{x: x, y: y + height},
+			{x: x, y: y},
+		}
+	}
+	rx = math.Min(rx, width/2)
+	ry = math.Min(ry, height/2)
+	return []pathPoint{
+		{x: x + rx, y: y},
+		{x: x + width - rx, y: y},
+		{x: x + width, y: y + ry},
+		{x: x + width, y: y + height - ry},
+		{x: x + width - rx, y: y + height},
+		{x: x + rx, y: y + height},
+		{x: x, y: y + height - ry},
+		{x: x, y: y + ry},
+		{x: x + rx, y: y},
+	}
+}
