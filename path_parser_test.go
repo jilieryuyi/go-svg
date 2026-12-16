@@ -4493,3 +4493,13 @@ func TestStylesheetPropertyCascadeLayerOrdering(t *testing.T) {
   })
  }
 }
+
+func TestStylesheetPropertyCascadeRollback(t *testing.T) {
+ tests := []struct { name, stylesheet, want string; wantOK bool }{
+  {name:"revert-layer exposes previous layer", stylesheet:"@layer base { .shape { fill: red; } } @layer override { .shape { fill: revert-layer; } }", want:"red", wantOK:true},
+  {name:"revert-layer skips every declaration in winning layer", stylesheet:"@layer base { .shape { fill: red; } } @layer override { .shape { fill: blue; } .shape { fill: revert-layer; } }", want:"red", wantOK:true},
+  {name:"revert removes stylesheet author declaration", stylesheet:".shape { fill: red; } .shape { fill: revert; }", want:"revert", wantOK:true},
+  {name:"revert-layer on unlayered declaration removes unlayered layer", stylesheet:"@layer base { .shape { fill: red; } } .shape { fill: revert-layer; }", want:"red", wantOK:true},
+ }
+ for _,tc:=range tests{t.Run(tc.name,func(t *testing.T){root:=&svgNode{name:"svg",attrs:map[string]string{},children:[]*svgNode{}};style:=&svgNode{name:"style",text:tc.stylesheet,parent:root};root.children=append(root.children,style);n:=&svgNode{name:"path",parent:root,attrs:map[string]string{"class":"shape"}};got,ok,_,_,_,_,_:=stylesheetProperty(n,"fill");if ok!=tc.wantOK{t.Fatalf("found=%v want %v",ok,tc.wantOK)};if got!=tc.want{t.Fatalf("fill=%q want %q",got,tc.want)}})}
+}
