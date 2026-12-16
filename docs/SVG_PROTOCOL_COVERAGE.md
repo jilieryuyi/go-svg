@@ -2655,3 +2655,13 @@ Evidence is source-only until Go tests, gofmt, vet, and independent browser comp
 ### L389 — selector tokenizer robustness
 
 Hardened selector-list and functional-argument scanning for escaped delimiters, quoted strings, nested functions, and bounded nesting depth. Added grouped regressions to color_test.go without adding test files. Runtime validation remains outstanding.
+
+### L390 — CSS namespace selectors
+
+Added namespace-aware type and attribute selector resolution from @namespace declarations, including prefix, default, wildcard, and empty-namespace forms. Element namespace URIs are retained separately from local names; unqualified attribute matching remains namespace-free. Grouped regressions added to color_test.go.
+
+### L391 — stylesheet block scanner
+
+Rule block boundaries now account for nested braces, quoted strings, and escapes. Unsupported block at-rules are skipped as complete blocks, avoiding accidental parsing of nested declarations as top-level rules. Tests remain grouped in color_test.go.
+
+Implementation/test source is committed; runtime validation is pending.
