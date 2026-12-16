@@ -727,3 +727,11 @@ This slice does not claim complete closed-path marker conformance.
 | Feature slice | Status | Evidence | Remaining gap |
 |---|---|---|---|
 | Negative rect width/height and negative circle/ellipse radii do not proceed to marker rendering | Error-contract regression authored; unverified | `marker_test.go` — `TestRenderMarkersOnInvalidNegativeBasicShapesReturnsGeometryError` | Execute tests; compare invalid-value handling against SVG conformance/reference behavior |
+
+
+## L497 — Marker dispatch for rect, circle, and ellipse
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Rect/circle/ellipse dispatch generated geometry to Marker placement | Implemented; unverified | `engine.go` basic-shape branches now call `renderMarkers` with closed geometry | Run regression suite; validate orientation and closed-seam behavior |
+| Rect marker-start/mid/end under nested affine transforms match equivalent Path | Regression authored; unverified | `marker_test.go` — `TestRenderBasicShapeMarkersUnderNestedTransformsMatchEquivalentPath` | Execute tests and fix any geometry/tangent mismatch |
