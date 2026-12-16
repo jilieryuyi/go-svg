@@ -17047,3 +17047,67 @@ func TestPatternNestedUseReferenceDepthBoundary(t *testing.T) {
 		t.Fatalf("one reference beyond the depth limit should fail with ErrDocumentTooComplex, got %v", err)
 	}
 }
+
+
+// L625: custom properties on ancestors of a use host participate in that
+// instance, while nested use scopes remain bounded by the containing target.
+func TestPatternUseHostAncestorCustomPropertyInheritance(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+		<defs>
+			<linearGradient id="outer-blue"><stop offset="0" stop-color="blue"/><stop offset="1" stop-color="blue"/></linearGradient>
+			<linearGradient id="inner-green"><stop offset="0" stop-color="green"/><stop offset="1" stop-color="green"/></linearGradient>
+			<g id="leaf"><rect width="4" height="4" fill="var(--paint, red)"/></g>
+			<g id="nested-host-tree" style="--paint:url(#outer-blue)">
+				<g><use href="#leaf" style="--paint:url(#inner-green)"/></g>
+			</g>
+			<pattern id="outer-pattern" patternUnits="userSpaceOnUse" width="4" height="4">
+				<use href="#nested-host-tree"/>
+			</pattern>
+			<pattern id="ancestor-pattern" patternUnits="userSpaceOnUse" width="4" height="4">
+				<g style="--paint:url(#outer-blue)"><use href="#leaf"/></g>
+			</pattern>
+		</defs>
+		<rect width="4" height="4" fill="url(#ancestor-pattern)"/>
+		<rect x="4" width="4" height="4" fill="url(#outer-pattern)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil { t.Fatalf("render use host ancestor custom properties: %v", err) }
+	if got := img.RGBAAt(1, 1); got.B < 240 || got.R > 20 || got.G > 20 || got.A < 240 {
+		t.Fatalf("custom property on use host ancestor was not inherited: %#v", got)
+	}
+	if got := img.RGBAAt(5, 1); got.G < 100 || got.R > 20 || got.B > 20 || got.A < 240 {
+		t.Fatalf("nearest nested use-host custom property did not win: %#v", got)
+	}
+}
+
+// Custom-property declarations obey the cascade inside each instance scope:
+// an !important stylesheet declaration beats a normal inline declaration,
+// while an !important inline declaration beats a normal stylesheet rule.
+func TestPatternUseCustomPropertyCascadeWithinScopes(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+		<style>
+			#source { --paint: url(#outer-blue) !important; }
+			#host { --paint: url(#outer-blue); }
+			#inline-important { --paint: url(#outer-blue); }
+		</style>
+		<defs>
+			<linearGradient id="outer-blue"><stop offset="0" stop-color="blue"/><stop offset="1" stop-color="blue"/></linearGradient>
+			<linearGradient id="inline-green"><stop offset="0" stop-color="green"/><stop offset="1" stop-color="green"/></linearGradient>
+			<g id="source" style="--paint:url(#inline-green)"><rect width="4" height="4" fill="var(--paint, red)"/></g>
+			<g id="host" style="--paint:url(#inline-green)"><use href="#plain"/></g>
+			<g id="plain"><rect width="4" height="4" fill="var(--paint, red)"/></g>
+			<pattern id="source-cascade" patternUnits="userSpaceOnUse" width="4" height="4"><use href="#source"/></pattern>
+			<pattern id="host-cascade" patternUnits="userSpaceOnUse" width="4" height="4"><use href="#plain" style="--paint:url(#inline-green) !important"/></pattern>
+		</defs>
+		<rect width="4" height="4" fill="url(#source-cascade)"/>
+		<rect x="4" width="4" height="4" fill="url(#host-cascade)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil { t.Fatalf("render custom-property cascade in use instances: %v", err) }
+	if got := img.RGBAAt(1, 1); got.B < 240 || got.R > 20 || got.G > 20 || got.A < 240 {
+		t.Fatalf("stylesheet !important did not beat normal inline declaration: %#v", got)
+	}
+	if got := img.RGBAAt(5, 1); got.G < 100 || got.R > 20 || got.B > 20 || got.A < 240 {
+		t.Fatalf("inline !important did not resolve in use-host scope: %#v", got)
+	}
+}
