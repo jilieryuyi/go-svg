@@ -2023,7 +2023,7 @@ func parseCSSSelector(s string)([]cssSelectorPart,bool){
 	flush:=func(comb byte){v:=strings.TrimSpace(b.String());b.Reset();if v!=""{parts=append(parts,cssSelectorPart{v,comb})}}
 	for i:=0;i<len(s);i++{
 		c:=s[i]
-		if quote!=0{b.WriteByte(c);if c==quote{quote=0};continue}
+		if quote!=0{if c=='\\'{next,ok:=consumeCSSIdentifierEscape(s,i);if !ok{return nil,false};b.WriteString(s[i:next]);i=next-1;continue};b.WriteByte(c);if c==quote{quote=0};continue}
 		if c=='\\'{next,ok:=consumeCSSIdentifierEscape(s,i);if !ok{return nil,false};b.WriteString(s[i:next]);i=next-1;continue}
 		if bracket>0&&(c=='"'||c=='\''){quote=c;b.WriteByte(c);continue}
 		if c=='['{bracket++}
@@ -2063,6 +2063,38 @@ func matchCSSAttribute(n *svgNode, selector string) bool {
 	default: return false
 	}
 }
+func decodeCSSString(raw string) (string,bool) {
+	var out strings.Builder
+	for i:=0;i<len(raw);{
+		if raw[i]!='\\'{r,size:=utf8.DecodeRuneInString(raw[i:]);if r==utf8.RuneError&&size==1{return "",false};out.WriteRune(r);i+=size;continue}
+		if i+1>=len(raw){return "",false}
+		if raw[i+1]=='\n'{i+=2;continue}
+		if raw[i+1]=='\r'{i+=2;if i<len(raw)&&raw[i]=='\n'{i++};continue}
+		if raw[i+1]=='\f'{i+=2;continue}
+		next,ok:=consumeCSSIdentifierEscape(raw,i);if !ok{return "",false}
+		j:=i+1;isHex:=func(c byte)bool{return c>='0'&&c<='9'||c>='a'&&c<='f'||c>='A'&&c<='F'}
+		if isHex(raw[j]){
+			hexEnd:=j;for hexEnd<next&&isHex(raw[hexEnd]){hexEnd++}
+			v,_:=strconv.ParseInt(raw[j:hexEnd],16,32);r:=rune(v)
+			if r==0||r>utf8.MaxRune||r>=0xD800&&r<=0xDFFF{r=utf8.RuneError}
+			out.WriteRune(r)
+		}else{r,_:=utf8.DecodeRuneInString(raw[i+1:next]);out.WriteRune(r)}
+		i=next
+	}
+	return out.String(),true
+}
+func cssAttributeSelectorEnd(s string,start int)(int,bool){
+	if start>=len(s)||s[start]!='['{return start,false}
+	quote:=byte(0)
+	for i:=start+1;i<len(s);i++{
+		c:=s[i]
+		if c=='\\'{next,ok:=consumeCSSIdentifierEscape(s,i);if !ok{return i,false};i=next-1;continue}
+		if quote!=0{if c==quote{quote=0};continue}
+		if c=='"'||c=='\''{quote=c;continue}
+		if c==']'{return i+1,true}
+	}
+	return len(s),false
+}
 func parseCSSAttributeFlags(s string)(name,op,value,flag string,ok bool){
 	s=strings.TrimSpace(s)
 	if !strings.HasPrefix(s,"[")||!strings.HasSuffix(s,"]"){return "","","","",false}
@@ -2070,31 +2102,39 @@ func parseCSSAttributeFlags(s string)(name,op,value,flag string,ok bool){
 	quote:=byte(0);operator:=-1;operatorText:=""
 	for i:=0;i<len(inner);i++{
 		ch:=inner[i]
+		if ch=='\\'{next,valid:=consumeCSSIdentifierEscape(inner,i);if !valid{return "","","","",false};i=next-1;continue}
 		if quote!=0{if ch==quote{quote=0};continue}
 		if ch=='"'||ch=='\''{quote=ch;continue}
 		for _,candidate:=range []string{"~=","|=","^=","$=","*=","="}{if strings.HasPrefix(inner[i:],candidate){operator=i;operatorText=candidate;break}}
 		if operator>=0{break}
 	}
+	if quote!=0{return "","","","",false}
 	if operator<0{
-		name=strings.TrimSpace(inner)
-		if name==""||strings.ContainsAny(name," \t\r\n"){return "","","","",false}
-		return name,"","","",true
+		raw:=strings.TrimSpace(inner)
+		if raw==""{return "","","","",false}
+		name,ok=decodeCSSIdentifier(raw)
+		return name,"","","",ok
 	}
-	name=strings.TrimSpace(inner[:operator])
+	rawName:=strings.TrimSpace(inner[:operator])
+	name,ok=decodeCSSIdentifier(rawName);if !ok||name==""{return "","","","",false}
 	rest:=strings.TrimSpace(inner[operator+len(operatorText):])
-	if name==""||rest==""{return "","","","",false}
+	if rest==""{return "","","","",false}
 	if rest[0]=='"'||rest[0]=='\''{
 		q:=rest[0];end:=-1
-		for i:=1;i<len(rest);i++{if rest[i]==q{end=i;break}}
+		for i:=1;i<len(rest);i++{
+			if rest[i]=='\\'{next,valid:=consumeCSSIdentifierEscape(rest,i);if !valid{return "","","","",false};i=next-1;continue}
+			if rest[i]==q{end=i;break}
+		}
 		if end<0{return "","","","",false}
-		value=rest[1:end]
+		value,ok=decodeCSSString(rest[1:end]);if !ok{return "","","","",false}
 		tail:=strings.Fields(rest[end+1:])
 		if len(tail)>1{return "","","","",false}
 		if len(tail)==1{flag=tail[0]}
 	}else{
 		fields:=strings.Fields(rest)
 		if len(fields)==0||len(fields)>2{return "","","","",false}
-		value=fields[0];if len(fields)==2{flag=fields[1]}
+		value,ok=decodeCSSIdentifier(fields[0]);if !ok{return "","","","",false}
+		if len(fields)==2{flag=fields[1]}
 	}
 	flag=lowerASCII(flag)
 	if flag!=""&&flag!="i"&&flag!="s"{return "","","","",false}
@@ -2238,7 +2278,7 @@ func cssCompoundSpecificity(s string)(ids,classes,types int,ok bool){
 		case '#','.' :
 			marker:=s[i];i++;st:=i;end,valid:=cssIdentifierEnd(s,i);if !valid{return 0,0,0,false};i=end;if _,valid=decodeCSSIdentifier(s[st:i]);!valid{return 0,0,0,false};if marker=='#'{ids++}else{classes++}
 		case '[':
-			j:=i+1;quote:=byte(0);for j<len(s){ch:=s[j];if quote!=0{if ch==quote{quote=0}}else if ch=='"'||ch=='\''{quote=ch}else if ch==']'{break};j++};if j>=len(s){return 0,0,0,false};if _,_,_,valid:=parseCSSAttribute(s[i:j+1]);!valid{return 0,0,0,false};classes++;i=j+1
+			j,valid:=cssAttributeSelectorEnd(s,i);if !valid{return 0,0,0,false};if _,_,_,valid:=parseCSSAttribute(s[i:j]);!valid{return 0,0,0,false};classes++;i=j
 		case ':':
 			name,arg,next,valid:=parseCSSPseudoAt(s,i);if !valid{return 0,0,0,false};i=next
 			switch name {
@@ -2265,7 +2305,7 @@ func matchCSSCompound(n *svgNode,s string)bool{
 			marker:=s[i];i++;st:=i;end,valid:=cssIdentifierEnd(s,i);if !valid{return false};i=end;v,valid:=decodeCSSIdentifier(s[st:i]);if !valid{return false}
 			if marker=='#'{if n.attrs["id"]!=v{return false}}else{found:=false;for _,cl:=range strings.Fields(n.attrs["class"]){if cl==v{found=true;break}};if !found{return false}}
 		case '[':
-			j:=i+1;quote:=byte(0);for j<len(s){ch:=s[j];if quote!=0{if ch==quote{quote=0}}else if ch=='"'||ch=='\''{quote=ch}else if ch==']'{break};j++};if j>=len(s)||!matchCSSAttribute(n,s[i:j+1]){return false};i=j+1
+			j,valid:=cssAttributeSelectorEnd(s,i);if !valid||!matchCSSAttribute(n,s[i:j]){return false};i=j
 		case ':':
 			name,arg,next,valid:=parseCSSPseudoAt(s,i);if !valid{return false}
 			switch name {
