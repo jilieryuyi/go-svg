@@ -3178,3 +3178,13 @@ func TestMixedFeImageUseReferenceCycleUnwindsWithoutRecursingForever(t *testing.
 		t.Fatalf("Render() mixed feImage/use cycle should terminate safely, got %v", err)
 	}
 }
+
+
+func TestMixedFeImageUseReferenceDepthAcceptsOneBelowLimit(t *testing.T) {
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 2, 2
+	// One fewer active reference than maxSVGReferenceDepth must still render.
+	if _, err := Render(buildMixedFeImageUseReferenceChainSVG(170), opts); err != nil {
+		t.Fatalf("Render() one below mixed feImage/use reference-depth limit returned error: %v", err)
+	}
+}
