@@ -4275,7 +4275,7 @@ func pointPtr(point image.Point) *image.Point { return &point }
 
 // L499 — omitted marker overflow has the same clipped viewport behavior as hidden.
 func TestRenderMarkerOverflowDefaultsToHiddenUnderAffineTransforms(t *testing.T) {
-	render := func(t *testing.T, overflow, inlineStyle string) image.Image {
+	render := func(t *testing.T, overflow, inlineStyle, stylesheet string) image.Image {
 		t.Helper()
 		overflowAttribute := ""
 		if overflow != "" {
@@ -4286,6 +4286,7 @@ func TestRenderMarkerOverflowDefaultsToHiddenUnderAffineTransforms(t *testing.T)
 			styleAttribute = ` style="overflow:` + inlineStyle + `"`
 		}
 		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="40">
+			<style>` + stylesheet + `</style>
 			<defs><marker id="m" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4"
 				refX="0" refY="2" orient="auto"` + overflowAttribute + styleAttribute + `>
 				<rect x="0" y="0" width="10" height="4" fill="red"/>
@@ -4302,18 +4303,22 @@ func TestRenderMarkerOverflowDefaultsToHiddenUnderAffineTransforms(t *testing.T)
 		}
 		return img
 	}
-	defaultOverflow := render(t, "", "")
-	hiddenOverflow := render(t, "hidden", "")
-	visibleOverflow := render(t, "visible", "")
-	autoOverflow := render(t, "auto", "")
-	scrollOverflow := render(t, "scroll", "")
-	styleVisible := render(t, "hidden", "visible")
-	styleHidden := render(t, "visible", "hidden")
+	defaultOverflow := render(t, "", "", "")
+	hiddenOverflow := render(t, "hidden", "", "")
+	visibleOverflow := render(t, "visible", "", "")
+	autoOverflow := render(t, "auto", "", "")
+	scrollOverflow := render(t, "scroll", "", "")
+	styleVisible := render(t, "hidden", "visible", "")
+	styleHidden := render(t, "visible", "hidden", "")
+	sheetVisible := render(t, "hidden", "", "marker { overflow: visible }")
+	sheetHidden := render(t, "visible", "", "marker { overflow: hidden }")
 	assertMarkerImagesEqual(t, defaultOverflow, hiddenOverflow, "omitted marker overflow versus explicit hidden")
 	assertMarkerImagesEqual(t, autoOverflow, visibleOverflow, "explicit auto overflow versus visible")
 	assertMarkerImagesEqual(t, scrollOverflow, hiddenOverflow, "explicit scroll overflow versus hidden")
 	assertMarkerImagesEqual(t, styleVisible, visibleOverflow, "inline CSS overflow:visible overrides presentation overflow:hidden")
 	assertMarkerImagesEqual(t, styleHidden, hiddenOverflow, "inline CSS overflow:hidden overrides presentation overflow:visible")
+	assertMarkerImagesEqual(t, sheetVisible, visibleOverflow, "stylesheet overflow:visible overrides presentation overflow:hidden")
+	assertMarkerImagesEqual(t, sheetHidden, hiddenOverflow, "stylesheet overflow:hidden overrides presentation overflow:visible")
 
 	countRed := func(img image.Image) int {
 		count := 0
