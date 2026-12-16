@@ -7066,3 +7066,9 @@ L428 stylesheet keyword follow-up: add render-level cases for uppercase `INITIAL
 
 The shared declaration-priority parser decodes the trailing CSS identifier before recognizing `!important`, including hexadecimal escapes such as `!impor\74 ant`. Added a viewport cascade regression proving an escaped important declaration cannot be overridden by a later normal duplicate. Keep coverage in the existing consolidated viewport test file. Runtime tests remain pending.
 Additional cascade cases cover a comment between the bang and escaped `important` identifier, and reject a longer near-match identifier. Runtime tests remain pending.
+
+### Filter binary-primitive secondary input defaults (2026-12-16)
+
+- Corrected `feBlend`, `feComposite`, and `feDisplacementMap`: an omitted `in2` now resolves to `SourceGraphic` even when the primitive follows an input-independent primitive such as `feFlood`. The source-allocation preflight now accounts for this default on every primitive, not only the first one.
+- Corrected the consolidated render comparison so post-`feFlood` cases compare omitted `in2` with explicit `in2="SourceGraphic"`, while omitted `in` still resolves to the preceding result. This aligns execution with the existing dependency and primitive-region analysis.
+- Regression source is in the existing `filter_test.go`; no new test file. Runtime Go execution and independent-renderer comparison remain pending.
