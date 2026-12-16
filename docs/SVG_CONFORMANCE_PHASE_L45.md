@@ -188,3 +188,13 @@ Grouped regressions were added to color_test.go; no new test file was created. S
 ### Next increment L394
 
 Add bounded :dir(ltr) and :dir(rtl) matching from explicit inherited dir attributes only. Do not guess direction for dir=auto or infer bidi direction from text; add inheritance, nearest override, invalid-value, and specificity tests in color_test.go.
+
+## L394 — CSS :dir() pseudo-class (2026-12-16)
+
+Added bounded :dir(ltr) and :dir(rtl) support using the nearest explicit inherited dir attribute. Direction values are ASCII case-insensitive. An explicit dir=auto or invalid value is treated as unresolved and stops inheritance; the renderer does not guess from text or attempt bidi analysis. :dir() contributes class-level specificity and rejects empty, quoted, and unsupported arguments.
+
+Grouped regressions were added to color_test.go for inherited RTL, nearest LTR override, auto/invalid values, specificity, and malformed arguments. No new test file was created. Runtime validation remains outstanding: Go tests, gofmt, vet, and independent browser comparison have not been executed.
+
+### Next increment L395
+
+Audit functional pseudo-class argument validation for :not(), :is(), :where(), and nth-child(... of ...). Reject malformed selector-list members instead of silently ignoring them; preserve forgiving-list behavior only where the relevant pseudo-class requires it. Ensure nested functions share the configured depth budget and specificity follows the correct pseudo-class rules. Keep tests in color_test.go.
