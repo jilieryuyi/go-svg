@@ -2941,3 +2941,37 @@ func TestUseSymbolPercentageDimensionsUseNearestViewport(t *testing.T) {
 		if got.A != 0 { t.Errorf("nearest-viewport exterior pixel %v = %#v, want transparent", point, got) }
 	}
 }
+
+
+// L526: symbol viewport clipping composes with ancestor clipPath, mask, and
+// group opacity. Opacity is applied once to the complete use subtree.
+func TestUseSymbolViewportClipMaskAndGroupOpacityComposition(t *testing.T) {
+	src := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"30\" height=\"15\">" +
+		"<defs>" +
+		"<symbol id=\"overlap\" viewBox=\"0 0 20 10\" overflow=\"hidden\">" +
+		"<rect width=\"14\" height=\"10\" fill=\"red\"/>" +
+		"<rect x=\"4\" width=\"14\" height=\"10\" fill=\"blue\"/>" +
+		"</symbol>" +
+		"<clipPath id=\"ancestorClip\" clipPathUnits=\"userSpaceOnUse\"><rect width=\"15\" height=\"10\"/></clipPath>" +
+		"<mask id=\"ancestorMask\" maskUnits=\"userSpaceOnUse\" maskContentUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"20\" height=\"10\">" +
+		"<rect width=\"8\" height=\"10\" fill=\"white\"/></mask>" +
+		"</defs>" +
+		"<g opacity=\"0.5\" clip-path=\"url(#ancestorClip)\" mask=\"url(#ancestorMask)\">" +
+		"<use href=\"#overlap\" x=\"0\" y=\"0\" width=\"20\" height=\"10\"/>" +
+		"</g></svg>")
+	img, err := Render(src, Options{Width: 30, Height: 15})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	inside := img.RGBAAt(5, 5)
+	if inside.A < 126 || inside.A > 129 {
+		t.Fatalf("overlapping symbol paints under group opacity alpha = %d, want about 128 (opacity applied once)", inside.A)
+	}
+	if inside.R < 80 || inside.R > 90 || inside.B < 165 || inside.B > 175 {
+		t.Fatalf("overlap pixel = %#v, want source-over red/blue blend under one group opacity", inside)
+	}
+	for _, point := range [][2]int{{10,5},{17,5},{5,12}} {
+		got := img.RGBAAt(point[0], point[1])
+		if got.A != 0 {
+			t.Errorf("clipped/masked pixel %v = %#v, want transparent", point, got)
+		}
+	}
+}
