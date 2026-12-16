@@ -3438,3 +3438,45 @@ func TestUseCycleUnwindsBeforeSiblingInstances(t *testing.T) {
 		}
 	}
 }
+
+
+func TestUseGeometryDepthFailureUnwindsReferenceStackForShallowRetry(t *testing.T) {
+	src := buildUseReferenceChainSVG(maxSVGReferenceDepth + 1)
+	root, err := parseSVG(strings.NewReader(string(src)))
+	if err != nil {
+		t.Fatalf("parseSVG() error = %v", err)
+	}
+	ids := make(map[string]*svgNode, maxSVGReferenceDepth+2)
+	for _, node := range root.children[0].children {
+		if id := node.attrs["id"]; id != "" {
+			ids[id] = node
+		}
+	}
+	stack := make(map[string]bool)
+	_, err = nodeGeometryBoundsForUseInstance(root.children[1], ids, stack, 2, 2, 16, 16)
+	if !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("deep geometry reference error = %v, want ErrDocumentTooComplex", err)
+	}
+	if len(stack) != 0 {
+		t.Fatalf("reference stack after depth failure = %d entries, want empty: %#v", len(stack), stack)
+	}
+
+	shallowRoot, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg">
+		<defs><rect id="shallow" width="2" height="2"/></defs>
+		<use href="#shallow"/>
+	</svg>`))
+	if err != nil {
+		t.Fatalf("parse shallow SVG: %v", err)
+	}
+	shallowIDs := map[string]*svgNode{"shallow": shallowRoot.children[0].children[0]}
+	bounds, err := nodeGeometryBoundsForUseInstance(shallowRoot.children[1], shallowIDs, stack, 2, 2, 16, 16)
+	if err != nil {
+		t.Fatalf("shallow geometry retry after depth failure: %v", err)
+	}
+	if !bounds.valid || bounds.minX != 0 || bounds.minY != 0 || bounds.maxX != 2 || bounds.maxY != 2 {
+		t.Fatalf("shallow retry bounds = %#v, want [0,0]-[2,2]", bounds)
+	}
+	if len(stack) != 0 {
+		t.Fatalf("reference stack after shallow retry = %#v, want empty", stack)
+	}
+}
