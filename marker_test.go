@@ -3416,3 +3416,51 @@ func TestRenderMarkerViewBoxViewportClipUnderNestedTransforms(t *testing.T) {
 		t.Fatalf("outside transformed Marker viewport = %#v, want transparent", outside)
 	}
 }
+
+
+// L479 — slice and none produce distinct Marker viewBox scaling for asymmetric content.
+func TestRenderMarkerViewBoxSliceAndNoneHaveDistinctFootprints(t *testing.T) {
+	render := func(preserve string) image.Image {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12">
+			<defs><marker id="m" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="4"
+				viewBox="0 0 4 4" preserveAspectRatio="` + preserve + `" refX="0" refY="0" orient="0">
+				<rect x="0" y="0" width="4" height="1" fill="red"/>
+			</marker></defs>
+			<path d="M6 6 L6 6" fill="none" stroke="none" marker-end="url(#m)"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 20, Height: 12})
+		if err != nil { t.Fatalf("Render() preserveAspectRatio=%q error = %v", preserve, err) }
+		return img
+	}
+	slicePixels := countMarkerRedPixels(render("xMidYMid slice"))
+	nonePixels := countMarkerRedPixels(render("none"))
+	if slicePixels == 0 || nonePixels == 0 || slicePixels <= nonePixels {
+		t.Fatalf("Marker red pixels slice=%d none=%d, want slice footprint larger than none", slicePixels, nonePixels)
+	}
+}
+
+// L479 — transformed Marker viewport clipping remains active under rotate and skew.
+func TestRenderMarkerViewportClippingUnderRotatedSkewedAncestor(t *testing.T) {
+	render := func(overflow string) image.Image {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="32">
+			<defs><marker id="m" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4"
+				viewBox="0 0 4 4" preserveAspectRatio="none" refX="0" refY="0" orient="0"
+				overflow="` + overflow + `">
+				<rect x="0" y="0" width="14" height="4" fill="red"/>
+			</marker></defs>
+			<g transform="translate(12 8) rotate(27) skewX(18)">
+				<path d="M4 8 L4 8" fill="none" stroke="none" marker-end="url(#m)"/>
+			</g>
+		</svg>`)
+		img, err := Render(src, Options{Width: 48, Height: 32})
+		if err != nil { t.Fatalf("Render() overflow=%q error = %v", overflow, err) }
+		return img
+	}
+	clipped := countMarkerRedPixels(render("hidden"))
+	visible := countMarkerRedPixels(render("visible"))
+	if clipped == 0 || visible <= clipped {
+		t.Fatalf("rotated/skewed Marker red pixels hidden=%d visible=%d, want visible overflow to extend paint", clipped, visible)
+	}
+}
