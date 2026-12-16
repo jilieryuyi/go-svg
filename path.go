@@ -504,7 +504,7 @@ func arcEndpointTangents(start, end pathPoint, rx, ry, rotation float64, largeAr
 		startTangent := pathPoint{x: -startSign * sinPhi, y: startSign * cosPhi}
 		return startTangent, pathPoint{x: -startTangent.x, y: -startTangent.y}
 	}
-	if rxn == 0 || ryn == 0 {
+	if rxn < math.Ldexp(1, -1022) || ryn < math.Ldexp(1, -1022) {
 		// Keep the ellipse-space endpoint coordinates in their own scale.
 		// Dividing the already-normalized radii can erase a representable
 		// minor-axis ratio and incorrectly collapse both marker tangents.
@@ -601,7 +601,7 @@ func arcToPoints(start, end pathPoint, rx, ry, rotation float64, largeArc, sweep
 	}
 	xpn, ypn := xp/scale, yp/scale
 	rxn, ryn := rxCorrected/scale, ryCorrected/scale
-	if rxn == 0 || ryn == 0 {
+	if rxn < math.Ldexp(1, -1022) || ryn < math.Ldexp(1, -1022) {
 		// Keep the center and endpoint angles in dimensionless ellipse space.
 		// Normalizing both radii by a shared coordinate scale can erase a
 		// nonzero minor radius even though its original value is representable.
