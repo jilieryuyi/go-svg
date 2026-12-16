@@ -3984,3 +3984,9 @@ Evidence status: **Source and tests committed — unverified**. No local Go exec
 Ordinary stylesheet properties now process `revert-layer` by excluding the winning layer and recomputing the winner. `revert` suppresses the author stylesheet value in styleProperty rather than exposing a presentation attribute. Grouped tests cover rollback of named and unlayered layers and author rollback fallback behavior.
 
 Evidence status: **Source and tests committed — unverified**. Full origin rollback and inherited/initial property-specific computation remain outstanding.
+
+## CSS computed values — L659 opacity inheritance (2026-12-17)
+
+Corrected the non-inherited SVG/CSS `opacity` property: a child now starts at initial opacity 1 rather than copying its parent's value. Explicit `inherit` copies the parent; `initial` and `unset` resolve to 1. The adjacent `fill-opacity` inherited behavior is covered as a control. Tests are grouped in path_parser_test.go.
+
+Evidence status: **Source and tests committed — unverified**. Group opacity rendering and full Go tests/vet remain outstanding.
