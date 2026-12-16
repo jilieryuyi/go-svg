@@ -1169,3 +1169,82 @@ func TestRootPreserveAspectRatioInheritUsesInitialValue(t *testing.T) {
 	if got:=img.RGBAAt(60,40);got!=(color.RGBA{R:255,A:255}){t.Errorf("center pixel = %#v, want opaque red",got)}
 	if got:=img.RGBAAt(5,40);got!=(color.RGBA{}){t.Errorf("left gutter = %#v, want transparent",got)}
 }
+
+// L428: CSS property names are ASCII-case-insensitive, duplicate declarations
+// retain !important priority, and later declarations win within equal priority.
+func TestPreserveAspectRatioCSSCaseAndDuplicateDeclarationCascade(t *testing.T) {
+	for _, tc := range []struct {
+		name, style, stylesheet string
+		painted, gutter [2]int
+	}{
+		{
+			name: "uppercase inline property name",
+			style: `PRESERVEASPECTRATIO: xMinYMin meet`,
+			painted: [2]int{5, 40}, gutter: [2]int{115, 40},
+		},
+		{
+			name: "important inline declaration survives later normal duplicate",
+			style: `preserveAspectRatio: xMinYMin meet !important; preserveAspectRatio: xMaxYMax meet`,
+			painted: [2]int{5, 40}, gutter: [2]int{115, 40},
+		},
+		{
+			name: "later important inline duplicate wins",
+			style: `preserveAspectRatio: xMinYMin meet !important; preserveAspectRatio: xMaxYMax meet !ImPoRtAnT`,
+			painted: [2]int{115, 40}, gutter: [2]int{5, 40},
+		},
+		{
+			name: "important stylesheet duplicate survives later normal rule",
+			stylesheet: `#root { preserveAspectRatio: xMinYMin meet !important; preserveAspectRatio: xMaxYMax meet; }`,
+			painted: [2]int{5, 40}, gutter: [2]int{115, 40},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			styleAttr := ""
+			if tc.style != "" { styleAttr = ` style="` + tc.style + `"` }
+			styleElement := ""
+			if tc.stylesheet != "" { styleElement = "<style>" + tc.stylesheet + "</style>" }
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100" viewBox="0 0 100 100" id="root"` + styleAttr + `>` + styleElement + `<rect width="100" height="100" fill="red"/></svg>`)
+			img, err := Render(src, Options{Width: 120, Height: 80})
+			if err != nil { t.Fatalf("Render() error = %v", err) }
+			if got := img.RGBAAt(tc.painted[0], tc.painted[1]); got != (color.RGBA{R: 255, A: 255}) {
+				t.Errorf("painted pixel = %#v, want opaque red", got)
+			}
+			if got := img.RGBAAt(tc.gutter[0], tc.gutter[1]); got != (color.RGBA{}) {
+				t.Errorf("gutter pixel = %#v, want transparent", got)
+			}
+		})
+	}
+}
+
+// L428: explicit inherit follows a computed value from a styled intermediate
+// group, while an adjacent viewport without a declaration uses the initial value.
+func TestNestedPreserveAspectRatioStyledAncestorInheritanceAndSiblingIsolation(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="80">
+		<style>
+			#host { preserveAspectRatio: xMaxYMax meet; }
+			#inherited { preserveAspectRatio: inherit; }
+		</style>
+		<g id="host">
+			<svg id="inherited" width="120" height="80" viewBox="0 0 100 100">
+				<rect width="100" height="100" fill="red"/>
+			</svg>
+			<svg x="120" width="120" height="80" viewBox="0 0 100 100">
+				<rect width="100" height="100" fill="blue"/>
+			</svg>
+		</g>
+	</svg>`)
+	img, err := Render(src, Options{Width: 240, Height: 80})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	checks := []struct { x, y int; want color.RGBA }{
+		{5, 40, color.RGBA{}},
+		{45, 40, color.RGBA{R: 255, A: 255}},
+		{125, 40, color.RGBA{}},
+		{180, 40, color.RGBA{B: 255, A: 255}},
+		{235, 40, color.RGBA{}},
+	}
+	for _, tc := range checks {
+		if got := img.RGBAAt(tc.x, tc.y); got != tc.want {
+			t.Errorf("pixel (%d,%d) = %#v, want %#v", tc.x, tc.y, got, tc.want)
+		}
+	}
+}
