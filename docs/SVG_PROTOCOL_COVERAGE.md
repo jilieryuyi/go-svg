@@ -2723,3 +2723,9 @@ Runtime validation remains pending.
 Covered escaped whitespace in unquoted namespace URLs, per-style-element namespace isolation, late namespace declaration ordering, and empty default namespace reset. Regressions remain in color_test.go.
 
 Runtime validation remains pending.
+
+### L402 — wildcard namespace selector matching
+
+Universal namespace type matching now preserves remaining compound constraints. Universal namespace attribute selectors evaluate the requested attribute value/operator against candidates instead of matching on attribute presence alone. Tests remain grouped in color_test.go.
+
+Runtime validation remains pending.
