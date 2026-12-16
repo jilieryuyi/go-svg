@@ -5443,4 +5443,10 @@ Status: **Implemented — unverified**. Next combine transformed `use` ancestors
 
 **Scope:** verify transform-order and coordinate-space boundaries when the `<use>` element carries both a transform and host-level `clip-path`/`mask`, while the referenced symbol has a non-zero-origin viewBox. Use deliberately asymmetric clip and mask regions so incorrect transform order or accidental objectBoundingBox interpretation is observable. Compare the symbol instance with an independently authored direct-path control and assert absolute pixel locations, not only parity.
 
-**Acceptance:** keep the regression in `marker_test.go`; include a retained intersection pixel and excluded controls on each side of the transformed boundaries. Record the exact SVG 2 rule and compare against a named independent renderer/version before marking conformant. Status: planned; focused/full Go tests and independent renderer comparison remain required.
+**Progress:** added `TestSymbolMarkerUseHostClipMaskWithNonZeroViewBox` to `marker_test.go`. It exercises a non-zero-origin symbol viewBox under a transformed use host with user-space ClipPath and alpha Mask inside a nested viewport; full-raster parity and absolute intersection/exclusion/boundary probes are included. **Status: Implemented — unverified.** Focused/full Go tests and independent SVG 2 renderer comparison remain required.
+
+## S4 marker composition plan — L160 (2026-12-17)
+
+**Scope:** isolate whether host-level ClipPath and Mask are evaluated in the correct coordinate space when the referenced symbol has a non-zero viewBox origin and a non-uniform viewBox-to-use viewport mapping. Use a rectangular viewBox mapped to a differently proportioned use viewport, plus a rotated or skewed use transform. Compare direct and symbol instances with absolute probes on both transformed clip boundaries and the nested SVG viewport.
+
+**Acceptance:** keep the case in `marker_test.go`; avoid relying solely on parity. Pin expected inside/outside samples and document any implementation limitation if transform or clipping behavior is unsupported. Status: planned; focused/full Go tests and independent SVG 2 renderer comparison remain required.
