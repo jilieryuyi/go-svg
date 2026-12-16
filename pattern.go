@@ -1189,6 +1189,7 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 		resolveDependencies = func(n *svgNode) {
 			for _, property := range []string{"fill", "stroke"} {
 				if raw, exists := styleProperty(n, property); exists {
+					if resolved, valid := resolveCSSCustomProperties(n, raw, 0); valid { raw = resolved } else { raw = "" }
 					if ref := parseGradientReference(raw); ref != "" {
 						if definitions[ref] != nil {
 							build(ref)
