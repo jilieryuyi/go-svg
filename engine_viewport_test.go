@@ -3313,13 +3313,14 @@ func TestSVGStylesheetGeometryBoundsMatchRenderedPixels(t *testing.T) {
 		}
 		return nil
 	}
+	circleRadius := 0.06 * svgViewportNormalizedDiagonal(100, 80)
 	for _, tc := range []struct {
 		id string
 		want floatBounds
 	}{
 		{"rect", floatBounds{minX:10, minY:8, maxX:30, maxY:20, valid:true}},
 		{"ellipse", floatBounds{minX:45, minY:24, maxX:65, maxY:40, valid:true}},
-		{"circle", floatBounds{minX:79, minY:14, maxX:91, maxY:26, valid:true}},
+		{"circle", floatBounds{minX:85-circleRadius, minY:20-circleRadius, maxX:85+circleRadius, maxY:20+circleRadius, valid:true}},
 	} {
 		node := findByID(tc.id)
 		if node == nil { t.Fatalf("missing %s node", tc.id) }
