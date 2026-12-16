@@ -3069,7 +3069,8 @@ func collectCSSRules(root *svgNode) []cssStyleRule {
 				}
 				rest := strings.TrimLeft(raw[nameEnd:], " \t\r\n\f")
 				open, close, blockOK := cssRuleBlockBounds(rest)
-				if blockOK && open >= 0 {
+				semi := strings.IndexByte(rest, ';')
+				if blockOK && open >= 0 && (semi < 0 || open < semi) {
 					layerName := strings.TrimSpace(rest[:open])
 					if layerName == "" { layerName = fmt.Sprintf("__anonymous_%d", len(layerOrder)) }
 					fullName := layerName
@@ -3079,7 +3080,6 @@ func collectCSSRules(root *svgNode) []cssStyleRule {
 					raw = rest[close+1:]
 					continue
 				}
-				semi := strings.IndexByte(rest, ';')
 				if semi < 0 { return }
 				for _, layerName := range strings.Split(rest[:semi], ",") {
 					layerName = strings.TrimSpace(layerName)
