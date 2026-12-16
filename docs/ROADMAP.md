@@ -7164,3 +7164,7 @@ Validation remains pending, especially parser acceptance and normalization of th
 ## 2026-12-16 — L430 implicit post-close marker tangent continuation
 
 Fixed a closed-path marker direction gap for path data that continues drawing after closepath without an intervening moveto. The parser now distinguishes explicit moveto subpaths from implicit continuation subpaths and propagates the first non-zero outgoing tangent from the continuation to both closed-boundary marker vertices. Zero-length initial continuation segments are skipped; an explicit moveto prevents propagation. Added a grouped regression matrix and render-level pixel-parity cases to the existing marker_test.go. The raster cases compare auto orientation with equivalent explicit angles for implicit continuation, zero-length continuation, and explicit-moveto isolation. No new test file. Runtime Go tests and independent renderer comparison remain pending.
+
+## 2026-12-16 — L431 implicit continuation curve tangents
+
+Extended the Marker regression matrix to cover cubic and quadratic continuation segments after closepath, including a zero-length quadratic before a usable cubic tangent. Added a chained-closed-subpath test to ensure each closed boundary inherits the first segment of its immediate continuation rather than a later subpath. Tests remain grouped in marker_test.go; no new test file or production-code change. Runtime Go tests and independent renderer comparison remain pending.
