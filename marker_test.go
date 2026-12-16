@@ -1747,3 +1747,58 @@ func TestClosedContinuationAutoStartReverseMatchesResolvedAngle(t *testing.T) {
 	}
 }
 
+// L435 — marker tangents for elliptical arcs come from the analytic ellipse,
+// not the first/last flattened chord used to approximate the rendered curve.
+func TestArcMarkerTangentsUseAnalyticEndpointDerivatives(t *testing.T) {
+	tests := []struct {
+		name string
+		d string
+		wantOut, wantIn pathPoint
+	}{
+		{name: "quarter circle", d: "M0 0 A10 10 0 0 1 10 10", wantOut: pathPoint{10, 0}, wantIn: pathPoint{0, 10}},
+		{name: "negative radii normalize", d: "M0 0 A-10 -10 0 0 1 10 10", wantOut: pathPoint{10, 0}, wantIn: pathPoint{0, 10}},
+		{name: "zero radius becomes line", d: "M0 0 A0 10 0 0 1 10 10", wantOut: pathPoint{10, 10}, wantIn: pathPoint{10, 10}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			paths, err := parsePath(tt.d)
+			if err != nil { t.Fatalf("parsePath(%q): %v", tt.d, err) }
+			if len(paths) != 1 || len(paths[0].outgoing) < 2 || len(paths[0].incoming) < 2 {
+				t.Fatalf("parsed path lacks arc endpoint tangents: %#v", paths)
+			}
+			assertDirection := func(label string, got, want pathPoint) {
+				t.Helper()
+				cross := got.x*want.y - got.y*want.x
+				dot := got.x*want.x + got.y*want.y
+				if math.Abs(cross) > 1e-9 || dot <= 0 {
+					t.Errorf("%s tangent = %#v, want same direction as %#v", label, got, want)
+				}
+			}
+			assertDirection("arc start", paths[0].outgoing[0], tt.wantOut)
+			assertDirection("arc end", paths[0].incoming[len(paths[0].incoming)-1], tt.wantIn)
+		})
+	}
+
+	out, in := arcEndpointTangents(pathPoint{2, 3}, pathPoint{2, 3}, 8, 5, 25, false, true)
+	if out != (pathPoint{}) || in != (pathPoint{}) {
+		t.Errorf("same-endpoint arc tangents = %#v, %#v; want zero vectors", out, in)
+	}
+}
+
+// L435 also checks that a closed subpath inherits the exact initial tangent
+// of an arc continuation rather than the first tessellation chord.
+func TestClosedPathMarkerOrientationUsesFollowingArcTangent(t *testing.T) {
+	paths, err := parsePath("M0 0 L10 0 Z A10 10 0 0 1 20 10")
+	if err != nil { t.Fatalf("parsePath(): %v", err) }
+	if len(paths) != 2 || !paths[0].closed {
+		t.Fatalf("paths = %#v, want closed path plus implicit arc continuation", paths)
+	}
+	got := paths[0].outgoing[0]
+	want := pathPoint{10, 0}
+	cross := got.x*want.y - got.y*want.x
+	dot := got.x*want.x + got.y*want.y
+	if math.Abs(cross) > 1e-9 || dot <= 0 {
+		t.Errorf("inherited closed-path outgoing tangent = %#v, want direction %#v", got, want)
+	}
+}
+
