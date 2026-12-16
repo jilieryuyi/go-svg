@@ -1936,3 +1936,71 @@ func TestImportantLayerDeclarationOutranksInlineImportantGeometry(t *testing.T) 
 		t.Errorf("important layered x = %q, want first layer value 17", got)
 	}
 }
+
+
+// L690: named nested, anonymous, and repeated layer rollback share the same
+// geometry cascade resolver. These cases deliberately stay in this existing
+// geometry test file rather than creating per-layer test files.
+func TestGeometryNestedAndAnonymousCascadeLayerRollback(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg">
+		<style>
+			@layer outer {
+				@layer first { rect#nested { x: 10 } }
+				@layer second { rect#nested { x: 20 } }
+			}
+			@layer { rect#anonymous { x: 11 } }
+			@layer { rect#anonymous { x: 22 } }
+			@layer outerRollback {
+				@layer first { rect#nestedRollback { x: 10 } }
+				@layer second { rect#nestedRollback { x: 20 } }
+			}
+			@layer firstRollback { rect#multiRollback { x: 10 } }
+			@layer secondRollback { rect#multiRollback { x: revert-layer } }
+			@layer thirdRollback { rect#multiRollback { x: revert-layer } }
+			@layer importantOuter {
+				@layer first { rect#importantNested { x: 10 !important } }
+				@layer second { rect#importantNested { x: 20 !important } }
+			}
+			@layer importantFirst { rect#importantInline { x: 10 !important } }
+			@layer importantSecond { rect#importantInline { x: 20 !important } }
+			rect#importantInline { x: 30 !important }
+		</style>
+		<rect id="nested" x="1" style="x: revert-layer"/>
+		<rect id="anonymous" x="2" style="x: revert-layer"/>
+		<rect id="nestedRollback" x="3" style="x: revert-layer"/>
+		<rect id="multiRollback" x="4"/>
+		<rect id="importantNested" x="5"/>
+		<rect id="importantInline" x="6" style="x: 40 !important"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(markup))
+	if err != nil {
+		t.Fatalf("parseSVG() error = %v", err)
+	}
+	findByID := func(id string) *svgNode {
+		var found *svgNode
+		var walk func(*svgNode)
+		walk = func(n *svgNode) {
+			if n == nil || found != nil { return }
+			if n.attrs["id"] == id { found = n; return }
+			for _, child := range n.children { walk(child) }
+		}
+		walk(root)
+		return found
+	}
+	for _, tc := range []struct{ id, want string }{
+		{"nested", "20"},
+		{"anonymous", "22"},
+		{"nestedRollback", "20"},
+		{"multiRollback", "10"},
+		{"importantNested", "10"},
+		{"importantInline", "10"},
+	} {
+		t.Run(tc.id, func(t *testing.T) {
+			node := findByID(tc.id)
+			if node == nil { t.Fatalf("element %q not found", tc.id) }
+			if got := svgGeometryProperty(node, "x"); got != tc.want {
+				t.Errorf("computed x = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
