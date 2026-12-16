@@ -6404,3 +6404,19 @@ Acceptance: rollback boundaries are deterministic for supported author-layer cas
 5. Add grouped cases to engine_viewport_test.go; keep the layer/custom-property matrix together.
 
 Acceptance: inline rollback exposes the complete stylesheet cascade, stylesheet rollback excludes only the winning layer, and specificity is applied only after origin/importance/layer ordering.
+### L696 progress — rollback before specificity and anonymous identity isolation (2026-12-17)
+
+- Added TestGeometryCascadeLayerRollbackBeforeSpecificity to verify that layer precedence is evaluated before selector specificity, and that revert-layer removes the winning layer before the next candidate is selected. The cases cover normal declarations, important declarations, and custom properties.
+- Added TestGeometryAnonymousLayerRollbackIdentityAndInvalidVar for same-named child layers under distinct anonymous parents, plus invalid-at-computed-value custom-property substitution after a revert-layer rollback.
+- Confirmed from the implementation that stylesheetPropertyExcludingLayers re-runs the full candidate comparison after excluding the winning layer, so specificity and source order are recalculated among the remaining candidates rather than reused from the removed winner.
+- No new test file was created. Runtime tests, full suite, vet, and browser comparison remain **not executed**.
+
+## Next phase — L697: CSS-wide keyword cascade integration
+
+1. Audit revert and revert-layer handling for stylesheet declarations at both normal and important levels, including the transition from important candidates to normal candidates after rollback.
+2. Verify custom-property inheritance and invalid-at-computed-value behavior when a CSS-wide keyword wins after specificity and layer sorting.
+3. Check direct geometry properties and custom-property-backed geometry against the same cascade outcome.
+4. Document the exact boundary where unsupported UA/user origins and animation-origin rollback prevent full CSS-wide keyword conformance.
+5. Keep tests grouped in engine_viewport_test.go.
+
+Acceptance: the candidate list is re-evaluated after each rollback, and the remaining declarations are resolved using the ordinary cascade ordering without stale specificity or layer-rank state.
