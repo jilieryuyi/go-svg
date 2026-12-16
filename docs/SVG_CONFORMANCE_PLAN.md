@@ -5786,3 +5786,14 @@ The bounded Filter image-reference validator already enforces the combined feIma
 Audited the same-document paint-server template resolvers. `resolvePatternDefinition` uses an ID-keyed visiting set, rejects cycles and chains beyond `maxSVGReferenceDepth`, and defers visiting-set cleanup; existing `pattern_test.go` covers exact/over-depth behavior, cycle recovery, fuzzed graph termination, and reuse of the same visiting map. Gradient template resolution likewise has a visiting-set cycle guard, a maximum-depth check, and deferred cleanup; existing `gradient_test.go` covers exact 256 / over-depth 257 chains and cyclic definitions. Added `TestGradientHrefOverDepthRootDoesNotPoisonValidSubchain` to prove that rejecting an over-depth root does not prevent a valid terminal or last in-range definition from resolving independently.
 
 Pattern dependency expansion is additionally bounded by `maxPatterns` and a `building` cycle guard. The recursive walks over ordinary child nodes do not follow reference edges; their resource recursion returns through the bounded Pattern/Gradient resolvers. **Implemented — unverified.** Go tests, gofmt, vet, and independent renderer comparisons remain outstanding.
+
+
+## Next phase — L620: Pattern dependency ordering and cycle semantics
+
+1. Audit `buildPatterns` dependency expansion, especially recursive `build(ref)` calls for Pattern references encountered in resolved child `fill`/`stroke` declarations.
+2. Add grouped regressions in the existing `pattern_test.go` for forward references and a multi-level forward dependency chain; verify output is independent of document declaration order.
+3. Add cyclic Pattern dependency coverage. Verify the `building` guard terminates construction, no partially constructed tile is published as complete, and unrelated acyclic Pattern dependencies remain usable.
+4. Compare the current recursive prebuild behavior with SVG paint fallback semantics. If a cycle exposes order-dependent partial output, change construction to fail closed for the cyclic edge without invalidating unrelated definitions.
+5. Keep all tests in existing module files. Run focused/full Go tests, gofmt, vet, and independent-renderer checks when executable validation is available; do not block progress on GitHub CI runner failures.
+
+Acceptance: forward references resolve transitively; cycles terminate without unbounded recursion or stale/partial cache entries; independent paint servers are unaffected; test additions remain grouped in `pattern_test.go`.
