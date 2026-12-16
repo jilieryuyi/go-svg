@@ -1123,6 +1123,14 @@ func (p patternSVGPaint) colorAt(x, y float64, bounds floatBounds, transform mat
 // buildPatterns indexes pattern definitions once, in document order. Tile
 // construction is bounded per tile; mixed content coordinate modes retain
 // their definitions for target-specific rasterization at paint time.
+
+// canEnterPatternDependencyDepth applies the common document reference limit
+// to the active dependency scanner path, including both Pattern and <use>
+// frames. A current depth equal to the limit cannot accept another frame.
+func canEnterPatternDependencyDepth(currentDepth int) bool {
+	return currentDepth >= 0 && currentDepth < maxSVGReferenceDepth
+}
+
 func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[string]*svgNode, budget *temporarySurfaceBudget) (map[string]*svgPattern, func()) {
 	patterns := make(map[string]*svgPattern)
 	definitions := make(map[string]*svgNode)
@@ -1157,6 +1165,11 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 	const maxAggregatePixels = 4 << 20
 	aggregatePixels := 0
 	building := make(map[string]bool)
+	// dependencyDepth counts active frames across both recursive Pattern builds
+	// and local <use> subtree traversal. Separate cycle sets still identify
+	// repeated IDs, but they must not be mistaken for an acyclic depth bound.
+	dependencyDepth := 0
+	depthLimited := make(map[string]bool)
 	// A dependency cycle invalidates every Pattern on the active build path.
 	// Do not cache a tile that was rasterized while one of its paint-server
 	// dependencies was still being constructed.
@@ -1179,6 +1192,12 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 		if node == nil || building[id] || len(patterns)+len(building) >= maxPatterns {
 			return nil
 		}
+		if !canEnterPatternDependencyDepth(dependencyDepth) {
+			depthLimited[id] = true
+			return nil
+		}
+		dependencyDepth++
+		defer func() { dependencyDepth-- }()
 		building[id] = true
 		defer delete(building, id)
 
@@ -1206,13 +1225,19 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 					href = n.attrs["xlink:href"]
 				}
 				ref := parseSVGLocalFragmentReference(strings.TrimSpace(href))
-				if ref != "" && !useStack[ref] && len(useStack) < maxSVGReferenceDepth {
+				if ref != "" && !useStack[ref] {
 					if target := ids[ref]; target != nil {
-						useStack[ref] = true
-						scope := cssCustomPropertyScope{host: n, targetRoot: target}
-						if len(inheritedUseStyles) > 0 { scope.hostBoundary = inheritedUseStyles[0].targetRoot }
-						resolveDependencies(target, append([]cssCustomPropertyScope{scope}, inheritedUseStyles...))
-						delete(useStack, ref)
+						if !canEnterPatternDependencyDepth(dependencyDepth) {
+							depthLimited[id] = true
+						} else {
+							useStack[ref] = true
+							dependencyDepth++
+							scope := cssCustomPropertyScope{host: n, targetRoot: target}
+							if len(inheritedUseStyles) > 0 { scope.hostBoundary = inheritedUseStyles[0].targetRoot }
+							resolveDependencies(target, append([]cssCustomPropertyScope{scope}, inheritedUseStyles...))
+							dependencyDepth--
+							delete(useStack, ref)
+						}
 					}
 				}
 			}
@@ -1229,6 +1254,9 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 								if cyclic[ref] {
 									cyclicDependency = true
 								}
+								if depthLimited[ref] {
+									depthLimited[id] = true
+								}
 							}
 						}
 					}
@@ -1243,6 +1271,9 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 		}
 		if cyclicDependency || cyclic[id] {
 			cyclic[id] = true
+			return nil
+		}
+		if depthLimited[id] {
 			return nil
 		}
 
