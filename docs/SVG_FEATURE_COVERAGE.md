@@ -791,3 +791,6 @@ This slice does not claim complete closed-path marker conformance.
 |---|---|---|---|
 | Marker-mid semantics on rounded-rectangle curve segments versus explicit Path vertices | Planned | `marker_test.go` (existing consolidated Marker suite) | Establish semantic vertex behavior; avoid treating flattening samples as SVG vertices; add differential cases only where valid |
 | Marker overflow cascade selector specificity, equal-specificity source order, and `!important` | Planned | `marker_test.go` — extend `TestRenderMarkerOverflowDefaultsToHiddenUnderAffineTransforms` | Audit shared cascade resolver, add compact regression matrix, execute focused tests and compare reference renderer |
+
+
+L506 implementation evidence: `marker_test.go` now includes `TestRenderMarkerMidIgnoresCurveSubdivisionSamples`, confirming a single cubic path segment has no interior marker-mid vertex, and `TestRenderMarkerOverflowCascadeSpecificityAndImportant`, covering type/class/ID specificity, source order, and `!important`. Status: authored, unexecuted; no production change. Remaining: audit rounded-rectangle generated semantic vertices, execute focused Marker tests, and compare against an independent SVG renderer.
