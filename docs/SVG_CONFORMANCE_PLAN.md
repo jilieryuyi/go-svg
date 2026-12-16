@@ -4603,3 +4603,8 @@ This pins the ordering between marker viewport clipping and marker-level opacity
 ## L438 — Marker descendant ClipPath composition (2026-12-16)
 
 Added `TestMarkerDescendantClipPathRestrictsMarkerContent` to the consolidated `marker_test.go`. The marker viewport is wider than a child rect's userSpaceOnUse ClipPath, and the rendered assertions distinguish a pixel inside the clip region from a pixel outside it but still inside the marker viewport. This checks that marker descendants preserve normal clipPath processing in the marker's mapped coordinate system. No production change was made. Status: authored, not executed. Next: cover marker descendants using Mask, then Filter, retaining the same single marker test file.
+
+
+## L439 — Marker descendant Mask composition (2026-12-16)
+
+Added `TestMarkerDescendantMaskRestrictsMarkerContent` to the existing consolidated `marker_test.go`. A marker child rectangle is wider than an alpha mask's white region; pixel assertions verify that content inside the mask remains opaque red and content outside the mask is transparent while still within the marker viewport. The mask uses userSpaceOnUse for both region and content coordinates, exercising mask application after marker viewBox/placement mapping. No production change was made. Status: authored, not executed. Next: add a focused marker-descendant Filter regression, then audit coordinate and compositing interactions across these effects.
