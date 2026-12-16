@@ -4095,3 +4095,51 @@ func TestRenderRoundedRectMarkerEndpointsMatchEquivalentPath(t *testing.T) {
 		})
 	}
 }
+
+
+// L495 — rounded rectangle marker-mid vertices match equivalent cubic paths.
+func TestRenderRoundedRectMarkerMidMatchesEquivalentCubicPath(t *testing.T) {
+	tests := []struct {
+		name, rect, path string
+	}{
+		{
+			name: "independent radii",
+			rect: `<rect x="4" y="4" width="20" height="16" rx="4" ry="3"/>`,
+			path: `M8 4 H20 C22.209139 4 24 5.343146 24 7 V17 C24 18.656854 22.209139 20 20 20 H8 C5.790861 20 4 18.656854 4 17 V7 C4 5.343146 5.790861 4 8 4 Z`,
+		},
+		{
+			name: "rx inherited",
+			rect: `<rect x="4" y="4" width="20" height="16" rx="4"/>`,
+			path: `M8 4 H20 C22.209139 4 24 5.790861 24 8 V16 C24 18.209139 22.209139 20 20 20 H8 C5.790861 20 4 18.209139 4 16 V8 C4 5.790861 5.790861 4 8 4 Z`,
+		},
+		{
+			name: "clamped radii",
+			rect: `<rect x="4" y="4" width="20" height="16" rx="40" ry="40"/>`,
+			path: `M14 4 H14 C19.522847 4 24 7.581722 24 12 V12 C24 16.418278 19.522847 20 14 20 H14 C8.477153 20 4 16.418278 4 12 V12 C4 7.581722 8.477153 4 14 4 Z`,
+		},
+	}
+	render := func(t *testing.T, geometry, orient string) image.Image {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="28" height="24">
+			<defs><marker id="m" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6"
+				viewBox="0 0 6 6" refX="1" refY="3" orient="` + orient + `">
+				<path d="M0 0 L6 3 L0 6 Z" fill="red"/>
+			</marker></defs>
+			` + geometry + ` fill="none" stroke="none" marker-mid="url(#m)"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 28, Height: 24})
+		if err != nil {
+			t.Fatalf("Render() geometry %q orient %s: %v", geometry, orient, err)
+		}
+		return img
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			for _, orient := range []string{"auto", "auto-start-reverse", "90deg"} {
+				got := render(t, tt.rect, orient)
+				want := render(t, `<path d="`+tt.path+`"/>`, orient)
+				assertMarkerImagesEqual(t, got, want, tt.name+" marker-mid orient="+orient+" versus equivalent cubic path")
+			}
+		})
+	}
+}
