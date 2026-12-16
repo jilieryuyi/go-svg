@@ -6099,3 +6099,14 @@ This covers the Pattern-tile-internal failure phase (after contextual tile alloc
 4. Keep tests grouped in existing module test files and update the coverage matrix with explicit implemented/partial/unsupported distinctions.
 
 Acceptance: nested paint-server failures restore all caller-owned state, and the next protocol-coverage increment is tied to an identified SVG specification gap rather than speculative expansion.
+
+
+## Next phase — L681: CSS custom-property substitution for root and nested viewport mapping
+
+1. Audit CSS variable substitution at the viewport-property boundary. The general CSS resolver already supports nested `var()`, fallback chains, inherited custom properties, and cycle detection, but `computedPreserveAspectRatio` currently reads the winning declaration without substituting variables.
+2. Add grouped root and nested-`svg` render regressions in the existing `engine_viewport_test.go`: direct custom-property substitution, nested fallback, inherited custom-property values, and cyclic/missing-variable behavior.
+3. Keep presentation-attribute behavior distinct from CSS declarations; do not silently reinterpret malformed presentation attributes as valid CSS tokens.
+4. If a resolved CSS value is valid, route it through the existing `parsePreserveAspectRatio` implementation and verify exact pixel placement for alignment and meet/slice behavior.
+5. Keep all cases in the existing viewport test file. No new test file. Run focused and full Go tests when a local Go execution environment is available; CI failures remain non-blocking per project direction.
+
+Acceptance: valid custom-property values and fallback chains affect root/nested viewport mapping consistently; failed variable substitution does not leak state or accidentally reuse a malformed declaration. Runtime and independent-renderer validation remain required.
