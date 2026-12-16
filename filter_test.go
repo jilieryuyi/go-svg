@@ -38784,3 +38784,82 @@ func TestFilterPinsBothBackdropInputsAcrossNestedFeImageReads(t *testing.T) {
 		}
 	}
 }
+
+// L594: a failed nested feImage filter must unwind after reading both backdrop
+// inputs; retrying the same outer filter graph must still see the caller frame.
+func TestNestedFeImageBackdropReadFailureRestoresSnapshotAndCanRetry(t *testing.T) {
+	bounds := image.Rect(0, 0, 3, 2)
+	backdrop := image.NewRGBA(bounds)
+	backdrop.SetRGBA(0, 0, color.RGBA{R: 220, G: 40, B: 20, A: 96})
+	backdrop.SetRGBA(1, 0, color.RGBA{R: 30, G: 160, B: 70, A: 192})
+	backdrop.SetRGBA(2, 0, color.RGBA{R: 40, G: 80, B: 230, A: 255})
+	before := append([]byte(nil), backdrop.Pix...)
+	background := &backgroundContext{
+		mode: enableBackgroundNew, available: true, surface: backdrop,
+	}
+	innerFilter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{"filterUnits": "userSpaceOnUse", "x": "0", "y": "0", "width": "3", "height": "2"},
+		children: []*svgNode{
+			{name: "feBlend", attrs: map[string]string{"in": "SourceGraphic", "in2": "BackgroundImage", "mode": "multiply"}},
+			{name: "feComposite", attrs: map[string]string{"in": "SourceGraphic", "in2": "BackgroundAlpha", "operator": "in"}},
+			{name: "feUnsupported"},
+		},
+	}
+	outerFilter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{"filterUnits": "userSpaceOnUse", "x": "0", "y": "0", "width": "3", "height": "2"},
+		children: []*svgNode{
+			{name: "feOffset", attrs: map[string]string{"in": "BackgroundImage", "dx": "0", "dy": "0", "result": "caller-image"}},
+			{name: "feOffset", attrs: map[string]string{"in": "BackgroundAlpha", "dx": "0", "dy": "0", "result": "caller-alpha"}},
+			{name: "feImage", attrs: map[string]string{"href": "#nested-target", "x": "0", "y": "0", "width": "3", "height": "2"}},
+			{name: "feMerge", children: []*svgNode{
+				{name: "feMergeNode", attrs: map[string]string{"in": "caller-image"}},
+				{name: "feMergeNode", attrs: map[string]string{"in": "caller-alpha"}},
+				{name: "feMergeNode", attrs: map[string]string{"in": "BackgroundImage"}},
+				{name: "feMergeNode", attrs: map[string]string{"in": "BackgroundAlpha"}},
+			}},
+		},
+	}
+	nestedTarget := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "3", "height": "2", "fill": "white", "filter": "url(#inner)",
+	}}
+	target := &svgNode{name: "rect", attrs: map[string]string{"width": "3", "height": "2"}}
+	ids := map[string]*svgNode{"outer": outerFilter, "inner": innerFilter, "nested-target": nestedTarget}
+	budget := &temporarySurfaceBudget{background: background, filterStack: make(map[string]bool)}
+	useStack, clipStack := make(map[string]bool), make(map[string]bool)
+	dst := image.NewRGBA(bounds)
+
+	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil, ids, useStack, clipStack, budget, "outer")
+	if !errors.Is(err, ErrUnsupportedElement) {
+		t.Fatalf("nested filter failure = %v, want ErrUnsupportedElement", err)
+	}
+	if !bytes.Equal(backdrop.Pix, before) {
+		t.Fatal("failed nested render mutated the caller's backdrop pixels")
+	}
+	if budget.background != background || budget.usedPixels != 0 {
+		t.Fatalf("nested failure changed caller background or leaked surfaces: background=%p usedPixels=%d", budget.background, budget.usedPixels)
+	}
+	if len(budget.filterStack) != 0 || len(useStack) != 0 || len(clipStack) != 0 {
+		t.Fatalf("nested failure left recursion state: filter=%v feImage=%v clip=%v", budget.filterStack, useStack, clipStack)
+	}
+
+	// Remove only the nested failure and retry with the exact same graph,
+	// background context, destination, budget, and reference stacks.
+	innerFilter.children = innerFilter.children[:2]
+	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil, ids, useStack, clipStack, budget, "outer"); err != nil {
+		t.Fatalf("nested backdrop filter retry = %v", err)
+	}
+	if !bytes.Equal(backdrop.Pix, before) {
+		t.Fatal("successful nested retry mutated the caller's backdrop pixels")
+	}
+	if budget.background != background || budget.usedPixels != 0 {
+		t.Fatalf("nested retry changed caller background or leaked surfaces: background=%p usedPixels=%d", budget.background, budget.usedPixels)
+	}
+	if len(budget.filterStack) != 0 || len(useStack) != 0 || len(clipStack) != 0 {
+		t.Fatalf("nested retry left recursion state: filter=%v feImage=%v clip=%v", budget.filterStack, useStack, clipStack)
+	}
+	if got := dst.RGBAAt(0, 0); got.A == 0 {
+		t.Fatal("successful nested backdrop retry produced no visible output")
+	}
+}
