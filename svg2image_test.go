@@ -684,9 +684,9 @@ func TestRootSVGMinWidthOverridesZeroWidthViewport(t *testing.T) {
 }
 
 func TestRootSVGPercentageMinMaxConstraintsUseFallbackViewport(t *testing.T) {
-	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10" style="min-width:50%; max-height:25%"/>`))
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10" style="min-width:50%; max-height:5%"/>`))
 	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
-	if gotW, gotH := rootSVGIntrinsicSize(root, 200, 80); gotW != 100 || gotH != 10 {
-		t.Fatalf("percentage constrained root size = (%g,%g), want (100,10)", gotW, gotH)
+	if gotW, gotH := rootSVGIntrinsicSize(root, 200, 80); gotW != 100 || gotH != 4 {
+		t.Fatalf("percentage constrained root size = (%g,%g), want (100,4)", gotW, gotH)
 	}
 }
