@@ -8,6 +8,7 @@ import (
 	"testing"
 )
 
+// Source: filter_primitive_test.go
 // Source: filter_primitive_animation_content_model_test.go
 func TestSVGFilterPrimitiveAcceptsInertAnimationChildren(t *testing.T) {
 	source := `<svg xmlns="http://www.w3.org/2000/svg" width="3" height="3">
@@ -636,5 +637,889 @@ func TestSVGFilterObjectBoundingBoxPartialDefaultsRenderWithTargetTransform(t *t
 				t.Errorf("pixel outside objectBoundingBox partial region at (%d,%d) = %#v, want transparent", x, y, got)
 			}
 		}
+	}
+}
+
+// Source: filter_primitive_partial_region_safety_test.go
+func TestSVGFilterPartialPrimitiveRejectsNonInvertibleExtremeTransform(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{"x": "0", "y": "0", "width": "10", "height": "10"}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{"primitiveUnits": "userSpaceOnUse"}}
+	primitive := &svgNode{name: "feOffset", attrs: map[string]string{"x": "1"}}
+	extreme := matrix{a: 1e308, d: 1e308}
+	_, err := svgFilterPrimitiveRegion(
+		image.Rect(0, 0, 100, 100),
+		image.Rect(0, 0, 100, 100),
+		image.Rect(1, 1, 3, 3),
+		target, filter, primitive, extreme, nil, 100, 100,
+	)
+	if err == nil {
+		t.Fatal("expected extreme transform with omitted primitive dimensions to be rejected")
+	}
+	if !errors.Is(err, ErrUnsupportedTransform) && err.Error() != "cannot map filter input subregion through a non-invertible primitive transform" {
+		t.Fatalf("unexpected error for extreme transform: %v", err)
+	}
+}
+
+func TestSVGFilterPartialPrimitiveRejectsOverflowingTransformComposition(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "0", "y": "0", "width": "10", "height": "10", "transform": "scale(2)",
+	}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{"primitiveUnits": "userSpaceOnUse"}}
+	primitive := &svgNode{name: "feOffset", attrs: map[string]string{"x": "1"}}
+	extreme := matrix{a: 1e308, d: 1}
+	_, err := svgFilterPrimitiveRegion(
+		image.Rect(0, 0, 100, 100),
+		image.Rect(0, 0, 100, 100),
+		image.Rect(1, 1, 3, 3),
+		target, filter, primitive, extreme, nil, 100, 100,
+	)
+	if err == nil {
+		t.Fatal("expected overflowing target/viewport transform composition to be rejected")
+	}
+	if !errors.Is(err, ErrUnsupportedTransform) {
+		t.Fatalf("composition error = %v, want ErrUnsupportedTransform", err)
+	}
+}
+
+func TestSVGFilterPartialPrimitiveValidRenderAfterInvalidTransform(t *testing.T) {
+	invalid := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4">
+		<defs>
+			<filter id="invalid-partial-transform" filterUnits="userSpaceOnUse" x="0" y="0" width="4" height="4" primitiveUnits="userSpaceOnUse">
+				<feFlood flood-color="red" result="input"/>
+				<feOffset in="input" x="1"/>
+			</filter>
+		</defs>
+		<rect width="4" height="4" transform="matrix(1e308 0 0 1e308 0 0)" filter="url(#invalid-partial-transform)"/>
+	</svg>`
+	if _, err := Render([]byte(invalid), Options{Width: 4, Height: 4}); err == nil {
+		t.Fatal("expected invalid extreme transform render to fail")
+	}
+
+	valid := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+		<rect width="2" height="2" fill="red"/>
+	</svg>`
+	img, err := Render([]byte(valid), Options{Width: 2, Height: 2})
+	if err != nil {
+		t.Fatalf("valid Render() after invalid transform = %v", err)
+	}
+	if got := img.RGBAAt(0, 0); got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+		t.Fatalf("valid render pixel = %#v, want opaque red", got)
+	}
+}
+
+
+func TestSVGFilterPartialPrimitiveRejectsOverflowingInverseMappedCorner(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{"width": "10", "height": "10"}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{"primitiveUnits": "userSpaceOnUse"}}
+	primitive := &svgNode{name: "feOffset", attrs: map[string]string{"x": "0"}}
+
+	// The affine inverse is finite, but mapping the right-hand input-region
+	// corners overflows. Reject before deriving omitted y/width/height.
+	extreme := matrix{a: 1e-308, d: 1}
+	_, err := svgFilterPrimitiveRegion(
+		image.Rect(0, 0, 100, 100),
+		image.Rect(0, 0, 100, 100),
+		image.Rect(2, 1, 3, 2),
+		target, filter, primitive, extreme, nil, 100, 100,
+	)
+	if err == nil {
+		t.Fatal("expected overflowing inverse-mapped input corner to be rejected")
+	}
+	if err.Error() != "non-finite filter input subregion inverse transform" {
+		t.Fatalf("inverse-mapped corner error = %v, want non-finite inverse-transform error", err)
+	}
+}
+
+func TestSVGFilterPartialPrimitiveRejectsOverflowingTransformedBounds(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{"width": "10", "height": "10"}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{"primitiveUnits": "userSpaceOnUse"}}
+	primitive := &svgNode{name: "feOffset", attrs: map[string]string{
+		"x": "1e308", "width": "1e308",
+	}}
+
+	// Both explicit values are finite, but x+width overflows. y/height remain
+	// omitted so the partial-default path is exercised as well.
+	_, err := svgFilterPrimitiveRegion(
+		image.Rect(0, 0, 100, 100),
+		image.Rect(0, 0, 100, 100),
+		image.Rect(1, 1, 3, 3),
+		target, filter, primitive, identity(), nil, 100, 100,
+	)
+	if err == nil {
+		t.Fatal("expected overflowing transformed primitive bounds to be rejected")
+	}
+	if err.Error() != "non-finite SVG filter primitive region" {
+		t.Fatalf("transformed primitive bounds error = %v, want non-finite region error", err)
+	}
+}
+
+
+func TestSVGFilterPrimitiveRegionRoundsFractionalDeviceBoundsOutward(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "0", "y": "0", "width": "8", "height": "8",
+	}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{
+		"primitiveUnits": "userSpaceOnUse",
+	}}
+	tests := []struct {
+		name string
+		attrs map[string]string
+		want image.Rectangle
+	}{
+		{
+			name: "fractional interior edges",
+			attrs: map[string]string{"x": "1.25", "y": "2.5", "width": "2.5", "height": "1.25"},
+			want: image.Rect(1, 2, 4, 4),
+		},
+		{
+			name: "negative left edge clipped to filter region",
+			attrs: map[string]string{"x": "-1.25", "y": "1.2", "width": "3", "height": "2"},
+			want: image.Rect(0, 1, 2, 4),
+		},
+		{
+			name: "right edge clipped to filter region",
+			attrs: map[string]string{"x": "6.5", "y": "1", "width": "3", "height": "2"},
+			want: image.Rect(6, 1, 8, 3),
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			primitive := &svgNode{name: "feFlood", attrs: tt.attrs}
+			got, err := svgFilterPrimitiveRegion(
+				image.Rect(0, 0, 8, 8),
+				image.Rect(0, 0, 8, 8),
+				image.Rect(0, 0, 8, 8),
+				target, filter, primitive, identity(), nil, 8, 8,
+			)
+			if err != nil {
+				t.Fatalf("svgFilterPrimitiveRegion() error = %v", err)
+			}
+			if got != tt.want {
+				t.Fatalf("primitive region = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+// Source: filter_primitive_partial_subregion_render_test.go
+func TestSVGFilterPartialPrimitiveRegionInheritsNamedInputSubregion(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="6">
+		<defs>
+			<filter id="chain" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="6" primitiveUnits="userSpaceOnUse">
+				<feFlood flood-color="red" x="1" y="1" width="2" height="2" result="small"/>
+				<feOffset in="small" dx="2" x="3"/>
+			</filter>
+		</defs>
+		<rect width="8" height="6" fill="blue" filter="url(#chain)"/>
+	</svg>`
+
+	img, err := Render([]byte(source), Options{Width: 8, Height: 6})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for y := 0; y < 6; y++ {
+		for x := 0; x < 8; x++ {
+			got := img.RGBAAt(x, y)
+			inside := x >= 3 && x < 5 && y >= 1 && y < 3
+			if inside {
+				if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+					t.Errorf("pixel inside inherited primitive region at (%d,%d) = %#v, want opaque red", x, y, got)
+				}
+			} else if got.A != 0 {
+				t.Errorf("pixel outside inherited primitive region at (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
+
+// Source: filter_primitive_partial_subregion_test.go
+func TestFilterPrimitiveDefaultBoundsMapsAxisAlignedInput(t *testing.T) {
+	got, err := filterPrimitiveDefaultBounds(image.Rect(20, 30, 60, 70), matrix{a: 2, d: 4, e: 10, f: 10})
+	if err != nil { t.Fatal(err) }
+	want := floatBounds{minX: 5, minY: 5, maxX: 25, maxY: 15, valid: true}
+	if got != want { t.Fatalf("default bounds = %#v, want %#v", got, want) }
+}
+
+func TestFilterPrimitiveDefaultBoundsMapsRotatedInputCorners(t *testing.T) {
+	transform := matrix{a: 0, b: 1, c: -1, d: 0, e: 100, f: 0}
+	got, err := filterPrimitiveDefaultBounds(image.Rect(70, 10, 90, 30), transform)
+	if err != nil { t.Fatal(err) }
+	want := floatBounds{minX: 10, minY: 10, maxX: 30, maxY: 30, valid: true}
+	if got != want { t.Fatalf("rotated default bounds = %#v, want %#v", got, want) }
+}
+
+func TestFilterPrimitiveDefaultBoundsMapsSkewedInputCorners(t *testing.T) {
+	transform := matrix{a: 1, b: 0, c: 1, d: 1}
+	got, err := filterPrimitiveDefaultBounds(image.Rect(10, 10, 30, 30), transform)
+	if err != nil { t.Fatal(err) }
+	want := floatBounds{minX: -20, minY: 10, maxX: 20, maxY: 30, valid: true}
+	if got != want { t.Fatalf("skewed default bounds = %#v, want %#v", got, want) }
+}
+
+func TestFilterPrimitiveDefaultBoundsRejectsNonInvertibleTransform(t *testing.T) {
+	_, err := filterPrimitiveDefaultBounds(image.Rect(1, 2, 3, 4), matrix{a: 1, d: 0})
+	if err == nil { t.Fatal("expected non-invertible transform error") }
+}
+
+func TestSVGFilterPrimitivePartialAttributesDefaultFromInputSubregion(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{"x":"0", "y":"0", "width":"100", "height":"100"}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{"primitiveUnits":"userSpaceOnUse"}}
+	primitive := &svgNode{name: "feOffset", attrs: map[string]string{"x":"50"}}
+	got, err := svgFilterPrimitiveRegion(
+		image.Rect(0,0,120,120), image.Rect(0,0,120,120), image.Rect(20,30,60,70),
+		target, filter, primitive, identity(), nil, 120, 120,
+	)
+	if err != nil { t.Fatal(err) }
+	// Explicit x replaces only x. y/width/height are inherited from the
+	// input region (30, 40, 40), then clipped by the filter region.
+	want := image.Rect(50,30,90,70)
+	if got != want { t.Fatalf("partial primitive region = %v, want %v", got, want) }
+}
+
+func TestSVGFilterPrimitiveObjectBoundingBoxPartialDefaultsUseNormalizedInputBounds(t *testing.T) {
+	target := &svgNode{name:"rect", attrs:map[string]string{"x":"10","y":"20","width":"40","height":"20"}}
+	filter := &svgNode{name:"filter", attrs:map[string]string{"primitiveUnits":"objectBoundingBox"}}
+	primitive := &svgNode{name:"feOffset", attrs:map[string]string{"x":"25%"}}
+	// The object-box transform maps normalized coordinates into this target.
+	got, err := svgFilterPrimitiveRegion(
+		image.Rect(0,0,100,100), image.Rect(0,0,100,100), image.Rect(20,25,40,35),
+		target, filter, primitive, identity(), nil, 100, 100,
+	)
+	if err != nil { t.Fatal(err) }
+	want := image.Rect(20,25,40,35)
+	if got != want { t.Fatalf("objectBoundingBox partial region = %v, want %v", got, want) }
+}
+
+// Source: filter_primitive_partial_transform_render_test.go
+func TestSVGFilterPartialPrimitiveDefaultsRenderThroughTransforms(t *testing.T) {
+	tests := []struct {
+		name string
+		transform string
+		want map[[2]int]bool
+	}{
+		{
+			name: "rotation",
+			transform: "translate(6 0) rotate(90)",
+			want: map[[2]int]bool{{3, 2}: true, {4, 2}: true},
+		},
+		{
+			name: "skew",
+			transform: "skewX(45)",
+			want: map[[2]int]bool{{3, 1}: true, {4, 1}: true, {5, 1}: true, {3, 2}: true, {4, 2}: true, {5, 2}: true},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			source := `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12">
+				<defs>
+					<filter id="transformed-partial-region" filterUnits="userSpaceOnUse" x="-10" y="-10" width="30" height="30" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+						<feFlood flood-color="red" x="1" y="1" width="2" height="2" result="small"/>
+						<feOffset in="small" dx="0" dy="0" x="2"/>
+					</filter>
+				</defs>
+				<rect x="0" y="0" width="10" height="10" transform="` + tt.transform + `" fill="white" filter="url(#transformed-partial-region)"/>
+			</svg>`
+			img, err := Render([]byte(source), Options{Width: 12, Height: 12})
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			for y := 0; y < 12; y++ {
+				for x := 0; x < 12; x++ {
+					got := img.RGBAAt(x, y)
+					if tt.want[[2]int{x, y}] {
+						if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+							t.Errorf("pixel at (%d,%d) = %#v, want opaque red", x, y, got)
+						}
+					} else if got.A != 0 {
+						t.Errorf("pixel outside transformed partial primitive region at (%d,%d) = %#v, want transparent", x, y, got)
+					}
+				}
+			}
+		})
+	}
+}
+
+// Source: filter_primitive_partial_transform_test.go
+func TestSVGFilterPartialPrimitiveDefaultsMapThroughRotation(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{"x": "0", "y": "0", "width": "10", "height": "10"}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{"primitiveUnits": "userSpaceOnUse"}}
+	primitive := &svgNode{name: "feOffset", attrs: map[string]string{"x": "0"}}
+	rotation := matrix{a: 0, b: 1, c: -1, d: 0}
+	got, err := svgFilterPrimitiveRegion(image.Rect(-100, -100, 100, 100), image.Rect(-100, -100, 100, 100), image.Rect(-30, 10, -10, 30), target, filter, primitive, rotation, nil, 100, 100)
+	if err != nil { t.Fatal(err) }
+	want := image.Rect(-30, 0, -10, 20)
+	if got != want { t.Fatalf("rotated partial primitive region = %v, want %v", got, want) }
+}
+
+func TestSVGFilterPartialPrimitiveDefaultsMapThroughSkew(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{"x": "0", "y": "0", "width": "10", "height": "10"}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{"primitiveUnits": "userSpaceOnUse"}}
+	primitive := &svgNode{name: "feOffset", attrs: map[string]string{"x": "0"}}
+	skew := matrix{a: 1, b: 0, c: 1, d: 1}
+	got, err := svgFilterPrimitiveRegion(image.Rect(-100, -100, 100, 100), image.Rect(-100, -100, 100, 100), image.Rect(20, 10, 60, 30), target, filter, primitive, skew, nil, 100, 100)
+	if err != nil { t.Fatal(err) }
+	want := image.Rect(10, 10, 90, 30)
+	if got != want { t.Fatalf("skewed partial primitive region = %v, want %v", got, want) }
+}
+
+func TestSVGFilterObjectBoundingBoxPartialDefaultsMapThroughNonUniformTargetTransform(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{"x": "10", "y": "20", "width": "40", "height": "20"}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{"primitiveUnits": "objectBoundingBox"}}
+	primitive := &svgNode{name: "feOffset", attrs: map[string]string{"x": "50%"}}
+	nonUniformScale := matrix{a: 2, d: 3}
+	got, err := svgFilterPrimitiveRegion(image.Rect(0, 0, 120, 140), image.Rect(0, 0, 120, 140), image.Rect(40, 75, 80, 105), target, filter, primitive, nonUniformScale, nil, 120, 140)
+	if err != nil { t.Fatal(err) }
+	want := image.Rect(60, 75, 100, 105)
+	if got != want { t.Fatalf("objectBoundingBox partial primitive region = %v, want %v", got, want) }
+}
+
+// Source: filter_primitive_partial_union_render_test.go
+func TestSVGFilterPartialBlendRegionInheritsUnionOfNamedInputs(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="6">
+		<defs>
+			<filter id="partial-blend" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="6" primitiveUnits="userSpaceOnUse">
+				<feFlood flood-color="red" x="1" y="1" width="2" height="2" result="left"/>
+				<feFlood flood-color="blue" x="6" y="1" width="2" height="2" result="right"/>
+				<feBlend in="left" in2="right" x="0"/>
+			</filter>
+		</defs>
+		<rect width="8" height="6" fill="white" filter="url(#partial-blend)"/>
+	</svg>`
+
+	img, err := Render([]byte(source), Options{Width: 8, Height: 6})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	for y := 0; y < 6; y++ {
+		for x := 0; x < 8; x++ {
+			got := img.RGBAAt(x, y)
+			switch {
+			case y >= 1 && y < 3 && x >= 1 && x < 3:
+				if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 { t.Errorf("left named input at (%d,%d) = %#v, want opaque red", x, y, got) }
+			case y >= 1 && y < 3 && x == 6:
+				if got.B < 240 || got.R > 15 || got.G > 15 || got.A < 240 { t.Errorf("right named input at (%d,%d) = %#v, want opaque blue", x, y, got) }
+			default:
+				if got.A != 0 { t.Errorf("pixel outside partial blend region at (%d,%d) = %#v, want transparent", x, y, got) }
+			}
+		}
+	}
+}
+
+func TestSVGFilterPartialTileRegionUsesFilterRegionDefaults(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="6">
+		<defs>
+			<filter id="partial-tile" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="6" primitiveUnits="userSpaceOnUse">
+				<feFlood flood-color="red" x="1" y="1" width="2" height="2" result="tile"/>
+				<feTile in="tile" x="2"/>
+			</filter>
+		</defs>
+		<rect width="8" height="6" fill="white" filter="url(#partial-tile)"/>
+	</svg>`
+
+	img, err := Render([]byte(source), Options{Width: 8, Height: 6})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	for y := 0; y < 6; y++ {
+		for x := 0; x < 8; x++ {
+			got := img.RGBAAt(x, y)
+			if x >= 2 {
+				if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 { t.Errorf("tiled pixel at (%d,%d) = %#v, want opaque red", x, y, got) }
+			} else if got.A != 0 {
+				t.Errorf("pixel before partial tile region at (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
+
+func TestSVGFilterPartialMergeRegionInheritsNamedInputUnion(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="6">
+		<defs>
+			<filter id="partial-merge" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="6" primitiveUnits="userSpaceOnUse">
+				<feFlood flood-color="red" x="1" y="1" width="2" height="2" result="top"/>
+				<feFlood flood-color="blue" x="5" y="3" width="2" height="2" result="bottom"/>
+				<feMerge x="0">
+					<feMergeNode in="top"/>
+					<feMergeNode in="bottom"/>
+				</feMerge>
+			</filter>
+		</defs>
+		<rect width="8" height="6" fill="white" filter="url(#partial-merge)"/>
+	</svg>`
+
+	img, err := Render([]byte(source), Options{Width: 8, Height: 6})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for y := 0; y < 6; y++ {
+		for x := 0; x < 8; x++ {
+			got := img.RGBAAt(x, y)
+			switch {
+			case x >= 1 && x < 3 && y >= 1 && y < 3:
+				if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+					t.Errorf("top merge input at (%d,%d) = %#v, want opaque red", x, y, got)
+				}
+			case x >= 5 && x < 7 && y >= 3 && y < 5:
+				if got.B < 240 || got.R > 15 || got.G > 15 || got.A < 240 {
+					t.Errorf("bottom merge input at (%d,%d) = %#v, want opaque blue", x, y, got)
+				}
+			default:
+				if got.A != 0 {
+					t.Errorf("pixel outside partial merge region at (%d,%d) = %#v, want transparent", x, y, got)
+				}
+			}
+		}
+	}
+}
+
+func TestSVGFilterPartialCompositeRegionInheritsNamedInputUnion(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="6">
+		<defs>
+			<filter id="partial-composite" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="6" primitiveUnits="userSpaceOnUse">
+				<feFlood flood-color="red" x="1" y="1" width="2" height="2" result="top"/>
+				<feFlood flood-color="blue" x="5" y="3" width="2" height="2" result="bottom"/>
+				<feComposite in="top" in2="bottom" operator="over" width="6"/>
+			</filter>
+		</defs>
+		<rect width="8" height="6" fill="white" filter="url(#partial-composite)"/>
+	</svg>`
+
+	img, err := Render([]byte(source), Options{Width: 8, Height: 6})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for y := 0; y < 6; y++ {
+		for x := 0; x < 8; x++ {
+			got := img.RGBAAt(x, y)
+			switch {
+			case x >= 1 && x < 3 && y >= 1 && y < 3:
+				if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+					t.Errorf("top composite input at (%d,%d) = %#v, want opaque red", x, y, got)
+				}
+			case x >= 5 && x < 7 && y >= 3 && y < 5:
+				if got.B < 240 || got.R > 15 || got.G > 15 || got.A < 240 {
+					t.Errorf("bottom composite input at (%d,%d) = %#v, want opaque blue", x, y, got)
+				}
+			default:
+				if got.A != 0 {
+					t.Errorf("pixel outside partial composite region at (%d,%d) = %#v, want transparent", x, y, got)
+				}
+			}
+		}
+	}
+}
+
+// Source: filter_primitive_region_union_override_empty_render_test.go
+func TestSVGFilterTwoNamedInputsUseUnionAsDefaultPrimitiveSubregion(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="5" height="1">
+		<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="5" height="1" primitiveUnits="userSpaceOnUse">
+			<feFlood flood-color="red" x="0" y="0" width="1" height="1" result="left"/>
+			<feFlood flood-color="blue" x="4" y="0" width="1" height="1" result="right"/>
+			<feComposite in="left" in2="right" operator="arithmetic" k2="1" k3="1"/>
+		</filter></defs>
+		<rect width="5" height="1" fill="white" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 5, Height: 1})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	left, middle, right := img.RGBAAt(0, 0), img.RGBAAt(2, 0), img.RGBAAt(4, 0)
+	if left.R < 240 || left.B > 8 || left.A < 240 { t.Errorf("left input pixel = %#v, want opaque red", left) }
+	if middle.A != 0 { t.Errorf("outside union pixel = %#v, want transparent", middle) }
+	if right.B < 240 || right.R > 8 || right.A < 240 { t.Errorf("right input pixel = %#v, want opaque blue", right) }
+}
+
+func TestSVGFilterExplicitPrimitiveSubregionOverridesInputUnion(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="5" height="1">
+		<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="5" height="1" primitiveUnits="userSpaceOnUse">
+			<feFlood flood-color="red" x="0" y="0" width="1" height="1" result="left"/>
+			<feFlood flood-color="blue" x="4" y="0" width="1" height="1" result="right"/>
+			<feComposite in="left" in2="right" operator="arithmetic" k4="0.25" x="0" y="0" width="5" height="1"/>
+		</filter></defs>
+		<rect width="5" height="1" fill="white" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 5, Height: 1})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	for x := 0; x < 5; x++ {
+		got := img.RGBAAt(x, 0)
+		if got.R < 62 || got.R > 66 || got.G < 62 || got.G > 66 || got.B < 62 || got.B > 66 || got.A < 62 || got.A > 66 {
+			t.Errorf("explicit-region pixel x=%d = %#v, want approximately rgba(64,64,64,64)", x, got)
+		}
+	}
+}
+
+func TestSVGFilterEmptyNamedResultKeepsEmptyDefaultPrimitiveSubregion(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="3" height="1">
+		<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="3" height="1" primitiveUnits="userSpaceOnUse">
+			<feFlood flood-color="red" x="1" y="0" width="0" height="1" result="empty"/>
+			<feColorMatrix in="empty" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0"/>
+		</filter></defs>
+		<rect width="3" height="1" fill="white" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 3, Height: 1})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	for x := 0; x < 3; x++ {
+		if got := img.RGBAAt(x, 0); got.A != 0 { t.Errorf("empty-result consumer pixel x=%d = %#v, want transparent", x, got) }
+	}
+}
+
+// Source: filter_primitive_reused_result_cross_type_render_test.go
+func TestSVGFilterRepeatedResultNameAcrossPrimitiveTypesReplacesSurfaceAndRegion(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+		<defs>
+			<filter id="replace-named-result" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="4" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+				<feFlood flood-color="red" x="1" y="1" width="2" height="2" result="reused"/>
+				<feComposite in="SourceGraphic" in2="SourceGraphic" operator="arithmetic" k4="1" x="5" y="1" width="2" height="2" result="reused"/>
+				<feTile in="reused"/>
+			</filter>
+		</defs>
+		<rect width="8" height="4" fill="white" filter="url(#replace-named-result)"/>
+	</svg>`
+
+	img, err := Render([]byte(source), Options{Width: 8, Height: 4})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for y := 0; y < 4; y++ {
+		for x := 0; x < 8; x++ {
+			got := img.RGBAAt(x, y)
+			if got.R < 240 || got.G < 240 || got.B < 240 || got.A < 240 {
+				t.Errorf("pixel from latest reused result at (%d,%d) = %#v, want opaque white from the replacement surface", x, y, got)
+			}
+		}
+	}
+}
+
+// Source: filter_primitive_subregion_override_render_test.go
+func TestSVGFilterPrimitiveExplicitSubregionClipsFloodOutput(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
+		<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="10" height="10"
+			primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+			<feFlood flood-color="lime" x="4" width="2"/>
+		</filter></defs>
+		<rect width="10" height="10" fill="red" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 10, Height: 10})
+	if err != nil {
+		t.Fatalf("Render(): %v", err)
+	}
+	for y := 0; y < 10; y++ {
+		for x := 0; x < 10; x++ {
+			got := img.RGBAAt(x, y)
+			if x >= 4 && x < 6 {
+				if got.G < 240 || got.A < 240 || got.R > 8 || got.B > 8 {
+					t.Fatalf("pixel (%d,%d) = %#v, want opaque lime inside explicit primitive subregion", x, y, got)
+				}
+			} else if got.A != 0 {
+				t.Fatalf("pixel (%d,%d) = %#v, want transparent outside explicit primitive subregion", x, y, got)
+			}
+		}
+	}
+}
+
+func TestSVGFilterPrimitiveZeroWidthSubregionDisablesOutput(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="6" height="6">
+		<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="6" height="6"
+			primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+			<feFlood flood-color="lime" x="2" y="1" width="0" height="4"/>
+		</filter></defs>
+		<rect width="6" height="6" fill="red" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 6, Height: 6})
+	if err != nil {
+		t.Fatalf("Render(): %v", err)
+	}
+	for y := 0; y < 6; y++ {
+		for x := 0; x < 6; x++ {
+			if got := img.RGBAAt(x, y); got.A != 0 {
+				t.Fatalf("pixel (%d,%d) = %#v, want transparent output from disabled zero-width primitive", x, y, got)
+			}
+		}
+	}
+}
+
+// Source: filter_primitive_transparent_result_subregion_render_test.go
+func TestSVGFilterTransparentNamedResultRetainsDeclaredSubregion(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="5">
+		<defs>
+			<filter id="transparent-result" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="5" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+				<feFlood flood-color="red" flood-opacity="0" x="2" y="1" width="3" height="2" result="transparent"/>
+				<feComposite in="transparent" in2="transparent" operator="arithmetic" k4="1"/>
+			</filter>
+		</defs>
+		<rect width="8" height="5" fill="white" filter="url(#transparent-result)"/>
+	</svg>`
+
+	img, err := Render([]byte(source), Options{Width: 8, Height: 5})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for y := 0; y < 5; y++ {
+		for x := 0; x < 8; x++ {
+			got := img.RGBAAt(x, y)
+			inside := x >= 2 && x < 5 && y >= 1 && y < 3
+			if inside {
+				if got.R < 240 || got.G < 240 || got.B < 240 || got.A < 240 {
+					t.Errorf("pixel inside transparent named result's declared region at (%d,%d) = %#v, want opaque white", x, y, got)
+				}
+			} else if got.A != 0 {
+				t.Errorf("pixel outside transparent named result's declared region at (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
+
+// Source: filter_primitive_user_space_percentage_test.go
+func TestSVGFilterPrimitiveUserSpacePercentagesUseViewportExtentsWithoutTargetOrigin(t *testing.T) {
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{"x": "1", "y": "1", "width": "10", "height": "10"},
+	}
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{"primitiveUnits": "userSpaceOnUse"},
+	}
+	primitive := &svgNode{
+		name: "feOffset",
+		attrs: map[string]string{
+			"x": "50%", "y": "25%", "width": "20%", "height": "25%",
+		},
+	}
+
+	// A non-zero viewBox minimum is represented by the current transform.
+	// Percentage-derived coordinates must not add the target's (1,1) bounds.
+	viewBoxTransform := matrix{a: 1, d: 1, e: -10, f: -20}
+	got, err := svgFilterPrimitiveRegion(
+		image.Rect(0, 0, 100, 80), image.Rect(0, 0, 100, 80),
+		image.Rect(0, 0, 100, 80), target, filter, primitive, viewBoxTransform, nil, 100, 80,
+	)
+	if err != nil {
+		t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
+	}
+	want := image.Rect(40, 0, 60, 20)
+	if got != want {
+		t.Fatalf("primitive region = %v, want %v", got, want)
+	}
+}
+
+func TestSVGFilterPrimitiveObjectBoundingBoxPercentagesRemainTargetRelative(t *testing.T) {
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{"x": "10", "y": "20", "width": "20", "height": "10"},
+	}
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{"primitiveUnits": "objectBoundingBox"},
+	}
+	primitive := &svgNode{
+		name: "feOffset",
+		attrs: map[string]string{
+			"x": "10%", "y": "20%", "width": "80%", "height": "60%",
+		},
+	}
+
+	got, err := svgFilterPrimitiveRegion(
+		image.Rect(0, 0, 100, 80), image.Rect(0, 0, 100, 80),
+		image.Rect(0, 0, 100, 80), target, filter, primitive, identity(), nil, 100, 80,
+	)
+	if err != nil {
+		t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
+	}
+	want := image.Rect(12, 22, 28, 28)
+	if got != want {
+		t.Fatalf("objectBoundingBox primitive region = %v, want %v", got, want)
+	}
+}
+
+func TestSVGFilterPrimitiveUserSpaceNegativeFractionalSubregionClipsToFilterRegion(t *testing.T) {
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{"x": "10", "y": "20", "width": "30", "height": "15"},
+	}
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{"primitiveUnits": "userSpaceOnUse"},
+	}
+	primitive := &svgNode{
+		name: "feImage",
+		attrs: map[string]string{
+			"x": "-1.25", "y": "2.5", "width": "4.5", "height": "3.25",
+		},
+	}
+
+	got, err := svgFilterPrimitiveRegion(
+		image.Rect(-20, -20, 100, 80),
+		image.Rect(0, 0, 50, 50),
+		image.Rect(0, 0, 100, 80),
+		target, filter, primitive, identity(), nil, 100, 80,
+	)
+	if err != nil {
+		t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
+	}
+	// The fractional bounds are rounded outward, then clipped to the
+	// filter region. The negative fractional x edge therefore clips to 0.
+	want := image.Rect(0, 2, 4, 6)
+	if got != want {
+		t.Fatalf("negative fractional primitive region = %v, want %v", got, want)
+	}
+}
+
+func TestSVGFilterPrimitiveUserSpaceNegativeOffsetPreservesNegativeViewportCoordinates(t *testing.T) {
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{"x": "0", "y": "0", "width": "10", "height": "10"},
+	}
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{"primitiveUnits": "userSpaceOnUse"},
+	}
+	primitive := &svgNode{
+		name: "feImage",
+		attrs: map[string]string{"x": "-8", "y": "-6", "width": "12", "height": "10"},
+	}
+	viewport := image.Rect(-20, -20, 20, 20)
+	got, err := svgFilterPrimitiveRegion(
+		viewport, viewport, image.Rect(-10, -10, 10, 10),
+		target, filter, primitive, identity(), nil, 40, 40,
+	)
+	if err != nil {
+		t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
+	}
+	want := image.Rect(-8, -6, 4, 4)
+	if got != want {
+		t.Fatalf("negative-coordinate primitive region = %v, want %v", got, want)
+	}
+}
+
+func TestSVGFilterPrimitiveUserSpaceFractionalPercentagesRoundOutward(t *testing.T) {
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{"x": "3", "y": "4", "width": "12", "height": "9"},
+	}
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{"primitiveUnits": "userSpaceOnUse"},
+	}
+	primitive := &svgNode{
+		name: "feImage",
+		attrs: map[string]string{
+			"x": "12.5%", "y": "7.5%", "width": "33.3%", "height": "25.5%",
+		},
+	}
+	viewport := image.Rect(0, 0, 101, 83)
+	got, err := svgFilterPrimitiveRegion(
+		viewport, viewport, viewport,
+		target, filter, primitive, identity(), nil, 101, 83,
+	)
+	if err != nil {
+		t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
+	}
+	// 12.5%*101=12.625, 7.5%*83=6.225,
+	// 33.3%*101=33.633, and 25.5%*83=21.165.
+	// The floating rectangle is rounded outward to integer pixel bounds.
+	want := image.Rect(12, 6, 47, 28)
+	if got != want {
+		t.Fatalf("fractional percentage primitive region = %v, want %v", got, want)
+	}
+}
+
+func TestSVGFilterPrimitiveObjectBoundingBoxUsesNonUniformScaleAndSkew(t *testing.T) {
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{"x": "10", "y": "20", "width": "30", "height": "15"},
+	}
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{"primitiveUnits": "objectBoundingBox"},
+	}
+	primitive := &svgNode{
+		name: "feImage",
+		attrs: map[string]string{
+			"x": "25%", "y": "20%", "width": "50%", "height": "40%",
+		},
+	}
+	// Apply a non-uniform scale combined with x/y skew and translation.
+	// The objectBoundingBox mapping is composed before this device transform.
+	transform := matrix{a: 2, b: 0.5, c: 0.75, d: 3, e: 4, f: -2}
+	viewport := image.Rect(0, 0, 200, 200)
+	got, err := svgFilterPrimitiveRegion(
+		viewport, viewport, viewport,
+		target, filter, primitive, transform, nil, 200, 200,
+	)
+	if err != nil {
+		t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
+	}
+	// Object-relative region: (17.5,23) through (32.5,29).
+	// Transforming all four corners yields device bounds [56.25,90.75] x
+	// [75.75,101.25], which must be rounded outward.
+	want := image.Rect(56, 75, 91, 102)
+	if got != want {
+		t.Fatalf("transformed objectBoundingBox primitive region = %v, want %v", got, want)
+	}
+}
+
+func TestSVGFilterPrimitiveObjectBoundingBoxUsesRotation(t *testing.T) {
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{"x": "10", "y": "20", "width": "30", "height": "15"},
+	}
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{"primitiveUnits": "objectBoundingBox"},
+	}
+	primitive := &svgNode{
+		name: "feImage",
+		attrs: map[string]string{
+			"x": "25%", "y": "20%", "width": "50%", "height": "40%",
+		},
+	}
+	// A quarter-turn rotation around the device origin, followed by x translation.
+	transform := matrix{a: 0, b: 1, c: -1, d: 0, e: 100, f: 0}
+	viewport := image.Rect(0, 0, 200, 200)
+	got, err := svgFilterPrimitiveRegion(
+		viewport, viewport, viewport,
+		target, filter, primitive, transform, nil, 200, 200,
+	)
+	if err != nil {
+		t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
+	}
+	// The object-relative rectangle is (17.5,23)-(32.5,29).
+	// After rotation, its bounds are x=[71,77], y=[17.5,32.5].
+	want := image.Rect(71, 17, 77, 33)
+	if got != want {
+		t.Fatalf("rotated objectBoundingBox primitive region = %v, want %v", got, want)
+	}
+}
+
+// Source: filter_primitive_visibility_does_not_suppress_rendering_test.go
+// SVG 2 Rendering Model §3.2.3 limits visibility's direct effect to graphics
+// elements, text content elements, and the relevant text-child links. Filter
+// primitive elements are not graphics elements: visibility:hidden/collapse
+// must not remove a primitive from the filter primitive list.
+func TestSVGFilterPrimitiveVisibilityHiddenDoesNotSuppressPrimitive(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="3" height="3">
+		<defs><filter id="f" color-interpolation-filters="sRGB">
+			<feFlood flood-color="red" visibility="hidden"/>
+		</filter></defs>
+		<rect width="3" height="3" fill="lime" filter="url(#f)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 3, Height: 3})
+	if err != nil {
+		t.Fatalf("Render: %v", err)
+	}
+	got := img.RGBAAt(1, 1)
+	if got.R < 250 || got.G > 5 || got.B > 5 || got.A < 250 {
+		t.Fatalf("center pixel = %#v, want opaque red; visibility on a filter primitive does not suppress its filter operation", got)
+	}
+}
+
+func TestSVGFilterPrimitiveInlineVisibilityCollapseDoesNotSuppressPrimitive(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="3" height="3">
+		<defs><filter id="f" color-interpolation-filters="sRGB">
+			<feFlood flood-color="blue" style="visibility: collapse"/>
+		</filter></defs>
+		<rect width="3" height="3" fill="lime" filter="url(#f)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 3, Height: 3})
+	if err != nil {
+		t.Fatalf("Render: %v", err)
+	}
+	got := img.RGBAAt(1, 1)
+	if got.R < 5 || got.G > 5 || got.B < 250 || got.A < 250 {
+		t.Fatalf("center pixel = %#v, want opaque blue; inline visibility on a filter primitive does not suppress its filter operation", got)
 	}
 }
