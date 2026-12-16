@@ -8011,3 +8011,14 @@ L536 implementation update (2026-12-16, markerUnits interaction): added TestMark
 
 
 L536 implementation update (2026-12-16, non-scaling host transform): added TestMarkerNonScalingStrokeReferenceAndViewportUnderNonUniformScale to marker_test.go. It compares a baseline marker with a non-uniformly scaled host path whose endpoint maps to the same device-space coordinate, then checks the complete raster for equality. This targets marker viewport size and ref-point placement in device space, not merely one sampled pixel. No production changes or new test files. The oracle has not been executed; focused/full tests, vet, and independent renderer comparison remain pending.
+
+
+## L537 — SVG 2 auto-start-reverse Marker orientation (2026-12-16)
+
+- Verify that `orient="auto-start-reverse"` reverses the automatically computed angle for `marker-start` by 180 degrees.
+- Verify that the same value does not reverse `marker-mid` or `marker-end`; retain the ordinary auto angle for those positions.
+- Keep the focused orientation regression in the existing `marker_test.go`; do not create another test file.
+- Production changes require a demonstrated mismatch; this slice currently adds a direct geometry-level regression only.
+- Acceptance still requires focused Marker tests, `go test ./...`, `go vet ./...`, and independent-renderer comparison of representative rendered fixtures. GitHub Actions runner-allocation failures remain deferred.
+
+Status: regression authored on `main`; runtime execution and independent-renderer comparison are pending. L535/L536 remain unverified and this increment does not imply complete Marker or SVG conformance.
