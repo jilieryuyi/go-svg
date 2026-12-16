@@ -3712,4 +3712,12 @@ Status: **Implemented — unverified**. Existing smooth-curve reset coverage rem
 
 Planned work: expand semantic equivalence across all four arc flag combinations and compare absolute/relative arcs with identical endpoints and geometry. Add transitions that switch between cubic, smooth cubic, quadratic, smooth quadratic, and line commands to prove reflected control points are reset or retained only where SVG requires. Assert marker tangents at command junctions where the flattened representation exposes them. Keep additions in path_parser_test.go and marker_test.go, and fix production behavior only if a regression is demonstrated.
 
-Status: **Planned**. L514 absolute/relative and shorthand equivalence tests are committed but unverified.
+L515 adds absolute/relative arc equivalence for all four large-arc/sweep flag combinations, comparing parsed geometry and exact bounds. It also adds smooth cubic/quadratic reflection reset cases after line commands and after switching to the other curve family, comparing shorthand forms with explicit control-point forms.
+
+Status: **Implemented — unverified**. No production change was made; these tests assert the SVG command-family state rules against explicit equivalents. gofmt, focused tests, full Go suite, go vet, and independent SVG 2 parser comparison remain outstanding.
+
+## SVG path marker tangent conformance at command-family junctions — L516
+
+Planned work: verify marker-start, marker-mid, and marker-end orientation where line, cubic, smooth cubic, quadratic, smooth quadratic, and arc segments meet. Include repeated parameter groups and zero-length segments at junctions. Compare automatic marker orientation with explicit angle fixtures or equivalent expanded paths, and confirm that tangent history does not cross subpath boundaries. Reuse existing marker_test.go helpers and consolidate related cases instead of adding files.
+
+Status: **Planned**. L515 arc and smooth-control state equivalence tests are committed but unverified.
