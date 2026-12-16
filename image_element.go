@@ -58,18 +58,18 @@ func decodeEmbeddedSVGImage(uri string, budget *temporarySurfaceBudget, targetWi
 		if strings.ContainsAny(payload, "\r\n") {
 			return nil, nil, errors.New("invalid SVG image data URI: line breaks are not permitted")
 		}
-		if len(payload) > base64.StdEncoding.EncodedLen(maxEmbeddedSVGResourceBytes)+4 {
+		if len(payload) > base64.StdEncoding.EncodedLen(int(maxEmbeddedSVGResourceBytes))+4 {
 			return nil, nil, ErrInputTooLarge
 		}
 	} else {
-		if len(payload) > maxEmbeddedSVGResourceBytes*3 {
+		if int64(len(payload)) > maxEmbeddedSVGResourceBytes*3 {
 			return nil, nil, ErrInputTooLarge
 		}
 		decodedPayload, err = url.PathUnescape(payload)
 		if err != nil {
 			return nil, nil, fmt.Errorf("invalid SVG image data URI percent-encoding: %w", err)
 		}
-		if len(decodedPayload) > maxEmbeddedSVGResourceBytes {
+		if int64(len(decodedPayload)) > maxEmbeddedSVGResourceBytes {
 			return nil, nil, ErrInputTooLarge
 		}
 	}
