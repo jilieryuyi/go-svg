@@ -3965,3 +3965,44 @@ func TestRenderSVGBasicShapeMarkerOrientationMatchesEquivalentPath(t *testing.T)
 		})
 	}
 }
+
+
+// L492 — basic-shape auto-start-reverse and fixed-angle marker parity.
+func TestRenderSVGBasicShapeMarkerOrientationsMatchEquivalentPath(t *testing.T) {
+	tests := []struct {
+		name, element, path string
+	}{
+		{name: "line", element: `<line x1="4" y1="10" x2="20" y2="10"/>`, path: `M4 10 L20 10`},
+		{name: "polyline", element: `<polyline points="4,10 12,6 20,10"/>`, path: `M4 10 L12 6 L20 10`},
+		{name: "polygon", element: `<polygon points="4,6 20,6 12,18"/>`, path: `M4 6 L20 6 L12 18 Z`},
+		{name: "rect", element: `<rect x="4" y="6" width="16" height="12"/>`, path: `M4 6 H20 V18 H4 Z`},
+		{name: "circle", element: `<circle cx="12" cy="12" r="6"/>`, path: `M18 12 A6 6 0 0 1 12 18 A6 6 0 0 1 6 12 A6 6 0 0 1 12 6 A6 6 0 0 1 18 12 Z`},
+		{name: "ellipse", element: `<ellipse cx="12" cy="12" rx="8" ry="4"/>`, path: `M20 12 A8 4 0 0 1 12 16 A8 4 0 0 1 4 12 A8 4 0 0 1 12 8 A8 4 0 0 1 20 12 Z`},
+	}
+	render := func(t *testing.T, geometry, property, orient string) image.Image {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="28" height="24">
+			<defs><marker id="m" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6"
+				viewBox="0 0 6 6" refX="1" refY="3" orient="` + orient + `">
+				<path d="M0 0 L6 3 L0 6 Z" fill="red"/>
+			</marker></defs>
+			` + geometry + ` fill="none" stroke="none" ` + property + `="url(#m)"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 28, Height: 24})
+		if err != nil {
+			t.Fatalf("Render() geometry %q property %s orient %s: %v", geometry, property, orient, err)
+		}
+		return img
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			for _, orient := range []string{"auto-start-reverse", "90deg", "0.25turn"} {
+				for _, property := range []string{"marker-start", "marker-mid", "marker-end"} {
+					got := render(t, tt.element, property, orient)
+					want := render(t, `<path d="`+tt.path+`"/>`, property, orient)
+					assertMarkerImagesEqual(t, got, want, tt.name+" "+property+" orient="+orient+" versus equivalent path")
+				}
+			}
+		})
+	}
+}
