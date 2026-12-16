@@ -9196,3 +9196,13 @@ L641 follow-up (2026-12-17): extended the shared viewport-length resolver to cir
 
 
 L641 follow-up (2026-12-17): added viewport-aware percentage resolution for `circle`, `ellipse`, and `line` in both geometry measurement and raster rendering. The circle radius uses the SVG normalized diagonal; ellipse radii and line endpoint coordinates use their horizontal/vertical viewport axes. The nested-SVG geometry path now keeps physical viewport dimensions separate from viewBox user-unit dimensions, so descendant percentage lengths use viewBox extents while overflow clipping continues to use the physical viewport rectangle. Added grouped geometry and pixel assertions in `engine_viewport_test.go`. Runtime execution and reference comparison remain pending; image geometry and further numeric-boundary cases remain open.
+
+ 
+### L641 progress — percentage lengths for SVG image elements (2026-12-17)
+
+- Added viewport-aware geometry bounds for `image` x/y/width/height, including negative-dimension rejection and zero-size empty geometry.
+- Updated image raster placement to resolve x/y against the active viewport's horizontal/vertical extents and width/height against their corresponding extents. The image renderer now accepts inherited and root font-size context for absolute/font-relative length resolution; the existing direct helper callers remain source-compatible through optional arguments.
+- Added `TestImagePercentageLengthsUseActiveViewportForGeometryAndRaster` to the existing `image_element_test.go`. It verifies analytically expected bounds for a non-square viewBox and compares interior/exterior raster samples.
+- Kept all image tests in the existing image-element test module; no new test file was added.
+
+**Status: source and regression committed — not executed.** L641 remains open for nested viewport image percentage tests, computed-style/inheritance edge cases, and numeric invalid/overflow boundaries. Full Go tests, gofmt, vet, and external renderer comparisons remain pending.
