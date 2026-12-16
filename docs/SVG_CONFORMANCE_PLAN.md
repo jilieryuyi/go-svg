@@ -6751,3 +6751,15 @@ Acceptance: rect and image min/max constraints affect used sizes consistently in
 6. Keep tests grouped in svg2image_test.go, engine_viewport_test.go, and image_element_test.go; update protocol coverage and roadmap with verified progress only.
 
 Acceptance: outermost SVG min/max sizing affects intrinsic/output dimension inference consistently; image intrinsic aspect ratio is preserved where the CSS default sizing algorithm requires it; foreignObject's SVG geometry is not confused with embedded HTML layout.
+
+
+### L713 progress — replaced-image intrinsic-ratio min/max transfer
+
+- Extracted min/max constraint resolution into a shared per-axis resolver and normalized max constraints so the effective maximum is never below the corresponding minimum.
+- Added the CSS 2.1 replaced-element constraint table for SVG image elements when both width and height are auto. Min/max violations now transfer through the intrinsic aspect ratio, including simultaneous violations and opposing min/max constraints. When either dimension is explicitly sized, the existing independent-axis behavior remains in place.
+- Wired the ratio-aware used-size calculation into both image painting and analytical geometry bounds so both paths share the same result before preserveAspectRatio mapping.
+- Expanded the existing embedded PNG test helper to create non-square intrinsic images and added grouped integration coverage for min-width, max-width, max-height, opposing constraints, both minimum constraints, bounds, and rendered pixels.
+- Specifications: SVG 2 §7.8 https://www.w3.org/TR/SVG2/geometry.html#Sizing；CSS 2.1 §10.4 https://www.w3.org/TR/CSS22/#min-max-widths
+- Remaining L713 work: verify one-explicit/one-auto dimension constraints and intrinsic-ratio edge cases; audit embedded SVG intrinsic dimensions; implement or explicitly scope foreignObject's SVG geometry rectangle and min/max; verify nested viewport percentage bases and preserveAspectRatio cases. Go tests, vet, and independent browser comparison remain **not executed**.
+
+Continue L713 with the remaining foreignObject geometry and nested-viewport sizing audit; do not advance the phase number until those acceptance items are addressed.
