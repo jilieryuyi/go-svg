@@ -4543,15 +4543,16 @@ func TestSVGMarkerCascadeCSSWideKeywords(t *testing.T) {
 }
 
 func TestSVGMarkerCascadeLayersAndRollback(t *testing.T) {
- tests := []struct{name, stylesheet, style, want string}{
+ tests := []struct{name, stylesheet, style, want string; presentation bool}{
   {name:"later normal layer wins", stylesheet:"@layer base { .shape { marker-start:url(#base); } } @layer top { .shape { marker-start:url(#top); } }", want:"url(#top)"},
   {name:"earlier important layer wins", stylesheet:"@layer base { .shape { marker-start:url(#base) !important; } } @layer top { .shape { marker-start:url(#top) !important; } }", want:"url(#base)"},
   {name:"important layered declaration beats important unlayered", stylesheet:"@layer base { .shape { marker-start:url(#base) !important; } } .shape { marker-start:url(#plain) !important; }", want:"url(#base)"},
   {name:"revert-layer reveals previous layer", stylesheet:"@layer base { .shape { marker-start:url(#base); } } @layer top { .shape { marker-start:revert-layer; } }", want:"url(#base)"},
   {name:"unlayered revert-layer reveals named layer", stylesheet:"@layer base { .shape { marker-start:url(#base); } } .shape { marker-start:revert-layer; }", want:"url(#base)"},
+  {name:"unlayered revert-layer removes presentation hint too", stylesheet:"@layer base { .shape { marker-start:url(#base); } } .shape { marker-start:revert-layer; }", want:"url(#base)", presentation:true},
   {name:"revert-layer removes marker shorthand from winning layer", stylesheet:"@layer base { .shape { marker-start:url(#base); } } @layer top { .shape { marker:url(#top); marker-start:revert-layer; } }", want:"url(#base)"},
   {name:"inline important beats normal layer", stylesheet:"@layer base { .shape { marker-start:url(#base) !important; } }", style:"marker-start:url(#inline) !important", want:"url(#base)"},
   {name:"presentation hint loses to author stylesheet", stylesheet:".shape { marker-start:url(#css); }", want:"url(#css)"},
  }
- for _, tc := range tests { t.Run(tc.name,func(t *testing.T){root:=&svgNode{name:"svg",attrs:map[string]string{},children:[]*svgNode{}};if tc.stylesheet!=""{root.children=append(root.children,&svgNode{name:"style",text:tc.stylesheet,parent:root})};attrs:=map[string]string{"class":"shape"};if tc.style!=""{attrs["style"]=tc.style};if tc.name=="presentation hint loses to author stylesheet"{attrs["marker-start"]="url(#hint)"};n:=&svgNode{name:"path",parent:root,attrs:attrs};if got:=markerCascadeProperty(n,"marker-start","none");got!=tc.want{t.Fatalf("marker-start=%q want %q",got,tc.want)}}) }
+ for _, tc := range tests { t.Run(tc.name,func(t *testing.T){root:=&svgNode{name:"svg",attrs:map[string]string{},children:[]*svgNode{}};if tc.stylesheet!=""{root.children=append(root.children,&svgNode{name:"style",text:tc.stylesheet,parent:root})};attrs:=map[string]string{"class":"shape"};if tc.style!=""{attrs["style"]=tc.style};if tc.name=="presentation hint loses to author stylesheet" || tc.presentation {attrs["marker-start"]="url(#hint)"};n:=&svgNode{name:"path",parent:root,attrs:attrs};if got:=markerCascadeProperty(n,"marker-start","none");got!=tc.want{t.Fatalf("marker-start=%q want %q",got,tc.want)}}) }
 }
