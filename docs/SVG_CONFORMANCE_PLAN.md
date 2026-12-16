@@ -3562,3 +3562,12 @@ Added `TestUseSymbolViewBoxSliceAlignmentMatchesDirectNestedSVGEffects`. The fix
 This is one edge-aligned slice fixture, committed but not executed. It does not establish the full preserveAspectRatio alignment matrix, symbol width/height overrides, or transformed slice behavior. No production behavior change is claimed.
 
 Next: add symbol/use viewport width and height override cases, then execute and review the focused nested SVG/use regression suite.
+
+
+### L280 — symbol geometry defaults and use size overrides (2026-12-16)
+
+Added `TestUseSymbolGeometrySizeDefaultsAndUseOverrides` in `use_symbol_geometry_size_override_test.go`. The symbol declares 4×2 default geometry dimensions and a 2×2 viewBox. One use instance relies on the symbol dimensions; another explicitly overrides them with 6×4. Assertions cover expected red content and transparent pixels outside each viewport.
+
+The test source is committed but not executed. It is targeted coverage only; one-axis overrides, percentage values, zero/negative dimensions, CSS handling, and the full preserveAspectRatio matrix remain open. No production code change or conformance result is claimed.
+
+Next: add width-only and height-only override cases, inspect the symbol/use sizing implementation, and execute the focused test set before changing production behavior.
