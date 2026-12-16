@@ -7269,3 +7269,9 @@ No new test file or production change. Status: authored, not executed. Next: add
 Added a four-case raster comparison in the existing `marker_test.go`. Absolute and relative smooth quadratic/cubic commands (`T`, `S`, `t`, `s`) immediately following elliptical arcs are compared with explicit `Q`/`C` control-point forms. Fixtures include distinct start, mid, and end markers with automatic orientation, making tangent-direction differences observable across the entire subpath.
 
 No new test file or production change. Status: authored, not executed. Next: verify the path parser's repeated relative smooth-command grouping and add arc endpoint tangent cases where the first/last Bezier control points are deliberately non-coincident with their endpoints.
+
+## 2026-12-16 — L458 compact relative smooth-command grammar
+
+Added `TestSVGRepeatedRelativeSmoothCommandsCompactGrammar` to the existing consolidated `path_parser_test.go`. It compares compact and expanded path parsing for relative `t`/`s`, comma-separated parameters, repeated implicit coordinate groups, and adjacent signed coordinates.
+
+No new test file or production change. Status: authored, not executed. Parser cases should be validated against the actual SVG path-data grammar when Go tests can run; in particular, preserve strict handling of malformed comma placement and incomplete parameter groups. Next: add Marker-render equivalence for compact repeated relative smooth commands and explicit-curve forms, then cover subpath reset after relative moveto.
