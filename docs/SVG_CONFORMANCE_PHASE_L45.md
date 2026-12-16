@@ -342,3 +342,14 @@ Status: authored and committed; Go execution, gofmt, vet, and independent-render
 ### Next increment L482
 
 Audit marker placement across compound path subpaths for `marker-start`, `marker-mid`, and `marker-end` under a composed rotation, non-uniform scale, and skew. Compare rendered output against equivalent world-space geometry and keep all cases in `marker_test.go`. Change production code only if a concrete mismatch is established.
+
+
+## L482 — Compound-subpath marker positions under affine transforms (2026-12-16)
+
+Added `TestRenderCompoundSubpathMarkersUnderAffineTransformMatchWorldGeometry` to the existing `marker_test.go`. A two-subpath path exercises `marker-start`, `marker-mid`, and `marker-end` together with `orient="auto-start-reverse"` and `vector-effect="non-scaling-stroke"`. The fixture compares the complete raster against the same vertices transformed into world coordinates by a matrix combining non-uniform scale, shear, and translation. No production change is made because this increment adds an end-to-end equivalence regression rather than assuming a defect.
+
+Status: authored and committed; Go execution, gofmt, vet, and independent-renderer comparison have not been run. Pixel equality remains unverified.
+
+### Next increment L483
+
+Audit closed and open subpath marker semantics in the same compound path: ensure start/end markers attach to the first and last vertices of the path data, while mid markers cover internal vertices and subpath boundaries according to SVG marker rules. Add focused raster assertions for each position and do not duplicate the affine-equivalence fixture.
