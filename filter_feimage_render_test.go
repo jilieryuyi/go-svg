@@ -38,14 +38,6 @@ func TestFeImageFragmentPreservesNestedUseContextFill(t *testing.T) {
 	}
 }
 
-package svg2image
-
-import (
-	"image"
-	"image/color"
-	"testing"
-)
-
 // context-stroke must cross both the filter/feImage fragment boundary and a
 // nested use instance, just as context-fill does.
 func TestFeImageFragmentPreservesNestedUseContextStroke(t *testing.T) {
