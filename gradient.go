@@ -186,6 +186,8 @@ func (g *svgGradient) sampleWithBounds(x, y float64, bounds floatBounds, m matri
 		if g.fr > 0 {
 			if parameter, ok := radialGradientFocalCircleParameter(lx, ly, g.cx, g.cy, g.fx, g.fy, g.r, g.fr); ok {
 				t = parameter
+			} else {
+				return nil
 			}
 		} else if hit, ok := radialGradientRayHit(dx, dy, fcx, fcy, g.r); ok {
 			t = 1 / hit
@@ -226,6 +228,12 @@ func radialGradientFocalCircleParameter(x, y, cx, cy, fx, fy, r, fr float64) (fl
 	if scale == 0 {
 		return 0, true
 	}
+	// If the focal circle fully contains the end circle, SVG 2 requires
+	// the paint server to produce no gradient at all.
+	centerDistance := math.Hypot(vx, vy)
+	if fr >= r && centerDistance <= fr-r {
+		return 0, false
+	}
 	qx, qy, vx, vy = qx/scale, qy/scale, vx/scale, vy/scale
 	startRadius, radiusDelta := fr/scale, (r-fr)/scale
 	a := math.FMA(vx, vx, math.FMA(vy, vy, -radiusDelta*radiusDelta))
@@ -239,7 +247,7 @@ func radialGradientFocalCircleParameter(x, y, cx, cy, fx, fy, r, fr float64) (fl
 			if c <= 0 {
 				return 0, true
 			}
-			return 1, true
+			return 0, false
 		}
 		t := -c / b
 		if !finiteMatrixValue(t) {
@@ -252,10 +260,7 @@ func radialGradientFocalCircleParameter(x, y, cx, cy, fx, fy, r, fr float64) (fl
 	}
 	disc := math.FMA(b, b, -4*a*c)
 	if disc < 0 || !finiteMatrixValue(disc) {
-		if c <= 0 {
-			return 0, true
-		}
-		return 1, true
+		return 0, false
 	}
 	sqrtDisc := math.Sqrt(disc)
 	q := -0.5 * (b + math.Copysign(sqrtDisc, b))
@@ -271,7 +276,10 @@ func radialGradientFocalCircleParameter(x, y, cx, cy, fx, fy, r, fr float64) (fl
 		return 0, false
 	}
 	if t < 0 {
-		t = 0
+		if c <= 0 {
+			return 0, true
+		}
+		return 0, false
 	}
 	return t, true
 }
