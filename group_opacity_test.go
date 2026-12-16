@@ -378,7 +378,7 @@ func TestConditionalProcessingAppliesToRootSVG(t *testing.T) {
 	if got.A != 0 { t.Fatalf("root SVG failing systemLanguage must suppress its subtree: %#v", got) }
 }
 
-func TestConditionalProcessingAppliesToUseReferencedElement(t *testing.T) {
+func TestConditionalProcessingDoesNotBlockUseReference(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
 		<defs><g id="conditional" systemLanguage="fr"><rect width="10" height="10" fill="red"/></g></defs>
 		<use href="#conditional"/>
@@ -386,7 +386,7 @@ func TestConditionalProcessingAppliesToUseReferencedElement(t *testing.T) {
 	img, err := Render(src, Options{Width: 10, Height: 10, Languages: []string{"en-US"}})
 	if err != nil { t.Fatalf("Render() error = %v", err) }
 	got := color.NRGBAModel.Convert(img.At(5, 5)).(color.NRGBA)
-	if got.A != 0 { t.Fatalf("referenced element failing systemLanguage must not render: %#v", got) }
+	if got.A == 0 || got.R < 200 { t.Fatalf("use must render a referenced target even when its own systemLanguage does not match: %#v", got) }
 }
 
 func TestValidLanguageTagBCP47Syntax(t *testing.T) {
