@@ -3017,3 +3017,8 @@ The consolidated `marker_test.go` now includes a two-level nested-`<use>` Marker
 ### L539 — Marker auto-start-reverse complex path geometry
 
 The existing `marker_test.go` now includes render-level raster comparisons for a diagonal open path, a closed-path start seam with a computed tangent bisector, and a leading zero-length segment compared with its simplified equivalent. These extend the SVG 2 `auto-start-reverse` orientation matrix beyond axis-aligned open paths. Source-authored coverage only: Go execution and independent-renderer validation remain pending; no protocol coverage percentage is inferred.
+
+
+### L540 — Bezier endpoint tangent orientation
+
+Added grouped rendered-raster comparisons in `marker_test.go` for cubic and quadratic Bezier marker-start tangents under `auto-start-reverse`, including a cubic with a repeated initial control point. Each is compared against the equivalent explicit 270-degree orientation. Source-authored coverage only; no claim of runtime conformance until tests and independent-renderer comparisons run.
