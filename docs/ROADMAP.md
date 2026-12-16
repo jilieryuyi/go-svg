@@ -6687,3 +6687,9 @@ Next: namespace-aware CSS type/attribute selectors, then a focused audit of styl
 L390 adds @namespace parsing and namespace-aware selectors (prefix/default/wildcard/empty namespace) while preserving foreign XML namespace identity. L391 replaces naive brace slicing with balanced, escape- and quote-aware rule block scanning; unsupported block at-rules are skipped as complete blocks. Regressions remain grouped in color_test.go.
 
 Next: validate @namespace ordering/grammar and audit stylesheet at-rule handling so unsupported @import/@media/@supports/@layer constructs cannot be misapplied.
+
+## 2026-12-16 — SVG stylesheet at-rule handling L392
+
+Added safe statement/block at-rule skipping, including leading @import/@charset before @namespace declarations and whole-block skipping for unsupported conditional/layer rules. Added grouped tests in color_test.go to ensure later rules survive and nested media declarations are not applied.
+
+Next: harden declaration tokenization around quoted/function delimiters and top-level !important handling.
