@@ -220,3 +220,7 @@ The following SVG feature families have not yet been systematically compared aga
 | Area | Status | Current evidence | Remaining work |
 |---|---|---|---|
 | `context-fill` userSpaceOnUse gradient follows rotated `<use>` transform | Regression test authored (unexecuted) | `nested_use_context_paint_inheritance_test.go` — `TestUseContextFillUserSpaceGradientFollowsRotation` | Execute; confirm sampling/orientation; add rotated context-stroke and Pattern cases |
+
+| Area | Status | Current evidence | Remaining work |
+|---|---|---|---|
+| `context-stroke` userSpaceOnUse gradient follows rotated `<use>` transform | Regression test authored (unexecuted) | `nested_use_context_paint_inheritance_test.go` — `TestUseContextStrokeUserSpaceGradientFollowsRotation` | Execute; verify stroke coverage and gradient orientation; add Pattern context-fill/context-stroke cases |
