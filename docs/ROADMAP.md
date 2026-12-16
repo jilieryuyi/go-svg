@@ -7171,4 +7171,4 @@ Extended the Marker regression matrix to cover cubic and quadratic continuation 
 
 ## 2026-12-16 — L432 near-reversal Marker angle bisector
 
-Changed markerOrientation so the incoming-direction fallback is used only when the normalized incoming/outgoing vector sum is exactly zero, matching the SVG marker rule. The previous 1e-12 magnitude threshold incorrectly treated sufficiently small but non-zero bisectors as exact reversals. Added grouped positive/negative near-reversal cases and an exact-reversal control in marker_test.go. Runtime Go tests and reference-renderer comparisons remain pending.
+Changed markerOrientation so the incoming-direction fallback is used only when the normalized incoming/outgoing vector sum is exactly zero, matching the SVG marker rule. The previous 1e-12 magnitude threshold incorrectly treated sufficiently small but non-zero bisectors as exact reversals. Added grouped positive/negative near-reversal cases, an exact-reversal control, and a parsed-path near-reversal geometry check in marker_test.go. Runtime Go tests and reference-renderer comparisons remain pending.
