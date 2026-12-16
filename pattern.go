@@ -882,6 +882,32 @@ func patternViewBoxHasNegativeExtent(rawViewBox string) bool {
 		(width < 0 || height < 0)
 }
 
+
+func parsePatternPreserveAspectRatio(raw string) (string, string) {
+	const defaultAlign, defaultMode = "xMidYMid", "meet"
+	fields := strings.Fields(raw)
+	if len(fields) == 0 || len(fields) > 2 {
+		return defaultAlign, defaultMode
+	}
+	align := fields[0]
+	switch align {
+	case "none", "xMinYMin", "xMidYMin", "xMaxYMin",
+		"xMinYMid", "xMidYMid", "xMaxYMid",
+		"xMinYMax", "xMidYMax", "xMaxYMax":
+	default:
+		return defaultAlign, defaultMode
+	}
+	if len(fields) == 1 || align == "none" {
+		// meetOrSlice is syntactically optional and has no effect when
+		// align=none, so accept and ignore it in that case.
+		return align, defaultMode
+	}
+	if fields[1] != "meet" && fields[1] != "slice" {
+		return defaultAlign, defaultMode
+	}
+	return align, fields[1]
+}
+
 func patternViewBoxTransform(rawViewBox, rawPAR string, width, height int) (matrix, bool) {
 	// A viewBox number list permits a single comma separator, optionally
 	// surrounded by whitespace. Reject empty comma-separated components
@@ -907,32 +933,7 @@ func patternViewBoxTransform(rawViewBox, rawPAR string, width, height int) (matr
 		vw <= 0 || vh <= 0 || width <= 0 || height <= 0 {
 		return matrix{}, false
 	}
-	par := strings.Fields(rawPAR)
-	align, mode := "xMidYMid", "meet"
-	if len(par) > 0 {
-		if par[0] == "defer" {
-			par = par[1:]
-			if len(par) == 0 {
-				return matrix{}, false
-			}
-		}
-		if len(par) == 0 || len(par) > 2 {
-			return matrix{}, false
-		}
-		align = par[0]
-		if align == "none" {
-			if len(par) != 1 {
-				return matrix{}, false
-			}
-		} else {
-			if len(par) == 2 {
-				mode = par[1]
-			}
-			if mode != "meet" && mode != "slice" {
-				return matrix{}, false
-			}
-		}
-	}
+	align, mode := parsePatternPreserveAspectRatio(rawPAR)
 	sx, sy := float64(width)/vw, float64(height)/vh
 	var tx, ty float64
 	if align == "none" {
