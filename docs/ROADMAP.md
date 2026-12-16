@@ -7369,3 +7369,15 @@ Continue in the existing Path conformance files; no new test file.
 - Review the interaction between normalized distance, multiplication back by coordinate scale, midpoint arithmetic, and the depth-18 fallback. Fix production code only for a reproducible geometric or resource-bound violation.
 
 Status: source-level regressions added to the existing path_parser_test.go. New cases cover perpendicular distance preservation for horizontal/vertical lines spanning opposite float64 extremes, degenerate extreme-coordinate lines, and quadratic/cubic depth-limited subdivision under a strict 32-point budget. No production mismatch was demonstrated in this inspection, so production code remains unchanged. Tests have not been executed; run focused Go tests and the full suite when an executable checkout is available. Do not infer test success from successful GitHub file commits. Next: add aggregate-budget parser cases across multiple curves/subpaths and inspect whether SVG bounds calculations remain finite for the same extreme geometries.
+
+
+## 2026-12-16 — L472 aggregate Path point-budget accounting
+
+Keep the work in the existing path_parser_test.go; do not add another test file.
+
+- Add table-driven boundary coverage for pathPointBudgetExceeded at zero, exact-limit, one-over-limit, negative, and invalid-additional-count cases.
+- Verify the same aggregate budget semantics used by move, line, arc, and curve parsing; review each command's reservation and accounting path for off-by-one errors.
+- Inspect repository bounds implementation and add finite-extreme-coordinate regression coverage in its existing test file if a concrete behavior is exposed.
+- Avoid constructing million-point parser fixtures when the budget helper can be tested directly and deterministically. Only change production code when a reproducible mismatch is found.
+
+Status: planned. Prior L470/L471 tests are authored but have not been executed. Continue to record execution status accurately; CI runner-allocation failures remain temporarily waived as requested.
