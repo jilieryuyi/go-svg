@@ -5977,3 +5977,12 @@ Added `TestUseSymbolViewBoxSliceAlignmentMatchesDirectNestedSVGEffects` to `use_
 The fixture is authored but not executed. It covers one edge-aligned slice case only; the remaining eight alignments, meet/none modes, transform-origin combinations, and symbol width/height overrides remain open.
 
 Next: cover symbol/use viewport width and height override combinations, then run the focused nested SVG/use regression suite and fix any confirmed renderer discrepancies.
+
+
+### SVG protocol increment — L280 symbol geometry size defaults and use overrides
+
+Added `use_symbol_geometry_size_override_test.go` with `TestUseSymbolGeometrySizeDefaultsAndUseOverrides`. A symbol declares default `width="4" height="2"`; one `<use>` instance omits dimensions and another supplies `width="6" height="4"`. Pixel assertions check the default symbol viewport, the explicit use-size override, and representative exterior pixels.
+
+This is authored targeted coverage and has not been executed. It does not yet cover one-axis-only overrides, percentages, zero/negative dimensions, CSS-versus-XML geometry handling, or viewBox alignment variants. No implementation conformance is claimed.
+
+Next: add independent width-only and height-only override cases, then inspect and update the symbol/use sizing path to match SVG 2 geometry-property precedence. Run the focused tests before marking behavior covered.
