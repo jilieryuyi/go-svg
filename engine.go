@@ -462,6 +462,9 @@ type svgStyle struct {
 	dashArray []float64
 	dashOffset float64
 	nonScalingStroke bool
+	markerStart string
+	markerMid string
+	markerEnd string
 }type matrix struct { a,b,c,d,e,f float64 }
 
 func (m matrix) finite() bool {
@@ -3130,6 +3133,9 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 	s := parent
 	s.nonScalingStroke = false
 	property := func(key string) (string, bool) { return styleProperty(n,key) }
+	s.markerStart = computedMarkerProperty(n, "marker-start", parent.markerStart)
+	s.markerMid = computedMarkerProperty(n, "marker-mid", parent.markerMid)
+	s.markerEnd = computedMarkerProperty(n, "marker-end", parent.markerEnd)
 	if value, ok := property("color"); ok {
 		if strings.EqualFold(value, "initial") { s.currentColor = color.Black
 		} else if !strings.EqualFold(value, "inherit") && !strings.EqualFold(value, "unset") {
