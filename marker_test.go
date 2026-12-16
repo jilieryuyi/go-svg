@@ -9380,3 +9380,67 @@ func TestMarkerOrientationArcDegeneraciesFollowSVGPathRules(t *testing.T) {
 		}
 	})
 }
+
+
+// L494 — arc endpoint derivatives remain stable on both sides of the semicircle boundary and across scale.
+func TestArcMarkerTangentsRemainStableNearSemicircleAcrossScales(t *testing.T) {
+	ellipsePoint := func(rx, ry, rotation, theta float64) pathPoint {
+		phi, angle := rotation*math.Pi/180, theta*math.Pi/180
+		x, y := rx*math.Cos(angle), ry*math.Sin(angle)
+		return pathPoint{
+			x: math.Cos(phi)*x - math.Sin(phi)*y,
+			y: math.Sin(phi)*x + math.Cos(phi)*y,
+		}
+	}
+	ellipseTangent := func(rx, ry, rotation, theta float64, sweep bool) pathPoint {
+		phi, angle := rotation*math.Pi/180, theta*math.Pi/180
+		x, y := -rx*math.Sin(angle), ry*math.Cos(angle)
+		sign := 1.0
+		if !sweep {
+			sign = -1
+		}
+		return pathPoint{
+			x: sign * (math.Cos(phi)*x - math.Sin(phi)*y),
+			y: sign * (math.Sin(phi)*x + math.Cos(phi)*y),
+		}
+	}
+	assertSameDirection := func(t *testing.T, label string, got, want pathPoint) {
+		t.Helper()
+		gotLength, wantLength := math.Hypot(got.x, got.y), math.Hypot(want.x, want.y)
+		if gotLength == 0 || wantLength == 0 ||
+			math.IsNaN(gotLength) || math.IsInf(gotLength, 0) ||
+			math.IsNaN(wantLength) || math.IsInf(wantLength, 0) {
+			t.Fatalf("%s tangent has invalid magnitude: got=%#v want=%#v", label, got, want)
+		}
+		cross := (got.x/gotLength)*(want.y/wantLength) - (got.y/gotLength)*(want.x/wantLength)
+		dot := (got.x/gotLength)*(want.x/wantLength) + (got.y/gotLength)*(want.y/wantLength)
+		if math.Abs(cross) > 1e-8 || dot < 1-1e-8 {
+			t.Errorf("%s tangent direction mismatch: got=%#v want=%#v (cross=%g dot=%g)", label, got, want, cross, dot)
+		}
+	}
+
+	tests := []struct {
+		name string
+		endAngle float64
+		largeArc bool
+		sweep bool
+	}{
+		{name: "just below 180 degrees positive small sweep", endAngle: 199.999, largeArc: false, sweep: true},
+		{name: "just above 180 degrees positive large sweep", endAngle: 200.001, largeArc: true, sweep: true},
+		{name: "just below 180 degrees reverse large sweep", endAngle: 199.999, largeArc: true, sweep: false},
+		{name: "just above 180 degrees reverse small sweep", endAngle: 200.001, largeArc: false, sweep: false},
+	}
+	for _, scale := range []float64{1e-150, 1, 1e150} {
+		for _, tc := range tests {
+			t.Run(tc.name+"/scale="+strconv.FormatFloat(scale, 'g', -1, 64), func(t *testing.T) {
+				const rotation, startAngle = 31.0, 20.0
+				rx, ry := 12*scale, 5*scale
+				start := ellipsePoint(rx, ry, rotation, startAngle)
+				end := ellipsePoint(rx, ry, rotation, tc.endAngle)
+				out, in := arcEndpointTangents(start, end, rx, ry, rotation, tc.largeArc, tc.sweep)
+				assertSameDirection(t, "start", out, ellipseTangent(rx, ry, rotation, startAngle, tc.sweep))
+				assertSameDirection(t, "end", in, ellipseTangent(rx, ry, rotation, tc.endAngle, tc.sweep))
+			})
+		}
+	}
+}
