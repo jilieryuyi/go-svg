@@ -3601,3 +3601,92 @@ func TestRenderCompoundSubpathMarkersUnderAffineTransformMatchWorldGeometry(t *t
 		}
 	}
 }
+
+
+// L483 — marker properties address vertices across the complete path data.
+func renderMarkerVertexPropertyFixture(t *testing.T, path, property string) image.Image {
+	t.Helper()
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="20">
+		<defs><marker id="m" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4"
+			viewBox="0 0 4 4" refX="2" refY="2" orient="0">
+			<rect x="1" y="1" width="2" height="2" fill="red"/>
+		</marker></defs>
+		<path d="` + path + `" fill="none" stroke="none" ` + property + `="url(#m)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 32, Height: 20})
+	if err != nil {
+		t.Fatalf("Render() property=%q path=%q error = %v", property, path, err)
+	}
+	return img
+}
+
+func markerRedPixelsNear(img image.Image, cx, cy int) int {
+	count := 0
+	for y := cy - 3; y <= cy+3; y++ {
+		for x := cx - 3; x <= cx+3; x++ {
+			if !image.Pt(x, y).In(img.Bounds()) {
+				continue
+			}
+			c := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+			if c.R > 200 && c.G < 40 && c.B < 40 && c.A > 200 {
+				count++
+			}
+		}
+	}
+	return count
+}
+
+func TestRenderMarkerStartAndEndUseWholeCompoundPathEndpoints(t *testing.T) {
+	path := "M4 5 L8 5 M14 5 L18 5"
+	start := renderMarkerVertexPropertyFixture(t, path, "marker-start")
+	if markerRedPixelsNear(start, 4, 5) == 0 {
+		t.Fatal("marker-start missing at first vertex of complete path")
+	}
+	for _, point := range []image.Point{{8, 5}, {14, 5}, {18, 5}} {
+		if got := markerRedPixelsNear(start, point.X, point.Y); got != 0 {
+			t.Fatalf("marker-start unexpectedly painted near non-start vertex %v (%d red pixels)", point, got)
+		}
+	}
+
+	end := renderMarkerVertexPropertyFixture(t, path, "marker-end")
+	if markerRedPixelsNear(end, 18, 5) == 0 {
+		t.Fatal("marker-end missing at final vertex of complete path")
+	}
+	for _, point := range []image.Point{{4, 5}, {8, 5}, {14, 5}} {
+		if got := markerRedPixelsNear(end, point.X, point.Y); got != 0 {
+			t.Fatalf("marker-end unexpectedly painted near non-end vertex %v (%d red pixels)", point, got)
+		}
+	}
+}
+
+func TestRenderMarkerMidCoversInteriorVerticesAcrossSubpathBoundary(t *testing.T) {
+	img := renderMarkerVertexPropertyFixture(t, "M4 5 L8 5 M14 5 L18 5", "marker-mid")
+	for _, point := range []image.Point{{8, 5}, {14, 5}} {
+		if got := markerRedPixelsNear(img, point.X, point.Y); got == 0 {
+			t.Fatalf("marker-mid missing at interior path vertex %v", point)
+		}
+	}
+	for _, point := range []image.Point{{4, 5}, {18, 5}} {
+		if got := markerRedPixelsNear(img, point.X, point.Y); got != 0 {
+			t.Fatalf("marker-mid unexpectedly painted at complete-path endpoint %v (%d red pixels)", point, got)
+		}
+	}
+}
+
+func TestRenderClosedCompoundPathMarkersKeepGlobalEndpoints(t *testing.T) {
+	path := "M4 5 L8 5 Z M14 5 L18 5 Z"
+	start := renderMarkerVertexPropertyFixture(t, path, "marker-start")
+	end := renderMarkerVertexPropertyFixture(t, path, "marker-end")
+	if got := markerRedPixelsNear(start, 4, 5); got == 0 {
+		t.Fatal("closed compound path marker-start missing at first path-data vertex")
+	}
+	if got := markerRedPixelsNear(start, 14, 5); got != 0 {
+		t.Fatalf("closed compound path marker-start unexpectedly repeated at later subpath start (%d red pixels)", got)
+	}
+	if got := markerRedPixelsNear(end, 14, 5); got == 0 {
+		t.Fatal("closed compound path marker-end missing at final path-data vertex")
+	}
+	if got := markerRedPixelsNear(end, 4, 5); got != 0 {
+		t.Fatalf("closed compound path marker-end unexpectedly painted at first subpath start (%d red pixels)", got)
+	}
+}
