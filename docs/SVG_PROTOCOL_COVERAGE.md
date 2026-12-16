@@ -4543,3 +4543,21 @@ Acceptance: inline rollback exposes the complete stylesheet cascade, stylesheet 
 5. Keep tests grouped in engine_viewport_test.go.
 
 Acceptance: the candidate list is re-evaluated after each rollback, and the remaining declarations are resolved using the ordinary cascade ordering without stale specificity or layer-rank state.
+### L697 progress — stylesheet rollback and CSS-wide keyword integration (2026-12-17)
+
+- Added TestGeometryStylesheetRevertLayerAcrossImportanceLevels. It exercises a winning important revert-layer in the first layer, then verifies that the entire winning layer is removed—including its normal declaration—and the next important layer supplies the value. The same matrix is applied to custom properties consumed by var().
+- Added TestGeometryStylesheetRevertAndCustomPropertyInheritance. It checks that stylesheet-origin revert does not leak an SVG presentation attribute back into the computed geometry value, while a reverted custom property inherits the ancestor's computed custom-property value.
+- Audited stylesheetPropertyExcludingLayers: each rollback iteration excludes the complete layer identity and recomputes the winning candidate from the remaining rules, including importance, layer rank, specificity, and source order. cssCustomPropertyValue performs equivalent whole-layer candidate removal for custom properties.
+- This renderer models author-origin stylesheet rules and element-attached styles, not UA/user origins, animation origin, or transition origin. Consequently revert cannot reproduce a real user/UA-origin value; for direct geometry properties it resolves to the property initial behavior, while inherited custom properties fall back to the ancestor's computed value. This limitation is explicit and is not counted as complete cross-origin CSS conformance.
+- Tests remain grouped in engine_viewport_test.go. No new test file was added. Go tests, full suite, vet, and independent browser comparison remain **not executed**.
+- Specification: CSS Cascading and Inheritance Level 5 §§7.3.4–7.3.5: https://www.w3.org/TR/css-cascade-5/#revert-layer
+
+## Next phase — L698: SVG presentation attributes and author cascade integration
+
+1. Verify the presentation-attribute origin ordering against author stylesheet rules and element-attached style declarations for normal and important declarations.
+2. Verify revert-layer in unlayered author rules reveals the presentation-hint value where the SVG host-language mapping requires it, while revert removes the author-origin presentation hint as well.
+3. Verify custom properties are not sourced from SVG presentation attributes and remain inherited custom properties.
+4. Check duplicate presentation attributes, CSS property name normalization, and geometry aliases against the same computed-value path.
+5. Keep tests grouped in engine_viewport_test.go and document unsupported UA/user/animation origins without overstating conformance.
+
+Acceptance: SVG presentation attributes enter the modeled cascade at their specified author-presentational-hint position; style attributes and stylesheet declarations override them according to origin/importance/layer ordering, and rollback keywords reveal only the origins/layers they are specified to reveal.
