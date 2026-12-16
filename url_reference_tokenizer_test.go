@@ -17,6 +17,9 @@ func TestParseGradientReferenceCSSURLTokens(t *testing.T) {
 		{name: "quoted double string", raw: `url("#marker")`, want: "marker"},
 		{name: "quoted single string", raw: `url( '#marker' )`, want: "marker"},
 		{name: "hex escape", raw: `url(#marker\2d tip)`, want: "marker-tip"},
+		{name: "quoted escaped LF continuation", raw: "url(\"#mar\\\nker\")", want: "marker"},
+		{name: "quoted escaped CRLF continuation", raw: "url(\"#mar\\\r\nker\")", want: "marker"},
+		{name: "hex escape with CRLF terminator", raw: "url(#marker\\2d\r\n tip)", want: "marker-tip"},
 		{name: "escaped close parenthesis", raw: `url(#marker\)tip)`, want: "marker)tip"},
 	}
 	for _, tt := range tests {
