@@ -4576,6 +4576,16 @@ func TestSVGFilterPrimitiveRequiredInputBoundsConvolveMatrix(t *testing.T) {
 			transform: matrix{a: 0, b: 1, c: -1, d: 0}, want: image.Rect(17, 11, 24, 18), supported: true,
 		},
 		{
+			name: "fractional rotated duplicate sampling remains local",
+			attrs: map[string]string{"kernelMatrix": "0 0 0 0 1 0 0 0 0", "kernelUnitLength": "1.5 2", "edgeMode": "duplicate"},
+			transform: matrix{a: 0, b: 1, c: -1, d: 0}, want: image.Rect(17, 11, 24, 18), supported: true,
+		},
+		{
+			name: "fractional rotated mirror sampling remains local",
+			attrs: map[string]string{"kernelMatrix": "0 0 0 0 1 0 0 0 0", "kernelUnitLength": "1.5 2", "edgeMode": "mirror"},
+			transform: matrix{a: 0, b: 1, c: -1, d: 0}, want: image.Rect(17, 11, 24, 18), supported: true,
+		},
+		{
 			name: "duplicate edge mode stays within local kernel support",
 			attrs: map[string]string{"kernelMatrix": "1", "order": "1", "edgeMode": "duplicate"},
 			transform: identity(), want: image.Rect(19, 13, 22, 16), supported: true,
@@ -37072,11 +37082,13 @@ func TestSVGFilterGaussianBlurRequiredInputBoundsByEdgeMode(t *testing.T) {
 		want      image.Rectangle
 		supported bool
 		wantError bool
+		transform matrix
 	}{
 		{name: "default none", want: image.Rect(17, 11, 24, 18), supported: true},
 		{name: "none", edgeMode: "none", want: image.Rect(17, 11, 24, 18), supported: true},
 		{name: "duplicate", edgeMode: "duplicate", want: image.Rect(17, 11, 24, 18), supported: true},
 		{name: "mirror", edgeMode: "mirror", want: image.Rect(17, 11, 24, 18), supported: true},
+		{name: "non-uniform scale", edgeMode: "duplicate", want: image.Rect(14, 12, 27, 17), supported: true, transform: matrix{a: 2, d: 0.5}},
 		{name: "wrap", edgeMode: "wrap", supported: false},
 		{name: "invalid", edgeMode: "reflect", wantError: true},
 	}
@@ -37085,7 +37097,9 @@ func TestSVGFilterGaussianBlurRequiredInputBoundsByEdgeMode(t *testing.T) {
 			primitive := &svgNode{name: "feGaussianBlur", attrs: map[string]string{
 				"stdDeviation": "1", "edgeMode": tc.edgeMode,
 			}}
-			got, supported, err := filterPrimitiveRequiredInputBounds(primitive, output, identity())
+			transform := tc.transform
+			if transform == (matrix{}) { transform = identity() }
+			got, supported, err := filterPrimitiveRequiredInputBounds(primitive, output, transform)
 			if tc.wantError {
 				if err == nil || supported {
 					t.Fatalf("required bounds = %v supported=%v err=%v; want invalid edgeMode error", got, supported, err)
