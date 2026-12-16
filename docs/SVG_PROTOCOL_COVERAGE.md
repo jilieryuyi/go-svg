@@ -2396,3 +2396,8 @@ Success rendering, malformed-escape rejection, decoded-byte-budget rejection, an
 ### L331 — Data URI MIME metadata regression coverage (2026-12-16)
 
 Added consolidated cases for MIME parameters, media-type case normalization, case-insensitive Base64 marker, and omitted media type. RFC 2397's omitted media type defaults to text/plain; it is not accepted as an image. The existing parser's MIME normalization and parameter handling are now covered by tests in `image_element_test.go`. No production change in this increment; runtime verification pending.
+
+
+### L332 — feImage Data URI MIME parity (2026-12-16)
+
+Added tests in `filter_image_decode_formats_test.go` for RFC 2397 default text media type rejection, explicit text/plain rejection, MIME parameters, and case variants. Existing `image_element_test.go` covers corresponding ordinary-image behavior. Both paths reject non-image defaults and tests assert pixel-budget cleanup. Decoder implementations remain separate due to different resource limits; shared metadata parsing is a follow-up. Runtime tests pending.
