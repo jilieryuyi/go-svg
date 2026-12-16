@@ -571,13 +571,13 @@ func TestNestedSVGViewportClipHonorsTransformAndOverflow(t *testing.T) {
 
 	hidden := render("hidden")
 	visible := render("visible")
-	if got := hidden.RGBAAt(30, 30); got != (color.RGBA{R: 255, A: 255}) {
+	if got := hidden.RGBAAt(10, 38); got != (color.RGBA{R: 255, A: 255}) {
 		t.Fatalf("transformed viewport center = %#v, want opaque red", got)
 	}
-	if got := hidden.RGBAAt(20, 20); got != (color.RGBA{}) {
+	if got := hidden.RGBAAt(2, 30); got != (color.RGBA{}) {
 		t.Fatalf("pixel outside rotated hidden viewport = %#v, want transparent", got)
 	}
-	if got := visible.RGBAAt(20, 20); got != (color.RGBA{R: 255, A: 255}) {
+	if got := visible.RGBAAt(2, 30); got != (color.RGBA{R: 255, A: 255}) {
 		t.Fatalf("overflow-visible pixel outside viewport = %#v, want opaque red", got)
 	}
 }
