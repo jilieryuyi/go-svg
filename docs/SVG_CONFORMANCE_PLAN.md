@@ -3991,3 +3991,10 @@ Status: test source committed on `main`; local Go execution, gofmt, and independ
 Added two end-to-end regressions to the existing feimage_reference_target_type_test.go: a fragment reference to a use element must render its referenced graphics instance, and a nested filter/feImage reference back to the active target must terminate with an error rather than recurse indefinitely. These fixtures extend target-category and reference-stack coverage without adding a test file.
 
 Status: test source committed on main; Go execution and independent renderer comparison remain outstanding. Next inspect nested fragment rendering with referenced elements that themselves contain use / feImage, including shared-target reuse after a successful nested render, and verify temporary-surface/reference-stack cleanup on error paths.
+
+
+## L341 — feImage nested-render cleanup and fragment reuse (2026-12-16)
+
+Added focused tests to the existing feimage_reference_target_type_test.go for both sides of the nested-render lifecycle: an error must propagate while releasing the temporary surface and removing the active feImage reference-stack key; a successful fragment render must leave the same fragment reusable by a later feImage primitive in the same filter. These tests exercise the existing cleanup helper and public render path without creating another test file.
+
+Status: test source committed on main; Go execution, gofmt, and reference-renderer comparison remain outstanding. Next inspect nested resource interactions between feImage, use, and embedded SVG data documents, and keep URI, target-type, and lifecycle coverage consolidated in the existing filter image test modules.
