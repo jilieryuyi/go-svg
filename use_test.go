@@ -2776,10 +2776,10 @@ func TestDirectAndUseNestedSVGFilterMaskClipRenderingParity(t *testing.T) {
 func TestUseHrefPercentEncodedFragmentAndMalformedReference(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
 		<defs>
-			<rect id="shared+target" width="4" height="4" fill="green"/>
+			<rect id="sharedé" width="4" height="4" fill="green"/>
 			<rect id="shared2Gtarget" width="4" height="4" fill="blue"/>
 		</defs>
-		<use href="#shared%2Btarget"/>
+		<use href="#shared%C3%A9"/>
 		<use href="#shared%2Gtarget" x="4"/>
 	</svg>`)
 	img, err := Render(src, Options{Width: 8, Height: 4})
