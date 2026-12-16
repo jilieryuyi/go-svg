@@ -4549,3 +4549,8 @@ SVG 2 §9.4 and §9.5.3 define effective path direction and require zero-length 
 Implementation: affineStrokeSolid now detects a wholly zero-length subpath before building segment polygons. It paints a full disk for round, an axis-aligned centered square for square (positive-X effective tangent), and nothing for butt. The generated geometry is transformed and passed through the same paint-union path as other stroke geometry.
 
 Added TestSVGZeroLengthSubpathLineCapRendering to path_parser_test.go, checking butt/round/square at center, corner, and outside pixels. Status: implementation and tests committed; not executed. Follow-up: verify zero-length segments at the start/end of otherwise non-zero paths use the nearest non-zero segment's effective tangent, and cover closed subpaths plus marker vertices.
+
+
+## L418 — Closed single-point zero-length subpaths (2026-12-16)
+
+Follow-up inspection found that the previous L417 all-zero stroke branch was unreachable for the valid path form `M x y Z`: parsing preserves a one-point closed subpath, but both renderStrokePaint and affineStrokePaintPolygon rejected fewer than two points before the zero-length handler. affineStrokeSolid had the same guard. Updated the three guards to allow exactly one point only when the subpath is closed; the existing all-zero handler then paints the round disk or positive-X-oriented square, while butt paints nothing. Added TestSVGClosedZeroLengthSubpathLineCapRendering in path_parser_test.go for all three cap values. Tests not executed. Remaining: verify dash-array behavior and zero-length segments embedded in non-zero paths.
