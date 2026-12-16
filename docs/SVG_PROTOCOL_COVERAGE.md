@@ -3022,3 +3022,8 @@ The existing `marker_test.go` now includes render-level raster comparisons for a
 ### L540 — Bezier endpoint tangent orientation
 
 Added grouped rendered-raster comparisons in `marker_test.go` for cubic and quadratic Bezier marker-start tangents under `auto-start-reverse`, including a cubic with a repeated initial control point. Each is compared against the equivalent explicit 270-degree orientation. Source-authored coverage only; no claim of runtime conformance until tests and independent-renderer comparisons run.
+
+
+### L541 — elliptical-arc auto-start-reverse rendering
+
+Added `TestMarkerAutoStartReverseArcEndpointTangents` to `marker_test.go`. It covers both sweep directions, a rotated elliptical arc, and a large-arc selection. For each path, the expected explicit angle is derived from the parsed analytic start tangent plus 180 degrees, and the full raster is compared with `orient="auto-start-reverse"`. Authored source coverage only; runtime and independent-renderer conformance remain unverified.
