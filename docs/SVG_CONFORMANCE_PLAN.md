@@ -3862,4 +3862,4 @@ Merged 20 narrowly split Pattern href test files into four cohesive files groupe
 
 ### Test organization — Pattern viewBox slice family
 
-Consolidated 16 slice-specific files into two behavior-oriented files (geometry/composition and rendering/transformed targets). Combined with the preceding Pattern href consolidation, the cleanup reduces 36 fragmented files to 6 files. No test cases were intentionally removed. Execution and formatting verification are pending.
+Consolidated 16 slice-specific files into two behavior-oriented files (geometry/composition and rendering/transformed targets). Combined with the preceding Pattern href consolidation, the cleanup reduces 37 fragmented files to 6 files. No test cases were intentionally removed. Execution and formatting verification are pending.
