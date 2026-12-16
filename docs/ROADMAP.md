@@ -6960,3 +6960,18 @@ Plan:
 5. Keep host-document percentage layout outside the standalone renderer contract unless an explicit containing-viewport API is introduced.
 
 Acceptance: root sizing inference does not leak into viewBox user-coordinate mapping; viewport transforms are deterministic across meet, slice, and none; invalid viewBox and zero extents remain distinct.
+
+
+L422 implementation update (2026-12-16): confirmed that root `viewBox` supplies the user-coordinate rectangle while the requested raster surface supplies the destination viewport. Added grouped integration tests to the existing `engine_viewport_test.go` for `preserveAspectRatio` `meet`, `slice`, and `none` on a non-square output surface, asserting both painted regions and alignment gutters/crops. Added cases distinguishing zero viewBox extents (render suppressed), malformed viewBox syntax (error), and negative extents (viewBox invalidated and root dimensions used as fallback). No production change was justified by this audit; existing mapping behavior is exercised directly. No new test file. Runtime Go tests, gofmt, vet, and external renderer comparison remain unexecuted.
+
+## 2026-12-16 — L423 root viewBox and CSS preserveAspectRatio cascade
+
+Plan:
+
+1. Audit whether root `preserveAspectRatio` is resolved through the CSS cascade or only read from the XML attribute, and distinguish the SVG attribute from the CSS property where supported.
+2. Verify that the same computed alignment/mode is used for the root viewport mapping, including stylesheet and inline declarations.
+3. Test the default value, explicit presentation attribute, stylesheet override, inline override, and invalid computed values using the existing viewport test file.
+4. Confirm whether `defer` behavior is relevant to root SVG rendering and avoid applying referenced-image semantics incorrectly.
+5. Implement only cascade behavior supported by the renderer's existing CSS property model; document unsupported CSS syntax explicitly.
+
+Acceptance: root aspect-ratio mapping consumes the effective supported declaration consistently; tests remain grouped in `engine_viewport_test.go`.
