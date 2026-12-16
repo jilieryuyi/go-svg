@@ -4590,3 +4590,8 @@ SVG geometry absolute CSS length update (L702, 2026-12-17): extended `nestedSVGL
 
 
 SVG geometry invalid-dimension update (L703, 2026-12-17): negative rectangle width/height now suppress only the affected rectangle rather than aborting the entire SVG render. Added grouped rendering regressions confirming sibling geometry remains visible, and expanded the CSS absolute-length unit regression to include uppercase `Q`. Reviewed CSS Values and Units Level 4: font-relative units requiring actual glyph metrics/line-height and viewport units requiring both viewport axes remain explicitly unsupported pending context-aware resolution; no approximate em substitutions were introduced. CSS negative declaration parse-time fallback remains an open issue for L704. Go tests and browser comparison remain pending.
+
+
+
+
+SVG geometry CSS grammar update (L704, 2026-12-17): introduced basic property-aware validation for `x/y/width/height/r/rx/ry` values. Malformed values and non-zero unitless CSS lengths are discarded before cascade selection, including inline declarations; an invalid later declaration does not erase an earlier valid declaration in the same rule. SVG presentation attributes retain their distinct unitless-number allowance. Corrected the negative-value interpretation against SVG 2 2026 CR §7: negative `x/y` remain valid, while negative `r/rx/ry/width/height` remain cascade winners and compute to property-specific initial values rather than falling back to lower-priority declarations. Added grouped cascade and render regressions. Full host-specific `auto` sizing, runtime tests, and browser comparisons remain pending; L705 covers the remaining host-specific used-value behavior.
