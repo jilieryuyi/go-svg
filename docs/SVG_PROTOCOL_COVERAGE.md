@@ -3394,3 +3394,9 @@ Next marker slice: add a compact matrix for host clipping under nested group tra
 Added `TestNestedGroupTransformClipsDirectAndUseMarkerHostsEqually` to the existing `marker_test.go`. The fixture nests two translated groups, applies a user-space clip to the inner group, and paints the same marker either from a direct path or from a `use` instance referencing a path in defs. It compares every output pixel between both forms and separately checks a retained marker pixel inside the transformed clip and a transparent pixel outside it.
 
 Status: **Implemented — unverified**. This extends L146 from a transformed host element to inherited clipping through nested group transforms and checks direct-path/`use` parity. Runtime execution and independent renderer comparison remain required; no conformance percentage is inferred from test presence.
+
+## Transformed use-ancestor Marker clipping — L148
+
+Added `TestTransformedUseAncestorPreservesNestedMarkerHostClip` to the existing `marker_test.go`. It compares a directly rendered transformed group hierarchy with the same hierarchy instantiated through a transformed `use` referencing a group in defs. Both forms contain nested group transforms, a `userSpaceOnUse` clipPath on the marker host's ancestor, and an end marker extending beyond the clip. The test compares every output pixel and probes one retained red marker pixel and one transparent pixel outside the clip.
+
+Status: **Implemented — unverified**. This is source-level coverage only; focused/full Go test execution and independent renderer comparison remain outstanding. No protocol coverage percentage is inferred from the presence of this test.
