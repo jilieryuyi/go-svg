@@ -3755,3 +3755,51 @@ func TestRenderMarkerMidPaintsAtClosedSubpathInteriorVerticesOnly(t *testing.T) 
 		}
 	}
 }
+
+
+// L485 — asymmetric marker artwork makes orientation differences measurable.
+func renderAsymmetricMarkerOrientationFixture(t *testing.T, path, property, orient string) image.Image {
+	t.Helper()
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="28" height="24">
+		<defs><marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="4"
+			viewBox="0 0 8 4" refX="1" refY="2" orient="` + orient + `">
+			<path d="M1 2 L7 0 L7 4 Z" fill="red"/>
+		</marker></defs>
+		<path d="` + path + `" fill="none" stroke="none" ` + property + `="url(#arrow)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 28, Height: 24})
+	if err != nil {
+		t.Fatalf("Render() orientation=%q property=%q path=%q error = %v", orient, property, path, err)
+	}
+	return img
+}
+
+func assertMarkerImagesEqual(t *testing.T, got, want image.Image, description string) {
+	t.Helper()
+	if got.Bounds() != want.Bounds() {
+		t.Fatalf("%s: bounds %v != %v", description, got.Bounds(), want.Bounds())
+	}
+	for y := got.Bounds().Min.Y; y < got.Bounds().Max.Y; y++ {
+		for x := got.Bounds().Min.X; x < got.Bounds().Max.X; x++ {
+			gc := color.NRGBAModel.Convert(got.At(x, y)).(color.NRGBA)
+			wc := color.NRGBAModel.Convert(want.At(x, y)).(color.NRGBA)
+			if gc != wc {
+				t.Fatalf("%s: pixel (%d,%d) = %#v, expected %#v", description, x, y, gc, wc)
+			}
+		}
+	}
+}
+
+func TestRenderMarkerAutoStartReverseMatchesExplicitHalfTurn(t *testing.T) {
+	path := "M8 12 L20 12"
+	autoReverse := renderAsymmetricMarkerOrientationFixture(t, path, "marker-start", "auto-start-reverse")
+	explicitReverse := renderAsymmetricMarkerOrientationFixture(t, path, "marker-start", "180deg")
+	assertMarkerImagesEqual(t, autoReverse, explicitReverse, "auto-start-reverse at horizontal marker-start")
+}
+
+func TestRenderMarkerAutoSharpJoinMatchesExplicitBisectorAngle(t *testing.T) {
+	path := "M8 16 L16 16 L16 8"
+	autoMid := renderAsymmetricMarkerOrientationFixture(t, path, "marker-mid", "auto")
+	explicitBisector := renderAsymmetricMarkerOrientationFixture(t, path, "marker-mid", "-45deg")
+	assertMarkerImagesEqual(t, autoMid, explicitBisector, "auto at east-to-north sharp join")
+}
