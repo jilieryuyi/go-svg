@@ -6283,3 +6283,7 @@ A whole-file audit found seven additional copies of the case-sensitive data: che
 ### SVG protocol increment — L322 use href presence precedence
 
 Aligned background dependency traversal for use with SVG 2 href-over-XLink precedence: an explicitly present empty href no longer falls back to xlink:href. Added paired direct tests in background_filter_inputs_test.go for empty href and absent href. Code and tests committed; Go execution remains pending.
+
+### SVG protocol increment — L323 ordinary image href precedence
+
+Aligned ordinary SVG image href selection with SVG 2: an explicitly present empty href suppresses xlink:href fallback. Added a public-render regression in image_element_test.go; existing XLink-only coverage remains in the same module test file. Source and tests committed; execution pending.
