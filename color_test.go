@@ -1125,3 +1125,30 @@ func TestCSSLangPseudoClassSpecificityAndValidation(t *testing.T) {
 		if _, ok := cssSpecificity(selector); ok { t.Errorf("malformed selector %q accepted", selector) }
 	}
 }
+
+
+func TestCSSNestedSelectorListsPreserveEscapedAndQuotedDelimiters(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg"><style>
+		rect:is(.escaped\\,name, #never) { fill: red }
+		rect:is([data-label="comma,value"], .fallback) { stroke: blue }
+		rect:not(:is(.skip, #never)) { opacity: 0.5 }
+	</style><rect id="first" class="escaped,name" data-label="comma,value"/><rect id="second" class="skip"/></svg>`))
+	if err != nil { t.Fatal(err) }
+	first, second := root.children[1], root.children[2]
+	for property, want := range map[string]string{"fill":"red", "stroke":"blue", "opacity":"0.5"} {
+		if got, ok := styleProperty(first, property); !ok || got != want {
+			t.Errorf("nested selector %s = %q, %v; want %q", property, got, ok, want)
+		}
+	}
+	if _, ok := styleProperty(second, "opacity"); ok {
+		t.Error("nested :not(:is()) unexpectedly matched excluded class")
+	}
+}
+
+func TestCSSPseudoArgumentNestingLimit(t *testing.T) {
+	selector := "rect"
+	for i := 0; i < maxCSSNestingDepth+1; i++ { selector = ":not(" + selector + ")" }
+	if _, _, _, ok := cssSpecificity(selector); ok {
+		t.Fatal("selector exceeding CSS nesting budget was accepted")
+	}
+}
