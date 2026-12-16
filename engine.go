@@ -4632,6 +4632,8 @@ func nestedSVGLength(raw string, fallback, reference float64) float64 {
 		if !finiteMatrixValue(value) { return fallback }
 		return reference * value / 100
 	}
+	// number() resolves SVG absolute CSS length units (px, in, cm, mm,
+	// q, pt, and pc) to CSS pixels. Keep percentages viewport-relative above.
 	return number(raw, fallback)
 }
 
