@@ -319,3 +319,15 @@ Status: regression test committed. Formatting, focused/full Go tests, vet, and i
 ### Next increment L406
 
 Audit effective `xml:space` processing rather than only XML attribute retention. Trace inherited `preserve` / `default` values through nested SVG and foreign-namespace containers, verify the scope reset behavior, and test text-node whitespace handling at rendering boundaries. Keep XML parsing assertions in `xml_test.go` and rendering/style assertions in the existing text-focused test module; do not create one-file-per-case tests.
+
+## L406 — `xml:space` support boundary audit (2026-12-16)
+
+Confirmed that XML parsing preserves `xml:space` as a per-element expanded-name attribute (existing `TestParseSVGPreservesXMLSpaceAndLangPerElement` in `xml_test.go` covers `preserve` / `default` and verifies that inherited values are not synthesized onto descendants). However, the rendering engine does not currently read the XML namespace `space` attribute, and the repository's text-layout plan explicitly states that SVG `text` / `tspan` rendering is not yet implemented. Therefore effective whitespace preservation cannot be truthfully marked as implemented at this stage; adding an unused inheritance helper would create dead code without changing observable SVG behavior.
+
+Updated `docs/TEXT_LAYOUT_PLAN.md` Phase 2A to require `xml:space` in the text compatibility contract: retain its expanded-name value, compute effective inherited `default` / `preserve` when constructing the text tree, and define handling for unsupported values. No production code or redundant parser test was added in this audit increment.
+
+Status: support boundary documented; SVG text whitespace behavior remains unsupported and must not be counted as complete protocol coverage. Pattern acceptance gates and the text plan's Phase 1 entry gate remain outstanding; no runtime test result is claimed.
+
+### Next increment L407
+
+Continue the SVG protocol audit on implemented non-text behavior while keeping the text plan's Pattern acceptance gate explicit. Prioritize a concrete SVG 1.1 / SVG 2 clause inventory with supported / partial / unsupported / unverified states and avoid claiming `xml:space` rendering conformance until the text pipeline is enabled.
