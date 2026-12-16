@@ -1,6 +1,10 @@
 package svg2image
 
 import (
+	"bytes"
+	"fmt"
+	"image/color"
+	"math"
 	"testing"
 )
 
@@ -235,5 +239,894 @@ func TestSVGUserSpaceMaskRegionComposesNestedTargetTransforms(t *testing.T) {
 	}
 	if got := alphaAt(4, 4); got != 0 {
 		t.Errorf("pixel at untransformed source position alpha=%d, want 0", got)
+	}
+}
+
+// Consolidated mask region and mask support regression coverage.
+// --- Consolidated from mask_region_negative_oversized_bounds_render_test.go ---
+func TestSVGMaskRegionNegativeOffsetAndOversizedObjectBoundingBoxExtent(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="28" height="14">
+		<defs>
+			<mask id="expanded" maskUnits="objectBoundingBox"
+				x="-25%" y="-25%" width="150%" height="150%"
+				maskContentUnits="objectBoundingBox">
+				<rect x="0" y="0" width="1" height="1" fill="white"/>
+			</mask>
+			<mask id="user-region" maskUnits="userSpaceOnUse"
+				x="-2" y="0" width="20" height="14"
+				maskContentUnits="userSpaceOnUse">
+				<rect x="-10" y="0" width="40" height="14" fill="white"/>
+			</mask>
+		</defs>
+		<rect x="2" y="2" width="8" height="8" fill="red" mask="url(#expanded)"/>
+		<rect x="14" y="2" width="8" height="8" fill="blue" mask="url(#user-region)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 28, 14
+	img, err := Render(source, opts)
+	if err != nil {
+		t.Fatalf("Render(mask region boundaries): %v", err)
+	}
+	alphaAt := func(x, y int) uint8 { return img.RGBAAt(x, y).A }
+	if got := alphaAt(5, 5); got != 255 {
+		t.Errorf("negative/oversized objectBoundingBox region clipped target interior: alpha=%d, want 255", got)
+	}
+	if got := alphaAt(16, 5); got != 255 {
+		t.Errorf("userSpaceOnUse region should retain target portion inside x<=18: alpha=%d, want 255", got)
+	}
+	if got := alphaAt(20, 5); got != 0 {
+		t.Errorf("userSpaceOnUse region should clip target portion beyond x=18: alpha=%d, want 0", got)
+	}
+	if got := alphaAt(25, 5); got != 0 {
+		t.Errorf("outside both masked targets alpha=%d, want 0", got)
+	}
+}
+
+// --- Consolidated from mask_region_user_space_bounded_clip_filter_render_test.go ---
+func TestSVGBoundedMaskSurfaceRendersNestedClipPathAndFilter(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="36">
+		<defs>
+			<clipPath id="clip" clipPathUnits="userSpaceOnUse">
+				<rect x="22" y="14" width="4" height="5"/>
+			</clipPath>
+			<filter id="shift"><feOffset dx="1" dy="0"/></filter>
+			<mask id="m" maskUnits="userSpaceOnUse" x="20" y="12" width="10" height="9"
+				maskContentUnits="userSpaceOnUse" mask-type="alpha">
+				<g clip-path="url(#clip)">
+					<rect x="20" y="12" width="8" height="9" fill="white" filter="url(#shift)"/>
+				</g>
+			</mask>
+		</defs>
+		<rect width="48" height="36" fill="red" mask="url(#m)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 48, 36
+	img, err := Render(source, opts)
+	if err != nil {
+		t.Fatalf("Render bounded mask with nested clipPath and filter: %v", err)
+	}
+	for _, point := range [][2]int{{22, 14}, {24, 16}, {25, 18}} {
+		if got := img.RGBAAt(point[0], point[1]).A; got != 255 {
+			t.Errorf("expected visible clipped/filter output at %v, alpha=%d", point, got)
+		}
+	}
+	for _, point := range [][2]int{{21, 16}, {26, 16}, {24, 20}, {31, 16}, {40, 30}} {
+		if got := img.RGBAAt(point[0], point[1]).A; got != 0 {
+			t.Errorf("expected transparent pixel outside clipped/filter output at %v, alpha=%d", point, got)
+		}
+	}
+}
+
+// --- Consolidated from mask_region_user_space_bounded_filter_expansion_render_test.go ---
+func TestSVGBoundedMaskFilterCanShiftSourceIntoMaskRegion(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="36">
+		<defs>
+			<clipPath id="clip" clipPathUnits="userSpaceOnUse">
+				<rect x="19" y="14" width="1" height="1"/>
+			</clipPath>
+			<filter id="shift" filterUnits="userSpaceOnUse" x="19" y="12" width="12" height="9">
+				<feOffset dx="1" dy="0"/>
+			</filter>
+			<mask id="m" maskUnits="userSpaceOnUse" x="20" y="12" width="10" height="9"
+				maskContentUnits="userSpaceOnUse" mask-type="alpha">
+				<g clip-path="url(#clip)">
+					<rect x="19" y="14" width="1" height="1" fill="white" filter="url(#shift)"/>
+				</g>
+			</mask>
+		</defs>
+		<rect width="48" height="36" fill="red" mask="url(#m)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 48, 36
+	img, err := Render(source, opts)
+	if err != nil {
+		t.Fatalf("Render bounded Mask with source outside region shifted inward: %v", err)
+	}
+	if got := img.RGBAAt(20, 14).A; got != 255 {
+		t.Fatalf("filtered source just outside Mask region should shift into pixel (20,14), alpha=%d", got)
+	}
+	for _, point := range [][2]int{{19, 14}, {21, 14}, {20, 13}, {20, 15}, {31, 14}} {
+		if got := img.RGBAAt(point[0], point[1]).A; got != 0 {
+			t.Errorf("expected transparent pixel outside shifted Mask output at %v, alpha=%d", point, got)
+		}
+	}
+}
+
+// --- Consolidated from mask_region_user_space_bounded_filter_influence_render_test.go ---
+func TestSVGBoundedMaskFilterExpansionCoversBlurAndMorphology(t *testing.T) {
+	tests := []struct {
+		name, filter string
+		wantX, wantY int
+	}{
+		{
+			name: "gaussian blur spreads source inward",
+			filter: `<filter id="f" filterUnits="userSpaceOnUse" x="18" y="11" width="12" height="10"><feGaussianBlur stdDeviation="1"/></filter>`,
+			wantX: 20, wantY: 14,
+		},
+		{
+			name: "morphology dilation spreads source inward",
+			filter: `<filter id="f" filterUnits="userSpaceOnUse" x="18" y="11" width="12" height="10"><feMorphology operator="dilate" radius="1"/></filter>`,
+			wantX: 20, wantY: 14,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="36">
+				<defs>` + tt.filter + `
+					<clipPath id="clip" clipPathUnits="userSpaceOnUse"><rect x="19" y="14" width="1" height="1"/></clipPath>
+					<mask id="m" maskUnits="userSpaceOnUse" x="20" y="12" width="10" height="9"
+						maskContentUnits="userSpaceOnUse" mask-type="alpha">
+						<g clip-path="url(#clip)"><rect x="19" y="14" width="1" height="1" fill="white" filter="url(#f)"/></g>
+					</mask>
+				</defs>
+				<rect width="48" height="36" fill="red" mask="url(#m)"/>
+			</svg>`)
+			opts := DefaultOptions()
+			opts.Width, opts.Height = 48, 36
+			img, err := Render(source, opts)
+			if err != nil {
+				t.Fatalf("Render bounded Mask with expanding Filter: %v", err)
+			}
+			if got := img.RGBAAt(tt.wantX, tt.wantY).A; got == 0 {
+				t.Fatalf("Filter output should expand source into Mask at (%d,%d), alpha=0", tt.wantX, tt.wantY)
+			}
+			if got := img.RGBAAt(19, 14).A; got != 0 {
+				t.Fatalf("source outside final Mask region leaked at (19,14), alpha=%d", got)
+			}
+			if got := img.RGBAAt(31, 14).A; got != 0 {
+				t.Fatalf("Filter output escaped Mask region at (31,14), alpha=%d", got)
+			}
+		})
+	}
+}
+
+func TestSVGBoundedMaskNestedFilterChainCanExpandSourceIntoMask(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="36">
+		<defs>
+			<filter id="first" filterUnits="userSpaceOnUse" x="18" y="11" width="12" height="10"><feOffset dx="1" dy="0"/></filter>
+			<filter id="second" filterUnits="userSpaceOnUse" x="18" y="11" width="12" height="10"><feOffset dx="1" dy="0"/></filter>
+			<clipPath id="clip" clipPathUnits="userSpaceOnUse"><rect x="18" y="14" width="1" height="1"/></clipPath>
+			<mask id="m" maskUnits="userSpaceOnUse" x="20" y="12" width="10" height="9"
+				maskContentUnits="userSpaceOnUse" mask-type="alpha">
+				<g clip-path="url(#clip)" filter="url(#first)">
+					<g filter="url(#second)"><rect x="18" y="14" width="1" height="1" fill="white"/></g>
+				</g>
+			</mask>
+		</defs>
+		<rect width="48" height="36" fill="red" mask="url(#m)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 48, 36
+	img, err := Render(source, opts)
+	if err != nil {
+		t.Fatalf("Render bounded Mask with nested Filter chain: %v", err)
+	}
+	if got := img.RGBAAt(20, 14).A; got != 255 {
+		t.Fatalf("nested Filter chain should move source into Mask at (20,14), alpha=%d", got)
+	}
+	for _, point := range [][2]int{{18, 14}, {19, 14}, {21, 14}, {31, 14}} {
+		if got := img.RGBAAt(point[0], point[1]).A; got != 0 {
+			t.Errorf("unexpected output outside final nested Filter Mask result at %v, alpha=%d", point, got)
+		}
+	}
+}
+
+// --- Consolidated from mask_region_user_space_bounded_fractional_clip_filter_render_test.go ---
+func TestSVGBoundedMaskFractionalRotatedClipFilterMatchesComposedTransform(t *testing.T) {
+	parent, err := parseTransformList("translate(18 8) rotate(17)")
+	if err != nil {
+		t.Fatal(err)
+	}
+	child, err := parseTransformList("skewX(11)")
+	if err != nil {
+		t.Fatal(err)
+	}
+	composed, err := multiplyFiniteMatrices(parent, child)
+	if err != nil {
+		t.Fatal(err)
+	}
+	matrixText := fmt.Sprintf("matrix(%.15g %.15g %.15g %.15g %.15g %.15g)",
+		composed.a, composed.b, composed.c, composed.d, composed.e, composed.f)
+
+	defs := `<defs>
+		<clipPath id="clip" clipPathUnits="userSpaceOnUse">
+			<rect x="1" y="1" width="11" height="7"/>
+		</clipPath>
+		<filter id="shift"><feOffset dx="0.75" dy="0.5"/></filter>
+		<mask id="m" maskUnits="userSpaceOnUse" x="0.25" y="0.25"
+			width="13.5" height="8.5" maskContentUnits="userSpaceOnUse" mask-type="alpha">
+			<g clip-path="url(#clip)">
+				<rect width="14" height="9" fill="white" filter="url(#shift)"/>
+			</g>
+		</mask>
+	</defs>`
+	nested := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="56" height="44">` + defs +
+		`<g transform="translate(18 8) rotate(17)"><rect width="14" height="9" transform="skewX(11)" fill="red" mask="url(#m)"/></g></svg>`)
+	flat := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="56" height="44">` + defs +
+		`<rect width="14" height="9" transform="` + matrixText + `" fill="red" mask="url(#m)"/></svg>`)
+
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 56, 44
+	gotNested, err := Render(nested, opts)
+	if err != nil {
+		t.Fatalf("Render nested fractional bounded Mask: %v", err)
+	}
+	gotFlat, err := Render(flat, opts)
+	if err != nil {
+		t.Fatalf("Render composed-matrix fractional bounded Mask: %v", err)
+	}
+	if !bytes.Equal(gotNested.Pix, gotFlat.Pix) {
+		t.Fatal("nested rotate/skew with fractional bounded Mask, ClipPath, and Filter differs from equivalent composed matrix")
+	}
+
+	partial, opaque := 0, 0
+	for i := 3; i < len(gotNested.Pix); i += 4 {
+		a := gotNested.Pix[i]
+		if a > 0 && a < 255 {
+			partial++
+		}
+		if a == 255 {
+			opaque++
+		}
+	}
+	if partial == 0 {
+		t.Fatal("expected fractional transformed Mask edges to produce partial coverage")
+	}
+	if opaque == 0 {
+		t.Fatal("expected clipped and filtered Mask content to retain opaque interior pixels")
+	}
+}
+
+// --- Consolidated from mask_region_user_space_bounded_nested_viewport_render_test.go ---
+func TestSVGBoundedMaskSurfaceWithRotatedSkewedTargetAndNestedViewport(t *testing.T) {
+	parent, err := parseTransformList("translate(18 8) rotate(17)")
+	if err != nil { t.Fatal(err) }
+	child, err := parseTransformList("skewX(11)")
+	if err != nil { t.Fatal(err) }
+	composed, err := multiplyFiniteMatrices(parent, child)
+	if err != nil { t.Fatal(err) }
+	matrixText := fmt.Sprintf("matrix(%.15g %.15g %.15g %.15g %.15g %.15g)",
+		composed.a, composed.b, composed.c, composed.d, composed.e, composed.f)
+	defs := `<defs><mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="14" height="9" maskContentUnits="userSpaceOnUse">
+		<svg x="-2" y="-2" width="18" height="13" viewBox="0 0 18 13" opacity="0.8">
+			<rect x="-20" y="-20" width="60" height="60" fill="white"/>
+		</svg>
+	</mask></defs>`
+	nested := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="36">` + defs +
+		`<g transform="translate(18 8) rotate(17)"><rect width="14" height="9" transform="skewX(11)" fill="red" mask="url(#m)"/></g></svg>`)
+	flat := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="36">` + defs +
+		`<rect width="14" height="9" transform="` + matrixText + `" fill="red" mask="url(#m)"/></svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 48, 36
+	gotNested, err := Render(nested, opts)
+	if err != nil { t.Fatalf("Render nested rotated/skewed bounded mask: %v", err) }
+	gotFlat, err := Render(flat, opts)
+	if err != nil { t.Fatalf("Render composed-matrix bounded mask: %v", err) }
+	if !bytes.Equal(gotNested.Pix, gotFlat.Pix) {
+		t.Fatal("nested rotation/skew with nested SVG mask viewport differs from equivalent composed matrix")
+	}
+}
+
+// --- Consolidated from mask_region_user_space_fractional_edge_coverage_render_test.go ---
+func TestSVGUserSpaceMaskRegionFractionalEdgesUseSubpixelCoverage(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
+		<defs>
+			<mask id="fractional-region" maskUnits="userSpaceOnUse"
+				x="2.25" y="2" width="4.5" height="4"
+				maskContentUnits="userSpaceOnUse">
+				<rect x="-20" y="-20" width="60" height="60" fill="white"/>
+			</mask>
+		</defs>
+		<rect x="0" y="0" width="12" height="10" fill="red"
+			mask="url(#fractional-region)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 12, 10
+	img, err := Render(source, opts)
+	if err != nil {
+		t.Fatalf("Render(fractional userSpaceOnUse mask region): %v", err)
+	}
+	alphaAt := func(x, y int) uint8 { return img.RGBAAt(x, y).A }
+	for _, point := range [][2]int{{4, 4}} {
+		if got := alphaAt(point[0], point[1]); got != 255 {
+			t.Errorf("fully covered mask-region pixel at %v alpha=%d, want 255", point, got)
+		}
+	}
+	for _, x := range []int{2, 6} {
+		got := alphaAt(x, 4)
+		if got < 175 || got > 205 {
+			t.Errorf("fractional horizontal boundary pixel x=%d alpha=%d, want approximately 191 (3/4 coverage)", x, got)
+		}
+	}
+	for _, point := range [][2]int{{1, 4}, {7, 4}, {4, 1}, {4, 6}} {
+		if got := alphaAt(point[0], point[1]); got != 0 {
+			t.Errorf("outside fractional mask region at %v alpha=%d, want 0", point, got)
+		}
+	}
+}
+
+// --- Consolidated from mask_region_user_space_noncommuting_transform_equivalence_test.go ---
+func TestSVGMaskRegionNonCommutingNestedTransformsMatchComposedMatrix(t *testing.T) {
+	parent, err := parseTransformList("translate(4 2) rotate(30)")
+	if err != nil { t.Fatal(err) }
+	child, err := parseTransformList("skewX(20)")
+	if err != nil { t.Fatal(err) }
+	composed, err := multiplyFiniteMatrices(parent, child)
+	if err != nil { t.Fatal(err) }
+	matrixText := fmt.Sprintf("matrix(%.15g %.15g %.15g %.15g %.15g %.15g)",
+		composed.a, composed.b, composed.c, composed.d, composed.e, composed.f)
+	defs := `<defs><mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="10" height="7" maskContentUnits="userSpaceOnUse"><rect x="-30" y="-30" width="80" height="80" fill="white"/></mask></defs>`
+	nested := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="18">` + defs +
+		`<g transform="translate(4 2) rotate(30)"><rect x="0" y="0" width="10" height="7" transform="skewX(20)" fill="red" mask="url(#m)"/></g></svg>`)
+	flat := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="18">` + defs +
+		`<rect x="0" y="0" width="10" height="7" transform="` + matrixText + `" fill="red" mask="url(#m)"/></svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 24, 18
+	gotNested, err := Render(nested, opts)
+	if err != nil { t.Fatalf("Render nested non-commuting transforms: %v", err) }
+	gotFlat, err := Render(flat, opts)
+	if err != nil { t.Fatalf("Render equivalent composed matrix: %v", err) }
+	if !bytes.Equal(gotNested.Pix, gotFlat.Pix) {
+		t.Fatal("nested translate/rotate + skew transforms differ from equivalent composed matrix")
+	}
+}
+
+// --- Consolidated from mask_region_user_space_skew_inverse_stability_test.go ---
+func TestSVGUserSpaceMaskRegionSkewKeepsQuadrilateralCoverage(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+		<defs>
+			<mask id="skewed-region" maskUnits="userSpaceOnUse"
+				x="0" y="0" width="8" height="4"
+				maskContentUnits="userSpaceOnUse">
+				<rect x="-40" y="-40" width="100" height="100" fill="white"/>
+			</mask>
+		</defs>
+		<rect x="-20" y="-20" width="60" height="60" fill="teal"
+			transform="skewX(30)" mask="url(#skewed-region)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 16, 12
+	img, err := Render(source, opts)
+	if err != nil {
+		t.Fatalf("Render(skewed userSpaceOnUse mask): %v", err)
+	}
+	alphaAt := func(x, y int) uint8 { return img.RGBAAt(x, y).A }
+	if got := alphaAt(4, 1); got != 255 {
+		t.Errorf("pixel inside skewed region alpha=%d, want 255", got)
+	}
+	if got := alphaAt(0, 3); got != 0 {
+		t.Errorf("pixel in skewed region AABB but outside quadrilateral alpha=%d, want 0", got)
+	}
+}
+
+func TestAffineInverseHandlesAnisotropicAndNearlySingularMatrices(t *testing.T) {
+	cases := []struct {
+		name string
+		m matrix
+		x, y float64
+	}{
+		{name: "highly anisotropic", m: matrix{a: 1e150, d: 1e-150, e: 3, f: -2}, x: 0.25, y: 0.75},
+		{name: "nearly singular", m: matrix{a: 1, b: 1, c: 1, d: 1 + 1e-12, e: -4, f: 7}, x: 0.3, y: 0.6},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			inv, ok := newAffineInverse(tc.m)
+			if !ok {
+				t.Fatal("newAffineInverse rejected finite invertible matrix")
+			}
+			px, py := tc.m.point(tc.x, tc.y)
+			gotX, gotY, ok := inv.point(tc.m, px, py)
+			if !ok || math.Abs(gotX-tc.x) > 1e-6 || math.Abs(gotY-tc.y) > 1e-6 {
+				t.Fatalf("inverse round trip=(%g,%g), valid=%v; want (%g,%g)", gotX, gotY, ok, tc.x, tc.y)
+			}
+		})
+	}
+}
+
+func TestMaskReferenceRenders(t *testing.T) {
+	cases := []struct {
+		name      string
+		attribute string
+	}{
+		{"presentation attribute", `mask="url(#m)"`},
+		{"inline style", `style="mask: url(#m)"`},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs><mask id="m"><rect width="8" height="8"/></mask></defs><rect width="8" height="8" fill="red" ` + tc.attribute + `/></svg>`)
+			opts := DefaultOptions()
+			opts.Width, opts.Height = 8, 8
+			_, err := Render(src, opts)
+			if err != nil { t.Fatalf("Render returned unexpected mask error: %v", err) }
+		})
+	}
+}
+
+func TestMaskNoneAndInitialValuesPreservePainting(t *testing.T) {
+	values := []string{"none", "initial", "unset"}
+	for _, value := range values {
+		for _, syntax := range []string{"attribute", "style"} {
+			t.Run(syntax+"/"+value, func(t *testing.T) {
+				mask := `mask="` + value + `"`
+				if syntax == "style" {
+					mask = `style="mask: ` + value + `"`
+				}
+				src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="red" ` + mask + `/></svg>`)
+				opts := DefaultOptions()
+				opts.Width, opts.Height = 8, 8
+				img, err := Render(src, opts)
+				if err != nil {
+					t.Fatalf("Render returned error for mask=%s (%s): %v", value, syntax, err)
+				}
+				r, g, b, a := img.At(4, 4).RGBA()
+				if r == 0 || g != 0 || b != 0 || a == 0 {
+					t.Fatalf("center pixel = (%d, %d, %d, %d), want opaque red", r, g, b, a)
+				}
+			})
+		}
+	}
+}
+
+func TestMaskImportantDeclarationUsesCSSPriority(t *testing.T) {
+	cases := []struct {
+		name        string
+		style       string
+		wantVisible bool
+	}{
+		{"important URL", "mask: url(#m) !important", false},
+		{"important none overrides URL", "mask: none !important; mask: url(#m)", true},
+		{"important URL overrides none", "mask: none; mask: url(#m) !important", false},
+		{"later important none wins", "mask: url(#m) !important; mask: none !important", true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs><mask id="m"><rect width="8" height="8"/></mask></defs><rect width="8" height="8" fill="red" style="` + tc.style + `"/></svg>`)
+			opts := DefaultOptions()
+			opts.Width, opts.Height = 8, 8
+			img, err := Render(src, opts)
+			if err != nil { t.Fatalf("Render returned unexpected error: %v", err) }
+			got := img.RGBAAt(4, 4)
+			if visible := got.A > 0; visible != tc.wantVisible {
+				t.Fatalf("center alpha = %d, visible=%v; want visible=%v", got.A, visible, tc.wantVisible)
+			}
+		})
+	}
+}
+
+func TestCSSImportantPriorityIsSharedAcrossProperties(t *testing.T) {
+	cases := []struct {
+		name  string
+		style string
+		want  string
+	}{
+		{"mask important none", "mask: none !important; mask: url(#m)", ""},
+		{"mask important URL", "mask: none; mask: url(#m) !important", "mask"},
+		{"visibility important hidden", "visibility: hidden !important; visibility: visible", "hidden"},
+		{"clip path important none", "clip-path: none !important; clip-path: url(#missing)", ""},
+		{"spaced important", "mask: none ! important; mask: url(#m)", ""},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			n := &svgNode{attrs: map[string]string{"mask": "none", "style": tc.style}}
+			if tc.want == "mask" {
+				n.attrs["mask"] = "none"
+				if got := nodeProperty(n, "mask"); got != "url(#m)" {
+					t.Fatalf("nodeProperty(mask) = %q, want url(#m)", got)
+				}
+				return
+			}
+			if tc.name == "visibility important hidden" {
+				got := styleFor(n, svgStyle{visibility: "visible"}).visibility
+				if got != tc.want { t.Fatalf("visibility = %q, want %q", got, tc.want) }
+				return
+			}
+			if tc.name == "clip path important none" {
+				got, ok := styleProperty(n, "clip-path")
+				if !ok || got != "none" { t.Fatalf("clip-path = %q, %v; want none, true", got, ok) }
+				return
+			}
+			if got := nodeProperty(n, "mask"); got != tc.want {
+				t.Fatalf("nodeProperty(mask) = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestCSSImportantBeatsLaterNormalDeclaration(t *testing.T) {
+	decls := cssDeclarations("FiLl: red !important; fill: blue; fill: green !important")
+	if got := decls["fill"]; got != "green" {
+		t.Fatalf("resolved fill = %q, want green", got)
+	}
+	decls = cssDeclarations("mask: none ! important; mask: url(#m)")
+	if got := decls["mask"]; got != "none" {
+		t.Fatalf("resolved mask = %q, want none", got)
+	}
+}
+
+func TestCSSImportantPreservesPaintInheritanceKeywords(t *testing.T) {
+	parent := svgStyle{fill: color.RGBA{R: 255, A: 255}, stroke: color.RGBA{B: 255, A: 255}}
+	n := &svgNode{attrs: map[string]string{"style": "fill: inherit !important; fill: blue; stroke: initial !important; stroke: red"}}
+	got := styleFor(n, parent)
+	if got.fill != parent.fill {
+		t.Fatalf("fill = %#v, want inherited parent fill %#v", got.fill, parent.fill)
+	}
+	if got.stroke != nil {
+		t.Fatalf("stroke = %#v, want nil for initial", got.stroke)
+	}
+}
+
+func TestCSSOpacityInitialAndInheritanceSemantics(t *testing.T) {
+	parent := svgStyle{opacity: 0.4, fillOpacity: 0.3, strokeOpacity: 0.6, strokeWidth: 5}
+	t.Run("unset opacity resets non-inherited property", func(t *testing.T) {
+		n := &svgNode{attrs: map[string]string{"style": "opacity: unset"}}
+		got := styleFor(n, parent)
+		if got.opacity != 1 {
+			t.Fatalf("opacity = %v, want 1 for unset", got.opacity)
+		}
+	})
+	t.Run("inherit opacity uses parent value", func(t *testing.T) {
+		n := &svgNode{attrs: map[string]string{"style": "opacity: inherit"}}
+		got := styleFor(n, parent)
+		if got.opacity != parent.opacity {
+			t.Fatalf("opacity = %v, want inherited value %v", got.opacity, parent.opacity)
+		}
+	})
+	t.Run("initial resets inherited paint properties", func(t *testing.T) {
+		n := &svgNode{attrs: map[string]string{"style": "fill-opacity: initial; stroke-opacity: initial; stroke-width: initial"}}
+		got := styleFor(n, parent)
+		if got.fillOpacity != 1 || got.strokeOpacity != 1 || got.strokeWidth != 1 {
+			t.Fatalf("initial values = fill-opacity %v, stroke-opacity %v, stroke-width %v; want all 1", got.fillOpacity, got.strokeOpacity, got.strokeWidth)
+		}
+	})
+}
+
+func TestClipGeometryRemovesStrokeRegardlessOfCSSPropertyCase(t *testing.T) {
+	n := &svgNode{
+		name: "rect",
+		attrs: map[string]string{
+			"stroke": "red",
+			"style": "FiLl: blue; STROKE: red !important; opacity: 0.5",
+		},
+	}
+	got := clipGeometryNode(n)
+	if _, ok := got.attrs["stroke"]; ok {
+		t.Fatal("clip geometry retained presentation stroke attribute")
+	}
+	decls := cssDeclarations(got.attrs["style"])
+	if _, ok := decls["stroke"]; ok {
+		t.Fatalf("clip geometry retained CSS stroke declaration: %q", got.attrs["style"])
+	}
+	if decls["fill"] != "blue" || decls["opacity"] != "0.5" {
+		t.Fatalf("clip geometry lost unrelated declarations: %#v", decls)
+	}
+}
+
+func TestClipPathClipRuleInheritsIntoGeometry(t *testing.T) {
+	clip := &svgNode{attrs: map[string]string{"clip-rule": "evenodd"}}
+	base := svgStyle{
+		fill: color.White, visibility: "visible", strokeWidth: 1,
+		opacity: 1, fillOpacity: 1, strokeOpacity: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4,
+	}
+	clipStyle := styleFor(clip, base)
+	child := &svgNode{attrs: map[string]string{}}
+	childStyle := styleFor(child, clipStyle)
+	if childStyle.clipRule != "evenodd" {
+		t.Fatalf("clip geometry clip-rule = %q, want inherited evenodd", childStyle.clipRule)
+	}
+}
+
+func TestClipRuleDoesNotOverrideOrdinaryFillRule(t *testing.T) {
+	base := svgStyle{
+		fill: color.White, visibility: "visible", strokeWidth: 1,
+		opacity: 1, fillOpacity: 1, strokeOpacity: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4,
+		fillRule: "nonzero",
+	}
+	n := &svgNode{attrs: map[string]string{"clip-rule": "evenodd"}}
+	got := styleFor(n, base)
+	if got.fillRule != "nonzero" {
+		t.Fatalf("clip-rule changed ordinary fill-rule to %q", got.fillRule)
+	}
+	if got.clipRule != "evenodd" {
+		t.Fatalf("clip-rule = %q, want evenodd", got.clipRule)
+	}
+}
+
+func TestClipRuleOverridesAtNestedGeometryNodes(t *testing.T) {
+	base := svgStyle{
+		fill: color.White, visibility: "visible", strokeWidth: 1,
+		opacity: 1, fillOpacity: 1, strokeOpacity: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4,
+		fillRule: "nonzero", clipGeometry: true,
+	}
+	clip := &svgNode{attrs: map[string]string{"clip-rule": "evenodd"}}
+	clipStyle := styleFor(clip, base)
+	group := &svgNode{attrs: map[string]string{}}
+	groupStyle := styleFor(group, clipStyle)
+	child := &svgNode{attrs: map[string]string{"style": "clip-rule: nonzero"}}
+	childStyle := styleFor(child, groupStyle)
+	if childStyle.fillRule != "nonzero" {
+		t.Fatalf("nested geometry fill-rule = %q, want child clip-rule nonzero", childStyle.fillRule)
+	}
+	if childStyle.clipRule != "nonzero" {
+		t.Fatalf("nested geometry clip-rule = %q, want nonzero", childStyle.clipRule)
+	}
+}
+
+func TestNodeGeometryBoundsUseTransformOrder(t *testing.T) {
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{
+			"x": "1", "y": "2", "width": "2", "height": "3",
+			"transform": "scale(2)",
+		},
+	}
+	use := &svgNode{
+		name: "use",
+		attrs: map[string]string{"href": "#target", "x": "5", "y": "7"},
+	}
+	bounds, err := nodeGeometryBounds(use, map[string]*svgNode{"target": target}, make(map[string]bool))
+	if err != nil {
+		t.Fatalf("nodeGeometryBounds returned error: %v", err)
+	}
+	if !bounds.valid || bounds.minX != 7 || bounds.maxX != 11 || bounds.minY != 11 || bounds.maxY != 17 {
+		t.Fatalf("use bounds = %+v, want x=[7,11] y=[11,17]", bounds)
+	}
+}
+
+func TestNodeGeometryBoundsIgnoresDisplayNoneDescendants(t *testing.T) {
+	group := &svgNode{
+		name: "g",
+		children: []*svgNode{
+			{
+				name: "rect",
+				attrs: map[string]string{
+					"x": "100", "y": "100", "width": "500", "height": "500",
+					"style": "display: none",
+				},
+			},
+			{
+				name: "rect",
+				attrs: map[string]string{
+					"x": "2", "y": "3", "width": "4", "height": "5",
+				},
+			},
+		},
+	}
+	bounds, err := nodeGeometryBounds(group, nil, make(map[string]bool))
+	if err != nil {
+		t.Fatalf("nodeGeometryBounds returned error: %v", err)
+	}
+	if !bounds.valid || bounds.minX != 2 || bounds.maxX != 6 || bounds.minY != 3 || bounds.maxY != 8 {
+		t.Fatalf("group bounds = %+v, want x=[2,6] y=[3,8]", bounds)
+	}
+}
+
+func TestNodeGeometryBoundsDisplayNoneGroupIsEmpty(t *testing.T) {
+	group := &svgNode{
+		name: "g",
+		attrs: map[string]string{"display": "none"},
+		children: []*svgNode{{
+			name: "rect",
+			attrs: map[string]string{"width": "20", "height": "30"},
+		}},
+	}
+	bounds, err := nodeGeometryBounds(group, nil, make(map[string]bool))
+	if err != nil {
+		t.Fatalf("nodeGeometryBounds returned error: %v", err)
+	}
+	if bounds.valid {
+		t.Fatalf("display:none group contributed geometry bounds: %+v", bounds)
+	}
+}
+
+func TestAlphaMaskAppliesSourceAlpha(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><mask id="m" mask-type="alpha"><rect width="8" height="8" fill="white" opacity="0.5"/></mask></defs>
+		<rect width="8" height="8" fill="red" mask="url(#m)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+	img, err := Render(src, opts)
+	if err != nil { t.Fatal(err) }
+	got := img.RGBAAt(4, 4)
+	if got.R < 240 || got.A < 120 || got.A > 136 {
+		t.Fatalf("alpha mask pixel = %#v, want red with about 50%% alpha", got)
+	}
+}
+
+func TestLuminanceMaskUsesMaskColorBrightness(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><mask id="m">
+			<rect width="4" height="8" fill="white"/>
+			<rect x="4" width="4" height="8" fill="black"/>
+		</mask></defs>
+		<rect width="8" height="8" fill="red" mask="url(#m)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+	img, err := Render(src, opts)
+	if err != nil { t.Fatal(err) }
+	if got := img.RGBAAt(2, 4); got.R < 240 || got.A < 240 {
+		t.Fatalf("white luminance mask should reveal source: %#v", got)
+	}
+	if got := img.RGBAAt(6, 4); got.A != 0 {
+		t.Fatalf("black luminance mask should hide source: %#v", got)
+	}
+}
+
+func TestObjectBoundingBoxMaskContentUnits(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><mask id="m" maskContentUnits="objectBoundingBox" mask-type="alpha">
+			<rect width="0.5" height="1" fill="white"/>
+		</mask></defs>
+		<rect width="8" height="8" fill="blue" mask="url(#m)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+	img, err := Render(src, opts)
+	if err != nil { t.Fatal(err) }
+	if got := img.RGBAAt(2, 4); got.B < 240 || got.A < 240 {
+		t.Fatalf("objectBoundingBox mask should reveal first half: %#v", got)
+	}
+	if got := img.RGBAAt(6, 4); got.A != 0 {
+		t.Fatalf("objectBoundingBox mask should hide second half: %#v", got)
+	}
+}
+
+func TestMaskCombinesWithClipPath(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs>
+			<mask id="m" mask-type="alpha"><rect width="8" height="8" fill="white"/></mask>
+			<clipPath id="c"><rect width="4" height="8"/></clipPath>
+		</defs>
+		<rect width="8" height="8" fill="red" mask="url(#m)" clip-path="url(#c)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+	img, err := Render(src, opts)
+	if err != nil { t.Fatal(err) }
+	if got := img.RGBAAt(2, 4); got.R < 240 || got.A < 240 {
+		t.Fatalf("combined mask and clip should reveal clipped source: %#v", got)
+	}
+	if got := img.RGBAAt(6, 4); got.A != 0 {
+		t.Fatalf("clip path should still hide second half: %#v", got)
+	}
+}
+
+func TestMaskReferenceCycleTerminates(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><mask id="m"><rect width="8" height="8" fill="white" mask="url(#m)"/></mask></defs>
+		<rect width="8" height="8" fill="red" mask="url(#m)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+	img, err := Render(src, opts)
+	if err != nil { t.Fatalf("cyclic mask reference should terminate safely: %v", err) }
+	if got := img.RGBAAt(4, 4); got.A != 0 {
+		t.Fatalf("cyclic mask content should be transparent: %#v", got)
+	}
+}
+
+func TestUserSpaceMaskRegionClipsRenderedMask(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="4" height="8" mask-type="alpha">
+			<rect width="8" height="8" fill="white"/>
+		</mask></defs>
+		<rect width="8" height="8" fill="green" mask="url(#m)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+	img, err := Render(src, opts)
+	if err != nil { t.Fatal(err) }
+	if got := img.RGBAAt(2, 4); got.G < 100 || got.A < 240 {
+		t.Fatalf("user-space mask region should reveal first half: %#v", got)
+	}
+	if got := img.RGBAAt(6, 4); got.A != 0 {
+		t.Fatalf("user-space mask region should clip second half: %#v", got)
+	}
+}
+
+func TestObjectBoundingBoxMaskRegionClipsRenderedMask(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><mask id="m" maskUnits="objectBoundingBox" x="0" y="0" width="0.5" height="1" mask-type="alpha">
+			<rect width="1" height="1" fill="white"/>
+		</mask></defs>
+		<rect width="8" height="8" fill="red" mask="url(#m)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+	img, err := Render(src, opts)
+	if err != nil { t.Fatal(err) }
+	if got := img.RGBAAt(2, 4); got.R < 240 || got.A < 240 {
+		t.Fatalf("objectBoundingBox mask region should reveal first half: %#v", got)
+	}
+	if got := img.RGBAAt(6, 4); got.A != 0 {
+		t.Fatalf("objectBoundingBox mask region should clip second half: %#v", got)
+	}
+}
+
+func TestLuminanceMaskUsesLinearRGB(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><mask id="m"><rect width="8" height="8" fill="#808080"/></mask></defs>
+		<rect width="8" height="8" fill="blue" mask="url(#m)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+	img, err := Render(src, opts)
+	if err != nil { t.Fatal(err) }
+	got := img.RGBAAt(4, 4)
+	if got.A < 50 || got.A > 60 {
+		t.Fatalf("50%% gray linear luminance alpha = %d, want approximately 55", got.A)
+	}
+}
+
+func TestMaskComposesWithGroupOpacity(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><mask id="m" mask-type="alpha"><rect width="8" height="8" fill="white" opacity="0.5"/></mask></defs>
+		<g opacity="0.5" mask="url(#m)"><rect width="8" height="8" fill="red"/></g>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+	img, err := Render(src, opts)
+	if err != nil { t.Fatal(err) }
+	got := img.RGBAAt(4, 4)
+	if got.R < 240 || got.A < 55 || got.A > 72 {
+		t.Fatalf("mask and group opacity pixel = %#v, want red with about 25%% alpha", got)
+	}
+}
+
+func TestNestedMasksComposeWithoutRecursion(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs>
+			<mask id="inner" mask-type="alpha"><rect width="8" height="8" fill="white" opacity="0.5"/></mask>
+			<mask id="outer" mask-type="alpha"><rect width="8" height="8" fill="white" mask="url(#inner)"/></mask>
+		</defs>
+		<rect width="8" height="8" fill="blue" mask="url(#outer)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+	img, err := Render(src, opts)
+	if err != nil { t.Fatal(err) }
+	got := img.RGBAAt(4, 4)
+	if got.B < 240 || got.A < 120 || got.A > 136 {
+		t.Fatalf("nested mask pixel = %#v, want approximately 50%% alpha", got)
+	}
+}
+
+func TestMaskRegionClampsExtremeCoordinatesBeforeRasterBounds(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><mask id="m" maskUnits="objectBoundingBox" x="-1e300" y="-1e300" width="2e300" height="2e300" mask-type="alpha">
+			<rect width="1" height="1" fill="white"/>
+		</mask></defs>
+		<rect width="8" height="8" fill="red" mask="url(#m)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+	img, err := Render(src, opts)
+	if err != nil { t.Fatal(err) }
+	if got := img.RGBAAt(4, 4); got.R < 240 || got.A < 240 {
+		t.Fatalf("extreme but intersecting mask region should remain bounded and visible: %#v", got)
 	}
 }
