@@ -7573,3 +7573,8 @@ Fixed rect, circle, and ellipse marker point sequences to include the repeated c
 ## 2026-12-16 — L504 Marker cascade and seam direction
 
 Expanded closed-shape seam comparisons to include `auto-start-reverse` start markers against `auto` end markers, preserving fixed-angle and auto cases. Expanded marker overflow tests to check inline CSS precedence over presentation attributes in both directions. No production code changed. Tests remain unexecuted. Next: cover stylesheet rules, rounded-rectangle seam tangents, and marker-mid behavior at flattened curve subdivisions.
+
+
+## 2026-12-16 — L505 rounded-rectangle seam and stylesheet cascade
+
+Normalized closed rectangle Marker points: append the first coordinate only when the generated outline does not already end there. This avoids a duplicate seam vertex for rounded rectangles, whose final flattened cubic already emits the first point, while preserving closure for square-corner rectangles. Added stylesheet-selector overflow precedence regressions in both directions. Tests remain unexecuted. Next: test curve-subdivision marker-mid parity, selector specificity, and `!important` handling.
