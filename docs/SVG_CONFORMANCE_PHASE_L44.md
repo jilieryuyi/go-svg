@@ -120,3 +120,10 @@ L356 multi-level href coverage:
 - No new test file.
 - SVG 2 permits indirect paint-server template chains; bounded recursion remains in place.
 - Remaining: render-level chain comparison, cross-type/invalid URL cases, browser checks, gofmt and Go tests.
+
+L357 cross-type gradient href:
+- SVG 2 permits linearGradient and radialGradient to reference either gradient type.
+- Attribute inheritance is restricted to the referencing type's specified list: linear coordinates for linearGradient; radial coordinates for radialGradient. Both inherit gradientUnits, gradientTransform, spreadMethod and stops.
+- Fixed the resolver so cross-type templates no longer leak incompatible coordinate values.
+- Added two tests to existing `gradient_test.go` (radial-to-linear and linear-to-radial); no new test file.
+- External URL resolution, browser comparison, gofmt and Go tests remain pending.
