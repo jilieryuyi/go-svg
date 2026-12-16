@@ -7146,3 +7146,10 @@ Validation remains pending: execute the focused marker test and full Go test sui
 Extended the existing `marker_test.go` marker-orientation matrix with a closed path containing two consecutive zero-length segments at its start. The test checks that each repeated-coordinate vertex remains independently addressable and inherits the same non-zero closing tangent when orientation wraps across the closed subpath boundary. No new test file or production change.
 
 Validation remains pending. Next extend this same module to trailing and interior consecutive zero-length runs, then cover degenerate quadratic and arc segments and verify marker pixel placement (not only computed angles) against a reference renderer. Keep the SVG marker work grouped in `marker_test.go`.
+
+
+## 2026-12-16 — L428 trailing and interior zero-length runs in closed marker paths
+
+Added three cases to the existing `marker_test.go` table-driven orientation coverage: a trailing zero-length vertex whose outgoing direction wraps through closepath, and two distinct vertices within an interior run of consecutive zero-length segments. The cases assert that repeated-coordinate vertices retain their individual marker positions while inheriting adjacent non-zero tangent directions. No production change and no new test file.
+
+Validation remains pending. Next inspect parser tangent vectors for degenerate quadratic and arc commands, then add focused orientation and rendered-pixel checks in `marker_test.go`. Continue to keep SVG marker tests grouped in this file.
