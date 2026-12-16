@@ -1418,3 +1418,28 @@ func TestClosedPathMarkerOrientationWrapsAcrossZeroLengthClose(t *testing.T) {
 		})
 	}
 }
+
+
+// L425 — closed paths made entirely of zero-length line or curve segments
+// have no defined tangent and use the positive X-axis fallback.
+func TestClosedAllZeroLengthPathMarkerOrientationFallback(t *testing.T) {
+	for _, d := range []string{
+		"M4 4 L4 4 Z",
+		"M4 4 C4 4 4 4 4 4 Z",
+	} {
+		t.Run(d, func(t *testing.T) {
+			paths, err := parsePath(d)
+			if err != nil { t.Fatalf("parsePath(%q): %v", d, err) }
+			if len(paths) != 1 || !paths[0].closed { t.Fatalf("paths = %#v, want one closed subpath", paths) }
+			sub := paths[0]
+			for index := range sub.vertices {
+				if got := markerOrientation("auto", sub.vertices, sub.incoming, sub.outgoing, index, sub.closed, 1); math.Abs(got) > 1e-9 {
+					t.Errorf("auto marker angle at vertex %d = %v, want positive X fallback", index, got)
+				}
+			}
+			if got := markerOrientation("auto-start-reverse", sub.vertices, sub.incoming, sub.outgoing, 0, sub.closed, 0); math.Abs(got-180) > 1e-9 {
+				t.Errorf("auto-start-reverse angle = %v, want 180 degrees", got)
+			}
+		})
+	}
+}
