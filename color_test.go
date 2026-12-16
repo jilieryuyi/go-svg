@@ -894,3 +894,15 @@ func TestSVGStylesheetImportantAndSourceOrder(t *testing.T) {
  if got,_:=styleProperty(n,"fill");got!="red"{t.Fatalf("important fill = %q",got)}
  if got,_:=styleProperty(n,"stroke");got!="blue"{t.Fatalf("source order stroke = %q",got)}
 }
+
+
+func TestSVGStylesheetDescendantAndChildSelectors(t *testing.T) {
+ root,err:=parseSVG(strings.NewReader(\`<svg xmlns="http://www.w3.org/2000/svg"><style>g rect { fill: red } svg > g > rect { stroke: blue } svg rect { opacity: 0.5 }</style><g><rect id="nested"/></g></svg>\`))
+ if err!=nil{t.Fatal(err)};n:=root.children[1].children[0]
+ for property,want:=range map[string]string{"fill":"red","stroke":"blue","opacity":"0.5"}{if got,ok:=styleProperty(n,property);!ok||got!=want{t.Errorf("%s = %q, %v; want %q",property,got,ok,want)}}
+}
+func TestSVGStylesheetAttributeSelectors(t *testing.T) {
+ root,err:=parseSVG(strings.NewReader(\`<svg xmlns="http://www.w3.org/2000/svg"><style>[data-role] { fill: red } [data-kind="primary"] { stroke: blue } [class~="active"] { opacity: 0.25 } [lang|="en"] { display: none }</style><rect data-role="shape" data-kind="primary" class="active large" lang="en-US"/></svg>\`))
+ if err!=nil{t.Fatal(err)};n:=root.children[1]
+ for property,want:=range map[string]string{"fill":"red","stroke":"blue","opacity":"0.25","display":"none"}{if got,ok:=styleProperty(n,property);!ok||got!=want{t.Errorf("%s = %q, %v; want %q",property,got,ok,want)}}
+}
