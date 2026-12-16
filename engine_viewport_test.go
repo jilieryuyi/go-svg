@@ -1643,19 +1643,20 @@ func TestPreserveAspectRatioResolvesCSSCustomProperties(t *testing.T) {
 func TestNestedSVGViewportLengthsResolveCSSCustomProperties(t *testing.T) {
 	tests := []struct {
 		name, markup string
-		inside, outside image.Point
+		inside, outsideLeft, outsideRight, outsideBottom image.Point
 	}{
 		{
 			name: "inherited variables under transformed parent",
 			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80" viewBox="0 0 100 80">
-				<g transform="translate(0 0)" style="--nested-x: 20%; --nested-y: 10%; --nested-width: 60%; --nested-height: 80%">
+				<g transform="translate(2 3)" style="--nested-x: 20%; --nested-y: 10%; --nested-width: 60%; --nested-height: 80%">
 					<svg viewBox="0 0 30 20" preserveAspectRatio="none"
 						style="x: var(--nested-x); y: var(--nested-y); width: var(--nested-width); height: var(--nested-height)">
 						<rect width="30" height="20" fill="red"/>
 					</svg>
 				</g>
 			</svg>`,
-			inside: image.Pt(30, 20), outside: image.Pt(19, 20),
+			inside: image.Pt(30, 20), outsideLeft: image.Pt(21, 20),
+			outsideRight: image.Pt(82, 20), outsideBottom: image.Pt(30, 75),
 		},
 		{
 			name: "fallback chain and invalid value auto behavior",
@@ -1665,7 +1666,8 @@ func TestNestedSVGViewportLengthsResolveCSSCustomProperties(t *testing.T) {
 					<rect width="30" height="20" fill="blue"/>
 				</svg>
 			</svg>`,
-			inside: image.Pt(30, 20), outside: image.Pt(19, 20),
+			inside: image.Pt(30, 20), outsideLeft: image.Pt(19, 20),
+			outsideRight: image.Pt(80, 20), outsideBottom: image.Pt(30, 64),
 		},
 	}
 	for _, tt := range tests {
@@ -1676,9 +1678,11 @@ func TestNestedSVGViewportLengthsResolveCSSCustomProperties(t *testing.T) {
 			if inside.A < 240 {
 				t.Fatalf("inside pixel at %v = %#v, want opaque paint", tt.inside, inside)
 			}
-			outside := color.NRGBAModel.Convert(img.At(tt.outside.X, tt.outside.Y)).(color.NRGBA)
-			if outside.A != 0 {
-				t.Fatalf("outside pixel at %v = %#v, want transparent", tt.outside, outside)
+			for _, point := range []image.Point{tt.outsideLeft, tt.outsideRight, tt.outsideBottom} {
+				outside := color.NRGBAModel.Convert(img.At(point.X, point.Y)).(color.NRGBA)
+				if outside.A != 0 {
+					t.Fatalf("outside pixel at %v = %#v, want transparent", point, outside)
+				}
 			}
 		})
 	}
