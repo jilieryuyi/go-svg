@@ -16854,3 +16854,49 @@ func TestPatternUseDependencyUsesFinalIDTarget(t *testing.T) {
 		}
 	}
 }
+
+
+// L622: custom properties inherited from the use host participate in the
+// referenced subtree's effective paint values during Pattern prebuilding.
+func TestPatternUseSubtreeInheritsHostCustomProperties(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+		<defs>
+			<linearGradient id="host-gradient"><stop offset="0" stop-color="blue"/><stop offset="1" stop-color="blue"/></linearGradient>
+			<g id="host-styled-target"><rect width="4" height="4" fill="var(--pattern-paint)"/></g>
+			<pattern id="host-styled-pattern" patternUnits="userSpaceOnUse" width="4" height="4">
+				<use href="#host-styled-target" style="--pattern-paint:var(--missing-paint, url(#host-gradient))"/>
+			</pattern>
+		</defs>
+		<rect width="8" height="4" fill="url(#host-styled-pattern)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil { t.Fatalf("render Pattern with use-host custom property: %v", err) }
+	for _, point := range [][2]int{{1, 1}, {5, 1}} {
+		got := img.RGBAAt(point[0], point[1])
+		if got.B < 240 || got.R > 20 || got.G > 20 || got.A < 240 {
+			t.Errorf("use-host custom property Gradient was not prebuilt at %v: %#v", point, got)
+		}
+	}
+}
+
+// L622: explicitly present empty SVG 2 href suppresses the legacy XLink
+// reference, while an XLink-only use still follows its local target.
+func TestPatternUseHrefEmptyAndXLinkFallbackPrecedence(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="8" height="4">
+		<defs>
+			<g id="xlink-target"><rect width="4" height="4" fill="blue"/></g>
+			<pattern id="xlink-pattern" patternUnits="userSpaceOnUse" width="4" height="4"><use xlink:href="#xlink-target"/></pattern>
+			<pattern id="empty-href-pattern" patternUnits="userSpaceOnUse" width="4" height="4"><use href="" xlink:href="#xlink-target"><rect width="4" height="4" fill="red"/></use></pattern>
+		</defs>
+		<rect width="4" height="4" fill="url(#xlink-pattern)"/>
+		<rect x="4" width="4" height="4" fill="url(#empty-href-pattern)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil { t.Fatalf("render Pattern with XLink precedence cases: %v", err) }
+	if got := img.RGBAAt(1, 1); got.B < 240 || got.R > 20 || got.G > 20 {
+		t.Fatalf("XLink-only use did not resolve blue target: %#v", got)
+	}
+	if got := img.RGBAAt(5, 1); got.R < 240 || got.G > 20 || got.B > 20 {
+		t.Fatalf("empty href must suppress XLink target and render local red child: %#v", got)
+	}
+}
