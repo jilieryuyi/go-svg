@@ -196,11 +196,19 @@ func gradientNodeColorRGBA(n *svgNode, depth int) ([4]float64, bool) {
 // CSS custom properties, unlike ordinary CSS property lookup.
 func gradientCustomPropertyValue(n *svgNode, name string) (string, bool) {
 	if n == nil { return "", false }
-	if declarations := cssDeclarations(n.attrs["style"]); declarations != nil {
-		if value, ok := declarations[name]; ok { return value, true }
+	value, found := n.attrs[name]
+	sheet, sheetOK, sheetImportant, _, _, _, _ := stylesheetProperty(n, name)
+	if sheetOK { value, found = sheet, true }
+	declarations := cssDeclarations(n.attrs["style"])
+	inline, inlineOK := declarations[name]
+	inlineImportant := false
+	for _, decl := range splitCSSDeclarations(stripCSSComments(n.attrs["style"])) {
+		property, rawValue, ok := splitCSSPropertyValue(decl); if !ok { continue }
+		key, ok := decodeCSSPropertyName(property); if !ok || key != name { continue }
+		_, important := stripCSSImportantDeclaration(rawValue); inlineImportant = inlineImportant || important
 	}
-	value, ok := n.attrs[name]
-	return value, ok
+	if inlineOK && (!sheetImportant || inlineImportant) { return inline, true }
+	return value, found
 }
 
 // resolveGradientCSSVariables resolves var() references against the nearest
