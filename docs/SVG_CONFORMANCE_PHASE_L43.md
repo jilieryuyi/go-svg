@@ -66,3 +66,9 @@ After L43, continue the S0 clause inventory and close the existing unverified ac
 - Production change: Marker traversal now consults the common active reference-depth counter, including active `<use>`, `<clipPath>`, Mask, and Filter reference stacks, instead of counting only the shared use/Marker map.
 - Regression: a Marker chain nested under `<clipPath>` must fail at the aggregate depth limit with `ErrDocumentTooComplex`; temporary pixel allocations and mask/filter stacks must unwind.
 - Test remains consolidated in `marker_test.go`. The source is committed but not yet executed; full-suite and independent reference-renderer checks remain outstanding.
+
+
+#### L519 — Marker plus nested `<use>` depth
+
+- Added a regression in `marker_test.go` where Marker content instantiates a chain of `<use>` references. The Marker entry and use entries must share the global reference-depth budget and fail with `ErrDocumentTooComplex` at the limit.
+- The test also checks temporary surface release and mask/filter stack cleanup. It is authored but not yet executed; pixel output and independent renderer comparison are still pending.
