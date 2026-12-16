@@ -210,7 +210,7 @@ func renderMarkers(dst *image.RGBA, node *svgNode, paths [][]pathPoint, closed [
 		// markerUnits is an enumerated SVG attribute whose invalid value
 		// defaults to strokeWidth; malformed author input must not abort the
 		// entire SVG render.
-		if units=="" || units=="strokeWidth" || units!="userSpaceOnUse" { unitScale=style.strokeWidth }
+		if units!="userSpaceOnUse" { unitScale=style.strokeWidth }
 		width,height:=nestedSVGLength(marker.attrs["markerWidth"],3,budget.viewportWidth),nestedSVGLength(marker.attrs["markerHeight"],3,budget.viewportHeight)
 		if width<=0 || height<=0 { delete(useStack,id);continue }
 		refWidth,refHeight:=width,height
