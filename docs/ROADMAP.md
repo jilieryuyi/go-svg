@@ -7863,3 +7863,11 @@ Status: regression authored; unverified.
 - Keep this distinct from L526's broad Pattern transform color-presence test.
 - Follow with combined Marker viewport and Pattern tile clipping coverage.
 - Status: regression authored; Go and independent renderer verification pending.
+
+
+## L528 — Marker overflow × Pattern tile clipping (2026-12-16)
+
+- Cover Pattern child geometry crossing tile boundaries inside Marker content.
+- Compare overflow hidden/visible while asserting tile clipping both within and beyond the Marker viewport.
+- Correct L527 pixel samples to target painted Marker bounds.
+- Status: tests authored; Go execution and independent renderer comparison pending.
