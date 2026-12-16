@@ -1273,3 +1273,41 @@ func TestCSSDeclarationTokenizationPreservesNestedAndQuotedSeparators(t *testing
 		t.Error("malformed declaration with unmatched closing delimiter was accepted")
 	}
 }
+
+
+func TestCSSDirPseudoClassUsesExplicitInheritedDirection(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" dir="RTL"><style>
+		rect:dir(rtl) { fill: red }
+		rect:dir(ltr) { stroke: blue }
+	</style><rect id="inherited"/><rect id="overridden" dir="ltr"/><rect id="automatic" dir="auto"/><rect id="invalid" dir="sideways"/></svg>`))
+	if err != nil { t.Fatal(err) }
+	inherited, overridden, automatic, invalid := root.children[1], root.children[2], root.children[3], root.children[4]
+	if got, ok := styleProperty(inherited, "fill"); !ok || got != "red" {
+		t.Errorf("inherited rtl :dir() fill = %q, %v; want red", got, ok)
+	}
+	if got, ok := styleProperty(overridden, "stroke"); !ok || got != "blue" {
+		t.Errorf("nearest ltr :dir() stroke = %q, %v; want blue", got, ok)
+	}
+	for _, node := range []*svgNode{overridden, automatic, invalid} {
+		if _, ok := styleProperty(node, "fill"); ok {
+			t.Error("rtl :dir() unexpectedly matched an explicit non-rtl direction")
+		}
+	}
+	for _, node := range []*svgNode{automatic, invalid} {
+		if _, ok := styleProperty(node, "stroke"); ok {
+			t.Error("ltr :dir() unexpectedly matched unresolved or invalid direction")
+		}
+	}
+}
+
+func TestCSSDirPseudoClassSpecificityAndValidation(t *testing.T) {
+	ids, classes, types, ok := cssSpecificity(`rect:dir(rtl)`)
+	if !ok || ids != 0 || classes != 1 || types != 1 {
+		t.Errorf(":dir() specificity = (%d,%d,%d,%v), want (0,1,1,true)", ids, classes, types, ok)
+	}
+	for _, selector := range []string{`rect:dir()`, `rect:dir(auto)`, `rect:dir("rtl")`} {
+		if _, _, _, ok := cssSpecificity(selector); ok {
+			t.Errorf("invalid :dir() selector %q accepted", selector)
+		}
+	}
+}
