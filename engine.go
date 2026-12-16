@@ -5162,7 +5162,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		if ref=="" { return fmt.Errorf("%w: filter reference",ErrUnsupportedElement) }
 		return applySVGFilter(dst,n,parent,m,gradients,patterns,ids,useStack,clipStack,budget,ref)
 	}
-	if n.name=="g" || n.name=="svg" || n.name=="use" || n.name=="a" {
+	if n.name=="g" || n.name=="svg" || n.name=="use" || n.name=="a" || n.name=="switch" {
 		groupStyle:=styleFor(n,parent)
 		opacity:=groupStyle.opacity
 		if opacity<0 {opacity=0};if opacity>1 {opacity=1}
@@ -5507,7 +5507,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 	// renderNode; placing the scope here ensures that clone enters exactly one
 	// frame instead of duplicating the target's scope.
 	var backgroundFrame *backgroundContext
-	if n.name == "g" || n.name == "svg" {
+	if n.name == "g" || n.name == "svg" || n.name == "switch" {
 		value, err := computedEnableBackground(n, budget.currentEnableBackground())
 		if err != nil {
 			return err
@@ -5580,7 +5580,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 	}
 	drawVisible:=s.visibility!="hidden"&&s.visibility!="collapse"
 	switch n.name {
-	case "svg","g","a":
+	case "svg","g","a","switch":
 	case "title","desc","metadata","defs":
 		return nil
 	case "rect":
@@ -5749,7 +5749,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		return fmt.Errorf("%w: %s",ErrUnsupportedElement,n.name)
 	}
 	childStyle:=s
-	if n.name=="g" || n.name=="svg" || n.name=="a" { childStyle.opacity=1 }
+	if n.name=="g" || n.name=="svg" || n.name=="a" || n.name=="switch" { childStyle.opacity=1 }
 	previousViewportWidth, previousViewportHeight := budget.viewportWidth, budget.viewportHeight
 	previousViewportOriginX, previousViewportOriginY := budget.viewportOriginX, budget.viewportOriginY
 	if n.name == "svg" {
@@ -5773,7 +5773,19 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		budget.viewportWidth, budget.viewportHeight = previousViewportWidth, previousViewportHeight
 		budget.viewportOriginX, budget.viewportOriginY = previousViewportOriginX, previousViewportOriginY
 	}()
-	for _, child := range n.children {
+	children := n.children
+	if n.name == "switch" {
+		children = nil
+		for _, candidate := range n.children {
+			// Without a configured extension/language profile, do not guess
+			// conditional matches; unconditional children remain eligible.
+			if _, ok := candidate.attrs["requiredExtensions"]; ok { continue }
+			if _, ok := candidate.attrs["systemLanguage"]; ok { continue }
+			children = []*svgNode{candidate}
+			break
+		}
+	}
+	for _, child := range children {
 		if err := renderNodeWithBackgroundCapture(dst, child, childStyle, m, gradients, patterns, ids, useStack, clipStack, budget); err != nil {
 			return err
 		}
@@ -5784,7 +5796,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 // backgroundContainerIsolated reports whether a container's completed
 // contents are composited as an isolated layer after its children are rendered.
 func backgroundContainerIsolated(n *svgNode, parent svgStyle) bool {
-	if n == nil || (n.name != "g" && n.name != "svg" && n.name != "a") {
+	if n == nil || (n.name != "g" && n.name != "svg" && n.name != "a" && n.name != "switch") {
 		return false
 	}
 	if styleFor(n, parent).opacity < 1 {
