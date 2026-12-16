@@ -6731,9 +6731,11 @@ func TestMarkerViewportDimensionsDefaultToThree(t *testing.T) {
 // content; an equivalent userSpaceOnUse viewport is pixel-identical.
 func TestMarkerUnitsStrokeWidthMatchesEquivalentUserSpaceViewport(t *testing.T) {
 	render := func(units, width, height string) (image.Image, error) {
+		contentSize := "4"
+		if units == "userSpaceOnUse" { contentSize = "8" }
 		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="20">
 			<defs><marker id="scaled" markerUnits="`+units+`" markerWidth="`+width+`" markerHeight="`+height+`"
-				refX="0" refY="0" orient="0"><rect width="4" height="4" fill="red"/></marker></defs>
+				refX="0" refY="0" orient="0"><rect width="`+contentSize+`" height="`+contentSize+`" fill="red"/></marker></defs>
 			<path d="M8 8 H12" fill="none" stroke="none" stroke-width="2" marker-end="url(#scaled)"/>
 		</svg>`)
 		return Render(src, Options{Width:32,Height:20})
@@ -6752,20 +6754,20 @@ func TestMarkerUnitsStrokeWidthMatchesEquivalentUserSpaceViewport(t *testing.T) 
 // L535 — non-scaling-stroke keeps strokeWidth-based Marker geometry in the
 // host's transformed coordinate system rather than scaling it with the host.
 func TestMarkerNonScalingStrokeIgnoresHostScale(t *testing.T) {
-	render := func(transform, vectorEffect string) (image.Image,error) {
+	render := func(transform, pathData, vectorEffect string) (image.Image,error) {
 		effect := ""
 		if vectorEffect!="" { effect=` vector-effect="`+vectorEffect+`"` }
 		src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="32">
 			<defs><marker id="non-scaling" markerWidth="4" markerHeight="4" refX="0" refY="0" orient="0">
 				<rect width="4" height="4" fill="red"/></marker></defs>
-			<path transform="`+transform+`" d="M4 4 H8" fill="none" stroke="none" stroke-width="1"`+effect+`
+			<path transform="`+transform+`" d="`+pathData+`" fill="none" stroke="none" stroke-width="1"`+effect+`
 				marker-end="url(#non-scaling)"/>
 		</svg>`)
 		return Render(src,Options{Width:48,Height:32})
 	}
-	plain,err:=render("translate(4 4)","")
+	plain,err:=render("translate(4 4)","M4 4 H8","")
 	if err!=nil {t.Fatalf("Render(untransformed marker): %v",err)}
-	scaled,err:=render("translate(4 4) scale(2)","non-scaling-stroke")
+	scaled,err:=render("translate(4 4) scale(2)","M2 2 H4","non-scaling-stroke")
 	if err!=nil {t.Fatalf("Render(non-scaling-stroke marker): %v",err)}
 	// Compare a 4×4 marker footprint at the corresponding transformed host
 	// endpoint; the surrounding SVG is intentionally otherwise transparent.
