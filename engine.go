@@ -2250,6 +2250,21 @@ func cssPseudo(n *svgNode, name, argument string) bool {
 	default: return false
 	}
 }
+func validCSSLangArgument(argument string) bool {
+	items := splitCSSSelectorList(argument)
+	if len(items) == 0 { return false }
+	for _, raw := range items {
+		raw = strings.TrimSpace(raw)
+		if raw == "" { return false }
+		if len(raw) >= 2 && (raw[0] == '"' && raw[len(raw)-1] == '"' || raw[0] == '\\'' && raw[len(raw)-1] == '\\'') {
+			if _, ok := decodeCSSString(raw[1:len(raw)-1]); !ok { return false }
+		} else if _, ok := decodeCSSIdentifierToken(raw); !ok {
+			return false
+		}
+	}
+	return true
+}
+
 // cssLanguageMatches implements the static language-range matching used by
 // :lang(). The nearest explicit xml:lang/lang declaration wins; an empty
 // declaration stops inheritance. Matching is ASCII case-insensitive and
@@ -2310,8 +2325,10 @@ func parseCSSPseudoAt(s string, start int) (name, argument string, next int, ok 
 	switch name {
 	case "root","first-child","last-child","only-child","first-of-type","last-of-type","empty":
 		if argument!=""{return "","",start,false}
-	case "nth-child","nth-last-child","nth-of-type","nth-last-of-type","not","is","where","lang":
+	case "nth-child","nth-last-child","nth-of-type","nth-last-of-type","not","is","where":
 		if argument==""{return "","",start,false}
+	case "lang":
+		if !validCSSLangArgument(argument) { return "","",start,false }
 	default: return "","",start,false
 	}
 	return name,argument,i,true
