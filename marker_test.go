@@ -1913,3 +1913,45 @@ func TestArcMarkerTangentsAfterAutomaticRadiiCorrection(t *testing.T) {
 	assertDirection("end",in,pathPoint{0,1})
 }
 
+
+
+// L437 — marker viewport overflow and group opacity are applied in the
+// correct order: hidden overflow clips marker content before the marker's
+// opacity is composited, while overflow="visible" preserves the extension.
+func TestMarkerOverflowClippingPrecedesMarkerOpacity(t *testing.T) {
+	tests := []struct {
+		name string
+		overflow string
+		wantOutsideAlpha uint8
+	}{
+		{name: "hidden clips before opacity", overflow: "hidden", wantOutsideAlpha: 0},
+		{name: "visible retains overflow", overflow: "visible", wantOutsideAlpha: 128},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="6" viewBox="0 0 12 6">
+				<defs>
+					<marker id="box" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="2"
+						refX="0" refY="0" orient="0" opacity="0.5" overflow="` + tt.overflow + `">
+						<rect x="0" y="0" width="8" height="2" fill="red"/>
+					</marker>
+				</defs>
+				<path d="M3 3 L3 3" fill="none" stroke="none" marker-end="url(#box)"/>
+			</svg>`)
+			opts := DefaultOptions()
+			opts.Width, opts.Height = 12, 6
+			img, err := Render(src, opts)
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			inside := color.NRGBAModel.Convert(img.At(4, 3)).(color.NRGBA)
+			if inside.R < 200 || inside.G > 30 || inside.B > 30 || inside.A < 120 || inside.A > 136 {
+				t.Fatalf("inside marker pixel = %#v, want half-opacity red", inside)
+			}
+			outside := color.NRGBAModel.Convert(img.At(7, 3)).(color.NRGBA)
+			if outside.A != tt.wantOutsideAlpha {
+				t.Fatalf("outside marker viewport pixel = %#v, want alpha %d", outside, tt.wantOutsideAlpha)
+			}
+		})
+	}
+}
