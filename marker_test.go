@@ -5237,3 +5237,42 @@ func TestMarkerReferencesRespectCombinedClipPathDepthLimit(t *testing.T) {
 		t.Errorf("pattern context cache was not closed after combined reference-depth failure")
 	}
 }
+
+ 
+// L519 — Marker references and nested use instances share one depth budget.
+func TestMarkerNestedUseReferencesRespectCombinedDepthLimit(t *testing.T) {
+	var src strings.Builder
+	src.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs>
+			<marker id="entry" markerUnits="userSpaceOnUse" markerWidth="2" markerHeight="2" orient="0">
+				<use href="#u0"/>
+			</marker>`)
+	for i := 0; i < maxSVGReferenceDepth; i++ {
+		fmt.Fprintf(&src, `<g id="u%d">`, i)
+		if i+1 < maxSVGReferenceDepth {
+			fmt.Fprintf(&src, `<use href="#u%d"/>`, i+1)
+		} else {
+			src.WriteString(`<rect x="0" y="0" width="1" height="1" fill="red"/>`)
+		}
+		src.WriteString(`</g>`)
+	}
+	src.WriteString(`</defs>
+		<path d="M1 1 L6 1" fill="none" stroke="none" marker-end="url(#entry)"/>
+	</svg>`)
+
+	root, err := parseSVG(bytes.NewReader([]byte(src.String())))
+	if err != nil {
+		t.Fatalf("parseSVG() error = %v", err)
+	}
+	budget := &temporarySurfaceBudget{}
+	_, _, err = renderTreeWithBudget(root, image.NewRGBA(image.Rect(0, 0, 8, 8)), budget)
+	if !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("renderTreeWithBudget() error = %v, want ErrDocumentTooComplex when Marker plus nested use references exceed %d", err, maxSVGReferenceDepth)
+	}
+	if budget.usedPixels != 0 {
+		t.Errorf("temporary surface budget after nested use depth failure = %d pixels, want 0", budget.usedPixels)
+	}
+	if len(budget.maskStack) != 0 || len(budget.filterStack) != 0 {
+		t.Errorf("temporary reference stacks were not unwound: mask=%d filter=%d", len(budget.maskStack), len(budget.filterStack))
+	}
+}
