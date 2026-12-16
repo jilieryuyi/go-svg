@@ -4908,6 +4908,12 @@ func renderTree(root *svgNode, dst *image.RGBA) (float64, float64, error) {
 // viewport, and background scopes) remains isolated while aggregate pixel and
 // embedded-resource accounting is shared.
 func renderTreeWithBudget(root *svgNode, dst *image.RGBA, sharedBudget *temporarySurfaceBudget) (float64, float64, error) {
+	// A zero root viewport dimension disables rendering even when a viewBox
+	// is present. Negative dimensions are invalid CSS sizes and are ignored
+	// by rootSVGIntrinsicSize rather than becoming negative viewport extents.
+	if rootSVGHasZeroViewportDimension(root) {
+		return 0, 0, nil
+	}
 	vx, vy, vw, vh, hasViewBox, viewBoxErr := parseViewBox(root.attrs["viewBox"])
 	if viewBoxErr != nil { return 0, 0, viewBoxErr }
 	if hasViewBox && (vw == 0 || vh == 0) {
