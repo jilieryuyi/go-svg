@@ -7695,3 +7695,14 @@ L513 implementation update: added computed `fontSize` to `svgStyle` with inherit
 - Check markerUnits, markerWidth/markerHeight invalid and negative values against SVG2 parsing behavior.
 - Verify context-fill/context-stroke/currentColor propagation through nested marker and `<use>` contexts.
 - Keep regressions in `marker_test.go`; run Go tests and reference-renderer comparisons when execution is available.
+
+
+L514 implementation update: corrected the earlier `rem` limitation. Computed font-size now resolves `rem` against the computed root element font size, and marker `refX`/`refY` coordinate conversion uses that same root size. Added CSS-wide handling for marker reference properties: `inherit` recursively resolves the parent computed value (including the parent's font-relative units), while `initial` and non-inherited `unset` use the initial coordinate fallback. Invalid `markerUnits` now follows the SVG default (`strokeWidth`) instead of aborting the render; the consolidated marker tests compare invalid values with explicit `strokeWidth`. Added root `rem` rendering equivalence and CSS-wide regressions to `marker_test.go`. The `ex` metric remains a documented 0.5em approximation because this renderer has no font x-height metrics. Runtime tests remain unexecuted.
+
+## L515 — Marker viewport value validation and context paint
+
+- Verify markerWidth/markerHeight parsing for malformed, negative, zero, percentage, and absolute-unit values against SVG2 invalid-value/default behavior.
+- Audit `markerUnits` case sensitivity and invalid-value fallback, including stroke-width edge cases.
+- Trace context-fill/context-stroke/currentColor through nested markers and `<use>` instances; add regressions where gaps remain.
+- Revisit `ex` only if a real font metric source is introduced; do not silently treat a fixed approximation as full conformance.
+- Keep all marker regressions in `marker_test.go`; run focused/full Go tests and reference-renderer comparisons when possible.
