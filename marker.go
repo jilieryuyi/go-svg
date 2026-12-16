@@ -127,7 +127,29 @@ func markerReferenceCoordinate(raw string, extent, fallback float64) float64 {
 		}
 		return coordinate
 	}
-	coordinate := number(value, fallback)
+	// SVG length units use the CSS reference pixel (96 dpi). Marker refX/refY
+	// are lengths in the marker's content coordinate system, so absolute CSS
+	// units must be converted before the viewBox mapping is applied.
+	unitScale := 1.0
+	lower := strings.ToLower(value)
+	for _, unit := range []struct {
+		suffix string
+		scale float64
+	}{
+		{"px", 1}, {"in", 96}, {"cm", 96 / 2.54},
+		{"mm", 96 / 25.4}, {"pt", 96 / 72}, {"pc", 16},
+	} {
+		if strings.HasSuffix(lower, unit.suffix) {
+			value = strings.TrimSpace(value[:len(value)-len(unit.suffix)])
+			unitScale = unit.scale
+			break
+		}
+	}
+	parsed, err := strconv.ParseFloat(value, 64)
+	if err != nil || !finiteMatrixValue(parsed) {
+		return fallback
+	}
+	coordinate := parsed * unitScale
 	if !finiteMatrixValue(coordinate) {
 		return fallback
 	}
