@@ -38468,3 +38468,65 @@ func TestSVGFilterRequiredPrimitiveInputRegionsMergeFallbackMatrix(t *testing.T)
 		})
 	}
 }
+
+// L589: secondary input references use the same execution-order fallback
+// rules as primary inputs, including the built-in SourceGraphic default.
+func TestSVGFilterRequiredPrimitiveInputRegionsSecondaryFallbackMatrix(t *testing.T) {
+	filterRegion := image.Rect(0, 0, 40, 30)
+	requested := image.Rect(7, 6, 19, 17)
+	tests := []struct {
+		name      string
+		primitive string
+	}{
+		{name: "blend", primitive: "feBlend"},
+		{name: "composite", primitive: "feComposite"},
+		{name: "displacement map", primitive: "feDisplacementMap"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name+" first primitive forward secondary reference", func(t *testing.T) {
+			filter := &svgNode{name: "filter", children: []*svgNode{
+				{name: tc.primitive, attrs: map[string]string{"in2": "later", "result": "out"}},
+				{name: "feFlood", attrs: map[string]string{"result": "later"}},
+			}}
+			regions := map[int]image.Rectangle{0: filterRegion, 1: filterRegion}
+			got, ok, err := svgFilterRequiredPrimitiveInputRegionsWithSubregions(
+				filter, 0, requested, identity(), filterRegion, regions,
+			)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !ok {
+				t.Fatal("first-primitive secondary fallback should be analyzable")
+			}
+			if got[-1] != requested {
+				t.Errorf("SourceGraphic fallback region = %v; want %v", got[-1], requested)
+			}
+		})
+		t.Run(tc.name+" later unresolved secondary reference", func(t *testing.T) {
+			filter := &svgNode{name: "filter", children: []*svgNode{
+				{name: "feFlood", attrs: map[string]string{"result": "base"}},
+				{name: "feFlood", attrs: map[string]string{"result": "current"}},
+				{name: tc.primitive, attrs: map[string]string{"in": "base", "in2": "missing"}},
+			}}
+			regions := map[int]image.Rectangle{0: filterRegion, 1: filterRegion, 2: filterRegion}
+			got, ok, err := svgFilterRequiredPrimitiveInputRegionsWithSubregions(
+				filter, 2, requested, identity(), filterRegion, regions,
+			)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !ok {
+				t.Fatal("later secondary fallback should be analyzable")
+			}
+			if got[0] != requested {
+				t.Errorf("named primary producer region = %v; want %v", got[0], requested)
+			}
+			if got[1] != requested {
+				t.Errorf("CURRENT secondary producer region = %v; want %v", got[1], requested)
+			}
+			if _, exists := got[-1]; exists {
+				t.Errorf("unexpected SourceGraphic dependency for unresolved later secondary input: %v", got[-1])
+			}
+		})
+	}
+}
