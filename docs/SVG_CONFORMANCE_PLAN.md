@@ -5568,3 +5568,6 @@ L521 begins by correcting the ClipPath coordinate frame: the clip geometry for b
 
 
 L521 follow-up: extended the user-space ClipPath frame to account for a `<use>` instance's `x`/`y` placement (without applying that offset twice to objectBoundingBox clips, whose measured bounds already include it). Added `TestClipPathUserSpaceOnUseFollowsUseInstancePosition` to the existing `clip_test.go`. **Status: Implemented — unverified.** Renderer and test commits: `893c527`, `22b368e`. Remaining L521 work continues with transformed referenced containers and symbol viewport cases.
+
+
+L521 validation expansion: added grouped regressions for (1) `objectBoundingBox` clip geometry on a target with its own transform and (2) `userSpaceOnUse` clip geometry on a `<use>` host combining its transform with x/y placement. Both cases are in the existing `clip_test.go`; no new test file. Test commit: `6c99123`. **Status: Implemented — unverified**; focused and full tests, formatting, vet, and external renderer comparison remain to be run.
