@@ -4285,3 +4285,8 @@ This is a partial static CSS subset only. Combinators, attribute selectors, pseu
 ### L379 — selector grammar expansion
 
 The stylesheet selector subset now supports descendant and child combinators plus attribute presence/value matching (`=`, `~=`, `|=`, `^=`, `$=`, `*=`). Attribute selectors contribute class-level specificity. Regressions are grouped in `color_test.go`. Remaining selector work includes sibling combinators, pseudo-classes/elements, namespace selectors, CSS escapes, and case-sensitivity flags. Runtime validation remains outstanding.
+
+
+### L380 — gradient custom-property cascade integration
+
+Gradient `var()` lookup now checks the cascaded custom-property value at each node in the ancestor chain, including stylesheet declarations. Custom-property identity remains case-sensitive; inline normal declarations and stylesheet `!important` follow the tracked priority rules. A grouped regression was added to the existing `gradient_test.go`. Runtime validation remains outstanding.
