@@ -5544,3 +5544,10 @@ Status: **Implemented — unverified**. Next combine transformed `use` ancestors
 **Scope:** preserve marker endpoint tangent directions for near-diameter arcs when extreme eccentricity causes common-scale normalization to underflow the minor radius and chord component.
 
 **Progress:** arcEndpointTangents now has an ellipse-space fallback for the normalization-underflow path. Added TestArcMarkerTangentsSurviveNearDiameterExtremeEccentricity, covering both minor-axis orientations, both large-arc choices, and both sweep directions. **Status: Implemented — unverified.** Next add an independent direction oracle and rotated fixtures.
+
+
+## S4 marker directionality plan — L175 (2026-12-17)
+
+**Scope:** verify near-diameter extreme-eccentricity fallback directions against an independent analytic ellipse-derivative oracle.
+
+**Progress:** added TestArcMarkerTangentsNearDiameterMatchEllipseDerivativeOracle in marker_test.go. The oracle independently constructs unit-circle center geometry and compares normalized endpoint derivative directions for both minor-axis orientations and all large-arc/sweep combinations. Extreme-ratio rotated coordinates are excluded because float64 input representation loses the tiny-axis component when mixed into the major-axis coordinate; moderate rotated cases remain covered by earlier tests. **Status: Implemented — unverified.** Next audit feasibility-boundary rounding and fallback preconditions.
