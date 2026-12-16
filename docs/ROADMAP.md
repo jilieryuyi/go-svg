@@ -6975,3 +6975,18 @@ Plan:
 5. Implement only cascade behavior supported by the renderer's existing CSS property model; document unsupported CSS syntax explicitly.
 
 Acceptance: root aspect-ratio mapping consumes the effective supported declaration consistently; tests remain grouped in `engine_viewport_test.go`.
+
+
+L423 implementation update (2026-12-16): root and nested SVG viewport mapping now resolve `preserveAspectRatio` through the shared `styleProperty` cascade instead of reading only the raw XML attribute. This makes presentation attributes, stylesheet declarations, and inline styles use the same cascade machinery as other supported SVG presentation properties. Added grouped root integration tests for presentation-attribute alignment, stylesheet override, inline override, and the accepted `defer` prefix (which does not alter standalone root alignment). No new test file. Runtime Go tests, gofmt, vet, and external renderer comparison remain unexecuted.
+
+## 2026-12-16 — L424 preserveAspectRatio invalid values and nested SVG cascade
+
+Plan:
+
+1. Verify invalid stylesheet declarations do not unexpectedly poison an otherwise valid presentation attribute or initial value.
+2. Cover nested SVG `preserveAspectRatio` stylesheet and inline cascade, since L423 switched both root and nested mapping to the shared resolver.
+3. Confirm `defer` parsing boundaries, missing alignment, unsupported mode, and invalid alignment behavior.
+4. Add cases to existing `engine_viewport_test.go`; avoid new test files.
+5. Fix only demonstrable parser/cascade inconsistencies and document any remaining CSS grammar limitations.
+
+Acceptance: root and nested viewport mappings resolve effective values consistently, and invalid values have deterministic behavior.
