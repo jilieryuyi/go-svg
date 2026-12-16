@@ -5474,3 +5474,10 @@ Status: **Implemented — unverified**. Next combine transformed `use` ancestors
 **Scope:** test stylesheet selector matching and specificity for host ClipPath/Mask on `<use>`: type, class, ID, descendant/child combinators, and source order. Include a conflict between a class selector and a later type selector, an ID selector overriding class, and a descendant rule that targets the use host but not the referenced symbol's internal Marker path. Use distinct geometry per rule so the winning declaration is observable.
 
 **Acceptance:** add one table-driven test to `marker_test.go`; compare direct/use controls where selector semantics are equivalent and assert absolute pixels for the winning clip/mask regions. Record unsupported selectors as implementation gaps, not passing coverage. Status: planned; focused/full Go tests and independent SVG 2 renderer comparison remain required.
+
+
+## S4 marker directionality plan — L165 (2026-12-17)
+
+**Scope:** verify zero-length segment direction inheritance at compound-path boundaries and closed-subpath seams. A fully degenerate open subpath must use the positive X-axis fallback and must not borrow a tangent from the next moveto subpath. A closed subpath may wrap incoming/outgoing direction lookup across its own closepath seam, including repeated zero-length segments immediately adjacent to the seam.
+
+**Progress:** added the grouped table-driven regression `TestMarkerOrientationZeroLengthDirectionsStayWithinSubpathAndWrapClosedSeams` to the existing `marker_test.go`. It covers an all-zero open subpath, a following independent subpath, and both start/end orientations at a closed seam with repeated leading/trailing zero-length segments. **Status: Implemented — unverified.** Focused/full Go tests, vet, and independent SVG 2 renderer comparison remain required. The next audit will inspect parser-generated tangent arrays for zero-length curve segments and coincident control points.
