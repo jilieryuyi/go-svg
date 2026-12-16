@@ -6379,3 +6379,10 @@ Status: test and conformance-plan commits are present on `main`. Local Go tests,
 Added end-to-end coverage in the existing feimage_reference_target_type_test.go for rendering a fragment that targets a use instance and for safely terminating a nested feImage/filter cycle. Related target-type, URI, and reference-stack regressions remain grouped in the existing feImage test module; no new test file was created.
 
 Status: test source and conformance-plan entry committed on main. Go tests and independent renderer comparison remain unverified. Next inspect nested feImage/use references and successful reuse after nested rendering, with particular attention to reference-stack and temporary-surface cleanup. CI runner allocation remains waived, not passed.
+
+
+### SVG protocol increment — L341 feImage nested-render lifecycle
+
+Added regression coverage in the existing feimage_reference_target_type_test.go proving that failed nested rendering releases its temporary surface and active reference-stack entry, and that a successfully rendered fragment can be reused by a later feImage primitive in the same filter. The tests stay with the existing feImage target/URI test module; no new file was created.
+
+Status: tests and conformance-plan entry committed on main. Go tests, gofmt, and independent renderer comparison remain unverified. Continue auditing nested feImage/use/embedded-SVG resource interactions and budget cleanup. CI runner allocation remains waived, not passed.
