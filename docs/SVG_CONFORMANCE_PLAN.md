@@ -3418,9 +3418,23 @@ Added `svgFilterRequiredPrimitiveInputRegionsClipped` to compose the existing fi
 - Resolves the selected output primitive's explicit/default subregion using the existing geometry and transform-aware implementation.
 - Intersects the caller's requested output with the primitive subregion, filter region, and viewport before propagating dependencies.
 - Treats an empty intersection as a valid no-work result instead of attempting to propagate an empty rectangle.
-- Keeps defaultRegion explicit: callers must supply the primitive's already-resolved input-derived default subregion, preserving partial x/y/width/height inheritance semantics.
+- Resolves every primitive's input-derived default subregion in execution order, mirroring renderer currentRegion/resultRegions bookkeeping; partial x/y/width/height inheritance therefore uses the correct named, current, built-in, or multi-input source regions.
 - Does not change renderer allocation, clipping, or raster output.
 
 Added tests for simultaneous filter/primitive clipping and empty clipped output. Existing primitive-region tests cover userSpaceOnUse/objectBoundingBox, partial attributes, percentages, transformed coordinates, and fractional outward rounding.
 
-Status: committed directly to `main`; Go tests have not been run. Next: connect each primitive's resolved input-derived default subregion to this wrapper, add graph-level tests for named/merge/multi-input subregion unions, and audit nested filter transforms before considering any allocation changes.
+Status: committed directly to `main`; Go tests have not been run. The analysis remains disconnected from production allocation. Next: audit nested filter/Group/use transforms, nested SVG viewport clips, and unsupported dependency primitives before considering renderer integration.
+
+
+### L266 — per-primitive producer subregion propagation (2026-12-16)
+
+Completed the missing graph-to-region connection for the analysis path.
+
+- Resolve every renderable primitive in execution order, skipping descriptive and `display:none` children exactly as the renderer does.
+- Compute each primitive's default region from `filterPrimitiveInputRegion`, using the current producer region and named `resultRegions`; this preserves built-in input, unresolved/forward-reference fallback, explicit empty named result, and multi-input union semantics.
+- Store each producer's resolved output subregion and intersect reverse-propagated input requests with that producer's subregion. External inputs are bounded by the Filter Region.
+- Add graph-level tests for a named-result → offset chain, two independent named producers feeding `feMerge`, and the same producers feeding `feBlend`.
+
+No production rendering/allocation behavior changed. Tests are committed but Go tests have not been run.
+
+Next phase L267: audit nested Filter/Group/`use` transforms, nested SVG viewport clipping, unsupported primitives and secondary inputs; add conservative-fallback tests and compare analysis output with renderer subregion behavior. Keep allocation integration blocked until that audit is complete.
