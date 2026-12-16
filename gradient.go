@@ -88,10 +88,12 @@ func parseGradientsWithViewportAndFallback(root *svgNode, viewportWidth, viewpor
 	for id, node := range fallback {
 		if node != nil && (node.name=="linearGradient" || node.name=="radialGradient") { nodes[id]=node }
 	}
+	localIDs:=make(map[string]bool)
 	var collect func(*svgNode)
 	collect=func(n *svgNode) {
 		if (n.name=="linearGradient"||n.name=="radialGradient") && n.attrs["id"]!="" {
 			nodes[n.attrs["id"]]=n
+			localIDs[n.attrs["id"]]=true
 		}
 		for _,child:=range n.children { collect(child) }
 	}
@@ -205,7 +207,11 @@ func parseGradientsWithViewportAndFallback(root *svgNode, viewportWidth, viewpor
 			}
 		}
 	}
-	return resolved
+	localResolved:=make(map[string]*svgGradient,len(localIDs))
+	for id:=range localIDs {
+		if gradient:=resolved[id]; gradient!=nil { localResolved[id]=gradient }
+	}
+	return localResolved
 }
 func (g *svgGradient) sample(x, y float64, bounds image.Rectangle, m matrix) color.Color {
 	return g.sampleWithBounds(x, y, floatBounds{minX: float64(bounds.Min.X), minY: float64(bounds.Min.Y), maxX: float64(bounds.Max.X), maxY: float64(bounds.Max.Y), valid: true}, m)
