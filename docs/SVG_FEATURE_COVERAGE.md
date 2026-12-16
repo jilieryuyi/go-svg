@@ -551,3 +551,14 @@ This adds rendered-output coverage for two SVG 2 marker cases. It does not claim
 | auto-start-reverse at single-point first vertex | Rendering regression added; unverified | Red marker points against the default +X tangent | Execute test; additional orientation cases |
 
 This slice covers start/end placement at the extremes of multi-subpath path data. It does not claim full marker conformance.
+
+
+## L422 — Markers around zero-length closing segments
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| marker-mid at repeated coordinate immediately before Z | Rendering regression added; unverified | TestMarkersRenderAtVerticesAroundZeroLengthClosingSegment | Execute test |
+| marker-end at explicit closing vertex from Z | Rendering regression added; unverified | Same table-driven test | Execute test |
+| Distinct path-data vertices at identical coordinates | Partial regression coverage | Path `M1 2 L6 2 L1 2 Z` | Verify overlap/stacking and orientation |
+
+This slice does not claim complete closed-path marker conformance.
