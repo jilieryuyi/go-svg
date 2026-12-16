@@ -2143,7 +2143,7 @@ func parseCSSAttributeFlags(s string)(name,op,value,flag string,ok bool){
 	if operator<0{
 		raw:=strings.TrimSpace(inner)
 		if raw==""{return "","","","",false}
-		name,ok=decodeCSSIdentifierToken(raw)
+		name,ok=decodeCSSNamespaceName(raw)
 		return name,"","","",ok
 	}
 	rawName:=strings.TrimSpace(inner[:operator])
@@ -2467,7 +2467,7 @@ func matchCSSCompound(n *svgNode,s string)bool{
 			} else {
 				if parts[0] == "*" { if n.name != parts[1] && !strings.HasSuffix(n.name, "}"+parts[1]) { return false } } else if n.namespaceURI != parts[0] || strings.TrimPrefix(n.name, "{"+parts[0]+"}") != parts[1] && n.name != parts[1] { return false }
 			}
-		default:st:=i;end,valid:=cssIdentifierEnd(s,i);if !valid{return false};i=end;name,valid:=decodeCSSIdentifier(s[st:i]);if !valid||n.namespaceURI!=""||n.name!=name{return false}
+		default:st:=i;end,valid:=cssIdentifierEnd(s,i);if !valid{return false};i=end;name,valid:=decodeCSSIdentifier(s[st:i]);if !valid||n.name!=name{return false}
 		}
 	}
 	return true
