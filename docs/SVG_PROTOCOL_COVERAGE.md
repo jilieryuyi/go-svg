@@ -3779,3 +3779,6 @@ L521 validation expansion: added existing-file regressions for transformed-targe
 
 
 L521 percentage-position follow-up: `userSpaceOnUse` clipping on `<use>` now resolves percentage x/y with the same parent viewport and computed font context as referenced-instance rendering. Added a regression in the existing `clip_test.go`. Commits: `b60020e`, `1c89e8a`. **Implemented — unverified**; no test execution is claimed.
+
+
+L521 objectBoundingBox percentage-placement follow-up: `<use>` clip bounds now resolve percentage x/y using the active parent viewport and computed font context before constructing the object bounding box. Added a regression to the existing `clip_test.go`. Commits: `8886318`, `eef6f53`. **Implemented — unverified**; runtime tests and independent SVG renderer comparison remain outstanding.
