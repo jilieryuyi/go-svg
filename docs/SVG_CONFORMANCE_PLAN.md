@@ -4424,3 +4424,26 @@ Next L402: verify namespace-aware type and attribute selector matching against X
 Fixed universal namespace element selectors bypassing remaining compound constraints and universal namespace attribute selectors ignoring requested values. Added grouped positive/negative regression cases in color_test.go.
 
 Next L403: validate expanded-name matching for XML element/attribute namespaces and reserved XML namespace attributes.
+## L407 — Normative inventory seed: paths and basic shapes (2026-12-16)
+
+This is the first bounded S0 clause inventory slice. Normative baseline: SVG 1.1 Second Edition, Chapter 8 (Paths) and Chapter 9 (Basic Shapes), with SVG 2 Geometry Properties tracked as a separate delta rather than silently merged into SVG 1.1. Status below is source-audited only; the repository's existing fixtures have not been executed in this environment.
+
+| Normative area | Required behavior slice | Implementation trace | Existing focused evidence | Status / open gap |
+|---|---|---|---|---|
+| SVG 1.1 §8.1–8.3; SVG 2 Paths | `path` element and `d` grammar; moveto/lineto/horizontal/vertical/curve/smooth/arc/close commands | `parsePathData`, `pathSegments`, path drawing and bounds helpers in `engine.go` | `path_parser_test.go`, `geometry_bounds_test.go` | Partial — audit malformed separators, repeated argument groups, arc flags, close-path current point, and degenerate segments clause by clause |
+| SVG 1.1 §8.4; SVG 2 Paths | Path data error handling and path segment semantics | `parsePathData` / path segment consumers in `engine.go` | `path_parser_test.go` | Implemented subset — exact error recovery and all invalid-command cases need normative comparison |
+| SVG 1.1 §9.2; SVG 2 Basic Shapes | `rect`: x/y/width/height defaults, negative dimensions, rounded corners | shape geometry and render dispatch in `engine.go` | `geometry_bounds_test.go` | Partial — `rx`/`ry` coupled defaulting and clamping require a dedicated normative matrix |
+| SVG 1.1 §9.3; SVG 2 Basic Shapes | `circle`: center and radius defaults; non-negative radius | shape geometry and render dispatch in `engine.go` | `geometry_bounds_test.go` | Implemented subset — percentage/radius resolution and zero-radius raster semantics need clause-level audit |
+| SVG 1.1 §9.4; SVG 2 Basic Shapes | `ellipse`: center and independent radii | shape geometry and render dispatch in `engine.go` | `geometry_bounds_test.go` | Partial — percentage resolution, zero radii, and negative radii failure behavior need normative review |
+| SVG 1.1 §9.5; SVG 2 Basic Shapes | `line`: endpoints and zero-length behavior | shape geometry and render dispatch in `engine.go` | `geometry_bounds_test.go` | Partial — marker placement and cap behavior for zero-length lines require cross-feature acceptance |
+| SVG 1.1 §9.6–9.7; SVG 2 Basic Shapes | `polyline` / `polygon`: points list parsing, implicit closure for polygon | shape geometry and render dispatch in `engine.go` | `geometry_bounds_test.go` | Partial — points grammar, malformed coordinate pairs, and close/fill semantics need dedicated audit |
+| SVG 1.1 §11; SVG 2 Painting | Fill and stroke application to shape/path geometry | style and paint paths in `engine.go` | `color_test.go`, `path_parser_test.go` | Partial — this row is cross-cutting; stroke expansion, fill rules, markers, and paint order are separate rows in the next inventory increment |
+
+Scope guard: this table does not imply all clauses within a cited section are complete. It identifies a finite set of implementation behaviors and current evidence pointers; the open gaps are explicit. The next inventory increment will cover coordinate systems, lengths, transforms, viewBox, and nested SVG viewports.
+
+### L407 follow-up queue
+
+1. Audit `rect` corner-radius coupling: if one of `rx` / `ry` is omitted, it takes the other's value; if both are omitted, both are zero; negative values are invalid; radii are clamped to half the corresponding dimensions.
+2. Audit `points` list tokenization and malformed pairs for `polyline` / `polygon`.
+3. Audit path arc flags and command repetition, then add only missing regression cases to the existing `path_parser_test.go` / `geometry_bounds_test.go`.
+4. Keep all new tests grouped with the existing geometry module; do not create one test file per shape.
