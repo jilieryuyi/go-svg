@@ -2937,3 +2937,5 @@ CSS-wide keyword coverage now includes stylesheet declarations as well as inline
 
 CSS declaration priority recognizes escaped CSS identifiers for the trailing `!important` flag. The consolidated viewport cascade tests include `!impor\74 ant` followed by a later normal declaration and check that important priority is retained. Runtime validation is pending.
 The viewport regression matrix also checks comment-separated escaped priority syntax and rejects a longer identifier near-match; runtime validation is pending.
+
+Filter Effects secondary-input correction: `feBlend`, `feComposite`, and `feDisplacementMap` now use `SourceGraphic` when `in2` is omitted, including after `feFlood` or other input-independent primitives. The source-allocation preflight recognizes that implicit dependency. Consolidated `filter_test.go` cases compare omitted `in2` with explicit `SourceGraphic`; runtime validation remains pending.
