@@ -1088,3 +1088,40 @@ func TestCSSAttributeSelectorRejectsMalformedIdentifiers(t *testing.T) {
   if _,_,_,_,ok:=parseCSSAttributeFlags(selector);ok{t.Errorf("malformed attribute selector %q accepted",selector)}
  }
 }
+
+
+func TestSVGStylesheetLangPseudoClass(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" xml:lang="zh-Hant-TW"><style>
+		rect:lang(zh) { fill: red }
+		rect:lang("en", "zh-Hant") { stroke: blue }
+		rect:lang(zh-*) { opacity: 0.5 }
+		rect:lang(*) { color: green }
+		g:lang(en) rect { visibility: hidden }
+	</style><g><rect id="inherited"/><rect id="overridden" lang="en-US"/><rect id="reset" xml:lang=""/></g></svg>`))
+	if err != nil { t.Fatal(err) }
+	group := root.children[1]
+	inherited, overridden, reset := group.children[0], group.children[1], group.children[2]
+	for property, want := range map[string]string{"fill":"red", "stroke":"blue", "opacity":"0.5", "color":"green"} {
+		if got, ok := styleProperty(inherited, property); !ok || got != want {
+			t.Errorf("inherited :lang %s = %q, %v; want %q", property, got, ok, want)
+		}
+	}
+	if got, ok := styleProperty(overridden, "visibility"); !ok || got != "hidden" {
+		t.Errorf("nearest lang override visibility = %q, %v; want hidden", got, ok)
+	}
+	if _, ok := styleProperty(overridden, "fill"); ok { t.Error("ancestor language unexpectedly overrode nearer lang=en-US") }
+	if _, ok := styleProperty(reset, "fill"); ok { t.Error("empty xml:lang should stop language inheritance") }
+	if _, ok := styleProperty(reset, "color"); ok { t.Error("wildcard :lang should not match an empty language") }
+}
+
+func TestCSSLangPseudoClassSpecificityAndValidation(t *testing.T) {
+	for _, selector := range []string{`rect:lang(en)`, `rect:lang("zh-Hant", en)`, `rect:lang(*)`} {
+		ids, classes, types, ok := cssSpecificity(selector)
+		if !ok || ids != 0 || classes != 1 || types != 1 {
+			t.Errorf("specificity(%q) = (%d,%d,%d,%v), want (0,1,1,true)", selector, ids, classes, types, ok)
+		}
+	}
+	for _, selector := range []string{`rect:lang()`, `rect:lang(en,)`, `rect:lang(en)junk`} {
+		if _, ok := cssSpecificity(selector); ok { t.Errorf("malformed selector %q accepted", selector) }
+	}
+}
