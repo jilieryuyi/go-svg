@@ -2939,3 +2939,13 @@ CSS declaration priority recognizes escaped CSS identifiers for the trailing `!i
 The viewport regression matrix also checks comment-separated escaped priority syntax and rejects a longer identifier near-match; runtime validation is pending.
 
 Filter Effects secondary-input correction: `feBlend`, `feComposite`, and `feDisplacementMap` now use `SourceGraphic` when `in2` is omitted, including after `feFlood` or other input-independent primitives. The source-allocation preflight recognizes that implicit dependency. Consolidated `filter_test.go` cases compare omitted `in2` with explicit `SourceGraphic`; runtime validation remains pending.
+
+
+### L480 — Nested marker viewport and affine placement
+
+Added grouped public-render regressions in the existing `marker_test.go`:
+
+- Nested marker paint extending beyond its containing marker's viewport must be clipped by the outer marker viewport.
+- A `non-scaling-stroke` path under combined translation, rotation, and non-uniform scale must render identically to the equivalent path authored directly in world coordinates, including marker-end orientation and footprint.
+
+No production change was justified by inspection. These cases are authored and committed but not runtime-verified; do not count them as passing until focused and full Go tests run. The test-file count is unchanged.
