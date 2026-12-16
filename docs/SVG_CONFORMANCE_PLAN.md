@@ -4658,3 +4658,10 @@ L447 follow-up: the pattern-cache cleanup assertion checks that the cache pointe
 Added `TestRenderMarkerPercentageReferenceCoordinatesMatchViewBoxUnits` to the existing `marker_test.go`. It compares complete rendered rasters for percentage and equivalent numeric reference coordinates under a non-zero-origin, non-square marker viewBox with `xMidYMid meet`. This is regression coverage only; it does not claim runtime success or full SVG marker conformance. No new test file and no production change.
 
 Next: L482 — exercise marker-start/mid/end placement across compound subpaths under composed rotation, non-uniform scale, and skew, using equivalent world-space fixtures and the same consolidated test file. Run focused Go tests, full `go test ./...`, `go vet ./...`, and a named independent renderer comparison when local execution is available.
+
+
+## L482 — Compound-subpath marker placement under affine transforms (2026-12-16)
+
+Added `TestRenderCompoundSubpathMarkersUnderAffineTransformMatchWorldGeometry` to the existing `marker_test.go`. It compares full raster output for a compound two-subpath path with all three marker properties under an affine matrix against equivalent world-space path geometry. The matrix combines non-uniform scale, shear, and translation; the fixture also exercises `auto-start-reverse` and `non-scaling-stroke`. This is authored regression coverage, not a verified pass. No production change or new test file.
+
+Next: L483 — isolate open/closed subpath marker-start/mid/end semantics and check which vertices receive each marker according to SVG path marker rules, using the same consolidated test file.
