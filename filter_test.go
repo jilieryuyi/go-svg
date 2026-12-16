@@ -36333,3 +36333,105 @@ func TestParseConvolveMatrixOrderSignDelimitedAndMalformedForms(t *testing.T) {
 		})
 	}
 }
+
+
+// L569: SVG 2 Filter Effects editor-draft edgeMode="mirror" coverage.
+func TestParseConvolveMatrixAcceptsMirrorEdgeMode(t *testing.T) {
+	node := &svgNode{name: "feConvolveMatrix", attrs: map[string]string{
+		"order": "1", "kernelMatrix": "1", "edgeMode": "mirror",
+	}}
+	_, _, _, _, _, _, _, edgeMode, _, err := parseConvolveMatrix(node)
+	if err != nil {
+		t.Fatalf("parseConvolveMatrix(edgeMode=mirror): %v", err)
+	}
+	if edgeMode != "mirror" {
+		t.Fatalf("edgeMode = %q, want mirror", edgeMode)
+	}
+}
+
+func TestMirrorConvolveIndexUsesEdgeInclusiveReflection(t *testing.T) {
+	const minValue, maxValue = -3, 0
+	tests := []struct {
+		input, want int
+	}{
+		{input: -8, want: -1},
+		{input: -7, want: -2},
+		{input: -6, want: -3},
+		{input: -5, want: -3},
+		{input: -4, want: -2},
+		{input: -3, want: -3},
+		{input: -2, want: -2},
+		{input: -1, want: -1},
+		{input: 0, want: -1},
+		{input: 1, want: -2},
+		{input: 2, want: -3},
+		{input: 3, want: -3},
+	}
+	for _, tc := range tests {
+		if got := mirrorConvolveIndex(tc.input, minValue, maxValue); got != tc.want {
+			t.Errorf("mirrorConvolveIndex(%d, %d, %d) = %d, want %d",
+				tc.input, minValue, maxValue, got, tc.want)
+		}
+	}
+	if got := mirrorConvolveIndex(100, 5, 6); got != 5 {
+		t.Errorf("one-pixel mirror index = %d, want 5", got)
+	}
+}
+
+func TestConvolveMatrixMirrorEdgeModeAtNonZeroBounds(t *testing.T) {
+	bounds := image.Rect(-3, 4, 0, 5)
+	src := image.NewRGBA(bounds)
+	for x, value := range []uint8{10, 20, 30} {
+		src.SetRGBA(bounds.Min.X+x, bounds.Min.Y, color.RGBA{R: value, G: value, B: value, A: 255})
+	}
+	dst := image.NewRGBA(bounds)
+	// At the right edge, x+2 reflects to the middle pixel (-2).
+	convolveMatrixRGBA(dst, src, []float64{0, 0, 1}, 3, 1, 1, 0, 0, 0, "mirror", false)
+	if got := dst.RGBAAt(bounds.Max.X-1, bounds.Min.Y); got.R != 20 || got.A != 255 {
+		t.Fatalf("right-edge mirror sample = %#v, want opaque channel 20", got)
+	}
+	// At the left edge, x-2 reflects to the middle pixel (-2).
+	convolveMatrixRGBA(dst, src, []float64{1, 0, 0}, 3, 1, 1, 0, 2, 0, "mirror", false)
+	if got := dst.RGBAAt(bounds.Min.X, bounds.Min.Y); got.R != 20 || got.A != 255 {
+		t.Fatalf("left-edge mirror sample = %#v, want opaque channel 20", got)
+	}
+}
+
+func TestConvolveSampleRGBAMirrorFractionalAndOnePixelBounds(t *testing.T) {
+	bounds := image.Rect(-3, 4, 0, 5)
+	src := image.NewRGBA(bounds)
+	for x, value := range []uint8{10, 20, 30} {
+		src.SetRGBA(bounds.Min.X+x, bounds.Min.Y, color.RGBA{R: value, G: value, B: value, A: 255})
+	}
+	got := convolveSampleRGBA(src, -4.5, 4, "mirror")
+	if math.Abs(got[0]-15) > 1e-9 || got[3] != 255 {
+		t.Fatalf("fractional mirror sample = %v, want premultiplied RGBA (15,15,15,255)", got)
+	}
+
+	onePixel := image.NewRGBA(image.Rect(7, -2, 8, -1))
+	onePixel.SetRGBA(7, -2, color.RGBA{R: 40, G: 20, B: 10, A: 80})
+	got = convolveSampleRGBA(onePixel, -100.25, 200.75, "mirror")
+	if got != [4]float64{40, 20, 10, 80} {
+		t.Fatalf("one-pixel mirror sample = %v, want [40 20 10 80]", got)
+	}
+}
+
+func TestSVGFilterConvolveMatrixMirrorEdgeModeRenders(t *testing.T) {
+	source := []byte(\`<svg xmlns="http://www.w3.org/2000/svg" width="3" height="1">
+		<defs><filter id="mirror" filterUnits="userSpaceOnUse" x="0" y="0" width="3" height="1" color-interpolation-filters="sRGB">
+			<feConvolveMatrix order="3 1" kernelMatrix="0 0 1" targetX="0" targetY="0" edgeMode="mirror"/>
+		</filter></defs>
+		<g filter="url(#mirror)">
+			<rect x="0" y="0" width="1" height="1" fill="#0a0a0a"/>
+			<rect x="1" y="0" width="1" height="1" fill="#141414"/>
+			<rect x="2" y="0" width="1" height="1" fill="#1e1e1e"/>
+		</g>
+	</svg>\`)
+	img, err := Render(source, Options{Width: 3, Height: 1})
+	if err != nil {
+		t.Fatalf("Render(edgeMode=mirror): %v", err)
+	}
+	if got := img.RGBAAt(2, 0); got.R != 20 || got.G != 20 || got.B != 20 {
+		t.Fatalf("rightmost mirror pixel = %#v, want #141414", got)
+	}
+}
