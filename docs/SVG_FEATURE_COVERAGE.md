@@ -872,3 +872,14 @@ L512 implementation update: marker viewport mapping and clipping already have co
 | Marker viewport/viewBox/preserveAspectRatio/clipping | Existing test coverage | `TestMarkerViewBoxMapsAndClipsViewport`, `TestRenderMarkerViewBoxSliceAndNoneHaveDistinctFootprints`, `TestRenderMarkerViewportClippingUnderRotatedSkewedAncestor` | Run tests and browser comparison |
 | Absolute refX/refY CSS length units | Authored, unverified | `markerReferenceCoordinate`; `TestMarkerReferenceCoordinateSupportsSVG2Keywords` | Font-relative em/ex and computed CSS values |
 | Context paint through nested references | Existing test coverage | Marker and nested-use context paint tests in `marker_test.go` | Broader computed-style/currentColor audit |
+
+
+L513 implementation update: computed font size is now carried in `svgStyle`; marker reference coordinates support `em`, `ex`, and `rem` as well as absolute CSS lengths. Tests cover unit conversion, computed font sizing, and rendered `1em`/numeric equivalence. Status: implemented, test cases authored, runtime unverified. Known approximations: `ex` is treated as 0.5em (not actual font x-height), and `rem` uses a 16px root-size assumption.
+
+## L514 — Marker CSS property semantics and font metric correctness
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| `font-size` inherited/computed lengths | Partial, unverified | `computedFontSize`; tests in `marker_test.go` | broader CSS font-size cascade and root metrics |
+| Marker `refX/refY` em/ex/rem | Partial, unverified | `markerReferenceCoordinateWithFontSize`; rendered equivalence test | actual x-height and computed root font size |
+| Marker invalid values and context paint inheritance | Audit planned | `renderMarkers`, `styleFor` | compare SVG2 behavior and add regressions |
