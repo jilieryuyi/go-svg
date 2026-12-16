@@ -793,3 +793,11 @@ L511 semantic correction: author-origin revert on an inherited custom property n
 - Added a grouped stylesheetProperty regression matrix to the existing path_parser_test.go, including a case proving layer order outranks selector specificity. No new test file was created.
 
 **Status: source and tests committed — not executed.** The next audit should cover CSS-wide rollback keywords on ordinary properties and the interaction of presentation attributes, stylesheet rules, and inline declarations. Local gofmt, focused/full Go tests, vet, and browser comparison remain outstanding.
+
+## L658 — CSS-wide rollback for ordinary stylesheet properties (2026-12-17)
+
+- Extended stylesheetProperty to resolve revert-layer by removing the winning cascade layer and re-running the candidate comparison, including unlayered declarations as their own rollback layer.
+- Ordinary-property revert now suppresses the stylesheet author declaration in styleProperty instead of accidentally exposing a lower-priority presentation attribute. The caller receives an absent declaration and can apply its property-specific inherited/initial behavior; complete origin rollback across user/UA origins remains unsupported.
+- Added grouped regression tests to path_parser_test.go for prior-layer reveal, removal of all declarations in a layer, revert suppression, and unlayered revert-layer.
+
+**Status: source and tests committed — not executed.** This is scoped author-stylesheet rollback support, not full CSS origin rollback. Local gofmt, focused/full Go tests, vet, and browser comparison remain outstanding.
