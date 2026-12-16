@@ -7969,3 +7969,6 @@ L534 implementation update (2026-12-16): added TestMarkerViewBoxSliceAlignmentAn
 - Acceptance: focused Marker dimension tests, go test ./..., go vet ./..., and independent-renderer pixel comparison. GitHub Actions runner-allocation failures remain deferred.
 
 Status: planned after L534 source coverage. L534 runtime and reference-renderer verification are still pending; this phase does not imply accepted Marker or full SVG conformance.
+
+
+L535 implementation update (2026-12-16): extended the existing marker_test.go with consolidated pixel-equivalence checks for percentage viewport dimensions (25% of a 40-unit SVG width and 50% of a 20-unit SVG height) versus equivalent absolute 10×10 dimensions; verified zero markerWidth suppresses all marker painting and negative markerWidth returns an error. Added a full-raster comparison proving omitted markerUnits and an invalid markerUnits value both follow the strokeWidth default. No production code change and no new test file. Focused Go execution, full suite, vet, and independent-renderer comparison remain pending; this is authored test coverage, not verified conformance.
