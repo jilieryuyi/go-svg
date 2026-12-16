@@ -8748,3 +8748,10 @@ L163 progress (2026-12-17): added `TestSymbolMarkerUseHostClipMaskCSSVariables` 
 Added `TestNestedFeImageReferenceFailureRestoresBackdropScope` to the existing `filter_test.go`. The grouped matrix covers (1) an unresolved feImage fragment in a nested target's filter, rejected before that nested filter reads its own inputs, and (2) a recursive feImage reference encountered while the referenced target is already active. Both cases run after the outer filter has read and pinned BackgroundImage/BackgroundAlpha, then verify caller backdrop immutability, zero leaked temporary surfaces, and restoration of filter, feImage, and clip recursion stacks. No new test file was created.
 
 Source-authored only: focused/full Go tests, `go vet ./...`, formatting, declaration audit, and independent renderer comparison remain outstanding. L596 should audit equivalent failure unwind when a nested target fails during referenced-content rendering (for example unsupported descendant geometry), without conflating that path with filter-primitive or reference-validation failures.
+
+
+## 2026-12-17 — SVG conformance L596
+
+Added `TestNestedFeImageContentRenderFailureRestoresBackdropScope` to the existing `filter_test.go`. The fragment resolves successfully, but an unsupported descendant fails while painting the referenced subtree, before a nested Filter is entered. The outer filter has already pinned BackgroundImage/BackgroundAlpha; the test checks backdrop immutability, temporary-surface release, and restoration of filter/feImage/clip stacks. No new test file was created.
+
+Source-authored only: focused/full Go tests, `go vet ./...`, formatting, declaration audit, and independent renderer comparison remain outstanding. L597 will audit nested viewport/transform geometry failure and its rollback separately.
