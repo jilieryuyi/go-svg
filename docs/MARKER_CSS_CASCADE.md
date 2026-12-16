@@ -152,3 +152,22 @@ These tests are committed but have **not** been executed. They validate computed
 2. Check marker inheritance and cascade on `g`, `use`, and nested `svg` boundaries.
 3. Audit shared presentation-property cascade paths for differences from the Marker-specific path.
 4. Run focused Go tests and the full test/vet suites when execution is available.
+
+
+## Increment: render-level nested-layer rollback
+
+Added `TestMarkerNestedLayerRollbackRendersSelectedMarker` to the existing Marker test file. The SVG fixture selects a marker through a nested `base` layer, rolls back a later nested `theme` layer, resolves the selected marker URL through a CSS custom property, and asserts the rendered marker pixel is opaque red.
+
+This closes the test-coverage gap between:
+- layer selection in `markerCascadeProperty`;
+- custom-property resolution in `computedMarkerProperty`;
+- the actual marker painting path in `Render`.
+
+The test is committed but has **not** been executed, so the expected raster coordinate and output remain unverified at runtime.
+
+## Next steps
+
+1. Cover inherited Marker values across `g`, `use`, and nested `svg` boundaries, including CSS rollback on ancestors.
+2. Add render-level cases for shorthand rollback and presentation-attribute restoration.
+3. Compare Marker cascade behavior with the generic presentation-property cascade implementation and consolidate shared logic only where semantics match.
+4. Run focused Go tests and the full test/vet suites when execution is available.
