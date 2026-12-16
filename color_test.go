@@ -1081,3 +1081,10 @@ func TestCSSStringEscapeDecoding(t *testing.T) {
  }
  for _,tc:=range cases{got,ok:=decodeCSSString(tc.raw);if !ok||got!=tc.want{t.Errorf("decodeCSSString(%q)=(%q,%v), want %q",tc.raw,got,ok,tc.want)}}
 }
+
+
+func TestCSSAttributeSelectorRejectsMalformedIdentifiers(t *testing.T) {
+ for _,selector:=range []string{"[data name]","[data name=value]","[data-x=two words]","[data\\]"} {
+  if _,_,_,_,ok:=parseCSSAttributeFlags(selector);ok{t.Errorf("malformed attribute selector %q accepted",selector)}
+ }
+}
