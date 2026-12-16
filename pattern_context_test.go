@@ -8,6 +8,7 @@ import (
 	"testing"
 )
 
+// Source: pattern_context_test.go
 // Source: pattern_context_background_generation_test.go
 func TestContextualPatternReleasesStaleBackgroundGeneration(t *testing.T) {
 	frame := &backgroundContext{
@@ -1000,4 +1001,1052 @@ func TestPatternCachePreservesAncestorWhenBuildFailsAfterNestedFrameTransition(t
 		t.Fatalf("final close leaked resources: entries=%d fast=%d cache=%d reserved=%d",
 			len(cache.entries), len(cache.fastPatterns), cache.pixels, budget.usedPixels)
 	}
+}
+
+// Source: pattern_context_cache_generation_changes_during_build_test.go
+func TestPatternCacheRejectsTileWhenBackgroundGenerationChangesDuringBuild(t *testing.T) {
+	frame := &backgroundContext{
+		mode: enableBackgroundNew, available: true, generation: 1,
+	}
+	budget := &temporarySurfaceBudget{background: frame}
+	cache := &patternContextCache{}
+	bounds := image.Rect(0, 0, 2, 2)
+	oldKey := patternContextKey{
+		definitionID: "generation-mutates-during-build",
+		background: frame, backgroundGeneration: frame.generation,
+	}
+	oldTile, ok := cache.getOrAllocate(oldKey, bounds, budget)
+	if !ok || oldTile == nil {
+		t.Fatal("allocate original-generation tile")
+	}
+	pattern := &svgPattern{
+		lastContextTile: oldTile, lastContextValid: true,
+		lastContextCache: cache, lastContextBackground: frame,
+		lastContextBackgroundGeneration: frame.generation,
+	}
+	cache.fastPatterns = map[*svgPattern]struct{}{pattern: {}}
+
+	frame.generation++
+	mixedKey := oldKey
+	mixedKey.backgroundGeneration = frame.generation
+	if tile, ok := cache.getOrBuild(mixedKey, bounds, budget, func(dst *image.RGBA) error {
+		dst.SetRGBA(0, 0, color.RGBA{R: 255, A: 255})
+		// Simulate a nested accumulate publication while the Pattern's
+		// content is being rasterized.
+		frame.generation++
+		return nil
+	}); ok || tile != nil {
+		t.Fatalf("mixed-generation build returned tile=%p ok=%t, want nil/false", tile, ok)
+	}
+	if len(cache.entries) != 0 || cache.pixels != 0 || budget.usedPixels != 0 {
+		t.Fatalf("mixed-generation tile was published or leaked: entries=%d cache=%d reserved=%d",
+			len(cache.entries), cache.pixels, budget.usedPixels)
+	}
+	if len(cache.fastPatterns) != 0 || pattern.lastContextTile != nil ||
+		pattern.lastContextValid || pattern.lastContextCache != nil ||
+		pattern.lastContextBackground != nil || pattern.lastContextBackgroundGeneration != 0 {
+		t.Fatal("stale generation fast path survived failed mixed-generation build")
+	}
+
+	currentKey := oldKey
+	currentKey.backgroundGeneration = frame.generation
+	retried, ok := cache.getOrBuild(currentKey, bounds, budget, func(dst *image.RGBA) error {
+		dst.SetRGBA(1, 1, color.RGBA{G: 255, A: 255})
+		return nil
+	})
+	if !ok || retried == nil {
+		t.Fatal("current-generation Pattern build did not recover")
+	}
+	if got := retried.RGBAAt(1, 1); got != (color.RGBA{G: 255, A: 255}) {
+		t.Fatalf("retry pixel = %#v, want opaque green", got)
+	}
+	if len(cache.entries) != 1 || cache.pixels != 4 || budget.usedPixels != 4 {
+		t.Fatalf("current-generation retry accounting: entries=%d cache=%d reserved=%d, want 1/4/4",
+			len(cache.entries), cache.pixels, budget.usedPixels)
+	}
+	cache.close()
+	if budget.usedPixels != 0 || cache.pixels != 0 ||
+		len(cache.entries) != 0 || len(cache.fastPatterns) != 0 {
+		t.Fatalf("final cache close leaked resources: reserved=%d cache=%d entries=%d fast=%d",
+			budget.usedPixels, cache.pixels, len(cache.entries), len(cache.fastPatterns))
+	}
+}
+
+// Source: pattern_context_cache_lifecycle_test.go
+func TestPatternContextCacheIsRenderScopedAndCloseIsIdempotent(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	first := budget.patternContextCacheForRender()
+	if first == nil {
+		t.Fatal("render did not initialize a Pattern context cache")
+	}
+	if reused := budget.patternContextCacheForRender(); reused != first {
+		t.Fatal("same render operation did not reuse its Pattern context cache")
+	}
+
+	if _, ok := first.getOrAllocate(patternContextKey{definitionID: "render-one"}, image.Rect(0, 0, 4, 3), budget); !ok {
+		t.Fatal("failed to allocate render-scoped Pattern tile")
+	}
+	if budget.usedPixels != 12 {
+		t.Fatalf("reserved pixels = %d, want 12", budget.usedPixels)
+	}
+
+	budget.closePatternContextCache()
+	if budget.patternContexts != nil || budget.usedPixels != 0 {
+		t.Fatalf("render close retained cache or pixel reservation: cache=%p reserved=%d",
+			budget.patternContexts, budget.usedPixels)
+	}
+
+	// Cleanup is deliberately safe to call more than once, including when a
+	// render exits through multiple deferred cleanup paths.
+	budget.closePatternContextCache()
+	if budget.usedPixels != 0 {
+		t.Fatalf("repeated render close changed pixel accounting: %d", budget.usedPixels)
+	}
+
+	second := budget.patternContextCacheForRender()
+	if second == nil || second == first {
+		t.Fatal("a subsequent render reused the closed render's Pattern cache")
+	}
+	if _, ok := second.getOrAllocate(patternContextKey{definitionID: "render-two"}, image.Rect(0, 0, 2, 2), budget); !ok {
+		t.Fatal("new render could not allocate a Pattern tile")
+	}
+	if budget.usedPixels != 4 {
+		t.Fatalf("new render reserved pixels = %d, want 4", budget.usedPixels)
+	}
+	budget.closePatternContextCache()
+	if budget.usedPixels != 0 {
+		t.Fatalf("second render close leaked %d temporary pixels", budget.usedPixels)
+	}
+}
+
+
+func TestBackgroundScopeRestoreInvalidatesOnlyItsPatternCacheEntries(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	restoreOuter := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundNew, regionValid: true,
+	})
+	outer := budget.background
+	cache := budget.patternContextCacheForRender()
+	if cache == nil {
+		t.Fatal("render did not initialize a Pattern context cache")
+	}
+
+	bounds := image.Rect(0, 0, 2, 2)
+	outerKey := patternContextKey{
+		definitionID: "outer-scope-lifecycle",
+		background: outer,
+		backgroundGeneration: outer.generation,
+	}
+	outerTile, ok := cache.getOrAllocate(outerKey, bounds, budget)
+	if !ok {
+		t.Fatal("could not allocate outer-scope Pattern tile")
+	}
+	outerPattern := &svgPattern{
+		lastContextTile: outerTile, lastContextValid: true,
+		lastContextCache: cache, lastContextBackground: outer,
+		lastContextBackgroundGeneration: outer.generation,
+	}
+	cache.fastPatterns = map[*svgPattern]struct{}{outerPattern: {}}
+
+	restoreInner := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundNew, regionValid: true,
+	})
+	inner := budget.background
+	innerSurface, releaseSurface, err := budget.allocate(bounds)
+	if err != nil {
+		t.Fatalf("allocate inner Background surface: %v", err)
+	}
+	inner.surface = innerSurface
+	inner.release = releaseSurface
+
+	innerKey := patternContextKey{
+		definitionID: "inner-scope-lifecycle",
+		background: inner,
+		backgroundGeneration: inner.generation,
+	}
+	innerTile, ok := cache.getOrAllocate(innerKey, bounds, budget)
+	if !ok {
+		t.Fatal("could not allocate inner-scope Pattern tile")
+	}
+	innerPattern := &svgPattern{
+		lastContextTile: innerTile, lastContextValid: true,
+		lastContextCache: cache, lastContextBackground: inner,
+		lastContextBackgroundGeneration: inner.generation,
+	}
+	cache.fastPatterns[innerPattern] = struct{}{}
+
+	if budget.usedPixels != 12 {
+		t.Fatalf("reserved pixels before inner scope exit = %d, want 12", budget.usedPixels)
+	}
+	restoreInner()
+
+	if budget.background != outer {
+		t.Fatal("inner scope restore did not reinstate the exact outer Background frame")
+	}
+	if len(cache.entries) != 1 || cache.entries[outerKey].tile != outerTile ||
+		cache.pixels != 4 || budget.usedPixels != 4 {
+		t.Fatalf("inner scope restore did not release only inner resources: entries=%d cachePixels=%d reserved=%d",
+			len(cache.entries), cache.pixels, budget.usedPixels)
+	}
+	if inner.surface != nil || inner.release != nil {
+		t.Fatal("inner Background surface remained owned after scope restore")
+	}
+	if innerPattern.lastContextTile != nil || innerPattern.lastContextValid ||
+		innerPattern.lastContextCache != nil || innerPattern.lastContextBackground != nil ||
+		innerPattern.lastContextBackgroundGeneration != 0 {
+		t.Fatal("inner Pattern retained a fast-path reference after its Background scope exited")
+	}
+	if outerPattern.lastContextTile != outerTile || !outerPattern.lastContextValid ||
+		outerPattern.lastContextCache != cache || outerPattern.lastContextBackground != outer {
+		t.Fatal("inner scope restore disturbed the outer Pattern fast path")
+	}
+	if len(cache.fastPatterns) != 1 {
+		t.Fatalf("fast-path owner count after inner scope exit = %d, want 1", len(cache.fastPatterns))
+	}
+
+	budget.closePatternContextCache()
+	restoreOuter()
+	if budget.usedPixels != 0 || budget.background != nil {
+		t.Fatalf("final scope cleanup leaked resources or frame: reserved=%d background=%p",
+			budget.usedPixels, budget.background)
+	}
+	if outerPattern.lastContextTile != nil || outerPattern.lastContextValid ||
+		outerPattern.lastContextCache != nil || len(cache.fastPatterns) != 0 {
+		t.Fatal("final render cleanup retained the outer Pattern fast path")
+	}
+}
+
+// Source: pattern_context_cache_lifetime_test.go
+func TestContextualPatternFastCacheDoesNotReuseTileAfterRenderCacheClose(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	pattern := &svgPattern{
+		width:        4,
+		height:       4,
+		scaleX:       1,
+		scaleY:       1,
+		units:        "userSpaceOnUse",
+		contentUnits: "objectBoundingBox",
+		transform:    identity(),
+		opacity:      1,
+		contextual:   true,
+		definitionID: "render-lifetime",
+		content: []*svgNode{{
+			name: "rect",
+			attrs: map[string]string{
+				"width":  "0.25",
+				"height": "1",
+				"fill":   "red",
+			},
+		}},
+		budget: budget,
+	}
+	bounds := floatBounds{minX: 0, minY: 0, maxX: 8, maxY: 4, valid: true}
+
+	first := pattern.contextualTile(bounds, identity())
+	if first == nil {
+		t.Fatal("initial contextual tile build failed")
+	}
+	firstCache := budget.patternContexts
+	if firstCache == nil || len(firstCache.entries) != 1 {
+		t.Fatal("initial render cache was not populated")
+	}
+	if budget.usedPixels != 16 {
+		t.Fatalf("initial reserved pixels=%d, want 16", budget.usedPixels)
+	}
+	firstPixels := append([]byte(nil), first.Pix...)
+
+	budget.closePatternContextCache()
+	if budget.usedPixels != 0 || budget.patternContexts != nil {
+		t.Fatalf("render cache close did not release resources: pixels=%d cache=%v", budget.usedPixels, budget.patternContexts)
+	}
+	if pattern.lastContextTile != nil || pattern.lastContextValid || pattern.lastContextCache != nil ||
+		pattern.lastContextBackground != nil || len(firstCache.fastPatterns) != 0 {
+		t.Fatal("render cache close retained the Pattern fast-path tile reference")
+	}
+
+	// Reuse the same Pattern definition identity with changed content in the
+	// next render. A stale fast-cache entry or aliased tile would either return
+	// the old pixels or mutate the completed tile retained by the prior render.
+	pattern.content[0].attrs["fill"] = "blue"
+	second := pattern.contextualTile(bounds, identity())
+	if second == nil {
+		t.Fatal("contextual tile was not rebuilt after render cache close")
+	}
+	if second == first {
+		t.Fatal("fast cache reused a tile from the closed render cache")
+	}
+	if bytes.Equal(second.Pix, firstPixels) {
+		t.Fatal("new render reused stale pixels after the Pattern content changed")
+	}
+	if !bytes.Equal(first.Pix, firstPixels) {
+		t.Fatal("new render mutated the completed tile from the closed render")
+	}
+	secondCache := budget.patternContexts
+	if secondCache == nil || secondCache == firstCache || len(secondCache.entries) != 1 {
+		t.Fatal("subsequent render did not create an independent cache entry")
+	}
+	if budget.usedPixels != 16 {
+		t.Fatalf("rebuilt tile reserved pixels=%d, want 16", budget.usedPixels)
+	}
+	if !bytes.Equal(first.Pix, firstPixels) {
+		t.Fatal("second render changed the prior render's tile before cache cleanup")
+	}
+
+	budget.closePatternContextCache()
+	if budget.usedPixels != 0 {
+		t.Fatalf("second render cache close retained %d reserved pixels", budget.usedPixels)
+	}
+	if pattern.lastContextTile != nil || pattern.lastContextValid || pattern.lastContextCache != nil ||
+		secondCache != nil && len(secondCache.fastPatterns) != 0 {
+		t.Fatal("second render cache close retained the Pattern fast-path tile reference")
+	}
+}
+
+
+func TestPatternContextCacheCloseClearsEveryFastPathOwner(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	newPattern := func(id, fill string) *svgPattern {
+		return &svgPattern{
+			width: 4, height: 4, scaleX: 1, scaleY: 1,
+			units: "userSpaceOnUse", contentUnits: "objectBoundingBox",
+			transform: identity(), opacity: 1, contextual: true,
+			definitionID: id,
+			content: []*svgNode{{
+				name: "rect",
+				attrs: map[string]string{
+					"width": "1", "height": "1", "fill": fill,
+				},
+			}},
+			budget: budget,
+		}
+	}
+	first := newPattern("shared-cache-first", "red")
+	second := newPattern("shared-cache-second", "blue")
+	bounds := floatBounds{minX: 0, minY: 0, maxX: 4, maxY: 4, valid: true}
+
+	if first.contextualTile(bounds, identity()) == nil {
+		t.Fatal("first Pattern tile build failed")
+	}
+	if second.contextualTile(bounds, identity()) == nil {
+		t.Fatal("second Pattern tile build failed")
+	}
+	cache := budget.patternContexts
+	if cache == nil || len(cache.entries) != 2 || len(cache.fastPatterns) != 2 {
+		t.Fatalf("shared render cache state: cache=%p entries=%d fast owners=%d, want 2/2",
+			cache, len(cache.entries), len(cache.fastPatterns))
+	}
+	if budget.usedPixels != 32 {
+		t.Fatalf("shared cache reserved pixels=%d, want 32", budget.usedPixels)
+	}
+
+	budget.closePatternContextCache()
+	for name, pattern := range map[string]*svgPattern{"first": first, "second": second} {
+		if pattern.lastContextTile != nil || pattern.lastContextValid ||
+			pattern.lastContextCache != nil || pattern.lastContextBackground != nil ||
+			pattern.lastContextBackgroundGeneration != 0 {
+			t.Errorf("%s Pattern retained a fast-path reference after shared cache close", name)
+		}
+	}
+	if len(cache.fastPatterns) != 0 || len(cache.entries) != 0 || cache.pixels != 0 ||
+		budget.usedPixels != 0 || budget.patternContexts != nil {
+		t.Fatalf("shared cache was not fully cleared: owners=%d entries=%d cachePixels=%d reserved=%d",
+			len(cache.fastPatterns), len(cache.entries), cache.pixels, budget.usedPixels)
+	}
+
+	// Cache close is also used by deferred cleanup paths. Repeating it must
+	// not release the same temporary surfaces twice or resurrect references.
+	cache.close()
+	if budget.usedPixels != 0 || first.lastContextTile != nil ||
+		second.lastContextTile != nil || len(cache.fastPatterns) != 0 {
+		t.Fatal("repeated cache close changed the fully released state")
+	}
+}
+
+
+func TestOlderPatternContextCacheCloseDoesNotClearNewerFastPathOwner(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	pattern := &svgPattern{
+		width: 4, height: 4, scaleX: 1, scaleY: 1,
+		units: "userSpaceOnUse", contentUnits: "objectBoundingBox",
+		transform: identity(), opacity: 1, contextual: true,
+		definitionID: "cache-owner-switch",
+		content: []*svgNode{{name: "rect", attrs: map[string]string{
+			"width": "1", "height": "1", "fill": "red",
+		}}},
+		budget: budget,
+	}
+	bounds := floatBounds{minX: 0, minY: 0, maxX: 4, maxY: 4, valid: true}
+
+	firstTile := pattern.contextualTile(bounds, identity())
+	if firstTile == nil {
+		t.Fatal("first render tile build failed")
+	}
+	firstCache := budget.patternContexts
+	if firstCache == nil || pattern.lastContextCache != firstCache {
+		t.Fatal("Pattern did not register the first cache as its fast-path owner")
+	}
+
+	// Simulate the same long-lived Pattern being sampled by a subsequent
+	// render operation before the previous cache's deferred close runs.
+	budget.patternContexts = nil
+	secondTile := pattern.contextualTile(bounds, identity())
+	if secondTile == nil || secondTile == firstTile {
+		t.Fatal("second render did not build an independent tile")
+	}
+	secondCache := budget.patternContexts
+	if secondCache == nil || secondCache == firstCache || pattern.lastContextCache != secondCache {
+		t.Fatal("Pattern fast path did not transfer to the newer render cache")
+	}
+	if budget.usedPixels != 32 {
+		t.Fatalf("two live render caches reserved %d pixels, want 32", budget.usedPixels)
+	}
+
+	firstCache.close()
+	if pattern.lastContextTile != secondTile || !pattern.lastContextValid ||
+		pattern.lastContextCache != secondCache {
+		t.Fatal("closing the older cache cleared or replaced the newer fast-path owner")
+	}
+	if budget.usedPixels != 16 {
+		t.Fatalf("closing older cache left %d reserved pixels, want 16", budget.usedPixels)
+	}
+
+	budget.closePatternContextCache()
+	if pattern.lastContextTile != nil || pattern.lastContextValid ||
+		pattern.lastContextCache != nil || budget.usedPixels != 0 {
+		t.Fatal("closing the current cache did not clear its fast path and release all pixels")
+	}
+}
+
+// Source: pattern_context_cache_multi_pattern_budget_retry_test.go
+func TestMultipleContextualPatternsRecoverAfterNestedScopeBudgetFailure(t *testing.T) {
+	budget := &temporarySurfaceBudget{viewportWidth: 4, viewportHeight: 4}
+	restore := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundNew, regionValid: true,
+	})
+	frame := budget.background
+	newPattern := func(id, fill string) *svgPattern {
+		return &svgPattern{
+			width: 2, height: 2, scaleX: 1, scaleY: 1,
+			units: "userSpaceOnUse", contentUnits: "objectBoundingBox",
+			transform: identity(), opacity: 1, contextual: true,
+			definitionID: id,
+			content: []*svgNode{{name: "rect", attrs: map[string]string{
+				"width": "1", "height": "1", "fill": fill,
+			}}},
+			budget: budget,
+		}
+	}
+	first := newPattern("nested-budget-first", "red")
+	second := newPattern("nested-budget-second", "blue")
+	target := floatBounds{minX: 0, minY: 0, maxX: 2, maxY: 2, valid: true}
+
+	firstTile := first.contextualTile(target, identity())
+	if firstTile == nil {
+		t.Fatal("first contextual Pattern tile failed to build")
+	}
+	cache := budget.patternContexts
+	if cache == nil || len(cache.entries) != 1 || len(cache.fastPatterns) != 1 ||
+		cache.pixels != 4 || budget.usedPixels != 4 {
+		t.Fatalf("first Pattern cache state: cache=%p entries=%d owners=%d pixels=%d reserved=%d",
+			cache, len(cache.entries), len(cache.fastPatterns), cache.pixels, budget.usedPixels)
+	}
+
+	// Exhaust the shared temporary-surface budget without releasing the
+	// completed first tile. The second Pattern must fail transactionally.
+	releasePressure, err := budget.reservePixels(maxTemporarySurfacePixels - budget.usedPixels)
+	if err != nil {
+		t.Fatalf("reserve deterministic nested Pattern pressure: %v", err)
+	}
+	if got := second.contextualTile(target, identity()); got != nil {
+		t.Fatal("second Pattern unexpectedly built while the temporary-surface budget was exhausted")
+	}
+	if budget.patternContexts != cache || len(cache.entries) != 1 ||
+		cache.pixels != 4 || budget.usedPixels != maxTemporarySurfacePixels {
+		t.Fatalf("failed second build changed completed cache: cache=%p entries=%d pixels=%d reserved=%d",
+			budget.patternContexts, len(cache.entries), cache.pixels, budget.usedPixels)
+	}
+	if first.lastContextTile != firstTile || !first.lastContextValid ||
+		first.lastContextCache != cache || first.lastContextBackground != frame {
+		t.Fatal("failed second build invalidated the first Pattern's completed fast path")
+	}
+	if second.lastContextTile != nil || second.lastContextValid ||
+		second.lastContextCache != nil || second.lastContextBackground != nil {
+		t.Fatal("failed second build published a partial fast-path reference")
+	}
+	if _, ok := cache.fastPatterns[first]; !ok {
+		t.Fatal("failed second build removed the first Pattern owner")
+	}
+	if _, ok := cache.fastPatterns[second]; ok {
+		t.Fatal("failed second build registered the second Pattern owner")
+	}
+
+	releasePressure()
+	if budget.usedPixels != cache.pixels || budget.usedPixels != 4 {
+		t.Fatalf("released pressure left incorrect reservations: budget=%d cache=%d",
+			budget.usedPixels, cache.pixels)
+	}
+	secondTile := second.contextualTile(target, identity())
+	if secondTile == nil || secondTile == firstTile {
+		t.Fatal("second Pattern did not recover with an independent tile after budget release")
+	}
+	if len(cache.entries) != 2 || len(cache.fastPatterns) != 2 ||
+		cache.pixels != 8 || budget.usedPixels != 8 {
+		t.Fatalf("recovered cache state: entries=%d owners=%d pixels=%d reserved=%d",
+			len(cache.entries), len(cache.fastPatterns), cache.pixels, budget.usedPixels)
+	}
+	if first.contextualTile(target, identity()) != firstTile {
+		t.Fatal("first Pattern did not retain its original tile after second Pattern recovery")
+	}
+
+	restore()
+	if budget.background != nil || frame.surface != nil || frame.release != nil {
+		t.Fatal("nested Background scope did not restore and release its frame")
+	}
+	if len(cache.entries) != 0 || len(cache.fastPatterns) != 0 ||
+		cache.pixels != 0 || budget.usedPixels != 0 {
+		t.Fatalf("nested scope exit leaked Pattern cache state: entries=%d owners=%d pixels=%d reserved=%d",
+			len(cache.entries), len(cache.fastPatterns), cache.pixels, budget.usedPixels)
+	}
+	for name, pattern := range map[string]*svgPattern{"first": first, "second": second} {
+		if pattern.lastContextTile != nil || pattern.lastContextValid ||
+			pattern.lastContextCache != nil || pattern.lastContextBackground != nil {
+			t.Fatalf("%s Pattern retained references after scope exit", name)
+		}
+	}
+	// The render cache remains open after scope invalidation; its final close
+	// must remain safe and must not release either tile a second time.
+	budget.closePatternContextCache()
+	if budget.patternContexts != nil || budget.usedPixels != 0 {
+		t.Fatalf("final cache close changed released state: cache=%p reserved=%d",
+			budget.patternContexts, budget.usedPixels)
+	}
+}
+
+// Source: pattern_context_cache_nested_failure_test.go
+func TestPatternContextCacheNestedBuildFailureRetainsCompletedChildForRetry(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	cache := &patternContextCache{}
+	childKey := patternContextKey{definitionID: "nested-child"}
+	parentKey := patternContextKey{definitionID: "nested-parent"}
+	childBounds := image.Rect(0, 0, 3, 2)
+	parentBounds := image.Rect(0, 0, 4, 3)
+	childPixel := color.RGBA{R: 30, G: 90, B: 150, A: 255}
+
+	var firstChild *image.RGBA
+	if _, ok := cache.getOrBuild(parentKey, parentBounds, budget, func(parent *image.RGBA) error {
+		child, childOK := cache.getOrBuild(childKey, childBounds, budget, func(tile *image.RGBA) error {
+			tile.SetRGBA(1, 1, childPixel)
+			return nil
+		})
+		if !childOK || child == nil {
+			t.Fatal("nested child tile failed to build")
+		}
+		firstChild = child
+		parent.SetRGBA(0, 0, color.RGBA{A: 255})
+		return ErrDocumentTooComplex
+	}); ok {
+		t.Fatal("parent tile was published after its builder failed")
+	}
+
+	if firstChild == nil || len(cache.entries) != 1 || cache.entries[childKey].tile != firstChild {
+		t.Fatal("completed nested child was not retained after parent failure")
+	}
+	if cache.pixels != 6 || budget.usedPixels != 6 || len(cache.entries) != 1 {
+		t.Fatalf("after parent failure: entries=%d cachePixels=%d budget=%d; want 1/6/6",
+			len(cache.entries), cache.pixels, budget.usedPixels)
+	}
+	if got := firstChild.RGBAAt(1, 1); got != childPixel {
+		t.Fatalf("nested child changed after parent failure: got %#v want %#v", got, childPixel)
+	}
+
+	parentBuilds := 0
+	retriedParent, ok := cache.getOrBuild(parentKey, parentBounds, budget, func(parent *image.RGBA) error {
+		parentBuilds++
+		child, childOK := cache.getOrBuild(childKey, childBounds, budget, func(*image.RGBA) error {
+			t.Fatal("completed nested child unexpectedly rebuilt during parent retry")
+			return nil
+		})
+		if !childOK || child != firstChild {
+			t.Fatal("parent retry did not reuse the completed nested child")
+		}
+		parent.SetRGBA(2, 1, color.RGBA{G: 220, A: 255})
+		return nil
+	})
+	if !ok || retriedParent == nil || parentBuilds != 1 {
+		t.Fatalf("parent retry: tile=%v ok=%v builds=%d", retriedParent, ok, parentBuilds)
+	}
+	if got := retriedParent.RGBAAt(2, 1); got != (color.RGBA{G: 220, A: 255}) {
+		t.Fatalf("retried parent content = %#v, want opaque green", got)
+	}
+	if len(cache.entries) != 2 || cache.pixels != 18 || budget.usedPixels != 18 {
+		t.Fatalf("after parent retry: entries=%d cachePixels=%d budget=%d; want 2/18/18",
+			len(cache.entries), cache.pixels, budget.usedPixels)
+	}
+
+	cache.close()
+	if budget.usedPixels != 0 || cache.pixels != 0 || len(cache.entries) != 0 {
+		t.Fatalf("nested failure/retry close leaked resources: budget=%d cachePixels=%d entries=%d",
+			budget.usedPixels, cache.pixels, len(cache.entries))
+	}
+}
+
+// Source: pattern_context_cache_nested_frame_ancestor_generation_failure_test.go
+func TestPatternCacheReclaimsChangedAncestorGenerationWhenNestedFrameIsActiveAfterBuildFailure(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	ancestor := &backgroundContext{mode: enableBackgroundNew, available: true, generation: 8}
+	budget := &temporarySurfaceBudget{background: ancestor}
+	cache := &patternContextCache{}
+	key := patternContextKey{
+		definitionID: "ancestor-generation-fails-under-child",
+		background: ancestor, backgroundGeneration: ancestor.generation,
+		backgroundScope: ancestor,
+	}
+	oldTile, ok := cache.getOrBuild(key, bounds, budget, nil)
+	if !ok || oldTile == nil {
+		t.Fatal("build initial ancestor Pattern tile")
+	}
+	pattern := &svgPattern{
+		lastContextTile: oldTile, lastContextValid: true,
+		lastContextCache: cache, lastContextBackground: ancestor,
+		lastContextBackgroundGeneration: ancestor.generation,
+		lastContextBackgroundScope: ancestor,
+	}
+	cache.fastPatterns = map[*svgPattern]struct{}{pattern: {}}
+	child := &backgroundContext{mode: enableBackgroundNew, available: true, generation: 1, parent: ancestor}
+
+	if tile, ok := cache.getOrBuild(key, bounds, budget, func(*image.RGBA) error {
+		ancestor.generation++
+		budget.background = child
+		return errors.New("nested renderer failed after ancestor publication")
+	}); ok || tile != nil {
+		t.Fatalf("failed build returned tile=%p ok=%t", tile, ok)
+	}
+	if len(cache.entries) != 0 || cache.pixels != 0 || budget.usedPixels != 0 {
+		t.Fatalf("stale ancestor entries survived failed nested build: entries=%d cache=%d reserved=%d",
+			len(cache.entries), cache.pixels, budget.usedPixels)
+	}
+	if len(cache.fastPatterns) != 0 || pattern.lastContextTile != nil ||
+		pattern.lastContextValid || pattern.lastContextCache != nil ||
+		pattern.lastContextBackground != nil || pattern.lastContextBackgroundGeneration != 0 ||
+		pattern.lastContextBackgroundScope != nil {
+		t.Fatal("stale ancestor fast path survived failed nested build")
+	}
+
+	budget.background = ancestor
+	currentKey := key
+	currentKey.backgroundGeneration = ancestor.generation
+	if tile, ok := cache.getOrBuild(currentKey, bounds, budget, nil); !ok || tile == nil {
+		t.Fatal("ancestor cache retry failed after failed nested build")
+	}
+	cache.close()
+	if budget.usedPixels != 0 || cache.pixels != 0 || len(cache.entries) != 0 {
+		t.Fatalf("cache close leaked resources: reserved=%d cache=%d entries=%d",
+			budget.usedPixels, cache.pixels, len(cache.entries))
+	}
+}
+
+// Source: pattern_context_cache_nested_frame_ancestor_generation_test.go
+func TestPatternCacheReclaimsChangedAncestorGenerationWhenNestedFrameIsActive(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	ancestor := &backgroundContext{
+		mode: enableBackgroundNew, available: true, generation: 4,
+	}
+	budget := &temporarySurfaceBudget{background: ancestor}
+	cache := &patternContextCache{}
+	key := patternContextKey{
+		definitionID: "ancestor-generation-changes-under-child",
+		background: ancestor, backgroundGeneration: ancestor.generation,
+		backgroundScope: ancestor,
+	}
+	oldTile, ok := cache.getOrBuild(key, bounds, budget, func(dst *image.RGBA) error {
+		dst.SetRGBA(0, 0, color.RGBA{R: 90, A: 255})
+		return nil
+	})
+	if !ok || oldTile == nil {
+		t.Fatal("build ancestor-generation Pattern tile")
+	}
+	pattern := &svgPattern{
+		lastContextTile: oldTile, lastContextValid: true,
+		lastContextCache: cache, lastContextBackground: ancestor,
+		lastContextBackgroundGeneration: ancestor.generation,
+		lastContextBackgroundScope: ancestor,
+	}
+	cache.fastPatterns = map[*svgPattern]struct{}{pattern: {}}
+
+	child := &backgroundContext{
+		mode: enableBackgroundNew, available: true, generation: 1,
+		parent: ancestor,
+	}
+	if tile, ok := cache.getOrBuild(key, bounds, budget, func(dst *image.RGBA) error {
+		dst.SetRGBA(1, 1, color.RGBA{G: 180, A: 255})
+		// A nested scope becomes active while an ancestor accumulate
+		// publication advances the ancestor's snapshot generation.
+		ancestor.generation++
+		budget.background = child
+		return nil
+	}); ok || tile != nil {
+		t.Fatalf("build under nested frame published tile=%p ok=%t", tile, ok)
+	}
+	if len(cache.entries) != 0 || cache.pixels != 0 || budget.usedPixels != 0 {
+		t.Fatalf("stale ancestor cache survived nested generation change: entries=%d cache=%d reserved=%d",
+			len(cache.entries), cache.pixels, budget.usedPixels)
+	}
+	if len(cache.fastPatterns) != 0 || pattern.lastContextTile != nil ||
+		pattern.lastContextValid || pattern.lastContextCache != nil ||
+		pattern.lastContextBackground != nil || pattern.lastContextBackgroundGeneration != 0 ||
+		pattern.lastContextBackgroundScope != nil {
+		t.Fatal("ancestor Pattern fast path survived nested generation change")
+	}
+
+	budget.background = ancestor
+	currentKey := key
+	currentKey.backgroundGeneration = ancestor.generation
+	retried, ok := cache.getOrBuild(currentKey, bounds, budget, func(dst *image.RGBA) error {
+		dst.SetRGBA(1, 1, color.RGBA{B: 220, A: 255})
+		return nil
+	})
+	if !ok || retried == nil {
+		t.Fatal("ancestor Pattern retry failed after nested frame unwind")
+	}
+	if got := retried.RGBAAt(1, 1); got != (color.RGBA{B: 220, A: 255}) {
+		t.Fatalf("retry pixel = %#v, want opaque blue", got)
+	}
+	cache.close()
+	if budget.usedPixels != 0 || len(cache.entries) != 0 || len(cache.fastPatterns) != 0 {
+		t.Fatalf("cache close leaked resources: reserved=%d entries=%d fast=%d",
+			budget.usedPixels, len(cache.entries), len(cache.fastPatterns))
+	}
+}
+
+// Source: pattern_context_cache_nested_invalidation_test.go
+func TestPatternContextCacheInvalidatesAllEntriesForExitedBackgroundFrame(t *testing.T) {
+	budget := &temporarySurfaceBudget{
+		viewportWidth: 4,
+		viewportHeight: 4,
+	}
+	outer := &backgroundContext{
+		mode: enableBackgroundNew, available: true, generation: 3,
+	}
+	inner := &backgroundContext{
+		mode: enableBackgroundNew, available: true, generation: 7,
+		parent: outer,
+	}
+	cache := budget.patternContextCacheForRender()
+	if cache == nil {
+		t.Fatal("render did not initialize a Pattern context cache")
+	}
+
+	bounds := floatBounds{minX: 0, minY: 0, maxX: 2, maxY: 2, valid: true}
+	keyFor := func(definition string, frame *backgroundContext) patternContextKey {
+		t.Helper()
+		budget.background = frame
+		key, ok := newPatternContextKey(definition, bounds, identity(), budget, 1, 1)
+		if !ok {
+			t.Fatalf("could not build contextual key %q", definition)
+		}
+		return key
+	}
+
+	outerKey := keyFor("outer-pattern", outer)
+	innerKeyA := keyFor("inner-pattern-a", inner)
+	innerKeyB := keyFor("inner-pattern-b", inner)
+
+	outerTile, ok := cache.getOrAllocate(outerKey, image.Rect(0, 0, 2, 2), budget)
+	if !ok {
+		t.Fatal("could not allocate outer-scope Pattern tile")
+	}
+	innerTileA, ok := cache.getOrAllocate(innerKeyA, image.Rect(0, 0, 2, 2), budget)
+	if !ok {
+		t.Fatal("could not allocate first inner-scope Pattern tile")
+	}
+	innerTileB, ok := cache.getOrAllocate(innerKeyB, image.Rect(0, 0, 2, 2), budget)
+	if !ok {
+		t.Fatal("could not allocate second inner-scope Pattern tile")
+	}
+
+	outerPattern := &svgPattern{
+		lastContextTile: outerTile, lastContextValid: true,
+		lastContextCache: cache, lastContextBackground: outer,
+		lastContextBackgroundGeneration: outer.generation,
+	}
+	innerPatternA := &svgPattern{
+		lastContextTile: innerTileA, lastContextValid: true,
+		lastContextCache: cache, lastContextBackground: inner,
+		lastContextBackgroundGeneration: inner.generation,
+	}
+	innerPatternB := &svgPattern{
+		lastContextTile: innerTileB, lastContextValid: true,
+		lastContextCache: cache, lastContextBackground: inner,
+		lastContextBackgroundGeneration: inner.generation,
+	}
+	cache.fastPatterns = map[*svgPattern]struct{}{
+		outerPattern: {}, innerPatternA: {}, innerPatternB: {},
+	}
+
+	if got, want := budget.usedPixels, int64(12); got != want {
+		t.Fatalf("reserved pixels before inner exit = %d, want %d", got, want)
+	}
+	cache.invalidateBackgroundFrame(inner)
+
+	if len(cache.entries) != 1 || cache.entries[outerKey].tile != outerTile {
+		t.Fatalf("inner-scope invalidation did not preserve the outer cache entry: entries=%d", len(cache.entries))
+	}
+	if cache.pixels != 4 || budget.usedPixels != 4 {
+		t.Fatalf("inner-scope invalidation retained incorrect pixel reservations: cache=%d budget=%d, want 4",
+			cache.pixels, budget.usedPixels)
+	}
+	if outerPattern.lastContextTile != outerTile || !outerPattern.lastContextValid ||
+		outerPattern.lastContextCache != cache || outerPattern.lastContextBackground != outer {
+		t.Fatal("inner-scope invalidation cleared or changed the outer Pattern fast path")
+	}
+	for name, pattern := range map[string]*svgPattern{
+		"first inner": innerPatternA,
+		"second inner": innerPatternB,
+	} {
+		if pattern.lastContextTile != nil || pattern.lastContextValid ||
+			pattern.lastContextCache != nil || pattern.lastContextBackground != nil ||
+			pattern.lastContextBackgroundGeneration != 0 {
+			t.Fatalf("%s Pattern retained an exited Background scope or tile", name)
+		}
+	}
+	if len(cache.fastPatterns) != 1 {
+		t.Fatalf("fast-path owner count after inner exit = %d, want 1", len(cache.fastPatterns))
+	}
+	if _, ok := cache.fastPatterns[outerPattern]; !ok {
+		t.Fatal("outer Pattern fast-path owner was removed with the inner owners")
+	}
+
+	budget.closePatternContextCache()
+	if budget.usedPixels != 0 || budget.patternContexts != nil ||
+		len(cache.entries) != 0 || len(cache.fastPatterns) != 0 || cache.pixels != 0 {
+		t.Fatalf("render close leaked Pattern cache state: budget=%d cache=%p entries=%d owners=%d pixels=%d",
+			budget.usedPixels, budget.patternContexts, len(cache.entries), len(cache.fastPatterns), cache.pixels)
+	}
+	if outerPattern.lastContextTile != nil || outerPattern.lastContextValid ||
+		outerPattern.lastContextCache != nil || outerPattern.lastContextBackground != nil {
+		t.Fatal("render close left the outer Pattern fast path retaining a released tile")
+	}
+}
+
+// Source: pattern_context_cache_panic_generation_transition_test.go
+func TestPatternCacheReclaimsStaleGenerationWhenBuildPanicsAfterAdvance(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	frame := &backgroundContext{
+		mode: enableBackgroundNew, available: true, generation: 5,
+	}
+	budget := &temporarySurfaceBudget{background: frame}
+	cache := &patternContextCache{}
+	oldKey := patternContextKey{
+		definitionID: "panic-generation-owner",
+		background: frame, backgroundGeneration: frame.generation,
+	}
+	oldTile, ok := cache.getOrBuild(oldKey, bounds, budget, func(dst *image.RGBA) error {
+		dst.SetRGBA(0, 0, color.RGBA{R: 120, A: 255})
+		return nil
+	})
+	if !ok || oldTile == nil {
+		t.Fatal("build original-generation Pattern tile")
+	}
+	pattern := &svgPattern{
+		lastContextTile: oldTile, lastContextValid: true,
+		lastContextCache: cache, lastContextBackground: frame,
+		lastContextBackgroundGeneration: frame.generation,
+	}
+	cache.fastPatterns = map[*svgPattern]struct{}{pattern: {}}
+
+	panicKey := patternContextKey{
+		definitionID: "panic-after-generation-advance",
+		background: frame, backgroundGeneration: frame.generation,
+	}
+	func() {
+		defer func() {
+			if recovered := recover(); recovered != "injected nested render panic" {
+				t.Fatalf("recovered panic = %v, want injected nested render panic", recovered)
+			}
+		}()
+		cache.getOrBuild(panicKey, bounds, budget, func(dst *image.RGBA) error {
+			dst.SetRGBA(1, 1, color.RGBA{G: 200, A: 255})
+			frame.generation++
+			panic("injected nested render panic")
+		})
+	}()
+
+	if len(cache.entries) != 0 || cache.pixels != 0 || budget.usedPixels != 0 {
+		t.Fatalf("panic unwind retained stale cache resources: entries=%d cache=%d reserved=%d",
+			len(cache.entries), cache.pixels, budget.usedPixels)
+	}
+	if len(cache.fastPatterns) != 0 || pattern.lastContextTile != nil ||
+		pattern.lastContextValid || pattern.lastContextCache != nil ||
+		pattern.lastContextBackground != nil || pattern.lastContextBackgroundGeneration != 0 {
+		t.Fatal("panic unwind retained the obsolete Pattern fast path")
+	}
+
+	currentKey := panicKey
+	currentKey.backgroundGeneration = frame.generation
+	retried, ok := cache.getOrBuild(currentKey, bounds, budget, func(dst *image.RGBA) error {
+		dst.SetRGBA(1, 1, color.RGBA{B: 255, A: 255})
+		return nil
+	})
+	if !ok || retried == nil {
+		t.Fatal("current-generation retry failed after panic unwind")
+	}
+	if got := retried.RGBAAt(1, 1); got != (color.RGBA{B: 255, A: 255}) {
+		t.Fatalf("retry pixel = %#v, want opaque blue", got)
+	}
+	cache.close()
+	if len(cache.entries) != 0 || len(cache.fastPatterns) != 0 ||
+		cache.pixels != 0 || budget.usedPixels != 0 {
+		t.Fatalf("final cache close leaked resources: entries=%d fast=%d cache=%d reserved=%d",
+			len(cache.entries), len(cache.fastPatterns), cache.pixels, budget.usedPixels)
+	}
+}
+
+// Source: pattern_context_cache_panic_test.go
+func TestPatternContextCacheBuilderPanicReleasesReservationAndAllowsRetry(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	cache := &patternContextCache{}
+	key := patternContextKey{definitionID: "panic-retry"}
+	bounds := image.Rect(0, 0, 7, 5)
+
+	func() {
+		defer func() {
+			if recovered := recover(); recovered == nil {
+				t.Fatal("builder panic was unexpectedly swallowed")
+			}
+		}()
+		cache.getOrBuild(key, bounds, budget, func(*image.RGBA) error {
+			panic("simulated renderer panic")
+		})
+	}()
+
+	if budget.usedPixels != 0 {
+		t.Fatalf("builder panic leaked %d temporary pixels", budget.usedPixels)
+	}
+	if cache.pixels != 0 || len(cache.entries) != 0 {
+		t.Fatalf("builder panic published partial cache state: pixels=%d entries=%d",
+			cache.pixels, len(cache.entries))
+	}
+
+	want := color.RGBA{R: 17, G: 34, B: 51, A: 255}
+	tile, ok := cache.getOrBuild(key, bounds, budget, func(tile *image.RGBA) error {
+		tile.SetRGBA(3, 2, want)
+		return nil
+	})
+	if !ok || tile == nil {
+		t.Fatal("same key could not be retried after builder panic")
+	}
+	if got := tile.RGBAAt(3, 2); got != want {
+		t.Fatalf("retry tile pixel = %#v, want %#v", got, want)
+	}
+	if budget.usedPixels != 35 || cache.pixels != 35 || len(cache.entries) != 1 {
+		t.Fatalf("successful retry accounting = budget:%d cache:%d entries:%d",
+			budget.usedPixels, cache.pixels, len(cache.entries))
+	}
+
+	cache.close()
+	if budget.usedPixels != 0 {
+		t.Fatalf("cache close leaked %d temporary pixels after retry", budget.usedPixels)
+	}
+}
+
+// Source: pattern_context_cache_reuse_test.go
+func TestPatternContextCacheCloseIsIdempotentAndReusable(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	cache := &patternContextCache{}
+	firstKey := patternContextKey{definitionID: "first-cache-generation"}
+	secondKey := patternContextKey{definitionID: "second-cache-generation"}
+	bounds := image.Rect(0, 0, 3, 2)
+
+	firstPixel := color.RGBA{R: 210, A: 255}
+	first, ok := cache.getOrBuild(firstKey, bounds, budget, func(tile *image.RGBA) error {
+		tile.SetRGBA(1, 1, firstPixel)
+		return nil
+	})
+	if !ok || first == nil {
+		t.Fatal("initial cache generation failed to build")
+	}
+	if budget.usedPixels != 6 || cache.pixels != 6 || len(cache.entries) != 1 {
+		t.Fatalf("initial accounting: budget=%d cache=%d entries=%d; want 6/6/1",
+			budget.usedPixels, cache.pixels, len(cache.entries))
+	}
+
+	cache.close()
+	if budget.usedPixels != 0 || cache.pixels != 0 ||
+		len(cache.entries) != 0 ||
+		cache.buildingDefinitions != nil {
+		t.Fatalf("first close retained cache state: budget=%d cache=%d entries=%d",
+			budget.usedPixels, cache.pixels, len(cache.entries))
+	}
+
+	// Repeated close must not invoke any old reservation release twice.
+	cache.close()
+	if budget.usedPixels != 0 {
+		t.Fatalf("repeated close changed released pixel budget to %d", budget.usedPixels)
+	}
+
+	secondPixel := color.RGBA{G: 190, A: 255}
+	second, ok := cache.getOrBuild(secondKey, bounds, budget, func(tile *image.RGBA) error {
+		tile.SetRGBA(2, 0, secondPixel)
+		return nil
+	})
+	if !ok || second == nil || second == first {
+		t.Fatalf("same cache object did not start an independent generation: tile=%p ok=%v", second, ok)
+	}
+	if got := second.RGBAAt(2, 0); got != secondPixel {
+		t.Fatalf("reused cache content = %#v, want %#v", got, secondPixel)
+	}
+	if budget.usedPixels != 6 || cache.pixels != 6 ||
+		len(cache.entries) != 1 {
+		t.Fatalf("reused generation accounting: budget=%d cache=%d entries=%d; want 6/6/1",
+			budget.usedPixels, cache.pixels, len(cache.entries))
+	}
+
+	cache.close()
+	if budget.usedPixels != 0 || cache.pixels != 0 ||
+		len(cache.entries) != 0 {
+		t.Fatalf("final close leaked reused generation: budget=%d cache=%d entries=%d",
+			budget.usedPixels, cache.pixels, len(cache.entries))
+	}
+}
+
+// Source: pattern_context_cache_stale_ancestor_key_child_scope_test.go
+func TestPatternCacheRejectsStaleAncestorKeyAndReclaimsItWhileChildIsActive(t *testing.T) {
+	ancestor := &backgroundContext{mode: enableBackgroundNew, available: true, generation: 3}
+	budget := &temporarySurfaceBudget{background: ancestor}
+	cache := &patternContextCache{}
+	bounds := image.Rect(0, 0, 2, 2)
+	key := patternContextKey{
+		definitionID: "stale-ancestor-key-under-child",
+		background: ancestor, backgroundGeneration: ancestor.generation,
+		backgroundScope: ancestor,
+	}
+	tile, ok := cache.getOrBuild(key, bounds, budget, nil)
+	if !ok || tile == nil {
+		t.Fatal("build initial ancestor cache tile")
+	}
+	pattern := &svgPattern{
+		lastContextTile: tile, lastContextValid: true,
+		lastContextCache: cache, lastContextBackground: ancestor,
+		lastContextBackgroundGeneration: ancestor.generation,
+		lastContextBackgroundScope: ancestor,
+	}
+	cache.fastPatterns = map[*svgPattern]struct{}{pattern: {}}
+
+	ancestor.generation++
+	child := &backgroundContext{mode: enableBackgroundNew, available: true, generation: 1, parent: ancestor}
+	budget.background = child
+	if got, ok := cache.getOrBuild(key, bounds, budget, nil); ok || got != nil {
+		t.Fatalf("stale ancestor key under child returned tile=%p ok=%t", got, ok)
+	}
+	if len(cache.entries) != 0 || cache.pixels != 0 || budget.usedPixels != 0 {
+		t.Fatalf("stale ancestor cache was retained: entries=%d cache=%d reserved=%d",
+			len(cache.entries), cache.pixels, budget.usedPixels)
+	}
+	if len(cache.fastPatterns) != 0 || pattern.lastContextTile != nil ||
+		pattern.lastContextValid || pattern.lastContextCache != nil ||
+		pattern.lastContextBackground != nil || pattern.lastContextBackgroundGeneration != 0 ||
+		pattern.lastContextBackgroundScope != nil {
+		t.Fatal("stale ancestor fast path was retained")
+	}
+	cache.close()
 }
