@@ -260,3 +260,11 @@ Tests remain grouped in color_test.go; no new test file was created. Go tests, g
 ### Next increment L401
 
 Audit namespace scope and ordering: declarations after qualified style rules, `@import`/`@charset` ordering, multiple style elements, and whether namespace maps leak between style elements. Validate default namespace reset (`@namespace ""`) and escaped/unquoted URL parsing. Ensure malformed `@namespace` statements do not consume later rules and test namespace resolution through full stylesheet collection.
+
+## L401 — CSS namespace scope and ordering (2026-12-16)
+
+Extended unquoted `url(...)` namespace URI decoding to accept escaped whitespace while rejecting raw whitespace and invalid URL characters. Added integration regressions confirming namespace declarations are isolated per `<style>` element, late `@namespace` declarations do not retroactively bind subsequent qualified selectors, and an empty default namespace maps type/universal selectors to no namespace. Tests remain grouped in color_test.go; no new test file was created. Go tests, gofmt, vet, and browser differential validation remain unexecuted.
+
+### Next increment L402
+
+Audit namespace-aware selector matching end-to-end against XML expanded names: ensure element and attribute namespace matching uses namespace URI plus local name consistently, test default namespace exclusion from attributes, and verify `xml`/`xmlns` reserved namespace edge cases. Include escaped identifiers and wildcard namespace cases through actual stylesheet matching, not only helper-level tests.
