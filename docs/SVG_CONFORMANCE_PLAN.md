@@ -3389,3 +3389,22 @@ Added tests for named result chains, default inputs, forward/unresolved referenc
 This graph is deliberately not wired to pixel-bound propagation or allocation. The next step is to attach per-edge requested output regions and propagate them backwards through primitive-specific influence functions, unioning multi-input requirements and clipping only after explicit primitive/filter subregions are modeled.
 
 Status: source and tests committed directly to `main`; Go test execution remains pending. Destination-sized Filter intermediate allocations remain unchanged.
+
+
+### L264 — reverse primitive input-region propagation (2026-12-16)
+
+Extended dependency edges with their input slot (`in`, `in2`, or `merge`) so spatial analysis can distinguish the primary image from secondary displacement/blend/composite inputs.
+
+Added `svgFilterRequiredPrimitiveInputRegions`, an analysis-only reverse walk that:
+- Starts with a requested output rectangle for a selected primitive.
+- Propagates through earlier named-result producers in reverse execution order.
+- Applies existing primary-input influence bounds for supported primitives, including offset, blur, morphology, convolution, displacement primary input, and drop shadow.
+- Uses pointwise output-coordinate requirements for feBlend/feComposite inputs and feMergeNode inputs.
+- Uses the displacement secondary-input bounds for feDisplacementMap `in2`.
+- Unions multiple consumer requirements at shared producers.
+- Retains external source requirements under key `-1` (the current API aggregates built-in source kinds).
+- Returns `ok=false` for primitives/slots without a proven finite local bound, requiring conservative full-region fallback.
+
+Tests cover an offset → blur → blend chain, external SourceGraphic bounds, unsupported primitive fallback, and input-independent feFlood. This remains analysis-only: no renderer allocation or clipping behavior changes. Primitive Subregion and Filter Region clipping are still not incorporated, so destination-sized intermediate allocations remain mandatory.
+
+Status: source/tests committed directly to `main`; Go tests have not been run. Next: model primitive subregion clipping and filter-region clipping as separate stages, then validate nested filter/group transforms before considering allocation changes.
