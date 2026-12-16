@@ -7672,3 +7672,14 @@ L511 implementation update: unified marker shorthand and longhand selection in `
 - Run focused and full Go tests plus independent browser/reference-renderer comparisons.
 
 Status: planned before implementation; CI runner errors remain deferred.
+
+
+L512 implementation update: audited marker viewport setup, viewBox mapping, preserveAspectRatio mapping, clipping, and reference-coordinate resolution. Existing coverage already exercises percentage viewport dimensions, viewBox meet/slice/none, nested affine transforms, overflow visibility/default clipping, and descendant filter/mask/clip composition. Fixed a concrete gap in `markerReferenceCoordinate`: absolute CSS length units are now converted to CSS reference pixels before viewBox mapping (`px`, `in`, `cm`, `mm`, `pt`, `pc`). Extended the existing keyword/reference-coordinate test table; no new test file. Font-relative `em`/`ex` values still require a proper computed font-size model and remain open. Runtime tests are unexecuted.
+
+## L513 — Marker computed lengths and inherited context
+
+- Trace SVG2 computed-value behavior for `refX`/`refY`, including font-relative units and CSS-wide keywords.
+- Audit `markerWidth`/`markerHeight` and `markerUnits` invalid-value handling without silently changing established error behavior.
+- Verify context-fill/context-stroke, currentColor, and inherited style through nested marker/use instances.
+- Add regressions to `marker_test.go` only.
+- Run focused/full Go tests and browser/reference-renderer comparisons; keep CI runner failures non-blocking.
