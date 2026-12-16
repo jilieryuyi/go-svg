@@ -263,10 +263,14 @@ func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget
 	}
 	x := svgViewportLength(svgGeometryProperty(n, "x"), 0, viewportWidth, fontSize, rootFontSize)
 	y := svgViewportLength(svgGeometryProperty(n, "y"), 0, viewportHeight, fontSize, rootFontSize)
-	w := svgViewportLength(svgGeometryProperty(n, "width"), 0, viewportWidth, fontSize, rootFontSize)
-	h := svgViewportLength(svgGeometryProperty(n, "height"), 0, viewportHeight, fontSize, rootFontSize)
-	if w < 0 || h < 0 { return errors.New("negative SVG image dimensions") }
-	if !svgImageDimensionIsAuto(svgGeometryProperty(n, "width")) && w == 0 || !svgImageDimensionIsAuto(svgGeometryProperty(n, "height")) && h == 0 { return nil }
+	rawWidth, rawHeight := svgGeometryProperty(n, "width"), svgGeometryProperty(n, "height")
+	widthAuto := svgImageDimensionIsAuto(rawWidth) || svgDimensionIsNegative(rawWidth, viewportWidth, fontSize, rootFontSize)
+	heightAuto := svgImageDimensionIsAuto(rawHeight) || svgDimensionIsNegative(rawHeight, viewportHeight, fontSize, rootFontSize)
+	w := svgViewportLength(rawWidth, 0, viewportWidth, fontSize, rootFontSize)
+	h := svgViewportLength(rawHeight, 0, viewportHeight, fontSize, rootFontSize)
+	if widthAuto { w = 0 }
+	if heightAuto { h = 0 }
+	if !widthAuto && w == 0 || !heightAuto && h == 0 { return nil }
 	if math.IsNaN(opacity) || math.IsInf(opacity, 0) {
 		return errors.New("non-finite opacity on SVG image")
 	}
