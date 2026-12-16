@@ -3624,4 +3624,14 @@ Planned work: combine automatic radii correction (lambda greater than one) with 
 
 Add grouped tests to path_parser_test.go and retain the existing point-budget and exact-endpoint assertions. Avoid new test files and avoid fixtures whose input coordinates erase the minor-axis component. Change production code only if these combined cases expose a discrepancy.
 
-Status: **Planned**. L504 parser integration cases are committed but unverified.
+Added TestCorrectArcRadiiAcrossExtremeEccentricity to verify ordinary correction and log-domain correction when the unscaled endpoint/radius quotient overflows, including the zero-minor-chord boundary. The test checks finite positive corrected radii, a corrected endpoint lambda no greater than one, and a common multiplicative correction factor in log space. Added TestArcToPointsAfterExtremeEccentricityRadiusCorrection for all large-arc/sweep combinations, finite tessellation output, and exact endpoint preservation.
+
+Status: **Implemented — unverified**. gofmt, focused tests, full Go suite, go vet, and independent SVG 2 renderer comparison remain outstanding.
+
+## SVG arc endpoint tangent consistency after automatic radius correction — L506
+
+Planned work: verify that marker tangent calculation and path tessellation derive the same corrected ellipse geometry for extreme eccentricity, including the log-domain correction path. Compare endpoint tangent directions with an independent ellipse derivative computed from the corrected radii, across both endpoints and all large-arc/sweep combinations. Include a zero minor-axis chord and a nonzero representable minor-axis chord. Confirm that rotation is applied exactly once and that tangent vectors remain finite and nonzero when the geometry is well-defined.
+
+Keep the tests grouped in marker_test.go, reusing the existing independent tangent oracle patterns. No new test files. Make production changes only for a demonstrated mismatch between tessellated arc geometry and marker orientation.
+
+Status: **Planned**. L505 radius-correction and tessellation regressions are committed but unverified.
