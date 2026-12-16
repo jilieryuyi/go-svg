@@ -3607,3 +3607,12 @@ Production change: added `validUseViewportDimensionOverride` and applied it when
 Regression test: `TestUseSymbolNegativeDimensionsAreIgnoredAndSymbolDefaultsRemain`, covering negative width and negative height independently. Test source and implementation are committed but unexecuted. Length units beyond supported numeric/percentage parsing still need dedicated coverage.
 
 Next: add percentage use-level overrides (including negative percentage rejection) and nested viewport reference-basis cases; execute the focused tests.
+
+
+### L285 — percentage use dimensions resolve once (2026-12-16)
+
+Production change: `nestedSVGViewportMatrix` now consumes the viewport width/height already resolved by `nestedSVGViewportSizeInParent`, instead of parsing the same percentage values again against the intermediate dimensions. This avoids double percentage scaling for instantiated symbols and applies consistently to nested SVG viewport sizing.
+
+Regression test: `TestUseSymbolPercentageOverridesResolveOnceAndNegativePercentagesAreIgnored`. It checks 50% use width/height against a 16×8 parent viewport and verifies negative percentage overrides are ignored in favor of the symbol's 4×2 defaults.
+
+The changes are committed but unexecuted. Run the focused symbol/use and nested-SVG viewport suites before treating percentage sizing as verified.
