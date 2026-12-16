@@ -9605,3 +9605,23 @@ Acceptance: nested SVG viewport geometry uses computed CSS values consistently w
 4. Reuse existing embedded raster fixtures/data URIs and avoid introducing new test files or duplicate image fixtures.
 
 Acceptance: SVG image geometry properties resolve computed CSS custom-property values without changing resource decoding, viewport percentage bases, or image allocation accounting. Runtime and independent-renderer validation remain required.
+
+
+### L684 progress — SVG image geometry CSS custom-property substitution (2026-12-17)
+
+- Updated the shared `svgGeometryProperty` resolver to substitute custom properties after CSS cascade selection. This covers SVG image geometry and the basic-shape / reference geometry call sites that share the same helper.
+- Invalid-at-computed-value `var()` expressions now use the geometry property's existing initial-value fallback instead of reviving a superseded presentation attribute.
+- Added a grouped render/bounds regression in the existing `image_element_test.go` for inherited custom properties, nested fallback, x/y/width/height resolution, and image-boundary pixel probes.
+- No new test file was created. Source commits: `7399201` and `b38ebcf`.
+
+**Status: source committed, not executed.** Focused/full Go tests, vet, and independent renderer comparison remain pending.
+
+## Next phase — L685: CSS custom-property geometry cross-module audit
+
+1. Audit every `svgGeometryProperty` caller (basic shapes, image, use, and geometry-bound prepasses) for consistent computed-value substitution and viewport context.
+2. Add compact cross-module render regressions for variable-backed basic-shape coordinates/radii and `use` x/y placement, grouped in existing module test files.
+3. Verify geometry bounds and raster output use identical resolved values, including inherited custom properties and invalid/cyclic fallback.
+4. Preserve percentage reference bases and font-relative length handling; do not broaden CSS variable behavior to unrelated XML attributes or unsupported CSS grammar.
+5. Keep tests consolidated in existing test files. No new per-case files; runtime and independent-renderer validation remain required.
+
+Acceptance: all existing SVG geometry call sites that use the shared property resolver agree on computed CSS custom-property values in both measurement and rendering.
