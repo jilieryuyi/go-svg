@@ -3228,10 +3228,10 @@ func markerCascadeProperty(n *svgNode, key, inherited string) string {
    if better { best = candidate{value:value, important:important, layer:layer, layerRank:layerRank, origin:origin, ids:ids, classes:classes, types:types, ruleOrder:ruleOrder, declarationOrder:declarationOrder, found:true} }
   }
   // Presentation attributes are author hints with zero specificity.
-  if value, ok := n.attrs[key]; ok { consider(value, false, "\x00presentation", -1, 0, 0, 0, 0, 0, 0) }
-  if value, ok := n.attrs["marker"]; ok { consider(value, false, "\x00presentation", -1, 0, 0, 0, 0, 0, 1) }
+  if value, ok := n.attrs[key]; ok { consider(value, false, "\x00unlayered", 1<<30, 0, 0, 0, 0, -1, 0) }
+  if value, ok := n.attrs["marker"]; ok { consider(value, false, "\x00unlayered", 1<<30, 0, 0, 0, 0, -1, 1) }
   for _, rule := range rules {
-   if excludedLayers[rule.layer] || !matchCSSSelector(n, rule.selector) { continue }
+   layer := rule.layer; if layer == "" { layer = "\x00unlayered" }; if excludedLayers[layer] || !matchCSSSelector(n, rule.selector) { continue }
    for _, property := range []string{key, "marker"} {
     value, ok := rule.declarations[property]; if !ok { continue }
     important := rule.important[property]
@@ -3245,7 +3245,7 @@ func markerCascadeProperty(n *svgNode, key, inherited string) string {
   for _, declaration := range splitCSSDeclarations(stripCSSComments(n.attrs["style"])) {
    property, rawValue, ok := splitCSSPropertyValue(declaration); if !ok { inlineOrder++; continue }
    name, ok := decodeCSSPropertyName(property); if !ok { inlineOrder++; continue }
-   if name == key || name == "marker" {
+   if (name == key || name == "marker") && !excludedLayers["\x00unlayered"] {
     value, important := stripCSSImportantDeclaration(rawValue)
     rank := 1<<30; if important { rank = -1 }
     consider(value, important, "\x00unlayered", rank, 2, 0, 0, 0, 0, inlineOrder)
@@ -3259,7 +3259,7 @@ func markerCascadeProperty(n *svgNode, key, inherited string) string {
   case "initial": return "none"
   case "revert": return inherited // No lower-origin marker source is currently modeled.
   case "revert-layer":
-   if best.layer == "\x00presentation" || best.layer == "" || excludedLayers[best.layer] { return inherited }
+   if best.layer == "" || excludedLayers[best.layer] { return inherited }
    excludedLayers[best.layer] = true
    continue
   default: return value
@@ -3647,9 +3647,9 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 	s.nonScalingStroke = false
 	property := func(key string) (string, bool) { return styleProperty(n,key) }
 	if value, ok := property("font-size"); ok { if strings.EqualFold(value,"initial") { s.fontSize=16 } else if !strings.EqualFold(value,"inherit") && !strings.EqualFold(value,"unset") { s.fontSize=computedFontSizeWithRoot(value,parent.fontSize,rootComputedFontSize(n)) } }
-	s.markerStart = computedMarkerProperty(n, "marker-start", parent.markerStart)
-	s.markerMid = computedMarkerProperty(n, "marker-mid", parent.markerMid)
-	s.markerEnd = computedMarkerProperty(n, "marker-end", parent.markerEnd)
+	s.markerStart = computedMarkerProperty(n, "marker-start", parent.markerStart, parent.customPropertyFallback)
+	s.markerMid = computedMarkerProperty(n, "marker-mid", parent.markerMid, parent.customPropertyFallback)
+	s.markerEnd = computedMarkerProperty(n, "marker-end", parent.markerEnd, parent.customPropertyFallback)
 	if value, ok := property("color"); ok {
 		if strings.EqualFold(value, "initial") { s.currentColor = color.Black
 		} else if !strings.EqualFold(value, "inherit") && !strings.EqualFold(value, "unset") {
