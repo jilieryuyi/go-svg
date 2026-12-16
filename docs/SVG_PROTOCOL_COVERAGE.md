@@ -4190,3 +4190,14 @@ Added a failure-path integration regression: a malformed transform in a Marker c
 - No new test file or production code change was needed.
 
 **Status: source committed, not executed.** Failure/retry and explicit cache cleanup assertions are carried into L633.
+
+
+### L678 progress — Pattern/Marker/Filter failure cleanup and retry (2026-12-17)
+
+- Added `TestPatternMarkerFilterFailureReleasesCacheAndAllowsRetry` in the existing `marker_test.go`.
+- The fixture reaches Pattern-backed Marker painting before the host Filter fails to resolve a same-document `feImage`.
+- Checks failed-render cleanup for Filter/Mask stacks, render-wide reference scopes, temporary pixels, and active Pattern build markers.
+- Repairs the same parsed tree's `feImage` href and retries with the same render budget; checks the Pattern-backed Marker pixel and cache-close pixel accounting.
+- No new test file or production change.
+
+**Status: source committed, not executed.** Next strengthen completed-cache-entry invariants and sibling isolation.
