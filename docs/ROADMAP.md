@@ -7620,3 +7620,16 @@ L507 implementation update: SVG 2 specifies circle and ellipse equivalent paths 
 - Execute focused and full Go tests, then compare key cases with a browser/reference SVG renderer.
 
 Status: planned before next implementation. CI runner errors remain deferred.
+
+
+L508 implementation update: added inherited `markerProperty` resolution in `marker.go`. It resolves marker-start/mid/end on the current element, falls back to the SVG 2 `marker` shorthand, and walks ancestors for inherited values; `inherit`/`unset` continue up the tree and `initial` resolves to `none`. Added `TestRenderMarkerShorthandAndInheritance` in `marker_test.go` for presentation shorthand, stylesheet shorthand on an ancestor, child longhand override, and child shorthand override. No new test file. Remaining L508 work: verify shorthand/longhand cascade ordering when both are declared on the same element, coincident marker paint order, and tangent behavior under transforms. Runtime tests remain unexecuted.
+
+## L509 — Marker declaration cascade and coincident vertex ordering
+
+- Resolve shorthand versus longhand cascade precedence across presentation attributes, stylesheet specificity/source order/`!important`, and inline declarations.
+- Add explicit pixel-level overlap tests for marker-start, marker-mid, and marker-end painting order at a shared closed-path seam and repeated vertices.
+- Verify inherited marker values across nested groups and `<use>` shadow instances.
+- Keep tests consolidated in `marker_test.go`; production changes only for reproduced mismatches.
+- Run focused/full Go tests and browser/reference-renderer comparisons.
+
+Status: planned before next implementation; CI runner errors remain deferred.
