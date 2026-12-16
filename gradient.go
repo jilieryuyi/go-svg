@@ -4,8 +4,8 @@ import (
 	"image"
 	"image/color"
 	"math"
-	"strings"
 	"strconv"
+	"strings"
 	"unicode/utf8"
 )
 
