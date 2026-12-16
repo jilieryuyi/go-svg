@@ -6011,3 +6011,10 @@ Next: add zero-size and percentage override cases, then execute the focused symb
 Added `TestUseSymbolZeroWidthOrHeightDisablesInstanceRendering` to `use_symbol_geometry_size_override_test.go`. The fixture checks independent zero-width and zero-height use instances, both of which must render no pixels, alongside a default-sized control instance that must remain visible.
 
 The test is authored but unexecuted. Negative use dimensions are intentionally excluded from this increment because SVG 2 specifies that negative width/height values are invalid and ignored, whereas zero disables rendering. Next: add explicit negative-value fallback tests and correct the instance sizing path if they expose suppression instead of ignoring the invalid value.
+
+
+### SVG protocol increment — L284 negative use dimension override fallback
+
+Updated the symbol instantiation path so negative or malformed use-level width/height values are not copied onto the referenced symbol viewport; the symbol's own geometry dimension remains in effect. Added `TestUseSymbolNegativeDimensionsAreIgnoredAndSymbolDefaultsRemain` to check independent negative width and height overrides against visible symbol-default-sized instances.
+
+This follows SVG 2's rule that negative use width/height values are invalid and ignored, unlike zero values which disable rendering. The implementation and regression test are committed but not executed. Unit parsing beyond the engine's currently supported numeric/percentage forms remains an open compatibility item.
