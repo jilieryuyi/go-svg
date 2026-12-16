@@ -7127,3 +7127,8 @@ Added a rendering regression for marker-start, marker-mid, and marker-end at the
 ## 2026-12-16 — L424 closed-path marker orientation
 
 Added markerOrientation tests for closed-path start/end vertices with a zero-length closing segment, auto-start-reverse, and a regular closed corner. The tests assert wrapped tangent lookup and corner bisecting. No production change; tests remain unexecuted.
+
+
+## 2026-12-16 — L425 all-zero closed path orientation
+
+Added orientation regression cases for an all-zero closed line path and a closed path containing a fully degenerate cubic curve. All vertices use the positive-X fallback for auto, while auto-start-reverse at the start uses 180 degrees. Tests not executed.
