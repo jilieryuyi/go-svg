@@ -4041,8 +4041,16 @@ The shared isolated-container opacity path now includes `a` elements. Regression
 
 ## General conditional-processing gate (2026-12-17)
 
-Conditional eligibility is evaluated at the common rendered-node entry point and for the root SVG, not only while selecting `<switch>` children. A present `requiredExtensions` currently evaluates false because no extension URI is advertised. `systemLanguage` checks all listed tags against preferred languages; matching is ASCII case-insensitive and accepts equality or a preferred-language prefix followed by a hyphen in the candidate tag. Preferred tags are not automatically truncated. This is still not full BCP 47 syntax validation or extension registry support.
+Conditional eligibility is evaluated at the common rendered-node entry point and for the root SVG, not only while selecting `<switch>` children. A present `requiredExtensions` is parsed as an all-of list of space-separated URI tokens; empty values are false. Since no extension URI is registered as implemented, all present values currently evaluate false. `systemLanguage` checks all listed tags against preferred languages; matching is ASCII case-insensitive and accepts equality or a preferred-language prefix followed by a hyphen in the candidate tag. Preferred tags are not automatically truncated. This is still not full BCP 47 syntax validation or extension registry support.
 
 ## BCP 47 syntax validation and systemLanguage matching correction (2026-12-17)
 
 Language tags are syntax-checked against the BCP 47 grammar before matching. Supported forms include language/extlang, script, region, variants, extensions, private-use tags, and grandfathered tags. Malformed tags, duplicate variants, and duplicate extension singletons do not match. Matching follows SVG 2: a user-preferred tag must equal a candidate tag or be its hyphen-delimited prefix. A user preference `en-US` therefore does not match candidate `en`; callers who want broad fallback should explicitly include `en` in `Options.Languages`. The validator checks syntax, not registry status or canonicalization.
+
+## `<use>` and conditional processing (2026-12-17)
+
+SVG 2 conditional processing does not prevent an element from being successfully referenced via `<use>`. The renderer therefore removes only the referenced instance root's `systemLanguage` and `requiredExtensions` tests when creating the use instance. Conditions on descendants remain active. Direct rendering and root SVG processing continue to evaluate their own conditional attributes.
+
+## `requiredExtensions` URI list semantics (2026-12-17)
+
+The evaluator tokenizes the value using SVG/HTML ASCII whitespace and requires every URI token to be present in the supplied capability set. Empty or whitespace-only values evaluate false. The renderer currently supplies an empty capability set because it has no implemented extension handlers; it does not claim support for arbitrary caller-provided extension names.
