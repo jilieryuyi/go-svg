@@ -470,3 +470,14 @@ Status: regression authored; gofmt, focused/full Go tests, vet, and independent 
 ### Next increment L491
 
 Audit the actual path-geometry tangent arrays produced for cubic and quadratic curves at zero-length boundaries, including coincident control points and a zero-length segment adjacent to a non-zero curve. Verify that parser-generated incoming/outgoing vectors agree with the SVG 2 segment-direction rules, not merely the markerOrientation fallback logic. Keep all cases in `marker_test.go` and change production code only when a concrete mismatch is demonstrated.
+
+
+## L491 — Parser-generated curve tangents around zero-length segments (2026-12-17)
+
+Extended the marker directionality audit from the orientation resolver to the actual tangent metadata emitted by parsePath. Added TestMarkerOrientationUsesParserCurveTangentsAcrossZeroLengthSegments to the existing marker_test.go. Its grouped cases cover zero-length cubic and quadratic segments at an open-subpath start, an interior zero-length cubic between non-zero line segments, and a non-zero cubic whose coincident control points require endpoint-direction fallback. The assertions pass the parser-produced vertices/incoming/outgoing arrays directly into markerOrientation, so they exercise the parser-to-marker contract rather than hand-built tangent vectors.
+
+No production change was made: the audit has only established the intended expectations in source tests. Status: authored but unverified; gofmt, focused/full Go tests, vet, and independent renderer comparison remain outstanding.
+
+### Next increment L492
+
+Audit zero-length elliptical arc commands and degenerate arc parameters at marker vertices. Confirm the parser preserves the required zero-length vertex while leaving tangent metadata undefined for inheritance, and that SVG arc fallback cases (rx=0, ry=0, coincident endpoints) produce the correct line or omitted-segment behavior. Keep all cases in marker_test.go and existing path tests; do not add a new test file.
