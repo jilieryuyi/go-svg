@@ -7295,3 +7295,11 @@ No new test file or production change. Status: authored, not executed. Next: rev
 Added `TestSVGCompactSmoothCommandRejectsMalformedArguments` to the existing `path_parser_test.go`. It checks that `T` and `S` reject doubled commas, commas immediately after command letters, trailing commas, and incomplete coordinate/control-point groups.
 
 No new test file or production change. Status: authored, not executed; confirm that each rejection matches SVG path-data grammar and that parser errors remain deterministic. Next: run focused parser/Marker tests when repository access is available, then use any failures to correct implementation rather than weakening conformance assertions.
+
+## 2026-12-16 — L462 compact numeric separators and Marker equivalence
+
+Added focused coverage to the existing consolidated test files:
+- `path_parser_test.go`: adjacent signed coordinates, fractional values, exponent notation, comma-wsp, and mixed absolute/relative smooth commands are compared with equivalent spaced paths.
+- `marker_test.go`: compact signed/fractional/exponent path data is compared against spaced equivalents with automatic Start/Mid/End Marker orientation.
+
+No new test file or production change. Status: authored, not executed. Next: cover mixed absolute/relative `T` and `S` sequences with repeated parameter groups, then test command-family transitions that must clear the previous smooth-control point.
