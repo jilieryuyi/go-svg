@@ -6079,6 +6079,13 @@ func computedPreserveAspectRatio(n *svgNode) (string, error) {
 	const initial = "xMidYMid meet"
 	value, ok := styleProperty(n, "preserveAspectRatio")
 	if !ok { return initial, nil }
+	// preserveAspectRatio is a presentation property, so CSS custom properties
+	// are substituted at computed-value time just like other CSS declarations.
+	// An unresolved or cyclic var() makes this non-inherited property invalid at
+	// computed-value time; its unset behavior is therefore the initial value.
+	resolved, resolveErr := resolveCSSVariables(n, value)
+	if resolveErr != nil { return initial, nil }
+	value = resolved
 	keyword := strings.TrimSpace(value)
 	// CSS-wide keywords are identifier tokens too; decode escapes before matching.
 	if decoded, valid := decodeCSSPropertyName(keyword); valid {
