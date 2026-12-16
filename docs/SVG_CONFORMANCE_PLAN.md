@@ -3627,3 +3627,12 @@ Regression test: `TestUseSymbolPercentageXAndYResolveAgainstContainingViewport` 
 The change and test are committed but not executed. SVG 2 states that use x/y add a translate transform and that viewport percentages are measured in the nearest ancestral viewport's user coordinate system. CSS geometry-property cascade and nested viewport/viewBox cases remain open.
 
 Next: add nested SVG + non-default viewBox tests for percentage use x/y and verify viewport-scope propagation.
+
+
+### L287 — use percentage positioning in nested viewports (2026-12-16)
+
+Added `TestUsePercentagePositionUsesNearestNestedSVGViewBox`. A nested SVG has an 8×4 viewport and a 16×8 viewBox; a symbol use instance at x=50%, y=50% should resolve those percentages in the nested viewport's user coordinate system before the nested viewBox transform is applied. Pixel assertions check the expected lime region and transparent exterior points.
+
+The fixture is committed but not executed. Non-zero viewBox origins, rotated/skewed nested viewport transforms, and CSS geometry-property cascade remain open.
+
+Next: add non-zero viewBox-origin and transformed nested viewport percentage-position cases.
