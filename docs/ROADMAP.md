@@ -8311,4 +8311,13 @@ Status: production code, tests, README, and protocol documentation committed on 
 
 Status: source-level regression committed on main. Runtime Go tests, `go vet ./...`, and reference-renderer comparisons remain pending; this stage is not runtime-verified.
 
-Next: L572 — filter primitive subregion percentage basis and transformed-coordinate clipping audit. Verify SVG 1.1/SVG 2 percentage resolution for explicit primitive x/y/width/height, the special default subregion behavior, rotated/skewed targets, and clipping against both primitive and filter regions. Keep additions in `filter_test.go` and change production behavior only for a demonstrated normative mismatch.
+## L572 — filter primitive percentage transforms and clipping (2026-12-16)
+
+- Audited the existing `svgFilterPrimitiveRegion` percentage basis: `userSpaceOnUse` percentages resolve against active viewport extents, while `objectBoundingBox` percentages remain target-relative.
+- Added grouped `filter_test.go` coverage proving `userSpaceOnUse` percentage rectangles are transformed through all four corners for quarter-turn and skew/non-uniform-scale transforms.
+- Added a transformed-region clipping case proving the resolved device-space bounds are intersected with the filter region.
+- Existing tests continue to cover non-zero viewBox origins, fractional percentages, negative coordinates, objectBoundingBox percentages, and partial-attribute defaults from input subregions. No production change was justified by this audit; no new test file was created.
+
+Status: source-level regressions committed on main. Runtime Go tests, `go vet ./...`, and reference-renderer comparisons remain pending; this stage is not runtime-verified.
+
+Next: L573 — filter primitive subregion default inheritance under transformed partial attributes. Exercise omitted x/y/width/height independently and in combinations under rotation, skew, nested transforms, named-result input unions, and empty/disjoint producer subregions. Preserve the four-corner inverse mapping and fail-closed behavior for singular transforms; keep tests grouped in `filter_test.go`.
