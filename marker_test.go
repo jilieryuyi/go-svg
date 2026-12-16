@@ -3841,3 +3841,18 @@ func TestRenderMarkerAutoAllZeroLengthPathMatchesZeroAngle(t *testing.T) {
 	explicit := renderAsymmetricMarkerOrientationFixture(t, path, "marker-start", "0deg")
 	assertMarkerImagesEqual(t, auto, explicit, "auto orientation on an all-zero-length path")
 }
+
+
+// L488 — SVG 2 defines the exact reversal fallback as the incoming direction.
+func TestRenderMarkerAutoReversalUsesIncomingDirection(t *testing.T) {
+	path := "M8 12 L16 12 L8 12"
+	auto := renderAsymmetricMarkerOrientationFixture(t, path, "marker-mid", "auto")
+	incoming := renderAsymmetricMarkerOrientationFixture(t, path, "marker-mid", "0deg")
+	assertMarkerImagesEqual(t, auto, incoming, "auto at exact 180-degree reversal uses incoming direction")
+}
+
+func TestRenderMarkerAutoMultipleRepeatedVerticesKeepDirection(t *testing.T) {
+	withRepeatedVertices := renderAsymmetricMarkerOrientationFixture(t, "M8 12 L8 12 L8 12 L20 12", "marker-mid", "auto")
+	singleRepeatedVertex := renderAsymmetricMarkerOrientationFixture(t, "M8 12 L8 12 L20 12", "marker-mid", "auto")
+	assertMarkerImagesEqual(t, withRepeatedVertices, singleRepeatedVertex, "multiple zero-length vertices inherit the same eastward direction")
+}
