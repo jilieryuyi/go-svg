@@ -2824,3 +2824,40 @@ func TestSVGPathNumberSeparatorsAndExponents(t *testing.T) {
 		})
 	}
 }
+
+// L463 — switching curve families clears the unrelated smooth-control point.
+func TestSVGCurveFamilyTransitionsResetSmoothControlPoints(t *testing.T) {
+	tests := []struct { name, shorthand, explicit string }{
+		{
+			name: "cubic then quadratic then T",
+			shorthand: "M4 8 C12 32 20 32 28 16 Q36 0 44 16 T60 16",
+			explicit: "M4 8 C12 32 20 32 28 16 Q36 0 44 16 Q44 32 60 16",
+		},
+		{
+			name: "quadratic then cubic then S",
+			shorthand: "M4 40 Q12 8 20 24 C28 40 36 40 44 24 S60 8 68 24",
+			explicit: "M4 40 Q12 8 20 24 C28 40 36 40 44 24 C44 24 60 8 68 24",
+		},
+		{
+			name: "arc then quadratic then T",
+			shorthand: "M4 8 A12 8 0 0 1 28 16 Q36 32 44 16 T60 16",
+			explicit: "M4 8 A12 8 0 0 1 28 16 Q36 32 44 16 Q44 0 60 16",
+		},
+		{
+			name: "line then cubic then S",
+			shorthand: "M4 8 L20 16 C28 32 36 32 44 16 S60 0 68 16",
+			explicit: "M4 8 L20 16 C28 32 36 32 44 16 C52 0 60 0 68 16",
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := parsePath(tc.shorthand)
+			if err != nil { t.Fatalf("parse shorthand: %v", err) }
+			want, err := parsePath(tc.explicit)
+			if err != nil { t.Fatalf("parse explicit: %v", err) }
+			if !reflect.DeepEqual(got, want) {
+				t.Fatalf("curve-family transition retained stale control point: got %#v, want %#v", got, want)
+			}
+		})
+	}
+}
