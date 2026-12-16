@@ -7139,3 +7139,10 @@ Added orientation regression cases for an all-zero closed line path and a closed
 Added a grouped table-driven regression in the existing `marker_test.go`. It covers a closed path whose first segment is zero-length, ensuring the start and leading repeated-coordinate vertex inherit the nearest non-zero closing tangent across the subpath boundary. It also checks `auto-start-reverse` against the reversed wrapped angle. No new test file and no production change in this slice; the existing nearest-tangent logic is the behavior under test.
 
 Validation remains pending: execute the focused marker test and full Go test suite, run gofmt/vet, and compare marker angles with an independent SVG renderer. Next extend the same marker test module with trailing and consecutive zero-length segments in closed paths, then audit marker placement and orientation for degenerate quadratic/arc segments and multi-subpath closed paths. GitHub Actions failures remain outside this work slice as requested.
+
+
+## 2026-12-16 — L427 consecutive leading zero-length segments in closed marker paths
+
+Extended the existing `marker_test.go` marker-orientation matrix with a closed path containing two consecutive zero-length segments at its start. The test checks that each repeated-coordinate vertex remains independently addressable and inherits the same non-zero closing tangent when orientation wraps across the closed subpath boundary. No new test file or production change.
+
+Validation remains pending. Next extend this same module to trailing and interior consecutive zero-length runs, then cover degenerate quadratic and arc segments and verify marker pixel placement (not only computed angles) against a reference renderer. Keep the SVG marker work grouped in `marker_test.go`.
