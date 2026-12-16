@@ -8,6 +8,7 @@ import (
 )
 
 // Source: filter_blend_test.go
+// Source: filter_blend_test.go
 // Source: filter_blend_color_interpolation_test.go
 func TestSVGFilterBlendHonorsColorInterpolation(t *testing.T) {
 	render := func(filterAttrs, primitiveAttrs string) []byte {
@@ -604,5 +605,227 @@ func TestSVGBlendInvalidNoCompositeValueUsesSourceOver(t *testing.T) {
 		if delta > 4 {
 			t.Errorf("channel %d = %d, want %d ± 4 (pixel %#v)", channel, values[channel], want[channel], got)
 		}
+	}
+}
+
+// Source: filter_blend_no_composite_alpha_matrix_test.go
+func TestBlendFilterSurfacesNoCompositeAlphaMatrix(t *testing.T) {
+	modes := []string{"normal", "multiply", "screen", "darken", "lighten"}
+	sourceAlphas := []uint8{64, 128, 255}
+	backdropAlphas := []uint8{0, 64, 128, 255}
+
+	for _, mode := range modes {
+		for _, sourceAlpha := range sourceAlphas {
+			for _, backdropAlpha := range backdropAlphas {
+				name := mode + "/source-" + string(rune('0'+sourceAlpha/64)) + "/backdrop-" + string(rune('0'+backdropAlpha/64))
+				t.Run(name, func(t *testing.T) {
+					a := image.NewRGBA(image.Rect(0, 0, 1, 1))
+					b := image.NewRGBA(image.Rect(0, 0, 1, 1))
+					dst := image.NewRGBA(image.Rect(0, 0, 1, 1))
+					a.Pix = []uint8{filterByte(0.8 * float64(sourceAlpha)), filterByte(0.4 * float64(sourceAlpha)), filterByte(0.2 * float64(sourceAlpha)), sourceAlpha}
+					b.Pix = []uint8{filterByte(0.2 * float64(backdropAlpha)), filterByte(0.6 * float64(backdropAlpha)), filterByte(0.9 * float64(backdropAlpha)), backdropAlpha}
+
+					blendFilterSurfacesNoComposite(dst, a, b, mode)
+
+					if got := dst.Pix[3]; got != sourceAlpha {
+						t.Fatalf("output alpha = %d, want source alpha %d", got, sourceAlpha)
+					}
+					for channel := 0; channel < 3; channel++ {
+						if got := dst.Pix[channel]; got > sourceAlpha {
+							t.Errorf("premultiplied channel %d = %d exceeds retained alpha %d (pixel %v)", channel, got, sourceAlpha, dst.Pix)
+						}
+					}
+					if backdropAlpha == 0 {
+						for channel := 0; channel < 4; channel++ {
+							if got, want := dst.Pix[channel], a.Pix[channel]; got != want {
+								t.Errorf("transparent-backdrop channel %d = %d, want unchanged source %d", channel, got, want)
+							}
+						}
+					}
+				})
+			}
+		}
+	}
+}
+
+// Source: filter_blend_no_composite_chain_render_test.go
+func TestSVGBlendNoCompositeNamedResultChainingAndRegions(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="6" height="3">
+		<defs>
+			<filter id="chain" filterUnits="userSpaceOnUse" x="0" y="0" width="6" height="3" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+				<feFlood flood-color="red" flood-opacity="0.5" x="1" y="1" width="2" height="1" result="source"/>
+				<feFlood flood-color="blue" flood-opacity="0.5" x="2" y="1" width="2" height="1" result="backdrop"/>
+				<feBlend in="source" in2="backdrop" mode="multiply" no-composite="no-composite" result="first-pass"/>
+				<feBlend in="first-pass" in2="backdrop" mode="screen" no-composite="no-composite"/>
+			</filter>
+		</defs>
+		<rect width="6" height="3" fill="white" filter="url(#chain)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 6, Height: 3})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+
+	// The first no-composite blend is named and consumed by the next
+	// primitive. The final primitive must retain the first input's alpha
+	// and must not expand into the backdrop-only part of the region.
+	for y := 0; y < 3; y++ {
+		for x := 0; x < 6; x++ {
+			got := img.RGBAAt(x, y)
+			switch {
+			case y == 1 && x == 1:
+				if got.A < 124 || got.A > 132 || got.R < 124 || got.R > 132 || got.G > 3 || got.B > 3 {
+					t.Errorf("source-only pixel (%d,%d) = %#v, want half-alpha red", x, y, got)
+				}
+			case y == 1 && x == 2:
+				if got.A < 124 || got.A > 132 {
+					t.Errorf("overlap pixel (%d,%d) alpha = %d, want retained half source alpha", x, y, got.A)
+				}
+			default:
+				if got.A != 0 {
+					t.Errorf("pixel outside chained source region (%d,%d) = %#v, want transparent", x, y, got)
+				}
+			}
+		}
+	}
+}
+
+// Source: filter_blend_no_composite_default_test.go
+func TestSVGBlendNoCompositeOmittedAndEmptyUseSourceOver(t *testing.T) {
+	render := func(attribute string) [4]uint8 {
+		t.Helper()
+		source := `<svg xmlns="http://www.w3.org/2000/svg" width="3" height="3">
+			<defs>
+				<filter id="blend" filterUnits="userSpaceOnUse" x="0" y="0" width="3" height="3" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+					<feFlood flood-color="red" flood-opacity="0.5" x="1" y="1" width="1" height="1" result="source"/>
+					<feFlood flood-color="blue" flood-opacity="0.5" x="1" y="1" width="1" height="1" result="backdrop"/>
+					<feBlend in="source" in2="backdrop" mode="multiply" ` + attribute + `/>
+				</filter>
+			</defs>
+			<rect width="3" height="3" fill="white" filter="url(#blend)"/>
+		</svg>`
+		img, err := Render([]byte(source), Options{Width: 3, Height: 3})
+		if err != nil {
+			t.Fatalf("Render() error = %v", err)
+		}
+		got := img.RGBAAt(1, 1)
+		return [4]uint8{got.R, got.G, got.B, got.A}
+	}
+
+	want := [4]uint8{64, 0, 64, 191}
+	for _, tc := range []struct {
+		name      string
+		attribute string
+	}{
+		{name: "omitted"},
+		{name: "empty", attribute: `no-composite=""`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := render(tc.attribute)
+			for channel := range want {
+				delta := int(got[channel]) - int(want[channel])
+				if delta < 0 {
+					delta = -delta
+				}
+				if delta > 4 {
+					t.Errorf("channel %d = %d, want %d ± 4 (pixel %v)", channel, got[channel], want[channel], got)
+				}
+			}
+		})
+	}
+}
+
+// Source: filter_blend_no_composite_keyword_test.go
+func TestSVGBlendNoCompositeRequiresExactKeyword(t *testing.T) {
+	tests := []struct {
+		name  string
+		value string
+	}{
+		{name: "leading whitespace", value: " no-composite"},
+		{name: "trailing whitespace", value: "no-composite "},
+		{name: "different casing", value: "No-Composite"},
+		{name: "different casing mixed", value: "NO-COMPOSITE"},
+		{name: "unknown keyword", value: "composite"},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			source := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="3" height="3">
+				<defs>
+					<filter id="exact-keyword" filterUnits="userSpaceOnUse" x="0" y="0" width="3" height="3" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+						<feFlood flood-color="red" flood-opacity="0.5" x="1" y="1" width="1" height="1" result="source"/>
+						<feFlood flood-color="blue" flood-opacity="0.5" x="1" y="1" width="1" height="1" result="backdrop"/>
+						<feBlend in="source" in2="backdrop" mode="multiply" no-composite="%s"/>
+					</filter>
+				</defs>
+				<rect width="3" height="3" fill="white" filter="url(#exact-keyword)"/>
+			</svg>`, tc.value)
+
+			img, err := Render([]byte(source), Options{Width: 3, Height: 3})
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+
+			got := img.RGBAAt(1, 1)
+			want := [4]uint8{64, 0, 64, 191}
+			values := [4]uint8{got.R, got.G, got.B, got.A}
+			for channel := range values {
+				delta := int(values[channel]) - int(want[channel])
+				if delta < 0 {
+					delta = -delta
+				}
+				if delta > 4 {
+					t.Errorf("channel %d = %d, want %d ± 4 (pixel %#v)", channel, values[channel], want[channel], got)
+				}
+			}
+		})
+	}
+}
+
+// Source: filter_blend_no_composite_modes_render_test.go
+func TestSVGBlendNoCompositeRenderModes(t *testing.T) {
+	tests := []struct {
+		mode string
+		want [4]uint8
+	}{
+		{"normal", [4]uint8{128, 0, 0, 128}},
+		{"multiply", [4]uint8{64, 0, 0, 128}},
+		{"screen", [4]uint8{128, 0, 64, 128}},
+		{"darken", [4]uint8{64, 0, 0, 128}},
+		{"lighten", [4]uint8{128, 0, 64, 128}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.mode, func(t *testing.T) {
+			source := fmt.Sprintf("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"5\" height=\"3\"><defs><filter id=\"f\" filterUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"5\" height=\"3\" primitiveUnits=\"userSpaceOnUse\" color-interpolation-filters=\"sRGB\"><feFlood flood-color=\"red\" flood-opacity=\"0.5\" x=\"1\" y=\"1\" width=\"3\" height=\"1\" result=\"source\"/><feFlood flood-color=\"blue\" flood-opacity=\"0.5\" x=\"2\" y=\"1\" width=\"3\" height=\"1\" result=\"backdrop\"/><feBlend in=\"source\" in2=\"backdrop\" mode=\"%s\" no-composite=\"no-composite\"/></filter></defs><rect width=\"5\" height=\"3\" fill=\"white\" filter=\"url(#f)\"/></svg>", tc.mode)
+			img, err := Render([]byte(source), Options{Width: 5, Height: 3})
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			for y := 0; y < 3; y++ {
+				for x := 0; x < 5; x++ {
+					got := img.RGBAAt(x, y)
+					if y == 1 && x >= 1 && x < 4 {
+						want := [4]uint8{128, 0, 0, 128}
+						if x >= 2 {
+							want = tc.want
+						}
+						values := [4]uint8{got.R, got.G, got.B, got.A}
+						for channel := range values {
+							delta := int(values[channel]) - int(want[channel])
+							if delta < 0 {
+								delta = -delta
+							}
+							if delta > 4 {
+								t.Errorf("pixel at (%d,%d) channel %d = %d, want %d ± 4 (pixel %#v)", x, y, channel, values[channel], want[channel], got)
+							}
+						}
+						continue
+					}
+					if got.A != 0 {
+						t.Errorf("pixel outside source region at (%d,%d) = %#v, want transparent", x, y, got)
+					}
+				}
+			}
+		})
 	}
 }
