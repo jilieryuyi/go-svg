@@ -2002,3 +2002,48 @@ func TestGradientInheritedStopColorPreservesComputedAlpha(t *testing.T) {
 	want := color.NRGBA{R: 255, A: 64}
 	if got := g.stops[0].col; got != want { t.Fatalf("inherited alpha-bearing stop = %#v, want %#v", got, want) }
 }
+
+
+// L366: CSS Color 4 color() stop colors are converted to the renderer's
+// sRGB output representation before gradient interpolation. Linear-sRGB
+// encoded input must therefore be transfer-encoded, not copied as sRGB bytes.
+func TestGradientStopColorFunctionSRGBAndLinearSRGB(t *testing.T) {
+	fixtures := []struct {
+		name, value string
+		want uint8
+	}{
+		{name: "encoded sRGB", value: "color(srgb 0.5 0.5 0.5)", want: 128},
+		{name: "linear sRGB", value: "color(srgb-linear 0.5 0.5 0.5)", want: 188},
+	}
+	for _, fixture := range fixtures {
+		t.Run(fixture.name, func(t *testing.T) {
+			root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="g">
+				<stop offset="0" stop-color="` + fixture.value + `"/>
+				<stop offset="1" stop-color="black"/>
+			</linearGradient></defs></svg>`))
+			if err != nil { t.Fatal(err) }
+			g := parseGradients(root)["g"]
+			if g == nil || len(g.stops) != 2 { t.Fatalf("gradient stops = %#v", g) }
+			got := g.stops[0].col
+			if got.R != fixture.want || got.G != fixture.want || got.B != fixture.want || got.A != 255 {
+				t.Fatalf("stop-color %q = %#v, want opaque gray %d", fixture.value, got, fixture.want)
+			}
+		})
+	}
+}
+
+// L366: out-of-gamut Display-P3 colors are mapped into the renderer's sRGB
+// output gamut rather than wrapping negative or over-range channels to bytes.
+func TestGradientStopDisplayP3ColorIsMappedIntoSRGBGamut(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="g">
+		<stop offset="0" stop-color="color(display-p3 1 0 0)"/>
+		<stop offset="1" stop-color="black"/>
+	</linearGradient></defs></svg>`))
+	if err != nil { t.Fatal(err) }
+	g := parseGradients(root)["g"]
+	if g == nil || len(g.stops) != 2 { t.Fatalf("gradient stops = %#v", g) }
+	got := g.stops[0].col
+	if got.R < 245 || got.G > 12 || got.B > 12 || got.A != 255 {
+		t.Fatalf("Display-P3 red mapped to sRGB = %#v, want in-gamut red", got)
+	}
+}
