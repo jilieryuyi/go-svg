@@ -891,3 +891,13 @@ L511 semantic correction: author-origin revert on an inherited custom property n
 - This is deliberately not claimed as complete SVG conditional-processing support: language negotiation and a supported-extension registry remain open.
 
 **Status: source, tests, and documentation committed on main; Go test execution pending.**
+
+## L669 — Implement preferred-language matching for switch (2026-12-17)
+
+- Added `Options.Languages`, an ordered list of preferred BCP 47 tags, and propagated it through the render-scoped resource budget so referenced/nested render paths share the same user language profile.
+- Implemented SVG `systemLanguage` matching: ASCII case-insensitive exact match, or preferred language as a hyphen-delimited prefix of a candidate tag. Empty candidate tokens do not match.
+- `switch` now selects the first child whose supported conditional tests pass; `requiredExtensions` remains false when present because the renderer does not advertise extension URI support.
+- Added tests for language-prefix direction, case folding, multiple tags, first matching child, and unconditional fallback.
+- This increment does not claim full BCP 47 validation or `requiredExtensions` support; language tags are matched as supplied.
+
+**Status: source, API, tests, and documentation committed on main; Go test execution pending.**
