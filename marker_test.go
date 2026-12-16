@@ -5712,3 +5712,53 @@ func TestMarkerNestedUseContextStrokePreservesHostPattern(t *testing.T) {
 		t.Fatal("nested-use Marker lost the second host's blue Pattern context-stroke")
 	}
 }
+
+ 
+// L522 — transformed Marker hosts must preserve the coordinate context of
+// host Pattern paints when context-fill is consumed through nested use nodes.
+func TestMarkerTransformedHostPreservesPatternContextFill(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="48">
+		<defs>
+			<pattern id="warm" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse"
+				width="4" height="4" patternTransform="rotate(15)">
+				<rect width="4" height="4" fill="red"/>
+			</pattern>
+			<pattern id="cool" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse"
+				width="4" height="4" patternTransform="rotate(15)">
+				<rect width="4" height="4" fill="blue"/>
+			</pattern>
+			<g id="pattern-shape"><rect width="8" height="8"/></g>
+			<g id="pattern-inner"><use href="#pattern-shape" fill="context-fill"/></g>
+			<g id="pattern-outer"><use href="#pattern-inner" fill="context-fill"/></g>
+			<marker id="pattern-marker" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10"
+				viewBox="0 0 10 10" refX="0" refY="5" orient="0">
+				<use href="#pattern-outer" fill="context-fill"/>
+			</marker>
+		</defs>
+		<g transform="translate(2 1) scale(1.25)">
+			<path d="M4 7 L20 7" fill="url(#warm)" stroke="none" marker-end="url(#pattern-marker)"/>
+			<path d="M4 25 L20 25" fill="url(#cool)" stroke="none" marker-end="url(#pattern-marker)"/>
+		</g>
+	</svg>`)
+	img, err := Render(src, Options{Width: 64, Height: 48})
+	if err != nil {
+		t.Fatalf("Render(transformed Marker host Pattern context-fill): %v", err)
+	}
+	countColor := func(bounds image.Rectangle, want color.NRGBA) int {
+		count := 0
+		for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+			for x := bounds.Min.X; x < bounds.Max.X; x++ {
+				if got := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA); got == want {
+					count++
+				}
+			}
+		}
+		return count
+	}
+	if n := countColor(image.Rect(24, 0, 48, 20), color.NRGBA{R: 255, A: 255}); n == 0 {
+		t.Fatal("transformed Marker lost the first host's red Pattern context-fill")
+	}
+	if n := countColor(image.Rect(24, 20, 48, 48), color.NRGBA{B: 255, A: 255}); n == 0 {
+		t.Fatal("transformed Marker lost the second host's blue Pattern context-fill")
+	}
+}
