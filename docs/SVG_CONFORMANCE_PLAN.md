@@ -5270,3 +5270,13 @@ Status: grouped regression source committed on `main`; runtime and independent r
 - Preserve conservative fallback and do not enable allocation cropping.
 
 Status: grouped regression source committed on `main`; runtime execution and independent renderer validation remain pending.
+
+## L591 — Built-in filter input identity and allocation discovery (2026-12-16)
+
+- Exercise all six built-in input names: `SourceGraphic`, `SourceAlpha`, `BackgroundImage`, `BackgroundAlpha`, `FillPaint`, and `StrokePaint`.
+- Verify the dependency plan preserves the original input name and slot while representing built-in inputs with the external source index.
+- Cross-check `filterNeedsSourceGraphic` for Blend primary inputs and MergeNode inputs: only SourceGraphic/SourceAlpha require the source graphic surface; backdrop and paint inputs must not trigger it.
+- Keep the grouped matrix in the existing `filter_test.go`; no new test file.
+- Retain conservative allocation behavior; do not enable region-based cropping.
+
+Status: grouped regression source committed on `main`; runtime and independent renderer validation remain pending.
