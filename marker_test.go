@@ -11199,8 +11199,15 @@ func TestPatternMarkerFilterFailureReleasesCacheAndAllowsRetry(t *testing.T) {
 		t.Fatalf("failed Pattern/Marker/Filter render leaked state: masks=%v filters=%v scopes=%d pixels=%d",
 			budget.maskStack, budget.filterStack, budget.activeReferenceScopes, budget.usedPixels)
 	}
-	if cache := budget.patternContexts; cache != nil && len(cache.buildingDefinitions) != 0 {
-		t.Fatalf("failed render retained Pattern build markers: %v", cache.buildingDefinitions)
+	if cache := budget.patternContexts; cache != nil {
+		if len(cache.buildingDefinitions) != 0 {
+			t.Fatalf("failed render retained Pattern build markers: %v", cache.buildingDefinitions)
+		}
+		for key, entry := range cache.entries {
+			if entry.tile == nil || entry.bounds != entry.tile.Bounds() || entry.pixels <= 0 || entry.release == nil {
+				t.Fatalf("failed host Filter left an incomplete Pattern cache entry for key %#v: %#v", key, entry)
+			}
+		}
 	}
 
 	var feImage *svgNode
@@ -11256,8 +11263,18 @@ func TestPatternMarkerFilterFailureReleasesCacheAndAllowsRetry(t *testing.T) {
 		t.Fatalf("successful retry leaked state: masks=%v filters=%v scopes=%d pixels=%d",
 			budget.maskStack, budget.filterStack, budget.activeReferenceScopes, budget.usedPixels)
 	}
-	if cache := budget.patternContexts; cache != nil && len(cache.buildingDefinitions) != 0 {
-		t.Fatalf("successful retry retained Pattern build markers: %v", cache.buildingDefinitions)
+	if cache := budget.patternContexts; cache != nil {
+		if len(cache.buildingDefinitions) != 0 {
+			t.Fatalf("successful retry retained Pattern build markers: %v", cache.buildingDefinitions)
+		}
+		if len(cache.entries) == 0 {
+			t.Fatal("successful retry did not retain a completed contextual Pattern tile")
+		}
+		for key, entry := range cache.entries {
+			if entry.tile == nil || entry.bounds != entry.tile.Bounds() || entry.pixels <= 0 || entry.release == nil {
+				t.Fatalf("successful retry published an incomplete Pattern cache entry for key %#v: %#v", key, entry)
+			}
+		}
 	}
 	budget.closePatternContextCache()
 	if budget.usedPixels != 0 {
