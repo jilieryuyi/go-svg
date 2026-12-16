@@ -3196,3 +3196,8 @@ The current Filter Effects editor's draft defines `edgeMode` as `duplicate | wra
 ## L570 — SVG 2 feGaussianBlur mirror edge mode (planned, 2026-12-16)
 
 The current Filter Effects editor's draft also defines `edgeMode="mirror"` for `feGaussianBlur`, with the blur primitive's own default edge mode `none` (distinct from the `feConvolveMatrix` default `duplicate`). Audit the draft semantics and existing Gaussian kernel sampling before implementing; preserve the default clipped/transparent behavior. Add parser, 1D/2D pixel-boundary, alpha/color-space, and single-axis regressions to the existing `filter_test.go`; no new test file. Keep temporary-surface accounting and bounded blur kernels unchanged. This is editor-draft coverage, not an SVG 1.1 or finalized Recommendation claim. Runtime tests and independent-renderer comparison remain pending.
+
+
+## L570 — SVG 2 feGaussianBlur mirror edge mode (planned, 2026-12-16)
+
+The current Filter Effects Level 1 editor's draft defines `feGaussianBlur edgeMode` as `duplicate | wrap | mirror | none`, with initial value `none`; `none` extends with zero RGBA. The published 2018 Recommendation lists only `duplicate | wrap | none`. Implement mirror as editor-draft coverage only, preserving the existing default and all three established modes. Mirror sampling must apply to both separable axes and the one-axis fast path, including non-zero origins and one-pixel bounds. Keep premultiplied alpha, color-interpolation-filters conversions, kernel normalization, and temporary-surface accounting unchanged. Add tests to existing `filter_test.go`, not a new file. Runtime tests and cross-renderer comparison remain pending.
