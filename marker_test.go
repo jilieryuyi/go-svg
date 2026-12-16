@@ -4713,7 +4713,7 @@ func TestRenderMarkerShorthandLonghandCascadeOrder(t *testing.T) {
 		{"stylesheet longhand after shorthand overrides one", `path { marker:none; marker-start:url(#m) }`, "", wantStart},
 		{"important longhand beats later normal shorthand", `path { marker-start:url(#m) !important; marker:none }`, "", wantStart},
 		{"important shorthand beats normal longhand", `path { marker-start:url(#m); marker:none !important }`, "", wantNone},
-		{"higher specificity shorthand beats lower specificity longhand", `#target { marker:none } path { marker-start:url(#m) }`, "", wantStart},
+		{"higher specificity shorthand beats lower specificity longhand", `#target { marker:none } path { marker-start:url(#m) }`, "", wantNone},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -4722,4 +4722,30 @@ func TestRenderMarkerShorthandLonghandCascadeOrder(t *testing.T) {
 			assertMarkerImagesEqual(t, got, want, tt.name)
 		})
 	}
+}
+
+
+// L511 — unresolved marker references and recursive marker references are safely ignored.
+func TestRenderInvalidAndRecursiveMarkerReferences(t *testing.T) {
+	render := func(t *testing.T, defs, attrs string) image.Image {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="24">
+			` + defs + `
+			<path d="M6 12 L26 12" fill="none" stroke="none" ` + attrs + `/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 32, Height: 24})
+		if err != nil { t.Fatalf("Render() defs=%q attrs=%q: %v", defs, attrs, err) }
+		return img
+	}
+	blank := render(t, "", "")
+	for _, value := range []string{`url(#missing)`, `none`, `url("#missing")`} {
+		t.Run("unresolved-or-none-"+value, func(t *testing.T) {
+			got := render(t, "", `marker-start="`+value+`" marker-mid="`+value+`" marker-end="`+value+`"`)
+			assertMarkerImagesEqual(t, got, blank, "unresolved and none marker values do not paint")
+		})
+	}
+	cyclic := render(t, `<defs><marker id="m" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" viewBox="0 0 8 8">
+		<path d="M1 4 L7 4" fill="none" stroke="none" marker-mid="url(#m)"/>
+	</marker></defs>`, `marker-start="url(#m)" marker-mid="url(#m)" marker-end="url(#m)"`)
+	if cyclic == nil { t.Fatal("recursive marker reference returned a nil image") }
 }
