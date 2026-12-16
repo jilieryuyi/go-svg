@@ -6325,3 +6325,8 @@ Status: source and regression commits are present on main. Go tests, gofmt, and 
 Extend the ordinary `image` resource decoder so `image/svg+xml` accepts RFC 2397 percent-encoded payloads as well as strict Base64. Preserve pre-decode size bounds and reserve decoded source bytes against the embedded-SVG render budget before parsing. Keep nested image rejection, reference-cycle checks, and pixel accounting. Regression cases remain in `image_element_test.go`.
 
 Status: implementation and test source committed on main; execution, gofmt, and independent renderer comparison pending. Next: audit default Data URI media type and MIME parameter parsing, then add shared boundary tests for image/feImage.
+
+
+### SVG protocol increment — L331 Data URI MIME metadata
+
+Lock MIME parameter handling, media-type case normalization, Base64 marker case-insensitivity, and RFC 2397 omitted-media-type behavior with regressions in the existing image test module. No production change in this increment. Runtime verification pending.
