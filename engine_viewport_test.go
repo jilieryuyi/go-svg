@@ -1314,3 +1314,50 @@ func TestPreserveAspectRatioCSSWideKeywordsInStylesheet(t *testing.T) {
 		if got := img.RGBAAt(45, 40); got != (color.RGBA{R: 255, A: 255}) { t.Errorf("right-aligned content = %#v, want opaque red", got) }
 	})
 }
+
+
+// L522: nested SVG overflow values clip in the transformed viewport coordinate
+// space. A non-zero viewBox origin and a translated nested viewport make sure
+// clipping is not accidentally applied in the viewBox or untransformed space.
+func TestNestedSVGOverflowClippingValueMatrix(t *testing.T) {
+	tests := []struct {
+		name        string
+		overflow    string
+		wantOutside bool
+	}{
+		{name: "initial hidden", overflow: ""},
+		{name: "explicit hidden", overflow: "hidden"},
+		{name: "clip", overflow: "clip"},
+		{name: "scroll", overflow: "scroll"},
+		{name: "visible", overflow: "visible", wantOutside: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			overflowAttr := ""
+			if tt.overflow != "" {
+				overflowAttr = " overflow=\"" + tt.overflow + "\""
+			}
+			src := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"80\">" +
+				"<svg x=\"10\" y=\"10\" width=\"30\" height=\"20\" viewBox=\"10 20 10 10\" " +
+				"preserveAspectRatio=\"none\" transform=\"translate(5 3)\"" + overflowAttr + ">" +
+				"<rect x=\"10\" y=\"20\" width=\"30\" height=\"10\" fill=\"red\"/>" +
+				"</svg></svg>")
+			img, err := Render(src, Options{Width: 100, Height: 80})
+			if err != nil {
+				t.Fatalf("Render(overflow=%q) error = %v", tt.overflow, err)
+			}
+			inside := img.RGBAAt(30, 20)
+			if inside != (color.RGBA{R: 255, A: 255}) {
+				t.Fatalf("inside transformed viewport pixel = %#v, want opaque red", inside)
+			}
+			outside := img.RGBAAt(50, 20)
+			if tt.wantOutside {
+				if outside != (color.RGBA{R: 255, A: 255}) {
+					t.Fatalf("overflow=%q outside pixel = %#v, want opaque red", tt.overflow, outside)
+				}
+			} else if outside != (color.RGBA{}) {
+				t.Fatalf("overflow=%q outside pixel = %#v, want transparent", tt.overflow, outside)
+			}
+		})
+	}
+}
