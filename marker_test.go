@@ -1426,6 +1426,8 @@ func TestClosedAllZeroLengthPathMarkerOrientationFallback(t *testing.T) {
 	for _, d := range []string{
 		"M4 4 L4 4 Z",
 		"M4 4 C4 4 4 4 4 4 Z",
+		"M4 4 Q4 4 4 4 Z",
+		"M4 4 A0 0 0 0 1 4 4 Z",
 	} {
 		t.Run(d, func(t *testing.T) {
 			paths, err := parsePath(d)
