@@ -6469,3 +6469,7 @@ Nested SVG gradient scopes can now resolve href templates declared outside the n
 ### L356 — nested gradient template-chain coverage
 
 Expanded existing gradient tests for multi-level outer-to-inner href inheritance, local coordinate overrides, and cycle rejection. No new test file. Full render/browser comparison and Go runtime validation remain pending.
+
+### L357 — cross-type gradient href inheritance
+
+Fixed cross-type linear/radial gradient template inheritance to copy only type-appropriate coordinates while retaining shared attributes and stops. Added two tests to the existing gradient test file; no new test file. External-document URL support and runtime/browser validation remain outstanding.
