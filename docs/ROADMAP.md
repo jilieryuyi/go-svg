@@ -7607,3 +7607,16 @@ L506 follow-up implementation: the rounded-rectangle renderer previously passed 
 - Execute focused tests and an independent SVG reference renderer when available; do not claim unexecuted tests pass.
 
 Status: planned before implementation. GitHub CI runner errors remain deferred.
+
+
+L507 implementation update: SVG 2 specifies circle and ellipse equivalent paths as four quarter-ellipse arc segments, starting at 3 o'clock and proceeding clockwise. Replaced the adaptive ellipse polygon used for Marker placement with four semantic arc vertices plus the closing seam and analytic incoming/outgoing tangents. Raster fill/stroke still uses the adaptive polygon. Added `TestRenderCircleEllipseMarkersMatchEquivalentArcPaths` to the existing `marker_test.go`, comparing circle and ellipse against explicit four-arc Paths for marker-start/mid/end and `auto`, `auto-start-reverse`, and fixed-angle orientation. No new test file. Runtime tests remain unexecuted; reference-renderer comparison remains outstanding.
+
+## L508 — Basic-shape semantic vertices and marker shorthand/cascade
+
+- Audit rect/circle/ellipse/polygon/polyline/line against SVG 2 equivalent paths, including zero radii, clamped rounded corners, closure seam, and zero-length segments.
+- Add compact parity tests for `marker` shorthand expansion and inherited marker properties, including CSS overrides and `!important` where supported by the style resolver.
+- Verify marker painting order at coincident start/mid/end vertices and preserve semantic tangent vectors under affine and non-scaling-stroke transforms.
+- Keep all tests in `marker_test.go`; only add production code for demonstrated mismatches.
+- Execute focused and full Go tests, then compare key cases with a browser/reference SVG renderer.
+
+Status: planned before next implementation. CI runner errors remain deferred.
