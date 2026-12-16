@@ -7536,6 +7536,8 @@ func TestMarkerOverflowInvalidValues(t *testing.T) {
 		{name: "invalid stylesheet declaration is ignored", stylesheet: "marker { overflow: sideways; }", markerOverflow: "visible", wantOutsideAlpha: 128},
 		{name: "invalid inline declaration leaves stylesheet value", stylesheet: "marker { overflow: hidden; }", markerStyle: "overflow: sideways", wantOutsideAlpha: 0},
 		{name: "invalid inline declaration leaves presentation value", markerOverflow: "visible", markerStyle: "overflow: sideways", wantOutsideAlpha: 128},
+		{name: "invalid higher-specificity stylesheet declaration is filtered before cascade", stylesheet: "marker { overflow: visible; } #box { overflow: sideways; }", wantOutsideAlpha: 128},
+		{name: "invalid later stylesheet declaration does not mask valid rule", stylesheet: "marker { overflow: visible; } marker { overflow: sideways; }", wantOutsideAlpha: 128},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
