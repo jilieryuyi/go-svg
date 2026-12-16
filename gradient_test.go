@@ -587,3 +587,90 @@ func TestGradientHrefCycleDoesNotPoisonIndependentDefinitions(t *testing.T) {
 		t.Fatalf("independent gradient was affected by unrelated cycle: %#v", independent)
 	}
 }
+
+
+func TestRadialGradientFocalRadiusChangesSampling(t *testing.T) {
+	red := color.NRGBA{R: 255, A: 255}
+	blue := color.NRGBA{B: 255, A: 255}
+	g := &svgGradient{
+		kind: "radialGradient", units: "objectBoundingBox", spread: "pad",
+		cx: .5, cy: .5, fx: .5, fy: .5, r: .5, fr: .2,
+		transform: identity(),
+		stops: []gradientStop{{offset: 0, col: red}, {offset: 1, col: blue}},
+	}
+	bounds := image.Rect(0, 0, 100, 100)
+	inside := color.NRGBAModel.Convert(g.sample(60, 50, bounds, identity())).(color.NRGBA)
+	middle := color.NRGBAModel.Convert(g.sample(85, 50, bounds, identity())).(color.NRGBA)
+	outside := color.NRGBAModel.Convert(g.sample(99, 50, bounds, identity())).(color.NRGBA)
+	if inside != red {
+		t.Fatalf("sample inside focal circle = %#v, want first stop %#v", inside, red)
+	}
+	if middle.R == red.R || middle.B == red.B || middle.A != 255 {
+		t.Fatalf("sample between focal and outer circles = %#v, want an opaque interpolation", middle)
+	}
+	if outside.B <= outside.R {
+		t.Fatalf("sample near outer circle = %#v, want blue-dominant output", outside)
+	}
+}
+
+func TestRadialGradientFocalCircleParameterConcentricAndOffset(t *testing.T) {
+	tests := []struct {
+		name string
+		x, y float64
+		cx, cy, fx, fy float64
+		r, fr float64
+		want float64
+	}{
+		{name: "inside focal circle", x: .1, y: 0, cx: 0, cy: 0, fx: 0, fy: 0, r: .5, fr: .2, want: 0},
+		{name: "between concentric circles", x: .35, y: 0, cx: 0, cy: 0, fx: 0, fy: 0, r: .5, fr: .2, want: .5},
+		{name: "outside outer circle", x: .6, y: 0, cx: 0, cy: 0, fx: 0, fy: 0, r: .5, fr: .2, want: 4.0 / 3.0},
+		{name: "offset focal center", x: .5, y: 0, cx: 0, cy: 0, fx: .1, fy: 0, r: .5, fr: .1, want: .8},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, ok := radialGradientFocalCircleParameter(tt.x, tt.y, tt.cx, tt.cy, tt.fx, tt.fy, tt.r, tt.fr)
+			if !ok || math.Abs(got-tt.want) > 1e-9 {
+				t.Fatalf("focal-circle parameter = %g (ok=%v), want %g", got, ok, tt.want)
+			}
+		})
+	}
+}
+
+func TestRadialGradientFocalRadiusHrefInheritanceAndOverride(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+		<defs>
+			<radialGradient id="base" fr=".2"><stop stop-color="red"/><stop offset="1" stop-color="blue"/></radialGradient>
+			<radialGradient id="inherited" href="#base"/>
+			<radialGradient id="overridden" xlink:href="#inherited" fr=".1"/>
+			<radialGradient id="negative-template" fr="-.1"><stop stop-color="red"/></radialGradient>
+			<radialGradient id="negative-inherited" href="#negative-template"/>
+			<radialGradient id="negative-overridden" href="#negative-template" fr=".05"/>
+		</defs>
+	</svg>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	gradients := parseGradients(root)
+	if got := gradients["inherited"]; got == nil || got.fr != .2 {
+		t.Fatalf("inherited fr = %#v, want .2", got)
+	}
+	if got := gradients["overridden"]; got == nil || got.fr != .1 {
+		t.Fatalf("overridden fr = %#v, want .1", got)
+	}
+	if got := gradients["negative-inherited"]; got == nil || got.fr >= 0 {
+		t.Fatalf("negative template fr was not inherited: %#v", got)
+	}
+	if got := gradients["negative-overridden"]; got == nil || got.fr != .05 {
+		t.Fatalf("valid derived fr did not override negative template value: %#v", got)
+	}
+}
+
+func TestNegativeFocalRadiusRadialGradientRemainsInvalid(t *testing.T) {
+	g := &svgGradient{
+		kind: "radialGradient", units: "userSpaceOnUse", r: 1, fr: -.1,
+		stops: []gradientStop{{offset: 0, col: color.NRGBA{R: 255, A: 255}}},
+	}
+	if got := g.sample(0, 0, image.Rect(0, 0, 1, 1), identity()); got != nil {
+		t.Fatalf("negative focal radius radial gradient = %#v, want nil", got)
+	}
+}
