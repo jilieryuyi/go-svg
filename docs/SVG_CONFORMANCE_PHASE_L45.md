@@ -124,3 +124,6 @@ Added escaped CSS identifier decoding and matching for IDs, classes, and type se
 ## L387 implementation progress — 2026-12-16
 
 Added escaped attribute-name and attribute-value support, including CSS quoted-string escapes and escaped line continuations. Updated attribute-selector scanning to preserve escaped delimiters. Added grouped tests to `color_test.go`; no new test file was created. Go formatting and test commands have not been run.
+
+
+L387 follow-up: malformed attribute identifier tokens with unescaped whitespace are rejected and covered in `color_test.go`.
