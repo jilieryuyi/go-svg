@@ -6816,3 +6816,9 @@ Audited the existing `<use>` rendering path and added a grouped render-level reg
 
 Added a consolidated viewport regression for `<use>`-instantiated symbols, covering absolute and percentage width/height overrides and `viewBox` meet alignment. No production change was made because the current symbol clone path already forwards valid overrides into the nested SVG viewport machinery; this pass adds a concrete regression target before changing semantics. Next: verify SVG 2 symbol dimension defaults and invalid override rules, then cover nested symbol/use viewport restoration and affine context propagation. Tests remain unexecuted.
 
+
+
+## 2026-12-16 — L413 nested use viewport context
+
+Added consolidated tests for nested `<use>` percentage resolution within a symbol `viewBox`, restoration to the root viewport for a following sibling, and dimension override validation (zero, positive, percentage, absolute-unit, negative, malformed, non-finite). No production change was made: the current scoped viewport restore and helper behavior are now covered by explicit regression targets pending execution and standards cross-check. Next: inspect error-path restoration, then tackle explicit viewport-context propagation for temporary render surfaces and the skew fallback. Tests remain unexecuted.
+
