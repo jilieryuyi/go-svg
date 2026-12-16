@@ -6509,3 +6509,6 @@ Keep the entire phase's regression suite in gradient_test.go. Acceptance require
 ## Phase L46 — Gradient stop boundary and spread semantics (planned 2026-12-16)
 
 Audit equal/duplicate stop offsets, zero-length interpolation intervals, exact stop-boundary sampling, and repeat/reflect spread transitions for both linear and radial gradients. Include partially transparent stops and zero-alpha endpoints in both sRGB and linearRGB. Build expected values independently from the production sampler, then add parser/direct-sampler/public-Render cases to gradient_test.go. Verify that the current repeat-boundary radial special case remains consistent with the SVG Working Group resolution. Acceptance requires focused/full Go tests, vet, gofmt, and independent browser/reference-renderer comparisons; do not mark the broader Gradient module accepted from these tests alone.
+
+
+L361 follow-up: added a radial-gradient public-Render linearRGB midpoint case to gradient_test.go; the gradient interpolation regression set now exercises both linear and radial paint servers. Test execution and independent renderer parity remain outstanding.
