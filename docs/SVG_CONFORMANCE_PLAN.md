@@ -4008,3 +4008,9 @@ Measured repository tree: 997 entries; 955 root entries; 928 root-level Go test 
 
 
 Follow-up audit: the paint fallback grammar test that had been placed in the URL-reference aggregate was moved into paint_test.go, where it belongs. The aggregate-file scan now reports no duplicate Test/Benchmark/Fuzz function names across the 14 consolidated module files. This is a first consolidation pass, not a claim that every remaining filter/background/pattern test file has already been merged; further same-module batches remain planned.
+
+## L343 — Consolidate Filter input-region bounds regressions (2026-12-16)
+
+Moved the three focused Filter input-bounds test files into the existing `filter_test.go` module suite: offset/blur/morphology bounds, convolution/displacement primary and secondary input bounds, and drop-shadow bounds. The consolidation retains the existing cases and adds no new test file. The older unsupported-dependency test was corrected to stop classifying `feConvolveMatrix` and `feDisplacementMap` as unsupported, because both now have explicit finite-input analysis; global/sampling primitives remain on conservative fallback.
+
+The aggregate now contains 210 test functions, including 11 input-bounds tests. The three source files were deleted only after their test bodies were incorporated. GitHub file contents and deletion commits are confirmed. Local `gofmt`, `go test`, and independent renderer checks were not run, so compilation and runtime status remain unverified. Next: continue Filter-module consolidation in small batches, checking for already-aggregated declarations and stale expectations before deleting source files; then proceed with dependency-graph/region analysis coverage without enabling cropping until the full safety conditions are proven.
