@@ -9951,3 +9951,49 @@ func TestArcMarkerTangentsNearDiameterFeasibilityBoundary(t *testing.T) {
 		}
 	}
 }
+
+
+// L511 — repeated Z/z spellings do not alter marker orientation at the
+// closed-subpath seam or leak a tangent into the following subpath.
+func TestMarkerOrientationIsStableAcrossRepeatedClosepathSpellings(t *testing.T) {
+	paths := []struct {
+		name string
+		data string
+	}{
+		{name: "single uppercase", data: "M0 0 L10 0 L10 10 Z L20 10"},
+		{name: "single lowercase", data: "M0 0 L10 0 L10 10 z L20 10"},
+		{name: "repeated uppercase", data: "M0 0 L10 0 L10 10 Z Z L20 10"},
+		{name: "repeated lowercase", data: "M0 0 L10 0 L10 10 z z L20 10"},
+		{name: "mixed repeated", data: "M0 0 L10 0 L10 10 Z z L20 10"},
+	}
+	var reference [2]float64
+	for i, tc := range paths {
+		t.Run(tc.name, func(t *testing.T) {
+			parsed, err := parsePath(tc.data)
+			if err != nil {
+				t.Fatalf("parsePath(%q): %v", tc.data, err)
+			}
+			if len(parsed) != 2 || !parsed[0].closed || parsed[1].closed {
+				t.Fatalf("parsed subpaths = %#v, want closed path and open continuation", parsed)
+			}
+			last := len(parsed[0].vertices) - 1
+			if last < 1 {
+				t.Fatalf("closed subpath has insufficient marker vertices: %#v", parsed[0].vertices)
+			}
+			angles := [2]float64{
+				markerOrientation("auto", parsed[0].vertices, parsed[0].incoming, parsed[0].outgoing, 0, true, 1),
+				markerOrientation("auto", parsed[0].vertices, parsed[0].incoming, parsed[0].outgoing, last, true, 1),
+			}
+			for endpoint, angle := range angles {
+				if math.IsNaN(angle) || math.IsInf(angle, 0) {
+					t.Fatalf("endpoint %d marker angle is not finite: %v", endpoint, angle)
+				}
+				if i == 0 {
+					reference[endpoint] = angle
+				} else if math.Abs(angle-reference[endpoint]) > 1e-9 {
+					t.Errorf("endpoint %d angle = %v, reference %v", endpoint, angle, reference[endpoint])
+				}
+			}
+		})
+	}
+}
