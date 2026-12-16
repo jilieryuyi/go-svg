@@ -3678,4 +3678,14 @@ Status: **Implemented — unverified**. These tests document the current float64
 
 Planned work: build transition-focused cases for command omission/repetition around Z/z, multiple closepath commands, relative commands immediately after closepath, moveto after closepath, and command-family state reset. Compare parsed vertices, closure flags, marker directions, and subsequent coordinates against explicitly expanded equivalent paths. Include malformed command transitions and ensure state is reset consistently without creating spurious subpaths or vertices. Keep tests grouped in existing parser/marker files.
 
-Status: **Planned**. L510 numeric-boundary and lexical tests are committed but unverified.
+L511 adds a repeated-closepath transition matrix in path_parser_test.go for z/z, Z/Z, mixed-case repetition, and three consecutive closes. Each case verifies that closepath remains idempotent, the closed subpath is not duplicated, a following relative moveto is based on the restored subpath origin, and exact bounds remain stable. marker_test.go adds a corresponding seam-orientation comparison across single, repeated, and mixed-case closepath spellings, including the following implicit continuation.
+
+The broader parser/marker suite already contains focused coverage for move-only closed subpaths, every absolute and relative drawing command after closepath, smooth-curve reflection reset, implicit continuation tangent inheritance, and explicit-moveto tangent isolation.
+
+Status: **Implemented — unverified**. No production change was justified by the closepath state audit. gofmt, focused tests, full Go suite, go vet, and independent SVG 2 renderer comparison remain outstanding.
+
+## SVG path command arity and parser state-machine transitions — L512
+
+Planned work: audit every command's required parameter arity and transitions between command families. Cover command letters encountered before a complete parameter group, repeated groups ending mid-command, implicit command continuation followed by a new command, moveto's first-pair/subsequent-pair distinction, and closepath followed by numeric data without a new command. Verify tokenizer/parser errors are deterministic and no partial geometry escapes. Add boundary cases for empty path data and whitespace-only path data. Keep tests in existing parser test files; change production code only for demonstrated conformance defects.
+
+Status: **Planned**. L511 closepath state regressions are committed but unverified.
