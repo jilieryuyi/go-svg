@@ -1283,3 +1283,19 @@ func TestPreserveAspectRatioEscapedInheritUsesParentComputedValue(t *testing.T) 
 	if got := img.RGBAAt(5, 40); got != (color.RGBA{}) { t.Errorf("left gutter = %#v, want transparent", got) }
 	if got := img.RGBAAt(45, 40); got != (color.RGBA{R: 255, A: 255}) { t.Errorf("right-aligned content = %#v, want opaque red", got) }
 }
+
+func TestPreserveAspectRatioCSSWideKeywordsInStylesheet(t *testing.T) {
+	t.Run("uppercase initial overrides presentation attribute", func(t *testing.T) {
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" id="root" width="200" height="100" viewBox="0 0 100 100" preserveAspectRatio="xMinYMin meet"><style>#root { preserveAspectRatio: INITIAL; }</style><rect width="100" height="100" fill="red"/></svg>`)
+		img, err := Render(src, Options{Width: 120, Height: 80})
+		if err != nil { t.Fatalf("Render() error = %v", err) }
+		if got := img.RGBAAt(5, 40); got != (color.RGBA{}) { t.Errorf("left gutter = %#v, want transparent", got) }
+	})
+	t.Run("uppercase inherit follows stylesheet parent", func(t *testing.T) {
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80"><style>#parent { preserveAspectRatio: xMaxYMax meet; } #child { preserveAspectRatio: INHERIT; }</style><g id="parent"><svg id="child" width="120" height="80" viewBox="0 0 100 100"><rect width="100" height="100" fill="red"/></svg></g></svg>`)
+		img, err := Render(src, Options{Width: 120, Height: 80})
+		if err != nil { t.Fatalf("Render() error = %v", err) }
+		if got := img.RGBAAt(5, 40); got != (color.RGBA{}) { t.Errorf("left gutter = %#v, want transparent", got) }
+		if got := img.RGBAAt(45, 40); got != (color.RGBA{R: 255, A: 255}) { t.Errorf("right-aligned content = %#v, want opaque red", got) }
+	})
+}
