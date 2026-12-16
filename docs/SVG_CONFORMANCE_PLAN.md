@@ -3688,3 +3688,10 @@ Added `TestNestedUsePreservesInnerSymbolViewportAndIgnoresOuterDimensions`. The 
 No production change was required by the inspected dispatch path. Test committed, not executed.
 
 Next: test percentage dimensions and transform composition across nested use instances.
+
+
+### L294 — percentage geometry through nested use (2026-12-16)
+
+Added `TestNestedUsePercentagePositionAndSymbolSizeUseContainingViewport`. Outer and inner use x/y percentages resolve against the active containing viewport, and the inner use's percentage width/height size the referenced symbol viewport. The outer use's width/height remain ineffective because its target is another use element. Assertions verify the combined position and symbol dimensions.
+
+Test committed, not executed; no production change required by this case. Next: nested-use transform composition and context paint/style inheritance.
