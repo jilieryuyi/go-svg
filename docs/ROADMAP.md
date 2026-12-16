@@ -6622,3 +6622,12 @@ GitHub Actions push run #7573 for commit `274f93fc738a40b482d0a547572daf0fffb28e
 ## Phase L55 — Float-precision Lab-family and functional color stop parsing (planned 2026-12-16)
 
 Extend the float stop parser to Lab, LCH, OKLab, OKLCH, HWB, rgb()/rgba(), and hsl()/hsla(), without converting through `color.NRGBA`. Keep hue handling, missing components, CSS alpha syntax, and gamut mapping consistent with the current parser. Then make computed stop-color resolution carry both the computed color and precise representation through inherited values and currentColor. Add reference vectors for fractional components, alpha, achromatic axes, and out-of-gamut colors. Keep all gradient regressions in gradient_test.go. Acceptance requires gofmt, focused/full tests, vet, and independent browser/reference-renderer comparisons.
+
+
+### L371 — Lab-family gradient stop precision
+
+- Refactored Lab/LCH/OKLab/OKLCH conversion to expose normalized float64 sRGB and alpha before legacy NRGBA quantization.
+- Extended the gradient stop precision path to these four functional color syntaxes.
+- Added consolidated fractional-channel and alpha regressions in gradient_test.go.
+- Remaining L55 work: HWB, rgb()/rgba(), hsl()/hsla(), plus precision propagation for CSS-wide/inherited values and currentColor.
+- Validation remains pending: gofmt, focused/full Go tests, vet, and independent browser/reference comparison.
