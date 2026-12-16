@@ -5320,6 +5320,18 @@ func svgGeometryProperty(n *svgNode, key string) string {
 	if n == nil { return "" }
 	value, ok := styleProperty(n, key)
 	if !ok { return "" }
+	value = strings.TrimSpace(value)
+	// Geometry properties are non-inherited by default, but the CSS-wide
+	// keywords still have their ordinary computed-value meanings.
+	switch strings.ToLower(value) {
+	case "inherit":
+		return svgGeometryProperty(n.parent, key)
+	case "initial", "unset", "revert", "revert-layer":
+		// The SVG geometry property's initial value is represented by an
+		// absent geometry value in this renderer (zero/auto is selected by
+		// the property-specific length consumer).
+		return ""
+	}
 	resolved, err := resolveCSSVariables(n, value)
 	if err != nil {
 		// Invalid-at-computed-value geometry declarations use the property's
