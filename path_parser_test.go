@@ -2939,3 +2939,34 @@ func TestSVGPathRejectsMalformedNumericExponentsAndFractions(t *testing.T) {
 		})
 	}
 }
+
+// L467 — finite SVG coordinates are accepted, while overflowed values are rejected.
+func TestSVGPathFiniteCoordinateBoundaries(t *testing.T) {
+	t.Run("largest finite exponent coordinate", func(t *testing.T) {
+		paths, err := parsePath("M0 0 L1.7976931348623157e308 1.7976931348623157e308")
+		if err != nil {
+			t.Fatalf("parse largest finite coordinates: %v", err)
+		}
+		if len(paths) != 1 || len(paths[0].points) < 2 {
+			t.Fatalf("parsed paths = %#v, want one finite line subpath", paths)
+		}
+		for _, point := range paths[0].points {
+			if !finitePathPoint(point) {
+				t.Fatalf("parser returned non-finite point %#v", point)
+			}
+		}
+	})
+	invalid := []struct { name, path string }{
+		{name:"exponent beyond float64 range", path:"M0 0 L1e309 0"},
+		{name:"relative x addition overflow", path:"M1e308 0 l1e308 0"},
+		{name:"relative y addition overflow", path:"M0 1e308 l0 1e308"},
+		{name:"relative moveto addition overflow", path:"M1e308 0 m1e308 0"},
+	}
+	for _, tc := range invalid {
+		t.Run(tc.name, func(t *testing.T) {
+			if _, err := parsePath(tc.path); err == nil {
+				t.Fatalf("parsePath(%q) accepted a non-finite coordinate", tc.path)
+			}
+		})
+	}
+}
