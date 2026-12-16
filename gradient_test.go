@@ -1567,3 +1567,60 @@ func TestRenderGradientHrefDescriptiveChildrenPreserveInheritedStops(t *testing.
 		t.Fatal("descriptive-only children changed inherited gradient rendering")
 	}
 }
+
+
+// L360: stop-color and stop-opacity are non-inherited properties by default,
+// but explicit inherit resolves against the gradient definition tree.
+func TestGradientStopCSSWideInheritUsesDefinitionParent(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg">
+		<defs><linearGradient id="g" stop-color="red" stop-opacity="25%">
+			<stop offset="0" stop-color="inherit" stop-opacity="inherit"/>
+		</linearGradient></defs>
+	</svg>`))
+	if err != nil { t.Fatal(err) }
+	g := parseGradients(root)["g"]
+	if g == nil || len(g.stops) != 1 { t.Fatalf("gradient stops = %#v", g) }
+	got := g.stops[0].col
+	if got.R != 255 || got.G != 0 || got.B != 0 || got.A != 64 {
+		t.Fatalf("inherited stop color/opacity = %#v, want red at 25%% alpha", got)
+	}
+}
+
+// L360: initial and unset use the initial values because these stop
+// properties are non-inherited; an ancestor declaration must not leak in.
+func TestGradientStopCSSWideInitialAndUnset(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg">
+		<defs><linearGradient id="g" stop-color="red" stop-opacity="20%">
+			<stop stop-color="initial" stop-opacity="initial"/>
+			<stop style="stop-color: unset; stop-opacity: unset"/>
+		</linearGradient></defs>
+	</svg>`))
+	if err != nil { t.Fatal(err) }
+	g := parseGradients(root)["g"]
+	if g == nil || len(g.stops) != 2 { t.Fatalf("gradient stops = %#v", g) }
+	for i, stop := range g.stops {
+		if stop.col.R != 0 || stop.col.G != 0 || stop.col.B != 0 || stop.col.A != 255 {
+			t.Errorf("stop %d initial/unset result = %#v, want opaque black", i, stop.col)
+		}
+	}
+}
+
+// L360: inline declarations override presentation attributes and preserve
+// !important/source-order precedence for both stop color and stop opacity.
+func TestGradientStopInlineStyleCascadeAndPercentageOpacity(t *testing.T) {
+	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1">
+		<defs><linearGradient id="g">
+			<stop offset="0" stop-color="red" stop-opacity="20%"
+				style="stop-color: blue !important; stop-color: lime; stop-opacity: 80%; stop-opacity: 30% !important; stop-opacity: 10%"/>
+			<stop offset="1" stop-color="blue" stop-opacity="20%"
+				style="stop-color: blue !important; stop-opacity: 30% !important"/>
+		</linearGradient></defs>
+		<rect width="1" height="1" fill="url(#g)"/>
+	</svg>`)
+	img, err := Render(svg, Options{Width: 1, Height: 1})
+	if err != nil { t.Fatal(err) }
+	got := color.NRGBAModel.Convert(img.At(0, 0)).(color.NRGBA)
+	if got.B != 255 || got.R != 0 || got.G != 0 || got.A != 77 {
+		t.Fatalf("gradient stop cascade pixel = %#v, want blue with 30%% alpha", got)
+	}
+}
