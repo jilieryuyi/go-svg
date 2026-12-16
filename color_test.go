@@ -1040,7 +1040,7 @@ func TestCSSSelectorRejectsMalformedCombinators(t *testing.T) {
 
 
 func TestSVGStylesheetEscapedIdentifiers(t *testing.T) {
- root,err:=parseSVG(strings.NewReader("<svg xmlns=\"http://www.w3.org/2000/svg\"><style>#my\\\\:shape { fill: red } .wide\\\\ name { stroke: blue } rect\\\\2d special { opacity: 0.5 } #caf\\\\e9 { color: green }</style><rect id=\"my:shape\" class=\"wide name\"/><rect id=\"other\" class=\"wide name\"/><rect id=\"café\"/></svg>"))
+ root,err:=parseSVG(strings.NewReader("<svg xmlns=\"http://www.w3.org/2000/svg\"><style>#my\\\\:shape { fill: red } .wide\\\\ name { stroke: blue } r\\\\65 ct { opacity: 0.5 } #caf\\\\e9 { color: green }</style><rect id=\"my:shape\" class=\"wide name\"/><rect id=\"other\" class=\"wide name\"/><rect id=\"café\"/></svg>"))
  if err!=nil{t.Fatal(err)}
  cases:=[]struct{node *svgNode;property,want string}{
   {root.children[1],"fill","red"},
@@ -1055,8 +1055,15 @@ func TestCSSIdentifierEscapeDecoding(t *testing.T) {
   {"my\\\\:shape","my:shape"},
   {"wide\\\\ name","wide name"},
   {"caf\\\\e9","café"},
-  {"rect\\\\2d special","rect-special"},
+  {"r\\\\65 ct","rect"},
  }
  for _,tc:=range cases{got,ok:=decodeCSSIdentifier(tc.raw);if !ok||got!=tc.want{t.Errorf("decodeCSSIdentifier(%q)=(%q,%v), want %q",tc.raw,got,ok,tc.want)}}
  if _,ok:=decodeCSSIdentifier("bad\\\\");ok{t.Error("trailing escape accepted")}
+}
+
+
+func TestCSSSpecificityWithEscapedIdentifiers(t *testing.T) {
+ for _,selector:=range []string{ "#my\\\\:shape", ".wide\\\\ name", "r\\\\65 ct" } {
+  if _,_,_,ok:=cssSpecificity(selector);!ok{t.Errorf("escaped selector %q rejected by specificity parser",selector)}
+ }
 }
