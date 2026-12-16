@@ -7057,3 +7057,5 @@ Reuse the shared CSS identifier escape decoder when interpreting single-token CS
 
 
 L428 correction: normalize decoded CSS-wide keywords with ASCII-only case folding before dispatch, and cover uppercase `INHERIT` as well as `INITIAL` and `UNSET`.
+
+Escaped-keyword regression refinement: the escaped `inherit` fixture now inherits a non-initial `xMaxYMax meet` value from its parent viewport style, so the pixel assertions distinguish successful keyword decoding from an initial-value fallback.
