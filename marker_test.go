@@ -10834,3 +10834,73 @@ func TestMarkerOpacityCompositesOverlappingChildrenOnce(t *testing.T) {
 		t.Fatalf("overlapping marker child should remain blue: %#v", got)
 	}
 }
+
+
+// L664: marker custom-property substitution must use inherited custom-property
+// values and preserve the inherited marker value when substitution is invalid.
+func TestComputedMarkerPropertyCustomPropertyFallbacks(t *testing.T) {
+	tests := []struct {
+		name, parentStyle, style, inherited, want string
+	}{
+		{
+			name: "marker reference resolves inherited custom property",
+			parentStyle: "--tip: url(#parent-tip)",
+			style: "marker-end: var(--tip, url(#fallback-tip))",
+			inherited: "none",
+			want: "url(#parent-tip)",
+		},
+		{
+			name: "nested var fallback resolves inherited custom property",
+			parentStyle: "--tip: url(#nested-tip)",
+			style: "marker-end: var(--missing, var(--tip, url(#fallback-tip)))",
+			inherited: "none",
+			want: "url(#nested-tip)",
+		},
+		{
+			name: "cyclic custom property falls back to inherited marker",
+			style: "--tip: var(--tip); marker-end: var(--tip)",
+			inherited: "url(#inherited-tip)",
+			want: "url(#inherited-tip)",
+		},
+		{
+			name: "missing custom property uses marker fallback",
+			style: "marker-end: var(--missing, url(#fallback-tip))",
+			inherited: "none",
+			want: "url(#fallback-tip)",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			parent := &svgNode{name: "g", attrs: map[string]string{"style": tt.parentStyle}}
+			node := &svgNode{name: "path", parent: parent, attrs: map[string]string{"style": tt.style}}
+			if got := computedMarkerProperty(node, "marker-end", tt.inherited, nil); got != tt.want {
+				t.Fatalf("computed marker-end = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+// Keep the end-to-end regression beside the marker rendering tests: custom
+// properties inherited from a group must resolve before the marker URL lookup.
+func TestMarkerInheritedCustomPropertyRendersReferencedMarker(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<marker id="tip" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="0">
+				<path d="M0 -1 L3 0 L0 1 Z" fill="red"/>
+			</marker>
+		</defs>
+		<g style="--tip: url(#tip)">
+			<path d="M1 2 L4 2" fill="none" stroke="none" style="marker-end: var(--tip)"/>
+		</g>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 4
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	got := color.NRGBAModel.Convert(img.At(5, 2)).(color.NRGBA)
+	if got.R < 200 || got.G > 30 || got.B > 30 || got.A < 240 {
+		t.Fatalf("inherited custom-property marker pixel = %#v, want opaque red", got)
+	}
+}

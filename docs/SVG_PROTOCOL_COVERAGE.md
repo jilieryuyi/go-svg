@@ -4058,3 +4058,12 @@ The evaluator tokenizes the value using SVG/HTML ASCII whitespace and requires e
 ## Conditional processing in graphical-effect resources (2026-12-17)
 
 SVG 2 distinguishes never-rendered resource elements from their content. Conditional processing on the resource root (`mask`, `clipPath`, `pattern`, `marker`) does not suppress use of the resource. Conditional processing on child graphics still controls whether that content contributes to the generated effect. The renderer's resource builders pass each child through `renderNode`, preserving the common conditional gate; resource roots are resolved directly and are not themselves passed through that gate.
+
+
+### L664 progress — Marker custom-property inheritance and fallback integration (2026-12-17)
+
+- Added grouped unit regressions proving marker-start/mid/end computed values can resolve inherited custom properties, nested `var()` fallback chains, missing-variable fallbacks, and cycle invalidation.
+- Added one end-to-end marker render regression: a custom property declared on an ancestor group supplies the marker URL to a descendant path.
+- All tests are kept in the existing `marker_test.go`; no new test file was introduced and no production source change was required for this integration pass.
+
+**Status: test source committed, not executed.** Next audit marker custom-property resolution through nested `<use>` instance fallback scopes and ensure CSS-wide keywords on the shorthand and longhands share identical computed-value behavior. Local Go validation and independent renderer comparison remain pending.
