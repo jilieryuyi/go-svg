@@ -2735,7 +2735,7 @@ func TestSVGPresentationAttributeWhitelistAndSpecialCases(t *testing.T) {
 			g#cssOnly { font-kerning: normal }
 			g#cssTransform { transform: translate(5) }
 		</style>
-		<g id="ordinary" font-kerning="none" fill="red"/>
+		<g id="ordinary" font-kerning="none" fill="red" mask-type="alpha"/>
 		<rect id="wrongCase" FILL="red"/>
 		<g id="cssOnly" font-kerning="none"/>
 		<g id="cssTransform"/>
@@ -2782,6 +2782,7 @@ func TestSVGPresentationAttributeWhitelistAndSpecialCases(t *testing.T) {
 		present bool
 	}{
 		{"ordinary", "font-kerning", "", false},
+		{"ordinary", "mask-type", "", false},
 		{"ordinary", "fill", "red", true},
 		{"wrongCase", "fill", "", false},
 		{"cssOnly", "font-kerning", "normal", true},
