@@ -3839,3 +3839,10 @@ Evidence status: **Implemented — unverified**. No focused/full Go execution, v
 
 
 L599 viewport follow-up: the mixed feImage/use chain builder now wraps each reference node in a nested SVG viewport with an explicit viewBox. The depth-boundary and cycle tests therefore combine reference-stack accounting with repeated nested viewport scope transitions. **Implemented — unverified**; same-state recovery after a depth failure remains open.
+
+
+### L599 same-state recovery
+
+Added `TestNestedFeImageFailureAllowsRetryWithSameRenderState` in `filter_test.go`. It runs a failing unresolved-feImage filter, asserts filter/feImage/clip stack cleanup, zero temporary-pixel usage, and unchanged background state, then fixes the target reference and retries using the same budget, background context, and maps. The second invocation must succeed and again leave all state clean.
+
+Evidence: **Implemented — unverified**. Maximum-depth failure recovery and local test execution remain open.
