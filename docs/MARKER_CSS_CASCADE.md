@@ -222,3 +222,24 @@ The tests assert final raster colors, covering both shorthand expansion and the 
 2. Check shorthand/longhand interaction with presentation attributes at the child boundary.
 3. Compare Marker cascade behavior with generic presentation-property cascade and fix only demonstrated inconsistencies.
 4. Run focused Marker tests and full test/vet suites when execution is available.
+
+
+## Increment: referenced-element rollback inside `use` instances
+
+Added `TestMarkerUseReferencedElementRevertLayerOverridesHostInheritance`. The `use` host supplies a red inherited Marker, while the referenced group has a layered Marker declaration and a later-layer `revert-layer`. The referenced instance must resolve the rollback against its own author cascade and expose the lower-layer blue Marker, rather than retaining the host's inherited red value.
+
+Together with the preceding tests, this now covers:
+- inherited shorthand overridden by a child longhand;
+- inherited longhand overridden by a child shorthand;
+- explicit Marker on a referenced element overriding host inheritance;
+- inherited host Marker when the referenced element has no Marker declaration;
+- referenced-element `revert-layer` resolving its own cascade before inheritance.
+
+The tests are committed but have **not** been executed. No implementation change was made because the current render path explicitly seeds the referenced instance with the computed `use` style and then computes the referenced node's own style; this needs runtime tests before deciding whether a code fix is warranted.
+
+## Next steps
+
+1. Verify referenced subtree ancestor inheritance with `revert-layer` on a nested referenced group.
+2. Compare Marker shorthand/layer/origin ordering with generic presentation-property cascade using focused equivalence tests.
+3. Add render-level presentation-attribute and shorthand rollback combinations.
+4. Run focused Marker tests and full test/vet suites when execution is available.
