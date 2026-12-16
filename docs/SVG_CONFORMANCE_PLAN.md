@@ -3450,3 +3450,16 @@ Extended the analysis-only audit with two focused regressions in `filter_depende
 This is a bounded transform/fallback slice, not a complete nested viewport audit. The analysis remains disconnected from renderer allocations. It does not establish that the actual renderer's nested SVG viewport clipping and nested filter/group/use transform stacks are equivalent.
 
 Status: regression sources committed directly to `main`; Go tests have not been run. Next L268: audit nested SVG viewport clip composition and filter transform propagation through nested `svg`, `g`, and `use`; add paired Render-versus-analysis fixtures for translation, rotation, non-uniform scale, and shear. Keep allocation integration blocked until those comparisons and unsupported secondary-input cases are complete.
+
+
+### L268 — nested SVG viewport overflow and Filter output boundary (2026-12-16)
+
+Added `filter_nested_svg_viewport_render_test.go` with public-`Render` coverage for a Filter whose output extends beyond a nested `svg` viewport.
+
+- The default nested viewport overflow clips Filter output at the viewport boundary.
+- Explicit `overflow="visible"` allows the same Filter output to extend beyond that nested viewport, while remaining constrained by the outer destination.
+- Pixel assertions cover the viewport interior, each tested exterior edge, and the visible-overflow control.
+
+This verifies one axis-aligned nested viewport boundary only. It does not establish parity for rotated/skewed viewport clips, non-commuting parent/target transforms, `use`-instantiated nested viewports, or Mask/clip ordering. The test is committed but has not been executed; no renderer or allocation behavior was changed.
+
+Next: add paired public-`Render` cases for transformed nested viewports and transformed `use` instances, then audit Filter output crossing Mask and clipPath boundaries. Keep destination-sized Filter intermediates until all supported dependency paths and clipping boundaries have explicit tests or conservative fallback.
