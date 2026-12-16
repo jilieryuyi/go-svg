@@ -4531,3 +4531,12 @@ The elliptical-arc grammar defines each large-arc and sweep flag as a single cha
 Added TestSVGArcCompactFlagTokenization to the consolidated path_parser_test.go. Cases cover adjacent flags plus an adjacent positive x coordinate, a signed x coordinate, relative arc commands, and repeated arc parameter groups. Each compact spelling is parsed and compared structurally with its whitespace-separated equivalent.
 
 Status: tests authored, not executed. Focused and full Go test execution and independent renderer comparison remain pending. Next: verify separator edge cases around compact flags, then path marker semantics at zero-length and degenerate arc vertices.
+
+
+## L416 — SVG elliptical arc negative radii normalization (2026-12-16)
+
+SVG 1.1 Appendix F.6.2 and SVG 2 §9.5.1 specify that negative signs on elliptical-arc radii are dropped and the absolute values are used. The parser previously rejected negative rx/ry values before they reached arcToPoints, even though the geometry conversion already normalizes radii with math.Abs.
+
+Implementation: removed the premature negative-radius rejection in the A/a path-command parser. The existing arc conversion remains responsible for using absolute radii. Added TestSVGArcNegativeRadiiUseAbsoluteValues to the consolidated path_parser_test.go; it compares parsed geometry and rendered pixels for negative rx, negative ry, and both negative.
+
+Status: implementation and regression tests committed; tests not executed in this environment. Focused/full Go test runs and independent renderer comparison remain pending. Next: handle out-of-range arc flag numeric values per the SVG 1.1/2 implementation notes, and verify parser tokenization permits the complete specified flag grammar.
