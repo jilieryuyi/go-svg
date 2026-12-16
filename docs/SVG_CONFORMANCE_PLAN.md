@@ -4628,3 +4628,8 @@ Added `TestMarkerDescendantFilterMaskAndClipPathCompose` to the consolidated `ma
 ## L443 — Non-scaling marker transformed tangent and anchor (2026-12-16)
 
 Added `TestNonScalingStrokeMarkerMatchesEquivalentTransformedPath` to `marker_test.go`. It compares complete raster output for a non-uniformly scaled path using `vector-effect="non-scaling-stroke"` against the geometrically equivalent path authored directly in transformed coordinates. Equality covers both the marker anchor and its automatic tangent orientation while preserving stroke-width marker sizing. No production change was made. Status: authored, not executed. Next: audit marker reference recursion and depth-limit behavior, including nested markers in marker descendants.
+
+
+## L444 — Recursive marker reference cycle termination (2026-12-16)
+
+Added `TestMarkerReferenceCyclesTerminate` to the consolidated `marker_test.go`. The grouped self-reference and mutual-reference fixtures ensure recursive marker descendants terminate safely and do not suppress the outer marker's own painted content. This covers the marker ID use-stack guard along the nested render path without creating additional test files. Status: authored, not executed. Next: exercise the maximum SVG reference-depth guard using a deliberately deep but acyclic marker chain, and verify that temporary marker surfaces are released on error paths.
