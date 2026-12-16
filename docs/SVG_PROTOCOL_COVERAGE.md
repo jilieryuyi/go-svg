@@ -2912,3 +2912,10 @@ L426 implementation evidence (2026-12-16): root and nested viewport mapping now 
 ### L427 — nested viewport CSS inheritance and invalid-value audit
 
 Next: verify inheritance through intermediate elements, invalid child values, stylesheet/inline keyword parsing, root keyword behavior without a presentation attribute, and sibling isolation. Preserve the documented `revert` limitation until cascade-origin support exists.
+
+
+L427 implementation evidence (2026-12-16): stylesheet-based nested `inherit` now has regression coverage through an intermediate group with no declaration; stylesheet `initial` and `unset` use the initial centered mapping; invalid nested values are rejected; root `inherit` without a parent uses the initial value. No production code or test file addition was required. Runtime validation remains pending; status Partial / unverified.
+
+### L428 — viewport computed-value and CSS parser audit
+
+Next: audit case handling, duplicate declarations, `!important` retention, inheritance through styled intermediate ancestors, and per-sibling computed-value isolation. Keep tests consolidated in `engine_viewport_test.go`. The current `revert` approximation remains a known limitation.
