@@ -3207,64 +3207,63 @@ func collectCSSRules(root *svgNode) []cssStyleRule {
 }
 
 func markerCascadeProperty(n *svgNode, key, inherited string) string {
-	type candidate struct {
-		value string
-		important bool
-		origin int
-		ids, classes, types int
-		ruleOrder, declarationOrder int
-		found bool
-	}
-	best := candidate{}
-	consider := func(value string, important bool, origin, ids, classes, types, ruleOrder, declarationOrder int) {
-		if !best.found || important && !best.important ||
-			important == best.important && (origin > best.origin ||
-				origin == best.origin && (ids > best.ids ||
-					ids == best.ids && (classes > best.classes ||
-						classes == best.classes && (types > best.types ||
-							types == best.types && (ruleOrder > best.ruleOrder ||
-								ruleOrder == best.ruleOrder && declarationOrder >= best.declarationOrder)))))) {
-			best = candidate{value, important, origin, ids, classes, types, ruleOrder, declarationOrder, true}
-		}
-	}
-	if value, ok := n.attrs[key]; ok {
-		consider(value, false, 0, 0, 0, 0, 0, 0)
-	}
-	if value, ok := n.attrs["marker"]; ok {
-		consider(value, false, 0, 0, 0, 0, 0, 1)
-	}
-	root := n
-	for root != nil && root.parent != nil { root = root.parent }
-	for _, rule := range collectCSSRules(root) {
-		if !matchCSSSelector(n, rule.selector) { continue }
-		for _, property := range []string{key, "marker"} {
-			value, ok := rule.declarations[property]
-			if !ok { continue }
-			consider(value, rule.important[property], 1, rule.ids, rule.classes, rule.types, rule.order, rule.declarationOrder[property])
-		}
-	}
-	inlineOrder := 0
-	for _, declaration := range splitCSSDeclarations(stripCSSComments(n.attrs["style"])) {
-		property, rawValue, ok := splitCSSPropertyValue(declaration)
-		if !ok { inlineOrder++; continue }
-		name, ok := decodeCSSPropertyName(property)
-		if !ok { inlineOrder++; continue }
-		if name == key || name == "marker" {
-			value, important := stripCSSImportantDeclaration(rawValue)
-			consider(value, important, 2, 0, 0, 0, 0, inlineOrder)
-		}
-		inlineOrder++
-	}
-	if !best.found { return inherited }
-	value := strings.TrimSpace(best.value)
-	switch strings.ToLower(value) {
-	case "inherit", "unset":
-		return inherited
-	case "initial":
-		return "none"
-	default:
-		return value
-	}
+ type candidate struct {
+  value string
+  important bool
+  layer string
+  layerRank int
+  origin int
+  ids, classes, types int
+  ruleOrder, declarationOrder int
+  found bool
+ }
+ excludedLayers := make(map[string]bool)
+ root := n
+ for root != nil && root.parent != nil { root = root.parent }
+ rules := collectCSSRules(root)
+ for {
+  best := candidate{}
+  consider := func(value string, important bool, layer string, layerRank, origin, ids, classes, types, ruleOrder, declarationOrder int) {
+   better := !best.found || important && !best.important || important == best.important && (layerRank > best.layerRank || layerRank == best.layerRank && (origin > best.origin || origin == best.origin && (ids > best.ids || ids == best.ids && (classes > best.classes || classes == best.classes && (types > best.types || types == best.types && (ruleOrder > best.ruleOrder || ruleOrder == best.ruleOrder && declarationOrder >= best.declarationOrder))))))
+   if better { best = candidate{value:value, important:important, layer:layer, layerRank:layerRank, origin:origin, ids:ids, classes:classes, types:types, ruleOrder:ruleOrder, declarationOrder:declarationOrder, found:true} }
+  }
+  // Presentation attributes are author hints with zero specificity.
+  if value, ok := n.attrs[key]; ok { consider(value, false, "", 1<<30, 0, 0, 0, 0, 0, 0) }
+  if value, ok := n.attrs["marker"]; ok { consider(value, false, "", 1<<30, 0, 0, 0, 0, 0, 1) }
+  for _, rule := range rules {
+   if excludedLayers[rule.layer] || !matchCSSSelector(n, rule.selector) { continue }
+   for _, property := range []string{key, "marker"} {
+    value, ok := rule.declarations[property]; if !ok { continue }
+    important := rule.important[property]
+    rank := 1<<30
+    if rule.layer != "" { rank = rule.layerOrder; if important { rank = (1<<30)-rule.layerOrder } } else if important { rank = -1 }
+    consider(value, important, rule.layer, rank, 1, rule.ids, rule.classes, rule.types, rule.order, rule.declarationOrder[property])
+   }
+  }
+  inlineOrder := 0
+  for _, declaration := range splitCSSDeclarations(stripCSSComments(n.attrs["style"])) {
+   property, rawValue, ok := splitCSSPropertyValue(declaration); if !ok { inlineOrder++; continue }
+   name, ok := decodeCSSPropertyName(property); if !ok { inlineOrder++; continue }
+   if name == key || name == "marker" {
+    value, important := stripCSSImportantDeclaration(rawValue)
+    rank := 1<<30; if important { rank = -1 }
+    consider(value, important, "", rank, 2, 0, 0, 0, 0, inlineOrder)
+   }
+   inlineOrder++
+  }
+  if !best.found { return inherited }
+  value := strings.TrimSpace(best.value)
+  switch strings.ToLower(value) {
+  case "inherit", "unset": return inherited
+  case "initial": return "none"
+  case "revert": return inherited // No lower-origin marker source is currently modeled.
+  case "revert-layer":
+   if best.layer == "" || excludedLayers[best.layer] { return inherited }
+   excludedLayers[best.layer] = true
+   continue
+  default: return value
+  }
+ }
 }
 
 func stylesheetProperty(n *svgNode,key string)(string,bool,bool,int,int,int,int){
