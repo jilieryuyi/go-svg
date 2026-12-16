@@ -3998,3 +3998,10 @@ Status: test source committed on main; Go execution and independent renderer com
 Added focused tests to the existing feimage_reference_target_type_test.go for both sides of the nested-render lifecycle: an error must propagate while releasing the temporary surface and removing the active feImage reference-stack key; a successful fragment render must leave the same fragment reusable by a later feImage primitive in the same filter. These tests exercise the existing cleanup helper and public render path without creating another test file.
 
 Status: test source committed on main; Go execution, gofmt, and reference-renderer comparison remain outstanding. Next inspect nested resource interactions between feImage, use, and embedded SVG data documents, and keep URI, target-type, and lifecycle coverage consolidated in the existing filter image test modules.
+
+
+## L342 — Consolidate same-module Go test files (2026-12-16)
+
+Consolidated small related test files into existing module suites or one module-level aggregate file. The pass covers filter, background, pattern, path, clip, mask, marker, XML, URL reference, color, use, nested SVG/use, gradient, and paint tests. Test bodies and imports were moved into the aggregate files; no new per-case files were introduced. A duplicate test-name scan detected three filter declarations that were already represented in the aggregate file; the repeated copies were removed after confirming identical bodies.
+
+Measured repository tree: 997 entries; 955 root entries; 928 root-level Go test files, reduced from 1,111. This resolves the GitHub directory listing truncation at 1,000 entries. Verification limitation: GitHub source updates are confirmed, but gofmt and go test have not been run, so compilation and runtime pass status are not asserted. Next: continue consolidation by module, first checking whether cases already exist in aggregate files, then run gofmt and the full Go test suite when a local execution environment is available.
