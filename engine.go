@@ -3121,7 +3121,7 @@ func splitCSSLayerNameList(raw string) ([]string, bool) {
 }
 
 
-var cssGeometryLengthToken = regexp.MustCompile("^([+-]?(?:[0-9]+(?:\\\\.[0-9]*)?|\\\\.[0-9]+)(?:e[+-]?[0-9]+)?)([a-z%]*)$")
+var cssGeometryLengthToken = regexp.MustCompile("^([+-]?(?:[0-9]+(?:[.][0-9]*)?|[.][0-9]+)(?:e[+-]?[0-9]+)?)([a-z%]*)$")
 
 func isSVGGeometryLengthProperty(key string) bool {
 	switch key {
