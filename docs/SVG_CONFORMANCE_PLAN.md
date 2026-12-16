@@ -3889,3 +3889,9 @@ Status: source and regression committed; Go tests and integration rendering rema
 Audit of URI-bearing image elements found drawSVGImage selected xlink:href whenever the trimmed href value was empty. SVG 2 precedence is based on attribute presence: a present href remains authoritative even when empty, and XLink is used only when href is absent. Align drawSVGImage with filterImageHref, use, Gradient, and Pattern. Add a public Render regression in the existing image_element_test.go; the existing XLink-only alternate-prefix test continues to cover fallback when href is absent.
 
 Status: source and regression committed; Go execution remains pending. Continue the href/reference matrix across remaining SVG resource consumers.
+
+## L324 — RFC 2397 data URI header case matrix (2026-12-16)
+
+Extend feImage data URI conformance evidence beyond scheme casing. The decoder normalizes the complete metadata header before checking the data: scheme, MIME type, and ;base64 marker. Add a focused table-driven decoder regression in the existing filter_image_decode_formats_test.go covering lowercase, uppercase, and mixed-case forms of all three tokens. This is a regression/coverage slice; no production behavior change is needed because the parser already normalizes the header.
+
+Status: test source and plan entry committed; Go tests not executed. Next cover MIME parameters and strict payload decoding edge cases, including literal plus preservation and malformed base64, while retaining decoded-size and pixel-budget guards.
