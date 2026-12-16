@@ -5720,3 +5720,20 @@ The reference audit found that Marker references already use the shared `useStac
 5. Run gofmt, focused/full Go tests, vet, and an independent renderer comparison when executable validation is available. CI runner allocation remains waived and is not a passing result.
 
 Acceptance requires exact-once accounting at every push/pop, stack recovery on all error paths, and a test demonstrating that an outer reference remains counted while a contextual Pattern uses a fresh local traversal stack.
+
+
+### L602 implementation complete — render-wide active reference scopes
+
+Added `temporarySurfaceBudget.activeReferenceScopes` and `enterSVGReferenceStackWithBudget`. Runtime scope entry/exit now participates in the shared counter for `<use>`, feImage, Marker, ClipPath, Mask, Filter, and contextual Pattern tile builds. Per-kind maps remain responsible for cycle detection. `activeSVGReferenceDepth` takes the greater of visible local map depth and the render-wide counter, avoiding double-counting while retaining caller scopes when Pattern rendering creates fresh local maps.
+
+Expanded `pattern_test.go` so the 255/256/257 matrix includes an outer `<use>`, nested contextual Pattern builds, and a final inner `<use>`. Added same-budget failure/retry coverage that checks counter, temporary tile, and stack cleanup. Added a Marker budget-cleanup regression in `marker_test.go`; the mixed Mask/ClipPath/Filter/feImage retry test in `mask_test.go` now also asserts the render-wide counter returns to zero.
+
+**L602 source implementation complete — unverified.** Local Go tests, gofmt, vet, declaration audit, and independent-renderer comparisons remain outstanding. CI runner-allocation errors remain waived, not passed.
+
+## Next phase — L603: budget-aware reference traversal during geometry prepasses
+
+1. Audit `nodeGeometryBounds`, `nodeGeometryBoundsWithViewport`, and `nodeGeometryBoundsForUseInstance`: their current local `useStack` depth limit does not include active Mask/Filter/ClipPath or caller scopes.
+2. Thread the render budget through these geometry-prepass helpers without breaking package-local callers; use the same render-wide counter for recursive `<use>` entries while retaining local cycle maps.
+3. Update ClipPath objectBoundingBox, Mask bounds, and `<use>` context-bounds call sites to pass the current budget. Ensure each temporary geometry scope is released on success and error.
+4. Add grouped boundary and cleanup regressions to existing `geometry_bounds_test.go`, `mask_test.go`, and `marker_test.go` only where the corresponding module behavior is exercised.
+5. Verify geometry prepasses cannot bypass the combined limit or leak the counter; run focused/full Go tests, vet, and independent-renderer checks when a Go execution environment is available.
