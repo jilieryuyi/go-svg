@@ -325,3 +325,35 @@ func TestRenderIntrinsicAspectRatioFallsBackToViewBoxWhenRootDimensionIsNotAbsol
 		t.Fatalf("output width = %d, want 120 from square viewBox ratio", got)
 	}
 }
+
+
+func TestRenderRootZeroViewportDimensionDisablesPainting(t *testing.T) {
+	for _, svg := range []string{
+		`<svg xmlns="http://www.w3.org/2000/svg" width="0" height="10" viewBox="0 0 10 10"><rect width="10" height="10" fill="red"/></svg>`,
+		`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="0px" viewBox="0 0 10 10"><rect width="10" height="10" fill="red"/></svg>`,
+		`<svg xmlns="http://www.w3.org/2000/svg" width="0%" height="10" viewBox="0 0 10 10"><rect width="10" height="10" fill="red"/></svg>`,
+	} {
+		img, err := Render([]byte(svg), Options{Width: 20, Height: 20})
+		if err != nil { t.Fatalf("Render() error = %v", err) }
+		for y := 0; y < img.Bounds().Dy(); y++ {
+			for x := 0; x < img.Bounds().Dx(); x++ {
+				if got := img.RGBAAt(x, y); got != (color.RGBA{}) {
+					t.Fatalf("zero-sized root viewport painted pixel (%d,%d) = %#v", x, y, got)
+				}
+			}
+		}
+	}
+}
+
+func TestRenderNegativeRootDimensionIsIgnored(t *testing.T) {
+	for _, svg := range []string{
+		`<svg xmlns="http://www.w3.org/2000/svg" width="-10" height="10" viewBox="0 0 10 10"><rect width="10" height="10" fill="red"/></svg>`,
+		`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="-10"><rect width="10" height="10" fill="red"/></svg>`,
+	} {
+		img, err := Render([]byte(svg), Options{Width: 20, Height: 20})
+		if err != nil { t.Fatalf("Render() error = %v; invalid negative size should be ignored", err) }
+		if got := img.RGBAAt(10, 10); got != (color.RGBA{R: 255, A: 255}) {
+			t.Fatalf("center pixel = %#v, want opaque red after ignoring negative dimension", got)
+		}
+	}
+}
