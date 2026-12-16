@@ -3062,3 +3062,8 @@ Added `TestMarkerNonScalingStrokeClosedSeamSkipsZeroLengthSegments` to `marker_t
 ### L548 — closed marker seam degeneracies with strokeWidth units
 
 Added `TestMarkerStrokeWidthClosedSeamSkipsZeroLengthSegments` to the existing `marker_test.go`. It mirrors the L547 closed-subpath zero-length segment matrix using the default `markerUnits="strokeWidth"` behavior, an affine transform, and `orient="auto-start-reverse"`. Complete raster comparisons cover leading/trailing zero-length segments, an explicit repeated seam vertex, and combined degeneracies. Source-authored regression only: Go execution and independent-renderer comparison remain pending; no protocol coverage percentage is inferred.
+
+
+### L549 — Marker overflow:auto viewport clipping
+
+SVG 2 marker viewport overflow uses clipping for `overflow="auto"`, just as for `hidden`; only `visible` permits marker descendants to paint outside the marker viewport. Updated `renderMarkers` accordingly and extended the existing `marker_test.go` L437 opacity/clipping table with an explicit `auto` case. The regression checks that in-viewport content retains marker opacity and out-of-viewport content is clipped before opacity compositing. Source change and fixture are committed; Go execution and independent renderer comparison are pending. No new test file was added.
