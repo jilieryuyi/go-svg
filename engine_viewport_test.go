@@ -899,3 +899,67 @@ func TestRootViewBoxZeroMalformedAndNegativeExtents(t *testing.T) {
 		})
 	}
 }
+
+
+// L423: root preserveAspectRatio is a presentation attribute and participates
+// in the same CSS cascade as other supported presentation properties.
+func TestRootPreserveAspectRatioUsesCSSCascade(t *testing.T) {
+	tests := []struct {
+		name string
+		prefix string
+		attribute string
+		inline string
+		painted [2]int
+		transparent [2]int
+	}{
+		{
+			name: "presentation attribute default alignment",
+			attribute: "xMidYMid meet",
+			painted: [2]int{60, 40},
+			transparent: [2]int{5, 40},
+		},
+		{
+			name: "stylesheet overrides presentation attribute",
+			prefix: "<style>#root { preserveAspectRatio: xMinYMin meet; }</style>",
+			attribute: "xMidYMid meet",
+			painted: [2]int{5, 40},
+			transparent: [2]int{115, 40},
+		},
+		{
+			name: "inline style overrides stylesheet",
+			prefix: "<style>#root { preserveAspectRatio: xMinYMin meet; }</style>",
+			attribute: "xMinYMin meet",
+			inline: "preserveAspectRatio: xMaxYMax meet",
+			painted: [2]int{115, 40},
+			transparent: [2]int{5, 40},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			style := ""
+			if tc.inline != "" { style = ` style="` + tc.inline + `"` }
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100" viewBox="0 0 100 100" id="root" preserveAspectRatio="` + tc.attribute + `"` + style + `>` + tc.prefix + `<rect width="100" height="100" fill="red"/></svg>`)
+			img, err := Render(src, Options{Width: 120, Height: 80})
+			if err != nil { t.Fatalf("Render() error = %v", err) }
+			if got := img.RGBAAt(tc.painted[0], tc.painted[1]); got != (color.RGBA{R:255,A:255}) {
+				t.Errorf("painted point (%d,%d) = %#v", tc.painted[0], tc.painted[1], got)
+			}
+			if got := img.RGBAAt(tc.transparent[0], tc.transparent[1]); got != (color.RGBA{}) {
+				t.Errorf("gutter point (%d,%d) = %#v, want transparent", tc.transparent[0], tc.transparent[1], got)
+			}
+		})
+	}
+}
+
+// L423: defer is accepted syntactically, but on a root SVG it does not change
+// the ordinary alignment mapping used for the standalone document viewport.
+func TestRootPreserveAspectRatioDeferDoesNotChangeAlignment(t *testing.T) {
+	for _, value := range []string{"xMinYMin meet", "defer xMinYMin meet"} {
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100" preserveAspectRatio="` + value + `"><rect width="100" height="100" fill="red"/></svg>`)
+		img, err := Render(src, Options{Width: 120, Height: 80})
+		if err != nil { t.Fatalf("Render(%q) error = %v", value, err) }
+		if got := img.RGBAAt(5, 40); got != (color.RGBA{R:255,A:255}) {
+			t.Errorf("Render(%q) left aligned pixel = %#v, want opaque red", value, got)
+		}
+	}
+}
