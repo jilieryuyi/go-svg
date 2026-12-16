@@ -9429,3 +9429,8 @@ Status: committed, not executed. Continue with CSS-wide rollback semantics and d
 
 - Added property-specific initial/inherit/unset handling for stroke geometry, dash pattern, fill/clip rules and visibility. `vector-effect` now handles explicit inherit separately from initial/unset.
 - Added grouped styleFor tests in path_parser_test.go. Committed but not executed; rendering-level and full test validation remain outstanding.
+
+### L661 progress — paint and marker CSS-wide keyword regressions (2026-12-17)
+
+- Added grouped tests for paint references, currentColor and marker-start/mid/end `initial`/`inherit`/`unset` semantics.
+- Marker initial value is `none`; inherited keywords use the parent computed marker. Tests committed but not executed. Marker cascade-layer integration remains open.
