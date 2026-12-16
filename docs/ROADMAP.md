@@ -8770,3 +8770,10 @@ Source-authored only: focused/full Go tests, `go vet ./...`, formatting, declara
 Added `TestNestedFeImageFailurePhasesShareCleanupInvariants` to the existing `filter_test.go`. The five grouped cases cover nested filter primitive failure, unresolved nested fragment, recursive nested fragment, referenced-descendant dispatch failure, and referenced viewport-transform failure. Each asserts unchanged caller backdrop pixels, restored background-context identity, zero leaked temporary pixels, and empty filter/feImage/clip recursion stacks. Error classes are pinned where stable.
 
 Status: **Implemented — unverified**. No Go test, vet, gofmt, declaration-audit, or independent renderer result is claimed. The existing focused L594-L597 regressions remain in place. L599 will cover mixed `feImage`/`<use>` recursion and depth-boundary cleanup, including retrying with the same render state after failure. Keep tests in existing module files.
+
+
+## 2026-12-17 — SVG conformance L599
+
+Added mixed `feImage`/`<use>` recursion and reference-depth tests to the existing `use_test.go`. The chain alternates the two reference mechanisms and verifies acceptance at the exact shared depth limit (256), rejection one scope beyond it with `ErrDocumentTooComplex`, and safe termination of a cross-kind cycle. No new test file was created.
+
+Status: **Implemented — unverified**. Go execution, vet, gofmt, and independent renderer comparison remain outstanding. Continue L599 by checking same-state recovery after a depth-limit failure and nested-SVG viewport scopes within the mixed chain.
