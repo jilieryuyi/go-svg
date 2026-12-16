@@ -2,6 +2,9 @@ package svg2image
 
 import (
 	"bytes"
+	"errors"
+	"fmt"
+	"strings"
 	"image/color"
 	"math"
 	"testing"
@@ -2243,5 +2246,27 @@ func TestNestedMarkerReferencesRenderAcyclicChain(t *testing.T) {
 		if !ok {
 			t.Errorf("nested marker chain did not paint its %s level", name)
 		}
+	}
+}
+
+
+// L446 — nested marker references stop at the shared SVG reference-depth limit.
+func TestNestedMarkerReferencesRespectReferenceDepthLimit(t *testing.T) {
+	var src strings.Builder
+	src.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs>`)
+	for i := 0; i <= maxSVGReferenceDepth; i++ {
+		fmt.Fprintf(&src, `<marker id="depth%d" markerUnits="userSpaceOnUse" markerWidth="2" markerHeight="2" orient="0">`, i)
+		if i < maxSVGReferenceDepth {
+			fmt.Fprintf(&src, `<path d="M0 0 L1 0" fill="none" stroke="none" marker-end="url(#depth%d)"/>`, i+1)
+		} else {
+			src.WriteString(`<rect x="0" y="0" width="1" height="1" fill="red"/>`)
+		}
+		src.WriteString(`</marker>`)
+	}
+	src.WriteString(`</defs><path d="M2 2 L2 2" fill="none" stroke="none" marker-end="url(#depth0)"/></svg>`)
+
+	_, err := Render([]byte(src.String()), Options{Width: 8, Height: 8})
+	if !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("Render() error = %v, want ErrDocumentTooComplex at reference depth %d", err, maxSVGReferenceDepth)
 	}
 }
