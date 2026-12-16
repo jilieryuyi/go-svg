@@ -3964,3 +3964,76 @@ func TestSVGArcCompactFlagsRejectNonBinaryAndMissingValues(t *testing.T) {
 		})
 	}
 }
+
+
+// L514 — absolute and relative command families must produce identical
+// flattened subpaths and exact bounds when their coordinates are equivalent.
+func TestSVGPathAbsoluteRelativeCommandFamiliesAreEquivalent(t *testing.T) {
+	tests := []struct {
+		name, absolute, relative string
+	}{
+		{name: "moveto and lineto", absolute: "M10 20 L15 25", relative: "M10 20 l5 5"},
+		{name: "horizontal lineto", absolute: "M10 20 H15", relative: "M10 20 h5"},
+		{name: "vertical lineto", absolute: "M10 20 V25", relative: "M10 20 v5"},
+		{name: "cubic bezier", absolute: "M10 20 C12 22 13 23 15 25", relative: "M10 20 c2 2 3 3 5 5"},
+		{name: "smooth cubic after cubic", absolute: "M10 20 C12 22 13 23 15 25 S18 28 20 30", relative: "M10 20 c2 2 3 3 5 5 s3 3 5 5"},
+		{name: "quadratic bezier", absolute: "M10 20 Q12 24 15 25", relative: "M10 20 q2 4 5 5"},
+		{name: "smooth quadratic after quadratic", absolute: "M10 20 Q12 24 15 25 T20 30", relative: "M10 20 q2 4 5 5 t5 5"},
+		{name: "elliptical arc", absolute: "M10 20 A8 6 30 0 1 18 25", relative: "M10 20 a8 6 30 0 1 8 5"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := parsePath(tc.absolute)
+			if err != nil {
+				t.Fatalf("parse absolute path %q: %v", tc.absolute, err)
+			}
+			want, err := parsePath(tc.relative)
+			if err != nil {
+				t.Fatalf("parse relative path %q: %v", tc.relative, err)
+			}
+			if !reflect.DeepEqual(got, want) {
+				t.Fatalf("absolute geometry = %#v, relative geometry = %#v", got, want)
+			}
+			gotBounds, err := exactPathBounds(tc.absolute)
+			if err != nil {
+				t.Fatalf("exactPathBounds(%q): %v", tc.absolute, err)
+			}
+			wantBounds, err := exactPathBounds(tc.relative)
+			if err != nil {
+				t.Fatalf("exactPathBounds(%q): %v", tc.relative, err)
+			}
+			if gotBounds != wantBounds {
+				t.Fatalf("absolute bounds = %#v, relative bounds = %#v", gotBounds, wantBounds)
+			}
+		})
+	}
+}
+
+// L514 — shorthand horizontal/vertical segments and explicit line segments
+// are geometrically interchangeable, including repeated parameter groups.
+func TestSVGPathHorizontalVerticalCommandsMatchExplicitLines(t *testing.T) {
+	tests := []struct {
+		name, shorthand, explicit string
+	}{
+		{name: "absolute horizontal", shorthand: "M2 3 H8", explicit: "M2 3 L8 3"},
+		{name: "relative horizontal", shorthand: "M2 3 h6", explicit: "M2 3 l6 0"},
+		{name: "absolute vertical", shorthand: "M2 3 V9", explicit: "M2 3 L2 9"},
+		{name: "relative vertical", shorthand: "M2 3 v6", explicit: "M2 3 l0 6"},
+		{name: "mixed repeated groups", shorthand: "M2 3 H8 V9 h-2 v-3", explicit: "M2 3 L8 3 L8 9 L6 9 L6 6"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := parsePath(tc.shorthand)
+			if err != nil {
+				t.Fatalf("parse shorthand %q: %v", tc.shorthand, err)
+			}
+			want, err := parsePath(tc.explicit)
+			if err != nil {
+				t.Fatalf("parse explicit lines %q: %v", tc.explicit, err)
+			}
+			if !reflect.DeepEqual(got, want) {
+				t.Fatalf("shorthand geometry = %#v, explicit line geometry = %#v", got, want)
+			}
+		})
+	}
+}
