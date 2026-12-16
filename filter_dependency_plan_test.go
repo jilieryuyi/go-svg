@@ -15,11 +15,11 @@ func TestSVGFilterDependencyPlanNamedAndDefaultInputs(t *testing.T) {
 	got, err := svgFilterDependencyPlan(filter)
 	if err != nil { t.Fatal(err) }
 	want := []svgFilterDependency{
-		{PrimitiveIndex: 0, SourceIndex: -1, InputName: "CURRENT"},
-		{PrimitiveIndex: 1, SourceIndex: 0, InputName: "blurred"},
-		{PrimitiveIndex: 2, SourceIndex: 1, InputName: "shifted"},
-		{PrimitiveIndex: 2, SourceIndex: -1, InputName: "SourceGraphic"},
-		{PrimitiveIndex: 3, SourceIndex: 2, InputName: "CURRENT"},
+		{PrimitiveIndex: 0, SourceIndex: -1, InputName: "CURRENT", InputSlot: "in"},
+		{PrimitiveIndex: 1, SourceIndex: 0, InputName: "blurred", InputSlot: "in"},
+		{PrimitiveIndex: 2, SourceIndex: 1, InputName: "shifted", InputSlot: "in"},
+		{PrimitiveIndex: 2, SourceIndex: -1, InputName: "SourceGraphic", InputSlot: "in2"},
+		{PrimitiveIndex: 3, SourceIndex: 2, InputName: "CURRENT", InputSlot: "in"},
 	}
 	if !reflect.DeepEqual(got, want) { t.Fatalf("dependency plan = %#v; want %#v", got, want) }
 }
@@ -34,10 +34,10 @@ func TestSVGFilterDependencyPlanForwardAndUnresolvedReferencesFallback(t *testin
 	got, err := svgFilterDependencyPlan(filter)
 	if err != nil { t.Fatal(err) }
 	want := []svgFilterDependency{
-		{PrimitiveIndex: 0, SourceIndex: -1, InputName: "CURRENT"},
-		{PrimitiveIndex: 1, SourceIndex: 0, InputName: "CURRENT"},
-		{PrimitiveIndex: 2, SourceIndex: 0, InputName: "first"},
-		{PrimitiveIndex: 2, SourceIndex: 1, InputName: "CURRENT"},
+		{PrimitiveIndex: 0, SourceIndex: -1, InputName: "CURRENT", InputSlot: "in"},
+		{PrimitiveIndex: 1, SourceIndex: 0, InputName: "CURRENT", InputSlot: "merge"},
+		{PrimitiveIndex: 2, SourceIndex: 0, InputName: "first", InputSlot: "in"},
+		{PrimitiveIndex: 2, SourceIndex: 1, InputName: "CURRENT", InputSlot: "in2"},
 	}
 	if !reflect.DeepEqual(got, want) { t.Fatalf("dependency plan = %#v; want %#v", got, want) }
 }
@@ -56,10 +56,10 @@ func TestSVGFilterDependencyPlanMergeInputsAndDisplayNone(t *testing.T) {
 	got, err := svgFilterDependencyPlan(filter)
 	if err != nil { t.Fatal(err) }
 	want := []svgFilterDependency{
-		{PrimitiveIndex: 1, SourceIndex: 0, InputName: "paint"},
-		{PrimitiveIndex: 1, SourceIndex: 0, InputName: "CURRENT"},
-		{PrimitiveIndex: 1, SourceIndex: 0, InputName: "CURRENT"},
-		{PrimitiveIndex: 2, SourceIndex: 1, InputName: "CURRENT"},
+		{PrimitiveIndex: 1, SourceIndex: 0, InputName: "paint", InputSlot: "merge"},
+		{PrimitiveIndex: 1, SourceIndex: 0, InputName: "CURRENT", InputSlot: "in"},
+		{PrimitiveIndex: 1, SourceIndex: 0, InputName: "CURRENT", InputSlot: "in"},
+		{PrimitiveIndex: 2, SourceIndex: 1, InputName: "CURRENT", InputSlot: "in"},
 	}
 	if !reflect.DeepEqual(got, want) { t.Fatalf("dependency plan = %#v; want %#v", got, want) }
 }
@@ -80,10 +80,10 @@ func TestSVGFilterRequiredPrimitiveDependenciesWalksBackwards(t *testing.T) {
 	got, err := svgFilterRequiredPrimitiveDependencies(filter, 3)
 	if err != nil { t.Fatal(err) }
 	want := []svgFilterDependency{
-		{PrimitiveIndex: 3, SourceIndex: 1, InputName: "shifted"},
-		{PrimitiveIndex: 3, SourceIndex: 2, InputName: "independent"},
-		{PrimitiveIndex: 1, SourceIndex: 0, InputName: "blurred"},
-		{PrimitiveIndex: 0, SourceIndex: -1, InputName: "CURRENT"},
+		{PrimitiveIndex: 3, SourceIndex: 1, InputName: "shifted", InputSlot: "in"},
+		{PrimitiveIndex: 3, SourceIndex: 2, InputName: "independent", InputSlot: "in"},
+		{PrimitiveIndex: 1, SourceIndex: 0, InputName: "blurred", InputSlot: "in"},
+		{PrimitiveIndex: 0, SourceIndex: -1, InputName: "CURRENT", InputSlot: "in"},
 	}
 	if !reflect.DeepEqual(got, want) { t.Fatalf("reverse dependencies = %#v; want %#v", got, want) }
 }
@@ -105,8 +105,8 @@ func TestSVGFilterDependencyPlanOmittedSecondaryInputUsesSourceGraphic(t *testin
 	got, err := svgFilterDependencyPlan(filter)
 	if err != nil { t.Fatal(err) }
 	want := []svgFilterDependency{
-		{PrimitiveIndex: 1, SourceIndex: 0, InputName: "CURRENT"},
-		{PrimitiveIndex: 1, SourceIndex: -1, InputName: "SourceGraphic"},
+		{PrimitiveIndex: 1, SourceIndex: 0, InputName: "CURRENT", InputSlot: "in"},
+		{PrimitiveIndex: 1, SourceIndex: -1, InputName: "SourceGraphic", InputSlot: "in"},
 	}
 	if !reflect.DeepEqual(got, want) { t.Fatalf("dependency plan = %#v; want %#v", got, want) }
 }
