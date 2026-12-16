@@ -4985,17 +4985,19 @@ func svgImageConcreteSize(rawWidth, rawHeight string, viewportWidth, viewportHei
 	if width < 0 || height < 0 {
 		return 0, 0, errors.New("negative SVG image dimensions")
 	}
-	if intrinsicWidth <= 0 || intrinsicHeight <= 0 || !finiteMatrixValue(intrinsicWidth) || !finiteMatrixValue(intrinsicHeight) {
-		return 0, 0, errors.New("SVG image has invalid intrinsic dimensions")
-	}
-	ratio := intrinsicWidth / intrinsicHeight
-	switch {
-	case widthAuto && heightAuto:
-		width, height = intrinsicWidth, intrinsicHeight
-	case widthAuto:
-		width = height * ratio
-	case heightAuto:
-		height = width / ratio
+	if widthAuto || heightAuto {
+		if intrinsicWidth <= 0 || intrinsicHeight <= 0 || !finiteMatrixValue(intrinsicWidth) || !finiteMatrixValue(intrinsicHeight) {
+			return 0, 0, errors.New("SVG image has invalid intrinsic dimensions")
+		}
+		ratio := intrinsicWidth / intrinsicHeight
+		switch {
+		case widthAuto && heightAuto:
+			width, height = intrinsicWidth, intrinsicHeight
+		case widthAuto:
+			width = height * ratio
+		case heightAuto:
+			height = width / ratio
+		}
 	}
 	if !finiteMatrixValue(width) || !finiteMatrixValue(height) {
 		return 0, 0, errors.New("SVG image dimensions are not finite")
