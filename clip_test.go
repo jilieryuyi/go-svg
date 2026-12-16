@@ -780,3 +780,30 @@ func TestClipPathUserSpaceOnUseResolvesPercentageUsePosition(t *testing.T) {
 		t.Fatalf("outside percentage-positioned use clip = %#v, want transparent", outside)
 	}
 }
+
+
+// L521: objectBoundingBox bounds for a use instance include percentage x/y
+// resolved against the same parent viewport used to render that instance.
+func TestClipPathObjectBoundingBoxResolvesPercentageUsePosition(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20" viewBox="0 0 40 20">
+		<defs>
+			<rect id="shape" width="20" height="10"/>
+			<clipPath id="half" clipPathUnits="objectBoundingBox">
+				<rect x="0" y="0" width="0.5" height="1"/>
+			</clipPath>
+		</defs>
+		<use href="#shape" x="25%" y="25%" fill="red" clip-path="url(#half)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 40, Height: 20})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	inside := color.NRGBAModel.Convert(img.At(12, 7)).(color.NRGBA)
+	outside := color.NRGBAModel.Convert(img.At(18, 7)).(color.NRGBA)
+	if inside.R < 200 || inside.A < 240 {
+		t.Fatalf("percentage-positioned objectBoundingBox interior = %#v, want opaque red", inside)
+	}
+	if outside.A != 0 {
+		t.Fatalf("outside percentage-positioned objectBoundingBox clip = %#v, want transparent", outside)
+	}
+}
