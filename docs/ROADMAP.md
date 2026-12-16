@@ -6279,3 +6279,7 @@ Evidence status: implementation and test source committed, not executed. Indepen
 ### L321 follow-up — all duplicated feImage execution branches
 
 A whole-file audit found seven additional copies of the case-sensitive data: check in filter.go beyond the first L321 execution site. All seven now use isSVGDataURI, so the duplicated Filter execution variants share case-insensitive scheme handling. Regression coverage remains in filter_image_test.go. Source committed; Go tests not run and per-variant execution not independently verified. Continue with href/xlink precedence and local-fragment parsing across Gradient, Pattern, use, Marker, ClipPath, and Mask.
+
+### SVG protocol increment — L322 use href presence precedence
+
+Aligned background dependency traversal for use with SVG 2 href-over-XLink precedence: an explicitly present empty href no longer falls back to xlink:href. Added paired direct tests in background_filter_inputs_test.go for empty href and absent href. Code and tests committed; Go execution remains pending.
