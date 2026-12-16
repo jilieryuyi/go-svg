@@ -9529,3 +9529,8 @@ Added a grouped same-tree/same-budget recovery test in `marker_test.go`: Pattern
 ### L679 progress — Pattern cache integrity
 
 The Marker/host Filter recovery regression now inspects each retained Pattern cache entry after failure and retry, requiring a valid tile, consistent bounds, pixel accounting, and a release callback. A successful retry must leave at least one completed tile before cache close. The source is committed but not executed. Next: sibling Marker isolation and failure during Pattern tile construction.
+
+
+### L680 progress — Pattern tile failure isolation
+
+The existing Pattern failure-generation regression now verifies that a failed tile build publishes no cache entry and leaks no temporary pixels or active reference scopes. It then checks an independent healthy Pattern tile and repairs/retries the original Pattern using the same budget, validating both resulting pixels. Source committed but not executed; no production change.
