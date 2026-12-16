@@ -9477,3 +9477,9 @@ Added a grouped Render-level regression with distinct host ClipPath and alpha Ma
 ### L669 progress — Pattern Marker + host ClipPath/Mask (2026-12-17)
 
 Added a grouped Render regression proving Pattern tile paint and tile transparency survive Marker rendering under simultaneous host ClipPath and Mask. The fixture separately asserts the intersection, Pattern gap, Mask exclusion, and ClipPath exclusion. Test execution remains pending. Next audit cross-kind resource recursion and reference-stack cleanup.
+
+
+
+### L670 progress — Marker → Mask → Marker recursion (2026-12-17)
+
+Added an integration regression for a cross-kind recursion chain where Marker content applies a Mask and that Mask content references the active Marker. The recursive instance is skipped, the outer Marker must still render, and shared Mask/reference/pixel state must return to zero. Execution remains pending. Next test failure-path cleanup and same-budget retry.

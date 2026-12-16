@@ -4112,3 +4112,11 @@ SVG 2 distinguishes never-rendered resource elements from their content. Conditi
 Added a Render-level regression for a Marker child painted by a user-space Pattern while its host path applies both ClipPath and alpha Mask. Assertions check a painted Pattern stripe in the shared effect region, a transparent Pattern tile gap, and independent exclusion by each host resource. Test remains grouped in `marker_test.go`.
 
 **Status: source committed, not executed.** Next audit cross-kind resource recursion and cleanup paths; distinguish a genuine stack leak from intentional per-kind cycle handling before changing production code.
+
+
+
+### L670 progress — Marker/Mask cross-kind cycle cleanup (2026-12-17)
+
+Added a parsed-document/shared-budget regression for a Marker whose masked content references that same Marker again. The nested Marker must fail closed at the active reference, while the outer Marker remains visible and the render-wide Mask/reference/pixel counters unwind to zero. Test remains in `marker_test.go`.
+
+**Status: source committed, not executed.** Next extend cleanup assertions to an error path inside nested Marker resource rendering and verify a subsequent retry with the same parsed document and budget.
