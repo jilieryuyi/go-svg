@@ -3463,3 +3463,12 @@ Added `filter_nested_svg_viewport_render_test.go` with public-`Render` coverage 
 This verifies one axis-aligned nested viewport boundary only. It does not establish parity for rotated/skewed viewport clips, non-commuting parent/target transforms, `use`-instantiated nested viewports, or Mask/clip ordering. The test is committed but has not been executed; no renderer or allocation behavior was changed.
 
 Next: add paired public-`Render` cases for transformed nested viewports and transformed `use` instances, then audit Filter output crossing Mask and clipPath boundaries. Keep destination-sized Filter intermediates until all supported dependency paths and clipping boundaries have explicit tests or conservative fallback.
+
+
+### L269 — transformed nested SVG viewport Filter boundary (2026-12-16)
+
+Extended `filter_nested_svg_viewport_render_test.go` with a translated nested-viewport variant. The same Filter output is checked against the translated viewport in both default overflow and `overflow="visible"` modes. The assertions distinguish a point outside the untransformed viewport but inside the translated one, and a point beyond the translated viewport edge.
+
+This is a translation-only public-`Render` regression. Rotation, skew, non-uniform scale, `use`-instantiated nested viewport Filter output, and independent renderer parity remain open. The test is committed but not executed. No production rendering or allocation code changed.
+
+Next: add a non-commuting parent/child transform case with a rotated nested viewport, then combine nested viewport clipping with Mask and clipPath on the same filtered target. Keep full destination-sized Filter intermediates until the transform and clipping matrix is validated.
