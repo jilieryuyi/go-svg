@@ -1746,3 +1746,63 @@ func TestLineGeometryInvalidCustomPropertiesUseInitialValues(t *testing.T) {
 		})
 	}
 }
+
+
+// CSS-wide keywords are applied at computed-value time for non-inherited SVG
+// geometry properties: inherit explicitly reads the parent; initial/unset use
+// the property's initial geometry value rather than its presentation attr.
+func TestLineGeometryCSSWideKeywords(t *testing.T) {
+	tests := []struct {
+		name, markup string
+		want image.Rectangle
+	}{
+		{
+			name: "explicit inherit",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60" viewBox="0 0 100 60">
+				<g style="x1:20; y1:10; x2:80; y2:40">
+					<line x1="90" y1="50" x2="5" y2="5"
+						style="x1:inherit; y1:inherit; x2:inherit; y2:inherit"
+						stroke="red" stroke-width="2"/>
+				</g>
+			</svg>`,
+			want: image.Rect(20, 10, 81, 41),
+		},
+		{
+			name: "initial and unset do not revive attributes",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60" viewBox="0 0 100 60">
+				<line x1="90" y1="50" x2="80" y2="40"
+					style="x1:initial; y1:unset; x2:initial; y2:unset"
+					stroke="red" stroke-width="2"/>
+			</svg>`,
+			want: image.Rect(0, 0, 1, 1),
+		},
+		{
+			name: "stylesheet declaration beats presentation attribute",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60" viewBox="0 0 100 60">
+				<style>line { x1: 15; y1: 12; x2: 75; y2: 42 }</style>
+				<line x1="90" y1="50" x2="80" y2="55" stroke="red" stroke-width="2"/>
+			</svg>`,
+			want: image.Rect(15, 12, 76, 43),
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			root, err := parseSVG(strings.NewReader(tt.markup))
+			if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+			var line *svgNode
+			var find func(*svgNode)
+			find = func(n *svgNode) {
+				if n == nil || line != nil { return }
+				if n.name == "line" { line = n; return }
+				for _, child := range n.children { find(child) }
+			}
+			find(root)
+			if line == nil { t.Fatal("line element not found") }
+			bounds, err := nodeGeometryBoundsWithViewport(line, nil, make(map[string]bool), 100, 60, 16, 16)
+			if err != nil { t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err) }
+			if !bounds.valid { t.Fatal("line bounds are invalid") }
+			got := image.Rect(int(bounds.minX), int(bounds.minY), int(bounds.maxX)+1, int(bounds.maxY)+1)
+			if got != tt.want { t.Fatalf("line bounds = %v, want %v", got, tt.want) }
+		})
+	}
+}
