@@ -3961,3 +3961,8 @@ Evidence status: **Implemented — unverified**. No Go tests, gofmt, vet, or ind
 Custom-property resolution no longer treats raw XML attributes as CSS declarations. Only stylesheet rules and inline `style` declarations participate, with importance handling retained. Added `TestCSSCustomPropertyIgnoresNonCSSXMLAttribute` in existing `gradient_test.go`.
 
 Evidence status: **Implemented — unverified**. Go tests, gofmt, vet, and independent renderer checks have not been executed. L627 will cover cascade ordering and mixed symbol/use reference boundaries.
+
+
+### L627 — nested symbol/use inheritance test
+
+Added `TestPatternNestedUseInsideSymbolInstanceScopes` in existing `pattern_test.go`. It verifies symbol-root custom-property precedence and fallback to the outer use host through a nested use, with a conflicting original-DOM ancestor. Status: **test added — unverified**.
