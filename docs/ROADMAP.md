@@ -5729,3 +5729,18 @@ Next:
 2. Add equivalent `xlink:href` coverage and verify href precedence when both `href` and `xlink:href` are present.
 3. Review SVG 2 `feImage` input/source semantics against the current fragment rendering path, including viewport, inherited style, opacity, and resource restrictions.
 4. Resume the broader ID/URI matrix across `use`, paint servers, Marker, ClipPath, Mask, Filter, Gradient, and Pattern.
+
+### feImage href compatibility matrix — fifth slice
+
+Added two further regression cases:
+
+- When both unprefixed `href` and legacy `xlink:href` are present, the unprefixed `href` is selected.
+- When only `xlink:href` is present, the legacy reference remains usable.
+
+The source audit confirms the current `filterImageHref` helper implements this precedence. The tests are committed but remain unexecuted locally.
+
+Next:
+1. Run the focused feImage tests and full Go suite when a local Go environment is available.
+2. Check equivalent href precedence in other SVG reference-bearing elements; avoid assuming every element shares the same parsing helper.
+3. Add malformed and percent-encoded fragment coverage to feImage's href matrix.
+4. Continue protocol coverage from URI/reference semantics into SVG filter primitive attributes and value grammar.
