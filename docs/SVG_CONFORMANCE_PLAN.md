@@ -5897,3 +5897,25 @@ Added grouped tests to existing `pattern_test.go`:
 5. Audit reference depth accounting for chains containing Pattern href templates and use references; retain exact-limit acceptance and over-limit rejection. Keep cases grouped in existing `pattern_test.go` and relevant existing CSS/gradient test files only.
 
 Acceptance: use shadow-tree variable inheritance follows the correct instance boundaries, symbol clones behave consistently, cascade priority is respected within each scope, and dependency discovery matches rendered paint resolution.
+
+
+### L625 progress — use-host inheritance, symbol instances, and cascade
+
+Added regression coverage for custom properties declared on ancestors of a use host, including a nested use where the nearest inner host declaration wins. Added symbol-to-viewport instance coverage: a declaration on the symbol root must win over the use host, while an unrelated original ancestor outside the symbol must not leak into the instance. Added cascade cases for stylesheet `!important` over normal inline custom-property declarations and inline `!important` in a use-host scope. All tests remain grouped in the existing `pattern_test.go`.
+
+Tests added:
+- `TestPatternUseHostAncestorCustomPropertyInheritance`
+- `TestPatternUseCustomPropertyCascadeWithinScopes`
+- `TestPatternUseSymbolCustomPropertyInstanceBoundary`
+
+**L625 implementation complete — unverified.** No Go tests, gofmt, vet, or independent renderer comparison is claimed.
+
+## Next phase — L626: declaration origins and nested symbol/use boundaries
+
+1. Verify presentation-attribute, stylesheet, inline, and `!important` ordering for case-sensitive custom properties, including same-node conflicts and inherited values.
+2. Cover nested use inside a symbol instance where the inner host inherits from the symbol root and an outer use host, without crossing the clone's source-DOM boundary.
+3. Verify Pattern dependency discovery sees paint-server references introduced by those inherited values and that the renderer selects the same Gradient/Pattern.
+4. Audit the reference-depth accounting path used by Pattern dependency traversal against renderer `activeSVGReferenceDepth`, especially mixed use and Pattern-template chains.
+5. Keep regressions grouped in `pattern_test.go` and existing CSS/gradient tests; do not add per-case test files.
+
+Acceptance: CSS declaration origin and importance determine each node's custom-property value before instance inheritance; nested symbol/use scopes resolve identically in dependency discovery and rendering; reference limits fail closed consistently.
