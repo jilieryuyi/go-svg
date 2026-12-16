@@ -160,3 +160,22 @@ func TestParseSVGPaintReferencePercentEncodedFragment(t *testing.T) {
 		}
 	}
 }
+
+func TestParseSVGLocalFragmentReference(t *testing.T) {
+	tests := []struct{ raw, want string }{
+		{"#shape%2Done", "shape-one"},
+		{"  #shape%20one  ", "shape one"},
+		{"#plus+sign", "plus+sign"},
+		{"'#quoted%2Did'", "quoted-id"},
+		{"other.svg#shape", ""},
+		{"#bad%2", ""},
+		{"#bad%C3%28", ""},
+		{"# ", ""},
+		{"url(#shape)", ""},
+	}
+	for _, tt := range tests {
+		if got := parseSVGLocalFragmentReference(tt.raw); got != tt.want {
+			t.Errorf("parseSVGLocalFragmentReference(%q) = %q, want %q", tt.raw, got, tt.want)
+		}
+	}
+}
