@@ -7097,3 +7097,8 @@ Fixed a rendering gap in affineStrokeSolid: wholly zero-length subpaths now pain
 ## 2026-12-16 — L418 closed single-point zero-length subpaths
 
 Fixed the `M x y Z` closed-subpath path through the stroke pipeline: one-point closed paths now pass renderStrokePaint, affineStrokePaintPolygon, and affineStrokeSolid, allowing the existing zero-length round/square cap geometry to render. Open one-point paths remain skipped. Added grouped pixel tests for butt/round/square. Not executed; dashed zero-length closed paths and tangent propagation through adjacent non-zero segments remain open.
+
+
+## 2026-12-16 — L419 zero-length segment marker direction
+
+Added marker orientation regressions in marker_test.go for leading/trailing zero segments, zero segments between perpendicular segments, multiple consecutive zero segments, and an entirely zero-length path (positive-X fallback). Existing markerOrientation nearest-tangent logic is now covered more broadly; no production change in this slice. Tests not executed. Next validate rendered marker presence/count for repeated moveto and zero-length vertices.
