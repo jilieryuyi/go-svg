@@ -685,3 +685,10 @@ This slice does not claim complete closed-path marker conformance.
 | Rotated small/large elliptical arc endpoint tangents match independently parameterized ellipse derivatives | Regression added; unverified | marker_test.go — TestArcMarkerTangentsMatchParameterizedEllipseDerivatives | Execute tests in Go environment and add implementation-level differential checks |
 | Reverse-sweep endpoint tangents match the negative parameter derivative | Regression added; unverified | Same test: rotated reverse small arc | Add additional rotations and endpoint angles near quadrant boundaries |
 | Automatic SVG radii correction preserves the corrected ellipse tangent directions | Regression added; unverified | marker_test.go — TestArcMarkerTangentsAfterAutomaticRadiiCorrection | Cover extreme radii ratios and nearly coincident endpoints |
+
+
+## L491 — Basic-shape marker orientation parity
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Automatic marker-start/mid/end orientation on line, polyline, polygon, rect, circle, and ellipse matches equivalent Path geometry | Render-equivalence regression authored; unverified | `marker_test.go` — `TestRenderSVGBasicShapeMarkerOrientationMatchesEquivalentPath` | Execute focused/full Go tests; compare with an independent SVG renderer; add auto-start-reverse and explicit-angle parity |
