@@ -72,3 +72,10 @@ After L43, continue the S0 clause inventory and close the existing unverified ac
 
 - Added a regression in `marker_test.go` where Marker content instantiates a chain of `<use>` references. The Marker entry and use entries must share the global reference-depth budget and fail with `ErrDocumentTooComplex` at the limit.
 - The test also checks temporary surface release and mask/filter stack cleanup. It is authored but not yet executed; pixel output and independent renderer comparison are still pending.
+
+
+#### L519 — Mixed reference-stack boundary regressions
+
+- Added Marker → nested `<use>` chain coverage to prove Marker and `<use>` share the same depth budget.
+- Added direct Marker admission tests with the Mask stack or Filter stack already at the configured depth limit. Both must reject the new Marker with `ErrDocumentTooComplex` and leave the pre-existing stack unchanged.
+- Tests are consolidated in `marker_test.go`. No claim of runtime pass: Go test/vet and independent renderer checks are still pending.
