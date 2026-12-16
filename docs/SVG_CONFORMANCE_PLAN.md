@@ -6711,3 +6711,23 @@ Acceptance: the XML presentation-attribute host table matches SVG 2 §6.6; CSS g
 5. Keep related tests grouped in engine_viewport_test.go and use_test.go; record executable test and independent-renderer evidence separately from implementation status.
 
 Acceptance: percentage reference bases match SVG 2 for each property; stylesheet computed values produce consistent bounds and painted geometry; sizing constraints are implemented only on normatively applicable hosts.
+
+
+### L711 progress — min/max sizing constraints for rect and image
+
+- Added a shared used-size constraint resolver for CSS min-width/max-width and min-height/max-height. It resolves length/percentage values against the corresponding containing SVG viewport axis, substitutes custom properties, honors explicit inherited constraints, ignores invalid/negative constraints, applies max first and min second (so min wins when the two conflict), and is gated by the existing CSS width/height host matrix.
+- Wired the same resolver into rect raster painting, analytical geometry bounds (including object-bounding-box geometry), and embedded-image sizing in both paint and bounds paths.
+- Added grouped tests for rect expansion/clamping and contradictory min/max values, inherited min-width, unsupported CSS hosts (nested svg/use), and embedded-image paint/bounds parity.
+- Scope is intentionally partial: outermost svg intrinsic/output sizing and foreignObject layout still require separate integration; nested svg, use, and symbol remain excluded from CSS geometry sizing. No generic HTML layout behavior was added.
+- Go tests, full suite, vet, and independent browser comparison remain **not executed**.
+
+## Next phase — L712: complete sizing hosts and nested coordinate contexts
+
+1. Integrate min/max constraints into outermost svg sizing and verify interaction with explicit Render output dimensions, intrinsic sizing, viewBox, and one-dimension inference.
+2. Audit foreignObject sizing constraints and its positioning rectangle without pretending unsupported embedded HTML layout is implemented.
+3. Extend embedded image tests for one-auto-dimension intrinsic ratio, min/max conflicts, preserveAspectRatio, and bounds parity.
+4. Add transformed and nested-viewport tests to ensure percentage constraints use the containing SVG viewport, not the root viewport by accident.
+5. Verify invalid values, CSS-wide keywords, custom properties, and percentage constraints against CSS sizing rules; distinguish unsupported syntax from valid values that need a contextual basis.
+6. Keep tests consolidated in engine_viewport_test.go, image_element_test.go, and use_test.go; run focused/full Go tests and vet when executable validation is available.
+
+Acceptance: rect and image min/max constraints affect used sizes consistently in painting and bounds; unsupported CSS hosts remain unaffected; outermost svg and foreignObject behavior is explicitly implemented or documented as unsupported rather than silently approximated.
