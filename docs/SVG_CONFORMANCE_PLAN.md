@@ -5990,3 +5990,20 @@ L629 completion (2026-12-17): Mask and ClipPath failure/retry tests now also see
 5. Fix only demonstrated production gaps; keep cycle detection distinct from depth exhaustion and avoid conflating intentional fail-closed rendering with state leakage.
 
 Acceptance: cross-kind reference cycles and depth exhaustion are deterministic, bounded, and recoverable; sibling resources remain usable; caller-owned scopes are preserved.
+
+
+### L630 progress — Marker participates in the shared cross-kind depth boundary
+
+Extended the existing mixed-reference-depth fixture in `mask_test.go` so the deepest active chain includes Marker rendering nested inside Mask content, with the Marker child applying a ClipPath, optional nested Mask, Filter, and `feImage`. This verifies Marker references (stored in the active `useStack`) are counted simultaneously with ClipPath, Mask, Filter, and `feImage` scopes. The grouped test retains one-below, exact-limit, and one-over cases, plus same-budget retry after over-depth rejection.
+
+**Status: test source committed, not executed.** No production change was made: the current renderer already counts Marker through `useStack`; the integration fixture now exercises that behavior.
+
+## Next phase — L631: Pattern contextual scopes in mixed resource chains
+
+1. Build an integration fixture where a contextual Pattern is sampled from Marker content while the host traversal already holds Mask/ClipPath/Filter or `<use>` scopes.
+2. Verify Pattern build scopes contribute to the shared reference-depth limit while per-tile `useStack` and `clipStack` maps are newly allocated.
+3. Exercise exact-limit and one-over paths, including a nested paint-server reference whose Pattern tile contains a Filter/`feImage`.
+4. Verify a failed contextual Pattern build does not publish a partial tile and leaves `activeReferenceScopes`, `buildingDefinitions`, temporary pixels, and resource stacks unchanged; retry with the same render budget.
+5. Keep tests in `pattern_test.go` and reuse existing Marker/Mask fixtures where practical; do not create per-case files.
+
+Acceptance: contextual Pattern scopes cannot bypass the global reference-depth limit when local traversal maps are reset; failure never leaves a cached partial tile or leaked reference scope.
