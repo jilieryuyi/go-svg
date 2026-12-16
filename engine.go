@@ -3210,15 +3210,26 @@ func parseCSSAbsoluteLength(value string, fallback float64) float64 {
 }
 
 func computedFontSize(raw string, parent float64) float64 {
+	return computedFontSizeWithRoot(raw,parent,16)
+}
+
+func computedFontSizeWithRoot(raw string, parent, rootFontSize float64) float64 {
 	value := strings.TrimSpace(strings.ToLower(raw))
 	if parent <= 0 || !finiteMatrixValue(parent) { parent = 16 }
+	if rootFontSize <= 0 || !finiteMatrixValue(rootFontSize) { rootFontSize = 16 }
 	switch {
+	case strings.HasSuffix(value,"rem"):
+		n,err:=strconv.ParseFloat(strings.TrimSpace(strings.TrimSuffix(value,"rem")),64)
+		if err==nil && finiteMatrixValue(n*rootFontSize) && n>=0 { return n*rootFontSize }
 	case strings.HasSuffix(value,"em"):
-		n,err:=strconv.ParseFloat(strings.TrimSpace(strings.TrimSuffix(value,"em")),64); if err==nil && finiteMatrixValue(n*parent) && n>=0 { return n*parent }
+		n,err:=strconv.ParseFloat(strings.TrimSpace(strings.TrimSuffix(value,"em")),64)
+		if err==nil && finiteMatrixValue(n*parent) && n>=0 { return n*parent }
 	case strings.HasSuffix(value,"ex"):
-		n,err:=strconv.ParseFloat(strings.TrimSpace(strings.TrimSuffix(value,"ex")),64); if err==nil && finiteMatrixValue(n*parent*0.5) && n>=0 { return n*parent*0.5 }
+		n,err:=strconv.ParseFloat(strings.TrimSpace(strings.TrimSuffix(value,"ex")),64)
+		if err==nil && finiteMatrixValue(n*parent*0.5) && n>=0 { return n*parent*0.5 }
 	case strings.HasSuffix(value,"%"):
-		n,err:=strconv.ParseFloat(strings.TrimSpace(strings.TrimSuffix(value,"%")),64); if err==nil && finiteMatrixValue(n*parent/100) && n>=0 { return n*parent/100 }
+		n,err:=strconv.ParseFloat(strings.TrimSpace(strings.TrimSuffix(value,"%")),64)
+		if err==nil && finiteMatrixValue(n*parent/100) && n>=0 { return n*parent/100 }
 	case value=="larger": return parent*1.2
 	case value=="smaller": return parent/1.2
 	default:
@@ -3227,12 +3238,24 @@ func computedFontSize(raw string, parent float64) float64 {
 	return parent
 }
 
+// rootComputedFontSize returns the root element's computed font size. A rem
+// used on the root itself resolves against the initial 16px root size.
+func rootComputedFontSize(n *svgNode) float64 {
+	root:=n
+	for root!=nil && root.parent!=nil { root=root.parent }
+	if root==nil { return 16 }
+	value,ok:=styleProperty(root,"font-size")
+	if !ok || strings.EqualFold(value,"initial") { return 16 }
+	if strings.EqualFold(value,"inherit") || strings.EqualFold(value,"unset") { return 16 }
+	return computedFontSizeWithRoot(value,16,16)
+}
+
 func styleFor(n *svgNode, parent svgStyle) svgStyle {
 	s := parent
 	if s.fontSize <= 0 || !finiteMatrixValue(s.fontSize) { s.fontSize = 16 }
 	s.nonScalingStroke = false
 	property := func(key string) (string, bool) { return styleProperty(n,key) }
-	if value, ok := property("font-size"); ok { if strings.EqualFold(value,"initial") { s.fontSize=16 } else if !strings.EqualFold(value,"inherit") && !strings.EqualFold(value,"unset") { s.fontSize=computedFontSize(value,parent.fontSize) } }
+	if value, ok := property("font-size"); ok { if strings.EqualFold(value,"initial") { s.fontSize=16 } else if !strings.EqualFold(value,"inherit") && !strings.EqualFold(value,"unset") { s.fontSize=computedFontSizeWithRoot(value,parent.fontSize,rootComputedFontSize(n)) } }
 	s.markerStart = computedMarkerProperty(n, "marker-start", parent.markerStart)
 	s.markerMid = computedMarkerProperty(n, "marker-mid", parent.markerMid)
 	s.markerEnd = computedMarkerProperty(n, "marker-end", parent.markerEnd)
