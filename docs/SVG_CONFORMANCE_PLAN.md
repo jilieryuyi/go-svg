@@ -3499,3 +3499,12 @@ Added `TestSVGFilterOutputRespectsNonCommutingNestedViewportTransforms`, composi
 This is one targeted transform-order fixture; it does not establish arbitrary affine composition, skew, non-uniform scale, or `use`-instantiated nested viewport behavior. Test source is committed but not executed. No production rendering or allocation code changed.
 
 Next: add Filter + Mask + clipPath composition at a transformed nested viewport boundary, then compare transformed `use` instances against direct nested SVG rendering. Keep conservative full-region Filter behavior until these cases are verified.
+
+
+### L273 — Filter, Mask, and clipPath at a nested viewport boundary (2026-12-16)
+
+Added `TestSVGFilterMaskAndClipComposeAtNestedViewportBoundary`, a public-`Render` fixture in which a Filter flood is constrained by a user-space Mask, a user-space clipPath, and a nested SVG viewport. Pixel assertions distinguish the shared visible intersection from pixels excluded by the clipPath, the Mask/clip intersection, and the outer nested viewport.
+
+This is a targeted axis-aligned composition fixture. It does not establish transformed Mask/clip coordinate mapping, luminance-mask edge behavior, clip-rule coverage, or all SVG effect-ordering cases. The source is committed but not executed; no production behavior change is claimed.
+
+Next: add transformed ancestor and nested viewport variants, then compare direct nested SVG rendering with equivalent `use`-instantiated content. Continue auditing mask region/content units and clipPath reference/coordinate semantics independently.
