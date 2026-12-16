@@ -8,8 +8,6 @@ import (
 	"testing"
 )
 
-package svg2image
-
 // --- Consolidated from path_close_curves_test.go ---
 func TestCurveAndArcCommandsAfterClosePathStartNewSubpath(t *testing.T) {
 	tests := []struct {
