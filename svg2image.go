@@ -82,14 +82,58 @@ func rootSVGDimensionValue(root *svgNode, key string) string {
 	return value
 }
 
-func rootSVGDimensionIsZero(raw string) bool {
-	value, ok := rootSVGDimensionNumber(raw)
-	return ok && value == 0
+func rootSVGConstraintValue(root *svgNode, property string, reference float64) (float64, bool) {
+	raw, ok := styleProperty(root, property)
+	if !ok {
+		return 0, false
+	}
+	raw = strings.TrimSpace(raw)
+	if raw == "" || strings.EqualFold(raw, "none") || strings.EqualFold(raw, "auto") ||
+		strings.EqualFold(raw, "initial") || strings.EqualFold(raw, "unset") ||
+		strings.EqualFold(raw, "revert") || strings.EqualFold(raw, "revert-layer") ||
+		strings.EqualFold(raw, "inherit") {
+		return 0, false
+	}
+	resolved, err := resolveCSSVariables(root, raw)
+	if err != nil {
+		return 0, false
+	}
+	value := nestedSVGLengthWithFont(strings.TrimSpace(resolved), math.NaN(), reference, 16, 16)
+	if !finiteMatrixValue(value) || value < 0 {
+		return 0, false
+	}
+	return value, true
+}
+
+// rootSVGConstrainDimension applies the root SVG's min/max sizing properties
+// to a concrete dimension. The caller supplies the containing-block reference
+// for percentages; NaN deliberately leaves percentages unresolved when no
+// containing block is available (for example, the zero-viewport check).
+func rootSVGConstrainDimension(root *svgNode, axis string, used, reference float64) float64 {
+	minProperty, maxProperty := "min-width", "max-width"
+	if axis == "height" {
+		minProperty, maxProperty = "min-height", "max-height"
+	}
+	if maximum, ok := rootSVGConstraintValue(root, maxProperty, reference); ok && used > maximum {
+		used = maximum
+	}
+	if minimum, ok := rootSVGConstraintValue(root, minProperty, reference); ok && used < minimum {
+		used = minimum
+	}
+	return used
+}
+
+func rootSVGDimensionIsZero(root *svgNode, axis string) bool {
+	value := rootSVGDimensionValue(root, axis)
+	used, ok := rootSVGDimensionNumber(value)
+	if !ok || used != 0 {
+		return false
+	}
+	return rootSVGConstrainDimension(root, axis, used, math.NaN()) == 0
 }
 
 func rootSVGHasZeroViewportDimension(root *svgNode) bool {
-	return rootSVGDimensionIsZero(rootSVGDimensionValue(root, "width")) ||
-		rootSVGDimensionIsZero(rootSVGDimensionValue(root, "height"))
+	return rootSVGDimensionIsZero(root, "width") || rootSVGDimensionIsZero(root, "height")
 }
 
 func rootSVGIntrinsicSize(root *svgNode, fallbackWidth, fallbackHeight float64) (float64, float64) {
@@ -97,24 +141,29 @@ func rootSVGIntrinsicSize(root *svgNode, fallbackWidth, fallbackHeight float64) 
 	heightValue := rootSVGDimensionValue(root, "height")
 	width := number(widthValue, -1)
 	height := number(heightValue, -1)
+	var resolvedWidth, resolvedHeight float64
 	if width > 0 && height > 0 && finiteMatrixValue(width) && finiteMatrixValue(height) {
-		return width, height
+		resolvedWidth, resolvedHeight = width, height
+	} else {
+		_, _, viewBoxWidth, viewBoxHeight, hasViewBox, _ := parseViewBox(root.attrs["viewBox"])
+		if hasViewBox && viewBoxWidth > 0 && viewBoxHeight > 0 {
+			resolvedWidth, resolvedHeight = viewBoxWidth, viewBoxHeight
+		} else {
+			// Negative dimensions are invalid CSS sizes and are ignored. Zero
+			// dimensions disable painting, but must not become a negative/zero
+			// denominator while the output raster size is being inferred.
+			resolvedWidth = number(widthValue, fallbackWidth)
+			resolvedHeight = number(heightValue, fallbackHeight)
+			if resolvedWidth <= 0 || !finiteMatrixValue(resolvedWidth) {
+				resolvedWidth = fallbackWidth
+			}
+			if resolvedHeight <= 0 || !finiteMatrixValue(resolvedHeight) {
+				resolvedHeight = fallbackHeight
+			}
+		}
 	}
-	_, _, viewBoxWidth, viewBoxHeight, hasViewBox, _ := parseViewBox(root.attrs["viewBox"])
-	if hasViewBox && viewBoxWidth > 0 && viewBoxHeight > 0 {
-		return viewBoxWidth, viewBoxHeight
-	}
-	// Negative dimensions are invalid CSS sizes and are ignored. Zero
-	// dimensions disable painting, but must not become a negative/zero
-	// denominator while the output raster size is being inferred.
-	resolvedWidth := number(widthValue, fallbackWidth)
-	resolvedHeight := number(heightValue, fallbackHeight)
-	if resolvedWidth <= 0 || !finiteMatrixValue(resolvedWidth) {
-		resolvedWidth = fallbackWidth
-	}
-	if resolvedHeight <= 0 || !finiteMatrixValue(resolvedHeight) {
-		resolvedHeight = fallbackHeight
-	}
+	resolvedWidth = rootSVGConstrainDimension(root, "width", resolvedWidth, fallbackWidth)
+	resolvedHeight = rootSVGConstrainDimension(root, "height", resolvedHeight, fallbackHeight)
 	return resolvedWidth, resolvedHeight
 }
 
