@@ -1449,3 +1449,49 @@ func TestRectCornerRadiiUseSVG2AutoPercentagesAndClamping(t *testing.T) {
 		t.Fatalf("rectangle center = %#v, want opaque red",center)
 	}
 }
+
+
+func TestEllipseAutoRadiiUseSVG2GeometryProperties(t *testing.T) {
+	tests := []struct {
+		name, rx, ry string
+		wantRX, wantRY float64
+	}{
+		{name:"both auto", wantRX:0, wantRY:0},
+		{name:"horizontal percentage and vertical auto", rx:"20%", ry:"auto", wantRX:20, wantRY:20},
+		{name:"horizontal auto and vertical percentage", rx:"auto", ry:"25%", wantRX:15, wantRY:15},
+		{name:"negative horizontal resolves as auto", rx:"-4", ry:"8", wantRX:8, wantRY:8},
+		{name:"negative vertical resolves as auto", rx:"12", ry:"-4", wantRX:12, wantRY:12},
+		{name:"no rectangle-specific clamping", rx:"80%", ry:"auto", wantRX:80, wantRY:80},
+		{name:"both negative resolve to zero", rx:"-4", ry:"-8", wantRX:0, wantRY:0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rx, ry := svgEllipseRadii(tt.rx, tt.ry, 100, 60, 16, 16)
+			if math.Abs(rx-tt.wantRX)>1e-9 || math.Abs(ry-tt.wantRY)>1e-9 {
+				t.Fatalf("ellipse radii=(%g,%g), want (%g,%g)", rx, ry, tt.wantRX, tt.wantRY)
+			}
+		})
+	}
+
+	// CSS geometry properties override presentation attributes for both
+	// geometry measurement and painting.
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60" viewBox="0 0 100 60">
+		<ellipse cx="50" cy="30" rx="1" ry="1"
+			style="rx:20%; ry:auto;" fill="blue"/>
+	</svg>`)
+	root, err := parseSVG(strings.NewReader(string(src)))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 100, 60, 16, 16)
+	if err != nil { t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err) }
+	if !bounds.valid || bounds.minX != 30 || bounds.maxX != 70 || bounds.minY != 10 || bounds.maxY != 50 {
+		t.Fatalf("ellipse bounds = %#v, want [30,10]-[70,50]", bounds)
+	}
+	img, err := Render(src, Options{Width:100, Height:60})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	center := color.NRGBAModel.Convert(img.At(50,30)).(color.NRGBA)
+	if center.B < 200 || center.R > 30 || center.G > 30 || center.A < 240 {
+		t.Fatalf("ellipse center = %#v, want opaque blue", center)
+	}
+	outside := color.NRGBAModel.Convert(img.At(25,30)).(color.NRGBA)
+	if outside.A != 0 { t.Fatalf("ellipse outside pixel = %#v, want transparent", outside) }
+}
