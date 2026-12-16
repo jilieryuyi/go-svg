@@ -2198,7 +2198,7 @@ func TestFilterSurfaceColorSpaceRoundTrip(t *testing.T) {
 	}
 }
 
-func TestFilterColorInterpolationResolution(t *testing.T) {
+func TestFilterColorInterpolationResolutionLegacyInheritance(t *testing.T) {
 	filter := &svgNode{name: "filter", attrs: map[string]string{"color-interpolation-filters": "sRGB"}}
 	primitive := &svgNode{name: "feGaussianBlur", attrs: map[string]string{}}
 	if got, err := filterColorInterpolation(primitive, filter); err != nil || got != "sRGB" {
@@ -8660,7 +8660,7 @@ func TestClipFilterSurfaceSubImageWithNonZeroParentBounds(t *testing.T) {
 }
 
 // Consolidated from filter_color_interpolation_test.go
-func TestFilterColorInterpolationResolution(t *testing.T) {
+func TestFilterColorInterpolationResolutionPropertyCascade(t *testing.T) {
 	tests := []struct {
 		name      string
 		primitive *svgNode
@@ -16068,7 +16068,7 @@ func TestRenderFeImageWithoutIntrinsicRatioUsesPrimitiveRegion(t *testing.T) {
 	}
 }
 
-func TestDrawFilterRasterPreserveAspectRatioModes(t *testing.T) {
+func TestDrawFilterRasterPreserveAspectRatioModesOriginZero(t *testing.T) {
 	source := image.NewRGBA(image.Rect(0, 0, 2, 1))
 	source.Set(0, 0, color.NRGBA{R: 255, A: 255})
 	source.Set(1, 0, color.NRGBA{G: 255, A: 255})
@@ -18400,7 +18400,7 @@ func TestSampleFilterBilinearKeepsPremultipliedChannels(t *testing.T) {
 }
 
 
-func TestFilterColorInterpolationResolution(t *testing.T) {
+func TestFilterColorInterpolationResolutionInitialAndInvalidFallback(t *testing.T) {
 	tests := []struct {
 		name      string
 		primitive *svgNode
@@ -19760,7 +19760,7 @@ func TestSVGFilterFeImageSymbolPreserveAspectRatioMeetCentersViewBox(t *testing.
 }
 
 // Source: filter_image_test.go
-func TestDrawFilterRasterPreserveAspectRatioModes(t *testing.T) {
+func TestDrawFilterRasterPreserveAspectRatioModesNonZeroOriginAndReuse(t *testing.T) {
 	src := image.NewRGBA(image.Rect(5, 7, 7, 8))
 	src.Set(5, 7, color.RGBA{R: 255, A: 255})
 	src.Set(6, 7, color.RGBA{B: 255, A: 255})
