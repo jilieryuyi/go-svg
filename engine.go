@@ -1972,6 +1972,48 @@ func hasStyleProperty(style,key string) bool {
 }
 
 type cssStyleRule struct { selector string; declarations map[string]string; important map[string]bool; ids, classes, types, order int }
+func consumeCSSIdentifierEscape(s string, i int) (int, bool) {
+	if i>=len(s)||s[i]!='\\'||i+1>=len(s){return i,false}
+	j:=i+1
+	if s[j]=='\n'||s[j]=='\r'||s[j]=='\f'{return i,false}
+	isHex:=func(c byte)bool{return c>='0'&&c<='9'||c>='a'&&c<='f'||c>='A'&&c<='F'}
+	if isHex(s[j]){
+		count:=0
+		for j<len(s)&&count<6&&isHex(s[j]){j++;count++}
+		if j<len(s)&&(s[j]==' '||s[j]=='\t'||s[j]=='\n'||s[j]=='\r'||s[j]=='\f'){
+			if s[j]=='\r'&&j+1<len(s)&&s[j+1]=='\n'{j+=2}else{j++}
+		}
+		return j,true
+	}
+	_,size:=utf8.DecodeRuneInString(s[j:]);if size==0{return i,false}
+	return j+size,true
+}
+func cssIdentifierEnd(s string, i int) (int, bool) {
+	start:=i
+	for i<len(s){
+		if cssNameByte(s[i]){i++;continue}
+		if s[i]=='\\'{next,ok:=consumeCSSIdentifierEscape(s,i);if !ok{return i,false};i=next;continue}
+		break
+	}
+	return i,i>start
+}
+func decodeCSSIdentifier(raw string) (string,bool) {
+	var out strings.Builder
+	for i:=0;i<len(raw);{
+		if raw[i]!='\\'{r,size:=utf8.DecodeRuneInString(raw[i:]);if r==utf8.RuneError&&size==1{return "",false};out.WriteRune(r);i+=size;continue}
+		next,ok:=consumeCSSIdentifierEscape(raw,i);if !ok{return "",false}
+		j:=i+1
+		isHex:=func(c byte)bool{return c>='0'&&c<='9'||c>='a'&&c<='f'||c>='A'&&c<='F'}
+		if j<len(raw)&&isHex(raw[j]){
+			end:=j;for end<next&&isHex(raw[end]){end++}
+			v,_:=strconv.ParseInt(raw[j:end],16,32);r:=rune(v)
+			if r==0||r>utf8.MaxRune||r>=0xD800&&r<=0xDFFF{r=utf8.RuneError}
+			out.WriteRune(r)
+		}else{r,_:=utf8.DecodeRuneInString(raw[i+1:next]);out.WriteRune(r)}
+		i=next
+	}
+	return out.String(),true
+}
 func cssNameByte(c byte) bool { return c=='-'||c=='_'||c>='0'&&c<='9'||c>='a'&&c<='z'||c>='A'&&c<='Z'||c>=0x80 }
 type cssSelectorPart struct { compound string; combinator byte }
 func parseCSSSelector(s string)([]cssSelectorPart,bool){
@@ -1982,6 +2024,7 @@ func parseCSSSelector(s string)([]cssSelectorPart,bool){
 	for i:=0;i<len(s);i++{
 		c:=s[i]
 		if quote!=0{b.WriteByte(c);if c==quote{quote=0};continue}
+		if c=='\\'{next,ok:=consumeCSSIdentifierEscape(s,i);if !ok{return nil,false};b.WriteString(s[i:next]);i=next-1;continue}
 		if bracket>0&&(c=='"'||c=='\''){quote=c;b.WriteByte(c);continue}
 		if c=='['{bracket++}
 		if c==']'{bracket--;if bracket<0{return nil,false}}
