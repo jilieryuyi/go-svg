@@ -860,3 +860,12 @@ func TestDecodeEmbeddedSVGDocumentRejectsNestedFeImage(t *testing.T) {
 	if err==nil||!strings.Contains(err.Error(),"nested image references are disabled") { t.Fatalf("error=%v, want nested feImage rejection",err) }
 	if img!=nil||release!=nil { t.Fatalf("image/release=%v/%v, want nil",img,release) }
 }
+
+func TestSVGImagePresentEmptyHrefDoesNotUseXLinkFallback(t *testing.T) {
+	uri := embeddedPNG(t)
+	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="2" height="2"><image href="" xlink:href="` + uri + `" width="2" height="2"/></svg>`)
+	_, err := Render(svg, Options{Width: 2, Height: 2})
+	if err == nil || !strings.Contains(err.Error(), "external SVG image references are not supported") {
+		t.Fatalf("present empty href must not fall back to xlink:href; Render() error = %v", err)
+	}
+}
