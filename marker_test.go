@@ -1888,6 +1888,7 @@ func TestArcMarkerTangentsMatchParameterizedEllipseDerivatives(t *testing.T) {
 		{name:"rotated small arc",startAngle:20,endAngle:100,sweep:true},
 		{name:"rotated large arc",startAngle:20,endAngle:250,largeArc:true,sweep:true},
 		{name:"rotated reverse small arc",startAngle:100,endAngle:20,sweep:false},
+		{name:"rotated reverse traversal from alternate endpoint",startAngle:20,endAngle:100,sweep:false},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name,func(t *testing.T) {
