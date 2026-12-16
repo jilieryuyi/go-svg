@@ -538,3 +538,14 @@ These are authored regression tests only. No production change is claimed. gofmt
 ### Next increment L497
 
 Extend radii-correction tests to rotated chords with both local x and y components, including eccentric radii where only one normalized component dominates. Check the hypot-based feasibility calculation against an independent scaled reference and verify marker tangents remain finite after correction. Keep tests in existing marker_test.go and path_parser_test.go.
+
+
+## L497 — Rotated two-component radii correction and eccentricity (2026-12-17)
+
+Added TestCorrectArcRadiiForTwoComponentRotatedChords to path_parser_test.go and TestArcMarkerTangentsRemainFiniteForRotatedCorrectionComponents to marker_test.go. The parser test covers balanced normalized components and cases where either normalized axis dominates, including radius ratios up to 1e240. Its expected correction factor is computed from the fixture's normalized coordinates with an independent hypot oracle. The marker test rotates endpoint chords with both local components nonzero and checks finite, nonzero endpoint tangents for both sweep directions.
+
+The expected-factor oracle was deliberately expressed from normalized fixture coordinates to avoid underflow in the test itself at extreme eccentricity. Tests are authored but unverified; gofmt, focused/full Go tests, vet, and independent renderer comparison remain outstanding. No production change is claimed.
+
+### Next increment L498
+
+Review the arc correction and tangent pipeline for representable extreme eccentricities where scaling a minor radius may underflow to zero. Add focused tests that distinguish valid finite geometry from geometry whose required intermediate cannot be represented. Then assess whether a production fallback or a clearly defined invalid-geometry result is required.
