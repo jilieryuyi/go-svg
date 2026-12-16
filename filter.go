@@ -80,6 +80,7 @@ type svgFilterDependency struct {
 	PrimitiveIndex int
 	SourceIndex int
 	InputName string
+	InputSlot string
 }
 
 // svgFilterDependencyPlan resolves filter input references using the same
@@ -93,10 +94,10 @@ func svgFilterDependencyPlan(filter *svgNode) ([]svgFilterDependency, error) {
 	resultProducer := make(map[string]int)
 	dependencies := make([]svgFilterDependency, 0, len(filter.children)*2)
 	previousPrimitive := -1
-	resolve := func(consumer int, raw string, defaultPrevious bool) {
+	resolve := func(consumer int, raw string, defaultPrevious bool, inputSlot string) {
 		name := strings.TrimSpace(raw)
 		if name == "" && defaultPrevious {
-			dependencies = append(dependencies, svgFilterDependency{PrimitiveIndex: consumer, SourceIndex: previousPrimitive, InputName: "CURRENT"})
+			dependencies = append(dependencies, svgFilterDependency{PrimitiveIndex: consumer, SourceIndex: previousPrimitive, InputName: "CURRENT", InputSlot: inputSlot})
 			return
 		}
 		if name == "" {
@@ -104,7 +105,7 @@ func svgFilterDependencyPlan(filter *svgNode) ([]svgFilterDependency, error) {
 		}
 		switch name {
 		case "SourceGraphic", "SourceAlpha", "BackgroundImage", "BackgroundAlpha", "FillPaint", "StrokePaint":
-			dependencies = append(dependencies, svgFilterDependency{PrimitiveIndex: consumer, SourceIndex: -1, InputName: name})
+			dependencies = append(dependencies, svgFilterDependency{PrimitiveIndex: consumer, SourceIndex: -1, InputName: name, InputSlot: inputSlot})
 		default:
 			if producer, ok := resultProducer[name]; ok {
 				dependencies = append(dependencies, svgFilterDependency{PrimitiveIndex: consumer, SourceIndex: producer, InputName: name})
@@ -126,12 +127,12 @@ func svgFilterDependencyPlan(filter *svgNode) ([]svgFilterDependency, error) {
 		case "feMerge":
 			for _, child := range primitive.children {
 				if child.name == "feMergeNode" {
-					resolve(index, child.attrs["in"], true)
+					resolve(index, child.attrs["in"], true, "merge")
 				}
 			}
 		case "feBlend", "feComposite", "feDisplacementMap":
-			resolve(index, primitive.attrs["in"], true)
-			resolve(index, primitive.attrs["in2"], false)
+			resolve(index, primitive.attrs["in"], true, "in")
+			resolve(index, primitive.attrs["in2"], false, "in2")
 		default:
 			resolve(index, primitive.attrs["in"], true)
 		}
