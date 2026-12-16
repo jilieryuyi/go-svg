@@ -71,3 +71,9 @@ L350 follow-up — weighted-average channels and edge tolerance (2026-12-16):
 - No test file was added.
 - Status remains Implemented — unverified. Formatting, Go tests, vet, and independent-renderer comparison have not been run.
 - Next: coordinate/template parity for objectBoundingBox and userSpaceOnUse, including gradientTransform and href/xlink:href inheritance/override; retain all radial-gradient cases in `gradient_test.go`.
+
+L351 coordinate-system follow-up (2026-12-16):
+- Added grouped tests in the existing `gradient_test.go` for non-square objectBoundingBox radial geometry, userSpaceOnUse sampling, gradientTransform translation, and href/xlink:href inherited units/transforms with explicit overrides.
+- The tests include direct sampler controls for the focal center and intermediate interpolation. No separate test file was created.
+- Status: committed source/test evidence, not runtime-verified. Run gofmt, focused gradient tests, full tests, vet, and independent browser/reference rendering before acceptance.
+- Next: add end-to-end SVG rendering cases with non-zero target bounds and viewport-relative user-space coordinates; then finish remaining href template/error matrix.
