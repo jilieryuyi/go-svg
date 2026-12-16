@@ -72,3 +72,92 @@ func TestParsePreserveAspectRatioRejectsMalformedValues(t *testing.T) {
 		}
 	}
 }
+
+ 
+// L408: exercise every SVG preserveAspectRatio alignment against a
+// non-square viewport so horizontal and vertical meet offsets are observable.
+func TestNestedSVGViewportMatrixPreserveAspectRatioMeetAlignment(t *testing.T) {
+	cases := []struct {
+		align string
+		wantX float64
+		wantY float64
+	}{
+		{"xMinYMin", 0, 0},
+		{"xMidYMin", 50, 0},
+		{"xMaxYMin", 100, 0},
+		{"xMinYMid", 0, 0},
+		{"xMidYMid", 50, 0},
+		{"xMaxYMid", 100, 0},
+		{"xMinYMax", 0, 0},
+		{"xMidYMax", 50, 0},
+		{"xMaxYMax", 100, 0},
+	}
+	for _, tc := range cases {
+		t.Run(tc.align, func(t *testing.T) {
+			n := &svgNode{name: "svg", attrs: map[string]string{
+				"width": "200", "height": "100", "viewBox": "0 0 100 100",
+				"preserveAspectRatio": tc.align + " meet",
+			}}
+			got, visible, err := nestedSVGViewportMatrix(n, identity(), 200, 100, 300, 200)
+			if err != nil || !visible {
+				t.Fatalf("nestedSVGViewportMatrix() visible=%v err=%v", visible, err)
+			}
+			if got.a != 1 || got.d != 1 || got.e != tc.wantX || got.f != tc.wantY {
+				t.Fatalf("matrix = %#v, want scale=(1,1) offset=(%g,%g)", got, tc.wantX, tc.wantY)
+			}
+		})
+	}
+}
+
+// Slice uses the larger uniform scale; negative remaining space is aligned
+// against the corresponding viewport edge or center.
+func TestNestedSVGViewportMatrixPreserveAspectRatioSliceAlignment(t *testing.T) {
+	cases := []struct {
+		align string
+		wantX float64
+		wantY float64
+	}{
+		{"xMinYMin", 0, 0},
+		{"xMidYMin", 0, 0},
+		{"xMaxYMin", 0, 0},
+		{"xMinYMid", 0, -50},
+		{"xMidYMid", 0, -50},
+		{"xMaxYMid", 0, -50},
+		{"xMinYMax", 0, -100},
+		{"xMidYMax", 0, -100},
+		{"xMaxYMax", 0, -100},
+	}
+	for _, tc := range cases {
+		t.Run(tc.align, func(t *testing.T) {
+			n := &svgNode{name: "svg", attrs: map[string]string{
+				"width": "200", "height": "100", "viewBox": "0 0 100 100",
+				"preserveAspectRatio": tc.align + " slice",
+			}}
+			got, visible, err := nestedSVGViewportMatrix(n, identity(), 200, 100, 300, 200)
+			if err != nil || !visible {
+				t.Fatalf("nestedSVGViewportMatrix() visible=%v err=%v", visible, err)
+			}
+			if got.a != 2 || got.d != 2 || got.e != tc.wantX || got.f != tc.wantY {
+				t.Fatalf("matrix = %#v, want scale=(2,2) offset=(%g,%g)", got, tc.wantX, tc.wantY)
+			}
+		})
+	}
+}
+
+func TestNestedSVGViewportMatrixPreserveAspectRatioNoneIgnoresMeetOrSlice(t *testing.T) {
+	for _, value := range []string{"none", "none meet", "none slice"} {
+		t.Run(value, func(t *testing.T) {
+			n := &svgNode{name: "svg", attrs: map[string]string{
+				"width": "200", "height": "100", "viewBox": "10 20 100 100",
+				"preserveAspectRatio": value,
+			}}
+			got, visible, err := nestedSVGViewportMatrix(n, identity(), 200, 100, 300, 200)
+			if err != nil || !visible {
+				t.Fatalf("nestedSVGViewportMatrix() visible=%v err=%v", visible, err)
+			}
+			if got.a != 2 || got.d != 1 || got.e != -20 || got.f != -20 {
+				t.Fatalf("matrix = %#v, want non-uniform scale=(2,1) offset=(-20,-20)", got)
+			}
+		})
+	}
+}
