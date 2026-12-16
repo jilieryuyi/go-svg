@@ -2123,6 +2123,7 @@ func decodeCSSNamespaceName(raw string) (string, bool) {
 	localRaw := raw[end+1:]
 	local, ok := decodeCSSIdentifierToken(localRaw)
 	if !ok { return "", false }
+	if end == 1 { return local, true }
 	return raw[:end+1] + local, true
 }
 
