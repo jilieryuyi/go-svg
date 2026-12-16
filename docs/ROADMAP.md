@@ -8186,3 +8186,14 @@ Status: source-level regressions committed on main; execution and independent-re
 - Runtime Go tests, size-budget boundary execution, and independent-renderer comparison remain pending.
 
 Status: negative source-level regression matrix committed on main. Next: L564 — exercise embedded SVG byte-budget boundaries at maxEmbeddedSVGResourceBytes (exact limit, one byte over, Base64 and percent-encoded forms), and verify resource-budget release after malformed payloads and nested-render failures.
+
+
+## L564 — embedded SVG Data URI byte-ceiling regressions (2026-12-16)
+
+- Exercise early rejection above the encoded-input ceiling for percent-encoded and Base64 SVG Data URI payloads.
+- Assert ErrInputTooLarge is returned before source-byte, raster-pixel, or embedded-reference accounting is retained.
+- Keep tests in existing embedded_svg_resource_cleanup_test.go and temporary_surface_budget_test.go; no new test file.
+- The exact aggregate reservation limit and one-byte-over aggregate case are already covered by the existing temporary-surface budget suite; this increment adds decoder-entry boundary coverage for both payload encodings.
+- Runtime Go tests and independent-renderer comparisons remain pending.
+
+Status: source-level byte-ceiling regressions committed on main. Next: L565 — audit SVG filter primitive input/result graph validation and invalid in/result references, then add grouped protocol cases in filter_test.go.
