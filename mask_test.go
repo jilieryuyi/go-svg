@@ -1519,3 +1519,63 @@ func TestMixedMaskClipUseFilterReferenceDepthBoundary(t *testing.T) {
 		})
 	}
 }
+
+
+// L601: after a mixed reference-depth failure, the same render budget and
+// parsed document must be reusable once the over-depth edge is repaired.
+func TestMixedMaskClipUseFilterReferenceFailureAllowsSameBudgetRetry(t *testing.T) {
+	source := buildMixedMaskUseFilterReferenceDepthSVG(127, 126)
+	root, err := parseSVG(bytes.NewReader(source))
+	if err != nil {
+		t.Fatalf("parseSVG() mixed reference fixture: %v", err)
+	}
+	budget := &temporarySurfaceBudget{}
+	dst := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	sentinel := color.RGBA{B: 73, A: 255}
+	dst.SetRGBA(0, 0, sentinel)
+
+	if _, _, err := renderTreeWithBudget(root, dst, budget); !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("first renderTreeWithBudget() error = %v, want ErrDocumentTooComplex", err)
+	}
+	if got := dst.RGBAAt(0, 0); got != sentinel {
+		t.Fatalf("failed mixed reference render changed destination pixel: got %#v, want %#v", got, sentinel)
+	}
+	if len(budget.maskStack) != 0 || len(budget.filterStack) != 0 || budget.usedPixels != 0 || budget.background != nil {
+		t.Fatalf("mixed reference failure leaked render state: masks=%v filters=%v pixels=%d background=%p",
+			budget.maskStack, budget.filterStack, budget.usedPixels, budget.background)
+	}
+
+	var findNode func(*svgNode) *svgNode
+	findNode = func(node *svgNode) *svgNode {
+		if node == nil {
+			return nil
+		}
+		if node.attrs["id"] == "mixed-use-125" {
+			return node
+		}
+		for _, child := range node.children {
+			if found := findNode(child); found != nil {
+				return found
+			}
+		}
+		return nil
+	}
+	lastUse := findNode(root)
+	if lastUse == nil || len(lastUse.children) != 1 {
+		t.Fatal("mixed reference fixture is missing the final <use> target")
+	}
+	// Remove the final nested Mask edge. This brings the active chain from
+	// 257 to 256 scopes without changing the already-built render budget.
+	lastUse.children[0].attrs["mask"] = "none"
+
+	if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
+		t.Fatalf("retry with the same document and render budget failed: %v", err)
+	}
+	if got := dst.RGBAAt(0, 0); got.R < 240 || got.A < 240 {
+		t.Fatalf("same-budget retry output = %#v, want opaque red", got)
+	}
+	if len(budget.maskStack) != 0 || len(budget.filterStack) != 0 || budget.usedPixels != 0 || budget.background != nil {
+		t.Fatalf("successful retry left render state behind: masks=%v filters=%v pixels=%d background=%p",
+			budget.maskStack, budget.filterStack, budget.usedPixels, budget.background)
+	}
+}
