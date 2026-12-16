@@ -62,3 +62,50 @@ func TestSVGFilterFeImageSymbolTargetUsesPrimitiveViewport(t *testing.T) {
 		t.Fatalf("pixel outside feImage primitive viewport = %#v, want transparent", got)
 	}
 }
+
+func TestSVGFilterFeImageGraphicsContainerTargetRendersChildren(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs>
+			<g id="target"><rect width="8" height="8" fill="blue"/></g>
+			<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="8" primitiveUnits="userSpaceOnUse">
+				<feImage href="#target" x="0" y="0" width="8" height="8" preserveAspectRatio="none"/>
+			</filter>
+		</defs>
+		<rect width="8" height="8" fill="none" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 8})
+	if err != nil {
+		t.Fatalf("feImage of a graphics container should render its children: %v", err)
+	}
+	if got := img.RGBAAt(4, 4); got.B < 240 || got.A < 240 {
+		t.Fatalf("graphics container target pixel = %#v, want opaque blue", got)
+	}
+}
+
+func TestSVGFilterFeImageMissingFragmentIsAnError(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs>
+			<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="8" primitiveUnits="userSpaceOnUse">
+				<feImage href="#does-not-exist" x="0" y="0" width="8" height="8"/>
+			</filter>
+		</defs>
+		<rect width="8" height="8" filter="url(#f)"/>
+	</svg>`)
+	if _, err := Render(src, Options{Width: 8, Height: 8}); err == nil {
+		t.Fatal("feImage with an unresolved same-document fragment must report an error")
+	}
+}
+
+func TestSVGFilterFeImageExternalDocumentReferenceIsRejected(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs>
+			<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="8" primitiveUnits="userSpaceOnUse">
+				<feImage href="https://example.invalid/image.svg#target" x="0" y="0" width="8" height="8"/>
+			</filter>
+		</defs>
+		<rect width="8" height="8" filter="url(#f)"/>
+	</svg>`)
+	if _, err := Render(src, Options{Width: 8, Height: 8}); err == nil {
+		t.Fatal("unsupported external-document feImage references must be rejected")
+	}
+}
