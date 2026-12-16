@@ -2215,21 +2215,45 @@ func cssNthMatches(position, a, b int) bool {
 	return delta/a >= 0
 }
 func parseCSSNthExpression(raw string) (int,int,bool) {
-	s:=strings.ToLower(strings.Join(strings.Fields(raw),""))
+	raw = strings.TrimSpace(raw)
+	var compact strings.Builder
+	for i := 0; i < len(raw); i++ {
+		ch := raw[i]
+		if ch == ' ' || ch == '\t' || ch == '\r' || ch == '\n' || ch == '\f' {
+			previousSign := i > 0 && (raw[i-1] == '+' || raw[i-1] == '-')
+			next := i+1
+			for next < len(raw) && (raw[next] == ' ' || raw[next] == '\t' || raw[next] == '\r' || raw[next] == '\n' || raw[next] == '\f') { next++ }
+			nextSign := next < len(raw) && (raw[next] == '+' || raw[next] == '-')
+			if !previousSign && !nextSign { return 0,0,false }
+			continue
+		}
+		compact.WriteByte(ch)
+	}
+	s := lowerASCII(compact.String())
 	switch s {
 	case "odd": return 2,1,true
 	case "even": return 2,0,true
 	}
-	if s=="" { return 0,0,false }
-	if strings.Contains(s,"n") {
-		if strings.Count(s,"n")!=1 { return 0,0,false }
-		parts:=strings.SplitN(s,"n",2); a:=0
-		switch parts[0] { case "", "+": a=1; case "-": a=-1; default: v,err:=strconv.Atoi(parts[0]);if err!=nil{return 0,0,false};a=v }
-		b:=0
-		if parts[1]!="" { v,err:=strconv.Atoi(parts[1]);if err!=nil{return 0,0,false};b=v }
+	if s == "" { return 0,0,false }
+	if strings.Contains(s, "n") {
+		if strings.Count(s, "n") != 1 { return 0,0,false }
+		parts := strings.SplitN(s, "n", 2)
+		a := 0
+		switch parts[0] {
+		case "", "+": a = 1
+		case "-": a = -1
+		default:
+			v, err := strconv.Atoi(parts[0]); if err != nil { return 0,0,false }; a = v
+		}
+		b := 0
+		if parts[1] != "" {
+			v, err := strconv.Atoi(parts[1]); if err != nil { return 0,0,false }; b = v
+		}
 		return a,b,true
 	}
-	b,err:=strconv.Atoi(s);if err!=nil{return 0,0,false};return 0,b,true
+	b, err := strconv.Atoi(s)
+	if err != nil { return 0,0,false }
+	return 0,b,true
 }
 func cssNthPosition(n *svgNode, fromEnd, ofType bool) int {
 	if n==nil||n.parent==nil{return 0};position:=0
@@ -2242,23 +2266,41 @@ func cssNthPosition(n *svgNode, fromEnd, ofType bool) int {
 	return 0
 }
 func splitCSSNthOfClause(raw string) (formula, selector string, hasOf bool, ok bool) {
-	depth,bracket:=0,0;quote:=byte(0)
-	for i:=0;i<len(raw);i++ {
-		ch:=raw[i]
-		if quote!=0 { if ch==quote { quote=0 }; continue }
-		if ch=='"'||ch=='\\'' { quote=ch; continue }
-		if ch=='[' { bracket++ }; if ch==']' { bracket-- }
-		if bracket==0 { if ch=='(' { depth++ }; if ch==')' { depth-- } }
-		if depth==0&&bracket==0&&i+2<=len(raw)&&strings.EqualFold(raw[i:i+2],"of")&&i>0&&i+2<len(raw) {
-			before,after:=raw[i-1],raw[i+2]
-			isSpace:=func(ch byte)bool{return ch==' '||ch=='\\t'||ch=='\\n'||ch=='\\r'||ch=='\\f'}
-			if isSpace(before)&&isSpace(after) {
-				formula=strings.TrimSpace(raw[:i-1]);selector=strings.TrimSpace(raw[i+3:])
-				return formula,selector,true,formula!=""&&selector!=""
+	depth, bracket := 0, 0
+	quote := byte(0)
+	isSpace := func(ch byte) bool { return ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r' || ch == '\f' }
+	for i := 0; i < len(raw); i++ {
+		ch := raw[i]
+		if quote != 0 {
+			if ch == '\\' {
+				next, valid := consumeCSSStringEscape(raw, i); if !valid { return "", "", false, false }; i = next-1; continue
+			}
+			if ch == quote { quote = 0 }
+			continue
+		}
+		if ch == '\\' {
+			next, valid := consumeCSSIdentifierEscape(raw, i); if !valid { return "", "", false, false }; i = next-1; continue
+		}
+		if ch == '"' || ch == '\'' { quote = ch; continue }
+		switch ch {
+		case '[': bracket++
+		case ']': bracket--; if bracket < 0 { return "", "", false, false }
+		case '(':
+			if bracket == 0 { depth++ }
+		case ')':
+			if bracket == 0 { depth--; if depth < 0 { return "", "", false, false } }
+		}
+		if depth == 0 && bracket == 0 && i+2 <= len(raw) && strings.EqualFold(raw[i:i+2], "of") && i > 0 && i+2 < len(raw) {
+			if isSpace(raw[i-1]) && isSpace(raw[i+2]) {
+				formula = strings.TrimSpace(raw[:i-1])
+				selector = strings.TrimSpace(raw[i+3:])
+				return formula, selector, true, formula != "" && selector != ""
 			}
 		}
 	}
-	return strings.TrimSpace(raw),"",false,strings.TrimSpace(raw)!=""
+	if quote != 0 || depth != 0 || bracket != 0 { return "", "", false, false }
+	trimmed := strings.TrimSpace(raw)
+	return trimmed, "", false, trimmed != ""
 }
 func cssNthFilteredPosition(n *svgNode, fromEnd bool, selector string) int {
 	if n==nil||n.parent==nil{return 0}
