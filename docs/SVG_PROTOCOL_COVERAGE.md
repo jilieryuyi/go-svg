@@ -2703,3 +2703,9 @@ Runtime validation remains pending.
 Namespace-qualified universal type selectors and escaped pipe/local-name handling are now covered. Escaped pipes are no longer treated as namespace separators during selector preprocessing. Regressions remain in color_test.go.
 
 Runtime validation remains pending.
+
+### L399 — nested CSS namespace coverage
+
+Default namespace transformation now traverses selector-list functional pseudo-class arguments and nth-child filters while preserving non-type selectors. Added escaped namespace identifier and malformed escape regressions in color_test.go.
+
+Runtime validation remains pending.
