@@ -4362,3 +4362,9 @@ Next L392: harden @namespace grammar/order and at-rule handling for @import, @me
 Added safe skipping for leading @import/@charset statements and unsupported statement/block at-rules. @namespace declarations after leading imports remain effective; nested @media/@supports/@layer blocks are skipped whole so their declarations are not applied accidentally. Added grouped regressions in color_test.go.
 
 Next L393: declaration tokenizer boundaries for quoted strings, nested functions, escaped identifiers, and top-level !important.
+
+### L393 — CSS declaration tokenization (2026-12-16)
+
+Improved malformed delimiter recovery and added grouped coverage for quoted separators, nested function separators, escaped property identifiers, custom-property strings containing !important, and valid declarations after malformed ones. No new test file was added.
+
+Next L394: bounded :dir(ltr)/:dir(rtl) matching using explicit inherited dir attributes only; dir=auto remains unresolved without text-direction analysis.
