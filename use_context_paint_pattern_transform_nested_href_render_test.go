@@ -215,3 +215,50 @@ func TestNestedUseContextStrokePatternNonCommutingTransformsMatchDirectPaint(t *
 	}
 	assertUseContextPatternImagesEqual(t, want, got)
 }
+
+
+func TestPatternHrefInheritsPatternTransformFromReferencedPattern(t *testing.T) {
+	base := `<pattern id="base" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse"
+		x="0" y="0" width="4" height="4" patternTransform="translate(1 0) rotate(90) scale(2 1)">
+		<rect width="1" height="4" fill="red"/>
+	</pattern>`
+	direct := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12"><defs>` + base + `
+	</defs><rect x="2" y="2" width="12" height="8" fill="url(#base)"/></svg>`)
+	derived := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12"><defs>` + base + `
+		<pattern id="derived" href="#base"/>
+	</defs><rect x="2" y="2" width="12" height="8" fill="url(#derived)"/></svg>`)
+	want, err := Render(direct, Options{Width: 16, Height: 12})
+	if err != nil {
+		t.Fatalf("Render(base Pattern): %v", err)
+	}
+	got, err := Render(derived, Options{Width: 16, Height: 12})
+	if err != nil {
+		t.Fatalf("Render(href-derived Pattern): %v", err)
+	}
+	assertUseContextPatternImagesEqual(t, want, got)
+}
+
+func TestPatternHrefLocalPatternTransformOverridesReferencedValue(t *testing.T) {
+	const content = `<pattern id="base" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse"
+		x="0" y="0" width="4" height="4" patternTransform="translate(1 0) rotate(90) scale(2 1)">
+		<rect width="1" height="4" fill="blue"/>
+	</pattern>`
+	derived := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12"><defs>` + content + `
+		<pattern id="derived" href="#base" patternTransform="translate(0 1) rotate(180)"/>
+	</defs><rect x="2" y="2" width="12" height="8" fill="url(#derived)"/></svg>`)
+	explicit := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12"><defs>
+		<pattern id="expected" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse"
+			x="0" y="0" width="4" height="4" patternTransform="translate(0 1) rotate(180)">
+			<rect width="1" height="4" fill="blue"/>
+		</pattern>
+	</defs><rect x="2" y="2" width="12" height="8" fill="url(#expected)"/></svg>`)
+	want, err := Render(explicit, Options{Width: 16, Height: 12})
+	if err != nil {
+		t.Fatalf("Render(explicit Pattern transform): %v", err)
+	}
+	got, err := Render(derived, Options{Width: 16, Height: 12})
+	if err != nil {
+		t.Fatalf("Render(overridden href-derived Pattern): %v", err)
+	}
+	assertUseContextPatternImagesEqual(t, want, got)
+}
