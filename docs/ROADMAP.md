@@ -7526,18 +7526,6 @@ Added a focused Marker regression for negative rectangle dimensions and negative
 Fixed a missing Marker dispatch in the `rect`, `circle`, and `ellipse` rendering branches. Each now invokes `renderMarkers` with its generated closed outline after fill/stroke painting. Added a differential regression comparing rect marker-start/mid/end with equivalent Path geometry under nested group transforms and element skew. This audit also means earlier basic-shape Marker parity tests must be re-run: before this fix, those branches could produce matching images without painting markers. Tests remain unexecuted. Next: verify actual Marker placement on all six SVG basic shapes, then expand transform and clipping interactions.
 
 
-## 2026-12-16 — L498 Basic-shape Marker paint visibility
-
-Keep all Marker regressions in the existing `marker_test.go`; do not create another test file.
-
-- Verify actual marker artwork, not merely image equivalence, on `line`, `polyline`, `polygon`, `rect`, `circle`, and `ellipse` after the L497 dispatch correction.
-- Assert marker-start and marker-end paint at each shape's first/final path vertex; closed shapes intentionally share their closure endpoint.
-- Assert marker-mid paint at known interior vertices for polyline, polygon, and rect; avoid guessing tessellated curve vertices for circle/ellipse.
-- Update the feature inventory with the named regression. Keep the test grouped with existing Marker coverage and do not claim execution or reference-renderer acceptance unless performed.
-
-Status: added `TestRenderMarkersAreVisibleOnAllSVGBasicShapes` to the existing `marker_test.go`, using a single shared fixture and the existing red-pixel helper. The test checks visible marker-start/end artwork for all six basic-shape families and marker-mid on polyline, polygon, and rect. Updated `SVG_FEATURE_COVERAGE.md` with the targeted evidence. No production change was made. Tests remain unexecuted in this workflow; all assertions require local Go verification. Next: review marker overflow default/explicit values and marker viewport clipping under non-uniform scale plus rotation, then add only the missing conformance cases to `marker_test.go`.
-
-
 ## 2026-12-16 — L499 Marker overflow default under affine transforms
 
 Keep Marker cases in `marker_test.go`.
