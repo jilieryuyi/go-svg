@@ -9716,3 +9716,48 @@ func TestArcMarkerTangentsNearDiameterMatchEllipseDerivativeOracle(t *testing.T)
 		})
 	}
 }
+
+
+// L501 — retain the ellipse-space tangent oracle when the normalized minor
+// radius is subnormal but still representable (just above the underflow path).
+func TestArcMarkerTangentsSubnormalMinorRadiusMatchEllipseDerivativeOracle(t *testing.T) {
+	const rx, ry = 1e-160, 1e160
+	const xRatio, yRatio = 0.5, 0.8
+	localX, localY := rx*xRatio, ry*yRatio
+	start := pathPoint{x: -localX, y: -localY}
+	end := pathPoint{x: localX, y: localY}
+	// The ratio remains a nonzero subnormal after common-scale normalization.
+	if normalized := rx / ry; normalized == 0 || math.IsNaN(normalized) {
+		t.Fatalf("fixture minor-radius ratio = %g, want nonzero subnormal", normalized)
+	}
+	centerMagnitude := math.Sqrt(1 - xRatio*xRatio - yRatio*yRatio)
+	for _, largeArc := range []bool{false, true} {
+		for _, sweep := range []bool{false, true} {
+			centerSign := 1.0
+			if largeArc == sweep { centerSign = -1 }
+			cx := centerSign * yRatio * centerMagnitude
+			cy := -centerSign * xRatio * centerMagnitude
+			startCos, startSin := xRatio-cx, yRatio-cy
+			endCos, endSin := -xRatio-cx, -yRatio-cy
+			want := func(cosTheta, sinTheta float64) pathPoint {
+				x, y := -rx*sinTheta, ry*cosTheta
+				m := math.Max(math.Abs(x), math.Abs(y))
+				x, y = x/m, y/m
+				if !sweep { x, y = -x, -y }
+				return pathPoint{x: x, y: y}
+			}
+			gotStart, gotEnd := arcEndpointTangents(start, end, rx, ry, 0, largeArc, sweep)
+			for label, pair := range map[string][2]pathPoint{
+				"start": {gotStart, want(startCos, startSin)},
+				"end": {gotEnd, want(endCos, endSin)},
+			} {
+				got, expected := pair[0], pair[1]
+				gl, el := math.Hypot(got.x, got.y), math.Hypot(expected.x, expected.y)
+				dot := (got.x*expected.x + got.y*expected.y) / (gl*el)
+				if gl == 0 || math.IsNaN(gl) || math.IsInf(gl, 0) || dot < 1-1e-12 {
+					t.Errorf("largeArc=%v sweep=%v %s tangent=%#v, want %#v (dot=%g)", largeArc, sweep, label, got, expected, dot)
+				}
+			}
+		}
+	}
+}
