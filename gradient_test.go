@@ -1243,3 +1243,32 @@ func TestRenderNestedSVGWithoutGradientsKeepsOuterGradient(t *testing.T) {
 		t.Fatalf("outer gradient should remain available in nested viewport: left=%#v right=%#v", left, right)
 	}
 }
+
+// L355: a gradient declared in a nested viewport can inherit its stops and
+// coordinate template from an href target declared by the enclosing SVG.
+func TestRenderNestedSVGGradientInheritsOuterHrefTemplate(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="120" viewBox="0 0 240 120">
+		<defs><radialGradient id="outer-template" gradientUnits="userSpaceOnUse"
+			cx="50%" cy="50%" r="50%">
+			<stop stop-color="red"/><stop offset="1" stop-color="blue"/>
+		</radialGradient></defs>
+		<svg x="20" y="10" width="200" height="100" viewBox="10 20 100 50">
+			<defs><radialGradient id="nested-derived" href="#outer-template"/></defs>
+			<rect x="10" y="20" width="100" height="50" fill="url(#nested-derived)"/>
+		</svg>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 240, 120
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	center := color.NRGBAModel.Convert(img.At(120, 60)).(color.NRGBA)
+	edge := color.NRGBAModel.Convert(img.At(30, 60)).(color.NRGBA)
+	if center.R <= center.B {
+		t.Fatalf("inherited nested gradient center should be red-dominant: %#v", center)
+	}
+	if edge.B <= edge.R {
+		t.Fatalf("inherited nested gradient edge should be blue-dominant: %#v", edge)
+	}
+}
