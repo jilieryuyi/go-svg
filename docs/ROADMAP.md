@@ -6244,3 +6244,8 @@ Added a pixel-parity regression for the reverse attribute-provider order: the ba
 ### SVG protocol increment — L319 negative Pattern viewBox fallback
 
 SVG 2 states that a negative viewBox width or height invalidates the viewBox and it must be treated as if it were not specified; zero width or height instead disables rendering. Fixed both ordinary and contextual Pattern rendering paths so negative extents fall back to the no-viewBox content coordinate behavior, while zero extents remain non-rendering. Added whole-image parity regressions for negative width, negative height, and the contextual patternContentUnits path. Tests are authored but unexecuted; CI remains intentionally out of scope.
+
+
+### SVG protocol increment — L320 preserveAspectRatio grammar and invalid-value fallback
+
+Updated Pattern preserveAspectRatio parsing to follow SVG 2 grammar: removed the legacy `defer` token, accept the optional meetOrSlice token with `none` (where it has no effect), and use the initial value `xMidYMid meet` for invalid values rather than suppressing the entire Pattern. Added pixel-parity regressions for removed defer syntax, an invalid mode, excess tokens, and `none slice`. Tests are authored but unexecuted.
