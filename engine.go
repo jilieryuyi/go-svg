@@ -2296,9 +2296,15 @@ func cssLanguageMatches(n *svgNode, argument string) bool {
 			if !ok { continue }
 			languageRange = decoded
 		} else {
-			decoded, ok := decodeCSSIdentifierToken(raw)
-			if !ok { continue }
-			languageRange = decoded
+			if raw == "*" {
+				languageRange = "*"
+			} else {
+				identifier := strings.TrimSuffix(raw, "-*")
+				decoded, ok := decodeCSSIdentifierToken(identifier)
+				if !ok { continue }
+				languageRange = decoded
+				if strings.HasSuffix(raw, "-*") { languageRange += "-*" }
+			}
 		}
 		languageRange = lowerASCII(strings.TrimSpace(languageRange))
 		if languageRange == "*" { return true }
