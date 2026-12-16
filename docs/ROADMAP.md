@@ -9399,3 +9399,10 @@ L654 correction — custom-property revert now exposes the parent's inherited co
 - Corrected L511/L653 documentation to reflect inherited custom-property behavior on revert.
 
 **Status: committed, not executed.** Verify the full layer cascade behavior with focused Go tests when a local checkout is available.
+
+### L656 progress — inline-important cascade correction (2026-12-17)
+
+- Fixed custom-property cascade ranking: inline important declarations now outrank layered and unlayered stylesheet-important declarations, as required for element-attached author styles.
+- Added grouped regressions for inline-important precedence, reversed ordering between important layers, and layered-important precedence over unlayered-important declarations in the existing path geometry test file.
+
+Status: committed source and tests; not executed. The local Go test/vet gate and independent browser comparison remain outstanding. GitHub Actions runner-allocation failures remain temporarily waived as requested.
