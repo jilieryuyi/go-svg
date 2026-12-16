@@ -1129,7 +1129,7 @@ func TestCSSLangPseudoClassSpecificityAndValidation(t *testing.T) {
 
 func TestCSSNestedSelectorListsPreserveEscapedAndQuotedDelimiters(t *testing.T) {
 	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg"><style>
-		rect:is(.escaped\\,name, #never) { fill: red }
+		rect:is(.escaped\,name, #never) { fill: red }
 		rect:is([data-label="comma,value"], .fallback) { stroke: blue }
 		rect:not(:is(.skip, #never)) { opacity: 0.5 }
 	</style><rect id="first" class="escaped,name" data-label="comma,value"/><rect id="second" class="skip"/></svg>`))
