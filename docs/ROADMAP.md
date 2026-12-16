@@ -5887,3 +5887,10 @@ Next:
 Added source-level regressions for composed enclosing/target transforms and conservative fallback when an unsupported global-dependency producer (`feTile`) feeds a downstream multi-input primitive. The tests are authored but not executed. No renderer allocation behavior changed.
 
 Next: L268 validates nested SVG viewport clipping and transform propagation through nested `svg`, `g`, and `use`, with paired analysis/Render fixtures. Keep destination-sized filter intermediates until the nested-transform and unsupported-dependency audit is complete.
+
+
+### SVG protocol increment — L268 nested viewport Filter boundary
+
+Added a public-`Render` regression for Filter output that extends outside a nested `svg` viewport. It checks default overflow clipping and the explicit `overflow="visible"` control. This is a targeted axis-aligned case; transformed viewport/use composition and Mask/clip ordering remain open. Test source is committed, not executed. Production rendering and intermediate allocation remain unchanged.
+
+Next: cover transformed nested viewports and transformed `use` instances, then verify Filter output against Mask and clipPath boundaries before considering any allocation optimization.
