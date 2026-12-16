@@ -3362,3 +3362,6 @@ L145 progress (2026-12-17): absolute pixel probes now cover out-of-range `refX` 
 
 
 L145 investigation (2026-12-17): expanded the `ex` characterization matrix across different marker and root font sizes. The current approximation scales with the marker's computed font size (`0.5em`) and is independent of the root font size; this still does not establish actual font x-height conformance. Repository inspection found no existing font x-height metric interface to reuse. Do not replace the approximation with a guessed universal ratio; exact support needs a font backend/metric contract and dedicated font fixtures.
+
+
+L145 progress (2026-12-17): expanded marker overflow inheritance coverage to exercise parent values produced by stylesheet cascade, plus parent `initial`/`unset` CSS-wide keywords. This specifically checks that `overflow: inherit` on a marker resolves the parent's computed behavior rather than only a presentation attribute. Runtime tests remain pending.
