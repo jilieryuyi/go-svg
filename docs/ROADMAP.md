@@ -5713,3 +5713,19 @@ Next:
 2. Extend the target matrix to container/structural elements and invalid/missing references, distinguishing a non-renderable but valid same-document target from an unresolved URI.
 3. Audit duplicate-ID lookup semantics and the boundary between same-document fragments, supported `data:` image resources, and unsupported external documents.
 4. Continue the cross-resource matrix for SVG 1.1/SVG 2 reference-bearing attributes, then perform standards-based and independent-renderer comparisons. Do not claim 100% protocol coverage until the complete matrix has been executed and reviewed.
+
+### feImage fragment target matrix — fourth slice
+
+Expanded `feimage_reference_target_type_test.go` with three additional Render-level distinctions:
+
+- A referenced `g` graphics container should render its child graphics.
+- An unresolved same-document fragment should return an error, distinct from an existing but non-renderable resource target.
+- An external-document URL is rejected under the current no-network resource policy, rather than being silently treated as a local fragment.
+
+These are regression expectations committed to `main`; execution remains pending and must not be described as passing.
+
+Next:
+1. Run the focused `TestSVGFilterFeImage` suite and correct any assumptions exposed by execution.
+2. Add equivalent `xlink:href` coverage and verify href precedence when both `href` and `xlink:href` are present.
+3. Review SVG 2 `feImage` input/source semantics against the current fragment rendering path, including viewport, inherited style, opacity, and resource restrictions.
+4. Resume the broader ID/URI matrix across `use`, paint servers, Marker, ClipPath, Mask, Filter, Gradient, and Pattern.
