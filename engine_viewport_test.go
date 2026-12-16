@@ -2879,3 +2879,30 @@ func TestSVGGeometryAbsoluteCSSLengthUnits(t *testing.T) {
 		t.Errorf("geometry height = %v, want 96 CSS px", got)
 	}
 }
+
+
+// L703: invalid negative rectangle dimensions suppress only that geometry;
+// they must not abort rendering of otherwise valid siblings.
+func TestSVGNegativeRectangleDimensionsDoNotAbortDocument(t *testing.T) {
+	for _, tc := range []struct {
+		name, rect string
+	}{
+		{"negative width", `<rect x="5" y="5" width="-1" height="20" fill="red"/>`},
+		{"negative height", `<rect x="5" y="5" width="20" height="-1" fill="red"/>`},
+		{"negative CSS width", `<rect x="5" y="5" width="20" height="20" style="width:-1px" fill="red"/>`},
+		{"negative CSS height", `<rect x="5" y="5" width="20" height="20" style="height:-1px" fill="red"/>`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40">` + tc.rect +
+				`<rect x="25" y="25" width="10" height="10" fill="blue"/></svg>`)
+			img, err := Render(src, Options{Width: 40, Height: 40})
+			if err != nil { t.Fatalf("Render() error = %v; invalid rect must not abort siblings", err) }
+			invalid := color.NRGBAModel.Convert(img.At(10, 10)).(color.NRGBA)
+			if invalid.A != 0 { t.Errorf("invalid rectangle pixel = %#v, want transparent", invalid) }
+			valid := color.NRGBAModel.Convert(img.At(30, 30)).(color.NRGBA)
+			if valid.B < 200 || valid.R > 30 || valid.G > 30 || valid.A < 240 {
+				t.Errorf("valid sibling pixel = %#v, want opaque blue", valid)
+			}
+		})
+	}
+}
