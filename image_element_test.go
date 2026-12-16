@@ -1261,3 +1261,42 @@ func FuzzBilinearImageColorNonZeroBounds(f *testing.F) {
 		}
 	})
 }
+
+
+
+// L641: image positioning and sizing percentages share the active viewport
+// basis with geometry measurement, including a non-square viewBox.
+func TestImagePercentageLengthsUseActiveViewportForGeometryAndRaster(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60" viewBox="0 0 100 60">
+		<image x="10%" y="10%" width="50%" height="50%"
+			preserveAspectRatio="none" href="` + embeddedPNG(t) + `"/>
+	</svg>`)
+	root, err := parseSVG(bytes.NewReader(src))
+	if err != nil {
+		t.Fatalf("parseSVG() error = %v", err)
+	}
+	bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 100, 60, 16, 16)
+	if err != nil {
+		t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err)
+	}
+	if !bounds.valid || bounds.minX != 10 || bounds.minY != 6 || bounds.maxX != 60 || bounds.maxY != 36 {
+		t.Fatalf("percentage image bounds = %#v, want [10,6]-[60,36]", bounds)
+	}
+
+	img, err := Render(src, Options{Width: 100, Height: 60})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for _, point := range [][2]int{{20, 15}, {50, 30}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.R < 200 || got.G > 60 || got.B > 70 || got.A < 240 {
+			t.Errorf("percentage image interior %v = %#v, want opaque embedded image color", point, got)
+		}
+	}
+	for _, point := range [][2]int{{5, 15}, {65, 15}, {20, 40}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("percentage image exterior %v = %#v, want transparent", point, got)
+		}
+	}
+}
