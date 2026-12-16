@@ -16373,3 +16373,30 @@ func TestSVG2PaintServerFallbackAfterCSSVariableSubstitution(t *testing.T) {
 		t.Fatalf("unresolved stroke URL fallback = %#v, want opaque blue", got)
 	}
 }
+
+// L608: a later non-paint element with a duplicate ID shadows an earlier
+// Gradient; wrong-type Pattern targets likewise use the declared fallback.
+func TestPaintServerWrongTypeAndShadowedIDUseFallbackWithoutStalePaint(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="8" viewBox="0 0 24 8">
+		<defs>
+			<linearGradient id="valid-gradient"><stop offset="0" stop-color="blue"/><stop offset="1" stop-color="blue"/></linearGradient>
+			<linearGradient id="shadowed-gradient"><stop offset="0" stop-color="blue"/><stop offset="1" stop-color="blue"/></linearGradient>
+		</defs>
+		<rect x="0" y="0" width="8" height="8" fill="url(#valid-gradient)"/>
+		<rect id="shadowed-gradient" x="8" y="0" width="1" height="1" fill="none"/>
+		<rect x="8" y="0" width="8" height="8" fill="url(#shadowed-gradient) red"/>
+		<rect id="not-a-pattern" x="16" y="0" width="1" height="1" fill="none"/>
+		<rect x="16" y="0" width="8" height="8" fill="url(#not-a-pattern) green"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 24, Height: 8})
+	if err != nil { t.Fatalf("render shadowed and wrong-type paint servers: %v", err) }
+	if got := img.RGBAAt(4, 4); got.B < 240 || got.A < 240 {
+		t.Fatalf("valid Gradient was lost after shadowed target: %#v", got)
+	}
+	if got := img.RGBAAt(12, 4); got.R < 240 || got.G > 20 || got.A < 240 {
+		t.Fatalf("shadowed Gradient did not use red fallback: %#v", got)
+	}
+	if got := img.RGBAAt(20, 4); got.G < 240 || got.R > 20 || got.A < 240 {
+		t.Fatalf("wrong-type Pattern target did not use green fallback: %#v", got)
+	}
+}
