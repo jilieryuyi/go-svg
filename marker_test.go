@@ -11019,3 +11019,52 @@ func TestComputedMarkerShorthandCSSWideKeywordsApplyToAllLonghands(t *testing.T)
 		})
 	}
 }
+
+
+// L667: clip paths and masks are applied to the host element's complete
+// painted output, including marker instances at path vertices.
+func TestMarkerPaintIsClippedAndMaskedWithHostElement(t *testing.T) {
+	tests := []struct {
+		name, resource string
+	}{
+		{
+			name: "clip path clips marker overflow",
+			resource: `<clipPath id="limit" clipPathUnits="userSpaceOnUse"><rect x="0" y="0" width="5" height="6"/></clipPath>`,
+		},
+		{
+			name: "mask clips marker overflow",
+			resource: `<mask id="limit" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="5" height="6"><rect x="0" y="0" width="5" height="6" fill="white"/></mask>`,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			attribute := "clip-path"
+			if strings.Contains(tt.name, "mask") {
+				attribute = "mask"
+			}
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="6" viewBox="0 0 12 6">
+				<defs>
+					` + tt.resource + `
+					<marker id="tip" markerUnits="userSpaceOnUse" markerWidth="5" markerHeight="4" orient="0" refX="0" refY="0">
+						<path d="M0 -2 L4 0 L0 2 Z" fill="red"/>
+					</marker>
+				</defs>
+				<path d="M1 3 L4 3" fill="none" stroke="none" marker-end="url(#tip)" ` + attribute + `="url(#limit)"/>
+			</svg>`)
+			opts := DefaultOptions()
+			opts.Width, opts.Height = 12, 6
+			img, err := Render(src, opts)
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			inside := color.NRGBAModel.Convert(img.At(4, 3)).(color.NRGBA)
+			if inside.R < 200 || inside.G > 30 || inside.B > 30 || inside.A < 240 {
+				t.Fatalf("marker pixel inside host %s = %#v, want opaque red", attribute, inside)
+			}
+			outside := color.NRGBAModel.Convert(img.At(6, 3)).(color.NRGBA)
+			if outside.A != 0 {
+				t.Fatalf("marker overflow outside host %s = %#v, want transparent", attribute, outside)
+			}
+		})
+	}
+}

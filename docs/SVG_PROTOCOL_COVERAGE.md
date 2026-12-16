@@ -4086,3 +4086,12 @@ SVG 2 distinguishes never-rendered resource elements from their content. Conditi
 - Kept all tests in the existing `marker_test.go`; no additional test file was created.
 
 **Status: test source committed, not executed.** The next step is to validate cascade-origin rollback against available style origins and then test marker references combined with clip paths, masks, and patterns.
+
+
+### L667 progress — Marker interaction with clip paths and masks (2026-12-17)
+
+- Added paired end-to-end render regressions for a marker extending beyond its host path's clip region and mask region.
+- The tests assert that the marker remains visible inside the host's permitted region and that marker overflow outside that region is transparent.
+- Tests are grouped in the existing `marker_test.go`.
+
+**Status: test source committed, not executed.** Follow up by checking marker clipping/masking implementation paths and expanding cross-resource coverage to nested resources and Pattern-backed marker paint.

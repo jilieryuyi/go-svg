@@ -9461,3 +9461,8 @@ Added grouped render regressions for use-host fallback, nested-use nearest-host 
 ### L666 progress — Marker CSS-wide keyword consistency (2026-12-17)
 
 Added grouped unit coverage for CSS-wide keywords on marker shorthand and longhands, including all three longhands receiving shorthand-wide values. Tests remain in `marker_test.go`. Execution remains pending; next audit cascade-origin rollback and marker cross-resource interactions.
+
+
+### L667 progress — Marker cross-resource rendering (2026-12-17)
+
+Added paired rendering regressions for host-level clip-path and mask application to marker paint, checking both visible interior pixels and transparent overflow. Tests remain grouped in `marker_test.go`. Execution is pending; next inspect clipping/masking composition and extend Pattern-backed marker cases.
