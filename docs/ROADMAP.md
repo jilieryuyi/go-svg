@@ -7743,3 +7743,6 @@ Status: planned before implementation. GitHub Actions runner-allocation failures
 
 
 L518 implementation update (2026-12-16): added a consolidated regression matrix to `marker_test.go` proving that Marker `context-fill` responds to changes in the referencing element's Gradient and Pattern paint servers. The fixtures use bounded local definitions and sample marker content rather than external resources. No production code change and no new test file. These source-level tests are committed but not executed; coordinate-system parity and independent browser comparison remain outstanding. Next: extend coverage to context-stroke paint servers, nested marker/use reference isolation, and cycle/depth cleanup before considering any production change.
+
+
+L518 follow-up (2026-12-16): extended the same consolidated `marker_test.go` coverage to host Gradient and Pattern paints consumed through `context-stroke`, complementing the `context-fill` cases. The tests assert that marker samples remain painted and change when the host paint server changes. No production code or new test file. Both suites remain unexecuted; coordinate-system parity, reference-cycle/depth cleanup, and named reference-renderer comparison are still open.
