@@ -3390,3 +3390,50 @@ func TestUseSymbolViewportGeometryMatchesNonUniformInstanceScale(t *testing.T) {
 		}
 	}
 }
+
+
+func TestUseCycleUnwindsBeforeSiblingInstances(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="4" viewBox="0 0 12 4">
+		<defs>
+			<g id="partially-cyclic"><rect width="3" height="3" fill="red"/><use href="#partially-cyclic" x="1"/></g>
+		</defs>
+		<use href="#partially-cyclic" x="0"/>
+		<use href="#partially-cyclic" x="6"/>
+	</svg>`)
+	root, err := parseSVG(strings.NewReader(string(src)))
+	if err != nil {
+		t.Fatalf("parseSVG() error = %v", err)
+	}
+	target := root.children[0].children[0]
+	ids := map[string]*svgNode{"partially-cyclic": target}
+	useStack := make(map[string]bool)
+	for i, use := range root.children[1:] {
+		bounds, boundsErr := nodeGeometryBoundsForUseInstance(use, ids, useStack, 12, 4, 16, 16)
+		if boundsErr != nil {
+			t.Fatalf("geometry bounds for sibling %d: %v", i, boundsErr)
+		}
+		if !bounds.valid || bounds.minX != 0 || bounds.minY != 0 || bounds.maxX != 3 || bounds.maxY != 3 {
+			t.Errorf("sibling %d bounds = %#v, want [0,0]-[3,3]", i, bounds)
+		}
+		if len(useStack) != 0 {
+			t.Fatalf("reference stack after sibling %d = %#v, want empty", i, useStack)
+		}
+	}
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 12, 4
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for _, point := range [][2]int{{1, 1}, {7, 1}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.R < 200 || got.G > 30 || got.B > 30 || got.A < 240 {
+			t.Errorf("sibling cycle instance pixel %v = %#v, want opaque red", point, got)
+		}
+	}
+	for _, point := range [][2]int{{4, 1}, {10, 1}} {
+		if got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA); got.A != 0 {
+			t.Errorf("outside sibling cycle instances pixel %v = %#v, want transparent", point, got)
+		}
+	}
+}
