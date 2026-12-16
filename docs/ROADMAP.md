@@ -6053,3 +6053,10 @@ This is a regression fixture only and remains unexecuted. It distinguishes perce
 Added `TestUsePercentagePositionComposesWithNestedSVGTransform`. It combines a non-zero nested viewBox origin, percentage `<use>` x/y, a translate on the nested SVG viewport, and a translate on an ancestor group. The expected red instance region checks that percentage resolution occurs in the nested viewport user coordinate system and the resulting geometry composes with ancestor and viewport transforms.
 
 The test is authored and committed but unexecuted. Rotation/skew, clipping boundaries, and CSS geometry-property cascade are still open. Next: cover rotation/skew and clipping, then verify width/height have no viewport effect when `<use>` references an ordinary graphics element.
+
+
+### SVG protocol increment — L290 rotate/skew composition for percentage `<use>` positions
+
+Added `TestUsePercentagePositionComposesWithRotateAndSkewTransforms`. The fixture exercises percentage x/y inside two transformed ancestor groups: one combines translate+rotate(90), the other translate+skewX(10). It checks representative interior blue pixels and transparent exterior points, ensuring use-position translation participates in the ancestor CTM rather than being applied in an unrelated coordinate space.
+
+The test is committed but unexecuted. Exact transform-order and edge rasterization remain runtime verification items. Next: cover nested SVG viewport clipping at the transformed edges and then verify that width/height on `<use>` do not create a viewport when the referenced node is an ordinary graphics element.
