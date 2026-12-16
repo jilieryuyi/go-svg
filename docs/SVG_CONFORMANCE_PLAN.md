@@ -4261,3 +4261,8 @@ Added float64 channel parsing for modern and comma-separated RGB(A), HSL(A), and
 ### L233 — precise currentColor and custom-property resolution (2026-12-16)
 
 Gradient stop precision now resolves `currentColor` from the inherited `color` property using the float functional-color parser, and resolves CSS custom properties from the nearest ancestor declaration. Nested `var()` values, fallback arguments, missing-variable fallback, and cycle/depth protection are handled before precise color parsing. Regressions cover fractional alpha/channels, inherited custom properties, and nested fallback values. This is a gradient-specific computed-value path; full stylesheet cascade and shared computed-style integration remain incomplete. Tests are committed but unexecuted.
+
+
+### L234 — custom-property identity and inherited stop-color semantics (2026-12-16)
+
+Corrected gradient custom-property lookup to preserve case-sensitive names, matching CSS custom-property identity rather than the case-insensitive lookup used for ordinary properties. Corrected `stop-color` computed-value behavior so an omitted value and CSS-wide `unset` inherit the parent value (while `initial` remains opaque black). Added regressions for differently cased custom properties, cyclic variables with use-site fallback, omitted child stop-color, and `unset` inheritance. Shared stylesheet/cascade integration remains outstanding. Tests are committed but unexecuted.
