@@ -4310,3 +4310,6 @@ Implemented :not(), :is(), and :where() with selector-list matching and their di
 ### L384 — filtered nth-child selectors
 
 Implemented Selectors Level 4 `:nth-child(An+B of S)` and `:nth-last-child(An+B of S)` with selector-list filters and correct filter-specificity contribution. `of S` is rejected for `nth-of-type` forms. Grouped regression cases remain in `color_test.go`. Next: CSS attribute selector case flags, escaped identifiers, pseudo-elements, and improved parser validation. Runtime validation remains outstanding.
+
+
+L384 follow-up: completed the attribute-selector matching path for all six supported operators and added regression coverage for presence, token, language-prefix, prefix, suffix, and substring matching. Tests remain in `color_test.go`; runtime validation remains outstanding.
