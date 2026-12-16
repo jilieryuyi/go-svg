@@ -16698,3 +16698,46 @@ func TestNestedDerivedPatternGradientDependencyUsesFinalIDTarget(t *testing.T) {
 		}
 	}
 }
+
+// L619: nested href-derived Pattern dependencies use the final document ID
+// target, never an earlier Pattern shadowed by a non-Pattern element.
+func TestNestedDerivedPatternPatternDependencyUsesFinalIDTarget(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="0 0 12 8">
+		<defs>
+			<pattern id="shadowed-pattern" patternUnits="userSpaceOnUse" width="2" height="2">
+				<rect width="2" height="2" fill="blue"/>
+			</pattern>
+			<pattern id="valid-pattern" patternUnits="userSpaceOnUse" width="2" height="2">
+				<rect width="2" height="2" fill="green"/>
+			</pattern>
+			<pattern id="base-pattern" patternUnits="userSpaceOnUse" width="4" height="4">
+				<rect width="4" height="4" fill="black"/>
+			</pattern>
+			<rect id="shadowed-pattern" width="1" height="1"/>
+		</defs>
+		<svg width="12" height="8" viewBox="0 0 12 8">
+			<defs>
+				<pattern id="nested-final-pattern" href="#base-pattern"
+					patternUnits="userSpaceOnUse" width="4" height="4">
+					<rect x="0" y="0" width="2" height="4" fill="url(#shadowed-pattern) red"/>
+					<rect x="2" y="0" width="2" height="4" fill="url(#valid-pattern)"/>
+				</pattern>
+			</defs>
+			<rect width="12" height="8" fill="url(#nested-final-pattern)"/>
+		</svg>
+	</svg>`)
+	img, err := Render(src, Options{Width: 12, Height: 8})
+	if err != nil { t.Fatalf("render nested Pattern with shadowed Pattern dependency: %v", err) }
+	for _, point := range [][2]int{{0, 2}, {4, 2}, {8, 2}} {
+		got := img.RGBAAt(point[0], point[1])
+		if got.R < 240 || got.G > 20 || got.B > 20 || got.A < 240 {
+			t.Errorf("shadowed Pattern should use red fallback at %v, got %#v", point, got)
+		}
+	}
+	for _, point := range [][2]int{{2, 2}, {6, 2}, {10, 2}} {
+		got := img.RGBAAt(point[0], point[1])
+		if got.G < 100 || got.R > 20 || got.B > 20 || got.A < 240 {
+			t.Errorf("independent final Pattern target lost green paint at %v: %#v", point, got)
+		}
+	}
+}
