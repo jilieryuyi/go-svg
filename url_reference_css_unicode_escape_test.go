@@ -25,7 +25,7 @@ func TestParseGradientReferenceCSSUnicodeAndSimpleEscapes(t *testing.T) {
 		},
 		{
 			name: "CSS escape followed by URI percent escape",
-			raw:  `url(#shape\25 32D)`,
+			raw:  `url(#shape\25 2D)`,
 			want: "shape-",
 		},
 	}
