@@ -2203,3 +2203,45 @@ func TestMarkerReferenceCyclesTerminate(t *testing.T) {
 		})
 	}
 }
+
+
+// L445 — acyclic nested marker references render every marker level.
+func TestNestedMarkerReferencesRenderAcyclicChain(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12">
+		<defs>
+			<marker id="level2" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4" refX="0" refY="0" orient="0">
+				<rect x="0" y="0" width="3" height="3" fill="blue"/>
+			</marker>
+			<marker id="level1" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6" refX="0" refY="0" orient="0">
+				<rect x="0" y="0" width="2" height="2" fill="red"/>
+				<path d="M2 2 L3 2" fill="none" stroke="none" marker-end="url(#level2)"/>
+			</marker>
+			<marker id="level0" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" refX="0" refY="0" orient="0">
+				<rect x="0" y="0" width="2" height="2" fill="green"/>
+				<path d="M3 3 L4 3" fill="none" stroke="none" marker-end="url(#level1)"/>
+			</marker>
+		</defs>
+		<path d="M5 5 L5 5" fill="none" stroke="none" marker-end="url(#level0)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 20, Height: 12})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	found := map[string]bool{"red": false, "green": false, "blue": false}
+	for y := 0; y < img.Bounds().Dy(); y++ {
+		for x := 0; x < img.Bounds().Dx(); x++ {
+			c := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+			if c.A < 240 {
+				continue
+			}
+			if c.R > 200 && c.G < 40 && c.B < 40 { found["red"] = true }
+			if c.G > 100 && c.R < 40 && c.B < 40 { found["green"] = true }
+			if c.B > 200 && c.R < 40 && c.G < 40 { found["blue"] = true }
+		}
+	}
+	for name, ok := range found {
+		if !ok {
+			t.Errorf("nested marker chain did not paint its %s level", name)
+		}
+	}
+}
