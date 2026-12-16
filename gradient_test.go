@@ -1787,3 +1787,49 @@ func TestGradientDuplicateOffsetHardTransitionSides(t *testing.T) {
 	if before.R != 255 || before.B != 0 { t.Fatalf("pre-boundary sample = %#v, want red-side sample", before) }
 	if after.B != 255 || after.R == 255 { t.Fatalf("post-boundary sample = %#v, want blue-side sample", after) }
 }
+
+
+// L363: repeat and reflect use their exact period boundaries, including
+// negative parameters; repeat wraps 1 to 0 while reflect preserves the edge.
+func TestGradientSpreadMethodExactAndNegativeBoundaries(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg"><defs>
+		<linearGradient id="repeat" spreadMethod="repeat"><stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/></linearGradient>
+		<linearGradient id="reflect" spreadMethod="reflect"><stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/></linearGradient>
+	</defs></svg>`))
+	if err != nil { t.Fatal(err) }
+	gradients := parseGradients(root)
+	bounds := image.Rect(0, 0, 100, 1)
+	sample := func(id string, parameter float64) color.NRGBA {
+		t.Helper()
+		return color.NRGBAModel.Convert(gradients[id].sample(parameter*100, 0.5, bounds, identity())).(color.NRGBA)
+	}
+	red := color.NRGBA{R: 255, A: 255}
+	blue := color.NRGBA{B: 255, A: 255}
+	for _, parameter := range []float64{-2, -1, 0, 1, 2} {
+		if got := sample("repeat", parameter); got != red {
+			t.Errorf("repeat parameter %g = %#v, want wrapped start color %#v", parameter, got, red)
+		}
+	}
+	for parameter, want := range map[float64]color.NRGBA{
+		-2: red, -1: blue, 0: red, 1: blue, 2: red,
+	} {
+		if got := sample("reflect", parameter); got != want {
+			t.Errorf("reflect parameter %g = %#v, want %#v", parameter, got, want)
+		}
+	}
+}
+
+// L363: decreasing stop offsets are raised to the preceding offset, and the
+// later stop then owns that normalized duplicate boundary.
+func TestGradientDecreasingOffsetClampsAndUsesLaterStop(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="g">
+		<stop offset=".75" stop-color="red"/><stop offset=".25" stop-color="blue"/><stop offset="1" stop-color="white"/>
+	</linearGradient></defs></svg>`))
+	if err != nil { t.Fatal(err) }
+	g := parseGradients(root)["g"]
+	if g == nil || len(g.stops) != 3 { t.Fatalf("gradient stops = %#v", g) }
+	if g.stops[1].offset != .75 { t.Fatalf("decreasing offset normalized to %g, want .75", g.stops[1].offset) }
+	got := color.NRGBAModel.Convert(g.sample(75, 0.5, image.Rect(0, 0, 100, 1), identity())).(color.NRGBA)
+	want := color.NRGBA{B: 255, A: 255}
+	if got != want { t.Fatalf("normalized duplicate boundary = %#v, want later blue stop %#v", got, want) }
+}
