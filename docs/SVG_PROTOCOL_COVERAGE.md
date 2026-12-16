@@ -2729,3 +2729,10 @@ Runtime validation remains pending.
 Universal namespace type matching now preserves remaining compound constraints. Universal namespace attribute selectors evaluate the requested attribute value/operator against candidates instead of matching on attribute presence alone. Tests remain grouped in color_test.go.
 
 Runtime validation remains pending.
+### L403 — XML expanded-name CSS selector integration (2026-12-16)
+
+Added grouped stylesheet-level coverage for exact SVG namespace selectors, wildcard element namespaces, the reserved XML namespace through both `xml` and an alias prefix, namespaced `xml:lang` / `xml:space` attributes, empty-namespace element and attribute selectors, and the distinction between unqualified `lang` and `xml:lang`. A public raster-pixel assertion checks that the matched declaration affects rendered output. Tests are in `color_test.go`; no per-case test file was added.
+
+Evidence status: authored/committed, not executed. Full Go tests, vet, formatting, and independent browser comparison remain pending. This row is targeted namespace-selector evidence, not complete XML or CSS conformance.
+
+Next: L404 covers namespace-aware selectors nested in functional pseudo-classes and filtered structural selector lists, retaining forgiving versus strict selector-list semantics.
