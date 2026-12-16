@@ -3406,3 +3406,9 @@ Status: **Implemented — unverified**. This is source-level coverage only; focu
 Added `TestHostMaskRestrictsMarkerPaint` to the existing `marker_test.go`. The marker-referencing path has an alpha mask in user-space coordinates; the marker extends beyond the mask region. The test verifies an opaque red marker sample inside the mask and transparency beyond the mask region, specifically exercising whether host-level Mask composition includes marker paint.
 
 Status: **Implemented — unverified**. Runtime execution and independent SVG renderer comparison remain outstanding. Existing marker-descendant Mask tests cover masking content inside a Marker; L149 adds the complementary host-level case.
+
+## Marker host ClipPath and Mask intersection — L150
+
+Added `TestHostClipPathAndMaskIntersectOnMarkerPaint` to the existing `marker_test.go`. The referencing path applies both a user-space ClipPath and an alpha Mask whose regions overlap only partially across the marker. The test probes an opaque marker pixel in the intersection, a transparent pixel excluded by the Mask, and a transparent pixel excluded by the ClipPath, so each host effect is independently observable.
+
+Status: **Implemented — unverified**. This remains source-level coverage until the focused and full Go suites execute and the fixture is compared with an independent SVG renderer.
