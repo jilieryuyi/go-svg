@@ -2742,3 +2742,9 @@ Next: L404 covers namespace-aware selectors nested in functional pseudo-classes 
 Namespace resolution now descends into `:is()`, `:where()`, `:not()`, and `:nth-child(... of ...)` selector arguments. Invalid namespace members are discarded only for forgiving `:is()` / `:where()` lists; strict `:not()` and filtered structural selector lists reject unresolved members. An explicit empty namespace prefix (`|name`) selects no-namespace elements without requiring a default `@namespace` declaration. Regression cases are grouped in `color_test.go`.
 
 Evidence status: source and tests authored/committed, not executed. Full Go tests, vet, formatting, and independent renderer comparison remain pending.
+
+### L405 — XML language inheritance and CSS `:lang()` (2026-12-16)
+
+Added end-to-end coverage for inherited `xml:lang` and unqualified `lang` across SVG and foreign-namespace ancestors/descendants, same-element `xml:lang` precedence, empty `xml:lang` inheritance stops, namespace-qualified `[xml|lang]`, and language subtag boundary matching (`en` must not match `eng`). Cases are grouped in `color_test.go`; parser retention of per-element expanded-name XML attributes is already grouped in `xml_test.go`.
+
+Evidence status: regression test authored and committed, not executed. Formatting, Go tests, vet, and independent browser comparison remain pending. Next: L406 audits effective inherited `xml:space` behavior and rendering whitespace.
