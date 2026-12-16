@@ -7783,3 +7783,6 @@ L519 follow-up: added `TestMarkerReferenceStackAndSurfaceAreRestoredAfterChildRe
 
 
 L520 context-paint isolation: added `TestMarkerContextPaintIsolatedAcrossMultipleNestedUses`. A Marker now exercises two successive `<use>` instantiation levels before painting a rectangle with `context-fill` and `context-stroke`; two sibling hosts supply distinct fill/stroke colors. Pixel assertions target each host's marker fill and stroke independently to detect context loss or cross-host leakage. Runtime execution and pixel-coordinate confirmation remain pending.
+
+
+L520 paint-server follow-up: added `TestMarkerNestedUseContextFillPreservesHostGradient`. The Marker delegates through two nested `<use>` instances to a rectangle using `context-fill`; two sibling host paths supply distinct userSpaceOnUse gradients. The regression checks that both marker samples are opaque and differ, detecting loss of the host paint server or cross-host context leakage. Runtime rendering remains unverified.
