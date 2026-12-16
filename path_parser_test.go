@@ -4210,3 +4210,44 @@ func TestSVGPathGeometryPropertyCSSStringEscapesAndNonInheritance(t *testing.T) 
   t.Fatalf("child inherited non-inherited d property: got %q, want %q", childData, want)
  }
 }
+
+
+// CSS-wide keywords for the non-inherited SVG d geometry property.
+func TestSVGPathGeometryPropertyCSSWideKeywords(t *testing.T) {
+ tests := []struct {
+  name string
+  parentStyle string
+  parentD string
+  childStyle string
+  childD string
+  want string
+ }{
+  {name:"initial", childStyle:"d: initial", childD:"M1 1 H5 V5 Z", want:""},
+  {name:"unset uses initial for non-inherited d", parentStyle:`d: path("M10 10 H20 V20 Z")`, childStyle:"d: unset", childD:"M1 1 H5 V5 Z", want:""},
+  {name:"inherit explicitly copies parent computed d", parentStyle:`d: path("M10 10 H20 V20 Z")`, childStyle:"d: inherit", childD:"M1 1 H5 V5 Z", want:"M10 10 H20 V20 Z"},
+  {name:"revert uses initial user-agent value", childStyle:"d: revert", childD:"M1 1 H5 V5 Z", want:""},
+  {name:"revert-layer uses initial user-agent value", childStyle:"d: revert-layer", childD:"M1 1 H5 V5 Z", want:""},
+ }
+ for _, tc := range tests {
+  t.Run(tc.name, func(t *testing.T) {
+   var parent *svgNode
+   if tc.parentStyle != "" || tc.parentD != "" {
+    parent = &svgNode{name:"g", attrs:map[string]string{"style":tc.parentStyle, "d":tc.parentD}}
+   }
+   child := &svgNode{name:"path", parent:parent, attrs:map[string]string{"style":tc.childStyle, "d":tc.childD}}
+   got, err := svgPathData(child)
+   if err != nil { t.Fatalf("svgPathData: %v", err) }
+   if got != tc.want { t.Fatalf("computed d = %q, want %q", got, tc.want) }
+  })
+ }
+}
+
+func TestSVGPathGeometryPropertyExplicitInheritUsesParentPresentationAttribute(t *testing.T) {
+ parent := &svgNode{name:"g", attrs:map[string]string{"d":"M3 4 H9 V10 Z"}}
+ child := &svgNode{name:"path", parent:parent, attrs:map[string]string{"style":"d: inherit", "d":"M0 0 H1 V1 Z"}}
+ got, err := svgPathData(child)
+ if err != nil { t.Fatalf("svgPathData: %v", err) }
+ if want := "M3 4 H9 V10 Z"; got != want {
+  t.Fatalf("inherited computed d = %q, want %q", got, want)
+ }
+}

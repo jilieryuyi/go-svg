@@ -655,3 +655,21 @@ Audit correction-boundary rounding and the ellipse-space fallback's precondition
 3. Define how invalid SVG path data inside a syntactically valid CSS path() is surfaced, separately from invalid CSS declarations.
 4. Add focused tests in existing path_parser_test.go and marker_test.go; retain the clipPath integration coverage in clip_test.go.
 5. Run focused/full Go tests, gofmt, and vet when a local Go workspace is available.
+
+
+## L506 — CSS-wide keywords for SVG d geometry
+
+- Extended the shared path geometry resolver for CSS-wide keywords: `initial`, `unset`, `revert`, and `revert-layer` resolve to the initial `none` value because `d` is non-inherited.
+- Explicit `inherit` now resolves the parent's computed `d` recursively; ordinary absence of a child declaration still does not inherit.
+- Added grouped tests in the existing `path_parser_test.go` for initial/unset/revert behavior and explicit inheritance from a parent style or presentation value.
+- Unresolved `var()` currently returns an explicit unsupported-substitution error rather than being misparsed as SVG path data.
+
+**Status: source and regression tests committed — not executed.** The current CSS engine does not yet implement custom-property substitution for `d`; CSS invalid-declaration rollback and exact `revert-layer` cascade-origin behavior require further integration with the declaration cascade.
+
+### Next increment L507
+
+1. Implement or reuse a shared CSS custom-property resolver before `svgPathData` consumes computed `d`; support nested `var()`, fallback arguments, and cycle detection.
+2. Ensure unresolved/cyclic variable substitutions invalidate the declaration and allow the cascade to select the next valid declaration rather than abort rendering.
+3. Correct `revert` and `revert-layer` using origin/layer-aware cascade candidates instead of treating both as unconditional initial values.
+4. Validate CSS `d` grammar before it enters SVG path parsing, preserving presentation-attribute fallback for invalid CSS declarations.
+5. Keep tests grouped in existing path/clip/marker files; execute focused and full tests when a local Go workspace is available.

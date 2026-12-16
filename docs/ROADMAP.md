@@ -9317,3 +9317,13 @@ Specification references: https://www.w3.org/TR/SVG2/geometry.html and https://w
 - Regression is grouped in the existing `marker_test.go`; no additional test file or production change was required.
 
 **Status: tests authored and committed, not executed.** Next audit `var()`, CSS-wide keywords, and CSS declaration grammar for the SVG 2 `d` geometry property.
+
+
+### L646 progress — CSS-wide keywords for SVG d geometry (2026-12-17)
+
+- Implemented computed-value handling for `initial`, `unset`, `revert`, and `revert-layer` on the SVG `d` geometry property, using the initial `none` value for this non-inherited property.
+- Implemented explicit `inherit` by resolving the parent's computed `d` value recursively; default behavior remains non-inherited.
+- Added grouped regression coverage in the existing `path_parser_test.go`.
+- Unresolved `var()` now fails explicitly instead of being treated as SVG path data; custom-property substitution remains a follow-up task.
+
+**Status: committed, not executed.** Revisit revert-layer/origin cascade fidelity and implement shared custom-property substitution and invalid-declaration fallback in L507.

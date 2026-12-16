@@ -744,8 +744,21 @@ func arcToPoints(start, end pathPoint, rx, ry, rotation float64, largeArc, sweep
    return "", nil
   }
   raw := strings.TrimSpace(nodeProperty(n, "d"))
-  if strings.EqualFold(raw, "none") {
+  switch strings.ToLower(raw) {
+  case "", "none", "initial", "unset", "revert", "revert-layer":
+   // d is a non-inherited geometry property. Its initial value is none;
+   // unset therefore resolves to the initial value as well. Revert keywords
+   // roll back the author declaration to the initial user-agent value.
    return "", nil
+  case "inherit":
+   // Explicit inherit is distinct from the property's default non-inheritance.
+   if n.parent == nil {
+    return "", nil
+   }
+   return svgPathData(n.parent)
+  }
+  if strings.HasPrefix(strings.ToLower(raw), "var(") {
+   return "", fmt.Errorf("CSS d var() substitution is not implemented")
   }
   if len(raw) < 5 || !strings.EqualFold(raw[:5], "path(") {
    return raw, nil
