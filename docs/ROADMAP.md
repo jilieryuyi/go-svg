@@ -6497,3 +6497,15 @@ Fixed gradient stop inheritance for descriptive-only children (title/desc/metada
 Audit and implement the color-interpolation property for linear and radial gradient paint servers. Establish the normative inheritance boundary (ancestor → gradient → stop), initial/default interpolation space, and the alpha model from SVG 1.1 / SVG 2 before changing sampling. Add independent reference vectors for sRGB versus linearRGB, including translucent stops and edge cases where alpha approaches zero. Preserve the renderer's existing output encoding contract and explicitly document any precision limitation caused by 8-bit sRGB output.
 
 Keep the entire phase's regression suite in gradient_test.go. Acceptance requires computed-style tests, direct sampler vectors, public Render pixel tests, gofmt, focused/full Go tests, vet, and an independent renderer comparison. Do not report a gradient coverage percentage until the clause-level denominator is fixed.
+
+
+### L361 — Gradient color-interpolation
+
+- Added computed inherited color-interpolation handling for gradient definitions, with sRGB default, linearRGB conversion/interpolation, and deterministic sRGB selection for auto.
+- Preserved the SVG 2 href rule: the directly referenced gradient's computed property controls stop interpolation; the property is not copied from an href template.
+- Added four public-Render regression functions to the existing gradient_test.go, including partial-alpha midpoint vectors and inheritance/reference-boundary cases. No new test file.
+- Source and tests are committed on main. Formatting, Go test execution, vet, and independent renderer comparison remain unverified.
+
+## Phase L46 — Gradient stop boundary and spread semantics (planned 2026-12-16)
+
+Audit equal/duplicate stop offsets, zero-length interpolation intervals, exact stop-boundary sampling, and repeat/reflect spread transitions for both linear and radial gradients. Include partially transparent stops and zero-alpha endpoints in both sRGB and linearRGB. Build expected values independently from the production sampler, then add parser/direct-sampler/public-Render cases to gradient_test.go. Verify that the current repeat-boundary radial special case remains consistent with the SVG Working Group resolution. Acceptance requires focused/full Go tests, vet, gofmt, and independent browser/reference-renderer comparisons; do not mark the broader Gradient module accepted from these tests alone.
