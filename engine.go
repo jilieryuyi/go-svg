@@ -1984,8 +1984,9 @@ func parseCSSSelector(s string)([]cssSelectorPart,bool){
 }
 func matchCSSAttribute(n *svgNode, selector string) bool {
 	if n==nil{return false}
-	name,op,want,ok:=parseCSSAttribute(selector);if !ok{return false}
+	name,op,want,flag,ok:=parseCSSAttributeFlags(selector);if !ok{return false}
 	got,present:=n.attrs[name];if !present{return false}
+	if flag=="i"{got=lowerASCII(got);want=lowerASCII(want)}
 	switch op {
 	case "": return true
 	case "=": return got==want
@@ -1999,10 +2000,46 @@ func matchCSSAttribute(n *svgNode, selector string) bool {
 	default: return false
 	}
 }
+func parseCSSAttributeFlags(s string)(name,op,value,flag string,ok bool){
+	s=strings.TrimSpace(s)
+	if !strings.HasPrefix(s,"[")||!strings.HasSuffix(s,"]"){return "","","","",false}
+	inner:=strings.TrimSpace(s[1:len(s)-1])
+	quote:=byte(0);operator:=-1;operatorText:=""
+	for i:=0;i<len(inner);i++{
+		ch:=inner[i]
+		if quote!=0{if ch==quote{quote=0};continue}
+		if ch=='"'||ch=='\''{quote=ch;continue}
+		for _,candidate:=range []string{"~=","|=","^=","$=","*=","="}{if strings.HasPrefix(inner[i:],candidate){operator=i;operatorText=candidate;break}}
+		if operator>=0{break}
+	}
+	if operator<0{
+		name=strings.TrimSpace(inner)
+		if name==""||strings.ContainsAny(name," \t\r\n"){return "","","","",false}
+		return name,"","","",true
+	}
+	name=strings.TrimSpace(inner[:operator])
+	rest:=strings.TrimSpace(inner[operator+len(operatorText):])
+	if name==""||rest==""{return "","","","",false}
+	if rest[0]=='"'||rest[0]=='\''{
+		q:=rest[0];end:=-1
+		for i:=1;i<len(rest);i++{if rest[i]==q{end=i;break}}
+		if end<0{return "","","","",false}
+		value=rest[1:end]
+		tail:=strings.Fields(rest[end+1:])
+		if len(tail)>1{return "","","","",false}
+		if len(tail)==1{flag=tail[0]}
+	}else{
+		fields:=strings.Fields(rest)
+		if len(fields)==0||len(fields)>2{return "","","","",false}
+		value=fields[0];if len(fields)==2{flag=fields[1]}
+	}
+	if flag!=""&&flag!="i"&&flag!="s"{return "","","","",false}
+	if value==""{return "","","","",false}
+	return name,operatorText,value,flag,true
+}
 func parseCSSAttribute(s string)(name,op,value string,ok bool){
- s=strings.TrimSpace(s);if !strings.HasPrefix(s,"[")||!strings.HasSuffix(s,"]"){return "","","",false}
- inner:=strings.TrimSpace(s[1:len(s)-1]);for _,candidate:=range []string{"~=","|=","^=","$=","*=","="}{if i:=strings.Index(inner,candidate);i>=0{name=strings.TrimSpace(inner[:i]);value=strings.TrimSpace(inner[i+len(candidate):]);if len(value)>=2&&(value[0]=='"'&&value[len(value)-1]=='"'||value[0]=='\''&&value[len(value)-1]=='\''){value=value[1:len(value)-1]};if name==""||value==""{return "","","",false};return name,candidate,value,true}}
- if inner==""||strings.ContainsAny(inner," \t\r\n"){return "","","",false};return inner,"","",true
+	name,op,value,_,ok=parseCSSAttributeFlags(s)
+	return
 }
 func cssNthMatches(position, a, b int) bool {
 	if position < 1 { return false }
