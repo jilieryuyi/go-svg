@@ -7596,3 +7596,14 @@ L506 implementation update: audited the marker pipeline and confirmed path rende
 
 
 L506 follow-up implementation: the rounded-rectangle renderer previously passed every flattened cubic sample to Marker placement, incorrectly treating rasterization subdivisions as semantic SVG vertices. Added `roundedRectMarkerVertices` and changed the `rect` branch to pass only the authored-equivalent segment endpoints (including the closed seam), while retaining the flattened outline for fill/stroke. Existing L495 cubic-Path marker-mid parity cases now exercise this correction. The single-cubic and CSS cascade tests remain grouped in `marker_test.go`. No new test file was added. Runtime tests are still unexecuted. Next: audit equivalent semantic marker vertices for circle/ellipse and run the consolidated Marker suite.
+
+
+## L507 — Circle and ellipse marker semantic vertices
+
+- Audit SVG 2 equivalent-path semantics for circle/ellipse and how markers are positioned on their implicit curved segments.
+- Compare circle/ellipse marker-start, marker-mid, and marker-end against explicitly authored equivalent paths using the same arc segmentation, `orient=auto`, and `auto-start-reverse`.
+- Avoid treating adaptive raster tessellation points as semantic Marker vertices; keep raster geometry unchanged.
+- Consolidate all regressions in `marker_test.go`; do not add test files.
+- Execute focused tests and an independent SVG reference renderer when available; do not claim unexecuted tests pass.
+
+Status: planned before implementation. GitHub CI runner errors remain deferred.
