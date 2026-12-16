@@ -3977,3 +3977,10 @@ Added regression coverage for Gradient and Pattern definitions that contain both
 ## L338 — Empty href precedence for feImage (2026-12-16)
 
 Added `TestSVGFilterFeImagePresentEmptyHrefDoesNotUseXLinkFallback` in the existing `filter_test.go`. The fixture supplies an empty unprefixed `href` and a valid `xlink:href` target. Filter execution must reject the missing/empty source rather than render the legacy target, and the temporary pixel budget must remain unchanged. Existing `<image>` coverage already includes the equivalent empty-href fallback regression. Runtime execution pending.
+
+
+## L339 — feImage case-insensitive Data URI scheme and media type (2026-12-16)
+
+Added an end-to-end public-render regression to the existing `feimage_reference_target_type_test.go`. The fixture uses uppercase `DATA:` and `IMAGE/SVG+XML` with a percent-encoded embedded SVG document, then verifies the expected raster pixel. This locks case-insensitive URI-scheme and media-type handling through the complete feImage decode/render path rather than only testing the shared header parser.
+
+Status: test source committed on `main`; local Go execution, gofmt, and independent renderer comparison remain outstanding. No global SVG coverage percentage is published because S0's clause-level denominator is still being built. Next: audit feImage same-document target categories and reference-stack behavior (including nested image/use references and cycles), consolidating any new cases in the existing feImage test modules.
