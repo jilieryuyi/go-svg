@@ -67,3 +67,8 @@ The following SVG feature families have not yet been systematically compared aga
 |---|---|---|---|
 | Filter output clipped by rotated nested SVG viewport | Covered (targeted) | `filter_nested_svg_viewport_render_test.go` | Execute test; add transformed-ancestor, skew, and arbitrary-angle cases |
 | Filter output with rotated nested SVG `overflow="visible"` | Covered (targeted) | `filter_nested_svg_viewport_render_test.go` | Verify combined Mask/clipPath ordering and `use`-instantiated viewports |
+
+
+| Area | Status | Current evidence | Remaining work |
+|---|---|---|---|
+| Filter output through rotated nested viewport under translated parent | Covered (targeted) | `filter_nested_svg_viewport_render_test.go` | Execute test; cover non-commuting parent/child transforms and Mask/clipPath composition |
