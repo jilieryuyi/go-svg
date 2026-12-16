@@ -1725,3 +1725,25 @@ func TestMarkerMidTargetsInteriorVerticesAcrossMixedSubpaths(t *testing.T) {
 	}
 }
 
+// L434 — auto-start-reverse adds 180 degrees after resolving the closed
+// subpath's outgoing tangent from an implicit continuation.
+func TestClosedContinuationAutoStartReverseMatchesResolvedAngle(t *testing.T) {
+	tests := []struct {
+		name, path, resolved string
+	}{
+		{name: "implicit line continuation", path: "M3 6 L7 6 Z L7 10", resolved: "292.5deg"},
+		{name: "skip zero-length continuation", path: "M3 6 L7 6 Z L3 6 L7 10", resolved: "292.5deg"},
+		{name: "implicit curve continuation", path: "M3 6 L7 6 Z Q7 10 3 10", resolved: "292.5deg"},
+		{name: "explicit moveto remains isolated", path: "M3 6 L7 6 Z M3 6 L7 10", resolved: "360deg"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := renderClosedContinuationMarkerStartFixture(t, tt.path, "auto-start-reverse")
+			want := renderClosedContinuationMarkerStartFixture(t, tt.path, tt.resolved)
+			if !bytes.Equal(got, want) {
+				t.Fatalf("auto-start-reverse raster differs from explicit %s orientation", tt.resolved)
+			}
+		})
+	}
+}
+
