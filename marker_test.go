@@ -9106,3 +9106,103 @@ func TestSymbolMarkerUseHostClipMaskCSSWideKeywords(t *testing.T) {
 		})
 	}
 }
+
+// L163 — CSS custom properties resolve host ClipPath/Mask values for symbol use Marker paint.
+func TestSymbolMarkerUseHostClipMaskCSSVariables(t *testing.T) {
+	tests := []struct {
+		name, parentStyle, hostStyle string
+		insideX, outsideX int
+	}{
+		{
+			name: "ancestor custom properties feed host effects",
+			parentStyle: "--marker-clip: url(#css-var-clip-a); --marker-mask: url(#css-var-mask-a)",
+			insideX: 5, outsideX: 4,
+		},
+		{
+			name: "use host custom properties override inherited variables",
+			parentStyle: "--marker-clip: url(#css-var-clip-a); --marker-mask: url(#css-var-mask-a)",
+			hostStyle: "--marker-clip: url(#css-var-clip-b); --marker-mask: url(#css-var-mask-b)",
+			insideX: 7, outsideX: 5,
+		},
+		{
+			name: "missing custom properties use URL fallbacks",
+			insideX: 5, outsideX: 4,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			render := func(useSymbol bool) (image.Image, error) {
+				host := `<g class="css-var-host" style="` + tt.hostStyle + `">
+					<path d="M3 3 L3 3" fill="none" stroke="none"
+						marker-end="url(#css-var-marker)"/>
+				</g>`
+				if useSymbol {
+					host = `<use class="css-var-host" style="` + tt.hostStyle + `"
+						href="#css-var-symbol" x="0" y="0" width="8" height="4"/>`
+				}
+				src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="6">
+					<style>
+						.css-var-host {
+							clip-path: var(--marker-clip, url(#css-var-clip-a));
+							mask: var(--marker-mask, url(#css-var-mask-a));
+						}
+					</style>
+					<defs>
+						<symbol id="css-var-symbol" viewBox="0 0 8 4">
+							<path d="M3 3 L3 3" fill="none" stroke="none"
+								marker-end="url(#css-var-marker)"/>
+						</symbol>
+						<clipPath id="css-var-clip-a" clipPathUnits="userSpaceOnUse">
+							<rect x="4" y="0" width="4" height="6"/>
+						</clipPath>
+						<clipPath id="css-var-clip-b" clipPathUnits="userSpaceOnUse">
+							<rect x="6" y="0" width="4" height="6"/>
+						</clipPath>
+						<mask id="css-var-mask-a" maskUnits="userSpaceOnUse"
+							maskContentUnits="userSpaceOnUse" x="5" y="0" width="4" height="6"
+							mask-type="alpha">
+							<rect x="5" y="0" width="4" height="6" fill="white"/>
+						</mask>
+						<mask id="css-var-mask-b" maskUnits="userSpaceOnUse"
+							maskContentUnits="userSpaceOnUse" x="7" y="0" width="4" height="6"
+							mask-type="alpha">
+							<rect x="7" y="0" width="4" height="6" fill="white"/>
+						</mask>
+						<marker id="css-var-marker" markerUnits="userSpaceOnUse"
+							markerWidth="6" markerHeight="2" viewBox="0 0 6 2"
+							preserveAspectRatio="none" refX="0" refY="0" orient="0">
+							<rect width="6" height="2" fill="red"/>
+						</marker>
+					</defs>
+					<g style="` + tt.parentStyle + `">` + host + `</g>
+				</svg>`)
+				return Render(src, Options{Width: 12, Height: 6})
+			}
+			direct, err := render(false)
+			if err != nil {
+				t.Fatalf("Render(direct CSS-variable Marker host): %v", err)
+			}
+			instanced, err := render(true)
+			if err != nil {
+				t.Fatalf("Render(symbol/use CSS-variable Marker host): %v", err)
+			}
+			for y := 0; y < 6; y++ {
+				for x := 0; x < 12; x++ {
+					got := color.NRGBAModel.Convert(instanced.At(x, y)).(color.NRGBA)
+					want := color.NRGBAModel.Convert(direct.At(x, y)).(color.NRGBA)
+					if got != want {
+						t.Fatalf("direct/use CSS-variable Marker output differs at (%d,%d): direct=%#v use=%#v", x, y, want, got)
+					}
+				}
+			}
+			inside := color.NRGBAModel.Convert(instanced.At(tt.insideX, 3)).(color.NRGBA)
+			if inside.R < 240 || inside.G > 20 || inside.B > 20 || inside.A < 240 {
+				t.Fatalf("CSS-variable Marker retained pixel at x=%d = %#v, want opaque red", tt.insideX, inside)
+			}
+			outside := color.NRGBAModel.Convert(instanced.At(tt.outsideX, 3)).(color.NRGBA)
+			if outside.A != 0 {
+				t.Fatalf("CSS-variable Marker excluded pixel at x=%d = %#v, want transparent", tt.outsideX, outside)
+			}
+		})
+	}
+}
