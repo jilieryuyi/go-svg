@@ -137,3 +137,8 @@ The following SVG feature families have not yet been systematically compared aga
 | Area | Status | Current evidence | Remaining work |
 |---|---|---|---|
 | Negative use width/height values are ignored and referenced symbol dimensions remain effective | Implemented; regression test authored (unexecuted) | `engine.go` — `validUseViewportDimensionOverride`; `use_symbol_geometry_size_override_test.go` — `TestUseSymbolNegativeDimensionsAreIgnoredAndSymbolDefaultsRemain` | Execute; verify malformed and unit-bearing values, negative percentages, and nested symbol viewport behavior |
+
+
+| Area | Status | Current evidence | Remaining work |
+|---|---|---|---|
+| Percentage width/height on symbol use overrides resolve once against the containing viewport; negative percentages are ignored | Implemented; regression test authored (unexecuted) | `engine.go` — single-pass nested viewport dimensions; `use_symbol_geometry_size_override_test.go` — `TestUseSymbolPercentageOverridesResolveOnceAndNegativePercentagesAreIgnored` | Execute symbol/use and nested-SVG suites; cover percentage offsets, nested viewport bases, CSS geometry interactions, and additional supported length units |
