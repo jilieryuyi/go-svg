@@ -6249,3 +6249,14 @@ SVG 2 states that a negative viewBox width or height invalidates the viewBox and
 ### SVG protocol increment — L320 preserveAspectRatio grammar and invalid-value fallback
 
 Updated Pattern preserveAspectRatio parsing to follow SVG 2 grammar: removed the legacy `defer` token, accept the optional meetOrSlice token with `none` (where it has no effect), and use the initial value `xMidYMid meet` for invalid values rather than suppressing the entire Pattern. Added pixel-parity regressions for removed defer syntax, an invalid mode, excess tokens, and `none slice`. Tests are authored but unexecuted.
+
+
+### Test suite organization — Pattern href consolidation (2026-12-16)
+
+Consolidated the previously fragmented Pattern href test files by behavior rather than keeping one-file-per-case:
+- `pattern_href_inheritance_test.go`: template attribute inheritance, child replacement, style context, and coordinate-unit combinations (7 former files).
+- `pattern_href_references_test.go`: href precedence/fallback, invalid targets, cycles, depth limits, and initial values (9 former files).
+- `pattern_href_transforms_test.go`: CSS and multi-level transform inheritance (3 former files).
+- `pattern_href_multilevel_viewbox_render_test.go`: multi-level viewBox, preserveAspectRatio, negative viewBox extents, and content-units interactions (absorbed the separate viewBox/content-units file).
+
+This is a test-file organization-only change: test functions and their coverage intent are preserved; no test logic is intentionally removed. Test execution and gofmt have not been run in this environment. Follow-up consolidation will target other genuinely cohesive families (for example, Pattern viewBox geometry and Pattern context-cache lifecycle) rather than indiscriminately combining unrelated tests.
