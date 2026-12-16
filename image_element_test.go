@@ -1340,3 +1340,52 @@ func TestImagePercentageLengthsUseNestedViewBoxViewport(t *testing.T) {
 		}
 	}
 }
+
+
+
+// SVG 2: image width/height auto use the referenced image's intrinsic size
+// and preserve its intrinsic aspect ratio when only one dimension is explicit.
+func TestImageAutoDimensionsUseIntrinsicRasterSize(t *testing.T) {
+	href := embeddedPNG(t)
+	tests := []struct {
+		name, width, height string
+		wantWidth, wantHeight float64
+	}{
+		{name: "both omitted", wantWidth: 2, wantHeight: 2},
+		{name: "both auto", width: "auto", height: "auto", wantWidth: 2, wantHeight: 2},
+		{name: "fixed width", width: "4", height: "auto", wantWidth: 4, wantHeight: 4},
+		{name: "fixed height", width: "auto", height: "3", wantWidth: 3, wantHeight: 3},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			attrs := ""
+			if tt.width != "" { attrs += ` width="` + tt.width + `"` }
+			if tt.height != "" { attrs += ` height="` + tt.height + `"` }
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 12 12">
+				<image x="1" y="1"` + attrs + ` href="` + href + `"/>
+			</svg>`)
+			root, err := parseSVG(bytes.NewReader(src))
+			if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+			bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 12, 12, 16, 16)
+			if err != nil { t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err) }
+			if !bounds.valid || bounds.minX != 1 || bounds.minY != 1 ||
+				bounds.maxX != 1+tt.wantWidth || bounds.maxY != 1+tt.wantHeight {
+				t.Fatalf("auto image bounds = %#v, want [1,1]-[%g,%g]", bounds, 1+tt.wantWidth, 1+tt.wantHeight)
+			}
+			img, err := Render(src, Options{Width: 12, Height: 12})
+			if err != nil { t.Fatalf("Render() error = %v", err) }
+			insideX := int(math.Ceil(1 + tt.wantWidth/2))
+			insideY := int(math.Ceil(1 + tt.wantHeight/2))
+			got := color.NRGBAModel.Convert(img.At(insideX, insideY)).(color.NRGBA)
+			if got.R < 200 || got.G > 60 || got.B > 70 || got.A < 240 {
+				t.Fatalf("auto image interior pixel (%d,%d) = %#v, want opaque image color", insideX, insideY, got)
+			}
+			outsideX := int(math.Ceil(1 + tt.wantWidth))
+			if outsideX < 12 {
+				if outside := color.NRGBAModel.Convert(img.At(outsideX, insideY)).(color.NRGBA); outside.A != 0 {
+					t.Fatalf("pixel outside auto image = %#v, want transparent", outside)
+				}
+			}
+		})
+	}
+}
