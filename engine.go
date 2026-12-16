@@ -5529,6 +5529,12 @@ func isGrandfatheredLanguageTag(tag string) bool {
 }
 func validLanguageTag(value string) bool {
 	if value == "" || len(value) > 255 { return false }
+	// BCP 47 language tags are ASCII; reject non-ASCII before case folding so
+	// Unicode characters that lowercase into ASCII cannot become valid tags.
+	for i := 0; i < len(value); i++ {
+		c := value[i]
+		if c != '-' && !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')) { return false }
+	}
 	tag := strings.ToLower(value)
 	if isGrandfatheredLanguageTag(tag) { return true }
 	parts := strings.Split(tag, "-")
