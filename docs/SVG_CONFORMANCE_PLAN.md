@@ -4300,3 +4300,8 @@ Added adjacent/general sibling combinators and the structural pseudo-classes `:r
 ### L382 — nth-based structural pseudo-classes
 
 Implemented `:nth-child()`, `:nth-last-child()`, `:nth-of-type()`, and `:nth-last-of-type()` with integer, odd/even, and signed `an+b` expressions. Element type filtering is applied for the of-type variants. Functional pseudo-class argument whitespace is preserved by selector tokenization. Added grouped expression and matching regressions to `color_test.go`. The Selectors Level 4 `of S` clause and nested functional selector lists remain future work. Runtime validation remains outstanding.
+
+
+### L383 — functional pseudo-class matching and specificity
+
+Implemented :not(), :is(), and :where() with selector-list matching and their distinct specificity rules; added :empty, :first-of-type, and :last-of-type. Selector-list parsing avoids splitting commas inside functional arguments. Tests are grouped in color_test.go. Nested selector functions, pseudo-elements, CSS escapes, namespaces, and full CSS tokenization remain open. Runtime validation remains outstanding.
