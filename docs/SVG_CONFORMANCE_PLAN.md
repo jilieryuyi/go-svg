@@ -4864,3 +4864,10 @@ L512 implementation update: reviewed existing viewport behavior and test coverag
 ## L513 — Marker computed lengths and inherited context
 
 Resolve font-relative refX/refY units and CSS-wide values through computed style; audit marker dimension/unit invalid values and nested context-fill/context-stroke/currentColor propagation. Keep tests in `marker_test.go`; verify with focused/full Go tests and a browser/reference renderer.
+
+
+L513 implementation update: `svgStyle` now carries inherited computed font size; `font-size` resolves absolute CSS units, `em`, `ex`, percentages, `larger`, and `smaller`. Marker `refX`/`refY` resolve `em`, `ex`, and `rem` using computed marker font size. Added direct unit coverage and rendered `1em` versus numeric-coordinate equivalence in `marker_test.go`. This is partial: `ex` is currently approximated as 0.5em and `rem` assumes a 16px root size; do not count these as full CSS font metric conformance. Tests are authored but not run.
+
+## L514 — Marker CSS property semantics and font metrics
+
+Implement root-computed `rem`, investigate true font x-height for `ex`, audit CSS-wide values on refX/refY, markerUnits and marker viewport invalid values, and nested context paint/currentColor propagation. Maintain one consolidated marker test file and verify with Go and browser/reference-renderer tests.
