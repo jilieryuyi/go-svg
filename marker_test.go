@@ -7965,17 +7965,17 @@ func TestMarkerViewportPercentagesAbsolutePixelProbes(t *testing.T) {
 			preserveAspectRatio="none" refX="0" refY="0" orient="0">
 			<rect width="20" height="10" fill="red"/>
 		</marker></defs>
-		<path d="M5 30 H10" fill="none" stroke="none" marker-end="url(#percentage-viewport)"/>
+		<path d="M5 20 H10" fill="none" stroke="none" marker-end="url(#percentage-viewport)"/>
 	</svg>`)
 	img, err := Render(src, Options{Width: 80, Height: 60})
 	if err != nil { t.Fatalf("Render(marker viewport percentages): %v", err) }
-	for _, point := range []struct{x,y int}{{15,35},{49,59}} {
+	for _, point := range []struct{x,y int}{{15,25},{49,49}} {
 		got := color.NRGBAModel.Convert(img.At(point.x, point.y)).(color.NRGBA)
 		if got.R < 240 || got.G > 20 || got.B > 20 || got.A < 240 {
 			t.Fatalf("inside pixel (%d,%d) = %#v, want opaque red within 40x30 marker viewport", point.x, point.y, got)
 		}
 	}
-	for _, point := range []struct{x,y int}{{50,35},{49,10}} {
+	for _, point := range []struct{x,y int}{{50,25},{49,10},{49,50}} {
 		got := color.NRGBAModel.Convert(img.At(point.x, point.y)).(color.NRGBA)
 		if got.A != 0 {
 			t.Fatalf("outside pixel (%d,%d) = %#v, want transparent beyond marker viewport", point.x, point.y, got)
