@@ -93,3 +93,10 @@ After L43, continue the S0 clause inventory and close the existing unverified ac
 - Added `TestMarkerReferenceStackAndSurfaceAreRestoredAfterChildRenderError` to exercise a child transform parse failure after temporary Marker surface allocation.
 - The regression asserts the original transform error class, empty Marker reference stack, and full release of temporary pixel accounting.
 - Together with early `viewBox` and allocation-exhaustion cases, this now exercises three distinct error-unwind stages. Runtime tests remain pending.
+
+
+#### L520 — Context paint through multiple nested `<use>` instances
+
+- Added `TestMarkerContextPaintIsolatedAcrossMultipleNestedUses` in the existing `marker_test.go` module test file.
+- The Marker references an outer reusable group, which references a second reusable group containing the painted rectangle. `context-fill` and `context-stroke` are checked against two sibling hosts with different paints.
+- This extends the existing one-level Marker→`<use>` coverage to a two-level instance chain. Runtime/pixel verification is pending.
