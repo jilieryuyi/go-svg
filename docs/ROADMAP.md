@@ -8329,4 +8329,13 @@ Status: source-level regressions committed on main. Runtime Go tests, `go vet ./
 
 Status: source-level regression committed on main. Runtime Go tests, `go vet ./...`, and reference-renderer comparisons remain pending; this stage is not runtime-verified.
 
-Next: L574 — end-to-end filter primitive subregion conformance matrix. Exercise all 16 explicit/omitted x/y/width/height presence combinations across userSpaceOnUse and objectBoundingBox, including fractional and negative values, clipping boundaries, transformed targets, and named-input unions. Reuse table-driven helpers and existing `filter_test.go`; modify production code only when a reproducible spec mismatch is demonstrated.
+## L574 — filter primitive subregion attribute matrix (2026-12-16)
+
+- Added a table-driven matrix covering all 16 explicit/omitted combinations of `x`, `y`, `width`, and `height` under both `userSpaceOnUse` and `objectBoundingBox` (32 cases).
+- The matrix verifies explicit user-space values, objectBoundingBox percentages, and independent inheritance of omitted components from the input subregion.
+- Existing grouped tests continue to cover fractional/negative coordinates, clipping, transformed targets, named-input unions, and empty/disjoint producer subregions.
+- Kept the matrix in `filter_test.go`; no new test file or production change was needed in this audit.
+
+Status: source-level regression committed on main. Runtime Go tests, `go vet ./...`, and reference-renderer comparisons remain pending; this stage is not runtime-verified.
+
+Next: L575 — filter primitive subregion numeric edge cases and validation. Cover zero/negative dimensions, fractional boundaries, percentage values outside 0–100%, very large finite values, malformed units, and validation behavior when the target/filter/primitive region is empty. Verify fail-closed clipping and no destination mutation on invalid input. Group all additions in `filter_test.go`.
