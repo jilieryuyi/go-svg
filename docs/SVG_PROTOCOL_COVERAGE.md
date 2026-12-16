@@ -2857,3 +2857,11 @@ L419 implementation evidence (2026-12-16): documented `Options.Width` / `Height`
 ### L420 — Root SVG intrinsic dimension edge matrix
 
 Next audit: consolidate absolute, percentage, auto, omitted, zero, negative, malformed, and unsupported root width/height values into a single table-driven matrix. Verify CSS cascade precedence and ensure malformed values cannot be interpreted as absolute intrinsic dimensions. Tests remain grouped in `svg2image_test.go`; no new test file.
+
+
+L420 implementation evidence (2026-12-16): added a table-driven edge matrix to the existing `svg2image_test.go` for absolute pairs, mixed absolute/percentage values, percentage pairs, `auto`, omitted values, malformed strings, unsupported relative units, and no-viewBox absolute dimensions. The matrix verifies that only a complete absolute width/height pair takes precedence over a valid viewBox ratio. No production change was needed for this slice; standalone percentage/auto behavior is documented in L419. Test-file count unchanged. Runtime validation remains pending; status Partial / unverified.
+
+
+### L421 — Root sizing cascade edge cases
+
+Audit target: exercise the existing shared CSS style resolver for `!important`, specificity, source order, inline styles, and invalid declarations on the outermost SVG width/height properties. Ensure intrinsic sizing and zero-viewport suppression use the same winning declaration. Tests remain grouped in `svg2image_test.go`.
