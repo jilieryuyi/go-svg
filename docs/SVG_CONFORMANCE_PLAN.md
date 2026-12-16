@@ -5592,3 +5592,5 @@ L521 nested viewport overflow follow-up: viewport-aware geometry bounds now inte
 
 
 L521 symbol-without-viewBox follow-up: referenced symbols are now measured through an SVG instance clone before descendant geometry is resolved. This ensures the `<use>` width/height establish the percentage viewport basis even when the symbol has no `viewBox`; the symbol's own transform remains applied once by the instance host. Added `TestClipPathObjectBoundingBoxSymbolWithoutViewBoxUsesInstanceViewport` to `clip_test.go`. **Status: Implemented — unverified.**
+
+L521 symbol viewport follow-up: repaired the symbol-instance geometry measurement path so it consistently clones symbols into SVG viewport instances, resolves descendants against the use width/height, and applies the referenced symbol transform exactly once. Added a regression for explicit symbol `overflow="hidden"` interacting with objectBoundingBox ClipPath in the existing `clip_test.go`. **Status: Implemented — unverified.**
