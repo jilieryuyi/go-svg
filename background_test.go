@@ -9,6 +9,7 @@ import (
 )
 
 // Consolidated from background_test.go
+// Consolidated from background_test.go
 // Consolidated from background_region_vertical_pixel_center_boundary_test.go
 func TestBackgroundRegionUsesHalfOpenVerticalPixelCenterBoundaries(t *testing.T) {
 	frame := &backgroundContext{
@@ -551,5 +552,357 @@ func TestFeBlendBackgroundInputsHonorLinearRGBInterpolation(t *testing.T) {
 	}
 	if srgb == linear {
 		t.Fatalf("feBlend ignored color-interpolation-filters for backdrop inputs: both outputs=%v", srgb)
+	}
+}
+
+// Consolidated from background_filter_inputs_unavailable_scope_test.go
+func TestBackgroundFilterInputsAreTransparentWithoutNewScope(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="3" height="2">
+		<defs>
+			<filter id="backdrop-only">
+				<feComposite in="BackgroundImage" in2="BackgroundAlpha" operator="over"/>
+			</filter>
+		</defs>
+		<rect width="3" height="2" fill="blue" filter="url(#backdrop-only)"/>
+	</svg>`
+
+	dst := image.NewRGBA(image.Rect(0, 0, 3, 2))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render filter without an enable-background new scope: %v", err)
+	}
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 3; x++ {
+			if got := dst.RGBAAt(x, y); got != (color.RGBA{}) {
+				t.Errorf("pixel (%d,%d) = %#v, want transparent black when no new backdrop scope is active", x, y, got)
+			}
+		}
+	}
+}
+
+func TestBackgroundFilterInputsDoNotFallBackToSourceGraphicWithoutNewScope(t *testing.T) {
+	filter := &svgNode{name: "filter", children: []*svgNode{
+		{name: "feComposite", attrs: map[string]string{
+			"in": "BackgroundImage", "in2": "BackgroundAlpha", "operator": "over",
+		}},
+	}}
+	if filterNeedsSourceGraphic(filter) {
+		t.Fatal("backdrop-only filter must not allocate SourceGraphic when no new scope is active")
+	}
+}
+
+// Consolidated from background_blend_normal_transparency_integration_test.go
+func TestFeBlendNormalBackdropInputsPreserveTransparentPartialAndOpaquePixels(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="3" height="1">
+		<defs>
+			<filter id="backdrop-normal">
+				<feBlend in="BackgroundImage" in2="BackgroundAlpha" mode="normal"/>
+			</filter>
+		</defs>
+		<g enable-background="new">
+			<rect x="1" y="0" width="1" height="1" fill="red" opacity="0.5"/>
+			<rect x="2" y="0" width="1" height="1" fill="green"/>
+			<rect width="3" height="1" fill="blue" filter="url(#backdrop-normal)"/>
+		</g>
+	</svg>`
+
+	dst := image.NewRGBA(image.Rect(0, 0, 3, 1))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render normal feBlend with backdrop inputs: %v", err)
+	}
+
+	transparent := dst.RGBAAt(0, 0)
+	if transparent.A != 0 {
+		t.Fatalf("transparent backdrop output = %#v, want transparent pixel", transparent)
+	}
+
+	partial := dst.RGBAAt(1, 0)
+	if partial.A == 0 || partial.R <= partial.B {
+		t.Fatalf("partial backdrop output = %#v, want visible red-dominant pixel", partial)
+	}
+
+	opaque := dst.RGBAAt(2, 0)
+	if opaque.A != 255 || opaque.G <= opaque.R || opaque.G <= opaque.B {
+		t.Fatalf("opaque backdrop output = %#v, want opaque green-dominant pixel", opaque)
+	}
+}
+
+// Consolidated from background_unavailable_nested_pattern_filter_isolation_test.go
+func TestPatternFilterDoesNotReadAncestorBackdropThroughUnavailableNestedScope(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="3" height="1">
+		<defs>
+			<filter id="pattern-backdrop-only">
+				<feBlend in="BackgroundImage" in2="BackgroundAlpha" mode="normal"/>
+			</filter>
+			<pattern id="pattern-with-backdrop-filter" patternUnits="userSpaceOnUse"
+				patternContentUnits="objectBoundingBox" width="1" height="1">
+				<rect width="1" height="1" fill="lime" filter="url(#pattern-backdrop-only)"/>
+			</pattern>
+		</defs>
+		<g enable-background="new">
+			<rect width="3" height="1" fill="red"/>
+			<g enable-background="new 0 0 0 1">
+				<rect width="3" height="1" fill="url(#pattern-with-backdrop-filter)"/>
+			</g>
+		</g>
+	</svg>`
+
+	dst := image.NewRGBA(image.Rect(0, 0, 3, 1))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render Pattern filter in unavailable nested Background scope: %v", err)
+	}
+	for x := 0; x < 3; x++ {
+		if got, want := dst.RGBAAt(x, 0), (color.RGBA{R: 255, A: 255}); got != want {
+			t.Errorf("pixel (%d,0) = %#v, want unchanged ancestor red %#v; Pattern content must not bypass the unavailable nearest new scope",
+				x, got, want)
+		}
+	}
+}
+
+// Consolidated from background_nested_alpha_region_publication_test.go
+func TestNestedBackgroundAlphaPublicationRespectsExplicitRegion(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="3" height="1">
+		<defs>
+			<filter id="read-background-alpha">
+				<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+			</filter>
+		</defs>
+		<g enable-background="new">
+			<rect width="3" height="1" fill="red" opacity="0.5"/>
+			<g enable-background="new 1 0 1 1">
+				<rect x="1" width="1" height="1" fill="lime" opacity="0.5"
+					filter="url(#read-background-alpha)"/>
+			</g>
+			<rect width="3" height="1" fill="blue"
+				filter="url(#read-background-alpha)"/>
+		</g>
+	</svg>`
+
+	dst := image.NewRGBA(image.Rect(0, 0, 3, 1))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render region-limited nested BackgroundAlpha publication: %v", err)
+	}
+
+	// The nested scope publishes its completed contribution only at x=1.
+	// The outer sibling therefore reads the original ~128 backdrop at the
+	// neighboring pixels and the updated ~160 backdrop inside the region.
+	for x, want := range []int{192, 220, 192} {
+		if got := int(dst.RGBAAt(x, 0).A); got < want-3 || got > want+3 {
+			t.Errorf("alpha at x=%d = %d, want approximately %d", x, got, want)
+		}
+	}
+}
+
+// Consolidated from background_invalid_nested_new_combined_inputs_no_fallback_test.go
+func TestInvalidNestedNewCombinedBackgroundInputsDoNotFallThroughToOuterBackdrop(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+		<defs>
+			<filter id="combined-backdrop">
+				<feComposite in="BackgroundImage" in2="BackgroundAlpha" operator="over"/>
+			</filter>
+		</defs>
+		<g enable-background="new">
+			<rect x="0" y="0" width="2" height="2" fill="red" opacity="0.5"/>
+			<g enable-background="new 0 0 0 2">
+				<rect x="0" y="0" width="2" height="2" fill="blue" filter="url(#combined-backdrop)"/>
+			</g>
+		</g>
+	</svg>`
+
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render combined inputs in unavailable nested new scope: %v", err)
+	}
+
+	// The nearest new scope has an empty region. Both BackgroundImage and
+	// BackgroundAlpha must resolve to transparent black rather than exposing
+	// the available outer red backdrop.
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 2; x++ {
+			got := dst.RGBAAt(x, y)
+			if got.A < 126 || got.A > 130 || got.R < 126 || got.R > 130 || got.G != 0 || got.B != 0 {
+				t.Errorf("pixel (%d,%d) with unavailable paired backdrop inputs = %#v, want half-alpha red only", x, y, got)
+			}
+		}
+	}
+}
+
+// Consolidated from background_nested_alpha_transformed_region_publication_test.go
+func TestNestedBackgroundAlphaPublicationUsesTransformedExplicitRegion(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="3" height="1">
+		<defs>
+			<filter id="read-background-alpha">
+				<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+			</filter>
+		</defs>
+		<g enable-background="new">
+			<rect width="3" height="1" fill="red" opacity="0.5"/>
+			<g transform="translate(1 0)" enable-background="new 0 0 1 1">
+				<rect width="1" height="1" fill="lime" opacity="0.5"
+					filter="url(#read-background-alpha)"/>
+			</g>
+			<rect width="3" height="1" fill="blue"
+				filter="url(#read-background-alpha)"/>
+		</g>
+	</svg>`
+
+	dst := image.NewRGBA(image.Rect(0, 0, 3, 1))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render transformed nested BackgroundAlpha publication: %v", err)
+	}
+
+	// The nested region is specified in its local user space and translated
+	// one device pixel to the right. Its completed contribution must be
+	// published to the parent only at x=1 before the outer sibling reads it.
+	for x, want := range []int{192, 220, 192} {
+		if got := int(dst.RGBAAt(x, 0).A); got < want-3 || got > want+3 {
+			t.Errorf("alpha at x=%d = %d, want approximately %d", x, got, want)
+		}
+	}
+}
+
+// Consolidated from background_three_stage_alternating_alpha_image_filters_test.go
+func TestThreeStageSiblingFiltersAlternateBackgroundAlphaAndImage(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+		<defs>
+			<filter id="alpha-first">
+				<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+			</filter>
+			<filter id="image-second">
+				<feBlend in="SourceGraphic" in2="BackgroundImage" mode="multiply"/>
+			</filter>
+			<filter id="alpha-third">
+				<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+			</filter>
+		</defs>
+		<g enable-background="new">
+			<rect width="2" height="2" fill="red" opacity="0.5"/>
+			<rect width="2" height="2" fill="lime" filter="url(#alpha-first)"/>
+			<rect width="2" height="2" fill="blue" filter="url(#image-second)"/>
+			<rect width="2" height="2" fill="yellow" filter="url(#alpha-third)"/>
+		</g>
+	</svg>`
+
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render alternating BackgroundAlpha/BackgroundImage sibling chain: %v", err)
+	}
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 2; x++ {
+			if got := dst.RGBAAt(x, y).A; got < 253 {
+				t.Errorf("final alpha at (%d,%d) = %d, want >=253 after alternating BackgroundAlpha/BackgroundImage stages", x, y, got)
+			}
+		}
+	}
+}
+
+// Consolidated from background_accumulate_group_opacity_snapshot_test.go
+func TestIsolatedAccumulateGroupPublishesOpacityCompositedBackdropBeforeNextSibling(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+		<defs>
+			<filter id="backdrop-alpha">
+				<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+			</filter>
+		</defs>
+		<g enable-background="new">
+			<rect x="0" y="0" width="2" height="2" fill="red" opacity="0.5"/>
+			<g enable-background="accumulate" opacity="0.5">
+				<rect x="0" y="0" width="2" height="2" fill="lime"/>
+			</g>
+			<rect x="0" y="0" width="2" height="2" fill="blue" filter="url(#backdrop-alpha)"/>
+		</g>
+	</svg>`
+
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render isolated accumulate group backdrop fixture: %v", err)
+	}
+
+	// The accumulate group's opacity is applied to its completed group result
+	// before it becomes part of the outer backdrop. Half-alpha green over the
+	// existing half-alpha red yields ~192 alpha; the following blue sibling
+	// masks against that updated snapshot and produces ~239 final alpha.
+	if got := dst.RGBAAt(0, 0).A; got < 237 || got > 241 {
+		t.Fatalf("following sibling alpha = %d, want approximately 239 after opacity-composited accumulate group", got)
+	}
+}
+
+// Consolidated from background_nested_alpha_contained_child_region_publication_test.go
+func TestNestedBackgroundAlphaPublicationKeepsContainedChildRegion(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="1">
+		<defs>
+			<filter id="read-background-alpha">
+				<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+			</filter>
+		</defs>
+		<g enable-background="new 0 0 3 1">
+			<rect width="4" height="1" fill="red" opacity="0.5"/>
+			<g enable-background="new 1 0 1 1">
+				<rect x="1" width="1" height="1" fill="lime" opacity="0.5"
+					filter="url(#read-background-alpha)"/>
+			</g>
+			<rect width="4" height="1" fill="blue"
+				filter="url(#read-background-alpha)"/>
+		</g>
+	</svg>`
+
+	dst := image.NewRGBA(image.Rect(0, 0, 4, 1))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render nested BackgroundAlpha publication with contained child region: %v", err)
+	}
+
+	// The child region [1,2) is wholly contained in the parent region [0,3).
+	// Its contribution must update only x=1; the parent-only pixels retain
+	// their seeded backdrop, and x=3 remains outside the parent's published
+	// BackgroundAlpha region.
+	for x, want := range []int{192, 220, 192, 128} {
+		if got := int(dst.RGBAAt(x, 0).A); got < want-3 || got > want+3 {
+			t.Errorf("alpha at x=%d = %d, want approximately %d", x, got, want)
+		}
+	}
+}
+
+// Consolidated from background_nested_disabled_ancestor_seed_test.go
+func TestNestedBackgroundSeedUsesNearestDisabledNewCanvas(t *testing.T) {
+	bounds := image.Rect(0, 0, 1, 1)
+	outerSurface := image.NewRGBA(bounds)
+	outerSurface.SetRGBA(0, 0, color.RGBA{R: 255, A: 255})
+
+	outer := &backgroundContext{
+		mode: enableBackgroundNew,
+		available: true,
+		surface: outerSurface,
+	}
+	disabledAncestor := &backgroundContext{
+		parent: outer,
+		mode: enableBackgroundNew,
+		available: false,
+	}
+	inner := &backgroundContext{
+		parent: disabledAncestor,
+		mode: enableBackgroundNew,
+		available: true,
+	}
+	budget := &temporarySurfaceBudget{background: inner}
+	dst := image.NewRGBA(bounds)
+
+	if err := budget.seedCurrentBackgroundScope(dst); err != nil {
+		t.Fatalf("seed nested background scope: %v", err)
+	}
+	if inner.surface == nil {
+		t.Fatal("nested background surface was not initialized")
+	}
+	if got := inner.surface.RGBAAt(0, 0); got != (color.RGBA{R: 255, A: 255}) {
+		t.Fatalf("nested surface pixel = %#v, want nearest ancestor new canvas, even when its filter input is unavailable", got)
+	}
+	if budget.usedPixels != 1 {
+		t.Fatalf("temporary pixels = %d, want 1", budget.usedPixels)
+	}
+	if inner.release != nil {
+		inner.release()
+		inner.release = nil
+		inner.surface = nil
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels after release = %d, want 0", budget.usedPixels)
 	}
 }
