@@ -8115,3 +8115,13 @@ Status: source regression committed on `main`; execution and independent rendere
 - Keep all cases in the existing `marker_test.go`.
 
 Status: source regression committed on `main`; execution and independent renderer validation pending.
+
+
+## L547 — zero-length segments at closed non-scaling marker seams (2026-12-16)
+
+- Compare a closed path's start marker with equivalent paths containing leading, trailing, and repeated seam vertices that introduce zero-length segments.
+- Exercise the cases under a nested affine transform and `vector-effect="non-scaling-stroke"`.
+- Ensure degenerate segments do not perturb the inherited seam tangent or start-marker placement.
+- Keep all regressions grouped in `marker_test.go`.
+
+Status: source regression committed on `main`; execution and independent renderer validation pending.
