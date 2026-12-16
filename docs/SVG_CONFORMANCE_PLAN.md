@@ -6478,3 +6478,25 @@ Acceptance: only the SVG 2-defined presentation attributes on eligible SVG-names
 6. Keep the cascade regressions in `engine_viewport_test.go`; run focused tests, full Go tests, vet, and independent-renderer comparisons when execution is available.
 
 Acceptance: only specification-defined presentation attributes enter the author cascade, with the correct namespace, element applicability, value parsing, and zero-specificity/low-priority semantics. Unsupported properties remain explicitly unsupported rather than being inferred from attribute-name coincidence.
+
+
+### L700 progress — SVG 2 presentation-attribute whitelist and value semantics (2026-12-17)
+
+- Added `svgPresentationAttributeApplies` in `engine.go`, based on the current SVG 2 §6.6 table. General presentation attributes are accepted only on SVG-namespace elements; geometry mappings are restricted to their listed elements (`cx`/`cy`, `x`/`y`/`width`/`height`, `r`, `rx`/`ry`, and `d`). `fill` is excluded from animation elements.
+- Implemented the SVG transform attribute spelling map: ordinary `transform`, `patternTransform` on pattern, and `gradientTransform` on linearGradient/radialGradient all feed the CSS `transform` property. Updated `nodeTransform` to resolve through the shared style/cascade path, including stylesheet and inline declarations.
+- XML attribute names remain case-sensitive; CSS property names continue to be normalized independently. The renderer's `preserveAspectRatio` and SVG 1.1 `enable-background` compatibility reads are kept as explicit non-SVG-2-whitelist paths rather than being silently included in the presentation-attribute set.
+- Presentation attributes are parsed as values, not declaration lists: a trailing `!important` invalidates the XML attribute value instead of promoting it. Author stylesheet declarations remain higher priority and are still considered normally.
+- Added grouped regressions in `engine_viewport_test.go` for non-whitelisted `font-kerning` XML attributes, stylesheet declarations for the same property, case-sensitive XML attribute names, path/rect/ellipse geometry attribute mappings, animation `fill`, transform aliases, CSS transform consumption, and invalid `!important` attribute values. No new test file was added.
+- Runtime tests, full suite, vet, and independent renderer comparison remain **not executed**. This phase is source-implemented but not runtime-verified.
+- Normative basis: SVG 2 §6.6, https://www.w3.org/TR/2026/CR-SVG2-20261006/styling.html#PresentationAttributes and SVG 2 §4.2 attribute syntax.
+
+## Next phase — L701: presentation-attribute parsing and cascade edge cases
+
+1. Audit the full SVG 2 table against the whitelist and all property consumers; explicitly identify unimplemented table entries rather than implying that whitelist membership equals rendered support.
+2. Verify presentation attributes are inserted at the specified author cascade position (after all author-level style sheets and before element-attached style declarations), including importance, layers, and `revert-layer`.
+3. Test attribute-name conflicts and namespace-qualified attributes, including XML namespace attributes and foreign namespace attributes with CSS-property-like local names.
+4. Verify CSS-wide keywords and invalid values on presentation attributes produce the property's initial behavior without incorrectly falling back to the raw XML value.
+5. Verify `patternTransform` and `gradientTransform` interact correctly with CSS `transform` declarations and transforms on their respective element types.
+6. Keep tests grouped in `engine_viewport_test.go`; run focused tests, full suite, vet, and independent-renderer comparisons when execution is available.
+
+Acceptance: the SVG 2 presentation-attribute mapping is explicit and testable; XML attribute parsing, CSS property resolution, and rendering consumers share one coherent cascade path. Unsupported CSS properties remain documented as unsupported even if their XML names are recognized.
