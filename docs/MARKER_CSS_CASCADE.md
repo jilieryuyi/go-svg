@@ -98,3 +98,21 @@ The tests target the per-longhand cascade path in `markerCascadeProperty`. They 
 2. Verify inline important declarations against layered important declarations.
 3. Exercise computed Marker resolution and end-to-end rendering for shorthand rollback.
 4. Run focused Go tests and the full test/vet suites when execution is available.
+
+
+## Increment: repeated nested and dotted layer ordering
+
+Added four cases to the existing Marker test suite:
+- Reopening a parent layer preserves the order of its previously declared nested children.
+- A dotted nested layer-order statement establishes the expected important-layer rollback order.
+- The same dotted statement establishes the expected normal-layer winner and rollback behavior.
+- Repeating a nested named layer reuses the same layer identity; it does not create a second cascade layer.
+
+These cases cover the parser's `ensureLayer` identity reuse and nested layer-order flattening through the Marker property cascade. They are committed but have **not** been executed. In particular, the repeated-layer test is intended to detect accidental creation of duplicate layer identities.
+
+## Next steps
+
+1. Verify inline `!important` against layered important declarations and the style attribute's special cascade position.
+2. Check repeated dotted statements and anonymous nested layers together.
+3. Exercise computed Marker resolution and end-to-end SVG rendering for rollback cases.
+4. Run focused Go tests and the full test/vet suites when execution is available.
