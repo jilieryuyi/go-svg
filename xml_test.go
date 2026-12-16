@@ -1,6 +1,9 @@
 package svg2image
 
 import (
+	"bytes"
+	"errors"
+	"fmt"
 	"image/color"
 	"strconv"
 	"strings"
@@ -394,5 +397,946 @@ func TestParseSVGNamespacePrefixShadowingIsScoped(t *testing.T) {
 	}
 	if got, want := root.children[1].name, "{urn:outer}rect"; got != want {
 		t.Fatalf("sibling prefixed element = %q, want %q", got, want)
+	}
+}
+
+// --- Consolidated from xml_attribute_validation_test.go ---
+func TestParseSVGRejectsDuplicateAttributesAndInvalidNamespaceBindings(t *testing.T) {
+	tests := []struct {
+		name string
+		source string
+	}{
+		{name: "duplicate unqualified attribute", source: `<svg width="1" width="2"/>`},
+		{name: "duplicate prefixed attribute", source: `<svg xmlns:p="urn:example" p:value="1" p:value="2"/>`},
+		{name: "duplicate namespace prefix declaration", source: `<svg xmlns:p="urn:first" xmlns:p="urn:second"/>`},
+		{name: "wrong xml prefix binding", source: `<svg xmlns:xml="urn:not-xml"/>`},
+		{name: "reserved xmlns prefix declaration", source: `<svg xmlns:xmlns="urn:reserved"/>`},
+		{name: "empty prefixed namespace binding", source: `<svg xmlns:p=""/>`},
+		{name: "XML namespace bound to another prefix", source: `<svg xmlns:p="http://www.w3.org/XML/1998/namespace"/>`},
+		{name: "xmlns namespace URI bound to a prefix", source: `<svg xmlns:p="http://www.w3.org/2000/xmlns/"/>`},
+		{name: "XML namespace cannot be the default namespace", source: `<svg xmlns="http://www.w3.org/XML/1998/namespace"/>`},
+		{name: "xmlns namespace URI cannot be the default namespace", source: `<svg xmlns="http://www.w3.org/2000/xmlns/"/>`},
+		{name: "undeclared attribute prefix", source: `<svg p:value="1"/>`},
+		{name: "undeclared element prefix", source: `<svg><p:rect/></svg>`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if _, err := parseSVG(strings.NewReader(tt.source)); err == nil {
+				t.Fatalf("parseSVG() accepted invalid XML attributes: %s", tt.source)
+			}
+		})
+	}
+}
+
+func TestParseSVGAcceptsCorrectReservedXMLNamespaceBinding(t *testing.T) {
+	if _, err := parseSVG(strings.NewReader(`<svg xmlns:xml="http://www.w3.org/XML/1998/namespace"/>`)); err != nil {
+		t.Fatalf("parseSVG() rejected the required xml namespace binding: %v", err)
+	}
+}
+func TestParseSVGAcceptsInheritedNamespacePrefix(t *testing.T) {
+	if _, err := parseSVG(strings.NewReader(`<svg xmlns:p="urn:example"><p:metadata p:value="ok"/></svg>`)); err != nil {
+		t.Fatalf("parseSVG() rejected inherited namespace declarations: %v", err)
+	}
+}
+
+// --- Consolidated from xml_document_integrity_test.go ---
+func TestParseSVGRejectsUnsupportedXMLDeclaredEncoding(t *testing.T) {
+	source := `<?xml version="1.0" encoding="ISO-8859-1"?><svg/>`
+	if _, err := parseSVG(strings.NewReader(source)); err == nil {
+		t.Fatal("parseSVG() accepted a non-UTF-8 encoding without a charset decoder")
+	}
+}
+
+func TestParseSVGAcceptsUTF8XMLDeclaration(t *testing.T) {
+	source := `<?xml version="1.0" encoding="UTF-8"?><svg/>`
+	if _, err := parseSVG(strings.NewReader(source)); err != nil {
+		t.Fatalf("parseSVG() rejected UTF-8 XML declaration: %v", err)
+	}
+}
+
+func TestParseSVGRejectsTruncatedAndMismatchedXML(t *testing.T) {
+	tests := []struct {
+		name string
+		source string
+	}{
+		{name: "truncated root", source: `<svg>`},
+		{name: "truncated child", source: `<svg><g></svg>`},
+		{name: "mismatched end tag", source: `<svg><g></rect></svg>`},
+		{name: "unclosed child", source: `<svg><g/></svg`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if _, err := parseSVG(strings.NewReader(tt.source)); err == nil {
+				t.Fatalf("parseSVG() accepted malformed XML: %s", tt.source)
+			}
+		})
+	}
+}
+
+func TestParseSVGAcceptsXMLCommentsCDATAAndProcessingInstructions(t *testing.T) {
+	tests := []struct {
+		name   string
+		source string
+	}{
+		{
+			name:   "comments around and inside root",
+			source: `<!--before--><svg><!--inside--><g/></svg><!--after-->`,
+		},
+		{
+			name:   "CDATA inside root",
+			source: `<svg><![CDATA[plain text]]></svg>`,
+		},
+		{
+			name:   "processing instructions around root",
+			source: `<?before value?><svg><?inside value?><g/></svg><?after value?>`,
+		},
+		{
+			name:   "mixed comments CDATA and processing instructions",
+			source: `<?xml-stylesheet type="text/css" href="style.css"?><!--start--><svg><![CDATA[content]]><!--middle--><?render mode?><g/></svg><!--end-->`,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if _, err := parseSVG(strings.NewReader(tt.source)); err != nil {
+				t.Fatalf("parseSVG() rejected valid XML markup: %v", err)
+			}
+		})
+	}
+}
+
+func TestParseSVGRejectsMalformedXMLCommentsAndCDATA(t *testing.T) {
+	tests := []struct {
+		name   string
+		source string
+	}{
+		{name: "comment contains double hyphen", source: `<svg><!--not--valid--></svg>`},
+		{name: "unterminated comment", source: `<svg><!--unfinished</svg>`},
+		{name: "unterminated CDATA", source: `<svg><![CDATA[unfinished</svg>`},
+		{name: "CDATA outside document element", source: `<![CDATA[outside]]><svg/>`},
+		{name: "non-whitespace text after root", source: `<svg/>trailing`},
+		{name: "second document element", source: `<svg/><svg/>`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if _, err := parseSVG(strings.NewReader(tt.source)); err == nil {
+				t.Fatalf("parseSVG() accepted malformed XML markup: %s", tt.source)
+			}
+		})
+	}
+}
+
+func TestParseSVGRejectsDocumentTypeDeclarations(t *testing.T) {
+	tests := []struct {
+		name   string
+		source string
+	}{
+		{name: "internal subset", source: `<!DOCTYPE svg [<!ENTITY label "unsafe">]><svg/>`},
+		{name: "external subset", source: `<!DOCTYPE svg SYSTEM "https://example.invalid/external.dtd"><svg/>`},
+		{name: "external public subset", source: `<!DOCTYPE svg PUBLIC "-//EXAMPLE//DTD SVG//EN" "https://example.invalid/svg.dtd"><svg/>`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if _, err := parseSVG(strings.NewReader(tt.source)); err == nil {
+				t.Fatalf("parseSVG() accepted unsupported document type declaration: %s", tt.source)
+			}
+		})
+	}
+}
+
+func TestParseSVGEnforcesXMLDeclarationPositionAndReservedTarget(t *testing.T) {
+	tests := []struct {
+		name    string
+		source  string
+		wantErr bool
+	}{
+		{name: "declaration at document start", source: `<?xml version="1.0" encoding="UTF-8"?><svg/>`},
+		{name: "stylesheet processing instruction", source: `<?xml-stylesheet type="text/css"?><svg/>`},
+		{name: "declaration after comment", source: `<!--leading--><?xml version="1.0"?><svg/>`, wantErr: true},
+		{name: "declaration after processing instruction", source: `<?before value?><?xml version="1.0"?><svg/>`, wantErr: true},
+		{name: "declaration inside root", source: `<svg><?xml version="1.0"?></svg>`, wantErr: true},
+		{name: "duplicate declaration", source: `<?xml version="1.0"?><?xml version="1.0"?><svg/>`, wantErr: true},
+		{name: "uppercase reserved target", source: `<?XML version="1.0"?><svg/>`, wantErr: true},
+		{name: "mixed case reserved target", source: `<?XmL version="1.0"?><svg/>`, wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := parseSVG(strings.NewReader(tt.source))
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("parseSVG() error = %v, wantErr %v", err, tt.wantErr)
+			}
+		})
+	}
+}
+
+func TestParseSVGValidatesXMLDeclarationGrammar(t *testing.T) {
+	tests := []struct {
+		name    string
+		source  string
+		wantErr bool
+	}{
+		{name: "version only", source: `<?xml version="1.0"?><svg/>`},
+		{name: "encoding and standalone yes", source: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><svg/>`},
+		{name: "standalone no", source: `<?xml version="1.0" standalone='no'?><svg/>`},
+		{name: "missing version", source: `<?xml encoding="UTF-8"?><svg/>`, wantErr: true},
+		{name: "missing version value", source: `<?xml version?><svg/>`, wantErr: true},
+		{name: "unsupported version", source: `<?xml version="1.1"?><svg/>`, wantErr: true},
+		{name: "invalid standalone value", source: `<?xml version="1.0" standalone="maybe"?><svg/>`, wantErr: true},
+		{name: "encoding before version", source: `<?xml encoding="UTF-8" version="1.0"?><svg/>`, wantErr: true},
+		{name: "duplicate standalone", source: `<?xml version="1.0" standalone="yes" standalone="no"?><svg/>`, wantErr: true},
+		{name: "invalid encoding name", source: `<?xml version="1.0" encoding="8BIT"?><svg/>`, wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := parseSVG(strings.NewReader(tt.source))
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("parseSVG() error = %v, wantErr %v", err, tt.wantErr)
+			}
+		})
+	}
+}
+
+func TestParseSVGValidatesProcessingInstructionTargets(t *testing.T) {
+	tests := []struct {
+		name    string
+		source  string
+		wantErr bool
+	}{
+		{name: "hyphenated target", source: `<?build-step ready?><svg/>`},
+		{name: "colon in target", source: `<?vendor:hint value?><svg/>`},
+		{name: "unicode target", source: `<?构建 状态?><svg/>`},
+		{name: "target cannot start with digit", source: `<?1invalid value?><svg/>`, wantErr: true},
+		{name: "target cannot start with punctuation", source: `<?-invalid value?><svg/>`, wantErr: true},
+		{name: "unterminated processing instruction", source: `<?build-step value<svg/>`, wantErr: true},
+		{name: "empty processing instruction target", source: `<? value?><svg/>`, wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := parseSVG(strings.NewReader(tt.source))
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("parseSVG() error = %v, wantErr %v", err, tt.wantErr)
+			}
+		})
+	}
+}
+
+func TestParseSVGAcceptsDocumentBoundaryWhitespaceAndMarkupCombinations(t *testing.T) {
+	tests := []struct {
+		name   string
+		source string
+	}{
+		{name: "whitespace before and after root", source: " \n\t<svg/> \r\n"},
+		{name: "comments and whitespace around root", source: " \n<!--before-->\t<svg/>\r<!--after--> "},
+		{name: "processing instructions and whitespace around root", source: " \n<?before value?>\t<svg/>\r<?after value?> "},
+		{name: "mixed boundary markup", source: "\n<!--before--><?before value?> <svg/> <!--after--><?after value?>\n"},
+		{name: "empty element with boundary markup", source: "<!--before--><?before value?><svg/><?after value?><!--after-->"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if _, err := parseSVG(strings.NewReader(tt.source)); err != nil {
+				t.Fatalf("parseSVG() rejected valid document boundary markup: %v", err)
+			}
+		})
+	}
+}
+
+func TestParseSVGRejectsNonWhitespaceCharacterDataOutsideRoot(t *testing.T) {
+	tests := []struct {
+		name   string
+		source string
+	}{
+		{name: "text before root", source: "text<svg/>"},
+		{name: "text after root", source: "<svg/>text"},
+		{name: "text between comments and root", source: "<!--before-->text<svg/>"},
+		{name: "text after processing instruction", source: "<?before value?>text<svg/>"},
+		{name: "whitespace followed by text after root", source: "<svg/> \n text"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if _, err := parseSVG(strings.NewReader(tt.source)); err == nil {
+				t.Fatalf("parseSVG() accepted character data outside the root: %s", tt.source)
+			}
+		})
+	}
+}
+
+func TestParseSVGEnforcesUTF8InputBoundary(t *testing.T) {
+	tests := []struct {
+		name    string
+		source  []byte
+		wantErr bool
+	}{
+		{name: "UTF-8 declaration uppercase", source: []byte(`<?xml version="1.0" encoding="UTF-8"?><svg/>`)},
+		{name: "UTF-8 declaration lowercase", source: []byte(`<?xml version="1.0" encoding="utf-8"?><svg/>`)},
+		{name: "UTF-8 byte order mark", source: append([]byte{0xEF, 0xBB, 0xBF}, []byte("<svg/>")...)},
+		{name: "UTF-8 byte order mark before declaration", source: append([]byte{0xEF, 0xBB, 0xBF}, []byte(`<?xml version="1.0" encoding="UTF-8"?><svg/>`)...)},
+		{name: "invalid UTF-8 byte in document", source: []byte{'<', 's', 'v', 'g', '>', 0xFF, '<', '/', 's', 'v', 'g', '>'}, wantErr: true},
+		{name: "non-UTF-8 declaration", source: []byte(`<?xml version="1.0" encoding="ISO-8859-1"?><svg/>`), wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := parseSVG(bytes.NewReader(tt.source))
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("parseSVG() error = %v, wantErr %v", err, tt.wantErr)
+			}
+		})
+	}
+}
+
+func TestParseSVGRejectsDocumentsWithoutARootElement(t *testing.T) {
+	tests := []struct {
+		name   string
+		source string
+	}{
+		{name: "empty input", source: ""},
+		{name: "whitespace only", source: " \n\t\r"},
+		{name: "comment only", source: "<!--document comment-->"},
+		{name: "processing instruction only", source: "<?build-step ready?>"},
+		{name: "declaration only", source: `<?xml version="1.0"?>`},
+		{name: "BOM only", source: "\uFEFF"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if _, err := parseSVG(strings.NewReader(tt.source)); err == nil {
+				t.Fatalf("parseSVG() accepted a document without an SVG root: %q", tt.source)
+			}
+		})
+	}
+}
+
+func TestParseSVGRejectsNonXMLWhitespaceOutsideRoot(t *testing.T) {
+	tests := []struct {
+		name   string
+		source string
+	}{
+		{name: "non-breaking space before root", source: "\u00a0<svg/>"},
+		{name: "non-breaking space after root", source: "<svg/>\u00a0"},
+		{name: "em space before root", source: "\u2003<svg/>"},
+		{name: "em space after root", source: "<svg/>\u2003"},
+		{name: "next line character before root", source: "\u0085<svg/>"},
+		{name: "next line character after root", source: "<svg/>\u0085"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if _, err := parseSVG(strings.NewReader(tt.source)); err == nil {
+				t.Fatalf("parseSVG() accepted non-XML whitespace outside the root: %q", tt.source)
+			}
+		})
+	}
+}
+
+func TestParseSVGRejectsCharactersForbiddenByXML10(t *testing.T) {
+	tests := []struct {
+		name   string
+		source string
+	}{
+		{name: "control character in text", source: "<svg>\x01</svg>"},
+		{name: "control character in attribute", source: "<svg id=\"bad\x01value\"/>"},
+		{name: "control character in comment", source: "<svg><!--bad\x01comment--></svg>"},
+		{name: "control character in processing instruction", source: "<?build bad\x01value?><svg/>"},
+		{name: "control character in element content after valid text", source: "<svg>valid\x0btext</svg>"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if _, err := parseSVG(strings.NewReader(tt.source)); err == nil {
+				t.Fatalf("parseSVG() accepted XML 1.0-forbidden character in %q", tt.source)
+			}
+		})
+	}
+}
+
+func TestParseSVGAcceptsXML10WhitespaceCharacters(t *testing.T) {
+	source := "<svg id=\"tab\tvalue\">line1\nline2\rline3</svg>"
+	if _, err := parseSVG(strings.NewReader(source)); err != nil {
+		t.Fatalf("parseSVG() rejected XML 1.0 whitespace characters: %v", err)
+	}
+}
+
+func TestParseSVGAcceptsXML10LegalNonASCIICharacters(t *testing.T) {
+	source := "<svg id=\"\u0085\">\u007f\u0085\u2028</svg>"
+	if _, err := parseSVG(strings.NewReader(source)); err != nil {
+		t.Fatalf("parseSVG() rejected characters allowed by XML 1.0: %v", err)
+	}
+}
+
+func TestParseSVGDecodesPredefinedAndNumericAttributeReferences(t *testing.T) {
+	source := `<svg id="A&amp;B &lt;C&gt; &quot;D&quot; &apos;E&apos; &#65; &#x42;"/>`
+	root, err := parseSVG(strings.NewReader(source))
+	if err != nil {
+		t.Fatalf("parseSVG() rejected predefined or numeric character references: %v", err)
+	}
+	if got, want := root.attrs["id"], "A&B <C> \"D\" 'E' A B"; got != want {
+		t.Fatalf("decoded id = %q, want %q", got, want)
+	}
+}
+
+func TestParseSVGRejectsInvalidEntityAndCharacterReferences(t *testing.T) {
+	tests := []struct {
+		name   string
+		source string
+	}{
+		{name: "unknown named entity", source: `<svg id="&unknown;"/>`},
+		{name: "unterminated named entity", source: `<svg id="&amp"/>`},
+		{name: "empty numeric reference", source: `<svg id="&#;"/>`},
+		{name: "invalid decimal reference", source: `<svg id="&#ZZ;"/>`},
+		{name: "invalid hexadecimal reference", source: `<svg id="&#xGG;"/>`},
+		{name: "zero character reference", source: `<svg id="&#0;"/>`},
+		{name: "forbidden control character reference", source: `<svg id="&#1;"/>`},
+		{name: "surrogate character reference", source: `<svg id="&#xD800;"/>`},
+		{name: "out of Unicode range reference", source: `<svg id="&#x110000;"/>`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if _, err := parseSVG(strings.NewReader(tt.source)); err == nil {
+				t.Fatalf("parseSVG() accepted invalid entity/character reference: %s", tt.source)
+			}
+		})
+	}
+}
+func TestParseSVGRejectsUnsupportedXMLDirectives(t *testing.T) {
+	tests := []struct {
+		name   string
+		source string
+	}{
+		{name: "unknown declaration before root", source: "<!BOGUS payload><svg/>"},
+		{name: "unknown declaration after root", source: "<svg/><!BOGUS payload>"},
+		{name: "element declaration", source: "<!ELEMENT svg EMPTY><svg/>"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if _, err := parseSVG(strings.NewReader(tt.source)); err == nil {
+				t.Fatalf("parseSVG() accepted unsupported XML directive: %s", tt.source)
+			}
+		})
+	}
+}
+
+// --- Consolidated from xml_element_namespace_test.go ---
+func TestParseSVGDistinguishesForeignNamespaceElements(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:foreign="urn:example:foreign"><foreign:rect width="2" height="2"/></svg>`))
+	if err != nil {
+		t.Fatalf("parseSVG() error = %v", err)
+	}
+	if got, want := root.children[0].name, "{urn:example:foreign}rect"; got != want {
+		t.Fatalf("foreign element name = %q, want %q", got, want)
+	}
+
+	_, err = Render([]byte(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:foreign="urn:example:foreign" width="2" height="2"><foreign:rect width="2" height="2"/></svg>`), Options{Width: 2, Height: 2})
+	if !errors.Is(err, ErrUnsupportedElement) {
+		t.Fatalf("Render() error = %v, want ErrUnsupportedElement", err)
+	}
+}
+
+func TestParseSVGAcceptsExplicitSVGElementNamespace(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg:svg xmlns:svg="http://www.w3.org/2000/svg"><svg:rect width="1" height="1"/></svg:svg>`))
+	if err != nil {
+		t.Fatalf("parseSVG() error = %v", err)
+	}
+	if got := root.name; got != "svg" {
+		t.Fatalf("root name = %q, want svg", got)
+	}
+	if got := root.children[0].name; got != "rect" {
+		t.Fatalf("child name = %q, want rect", got)
+	}
+}
+
+func TestParseSVGRejectsForeignNamespaceRoot(t *testing.T) {
+	_, err := parseSVG(strings.NewReader(`<foreign:svg xmlns:foreign="urn:example:foreign"/>`))
+	if err == nil || !strings.Contains(err.Error(), "root element must be svg") {
+		t.Fatalf("parseSVG() error = %v, want foreign root rejection", err)
+	}
+}
+
+func TestParseSVGDoesNotTreatExplicitlyUnnamespacedDescendantsAsSVG(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:svg="http://www.w3.org/2000/svg">
+		<g xmlns=""><rect width="1" height="1"/><svg:rect width="1" height="1"/></g>
+		<rect width="1" height="1"/>
+	</svg>`))
+	if err != nil {
+		t.Fatalf("parseSVG() error = %v", err)
+	}
+	group := root.children[0]
+	if got, want := group.name, "{}g"; got != want {
+		t.Fatalf("namespace-reset group name = %q, want %q", got, want)
+	}
+	if got, want := group.children[0].name, "{}rect"; got != want {
+		t.Fatalf("namespace-reset child name = %q, want %q", got, want)
+	}
+	if got := group.children[1].name; got != "rect" {
+		t.Fatalf("explicitly prefixed SVG child name = %q, want rect", got)
+	}
+	if got := root.children[1].name; got != "rect" {
+		t.Fatalf("SVG child after namespace reset = %q, want rect", got)
+	}
+}
+
+func TestRenderRejectsUnnamespacedElementInsideSVGNamespaceDocument(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"><g xmlns=""><rect width="2" height="2" fill="red"/></g></svg>`)
+	_, err := Render(source, Options{Width: 2, Height: 2})
+	if !errors.Is(err, ErrUnsupportedElement) {
+		t.Fatalf("Render() error = %v, want ErrUnsupportedElement for namespace-reset subtree", err)
+	}
+}
+
+func TestParseSVGRetainsLegacyNoNamespaceDocumentCompatibility(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg><g><rect width="1" height="1"/></g></svg>`))
+	if err != nil {
+		t.Fatalf("parseSVG() legacy document error = %v", err)
+	}
+	if got := root.children[0].name; got != "g" {
+		t.Fatalf("legacy group name = %q, want g", got)
+	}
+	if got := root.children[0].children[0].name; got != "rect" {
+		t.Fatalf("legacy rect name = %q, want rect", got)
+	}
+}
+
+func TestParseSVGRejectsNonWhitespaceOutsideRoot(t *testing.T) {
+	for _, source := range []string{
+		`before<svg xmlns="http://www.w3.org/2000/svg"/>`,
+		`<svg xmlns="http://www.w3.org/2000/svg"/>after`,
+		`<svg xmlns="http://www.w3.org/2000/svg"/>trailing<svg xmlns="http://www.w3.org/2000/svg"/>`,
+	} {
+		t.Run(source, func(t *testing.T) {
+			_, err := parseSVG(strings.NewReader(source))
+			if err == nil {
+				t.Fatal("parseSVG() accepted non-whitespace content outside the root element")
+			}
+		})
+	}
+}
+
+func TestParseSVGIgnoresXMLMiscAndCDATAWithinRoot(t *testing.T) {
+	source := `<?xml version="1.0"?>
+<!-- before root -->
+<svg xmlns="http://www.w3.org/2000/svg">
+	<?renderer keep?>
+	<desc><![CDATA[description text]]></desc>
+</svg>
+<!-- after root -->`
+	if _, err := parseSVG(strings.NewReader(source)); err != nil {
+		t.Fatalf("parseSVG() rejected legal XML comments, processing instruction, or CDATA: %v", err)
+	}
+}
+
+// --- Consolidated from xml_limits_test.go ---
+func nestedSVG(elementDepth int) string {
+	var b strings.Builder
+	b.Grow(elementDepth*8)
+	for i := 0; i < elementDepth; i++ {
+		if i == 0 {
+			b.WriteString("<svg>")
+		} else {
+			b.WriteString("<g>")
+		}
+	}
+	for i := elementDepth - 1; i >= 0; i-- {
+		if i == 0 {
+			b.WriteString("</svg>")
+		} else {
+			b.WriteString("</g>")
+		}
+	}
+	return b.String()
+}
+
+func countedSVG(elementCount int) string {
+	var b strings.Builder
+	b.Grow(elementCount*7 + 11)
+	b.WriteString("<svg>")
+	for i := 1; i < elementCount; i++ {
+		b.WriteString("<g/>")
+	}
+	b.WriteString("</svg>")
+	return b.String()
+}
+
+func attributedSVG(attributeCount int) string {
+	var b strings.Builder
+	b.WriteString("<svg")
+	for i := 0; i < attributeCount; i++ {
+		fmt.Fprintf(&b, " a%d=\"v\"", i)
+	}
+	b.WriteString("/>")
+	return b.String()
+}
+
+func TestParseSVGElementDepthLimitBoundary(t *testing.T) {
+	if _, err := parseSVG(strings.NewReader(nestedSVG(maxSVGElementDepth))); err != nil {
+		t.Fatalf("parseSVG() rejected depth limit %d: %v", maxSVGElementDepth, err)
+	}
+	_, err := parseSVG(strings.NewReader(nestedSVG(maxSVGElementDepth + 1)))
+	if !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("parseSVG() error at depth %d = %v, want ErrDocumentTooComplex", maxSVGElementDepth+1, err)
+	}
+}
+
+func TestParseSVGElementCountLimitBoundary(t *testing.T) {
+	if _, err := parseSVG(strings.NewReader(countedSVG(maxSVGElementCount))); err != nil {
+		t.Fatalf("parseSVG() rejected element count limit %d: %v", maxSVGElementCount, err)
+	}
+	_, err := parseSVG(strings.NewReader(countedSVG(maxSVGElementCount + 1)))
+	if !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("parseSVG() error at element count %d = %v, want ErrDocumentTooComplex", maxSVGElementCount+1, err)
+	}
+}
+
+func TestParseSVGAttributeCountLimitBoundary(t *testing.T) {
+	if _, err := parseSVG(strings.NewReader(attributedSVG(maxSVGAttributesPerElement))); err != nil {
+		t.Fatalf("parseSVG() rejected attribute limit %d: %v", maxSVGAttributesPerElement, err)
+	}
+	_, err := parseSVG(strings.NewReader(attributedSVG(maxSVGAttributesPerElement + 1)))
+	if !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("parseSVG() error at attribute count %d = %v, want ErrDocumentTooComplex", maxSVGAttributesPerElement+1, err)
+	}
+}
+
+// --- Consolidated from xml_namespace_reserved_scope_test.go ---
+func TestParseSVGRejectsReservedNamespaceRebindingInNestedScope(t *testing.T) {
+	tests := []struct {
+		name   string
+		source string
+	}{
+		{
+			name:   "xml prefix rebound to another URI",
+			source: `<svg><g xmlns:xml="urn:not-xml"/></svg>`,
+		},
+		{
+			name:   "xml prefix undeclared",
+			source: `<svg><g xmlns:xml=""/></svg>`,
+		},
+		{
+			name:   "xmlns prefix declared",
+			source: `<svg><g xmlns:xmlns="urn:reserved"/></svg>`,
+		},
+		{
+			name:   "XML namespace URI assigned to another prefix",
+			source: `<svg><g xmlns:p="http://www.w3.org/XML/1998/namespace"/></svg>`,
+		},
+		{
+			name:   "XMLNS namespace URI assigned to another prefix",
+			source: `<svg><g xmlns:p="http://www.w3.org/2000/xmlns/"/></svg>`,
+		},
+		{
+			name:   "XML namespace URI used as nested default namespace",
+			source: `<svg><g xmlns="http://www.w3.org/XML/1998/namespace"/></svg>`,
+		},
+		{
+			name:   "XMLNS namespace URI used as nested default namespace",
+			source: `<svg><g xmlns="http://www.w3.org/2000/xmlns/"/></svg>`,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if _, err := parseSVG(strings.NewReader(tt.source)); err == nil {
+				t.Fatalf("parseSVG() accepted invalid nested namespace declaration: %s", tt.source)
+			}
+		})
+	}
+}
+
+func TestParseSVGAcceptsCorrectXMLPrefixRedeclarationInNestedScope(t *testing.T) {
+	source := `<svg xmlns:xml="http://www.w3.org/XML/1998/namespace"><g xmlns:xml="http://www.w3.org/XML/1998/namespace" xml:lang="en"/></svg>`
+	if _, err := parseSVG(strings.NewReader(source)); err != nil {
+		t.Fatalf("parseSVG() rejected the required xml namespace binding in a nested scope: %v", err)
+	}
+}
+
+func TestParseSVGAcceptsImplicitXMLNamespaceBinding(t *testing.T) {
+	source := `<svg xml:lang="en"><g xml:space="preserve"/></svg>`
+	if _, err := parseSVG(strings.NewReader(source)); err != nil {
+		t.Fatalf("parseSVG() rejected the implicitly declared xml namespace: %v", err)
+	}
+}
+func TestParseSVGAllowsDefaultNamespaceUndeclarationInNestedScope(t *testing.T) {
+	source := "<svg xmlns=\"http://www.w3.org/2000/svg\"><g xmlns=\"\"><foreign/></g><rect/></svg>"
+	root, err := parseSVG(strings.NewReader(source))
+	if err != nil {
+		t.Fatalf("parseSVG() rejected default namespace undeclaration: %v", err)
+	}
+	if got := root.children[0].name; got != "{http://www.w3.org/2000/svg}g" {
+		t.Fatalf("nested g name = %q, want SVG expanded name", got)
+	}
+	if got := root.children[0].children[0].name; got != "foreign" {
+		t.Fatalf("unqualified child name = %q, want foreign", got)
+	}
+	if got := root.children[1].name; got != "{http://www.w3.org/2000/svg}rect" {
+		t.Fatalf("sibling rect name = %q, want SVG expanded name", got)
+	}
+}
+
+func TestParseSVGRejectsReservedNamespaceURIOnDefaultDeclaration(t *testing.T) {
+	tests := []string{
+		"<svg xmlns=\"http://www.w3.org/XML/1998/namespace\"/>",
+		"<svg xmlns=\"http://www.w3.org/2000/xmlns/\"/>",
+	}
+	for _, source := range tests {
+		t.Run(source, func(t *testing.T) {
+			if _, err := parseSVG(strings.NewReader(source)); err == nil {
+				t.Fatalf("parseSVG() accepted reserved namespace URI as default namespace: %s", source)
+			}
+		})
+	}
+}
+
+// --- Consolidated from xml_namespace_scope_test.go ---
+func TestParseSVGRestoresInheritedNamespaceAfterPrefixShadowing(t *testing.T) {
+	source := `<s:svg xmlns:s="http://www.w3.org/2000/svg" xmlns="http://www.w3.org/2000/svg" xmlns:p="urn:outer">
+		<g xmlns:p="urn:inner"><p:rect p:kind="inner"/></g>
+		<p:rect p:kind="outer"/>
+	</s:svg>`
+
+	root, err := parseSVG(strings.NewReader(source))
+	if err != nil {
+		t.Fatalf("parseSVG() error = %v", err)
+	}
+	if root.name != "svg" {
+		t.Fatalf("root name = %q, want svg", root.name)
+	}
+	if len(root.children) != 2 {
+		t.Fatalf("root children = %d, want 2", len(root.children))
+	}
+
+	innerGroup := root.children[0]
+	if innerGroup.name != "g" || len(innerGroup.children) != 1 {
+		t.Fatalf("inner group = %#v, want g with one child", innerGroup)
+	}
+	innerRect := innerGroup.children[0]
+	if innerRect.name != "{urn:inner}rect" {
+		t.Fatalf("inner rect name = %q, want {urn:inner}rect", innerRect.name)
+	}
+	if got := innerRect.attrs["{urn:inner}kind"]; got != "inner" {
+		t.Fatalf("inner namespaced attribute = %q, want inner", got)
+	}
+
+	outerRect := root.children[1]
+	if outerRect.name != "{urn:outer}rect" {
+		t.Fatalf("outer rect name = %q, want {urn:outer}rect", outerRect.name)
+	}
+	if got := outerRect.attrs["{urn:outer}kind"]; got != "outer" {
+		t.Fatalf("outer namespaced attribute = %q, want outer", got)
+	}
+}
+
+func TestParseSVGRestoresDefaultNamespaceAfterNestedUndeclaration(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg">
+		<g xmlns=""><rect/></g>
+		<rect/>
+	</svg>`
+
+	root, err := parseSVG(strings.NewReader(source))
+	if err != nil {
+		t.Fatalf("parseSVG() error = %v", err)
+	}
+	if len(root.children) != 2 {
+		t.Fatalf("root children = %d, want 2", len(root.children))
+	}
+	if got := root.children[0].children[0].name; got != "{}rect" {
+		t.Fatalf("unqualified nested rect name = %q, want {}rect", got)
+	}
+	if got := root.children[1].name; got != "rect" {
+		t.Fatalf("restored SVG rect name = %q, want rect", got)
+	}
+}
+
+func TestParseSVGRestoresXLinkHrefAfterPrefixShadowing(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" xmlns:p="http://www.w3.org/1999/xlink">
+		<g xmlns:p="urn:foreign"><rect p:href="#not-xlink"/></g>
+		<rect p:href="#xlink-target"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(source))
+	if err != nil {
+		t.Fatalf("parseSVG() error = %v", err)
+	}
+	if len(root.children) != 2 {
+		t.Fatalf("root children = %d, want 2", len(root.children))
+	}
+
+	innerRect := root.children[0].children[0]
+	if got := innerRect.attrs["{urn:foreign}href"]; got != "#not-xlink" {
+		t.Fatalf("shadowed-prefix href = %q, want #not-xlink", got)
+	}
+	if _, ok := innerRect.attrs["xlink:href"]; ok {
+		t.Fatal("foreign namespace href was incorrectly treated as XLink href")
+	}
+
+	outerRect := root.children[1]
+	if got := outerRect.attrs["xlink:href"]; got != "#xlink-target" {
+		t.Fatalf("restored XLink href = %q, want #xlink-target", got)
+	}
+}
+
+// --- Consolidated from xml_qname_validation_test.go ---
+func TestIsXMLNCName(t *testing.T) {
+	tests := []struct {
+		name string
+		value string
+		want bool
+	}{
+		{name: "ASCII name", value: "svgElement", want: true},
+		{name: "underscore start", value: "_private", want: true},
+		{name: "hyphen and period after start", value: "svg-icon.v2", want: true},
+		{name: "digits after start", value: "path2", want: true},
+		{name: "Unicode start", value: "图形", want: true},
+		{name: "combining mark after start", value: "a\u0301", want: true},
+		{name: "empty", value: "", want: false},
+		{name: "leading digit", value: "2path", want: false},
+		{name: "leading hyphen", value: "-path", want: false},
+		{name: "colon", value: "a:b", want: false},
+		{name: "space", value: "a b", want: false},
+		{name: "invalid punctuation", value: "a@b", want: false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := isXMLNCName(tt.value); got != tt.want {
+				t.Fatalf("isXMLNCName(%q) = %v, want %v", tt.value, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestParseSVGRejectsMalformedQualifiedNames(t *testing.T) {
+	tests := []struct {
+		name string
+		source string
+	}{
+		{name: "multiple colons in element name", source: "<a:b:c/>"},
+		{name: "multiple colons in attribute name", source: "<svg a:b:c=\"value\"/>"},
+		{name: "digit-leading namespace prefix", source: "<1bad:svg xmlns:1bad=\"urn:test\"/>"},
+		{name: "digit-leading local element name", source: "<svg><p:1bad xmlns:p=\"urn:test\"/></svg>"},
+		{name: "colon in local attribute name", source: "<svg xmlns:p=\"urn:test\" p:a:b=\"value\"/>"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if _, err := parseSVG(strings.NewReader(tt.source)); err == nil {
+				t.Fatalf("parseSVG() accepted malformed qualified name: %s", tt.source)
+			}
+		})
+	}
+}
+
+func TestParseSVGAcceptsUnicodeQualifiedNames(t *testing.T) {
+	source := "<svg xmlns:图形=\"urn:shapes\"><图形:路径 图形:编号=\"1\"/></svg>"
+	if _, err := parseSVG(strings.NewReader(source)); err != nil {
+		t.Fatalf("parseSVG() rejected legal Unicode qualified names: %v", err)
+	}
+}
+
+// --- Consolidated from xml_raw_namespace_prefix_test.go ---
+func TestParseSVGRejectsUndeclaredPrefixMatchingAnotherNamespaceURI(t *testing.T) {
+	source := `<svg xmlns:q="p"><p:rect/></svg>`
+	if _, err := parseSVG(strings.NewReader(source)); err == nil {
+		t.Fatal("parseSVG() accepted an undeclared p prefix because another prefix maps to the literal URI p")
+	}
+}
+
+func TestParseSVGResolvesRawNamespacePrefixes(t *testing.T) {
+	tests := []struct {
+		name string
+		source string
+		wantErr bool
+	}{
+		{name: "declared prefix", source: `<s:svg xmlns:s="http://www.w3.org/2000/svg"><s:rect/></s:svg>`},
+		{name: "inherited prefix", source: `<svg xmlns:p="urn:shape"><g><p:rect/></g></svg>`},
+		{name: "undeclared attribute prefix", source: `<svg p:flag="yes"/>`, wantErr: true},
+		{name: "wrong closing prefix", source: `<p:svg xmlns:p="urn:svg" xmlns:q="urn:svg"></q:svg>`, wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := parseSVG(strings.NewReader(tt.source))
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("parseSVG() error = %v, wantErr %v", err, tt.wantErr)
+			}
+		})
+	}
+}
+
+func TestParseSVGMatchesClosingTagsByLexicalQName(t *testing.T) {
+	tests := []struct {
+		name    string
+		source  string
+		wantErr bool
+	}{
+		{
+			name:   "same prefix and local name",
+			source: `<p:svg xmlns:p="http://www.w3.org/2000/svg"></p:svg>`,
+		},
+		{
+			name:    "different prefix with same namespace URI",
+			source:  `<p:svg xmlns:p="http://www.w3.org/2000/svg" xmlns:q="http://www.w3.org/2000/svg"></q:svg>`,
+			wantErr: true,
+		},
+		{
+			name:    "different prefix with same local name and different URI",
+			source:  `<p:svg xmlns:p="http://www.w3.org/2000/svg" xmlns:q="urn:other"></q:svg>`,
+			wantErr: true,
+		},
+		{
+			name:    "different local name with same prefix",
+			source:  `<p:svg xmlns:p="http://www.w3.org/2000/svg"></p:g>`,
+			wantErr: true,
+		},
+		{
+			name:   "default namespace closing name",
+			source: `<svg xmlns="http://www.w3.org/2000/svg"></svg>`,
+		},
+		{
+			name:    "prefixed opening and unprefixed closing",
+			source:  `<p:svg xmlns:p="http://www.w3.org/2000/svg"></svg>`,
+			wantErr: true,
+		},
+		{
+			name:    "unprefixed opening and prefixed closing",
+			source:  `<svg xmlns:p="http://www.w3.org/2000/svg"></p:svg>`,
+			wantErr: true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := parseSVG(strings.NewReader(tt.source))
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("parseSVG() error = %v, wantErr %v", err, tt.wantErr)
+			}
+		})
+	}
+}
+
+func TestParseSVGRejectsMalformedXMLQualifiedNames(t *testing.T) {
+	tests := []struct {
+		name   string
+		source string
+	}{
+		{name: "leading colon in element name", source: `<:svg/>`},
+		{name: "trailing colon in element name", source: `<svg: xmlns:svg="urn:svg"/>`},
+		{name: "multiple colons in element name", source: `<a:b:c xmlns:a="urn:a"/>`},
+		{name: "leading colon in attribute name", source: `<svg :flag="yes"/>`},
+		{name: "multiple colons in attribute name", source: `<svg a:b:c="yes" xmlns:a="urn:a"/>`},
+		{name: "invalid character in element name", source: `<1svg/>`},
+		{name: "invalid character in attribute name", source: `<svg bad@name="yes"/>`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if _, err := parseSVG(strings.NewReader(tt.source)); err == nil {
+				t.Fatalf("parseSVG() accepted malformed XML qualified name: %s", tt.source)
+			}
+		})
+	}
+}
+
+func TestParseSVGAcceptsValidXMLQualifiedNamesAndUnicode(t *testing.T) {
+	tests := []struct {
+		name   string
+		source string
+	}{
+		{name: "single unprefixed name", source: `<svg><g/></svg>`},
+		{name: "single declared prefix", source: `<s:svg xmlns:s="http://www.w3.org/2000/svg"><s:g/></s:svg>`},
+		{name: "unicode element name", source: `<svg><形状/></svg>`},
+		{name: "unicode attribute name", source: `<svg 属性="值"/>`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if _, err := parseSVG(strings.NewReader(tt.source)); err != nil {
+				t.Fatalf("parseSVG() rejected valid XML qualified name: %v", err)
+			}
+		})
 	}
 }
