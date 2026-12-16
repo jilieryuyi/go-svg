@@ -8704,3 +8704,6 @@ L145 progress (2026-12-17): added absolute rendered-pixel probes for negative an
 
 
 L145 progress (2026-12-17): added absolute pixel probes for negative and overflow `refY` percentages, checking both artwork entering the marker viewport from below and artwork shifted entirely beyond the clipped viewport. These complement the `refX` probes; runtime execution remains pending.
+
+
+L145 investigation (2026-12-17): expanded the `ex` characterization matrix across different marker and root font sizes. The current approximation scales with the marker's computed font size (`0.5em`) and is independent of the root font size; this still does not establish actual font x-height conformance. Repository inspection found no existing font x-height metric interface to reuse. Do not replace the approximation with a guessed universal ratio; exact support needs a font backend/metric contract and dedicated font fixtures.
