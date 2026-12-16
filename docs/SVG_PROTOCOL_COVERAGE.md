@@ -3534,3 +3534,10 @@ Status: **Implemented — unverified**. No production change was made. Tests, fo
 Added TestArcMarkerTangentsRemainStableForHighlyEccentricEllipses to marker_test.go. It checks endpoint direction for wide and tall ellipses with a 1e12 major/minor radius ratio, rotated orientations, and endpoints close to ellipse extrema. The expected directions are computed independently from the ellipse parameterization.
 
 Status: **Implemented — unverified**. No production code change was made. Formatting, Go tests, vet, and independent renderer comparison remain outstanding.
+
+
+## Automatic elliptical arc radii-correction boundary — L496
+
+Added two tests in existing module test files: TestCorrectArcRadiiAtChordFeasibilityBoundary in path_parser_test.go checks the radius correction factor just below, at, and just above the feasibility boundary; TestArcMarkerTangentsRemainFiniteAcrossRadiiCorrectionBoundary in marker_test.go checks finite, nonzero endpoint tangents for both sweep directions with rotated eccentric geometry.
+
+Status: **Implemented — unverified**. No production code change was made. gofmt, focused/full tests, vet, and independent renderer comparison remain outstanding.
