@@ -3581,4 +3581,6 @@ Status: **Implemented — unverified**. No production code change was made. gofm
 
 Next work item: audit arcEndpointTangents branch preconditions around normalized minor-radius underflow. Distinguish the exact major-axis diameter shortcut from the general ellipse-space fallback, add grouped threshold cases around float64 representability, and verify direction with an independent derivative oracle wherever the input coordinates preserve the minor-axis component. Reject invalid intermediate geometry without manufacturing a tangent. Keep tests in marker_test.go; avoid another standalone test file.
 
-Status: **Planned**. L500's independent derivative oracle is present but remains unverified; formatting, focused/full tests, vet, and independent SVG 2 comparison are still outstanding.
+Added TestArcMarkerTangentsSubnormalMinorRadiusMatchEllipseDerivativeOracle to marker_test.go. It covers a nonzero subnormal normalized minor-radius ratio (1e-320), all large-arc/sweep combinations, and independently computed endpoint derivative directions. No production change was needed for this representable boundary.
+
+Status: **Implemented — unverified**. The focused test, full Go suite, gofmt, vet, and independent SVG 2 renderer comparison have not been run.
