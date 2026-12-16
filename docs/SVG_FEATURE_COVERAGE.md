@@ -450,3 +450,16 @@ Do not count these unexecuted integration tests as verified conformance.
 
 These unexecuted tests are evidence targets, not verified conformance. The affine missing-context fallback remains Partial.
 
+
+
+## L413 — Nested use context and override validation
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Nested `<use>` percentage coordinates inside symbol viewBox | Regression added; unverified | `TestNestedUseSymbolViewportContextRestores` | Additional nested viewport and transformed parent combinations |
+| Viewport context restoration after symbol instance | Regression added; unverified | Same test; `pushViewport` scoped restore | Error-path and referenced-document boundary tests |
+| Use width/height override validation | Helper regression added; unverified | `TestUseViewportDimensionOverrideValidation` | Exact SVG 2 normative algorithm and intrinsic symbol dimension defaults |
+| Zero viewport override rendering | Existing viewport path; unverified | `nestedSVGViewportMatrix` zero-size suppression | Spec-level distinction between invalid value and valid zero-sized viewport |
+
+The new tests are unexecuted and must not be counted as verified protocol conformance. The missing-context affine fallback under skew remains Partial.
+
