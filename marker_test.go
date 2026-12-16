@@ -5529,3 +5529,96 @@ func TestMarkerNestedUseTransformsPreserveHostContextFill(t *testing.T) {
 		t.Fatal("transformed nested-use Marker lost the second host's blue context-fill")
 	}
 }
+
+ 
+// L520 — context-stroke remains host-bound through transformed nested use instances.
+func TestMarkerNestedUseTransformsPreserveHostContextStroke(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30">
+		<defs>
+			<g id="shape"><rect width="8" height="8" fill="none" stroke-width="2"/></g>
+			<g id="inner"><use href="#shape" transform="translate(1 0)" stroke="context-stroke"/></g>
+			<g id="outer"><use href="#inner" transform="scale(0.75)" stroke="context-stroke"/></g>
+			<marker id="m" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10"
+				viewBox="0 0 10 10" refX="0" refY="5" orient="0" fill="none" stroke="context-stroke" stroke-width="2">
+				<use href="#outer" transform="translate(0 0)" stroke="context-stroke"/>
+			</marker>
+		</defs>
+		<path d="M4 7 L20 7" fill="none" stroke="red" stroke-width="2" marker-end="url(#m)"/>
+		<path d="M4 23 L20 23" fill="none" stroke="blue" stroke-width="2" marker-end="url(#m)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 40, Height: 30})
+	if err != nil {
+		t.Fatalf("Render(transformed nested-use context-stroke): %v", err)
+	}
+	countColor := func(bounds image.Rectangle, want color.NRGBA) int {
+		count := 0
+		for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+			for x := bounds.Min.X; x < bounds.Max.X; x++ {
+				if got := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA); got == want {
+					count++
+				}
+			}
+		}
+		return count
+	}
+	red := color.NRGBA{R: 255, A: 255}
+	blue := color.NRGBA{B: 255, A: 255}
+	if n := countColor(image.Rect(20, 0, 34, 15), red); n == 0 {
+		t.Fatal("transformed nested-use Marker lost the first host's red context-stroke")
+	}
+	if n := countColor(image.Rect(20, 15, 34, 30), blue); n == 0 {
+		t.Fatal("transformed nested-use Marker lost the second host's blue context-stroke")
+	}
+}
+
+// L520 — a failed nested use inside a Marker must unwind both reference stacks
+// and release the Marker surface allocation.
+func TestMarkerNestedUseErrorRestoresReferenceStacksAndSurface(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	markerStack := make(map[string]bool)
+	useStack := make(map[string]bool)
+	marker := &svgNode{
+		name: "marker",
+		attrs: map[string]string{
+			"markerUnits": "userSpaceOnUse",
+			"markerWidth": "2",
+			"markerHeight": "2",
+		},
+		children: []*svgNode{{
+			name: "use",
+			attrs: map[string]string{"href": "#bad-target"},
+		}},
+	}
+	badTarget := &svgNode{
+		name: "g",
+		children: []*svgNode{{
+			name: "rect",
+			attrs: map[string]string{
+				"x": "0", "y": "0", "width": "1", "height": "1",
+				"transform": "not-a-transform",
+			},
+		}},
+	}
+	err := renderMarkers(
+		image.NewRGBA(image.Rect(0, 0, 4, 4)),
+		&svgNode{name: "path"},
+		[][]pathPoint{{{x: 1, y: 1}, {x: 2, y: 1}}},
+		[]bool{false}, [][]pathPoint{{}}, [][]pathPoint{{}},
+		svgStyle{markerEnd: "url(#marker)", strokeWidth: 1},
+		identity(), nil, nil,
+		map[string]*svgNode{"marker": marker, "bad-target": badTarget},
+		useStack, markerStack, budget,
+	)
+	if !errors.Is(err, ErrUnsupportedTransform) {
+		t.Fatalf("renderMarkers() nested use error = %v, want ErrUnsupportedTransform", err)
+	}
+	if len(markerStack) != 0 {
+		t.Errorf("Marker reference stack after nested use error = %#v, want empty", markerStack)
+	}
+	if len(useStack) != 0 {
+		t.Errorf("use reference stack after nested use error = %#v, want empty", useStack)
+	}
+	if budget.usedPixels != 0 {
+		t.Errorf("temporary pixel budget after nested use error = %d, want 0", budget.usedPixels)
+	}
+}
