@@ -4415,7 +4415,17 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 			// subtree in the host user coordinate system. The objectBoundingBox
 			// path already includes that offset in its measured bounds above.
 			if n.name=="use" {
-				useOffset:=matrix{a:1,d:1,e:number(n.attrs["x"],0),f:number(n.attrs["y"],0)}
+				// Resolve the use instance position in the same parent viewport
+				// and computed font context as the actual referenced subtree.
+				parentViewportWidth, parentViewportHeight := budget.viewportWidth, budget.viewportHeight
+				if parentViewportWidth <= 0 || parentViewportHeight <= 0 {
+					parentViewportWidth, parentViewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
+				}
+				useStyle := styleFor(n, parent)
+				rootFontSize := rootComputedFontSize(n)
+				useX := nestedSVGLengthWithFont(n.attrs["x"], 0, parentViewportWidth, useStyle.fontSize, rootFontSize)
+				useY := nestedSVGLengthWithFont(n.attrs["y"], 0, parentViewportHeight, useStyle.fontSize, rootFontSize)
+				useOffset:=matrix{a:1,d:1,e:useX,f:useY}
 				clipBase,err=multiplyFiniteMatrices(clipBase,useOffset)
 				if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
 			}
