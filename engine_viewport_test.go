@@ -2987,3 +2987,41 @@ func TestSVGGeometryInvalidCSSDeclarationsAreIgnored(t *testing.T) {
 		t.Errorf("valid sibling pixel = %#v, want opaque blue", got)
 	}
 }
+
+
+// L705: negative SVG width/height compute to auto, then resolve according
+// to the host element's sizing rules (zero for rect, parent size for svg,
+// intrinsic sizing for image).
+func TestSVGNegativeDimensionsResolveAsHostSpecificAuto(t *testing.T) {
+	for _, tc := range []struct {
+		name, width, height string
+		wantWidth, wantHeight float64
+	}{
+		{"both negative image dimensions", "-1px", "-2px", 20, 10},
+		{"negative width image dimension", "-1px", "5px", 10, 5},
+		{"negative height image dimension", "10px", "-1px", 10, 5},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			w, h, err := svgImageConcreteSize(tc.width, tc.height, 100, 100, 16, 16, 20, 10)
+			if err != nil { t.Fatalf("svgImageConcreteSize() error = %v", err) }
+			if math.Abs(w-tc.wantWidth) > 1e-9 || math.Abs(h-tc.wantHeight) > 1e-9 {
+				t.Errorf("image size = (%g,%g), want (%g,%g)", w, h, tc.wantWidth, tc.wantHeight)
+			}
+		})
+	}
+
+	n := &svgNode{name: "svg", attrs: map[string]string{"width": "-10px", "height": "-20px"}}
+	w, h := nestedSVGViewportSizeInParent(n, 320, 180, 16, 16)
+	if w != 320 || h != 180 {
+		t.Errorf("negative SVG viewport size = (%g,%g), want parent size (320,180)", w, h)
+	}
+
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg"><rect id="negative" width="-1" height="20"/></svg>`))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	var rect *svgNode
+	for _, child := range root.children { if child.attrs["id"] == "negative" { rect = child; break } }
+	if rect == nil { t.Fatal("negative rect not found") }
+	bounds, err := nodeGeometryBoundsWithViewport(rect, nil, nil, 100, 100, 16, 16)
+	if err != nil { t.Fatalf("negative rect bounds must not abort geometry measurement: %v", err) }
+	if bounds.valid { t.Errorf("negative rect bounds = %#v, want empty bounds", bounds) }
+}
