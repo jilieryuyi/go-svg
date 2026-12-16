@@ -7046,3 +7046,5 @@ Plan:
 3. Check `inherit` chains when intermediate ancestors have stylesheet rules, and confirm each nested SVG resolves its own computed value.
 4. Add focused tests in `engine_viewport_test.go`; change the generic cascade only if a demonstrated defect affects other presentation properties consistently.
 5. Keep `revert` behavior explicitly partial until cascade origins and layers are modeled.
+
+L428 implementation evidence (2026-12-16): expanded the consolidated `engine_viewport_test.go` matrix for ASCII-case-insensitive CSS property names, duplicate declarations with mixed `!important` priority, later equal-priority declarations, and explicit inheritance from a styled intermediate group. Added a sibling viewport assertion to ensure the inherited computed value does not leak into an undeclared sibling. No new test file was created. Runtime validation remains pending; status Partial / unverified.
