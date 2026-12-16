@@ -5384,3 +5384,9 @@ Status: **Implemented — unverified**. Next cover Marker clipping/order interac
 Added a host-level alpha Mask regression for marker paint in `marker_test.go`. This complements existing tests that apply Mask to descendants inside Marker content: the new case applies Mask to the referencing path and probes marker pixels inside and outside the mask region.
 
 Status: **Implemented — unverified**. Next add a combined host ClipPath + Mask case to verify their intersection on marker paint, then continue into nested SVG viewport clipping and marker overflow. Keep all Marker-specific tests consolidated.
+
+## S4 marker composition progress — L150 (2026-12-17)
+
+Added a host-level ClipPath × Mask intersection regression for Marker paint in `marker_test.go`. The fixture deliberately offsets the two regions so the test separately proves the retained intersection and exclusion by each mechanism.
+
+Status: **Implemented — unverified**. Next inspect nested SVG viewport clipping of Marker output, including viewport overflow boundaries. Keep related Marker cases consolidated in the existing test file.
