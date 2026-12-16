@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"image"
 	"strings"
 	"image/color"
 	"math"
@@ -2265,8 +2266,22 @@ func TestNestedMarkerReferencesRespectReferenceDepthLimit(t *testing.T) {
 	}
 	src.WriteString(`</defs><path d="M2 2 L2 2" fill="none" stroke="none" marker-end="url(#depth0)"/></svg>`)
 
-	_, err := Render([]byte(src.String()), Options{Width: 8, Height: 8})
+	root, err := parseSVG(bytes.NewReader([]byte(src.String())))
+	if err != nil {
+		t.Fatalf("parseSVG() error = %v", err)
+	}
+	budget := &temporarySurfaceBudget{}
+	_, _, err = renderTreeWithBudget(root, image.NewRGBA(image.Rect(0, 0, 8, 8)), budget)
 	if !errors.Is(err, ErrDocumentTooComplex) {
-		t.Fatalf("Render() error = %v, want ErrDocumentTooComplex at reference depth %d", err, maxSVGReferenceDepth)
+		t.Fatalf("renderTreeWithBudget() error = %v, want ErrDocumentTooComplex at reference depth %d", err, maxSVGReferenceDepth)
+	}
+	if budget.usedPixels != 0 {
+		t.Errorf("temporary surface budget after failed nested markers = %d pixels, want 0", budget.usedPixels)
+	}
+	if len(budget.maskStack) != 0 || len(budget.filterStack) != 0 {
+		t.Errorf("reference stacks were not unwound: mask=%d filter=%d", len(budget.maskStack), len(budget.filterStack))
+	}
+	if len(budget.patternContexts) != 0 {
+		t.Errorf("pattern context cache was not closed after failed render")
 	}
 }
