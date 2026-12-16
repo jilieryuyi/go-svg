@@ -2869,6 +2869,10 @@ func TestUseSymbolViewportDimensionOverrideMatrix(t *testing.T) {
 		{"malformed width ignored", "wide", ""},
 		{"negative height ignored", "", "-1"},
 		{"malformed height ignored", "", "tall"},
+		{"NaN width ignored", "NaN", ""},
+		{"positive infinity width ignored", "+Inf", ""},
+		{"negative infinity height ignored", "", "-Inf"},
+		{"overflowing numeric width ignored", "1e309", ""},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			got := render(tt.width, tt.height)
