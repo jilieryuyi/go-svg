@@ -3923,3 +3923,10 @@ Status: regression source committed; Go tests not executed. Next compare percent
 RFC 2397 non-Base64 data is percent-decoded as URI data, not form data. Go url.PathUnescape preserves a literal '+' while QueryUnescape would convert it to a space. Add a regression in the existing filter_image_decode_formats_test.go that builds a valid PNG containing a literal plus byte, percent-escapes all other bytes, and verifies successful decode plus resource-budget release. Existing malformed-percent coverage remains in place. No production change is needed because the current PathUnescape implementation has the correct semantics.
 
 Status: regression source committed; Go tests not executed. Next inspect SVG image data URI policy: ordinary image currently intentionally accepts Base64 only, while feImage accepts RFC 2397 percent-encoded payloads. Decide and document the supported profile, then align size-limit tests for both paths.
+
+
+## L329 — ordinary image percent-encoded data URI payloads (2026-12-16)
+
+SVG image resources use RFC 2397 data URIs; the ordinary `image` element previously accepted only the terminal `;base64` form, while `feImage` already handled percent-encoded non-Base64 data. Extend ordinary raster image decoding for PNG/JPEG/GIF to accept percent-encoded payload bytes using URI path-unescaping semantics (literal plus remains plus), with a pre-decode encoded-size bound, a decoded-byte bound, existing MIME/format checks, and no external-resource loading. Embedded `image/svg+xml` documents intentionally retain the separately budgeted Base64 path in this increment.
+
+Regression cases are consolidated in the existing `image_element_test.go`: a public-render success case and malformed percent-escape cases. Status: implementation and tests committed; Go execution and independent renderer comparison remain pending. Next: audit whether embedded SVG document data URIs should share the percent-encoded path while preserving the embedded-document byte budget, then align ordinary image and feImage resource-size boundary behavior.
