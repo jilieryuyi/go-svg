@@ -7939,3 +7939,17 @@ L533 Marker reference-coordinate coverage (2026-12-16): added `TestMarkerViewBox
 L533 alignment assertion correction (2026-12-16): corrected `TestMarkerViewBoxMeetAlignmentModes` to use a square 4×4 viewBox in the 12×8 viewport, which actually creates horizontal letterboxing (scale 2, 8 units of content width, 4 units of horizontal surplus). The test now samples the leading and trailing horizontal bands to distinguish `xMinYMin` from `xMaxYMax`. This replaces the earlier inaccurate fixture/description that had no horizontal surplus. Runtime verification remains pending.
 
 L533 nine-way `preserveAspectRatio` meet alignment coverage (2026-12-16): expanded `TestMarkerViewBoxMeetAlignmentModes` from the two diagonal cases to all nine SVG alignment combinations (`xMin/xMid/xMax` × `YMin/YMid/YMax`). The test uses a 4×4 viewBox, 12×8 viewport, and 4×2 painted rectangle; it samples leading, center, and trailing positions on both axes to distinguish each alignment. Pixel expectations are bounded against the rectangle's actual 8×4 mapped footprint, including both lower and upper bounds. This is source-level test coverage only: runtime execution and independent-renderer comparison remain pending.
+
+
+L533 test-oracle correction (2026-12-16): the nine-way meet test originally used a 12×8 viewport with a square 4×4 viewBox while expecting vertical alignment offsets. Uniform meet produces horizontal surplus only in that geometry, so YMin/YMid/YMax cannot be distinguished there. Reworked the existing consolidated test to render paired 12×8 and 8×12 viewports for each of the nine combinations: the wide fixture asserts x alignment and the tall fixture asserts y alignment. Both use pixel-level leading/middle/trailing/outside samples. This is a test-oracle correction, not a renderer behavior change; focused Go execution and independent-renderer comparison remain required.
+
+## L534 — Marker viewBox slice alignment and auto-orientation parity (2026-12-16)
+
+- Extend L533's preserveAspectRatio matrix to slice, checking the three horizontal and three vertical alignment offsets in viewports where the corresponding axis actually overflows.
+- Keep none, meet, and slice behavior distinct: none must stretch independently on both axes; meet must retain letterboxing; slice must clip overflow at the Marker viewport.
+- Reuse table-driven helpers and the existing marker_test.go; do not add another Marker test file.
+- Include both horizontal and vertical orient="auto" hosts to verify the completed viewport mapping rotates as a unit, without changing local alignment or clipping.
+- Change production code only when pixel regressions expose a specific mapping defect.
+- Acceptance: focused Marker tests, go test ./..., go vet ./..., and pixel comparison with a named independent SVG renderer. Keep runtime and reference-renderer status explicitly pending until executed; continue to defer GitHub Actions runner-allocation failures.
+
+Status: planned after the L533 meet-oracle correction. No claim of full Marker or SVG protocol conformance is implied.
