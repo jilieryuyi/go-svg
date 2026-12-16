@@ -262,3 +262,27 @@ func TestSVGFilterMaskAndClipComposeAtTranslatedNestedViewportBoundary(t *testin
 	if got := img.RGBAAt(11, 4); got.A != 0 { t.Errorf("translated pixel outside mask/clip intersection = %#v, want transparent", got) }
 	if got := img.RGBAAt(12, 4); got.A != 0 { t.Errorf("translated pixel outside nested SVG viewport = %#v, want transparent", got) }
 }
+
+
+func TestSVGFilterMaskAndClipComposeAtRotatedNestedViewportBoundary(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="18" height="16">
+		<defs>
+			<filter id="f" filterUnits="userSpaceOnUse" x="-2" y="-2" width="14" height="10"><feFlood flood-color="red"/></filter>
+			<mask id="m" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="6" height="4"><rect x="0" y="0" width="6" height="4" fill="white"/></mask>
+			<clipPath id="c" clipPathUnits="userSpaceOnUse"><rect x="1" y="0" width="4" height="4"/></clipPath>
+		</defs>
+		<g transform="rotate(90 12 0)">
+			<svg x="4" y="2" width="6" height="4" viewBox="0 0 6 4">
+				<rect x="-2" y="-2" width="10" height="10" filter="url(#f)" mask="url(#m)" clip-path="url(#c)"/>
+			</svg>
+		</g>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 18, 16
+	img, err := Render(src, opts)
+	if err != nil { t.Fatalf("Render(rotated Filter + Mask + clip at nested viewport): %v", err) }
+	inside := img.RGBAAt(8, 6)
+	if inside.R < 240 || inside.A < 240 || inside.G > 10 || inside.B > 10 { t.Errorf("rotated effect intersection = %#v, want opaque red", inside) }
+	if got := img.RGBAAt(9, 4); got.A != 0 { t.Errorf("rotated pixel excluded by clipPath = %#v, want transparent", got) }
+	if got := img.RGBAAt(8, 11); got.A != 0 { t.Errorf("rotated pixel outside nested viewport = %#v, want transparent", got) }
+}
