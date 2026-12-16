@@ -113,3 +113,10 @@ L355 nested href inheritance:
 - Only definitions local to the nested subtree are returned for overlay; fallback templates do not replace outer scoped entries.
 - Added one end-to-end regression in existing `gradient_test.go`; no new test file.
 - Remaining: multi-level chain/cycle/error regressions, browser comparison, gofmt and Go tests.
+
+L356 multi-level href coverage:
+- Added grouped cases to existing `gradient_test.go`: outer-to-middle-to-local multi-level inheritance, local coordinate override, and cyclic href rejection.
+- Verified in the parser test that inherited raw percentages are resolved against the nested viewport and stop content is inherited.
+- No new test file.
+- SVG 2 permits indirect paint-server template chains; bounded recursion remains in place.
+- Remaining: render-level chain comparison, cross-type/invalid URL cases, browser checks, gofmt and Go tests.
