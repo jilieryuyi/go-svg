@@ -1500,19 +1500,21 @@ func TestEmbeddedImageMinMaxSizingMatchesGeometryBounds(t *testing.T) {
 // are auto, so independent per-axis clamping would be incorrect.
 func TestImageAutoDimensionsTransferMinMaxConstraintsThroughIntrinsicRatio(t *testing.T) {
 	tests := []struct {
-		name, style string
+		name, style, preserve string
 		wantWidth, wantHeight float64
+		wantLeftEdgePainted bool
 	}{
 		{name:"min width transfers to auto height", style:"min-width:8px", wantWidth:8, wantHeight:4},
 		{name:"max width transfers to auto height", style:"max-width:2px", wantWidth:2, wantHeight:1},
 		{name:"max height transfers to auto width", style:"max-height:1px", wantWidth:2, wantHeight:1},
 		{name:"opposing width minimum and height maximum", style:"min-width:8px; max-height:3px", wantWidth:8, wantHeight:3},
+		{name:"preserveAspectRatio none fills constrained rectangle", style:"min-width:8px; max-height:3px", preserve:"none", wantWidth:8, wantHeight:3, wantLeftEdgePainted:true},
 		{name:"both minimum constraints", style:"min-width:8px; min-height:3px", wantWidth:8, wantHeight:4},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 12 12">
-				<image x="1" y="1" style="`+tt.style+`" href="`+embeddedPNGWithDimensions(t, 4, 2)+`"/>
+				<image x="1" y="1" style="`+tt.style+`" preserveAspectRatio="`+tt.preserve+`" href="`+embeddedPNGWithDimensions(t, 4, 2)+`"/>
 			</svg>`)
 			root, err := parseSVG(bytes.NewReader(src))
 			if err != nil { t.Fatalf("parseSVG() error = %v", err) }
@@ -1538,6 +1540,13 @@ func TestImageAutoDimensionsTransferMinMaxConstraintsThroughIntrinsicRatio(t *te
 				if outside.A != 0 {
 					t.Fatalf("pixel outside constrained image = %#v, want transparent", outside)
 				}
+			}
+			leftEdge := color.NRGBAModel.Convert(img.At(1, insideY)).(color.NRGBA)
+			if tt.wantLeftEdgePainted && leftEdge.A < 240 {
+				t.Fatalf("preserveAspectRatio=none edge pixel = %#v, want painted", leftEdge)
+			}
+			if !tt.wantLeftEdgePainted && tt.style == "min-width:8px; max-height:3px" && leftEdge.A != 0 {
+				t.Fatalf("default preserveAspectRatio meet edge pixel = %#v, want letterbox transparency", leftEdge)
 			}
 		})
 	}
