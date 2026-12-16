@@ -797,3 +797,11 @@ L506 implementation evidence: `marker_test.go` now includes `TestRenderMarkerMid
 
 
 L506 implementation update: `rounded_rect.go` adds `roundedRectMarkerVertices`; `engine.go` now sends semantic rounded-rectangle vertices to Marker placement instead of the flattened paint outline. This prevents `marker-mid` at rasterization-only curve samples. Evidence: existing `TestRenderRoundedRectMarkerMidMatchesEquivalentCubicPath` plus new L506 regressions in `marker_test.go`. CSS cascade specificity/`!important` and single-cubic marker-mid regressions are also authored in `marker_test.go`. Status: implementation and tests authored, runtime unverified. Next gap: circle/ellipse semantic marker-mid vertices; execute focused and full Go tests and compare with an independent SVG renderer.
+
+
+## L507 — Circle/ellipse marker semantic vertices
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Circle/ellipse marker vertices versus adaptive raster tessellation | Planned | `engine.go` circle/ellipse branch; consolidated `marker_test.go` | Establish SVG equivalent-path segmentation, add implicit-vs-explicit path parity and prevent tessellation-only mid markers |
+| Circle/ellipse marker-start/mid/end orientation and closed seam | Planned | Existing `TestRenderClosedBasicShapeMarkerEndUsesStartSeam` | Extend to semantic vertex parity and orient modes; run focused tests/reference renderer |
