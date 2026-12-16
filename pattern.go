@@ -1246,7 +1246,12 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 					if resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, inheritedUseStyles, raw, 0); valid { raw = resolved } else { raw = "" }
 					if ref := parseGradientReference(raw); ref != "" {
 						if definitions[ref] != nil {
-							if building[ref] {
+							// A previously built Pattern still consumes one reference
+							// frame from this caller. Do not let definition order bypass
+							// the active document-reference depth limit.
+							if !canEnterPatternDependencyDepth(dependencyDepth) {
+								depthLimited[id] = true
+							} else if building[ref] {
 								cyclic[ref] = true
 								cyclicDependency = true
 							} else {
