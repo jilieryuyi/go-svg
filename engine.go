@@ -4560,6 +4560,9 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		if !drawVisible { break }
 		x:=number(n.attrs["x"],0);y:=number(n.attrs["y"],0);w:=number(n.attrs["width"],0);h:=number(n.attrs["height"],0)
 		if w<0||h<0{return errors.New("negative rectangle dimensions")}
+		// SVG rectangles with a zero width or height are non-rendering
+		// geometry; they must not paint stroke or vertex markers.
+		if w == 0 || h == 0 { break }
 		rx,hasRX:=n.attrs["rx"];ry,hasRY:=n.attrs["ry"]
 		radiusX,radiusY:=number(rx,0),number(ry,0)
 		if hasRX&&!hasRY{radiusY=radiusX};if hasRY&&!hasRX{radiusX=radiusY}
@@ -4576,6 +4579,9 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		cx:=number(n.attrs["cx"],0);cy:=number(n.attrs["cy"],0);rx:=number(n.attrs["r"],0);ry:=rx
 		if n.name=="ellipse"{rx=number(n.attrs["rx"],0);ry=number(n.attrs["ry"],0)}
 		if rx<0||ry<0{return errors.New("negative ellipse radius")}
+		// A circle/ellipse with a zero used radius is disabled by SVG and
+		// must not emit marker artwork at its degenerate centerline.
+		if rx == 0 || ry == 0 { break }
 		local:=ellipseFloatPolygon(cx,cy,rx,ry,identity(),adaptiveEllipseSegments(rx,ry,m))
 		fillShape(dst,[][]pathPoint{local},s,m,gradients,patterns,floatBounds{minX:cx-rx,minY:cy-ry,maxX:cx+rx,maxY:cy+ry,valid:true})
 		renderStrokePaint(dst,local,true,s,m,gradients,patterns)
