@@ -8270,3 +8270,35 @@ func TestTransformedUseAncestorPreservesNestedMarkerHostClip(t *testing.T) {
 		t.Fatalf("marker pixel outside transformed use ancestor clip = %#v, want transparent", outside)
 	}
 }
+
+// L149 — a mask on the marker host applies to marker paint, not only to the host geometry.
+func TestHostMaskRestrictsMarkerPaint(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="6">
+		<defs>
+			<mask id="host-marker-mask" maskUnits="userSpaceOnUse"
+				maskContentUnits="userSpaceOnUse" x="0" y="0" width="5" height="6"
+				mask-type="alpha">
+				<rect x="0" y="0" width="5" height="6" fill="white"/>
+			</mask>
+			<marker id="host-masked-marker" markerUnits="userSpaceOnUse"
+				markerWidth="4" markerHeight="2" viewBox="0 0 4 2"
+				preserveAspectRatio="none" refX="0" refY="0" orient="0">
+				<rect width="4" height="2" fill="red"/>
+			</marker>
+		</defs>
+		<path d="M3 3 L3 3" fill="none" stroke="none"
+			mask="url(#host-marker-mask)" marker-end="url(#host-masked-marker)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 10, Height: 6})
+	if err != nil {
+		t.Fatalf("Render(host mask on Marker host): %v", err)
+	}
+	inside := color.NRGBAModel.Convert(img.At(4, 3)).(color.NRGBA)
+	if inside.R < 240 || inside.G > 20 || inside.B > 20 || inside.A < 240 {
+		t.Fatalf("marker pixel inside host mask = %#v, want opaque red", inside)
+	}
+	outside := color.NRGBAModel.Convert(img.At(6, 3)).(color.NRGBA)
+	if outside.A != 0 {
+		t.Fatalf("marker pixel outside host mask region = %#v, want transparent", outside)
+	}
+}
