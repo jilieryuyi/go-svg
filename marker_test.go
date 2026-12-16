@@ -10075,3 +10075,29 @@ func TestMarkerOrientationMatchesExpandedRepeatedLineGroups(t *testing.T) {
 		})
 	}
 }
+
+
+// L602: Marker uses the shared use-reference stack and must release its
+// render-wide scope counter after the marker viewport has been composited.
+func TestMarkerReferenceScopeAccountingRestoresBudget(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="4" height="2" viewBox="0 0 4 2">
+		<defs><marker id="budget-marker" markerUnits="userSpaceOnUse" markerWidth="1" markerHeight="1" refX="0" refY="0" orient="auto" viewBox="0 0 1 1"><rect width="1" height="1" fill="blue"/></marker></defs>
+		<path d="M1 1 L3 1" fill="none" stroke="red" marker-start="url(#budget-marker)"/>
+	</svg>`)
+	root, err := parseSVG(bytes.NewReader(source))
+	if err != nil {
+		t.Fatalf("parseSVG() marker scope fixture: %v", err)
+	}
+	budget := &temporarySurfaceBudget{}
+	dst := image.NewRGBA(image.Rect(0, 0, 4, 2))
+	if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
+		t.Fatalf("renderTreeWithBudget() marker scope fixture: %v", err)
+	}
+	if got := dst.RGBAAt(1, 1); got.B < 200 || got.A < 200 {
+		t.Fatalf("Marker output = %#v, want visible blue marker pixel", got)
+	}
+	if budget.activeReferenceScopes != 0 || len(budget.maskStack) != 0 || len(budget.filterStack) != 0 || budget.usedPixels != 0 {
+		t.Fatalf("Marker render leaked reference budget state: scopes=%d masks=%v filters=%v pixels=%d",
+			budget.activeReferenceScopes, budget.maskStack, budget.filterStack, budget.usedPixels)
+	}
+}
