@@ -2349,3 +2349,43 @@ func TestArcMarkerRenderingCoversAllLargeArcAndSweepFlagPairs(t *testing.T) {
 		}
 	}
 }
+
+// L449 — compact and separated SVG arc flags must render identical Markers.
+func TestArcMarkerCompactFlagsRenderLikeSeparatedFlags(t *testing.T) {
+	render := func(pathData string) []byte {
+		t.Helper()
+		src := []byte(fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="52" viewBox="0 0 64 52">
+			<defs>
+				<marker id="tip" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10"
+					viewBox="0 0 10 10" refX="0" refY="5" orient="auto">
+					<path d="M0 0 L10 5 L0 10 Z" fill="red"/>
+				</marker>
+			</defs>
+			<path d="%s" fill="none" stroke="none" marker-end="url(#tip)"/>
+		</svg>`, pathData))
+		img, err := Render(src, Options{Width: 64, Height: 52})
+		if err != nil {
+			t.Fatalf("Render(path=%q): %v", pathData, err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+
+	tests := []struct {
+		name, compact, separated string
+	}{
+		{name: "small sweep", compact: "M12 18 A22 13 35 0148 32", separated: "M12 18 A22 13 35 0 1 48 32"},
+		{name: "small reverse sweep", compact: "M12 18 A22 13 35 0048 32", separated: "M12 18 A22 13 35 0 0 48 32"},
+		{name: "large sweep", compact: "M12 18 A22 13 35 1148 32", separated: "M12 18 A22 13 35 1 1 48 32"},
+		{name: "large reverse sweep", compact: "M12 18 A22 13 35 1048 32", separated: "M12 18 A22 13 35 1 0 48 32"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := render(tc.compact)
+			want := render(tc.separated)
+			if !bytes.Equal(got, want) {
+				t.Fatalf("compact arc flags changed rendered marker output\ncompact: %q\nseparated: %q",
+					tc.compact, tc.separated)
+			}
+		})
+	}
+}
