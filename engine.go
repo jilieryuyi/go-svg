@@ -4883,6 +4883,7 @@ func computedPreserveAspectRatio(n *svgNode) (string, error) {
 	if decoded, valid := decodeCSSPropertyName(keyword); valid {
 		keyword = decoded
 	}
+	keyword = lowerASCII(keyword)
 	switch keyword {
 	case "", "initial", "unset", "revert":
 		return initial, nil
