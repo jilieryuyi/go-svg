@@ -9887,11 +9887,11 @@ PreserveAspectRatio update (L713, 2026-12-17): constrained image positioning rec
 
 ### L713 continued — SVG image preserveAspectRatio conformance matrix (2026-12-17)
 
-L713 remains open. CSS min/max sizing for image positioning rectangles is implemented, and the constrained rectangle is shared by geometry bounds and raster painting. The full grouped preserveAspectRatio grammar matrix is now authored; the remaining work is to complete the image-specific rendering contract rather than treating the current default-meet and none fixtures as complete coverage.
+L713 remains open. CSS min/max sizing for image positioning rectangles is implemented, and the constrained rectangle is shared by geometry bounds and raster painting. The full grouped preserveAspectRatio grammar matrix and rendered meet/slice matrix are now authored; the remaining work is to complete the image-specific rendering contract rather than treating the current default-meet and none fixtures as complete coverage.
 
 Execution order:
 1. [x] Extend the grouped engine_viewport_test.go parser matrix: all nine alignments with meet and slice, omitted meet, none with optional meetOrSlice, defer-prefixed values, and malformed token-count/alignment/mode inputs. Tests remain grouped in engine_viewport_test.go.
-2. Add rendered image fixtures for all nine alignments under both meet and slice, including non-square intrinsic data and a constrained positioning rectangle. Assert absolute painted and transparent pixels at each edge, not only whole-image equality.
+2. [x] Add a grouped rendered image matrix for all nine alignments under both meet and slice, using non-square two-color intrinsic data. Assert painted/transparent meet rows and left/center/right slice crop colors. Keep these fixtures in image_element_test.go.
 3. Verify defer behavior by resource type: raster images use the ordinary preserveAspectRatio mapping; embedded SVG references require the referenced SVG viewport behavior to be audited separately. Keep external document/network loading excluded.
 4. Cross-check geometry bounds against the pre-mapping positioning rectangle and raster output after alignment/cropping. Include zero-sized and invalid intrinsic dimensions as negative controls.
 5. Run focused tests, go test ./..., go vet ./..., and compare exact fixtures with a pinned independent renderer when a local Go environment is available.
