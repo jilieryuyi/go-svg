@@ -3679,3 +3679,12 @@ Added `TestUseWidthAndHeightDoNotResizeReferencedGraphicsElement`. The reference
 Inspection confirms that production overrides width/height only for a referenced `symbol` cloned as `svg`; ordinary graphics targets are rendered directly. No production change was needed. The test is committed but not executed.
 
 Next: cover nested `<use>` targets and dimension propagation through use chains.
+
+
+### L293 — nested use and symbol viewport inheritance (2026-12-16)
+
+Added `TestNestedUsePreservesInnerSymbolViewportAndIgnoresOuterDimensions`. The outer use references a use element stored in defs; that inner use references a symbol with its own viewport. The inner use's x/y and width/height establish the symbol instance, while the outer use contributes only its x/y translation. Outer width/height are ignored because the referenced use element does not establish a viewport. This matches SVG 2's use sizing rule.
+
+No production change was required by the inspected dispatch path. Test committed, not executed.
+
+Next: test percentage dimensions and transform composition across nested use instances.
