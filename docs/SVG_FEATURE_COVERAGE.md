@@ -495,3 +495,14 @@ These tests protect existing tokenizer behavior; they do not establish complete 
 | Both radii negative | Implementation + regression added; unverified | Same grouped test | Execute Go tests and renderer comparison |
 
 Normative basis: SVG 1.1 Appendix F.6.2 and SVG 2 §9.5.1. This is a targeted arc-parameter correction, not complete Path conformance.
+
+
+## L417 — Zero-length subpath line caps
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Zero-length subpath with butt cap | Regression added; unverified | TestSVGZeroLengthSubpathLineCapRendering | Execute tests; closed subpath case |
+| Zero-length subpath with round cap | Implementation + regression added; unverified | affineStrokeSolid all-zero branch paints disk | Execute tests; transformed/paint-server cases |
+| Zero-length subpath with square cap | Implementation + regression added; unverified | affineStrokeSolid all-zero branch paints centered square | Execute tests; tangent from adjacent non-zero segments |
+
+Normative basis: SVG 2 §9.4 and §9.5.3. This slice addresses wholly zero-length subpaths only; it does not establish complete zero-length segment, marker, or stroke conformance.
