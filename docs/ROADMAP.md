@@ -5643,3 +5643,14 @@ Next: extend render-level cases to SVG 2 paint fallback when a paint server is u
 Added `url_reference_paint_fallback_render_test.go`. The test checks visible fallback output for missing local and unsupported external paint servers, plus a quoted/case-insensitive URL with a green fallback. This complements the parser-level fallback cases and the Gradient/Pattern URL integration fixtures.
 
 The implementation intentionally does not fetch external documents; an explicit fallback is used when the referenced paint server cannot be resolved. These tests are committed but not executed. Next: cover fallback token grammar boundaries (including `none`, malformed trailing paint, and CSS-wide keywords where applicable), then expand malformed and wrong-target reference tests for all resource-bearing attributes.
+
+
+### CSS URL tokenizer — escaped newline edge cases
+
+Refined the shared CSS URL tokenizer for CSS string continuations and hexadecimal escape terminators:
+
+- Quoted URL strings remove escaped LF, CR, CRLF, and form-feed newlines.
+- A CRLF sequence following a hexadecimal escape is consumed as one optional whitespace terminator.
+- Added focused parser regressions for LF and CRLF continuations and a CRLF-terminated hex escape.
+
+The change is committed directly to `main`. It is a targeted CSS Syntax correction, not full CSS tokenizer conformance. Tests remain unexecuted locally. Next: validate the new cases against browser/CSS Syntax reference behavior and continue malformed URL plus SVG 2 fallback boundary coverage.
