@@ -6196,3 +6196,59 @@ func TestMarkerAutoOrientationPreservesContextPatternPaint(t *testing.T) {
 		})
 	}
 }
+
+// L532 — Pattern child geometry that crosses tile edges must remain clipped
+// after an auto-oriented Marker rotates the Pattern and Marker viewport axes.
+func TestMarkerAutoOrientationClipsPatternTilesAtViewportCorners(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="24">
+		<defs>
+			<pattern id="rotated-edge-pattern" patternUnits="userSpaceOnUse"
+				patternContentUnits="userSpaceOnUse" x="0" y="0" width="4" height="4">
+				<rect x="3" y="1" width="3" height="2" fill="red"/>
+			</pattern>
+			<marker id="rotated-edge-marker" markerUnits="userSpaceOnUse"
+				markerWidth="8" markerHeight="8" viewBox="0 0 8 8"
+				refX="0" refY="4" orient="auto">
+				<rect x="-4" y="-4" width="16" height="16" fill="context-fill"/>
+			</marker>
+		</defs>
+		<path d="M4 8 H8" fill="url(#rotated-edge-pattern)" stroke="none"
+			marker-end="url(#rotated-edge-marker)"/>
+		<path d="M20 4 V8" fill="url(#rotated-edge-pattern)" stroke="none"
+			marker-end="url(#rotated-edge-marker)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 32, Height: 24})
+	if err != nil {
+		t.Fatalf("Render(rotated Marker Pattern tile clipping): %v", err)
+	}
+
+	red := color.NRGBA{R: 255, A: 255}
+	transparent := color.NRGBA{}
+	for _, sample := range []struct {
+		name string
+		x, y int
+		want color.NRGBA
+	}{
+		// Horizontal Marker: local Pattern x=3 is retained; x=4 is the
+		// transparent beginning of the next tile after the rotated viewport.
+		{"horizontal retained tile edge", 11, 5, red},
+		{"horizontal next-tile gap", 12, 5, transparent},
+		// The vertical host rotates the same local samples by 90 degrees.
+		{"vertical retained tile edge", 23, 11, red},
+		{"vertical next-tile gap", 23, 12, transparent},
+	} {
+		if got := color.NRGBAModel.Convert(img.At(sample.x, sample.y)).(color.NRGBA); got != sample.want {
+			t.Errorf("%s at (%d,%d): got %#v, want %#v", sample.name, sample.x, sample.y, got, sample.want)
+		}
+	}
+
+	// The overhanging Marker child must not escape either rotated Marker
+	// viewport, even though its Pattern child itself extends beyond each tile.
+	for _, sample := range []struct{ x, y int }{
+		{7, 5}, {16, 5}, {19, 11}, {24, 11},
+	} {
+		if got := color.NRGBAModel.Convert(img.At(sample.x, sample.y)).(color.NRGBA); got.A != 0 {
+			t.Errorf("rotated Marker content escaped its viewport at (%d,%d): %#v", sample.x, sample.y, got)
+		}
+	}
+}
