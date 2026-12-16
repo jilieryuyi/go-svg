@@ -3270,3 +3270,6 @@ Filter dependency-analysis follow-up (2026-12-16): added `TestSVGFilterRequiredP
 
 
 Filter dependency-analysis follow-up (2026-12-16): added `TestSVGFilterRequiredPrimitiveInputRegionsClippedPropagatesDisplacementThroughMerge` in the existing `filter_test.go`. It verifies a merge consuming a named `feDisplacementMap` output and a second producer, with distinct reverse requirements for the expanded primary source and output-sized secondary displacement map. This is source-level regression coverage only; it does not establish runtime acceptance or a numeric SVG conformance percentage.
+
+
+Filter dependency-analysis follow-up (2026-12-16): added `TestSVGFilterRequiredPrimitiveInputRegionsClippedPropagatesAcrossNestedMerges` in the existing `filter_test.go`. It checks reverse region propagation through an outer `feMerge`, an inner named `feMerge` result, and both leaf inputs. This is source-level regression coverage only; it does not establish runtime acceptance or a numeric SVG conformance percentage.
