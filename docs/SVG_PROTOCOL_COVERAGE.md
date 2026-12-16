@@ -2665,3 +2665,9 @@ Added namespace-aware type and attribute selector resolution from @namespace dec
 Rule block boundaries now account for nested braces, quoted strings, and escapes. Unsupported block at-rules are skipped as complete blocks, avoiding accidental parsing of nested declarations as top-level rules. Tests remain grouped in color_test.go.
 
 Implementation/test source is committed; runtime validation is pending.
+
+### L392 — CSS at-rule handling
+
+Stylesheet parser now skips @import/@charset statements before namespace declarations and safely skips unsupported statement/block at-rules as complete units. Added regression coverage ensuring subsequent ordinary rules are still parsed and conditional nested declarations are not applied. Tests remain in color_test.go.
+
+Runtime validation remains pending.
