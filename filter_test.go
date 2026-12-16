@@ -5183,3 +5183,634 @@ func TestDisplacementMapTransparentMapUsesZeroColorChannels(t *testing.T) {
 		t.Fatalf("transparent-map sample = %#v, want %#v", got, want)
 	}
 }
+
+// Consolidated from filter_primitive_region_family_matrix_test.go
+func TestFilterPrimitiveInputRegionInputIndependentFamiliesUseFilterRegion(t *testing.T) {
+	filterRegion := image.Rect(0, 0, 30, 24)
+	currentRegion := image.Rect(4, 5, 8, 9)
+	namedRegion := image.Rect(18, 12, 22, 16)
+	named := map[string]image.Rectangle{
+		"named": namedRegion,
+		"SourceGraphic": filterRegion,
+	}
+	for _, name := range []string{"feFlood", "feImage", "feTurbulence", "feTile"} {
+		t.Run(name, func(t *testing.T) {
+			primitive := &svgNode{
+				name: name,
+				attrs: map[string]string{
+					"in":  "named",
+					"in2": "SourceGraphic",
+				},
+			}
+			got := filterPrimitiveInputRegion(primitive, currentRegion, filterRegion, named)
+			if got != filterRegion {
+				t.Fatalf("%s default region = %v, want complete filter region %v", name, got, filterRegion)
+			}
+		})
+	}
+}
+
+func TestFilterPrimitiveInputRegionDualInputFamilies(t *testing.T) {
+	filterRegion := image.Rect(0, 0, 30, 24)
+	currentRegion := image.Rect(2, 3, 6, 7)
+	first := image.Rect(10, 4, 13, 8)
+	second := image.Rect(20, 14, 25, 18)
+	named := map[string]image.Rectangle{
+		"first": first,
+		"second": second,
+	}
+	tests := []struct {
+		name string
+		attrs map[string]string
+		want image.Rectangle
+	}{
+		{name: "both explicit", attrs: map[string]string{"in": "first", "in2": "second"}, want: first.Union(second)},
+		{name: "first omitted", attrs: map[string]string{"in2": "second"}, want: currentRegion.Union(second)},
+		{name: "second omitted", attrs: map[string]string{"in": "first"}, want: first.Union(currentRegion)},
+		{name: "both omitted", attrs: map[string]string{}, want: currentRegion},
+	}
+	for _, primitiveName := range []string{"feBlend", "feComposite", "feDisplacementMap"} {
+		for _, tc := range tests {
+			t.Run(primitiveName+"/"+tc.name, func(t *testing.T) {
+				primitive := &svgNode{name: primitiveName, attrs: tc.attrs}
+				got := filterPrimitiveInputRegion(primitive, currentRegion, filterRegion, named)
+				if got != tc.want {
+					t.Fatalf("%s region = %v, want %v", primitiveName, got, tc.want)
+				}
+			})
+		}
+	}
+}
+
+// Consolidated from filter_single_input_primitive_region_matrix_test.go
+func TestFilterPrimitiveInputRegionIgnoresIn2AcrossSingleInputPrimitives(t *testing.T) {
+	filterRegion := image.Rect(0, 0, 20, 20)
+	currentRegion := image.Rect(2, 3, 18, 17)
+	narrow := image.Rect(6, 7, 9, 11)
+	named := map[string]image.Rectangle{
+		"narrow": narrow,
+		"SourceGraphic": filterRegion,
+	}
+	singleInputPrimitives := []string{
+		"feGaussianBlur",
+		"feColorMatrix",
+		"feComponentTransfer",
+		"feConvolveMatrix",
+		"feMorphology",
+		"feOffset",
+		"feDropShadow",
+		"feDiffuseLighting",
+		"feSpecularLighting",
+	}
+	for _, name := range singleInputPrimitives {
+		t.Run(name, func(t *testing.T) {
+			primitive := &svgNode{
+				name: name,
+				attrs: map[string]string{
+					"in":  "narrow",
+					"in2": "SourceGraphic",
+				},
+			}
+			got := filterPrimitiveInputRegion(primitive, currentRegion, filterRegion, named)
+			if got != narrow {
+				t.Fatalf("%s input region = %v, want %v; in2 is not part of this primitive's input model", name, got, narrow)
+			}
+		})
+	}
+}
+
+func TestFilterPrimitiveInputRegionOmittedSingleInputUsesCurrent(t *testing.T) {
+	filterRegion := image.Rect(0, 0, 20, 20)
+	currentRegion := image.Rect(2, 3, 18, 17)
+	for _, name := range []string{"feGaussianBlur", "feColorMatrix", "feComponentTransfer", "feConvolveMatrix", "feMorphology", "feOffset", "feDropShadow", "feDiffuseLighting", "feSpecularLighting"} {
+		t.Run(name, func(t *testing.T) {
+			got := filterPrimitiveInputRegion(&svgNode{name: name}, currentRegion, filterRegion, nil)
+			if got != currentRegion {
+				t.Fatalf("%s omitted-input region = %v, want CURRENT %v", name, got, currentRegion)
+			}
+		})
+	}
+}
+
+// Consolidated from filter_primitive_input_subregion_test.go
+func TestFilterPrimitiveInputRegionUsesNamedResultSubregion(t *testing.T) {
+	filterRegion := image.Rect(0, 0, 100, 80)
+	named := map[string]image.Rectangle{
+		"small": image.Rect(12, 14, 32, 34),
+	}
+	primitive := &svgNode{name: "feGaussianBlur", attrs: map[string]string{"in": "small"}}
+	got := filterPrimitiveInputRegion(primitive, image.Rect(1, 2, 3, 4), filterRegion, named)
+	want := image.Rect(12, 14, 32, 34)
+	if got != want {
+		t.Fatalf("input subregion = %v, want %v", got, want)
+	}
+}
+
+func TestFilterPrimitiveInputRegionUnionsTwoNamedInputs(t *testing.T) {
+	filterRegion := image.Rect(0, 0, 100, 80)
+	named := map[string]image.Rectangle{
+		"left":  image.Rect(10, 12, 30, 32),
+		"right": image.Rect(40, 20, 60, 45),
+	}
+	primitive := &svgNode{
+		name: "feBlend",
+		attrs: map[string]string{"in": "left", "in2": "right"},
+	}
+	got := filterPrimitiveInputRegion(primitive, image.Rect(1, 2, 3, 4), filterRegion, named)
+	want := image.Rect(10, 12, 60, 45)
+	if got != want {
+		t.Fatalf("union input subregion = %v, want %v", got, want)
+	}
+}
+
+func TestFilterPrimitiveInputRegionStandardInputUsesFilterRegion(t *testing.T) {
+	filterRegion := image.Rect(3, 4, 93, 74)
+	primitive := &svgNode{name: "feGaussianBlur", attrs: map[string]string{"in": "SourceAlpha"}}
+	got := filterPrimitiveInputRegion(primitive, image.Rect(20, 20, 30, 30), filterRegion, nil)
+	if got != filterRegion {
+		t.Fatalf("standard input subregion = %v, want %v", got, filterRegion)
+	}
+}
+
+func TestFilterPrimitiveInputRegionFeTileUsesFilterRegion(t *testing.T) {
+	filterRegion := image.Rect(3, 4, 93, 74)
+	primitive := &svgNode{name: "feTile", attrs: map[string]string{"in": "small"}}
+	got := filterPrimitiveInputRegion(primitive, image.Rect(20, 20, 30, 30), filterRegion, map[string]image.Rectangle{
+		"small": image.Rect(20, 20, 30, 30),
+	})
+	if got != filterRegion {
+		t.Fatalf("feTile default subregion = %v, want %v", got, filterRegion)
+	}
+}
+
+func TestFilterPrimitiveInputRegionInputIndependentUsesFilterRegion(t *testing.T) {
+	filterRegion := image.Rect(3, 4, 93, 74)
+	primitive := &svgNode{name: "feFlood"}
+	got := filterPrimitiveInputRegion(primitive, image.Rect(20, 20, 30, 30), filterRegion, nil)
+	if got != filterRegion {
+		t.Fatalf("input-independent subregion = %v, want %v", got, filterRegion)
+	}
+}
+
+func TestFilterPrimitiveInputRegionFeMergeIncludesImplicitCurrentInput(t *testing.T) {
+	filterRegion := image.Rect(0, 0, 100, 80)
+	current := image.Rect(10, 10, 25, 25)
+	named := map[string]image.Rectangle{"other": image.Rect(40, 30, 60, 50)}
+	primitive := &svgNode{
+		name: "feMerge",
+		children: []*svgNode{
+			{name: "feMergeNode"},
+			{name: "feMergeNode", attrs: map[string]string{"in": "other"}},
+		},
+	}
+	got := filterPrimitiveInputRegion(primitive, current, filterRegion, named)
+	want := image.Rect(10, 10, 60, 50)
+	if got != want {
+		t.Fatalf("feMerge input union = %v, want %v", got, want)
+	}
+}
+
+func TestFilterPrimitiveInputRegionUnionsImplicitCurrentAndNamedSecondInput(t *testing.T) {
+	filterRegion := image.Rect(0, 0, 100, 80)
+	current := image.Rect(8, 12, 28, 32)
+	named := map[string]image.Rectangle{
+		"second": image.Rect(42, 18, 62, 48),
+	}
+	for _, name := range []string{"feBlend", "feComposite", "feDisplacementMap"} {
+		t.Run(name, func(t *testing.T) {
+			primitive := &svgNode{name: name, attrs: map[string]string{"in2": "second"}}
+			got := filterPrimitiveInputRegion(primitive, current, filterRegion, named)
+			want := image.Rect(8, 12, 62, 48)
+			if got != want {
+				t.Fatalf("input subregion = %v, want union %v", got, want)
+			}
+		})
+	}
+}
+
+func TestFilterPrimitiveInputRegionClipsImplicitAndNamedUnionToFilter(t *testing.T) {
+	filterRegion := image.Rect(20, 10, 70, 60)
+	current := image.Rect(5, 15, 35, 40)
+	named := map[string]image.Rectangle{"second": image.Rect(60, 45, 90, 75)}
+	primitive := &svgNode{name: "feBlend", attrs: map[string]string{"in2": "second"}}
+	got := filterPrimitiveInputRegion(primitive, current, filterRegion, named)
+	want := image.Rect(20, 15, 70, 60)
+	if got != want {
+		t.Fatalf("clipped input subregion = %v, want %v", got, want)
+	}
+}
+
+func TestFilterPrimitiveInputRegionIgnoresIn2ForSingleInputPrimitive(t *testing.T) {
+	filterRegion := image.Rect(0, 0, 100, 80)
+	current := image.Rect(10, 12, 30, 32)
+	named := map[string]image.Rectangle{"unrelated": image.Rect(60, 40, 90, 70)}
+	primitive := &svgNode{name: "feGaussianBlur", attrs: map[string]string{"in2": "unrelated"}}
+	got := filterPrimitiveInputRegion(primitive, current, filterRegion, named)
+	if got != current {
+		t.Fatalf("single-input primitive subregion = %v, want current input %v", got, current)
+	}
+}
+
+func TestFilterPrimitiveInputRegionStandardInputsForceFullFilterRegion(t *testing.T) {
+ filterRegion := image.Rect(7, 9, 107, 89)
+ current := image.Rect(12, 14, 22, 24)
+ named := map[string]image.Rectangle{"small": image.Rect(40, 30, 50, 40)}
+ for _, standard := range []string{"SourceGraphic", "SourceAlpha", "BackgroundImage", "BackgroundAlpha", "FillPaint", "StrokePaint"} {
+  t.Run(standard, func(t *testing.T) {
+   primitive := &svgNode{name: "feBlend", attrs: map[string]string{"in": standard, "in2": "small"}}
+   got := filterPrimitiveInputRegion(primitive, current, filterRegion, named)
+   if got != filterRegion {
+    t.Fatalf("standard input union = %v, want full filter region %v", got, filterRegion)
+   }
+  })
+ }
+}
+
+// Consolidated from filter_primitive_input_subregion_render_test.go
+func TestSVGFilterMergePreservesMultipleNamedInputSubregions(t *testing.T) {
+ source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="5">
+  <defs>
+   <filter id="merge" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="5" primitiveUnits="userSpaceOnUse">
+    <feFlood flood-color="red" x="1" y="1" width="2" height="2" result="left"/>
+    <feFlood flood-color="blue" x="5" y="1" width="2" height="2" result="right"/>
+    <feMerge>
+     <feMergeNode in="left"/>
+     <feMergeNode in="right"/>
+    </feMerge>
+   </filter>
+  </defs>
+  <rect width="8" height="5" fill="green" filter="url(#merge)"/>
+ </svg>`
+ img, err := Render([]byte(source), Options{Width: 8, Height: 5})
+ if err != nil { t.Fatalf("Render() error = %v", err) }
+ for y := 0; y < 5; y++ {
+  for x := 0; x < 8; x++ {
+   got := img.RGBAAt(x, y)
+   left := x >= 1 && x < 3 && y >= 1 && y < 3
+   right := x >= 5 && x < 7 && y >= 1 && y < 3
+   if left {
+    if got.R < 240 || got.B > 15 || got.A < 240 { t.Errorf("left pixel (%d,%d) = %#v, want opaque red", x,y,got) }
+   } else if right {
+    if got.B < 240 || got.R > 15 || got.A < 240 { t.Errorf("right pixel (%d,%d) = %#v, want opaque blue", x,y,got) }
+   } else if got.A != 0 { t.Errorf("outside merge union (%d,%d) = %#v, want transparent",x,y,got) }
+  }
+ }
+}
+
+func TestSVGFilterMergePreservesImplicitCurrentAndNamedInputSubregions(t *testing.T) {
+ source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="5">
+  <defs>
+   <filter id="merge" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="5" primitiveUnits="userSpaceOnUse">
+    <feFlood flood-color="red" x="1" y="1" width="2" height="2" result="left"/>
+    <feFlood flood-color="blue" x="5" y="1" width="2" height="2"/>
+    <feMerge>
+     <feMergeNode/>
+     <feMergeNode in="left"/>
+    </feMerge>
+   </filter>
+  </defs>
+  <rect width="8" height="5" fill="green" filter="url(#merge)"/>
+ </svg>`
+ img, err := Render([]byte(source), Options{Width: 8, Height: 5})
+ if err != nil { t.Fatalf("Render() error = %v", err) }
+ for y := 0; y < 5; y++ {
+  for x := 0; x < 8; x++ {
+   got := img.RGBAAt(x, y)
+   left := x >= 1 && x < 3 && y >= 1 && y < 3
+   current := x >= 5 && x < 7 && y >= 1 && y < 3
+   if left {
+    if got.R < 240 || got.B > 15 || got.A < 240 { t.Errorf("named input pixel (%d,%d) = %#v, want opaque red", x,y,got) }
+   } else if current {
+    if got.B < 240 || got.R > 15 || got.A < 240 { t.Errorf("implicit current pixel (%d,%d) = %#v, want opaque blue", x,y,got) }
+   } else if got.A != 0 { t.Errorf("outside merge union (%d,%d) = %#v, want transparent",x,y,got) }
+  }
+ }
+}
+
+func TestSVGFilterDisplacementMapKeepsBothInputSubregions(t *testing.T) {
+ source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="5">
+  <defs>
+   <filter id="displace" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="5" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+    <feFlood flood-color="red" x="1" y="1" width="2" height="2"/>
+    <feFlood flood-color="white" x="5" y="1" width="2" height="2" result="map"/>
+    <feDisplacementMap in2="map" scale="0"/>
+   </filter>
+  </defs>
+  <rect width="8" height="5" fill="green" filter="url(#displace)"/>
+ </svg>`
+ img, err := Render([]byte(source), Options{Width: 8, Height: 5})
+ if err != nil { t.Fatalf("Render() error = %v", err) }
+ for y := 0; y < 5; y++ {
+  for x := 0; x < 8; x++ {
+   got := img.RGBAAt(x, y)
+   inside := x >= 1 && x < 3 && y >= 1 && y < 3
+   if inside {
+    if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 { t.Errorf("source pixel (%d,%d) = %#v, want opaque red",x,y,got) }
+   } else if got.A != 0 { t.Errorf("pixel outside source output at (%d,%d) = %#v, want transparent",x,y,got) }
+  }
+ }
+}
+
+func TestSVGFilterTileRepeatsExplicitInputPrimitiveSubregion(t *testing.T) {
+ source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="6">
+  <defs>
+   <filter id="tile" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="6" primitiveUnits="userSpaceOnUse">
+    <feFlood flood-color="red" x="1" y="1" width="2" height="2"/>
+    <feTile/>
+   </filter>
+  </defs>
+  <rect width="8" height="6" fill="green" filter="url(#tile)"/>
+ </svg>`
+ img, err := Render([]byte(source), Options{Width: 8, Height: 6})
+ if err != nil { t.Fatalf("Render() error = %v", err) }
+ for y := 0; y < 6; y++ {
+  for x := 0; x < 8; x++ {
+   got := img.RGBAAt(x, y)
+   if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+    t.Errorf("tiled pixel (%d,%d) = %#v, want opaque red", x, y, got)
+   }
+  }
+ }
+}
+
+func TestSVGFilterSourceGraphicIsClippedToFilterRegionBeforeFiltering(t *testing.T) {
+ source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+  <defs>
+   <filter id="clip" filterUnits="userSpaceOnUse" x="2" y="0" width="4" height="4" primitiveUnits="userSpaceOnUse">
+    <feGaussianBlur stdDeviation="1"/>
+   </filter>
+  </defs>
+  <rect x="0" y="1" width="2" height="2" fill="red" filter="url(#clip)"/>
+ </svg>`
+ img, err := Render([]byte(source), Options{Width: 8, Height: 4})
+ if err != nil { t.Fatalf("Render() error = %v", err) }
+ for y := 0; y < 4; y++ {
+  for x := 2; x < 6; x++ {
+   if got := img.RGBAAt(x, y); got.A != 0 {
+    t.Errorf("pixel inside filter region (%d,%d) = %#v, want transparent because source is outside filter region", x, y, got)
+   }
+  }
+ }
+}
+
+func TestSVGFilterSourceAlphaIsDerivedFromClippedSourceGraphic(t *testing.T) {
+ source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+  <defs>
+   <filter id="alpha-clip" filterUnits="userSpaceOnUse" x="2" y="0" width="4" height="4" primitiveUnits="userSpaceOnUse">
+    <feColorMatrix in="SourceAlpha" type="saturate" values="0"/>
+   </filter>
+  </defs>
+  <rect x="0" y="1" width="2" height="2" fill="red" filter="url(#alpha-clip)"/>
+ </svg>`
+ img, err := Render([]byte(source), Options{Width: 8, Height: 4})
+ if err != nil { t.Fatalf("Render() error = %v", err) }
+ for y := 0; y < 4; y++ {
+  for x := 2; x < 6; x++ {
+   if got := img.RGBAAt(x, y); got.A != 0 {
+    t.Errorf("pixel inside filter region (%d,%d) = %#v, want transparent SourceAlpha", x, y, got)
+   }
+  }
+ }
+}
+
+func TestSVGFilterTileUsesExplicitNamedInputSubregion(t *testing.T) {
+ source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+  <defs>
+   <filter id="named-tile" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="4" primitiveUnits="userSpaceOnUse">
+    <feFlood flood-color="red" x="0" y="0" width="2" height="2" result="first"/>
+    <feFlood flood-color="blue" x="4" y="0" width="2" height="2" result="second"/>
+    <feTile in="first"/>
+   </filter>
+  </defs>
+  <rect width="8" height="4" fill="green" filter="url(#named-tile)"/>
+ </svg>`
+ img, err := Render([]byte(source), Options{Width: 8, Height: 4})
+ if err != nil { t.Fatalf("Render() error = %v", err) }
+ for y := 0; y < 4; y++ {
+  for x := 0; x < 8; x++ {
+   got := img.RGBAAt(x, y)
+   if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+    t.Errorf("tiled pixel (%d,%d) = %#v, want opaque red from named first result", x, y, got)
+   }
+  }
+ }
+}
+
+func TestSVGFilterTileUsesLatestDuplicateResultAndSubregion(t *testing.T) {
+ source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+  <defs>
+   <filter id="duplicate-result" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="4" primitiveUnits="userSpaceOnUse">
+    <feFlood flood-color="red" x="0" y="0" width="2" height="2" result="shared"/>
+    <feFlood flood-color="blue" x="4" y="0" width="2" height="2" result="shared"/>
+    <feTile in="shared"/>
+   </filter>
+  </defs>
+  <rect width="8" height="4" fill="green" filter="url(#duplicate-result)"/>
+ </svg>`
+ img, err := Render([]byte(source), Options{Width: 8, Height: 4})
+ if err != nil { t.Fatalf("Render() error = %v", err) }
+ for y := 0; y < 4; y++ {
+  for x := 0; x < 8; x++ {
+   got := img.RGBAAt(x, y)
+   if got.B < 240 || got.R > 15 || got.G > 15 || got.A < 240 {
+    t.Errorf("tiled pixel (%d,%d) = %#v, want opaque blue from latest shared result", x, y, got)
+   }
+  }
+ }
+}
+
+func TestSVGFilterDisplacementMapPartialRegionInheritsBothNamedInputs(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="5">
+		<defs>
+			<filter id="partial-displace" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="5" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+				<feFlood flood-color="red" x="1" y="1" width="2" height="2" result="source"/>
+				<feFlood flood-color="white" x="5" y="3" width="2" height="2" result="map"/>
+				<feDisplacementMap in="source" in2="map" scale="0" x="0"/>
+			</filter>
+		</defs>
+		<rect width="8" height="5" fill="green" filter="url(#partial-displace)"/>
+	</svg>`
+
+	img, err := Render([]byte(source), Options{Width: 8, Height: 5})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for y := 0; y < 5; y++ {
+		for x := 0; x < 8; x++ {
+			got := img.RGBAAt(x, y)
+			insideSource := x >= 1 && x < 3 && y >= 1 && y < 3
+			if insideSource {
+				if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+					t.Errorf("displacement source pixel at (%d,%d) = %#v, want opaque red", x, y, got)
+				}
+			} else if got.A != 0 {
+				t.Errorf("pixel outside named source output at (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
+
+func TestSVGFilterDisplacementMapNonZeroScaleRespectsPartialPrimitiveRegion(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="6" height="4">
+		<defs>
+			<filter id="displace-clip" filterUnits="userSpaceOnUse" x="0" y="0" width="6" height="4" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+				<feFlood flood-color="red" x="2" y="1" width="2" height="2" result="source"/>
+				<feFlood flood-color="white" x="2" y="1" width="2" height="2" result="map"/>
+				<feDisplacementMap in="source" in2="map" scale="2" x="2" width="1"/>
+			</filter>
+		</defs>
+		<rect width="6" height="4" fill="green" filter="url(#displace-clip)"/>
+	</svg>`
+
+	img, err := Render([]byte(source), Options{Width: 6, Height: 4})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for y := 0; y < 4; y++ {
+		for x := 0; x < 6; x++ {
+			got := img.RGBAAt(x, y)
+			if x == 2 && y >= 1 && y < 3 {
+				if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+					t.Errorf("displaced pixel at (%d,%d) = %#v, want opaque red sampled one pixel to the right", x, y, got)
+				}
+			} else if got.A != 0 {
+				t.Errorf("pixel outside narrow displacement primitive region at (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
+
+func TestDisplacementMapTreatsTransparentMapPixelsAsZeroChannels(t *testing.T) {
+	source := image.NewRGBA(image.Rect(0, 0, 4, 1))
+	source.SetRGBA(1, 0, color.RGBA{R: 255, A: 255})
+
+	tests := []struct {
+		name     string
+		mapImage *image.RGBA
+	}{
+		{name: "transparent pixel inside map bounds", mapImage: image.NewRGBA(image.Rect(0, 0, 4, 1))},
+		{name: "pixel outside map bounds", mapImage: image.NewRGBA(image.Rect(0, 0, 2, 1))},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dst := image.NewRGBA(image.Rect(0, 0, 4, 1))
+			displacementMapRGBA(dst, source, tt.mapImage, 2, 0, 1)
+			got := dst.RGBAAt(2, 0)
+			if got.R != 255 || got.G != 0 || got.B != 0 || got.A != 255 {
+				t.Fatalf("displaced pixel = %#v, want opaque red sampled one pixel to the left", got)
+			}
+			for x := 0; x < 4; x++ {
+				if x == 2 {
+					continue
+				}
+				if got := dst.RGBAAt(x, 0); got.A != 0 {
+					t.Errorf("unexpected output at x=%d: %#v, want transparent", x, got)
+				}
+			}
+		})
+	}
+}
+
+func TestDisplacementMapSupportsEachChannelSelector(t *testing.T) {
+	tests := []struct {
+		name    string
+		channel int
+		mapped  color.RGBA
+	}{
+		{name: "red", channel: 0, mapped: color.RGBA{R: 0, G: 255, B: 255, A: 255}},
+		{name: "green", channel: 1, mapped: color.RGBA{R: 255, G: 0, B: 255, A: 255}},
+		{name: "blue", channel: 2, mapped: color.RGBA{R: 255, G: 255, B: 0, A: 255}},
+		{name: "alpha", channel: 3, mapped: color.RGBA{R: 0, G: 0, B: 0, A: 0}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			source := image.NewRGBA(image.Rect(0, 0, 4, 3))
+			source.SetRGBA(1, 0, color.RGBA{R: 255, A: 255})
+			mapImage := image.NewRGBA(image.Rect(0, 0, 4, 3))
+			mapImage.SetRGBA(2, 1, tt.mapped)
+			dst := image.NewRGBA(image.Rect(0, 0, 4, 3))
+
+			displacementMapRGBA(dst, source, mapImage, 2, tt.channel, tt.channel)
+
+			got := dst.RGBAAt(2, 1)
+			if got.R != 255 || got.G != 0 || got.B != 0 || got.A != 255 {
+				t.Fatalf("selected %s channel output = %#v, want opaque red sampled at (1,0)", tt.name, got)
+			}
+		})
+	}
+}
+
+func TestDisplacementMapUnpremultipliesSemiTransparentRGBChannels(t *testing.T) {
+	source := image.NewRGBA(image.Rect(0, 0, 4, 3))
+	source.SetRGBA(3, 2, color.RGBA{R: 255, A: 255})
+
+	// image.RGBA stores premultiplied values: this pixel represents opaque
+	// white at 50% alpha. SVG RGB channel selectors must recover 255, not 128.
+	mapImage := image.NewRGBA(image.Rect(0, 0, 4, 3))
+	mapImage.SetRGBA(2, 1, color.RGBA{R: 128, G: 128, B: 128, A: 128})
+	dst := image.NewRGBA(image.Rect(0, 0, 4, 3))
+
+	displacementMapRGBA(dst, source, mapImage, 2, 0, 1)
+
+	got := dst.RGBAAt(2, 1)
+	if got.R != 255 || got.G != 0 || got.B != 0 || got.A != 255 {
+		t.Fatalf("semi-transparent RGB displacement output = %#v, want opaque red sampled at (3,2)", got)
+	}
+}
+
+func TestSampleFilterBilinearUsesTransparentPixelsOutsideNonZeroSourceBounds(t *testing.T) {
+	source := image.NewRGBA(image.Rect(5, 7, 7, 9))
+	source.SetRGBA(5, 7, color.RGBA{R: 255, A: 255})
+
+	tests := []struct {
+		name string
+		x, y float64
+		want uint8
+	}{
+		{name: "half pixel beyond left edge", x: 4.5, y: 7, want: 128},
+		{name: "quarter pixel at top left corner", x: 4.5, y: 6.5, want: 64},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dst := image.NewRGBA(image.Rect(0, 0, 1, 1))
+			sampleFilterBilinear(dst, 0, 0, source, tt.x, tt.y)
+			got := dst.RGBAAt(0, 0)
+			if got.R != tt.want || got.G != 0 || got.B != 0 || got.A != tt.want {
+				t.Fatalf("sample at (%v,%v) = %#v, want premultiplied red with alpha %d", tt.x, tt.y, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestSampleFilterBilinearHandlesFarAndNonFiniteCoordinates(t *testing.T) {
+	source := image.NewRGBA(image.Rect(5, 7, 7, 9))
+	source.SetRGBA(6, 8, color.RGBA{R: 255, A: 255})
+
+	tests := []struct {
+		name string
+		x, y float64
+		want uint8
+	}{
+		{name: "half pixel beyond right edge", x: 6.5, y: 8, want: 128},
+		{name: "half pixel beyond bottom edge", x: 6, y: 8.5, want: 128},
+		{name: "quarter contribution beyond bottom right corner", x: 6.5, y: 8.5, want: 64},
+		{name: "fully beyond right edge", x: 7, y: 8, want: 0},
+		{name: "fully beyond bottom edge", x: 6, y: 9, want: 0},
+		{name: "not a number", x: math.NaN(), y: 8, want: 0},
+		{name: "positive infinity", x: math.Inf(1), y: 8, want: 0},
+		{name: "negative infinity", x: 6, y: math.Inf(-1), want: 0},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dst := image.NewRGBA(image.Rect(0, 0, 1, 1))
+			sampleFilterBilinear(dst, 0, 0, source, tt.x, tt.y)
+			got := dst.RGBAAt(0, 0)
+			if got.R != tt.want || got.G != 0 || got.B != 0 || got.A != tt.want {
+				t.Fatalf("sample at (%v,%v) = %#v, want premultiplied red with alpha %d", tt.x, tt.y, got, tt.want)
+			}
+		})
+	}
+}
