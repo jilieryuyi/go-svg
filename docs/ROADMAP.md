@@ -6523,3 +6523,15 @@ L361 follow-up: added a radial-gradient public-Render linearRGB midpoint case to
 ## Phase L47 — Gradient spread boundaries and transparent-stop interpolation (planned 2026-12-16)
 
 Continue the Gradient module audit with repeat/reflect boundary sampling, decreasing-offset normalization, and duplicate offsets that coincide with spread wrap/reflection points. Add transparent and partially transparent stop cases in both sRGB and linearRGB, including the distinction between interpolating straight RGBA components and compositing the resulting gradient. Derive expected values independently and keep the tests in gradient_test.go. Acceptance requires focused/full Go tests, vet, formatting, and independent renderer comparison.
+
+
+### L363 — Gradient spread and offset boundaries
+
+- Audited existing repeat/reflect period mapping and added tests for exact positive/negative boundaries.
+- Added decreasing-offset normalization coverage and verified the later stop wins at the normalized duplicate boundary.
+- All tests remain grouped in gradient_test.go; no production change and no new test file.
+- Runtime execution, formatting, vet, and independent renderer parity remain outstanding.
+
+## Phase L48 — Transparent gradient stop interpolation and compositing (planned 2026-12-16)
+
+Add independent reference vectors for gradients with fully transparent colored stops, partially transparent stops, and differing stop alpha. Exercise both sRGB and linearRGB and distinguish stop-channel interpolation from the later compositing of the resulting paint onto a destination. Include exact/near stop boundaries and repeat/reflect transitions where they interact with alpha. Keep all cases in gradient_test.go. Do not assume premultiplication or alter interpolation semantics without normative SVG evidence; verify with the SVG 1.1 / SVG 2 text and an independent renderer.
