@@ -5995,3 +5995,12 @@ Extended `use_symbol_geometry_size_override_test.go` with `TestUseSymbolGeometry
 The fixture is authored but unexecuted. It does not establish percentage resolution, zero/negative sizing behavior, CSS geometry-property interaction, or all viewBox alignment combinations. No production behavior change or conformance pass is claimed.
 
 Next: inspect the symbol instantiation sizing path and add percentage and zero-size cases, then execute the focused symbol/use suite when a runnable environment is available.
+
+
+### SVG protocol increment — L282 percentage symbol geometry defaults
+
+Added `TestUseSymbolPercentageGeometryDefaultsResolveAgainstContainingViewport` to `use_symbol_geometry_size_override_test.go`. The symbol declares 50% width and height, is instantiated without explicit use dimensions, and is expected to occupy half of the containing SVG viewport in each axis. Pixel checks cover the expected green region and representative outside points.
+
+This is authored but unexecuted. Percentage reference-basis behavior still needs validation against the engine's viewport propagation and the SVG 2 geometry rules; no conformance pass is claimed. Percentage use overrides, nested viewport percentage bases, and zero/negative dimensions remain open.
+
+Next: add zero-size and percentage override cases, then execute the focused symbol geometry suite and fix any confirmed implementation mismatch.
