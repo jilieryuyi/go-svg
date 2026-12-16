@@ -7494,3 +7494,8 @@ Status: planned. Next: add the table-driven shape coverage to `marker_test.go`, 
 ## 2026-12-16 — L491 Basic-shape marker orientation parity
 
 Keep Marker protocol tests grouped in `marker_test.go`. Added full-raster equivalence cases for all six SVG basic shape families, comparing `marker-start`, `marker-mid`, and `marker-end` with equivalent Path geometry under `orient="auto"` and asymmetric marker artwork. No production change was made. The tests are authored but have not been executed; do not treat the comparisons as passing until focused and full Go tests run. Next: add `auto-start-reverse` and explicit-angle equivalence for basic shapes, then cover zero/degenerate dimensions. Continue to defer GitHub Actions runner-allocation failures as requested.
+
+
+## 2026-12-16 — L492 Basic-shape marker orientation modes
+
+Extended `marker_test.go` with full-raster comparisons for the six basic SVG shapes against equivalent Path geometry. The cases cover `auto-start-reverse`, fixed `90deg`, and equivalent `0.25turn` angle syntax across marker-start/mid/end. No production code was changed. Tests are authored but unexecuted, so no pass is claimed. Next: zero-size and zero-radius basic shapes, retaining the single consolidated Marker test file.
