@@ -5482,11 +5482,11 @@ func renderTreeWithBudget(root *svgNode, dst *image.RGBA, sharedBudget *temporar
 		local,err:=parseTransformList(raw);if err!=nil{return 0,0,fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
 		m,err=multiplyFiniteMatrices(m,local);if err!=nil{return 0,0,fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
 	}
-	gradients:=parseGradientsWithViewport(root, vw, vh)
 	ids:=make(map[string]*svgNode)
 	var collectIDs func(*svgNode)
 	collectIDs=func(n *svgNode) { if id:=n.attrs["id"];id!="" {ids[id]=n};for _,child:=range n.children {collectIDs(child)} }
 	collectIDs(root)
+	gradients:=parseGradientsWithViewportAndIDs(root, vw, vh, ids)
 	// A duplicate ID is resolved by the document's final ID map entry. Do not
 	// retain an earlier Gradient when a later element shadows it with a
 	// different element type; Pattern indexing applies the same identity rule.
