@@ -6239,3 +6239,8 @@ Added a whole-image parity regression that reuses one href-inherited Pattern def
 ### SVG protocol increment — L318 reverse-order viewBox / preserveAspectRatio inheritance
 
 Added a pixel-parity regression for the reverse attribute-provider order: the base Pattern supplies content and an initial viewBox, the middle href node overrides viewBox, and the leaf overrides preserveAspectRatio. The inherited chain is compared with a fully explicit Pattern carrying the effective attributes. This complements the existing test where the middle node overrides preserveAspectRatio while viewBox comes from the base. The new regression is authored but unexecuted; no production defect has yet been confirmed.
+
+
+### SVG protocol increment — L319 negative Pattern viewBox fallback
+
+SVG 2 states that a negative viewBox width or height invalidates the viewBox and it must be treated as if it were not specified; zero width or height instead disables rendering. Fixed both ordinary and contextual Pattern rendering paths so negative extents fall back to the no-viewBox content coordinate behavior, while zero extents remain non-rendering. Added whole-image parity regressions for negative width, negative height, and the contextual patternContentUnits path. Tests are authored but unexecuted; CI remains intentionally out of scope.
