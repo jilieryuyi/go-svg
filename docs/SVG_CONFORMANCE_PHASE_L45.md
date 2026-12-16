@@ -238,3 +238,13 @@ Grouped regressions remain in color_test.go; no new test file was created. Sourc
 ### Next increment L399
 
 Audit escaped namespace prefixes (including escaped punctuation and hexadecimal escapes) and namespace resolution across nested functional pseudo-classes. Confirm default namespace application is limited to type/universal selectors and never leaks into attribute selectors. Add malformed escape and nested :is/:not/:where/:nth-child cases in color_test.go.
+
+## L399 — nested CSS namespace resolution (2026-12-16)
+
+Extended default namespace application into selector-list arguments of `:is()`, `:not()`, and `:where()`, and into the selector filter of `:nth-child(... of ...)` / `:nth-last-child(... of ...)`. The transformation is scoped to type and universal selectors; class, ID, and attribute selectors are not rewritten. Added regression cases for nested selector lists, compound selectors, filtered nth-child selectors, escaped hexadecimal namespace prefixes/local names, and malformed/unresolved escapes.
+
+Implementation and grouped tests are committed on main. Tests remain in color_test.go; no test file was added. Go tests, gofmt, vet, and browser differential validation remain unexecuted.
+
+### Next increment L400
+
+Audit CSS namespace declarations and selector preprocessing end-to-end: escaped prefix decoding, duplicate/redeclared prefixes, malformed URI tokens, default namespace reset, and nested pseudo selector-list forgiving/strict behavior after namespace resolution. Check invalid prefixed selectors are discarded without affecting sibling selector-list entries. Keep regressions in color_test.go.
