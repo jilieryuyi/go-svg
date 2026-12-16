@@ -3472,3 +3472,12 @@ Extended `filter_nested_svg_viewport_render_test.go` with a translated nested-vi
 This is a translation-only public-`Render` regression. Rotation, skew, non-uniform scale, `use`-instantiated nested viewport Filter output, and independent renderer parity remain open. The test is committed but not executed. No production rendering or allocation code changed.
 
 Next: add a non-commuting parent/child transform case with a rotated nested viewport, then combine nested viewport clipping with Mask and clipPath on the same filtered target. Keep full destination-sized Filter intermediates until the transform and clipping matrix is validated.
+
+
+### L270 — rotated nested SVG viewport Filter boundary (2026-12-16)
+
+Added `TestSVGFilterOutputRespectsRotatedNestedViewportOverflow` to exercise a non-square nested SVG viewport rotated by 90 degrees around its center. The test checks a pixel inside the rotated viewport, a pixel outside its rotated boundary under default overflow, and the same exterior pixel with `overflow="visible"`.
+
+This adds a targeted rotation case alongside the earlier translation case. It does not establish arbitrary-angle rotation, skew, non-uniform scale, non-commuting ancestor transforms, or `use`-instantiated viewport behavior. The test is committed but has not been executed; no production rendering or allocation code changed.
+
+Next: test a rotated nested viewport under a transformed parent and add a Filter + Mask + clipPath boundary composition fixture. Keep destination-sized Filter intermediates until these clipping/transform combinations and conservative fallbacks are verified.
