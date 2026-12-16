@@ -827,3 +827,15 @@ L508 implementation update: marker longhands now resolve through the SVG `marker
 | Marker shorthand and inherited longhand resolution | Authored, unverified | `marker.go` `markerProperty`; `TestRenderMarkerShorthandAndInheritance` | Validate runtime and same-element cascade order |
 | Coincident start/mid/end marker painting order | Planned | `marker.go` `renderMarkers`; `marker_test.go` | Add overlap tests at closed seams and repeated vertices |
 | Inherited markers through nested `<use>` | Planned | `marker.go`, `engine.go` | Verify reference-instance inheritance and add regression |
+
+
+L509 implementation update: computed marker longhands now live in `svgStyle` and flow through descendant and `<use>` rendering contexts. `renderMarkers` consumes computed marker values. Evidence: `computedMarkerProperty` in `marker.go`, `styleFor` in `engine.go`, `TestRenderMarkerInheritanceThroughUseInstance`, and `TestRenderMarkerPaintingOrderAtCoincidentVertices` in `marker_test.go`. Pixel-level test expects marker-end to paint above coincident start/mid markers. Status: authored, runtime unverified. Remaining: same-element shorthand/longhand cascade order and zero-size basic-shape marker suppression.
+
+## L510 — Marker shorthand cascade and degenerate basic shapes
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Same-element shorthand/longhand cascade precedence | Planned | `styleProperty`, `computedMarkerProperty` | Test declaration order, selector specificity, `!important`, inline style |
+| Marker inheritance through `<use>` | Authored, unverified | `TestRenderMarkerInheritanceThroughUseInstance` | Run tests; extend nested use cases |
+| Coincident marker painting order | Authored, unverified | `TestRenderMarkerPaintingOrderAtCoincidentVertices` | Run pixel-level tests and compare reference renderer |
+| Zero-size basic shapes do not emit markers | Planned | `engine.go` circle/ellipse/rect branches | Add zero-radius and zero-dimension marker regressions |
