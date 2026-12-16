@@ -4806,3 +4806,8 @@ Extended the consolidated Marker regressions in `marker_test.go`. Closed rect, p
 ## L505 — Rounded-rectangle seam normalization and stylesheet cascade (2026-12-16)
 
 Fixed the basic-rectangle Marker point sequence so the closed seam is appended only when the generated outline does not already end at its first point. Rounded rectangles' final flattened cubic already emits the starting coordinate; appending it again created a redundant zero-length seam vertex and could produce an extra `marker-mid`. Square-corner rectangles still receive the missing closing vertex. Added stylesheet-rule coverage for marker `overflow` precedence in both directions, alongside the inline-style cases. Tests authored but not executed. Next: inspect curve-subdivision marker-mid parity, stylesheet specificity/`!important` interactions, and SVG reference-renderer behavior.
+
+
+## L506 — Marker curve vertices and overflow cascade priority (2026-12-16)
+
+Plan: extend `marker_test.go` only. First audit whether marker-mid is emitted for SVG path vertices only or for curve-flattening samples; compare rounded-rectangle marker-mid output against an explicit Path only where the authored geometry has equivalent semantic vertices, avoiding false assumptions about flattening. Then extend the existing marker overflow render regression with selector specificity (element/class/ID), equal-specificity source order, and `!important` precedence against presentation attributes and normal rules. Inspect shared CSS cascade code before making a production change. Record any unsupported cascade behavior as a limitation rather than silently approximating it. Status: planned; no implementation or runtime pass claimed. Go tests and independent SVG renderer comparison remain outstanding.
