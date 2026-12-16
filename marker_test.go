@@ -3803,3 +3803,25 @@ func TestRenderMarkerAutoSharpJoinMatchesExplicitBisectorAngle(t *testing.T) {
 	explicitBisector := renderAsymmetricMarkerOrientationFixture(t, path, "marker-mid", "-45deg")
 	assertMarkerImagesEqual(t, autoMid, explicitBisector, "auto at east-to-north sharp join")
 }
+
+
+// L486 — explicit marker angle units and closed-subpath seam orientation.
+func TestRenderMarkerExplicitAngleUnitsAreEquivalent(t *testing.T) {
+	path := "M8 12 L20 12"
+	reference := renderAsymmetricMarkerOrientationFixture(t, path, "marker-start", "90deg")
+	for _, orient := range []string{"100grad", "1.5707963267948966rad", "0.25turn"} {
+		t.Run(orient, func(t *testing.T) {
+			got := renderAsymmetricMarkerOrientationFixture(t, path, "marker-start", orient)
+			assertMarkerImagesEqual(t, got, reference, "equivalent explicit marker angle "+orient)
+		})
+	}
+}
+
+func TestRenderMarkerAutoAtClosedSubpathSeamMatchesBisector(t *testing.T) {
+	path := "M8 12 L16 12 L16 8 Z"
+	auto := renderAsymmetricMarkerOrientationFixture(t, path, "marker-start", "auto")
+	// The incoming closing segment points (-8,4); the outgoing segment points (8,0).
+	// Their normalized-vector bisector is approximately 76.71747441146101 degrees.
+	explicit := renderAsymmetricMarkerOrientationFixture(t, path, "marker-start", "76.71747441146101deg")
+	assertMarkerImagesEqual(t, auto, explicit, "auto orientation at closed-subpath seam")
+}
