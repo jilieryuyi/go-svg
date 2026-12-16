@@ -5162,7 +5162,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		if ref=="" { return fmt.Errorf("%w: filter reference",ErrUnsupportedElement) }
 		return applySVGFilter(dst,n,parent,m,gradients,patterns,ids,useStack,clipStack,budget,ref)
 	}
-	if n.name=="g" || n.name=="svg" || n.name=="use" {
+	if n.name=="g" || n.name=="svg" || n.name=="use" || n.name=="a" {
 		groupStyle:=styleFor(n,parent)
 		opacity:=groupStyle.opacity
 		if opacity<0 {opacity=0};if opacity>1 {opacity=1}
@@ -5580,7 +5580,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 	}
 	drawVisible:=s.visibility!="hidden"&&s.visibility!="collapse"
 	switch n.name {
-	case "svg","g":
+	case "svg","g","a":
 	case "title","desc","metadata","defs":
 		return nil
 	case "rect":
@@ -5749,7 +5749,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		return fmt.Errorf("%w: %s",ErrUnsupportedElement,n.name)
 	}
 	childStyle:=s
-	if n.name=="g" || n.name=="svg" { childStyle.opacity=1 }
+	if n.name=="g" || n.name=="svg" || n.name=="a" { childStyle.opacity=1 }
 	previousViewportWidth, previousViewportHeight := budget.viewportWidth, budget.viewportHeight
 	previousViewportOriginX, previousViewportOriginY := budget.viewportOriginX, budget.viewportOriginY
 	if n.name == "svg" {
@@ -5784,7 +5784,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 // backgroundContainerIsolated reports whether a container's completed
 // contents are composited as an isolated layer after its children are rendered.
 func backgroundContainerIsolated(n *svgNode, parent svgStyle) bool {
-	if n == nil || (n.name != "g" && n.name != "svg") {
+	if n == nil || (n.name != "g" && n.name != "svg" && n.name != "a") {
 		return false
 	}
 	if styleFor(n, parent).opacity < 1 {
