@@ -8951,3 +8951,12 @@ L621 extends the Pattern paint-server dependency prepass through local `<use>` r
 Added three regressions to the existing `pattern_test.go`: Gradient discovery through a referenced group; a mixed Pattern → use → Pattern cycle with an independent Pattern sibling; and duplicate-ID shadowing to ensure dependency discovery follows the final use target rather than a stale earlier paint-server element. No new test files were added.
 
 **Status: Implemented — unverified.** Go tests, gofmt, vet, and independent browser/reference-renderer comparisons have not been executed. L622 will audit CSS inheritance/custom-property resolution across the use instance boundary during dependency discovery, plus XLink fallback and href-empty precedence; keep related cases grouped in `pattern_test.go`.
+
+
+## 2026-12-17 — L622 use-instance custom properties and href precedence
+
+L622 adds an explicit inherited-style bridge for Pattern dependency discovery through `<use>`. The CSS custom-property resolver now has an internal fallback-ancestor entry point: declarations on the referenced subtree's own ancestry take precedence, and unresolved names may then inherit from the `<use>` host and its ancestors. Pattern dependency traversal passes the current use host when descending into its final local target. This allows `fill:var(--paint)` inside a referenced group to expose a Gradient URL supplied by a custom property on the use instance, including nested `var()` fallback values.
+
+Added grouped regressions to the existing `pattern_test.go`: `TestPatternUseSubtreeInheritsHostCustomProperties` checks nested fallback resolution to a host-provided Gradient; `TestPatternUseHrefEmptyAndXLinkFallbackPrecedence` checks XLink-only local references and confirms an explicitly present empty SVG 2 href suppresses XLink fallback. No new test file was added.
+
+**Status: Implemented — unverified.** Go tests, gofmt, vet, and independent renderer comparisons have not been run. L623 will audit nested use-instance inheritance chains and CSS custom-property cycles/fallback edge cases, then verify that invalid inherited values do not cause unrelated paint servers to be discarded.
