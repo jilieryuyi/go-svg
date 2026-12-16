@@ -9067,3 +9067,14 @@ L632 added `buildCachedPatternUseSubtreeFixture` and `TestPatternCachedSubtreeCo
 ## 2026-12-17 — L633 plan: Pattern dependency scanner hardening
 
 L633 will consolidate the depth/cycle scanner invariants and test state transitions that have not yet been exercised: retrying a definition after a depth-limited attempt at a deeper stack, cycles encountered through nested `<use>` targets, and multiple independent consumers of one cached Pattern at different caller depths. Ensure depth-limit state is scoped to the current failed build attempt, cached depth metadata is immutable after successful construction, and a shallow consumer remains usable even if a deeper consumer is rejected. Keep tests in `pattern_test.go`; do not create a separate test file. If local Go execution is unavailable, clearly report tests as unexecuted and do not claim protocol coverage verification.
+
+
+## 2026-12-17 — L633 depth-failure retry isolation
+
+L633 added `buildPatternDepthRetryFixture` and `TestPatternDepthLimitedDependencyCanBeRetriedShallow` to exercise a state transition not covered by the earlier sibling checks: a deep consumer reaches a shared Pattern only after a long `<use>` chain, so the nested attempt is rejected by the reference-depth bound; the same definition is then encountered at top level and must build successfully, followed by a shallow consumer that references the now-cached Pattern. The regression asserts that the deep consumer remains unavailable while the shared definition and shallow consumer remain available. The test is consolidated in `pattern_test.go`.
+
+**Status: Regression added — not executed.** The fixture uses one deep-consumer Pattern frame, `maxSVGReferenceDepth-1` `<use>` frames, and one shared-Pattern frame, intentionally exceeding the configured limit; the subsequent top-level retry starts from depth zero. No Go tests, gofmt, vet, or renderer comparisons have been run. The scanner's retry path deletes the transient `depthLimited` marker when a new build attempt begins, while successful cached depth metadata is only assigned after tile construction succeeds.
+
+## 2026-12-17 — L634 plan: cross-path local-reference coverage
+
+L634 will extend SVG local-reference protocol coverage beyond the Pattern-only depth scanner: audit interactions among `<use>` target resolution, nested paint servers, href/XLink precedence, and cycle detection at shared depth boundaries. Add focused integration regressions for local fragment parsing and cross-feature depth accounting, keeping tests with their existing module suites rather than creating new files. Prioritize observable SVG behavior and spec-aligned fallback; record unsupported or intentionally bounded cases explicitly instead of claiming blanket 100% coverage. Continue to defer GitHub Actions runner failures as requested.
