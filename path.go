@@ -602,7 +602,72 @@ func arcToPoints(start, end pathPoint, rx, ry, rotation float64, largeArc, sweep
 	xpn, ypn := xp/scale, yp/scale
 	rxn, ryn := rxCorrected/scale, ryCorrected/scale
 	if rxn == 0 || ryn == 0 {
-		return nil, fmt.Errorf("invalid arc geometry")
+		// Keep the center and endpoint angles in dimensionless ellipse space.
+		// Normalizing both radii by a shared coordinate scale can erase a
+		// nonzero minor radius even though its original value is representable.
+		ux, uy := xp/rxCorrected, yp/ryCorrected
+		lambda := math.Hypot(ux, uy)
+		if !finitePositive(lambda) {
+			return nil, fmt.Errorf("invalid arc geometry")
+		}
+		lambda = math.Min(1, lambda)
+		factor := math.Sqrt(math.Max(0, (1-lambda)*(1+lambda)))
+		centerX, centerY := (uy/lambda)*factor, -(ux/lambda)*factor
+		if largeArc == sweep {
+			centerX, centerY = -centerX, -centerY
+		}
+		startCos, startSin := ux-centerX, uy-centerY
+		endCos, endSin := -ux-centerX, -uy-centerY
+		theta := math.Atan2(startSin, startCos)
+		delta := arcVectorAngle(startCos, startSin, endCos, endSin)
+		if !sweep && delta > 0 {
+			delta -= 2 * math.Pi
+		}
+		if sweep && delta < 0 {
+			delta += 2 * math.Pi
+		}
+		radius := math.Max(rxCorrected, ryCorrected)
+		if !finitePositive(radius) {
+			return nil, fmt.Errorf("invalid arc geometry")
+		}
+		ratio := math.Min(1, (tolerance/radius)/2)
+		maxAngle := 4 * math.Asin(math.Sqrt(ratio))
+		if math.IsNaN(maxAngle) || math.IsInf(maxAngle, 0) {
+			return nil, fmt.Errorf("invalid arc geometry")
+		}
+		if maxAngle <= 0 {
+			return nil, ErrDocumentTooComplex
+		}
+		requiredSteps := math.Ceil(math.Abs(delta) / maxAngle)
+		if math.IsNaN(requiredSteps) || math.IsInf(requiredSteps, 0) ||
+			requiredSteps > 4096 || requiredSteps > float64(maxPoints) {
+			return nil, ErrDocumentTooComplex
+		}
+		steps := int(requiredSteps)
+		if steps < 1 {
+			steps = 1
+		}
+		centerLocalX, centerLocalY := rxCorrected*centerX, ryCorrected*centerY
+		cx := cosPhi*centerLocalX - sinPhi*centerLocalY + midpoint(start.x, end.x)
+		cy := sinPhi*centerLocalX + cosPhi*centerLocalY + midpoint(start.y, end.y)
+		if !finitePathPoint(pathPoint{cx, cy}) {
+			return nil, fmt.Errorf("invalid arc geometry")
+		}
+		out := make([]pathPoint, 0, steps)
+		for i := 1; i <= steps; i++ {
+			a := theta + delta*float64(i)/float64(steps)
+			localX, localY := rxCorrected*math.Cos(a), ryCorrected*math.Sin(a)
+			point := pathPoint{
+				x: cx + cosPhi*localX - sinPhi*localY,
+				y: cy + sinPhi*localX + cosPhi*localY,
+			}
+			if !finitePathPoint(point) {
+				return nil, fmt.Errorf("invalid arc geometry")
+			}
+			out = append(out, point)
+		}
+		out[len(out)-1] = end
+		return out, nil
 	}
 
 	cxpn, cypn, centerOK := arcCenterOffset(xpn, ypn, rxn, ryn, largeArc, sweep)
