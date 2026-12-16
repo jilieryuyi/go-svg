@@ -4598,3 +4598,6 @@ SVG geometry CSS grammar update (L704, 2026-12-17): introduced basic property-aw
 
 
 L704 follow-up: the geometry token grammar now recognizes font-relative units (`rex`, `rch`, `rcap`, `ric` included), small/large/dynamic viewport unit families, and container-query units. This prevents valid dimensional tokens from being discarded as unknown units; context-dependent computed-value resolution remains outstanding for L705.
+
+
+SVG geometry host-specific auto update (L705, 2026-12-17): negative `width`/`height` now resolve as `auto` at the host sizing layer. Nested SVG viewport dimensions fall back to the containing viewport; rect bounds become empty instead of returning a fatal negative-dimension error; image dimensions use intrinsic sizing and preserve aspect ratio when one or both dimensions compute to auto. The image draw path and bounds path now share the same negative-to-auto semantics, and decode hints are normalized. Added grouped tests for image sizing, nested viewport sizing, rect bounds, and negative/auto `rx`/`ry`. Runtime execution remains pending. L706 will audit geometry property applicability and symbol/use host sizing.
