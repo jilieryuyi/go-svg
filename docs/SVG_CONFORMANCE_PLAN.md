@@ -5063,3 +5063,10 @@ Status: Implemented — unverified. Focused tests, `go test ./...`, `go vet ./..
 Added `TestMarkerAutoStartReverseArcPositionSemantics` to `marker_test.go`. It compares complete rendered rasters for three cases: arc `marker-start` against the explicit analytic start angle plus 180 degrees; arc `marker-end` against `auto`; and `marker-mid` at an arc-to-arc join against `auto`. This verifies that start reversal is position-specific rather than a blanket change to all marker positions. No production code or new test file.
 
 Status: Implemented — unverified. Focused tests, `go test ./...`, `go vet ./...`, and independent renderer comparisons have not run. Next audit transforms applied to arc paths and their marker orientation vectors, including rotation and non-uniform scaling.
+
+
+## L543 — SVG 2 marker orientation under path transforms (2026-12-16)
+
+Added `TestMarkerAutoStartReverseTransformedPathGeometry` to the existing `marker_test.go`. It uses an oblique line and compares `auto-start-reverse` against the equivalent explicit local angle under rotation, uniform scale, non-uniform scale, skewX, skewY, and a nested transform list. The parent transform is identical in each pair, so the test checks that marker orientation semantics remain consistent as the path and marker are transformed together. No production code or new test file.
+
+Status: Implemented — unverified. Focused tests, `go test ./...`, `go vet ./...`, and independent renderer comparisons remain pending. Future cases should target vector-effect/non-scaling-stroke and marker viewBox transforms separately, since they follow distinct placement paths.
