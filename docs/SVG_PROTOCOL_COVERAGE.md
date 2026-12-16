@@ -4095,3 +4095,12 @@ SVG 2 distinguishes never-rendered resource elements from their content. Conditi
 - Tests are grouped in the existing `marker_test.go`.
 
 **Status: test source committed, not executed.** Follow up by checking marker clipping/masking implementation paths and expanding cross-resource coverage to nested resources and Pattern-backed marker paint.
+
+
+### L668 progress — Marker host ClipPath and Mask composition (2026-12-17)
+
+- Added one end-to-end fixture where the host path applies both a user-space ClipPath and a user-space alpha Mask while painting a wide Marker.
+- The ClipPath and Mask use deliberately different horizontal regions. Assertions independently check a visible pixel in their intersection, a pixel excluded by the Mask, and a pixel excluded by the ClipPath.
+- The test remains in the existing `marker_test.go`; no new test file was added.
+
+**Status: source committed, not executed.** Next inspect nested resource reference-stack isolation and add Pattern-backed Marker paint under the same host effect stack if a distinct gap remains.

@@ -9466,3 +9466,8 @@ Added grouped unit coverage for CSS-wide keywords on marker shorthand and longha
 ### L667 progress — Marker cross-resource rendering (2026-12-17)
 
 Added paired rendering regressions for host-level clip-path and mask application to marker paint, checking both visible interior pixels and transparent overflow. Tests remain grouped in `marker_test.go`. Execution is pending; next inspect clipping/masking composition and extend Pattern-backed marker cases.
+
+
+### L668 progress — Marker host ClipPath + Mask composition (2026-12-17)
+
+Added a grouped Render-level regression with distinct host ClipPath and alpha Mask regions around Marker paint. Pixel assertions distinguish the intersection from each resource's excluded region. Tests remain in `marker_test.go`; execution is pending. Next audit reference-stack isolation and Pattern-backed Marker paint under composed host effects.
