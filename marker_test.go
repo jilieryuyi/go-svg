@@ -6379,3 +6379,45 @@ func TestMarkerOverflowVisibleBypassesViewportClipping(t *testing.T) {
 		}
 	}
 }
+
+// L533 — meet alignment positions a non-square viewBox independently on
+// both axes; min/min and max/max exercise opposite letterbox offsets.
+func TestMarkerViewBoxMeetAlignmentModes(t *testing.T) {
+	tests := []struct {
+		name, preserve string
+		leftBand, shiftedContent color.NRGBA
+	}{
+		{name: "xMinYMin", preserve: "xMinYMin meet", leftBand: color.NRGBA{R: 255, A: 255}, shiftedContent: color.NRGBA{R: 255, A: 255}},
+		{name: "xMaxYMax", preserve: "xMaxYMax meet", leftBand: color.NRGBA{}, shiftedContent: color.NRGBA{R: 255, A: 255}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="24">
+				<defs>
+					<marker id="alignment-marker" markerUnits="userSpaceOnUse"
+						markerWidth="12" markerHeight="8" viewBox="0 0 4 2"
+						preserveAspectRatio="` + tt.preserve + `" refX="0" refY="0" orient="0">
+						<rect width="4" height="2" fill="red"/>
+					</marker>
+				</defs>
+				<path d="M8 8 H12" fill="none" stroke="none" marker-end="url(#alignment-marker)"/>
+			</svg>`)
+			img, err := Render(src, Options{Width: 36, Height: 24})
+			if err != nil {
+				t.Fatalf("Render(Marker preserveAspectRatio=%q): %v", tt.preserve, err)
+			}
+			for _, sample := range []struct {
+				name string
+				x, y int
+				want color.NRGBA
+			}{
+				{"unshifted viewport corner", 13, 9, tt.leftBand},
+				{"shared painted region", 21, 11, tt.shiftedContent},
+			} {
+				if got := color.NRGBAModel.Convert(img.At(sample.x, sample.y)).(color.NRGBA); got != sample.want {
+					t.Errorf("%s at (%d,%d): got %#v, want %#v", sample.name, sample.x, sample.y, got, sample.want)
+				}
+			}
+		})
+	}
+}
