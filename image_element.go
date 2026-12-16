@@ -261,12 +261,12 @@ func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget
 	if len(fontSizes) > 1 && finiteMatrixValue(fontSizes[1]) && fontSizes[1] > 0 {
 		rootFontSize = fontSizes[1]
 	}
-	x := svgViewportLength(svgImageGeometryProperty(n, "x"), 0, viewportWidth, fontSize, rootFontSize)
-	y := svgViewportLength(svgImageGeometryProperty(n, "y"), 0, viewportHeight, fontSize, rootFontSize)
-	w := svgViewportLength(svgImageGeometryProperty(n, "width"), 0, viewportWidth, fontSize, rootFontSize)
-	h := svgViewportLength(svgImageGeometryProperty(n, "height"), 0, viewportHeight, fontSize, rootFontSize)
+	x := svgViewportLength(svgGeometryProperty(n, "x"), 0, viewportWidth, fontSize, rootFontSize)
+	y := svgViewportLength(svgGeometryProperty(n, "y"), 0, viewportHeight, fontSize, rootFontSize)
+	w := svgViewportLength(svgGeometryProperty(n, "width"), 0, viewportWidth, fontSize, rootFontSize)
+	h := svgViewportLength(svgGeometryProperty(n, "height"), 0, viewportHeight, fontSize, rootFontSize)
 	if w < 0 || h < 0 { return errors.New("negative SVG image dimensions") }
-	if !svgImageDimensionIsAuto(svgImageGeometryProperty(n, "width")) && w == 0 || !svgImageDimensionIsAuto(svgImageGeometryProperty(n, "height")) && h == 0 { return nil }
+	if !svgImageDimensionIsAuto(svgGeometryProperty(n, "width")) && w == 0 || !svgImageDimensionIsAuto(svgGeometryProperty(n, "height")) && h == 0 { return nil }
 	if math.IsNaN(opacity) || math.IsInf(opacity, 0) {
 		return errors.New("non-finite opacity on SVG image")
 	}
@@ -280,7 +280,7 @@ func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget
 	if err != nil { return err }
 	defer releaseSource()
 	sw, sh := src.Bounds().Dx(), src.Bounds().Dy()
-	w, h, err = svgImageConcreteSize(svgImageGeometryProperty(n, "width"), svgImageGeometryProperty(n, "height"), viewportWidth, viewportHeight,
+	w, h, err = svgImageConcreteSize(svgGeometryProperty(n, "width"), svgGeometryProperty(n, "height"), viewportWidth, viewportHeight,
 		fontSize, rootFontSize, float64(sw), float64(sh))
 	if err != nil { return err }
 	if w <= 0 || h <= 0 { return nil }
