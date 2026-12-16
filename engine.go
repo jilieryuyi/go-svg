@@ -5159,7 +5159,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			useContext.contextStroke, useContext.contextStrokeRef = s.stroke, s.strokeRef
 			// Context paints use the complete referenced instance geometry as
 			// their objectBoundingBox frame, not each descendant's local bounds.
-			contextBounds, boundsErr := nodeGeometryBounds(instance, ids, make(map[string]bool), budget)
+			contextBounds, boundsErr := nodeGeometryBoundsWithViewport(instance, ids, make(map[string]bool), parentViewportWidth, parentViewportHeight, s.fontSize, rootComputedFontSize(n), budget)
 			if boundsErr != nil { return boundsErr }
 			contextTransform, transformErr := nodeTransform(instance)
 			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
