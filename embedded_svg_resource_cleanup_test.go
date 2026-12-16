@@ -149,3 +149,41 @@ func TestDecodeEmbeddedSVGImageRejectsNonBase64SVGDataURI(t *testing.T) {
 	}
 }
 
+
+// L564: reject encoded SVG payloads that exceed the configured byte ceiling
+// before decoding or reserving resource accounting, for both RFC 2397 forms.
+func TestDecodeEmbeddedSVGDocumentRejectsOversizedPayloadsBeforeAccounting(t *testing.T) {
+	tests := []struct {
+		name          string
+		payload       string
+		base64Encoded bool
+	}{
+		{
+			name:          "percent encoded payload over encoded input ceiling",
+			payload:       strings.Repeat("A", int(maxEmbeddedSVGResourceBytes*3)+1),
+			base64Encoded: false,
+		},
+		{
+			name:          "Base64 payload over encoded input ceiling",
+			payload:       strings.Repeat("A", base64.StdEncoding.EncodedLen(int(maxEmbeddedSVGResourceBytes))+1),
+			base64Encoded: true,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			budget := &temporarySurfaceBudget{}
+			img, release, err := decodeEmbeddedSVGDocument(tc.payload, tc.base64Encoded, budget, 1, 1)
+			if !errors.Is(err, ErrInputTooLarge) {
+				t.Fatalf("decodeEmbeddedSVGDocument() error = %v, want ErrInputTooLarge", err)
+			}
+			if img != nil || release != nil {
+				t.Fatalf("oversized payload returned image=%T release=%v", img, release != nil)
+			}
+			if budget.usedEmbeddedSVGBytes != 0 || budget.usedPixels != 0 ||
+				budget.embeddedSVGDepth != 0 || len(budget.embeddedSVGStack) != 0 {
+				t.Fatalf("accounting leaked after oversized payload: bytes=%d pixels=%d depth=%d stack=%v",
+					budget.usedEmbeddedSVGBytes, budget.usedPixels, budget.embeddedSVGDepth, budget.embeddedSVGStack)
+			}
+		})
+	}
+}
