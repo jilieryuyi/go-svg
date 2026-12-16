@@ -7211,3 +7211,11 @@ No production change or new test file was needed. This complements L414–L416 p
 Added `TestArcMarkerCompactFlagsRenderLikeSeparatedFlags` to the existing `marker_test.go`. The table covers all four large-arc/sweep combinations where the two one-character flags and the following positive endpoint coordinate are adjacent. Each compact path is rendered with an automatic end Marker and compared byte-for-byte with its whitespace-separated equivalent, extending the parser-only compact-flag tests in `path_parser_test.go` through the renderer.
 
 No production change or new test file was needed. Status: authored, not executed; focused/full Go tests, vet, and independent renderer comparison remain outstanding. Next: verify Marker placement/orientation for zero-radius arcs against an equivalent line and for coincident-endpoint arcs against the SVG no-segment behavior, keeping rendering cases in `marker_test.go` and parser cases in `path_parser_test.go`.
+
+## 2026-12-16 — L450 degenerate arc Marker rendering
+
+Added two grouped render-equivalence regressions to the existing `marker_test.go`:
+- A zero-radius elliptical arc with both start and end Markers must render byte-for-byte like the equivalent straight-line path, covering the required line-direction fallback.
+- A coincident-endpoint arc with start/end Markers must render like a move-only path, ensuring the degenerate arc contributes no additional geometry or tangent.
+
+The cases reuse the consolidated Marker test module; no new test file or production change was introduced. Status: authored, not executed. Local Go tests, vet, and independent renderer comparison remain outstanding. Next audit zero-length arc segments embedded between non-degenerate path segments and verify Marker-mid placement/tangent inheritance at those repeated vertices.
