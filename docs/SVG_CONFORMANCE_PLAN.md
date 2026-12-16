@@ -3580,3 +3580,12 @@ Added `TestUseSymbolGeometrySingleAxisOverridesPreserveOtherSymbolDimension` to 
 The test is committed but not executed. Percentage dimensions, zero/negative dimensions, CSS-versus-XML geometry handling, and the complete preserveAspectRatio matrix remain open. No production implementation change is claimed.
 
 Next: inspect symbol instantiation sizing and add percentage and zero-size cases; run the focused symbol/use test subset before marking the behavior verified.
+
+
+### L282 — percentage symbol geometry defaults (2026-12-16)
+
+Added `TestUseSymbolPercentageGeometryDefaultsResolveAgainstContainingViewport`. A symbol with `width="50%" height="50%"` is instantiated without use-level dimensions in a 16×8 outer viewport. The test expects an 8×4 instance at the declared x/y position and checks transparent pixels outside it.
+
+The source is committed but not executed. The percentage reference basis must be verified by running the test; percentage use overrides, nested viewport cases, and zero/negative dimensions remain open. No production behavior change is claimed.
+
+Next: cover zero-size and percentage use overrides, then run the focused symbol sizing suite.
