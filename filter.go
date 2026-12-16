@@ -2126,6 +2126,27 @@ func enterSVGReferenceStack(stack map[string]bool, key string) func() {
 	return func() { delete(stack, key) }
 }
 
+// enterSVGReferenceStackWithBudget mirrors each per-kind stack entry in the
+// render-wide counter. This keeps caller scopes visible when nested render
+// contexts create fresh use/clip maps, while preserving local cycle checks.
+func enterSVGReferenceStackWithBudget(stack map[string]bool, key string, budget *temporarySurfaceBudget) func() {
+	leave := enterSVGReferenceStack(stack, key)
+	if budget != nil {
+		budget.activeReferenceScopes++
+	}
+	released := false
+	return func() {
+		if released {
+			return
+		}
+		released = true
+		leave()
+		if budget != nil {
+			budget.activeReferenceScopes--
+		}
+	}
+}
+
 func renderWithSVGReferenceStack(stack map[string]bool, key string, render func() error, budgets ...*temporarySurfaceBudget) error {
 	var leave func()
 	if len(budgets) > 0 && budgets[0] != nil {
