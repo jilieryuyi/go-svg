@@ -4789,3 +4789,10 @@ Added `TestRenderMarkersAreVisibleAtExpectedVerticesOnAllBasicShapes` to the exi
 ## L502 — Repair nested-transform Marker parity fixture (2026-12-16)
 
 Corrected the L497 test generator: it previously appended a bare attribute name (for example, `marker-start`) after already emitting all three Marker attributes, yielding malformed SVG markup. The test now renders one valid fixture per geometry with marker-start/mid/end all present and compares the transformed rect against its equivalent closed Path. Removed the redundant generic visibility test; the stronger expected-vertex regression remains. The test has not been executed. Next: validate closed basic-shape seam orientation and CSS cascade for marker overflow.
+
+
+## L503 — Closed basic-shape Marker seam placement (2026-12-16)
+
+Fixed a production gap in `engine.go`: rect, circle, and ellipse generated closed outlines for fill/stroke but passed marker point arrays without a repeated closing vertex. As a result, marker-end could be placed at the final sampled/corner point rather than the subpath's initial seam vertex. Marker placement now receives a copied point list with the first point appended; paint geometry remains unchanged. Polygon already had equivalent closing-vertex handling.
+
+Added `TestRenderClosedBasicShapeMarkerEndUsesStartSeam` in `marker_test.go`. It compares marker-start and marker-end raster output for rect, polygon, circle, and ellipse under both fixed and auto orientation. Tests are authored but not executed. Next: validate auto-start-reverse seam direction and rounded-rectangle curve seam tangents, then review marker overflow CSS cascade.
