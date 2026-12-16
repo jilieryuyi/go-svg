@@ -3616,3 +3616,14 @@ Production change: `nestedSVGViewportMatrix` now consumes the viewport width/hei
 Regression test: `TestUseSymbolPercentageOverridesResolveOnceAndNegativePercentagesAreIgnored`. It checks 50% use width/height against a 16×8 parent viewport and verifies negative percentage overrides are ignored in favor of the symbol's 4×2 defaults.
 
 The changes are committed but unexecuted. Run the focused symbol/use and nested-SVG viewport suites before treating percentage sizing as verified.
+
+
+### L286 — percentage x/y positioning on use (2026-12-16)
+
+Production change: the `<use>` render path resolves x/y via the active viewport dimensions, instead of `number()` (which treated values such as `25%` as fallback zero). If the viewport scope is unavailable, the existing transform/destination-based viewport estimate is used.
+
+Regression test: `TestUseSymbolPercentageXAndYResolveAgainstContainingViewport` checks two instances at 25%/25% and 50%/50% in a 16×8 viewport. It checks expected colored pixels and transparent exterior pixels.
+
+The change and test are committed but not executed. SVG 2 states that use x/y add a translate transform and that viewport percentages are measured in the nearest ancestral viewport's user coordinate system. CSS geometry-property cascade and nested viewport/viewBox cases remain open.
+
+Next: add nested SVG + non-default viewBox tests for percentage use x/y and verify viewport-scope propagation.
