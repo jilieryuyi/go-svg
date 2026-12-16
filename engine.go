@@ -4410,6 +4410,7 @@ type temporarySurfaceBudget struct {
 	usedPixels int64
 	maskStack map[string]bool
 	filterStack map[string]bool
+	activeReferenceScopes int
 	viewportWidth, viewportHeight, viewportOriginX, viewportOriginY float64
 	patternContexts *patternContextCache
 	patternContextFailureGeneration uint64
@@ -4468,6 +4469,13 @@ func activeSVGReferenceDepth(useStack, clipStack map[string]bool, budget *tempor
 		depth += len(budget.maskStack) + len(budget.filterStack)
 		if budget.patternContexts != nil {
 			depth += len(budget.patternContexts.buildingDefinitions)
+		}
+		// Contextual Pattern rendering creates fresh local use/clip maps.
+		// The budget counter preserves scopes owned by the caller's traversal
+		// context while those local maps are active. max() avoids counting the
+		// same scopes twice when their original maps are still visible.
+		if budget.activeReferenceScopes > depth {
+			depth = budget.activeReferenceScopes
 		}
 	}
 	return depth
@@ -4602,7 +4610,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 			}
 		} else { return fmt.Errorf("unsupported clipPathUnits %q",units) }
 		layer,releaseLayer,allocErr:=budget.allocate(dst.Bounds());if allocErr!=nil{return allocErr};defer releaseLayer()
-		leaveClipReference := enterSVGReferenceStack(clipStack, ref)
+		leaveClipReference := enterSVGReferenceStackWithBudget(clipStack, ref, budget)
 		defer leaveClipReference()
 		// Render the target without reapplying its own clip-path. Descendant
 		// clip paths remain active, and a recursive reference still fails closed.
@@ -4681,7 +4689,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		layer,releaseLayer,e:=budget.allocate(surfaceBounds); if e!=nil{return e}; defer releaseLayer(); maskLayer,releaseMask,e:=budget.allocate(surfaceBounds); if e!=nil{return e}; defer releaseMask()
 		clone:=*n; clone.attrs=make(map[string]string,len(n.attrs)); for key,value:=range n.attrs {if key!="mask"{clone.attrs[key]=value}}
 		if style,ok:=clone.attrs["style"];ok {decls:=cssDeclarations(style);delete(decls,"mask");kept:=make([]string,0,len(decls));for key,value:=range decls {kept=append(kept,key+":"+value)};clone.attrs["style"]=strings.Join(kept,";")}
-		leaveMaskReference := enterSVGReferenceStack(budget.maskStack, ref)
+		leaveMaskReference := enterSVGReferenceStackWithBudget(budget.maskStack, ref, budget)
 		defer leaveMaskReference()
 		if e := renderNode(layer, &clone, parent, m, gradients, patterns, ids, useStack, clipStack, budget); e != nil { return e }
 		contentMatrix,composeErr:=multiplyFiniteMatrices(m,targetTransform);if composeErr!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,composeErr)}
@@ -5143,7 +5151,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			}
 			err := renderWithSVGReferenceStack(useStack, id, func() error {
 				return renderNode(dst, instance, useContext, useMatrix, gradients, patterns, ids, useStack, clipStack, budget)
-			})
+			}, budget)
 			if err != nil { return err }
 		}
 	case "image":
