@@ -1988,3 +1988,35 @@ func TestMarkerDescendantClipPathRestrictsMarkerContent(t *testing.T) {
 		t.Fatalf("marker content outside descendant clipPath = %#v, want transparent", outside)
 	}
 }
+
+
+// L439 — marker descendants apply SVG masks in marker content coordinates.
+func TestMarkerDescendantMaskRestrictsMarkerContent(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="6" viewBox="0 0 12 6">
+		<defs>
+			<mask id="marker-mask" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse"
+				x="0" y="0" width="4" height="2" mask-type="alpha">
+				<rect x="0" y="0" width="2" height="2" fill="white"/>
+			</mask>
+			<marker id="masked" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="2"
+				refX="0" refY="0" orient="0">
+				<rect x="0" y="0" width="4" height="2" fill="red" mask="url(#marker-mask)"/>
+			</marker>
+		</defs>
+		<path d="M3 3 L3 3" fill="none" stroke="none" marker-end="url(#masked)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 12, 6
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	inside := color.NRGBAModel.Convert(img.At(4, 3)).(color.NRGBA)
+	if inside.R < 200 || inside.G > 30 || inside.B > 30 || inside.A < 240 {
+		t.Fatalf("marker content inside mask = %#v, want opaque red", inside)
+	}
+	outside := color.NRGBAModel.Convert(img.At(6, 3)).(color.NRGBA)
+	if outside.A != 0 {
+		t.Fatalf("marker content outside mask = %#v, want transparent", outside)
+	}
+}
