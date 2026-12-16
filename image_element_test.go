@@ -935,3 +935,45 @@ func TestDecodeEmbeddedSVGImageRejectsMalformedPercentEncoding(t *testing.T) {
 		})
 	}
 }
+
+
+func TestDrawSVGImageDecodesPercentEncodedEmbeddedSVGDocument(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"><rect width="2" height="2" fill="#00ff00"/></svg>`
+	uri := "data:image/svg+xml," + url.PathEscape(markup)
+	node := &svgNode{name: "image", attrs: map[string]string{
+		"href": uri, "width": "2", "height": "2", "preserveAspectRatio": "none",
+	}}
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	budget := &temporarySurfaceBudget{}
+	if err := drawSVGImage(dst, node, identity(), 1, budget); err != nil {
+		t.Fatalf("drawSVGImage() with percent-encoded SVG document: %v", err)
+	}
+	got := color.NRGBAModel.Convert(dst.At(1, 1)).(color.NRGBA)
+	if got.G < 240 || got.R > 15 || got.B > 15 || got.A < 240 {
+		t.Fatalf("decoded embedded SVG pixel = %#v, want opaque green", got)
+	}
+	if budget.usedPixels != 0 || budget.usedEmbeddedSVGBytes != 0 {
+		t.Fatalf("resource budget leaked after render: pixels=%d bytes=%d", budget.usedPixels, budget.usedEmbeddedSVGBytes)
+	}
+}
+
+func TestDecodeEmbeddedSVGDocumentRejectsMalformedPercentEncodingAndBudgetOverflow(t *testing.T) {
+	for _, tc := range []struct {
+		name, payload, want string
+		budget int64
+	}{
+		{name: "malformed escape", payload: "%GG", budget: maxEmbeddedSVGResourceBytes, want: "percent-encoding"},
+		{name: "decoded byte budget", payload: url.PathEscape("<svg/>"), budget: 1, want: "resource budget"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			budget := &temporarySurfaceBudget{usedEmbeddedSVGBytes: maxEmbeddedSVGResourceBytes - tc.budget}
+			img, release, err := decodeEmbeddedSVGDocument(tc.payload, false, budget, 2, 2)
+			if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("decodeEmbeddedSVGDocument() error = %v, want %q", err, tc.want)
+			}
+			if img != nil || release != nil {
+				t.Fatalf("rejected document returned image=%T release=%v", img, release != nil)
+			}
+		})
+	}
+}
