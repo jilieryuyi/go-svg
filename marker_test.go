@@ -1222,3 +1222,41 @@ func TestPathSubpathPreservesZeroLengthClosingVertex(t *testing.T) {
 		t.Fatalf("vertices = %#v, want explicit return vertex and zero-length close vertex", sub.vertices)
 	}
 }
+
+
+// L419 — SVG 2 zero-length segment marker orientation inherits the nearest
+// non-zero segment tangents, including runs of consecutive zero-length segments.
+func TestMarkerAutoOrientationAcrossZeroLengthSegmentRuns(t *testing.T) {
+	tests := []struct {
+		name, d string
+		index int
+		want float64
+	}{
+		{name: "leading zero inherits following tangent", d: "M0 0 L0 0 L10 0", index: 1, want: 0},
+		{name: "trailing zero inherits preceding tangent", d: "M0 0 L10 0 L10 0", index: 2, want: 0},
+		{name: "single zero between perpendicular segments", d: "M0 0 L10 0 L10 0 L10 10", index: 2, want: 45},
+		{name: "consecutive zeros share nearest tangents", d: "M0 0 L10 0 L10 0 L10 0 L10 10", index: 2, want: 45},
+		{name: "second consecutive zero shares nearest tangents", d: "M0 0 L10 0 L10 0 L10 0 L10 10", index: 3, want: 45},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			paths, err := parsePath(tt.d)
+			if err != nil { t.Fatalf("parsePath(%q): %v", tt.d, err) }
+			if len(paths) != 1 { t.Fatalf("got %d subpaths, want 1", len(paths)) }
+			sub := paths[0]
+			got := markerOrientation("auto", sub.vertices, sub.incoming, sub.outgoing, tt.index, sub.closed, 1)
+			if math.Abs(got-tt.want) > 1e-9 { t.Fatalf("marker angle = %v, want %v", got, tt.want) }
+		})
+	}
+}
+
+func TestMarkerAutoOrientationUsesPositiveXAxisForAllZeroPath(t *testing.T) {
+	paths, err := parsePath("M4 4 L4 4 L4 4")
+	if err != nil { t.Fatal(err) }
+	sub := paths[0]
+	for _, index := range []int{0, 1, 2} {
+		if got := markerOrientation("auto", sub.vertices, sub.incoming, sub.outgoing, index, sub.closed, 1); math.Abs(got) > 1e-9 {
+			t.Errorf("all-zero path marker at vertex %d angle = %v, want positive X (0 degrees)", index, got)
+		}
+	}
+}
