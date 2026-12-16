@@ -4508,3 +4508,22 @@ Acceptance: explicit parent relationships and flattened layer ranks agree with t
 5. Keep user-origin and UA-origin cascade explicitly outside the current model, and document any unresolved keyword behavior.
 
 Acceptance: rollback boundaries are deterministic for supported author-layer cases, element-attached precedence is consistent for direct and custom-property-backed geometry, and unsupported origins are not implied to be implemented.
+
+### L695 progress — inline rollback boundaries and custom-property CSS-wide keywords (2026-12-17)
+
+- Corrected inline revert-layer handling for geometry properties. An element-attached declaration now rolls back only the element-attached style and then consults the complete stylesheet cascade; it no longer incorrectly excludes the unlayered stylesheet layer. This also matches the special rule for important declarations in a style attribute: reverting the inline important declaration does not discard intervening author-origin important layer declarations.
+- Added TestGeometryInlineRevertLayerBoundaries to the existing geometry test file. It covers normal and important inline revert-layer against both layered and unlayered stylesheet declarations, including custom properties consumed through var().
+- Added TestGeometryCustomPropertyCSSWideKeywordResolution for inherit, unset, revert, and initial on custom properties, including invalid-at-computed-value behavior with a var() fallback.
+- Custom-property revert-layer continues to remove candidates from the winning layer identity only; inline declarations use a distinct identity, so their rollback exposes stylesheet candidates without conflating the unlayered layer.
+- No test files were added. Tests, full suite, vet, and independent browser comparison remain **not executed**. UA/user origins and animation origin are not modeled; revert behavior is consequently limited to the currently modeled author/inheritance behavior.
+- Reference: CSS Cascading and Inheritance Level 5, §7.3.5, including the special behavior of revert-layer in important element-attached styles: https://www.w3.org/TR/css-cascade-5/#revert-layer
+
+## Next phase — L696: rollback and specificity interaction matrix
+
+1. Verify that a revert-layer winner rolls back its entire current layer regardless of selector specificity and declaration order, then selects the next candidate using the normal cascade criteria.
+2. Verify same-layer normal/important interactions and cross-layer fallback for both ordinary geometry declarations and custom properties.
+3. Verify nested and anonymous layer rollback identities remain isolated, including repeated named descendants under distinct anonymous parents.
+4. Audit invalid-at-computed-value custom-property substitution and fallback behavior after a rollback.
+5. Add grouped cases to engine_viewport_test.go; keep the layer/custom-property matrix together.
+
+Acceptance: inline rollback exposes the complete stylesheet cascade, stylesheet rollback excludes only the winning layer, and specificity is applied only after origin/importance/layer ordering.
