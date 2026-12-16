@@ -7774,3 +7774,6 @@ L519 follow-up (2026-12-16): Added `TestMarkerNestedUseReferencesRespectCombined
 
 
 L519 additional depth coverage (2026-12-16): Added a Marker → nested `<use>` chain regression and direct Marker-admission boundary tests with fully active Mask and Filter stacks. The tests assert `ErrDocumentTooComplex` and that pre-existing Mask/Filter entries remain unchanged. Together with the Marker + ClipPath chain, this covers all currently counted cross-kind reference stacks at Marker admission. Runtime Go tests and independent renderer comparison remain pending.
+
+
+L519 error-unwind regression (2026-12-16): Added `TestMarkerReferenceStackIsRestoredAfterEarlyErrors` in `marker_test.go`. It drives two distinct post-admission failures—malformed Marker viewBox parsing and temporary-surface allocation exhaustion—and asserts the Marker ID is removed from `useStack` and the pixel budget remains at its original value. This verifies stack cleanup on early error exits without changing production behavior. Runtime test execution remains pending.
