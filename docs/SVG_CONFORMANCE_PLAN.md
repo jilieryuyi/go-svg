@@ -3792,3 +3792,15 @@ Added two end-to-end rendering regressions:
 - `TestPatternHrefCycleTerminatesWithoutPainting` verifies a mutual-reference cycle terminates safely and produces transparent output.
 
 Both fixtures are authored but unexecuted. They do not establish conformance until local Go tests and reference-renderer comparisons are completed. Next: add intermediate/leaf override precedence and validate multi-hop inheritance boundaries against the SVG 2 Pattern element rules.
+
+
+### L312 — Pattern href 属性覆盖优先级与内容替换（2026-12-16）
+
+新增四项整图像素一致性测试，分别验证中间节点覆盖属性、叶节点覆盖 `patternTransform`、叶节点内容替换继承内容，以及中间节点内容沿后续空节点继承。测试名：
+
+- `TestPatternHrefIntermediateNodeOverridesInheritedAttributes`
+- `TestPatternHrefLeafOverridesIntermediatePatternTransform`
+- `TestPatternHrefLeafChildrenReplaceInheritedPatternContent`
+- `TestPatternHrefMiddleChildrenReplaceBasePatternContent`
+
+测试均为已编写、未执行状态。下一阶段继续验证 Pattern units 和几何属性逐项继承/覆盖，不把未经执行的测试标记为通过。
