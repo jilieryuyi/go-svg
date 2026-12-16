@@ -3190,7 +3190,7 @@ Implemented the current Filter Effects editor-draft `edgeMode="mirror"` extensio
 
 Source-level implementation and regressions are committed on main. Local Go tests could not run because github.com DNS resolution failed while obtaining a checkout; GitHub Actions remains intentionally ignored. Independent-renderer comparison is pending.
 
-The current Filter Effects editor's draft defines `edgeMode` as `duplicate | wrap | mirror | none`. Its mirror extension is edge-inclusive: the first out-of-bounds sample repeats the boundary pixel, then samples reflect inward (for example, an input row `[A,B,C]` extends as `[C,B,A,A,B,C,C,B,A,...]`). Audit and implement this SVG 2 draft value in both convolution sampling paths, including fractional `kernelUnitLength` sampling and non-zero/degenerate bounds. Preserve the three SVG 1.1 modes unchanged. Group parser, pixel, and public-render regressions in `filter_test.go`; no new test file. Dependency-region analysis must remain conservative for mirror. Cite/status distinction: editor-draft extension, not an SVG 1.1 value or finalized Recommendation claim. Runtime tests and reference-renderer comparison remain pending.
+L571 is the next planned audit: cross-check `feConvolveMatrix` and `feGaussianBlur` edge behavior, especially filter input dependency bounds, primitive subregions, and transformed sampling. Add only missing cases to the existing `filter_test.go`; no new test file.
 
 
 ## L570 — feGaussianBlur edgeMode (2026-12-16)
