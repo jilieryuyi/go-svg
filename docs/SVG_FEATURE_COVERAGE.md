@@ -216,3 +216,7 @@ The following SVG feature families have not yet been systematically compared aga
 | Area | Status | Current evidence | Remaining work |
 |---|---|---|---|
 | Nested `<use>` preserves outer userSpaceOnUse context-fill transform under translation and scaling | Regression test authored (unexecuted) | `nested_use_context_paint_inheritance_test.go` — `TestNestedUseContextFillUserSpaceGradientPreservesOuterTransform` | Execute; cover rotation and context-stroke; verify coordinate semantics against SVG 2 |
+
+| Area | Status | Current evidence | Remaining work |
+|---|---|---|---|
+| `context-fill` userSpaceOnUse gradient follows rotated `<use>` transform | Regression test authored (unexecuted) | `nested_use_context_paint_inheritance_test.go` — `TestUseContextFillUserSpaceGradientFollowsRotation` | Execute; confirm sampling/orientation; add rotated context-stroke and Pattern cases |
