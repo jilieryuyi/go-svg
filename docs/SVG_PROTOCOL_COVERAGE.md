@@ -2274,3 +2274,10 @@ This completes the first source-level integration slice across Marker, ClipPath,
 Added `url_reference_paint_fallback_render_test.go` with public-render checks for a missing local paint server, an unsupported external paint server, and a quoted/case-insensitive URL with an explicit hexadecimal color fallback. Pixel assertions verify that the specified fallback paint is actually rendered, not merely accepted by the URL parser.
 
 The cases cover fallback application for unresolved references only. They do not establish external document loading, URI fetching, or complete SVG 2 paint grammar conformance. Test execution and independent renderer comparison remain pending.
+
+
+### CSS URL escaped newline and hexadecimal escape terminators (2026-12-16)
+
+Extended quoted CSS URL string parsing to consume escaped LF, CR, CRLF, and form-feed line continuations without adding characters to the target. Hexadecimal escapes now consume CRLF as one optional whitespace terminator, matching CSS newline tokenization. Added parser regressions for quoted LF/CRLF continuations and a hexadecimal escape followed by CRLF.
+
+These changes refine CSS Syntax token handling; they do not constitute a complete CSS tokenizer or URL Standard implementation. Runtime test execution and independent browser comparison remain pending.
