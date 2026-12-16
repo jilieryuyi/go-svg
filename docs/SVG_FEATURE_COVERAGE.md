@@ -850,3 +850,14 @@ L510 implementation update: zero-size basic shapes no longer emit marker artwork
 | Zero-size basic shapes suppress marker rendering | Authored, unverified | `TestRenderZeroSizeBasicShapesDoNotRenderMarkers` | Run focused tests/reference renderer |
 | Same-element marker shorthand/longhand cascade | Planned | `computedMarkerProperty`, `styleProperty` | Preserve declaration order across stylesheet and inline declarations |
 | Invalid, unresolved, and cyclic marker references | Planned | `renderMarkers` | Add compact reference edge-case matrix |
+
+
+L511 implementation update: marker shorthand and longhands now participate in a single declaration-order-aware cascade through `markerCascadeProperty` in `engine.go`. Stylesheet rules retain per-declaration order; presentation attributes, stylesheet specificity/source order, `!important`, and inline declarations are compared together. Evidence: `TestRenderMarkerShorthandLonghandCascadeOrder` and `TestRenderInvalidAndRecursiveMarkerReferences` in `marker_test.go`. Status: implementation/tests authored, runtime unverified.
+
+## L512 — Marker viewport and reference-instance edge cases
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Shorthand/longhand declaration-order cascade | Authored, unverified | `markerCascadeProperty`; `TestRenderMarkerShorthandLonghandCascadeOrder` | Run tests and compare browser behavior |
+| Missing, none, and recursive marker references | Authored, unverified | `TestRenderInvalidAndRecursiveMarkerReferences` | Run tests; validate cycle handling against reference renderer |
+| Marker viewport overflow, viewBox, preserveAspectRatio, refX/refY | Planned | `renderMarkers` | Expand geometry/viewport conformance matrix |
