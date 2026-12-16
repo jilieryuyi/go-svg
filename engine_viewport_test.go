@@ -3408,4 +3408,14 @@ func TestSVGGeometryMinMaxConstraintsIgnoreUnsupportedCSSHosts(t *testing.T) {
 	if got := svgConstrainGeometrySize(child, "width", 30, 200, 16, 16); got != 55 {
 		t.Errorf("inherited min-width = %g, want 55", got)
 	}
+	for _, name := range []string{"rect", "image", "foreignObject", "svg"} {
+		node := &svgNode{name:name, namespaceURI:svgNS, attrs:map[string]string{"style":"min-width:40px"}}
+		if got := svgConstrainGeometrySize(node, "width", 30, 200, 16, 16); got != 40 {
+			t.Errorf("%s min-width = %g, want 40 on a CSS sizing host", name, got)
+		}
+	}
+	symbol := &svgNode{name:"symbol", namespaceURI:svgNS, attrs:map[string]string{"style":"min-width:40px"}}
+	if got := svgConstrainGeometrySize(symbol, "width", 30, 200, 16, 16); got != 30 {
+		t.Errorf("symbol min-width changed XML-only sizing: got %g, want 30", got)
+	}
 }
