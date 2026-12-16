@@ -2641,3 +2641,6 @@ Added CSS identifier escape consumption and decoding for simple escapes and one-
 ### L387 — CSS attribute selector escapes (2026-12-16)
 
 Extended CSS escape handling to attribute selectors. Attribute names and unquoted identifier values now decode simple and hexadecimal escapes; quoted values decode CSS string escapes, including escaped quotes, hexadecimal escapes, and escaped newline continuations. Attribute-selector scanning now respects escaped closing brackets and quoted delimiters. Added grouped tests in `color_test.go` for escaped attribute names/values and string continuation. Full CSS tokenizer behavior and namespace-qualified attributes remain outstanding. Runtime validation remains outstanding.
+
+
+L387 follow-up: attribute identifier tokens are now validated as single CSS identifiers, so unescaped whitespace in attribute names or unquoted values is rejected rather than being accepted as a literal name/value. Added malformed-token regression cases in `color_test.go`.
