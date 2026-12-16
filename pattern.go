@@ -1191,8 +1191,8 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 		// terminate as transparent references instead of recursing indefinitely.
 		cyclicDependency := false
 		useStack := make(map[string]bool)
-		var resolveDependencies func(*svgNode, []*svgNode)
-		resolveDependencies = func(n *svgNode, inheritedUseStyles []*svgNode) {
+		var resolveDependencies func(*svgNode, []cssCustomPropertyScope)
+		resolveDependencies = func(n *svgNode, inheritedUseStyles []cssCustomPropertyScope) {
 			if n == nil {
 				return
 			}
@@ -1209,7 +1209,9 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 				if ref != "" && !useStack[ref] && len(useStack) < maxSVGReferenceDepth {
 					if target := ids[ref]; target != nil {
 						useStack[ref] = true
-						resolveDependencies(target, append([]*svgNode{n}, inheritedUseStyles...))
+						scope := cssCustomPropertyScope{host: n, targetRoot: target}
+						if len(inheritedUseStyles) > 0 { scope.hostBoundary = inheritedUseStyles[0].targetRoot }
+						resolveDependencies(target, append([]cssCustomPropertyScope{scope}, inheritedUseStyles...))
 						delete(useStack, ref)
 					}
 				}
