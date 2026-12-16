@@ -37495,3 +37495,54 @@ func TestSVGFilterRequiredPrimitiveInputRegionsClippedUnionsAliasedDisplacementI
 		t.Fatalf("displacement output dependency = %v; want %v", got[1], want)
 	}
 }
+
+
+// L582: a merge output requests the same output coordinates from each input,
+// but a filtered producer must still propagate its own upstream kernel support.
+func TestSVGFilterRequiredPrimitiveInputRegionsClippedPropagatesBlurThroughMerge(t *testing.T) {
+	viewport := image.Rect(0, 0, 30, 30)
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "30", "height": "30",
+	}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{
+		"filterUnits": "userSpaceOnUse",
+		"x": "0", "y": "0", "width": "30", "height": "30",
+		"primitiveUnits": "userSpaceOnUse",
+	}, children: []*svgNode{
+		{name: "feFlood", attrs: map[string]string{
+			"x": "0", "y": "0", "width": "30", "height": "30", "result": "raw",
+		}},
+		{name: "feGaussianBlur", attrs: map[string]string{
+			"in": "raw", "result": "blurred", "stdDeviation": "1",
+			"x": "0", "y": "0", "width": "30", "height": "30",
+		}},
+		{name: "feFlood", attrs: map[string]string{
+			"x": "9", "y": "9", "width": "4", "height": "4", "result": "small",
+		}},
+		{name: "feMerge", children: []*svgNode{
+			{name: "feMergeNode", attrs: map[string]string{"in": "blurred"}},
+			{name: "feMergeNode", attrs: map[string]string{"in": "small"}},
+		}},
+	}}
+
+	got, ok, err := svgFilterRequiredPrimitiveInputRegionsClipped(
+		viewport, image.Rect(10, 10, 12, 12), target, filter, 3, identity(), nil, 30, 30,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !ok {
+		t.Fatal("merge with a blurred named input should have finite dependency bounds")
+	}
+	want := map[int]image.Rectangle{
+		3: image.Rect(10, 10, 12, 12), // merge output
+		1: image.Rect(10, 10, 12, 12), // blurred input requested by merge
+		2: image.Rect(10, 10, 12, 12), // second merge input, clipped to its producer
+		0: image.Rect(7, 7, 15, 15),   // raw source required by the blur kernel
+	}
+	for index, bounds := range want {
+		if got[index] != bounds {
+			t.Errorf("required region for primitive %d = %v; want %v", index, got[index], bounds)
+		}
+	}
+}
