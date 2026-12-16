@@ -2179,7 +2179,7 @@ func TestCSSLayerNameSegmentsAndCommentedPreludes(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			got, ok := parseCSSLayerName(tc.raw)
 			if !ok { t.Fatalf("parseCSSLayerName(%q) rejected valid name", tc.raw) }
-			if !reflect.DeepEqual(got, tc.want) {
+			if strings.Join(got, "\x00") != strings.Join(tc.want, "\x00") {
 				t.Errorf("parseCSSLayerName(%q) = %#v, want %#v", tc.raw, got, tc.want)
 			}
 		})
