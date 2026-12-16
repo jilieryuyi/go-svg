@@ -1492,7 +1492,7 @@ func TestClosedPathMarkerOrientationAcrossConsecutiveLeadingZeroLengthSegments(t
 	sub := paths[0]
 	for _, index := range []int{0, 1, 2} {
 		got := markerOrientation("auto", sub.vertices, sub.incoming, sub.outgoing, index, sub.closed, index)
-		if math.Abs(got-67.5) > 1e-9 {
+		if math.Abs(got+67.5) > 1e-9 {
 			t.Errorf("auto marker angle at leading vertex %d = %v, want -67.5 degrees from wrapped closing tangent", index, got)
 		}
 	}
