@@ -365,36 +365,67 @@ func ellipseMarkerGeometry(cx, cy, rx, ry float64) ([]pathPoint, []pathPoint, []
 // initial value is auto (which SVG treats as visible when no scroll UI exists).
 // Keeping those defaults distinct is important for CSS-wide keywords.
 func markerOverflowAllowsVisible(marker *svgNode) bool {
-	// SVG 2 defines invalid presentation-attribute values as the property's
-	// initial value (auto), while invalid CSS declarations are ignored.
-	value := "hidden" // marker UA stylesheet default
+	value := markerOverflowCascadeValue(marker)
+	return markerOverflowValueAllowsVisible(value, marker.parent)
+}
+
+// markerOverflowCascadeValue filters invalid values before sorting the
+// declarations. CSS Cascade requires invalid declarations to be removed
+// before the cascade, so an invalid high-specificity declaration cannot
+// mask a lower-priority valid declaration.
+func markerOverflowCascadeValue(marker *svgNode) string {
+	type candidate struct {
+		value string
+		important bool
+		origin int // presentation hint < stylesheet < element-attached style
+		ids, classes, types, ruleOrder, declarationOrder int
+		found bool
+	}
+	best := candidate{}
+	consider := func(value string, important bool, origin, ids, classes, types, ruleOrder, declarationOrder int) {
+		if !validMarkerOverflowValue(value) { return }
+		better := !best.found ||
+			important && !best.important ||
+			important == best.important && (origin > best.origin ||
+				origin == best.origin && (ids > best.ids ||
+					ids == best.ids && (classes > best.classes ||
+						classes == best.classes && (types > best.types ||
+							types == best.types && (ruleOrder > best.ruleOrder ||
+								ruleOrder == best.ruleOrder && declarationOrder >= best.declarationOrder)))))
+		if better {
+			best = candidate{value: strings.TrimSpace(value), important: important, origin: origin,
+				ids: ids, classes: classes, types: types, ruleOrder: ruleOrder,
+					declarationOrder: declarationOrder, found: true}
+		}
+	}
 	if raw, ok := marker.attrs["overflow"]; ok {
 		if validMarkerOverflowValue(raw) {
-			value = strings.TrimSpace(raw)
+			consider(raw, false, 0, 0, 0, 0, 0, 0)
 		} else {
-			value = "auto" // invalid presentation attribute => initial value
+			// An invalid SVG presentation attribute computes to the initial value.
+			consider("auto", false, 0, 0, 0, 0, 0, 0)
 		}
 	}
-	if sheet, found, _, _, _, _, _ := stylesheetProperty(marker, "overflow"); found && validMarkerOverflowValue(sheet) {
-		value = strings.TrimSpace(sheet)
-	}
-	inline, inlineFound := cssDeclarations(marker.attrs["style"])["overflow"]
-	if inlineFound && validMarkerOverflowValue(inline) {
-		_, sheetFound, sheetImportant, _, _, _, _ := stylesheetProperty(marker, "overflow")
-		inlineImportant := false
-		for _, decl := range splitCSSDeclarations(stripCSSComments(marker.attrs["style"])) {
-			property, raw, ok := splitCSSPropertyValue(decl)
-			if !ok { continue }
-			name, ok := decodeCSSPropertyName(property)
-			if !ok || name != "overflow" { continue }
-			_, important := stripCSSImportantDeclaration(raw)
-			inlineImportant = inlineImportant || important
-		}
-		if !sheetFound || !sheetImportant || inlineImportant {
-			value = strings.TrimSpace(inline)
+	root := marker
+	for root != nil && root.parent != nil { root = root.parent }
+	for _, rule := range collectCSSRules(root) {
+		if !matchCSSSelector(marker, rule.selector) { continue }
+		if value, ok := rule.declarations["overflow"]; ok {
+			consider(value, rule.important["overflow"], 1, rule.ids, rule.classes, rule.types, rule.order, rule.declarationOrder["overflow"])
 		}
 	}
-	return markerOverflowValueAllowsVisible(value, marker.parent)
+	inlineOrder := 0
+	for _, declaration := range splitCSSDeclarations(stripCSSComments(marker.attrs["style"])) {
+		property, raw, ok := splitCSSPropertyValue(declaration)
+		if !ok { inlineOrder++; continue }
+		name, ok := decodeCSSPropertyName(property)
+		if !ok || name != "overflow" { inlineOrder++; continue }
+		value, important := stripCSSImportantDeclaration(raw)
+		consider(value, important, 2, 0, 0, 0, 0, inlineOrder)
+		inlineOrder++
+	}
+	if !best.found { return "hidden" } // SVG UA stylesheet: marker { overflow: hidden }
+	return best.value
 }
 
 func validMarkerOverflowValue(raw string) bool {
