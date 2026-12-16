@@ -126,3 +126,47 @@ func TestCubicExtremaWithQuadraticDerivative(t *testing.T) {
 		t.Fatalf("analytic cubic bounds [%v,%v], sampled [%v,%v]",b.minX,b.maxX,minimum,maximum)
 	}
 }
+
+
+// L474 — finite endpoints whose span overflows are not usable layout bounds.
+func TestGeometryFloatBoundsRejectsUnrepresentableFiniteSpanAsUsable(t *testing.T) {
+	paths := [][]pathPoint{{
+		{x: -math.MaxFloat64, y: -10},
+		{x: math.MaxFloat64, y: 10},
+	}}
+	got, ok := geometryFloatBounds(paths)
+	if !ok {
+		t.Fatal("geometryFloatBounds rejected finite endpoint coordinates")
+	}
+	if !got.finite() {
+		t.Fatalf("bounds coordinates should remain finite: %#v", got)
+	}
+	if !math.IsInf(got.width(), 1) {
+		t.Fatalf("width = %v, want positive infinity for unrepresentable span", got.width())
+	}
+	if got.usable() {
+		t.Fatalf("bounds with overflowing width were marked usable: %#v", got)
+	}
+}
+
+// L474 — cubic extrema evaluation remains finite across the full coordinate range.
+func TestCubicExtremaBoundsWithOppositeExtremeFiniteCoordinates(t *testing.T) {
+	max := math.MaxFloat64
+	p0 := pathPoint{x: -max, y: -max}
+	p1 := pathPoint{x: -max / 2, y: max / 2}
+	p2 := pathPoint{x: max / 2, y: -max / 2}
+	p3 := pathPoint{x: max, y: max}
+	var bounds floatBounds
+	if !addCubicExtremaBounds(&bounds, p0, p1, p2, p3) {
+		t.Fatal("addCubicExtremaBounds rejected finite extreme coordinates")
+	}
+	if !bounds.finite() {
+		t.Fatalf("cubic extrema produced non-finite bounds: %#v", bounds)
+	}
+	if bounds.minX > p0.x || bounds.maxX < p3.x || bounds.minY > p0.y || bounds.maxY < p3.y {
+		t.Fatalf("cubic bounds do not enclose endpoints: %#v", bounds)
+	}
+	if bounds.usable() {
+		t.Fatalf("cubic bounds with unrepresentable spans were marked usable: %#v", bounds)
+	}
+}
