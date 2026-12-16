@@ -5616,3 +5616,14 @@ Added `url_reference_tokenizer_test.go` for valid token forms, malformed/externa
 Status: source and regression tests are committed directly to `main`; no Go tests were executed in this environment. This is a focused tokenizer increment, not complete CSS Syntax or URL Standard conformance.
 
 Next: add a cross-resource integration matrix that exercises the shared tokenizer through Marker, ClipPath, Mask, Filter, Gradient/Pattern paint servers, and SVG 2 paint fallback. Cover quoted/escaped IDs, malformed functions, wrong target types, and external-resource rejection without duplicating existing cycle/depth tests. Then continue the separately tracked L267 Filter dependency audit and execute the focused Go suite when a local Go environment is available.
+
+
+### Shared URL tokenizer — cross-resource test slice
+
+Extended `url_reference_tokenizer_test.go` with public-render fixtures for Marker, ClipPath, Mask, and Filter consumers:
+
+- Marker: quoted, case-insensitive URL and a hexadecimal escape in the fragment identifier.
+- ClipPath: quoted, case-insensitive URL and a hexadecimal escape in the fragment identifier.
+- Mask and Filter: quoted, case-insensitive URL forms with pixel-level output assertions.
+
+These tests are committed directly to `main`. They are not reported as passing because no local Go test execution or independent-renderer comparison has occurred. Gradient/Pattern paint-server integration and the remaining malformed/escaped URL cross-product are still open.
