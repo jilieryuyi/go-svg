@@ -2751,20 +2751,12 @@ func applyCSSDefaultNamespace(selector, namespaceURI string) (string, bool) {
 	if !ok { return "", false }
 	var out strings.Builder
 	for i, part := range parts {
-		compound := part.compound
-		if compound != "" && compound[0] != '{' && (compound[0] == '*' || cssNameByte(compound[0]) || compound[0] == '\\') {
-			end := 1
-			if compound[0] != '*' {
-				var valid bool
-				end, valid = cssIdentifierEnd(compound, 0)
-				if !valid { return "", false }
-			}
-			compound = "{" + namespaceURI + "}" + compound
-		}
+		compound, valid := applyCSSDefaultNamespaceCompound(part.compound, namespaceURI)
+		if !valid { return "", false }
 		out.WriteString(compound)
 		if i < len(parts)-1 {
 			switch part.combinator {
-			case '>','+','~': out.WriteByte(part.combinator)
+			case '>', '+', '~': out.WriteByte(part.combinator)
 			default: out.WriteByte(' ')
 			}
 		}
@@ -2772,6 +2764,77 @@ func applyCSSDefaultNamespace(selector, namespaceURI string) (string, bool) {
 	return out.String(), true
 }
 
+func applyCSSDefaultNamespaceCompound(compound, namespaceURI string) (string, bool) {
+	if compound == "" { return "", false }
+	var out strings.Builder
+	i := 0
+	// The optional type or universal selector at the start of a compound
+	// receives the default namespace. A leading explicit namespace selector
+	// is already resolved and must be retained.
+	if compound[0] != '{' && (compound[0] == '*' || cssNameByte(compound[0]) || compound[0] == '\\') {
+		end := 1
+		if compound[0] != '*' {
+			var valid bool
+			end, valid = cssIdentifierEnd(compound, 0)
+			if !valid { return "", false }
+		}
+		out.WriteString("{" + namespaceURI + "}" + compound[:end])
+		i = end
+	}
+	for i < len(compound) {
+		if compound[i] != ':' {
+			out.WriteByte(compound[i])
+			i++
+			continue
+		}
+		name, argument, next, valid := parseCSSPseudoAt(compound, i)
+		if !valid { return "", false }
+		out.WriteString(compound[i:next])
+		if argument != "" || next > i && compound[next-1] == ')' {
+			switch name {
+			case "is", "where", "not":
+				items := splitCSSSelectorList(argument)
+				if len(items) == 0 { return "", false }
+				var transformed []string
+				for _, item := range items {
+					updated, ok := applyCSSDefaultNamespace(item, namespaceURI)
+					if !ok { continue }
+					transformed = append(transformed, updated)
+				}
+				if len(transformed) == 0 { return "", false }
+				// Replace the argument just emitted with its namespace-resolved form.
+				outText := out.String()
+				out.Reset()
+				out.WriteString(outText[:len(outText)-(next-i)])
+				out.WriteByte(':')
+				if strings.HasPrefix(compound[i+1:next], ":") { out.WriteByte(':') }
+				out.WriteString(name)
+				out.WriteByte('(')
+				out.WriteString(strings.Join(transformed, ", "))
+				out.WriteByte(')')
+			case "nth-child", "nth-last-child":
+				formula, filter, hasOf, valid := splitCSSNthOfClause(argument)
+				if !valid { return "", false }
+				if hasOf {
+					updated, ok := applyCSSDefaultNamespace(filter, namespaceURI)
+					if !ok { return "", false }
+					outText := out.String()
+					out.Reset()
+					out.WriteString(outText[:len(outText)-(next-i)])
+					out.WriteByte(':')
+					out.WriteString(name)
+					out.WriteByte('(')
+					out.WriteString(formula)
+					out.WriteString(" of ")
+					out.WriteString(updated)
+					out.WriteByte(')')
+				}
+			}
+		}
+		i = next
+	}
+	return out.String(), true
+}
 func cssQualifiedNameEnd(s string, start int) (string, int, bool) {
 	if start >= len(s) || s[start] != '{' { return "", start, false }
 	end := strings.IndexByte(s[start+1:], '}')
