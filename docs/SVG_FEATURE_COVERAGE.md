@@ -767,3 +767,11 @@ This slice does not claim complete closed-path marker conformance.
 |---|---|---|---|
 | Rect/circle/ellipse marker-end uses the exact closed-path start vertex | Production fix and regression authored; unverified | `engine.go`; `marker_test.go` — `TestRenderClosedBasicShapeMarkerEndUsesStartSeam` | Execute tests; verify auto-start-reverse direction and rounded-rect seam tangents |
 | Polygon closed seam placement | Existing implementation retained; added to seam parity regression | Same L503 test | Execute and validate against reference renderer |
+
+
+## L504 — Marker orientation and overflow cascade regressions
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Closed basic-shape seam: auto-start-reverse versus auto | Regression authored; unverified | `TestRenderClosedBasicShapeMarkerEndUsesStartSeam` | Execute; compare against a reference renderer and inspect asymmetric marker direction |
+| Marker overflow inline CSS overrides presentation attribute in both directions | Regression authored; unverified | `TestRenderMarkerOverflowDefaultsToHiddenUnderAffineTransforms` | Execute; add stylesheet selector cascade coverage |
