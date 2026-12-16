@@ -4561,3 +4561,8 @@ Follow-up inspection found that the previous L417 all-zero stroke branch was unr
 SVG 2 §9.4 defines the direction of zero-length segments by inheriting the nearest non-zero segment tangent: the start direction inherits the preceding segment when present, otherwise the following segment; the end direction uses the following segment when present, otherwise the preceding segment. An entirely zero-length path uses the positive X axis. Marker auto orientation at a vertex uses the incoming and outgoing directions and their bisector.
 
 Added grouped regressions in marker_test.go for a leading zero segment, trailing zero segment, a single zero segment between perpendicular segments, runs of consecutive zero segments, and an entirely zero-length path. Existing markerOrientation implementation already searches for nearest non-zero incoming/outgoing vectors; this slice records and exercises that behavior rather than changing production code. Tests not executed. Next: end-to-end marker rendering for consecutive moveto subpaths and verify marker count/placement at zero-length vertices.
+
+
+## L420 — Marker rendering at zero-length and moveto vertices (2026-12-16)
+
+Added end-to-end rendering regressions in marker_test.go for marker-mid at a repeated vertex created by a zero-length line segment, and at an intermediate one-point subpath created by consecutive moveto commands. Both tests assert visible marker geometry at the intermediate vertex. The current marker index enumeration appears to include these cases; this slice adds rendered-output coverage without changing production code. Tests not executed. Next inspect zero-length marker-start/end behavior on single-point first/last subpaths and verify closed-subpath marker placement.
