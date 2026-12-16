@@ -20,6 +20,7 @@ import (
 // Consolidated from filter_test.go
 // Consolidated from filter_test.go
 // Consolidated from filter_test.go
+// Consolidated from filter_test.go
 func TestSVGFilterOffsetMovesSourceGraphic(t *testing.T) {
 	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12">
 		<defs><filter id="f"><feOffset dx="3" dy="2"/></filter></defs>
@@ -13203,4 +13204,5243 @@ func TestFilterPrimitiveInputRegionCurrentAndNamedMergeInputsUnion(t *testing.T)
 	want := image.Rect(1, 1, 9, 8)
 	got := filterPrimitiveInputRegion(primitive, current, filterRegion, named)
 	if got != want { t.Fatalf("mixed feMergeNode input region = %v, want union %v", got, want) }
+}
+
+// Consolidated from filter_displacement_test.go
+// Source: filter_displacement_test.go
+// Source: filter_displacement_test.go
+// Source: filter_displacement_test.go
+// Source: filter_displacement_test.go
+// Source: filter_displacement_test.go
+// Source: filter_displacement_map_axis_test.go
+func TestDisplacementMapUsesIndependentSelectedChannelsForAxes(t *testing.T) {
+	bounds := image.Rect(0, 0, 3, 3)
+	source := image.NewRGBA(bounds)
+	for y := 0; y < 3; y++ {
+		for x := 0; x < 3; x++ {
+			source.SetRGBA(x, y, color.RGBA{R: uint8(x + 10*y), A: 255})
+		}
+	}
+
+	mapImage := image.NewRGBA(bounds)
+	// R=0 selects a -1 horizontal displacement; G=255 selects +1 vertically.
+	mapImage.SetRGBA(1, 1, color.RGBA{R: 0, G: 255, B: 128, A: 255})
+
+	dst := image.NewRGBA(bounds)
+	displacementMapRGBA(dst, source, mapImage, 2, 0, 1)
+
+	if got := dst.RGBAAt(1, 1); got != (color.RGBA{R: 20, A: 255}) {
+		t.Fatalf("center pixel = %#v, want source pixel at (0,2)", got)
+	}
+}
+
+func TestDisplacementMapNegativeScaleReversesDisplacement(t *testing.T) {
+	bounds := image.Rect(0, 0, 3, 1)
+	source := image.NewRGBA(bounds)
+	for x := 0; x < 3; x++ {
+		source.SetRGBA(x, 0, color.RGBA{R: uint8(x * 80), A: 255})
+	}
+
+	mapImage := image.NewRGBA(bounds)
+	mapImage.SetRGBA(1, 0, color.RGBA{R: 255, A: 255})
+
+	dst := image.NewRGBA(bounds)
+	displacementMapRGBA(dst, source, mapImage, -2, 0, 3)
+
+	if got := dst.RGBAAt(1, 0); got != (color.RGBA{R: 0, A: 255}) {
+		t.Fatalf("center pixel with negative scale = %#v, want source pixel at (0,0)", got)
+	}
+}
+
+// Source: filter_displacement_map_boundary_test.go
+func TestDisplacementMapOutsideSourceSurfaceProducesTransparentSamples(t *testing.T) {
+	source := image.NewRGBA(image.Rect(0, 0, 3, 1))
+	source.SetRGBA(0, 0, color.RGBA{R: 255, A: 255})
+	source.SetRGBA(1, 0, color.RGBA{G: 255, A: 255})
+	source.SetRGBA(2, 0, color.RGBA{B: 255, A: 255})
+
+	displacement := image.NewRGBA(source.Bounds())
+	for x := 0; x < 3; x++ {
+		displacement.SetRGBA(x, 0, color.RGBA{R: 255, G: 128, A: 255})
+	}
+	dst := image.NewRGBA(source.Bounds())
+	displacementMapRGBA(dst, source, displacement, 2, 0, 1)
+
+	if got := dst.RGBAAt(0, 0); got.G < 240 || got.A < 240 {
+		t.Fatalf("left output = %#v, want source green displaced into the first pixel", got)
+	}
+	if got := dst.RGBAAt(1, 0); got.B < 240 || got.A < 240 {
+		t.Fatalf("middle output = %#v, want source blue displaced into the middle pixel", got)
+	}
+	if got := dst.RGBAAt(2, 0); got.A != 0 {
+		t.Fatalf("right output = %#v, want transparent when displaced source coordinate is outside", got)
+	}
+}
+
+func TestDisplacementMapMissingMapPixelsUseTransparentBlackChannels(t *testing.T) {
+	source := image.NewRGBA(image.Rect(0, 0, 3, 1))
+	source.SetRGBA(0, 0, color.RGBA{R: 255, A: 255})
+	source.SetRGBA(1, 0, color.RGBA{G: 255, A: 255})
+	source.SetRGBA(2, 0, color.RGBA{B: 255, A: 255})
+
+	// Only the first destination pixel has a displacement-map sample.
+	displacement := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	displacement.SetRGBA(0, 0, color.RGBA{R: 128, G: 128, A: 255})
+	dst := image.NewRGBA(source.Bounds())
+	displacementMapRGBA(dst, source, displacement, 2, 0, 1)
+
+	if got := dst.RGBAAt(1, 0); got.A != 0 {
+		t.Fatalf("pixel without map input = %#v, want transparent source sample after transparent-black map displacement", got)
+	}
+}
+
+// Source: filter_displacement_map_channel_matrix_test.go
+func TestDisplacementMapSupportsEveryChannelSelector(t *testing.T) {
+	source := image.NewRGBA(image.Rect(0, 0, 3, 2))
+	for y := 0; y < 2; y++ {
+		source.SetRGBA(0, y, color.RGBA{R: 255, A: 255})
+		source.SetRGBA(1, y, color.RGBA{G: 255, A: 255})
+		source.SetRGBA(2, y, color.RGBA{B: 255, A: 255})
+	}
+
+	tests := []struct {
+		name    string
+		channel int
+		mapping color.RGBA
+		yChannel int
+		want    color.RGBA
+	}{
+		{name: "red", channel: 0, yChannel: 1, mapping: color.RGBA{R: 255, G: 128, B: 128, A: 255}, want: color.RGBA{G: 255, A: 255}},
+		{name: "green", channel: 1, yChannel: 2, mapping: color.RGBA{R: 128, G: 255, B: 128, A: 255}, want: color.RGBA{G: 255, A: 255}},
+		{name: "blue", channel: 2, yChannel: 1, mapping: color.RGBA{R: 128, G: 128, B: 255, A: 255}, want: color.RGBA{G: 255, A: 255}},
+		{name: "alpha", channel: 3, yChannel: 1, mapping: color.RGBA{R: 128, G: 128, B: 128, A: 255}, want: color.RGBA{G: 255, A: 255}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mapImage := image.NewRGBA(image.Rect(0, 0, 3, 1))
+			for x := 0; x < 3; x++ {
+				mapImage.SetRGBA(x, 0, tt.mapping)
+			}
+			got := image.NewRGBA(image.Rect(0, 0, 3, 1))
+			displacementMapRGBA(got, source, mapImage, 2, tt.channel, tt.yChannel)
+			if pixel := got.RGBAAt(0, 0); pixel != tt.want {
+				t.Fatalf("selected channel %d produced %#v, want %#v", tt.channel, pixel, tt.want)
+			}
+		})
+	}
+}
+
+func TestDisplacementMapUnpremultipliesPartiallyTransparentMapChannels(t *testing.T) {
+	source := image.NewRGBA(image.Rect(0, 0, 3, 2))
+	for y := 0; y < 2; y++ {
+		source.SetRGBA(0, y, color.RGBA{R: 255, A: 255})
+		source.SetRGBA(1, y, color.RGBA{G: 255, A: 255})
+		source.SetRGBA(2, y, color.RGBA{B: 255, A: 255})
+	}
+
+	mapImage := image.NewRGBA(image.Rect(0, 0, 3, 1))
+	for x := 0; x < 3; x++ {
+		// Store a straight-red value of 255 at alpha 128. image.RGBA
+		// premultiplies it internally; the selector must recover 255.
+		mapImage.Set(x, 0, color.NRGBA{R: 255, G: 128, A: 128})
+	}
+
+	got := image.NewRGBA(image.Rect(0, 0, 3, 1))
+	displacementMapRGBA(got, source, mapImage, 2, 0, 1)
+	if pixel := got.RGBAAt(0, 0); pixel != (color.RGBA{G: 255, A: 255}) {
+		t.Fatalf("partially transparent map sample = %#v, want +1px green source sample", pixel)
+	}
+}
+
+// Source: filter_displacement_map_channel_precision_test.go
+func TestDisplacementMapUnpremultipliesLowAlphaChannelsBeforeSelection(t *testing.T) {
+	tests := []struct {
+		name       string
+		premulR    uint8
+		alpha      uint8
+		wantSource int
+	}{
+		{name: "low alpha half-step remains fractional", premulR: 1, alpha: 2, wantSource: 1},
+		{name: "fully saturated at low alpha", premulR: 2, alpha: 2, wantSource: 2},
+		{name: "zero premultiplied channel remains zero", premulR: 0, alpha: 2, wantSource: 0},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			source := image.NewRGBA(image.Rect(0, 0, 3, 2))
+			for y := 0; y < 2; y++ {
+				source.SetRGBA(0, y, color.RGBA{R: 255, A: 255})
+				source.SetRGBA(1, y, color.RGBA{G: 255, A: 255})
+				source.SetRGBA(2, y, color.RGBA{B: 255, A: 255})
+			}
+
+			mapImage := image.NewRGBA(image.Rect(0, 0, 3, 2))
+			for y := 0; y < 2; y++ {
+				for x := 0; x < 3; x++ {
+					i := mapImage.PixOffset(x, y)
+					// Write a valid premultiplied RGBA tuple directly so the
+					// low-alpha quantization boundary is explicit and repeatable.
+					mapImage.Pix[i] = tt.premulR
+					mapImage.Pix[i+1] = 1
+					mapImage.Pix[i+2] = 0
+					mapImage.Pix[i+3] = tt.alpha
+				}
+			}
+
+			dst := image.NewRGBA(image.Rect(0, 0, 3, 2))
+			displacementMapRGBA(dst, source, mapImage, 2, 0, 1)
+
+			var want color.RGBA
+			switch tt.wantSource {
+			case 2:
+				want = color.RGBA{B: 255, A: 255}
+			case 0:
+				want = color.RGBA{R: 255, A: 255}
+			default:
+				want = color.RGBA{G: 255, A: 255}
+			}
+			if got := dst.RGBAAt(1, 0); got != want {
+				t.Errorf("center pixel = %#v, want %#v", got, want)
+			}
+		})
+	}
+}
+
+func TestDisplacementMapAlphaSelectorKeepsPremultipliedAlphaValue(t *testing.T) {
+	source := image.NewRGBA(image.Rect(0, -1, 3, 1))
+	for y := -1; y < 1; y++ {
+		source.SetRGBA(0, y, color.RGBA{R: 255, A: 255})
+		source.SetRGBA(1, y, color.RGBA{G: 255, A: 255})
+		source.SetRGBA(2, y, color.RGBA{B: 255, A: 255})
+	}
+
+	mapImage := image.NewRGBA(image.Rect(0, 0, 3, 1))
+	for x := 0; x < 3; x++ {
+		i := mapImage.PixOffset(x, 0)
+		mapImage.Pix[i] = 1
+		mapImage.Pix[i+1] = 1
+		mapImage.Pix[i+3] = 128
+	}
+
+	dst := image.NewRGBA(image.Rect(0, 0, 3, 1))
+	displacementMapRGBA(dst, source, mapImage, 2, 3, 1)
+	// The A selector reads 128 directly; it is not unpremultiplied.
+	if got := dst.RGBAAt(1, 0); got != (color.RGBA{G: 254, B: 1, A: 255}) {
+		t.Fatalf("alpha channel selection = %#v, want green sample from near-neutral G and A selector", got)
+	}
+}
+
+
+func TestDisplacementMapLinearRGBConvertsMapChannelsBeforeSelection(t *testing.T) {
+	newSource := func() *image.RGBA {
+		source := image.NewRGBA(image.Rect(0, 0, 3, 2))
+		for y := 0; y < 2; y++ {
+			source.SetRGBA(0, y, color.RGBA{R: 255, A: 255})
+			source.SetRGBA(1, y, color.RGBA{G: 255, A: 255})
+			source.SetRGBA(2, y, color.RGBA{B: 255, A: 255})
+		}
+		return source
+	}
+
+	t.Run("sRGB map channel", func(t *testing.T) {
+		mapImage := image.NewRGBA(image.Rect(0, 0, 3, 2))
+		for y := 0; y < 2; y++ {
+			for x := 0; x < 3; x++ {
+				mapImage.SetRGBA(x, y, color.RGBA{R: 128, G: 128, B: 128, A: 255})
+			}
+		}
+		dst := image.NewRGBA(image.Rect(0, 0, 3, 2))
+		displacementMapRGBA(dst, newSource(), mapImage, 2, 0, 3)
+		got := dst.RGBAAt(1, 0)
+		if got.G < 250 || got.R > 2 || got.B > 2 || got.A < 250 {
+			t.Fatalf("sRGB map sample = %#v, want the near-neutral green source pixel", got)
+		}
+	})
+
+	for _, alpha := range []uint8{255, 128} {
+		t.Run(fmt.Sprintf("linearRGB map channel alpha=%d", alpha), func(t *testing.T) {
+			mapImage := image.NewRGBA(image.Rect(0, 0, 3, 2))
+			for y := 0; y < 2; y++ {
+				for x := 0; x < 3; x++ {
+					mapImage.SetNRGBA(x, y, color.NRGBA{R: 128, G: 128, B: 128, A: alpha})
+				}
+			}
+			linearMap := image.NewRGBA(mapImage.Bounds())
+			convertFilterSurfaceColorSpace(linearMap, mapImage, true)
+
+			dst := image.NewRGBA(image.Rect(0, 0, 3, 2))
+			displacementMapRGBA(dst, newSource(), linearMap, 2, 0, 3)
+			got := dst.RGBAAt(1, 0)
+			// 128/255 sRGB converts to about 0.216 linear light. With
+			// scale=2 this samples about 0.568px to the left of x=1,
+			// blending the red and green source pixels in premultiplied space.
+			if got.R < 140 || got.R > 150 || got.G < 105 || got.G > 115 ||
+				got.B > 2 || got.A < 250 {
+				t.Fatalf("linearRGB map sample = %#v, want an opaque red/green blend near (145,110)", got)
+			}
+		})
+	}
+}
+
+// Source: filter_displacement_map_color_space_test.go
+func TestSVGDisplacementMapColorInterpolationAppliesToIn2(t *testing.T) {
+	render := func(colorSpace string) []byte {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+			<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="4"
+				color-interpolation-filters="` + colorSpace + `">
+				<feFlood flood-color="#808080" x="0" y="0" width="8" height="4" result="map"/>
+				<feDisplacementMap in="SourceGraphic" in2="map" scale="4"
+					xChannelSelector="R" yChannelSelector="G"/>
+			</filter></defs>
+			<g filter="url(#f)">
+				<rect x="0" y="0" width="2" height="4" fill="#ff0000"/>
+				<rect x="2" y="0" width="2" height="4" fill="#00ff00"/>
+				<rect x="4" y="0" width="2" height="4" fill="#0000ff"/>
+				<rect x="6" y="0" width="2" height="4" fill="#ffffff"/>
+			</g>
+		</svg>`)
+		img, err := Render(source, Options{Width: 8, Height: 4})
+		if err != nil {
+			t.Fatalf("Render(%s): %v", colorSpace, err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+
+	sRGB := render("sRGB")
+	linearRGB := render("linearRGB")
+	if len(sRGB) != len(linearRGB) {
+		t.Fatalf("rendered buffers differ in length: sRGB=%d linearRGB=%d", len(sRGB), len(linearRGB))
+	}
+	different := false
+	for i := range sRGB {
+		if sRGB[i] != linearRGB[i] {
+			different = true
+			break
+		}
+	}
+	if !different {
+		t.Fatal("mid-gray displacement map should produce different sampling under sRGB and linearRGB because only in2 is converted")
+	}
+}
+
+// Source: filter_displacement_map_diagonal_sampling_test.go
+func TestDisplacementMapFractionalDiagonalBlendsFourNeighbors(t *testing.T) {
+	source := image.NewRGBA(image.Rect(0, 0, 3, 3))
+	source.SetRGBA(1, 1, color.RGBA{R: 255, A: 255})
+	source.SetRGBA(2, 1, color.RGBA{G: 255, A: 255})
+	source.SetRGBA(1, 2, color.RGBA{B: 255, A: 255})
+	source.SetRGBA(2, 2, color.RGBA{R: 255, G: 255, B: 255, A: 255})
+
+	mapImage := image.NewRGBA(image.Rect(0, 0, 3, 3))
+	for y := 0; y < 3; y++ {
+		for x := 0; x < 3; x++ {
+			mapImage.SetRGBA(x, y, color.RGBA{R: 255, G: 255, B: 128, A: 255})
+		}
+	}
+
+	dst := image.NewRGBA(image.Rect(0, 0, 3, 3))
+	displacementMapRGBA(dst, source, mapImage, 1, 0, 1)
+
+	got := dst.RGBAAt(1, 1)
+	want := color.RGBA{R: 128, G: 128, B: 128, A: 255}
+	if got != want {
+		t.Fatalf("diagonal half-pixel sample = %#v, want %#v (equal four-neighbor blend)", got, want)
+	}
+}
+
+func TestDisplacementMapFractionalDiagonalBlendsTransparentCorner(t *testing.T) {
+	source := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	source.SetRGBA(1, 1, color.RGBA{R: 255, A: 255})
+
+	mapImage := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 2; x++ {
+			mapImage.SetRGBA(x, y, color.RGBA{R: 255, G: 255, B: 128, A: 255})
+		}
+	}
+
+	dst := image.NewRGBA(image.Rect(1, 1, 2, 2))
+	displacementMapRGBA(dst, source, mapImage, 1, 0, 1)
+
+	got := dst.RGBAAt(1, 1)
+	want := color.RGBA{R: 64, A: 64}
+	if got != want {
+		t.Fatalf("diagonal transparent-corner sample = %#v, want %#v (one quarter opaque red)", got, want)
+	}
+}
+
+// Source: filter_displacement_map_first_primitive_omitted_in2_render_test.go
+func TestSVGDisplacementMapFirstPrimitiveOmittedIn2DefaultsToSourceGraphic(t *testing.T) {
+ render := func(in2 string) []byte {
+  second := ""
+  if in2 != "" { second = ` in2="` + in2 + `"` }
+  source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+   <defs><filter id="displacement-first" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="4" color-interpolation-filters="sRGB">
+    <feDisplacementMap in="SourceGraphic"` + second + ` scale="4" xChannelSelector="R" yChannelSelector="G"/>
+   </filter></defs>
+   <g filter="url(#displacement-first)">
+    <rect width="2" height="4" fill="red"/>
+    <rect x="2" width="2" height="4" fill="lime"/>
+    <rect x="4" width="2" height="4" fill="blue"/>
+    <rect x="6" width="2" height="4" fill="white"/>
+   </g>
+  </svg>`
+  img, err := Render([]byte(source), Options{Width: 8, Height: 4})
+  if err != nil { t.Fatalf("Render() error = %v", err) }
+  return append([]byte(nil), img.Pix...)
+ }
+ implicit, explicit := render(""), render("SourceGraphic")
+ if !bytes.Equal(implicit, explicit) {
+  t.Fatal("first feDisplacementMap with omitted in2 must match explicit SourceGraphic input")
+ }
+}
+
+// Source: filter_displacement_map_fractional_render_test.go
+func TestSVGDisplacementMapHalfPixelUsesBilinearInterpolation(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="3" height="1">
+		<defs>
+			<filter id="half-pixel" filterUnits="userSpaceOnUse"
+				x="0" y="0" width="3" height="1" primitiveUnits="userSpaceOnUse">
+				<feFlood flood-color="#bf8080" result="map"/>
+				<feDisplacementMap in="SourceGraphic" in2="map" scale="2"
+					xChannelSelector="R" yChannelSelector="G"/>
+			</filter>
+		</defs>
+		<g filter="url(#half-pixel)">
+			<rect width="1" height="1" fill="red"/>
+			<rect x="1" width="1" height="1" fill="lime"/>
+			<rect x="2" width="1" height="1" fill="blue"/>
+		</g>
+	</svg>`)
+	img, err := Render(source, Options{Width: 3, Height: 1})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	got := img.RGBAAt(1, 0)
+	if got.R > 10 || got.G < 115 || got.G > 140 || got.B < 115 || got.B > 140 || got.A < 245 {
+		t.Fatalf("half-pixel sample = %#v, want opaque ~50%% green + ~50%% blue", got)
+	}
+}
+
+func TestSVGDisplacementMapFractionalSampleBlendsTransparentEdge(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="3" height="1">
+		<defs>
+			<filter id="fractional-edge" filterUnits="userSpaceOnUse"
+				x="0" y="0" width="3" height="1" primitiveUnits="userSpaceOnUse">
+				<feFlood flood-color="#bf8080" result="map"/>
+				<feDisplacementMap in="SourceGraphic" in2="map" scale="2"
+					xChannelSelector="R" yChannelSelector="G"/>
+			</filter>
+		</defs>
+		<g filter="url(#fractional-edge)">
+			<rect width="1" height="1" fill="red"/>
+			<rect x="1" width="1" height="1" fill="lime"/>
+			<rect x="2" width="1" height="1" fill="blue"/>
+		</g>
+	</svg>`)
+	img, err := Render(source, Options{Width: 3, Height: 1})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	got := img.RGBAAt(2, 0)
+	// Sampling at x=2.5 combines the last opaque blue pixel with transparent
+	// space outside the source bounds; premultiplied blue and alpha are halved.
+	if got.R > 10 || got.G > 10 || got.B < 115 || got.B > 140 || got.A < 115 || got.A > 140 {
+		t.Fatalf("fractional edge sample = %#v, want half-alpha blue", got)
+	}
+}
+
+// Source: filter_displacement_map_input_region_render_test.go
+func TestSVGDisplacementMapOmittedInputWithDisjointMapRegion(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="9" height="4">
+		<defs>
+			<filter id="displacement-map-input-union" filterUnits="userSpaceOnUse" x="0" y="0" width="9" height="4" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+				<feFlood flood-color="red" x="6" y="1" width="2" height="2" result="map"/>
+				<feFlood flood-color="blue" x="1" y="1" width="2" height="2"/>
+				<feDisplacementMap in2="map" scale="0"/>
+			</filter>
+		</defs>
+		<rect width="9" height="4" fill="white" filter="url(#displacement-map-input-union)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 9, Height: 4})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for y := 0; y < 4; y++ {
+		for x := 0; x < 9; x++ {
+			got := img.RGBAAt(x, y)
+			if x >= 1 && x < 3 && y >= 1 && y < 3 {
+				if got.B < 240 || got.R > 15 || got.G > 15 || got.A < 240 {
+					t.Errorf("displacement source at (%d,%d) = %#v, want opaque blue", x, y, got)
+				}
+			} else if got.A != 0 {
+				t.Errorf("pixel outside displacement source at (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
+
+// Source: filter_displacement_map_input_union_subregion_test.go
+func TestSVGFilterDisplacementMapDefaultSubregionUnionsBothInputs(t *testing.T) {
+	filterRegion := image.Rect(0, 0, 12, 6)
+	current := image.Rect(1, 1, 3, 3)
+	named := map[string]image.Rectangle{
+		"source": image.Rect(1, 1, 3, 3),
+		"map":    image.Rect(8, 2, 11, 5),
+	}
+	primitive := &svgNode{
+		name: "feDisplacementMap",
+		attrs: map[string]string{
+			"in":  "source",
+			"in2": "map",
+		},
+	}
+
+	got := filterPrimitiveInputRegion(primitive, current, filterRegion, named)
+	want := image.Rect(1, 1, 11, 5)
+	if got != want {
+		t.Fatalf("filterPrimitiveInputRegion() = %v, want union %v", got, want)
+	}
+}
+
+func TestSVGFilterDisplacementMapEmptyNamedInputKeepsOtherInputRegion(t *testing.T) {
+	filterRegion := image.Rect(0, 0, 12, 6)
+	current := image.Rect(4, 1, 6, 3)
+	named := map[string]image.Rectangle{
+		"empty": image.Rectangle{},
+		"map":   image.Rect(8, 2, 11, 5),
+	}
+	primitive := &svgNode{
+		name: "feDisplacementMap",
+		attrs: map[string]string{
+			"in":  "empty",
+			"in2": "map",
+		},
+	}
+
+	got := filterPrimitiveInputRegion(primitive, current, filterRegion, named)
+	want := image.Rect(8, 2, 11, 5)
+	if got != want {
+		t.Fatalf("filterPrimitiveInputRegion() = %v, want non-empty input region %v", got, want)
+	}
+}
+
+// Source: filter_displacement_map_interpolation_test.go
+func TestDisplacementMapFractionalOffsetUsesBilinearSampling(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	source := image.NewRGBA(bounds)
+	displacement := image.NewRGBA(bounds)
+	for y := 0; y < 2; y++ {
+		source.SetRGBA(0, y, color.RGBA{R: 255, A: 255})
+		source.SetRGBA(1, y, color.RGBA{B: 255, A: 255})
+		for x := 0; x < 2; x++ {
+			displacement.SetRGBA(x, y, color.RGBA{R: 191, G: 128, A: 255})
+		}
+	}
+	dst := image.NewRGBA(bounds)
+	displacementMapRGBA(dst, source, displacement, 2, 0, 1)
+
+	got := dst.RGBAAt(0, 0)
+	if got.R < 110 || got.R > 145 || got.B < 110 || got.B > 145 || got.A < 245 {
+		t.Fatalf("fractional displacement output = %#v, want opaque bilinear red/blue blend", got)
+	}
+}
+
+func TestDisplacementMapUnpremultipliesLowAlphaMapChannels(t *testing.T) {
+	bounds := image.Rect(0, 0, 3, 2)
+	source := image.NewRGBA(bounds)
+	displacement := image.NewRGBA(bounds)
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 3; x++ {
+			source.SetRGBA(x, y, color.RGBA{R: 32, G: 64, B: 96, A: 128})
+			// Stored premultiplied channel values 64/128 represent an
+			// unpremultiplied channel value of 127.5, i.e. neutral 0.5.
+			displacement.SetRGBA(x, y, color.RGBA{R: 64, G: 64, A: 128})
+		}
+	}
+	dst := image.NewRGBA(bounds)
+	displacementMapRGBA(dst, source, displacement, 4, 0, 1)
+
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 3; x++ {
+			got := dst.RGBAAt(x, y)
+			want := source.RGBAAt(x, y)
+			if displacementTestAbsInt(int(got.R)-int(want.R)) > 1 ||
+				displacementTestAbsInt(int(got.G)-int(want.G)) > 1 ||
+				displacementTestAbsInt(int(got.B)-int(want.B)) > 1 ||
+				displacementTestAbsInt(int(got.A)-int(want.A)) > 1 {
+				t.Fatalf("low-alpha neutral map output (%d,%d) = %#v, want approximately %#v", x, y, got, want)
+			}
+		}
+	}
+}
+
+func displacementTestAbsInt(v int) int {
+	if v < 0 {
+		return -v
+	}
+	return v
+}
+
+// Source: filter_displacement_map_linear_rgb_allocation_failure_test.go
+func TestSVGFilterDisplacementMapReleasesFirstLinearInputWhenSecondAllocationFails(t *testing.T) {
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "2", "height": "2",
+			"color-interpolation-filters": "linearRGB",
+		},
+		children: []*svgNode{{
+			name: "feDisplacementMap",
+			attrs: map[string]string{
+				"in": "SourceGraphic", "in2": "SourceGraphic",
+				"scale": "0", "xChannelSelector": "R", "yChannelSelector": "G",
+			},
+		}},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "2", "height": "2", "fill": "red",
+	}}
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	dst.SetRGBA(0, 0, color.RGBA{B: 71, A: 255})
+	before := append([]byte(nil), dst.Pix...)
+
+	// SourceGraphic and the first linearRGB conversion fit; the second
+	// converted displacement-map input allocation must fail.
+	baseline := maxTemporarySurfacePixels - 8
+	budget := &temporarySurfaceBudget{
+		usedPixels: baseline,
+		filterStack: make(map[string]bool),
+	}
+	ids := map[string]*svgNode{"displacement-second-input": filter}
+
+	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), budget, "displacement-second-input")
+	if !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("linearRGB feDisplacementMap second input allocation error = %v, want ErrTemporaryPixelLimit", err)
+	}
+	if got := budget.usedPixels; got != baseline {
+		t.Fatalf("temporary pixels after failed second displacement input allocation = %d, want baseline %d", got, baseline)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("filter recursion stack after failed displacement map = %v, want empty", budget.filterStack)
+	}
+	if !bytes.Equal(dst.Pix, before) {
+		t.Fatal("destination changed after second linearRGB displacement input allocation failure")
+	}
+
+	// sRGB needs no conversion scratch surfaces, so the same remaining budget
+	// is sufficient and proves the first failed allocation was fully rolled back.
+	filter.attrs["color-interpolation-filters"] = "sRGB"
+	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), budget, "displacement-second-input"); err != nil {
+		t.Fatalf("sRGB feDisplacementMap retry after second input allocation failure = %v", err)
+	}
+	if got := budget.usedPixels; got != baseline {
+		t.Fatalf("temporary pixels after sRGB displacement retry = %d, want baseline %d", got, baseline)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("filter recursion stack after displacement retry = %v, want empty", budget.filterStack)
+	}
+	if got := dst.RGBAAt(0, 0); got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+		t.Fatalf("sRGB displacement retry output pixel = %#v, want opaque red", got)
+	}
+}
+
+func TestSVGFilterDisplacementMapReleasesBothLinearInputsWhenOutputAllocationFails(t *testing.T) {
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "2", "height": "2",
+			"color-interpolation-filters": "linearRGB",
+		},
+		children: []*svgNode{{
+			name: "feDisplacementMap",
+			attrs: map[string]string{
+				"in": "SourceGraphic", "in2": "SourceGraphic",
+				"scale": "0", "xChannelSelector": "R", "yChannelSelector": "G",
+			},
+		}},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "2", "height": "2", "fill": "red",
+	}}
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	dst.SetRGBA(0, 0, color.RGBA{B: 67, A: 255})
+	before := append([]byte(nil), dst.Pix...)
+
+	// SourceGraphic and both linearRGB input conversions fit; the output
+	// allocation must fail and release both conversion surfaces.
+	baseline := maxTemporarySurfacePixels - 12
+	budget := &temporarySurfaceBudget{
+		usedPixels: baseline,
+		filterStack: make(map[string]bool),
+	}
+	ids := map[string]*svgNode{"displacement-output": filter}
+
+	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), budget, "displacement-output")
+	if !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("linearRGB feDisplacementMap output allocation error = %v, want ErrTemporaryPixelLimit", err)
+	}
+	if got := budget.usedPixels; got != baseline {
+		t.Fatalf("temporary pixels after failed displacement output allocation = %d, want baseline %d", got, baseline)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("filter recursion stack after failed displacement output = %v, want empty", budget.filterStack)
+	}
+	if !bytes.Equal(dst.Pix, before) {
+		t.Fatal("destination changed after linearRGB displacement output allocation failure")
+	}
+
+	filter.attrs["color-interpolation-filters"] = "sRGB"
+	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), budget, "displacement-output"); err != nil {
+		t.Fatalf("sRGB displacement retry after output allocation failure = %v", err)
+	}
+	if got := budget.usedPixels; got != baseline {
+		t.Fatalf("temporary pixels after sRGB displacement output retry = %d, want baseline %d", got, baseline)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("filter recursion stack after displacement output retry = %v, want empty", budget.filterStack)
+	}
+	if got := dst.RGBAAt(0, 0); got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+		t.Fatalf("sRGB displacement output retry pixel = %#v, want opaque red", got)
+	}
+}
+
+// Source: filter_displacement_map_map_subregion_render_test.go
+func TestSVGDisplacementMapUsesTransparentSamplesOutsideMapSubregion(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="3" height="3">
+		<defs>
+			<filter id="map-subregion" filterUnits="userSpaceOnUse"
+				x="0" y="0" width="3" height="3" primitiveUnits="userSpaceOnUse">
+				<feFlood flood-color="#ff8080" x="1" y="0" width="1" height="3" result="map"/>
+				<feDisplacementMap in="SourceGraphic" in2="map" scale="2"
+					xChannelSelector="R" yChannelSelector="G"
+					x="0" y="0" width="3" height="3"/>
+			</filter>
+		</defs>
+		<g filter="url(#map-subregion)">
+			<rect x="0" y="0" width="1" height="3" fill="red"/>
+			<rect x="1" y="0" width="1" height="3" fill="lime"/>
+			<rect x="2" y="0" width="1" height="3" fill="blue"/>
+		</g>
+	</svg>`)
+	img, err := Render(source, Options{Width: 3, Height: 3})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+
+	// Outside the map subregion the map is transparent black: R=0 gives
+	// -1px X displacement. Inside it, R=255 gives +1px X displacement.
+	// The in-region G=128 keeps Y neutral; outside, transparent black also
+	// shifts Y by -1px, but each source column is constant across all rows.
+	cases := []struct {
+		x    int
+		want [3]uint8
+	}{
+		{x: 1, want: [3]uint8{0, 0, 255}},
+		{x: 2, want: [3]uint8{0, 255, 0}},
+	}
+	for _, tc := range cases {
+		got := img.RGBAAt(tc.x, 1)
+		if got.R != tc.want[0] || got.G != tc.want[1] || got.B != tc.want[2] || got.A < 245 {
+			t.Errorf("pixel at (%d,1) = %#v, want opaque RGB(%d,%d,%d)", tc.x, got, tc.want[0], tc.want[1], tc.want[2])
+		}
+	}
+	if got := img.RGBAAt(0, 1); got.A != 0 {
+		t.Errorf("pixel at (0,1) = %#v, want transparent after sampling outside SourceGraphic", got)
+	}
+}
+
+// Source: filter_displacement_map_named_inputs_render_test.go
+func TestSVGDisplacementMapSignedOffsetsWithNamedInputs(t *testing.T) {
+	tests := []struct {
+		name      string
+		mapColor  string
+		want      [3]uint8
+	}{
+		{name: "positive offset samples right", mapColor: "red", want: [3]uint8{0, 0, 255}},
+		{name: "negative offset samples left", mapColor: "black", want: [3]uint8{255, 0, 0}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="3" height="3">
+				<defs>
+					<filter id="named-displacement" filterUnits="userSpaceOnUse"
+						x="0" y="0" width="3" height="3" primitiveUnits="userSpaceOnUse">
+						<feOffset in="SourceGraphic" dx="0" dy="0" result="source"/>
+						<feFlood flood-color="` + tt.mapColor + `" result="map"/>
+						<feDisplacementMap in="source" in2="map" scale="2"
+							xChannelSelector="R" yChannelSelector="A"/>
+					</filter>
+				</defs>
+				<g filter="url(#named-displacement)">
+					<rect x="0" y="0" width="1" height="3" fill="red"/>
+					<rect x="1" y="0" width="1" height="3" fill="lime"/>
+					<rect x="2" y="0" width="1" height="3" fill="blue"/>
+				</g>
+			</svg>`)
+			img, err := Render(source, Options{Width: 3, Height: 3})
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			got := img.RGBAAt(1, 1)
+			if got.R != tt.want[0] || got.G != tt.want[1] || got.B != tt.want[2] || got.A < 250 {
+				t.Fatalf("center pixel = %#v, want opaque RGB(%d,%d,%d)", got, tt.want[0], tt.want[1], tt.want[2])
+			}
+		})
+	}
+}
+
+// Source: filter_displacement_map_nonzero_sampling_test.go
+func TestDisplacementMapRGBChannelProducesPositiveAndNegativeOffsets(t *testing.T) {
+	tests := []struct {
+		name       string
+		mapColor   color.RGBA
+		wantSource int
+	}{
+		{name: "positive red channel offset", mapColor: color.RGBA{R: 255, G: 128, B: 128, A: 255}, wantSource: 2},
+		{name: "negative red channel offset", mapColor: color.RGBA{R: 0, G: 128, B: 128, A: 255}, wantSource: 0},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			source := image.NewRGBA(image.Rect(0, 0, 3, 2))
+			for y := 0; y < 2; y++ {
+				source.SetRGBA(0, y, color.RGBA{R: 255, A: 255})
+				source.SetRGBA(1, y, color.RGBA{G: 255, A: 255})
+				source.SetRGBA(2, y, color.RGBA{B: 255, A: 255})
+			}
+
+			mapImage := image.NewRGBA(image.Rect(0, 0, 3, 1))
+			for y := 0; y < 1; y++ {
+				for x := 0; x < 3; x++ {
+					mapImage.SetRGBA(x, y, tt.mapColor)
+				}
+			}
+
+			got := image.NewRGBA(image.Rect(0, 0, 3, 1))
+			displacementMapRGBA(got, source, mapImage, 2, 0, 1)
+
+			want := [3]color.RGBA{
+				{},
+				{},
+				{},
+			}
+			wantColor := []color.RGBA{
+				{R: 255, A: 255},
+				{G: 255, A: 255},
+				{B: 255, A: 255},
+			}
+			for y := 0; y < 1; y++ {
+				for x := 0; x < 3; x++ {
+					sourceX := x + 1
+					if tt.wantSource == 0 {
+						sourceX = x - 1
+					}
+					if sourceX >= 0 && sourceX < 3 {
+						want[x] = wantColor[sourceX]
+					} else {
+						want[x] = color.RGBA{}
+					}
+					if pixel := got.RGBAAt(x, y); pixel != want[x] {
+						t.Errorf("pixel (%d,%d) = %#v, want source sample at x=%d: %#v", x, y, pixel, sourceX, want[x])
+					}
+				}
+			}
+		})
+	}
+}
+
+func TestDisplacementMapAlphaSelectorUsesMapAlpha(t *testing.T) {
+	source := image.NewRGBA(image.Rect(0, 0, 3, 2))
+	source.SetRGBA(0, 0, color.RGBA{R: 255, A: 255})
+	source.SetRGBA(1, 0, color.RGBA{G: 255, A: 255})
+	source.SetRGBA(2, 0, color.RGBA{B: 255, A: 255})
+	for y := 1; y < 2; y++ { for x := 0; x < 3; x++ { source.SetRGBA(x, y, source.RGBAAt(x, 0)) } }
+
+	mapImage := image.NewRGBA(image.Rect(0, 0, 3, 1))
+	for x := 0; x < 3; x++ {
+		mapImage.SetRGBA(x, 0, color.RGBA{R: 128, G: 128, B: 128, A: 255})
+	}
+	got := image.NewRGBA(image.Rect(0, 0, 3, 1))
+	// A=255 yields +1px with scale=2; G=128 is effectively zero.
+	displacementMapRGBA(got, source, mapImage, 2, 3, 1)
+
+	if pixel := got.RGBAAt(0, 0); pixel != (color.RGBA{G: 255, A: 255}) {
+		t.Fatalf("alpha-selected displacement pixel = %#v, want green source pixel", pixel)
+	}
+	if pixel := got.RGBAAt(2, 0); pixel != (color.RGBA{}) {
+		t.Fatalf("alpha-selected edge pixel = %#v, want transparent", pixel)
+	}
+}
+
+// Source: filter_displacement_map_omitted_in2_previous_result_render_test.go
+func TestSVGDisplacementMapOmittedIn2UsesPreviousPrimitiveResult(t *testing.T) {
+	render := func(in2 string) []byte {
+		secondInput := ""
+		if in2 != "" { secondInput = ` in2="` + in2 + `"` }
+		source := `<svg xmlns="http://www.w3.org/2000/svg" width="6" height="4">
+			<defs><filter id="displacement-default" filterUnits="userSpaceOnUse" x="0" y="0" width="6" height="4" color-interpolation-filters="sRGB">
+				<feFlood flood-color="white" result="map"/>
+				<feDisplacementMap in="SourceGraphic"` + secondInput + ` scale="2" xChannelSelector="R" yChannelSelector="G"/>
+			</filter></defs>
+			<g filter="url(#displacement-default)">
+				<rect width="2" height="4" fill="red"/>
+				<rect x="2" width="2" height="4" fill="lime"/>
+				<rect x="4" width="2" height="4" fill="blue"/>
+			</g>
+		</svg>`
+		img, err := Render([]byte(source), Options{Width: 6, Height: 4})
+		if err != nil { t.Fatalf("Render() error = %v", err) }
+		return append([]byte(nil), img.Pix...)
+	}
+	implicit := render("")
+	explicit := render("map")
+	if !bytes.Equal(implicit, explicit) {
+		t.Fatal("feDisplacementMap with omitted in2 must match explicit reference to previous feFlood result")
+	}
+}
+
+// Source: filter_displacement_map_partial_alpha_render_test.go
+func TestSVGDisplacementMapUnpremultipliesPartialAlphaMapInput(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="3" height="2">
+		<defs>
+			<filter id="partial-alpha-displacement" filterUnits="userSpaceOnUse"
+				x="0" y="0" width="3" height="2" primitiveUnits="userSpaceOnUse">
+				<feFlood flood-color="red" flood-opacity="0.5" result="map"/>
+				<feDisplacementMap in="SourceGraphic" in2="map" scale="2"
+					xChannelSelector="R" yChannelSelector="A"/>
+			</filter>
+		</defs>
+		<g filter="url(#partial-alpha-displacement)">
+			<rect x="0" y="0" width="1" height="2" fill="red"/>
+			<rect x="1" y="0" width="1" height="2" fill="lime"/>
+			<rect x="2" y="0" width="1" height="2" fill="blue"/>
+		</g>
+	</svg>`)
+	img, err := Render(source, Options{Width: 3, Height: 2})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+
+	// The map's stored premultiplied red is about 128 at alpha 128.
+	// SVG channel selection uses the unpremultiplied red value (255),
+	// yielding +1px; alpha remains 128 and therefore gives zero Y offset.
+	got := img.RGBAAt(0, 0)
+	if got.G < 245 || got.R > 10 || got.B > 10 || got.A < 245 {
+		t.Fatalf("displaced pixel = %#v, want opaque green source pixel at x=1", got)
+	}
+}
+
+// Source: filter_displacement_map_primitive_region_render_test.go
+func TestSVGDisplacementMapClipsOutputToPrimitiveSubregion(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="3" height="3">
+		<defs>
+			<filter id="displacement-output-region" filterUnits="userSpaceOnUse"
+				x="0" y="0" width="3" height="3" primitiveUnits="userSpaceOnUse">
+				<feFlood flood-color="white" result="map"/>
+				<feDisplacementMap in="SourceGraphic" in2="map" scale="2"
+					xChannelSelector="R" yChannelSelector="G"
+					x="1" y="1" width="1" height="1"/>
+			</filter>
+		</defs>
+		<g filter="url(#displacement-output-region)">
+			<rect width="1" height="1" fill="red"/>
+			<rect x="1" width="1" height="1" fill="lime"/>
+			<rect x="2" width="1" height="1" fill="blue"/>
+			<rect y="1" width="1" height="1" fill="yellow"/>
+			<rect x="1" y="1" width="1" height="1" fill="cyan"/>
+			<rect x="2" y="1" width="1" height="1" fill="magenta"/>
+			<rect y="2" width="1" height="1" fill="black"/>
+			<rect x="1" y="2" width="1" height="1" fill="white"/>
+			<rect x="2" y="2" width="1" height="1" fill="orange"/>
+		</g>
+	</svg>`)
+	img, err := Render(source, Options{Width: 3, Height: 3})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for y := 0; y < 3; y++ {
+		for x := 0; x < 3; x++ {
+			got := img.RGBAAt(x, y)
+			if x == 1 && y == 1 {
+				if got.R < 245 || got.G < 155 || got.G > 175 || got.B > 10 || got.A < 245 {
+					t.Errorf("primitive-region pixel = %#v, want opaque orange sampled from (2,2)", got)
+				}
+			} else if got.A != 0 {
+				t.Errorf("pixel outside primitive subregion at (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
+
+func TestSVGDisplacementMapTransparentMapPixelUsesZeroChannels(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="3" height="3">
+		<defs>
+			<filter id="transparent-map-pixel" filterUnits="userSpaceOnUse"
+				x="0" y="0" width="3" height="3" primitiveUnits="userSpaceOnUse">
+				<feFlood flood-color="white" result="opaque-map"/>
+				<feFlood flood-color="red" flood-opacity="0" x="1" y="1" width="1" height="1" result="map"/>
+				<feDisplacementMap in="SourceGraphic" in2="map" scale="2"
+					xChannelSelector="R" yChannelSelector="A"/>
+			</filter>
+		</defs>
+		<g filter="url(#transparent-map-pixel)">
+			<rect width="1" height="1" fill="red"/>
+			<rect x="1" width="1" height="1" fill="lime"/>
+			<rect x="2" width="1" height="1" fill="blue"/>
+			<rect y="1" width="1" height="1" fill="yellow"/>
+			<rect x="1" y="1" width="1" height="1" fill="cyan"/>
+			<rect x="2" y="1" width="1" height="1" fill="magenta"/>
+			<rect y="2" width="1" height="1" fill="black"/>
+			<rect x="1" y="2" width="1" height="1" fill="white"/>
+			<rect x="2" y="2" width="1" height="1" fill="orange"/>
+		</g>
+	</svg>`)
+	img, err := Render(source, Options{Width: 3, Height: 3})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+
+	// At (1,1), alpha is zero, so both selected channels are zero.
+	// scale=2 therefore samples one pixel up and left: the red source pixel.
+	got := img.RGBAAt(1, 1)
+	if got.R < 245 || got.G > 10 || got.B > 10 || got.A < 245 {
+		t.Fatalf("center pixel = %#v, want opaque red sampled from (0,0)", got)
+	}
+}
+
+// Source: filter_displacement_map_primitive_subregion_render_test.go
+func TestSVGDisplacementMapOutputIsClippedByPrimitiveSubregion(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="5">
+		<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="5"
+			primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+			<feDisplacementMap in="SourceGraphic" in2="SourceGraphic" scale="2"
+				xChannelSelector="R" yChannelSelector="G" x="3" y="1" width="2" height="3"/>
+		</filter></defs>
+		<rect x="2" y="1" width="4" height="3" fill="red" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 8, Height: 5})
+	if err != nil {
+		t.Fatalf("Render(): %v", err)
+	}
+	inside := false
+	for y := 0; y < 5; y++ {
+		for x := 0; x < 8; x++ {
+			got := img.RGBAAt(x, y)
+			if x >= 3 && x < 5 && y >= 1 && y < 4 {
+				if got.A > 0 {
+					inside = true
+				}
+				continue
+			}
+			if got.A != 0 {
+				t.Fatalf("pixel (%d,%d) = %#v, want transparent outside primitive subregion", x, y, got)
+			}
+		}
+	}
+	if !inside {
+		t.Fatal("displacement map produced no output inside primitive subregion")
+	}
+}
+
+// Source: filter_displacement_map_render_test.go
+func TestSVGDisplacementMapUsesSelectedChannelsForIndependentAxes(t *testing.T) {
+	const artwork = `<g>
+		<rect x="0" y="0" width="1" height="1" fill="#ff0000"/>
+		<rect x="1" y="0" width="1" height="1" fill="#00ff00"/>
+		<rect x="2" y="0" width="1" height="1" fill="#0000ff"/>
+		<rect x="0" y="1" width="1" height="1" fill="#ffff00"/>
+		<rect x="1" y="1" width="1" height="1" fill="#00ffff"/>
+		<rect x="2" y="1" width="1" height="1" fill="#ff00ff"/>
+		<rect x="0" y="2" width="1" height="1" fill="#808080"/>
+		<rect x="1" y="2" width="1" height="1" fill="#c0c0c0"/>
+		<rect x="2" y="2" width="1" height="1" fill="#404040"/>
+	</g>`
+
+	render := func(withFilter bool) *image.RGBA {
+		filter := ""
+		if withFilter {
+			filter = `<defs><filter id="shift" x="0" y="0" width="3" height="3" filterUnits="userSpaceOnUse">
+				<feFlood flood-color="#ff0000" result="map"/>
+				<feDisplacementMap in="SourceGraphic" in2="map" scale="2" xChannelSelector="R" yChannelSelector="A"/>
+			</filter></defs>`
+		}
+		target := artwork
+		if withFilter {
+			target = `<g filter="url(#shift)">` + artwork + `</g>`
+		}
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="3" height="3">` + filter + target + `</svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 3, 3
+		img, err := Render(src, opts)
+		if err != nil {
+			t.Fatalf("Render(withFilter=%t): %v", withFilter, err)
+		}
+		return img
+	}
+
+	plain := render(false)
+	displaced := render(true)
+	if got, want := displaced.RGBAAt(1, 1), plain.RGBAAt(2, 2); got != want {
+		t.Fatalf("displaced center pixel = %#v, want source pixel at (2,2): %#v", got, want)
+	}
+}
+
+
+func TestSVGDisplacementMapTurbulenceUsesInheritedFilterColorSpace(t *testing.T) {
+	render := func(rootStyle, filterStyle, targetStyle string) []byte {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" style="` + rootStyle + `">
+			<defs><filter id="combined" style="` + filterStyle + `">
+				<feTurbulence type="fractalNoise" baseFrequency="0.19 0.13" numOctaves="2" seed="41" result="map"/>
+				<feDisplacementMap in="SourceGraphic" in2="map" scale="5" xChannelSelector="R" yChannelSelector="G"/>
+			</filter></defs>
+			<g style="` + targetStyle + `">
+				<g filter="url(#combined)"><rect x="0" width="4" height="16" fill="#d02020"/><rect x="4" width="4" height="16" fill="#20d040"/><rect x="8" width="4" height="16" fill="#2040d0"/><rect x="12" width="4" height="16" fill="#e0c020"/></g>
+			</g>
+		</svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 16, 16
+		img, err := Render(source, opts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+
+	inheritedSRGB := render("color-interpolation-filters: sRGB", "", "color-interpolation-filters: linearRGB")
+	explicitFilterSRGB := render("color-interpolation-filters: linearRGB", "color-interpolation-filters: sRGB", "color-interpolation-filters: linearRGB")
+	inheritedLinear := render("color-interpolation-filters: linearRGB", "", "color-interpolation-filters: sRGB")
+	explicitFilterLinear := render("color-interpolation-filters: sRGB", "color-interpolation-filters: linearRGB", "color-interpolation-filters: sRGB")
+	if !bytes.Equal(inheritedSRGB, explicitFilterSRGB) {
+		t.Fatal("turbulence and displacement primitives should use inherited filter-definition sRGB despite conflicting target style")
+	}
+	if !bytes.Equal(inheritedLinear, explicitFilterLinear) {
+		t.Fatal("turbulence and displacement primitives should use inherited filter-definition linearRGB despite conflicting target style")
+	}
+	if bytes.Equal(inheritedSRGB, inheritedLinear) {
+		t.Fatal("sRGB and linearRGB displacement chains should produce different pixels for non-uniform source content")
+	}
+}
+
+
+func TestSVGColorMatrixDisplacementChainUsesInheritedFilterColorSpace(t *testing.T) {
+	render := func(rootStyle, filterStyle, targetStyle string) []byte {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8" style="` + rootStyle + `">
+			<defs><filter id="matrix-map" style="` + filterStyle + `">
+				<feFlood flood-color="#808080" result="raw-map"/>
+				<feColorMatrix in="raw-map" type="matrix" values="1 0 0 0 0.2  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0" result="map"/>
+				<feDisplacementMap in="SourceGraphic" in2="map" scale="5" xChannelSelector="R" yChannelSelector="G"/>
+			</filter></defs>
+			<g style="` + targetStyle + `">
+				<g filter="url(#matrix-map)">
+					<rect width="4" height="8" fill="#d02020"/>
+					<rect x="4" width="4" height="8" fill="#20d040"/>
+					<rect x="8" width="4" height="8" fill="#2040d0"/>
+					<rect x="12" width="4" height="8" fill="#e0c020"/>
+				</g>
+			</g>
+		</svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 16, 8
+		img, err := Render(source, opts)
+		if err != nil { t.Fatal(err) }
+		return append([]byte(nil), img.Pix...)
+	}
+
+	inheritedSRGB := render("color-interpolation-filters: sRGB", "", "color-interpolation-filters: linearRGB")
+	explicitFilterSRGB := render("color-interpolation-filters: linearRGB", "color-interpolation-filters: sRGB", "color-interpolation-filters: linearRGB")
+	inheritedLinear := render("color-interpolation-filters: linearRGB", "", "color-interpolation-filters: sRGB")
+	explicitFilterLinear := render("color-interpolation-filters: sRGB", "color-interpolation-filters: linearRGB", "color-interpolation-filters: sRGB")
+	if !bytes.Equal(inheritedSRGB, explicitFilterSRGB) {
+		t.Fatal("feColorMatrix → feDisplacementMap should preserve inherited filter-definition sRGB")
+	}
+	if !bytes.Equal(inheritedLinear, explicitFilterLinear) {
+		t.Fatal("feColorMatrix → feDisplacementMap should preserve inherited filter-definition linearRGB")
+	}
+	if bytes.Equal(inheritedSRGB, inheritedLinear) {
+		t.Fatal("matrix-generated displacement map should produce different pixels in sRGB and linearRGB")
+	}
+}
+
+
+func TestSVGComponentTransferDisplacementChainUsesInheritedFilterColorSpace(t *testing.T) {
+	render := func(rootStyle, filterStyle, targetStyle string) []byte {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8" style="` + rootStyle + `">
+			<defs><filter id="transfer-map" style="` + filterStyle + `">
+				<feFlood flood-color="#808080" result="raw-map"/>
+				<feColorMatrix in="raw-map" type="matrix" values="1 0 0 0 0.15  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0" result="matrix-map"/>
+				<feComponentTransfer in="matrix-map" result="map">
+					<feFuncR type="gamma" amplitude="1" exponent="2" offset="0"/>
+					<feFuncG type="identity"/>
+					<feFuncB type="identity"/>
+					<feFuncA type="identity"/>
+				</feComponentTransfer>
+				<feDisplacementMap in="SourceGraphic" in2="map" scale="6" xChannelSelector="R" yChannelSelector="G"/>
+			</filter></defs>
+			<g style="` + targetStyle + `">
+				<g filter="url(#transfer-map)">
+					<rect width="4" height="8" fill="#d02020"/>
+					<rect x="4" width="4" height="8" fill="#20d040"/>
+					<rect x="8" width="4" height="8" fill="#2040d0"/>
+					<rect x="12" width="4" height="8" fill="#e0c020"/>
+				</g>
+			</g>
+		</svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 16, 8
+		img, err := Render(source, opts)
+		if err != nil { t.Fatal(err) }
+		return append([]byte(nil), img.Pix...)
+	}
+
+	inheritedSRGB := render("color-interpolation-filters: sRGB", "", "color-interpolation-filters: linearRGB")
+	explicitFilterSRGB := render("color-interpolation-filters: linearRGB", "color-interpolation-filters: sRGB", "color-interpolation-filters: linearRGB")
+	inheritedLinear := render("color-interpolation-filters: linearRGB", "", "color-interpolation-filters: sRGB")
+	explicitFilterLinear := render("color-interpolation-filters: sRGB", "color-interpolation-filters: linearRGB", "color-interpolation-filters: sRGB")
+	if !bytes.Equal(inheritedSRGB, explicitFilterSRGB) {
+		t.Fatal("feColorMatrix → feComponentTransfer → feDisplacementMap should preserve inherited sRGB")
+	}
+	if !bytes.Equal(inheritedLinear, explicitFilterLinear) {
+		t.Fatal("feColorMatrix → feComponentTransfer → feDisplacementMap should preserve inherited linearRGB")
+	}
+	if bytes.Equal(inheritedSRGB, inheritedLinear) {
+		t.Fatal("component-transfer-generated displacement map should differ between sRGB and linearRGB")
+	}
+}
+
+// Source: filter_displacement_map_scale_render_test.go
+func TestDisplacementMapNegativeScaleReversesSelectedOffset(t *testing.T) {
+	source := image.NewRGBA(image.Rect(0, 0, 5, 3))
+	for x, c := range []color.RGBA{
+		{R: 255, A: 255},
+		{G: 255, A: 255},
+		{B: 255, A: 255},
+		{R: 255, G: 255, A: 255},
+		{R: 255, B: 255, A: 255},
+	} {
+		for y := 0; y < 3; y++ { source.SetRGBA(x, y, c) }
+	}
+	mapImage := image.NewRGBA(source.Bounds())
+	for x := 0; x < 5; x++ {
+		for y := 0; y < 3; y++ { mapImage.SetRGBA(x, y, color.RGBA{R: 255, G: 128, A: 255}) }
+	}
+
+	positive := image.NewRGBA(source.Bounds())
+	negative := image.NewRGBA(source.Bounds())
+	displacementMapRGBA(positive, source, mapImage, 2, 0, 1)
+	displacementMapRGBA(negative, source, mapImage, -2, 0, 1)
+
+	if got := positive.RGBAAt(2, 1); got != source.RGBAAt(3, 1) {
+		t.Fatalf("positive scale sample = %#v, want source x=3 %#v", got, source.RGBAAt(3, 0))
+	}
+	if got := negative.RGBAAt(2, 1); got != source.RGBAAt(1, 1) {
+		t.Fatalf("negative scale sample = %#v, want source x=1 %#v", got, source.RGBAAt(1, 0))
+	}
+}
+
+func TestDisplacementMapMaximumScaleClipsSamplesOutsideSource(t *testing.T) {
+	bounds := image.Rect(0, 0, 3, 2)
+	source := image.NewRGBA(bounds)
+	mapImage := image.NewRGBA(bounds)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			source.SetRGBA(x, y, color.RGBA{R: 255, A: 255})
+			mapImage.SetRGBA(x, y, color.RGBA{R: 255, G: 255, A: 255})
+		}
+	}
+
+	// The parser's viewport-derived maximum is 4 * max(width,height) = 12.
+	// At this scale the selected positive displacement sends every sample
+	// outside the small source surface, which must resolve to transparent.
+	dst := image.NewRGBA(bounds)
+	displacementMapRGBA(dst, source, mapImage, 12, 0, 1)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			if got := dst.RGBAAt(x, y); got != (color.RGBA{}) {
+				t.Fatalf("maximum-scale sample at (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
+
+// Source: filter_displacement_map_scale_validation_test.go
+func TestParseDisplacementMapScaleViewportBoundary(t *testing.T) {
+	bounds := image.Rect(0, 0, 3, 2)
+	for _, scale := range []string{"12", "-12"} {
+		t.Run("accepted "+scale, func(t *testing.T) {
+			node := &svgNode{attrs: map[string]string{"scale": scale}}
+			if got, _, _, err := parseDisplacementMap(node, bounds); err != nil || got == 0 {
+				t.Fatalf("parseDisplacementMap(scale=%q) = %v, error %v; want accepted nonzero scale", scale, got, err)
+			}
+		})
+	}
+
+	for _, scale := range []string{"12.0001", "-12.0001", "NaN", "+Inf", "-Inf"} {
+		t.Run("rejected "+scale, func(t *testing.T) {
+			node := &svgNode{attrs: map[string]string{"scale": scale}}
+			if _, _, _, err := parseDisplacementMap(node, bounds); err == nil {
+				t.Fatalf("parseDisplacementMap(scale=%q) unexpectedly succeeded", scale)
+			}
+		})
+	}
+}
+
+func TestParseDisplacementMapDefaultsAndSelectorValidation(t *testing.T) {
+	bounds := image.Rect(0, 0, 4, 3)
+	node := &svgNode{attrs: map[string]string{}}
+	scale, x, y, err := parseDisplacementMap(node, bounds)
+	if err != nil || scale != 0 || x != 3 || y != 3 {
+		t.Fatalf("default displacement map = scale %v, selectors %d/%d, error %v; want 0/A/A", scale, x, y, err)
+	}
+
+	for _, key := range []string{"xChannelSelector", "yChannelSelector"} {
+		node := &svgNode{attrs: map[string]string{key: "Q"}}
+		if _, _, _, err := parseDisplacementMap(node, bounds); err == nil {
+			t.Fatalf("invalid %s unexpectedly succeeded", key)
+		}
+	}
+}
+
+// Source: filter_displacement_map_source_color_space_render_test.go
+func TestSVGFilterDisplacementMapLinearRGBOnlyConvertsMapInput(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="3" height="2">
+		<defs>
+			<filter id="displacement-source-space" filterUnits="userSpaceOnUse"
+				x="0" y="0" width="3" height="2" primitiveUnits="userSpaceOnUse"
+				color-interpolation-filters="linearRGB">
+				<feFlood flood-color="white" result="map"/>
+				<feDisplacementMap in="SourceGraphic" in2="map" scale="1"
+					xChannelSelector="R" yChannelSelector="G"/>
+			</filter>
+		</defs>
+		<g filter="url(#displacement-source-space)">
+			<rect x="0" y="0" width="1" height="2" fill="black"/>
+			<rect x="1" y="0" width="1" height="2" fill="white"/>
+		</g>
+	</svg>`)
+	img, err := Render(source, Options{Width: 3, Height: 2})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+
+	// scale=1 and a white R channel sample the source halfway between
+	// the black and white pixels. Source colors stay in their original
+	// sRGB space, so the interpolated result is approximately 128, not 188.
+	got := img.RGBAAt(0, 0)
+	if got.R < 126 || got.R > 130 || got.G < 126 || got.G > 130 ||
+		got.B < 126 || got.B > 130 || got.A < 250 {
+		t.Fatalf("halfway displaced source pixel = %#v, want opaque sRGB gray near 128", got)
+	}
+}
+
+// Source: filter_displacement_map_source_color_space_test.go
+// feDisplacementMap's color-interpolation-filters applies to in2 only.
+// The displaced in image remains premultiplied and in its existing color
+// space while the source interpolant samples between neighboring pixels.
+func TestDisplacementMapKeepsSourceSamplingInOriginalColorSpace(t *testing.T) {
+	source := image.NewRGBA(image.Rect(0, 0, 3, 2))
+	for y := 0; y < 2; y++ {
+		source.SetRGBA(1, y, color.RGBA{R: 255, A: 255})
+		source.SetRGBA(2, y, color.RGBA{B: 255, A: 255})
+	}
+
+	tests := []struct {
+		name       string
+		mapRed     uint8
+		mapGreen   uint8
+		linearMap  bool
+	}{
+		{name: "sRGB map", mapRed: 191, mapGreen: 128},
+		// These encoded values become approximately 0.75 and 0.50
+		// in linearRGB, yielding the same half-pixel X offset and
+		// effectively neutral Y offset as the sRGB case.
+		{name: "linearRGB map", mapRed: 225, mapGreen: 188, linearMap: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mapImage := image.NewRGBA(image.Rect(0, 0, 3, 2))
+			for y := 0; y < 2; y++ {
+				for x := 0; x < 3; x++ {
+					mapImage.SetNRGBA(x, y, color.NRGBA{
+						R: tt.mapRed, G: tt.mapGreen, A: 255,
+					})
+				}
+			}
+			if tt.linearMap {
+				linearMap := image.NewRGBA(mapImage.Bounds())
+				convertFilterSurfaceColorSpace(linearMap, mapImage, true)
+				mapImage = linearMap
+			}
+
+			dst := image.NewRGBA(image.Rect(0, 0, 3, 2))
+			displacementMapRGBA(dst, source, mapImage, 2, 0, 1)
+			got := dst.RGBAAt(1, 0)
+			// The source contains opaque sRGB red at x=1 and blue at x=2.
+			// Its half-pixel interpolant must remain an sRGB-space blend;
+			// converting in1 to linearRGB would produce much darker values.
+			if got.R < 125 || got.R > 130 || got.G != 0 ||
+				got.B < 125 || got.B > 130 || got.A != 255 {
+				t.Fatalf("source sample = %#v, want an opaque sRGB red/blue midpoint", got)
+			}
+		})
+	}
+}
+
+// Source: filter_displacement_map_test.go
+func TestDisplacementMapUnpremultipliesSelectedColorChannels(t *testing.T) {
+	bounds := image.Rect(0, 0, 3, 3)
+	source := image.NewRGBA(bounds)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			value := uint8(x*40 + y*30)
+			source.SetRGBA(x, y, color.RGBA{R: value, A: 255})
+		}
+	}
+
+	mapImage := image.NewRGBA(bounds)
+	// These premultiplied channels represent unpremultiplied R=G=128.
+	// Both selected channels should therefore produce zero displacement.
+	mapImage.SetRGBA(1, 1, color.RGBA{R: 64, G: 64, A: 128})
+
+	dst := image.NewRGBA(bounds)
+	displacementMapRGBA(dst, source, mapImage, 2, 0, 1)
+
+	if got := dst.RGBAAt(1, 1); got != (color.RGBA{R: 70, A: 255}) {
+		t.Fatalf("center pixel = %#v, want unchanged source pixel after neutral unpremultiplied channel selection", got)
+	}
+}
+
+func TestDisplacementMapAlphaSelectorUsesAlphaWithoutUnpremultiplying(t *testing.T) {
+	bounds := image.Rect(0, 0, 3, 3)
+	source := image.NewRGBA(bounds)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			value := uint8(x*40 + y*30)
+			source.SetRGBA(x, y, color.RGBA{R: value, A: 255})
+		}
+	}
+
+	mapImage := image.NewRGBA(bounds)
+	mapImage.SetRGBA(1, 1, color.RGBA{R: 64, G: 64, A: 255})
+
+	dst := image.NewRGBA(bounds)
+	displacementMapRGBA(dst, source, mapImage, 2, 3, 3)
+
+	if got := dst.RGBAAt(1, 1); got != (color.RGBA{R: 140, A: 255}) {
+		t.Fatalf("center pixel = %#v, want source sample displaced by the selected alpha channel", got)
+	}
+}
+
+func TestDisplacementMapLinearRGBConversionChangesColorSelectorsButPreservesAlpha(t *testing.T) {
+	bounds := image.Rect(0, 0, 3, 1)
+	source := image.NewRGBA(bounds)
+	source.SetRGBA(0, 0, color.RGBA{R: 0, A: 255})
+	source.SetRGBA(1, 0, color.RGBA{R: 100, A: 255})
+	source.SetRGBA(2, 0, color.RGBA{R: 200, A: 255})
+
+	mapImage := image.NewRGBA(bounds)
+	for x := bounds.Min.X; x < bounds.Max.X; x++ {
+		mapImage.SetRGBA(x, 0, color.RGBA{R: 128, A: 128})
+	}
+	linearMap := image.NewRGBA(bounds)
+	convertFilterSurfaceColorSpace(linearMap, mapImage, true)
+
+	// The selected red value is interpreted in the primitive's interpolation
+	// space: encoded sRGB 128 becomes a substantially lower linear-light value.
+	srgbOutput, linearOutput := image.NewRGBA(bounds), image.NewRGBA(bounds)
+	displacementMapRGBA(srgbOutput, source, mapImage, 2, 0, 3)
+	displacementMapRGBA(linearOutput, source, linearMap, 2, 0, 3)
+	if got, want := srgbOutput.RGBAAt(1, 0).R, uint8(100); got != want {
+		t.Fatalf("sRGB-selected center red = %d, want neutral sample %d", got, want)
+	}
+	if got := linearOutput.RGBAAt(1, 0).R; got == srgbOutput.RGBAAt(1, 0).R {
+		t.Fatalf("linearRGB red-channel selection produced %d, want a different displaced sample", got)
+	}
+
+	// Alpha is not gamma-corrected, so selecting A must yield identical
+	// displacement regardless of whether the map surface is converted.
+	srgbAlpha, linearAlpha := image.NewRGBA(bounds), image.NewRGBA(bounds)
+	displacementMapRGBA(srgbAlpha, source, mapImage, 2, 3, 3)
+	displacementMapRGBA(linearAlpha, source, linearMap, 2, 3, 3)
+	for x := bounds.Min.X; x < bounds.Max.X; x++ {
+		if got, want := linearAlpha.RGBAAt(x, 0), srgbAlpha.RGBAAt(x, 0); got != want {
+			t.Fatalf("alpha-selected pixel at x=%d = %#v, want unchanged %#v", x, got, want)
+		}
+	}
+}
+
+func TestParseDisplacementMapDefaultsChannelSelectorsToAlpha(t *testing.T) {
+	node := &svgNode{name: "feDisplacementMap", attrs: map[string]string{"scale": "4"}}
+	scale, xChannel, yChannel, err := parseDisplacementMap(node, image.Rect(0, 0, 10, 10))
+	if err != nil {
+		t.Fatalf("parseDisplacementMap() error = %v", err)
+	}
+	if scale != 4 || xChannel != 3 || yChannel != 3 {
+		t.Fatalf("parsed displacement map = scale %v, channels (%d,%d); want scale 4 and alpha selectors", scale, xChannel, yChannel)
+	}
+}
+
+func TestDisplacementMapTreatsMissingMapPixelsAsTransparentBlack(t *testing.T) {
+	bounds := image.Rect(0, 0, 3, 3)
+	source := image.NewRGBA(bounds)
+	source.SetRGBA(0, 0, color.RGBA{G: 180, A: 255})
+	source.SetRGBA(1, 1, color.RGBA{R: 220, A: 255})
+
+	// The map only covers the top-left pixel. Outside these bounds its input
+	// is transparent black, so the default alpha selectors are both zero.
+	mapImage := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	mapImage.SetRGBA(0, 0, color.RGBA{A: 255})
+
+	dst := image.NewRGBA(bounds)
+	displacementMapRGBA(dst, source, mapImage, 2, 3, 3)
+
+	// At (1,1), transparent-black map input displaces by (-1,-1), sampling
+	// the green source pixel at (0,0), rather than skipping the operation.
+	if got := dst.RGBAAt(1, 1); got != (color.RGBA{G: 180, A: 255}) {
+		t.Fatalf("pixel outside map bounds = %#v, want displaced source pixel from (0,0)", got)
+	}
+}
+
+// Source: filter_displacement_map_validation_test.go
+func TestParseDisplacementMapRejectsInvalidScaleAndSelectors(t *testing.T) {
+	tests := []struct {
+		name  string
+		attrs map[string]string
+	}{
+		{name: "scale nan", attrs: map[string]string{"scale": "NaN"}},
+		{name: "scale infinity", attrs: map[string]string{"scale": "Infinity"}},
+		{name: "scale overflow", attrs: map[string]string{"scale": "1e9999"}},
+		{name: "scale with unit", attrs: map[string]string{"scale": "2px"}},
+		{name: "invalid x selector", attrs: map[string]string{"xChannelSelector": "L"}},
+		{name: "invalid y selector", attrs: map[string]string{"yChannelSelector": "luminance"}},
+		{name: "lowercase x selector", attrs: map[string]string{"xChannelSelector": "r"}},
+		{name: "lowercase y selector", attrs: map[string]string{"yChannelSelector": "a"}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			node := &svgNode{name: "feDisplacementMap", attrs: tc.attrs}
+			if _, _, _, err := parseDisplacementMap(node, image.Rect(0, 0, 10, 10)); err == nil {
+				t.Fatalf("parseDisplacementMap(attrs=%v) accepted invalid values", tc.attrs)
+			}
+		})
+	}
+}
+
+func TestParseDisplacementMapAcceptsAllChannelSelectors(t *testing.T) {
+	for selector, want := range map[string]int{"R": 0, "G": 1, "B": 2, "A": 3} {
+		t.Run(selector, func(t *testing.T) {
+			node := &svgNode{name: "feDisplacementMap", attrs: map[string]string{
+				"scale": "2.5", "xChannelSelector": selector, "yChannelSelector": selector,
+			}}
+			scale, x, y, err := parseDisplacementMap(node, image.Rect(0, 0, 10, 10))
+			if err != nil {
+				t.Fatalf("parseDisplacementMap() error = %v", err)
+			}
+			if scale != 2.5 || x != want || y != want {
+				t.Fatalf("parsed values = (%v, %d, %d), want (2.5, %d, %d)", scale, x, y, want, want)
+			}
+		})
+	}
+}
+
+func TestParseDisplacementMapRejectsScaleBeyondViewportLimit(t *testing.T) {
+	node := &svgNode{name: "feDisplacementMap", attrs: map[string]string{"scale": "41"}}
+	if _, _, _, err := parseDisplacementMap(node, image.Rect(0, 0, 10, 10)); err == nil {
+		t.Fatal("parseDisplacementMap() accepted scale beyond viewport limit")
+	}
+}
+
+// Source: filter_displacement_map_vertical_alpha_render_test.go
+func TestSVGDisplacementMapUsesAlphaForPositiveVerticalOffset(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="3" height="3">
+		<defs>
+			<filter id="vertical-alpha-displacement" filterUnits="userSpaceOnUse"
+				x="0" y="0" width="3" height="3" primitiveUnits="userSpaceOnUse">
+				<feFlood flood-color="#8080ff" result="map"/>
+				<feDisplacementMap in="SourceGraphic" in2="map" scale="2"
+					xChannelSelector="R" yChannelSelector="A"/>
+			</filter>
+		</defs>
+		<g filter="url(#vertical-alpha-displacement)">
+			<rect x="0" y="0" width="3" height="1" fill="blue"/>
+			<rect x="0" y="1" width="3" height="1" fill="red"/>
+			<rect x="0" y="2" width="3" height="1" fill="lime"/>
+		</g>
+	</svg>`)
+	img, err := Render(source, Options{Width: 3, Height: 3})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+
+	// R=128 is neutral on X; A=255 produces a +1px Y offset.
+	got := img.RGBAAt(1, 1)
+	if got.G < 245 || got.R > 10 || got.B > 10 || got.A < 245 {
+		t.Fatalf("center pixel = %#v, want opaque green pixel sampled from (1,2)", got)
+	}
+}
+
+// Source: filter_displacement_map_zero_scale_render_test.go
+// A zero displacement must preserve the source pixels while the implicit
+// primitive region still accounts for both named inputs.
+func TestSVGFilterDisplacementMapZeroScaleRendersNamedSource(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="4">
+		<defs>
+			<filter id="displacement-zero-scale" filterUnits="userSpaceOnUse"
+				x="0" y="0" width="10" height="4" primitiveUnits="userSpaceOnUse"
+				color-interpolation-filters="sRGB">
+				<feFlood flood-color="red" x="1" y="1" width="2" height="1" result="source"/>
+				<feFlood flood-color="white" x="6" y="1" width="2" height="1" result="map"/>
+				<feDisplacementMap in="source" in2="map" scale="0"
+					xChannelSelector="R" yChannelSelector="G"/>
+			</filter>
+		</defs>
+		<rect width="10" height="4" fill="white" filter="url(#displacement-zero-scale)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 10, Height: 4})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+
+	for y := 0; y < 4; y++ {
+		for x := 0; x < 10; x++ {
+			got := img.RGBAAt(x, y)
+			if y == 1 && x >= 1 && x < 3 {
+				if got.R < 240 || got.G > 8 || got.B > 8 || got.A < 240 {
+					t.Errorf("source pixel (%d,%d) = %#v, want opaque red", x, y, got)
+				}
+				continue
+			}
+			if got.A != 0 {
+				t.Errorf("pixel outside source result (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
+
+// Source: filter_displacement_partial_allocation_cleanup_test.go
+func TestSVGFilterDisplacementMapReleasesBothLinearInputsWhenOutputAllocationFailsFromfilterdisplacementpartialallocationcleanuptestgo(t *testing.T) {
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "2", "height": "2",
+			"color-interpolation-filters": "linearRGB",
+		},
+		children: []*svgNode{
+			{name: "feDisplacementMap", attrs: map[string]string{
+				"in": "SourceGraphic", "in2": "SourceGraphic",
+				"scale": "0", "xChannelSelector": "R", "yChannelSelector": "G",
+			}},
+		},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "0", "y": "0", "width": "2", "height": "2", "fill": "red",
+	}}
+	budget := &temporarySurfaceBudget{
+		usedPixels: maxTemporarySurfacePixels - 12,
+		filterStack: make(map[string]bool),
+	}
+	ids := map[string]*svgNode{"displacement": filter}
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+
+	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), budget, "displacement")
+	if !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("linearRGB feDisplacementMap error = %v, want ErrTemporaryPixelLimit", err)
+	}
+	if got, want := budget.usedPixels, maxTemporarySurfacePixels-12; got != want {
+		t.Fatalf("temporary pixel budget after failed displacement output allocation = %d, want %d", got, want)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("filter recursion stack after failed displacement map = %v, want empty", budget.filterStack)
+	}
+
+	filter.attrs["color-interpolation-filters"] = "sRGB"
+	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), budget, "displacement"); err != nil {
+		t.Fatalf("sRGB feDisplacementMap retry = %v", err)
+	}
+	if got, want := budget.usedPixels, maxTemporarySurfacePixels-12; got != want {
+		t.Fatalf("temporary pixel budget after displacement retry = %d, want %d", got, want)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("filter recursion stack after displacement retry = %v, want empty", budget.filterStack)
+	}
+	if got := dst.RGBAAt(0, 0); got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+		t.Fatalf("displacement retry output pixel = %#v, want opaque red", got)
+	}
+}
+
+// Consolidated from filter_display_none_css_and_effect_reference_render_test.go
+// SVG 2 rendering model: display:none on a referenced graphical-effect
+// element does not disable the effect; display:none on a filter primitive
+// child excludes that primitive from the filter primitive list.
+func TestSVGFilterDisplayNoneOnReferencedFilterDoesNotDisableEffect(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="3" height="3">
+		<defs><filter id="f" display="none" color-interpolation-filters="sRGB">
+			<feFlood flood-color="red"/>
+		</filter></defs>
+		<rect width="3" height="3" fill="lime" filter="url(#f)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 3, Height: 3})
+	if err != nil {
+		t.Fatalf("Render: %v", err)
+	}
+	got := img.RGBAAt(1, 1)
+	if got.R < 250 || got.G > 5 || got.B > 5 || got.A < 250 {
+		t.Fatalf("center pixel = %#v, want opaque red from referenced filter; display:none on filter element must not disable the effect", got)
+	}
+}
+
+func TestSVGFilterPrimitiveInlineStyleDisplayNoneDoesNotPublishResult(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="3" height="3">
+		<defs><filter id="f" color-interpolation-filters="sRGB">
+			<feFlood flood-color="red" result="current"/>
+			<feFlood flood-color="blue" style="display: none" result="hidden"/>
+			<feMerge><feMergeNode in="hidden"/></feMerge>
+		</filter></defs>
+		<rect width="3" height="3" fill="lime" filter="url(#f)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 3, Height: 3})
+	if err != nil {
+		t.Fatalf("Render: %v", err)
+	}
+	got := img.RGBAAt(1, 1)
+	if got.R < 250 || got.G > 5 || got.B > 5 || got.A < 250 {
+		t.Fatalf("center pixel = %#v, want opaque red from preceding result", got)
+	}
+}
+
+// Consolidated from filter_drop_shadow_test.go
+func TestSVGFilterDropShadowOffsetsAndCompositesSource(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8">
+		<defs>
+			<filter id="shadow" filterUnits="userSpaceOnUse" x="0" y="0" width="16" height="8">
+				<feDropShadow dx="4" dy="0" stdDeviation="0" flood-color="blue" flood-opacity="0.5"/>
+			</filter>
+		</defs>
+		<rect x="2" y="2" width="3" height="3" fill="red" filter="url(#shadow)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 16, 8
+
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+
+	source := img.RGBAAt(3, 3)
+	if source.R < 240 || source.G > 10 || source.B > 10 || source.A < 240 {
+		t.Fatalf("source graphic pixel = %#v, want opaque red over the shadow", source)
+	}
+
+	shadow := img.RGBAAt(7, 3)
+	if shadow.B < 110 || shadow.R > 10 || shadow.G > 10 || shadow.A < 120 || shadow.A > 136 {
+		t.Fatalf("drop shadow pixel = %#v, want half-alpha blue at the offset location", shadow)
+	}
+
+	if original := img.RGBAAt(7, 6); original.A != 0 {
+		t.Fatalf("pixel outside source and shadow = %#v, want transparent", original)
+	}
+}
+
+func TestSVGFilterDropShadowBlurProducesSoftAlphaEdge(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="16">
+		<defs>
+			<filter id="shadow" filterUnits="userSpaceOnUse" x="0" y="0" width="20" height="16">
+				<feDropShadow dx="3" dy="0" stdDeviation="1" flood-color="lime"/>
+			</filter>
+		</defs>
+		<rect x="5" y="5" width="4" height="4" fill="red" filter="url(#shadow)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 20, 16
+
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+
+	center := img.RGBAAt(10, 6)
+	edge := img.RGBAAt(12, 6)
+	if center.G < 200 || center.A < 200 {
+		t.Fatalf("drop shadow center = %#v, want visible lime shadow", center)
+	}
+	if edge.A == 0 || edge.A >= center.A {
+		t.Fatalf("drop shadow edge alpha = %d, center alpha = %d; want a partially transparent soft edge", edge.A, center.A)
+	}
+}
+
+func TestSVGFilterDropShadowHonorsColorInterpolation(t *testing.T) {
+	render := func(colorInterpolation string) (uint8, uint8, uint8, uint8) {
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+			<defs><filter id="shadow" ` + colorInterpolation + `>
+				<feDropShadow dx="0" dy="0" stdDeviation="0" flood-color="blue" flood-opacity="0.5"/>
+			</filter></defs>
+			<rect width="8" height="8" fill="red" fill-opacity="0.5" filter="url(#shadow)"/>
+		</svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 8, 8
+		img, err := Render(src, opts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := img.RGBAAt(4, 4)
+		return got.R, got.G, got.B, got.A
+	}
+
+	linearR, linearG, linearB, linearA := render("")
+	srgbR, srgbG, srgbB, srgbA := render(`color-interpolation-filters="sRGB"`)
+	if linearA != srgbA {
+		t.Fatalf("drop-shadow alpha differs by color space: linearRGB=%d sRGB=%d", linearA, srgbA)
+	}
+	if linearR <= srgbR || linearB <= srgbB {
+		t.Fatalf("default linearRGB drop-shadow composite = (%d,%d,%d,%d), sRGB = (%d,%d,%d,%d); want brighter linear-light channels", linearR, linearG, linearB, linearA, srgbR, srgbG, srgbB, srgbA)
+	}
+	if linearG != 0 || srgbG != 0 {
+		t.Fatalf("unexpected green channel: linearRGB=%d sRGB=%d", linearG, srgbG)
+	}
+}
+
+// Consolidated related test coverage.
+func TestSVGDropShadowCompositesSourceAndShadowInSelectedColorSpace(t *testing.T) {
+	render := func(colorSpace string) []byte {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="8">
+			<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="10" height="8"
+				color-interpolation-filters="` + colorSpace + `">
+				<feDropShadow dx="2" dy="1" stdDeviation="0"
+					flood-color="#00ff00" flood-opacity=".5"/>
+			</filter></defs>
+			<rect x="2" y="2" width="3" height="3" fill="#ff0000" filter="url(#f)"/>
+		</svg>`)
+		img, err := Render(source, Options{Width: 10, Height: 8})
+		if err != nil {
+			t.Fatalf("Render(%s): %v", colorSpace, err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+
+	sRGB := render("sRGB")
+	linearRGB := render("linearRGB")
+	if len(sRGB) != len(linearRGB) {
+		t.Fatalf("rendered buffers differ in length: sRGB=%d linearRGB=%d", len(sRGB), len(linearRGB))
+	}
+	different := false
+	for i := range sRGB {
+		if sRGB[i] != linearRGB[i] {
+			different = true
+			break
+		}
+	}
+	if !different {
+		t.Fatal("feDropShadow source/shadow compositing should differ between sRGB and linearRGB")
+	}
+}
+
+// Source: filter_dropshadow_blur_scratch_budget_test.go
+func TestSVGFilterDropShadowBlurScratchReleasesBeforeNextPrimitive(t *testing.T) {
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "2", "height": "2",
+		},
+		children: []*svgNode{
+			{name: "feDropShadow", attrs: map[string]string{
+				"dx": "0.25", "dy": "-0.25", "stdDeviation": "1",
+				"color-interpolation-filters": "sRGB",
+			}},
+			{name: "feBlend", attrs: map[string]string{
+				"in": "SourceGraphic", "in2": "SourceGraphic",
+				"mode": "normal", "color-interpolation-filters": "linearRGB",
+			}},
+		},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "2", "height": "2", "fill": "red",
+	}}
+	// The first primitive peaks at 16 pixels: SourceGraphic, its initial
+	// output, the alpha surface promoted to the final DropShadow output, and a
+	// blur scratch surface. The next linearRGB blend needs two converted inputs
+	// and an output in addition to SourceGraphic and the retained DropShadow
+	// output (20 pixels total). Leave exactly 16 pixels available.
+	baseline := maxTemporarySurfacePixels - 16
+	budget := &temporarySurfaceBudget{
+		usedPixels: baseline,
+		filterStack: make(map[string]bool),
+	}
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	ids := map[string]*svgNode{"shadow": filter}
+
+	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), budget, "shadow")
+	if !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("linearRGB blend error = %v, want ErrTemporaryPixelLimit", err)
+	}
+	if budget.usedPixels != baseline {
+		t.Fatalf("temporary pixels after rejected chain = %d, want baseline %d",
+			budget.usedPixels, baseline)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("filter recursion stack after rejected chain = %v, want empty", budget.filterStack)
+	}
+
+	// Switching the blend to sRGB avoids its two converted input surfaces.
+	// The same budget must permit a retry after every transient and promoted
+	// surface from the failed invocation has been released.
+	filter.children[1].attrs["color-interpolation-filters"] = "sRGB"
+	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), budget, "shadow"); err != nil {
+		t.Fatalf("sRGB blend retry after budget rejection = %v", err)
+	}
+	if budget.usedPixels != baseline {
+		t.Fatalf("temporary pixels after successful retry = %d, want baseline %d",
+			budget.usedPixels, baseline)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("filter recursion stack after retry = %v, want empty", budget.filterStack)
+	}
+}
+
+// Source: filter_dropshadow_default_input_render_test.go
+func TestSVGFilterDropShadowFirstPrimitiveOmittedInputMatchesSourceGraphic(t *testing.T) {
+	render := func(input string) []byte {
+		t.Helper()
+		attr := ""
+		if input != "" {
+			attr = ` in="` + input + `"`
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8">
+			<defs><filter id="shadow" filterUnits="userSpaceOnUse" x="0" y="0" width="16" height="8">
+				<feDropShadow` + attr + ` dx="4" dy="0" stdDeviation="0" flood-color="blue" flood-opacity="0.5"/>
+			</filter></defs>
+			<rect x="2" y="2" width="3" height="3" fill="red" filter="url(#shadow)"/>
+		</svg>`
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 16, 8
+		img, err := Render([]byte(svg), opts)
+		if err != nil {
+			t.Fatalf("Render(feDropShadow in=%q): %v", input, err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+	omitted := render("")
+	explicit := render("SourceGraphic")
+	if !bytes.Equal(omitted, explicit) {
+		t.Fatal("first feDropShadow with omitted in differs from explicit SourceGraphic")
+	}
+}
+
+func TestSVGFilterDropShadowAfterPrimitiveOmittedInputMatchesCurrent(t *testing.T) {
+	render := func(input string) []byte {
+		t.Helper()
+		attr := ""
+		if input != "" {
+			attr = ` in="` + input + `"`
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8">
+			<defs><filter id="shadow" filterUnits="userSpaceOnUse" x="0" y="0" width="16" height="8">
+				<feFlood flood-color="red" x="2" y="2" width="3" height="3" result="paint"/>
+				<feDropShadow` + attr + ` dx="4" dy="0" stdDeviation="0" flood-color="blue" flood-opacity="0.5"/>
+			</filter></defs>
+			<rect width="16" height="8" fill="white" filter="url(#shadow)"/>
+		</svg>`
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 16, 8
+		img, err := Render([]byte(svg), opts)
+		if err != nil {
+			t.Fatalf("Render(feDropShadow in=%q): %v", input, err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+	omitted := render("")
+	explicit := render("paint")
+	if !bytes.Equal(omitted, explicit) {
+		t.Fatal("feDropShadow after a prior primitive with omitted in differs from explicit previous result")
+	}
+}
+
+// Source: filter_dropshadow_linear_rgb_input_allocation_failure_test.go
+func TestSVGFilterDropShadowReleasesPromotedOutputWhenLinearInputAllocationFails(t *testing.T) {
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "2", "height": "2",
+			"color-interpolation-filters": "linearRGB",
+		},
+		children: []*svgNode{{
+			name: "feDropShadow",
+			attrs: map[string]string{
+				"dx": "0", "dy": "0", "stdDeviation": "0",
+			},
+		}},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "2", "height": "2", "fill": "red",
+	}}
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	dst.SetRGBA(0, 0, color.RGBA{B: 59, A: 255})
+	before := append([]byte(nil), dst.Pix...)
+
+	// SourceGraphic, the initial primitive output, and the promoted alpha
+	// output fit; the final linearRGB source conversion must fail.
+	baseline := maxTemporarySurfacePixels - 12
+	budget := &temporarySurfaceBudget{
+		usedPixels: baseline,
+		filterStack: make(map[string]bool),
+	}
+	ids := map[string]*svgNode{"drop-shadow-linear-input": filter}
+
+	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), budget, "drop-shadow-linear-input")
+	if !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("linearRGB feDropShadow source conversion error = %v, want ErrTemporaryPixelLimit", err)
+	}
+	if got := budget.usedPixels; got != baseline {
+		t.Fatalf("temporary pixels after failed drop-shadow conversion = %d, want baseline %d", got, baseline)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("filter recursion stack after failed drop-shadow conversion = %v, want empty", budget.filterStack)
+	}
+	if !bytes.Equal(dst.Pix, before) {
+		t.Fatal("destination changed after linearRGB drop-shadow conversion allocation failure")
+	}
+
+	// The sRGB retry uses no conversion scratch and must succeed with the
+	// same remaining budget after the promoted output has been released.
+	filter.attrs["color-interpolation-filters"] = "sRGB"
+	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), budget, "drop-shadow-linear-input"); err != nil {
+		t.Fatalf("sRGB feDropShadow retry after conversion allocation failure = %v", err)
+	}
+	if got := budget.usedPixels; got != baseline {
+		t.Fatalf("temporary pixels after sRGB drop-shadow retry = %d, want baseline %d", got, baseline)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("filter recursion stack after drop-shadow retry = %v, want empty", budget.filterStack)
+	}
+	if got := dst.RGBAAt(0, 0); got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+		t.Fatalf("sRGB drop-shadow retry output pixel = %#v, want opaque red", got)
+	}
+}
+
+// Source: filter_dropshadow_one_axis_budget_test.go
+func TestSVGFilterDropShadowOneAxisBlurFitsWithoutScratchSurface(t *testing.T) {
+	for _, tc := range []struct {
+		name, deviation string
+	}{
+		{name: "horizontal", deviation: "1 0"},
+		{name: "vertical", deviation: "0 1"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			filter := &svgNode{
+				name: "filter",
+				attrs: map[string]string{
+					"filterUnits": "userSpaceOnUse",
+					"x": "0", "y": "0", "width": "2", "height": "2",
+				},
+				children: []*svgNode{
+					{name: "feDropShadow", attrs: map[string]string{
+						"dx": "0.25", "dy": "-0.25", "stdDeviation": tc.deviation,
+						"color-interpolation-filters": "sRGB",
+					}},
+				},
+			}
+			target := &svgNode{name: "rect", attrs: map[string]string{
+				"width": "2", "height": "2", "fill": "red",
+			}}
+
+			// A one-axis blur writes directly into the primitive output. Only
+			// SourceGraphic, the initial output, and the alpha surface are live
+			// at peak; unlike a two-axis blur, it must not allocate scratch.
+			baseline := maxTemporarySurfacePixels - 12
+			budget := &temporarySurfaceBudget{
+				usedPixels: baseline,
+				filterStack: make(map[string]bool),
+			}
+			dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+			ref := "one-axis-shadow-" + tc.name
+			if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+				map[string]*svgNode{ref: filter}, make(map[string]bool),
+				make(map[string]bool), budget, ref); err != nil {
+				t.Fatalf("one-axis feDropShadow at exact surface budget: %v", err)
+			}
+			if got := budget.usedPixels; got != baseline {
+				t.Fatalf("temporary pixels after one-axis blur = %d, want baseline %d", got, baseline)
+			}
+			if len(budget.filterStack) != 0 {
+				t.Fatalf("filter recursion stack after one-axis blur = %v, want empty", budget.filterStack)
+			}
+			if got := dst.RGBAAt(0, 0); got.A == 0 {
+				t.Fatal("one-axis DropShadow produced a transparent output for an opaque source")
+			}
+		})
+	}
+}
+
+// Source: filter_dropshadow_partial_allocation_cleanup_test.go
+func TestSVGFilterDropShadowReleasesSurfacesWhenBlurAllocationFails(t *testing.T) {
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "2", "height": "2",
+			"color-interpolation-filters": "sRGB",
+		},
+		children: []*svgNode{
+			{name: "feDropShadow", attrs: map[string]string{
+				"dx": "0", "dy": "0", "stdDeviation": "1",
+			}},
+		},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "0", "y": "0", "width": "2", "height": "2", "fill": "red",
+	}}
+	budget := &temporarySurfaceBudget{
+		usedPixels: maxTemporarySurfacePixels - 12,
+		filterStack: make(map[string]bool),
+	}
+	ids := map[string]*svgNode{"shadow": filter}
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+
+	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), budget, "shadow")
+	if !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("blurred feDropShadow error = %v, want ErrTemporaryPixelLimit", err)
+	}
+	if got, want := budget.usedPixels, maxTemporarySurfacePixels-12; got != want {
+		t.Fatalf("temporary pixel budget after failed drop-shadow blur = %d, want %d", got, want)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("filter recursion stack after failed drop shadow = %v, want empty", budget.filterStack)
+	}
+
+	// A zero-radius sRGB shadow does not need the extra blur or conversion
+	// surfaces, so it can reuse the exact budget after the failed attempt.
+	filter.children[0].attrs["stdDeviation"] = "0"
+	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), budget, "shadow"); err != nil {
+		t.Fatalf("zero-radius feDropShadow retry = %v", err)
+	}
+	if got, want := budget.usedPixels, maxTemporarySurfacePixels-12; got != want {
+		t.Fatalf("temporary pixel budget after drop-shadow retry = %d, want %d", got, want)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("filter recursion stack after drop-shadow retry = %v, want empty", budget.filterStack)
+	}
+	if got := dst.RGBAAt(0, 0); got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+		t.Fatalf("drop-shadow retry output pixel = %#v, want opaque red", got)
+	}
+}
+
+// Source: filter_dropshadow_promoted_surface_budget_test.go
+func TestSVGFilterDropShadowPromotedAlphaSurfaceRemainsBudgeted(t *testing.T) {
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "2", "height": "2",
+		},
+		children: []*svgNode{
+			{name: "feDropShadow", attrs: map[string]string{
+				"dx": "0", "dy": "0", "stdDeviation": "0",
+			}},
+			{name: "feOffset", attrs: map[string]string{
+				"dx": "0.5", "dy": "0",
+				"color-interpolation-filters": "linearRGB",
+			}},
+		},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "2", "height": "2", "fill": "red",
+	}}
+	// SourceGraphic + the promoted DropShadow alpha output + the fractional
+	// linearRGB Offset input and output require 16 pixels at peak. Leave only
+	// 15 available: the second primitive must fail rather than undercount the
+	// still-live promoted output surface.
+	baseline := maxTemporarySurfacePixels - 15
+	budget := &temporarySurfaceBudget{
+		usedPixels: baseline,
+		filterStack: make(map[string]bool),
+	}
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	ids := map[string]*svgNode{"shadow": filter}
+
+	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), budget, "shadow")
+	if !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("fractional linearRGB Offset error = %v, want ErrTemporaryPixelLimit", err)
+	}
+	if budget.usedPixels != baseline {
+		t.Fatalf("temporary pixels after rejected chain = %d, want baseline %d",
+			budget.usedPixels, baseline)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("filter recursion stack after rejected chain = %v, want empty", budget.filterStack)
+	}
+
+	// Integer offsets do not need the extra linearRGB input surface. The same
+	// budget must therefore permit a retry once the failed chain is unwound.
+	filter.children[1].attrs["dx"] = "0"
+	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), budget, "shadow"); err != nil {
+		t.Fatalf("integer Offset retry after budget rejection = %v", err)
+	}
+	if budget.usedPixels != baseline {
+		t.Fatalf("temporary pixels after successful retry = %d, want baseline %d",
+			budget.usedPixels, baseline)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("filter recursion stack after retry = %v, want empty", budget.filterStack)
+	}
+}
+
+// Consolidated from filter_empty_named_result_no_current_fallback_render_test.go
+// An explicitly defined empty named result must remain empty when consumed;
+// it must not be treated like an unresolved name that falls back to CURRENT.
+func TestSVGFilterEmptyNamedResultDoesNotFallbackToCurrentRegion(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="9" height="3">
+		<defs>
+			<filter id="empty-named-result" filterUnits="userSpaceOnUse"
+				x="0" y="0" width="9" height="3" primitiveUnits="userSpaceOnUse"
+				color-interpolation-filters="sRGB">
+				<feFlood flood-color="red" x="1" y="1" width="0" height="1" result="empty"/>
+				<feFlood flood-color="red" x="1" y="1" width="2" height="1"/>
+				<feFlood flood-color="blue" x="6" y="1" width="2" height="1" result="blue"/>
+				<feFlood flood-color="lime" x="3" y="1" width="2" height="1"/>
+				<feComposite in="empty" in2="blue" operator="over"/>
+			</filter>
+		</defs>
+		<rect width="9" height="3" fill="white" filter="url(#empty-named-result)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 9, Height: 3})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for y := 0; y < 3; y++ {
+		for x := 0; x < 9; x++ {
+			got := img.RGBAAt(x, y)
+			if y == 1 && x >= 6 && x < 8 {
+				if got.B < 240 || got.R > 8 || got.G > 8 || got.A < 240 {
+					t.Errorf("blue named input pixel (%d,%d) = %#v, want opaque blue", x, y, got)
+				}
+				continue
+			}
+			if got.A != 0 {
+				t.Errorf("pixel outside non-empty named input (%d,%d) = %#v, want transparent; empty result must not fall back to CURRENT", x, y, got)
+			}
+		}
+	}
+}
+
+// Consolidated from filter_failure_retry_cleanup_test.go
+func TestSVGFilterFailureReleasesSurfacesAndReferenceStackForRetry(t *testing.T) {
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "2", "height": "2",
+		},
+		children: []*svgNode{
+			{name: "feFlood", attrs: map[string]string{"flood-color": "red", "result": "first"}},
+			{name: "feFlood", attrs: map[string]string{"flood-color": "blue"}},
+		},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2"}}
+	budget := &temporarySurfaceBudget{
+		usedPixels: maxTemporarySurfacePixels - 4,
+		filterStack: make(map[string]bool),
+	}
+	ids := map[string]*svgNode{"f": filter}
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+
+	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), budget, "f")
+	if !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("first applySVGFilter() error = %v, want ErrTemporaryPixelLimit", err)
+	}
+	if got := budget.usedPixels; got != maxTemporarySurfacePixels-4 {
+		t.Fatalf("temporary pixel budget after failed filter = %d, want restored baseline %d", got, maxTemporarySurfacePixels-4)
+	}
+	if budget.filterStack["f"] {
+		t.Fatal("filter reference remained on recursion stack after failed render")
+	}
+
+	// Retry the same reference with a single primitive. This must not be
+	// rejected as recursive, and the released surface reservation must be
+	// available again.
+	filter.children = filter.children[:1]
+	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), budget, "f"); err != nil {
+		t.Fatalf("retry applySVGFilter() after allocation failure = %v", err)
+	}
+	if got := budget.usedPixels; got != maxTemporarySurfacePixels-4 {
+		t.Fatalf("temporary pixel budget after successful retry = %d, want restored baseline %d", got, maxTemporarySurfacePixels-4)
+	}
+	if budget.filterStack["f"] {
+		t.Fatal("filter reference remained on recursion stack after successful render")
+	}
+	if got := dst.RGBAAt(0, 0); got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+		t.Fatalf("retry output pixel = %#v, want opaque red", got)
+	}
+}
+
+// Nested filter retry cleanup regression coverage.
+func TestSVGFilterNestedFailureReleasesAllSurfacesAndStacksForRetry(t *testing.T) {
+	innerFilter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "2", "height": "2",
+		},
+		children: []*svgNode{
+			{name: "feFlood", attrs: map[string]string{"flood-color": "red", "result": "first"}},
+			{name: "feFlood", attrs: map[string]string{"flood-color": "blue"}},
+		},
+	}
+	outerFilter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "2", "height": "2",
+		},
+		children: []*svgNode{
+			{name: "feImage", attrs: map[string]string{
+				"href": "#nested-target", "x": "0", "y": "0", "width": "2", "height": "2",
+			}},
+		},
+	}
+	nestedTarget := &svgNode{
+		name: "rect",
+		attrs: map[string]string{
+			"width": "2", "height": "2", "filter": "url(#inner)",
+		},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2"}}
+	ids := map[string]*svgNode{
+		"outer": outerFilter, "inner": innerFilter, "nested-target": nestedTarget,
+	}
+	budget := &temporarySurfaceBudget{
+		usedPixels: maxTemporarySurfacePixels - 8,
+		filterStack: make(map[string]bool),
+	}
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	useStack := make(map[string]bool)
+
+	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, useStack, make(map[string]bool), budget, "outer")
+	if !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("nested applySVGFilter() error = %v, want ErrTemporaryPixelLimit", err)
+	}
+	if got, want := budget.usedPixels, maxTemporarySurfacePixels-8; got != want {
+		t.Fatalf("temporary pixel budget after nested failure = %d, want baseline %d", got, want)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("filter recursion stack after nested failure = %v, want empty", budget.filterStack)
+	}
+	if len(useStack) != 0 {
+		t.Fatalf("feImage reference stack after nested failure = %v, want empty", useStack)
+	}
+
+	// Make the nested filter fit the remaining budget and retry the same
+	// outer reference. Both nested and outer reference stacks must be clean.
+	innerFilter.children = innerFilter.children[:1]
+	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, useStack, make(map[string]bool), budget, "outer"); err != nil {
+		t.Fatalf("nested retry after allocation failure = %v", err)
+	}
+	if got, want := budget.usedPixels, maxTemporarySurfacePixels-8; got != want {
+		t.Fatalf("temporary pixel budget after nested retry = %d, want baseline %d", got, want)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("filter recursion stack after nested retry = %v, want empty", budget.filterStack)
+	}
+	if len(useStack) != 0 {
+		t.Fatalf("feImage reference stack after nested retry = %v, want empty", useStack)
+	}
+	if got := dst.RGBAAt(0, 0); got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+		t.Fatalf("nested retry output pixel = %#v, want opaque red", got)
+	}
+}
+
+// Consolidated from filter_feimage_render_test.go
+// --- Consolidated from filter_feimage_context_paint_render_test.go ---
+// A feImage fragment rendered from inside a use instance must retain the
+// instance's context paint. The referenced fragment's context-fill is not
+// resolved against its original defs ancestry.
+func TestFeImageFragmentPreservesNestedUseContextFill(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="6">
+		<defs>
+			<rect id="context-source" x="0" y="0" width="4" height="4" fill="context-fill"/>
+			<filter id="fragment-filter" x="0" y="0" width="8" height="6" filterUnits="userSpaceOnUse">
+				<feImage href="#context-source" x="0" y="0" width="4" height="4" preserveAspectRatio="none"/>
+			</filter>
+			<g id="filtered-instance">
+				<rect x="0" y="0" width="8" height="6" fill="none" filter="url(#fragment-filter)"/>
+			</g>
+		</defs>
+		<use href="#filtered-instance" x="2" y="1" fill="red"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 12, 6
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for _, point := range []image.Point{image.Pt(3, 2), image.Pt(5, 3)} {
+		got := color.NRGBAModel.Convert(img.At(point.X, point.Y)).(color.NRGBA)
+		if got.R < 200 || got.G > 40 || got.B > 40 || got.A < 240 {
+			t.Errorf("feImage context-fill pixel at %v = %#v, want opaque red", point, got)
+		}
+	}
+}
+
+// context-stroke must cross both the filter/feImage fragment boundary and a
+// nested use instance, just as context-fill does.
+func TestFeImageFragmentPreservesNestedUseContextStroke(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8">
+		<defs>
+			<rect id="context-source" x="1" y="1" width="3" height="3" fill="none"
+				stroke="context-stroke" stroke-width="2"/>
+			<filter id="fragment-filter" x="0" y="0" width="8" height="6" filterUnits="userSpaceOnUse">
+				<feImage href="#context-source" x="0" y="0" width="6" height="5" preserveAspectRatio="none"/>
+			</filter>
+			<g id="filtered-instance">
+				<rect x="0" y="0" width="8" height="6" fill="none" filter="url(#fragment-filter)"/>
+			</g>
+		</defs>
+		<use href="#filtered-instance" x="2" y="1" stroke="blue"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 12, 8
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for _, point := range []image.Point{image.Pt(3, 3), image.Pt(5, 3)} {
+		got := color.NRGBAModel.Convert(img.At(point.X, point.Y)).(color.NRGBA)
+		if got.B < 200 || got.R > 40 || got.G > 40 || got.A < 240 {
+			t.Errorf("feImage context-stroke pixel at %v = %#v, want opaque blue", point, got)
+		}
+	}
+}
+
+// --- Consolidated from filter_feimage_object_bbox_nonuniform_scale_render_test.go ---
+// Non-uniform scaling must transform the object box and its expanded
+// feImage primitive region independently on each axis.
+func TestRenderFeImageObjectBoundingBoxOutOfRangeOnNonUniformlyScaledTarget(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="1" viewBox="0 0 2 1">
+		<rect width="1" height="1" fill="red"/>
+		<rect x="1" width="1" height="1" fill="blue"/>
+	</svg>`
+	uri := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(markup))
+	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="4" viewBox="0 0 12 4">
+		<defs><filter id="f" x="0" y="0" width="12" height="4"
+			filterUnits="userSpaceOnUse" primitiveUnits="objectBoundingBox">
+			<feImage href="` + uri + `" x="-25%" y="-50%" width="150%" height="200%" preserveAspectRatio="none"/>
+		</filter></defs>
+		<rect x="2" y="1" width="4" height="2" transform="matrix(2 0 0 0.5 0 0)" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(svg, Options{Width: 12, Height: 4})
+	if err != nil {
+		t.Fatalf("Render() non-uniformly scaled out-of-range feImage: %v", err)
+	}
+	assert := func(x, y int, want color.NRGBA) {
+		t.Helper()
+		got := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+		if got != want {
+			t.Fatalf("pixel (%d,%d) = %#v, want %#v", x, y, got, want)
+		}
+	}
+	red := color.NRGBA{R: 255, A: 255}
+	blue := color.NRGBA{B: 255, A: 255}
+	// Before the target transform the primitive box is [1,7]x[0,5].
+	// Scaling by (2, 0.5) maps it to [2,14]x[0,2.5], clipped by
+	// the filter region to the output viewport [0,12]x[0,4].
+	assert(3, 1, red)
+	assert(6, 1, red)
+	assert(9, 1, blue)
+	assert(11, 1, blue)
+	assert(1, 1, color.NRGBA{})
+	assert(6, 3, color.NRGBA{})
+	assert(11, 3, color.NRGBA{})
+}
+
+// --- Consolidated from filter_feimage_object_bbox_out_of_range_test.go ---
+// Object-bounding-box coordinates are fractions, not clamped unit-interval
+// values. Negative offsets and extents greater than 100% remain meaningful;
+// the resulting primitive region is clipped only by the filter region.
+func TestRenderFeImageObjectBoundingBoxPercentagesOutsideUnitInterval(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="1" viewBox="0 0 2 1">
+		<rect x="0" y="0" width="1" height="1" fill="red"/>
+		<rect x="1" y="0" width="1" height="1" fill="blue"/>
+	</svg>`
+	uri := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(markup))
+	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="6" viewBox="0 0 10 6">
+		<defs><filter id="f" x="0" y="0" width="10" height="6"
+			filterUnits="userSpaceOnUse" primitiveUnits="objectBoundingBox">
+			<feImage href="` + uri + `" x="-25%" y="-50%" width="150%" height="200%" preserveAspectRatio="none"/>
+		</filter></defs>
+		<rect x="2" y="1" width="4" height="2" fill="white" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(svg, Options{Width: 10, Height: 6})
+	if err != nil {
+		t.Fatalf("Render() with out-of-range objectBoundingBox feImage percentages: %v", err)
+	}
+
+	assert := func(x, y int, want color.NRGBA) {
+		t.Helper()
+		got := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+		if got != want {
+			t.Fatalf("pixel (%d,%d) = %#v, want %#v", x, y, got, want)
+		}
+	}
+	red := color.NRGBA{R: 255, A: 255}
+	blue := color.NRGBA{B: 255, A: 255}
+	// Target bbox [2,6]x[1,3] maps the primitive to [1,7]x[0,5].
+	// The two source halves therefore occupy [1,4) and [4,7).
+	assert(1, 0, red)
+	assert(3, 2, red)
+	assert(4, 2, blue)
+	assert(6, 4, blue)
+	assert(0, 2, color.NRGBA{})
+	assert(7, 2, color.NRGBA{})
+	assert(3, 5, color.NRGBA{})
+}
+
+// --- Consolidated from filter_feimage_object_bbox_rotated_render_test.go ---
+// Exercise the public renderer with an out-of-range objectBoundingBox
+// feImage region on a rotated target. This complements the geometry-only
+// affine tests by checking the final source pixels and transparent bounds.
+func TestRenderFeImageObjectBoundingBoxOutOfRangeOnRotatedTarget(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="1" viewBox="0 0 2 1">
+		<rect width="1" height="1" fill="red"/>
+		<rect x="1" width="1" height="1" fill="blue"/>
+	</svg>`
+	uri := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(markup))
+	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10" viewBox="0 0 12 10">
+		<defs><filter id="f" x="0" y="0" width="12" height="10"
+			filterUnits="userSpaceOnUse" primitiveUnits="objectBoundingBox">
+			<feImage href="` + uri + `" x="-25%" y="-50%" width="150%" height="200%" preserveAspectRatio="none"/>
+		</filter></defs>
+		<rect x="2" y="1" width="4" height="2" transform="matrix(0 1 -1 0 10 0)" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(svg, Options{Width: 12, Height: 10})
+	if err != nil {
+		t.Fatalf("Render() rotated out-of-range feImage: %v", err)
+	}
+	assert := func(x, y int, want color.NRGBA) {
+		t.Helper()
+		got := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+		if got != want {
+			t.Fatalf("pixel (%d,%d) = %#v, want %#v", x, y, got, want)
+		}
+	}
+	red := color.NRGBA{R: 255, A: 255}
+	blue := color.NRGBA{B: 255, A: 255}
+	// Rotated target bounds are [7,9]x[2,6]. The expanded primitive
+	// region is [6.5,9.5]x[0,8], with the source split at x=8.
+	assert(7, 1, red)
+	assert(7, 7, red)
+	assert(8, 4, blue)
+	assert(9, 7, blue)
+	assert(5, 4, color.NRGBA{})
+	assert(10, 4, color.NRGBA{})
+	assert(8, 8, color.NRGBA{})
+}
+
+// --- Consolidated from filter_feimage_object_bbox_skew_render_test.go ---
+// A skewed target must carry the out-of-range objectBoundingBox primitive
+// region through the same affine transform as the target's object box.
+func TestRenderFeImageObjectBoundingBoxOutOfRangeOnSkewedTarget(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="1" viewBox="0 0 2 1">
+		<rect width="1" height="1" fill="red"/>
+		<rect x="1" width="1" height="1" fill="blue"/>
+	</svg>`
+	uri := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(markup))
+	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="0 0 12 8">
+		<defs><filter id="f" x="0" y="0" width="12" height="8"
+			filterUnits="userSpaceOnUse" primitiveUnits="objectBoundingBox">
+			<feImage href="` + uri + `" x="-25%" y="-50%" width="150%" height="200%" preserveAspectRatio="none"/>
+		</filter></defs>
+		<rect x="2" y="1" width="4" height="2" transform="matrix(1 0 0.5 1 0 0)" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(svg, Options{Width: 12, Height: 8})
+	if err != nil {
+		t.Fatalf("Render() skewed out-of-range feImage: %v", err)
+	}
+	assert := func(x, y int, want color.NRGBA) {
+		t.Helper()
+		got := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+		if got != want {
+			t.Fatalf("pixel (%d,%d) = %#v, want %#v", x, y, got, want)
+		}
+	}
+	red := color.NRGBA{R: 255, A: 255}
+	blue := color.NRGBA{B: 255, A: 255}
+	// In user space the expanded primitive box is [1,7]x[0,5].
+	// The skew maps (x,y) to (x+0.5*y,y); sample well inside each
+	// transformed source half and outside the transformed region.
+	assert(2, 1, red)
+	assert(4, 1, red)
+	assert(6, 1, blue)
+	assert(7, 2, blue)
+	assert(3, 3, red)
+	assert(7, 3, blue)
+	assert(0, 2, color.NRGBA{})
+	assert(10, 2, color.NRGBA{})
+	assert(5, 6, color.NRGBA{})
+}
+
+// Consolidated feImage embedded SVG, nested SVG, and fragment reference coverage.
+func TestDecodeFilterImageDataURIRendersEmbeddedSVGAndReleasesBudget(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="1" viewBox="0 0 2 1"><rect width="2" height="1" fill="#00cc00"/></svg>`
+	uri := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(markup))
+	budget := &temporarySurfaceBudget{}
+	img, release, err := decodeFilterImageDataURI(uri, budget)
+	if err != nil {
+		t.Fatalf("decodeFilterImageDataURI() error = %v", err)
+	}
+	if img == nil || release == nil {
+		t.Fatalf("decoded image=%T release=%v, want image and release callback", img, release != nil)
+	}
+	got := color.NRGBAModel.Convert(img.At(img.Bounds().Dx()/2, img.Bounds().Dy()/2)).(color.NRGBA)
+	if got.G < 190 || got.R > 20 || got.B > 20 || got.A < 240 {
+		t.Fatalf("embedded SVG pixel = %#v, want opaque green", got)
+	}
+	if budget.usedEmbeddedSVGBytes != 0 || budget.embeddedSVGDepth != 0 {
+		t.Fatalf("source accounting after decode: bytes=%d depth=%d", budget.usedEmbeddedSVGBytes, budget.embeddedSVGDepth)
+	}
+	if budget.usedPixels == 0 {
+		t.Fatal("embedded SVG raster did not reserve temporary pixels")
+	}
+	release()
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels after release = %d, want 0", budget.usedPixels)
+	}
+}
+
+func TestValidateFilterImageDataURIAcceptsEmbeddedSVGDocument(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg"><rect width="1" height="1" fill="red"/></svg>`
+	uri := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(markup))
+	if err := validateFilterImageDataURI(uri); err != nil {
+		t.Fatalf("validateFilterImageDataURI() rejected embedded SVG: %v", err)
+	}
+}
+
+func TestValidateFilterImageDataURIRejectsNestedImageInEmbeddedSVG(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg"><image href="data:image/png;base64,AA==" width="1" height="1"/></svg>`
+	uri := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(markup))
+	err := validateFilterImageDataURI(uri)
+	if err == nil || !strings.Contains(err.Error(), "nested image references are disabled") {
+		t.Fatalf("validateFilterImageDataURI() error = %v, want nested image rejection", err)
+	}
+}
+
+func TestRenderFeImageWithEmbeddedSVGDataURI(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="1" viewBox="0 0 2 1"><rect width="2" height="1" fill="#0066ff"/></svg>`
+	uri := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(markup))
+	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4" viewBox="0 0 4 4">
+		<defs><filter id="f" x="0" y="0" width="4" height="4" filterUnits="userSpaceOnUse">
+			<feImage href="` + uri + `" x="0" y="0" width="4" height="4" preserveAspectRatio="none"/>
+		</filter></defs>
+		<rect width="4" height="4" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(svg, Options{Width: 4, Height: 4})
+	if err != nil {
+		t.Fatalf("Render() with embedded SVG feImage: %v", err)
+	}
+	got := color.NRGBAModel.Convert(img.At(2, 2)).(color.NRGBA)
+	if got.B < 240 || got.R > 20 || got.G > 120 || got.A < 240 {
+		t.Fatalf("rendered feImage pixel = %#v, want opaque blue", got)
+	}
+}
+
+func TestDecodeFilterImageDataURIUsesPrimitiveRegionForSVGWithoutIntrinsicRatio(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg"><rect width="100%" height="100%" fill="purple"/></svg>`
+	uri := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(markup))
+	budget := &temporarySurfaceBudget{}
+	img, release, err := decodeFilterImageDataURIForRegion(uri, budget, 8, 4)
+	if err != nil {
+		t.Fatalf("decodeFilterImageDataURIForRegion() error = %v", err)
+	}
+	defer release()
+	bounds := img.Bounds()
+	if bounds.Dx() != 1024 || bounds.Dy() != 512 {
+		t.Fatalf("embedded SVG raster bounds = %v, want 1024x512 from 8x4 primitive region", bounds)
+	}
+}
+
+func TestDecodeFilterImageDataURIKeepsIntrinsicSVGAspectRatio(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3 2"><rect width="100%" height="100%" fill="orange"/></svg>`
+	uri := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(markup))
+	img, release, err := decodeFilterImageDataURIForRegion(uri, &temporarySurfaceBudget{}, 8, 4)
+	if err != nil {
+		t.Fatalf("decodeFilterImageDataURIForRegion() error = %v", err)
+	}
+	defer release()
+	if got := img.Bounds(); got.Dx() != 1024 || got.Dy() != 683 {
+		t.Fatalf("intrinsic SVG raster bounds = %v, want approximately 3:2 (1024x683)", got)
+	}
+}
+
+func TestRenderFeImageWithoutIntrinsicRatioUsesPrimitiveRegion(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg"><rect width="100%" height="100%" fill="#0066ff"/></svg>`
+	uri := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(markup))
+	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs><filter id="f" x="0" y="0" width="8" height="4" filterUnits="userSpaceOnUse">
+			<feImage href="` + uri + `" x="0" y="0" width="8" height="4" preserveAspectRatio="none"/>
+		</filter></defs>
+		<rect width="8" height="4" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(svg, Options{Width: 8, Height: 4})
+	if err != nil {
+		t.Fatalf("Render() with intrinsic-ratio-free feImage SVG: %v", err)
+	}
+	got := color.NRGBAModel.Convert(img.At(4, 2)).(color.NRGBA)
+	if got.B < 240 || got.R > 20 || got.G > 120 || got.A < 240 {
+		t.Fatalf("rendered feImage pixel = %#v, want opaque blue", got)
+	}
+}
+
+func TestDrawFilterRasterPreserveAspectRatioModes(t *testing.T) {
+	source := image.NewRGBA(image.Rect(0, 0, 2, 1))
+	source.Set(0, 0, color.NRGBA{R: 255, A: 255})
+	source.Set(1, 0, color.NRGBA{G: 255, A: 255})
+
+	tests := []struct {
+		name       string
+		preserve   string
+		check      func(*testing.T, *image.RGBA)
+	}{
+		{
+			name: "default meet centers and leaves transparent letterbox",
+			preserve: "",
+			check: func(t *testing.T, got *image.RGBA) {
+				assertPixel := func(x, y int, want color.NRGBA) {
+					t.Helper()
+					pixel := color.NRGBAModel.Convert(got.At(x, y)).(color.NRGBA)
+					if pixel != want { t.Fatalf("pixel (%d,%d) = %#v, want %#v", x, y, pixel, want) }
+				}
+				assertPixel(0, 0, color.NRGBA{})
+				assertPixel(0, 1, color.NRGBA{R: 255, A: 255})
+				assertPixel(3, 1, color.NRGBA{G: 255, A: 255})
+				assertPixel(0, 3, color.NRGBA{})
+			},
+		},
+		{
+			name: "slice fills and crops horizontally",
+			preserve: "xMidYMid slice",
+			check: func(t *testing.T, got *image.RGBA) {
+				left := color.NRGBAModel.Convert(got.At(0, 1)).(color.NRGBA)
+				right := color.NRGBAModel.Convert(got.At(3, 1)).(color.NRGBA)
+				if left.R != 255 || left.A != 255 || right.G != 255 || right.A != 255 {
+					t.Fatalf("slice edge pixels = %#v and %#v, want red and green", left, right)
+				}
+			},
+		},
+		{
+			name: "none stretches independently",
+			preserve: "none",
+			check: func(t *testing.T, got *image.RGBA) {
+				for y := 0; y < 4; y++ {
+					left := color.NRGBAModel.Convert(got.At(0, y)).(color.NRGBA)
+					right := color.NRGBAModel.Convert(got.At(3, y)).(color.NRGBA)
+					if left.R != 255 || right.G != 255 || left.A != 255 || right.A != 255 {
+						t.Fatalf("none mode row %d edge pixels = %#v and %#v", y, left, right)
+					}
+				}
+			},
+		},
+		{
+			name: "xMinYMin meet anchors content at region origin",
+			preserve: "xMinYMin meet",
+			check: func(t *testing.T, got *image.RGBA) {
+				top := color.NRGBAModel.Convert(got.At(0, 0)).(color.NRGBA)
+				bottom := color.NRGBAModel.Convert(got.At(0, 3)).(color.NRGBA)
+				if top.R != 255 || top.A != 255 || bottom.A != 0 {
+					t.Fatalf("aligned meet pixels = %#v and %#v, want content at top and transparent bottom", top, bottom)
+				}
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dst := image.NewRGBA(image.Rect(0, 0, 4, 4))
+			if err := drawFilterRaster(dst, source, dst.Bounds(), tt.preserve); err != nil {
+				t.Fatalf("drawFilterRaster() error = %v", err)
+			}
+			tt.check(t, dst)
+		})
+	}
+}
+
+func TestDrawFilterRasterRejectsInvalidPreserveAspectRatio(t *testing.T) {
+	source := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	for _, value := range []string{"", "xMidYMid unknown", "xBogusYMid meet", "none meet extra", "defer"} {
+		if value == "" { continue } // Empty means the SVG default.
+		t.Run(value, func(t *testing.T) {
+			dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+			if err := drawFilterRaster(dst, source, dst.Bounds(), value); err == nil {
+				t.Fatalf("drawFilterRaster(..., %q) unexpectedly succeeded", value)
+			}
+		})
+	}
+}
+
+func TestDrawFilterRasterOffsetsAndClipsPrimitiveSubregion(t *testing.T) {
+	dst := image.NewRGBA(image.Rect(0, 0, 6, 5))
+	for y := 0; y < 5; y++ {
+		for x := 0; x < 6; x++ {
+			dst.Set(x, y, color.NRGBA{G: 180, A: 255})
+		}
+	}
+	src := image.NewRGBA(image.Rect(0, 0, 2, 1))
+	src.Set(0, 0, color.NRGBA{R: 255, A: 255})
+	src.Set(1, 0, color.NRGBA{B: 255, A: 255})
+
+	// The requested subregion extends past the right and bottom of dst.
+	// Rendering must be clipped to dst and must not clear pixels outside it.
+	region := image.Rect(2, 1, 8, 7)
+	if err := drawFilterRaster(dst, src, region, "none"); err != nil {
+		t.Fatalf("drawFilterRaster() error = %v", err)
+	}
+	assert := func(x, y int, want color.NRGBA) {
+		t.Helper()
+		got := color.NRGBAModel.Convert(dst.At(x, y)).(color.NRGBA)
+		if got != want { t.Fatalf("pixel (%d,%d) = %#v, want %#v", x, y, got, want) }
+	}
+	assert(0, 0, color.NRGBA{G: 180, A: 255})
+	assert(1, 2, color.NRGBA{G: 180, A: 255})
+	assert(2, 1, color.NRGBA{R: 255, A: 255})
+	assert(4, 1, color.NRGBA{B: 255, A: 255})
+	assert(5, 4, color.NRGBA{B: 255, A: 255})
+}
+
+func TestDrawFilterRasterClearsOnlyOffsetPrimitiveSubregion(t *testing.T) {
+	dst := image.NewRGBA(image.Rect(0, 0, 7, 6))
+	for y := 0; y < 6; y++ {
+		for x := 0; x < 7; x++ {
+			dst.Set(x, y, color.NRGBA{R: 220, G: 30, A: 255})
+		}
+	}
+	src := image.NewRGBA(image.Rect(0, 0, 2, 1))
+	src.Set(0, 0, color.NRGBA{B: 255, A: 255})
+	src.Set(1, 0, color.NRGBA{B: 255, A: 255})
+	region := image.Rect(3, 2, 5, 4)
+	if err := drawFilterRaster(dst, src, region, "xMidYMid meet"); err != nil {
+		t.Fatalf("drawFilterRaster() error = %v", err)
+	}
+	inside := color.NRGBAModel.Convert(dst.At(3, 2)).(color.NRGBA)
+	if inside.B != 255 || inside.A != 255 {
+		t.Fatalf("inside pixel = %#v, want opaque blue", inside)
+	}
+	for _, point := range []image.Point{{0, 0}, {2, 2}, {5, 2}, {3, 4}, {6, 5}} {
+		got := color.NRGBAModel.Convert(dst.At(point.X, point.Y)).(color.NRGBA)
+		if got != (color.NRGBA{R: 220, G: 30, A: 255}) {
+			t.Fatalf("outside pixel %v = %#v, want original destination color", point, got)
+		}
+	}
+}
+
+func TestDrawFilterRasterEmptyAndZeroAreaRegionsAreNoOps(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	src.Set(0, 0, color.NRGBA{B: 255, A: 255})
+	for _, region := range []image.Rectangle{
+		image.Rect(2, 2, 2, 4),
+		image.Rect(8, 8, 10, 10),
+	} {
+		dst := image.NewRGBA(image.Rect(0, 0, 4, 4))
+		dst.Set(1, 1, color.NRGBA{R: 200, A: 255})
+		if err := drawFilterRaster(dst, src, region, "xMidYMid meet"); err != nil {
+			t.Fatalf("drawFilterRaster(%v) error = %v", region, err)
+		}
+		got := color.NRGBAModel.Convert(dst.At(1, 1)).(color.NRGBA)
+		if got != (color.NRGBA{R: 200, A: 255}) {
+			t.Fatalf("destination changed for empty region %v: %#v", region, got)
+		}
+	}
+}
+
+func TestRenderFeImagePrimitiveRegionUsesObjectBoundingBoxPercentages(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="1" viewBox="0 0 2 1">
+		<rect x="0" y="0" width="1" height="1" fill="red"/>
+		<rect x="1" y="0" width="1" height="1" fill="blue"/>
+	</svg>`
+	uri := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(markup))
+	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="6" viewBox="0 0 10 6">
+		<defs><filter id="f" x="0" y="0" width="10" height="6"
+			filterUnits="userSpaceOnUse" primitiveUnits="objectBoundingBox">
+			<feImage href="` + uri + `" x="25%" y="0%" width="50%" height="100%" preserveAspectRatio="none"/>
+		</filter></defs>
+		<rect x="2" y="1" width="4" height="2" fill="white" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(svg, Options{Width: 10, Height: 6})
+	if err != nil {
+		t.Fatalf("Render() with objectBoundingBox feImage subregion: %v", err)
+	}
+	assert := func(x, y int, want color.NRGBA) {
+		t.Helper()
+		got := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+		if got != want {
+			t.Fatalf("pixel (%d,%d) = %#v, want %#v", x, y, got, want)
+		}
+	}
+	assert(3, 1, color.NRGBA{R: 255, A: 255})
+	assert(4, 1, color.NRGBA{B: 255, A: 255})
+	assert(3, 2, color.NRGBA{R: 255, A: 255})
+	assert(4, 2, color.NRGBA{B: 255, A: 255})
+	assert(2, 1, color.NRGBA{})
+	assert(5, 1, color.NRGBA{})
+	assert(3, 0, color.NRGBA{})
+	assert(3, 3, color.NRGBA{})
+}
+
+// --- Consolidated from filter_feimage_nested_svg_omitted_dimensions_render_test.go ---
+// When a referenced nested SVG omits width and height, its viewport defaults
+// to the containing viewport rather than collapsing to an empty surface.
+func TestFeImageReferencedNestedSVGOmittedDimensionsUseContainingViewport(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
+		<defs>
+			<svg id="fragment" viewBox="0 0 12 10" preserveAspectRatio="none">
+				<rect x="0" y="0" width="12" height="10" fill="teal"/>
+			</svg>
+			<filter id="fragment-filter" x="0" y="0" width="12" height="10" filterUnits="userSpaceOnUse">
+				<feImage href="#fragment" x="0" y="0" width="12" height="10" preserveAspectRatio="none"/>
+			</filter>
+		</defs>
+		<rect x="0" y="0" width="12" height="10" fill="none" filter="url(#fragment-filter)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 12, 10
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	teal := color.NRGBA{G: 128, B: 128, A: 255}
+	for _, point := range [][2]int{{0, 0}, {6, 5}, {11, 9}} {
+		if got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA); got != teal {
+			t.Errorf("omitted-dimension nested SVG pixel at %v = %#v, want %#v", point, got, teal)
+		}
+	}
+}
+
+// --- Consolidated from filter_feimage_nested_svg_overflow_render_test.go ---
+// The referenced SVG fragment's viewport overflow policy must be preserved
+// when feImage renders the fragment into its primitive surface.
+func TestFeImageReferencedNestedSVGClipsOverflowByDefault(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
+		<defs>
+			<svg id="fragment" x="0" y="0" width="4" height="4">
+				<rect x="-2" y="-2" width="8" height="8" fill="red"/>
+			</svg>
+			<filter id="fragment-filter" x="0" y="0" width="12" height="10" filterUnits="userSpaceOnUse">
+				<feImage href="#fragment" x="2" y="2" width="8" height="6" preserveAspectRatio="none"/>
+			</filter>
+		</defs>
+		<rect x="0" y="0" width="12" height="10" fill="none" filter="url(#fragment-filter)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 12, 10
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	red := color.NRGBA{R: 255, A: 255}
+	for _, point := range [][2]int{{3, 3}, {8, 6}} {
+		if got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA); got != red {
+			t.Errorf("inside nested SVG viewport at %v = %#v, want %#v", point, got, red)
+		}
+	}
+	for _, point := range [][2]int{{1, 4}, {10, 4}, {5, 1}, {5, 8}} {
+		if got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA); got.A != 0 {
+			t.Errorf("outside nested SVG viewport at %v = %#v, want transparent", point, got)
+		}
+	}
+}
+
+// overflow=visible on the referenced nested SVG must allow its child to paint
+// beyond the nested viewport, while remaining inside the feImage surface.
+func TestFeImageReferencedNestedSVGOverflowVisible(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
+		<defs>
+			<svg id="fragment" x="0" y="0" width="4" height="4" overflow="visible">
+				<rect x="-2" y="-2" width="8" height="8" fill="blue"/>
+			</svg>
+			<filter id="fragment-filter" x="0" y="0" width="12" height="10" filterUnits="userSpaceOnUse">
+				<feImage href="#fragment" x="2" y="2" width="8" height="6" preserveAspectRatio="none"/>
+			</filter>
+		</defs>
+		<rect x="0" y="0" width="12" height="10" fill="none" filter="url(#fragment-filter)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 12, 10
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	blue := color.NRGBA{B: 255, A: 255}
+	for _, point := range [][2]int{{1, 4}, {10, 4}, {5, 1}, {5, 8}} {
+		if got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA); got != blue {
+			t.Errorf("overflow-visible pixel at %v = %#v, want %#v", point, got, blue)
+		}
+	}
+}
+
+// --- Consolidated from filter_feimage_nested_svg_percentage_viewport_render_test.go ---
+// Percentage dimensions on a referenced nested SVG resolve against the
+// containing SVG viewport, independently of the feImage primitive's size.
+func TestFeImageReferencedNestedSVGPercentageViewport(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
+		<defs>
+			<svg id="fragment" x="0" y="0" width="50%" height="50%"
+				viewBox="0 0 6 5" preserveAspectRatio="none">
+				<rect x="0" y="0" width="6" height="5" fill="orange"/>
+			</svg>
+			<filter id="fragment-filter" x="0" y="0" width="12" height="10" filterUnits="userSpaceOnUse">
+				<feImage href="#fragment" x="2" y="2" width="8" height="6" preserveAspectRatio="none"/>
+			</filter>
+		</defs>
+		<rect x="0" y="0" width="12" height="10" fill="none" filter="url(#fragment-filter)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 12, 10
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	orange := color.NRGBA{R: 255, G: 165, A: 255}
+	// The nested SVG's 50% dimensions resolve to 6x5 user units. Its
+	// viewBox therefore maps the full child rectangle without letterboxing.
+	for _, point := range [][2]int{{3, 3}, {6, 5}} {
+		if got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA); got != orange {
+			t.Errorf("percentage nested viewport pixel at %v = %#v, want %#v", point, got, orange)
+		}
+	}
+}
+
+// --- Consolidated from filter_feimage_nested_svg_transform_render_test.go ---
+// The referenced nested SVG's transform must compose with the feImage
+// placement transform rather than being discarded at the fragment boundary.
+func TestFeImageReferencedNestedSVGTransformComposesWithPlacement(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
+		<defs>
+			<svg id="fragment" x="0" y="0" width="4" height="4"
+				transform="translate(1 0)">
+				<rect x="0" y="0" width="4" height="4" fill="purple"/>
+			</svg>
+			<filter id="fragment-filter" x="0" y="0" width="12" height="10" filterUnits="userSpaceOnUse">
+				<feImage href="#fragment" x="2" y="2" width="8" height="6" preserveAspectRatio="none"/>
+			</filter>
+		</defs>
+		<rect x="0" y="0" width="12" height="10" fill="none" filter="url(#fragment-filter)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 12, 10
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	purple := color.NRGBA{R: 128, B: 128, A: 255}
+	for _, point := range [][2]int{{4, 4}, {5, 4}, {9, 7}} {
+		if got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA); got != purple {
+			t.Errorf("transformed nested SVG pixel at %v = %#v, want %#v", point, got, purple)
+		}
+	}
+	// Without the nested translate(1 0), this left-edge pixel would be
+	// painted. Its transparency makes the transform observable.
+	if got := color.NRGBAModel.Convert(img.At(3, 4)).(color.NRGBA); got.A != 0 {
+		t.Fatalf("pixel before translated fragment = %#v, want transparent", got)
+	}
+}
+
+// --- Consolidated from filter_feimage_nested_svg_viewport_render_test.go ---
+// A referenced nested svg keeps its own viewBox and preserveAspectRatio
+// mapping when feImage places it into the primitive's viewport.
+func TestFeImageReferencedNestedSVGViewBoxMeet(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12">
+		<defs>
+			<svg id="fragment" x="0" y="0" width="8" height="8"
+				viewBox="0 0 16 8" preserveAspectRatio="xMidYMid meet">
+				<rect x="0" y="0" width="16" height="8" fill="lime"/>
+			</svg>
+			<filter id="fragment-filter" x="0" y="0" width="12" height="12" filterUnits="userSpaceOnUse">
+				<feImage href="#fragment" x="2" y="2" width="8" height="8"/>
+			</filter>
+		</defs>
+		<rect x="0" y="0" width="12" height="12" fill="none" filter="url(#fragment-filter)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 12, 12
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	inside := color.NRGBAModel.Convert(img.At(5, 5)).(color.NRGBA)
+	if inside.G < 200 || inside.R > 40 || inside.B > 40 || inside.A < 240 {
+		t.Fatalf("nested SVG viewBox content pixel = %#v, want opaque lime", inside)
+	}
+	// A 2:1 viewBox fitted with meet into an 8x8 viewport leaves
+	// two transparent rows above and below the 8x4 painted content.
+	for _, point := range []image.Point{image.Pt(5, 2), image.Pt(5, 9)} {
+		got := color.NRGBAModel.Convert(img.At(point.X, point.Y)).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("nested SVG letterbox pixel at %v = %#v, want transparent", point, got)
+		}
+	}
+}
+
+// --- Consolidated from filter_feimage_fragment_uri_test.go ---
+func TestSVGSameDocumentFragmentIDPercentDecodesUTF8(t *testing.T) {
+	got, ok := svgSameDocumentFragmentID("#caf%C3%A9")
+	if !ok {
+		t.Fatal("expected percent-encoded fragment to be accepted")
+	}
+	if got != "café" {
+		t.Fatalf("decoded fragment = %q, want %q", got, "café")
+	}
+}
+
+func TestSVGSameDocumentFragmentIDPreservesPlus(t *testing.T) {
+	got, ok := svgSameDocumentFragmentID("#icon+name")
+	if !ok {
+		t.Fatal("expected literal plus in fragment to be accepted")
+	}
+	if got != "icon+name" {
+		t.Fatalf("decoded fragment = %q, want literal plus", got)
+	}
+}
+
+func TestSVGSameDocumentFragmentIDRejectsInvalidReferences(t *testing.T) {
+	for _, href := range []string{"", "#", "image.svg#icon", "#bad%2", "#bad%GG", "#bad%C3%28"} {
+		t.Run(href, func(t *testing.T) {
+			if got, ok := svgSameDocumentFragmentID(href); ok {
+				t.Fatalf("accepted invalid fragment %q as %q", href, got)
+			}
+		})
+	}
+}
+
+func TestValidateFilterImageReferenceCyclesPercentDecodesFragment(t *testing.T) {
+	filter := &svgNode{name: "filter", children: []*svgNode{{
+		name: "feImage", attrs: map[string]string{"href": "#caf%C3%A9"},
+	}}}
+	target := &svgNode{name: "g", children: []*svgNode{{
+		name: "feImage", attrs: map[string]string{"href": "#caf%C3%A9"},
+	}}}
+	ids := map[string]*svgNode{"café": target}
+	if err := validateFilterImageReferenceCycles(filter, ids); err == nil {
+		t.Fatal("expected percent-decoded self-reference to be detected as cyclic")
+	}
+}
+
+func TestSVGDataURISchemeIsCaseInsensitive(t *testing.T) {
+	for _, href := range []string{"data:image/png;base64,AA==", "DATA:image/png;base64,AA==", "Data:image/png;base64,AA=="} {
+		if !isSVGDataURI(href) {
+			t.Errorf("did not recognize data URI scheme in %q", href)
+		}
+	}
+	if isSVGDataURI("datax:image/png;base64,AA==") {
+		t.Fatal("recognized non-data URI scheme")
+	}
+}
+
+// --- Consolidated from filter_feimage_reference_cleanup_test.go ---
+func TestRenderFeImageFragmentReleasesSurfaceAndStackOnError(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	bounds := image.Rect(0, 0, 3, 2)
+	surface, release, err := budget.allocate(bounds)
+	if err != nil {
+		t.Fatalf("allocate feImage surface: %v", err)
+	}
+	stack := make(map[string]bool)
+	wantErr := errors.New("injected nested feImage render failure")
+	gotErr := renderFeImageFragment(surface, bounds, stack, "feImage:nested", release, func() error {
+		return wantErr
+	})
+	if !errors.Is(gotErr, wantErr) {
+		t.Fatalf("render error = %v, want injected error", gotErr)
+	}
+	if len(stack) != 0 {
+		t.Fatalf("reference stack after failed nested render = %v, want empty", stack)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels after failed nested render = %d, want 0", budget.usedPixels)
+	}
+}
+
+func TestRenderFeImageFragmentReleasesSurfaceAndStackOnPanic(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	bounds := image.Rect(0, 0, 3, 2)
+	surface, release, err := budget.allocate(bounds)
+	if err != nil {
+		t.Fatalf("allocate feImage surface: %v", err)
+	}
+	stack := make(map[string]bool)
+	func() {
+		defer func() {
+			if got := recover(); got != "injected nested feImage panic" {
+				t.Fatalf("panic = %v, want injected nested feImage panic", got)
+			}
+		}()
+		_ = renderFeImageFragment(surface, bounds, stack, "feImage:panic", release, func() error {
+			panic("injected nested feImage panic")
+		})
+	}()
+	if len(stack) != 0 {
+		t.Fatalf("reference stack after panicking nested render = %v, want empty", stack)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels after panicking nested render = %d, want 0", budget.usedPixels)
+	}
+}
+
+func TestRenderFeImageFragmentKeepsSuccessfulSurfaceForFilterPipeline(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	bounds := image.Rect(0, 0, 3, 2)
+	surface, release, err := budget.allocate(bounds)
+	if err != nil {
+		t.Fatalf("allocate feImage surface: %v", err)
+	}
+	stack := make(map[string]bool)
+	if err := renderFeImageFragment(surface, bounds, stack, "feImage:success", release, func() error {
+		return nil
+	}); err != nil {
+		t.Fatalf("successful nested render: %v", err)
+	}
+	if len(stack) != 0 {
+		t.Fatalf("reference stack after successful nested render = %v, want empty", stack)
+	}
+	if budget.usedPixels != 6 {
+		t.Fatalf("temporary pixels after successful nested render = %d, want 6 until pipeline release", budget.usedPixels)
+	}
+	release()
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels after pipeline release = %d, want 0", budget.usedPixels)
+	}
+}
+
+// --- Consolidated from filter_feimage_reference_depth_test.go ---
+// The preflight walk must apply one combined depth budget to a same-document
+// feImage chain, rejecting the first reference beyond the configured limit.
+func TestFeImageReferenceChainRejectsDepthBeyondLimit(t *testing.T) {
+	var source strings.Builder
+	source.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><defs>`)
+	for i := 0; i <= maxSVGReferenceDepth; i++ {
+		source.WriteString(`<g id="fragment-`)
+		source.WriteString(strconv.Itoa(i))
+		source.WriteString(`">`)
+		if i < maxSVGReferenceDepth {
+			source.WriteString(`<feImage href="#fragment-`)
+			source.WriteString(strconv.Itoa(i + 1))
+			source.WriteString(`" x="0" y="0" width="4" height="4"/>`)
+		} else {
+			source.WriteString(`<rect width="4" height="4" fill="red"/>`)
+		}
+		source.WriteString(`</g>`)
+	}
+	source.WriteString(`<filter id="depth-filter" filterUnits="userSpaceOnUse" x="0" y="0" width="4" height="4"><feImage href="#fragment-0" x="0" y="0" width="4" height="4"/></filter></defs><rect width="4" height="4" fill="none" filter="url(#depth-filter)"/></svg>`)
+
+	_, err := Render([]byte(source.String()), Options{Width: 4, Height: 4})
+	if !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("Render() error = %v, want ErrDocumentTooComplex after %d nested fragment references", err, maxSVGReferenceDepth)
+	}
+}
+
+ 
+// feImage and use references share one depth budget during the filter
+// preflight walk. Alternating the mechanisms must not reset that budget.
+func TestMixedFeImageUseReferenceChainRejectsDepthBeyondLimit(t *testing.T) {
+	var source strings.Builder
+	source.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><defs>`)
+	for i := 0; i <= maxSVGReferenceDepth; i++ {
+		source.WriteString(`<g id="mixed-fragment-`)
+		source.WriteString(strconv.Itoa(i))
+		source.WriteString(`">`)
+		if i < maxSVGReferenceDepth {
+			if i%2 == 0 {
+				source.WriteString(`<use href="#mixed-fragment-`)
+			} else {
+				source.WriteString(`<feImage href="#mixed-fragment-`)
+			}
+			source.WriteString(strconv.Itoa(i + 1))
+			if i%2 == 0 {
+				source.WriteString(`"/>`)
+			} else {
+				source.WriteString(`" x="0" y="0" width="4" height="4"/>`)
+			}
+		} else {
+			source.WriteString(`<rect width="4" height="4" fill="red"/>`)
+		}
+		source.WriteString(`</g>`)
+	}
+	source.WriteString(`<filter id="mixed-depth-filter" filterUnits="userSpaceOnUse" x="0" y="0" width="4" height="4"><feImage href="#mixed-fragment-0" x="0" y="0" width="4" height="4"/></filter></defs><rect width="4" height="4" fill="none" filter="url(#mixed-depth-filter)"/></svg>`)
+
+	_, err := Render([]byte(source.String()), Options{Width: 4, Height: 4})
+	if !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("Render() error = %v, want ErrDocumentTooComplex after mixed reference chain exceeds depth %d", err, maxSVGReferenceDepth)
+	}
+}
+
+
+// A chain containing exactly the configured number of active references is
+// valid. Exercise the preflight walker directly to isolate its boundary from
+// subsequent rendering of the referenced content.
+func TestMixedFeImageUseReferenceChainAcceptsExactDepthLimit(t *testing.T) {
+	ids := make(map[string]*svgNode, maxSVGReferenceDepth)
+	for i := 0; i < maxSVGReferenceDepth; i++ {
+		id := "mixed-boundary-" + strconv.Itoa(i)
+		fragment := &svgNode{name: "g", attrs: map[string]string{"id": id}}
+		if i+1 < maxSVGReferenceDepth {
+			nextID := "mixed-boundary-" + strconv.Itoa(i+1)
+			if i%2 == 0 {
+				fragment.children = []*svgNode{{name: "use", attrs: map[string]string{"href": "#" + nextID}}}
+			} else {
+				fragment.children = []*svgNode{{name: "feImage", attrs: map[string]string{"href": "#" + nextID}}}
+			}
+		} else {
+			fragment.children = []*svgNode{{name: "rect", attrs: map[string]string{}}}
+		}
+		ids[id] = fragment
+	}
+
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{"id": "mixed-boundary-filter"},
+		children: []*svgNode{{
+			name: "feImage",
+			attrs: map[string]string{"href": "#mixed-boundary-0"},
+		}},
+	}
+	if err := validateFilterImageReferenceCycles(filter, ids); err != nil {
+		t.Fatalf("validateFilterImageReferenceCycles() error = %v, want success at exact depth %d", err, maxSVGReferenceDepth)
+	}
+}
+
+
+// The exact-boundary chain must also survive the complete public rendering
+// path, not merely the preflight validator.
+func TestMixedFeImageUseReferenceChainRendersAtExactDepthLimit(t *testing.T) {
+	var source strings.Builder
+	source.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><defs>`)
+	for i := 0; i < maxSVGReferenceDepth; i++ {
+		source.WriteString(`<g id="mixed-render-boundary-`)
+		source.WriteString(strconv.Itoa(i))
+		source.WriteString(`">`)
+		if i+1 < maxSVGReferenceDepth {
+			if i%2 == 0 {
+				source.WriteString(`<use href="#mixed-render-boundary-`)
+			} else {
+				source.WriteString(`<feImage href="#mixed-render-boundary-`)
+			}
+			source.WriteString(strconv.Itoa(i + 1))
+			if i%2 == 0 {
+				source.WriteString(`"/>`)
+			} else {
+				source.WriteString(`" x="0" y="0" width="4" height="4"/>`)
+			}
+		} else {
+			source.WriteString(`<rect width="4" height="4" fill="red"/>`)
+		}
+		source.WriteString(`</g>`)
+	}
+	source.WriteString(`<filter id="mixed-render-boundary-filter" filterUnits="userSpaceOnUse" x="0" y="0" width="4" height="4"><feImage href="#mixed-render-boundary-0" x="0" y="0" width="4" height="4"/></filter></defs><rect width="4" height="4" fill="none" filter="url(#mixed-render-boundary-filter)"/></svg>`)
+
+	if _, err := Render([]byte(source.String()), Options{Width: 4, Height: 4}); err != nil {
+		t.Fatalf("Render() error = %v, want success at exact mixed reference depth %d", err, maxSVGReferenceDepth)
+	}
+}
+
+// --- Consolidated from filter_feimage_reference_stack_test.go ---
+func TestRenderWithSVGReferenceStackCleansUpAfterError(t *testing.T) {
+	stack := make(map[string]bool)
+	wantErr := errors.New("nested fragment render failed")
+
+	err := renderWithSVGReferenceStack(stack, "fragment", func() error {
+		if !stack["fragment"] {
+			t.Fatal("reference key is not active during nested render")
+		}
+		return wantErr
+	})
+	if !errors.Is(err, wantErr) {
+		t.Fatalf("renderWithSVGReferenceStack() error = %v, want %v", err, wantErr)
+	}
+	if stack["fragment"] {
+		t.Fatal("reference key remained active after render error")
+	}
+}
+
+func TestRenderWithSVGReferenceStackCleansUpAfterPanic(t *testing.T) {
+	stack := make(map[string]bool)
+	func() {
+		defer func() {
+			if got := recover(); got != "nested fragment panic" {
+				t.Fatalf("panic = %v, want nested fragment panic", got)
+			}
+		}()
+		_ = renderWithSVGReferenceStack(stack, "fragment", func() error {
+			panic("nested fragment panic")
+		})
+	}()
+	if stack["fragment"] {
+		t.Fatal("reference key remained active after panic")
+	}
+}
+
+func TestRenderFeImageFragmentReleasesSurfaceAfterRenderError(t *testing.T) {
+	stack := make(map[string]bool)
+	out := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	wantErr := errors.New("nested fragment render failed")
+	released := false
+
+	err := renderFeImageFragment(out, out.Bounds(), stack, "fragment", func() {
+		released = true
+	}, func() error {
+		return wantErr
+	})
+	if !errors.Is(err, wantErr) {
+		t.Fatalf("renderFeImageFragment() error = %v, want %v", err, wantErr)
+	}
+	if !released {
+		t.Fatal("temporary surface was not released after render error")
+	}
+	if stack["fragment"] {
+		t.Fatal("reference key remained active after render error")
+	}
+}
+
+
+func TestRenderRecoversAfterNestedFeImageRenderError(t *testing.T) {
+	broken := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4">
+		<defs>
+			<g id="broken-fragment"><svg width="4" height="4" transform="translate(invalid)"><rect width="4" height="4" fill="red"/></svg></g>
+			<filter id="broken-filter" filterUnits="userSpaceOnUse" x="0" y="0" width="4" height="4">
+				<feImage href="#broken-fragment" x="0" y="0" width="4" height="4"/>
+			</filter>
+		</defs>
+		<rect width="4" height="4" filter="url(#broken-filter)"/>
+	</svg>`)
+	if _, err := Render(broken, Options{Width: 4, Height: 4}); err == nil {
+		t.Fatal("Render() error = nil, want nested feImage transform error")
+	}
+
+	valid := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><rect width="4" height="4" fill="red"/></svg>`)
+	img, err := Render(valid, Options{Width: 4, Height: 4})
+	if err != nil {
+		t.Fatalf("Render() after nested feImage error failed: %v", err)
+	}
+	if got, want := img.RGBAAt(2, 2), (color.RGBA{R: 255, A: 255}); got != want {
+		t.Fatalf("pixel after recovery = %#v, want %#v", got, want)
+	}
+}
+
+// --- Consolidated from filter_feimage_repeated_fragment_render_test.go ---
+// Reusing the same same-document fragment in sibling feImage primitives is
+// acyclic. The first fragment render must release its active-reference entry
+// before the second primitive resolves the same target.
+func TestFeImageAllowsRepeatedAcyclicFragmentReferences(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+		<defs>
+			<rect id="shared-fragment" x="0" y="0" width="4" height="4" fill="lime"/>
+			<filter id="repeat-filter" x="0" y="0" width="8" height="4" filterUnits="userSpaceOnUse">
+				<feImage href="#shared-fragment" x="0" y="0" width="4" height="4" result="left"/>
+				<feImage href="#shared-fragment" x="4" y="0" width="4" height="4" result="right"/>
+				<feMerge>
+					<feMergeNode in="left"/>
+					<feMergeNode in="right"/>
+				</feMerge>
+			</filter>
+		</defs>
+		<rect x="0" y="0" width="8" height="4" fill="none" filter="url(#repeat-filter)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 4
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+
+	lime := color.NRGBA{G: 255, A: 255}
+	for _, point := range [][2]int{{1, 1}, {6, 1}} {
+		if got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA); got != lime {
+			t.Errorf("repeated feImage fragment pixel at %v = %#v, want %#v", point, got, lime)
+		}
+	}
+}
+
+// Consolidated from filter_fill_stroke_paint_input_test.go
+func TestSVGFilterFillPaintInputRendersOnlyTargetFill(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+		<defs><filter id="paint"><feOffset in="FillPaint" dx="2"/></filter></defs>
+		<rect x="1" y="3" width="4" height="4" fill="red" stroke="blue" stroke-width="2" filter="url(#paint)"/>
+	</svg>`)
+	options := DefaultOptions()
+	options.Width, options.Height = 16, 12
+	img, err := Render(source, options)
+	if err != nil { t.Fatal(err) }
+	if got := img.RGBAAt(4, 4); got.R < 240 || got.A < 240 {
+		t.Fatalf("FillPaint output pixel = %#v, want opaque red", got)
+	}
+	if got := img.RGBAAt(4, 2); got.A != 0 {
+		t.Fatalf("FillPaint must not include target stroke, got %#v", got)
+	}
+	if got := img.RGBAAt(1, 4); got.A != 0 {
+		t.Fatalf("unfiltered source position should remain transparent, got %#v", got)
+	}
+}
+
+func TestSVGFilterStrokePaintInputRendersOnlyTargetStroke(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+		<defs><filter id="paint"><feOffset in="StrokePaint" dx="2"/></filter></defs>
+		<rect x="3" y="3" width="4" height="4" fill="blue" stroke="red" stroke-width="2" filter="url(#paint)"/>
+	</svg>`)
+	options := DefaultOptions()
+	options.Width, options.Height = 16, 12
+	img, err := Render(source, options)
+	if err != nil { t.Fatal(err) }
+	if got := img.RGBAAt(6, 2); got.R < 240 || got.A < 240 {
+		t.Fatalf("StrokePaint output pixel = %#v, want opaque red", got)
+	}
+	if got := img.RGBAAt(7, 5); got.A != 0 {
+		t.Fatalf("StrokePaint must not include target fill, got %#v", got)
+	}
+}
+
+func TestSVGFilterPaintOnlyInputsAvoidSourceGraphicAllocation(t *testing.T) {
+	cases := []struct {
+		name string
+		filter *svgNode
+		want bool
+	}{
+		{name: "FillPaint", filter: &svgNode{children: []*svgNode{{name: "feOffset", attrs: map[string]string{"in": "FillPaint"}}}}, want: false},
+		{name: "StrokePaint", filter: &svgNode{children: []*svgNode{{name: "feOffset", attrs: map[string]string{"in": "StrokePaint"}}}}, want: false},
+		{name: "later SourceGraphic", filter: &svgNode{children: []*svgNode{{name: "feOffset", attrs: map[string]string{"in": "FillPaint"}}, {name: "feOffset", attrs: map[string]string{"in": "SourceGraphic"}}}}, want: true},
+		{name: "default first input", filter: &svgNode{children: []*svgNode{{name: "feOffset", attrs: map[string]string{}}}}, want: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := filterNeedsSourceGraphic(tc.filter); got != tc.want {
+				t.Fatalf("filterNeedsSourceGraphic() = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
+
+func TestSVGFilterFillPaintResolvesInheritedCurrentColor(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+		<defs><filter id="paint"><feOffset in="FillPaint" dx="2"/></filter></defs>
+		<g color="#8040c0"><rect x="1" y="3" width="4" height="4" fill="currentColor" filter="url(#paint)"/></g>
+	</svg>`)
+	options := DefaultOptions()
+	options.Width, options.Height = 16, 12
+	img, err := Render(source, options)
+	if err != nil { t.Fatal(err) }
+	got := img.RGBAAt(4, 4)
+	if got.R < 110 || got.R > 150 || got.G < 45 || got.G > 75 || got.B < 175 || got.B > 205 || got.A < 240 {
+		t.Fatalf("inherited currentColor FillPaint pixel = %#v, want opaque #8040c0", got)
+	}
+}
+
+func TestSVGFilterFillPaintSamplesGradientPaintServer(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12">
+		<defs>
+			<linearGradient id="paintGradient"><stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/></linearGradient>
+			<filter id="paint"><feOffset in="FillPaint" dx="2"/></filter>
+		</defs>
+		<rect x="1" y="3" width="8" height="4" fill="url(#paintGradient)" filter="url(#paint)"/>
+	</svg>`)
+	options := DefaultOptions()
+	options.Width, options.Height = 20, 12
+	img, err := Render(source, options)
+	if err != nil { t.Fatal(err) }
+	left, right := img.RGBAAt(3, 4), img.RGBAAt(10, 4)
+	if left.A < 240 || right.A < 240 {
+		t.Fatalf("gradient FillPaint alpha = (%d, %d), want opaque samples", left.A, right.A)
+	}
+	if left.R <= left.B || right.B <= right.R {
+		t.Fatalf("gradient FillPaint samples = (%#v, %#v), want red-to-blue progression", left, right)
+	}
+}
+
+func TestSVGFilterStrokePaintResolvesInheritedCurrentColor(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+		<defs><filter id="paint"><feOffset in="StrokePaint" dx="2"/></filter></defs>
+		<g color="#20a060" fill="none" stroke="currentColor" stroke-width="2">
+			<rect x="2" y="3" width="4" height="4" filter="url(#paint)"/>
+		</g>
+	</svg>`)
+	options := DefaultOptions()
+	options.Width, options.Height = 16, 12
+	img, err := Render(source, options)
+	if err != nil { t.Fatal(err) }
+	got := img.RGBAAt(5, 2)
+	if got.G < 140 || got.G > 180 || got.R > 50 || got.B < 70 || got.B > 110 || got.A < 240 {
+		t.Fatalf("inherited currentColor StrokePaint pixel = %#v, want opaque #20a060", got)
+	}
+}
+
+
+func TestSVGFilterFillPaintSamplesPatternPaintServer(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12">
+		<defs>
+			<pattern id="paintPattern" patternUnits="userSpaceOnUse" width="4" height="4">
+				<rect width="2" height="4" fill="red"/>
+			</pattern>
+			<filter id="paint"><feOffset in="FillPaint" dx="2"/></filter>
+		</defs>
+		<rect x="1" y="3" width="8" height="4" fill="url(#paintPattern)" filter="url(#paint)"/>
+	</svg>`)
+	options := DefaultOptions()
+	options.Width, options.Height = 20, 12
+	img, err := Render(source, options)
+	if err != nil { t.Fatal(err) }
+	red := img.RGBAAt(3, 4)
+	gap := img.RGBAAt(5, 4)
+	next := img.RGBAAt(7, 4)
+	if red.R < 240 || red.A < 240 { t.Fatalf("pattern FillPaint first tile sample = %#v, want opaque red", red) }
+	if gap.A != 0 { t.Fatalf("pattern FillPaint transparent tile sample = %#v, want transparent", gap) }
+	if next.R < 240 || next.A < 240 { t.Fatalf("pattern FillPaint repeated tile sample = %#v, want opaque red", next) }
+}
+
+
+func TestSVGFilterFillPaintPreservesTargetTransform(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="16">
+		<defs><filter id="paint"><feOffset in="FillPaint" dx="2"/></filter></defs>
+		<rect x="1" y="3" width="4" height="4" transform="translate(2 1)" fill="green" filter="url(#paint)"/>
+	</svg>`)
+	options := DefaultOptions()
+	options.Width, options.Height = 20, 16
+	img, err := Render(source, options)
+	if err != nil { t.Fatal(err) }
+	if got := img.RGBAAt(5, 5); got.G < 100 || got.A < 240 {
+		t.Fatalf("transformed FillPaint output pixel = %#v, want opaque green", got)
+	}
+	if got := img.RGBAAt(3, 4); got.A != 0 {
+		t.Fatalf("transformed FillPaint appeared at unfiltered source position: %#v", got)
+	}
+}
+
+func TestSVGFilterBlendCanConsumeFillPaintAsSecondInput(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+		<defs><filter id="paint"><feBlend in="SourceGraphic" in2="FillPaint" mode="normal"/></filter></defs>
+		<rect x="3" y="3" width="5" height="4" fill="red" stroke="blue" stroke-width="2" filter="url(#paint)"/>
+	</svg>`)
+	options := DefaultOptions()
+	options.Width, options.Height = 16, 12
+	img, err := Render(source, options)
+	if err != nil { t.Fatal(err) }
+	fill := img.RGBAAt(5, 5)
+	stroke := img.RGBAAt(5, 2)
+	if fill.R < 240 || fill.A < 240 { t.Fatalf("feBlend FillPaint fill sample = %#v, want opaque red", fill) }
+	if stroke.B < 180 || stroke.A < 240 { t.Fatalf("feBlend SourceGraphic stroke sample = %#v, want opaque blue", stroke) }
+}
+
+
+func TestSVGFilterPaintInputAllocationFailureReleasesSurfaceForRetry(t *testing.T) {
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{"filterUnits": "userSpaceOnUse", "x": "0", "y": "0", "width": "2", "height": "2"},
+		children: []*svgNode{{name: "feOffset", attrs: map[string]string{"in": "FillPaint"}}},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{"x": "0", "y": "0", "width": "2", "height": "2", "fill": "red"}}
+	ids := map[string]*svgNode{"paint": filter}
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+
+	baseline := maxTemporarySurfacePixels - 4
+	budget := &temporarySurfaceBudget{usedPixels: baseline, filterStack: make(map[string]bool)}
+	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil, ids, make(map[string]bool), make(map[string]bool), budget, "paint")
+	if !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("first applySVGFilter() error = %v, want ErrTemporaryPixelLimit", err)
+	}
+	if budget.usedPixels != baseline {
+		t.Fatalf("temporary pixels after failed paint-input allocation = %d, want baseline %d", budget.usedPixels, baseline)
+	}
+	if budget.filterStack["paint"] {
+		t.Fatal("filter reference remained on recursion stack after failed paint-input allocation")
+	}
+
+	budget.usedPixels = maxTemporarySurfacePixels - 8
+	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil, ids, make(map[string]bool), make(map[string]bool), budget, "paint"); err != nil {
+		t.Fatalf("retry after paint-input allocation failure = %v", err)
+	}
+	if budget.usedPixels != maxTemporarySurfacePixels-8 {
+		t.Fatalf("temporary pixels after successful retry = %d, want restored baseline %d", budget.usedPixels, maxTemporarySurfacePixels-8)
+	}
+	if budget.filterStack["paint"] {
+		t.Fatal("filter reference remained on recursion stack after successful paint-input retry")
+	}
+	if got := dst.RGBAAt(0, 0); got.R < 240 || got.A < 240 {
+		t.Fatalf("retry output pixel = %#v, want opaque red", got)
+	}
+}
+
+
+func TestSVGFilterStrokePaintSamplesGradientPaintServer(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12">
+		<defs>
+			<linearGradient id="strokeGradient" gradientUnits="userSpaceOnUse" x1="1" y1="0" x2="13" y2="0">
+				<stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/>
+			</linearGradient>
+			<filter id="paint"><feOffset in="StrokePaint" dx="2"/></filter>
+		</defs>
+		<path d="M1 6H13" fill="none" stroke="url(#strokeGradient)" stroke-width="4" filter="url(#paint)"/>
+	</svg>`)
+	options := DefaultOptions()
+	options.Width, options.Height = 20, 12
+	img, err := Render(source, options)
+	if err != nil { t.Fatal(err) }
+	left, right := img.RGBAAt(3, 5), img.RGBAAt(13, 5)
+	if left.A < 240 || left.R <= left.B {
+		t.Fatalf("gradient StrokePaint left sample = %#v, want opaque red-dominant paint", left)
+	}
+	if right.A < 240 || right.B <= right.R {
+		t.Fatalf("gradient StrokePaint right sample = %#v, want opaque blue-dominant paint", right)
+	}
+}
+
+func TestSVGFilterStrokePaintSamplesPatternPaintServer(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12">
+		<defs>
+			<pattern id="strokePattern" patternUnits="userSpaceOnUse" width="4" height="4">
+				<rect width="2" height="4" fill="green"/>
+			</pattern>
+			<filter id="paint"><feOffset in="StrokePaint" dx="2"/></filter>
+		</defs>
+		<path d="M1 6H13" fill="none" stroke="url(#strokePattern)" stroke-width="4" filter="url(#paint)"/>
+	</svg>`)
+	options := DefaultOptions()
+	options.Width, options.Height = 20, 12
+	img, err := Render(source, options)
+	if err != nil { t.Fatal(err) }
+	painted, gap, repeated := img.RGBAAt(3, 5), img.RGBAAt(5, 5), img.RGBAAt(7, 5)
+	if painted.G < 100 || painted.A < 200 { t.Fatalf("pattern StrokePaint first tile = %#v, want opaque green", painted) }
+	if gap.A != 0 { t.Fatalf("pattern StrokePaint transparent tile = %#v, want transparent", gap) }
+	if repeated.G < 100 || repeated.A < 200 { t.Fatalf("pattern StrokePaint repeated tile = %#v, want opaque green", repeated) }
+}
+
+func TestSVGFilterCompositeConsumesFillPaintAsSecondInput(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+		<defs><filter id="paint"><feComposite in="SourceGraphic" in2="FillPaint" operator="in"/></filter></defs>
+		<rect x="3" y="3" width="5" height="4" fill="red" stroke="blue" stroke-width="2" filter="url(#paint)"/>
+	</svg>`)
+	options := DefaultOptions()
+	options.Width, options.Height = 16, 12
+	img, err := Render(source, options)
+	if err != nil { t.Fatal(err) }
+	fill := img.RGBAAt(5, 5)
+	stroke := img.RGBAAt(5, 2)
+	if fill.R < 240 || fill.A < 240 { t.Fatalf("feComposite FillPaint interior = %#v, want opaque red", fill) }
+	if stroke.A != 0 { t.Fatalf("feComposite with FillPaint should remove stroke-only pixels, got %#v", stroke) }
+}
+
+func TestSVGFilterTileConsumesStrokePaintInput(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+		<defs><filter id="paint" filterUnits="userSpaceOnUse" x="0" y="0" width="16" height="12">
+			<feTile in="StrokePaint"/>
+		</filter></defs>
+		<path d="M3 6H8" fill="none" stroke="red" stroke-width="2" filter="url(#paint)"/>
+	</svg>`)
+	options := DefaultOptions()
+	options.Width, options.Height = 16, 12
+	img, err := Render(source, options)
+	if err != nil { t.Fatal(err) }
+	if got := img.RGBAAt(5, 5); got.R < 240 || got.A < 240 {
+		t.Fatalf("feTile StrokePaint source sample = %#v, want opaque red", got)
+	}
+	if got := img.RGBAAt(5, 3); got.A != 0 {
+		t.Fatalf("feTile StrokePaint unexpectedly included pixels outside the stroke: %#v", got)
+	}
+}
+
+
+func TestSVGFilterCompositeConsumesStrokePaintAsSecondInput(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+		<defs><filter id="paint"><feComposite in="SourceGraphic" in2="StrokePaint" operator="in"/></filter></defs>
+		<rect x="3" y="3" width="5" height="4" fill="blue" stroke="red" stroke-width="2" filter="url(#paint)"/>
+	</svg>`)
+	options := DefaultOptions()
+	options.Width, options.Height = 16, 12
+	img, err := Render(source, options)
+	if err != nil { t.Fatal(err) }
+	stroke := img.RGBAAt(5, 2)
+	fill := img.RGBAAt(5, 5)
+	if stroke.R < 240 || stroke.A < 240 { t.Fatalf("feComposite StrokePaint edge = %#v, want opaque red", stroke) }
+	if fill.A != 0 { t.Fatalf("feComposite with StrokePaint should remove fill-only pixels, got %#v", fill) }
+}
+
+func TestSVGFilterTileConsumesFillPaintInput(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+		<defs><filter id="paint" filterUnits="userSpaceOnUse" x="0" y="0" width="16" height="12">
+			<feTile in="FillPaint"/>
+		</filter></defs>
+		<rect x="3" y="3" width="5" height="4" fill="green" stroke="blue" stroke-width="2" filter="url(#paint)"/>
+	</svg>`)
+	options := DefaultOptions()
+	options.Width, options.Height = 16, 12
+	img, err := Render(source, options)
+	if err != nil { t.Fatal(err) }
+	if got := img.RGBAAt(5, 5); got.G < 100 || got.A < 240 {
+		t.Fatalf("feTile FillPaint interior = %#v, want opaque green", got)
+	}
+	if got := img.RGBAAt(5, 2); got.A != 0 {
+		t.Fatalf("feTile FillPaint unexpectedly included stroke pixels: %#v", got)
+	}
+}
+
+func TestSVGFilterFillPaintPreservesTargetClipAndMask(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+		<defs>
+			<clipPath id="clip"><rect x="3" y="3" width="3" height="4"/></clipPath>
+			<mask id="mask" mask-type="alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="16" height="12">
+				<rect x="3" y="3" width="3" height="4" fill="white"/>
+			</mask>
+			<filter id="paint"><feOffset in="FillPaint" dx="1"/></filter>
+		</defs>
+		<rect x="2" y="3" width="8" height="4" fill="red" filter="url(#paint)"
+			clip-path="url(#clip)" mask="url(#mask)"/>
+	</svg>`)
+	options := DefaultOptions()
+	options.Width, options.Height = 16, 12
+	img, err := Render(source, options)
+	if err != nil { t.Fatal(err) }
+	inside := img.RGBAAt(4, 4)
+	outside := img.RGBAAt(8, 4)
+	if inside.R < 200 || inside.A < 200 { t.Fatalf("clipped and masked FillPaint sample = %#v, want visible red", inside) }
+	if outside.A != 0 { t.Fatalf("FillPaint escaped target clip/mask boundary: %#v", outside) }
+}
+
+
+func TestSVGFilterPaintInputRepeatedReferencesReuseCachedSurface(t *testing.T) {
+	cases := []struct {
+		name string
+		paint string
+		target *svgNode
+		want func(color.RGBA) bool
+	}{
+		{
+			name: "FillPaint",
+			paint: "FillPaint",
+			target: &svgNode{name: "rect", attrs: map[string]string{"x":"0", "y":"0", "width":"2", "height":"2", "fill":"red", "stroke":"none"}},
+			want: func(got color.RGBA) bool { return got.R > 240 && got.A > 240 },
+		},
+		{
+			name: "StrokePaint",
+			paint: "StrokePaint",
+			target: &svgNode{name: "rect", attrs: map[string]string{"x":"0", "y":"0", "width":"2", "height":"2", "fill":"none", "stroke":"blue", "stroke-width":"2"}},
+			want: func(got color.RGBA) bool { return got.B > 240 && got.A > 240 },
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			filter := &svgNode{
+				name: "filter",
+				attrs: map[string]string{"filterUnits":"userSpaceOnUse", "x":"0", "y":"0", "width":"2", "height":"2"},
+				children: []*svgNode{{name:"feBlend", attrs:map[string]string{"in":tc.paint, "in2":tc.paint, "mode":"normal"}}},
+			}
+			ids := map[string]*svgNode{"paint":filter}
+			dst := image.NewRGBA(image.Rect(0,0,2,2))
+			baseline := maxTemporarySurfacePixels - 8
+			budget := &temporarySurfaceBudget{usedPixels:baseline, filterStack:make(map[string]bool)}
+			err := applySVGFilter(dst, tc.target, svgStyle{}, identity(), nil, nil, ids, make(map[string]bool), make(map[string]bool), budget, "paint")
+			if err != nil {
+				t.Fatalf("repeated %s references should share one paint surface: %v", tc.paint, err)
+			}
+			if budget.usedPixels != baseline {
+				t.Fatalf("temporary pixel budget after repeated %s references = %d, want restored baseline %d", tc.paint, budget.usedPixels, baseline)
+			}
+			if got := dst.RGBAAt(0,0); !tc.want(got) {
+				t.Fatalf("repeated %s output pixel = %#v, unexpected paint result", tc.paint, got)
+			}
+		})
+	}
+}
+
+// Consolidated from filter_flood_test.go
+// --- Consolidated from filter_flood_css_wide_keywords_render_test.go ---
+func renderFloodWideKeywordFixture(t *testing.T, primitive, value, parentColor, style string) []byte {
+	t.Helper()
+	var effect string
+	switch primitive {
+	case "feFlood":
+		effect = `<feFlood flood-color="` + value + `" flood-opacity="1" style="` + style + `"/>`
+	case "feDropShadow":
+		effect = `<feDropShadow dx="0" dy="0" stdDeviation="0" flood-color="` + value + `" flood-opacity="1" style="` + style + `"/>`
+	default:
+		t.Fatalf("unsupported primitive %q", primitive)
+	}
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="7" height="7">
+		<defs><filter id="f" flood-color="` + parentColor + `" color-interpolation-filters="sRGB">` + effect + `</filter></defs>
+		<rect x="2" y="2" width="3" height="3" fill="white" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 7, Height: 7})
+	if err != nil {
+		t.Fatalf("Render(%s flood-color=%q parent=%q style=%q): %v", primitive, value, parentColor, style, err)
+	}
+	p := img.RGBAAt(3, 3)
+	return []byte{p.R, p.G, p.B, p.A}
+}
+
+func TestSVGFilterFloodColorCSSWideKeywords(t *testing.T) {
+	for _, primitive := range []string{"feFlood", "feDropShadow"} {
+		t.Run(primitive, func(t *testing.T) {
+			inherited := renderFloodWideKeywordFixture(t, primitive, "inherit", "#12a0e0", "")
+			literal := renderFloodWideKeywordFixture(t, primitive, "#12a0e0", "", "")
+			if !bytes.Equal(inherited, literal) {
+				t.Errorf("inherit = %v, parent computed flood-color = %v", inherited, literal)
+			}
+
+			for _, keyword := range []string{"initial", "unset"} {
+				got := renderFloodWideKeywordFixture(t, primitive, keyword, "#12a0e0", "")
+				want := renderFloodWideKeywordFixture(t, primitive, "black", "", "")
+				if !bytes.Equal(got, want) {
+					t.Errorf("%s = %v, initial black = %v", keyword, got, want)
+				}
+			}
+		})
+	}
+}
+
+func TestSVGFilterFloodColorInlineStyleOverridesPresentationAttribute(t *testing.T) {
+	got := renderFloodWideKeywordFixture(t, "feFlood", "#ff0000", "", "flood-color:#12a0e0")
+	want := renderFloodWideKeywordFixture(t, "feFlood", "#12a0e0", "", "")
+	if !bytes.Equal(got, want) {
+		t.Fatalf("inline flood-color override = %v, want %v", got, want)
+	}
+}
+
+func TestSVGFilterFloodColorAcceptsCSSColorFunction(t *testing.T) {
+	got := renderFloodWideKeywordFixture(t, "feFlood", "color(srgb 1 0 0)", "", "")
+	want := renderFloodWideKeywordFixture(t, "feFlood", "#ff0000", "", "")
+	if !bytes.Equal(got, want) {
+		t.Fatalf("color(srgb 1 0 0) = %v, literal red = %v", got, want)
+	}
+}
+
+func TestSVGFilterFloodAcceptsLabColorFunctions(t *testing.T) {
+	for _, input := range []string{"lab(100% 0 0)", "lch(100% 0 120)", "oklab(1 0 0)", "oklch(100% 0 240)"} {
+		got := renderFloodWideKeywordFixture(t, "feFlood", input, "", "")
+		want := renderFloodWideKeywordFixture(t, "feFlood", "#ffffff", "", "")
+		if !bytes.Equal(got, want) { t.Errorf("%s = %v, white = %v", input, got, want) }
+	}
+}
+
+// --- Consolidated from filter_flood_current_color_render_test.go ---
+func renderFloodCurrentColorFixture(t *testing.T, primitive, floodColor string) []byte {
+	t.Helper()
+	var filterPrimitive string
+	switch primitive {
+	case "feFlood":
+		filterPrimitive = `<feFlood flood-color="` + floodColor + `" flood-opacity="1"/>`
+	case "feDropShadow":
+		filterPrimitive = `<feDropShadow dx="0" dy="0" stdDeviation="0" flood-color="` + floodColor + `" flood-opacity="1"/>`
+	default:
+		t.Fatalf("unsupported primitive %q", primitive)
+	}
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="7" height="7">
+		<g color="#12a0e0"><defs><filter id="f" color-interpolation-filters="sRGB">` + filterPrimitive + `</filter></defs>
+		<rect x="2" y="2" width="3" height="3" fill="white" filter="url(#f)"/></g>
+	</svg>`)
+	img, err := Render(source, Options{Width: 7, Height: 7})
+	if err != nil {
+		t.Fatalf("Render(%s flood-color=%q): %v", primitive, floodColor, err)
+	}
+	p := img.RGBAAt(3, 3)
+	return []byte{p.R, p.G, p.B, p.A}
+}
+
+func TestSVGFeFloodResolvesCurrentColor(t *testing.T) {
+	got := renderFloodCurrentColorFixture(t, "feFlood", "currentColor")
+	want := renderFloodCurrentColorFixture(t, "feFlood", "#12a0e0")
+	if !bytes.Equal(got, want) {
+		t.Fatalf("feFlood currentColor = %v, inherited color = %v", got, want)
+	}
+}
+
+func TestSVGFeDropShadowResolvesCurrentColor(t *testing.T) {
+	got := renderFloodCurrentColorFixture(t, "feDropShadow", "currentColor")
+	want := renderFloodCurrentColorFixture(t, "feDropShadow", "#12a0e0")
+	if !bytes.Equal(got, want) {
+		t.Fatalf("feDropShadow currentColor = %v, inherited color = %v", got, want)
+	}
+}
+func TestSVGFeFloodCurrentColorUsesFilterDefinitionTreeNotReferencingElement(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="7" height="7">
+		<g color="#12a0e0">
+			<defs><filter id="f" color-interpolation-filters="sRGB"><feFlood flood-color="currentColor"/></filter></defs>
+		</g>
+		<g color="#e04020">
+			<rect width="7" height="7" fill="white" filter="url(#f)"/>
+		</g>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 7, Height: 7})
+	if err != nil { t.Fatalf("Render filter currentColor scope: %v", err) }
+	got := img.RGBAAt(3, 3)
+	if got.B < 250 || got.R > 5 || got.G > 5 || got.A < 250 {
+		t.Fatalf("center pixel = %#v, want opaque blue from filter definition ancestor, not red referencing ancestor", got)
+	}
+}
+
+// --- Consolidated from filter_flood_opacity_percentage_render_test.go ---
+func TestSVGFeFloodOpacityAcceptsPercentage(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="3" height="3">
+		<defs><filter id="f" color-interpolation-filters="sRGB">
+			<feFlood flood-color="red" flood-opacity="50%"/>
+		</filter></defs>
+		<rect width="3" height="3" fill="lime" filter="url(#f)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 3, Height: 3})
+	if err != nil {
+		t.Fatalf("Render percentage flood-opacity: %v", err)
+	}
+	got := color.NRGBAModel.Convert(img.At(1, 1)).(color.NRGBA)
+	if got.R < 250 || got.G > 5 || got.B > 5 || got.A < 126 || got.A > 129 {
+		t.Fatalf("center pixel = %#v, want red with 50%% alpha", got)
+	}
+}
+
+func TestSVGFeFloodInlineStyleOverridesPercentagePresentationAttribute(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="3" height="3">
+		<defs><filter id="f" color-interpolation-filters="sRGB">
+			<feFlood flood-color="red" flood-opacity="100%" style="flood-color: blue; flood-opacity: 25%"/>
+		</filter></defs>
+		<rect width="3" height="3" fill="lime" filter="url(#f)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 3, Height: 3})
+	if err != nil {
+		t.Fatalf("Render inline flood style: %v", err)
+	}
+	got := color.NRGBAModel.Convert(img.At(1, 1)).(color.NRGBA)
+	if got.B < 250 || got.R > 5 || got.G > 5 || got.A < 63 || got.A > 65 {
+		t.Fatalf("center pixel = %#v, want blue with 25%% alpha from inline style", got)
+	}
+}
+
+// Consolidated from filter_fuzz_test.go
+// FuzzMorphologyLineMatchesNaiveWindow checks the optimized monotonic-deque
+// implementation against a straightforward sliding-window reference.
+func FuzzMorphologyLineMatchesNaiveWindow(f *testing.F) {
+	f.Add([]byte{0, 10, 255, 40, 80}, 1, false)
+	f.Add([]byte{255, 0, 20, 200, 30}, 2, true)
+	f.Add([]byte{7}, 8, false)
+	f.Add([]byte{}, 0, true)
+
+	f.Fuzz(func(t *testing.T, src []byte, radius int, dilate bool) {
+		if len(src) > 256 {
+			return
+		}
+		radius = int(uint(radius) % uint(len(src)+1))
+
+		got := make([]uint8, len(src))
+		morphologyLine(got, src, radius, dilate)
+
+		want := make([]uint8, len(src))
+		for i := range src {
+			left, right := i-radius, i+radius
+			if !dilate && (left < 0 || right >= len(src)) {
+				// Erosion treats samples outside the source surface as zero.
+				want[i] = 0
+				continue
+			}
+			if left < 0 {
+				left = 0
+			}
+			if right >= len(src) {
+				right = len(src) - 1
+			}
+			value := src[left]
+			for j := left + 1; j <= right; j++ {
+				if (dilate && src[j] > value) || (!dilate && src[j] < value) {
+					value = src[j]
+				}
+			}
+			want[i] = value
+		}
+		for i := range want {
+			if got[i] != want[i] {
+				t.Fatalf("morphology mismatch at %d: src=%v radius=%d dilate=%t got=%d want=%d", i, src, radius, dilate, got[i], want[i])
+			}
+		}
+	})
+}
+
+// FuzzRenderFilterPrimitives exercises filter parsing, primitive dispatch,
+// intermediate-result handling, and bounded rendering with small inputs.
+func FuzzRenderFilterPrimitives(f *testing.F) {
+	seeds := []string{
+		`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs><filter id="f"><feGaussianBlur stdDeviation="1"/></filter></defs><rect width="8" height="8" fill="red" filter="url(#f)"/></svg>`,
+		`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs><filter id="f"><feMorphology operator="dilate" radius="1 2"/></filter></defs><circle cx="4" cy="4" r="2" filter="url(#f)"/></svg>`,
+		`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs><filter id="f"><feFlood flood-color="red" result="a"/><feComposite in="a" in2="SourceGraphic" operator="in"/></filter></defs><rect width="8" height="8" fill="blue" filter="url(#f)"/></svg>`,
+		`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs><filter id="f"><feTurbulence baseFrequency=".2" numOctaves="2" stitchTiles="stitch"/></filter></defs><rect width="8" height="8" filter="url(#f)"/></svg>`,
+		`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs><filter id="f"><feTile in="SourceGraphic"/></filter></defs><rect x="2" y="2" width="2" height="2" filter="url(#f)"/></svg>`,
+	}
+	for _, seed := range seeds {
+		f.Add(seed)
+	}
+	f.Fuzz(func(t *testing.T, source string) {
+		if len(source) > 1<<16 {
+			return
+		}
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 16, 16
+		_, _ = Render([]byte(source), opts)
+	})
+}
+
+
+// FuzzRenderTurbulenceBounded checks that accepted turbulence configurations
+// render safely on non-zero image bounds and preserve premultiplied RGBA.
+func FuzzRenderTurbulenceBounded(f *testing.F) {
+	for _, seed := range []struct {
+		frequency, octaves, noiseSeed, kind, stitch string
+	}{
+		{".1 .2", "2", "7", "turbulence", "noStitch"},
+		{".17", "4", "-12", "fractalNoise", "stitch"},
+		{"0", "1", "0", "fractalNoise", "noStitch"},
+		{"4 4", "8", "100", "turbulence", "stitch"},
+	} {
+		f.Add(seed.frequency, seed.octaves, seed.noiseSeed, seed.kind, seed.stitch)
+	}
+	f.Fuzz(func(t *testing.T, frequency, octaves, noiseSeed, kind, stitch string) {
+		if len(frequency) > 64 || len(octaves) > 16 || len(noiseSeed) > 32 || len(kind) > 32 || len(stitch) > 32 {
+			return
+		}
+		bounds := image.Rect(-3, 2, 13, 18)
+		node := &svgNode{name: "feTurbulence", attrs: map[string]string{
+			"baseFrequency": frequency,
+			"numOctaves":   octaves,
+			"seed":         noiseSeed,
+			"type":         kind,
+			"stitchTiles":  stitch,
+		}}
+		cfg, err := parseTurbulence(node, bounds)
+		if err != nil {
+			return
+		}
+		cfg.stitch = stitch == "stitch"
+		cfg.tile = bounds
+		dst := image.NewRGBA(bounds)
+		renderTurbulence(dst, cfg)
+		for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+			for x := bounds.Min.X; x < bounds.Max.X; x++ {
+				pixel := dst.RGBAAt(x, y)
+				if pixel.R > pixel.A || pixel.G > pixel.A || pixel.B > pixel.A {
+					t.Fatalf("non-premultiplied turbulence pixel at (%d,%d): %#v", x, y, pixel)
+				}
+			}
+		}
+	})
+}
+
+
+// FuzzDisplacementMapSamplingPreservesPremultipliedAlpha exercises bilinear
+// sampling at fractional and out-of-bounds coordinates on offset surfaces.
+func FuzzDisplacementMapSamplingPreservesPremultipliedAlpha(f *testing.F) {
+	f.Add([]byte{255, 0, 0, 255, 0, 255, 0, 128}, []byte{128, 128, 128, 255}, 17.0, uint8(3), uint8(0))
+	f.Add([]byte{0, 0, 0, 0, 20, 30, 40, 64}, []byte{0, 255, 0, 255}, -8.5, uint8(1), uint8(3))
+	f.Fuzz(func(t *testing.T, sourceData, mapData []byte, scale float64, xChannel, yChannel uint8) {
+		if len(sourceData) > 4096 || len(mapData) > 4096 || math.IsNaN(scale) || math.IsInf(scale, 0) {
+			return
+		}
+		bounds := image.Rect(-2, 3, 6, 11)
+		source, displacement, dst := image.NewRGBA(bounds), image.NewRGBA(bounds), image.NewRGBA(bounds)
+		for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+			for x := bounds.Min.X; x < bounds.Max.X; x++ {
+				i := source.PixOffset(x, y)
+				if len(sourceData) > 0 {
+					alpha := sourceData[(i/4)%len(sourceData)]
+					for ch := 0; ch < 3; ch++ {
+						source.Pix[i+ch] = uint8(uint16(sourceData[(i+ch)%len(sourceData)]) * uint16(alpha) / 255)
+					}
+					source.Pix[i+3] = alpha
+				}
+				j := displacement.PixOffset(x, y)
+				if len(mapData) > 0 {
+					for ch := 0; ch < 4; ch++ {
+						displacement.Pix[j+ch] = mapData[(j+ch)%len(mapData)]
+					}
+				}
+			}
+		}
+		scale = math.Mod(scale, 64)
+		displacementMapRGBA(dst, source, displacement, scale, int(xChannel%4), int(yChannel%4))
+		for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+			for x := bounds.Min.X; x < bounds.Max.X; x++ {
+				pixel := dst.RGBAAt(x, y)
+				if pixel.R > pixel.A || pixel.G > pixel.A || pixel.B > pixel.A {
+					t.Fatalf("displacement output is not premultiplied at (%d,%d): %#v", x, y, pixel)
+				}
+			}
+		}
+	})
+}
+
+
+// FuzzGaussianBlurPreservesPremultipliedAlpha checks separable blur output
+// on offset image bounds and verifies the premultiplied RGBA invariant.
+func FuzzGaussianBlurPreservesPremultipliedAlpha(f *testing.F) {
+	f.Add([]byte{255, 0, 0, 255, 0, 255, 0, 128}, 1.5, 2.25)
+	f.Add([]byte{0, 0, 0, 0, 20, 30, 40, 64}, 0.0, 4.0)
+	f.Fuzz(func(t *testing.T, data []byte, sigmaX, sigmaY float64) {
+		if len(data) == 0 || len(data) > 4096 || math.IsNaN(sigmaX) || math.IsNaN(sigmaY) || math.IsInf(sigmaX, 0) || math.IsInf(sigmaY, 0) {
+			return
+		}
+		sigmaX = math.Mod(math.Abs(sigmaX), 8)
+		sigmaY = math.Mod(math.Abs(sigmaY), 8)
+		bounds := image.Rect(-3, 2, 9, 14)
+		src, tmp, dst := image.NewRGBA(bounds), image.NewRGBA(bounds), image.NewRGBA(bounds)
+		for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+			for x := bounds.Min.X; x < bounds.Max.X; x++ {
+				i := src.PixOffset(x, y)
+				alpha := data[(i/4)%len(data)]
+				for ch := 0; ch < 3; ch++ {
+					src.Pix[i+ch] = uint8(uint16(data[(i+ch)%len(data)]) * uint16(alpha) / 255)
+				}
+				src.Pix[i+3] = alpha
+			}
+		}
+		gaussianBlurRGBA(dst, tmp, src, sigmaX, sigmaY)
+		// The production path avoids an intermediate surface for one-axis
+		// blur. Keep it bit-for-bit equivalent to the general separable path.
+		if sigmaX == 0 || sigmaY == 0 {
+			fast := image.NewRGBA(bounds)
+			gaussianBlurRGBAOneAxis(fast, src, sigmaX, sigmaY)
+			for i, got := range fast.Pix {
+				if got != dst.Pix[i] {
+					t.Fatalf("one-axis fast path differs at byte %d: got %d, want %d (sigma %g,%g)", i, got, dst.Pix[i], sigmaX, sigmaY)
+				}
+			}
+		}
+		for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+			for x := bounds.Min.X; x < bounds.Max.X; x++ {
+				pixel := dst.RGBAAt(x, y)
+				if pixel.R > pixel.A || pixel.G > pixel.A || pixel.B > pixel.A {
+					t.Fatalf("blur output is not premultiplied at (%d,%d): %#v", x, y, pixel)
+				}
+			}
+		}
+	})
+}
+
+
+// FuzzGaussianKernelIsNormalizedAndSymmetric checks the numerical properties
+// required by the separable Gaussian blur implementation.
+func FuzzGaussianKernelIsNormalizedAndSymmetric(f *testing.F) {
+	f.Add(0.0)
+	f.Add(0.125)
+	f.Add(1.5)
+	f.Add(63.999)
+	f.Fuzz(func(t *testing.T, sigma float64) {
+		if math.IsNaN(sigma) || math.IsInf(sigma, 0) {
+			return
+		}
+		sigma = math.Mod(math.Abs(sigma), 64)
+		kernel := gaussianKernel(sigma)
+		if len(kernel) == 0 || len(kernel)%2 == 0 {
+			t.Fatalf("kernel length must be positive and odd, got %d", len(kernel))
+		}
+		sum := 0.0
+		for i, weight := range kernel {
+			if math.IsNaN(weight) || math.IsInf(weight, 0) || weight < 0 {
+				t.Fatalf("invalid kernel weight at %d: %v", i, weight)
+			}
+			sum += weight
+			if math.Abs(weight-kernel[len(kernel)-1-i]) > 1e-12 {
+				t.Fatalf("kernel is not symmetric at %d: %g != %g", i, weight, kernel[len(kernel)-1-i])
+			}
+		}
+		if math.Abs(sum-1) > 1e-12 {
+			t.Fatalf("kernel weights sum to %.17g, want 1", sum)
+		}
+	})
+}
+
+
+// FuzzMorphologyRGBAAgainstReference checks the two-pass image implementation
+// against a simple per-channel reference on non-zero-origin surfaces.
+func FuzzMorphologyRGBAAgainstReference(f *testing.F) {
+	f.Add([]byte{10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 160}, uint8(1), uint8(1), false)
+	f.Add([]byte{255, 0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100}, uint8(3), uint8(2), true)
+	f.Fuzz(func(t *testing.T, data []byte, rxByte, ryByte uint8, dilate bool) {
+		if len(data) < 4 || len(data) > 4*8*8 { return }
+		pixels := len(data) / 4
+		width := 1 + pixels%8
+		height := pixels / width
+		if height < 1 { height = 1 }
+		if width*height*4 > len(data) { return }
+		bounds := image.Rect(-3, 5, -3+width, 5+height)
+		src, tmp, got := image.NewRGBA(bounds), image.NewRGBA(bounds), image.NewRGBA(bounds)
+		copy(src.Pix, data[:width*height*4])
+		rx, ry := int(rxByte%uint8(width+1)), int(ryByte%uint8(height+1))
+		morphologyRGBA(got, tmp, src, rx, ry, dilate)
+
+		first := make([]uint8, width*height*4)
+		want := make([]uint8, width*height*4)
+		apply := func(input, output []uint8, length, radius, lineCount int, vertical bool) {
+			for line := 0; line < lineCount; line++ {
+				for ch := 0; ch < 4; ch++ {
+					for pos := 0; pos < length; pos++ {
+						left, right := pos-radius, pos+radius
+						if !dilate && (left < 0 || right >= length) {
+							output[(line*length+pos)*4+ch] = 0
+							continue
+						}
+					if left < 0 { left = 0 }; if right >= length { right = length-1 }
+					index := func(p int) int { if vertical { return (p*width+line)*4+ch }; return (line*width+p)*4+ch }
+					v := input[index(left)]
+					for p := left+1; p <= right; p++ {
+						n := input[index(p)]
+						if (dilate && n > v) || (!dilate && n < v) { v = n }
+					}
+					if vertical { output[(pos*width+line)*4+ch] = v } else { output[(line*width+pos)*4+ch] = v }
+					}
+				}
+			}
+		}
+		apply(src.Pix, first, width, rx, height, false)
+		apply(first, want, height, ry, width, true)
+		for i := range want { if got.Pix[i] != want[i] { t.Fatalf("morphology mismatch at byte %d: got %d want %d", i, got.Pix[i], want[i]) } }
+	})
+}
+
+// Consolidated from filter_gaussian_test.go
+// Source: filter_gaussian_blur_2d_precision_test.go
+func TestGaussianBlurRGBAAnisotropicTwoAxisImpulseMatchesSeparableKernel(t *testing.T) {
+	bounds := image.Rect(-4, 7, 5, 16)
+	src := image.NewRGBA(bounds)
+	centerX, centerY := 0, 11
+	src.SetRGBA(centerX, centerY, color.RGBA{R: 255, G: 255, B: 255, A: 255})
+	tmp := image.NewRGBA(bounds)
+	dst := image.NewRGBA(bounds)
+
+	const sigmaX, sigmaY = 1.25, 0.75
+	gaussianBlurRGBA(dst, tmp, src, sigmaX, sigmaY)
+	kx, ky := gaussianKernel(sigmaX), gaussianKernel(sigmaY)
+	rx, ry := len(kx)/2, len(ky)/2
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			ix, iy := x-centerX+rx, y-centerY+ry
+			want := 0.0
+			if ix >= 0 && ix < len(kx) && iy >= 0 && iy < len(ky) {
+				want = 255 * kx[ix] * ky[iy]
+			}
+			got := dst.RGBAAt(x, y)
+			wantByte := uint8(math.Round(want))
+			difference := int(got.R) - int(wantByte)
+			if difference < 0 {
+				difference = -difference
+			}
+			if difference > 1 || got.R != got.G || got.G != got.B || got.R != got.A {
+				t.Fatalf("pixel (%d,%d) = %#v, expected near separable impulse value %d", x, y, got, wantByte)
+			}
+		}
+	}
+}
+
+// Source: filter_gaussian_blur_color_space_test.go
+func TestGaussianBlurColorInterpolationChangesMidpointAsExpected(t *testing.T) {
+	bounds := image.Rect(0, 0, 9, 3)
+	source := image.NewRGBA(bounds)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			if x >= 4 {
+				source.SetRGBA(x, y, color.RGBA{R: 255, G: 255, B: 255, A: 255})
+			} else {
+				source.SetRGBA(x, y, color.RGBA{A: 255})
+			}
+		}
+	}
+
+	sRGB := image.NewRGBA(bounds)
+	sRGBTmp := image.NewRGBA(bounds)
+	gaussianBlurRGBA(sRGB, sRGBTmp, source, 1, 0)
+
+	linearInput := image.NewRGBA(bounds)
+	convertFilterSurfaceColorSpace(linearInput, source, true)
+	linearOutput := image.NewRGBA(bounds)
+	linearTmp := image.NewRGBA(bounds)
+	gaussianBlurRGBA(linearOutput, linearTmp, linearInput, 1, 0)
+	convertFilterSurfaceColorSpace(linearOutput, linearOutput, false)
+
+	sRGBMidpoint := sRGB.RGBAAt(4, 1)
+	linearMidpoint := linearOutput.RGBAAt(4, 1)
+	if linearMidpoint.R <= sRGBMidpoint.R+20 {
+		t.Fatalf("linearRGB midpoint red = %d, sRGB = %d; want visibly brighter linear-light blur", linearMidpoint.R, sRGBMidpoint.R)
+	}
+	if linearMidpoint.R != linearMidpoint.G || linearMidpoint.G != linearMidpoint.B {
+		t.Fatalf("linearRGB midpoint is not neutral gray: %#v", linearMidpoint)
+	}
+	if linearMidpoint.A != 255 || sRGBMidpoint.A != 255 {
+		t.Fatalf("opaque input blur alpha changed: linear=%d sRGB=%d", linearMidpoint.A, sRGBMidpoint.A)
+	}
+}
+
+// Source: filter_gaussian_blur_conformance_test.go
+func TestParseFilterDeviationSVGNumberPairs(t *testing.T) {
+	tests := []struct {
+		name string
+		input string
+		wantX, wantY float64
+		wantErr bool
+	}{
+		{name: "empty defaults to zero"},
+		{name: "single value", input: "2.5", wantX: 2.5, wantY: 2.5},
+		{name: "whitespace pair", input: "2 3", wantX: 2, wantY: 3},
+		{name: "comma pair", input: "2, 3", wantX: 2, wantY: 3},
+		{name: "signed exponent", input: "+2e-1 -0", wantX: 0.2, wantY: 0},
+		{name: "negative X", input: "-1 2", wantErr: true},
+		{name: "negative Y", input: "1 -2", wantErr: true},
+		{name: "missing second value", input: "1,", wantErr: true},
+		{name: "extra value", input: "1 2 3", wantErr: true},
+		{name: "missing separator", input: "1.2.3", wantErr: true},
+		{name: "trailing comma", input: "1 2,", wantErr: true},
+		{name: "non-finite", input: "NaN", wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			x, y, err := parseFilterDeviation(tt.input)
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("parseFilterDeviation(%q) error = %v, wantErr %v", tt.input, err, tt.wantErr)
+			}
+			if err == nil && (math.Abs(x-tt.wantX) > 1e-12 || math.Abs(y-tt.wantY) > 1e-12) {
+				t.Fatalf("parseFilterDeviation(%q) = (%v,%v), want (%v,%v)", tt.input, x, y, tt.wantX, tt.wantY)
+			}
+		})
+	}
+}
+
+func TestGaussianKernelIsNormalizedSymmetricAndFinite(t *testing.T) {
+	for _, sigma := range []float64{0, 0.1, 0.5, 1, 2.25, 8} {
+		t.Run(fmtFloat(sigma), func(t *testing.T) {
+			kernel := gaussianKernel(sigma)
+			if len(kernel) == 0 || len(kernel)%2 != 1 {
+				t.Fatalf("kernel length = %d, want positive odd length", len(kernel))
+			}
+			sum := 0.0
+			for i, weight := range kernel {
+				if math.IsNaN(weight) || math.IsInf(weight, 0) || weight < 0 {
+					t.Fatalf("kernel[%d] = %v, want finite nonnegative weight", i, weight)
+				}
+				sum += weight
+				if math.Abs(weight-kernel[len(kernel)-1-i]) > 1e-15 {
+					t.Fatalf("kernel is not symmetric at index %d", i)
+				}
+			}
+			if math.Abs(sum-1) > 1e-12 {
+				t.Fatalf("kernel sum = %.17g, want 1", sum)
+			}
+			if sigma == 0 && (len(kernel) != 1 || kernel[0] != 1) {
+				t.Fatalf("zero-sigma kernel = %v, want [1]", kernel)
+			}
+		})
+	}
+}
+
+func fmtFloat(value float64) string {
+	return strconv.FormatFloat(value, 'g', -1, 64)
+}
+
+// Source: filter_gaussian_blur_filter_region_intersection_render_test.go
+func TestSVGGaussianBlurPrimitiveRegionIntersectsFilterRegion(t *testing.T) {
+	tests := []struct {
+		name string
+		x, y, width, height string
+		want imageRect
+	}{
+		{name: "partial overlap clipped by filter region", x: "-1", y: "2", width: "3", height: "3", want: imageRect{minX: 0, minY: 2, maxX: 2, maxY: 5}},
+		{name: "disjoint primitive region", x: "8", y: "2", width: "2", height: "3", want: imageRect{}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="7" height="7">
+				<defs>
+					<filter id="region-intersection" filterUnits="userSpaceOnUse"
+						x="0" y="0" width="7" height="7" primitiveUnits="userSpaceOnUse">
+						<feGaussianBlur stdDeviation="0.7" x="` + tt.x + `" y="` + tt.y + `" width="` + tt.width + `" height="` + tt.height + `"/>
+					</filter>
+				</defs>
+				<rect width="7" height="7" fill="red" filter="url(#region-intersection)"/>
+			</svg>`)
+			img, err := Render(source, Options{Width: 7, Height: 7})
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			for y := 0; y < 7; y++ {
+				for x := 0; x < 7; x++ {
+					got := img.RGBAAt(x, y)
+					inside := x >= tt.want.minX && x < tt.want.maxX && y >= tt.want.minY && y < tt.want.maxY
+					if inside {
+						if got.A == 0 || got.R == 0 {
+							t.Errorf("pixel inside region intersection at (%d,%d) = %#v, want red contribution", x, y, got)
+						}
+					} else if got.A != 0 {
+						t.Errorf("pixel outside region intersection at (%d,%d) = %#v, want transparent", x, y, got)
+					}
+				}
+			}
+		})
+	}
+}
+
+// imageRect keeps expected pixel bounds explicit without coupling the fixture
+// to the implementation's internal rectangle helpers.
+type imageRect struct {
+	minX, minY, maxX, maxY int
+}
+
+// Source: filter_gaussian_blur_fractional_region_render_test.go
+func TestSVGGaussianBlurFractionalNegativePrimitiveRegionClipsToViewport(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="6" height="6">
+		<defs>
+			<filter id="fractional-negative-blur" filterUnits="userSpaceOnUse"
+				x="0" y="0" width="6" height="6" primitiveUnits="userSpaceOnUse">
+				<feGaussianBlur in="SourceGraphic" stdDeviation="0.8"
+					x="-1.5" y="1.25" width="3.25" height="2.5"/>
+			</filter>
+		</defs>
+		<rect width="6" height="6" fill="red" filter="url(#fractional-negative-blur)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 6, Height: 6})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	// The user-space primitive rectangle is [-1.5,1.75) x [1.25,3.75).
+	// Raster bounds use floor(min)/ceil(max), then clip to the 6x6 viewport.
+	for y := 0; y < 6; y++ {
+		for x := 0; x < 6; x++ {
+			got := img.RGBAAt(x, y)
+			inside := x >= 0 && x < 2 && y >= 1 && y < 4
+			if inside {
+				if got.R == 0 || got.A == 0 {
+					t.Errorf("pixel inside fractional primitive region at (%d,%d) = %#v, want blurred red", x, y, got)
+				}
+			} else if got.A != 0 {
+				t.Errorf("pixel outside fractional primitive region at (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
+
+// Source: filter_gaussian_blur_linear_rgb_scratch_allocation_failure_test.go
+func TestSVGFilterGaussianBlurReleasesLinearInputAndOutputWhenScratchAllocationFails(t *testing.T) {
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "2", "height": "2",
+			"color-interpolation-filters": "linearRGB",
+		},
+		children: []*svgNode{{
+			name: "feGaussianBlur",
+			attrs: map[string]string{"stdDeviation": "1 1"},
+		}},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "2", "height": "2", "fill": "red",
+	}}
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	dst.SetRGBA(0, 0, color.RGBA{B: 47, A: 255})
+	before := append([]byte(nil), dst.Pix...)
+
+	// SourceGraphic, the converted linearRGB input, and the primitive output
+	// fit. The additional two-axis Gaussian blur scratch surface must fail.
+	baseline := maxTemporarySurfacePixels - 12
+	budget := &temporarySurfaceBudget{
+		usedPixels: baseline,
+		filterStack: make(map[string]bool),
+	}
+	ids := map[string]*svgNode{"blur-linear-scratch": filter}
+
+	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), budget, "blur-linear-scratch")
+	if !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("linearRGB two-axis Gaussian blur scratch allocation error = %v, want ErrTemporaryPixelLimit", err)
+	}
+	if got := budget.usedPixels; got != baseline {
+		t.Fatalf("temporary pixels after failed Gaussian blur scratch allocation = %d, want baseline %d", got, baseline)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("filter recursion stack after failed Gaussian blur = %v, want empty", budget.filterStack)
+	}
+	if !bytes.Equal(dst.Pix, before) {
+		t.Fatal("destination changed after linearRGB Gaussian blur scratch allocation failure")
+	}
+
+	// sRGB still needs the blur scratch, but no converted input surface. The
+	// same budget must therefore be sufficient for a successful retry.
+	filter.attrs["color-interpolation-filters"] = "sRGB"
+	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), budget, "blur-linear-scratch"); err != nil {
+		t.Fatalf("sRGB Gaussian blur retry after scratch allocation failure = %v", err)
+	}
+	if got := budget.usedPixels; got != baseline {
+		t.Fatalf("temporary pixels after sRGB Gaussian blur retry = %d, want baseline %d", got, baseline)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("filter recursion stack after Gaussian blur retry = %v, want empty", budget.filterStack)
+	}
+	if got := dst.RGBAAt(0, 0); got.A == 0 {
+		t.Fatal("sRGB Gaussian blur retry produced a transparent output pixel")
+	}
+}
+
+// Source: filter_gaussian_blur_linear_rgb_scratch_budget_test.go
+func TestSVGFilterGaussianBlurReleasesLinearRGBInputAndOutputWhenScratchAllocationFails(t *testing.T) {
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "2", "height": "2",
+			"color-interpolation-filters": "linearRGB",
+		},
+		children: []*svgNode{{
+			name: "feGaussianBlur",
+			attrs: map[string]string{"stdDeviation": "1"},
+		}},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "2", "height": "2", "fill": "red",
+	}}
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	dst.SetRGBA(0, 0, color.RGBA{B: 67, A: 255})
+	before := append([]byte(nil), dst.Pix...)
+
+	// SourceGraphic, the linearRGB conversion input, and the primitive output
+	// fit exactly. The additional two-axis blur scratch Surface must fail.
+	baseline := maxTemporarySurfacePixels - 12
+	budget := &temporarySurfaceBudget{
+		usedPixels: baseline,
+		filterStack: make(map[string]bool),
+	}
+	ids := map[string]*svgNode{"gaussian": filter}
+
+	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), budget, "gaussian")
+	if !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("linearRGB two-axis blur scratch allocation error = %v, want ErrTemporaryPixelLimit", err)
+	}
+	if got := budget.usedPixels; got != baseline {
+		t.Fatalf("temporary pixels after failed linearRGB blur = %d, want baseline %d", got, baseline)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("filter recursion stack after failed linearRGB blur = %v, want empty", budget.filterStack)
+	}
+	if !bytes.Equal(dst.Pix, before) {
+		t.Fatal("destination changed after linearRGB blur scratch allocation failure")
+	}
+
+	// sRGB removes the conversion Surface. The output and blur scratch now fit
+	// in the exact same remaining budget and prove all failed allocations were
+	// released during unwind.
+	filter.attrs["color-interpolation-filters"] = "sRGB"
+	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		ids, make(map[string]bool), make(map[string]bool), budget, "gaussian"); err != nil {
+		t.Fatalf("sRGB GaussianBlur retry after scratch allocation failure = %v", err)
+	}
+	if got := budget.usedPixels; got != baseline {
+		t.Fatalf("temporary pixels after sRGB blur retry = %d, want baseline %d", got, baseline)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("filter recursion stack after blur retry = %v, want empty", budget.filterStack)
+	}
+	if got := dst.RGBAAt(0, 0); got.A == 0 {
+		t.Fatal("sRGB GaussianBlur retry produced a transparent output pixel")
+	}
+}
+
+func TestSVGFilterGaussianBlurOneAxisReleasesLinearRGBInputWhenOutputAllocationFails(t *testing.T) {
+	for _, deviation := range []string{"1 0", "0 1"} {
+		t.Run(deviation, func(t *testing.T) {
+			filter := &svgNode{
+				name: "filter",
+				attrs: map[string]string{
+					"filterUnits": "userSpaceOnUse",
+					"x": "0", "y": "0", "width": "2", "height": "2",
+					"color-interpolation-filters": "linearRGB",
+				},
+				children: []*svgNode{{
+					name: "feGaussianBlur",
+					attrs: map[string]string{"stdDeviation": deviation},
+				}},
+			}
+			target := &svgNode{name: "rect", attrs: map[string]string{
+				"width": "2", "height": "2", "fill": "red",
+			}}
+			dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+			dst.SetRGBA(0, 0, color.RGBA{G: 61, A: 255})
+			before := append([]byte(nil), dst.Pix...)
+
+			// SourceGraphic and the linearRGB input conversion fit; the
+			// primitive output allocation must fail. One-axis blur itself
+			// requires no additional Gaussian scratch Surface.
+			baseline := maxTemporarySurfacePixels - 8
+			budget := &temporarySurfaceBudget{
+				usedPixels: baseline,
+				filterStack: make(map[string]bool),
+			}
+			ids := map[string]*svgNode{"one-axis-gaussian": filter}
+
+			err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+				ids, make(map[string]bool), make(map[string]bool), budget, "one-axis-gaussian")
+			if !errors.Is(err, ErrTemporaryPixelLimit) {
+				t.Fatalf("linearRGB one-axis blur output allocation error = %v, want ErrTemporaryPixelLimit", err)
+			}
+			if got := budget.usedPixels; got != baseline {
+				t.Fatalf("temporary pixels after failed one-axis blur = %d, want baseline %d", got, baseline)
+			}
+			if len(budget.filterStack) != 0 {
+				t.Fatalf("filter recursion stack after failed one-axis blur = %v, want empty", budget.filterStack)
+			}
+			if !bytes.Equal(dst.Pix, before) {
+				t.Fatal("destination changed after one-axis blur output allocation failure")
+			}
+
+			filter.attrs["color-interpolation-filters"] = "sRGB"
+			if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+				ids, make(map[string]bool), make(map[string]bool), budget, "one-axis-gaussian"); err != nil {
+				t.Fatalf("sRGB one-axis blur retry after allocation failure = %v", err)
+			}
+			if got := budget.usedPixels; got != baseline {
+				t.Fatalf("temporary pixels after one-axis retry = %d, want baseline %d", got, baseline)
+			}
+			if len(budget.filterStack) != 0 {
+				t.Fatalf("filter recursion stack after one-axis retry = %v, want empty", budget.filterStack)
+			}
+			if got := dst.RGBAAt(0, 0); got.A == 0 {
+				t.Fatal("sRGB one-axis blur retry produced a transparent output pixel")
+			}
+		})
+	}
+}
+
+// Source: filter_gaussian_blur_sampling_test.go
+func TestGaussianBlurRGBAUsesPremultipliedChannelsAtNonzeroOrigin(t *testing.T) {
+	bounds := image.Rect(-5, 5, 4, 6)
+	src := image.NewRGBA(bounds)
+	src.SetRGBA(-1, 5, color.RGBA{R: 64, A: 128})
+	tmp := image.NewRGBA(bounds)
+	dst := image.NewRGBA(bounds)
+
+	gaussianBlurRGBA(dst, tmp, src, 1, 0)
+
+	foundContribution := false
+	for x := bounds.Min.X; x < bounds.Max.X; x++ {
+		got := dst.RGBAAt(x, 5)
+		if got.R > got.A || got.G > got.A || got.B > got.A {
+			t.Fatalf("blurred pixel (%d,5) = %#v, violates premultiplied channel bounds", x, got)
+		}
+		if got.A > 0 {
+			foundContribution = true
+		}
+	}
+	if !foundContribution {
+		t.Fatal("blur produced no contribution from the semi-transparent source pixel")
+	}
+	if got := dst.RGBAAt(bounds.Min.X, 5); got != (color.RGBA{}) {
+		t.Fatalf("far edge pixel = %#v, want transparent outside kernel support", got)
+	}
+}
+
+func TestGaussianBlurRGBAZeroDeviationIsIdentity(t *testing.T) {
+	bounds := image.Rect(4, -2, 7, 1)
+	src := image.NewRGBA(bounds)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			src.SetRGBA(x, y, color.RGBA{R: uint8(20 + x), G: uint8(40 + y), B: 30, A: 128})
+		}
+	}
+	tmp := image.NewRGBA(bounds)
+	dst := image.NewRGBA(bounds)
+	gaussianBlurRGBA(dst, tmp, src, 0, 0)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			if got, want := dst.RGBAAt(x, y), src.RGBAAt(x, y); got != want {
+				t.Fatalf("zero-deviation pixel (%d,%d) = %#v, want %#v", x, y, got, want)
+			}
+		}
+	}
+}
+
+// Source: filter_gaussian_blur_transparent_edge_test.go
+func TestGaussianBlurRGBATransparentColoredPixelsDoNotCreateColorHalo(t *testing.T) {
+	bounds := image.Rect(-4, 2, 5, 3)
+	src := image.NewRGBA(bounds)
+	src.SetRGBA(0, 2, color.RGBA{R: 128, A: 128})
+	tmp := image.NewRGBA(bounds)
+	dst := image.NewRGBA(bounds)
+
+	gaussianBlurRGBA(dst, tmp, src, 1.2, 0)
+	found := false
+	for x := bounds.Min.X; x < bounds.Max.X; x++ {
+		got := dst.RGBAAt(x, 2)
+		if got.B != 0 || got.G != 0 {
+			t.Fatalf("blurred pixel (%d,2) = %#v; transparent blue/green must not bleed into red", x, got)
+		}
+		if got.A > 0 {
+			found = true
+		}
+		if got.R > got.A {
+			t.Fatalf("blurred pixel (%d,2) = %#v; premultiplied red exceeds alpha", x, got)
+		}
+	}
+	if !found {
+		t.Fatal("semi-transparent red impulse produced no blur contribution")
+	}
+}
+
+func TestGaussianBlurRGBAFullyTransparentColoredStorageStaysTransparent(t *testing.T) {
+	bounds := image.Rect(0, 0, 5, 1)
+	src := image.NewRGBA(bounds)
+	// Deliberately place nonzero RGB under zero alpha to detect accidental
+	// straight-alpha convolution. Such storage is invalid premultiplied RGBA
+	// input, so the filter's premultiplied invariant must suppress the color.
+	src.Pix[src.PixOffset(2, 0)] = 255
+	tmp := image.NewRGBA(bounds)
+	dst := image.NewRGBA(bounds)
+	gaussianBlurRGBA(dst, tmp, src, 1, 0)
+	for x := 0; x < 5; x++ {
+		if got := dst.RGBAAt(x, 0); got != (color.RGBA{}) {
+			t.Fatalf("pixel (%d,0) = %#v, want transparent black", x, got)
+		}
+	}
+}
+
+// --- Consolidated from filter_blur_optimization_test.go ---
+func TestGaussianBlurClippedTapRangesMatchReference(t *testing.T) {
+	for _, size := range [][2]int{{1, 1}, {2, 7}, {9, 3}, {17, 13}} {
+		bounds := image.Rect(-4, 6, -4+size[0], 6+size[1])
+		src := image.NewRGBA(bounds)
+		for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+			for x := bounds.Min.X; x < bounds.Max.X; x++ {
+				i := src.PixOffset(x, y)
+				a := uint8((x*31 + y*17 + 256) % 256)
+				src.Pix[i], src.Pix[i+1], src.Pix[i+2], src.Pix[i+3] = a/2, a/3, a/4, a
+			}
+		}
+		for _, deviation := range [][2]float64{{0.7, 0}, {0, 1.3}, {0.8, 1.7}} {
+			got, tmp := image.NewRGBA(bounds), image.NewRGBA(bounds)
+			gaussianBlurRGBA(got, tmp, src, deviation[0], deviation[1])
+			want := gaussianBlurReference(src, deviation[0], deviation[1])
+			if !bytes.Equal(got.Pix, want.Pix) {
+				t.Fatalf("optimized blur differs from reference for size %v and deviation %v", size, deviation)
+			}
+		}
+	}
+}
+
+func gaussianBlurReference(src *image.RGBA, sx, sy float64) *image.RGBA {
+	bounds := src.Bounds()
+	tmp, dst := image.NewRGBA(bounds), image.NewRGBA(bounds)
+	horizontal, vertical := gaussianKernel(sx), gaussianKernel(sy)
+	rx, ry := len(horizontal)/2, len(vertical)/2
+	for y := 0; y < bounds.Dy(); y++ {
+		sr, dr := src.PixOffset(bounds.Min.X, bounds.Min.Y+y), tmp.PixOffset(bounds.Min.X, bounds.Min.Y+y)
+		for x := 0; x < bounds.Dx(); x++ {
+			var sums [4]float64
+			for k, weight := range horizontal {
+				sx := x+k-rx
+				if sx < 0 || sx >= bounds.Dx() { continue }
+				i := sr+sx*4
+				for c := 0; c < 4; c++ { sums[c] += float64(src.Pix[i+c])*weight }
+			}
+			writeBlurPixel(tmp.Pix, dr+x*4, sums)
+		}
+	}
+	for y := 0; y < bounds.Dy(); y++ {
+		dr := dst.PixOffset(bounds.Min.X, bounds.Min.Y+y)
+		for x := 0; x < bounds.Dx(); x++ {
+			var sums [4]float64
+			for k, weight := range vertical {
+				sy := y+k-ry
+				if sy < 0 || sy >= bounds.Dy() { continue }
+				i := tmp.PixOffset(bounds.Min.X+x, bounds.Min.Y+sy)
+				for c := 0; c < 4; c++ { sums[c] += float64(tmp.Pix[i+c])*weight }
+			}
+			writeBlurPixel(dst.Pix, dr+x*4, sums)
+		}
+	}
+	return dst
+}
+
+func BenchmarkGaussianBlurRGBA(b *testing.B) {
+	for _, size := range []int{128, 512} {
+		b.Run(strconv.Itoa(size), func(b *testing.B) {
+			bounds := image.Rect(0, 0, size, size)
+			src, tmp, dst := image.NewRGBA(bounds), image.NewRGBA(bounds), image.NewRGBA(bounds)
+			for i := 3; i < len(src.Pix); i += 4 {
+				src.Pix[i] = 255
+				src.Pix[i-3], src.Pix[i-2], src.Pix[i-1] = 80, 140, 220
+			}
+			b.SetBytes(int64(size * size * 4))
+			b.ResetTimer()
+			for i := 0; i < b.N; i++ { gaussianBlurRGBA(dst, tmp, src, 2.5, 1.75) }
+		})
+	}
+}
+
+
+func TestOffsetRGBAHandlesPartiallyOverlappingBounds(t *testing.T) {
+	dst := image.NewRGBA(image.Rect(0, 0, 3, 2))
+	src := image.NewRGBA(image.Rect(1, 0, 4, 2))
+	src.SetRGBA(1, 0, color.RGBA{R: 255, A: 255})
+	src.SetRGBA(2, 0, color.RGBA{G: 255, A: 255})
+
+	offsetRGBA(dst, src, 0, 0)
+
+	if got := dst.RGBAAt(0, 0); got != (color.RGBA{}) {
+		t.Fatalf("pixel outside source bounds = %#v, want transparent", got)
+	}
+	if got := dst.RGBAAt(1, 0); got != (color.RGBA{R: 255, A: 255}) {
+		t.Fatalf("first overlapping pixel = %#v, want opaque red", got)
+	}
+	if got := dst.RGBAAt(2, 0); got != (color.RGBA{G: 255, A: 255}) {
+		t.Fatalf("second overlapping pixel = %#v, want opaque green", got)
+	}
+}
+
+
+func TestOffsetRGBAUsesDestinationBoundsAfterTranslation(t *testing.T) {
+	dst := image.NewRGBA(image.Rect(0, 0, 4, 2))
+	src := image.NewRGBA(image.Rect(1, 0, 3, 2))
+	src.SetRGBA(1, 0, color.RGBA{B: 255, A: 255})
+	src.SetRGBA(2, 0, color.RGBA{R: 255, A: 255})
+
+	// A positive X offset moves source pixels into destination coordinates
+	// that are outside the source's original bounds.
+	offsetRGBA(dst, src, 1, 0)
+
+	if got := dst.RGBAAt(2, 0); got != (color.RGBA{B: 255, A: 255}) {
+		t.Fatalf("translated first pixel = %#v, want opaque blue", got)
+	}
+	if got := dst.RGBAAt(3, 0); got != (color.RGBA{R: 255, A: 255}) {
+		t.Fatalf("translated second pixel = %#v, want opaque red", got)
+	}
+}
+
+
+func TestOffsetRGBARejectsExtremeIntegerOffsetsWithoutWrapping(t *testing.T) {
+	maxInt := int(^uint(0) >> 1)
+	minInt := -maxInt - 1
+	src := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	for i := 3; i < len(src.Pix); i += 4 {
+		src.Pix[i-3], src.Pix[i] = 255, 255
+	}
+	for _, offset := range [][2]int{{minInt, 0}, {maxInt, 0}, {0, minInt}, {0, maxInt}} {
+		clear(dst.Pix)
+		offsetRGBA(dst, src, offset[0], offset[1])
+		for i, value := range dst.Pix {
+			if value != 0 {
+				t.Fatalf("offset %v wrote destination byte %d = %d; expected transparent output", offset, i, value)
+			}
+		}
+	}
+}
+
+
+func TestOffsetRGBAFloatRejectsNonFiniteAndExtremeCoordinates(t *testing.T) {
+	bounds := image.Rect(-2, 3, 2, 7)
+	src := image.NewRGBA(bounds)
+	dst := image.NewRGBA(bounds)
+	for i := 0; i < len(src.Pix); i += 4 {
+		src.Pix[i], src.Pix[i+1], src.Pix[i+2], src.Pix[i+3] = 80, 40, 20, 255
+	}
+	for _, offset := range [][2]float64{
+		{math.MaxFloat64, 0}, {-math.MaxFloat64, 0},
+		{0, math.MaxFloat64}, {0, -math.MaxFloat64},
+		{math.Inf(1), 0}, {0, math.Inf(-1)},
+		{math.NaN(), 0}, {0, math.NaN()},
+	} {
+		clear(dst.Pix)
+		offsetRGBAFloat(dst, src, offset[0], offset[1])
+		for i, value := range dst.Pix {
+			if value != 0 {
+				t.Fatalf("offset %v wrote destination byte %d = %d; want transparent output", offset, i, value)
+			}
+		}
+	}
+}
+
+
+func TestSampleFilterBilinearRejectsExtremeCoordinates(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	src, dst := image.NewRGBA(bounds), image.NewRGBA(bounds)
+	for i := 3; i < len(src.Pix); i += 4 {
+		src.Pix[i-3], src.Pix[i] = 200, 255
+	}
+	maxInt := int(^uint(0) >> 1)
+	minInt := -maxInt - 1
+	coordinates := [][2]float64{
+		{math.MaxFloat64, 0}, {-math.MaxFloat64, 0},
+		{0, math.MaxFloat64}, {0, -math.MaxFloat64},
+		{math.Inf(1), 0}, {0, math.Inf(-1)},
+		{math.NaN(), 0}, {0, math.NaN()},
+		{float64(maxInt), 0}, {float64(minInt), 0},
+	}
+	for _, point := range coordinates {
+		clear(dst.Pix)
+		sampleFilterBilinear(dst, 0, 0, src, point[0], point[1])
+		for i, value := range dst.Pix {
+			if value != 0 {
+				t.Fatalf("sample at %v wrote destination byte %d = %d; want transparent output", point, i, value)
+			}
+		}
+	}
+}
+
+
+func TestSampleFilterBilinearInterpolatesTransparentImageFringe(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 2, 1))
+	src.SetRGBA(0, 0, color.RGBA{R: 255, A: 255})
+	src.SetRGBA(1, 0, color.RGBA{G: 255, A: 255})
+	dst := image.NewRGBA(image.Rect(0, 0, 1, 1))
+
+	tests := []struct {
+		name string
+		x    float64
+		want color.RGBA
+	}{
+		{name: "left half-pixel fringe", x: -0.5, want: color.RGBA{R: 128, A: 128}},
+		{name: "between source pixels", x: 0.5, want: color.RGBA{R: 128, G: 128, A: 255}},
+		{name: "right half-pixel fringe", x: 1.5, want: color.RGBA{G: 128, A: 128}},
+		{name: "outside left fringe", x: -1, want: color.RGBA{}},
+		{name: "outside right fringe", x: 2, want: color.RGBA{}},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			clear(dst.Pix)
+			sampleFilterBilinear(dst, 0, 0, src, test.x, 0)
+			if got := dst.RGBAAt(0, 0); got != test.want {
+				t.Fatalf("sample at x=%v = %#v, want %#v", test.x, got, test.want)
+			}
+		})
+	}
+}
+
+func TestSampleFilterBilinearKeepsPremultipliedChannels(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 2, 1))
+	src.SetRGBA(0, 0, color.RGBA{R: 64, A: 64})
+	src.SetRGBA(1, 0, color.RGBA{B: 192, A: 192})
+	dst := image.NewRGBA(image.Rect(0, 0, 1, 1))
+
+	sampleFilterBilinear(dst, 0, 0, src, 0.5, 0)
+	got := dst.RGBAAt(0, 0)
+	if got != (color.RGBA{R: 32, B: 96, A: 128}) {
+		t.Fatalf("interpolated premultiplied pixel = %#v, want {R:32 B:96 A:128}", got)
+	}
+	if got.R > got.A || got.G > got.A || got.B > got.A {
+		t.Fatalf("interpolated pixel is not premultiplied: %#v", got)
+	}
+}
+
+
+func TestFilterColorInterpolationResolution(t *testing.T) {
+	tests := []struct {
+		name      string
+		primitive *svgNode
+		filter    *svgNode
+		want      string
+		wantErr   bool
+	}{
+		{name: "SVG default is linearRGB", want: "linearRGB"},
+		{name: "filter level sRGB", filter: &svgNode{attrs: map[string]string{"color-interpolation-filters": "sRGB"}}, want: "sRGB"},
+		{name: "primitive overrides filter", primitive: &svgNode{attrs: map[string]string{"color-interpolation-filters": "linearRGB"}}, filter: &svgNode{attrs: map[string]string{"color-interpolation-filters": "sRGB"}}, want: "linearRGB"},
+		{name: "inherit falls back to filter", primitive: &svgNode{attrs: map[string]string{"color-interpolation-filters": "inherit"}}, filter: &svgNode{attrs: map[string]string{"color-interpolation-filters": "sRGB"}}, want: "sRGB"},
+		{name: "invalid primitive value", primitive: &svgNode{attrs: map[string]string{"color-interpolation-filters": "display-p3"}}, wantErr: true},
+		{name: "invalid filter value", filter: &svgNode{attrs: map[string]string{"color-interpolation-filters": "display-p3"}}, wantErr: true},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			got, err := filterColorInterpolation(test.primitive, test.filter)
+			if (err != nil) != test.wantErr {
+				t.Fatalf("filterColorInterpolation() error = %v, wantErr %v", err, test.wantErr)
+			}
+			if err == nil && got != test.want {
+				t.Fatalf("filterColorInterpolation() = %q, want %q", got, test.want)
+			}
+		})
+	}
+}
+
+
+func TestMorphologyLineMatchesWindowReference(t *testing.T) {
+	for length := 1; length <= 17; length++ {
+		src := make([]uint8, length)
+		dst := make([]uint8, length)
+		deque := make([]int, length)
+		for pattern := 0; pattern < 5; pattern++ {
+			for i := range src {
+				switch pattern {
+				case 0:
+					src[i] = uint8(i * 13)
+				case 1:
+					src[i] = uint8((length - i) * 11)
+				case 2:
+					src[i] = uint8((i * 37 + length * 19) % 256)
+				case 3:
+					src[i] = 255
+				case 4:
+					src[i] = 0
+				}
+			}
+			for radius := 0; radius <= length+2; radius++ {
+				for _, dilate := range []bool{false, true} {
+					morphologyLineWithDeque(dst, src, radius, dilate, deque)
+					for i := range dst {
+						left, right := i-radius, i+radius
+						if left < 0 { left = 0 }
+						if right >= length { right = length-1 }
+						want := uint8(0)
+						if !dilate && left == i-radius && right == i+radius {
+							want = 255
+						}
+						if left <= right {
+							if dilate {
+								for j := left; j <= right; j++ {
+									if src[j] > want { want = src[j] }
+								}
+							} else {
+								want = src[left]
+								for j := left+1; j <= right; j++ {
+									if src[j] < want { want = src[j] }
+								}
+								if left != i-radius || right != i+radius { want = 0 }
+							}
+						}
+						if dst[i] != want {
+							t.Fatalf("length=%d pattern=%d radius=%d dilate=%v index=%d: got %d, want %d; src=%v", length, pattern, radius, dilate, i, dst[i], want, src)
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+
+func TestMorphologyRGBAAgainstRectangularReference(t *testing.T) {
+	bounds := image.Rect(-2, 3, 4, 8)
+	src := image.NewRGBA(bounds)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			alpha := uint8((x*31 + y*17 + 190) & 255)
+			src.SetRGBA(x, y, color.RGBA{
+				R: uint8(uint16(uint8((x*13+y*7+90)&255)) * uint16(alpha) / 255),
+				G: uint8(uint16(uint8((x*5+y*23+140)&255)) * uint16(alpha) / 255),
+				B: uint8(uint16(uint8((x*19+y*11+60)&255)) * uint16(alpha) / 255),
+				A: alpha,
+			})
+		}
+	}
+
+	for _, radius := range [][2]int{{0, 0}, {1, 1}, {2, 1}, {4, 3}} {
+		for _, dilate := range []bool{false, true} {
+			got, tmp := image.NewRGBA(bounds), image.NewRGBA(bounds)
+			morphologyRGBA(got, tmp, src, radius[0], radius[1], dilate)
+			for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+				for x := bounds.Min.X; x < bounds.Max.X; x++ {
+					var want [4]uint8
+					for channel := 0; channel < 4; channel++ {
+						first := true
+						for sy := y-radius[1]; sy <= y+radius[1]; sy++ {
+							for sx := x-radius[0]; sx <= x+radius[0]; sx++ {
+								value := uint8(0)
+								if image.Pt(sx, sy).In(bounds) {
+									value = src.Pix[src.PixOffset(sx, sy)+channel]
+								}
+								if first {
+									want[channel] = value
+									first = false
+								} else if dilate && value > want[channel] {
+									want[channel] = value
+								} else if !dilate && value < want[channel] {
+									want[channel] = value
+								}
+							}
+						}
+					}
+					for channel := 0; channel < 4; channel++ {
+						if got.Pix[got.PixOffset(x, y)+channel] != want[channel] {
+							t.Fatalf("radius=%v dilate=%v pixel=(%d,%d) channel=%d: got %d, want %d", radius, dilate, x, y, channel, got.Pix[got.PixOffset(x, y)+channel], want[channel])
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+
+func TestMorphologyLineHandlesExtremeRadius(t *testing.T) {
+	src := []uint8{9, 2, 7, 4}
+	dst := make([]uint8, len(src))
+	deque := make([]int, len(src))
+	maxInt := int(^uint(0) >> 1)
+
+	for _, radius := range []int{len(src), len(src) + 1, maxInt} {
+		morphologyLineWithDeque(dst, src, radius, true, deque)
+		for i, got := range dst {
+			if got != 9 {
+				t.Fatalf("dilation radius=%d index=%d: got %d, want global maximum 9", radius, i, got)
+			}
+		}
+
+		morphologyLineWithDeque(dst, src, radius, false, deque)
+		for i, got := range dst {
+			if got != 0 {
+				t.Fatalf("erosion radius=%d index=%d: got %d, want transparent boundary value 0", radius, i, got)
+			}
+		}
+	}
+}
+
+
+func TestParseFilterDeviation(t *testing.T) {
+	tests := []struct {
+		name string
+		raw  string
+		x, y float64
+		wantErr bool
+	}{
+		{name: "empty defaults to zero", raw: "", x: 0, y: 0},
+		{name: "single value applies to both axes", raw: "2.5", x: 2.5, y: 2.5},
+		{name: "two values", raw: "3, 1.5", x: 3, y: 1.5},
+		{name: "negative horizontal", raw: "-1 2", wantErr: true},
+		{name: "negative vertical", raw: "1 -2", wantErr: true},
+		{name: "too many values", raw: "1 2 3", wantErr: true},
+		{name: "invalid number", raw: "abc", wantErr: true},
+		{name: "non-finite number", raw: "NaN", wantErr: true},
+		{name: "leading comma", raw: ",1", wantErr: true},
+		{name: "trailing comma", raw: "1,", wantErr: true},
+		{name: "repeated commas", raw: "1,,2", wantErr: true},
+		{name: "repeated commas with whitespace", raw: "1, ,2", wantErr: true},
+		{name: "comma with surrounding whitespace", raw: "1 , 2", x: 1, y: 2},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			x, y, err := parseFilterDeviation(test.raw)
+			if (err != nil) != test.wantErr {
+				t.Fatalf("parseFilterDeviation(%q) error = %v, wantErr %v", test.raw, err, test.wantErr)
+			}
+			if err == nil && (x != test.x || y != test.y) {
+				t.Fatalf("parseFilterDeviation(%q) = (%v, %v), want (%v, %v)", test.raw, x, y, test.x, test.y)
+			}
+		})
+	}
 }
