@@ -990,3 +990,33 @@ func TestClipPathObjectBoundingBoxRespectsSymbolInstanceOverflow(t *testing.T) {
 		t.Fatalf("outside symbol instance overflow objectBoundingBox clip = %#v, want transparent", outside)
 	}
 }
+
+func TestClipPathObjectBoundingBoxUsesDirectNestedSVGViewport(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="24" viewBox="0 0 40 24">
+		<defs>
+			<clipPath id="left-half" clipPathUnits="objectBoundingBox">
+				<rect width="0.5" height="1"/>
+			</clipPath>
+		</defs>
+		<svg x="10" y="5" width="20" height="10" viewBox="0 0 10 10"
+			preserveAspectRatio="none" clip-path="url(#left-half)">
+			<rect width="10" height="10" fill="red"/>
+		</svg>
+	</svg>`)
+	img, err := Render(src, Options{Width: 40, Height: 24})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for _, point := range [][2]int{{12, 8}, {18, 12}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.R < 200 || got.G > 30 || got.B > 30 || got.A < 240 {
+			t.Errorf("nested SVG objectBoundingBox clip interior %v = %#v, want opaque red", point, got)
+		}
+	}
+	for _, point := range [][2]int{{22, 8}, {28, 12}, {8, 8}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("nested SVG objectBoundingBox clip exterior %v = %#v, want transparent", point, got)
+		}
+	}
+}
