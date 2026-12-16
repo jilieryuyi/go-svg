@@ -9078,3 +9078,14 @@ L633 added `buildPatternDepthRetryFixture` and `TestPatternDepthLimitedDependenc
 ## 2026-12-17 — L634 plan: cross-path local-reference coverage
 
 L634 will extend SVG local-reference protocol coverage beyond the Pattern-only depth scanner: audit interactions among `<use>` target resolution, nested paint servers, href/XLink precedence, and cycle detection at shared depth boundaries. Add focused integration regressions for local fragment parsing and cross-feature depth accounting, keeping tests with their existing module suites rather than creating new files. Prioritize observable SVG behavior and spec-aligned fallback; record unsupported or intentionally bounded cases explicitly instead of claiming blanket 100% coverage. Continue to defer GitHub Actions runner failures as requested.
+
+
+## 2026-12-17 — L634 cross-path local-reference protocol regressions
+
+L634 reviewed the shared same-document fragment decoder and the `<use>` rendering/geometry paths, then added `TestUseXLinkNamespacePrefixAndLocalFragmentMatrix` to the existing `use_test.go`. The integration matrix covers an alternate namespace prefix bound to the XLink namespace, percent-encoded SVG 2 fragment identifiers, malformed percent-encoding, and external-document URLs. It also verifies the SVG 2 `href` attribute remains authoritative: malformed or external `href` values do not silently fall back to a valid XLink target. This complements the existing shared decoder tests and the Gradient/Pattern namespace-prefix coverage without creating a new test file.
+
+**Status: Regression code added — not executed.** No Go tests, gofmt, vet, or independent renderer comparisons have been run. Existing code routes `href` and `xlink:href` through `parseSVGLocalFragmentReference`, which rejects external URLs and invalid percent-encoded UTF-8; this round adds end-to-end `<use>` coverage for those shared semantics.
+
+## 2026-12-17 — L635 plan: local-reference interoperability matrix
+
+L635 will test cross-feature interactions where a referenced `<use>` subtree contains paint servers and other local references, including sibling instances and nested reference stacks. Verify that same-document URL decoding, namespace-aware XLink handling, target-type filtering, and shared depth accounting remain consistent across rendering and geometry/bounds calculations. Prefer integration cases in existing `use_test.go` and `reference_test.go`; do not add new test files. Document deliberately unsupported external-document references and bounded recursion behavior. Continue prioritizing SVG protocol coverage and defer CI runner failures as requested.
