@@ -1,0 +1,37 @@
+package svg2image
+
+import (
+	"image/color"
+	"testing"
+)
+
+func TestNestedUseInheritsComputedPaintForContextFillAndContextStroke(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="0 0 12 8">
+		<defs>
+			<symbol id="context-symbol" viewBox="0 0 6 4" width="6" height="4" preserveAspectRatio="none">
+				<rect x="1" y="1" width="4" height="2" fill="context-fill" stroke="context-stroke" stroke-width="1"/>
+			</symbol>
+			<use id="inner-context-use" href="#context-symbol"/>
+		</defs>
+		<use href="#inner-context-use" x="2" y="2" fill="blue" stroke="red" stroke-width="1"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 12, 8
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render(nested use context paints): %v", err)
+	}
+
+	blue := color.NRGBAModel.Convert(img.At(4, 4)).(color.NRGBA)
+	if blue.B < 200 || blue.R > 30 || blue.G > 30 || blue.A < 240 {
+		t.Errorf("nested use interior = %#v, want opaque blue from inherited context-fill", blue)
+	}
+	red := color.NRGBAModel.Convert(img.At(3, 4)).(color.NRGBA)
+	if red.R < 200 || red.G > 40 || red.B > 40 || red.A < 240 {
+		t.Errorf("nested use outline = %#v, want opaque red from inherited context-stroke", red)
+	}
+	outside := color.NRGBAModel.Convert(img.At(2, 4)).(color.NRGBA)
+	if outside.A != 0 {
+		t.Errorf("pixel outside nested use = %#v, want transparent", outside)
+	}
+}
