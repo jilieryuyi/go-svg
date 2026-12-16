@@ -5762,3 +5762,53 @@ func TestMarkerTransformedHostPreservesPatternContextFill(t *testing.T) {
 		t.Fatal("transformed Marker lost the second host's blue Pattern context-fill")
 	}
 }
+
+ 
+// L522 — context-stroke retains transformed host Pattern coordinates through
+// nested use instances in Marker content.
+func TestMarkerTransformedHostPreservesPatternContextStroke(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="48">
+		<defs>
+			<pattern id="warm-stroke" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse"
+				width="4" height="4" patternTransform="rotate(15)">
+				<rect width="4" height="4" fill="red"/>
+			</pattern>
+			<pattern id="cool-stroke" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse"
+				width="4" height="4" patternTransform="rotate(15)">
+				<rect width="4" height="4" fill="blue"/>
+			</pattern>
+			<g id="stroke-pattern-shape"><rect x="1" y="1" width="6" height="6" fill="none" stroke="context-stroke" stroke-width="2"/></g>
+			<g id="stroke-pattern-inner"><use href="#stroke-pattern-shape" stroke="context-stroke"/></g>
+			<g id="stroke-pattern-outer"><use href="#stroke-pattern-inner" stroke="context-stroke"/></g>
+			<marker id="stroke-pattern-marker" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10"
+				viewBox="0 0 10 10" refX="0" refY="5" orient="0" fill="none" stroke="context-stroke" stroke-width="2">
+				<use href="#stroke-pattern-outer" stroke="context-stroke"/>
+			</marker>
+		</defs>
+		<g transform="translate(2 1) scale(1.25)">
+			<path d="M4 7 L20 7" fill="none" stroke="url(#warm-stroke)" stroke-width="2" marker-end="url(#stroke-pattern-marker)"/>
+			<path d="M4 25 L20 25" fill="none" stroke="url(#cool-stroke)" stroke-width="2" marker-end="url(#stroke-pattern-marker)"/>
+		</g>
+	</svg>`)
+	img, err := Render(src, Options{Width: 64, Height: 48})
+	if err != nil {
+		t.Fatalf("Render(transformed Marker host Pattern context-stroke): %v", err)
+	}
+	countColor := func(bounds image.Rectangle, want color.NRGBA) int {
+		count := 0
+		for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+			for x := bounds.Min.X; x < bounds.Max.X; x++ {
+				if got := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA); got == want {
+					count++
+				}
+			}
+		}
+		return count
+	}
+	if n := countColor(image.Rect(24, 0, 48, 20), color.NRGBA{R: 255, A: 255}); n == 0 {
+		t.Fatal("transformed Marker lost the first host's red Pattern context-stroke")
+	}
+	if n := countColor(image.Rect(24, 20, 48, 48), color.NRGBA{B: 255, A: 255}); n == 0 {
+		t.Fatal("transformed Marker lost the second host's blue Pattern context-stroke")
+	}
+}
