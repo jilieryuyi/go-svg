@@ -662,7 +662,7 @@ Audit correction-boundary rounding and the ellipse-space fallback's precondition
 - Extended the shared path geometry resolver for CSS-wide keywords: `initial`, `unset`, and `revert` resolve to the initial `none` value because `d` is non-inherited. `revert-layer` is explicitly rejected until the cascade can resolve its layer context.
 - Explicit `inherit` now resolves the parent's computed `d` recursively; ordinary absence of a child declaration still does not inherit.
 - Added grouped tests in the existing `path_parser_test.go` for initial/unset/revert behavior and explicit inheritance from a parent style or presentation value.
-- Unresolved `var()` currently returns an explicit unsupported-substitution error rather than being misparsed as SVG path data. `revert-layer` likewise returns an explicit error instead of incorrectly assuming the initial value.
+- Unresolved `var()` now resolves to the initial `none` value for CSS `d` at computed-value time; `revert-layer` still returns an explicit error until layer-aware cascade resolution is implemented.
 
 **Status: source and regression tests committed — not executed.** The current CSS engine does not yet implement custom-property substitution for `d`; CSS invalid-declaration rollback and exact `revert-layer` cascade-origin behavior require further integration with the declaration cascade.
 

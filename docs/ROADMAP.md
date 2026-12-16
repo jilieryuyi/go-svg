@@ -9347,3 +9347,11 @@ Specification references: https://www.w3.org/TR/SVG2/geometry.html and https://w
 - Added grouped grammar and fallback regressions in the existing path_parser_test.go.
 
 Status: committed, not executed. Next audit custom-property cascade ordering and escaped names, then implement layer-aware revert-layer.
+
+
+### L649 correction — CSS d invalid-at-computed-value test expectation (2026-12-17)
+
+- Updated the earlier cyclic custom-property regression to assert the CSS non-inherited property's computed `none` behavior when variable substitution fails without a fallback.
+- This aligns the L507 variable resolver tests with L508's declaration/computed-value distinction.
+
+**Status: committed, not executed.**

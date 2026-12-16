@@ -4273,7 +4273,7 @@ func TestSVGPathGeometryPropertyCustomVariables(t *testing.T) {
   {name:"nested fallback", style:`--outer: var(--missing, var(--inner)); --inner: "M3 4 H10 V11 Z"; d: path(var(--outer))`, want:"M3 4 H10 V11 Z"},
   {name:"inherited custom property", parentStyle:`--shape: "M4 5 H11 V12 Z"`, style:"d: path(var(--shape))", want:"M4 5 H11 V12 Z"},
   {name:"cyclic variable uses fallback", style:`--a: var(--b); --b: var(--a); d: path(var(--a, "M5 6 H12 V13 Z"))`, want:"M5 6 H12 V13 Z"},
-  {name:"cyclic variable without fallback", style:`--a: var(--a); d: path(var(--a))`, wantErr:true},
+  {name:"cyclic variable without fallback resolves to none", style:`--a: var(--a); d: path(var(--a))`, want:""},
  }
  for _, tc := range tests {
   t.Run(tc.name, func(t *testing.T) {
