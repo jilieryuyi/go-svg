@@ -10154,3 +10154,13 @@ func TestMarkersUseStylesheetCSSPathGeometry(t *testing.T) {
   t.Fatalf("marker-mid followed the presentation-attribute path: %#v", got)
  }
 }
+
+func TestComputedMarkerPropertyResolvesCSSCustomProperties(t *testing.T) {
+ tests := []struct{name, style, stylesheet, want string}{
+  {name:"inline custom property",style:"--tip: url(#inline-tip); marker-start: var(--tip)",want:"url(#inline-tip)"},
+  {name:"custom property from stylesheet",style:"marker-start: var(--tip)",stylesheet:".shape { --tip: url(#sheet-tip); }",want:"url(#sheet-tip)"},
+  {name:"var fallback",style:"marker-start: var(--missing, url(#fallback-tip))",want:"url(#fallback-tip)"},
+  {name:"cyclic variable falls back to inherited marker",style:"--tip: var(--tip); marker-start: var(--tip)",want:"url(#inherited-tip)"},
+ }
+ for _,tc:=range tests {t.Run(tc.name,func(t *testing.T){root:=&svgNode{name:"svg",attrs:map[string]string{},children:[]*svgNode{}};if tc.stylesheet!=""{root.children=append(root.children,&svgNode{name:"style",text:tc.stylesheet,parent:root})};attrs:=map[string]string{"class":"shape","style":tc.style};n:=&svgNode{name:"path",parent:root,attrs:attrs};got:=computedMarkerProperty(n,"marker-start","url(#inherited-tip)",nil);if got!=tc.want{t.Fatalf("computed marker-start=%q want %q",got,tc.want)}})}
+}
