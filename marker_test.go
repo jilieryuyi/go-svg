@@ -5488,3 +5488,44 @@ func TestMarkerNestedUseContextFillPreservesHostGradient(t *testing.T) {
 		t.Fatalf("nested-use context-fill did not preserve each host Gradient: first=%#v second=%#v", first, second)
 	}
 }
+
+ 
+// L520 — nested use transforms must not detach context-fill from its Marker host.
+func TestMarkerNestedUseTransformsPreserveHostContextFill(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30">
+		<defs>
+			<g id="shape"><rect width="8" height="8"/></g>
+			<g id="inner"><use href="#shape" transform="translate(1 0)" fill="context-fill"/></g>
+			<g id="outer"><use href="#inner" transform="scale(0.75)" fill="context-fill"/></g>
+			<marker id="m" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10"
+				viewBox="0 0 10 10" refX="0" refY="5" orient="0">
+				<use href="#outer" transform="translate(0 0)" fill="context-fill"/>
+			</marker>
+		</defs>
+		<path d="M4 7 L20 7" fill="red" stroke="none" marker-end="url(#m)"/>
+		<path d="M4 23 L20 23" fill="blue" stroke="none" marker-end="url(#m)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 40, Height: 30})
+	if err != nil {
+		t.Fatalf("Render(transformed nested-use context-fill): %v", err)
+	}
+	countColor := func(bounds image.Rectangle, want color.NRGBA) int {
+		count := 0
+		for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+			for x := bounds.Min.X; x < bounds.Max.X; x++ {
+				if got := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA); got == want {
+					count++
+				}
+			}
+		}
+		return count
+	}
+	red := color.NRGBA{R: 255, A: 255}
+	blue := color.NRGBA{B: 255, A: 255}
+	if n := countColor(image.Rect(20, 0, 34, 15), red); n == 0 {
+		t.Fatal("transformed nested-use Marker lost the first host's red context-fill")
+	}
+	if n := countColor(image.Rect(20, 15, 34, 30), blue); n == 0 {
+		t.Fatal("transformed nested-use Marker lost the second host's blue context-fill")
+	}
+}
