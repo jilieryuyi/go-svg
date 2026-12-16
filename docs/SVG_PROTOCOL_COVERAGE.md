@@ -3614,4 +3614,14 @@ Planned work: exercise the L503 ellipse-space tessellation path through parsePat
 
 Keep the cases grouped in path_parser_test.go. Avoid extreme-ratio rotated fixtures when the original float64 endpoint coordinates cannot preserve the minor-axis component. Make production changes only for demonstrated parser-to-tessellator conformance gaps.
 
-Status: **Planned**. L503 implementation and regression cases are committed but unverified.
+Added TestParsePathArcCommandsAcrossMinorRadiusUnderflow to path_parser_test.go. It drives absolute and relative A/a commands through parsePathWithTolerance, checks negative-radius normalization, all large-arc/sweep combinations, finite intermediate points, and a following line segment. Added TestParsePathRotatedArcRemainsFiniteWithTwoAxisChord for a rotated ellipse whose endpoint coordinates preserve both chord components.
+
+Status: **Implemented — unverified**. gofmt, focused path tests, full Go suite, go vet, and independent SVG 2 renderer comparison have not been run.
+
+## SVG arc automatic radius correction under extreme eccentricity — L505
+
+Planned work: combine automatic radii correction (lambda greater than one) with highly eccentric ellipses whose corrected minor radius is near or below the shared-normalization threshold. Verify that correction scales both radii consistently, ellipse-space center construction uses the corrected radii, and tessellation remains finite and deterministic across large-arc/sweep choices. Include both ordinary and log-domain correction paths where the unscaled quotient overflows, while keeping endpoint coordinates representable.
+
+Add grouped tests to path_parser_test.go and retain the existing point-budget and exact-endpoint assertions. Avoid new test files and avoid fixtures whose input coordinates erase the minor-axis component. Change production code only if these combined cases expose a discrepancy.
+
+Status: **Planned**. L504 parser integration cases are committed but unverified.
