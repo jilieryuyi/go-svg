@@ -9434,3 +9434,8 @@ Status: committed, not executed. Continue with CSS-wide rollback semantics and d
 
 - Added grouped tests for paint references, currentColor and marker-start/mid/end `initial`/`inherit`/`unset` semantics.
 - Marker initial value is `none`; inherited keywords use the parent computed marker. Tests committed but not executed. Marker cascade-layer integration remains open.
+
+### L662 progress — Marker cascade layers (2026-12-17)
+
+- Marker shorthand and longhands now share layer-aware candidate ordering. Normal layers follow declaration order; important layer order is reversed; important unlayered declarations rank below important layered declarations.
+- `revert-layer` retries after excluding the complete winning layer, including shorthand candidates. Added grouped regression tests. `revert` origin rollback remains partial; tests not executed.
