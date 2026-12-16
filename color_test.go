@@ -1622,3 +1622,106 @@ func TestCSSUniversalNamespaceSelectorsRespectRemainingCompoundAndValue(t *testi
 		t.Error("universal namespace attribute value selector matched unrelated value")
 	}
 }
+
+
+func TestCSSXMLExpandedNameSelectorsEndToEnd(t *testing.T) {
+	const svgNS = "http://www.w3.org/2000/svg"
+	const xmlNS = "http://www.w3.org/XML/1998/namespace"
+	source := `<svg xmlns="http://www.w3.org/2000/svg" xmlns:c="urn:custom" xmlns:xml="http://www.w3.org/XML/1998/namespace" width="4" height="1">
+		<style>
+			@namespace s "`+svgNS+`";
+			@namespace c "urn:custom";
+			@namespace xml "`+xmlNS+`";
+			@namespace x url("`+xmlNS+`");
+			s|rect[xml|lang="en"] { fill: red }
+			s|rect[x|space="preserve"] { stroke: blue }
+			*|rect[xml|lang="en"] { opacity: 0.5 }
+			|rect[|role="plain"] { color: green }
+			s|rect[lang] { visibility: hidden }
+			xmlns|rect { display: none }
+		</style>
+		<rect id="svg" xml:lang="en" xml:space="preserve" c:role="target" width="1" height="1"/>
+		<c:rect id="custom" xml:lang="en" width="1" height="1"/>
+		<g xmlns=""><rect id="plain" role="plain" lang="en" width="1" height="1"/></g>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(source))
+	if err != nil {
+		t.Fatalf("parseSVG() error = %v", err)
+	}
+	svgRect, customRect, plainRect := root.children[1], root.children[2], root.children[3].children[0]
+
+	for property, want := range map[string]string{
+		"fill": "red", "stroke": "blue", "opacity": "0.5",
+	} {
+		if got, ok := styleProperty(svgRect, property); !ok || got != want {
+			t.Errorf("SVG expanded-name selector %s = %q, %v; want %q", property, got, ok, want)
+		}
+	}
+	if _, ok := styleProperty(svgRect, "visibility"); ok {
+		t.Error("unqualified [lang] selector matched the namespaced xml:lang attribute")
+	}
+	if _, ok := styleProperty(svgRect, "display"); ok {
+		t.Error("reserved xmlns prefix unexpectedly resolved as a CSS namespace")
+	}
+	if got, ok := styleProperty(customRect, "opacity"); !ok || got != "0.5" {
+		t.Errorf("wildcard namespace selector opacity = %q, %v; want 0.5", got, ok)
+	}
+	if got, ok := styleProperty(plainRect, "color"); !ok || got != "green" {
+		t.Errorf("empty-namespace element/attribute selector color = %q, %v; want green", got, ok)
+	}
+	if _, ok := styleProperty(plainRect, "fill"); ok {
+		t.Error("SVG namespace selector matched an element in no namespace")
+	}
+
+	img, err := Render([]byte(source), Options{Width: 4, Height: 1})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	got := color.NRGBAModel.Convert(img.At(0, 0)).(color.NRGBA)
+	if got.R < 250 || got.G > 5 || got.B > 5 || got.A != 255 {
+		t.Fatalf("namespace-selected SVG fill pixel = %#v, want opaque red", got)
+	}
+}
+
+func TestCSSReservedXMLNamespaceSelectorBindings(t *testing.T) {
+	const xmlNS = "http://www.w3.org/XML/1998/namespace"
+	tests := []struct {
+		name, stylesheet string
+		want              string
+	}{
+		{
+			name: "implicit xml prefix",
+			stylesheet: `xml|rect[xml|lang="en"] { fill: red }`,
+			want: "red",
+		},
+		{
+			name: "alternate prefix for xml namespace",
+			stylesheet: `@namespace x "` + xmlNS + `"; x|rect[x|lang="en"] { fill: blue }`,
+			want: "blue",
+		},
+		{
+			name: "reserved xmlns prefix is not bindable",
+			stylesheet: `@namespace xmlns "urn:forbidden"; xmlns|rect { fill: red }`,
+			want: "",
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			source := `<svg xmlns="http://www.w3.org/2000/svg"><style>` + tc.stylesheet + `</style><rect xml:lang="en"/></svg>`
+			root, err := parseSVG(strings.NewReader(source))
+			if err != nil {
+				t.Fatalf("parseSVG() error = %v", err)
+			}
+			got, ok := styleProperty(root.children[1], "fill")
+			if tc.want == "" {
+				if ok {
+					t.Fatalf("fill = %q, unexpectedly matched reserved xmlns namespace", got)
+				}
+				return
+			}
+			if !ok || got != tc.want {
+				t.Fatalf("fill = %q, %v; want %q", got, ok, tc.want)
+			}
+		})
+	}
+}
