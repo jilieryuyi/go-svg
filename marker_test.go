@@ -10388,10 +10388,10 @@ func TestMarkerCascadeRepeatedNestedAndDottedLayerOrder(t *testing.T) {
 			want: "url(#theme)",
 		},
 		{
-			name: "repeated nested statement does not create a new layer",
+			name: "repeated nested statement reuses the original layer",
 			property: "marker-start",
 			stylesheet: "@layer components { @layer base { .shape { marker-start: url(#first); } } } @layer components { @layer base { .shape { marker-start: revert-layer; } } }",
-			want: "url(#inherited)",
+			want: "url(#first)",
 		},
 	}
 	for _, tt := range tests {
@@ -10443,4 +10443,46 @@ func TestMarkerCascadeInlineImportantLayerPrecedence(t *testing.T) {
 			t.Fatalf("inline important revert-layer = %q, want normal layered value", got)
 		}
 	})
+}
+
+
+func TestComputedMarkerPropertyResolvesNestedLayerRollback(t *testing.T) {
+	tests := []struct {
+		name, style, stylesheet, inherited, want string
+	}{
+		{
+			name: "nested rollback resolves lower-layer custom property",
+			stylesheet: "@layer components { @layer base { .shape { --tip: url(#base); marker-start: var(--tip); } } } @layer components { @layer theme { .shape { marker-start: revert-layer; } } }",
+			inherited: "url(#inherited)",
+			want: "url(#base)",
+		},
+		{
+			name: "inline important rollback resolves layered important value",
+			style: "marker-mid: revert-layer !important",
+			stylesheet: "@layer base { .shape { marker-mid: url(#layer) !important; } }",
+			inherited: "url(#inherited)",
+			want: "url(#layer)",
+		},
+		{
+			name: "repeated nested layer retains original custom property",
+			stylesheet: "@layer components { @layer base { .shape { --tip: url(#first); marker-end: var(--tip); } } } @layer components { @layer base { .shape { marker-end: revert-layer; } } }",
+			inherited: "url(#inherited)",
+			want: "url(#first)",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			root := &svgNode{name: "svg", attrs: map[string]string{}, children: []*svgNode{}}
+			if tt.stylesheet != "" {
+				root.children = append(root.children, &svgNode{name: "style", parent: root, text: tt.stylesheet})
+			}
+			node := &svgNode{name: "path", parent: root, attrs: map[string]string{"class": "shape", "style": tt.style}}
+			key := "marker-start"
+			if strings.Contains(tt.name, "inline important") { key = "marker-mid" }
+			if strings.Contains(tt.name, "repeated nested") { key = "marker-end" }
+			if got := computedMarkerProperty(node, key, tt.inherited, nil); got != tt.want {
+				t.Fatalf("computed %s = %q, want %q", key, got, tt.want)
+			}
+		})
+	}
 }
