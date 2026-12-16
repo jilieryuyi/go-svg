@@ -38219,4 +38219,37 @@ func TestSVGFilterRequiredPrimitiveInputRegionsClipsMultiInputProducerRegions(t 
 		}
 	})
 
+
+	// A shared producer can feed both a pointwise secondary input and an
+	// upstream transformed primary input. The producer must receive their
+	// union, not whichever dependency edge is visited last.
+	t.Run("shared producer unions chained and direct inputs", func(t *testing.T) {
+		filter := &svgNode{name: "filter", children: []*svgNode{
+			{name: "feFlood", attrs: map[string]string{"result": "shared"}},
+			{name: "feOffset", attrs: map[string]string{
+				"in": "shared", "dx": "2", "dy": "-1", "result": "shifted",
+			}},
+			{name: "feBlend", attrs: map[string]string{
+				"in": "shifted", "in2": "shared",
+			}},
+		}}
+		regions := map[int]image.Rectangle{0: filterRegion, 1: filterRegion, 2: filterRegion}
+		got, ok, err := svgFilterRequiredPrimitiveInputRegionsWithSubregions(
+			filter, 2, image.Rect(20, 20, 24, 24), identity(), filterRegion, regions,
+		)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !ok {
+			t.Fatal("shared multi-input dependency graph should be analyzable")
+		}
+		want := image.Rect(18, 20, 24, 25)
+		if got[0] != want {
+			t.Fatalf("shared producer dependency = %v; want union %v", got[0], want)
+		}
+		if got[1] != image.Rect(20, 20, 24, 24) {
+			t.Fatalf("shifted producer dependency = %v; want requested output", got[1])
+		}
+	})
+
 }
