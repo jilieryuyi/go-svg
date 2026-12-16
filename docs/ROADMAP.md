@@ -6735,3 +6735,5 @@ Next: audit escaped namespace prefixes and nested functional pseudo-class namesp
 Extended default namespace processing into functional selector lists and nth-child filters. Added grouped tests for nested pseudo selectors, attribute selector preservation, escaped namespace names, and malformed escapes.
 
 Next: audit namespace declaration parsing and selector-list error isolation.
+
+L399 follow-up: retained strict `:not()` and forgiving `:is()` / `:where()` semantics during nested default namespace processing.
