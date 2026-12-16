@@ -4107,3 +4107,9 @@ The fallback template's raw coordinate values are resolved in the viewport where
 Expanded nested gradient href coverage in the existing `gradient_test.go` with three focused cases: multi-level template inheritance from outer definitions, local coordinate override before viewport percentage conversion, and cyclic template rejection. The multi-level test verifies that inherited raw percentage coordinates are resolved against the derived gradient's nested viewport and that stop content is inherited. No new test file.
 
 The SVG 2 paint-server template model permits indirect template chains; initial values are used only after valid references are exhausted. The current implementation bounds recursion using the renderer's reference-depth limit. Remaining: add a full render-level multi-level chain case, verify cross-type references and invalid URL behavior against browsers, and execute gofmt/Go tests when a runnable environment is available.
+
+## L357 — cross-type gradient template inheritance (2026-12-16)
+
+Corrected gradient href templating across `linearGradient` and `radialGradient`. SVG 2 permits either gradient type as a template target, but only the coordinate attributes listed for the referencing element type are copied. Both types inherit the shared `gradientUnits`, `gradientTransform`, `spreadMethod`, and stop content. The resolver now copies linear coordinates only for a linearGradient host, and radial coordinates only for a radialGradient host; the referencing element's own type remains authoritative.
+
+Added two regressions to the existing `gradient_test.go`: radial-to-linear and linear-to-radial template references. They verify type-specific coordinates remain at their own initial values while shared attributes and stops are inherited. No new test file. External-document href resolution, browser comparisons, gofmt and Go tests remain pending.
