@@ -220,7 +220,7 @@ func TestSVGFilterFeImageXLinkHrefSupportsAlternateNamespacePrefix(t *testing.T)
 	}
 }
 
-func TestSVGFilterFeImagePresentEmptyHrefDoesNotUseXLinkFallback(t *testing.T) {
+func TestSVGFilterFeImagePresentEmptyHrefRejectsFallbackInRender(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="8" height="8">
 		<defs>
 			<g id="fallback"><rect width="8" height="8" fill="red"/></g>
