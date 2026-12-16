@@ -4386,3 +4386,9 @@ Next L396: audit attribute selector flags, operators, escaping, empty values, an
 Fixed empty quoted attribute values and wildcard namespace matching. Candidate attributes are all evaluated deterministically; wildcard local-name forms and `i`/`s` case flags are covered. Empty search operands remain non-matching for substring/token operators. Grouped tests remain in color_test.go.
 
 Next L397: audit namespace-aware type selectors, nth-child filtering, and sibling-position semantics.
+
+### L397 — structural pseudo-classes and An+B parsing (2026-12-16)
+
+Tightened An+B whitespace grammar and hardened `nth-child(... of ...)` scanning for escapes and balanced delimiters. Added grouped tests for malformed formulas, filtered selector-list positions, reverse positions, and independent SVG/foreign `:nth-of-type()` counting.
+
+Next L398: audit namespace-qualified universal selectors and escaped selector names.
