@@ -783,3 +783,11 @@ This slice does not claim complete closed-path marker conformance.
 |---|---|---|---|
 | Rounded-rectangle closed seam does not duplicate an existing final cubic endpoint | Production fix committed; unverified | `engine.go` rect Marker point construction | Execute rounded-rectangle start/end/mid parity tests |
 | Stylesheet `marker { overflow }` overrides presentation attribute in both directions | Regression authored; unverified | `TestRenderMarkerOverflowDefaultsToHiddenUnderAffineTransforms` | Execute; add selector specificity and `!important` cases |
+
+
+## L506 — Marker curve vertices and overflow cascade priority
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Marker-mid semantics on rounded-rectangle curve segments versus explicit Path vertices | Planned | `marker_test.go` (existing consolidated Marker suite) | Establish semantic vertex behavior; avoid treating flattening samples as SVG vertices; add differential cases only where valid |
+| Marker overflow cascade selector specificity, equal-specificity source order, and `!important` | Planned | `marker_test.go` — extend `TestRenderMarkerOverflowDefaultsToHiddenUnderAffineTransforms` | Audit shared cascade resolver, add compact regression matrix, execute focused tests and compare reference renderer |
