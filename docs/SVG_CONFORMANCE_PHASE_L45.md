@@ -777,3 +777,11 @@ L511 semantic correction: author-origin revert on an inherited custom property n
 - Cleaned up L511 revert documentation: custom properties inherit, so author-origin revert exposes the parent's computed value when no lower-origin declaration is represented; it is not unconditionally the guaranteed-invalid value.
 
 **Status: tests and documentation committed — not executed.** These cases require execution against the renderer before claiming full CSS Cascade conformance.
+
+## L656 — Correct inline-important cascade precedence (2026-12-17)
+
+- Corrected custom-property candidate ranking so an inline style declaration wins over every stylesheet declaration at the same importance, including declarations in an early cascade layer marked !important.
+- Retained reversed layer ordering for stylesheet-important declarations: an earlier layer wins over a later layer, and layered important declarations win over unlayered important declarations.
+- Updated the grouped path_parser_test.go rollback/cascade matrix with inline-important, layer-order, and layered-vs-unlayered important cases. No per-case test file was added.
+
+**Status: source and regression tests committed — not executed.** Run focused go test, go test ./..., go vet ./..., and independent browser comparisons when a local Go checkout is available. This correction does not claim full CSS Cascade conformance; origin, animation, transition, scoping, and unsupported stylesheet syntax remain outside the renderer's current profile.
