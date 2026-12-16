@@ -5835,10 +5835,10 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 				clone.name = "svg"
 				delete(clone.attrs, "x")
 				delete(clone.attrs, "y")
-				if width, ok := styleProperty(n, "width"); ok && validUseViewportDimensionOverride(width, s.fontSize, rootComputedFontSize(n)) {
+				if width := svgGeometryProperty(n, "width"); width != "" && validUseViewportDimensionOverride(width, s.fontSize, rootComputedFontSize(n)) {
 					clone.attrs["width"] = width
 				}
-				if height, ok := styleProperty(n, "height"); ok && validUseViewportDimensionOverride(height, s.fontSize, rootComputedFontSize(n)) {
+				if height := svgGeometryProperty(n, "height"); height != "" && validUseViewportDimensionOverride(height, s.fontSize, rootComputedFontSize(n)) {
 					clone.attrs["height"] = height
 				}
 			}
