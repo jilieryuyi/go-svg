@@ -6113,3 +6113,9 @@ The test is authored and committed but not executed. It covers solid-color neare
 Added `TestNestedUseContextFillPreservesGradientPaintServer`. The use instance supplies a linear-gradient fill, while the referenced symbol paints its geometry with `context-fill`. Pixel samples check the red and blue ends of the gradient, guarding against losing the paint-server reference during context propagation.
 
 The test is authored and committed but not executed. Next: cover context-stroke gradients and userSpaceOnUse paint-server coordinate frames.
+
+### SVG protocol increment — L299 context-stroke gradient paint server
+
+Added `TestNestedUseContextStrokePreservesGradientPaintServer`, complementing L298's context-fill gradient fixture. A use-provided linear gradient is consumed through `context-stroke` in the referenced symbol, with pixel checks at opposite ends of the stroke.
+
+Committed but not executed. Next: verify userSpaceOnUse gradient coordinates through transformed use instances.
