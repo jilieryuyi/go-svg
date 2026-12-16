@@ -1803,3 +1803,47 @@ func TestClosedPathMarkerOrientationUsesFollowingArcTangent(t *testing.T) {
 	}
 }
 
+// L436 — rotated elliptical arcs and the large-arc flag must affect the
+// analytic endpoint derivatives, independently of curve tessellation.
+func TestRotatedEllipticalArcMarkerTangentsRespectArcParameters(t *testing.T) {
+	start, end := pathPoint{1, 2}, pathPoint{19, 13}
+	type result struct { out, in pathPoint }
+	cases := []struct {
+		name string
+		rotation float64
+		largeArc, sweep bool
+	}{
+		{name: "rotated small sweep", rotation: 37, largeArc: false, sweep: true},
+		{name: "rotated large sweep", rotation: 37, largeArc: true, sweep: true},
+		{name: "rotated reverse sweep", rotation: 37, largeArc: false, sweep: false},
+		{name: "unrotated small sweep", rotation: 0, largeArc: false, sweep: true},
+	}
+	results := make([]result, len(cases))
+	for i, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			out, in := arcEndpointTangents(start, end, 16, 7, tc.rotation, tc.largeArc, tc.sweep)
+			for label, tangent := range map[string]pathPoint{"start": out, "end": in} {
+				if math.IsNaN(tangent.x) || math.IsNaN(tangent.y) ||
+					math.IsInf(tangent.x, 0) || math.IsInf(tangent.y, 0) ||
+					(tangent.x == 0 && tangent.y == 0) {
+					t.Fatalf("%s tangent is invalid: %#v", label, tangent)
+				}
+			}
+			results[i] = result{out: out, in: in}
+		})
+	}
+	cross := func(a, b pathPoint) float64 { return a.x*b.y - a.y*b.x }
+	if math.Abs(cross(results[0].out, results[1].out)) < 1e-8 {
+		t.Errorf("small-arc and large-arc start tangents unexpectedly parallel: %#v / %#v",
+			results[0].out, results[1].out)
+	}
+	if math.Abs(cross(results[0].out, results[2].out)) < 1e-8 {
+		t.Errorf("opposite-sweep start tangents unexpectedly parallel: %#v / %#v",
+			results[0].out, results[2].out)
+	}
+	if math.Abs(cross(results[0].out, results[3].out)) < 1e-8 {
+		t.Errorf("rotated and unrotated start tangents unexpectedly parallel: %#v / %#v",
+			results[0].out, results[3].out)
+	}
+}
+
