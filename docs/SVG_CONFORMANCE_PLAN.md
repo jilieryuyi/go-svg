@@ -6007,3 +6007,22 @@ Extended the existing mixed-reference-depth fixture in `mask_test.go` so the dee
 5. Keep tests in `pattern_test.go` and reuse existing Marker/Mask fixtures where practical; do not create per-case files.
 
 Acceptance: contextual Pattern scopes cannot bypass the global reference-depth limit when local traversal maps are reset; failure never leaves a cached partial tile or leaked reference scope.
+
+
+### L631 progress — contextual Pattern honors caller-owned reference scopes
+
+Extended the existing `TestContextualPatternBuildDepthIsBounded` in `pattern_test.go` with two caller-scope cases. A contextual Pattern build is accepted when the render-wide counter has one slot remaining, and the caller's count is unchanged after the build and cache close. A build is rejected when caller-owned resource scopes already reach the shared limit, without publishing entries, reserving pixels, or changing the caller count. This specifically protects the contextual tile path, which creates fresh local use/clip maps and therefore relies on `activeReferenceScopes` to retain outer Marker/Mask/ClipPath/Filter scopes.
+
+The existing `TestPatternMarkerPaintRespectsHostClipPathAndMask` already covers Pattern paint inside Marker content under host ClipPath and Mask effects. The remaining L631 work is to extend this integration to nested Filter/`feImage` scopes and same-budget recovery, then validate with Go execution.
+
+**Status: source committed, not executed.** No production change was required.
+
+## Next phase — L632: contextual Pattern + Marker + Filter integration
+
+1. Extend the existing Marker-backed Pattern fixture (or add one grouped case in `pattern_test.go`) so a contextual Pattern is sampled from Marker content while the host path has a Filter with an internal `feImage` reference.
+2. Add a nested Filter/`feImage` inside Pattern tile content if it can be done without changing the expected paint semantics; otherwise assert the host Filter and Pattern scopes overlap.
+3. Assert visible Pattern paint and transparent tile gaps remain correct through Marker, host ClipPath/Mask, and Filter composition.
+4. Force a nested Filter/Pattern failure after scopes and temporary surfaces are acquired; verify `activeReferenceScopes`, Filter/Mask/ClipPath stacks, Pattern cache entries/build markers, and pixel reservations unwind.
+5. Repair the same parsed subtree and retry with the same budget. Keep cases in existing `pattern_test.go` or `marker_test.go`.
+
+Acceptance: contextual Pattern cache construction remains bounded and recoverable when Marker and Filter/`feImage` scopes overlap; no partial tile or stale resource scope survives failure.
