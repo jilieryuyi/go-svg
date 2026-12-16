@@ -17193,3 +17193,53 @@ func TestPatternDependencyDepthBoundary(t *testing.T) {
 		t.Fatal("negative dependency depth must be rejected")
 	}
 }
+
+
+func buildPatternUseDepthFixture(useFrames int) (*svgNode, map[string]*svgNode) {
+	root := &svgNode{name: "svg", attrs: map[string]string{}}
+	ids := make(map[string]*svgNode)
+	for i := 0; i < useFrames; i++ {
+		id := fmt.Sprintf("use-depth-%d", i)
+		var children []*svgNode
+		if i == useFrames-1 {
+			children = []*svgNode{{name: "rect", attrs: map[string]string{"width": "1", "height": "1", "fill": "red"}}}
+		} else {
+			children = []*svgNode{{name: "use", attrs: map[string]string{"href": fmt.Sprintf("#use-depth-%d", i+1)}}}
+		}
+		group := &svgNode{name: "g", attrs: map[string]string{"id": id}, children: children}
+		root.children = append(root.children, group)
+		ids[id] = group
+	}
+	deep := &svgNode{name: "pattern", attrs: map[string]string{
+		"id": "deep", "patternUnits": "userSpaceOnUse", "width": "1", "height": "1",
+	}, children: []*svgNode{{name: "use", attrs: map[string]string{"href": "#use-depth-0"}}}}
+	sibling := &svgNode{name: "pattern", attrs: map[string]string{
+		"id": "sibling", "patternUnits": "userSpaceOnUse", "width": "1", "height": "1",
+	}, children: []*svgNode{{name: "rect", attrs: map[string]string{"width": "1", "height": "1", "fill": "blue"}}}}
+	root.children = append(root.children, deep, sibling)
+	ids["deep"], ids["sibling"] = deep, sibling
+	return root, ids
+}
+
+func TestPatternUseDependencyDepthExactBoundaryAndOverflow(t *testing.T) {
+	for _, tc := range []struct {
+		name       string
+		useFrames  int
+		wantDeep   bool
+	}{
+		{name: "exact limit", useFrames: maxSVGReferenceDepth - 1, wantDeep: true},
+		{name: "one over limit", useFrames: maxSVGReferenceDepth, wantDeep: false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root, ids := buildPatternUseDepthFixture(tc.useFrames)
+			patterns, release := buildPatterns(root, nil, ids, &temporarySurfaceBudget{})
+			defer release()
+			if got := patterns["deep"] != nil; got != tc.wantDeep {
+				t.Fatalf("deep Pattern available = %v, want %v", got, tc.wantDeep)
+			}
+			if patterns["sibling"] == nil {
+				t.Fatal("depth-limited dependency traversal poisoned the independent sibling Pattern")
+			}
+		})
+	}
+}
