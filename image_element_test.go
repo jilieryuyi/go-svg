@@ -11,6 +11,7 @@ import (
 	"image/jpeg"
 	"image/png"
 	"math"
+	"net/url"
 	"strings"
 	"testing"
 )
@@ -886,6 +887,47 @@ func TestEmbeddedSVGImageRejectsNonCanonicalBase64(t *testing.T) {
 			if err == nil {
 				if release != nil { release() }
 				t.Fatalf("accepted non-canonical embedded image payload (image %T)", img)
+			}
+			if img != nil || release != nil {
+				t.Fatalf("rejected URI returned image=%T release=%v", img, release != nil)
+			}
+		})
+	}
+}
+
+
+// TestDrawSVGImageDecodesPercentEncodedDataURIPayload verifies RFC 2397
+// non-Base64 payload decoding without treating '+' as form-encoded whitespace.
+func TestDrawSVGImageDecodesPercentEncodedDataURIPayload(t *testing.T) {
+	uri := embeddedPNG(t)
+	encoded, err := base64.StdEncoding.DecodeString(strings.TrimPrefix(uri, "data:image/png;base64,"))
+	if err != nil {
+		t.Fatalf("decode fixture PNG: %v", err)
+	}
+	percentURI := "data:image/png," + url.PathEscape(string(encoded))
+	node := &svgNode{name: "image", attrs: map[string]string{
+		"href": percentURI, "width": "2", "height": "2",
+	}}
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	budget := &temporarySurfaceBudget{}
+	if err := drawSVGImage(dst, node, identity(), 1, budget); err != nil {
+		t.Fatalf("drawSVGImage() with percent-encoded data URI: %v", err)
+	}
+	got := color.NRGBAModel.Convert(dst.At(1, 1)).(color.NRGBA)
+	if got.R < 200 || got.G > 60 || got.B > 70 || got.A < 240 {
+		t.Fatalf("decoded pixel = %#v, want opaque red", got)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixel budget after render = %d, want 0", budget.usedPixels)
+	}
+}
+
+func TestDecodeEmbeddedSVGImageRejectsMalformedPercentEncoding(t *testing.T) {
+	for _, payload := range []string{"%", "%0", "%GG"} {
+		t.Run(payload, func(t *testing.T) {
+			img, release, err := decodeEmbeddedSVGImage("data:image/png,"+payload, &temporarySurfaceBudget{}, 2, 2)
+			if err == nil || !strings.Contains(err.Error(), "percent-encoding") {
+				t.Fatalf("decodeEmbeddedSVGImage() error = %v, want malformed percent-encoding error", err)
 			}
 			if img != nil || release != nil {
 				t.Fatalf("rejected URI returned image=%T release=%v", img, release != nil)
