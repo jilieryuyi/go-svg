@@ -4138,3 +4138,13 @@ Added a failure-path integration regression: a malformed transform in a Marker c
 - No new test file was introduced; production code was unchanged because this slice targets an existing deferred-unwind contract.
 
 **Status: test source committed, not executed.** Continue with equivalent ClipPath and Filter failure/retry cases in their existing test files. Local Go validation and independent renderer comparison remain pending.
+
+
+### L673 progress — ClipPath descendant failure cleanup and retry (2026-12-17)
+
+- Added a grouped regression in the existing `clip_test.go` that injects a non-finite transform into ClipPath geometry after isolated surfaces and the ClipPath reference scope have been acquired.
+- The test asserts the transform error and verifies ClipPath/use stacks, Mask/Filter stacks, and temporary pixel reservations return to zero.
+- It repairs the same parsed ClipPath child and retries with the same document and budget, verifying the target paints successfully.
+- No new test file was introduced; production code was unchanged because this slice verifies the existing deferred cleanup path.
+
+**Status: test source committed, not executed.** The Filter path already has nested failure/retry coverage in `filter_test.go`; next compare its assertions against these resource-wide invariants and add any missing caller-stack preservation case.
