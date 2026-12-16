@@ -484,3 +484,14 @@ These are authored regressions only; no runtime pass or global SVG coverage perc
 | Relative and repeated arc parameter groups | Regression added; unverified | Same test | Independent renderer comparison |
 
 These tests protect existing tokenizer behavior; they do not establish complete elliptical-arc conformance.
+
+
+## L416 — Negative elliptical-arc radii
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Negative rx uses absolute value | Implementation + regression added; unverified | A/a parser no longer rejects sign; TestSVGArcNegativeRadiiUseAbsoluteValues | Execute Go tests and renderer comparison |
+| Negative ry uses absolute value | Implementation + regression added; unverified | Same grouped test | Execute Go tests and renderer comparison |
+| Both radii negative | Implementation + regression added; unverified | Same grouped test | Execute Go tests and renderer comparison |
+
+Normative basis: SVG 1.1 Appendix F.6.2 and SVG 2 §9.5.1. This is a targeted arc-parameter correction, not complete Path conformance.
