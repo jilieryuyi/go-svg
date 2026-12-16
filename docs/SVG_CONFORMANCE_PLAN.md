@@ -3710,3 +3710,9 @@ Next: nested-use context-fill/context-stroke and inherited style.
 Added `TestNestedUseInheritsComputedPaintForContextFillAndContextStroke` in `nested_use_context_paint_inheritance_test.go`. An outer `<use>` supplies computed blue fill and red stroke; its referenced target is another `<use>`, which instantiates a symbol whose rectangle uses `context-fill` and `context-stroke`. Pixel assertions distinguish inherited context fill, context stroke, and transparent exterior.
 
 This is a targeted regression fixture, not full nested-use style conformance. It is committed but not executed; no production behavior change is claimed. Next audit the nearest-use context override rule, explicit inner-use paint overrides, paint-server references, and style properties beyond fill/stroke. Then execute the nested-use and context-paint suites.
+
+### L297 — nearest nested-use context paint override (2026-12-16)
+
+Extended `nested_use_context_paint_inheritance_test.go` with `TestNestedUseContextPaintUsesNearestExplicitUsePaint`. The inner referenced `<use>` explicitly sets green fill and yellow stroke while the outer `<use>` supplies blue/red. The symbol's `context-fill`/`context-stroke` paints are expected to resolve from the nearest inner use context.
+
+This fixture is authored but unexecuted. It tests the nearest-use override rule for solid colors only; inherited paint-server references, opacity, CSS cascade, and context frame transforms remain open. Next: audit and test paint-server context references and invalid/cyclic references through nested use.
