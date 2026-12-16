@@ -107,3 +107,41 @@ func TestParseSVGPaintReferenceFallbackGrammar(t *testing.T) {
 		})
 	}
 }
+
+func TestParseGradientReferencePercentEncodedFragments(t *testing.T) {
+	tests := []struct {
+		raw string
+		want string
+	}{
+		{raw: "url(#marker%2Dtip)", want: "marker-tip"},
+		{raw: "url(%23marker)", want: ""},
+		{raw: "url(#caf%C3%A9)", want: "café"},
+		{raw: "url(#a+b)", want: "a+b"},
+		{raw: "url(#bad%2)", want: ""},
+		{raw: "url(#bad%GG)", want: ""},
+		{raw: "url(#bad%C3%28)", want: ""},
+	}
+	for _, tt := range tests {
+		if got := parseGradientReference(tt.raw); got != tt.want {
+			t.Errorf("parseGradientReference(%q) = %q, want %q", tt.raw, got, tt.want)
+		}
+	}
+}
+
+func TestDecodeSVGFragmentIdentifier(t *testing.T) {
+	for _, tt := range []struct{ raw, want string; valid bool }{
+		{"space%20name", "space name", true},
+		{"plus+sign", "plus+sign", true},
+		{"percent%25", "percent%", true},
+		{"slash%2Fpart", "slash/part", true},
+		{"bad%", "", false},
+		{"bad%XZ", "", false},
+		{"bad%C0%AF", "", false},
+		{"", "", false},
+	} {
+		got, valid := decodeSVGFragmentIdentifier(tt.raw)
+		if got != tt.want || valid != tt.valid {
+			t.Errorf("decodeSVGFragmentIdentifier(%q) = (%q, %v), want (%q, %v)", tt.raw, got, valid, tt.want, tt.valid)
+		}
+	}
+}
