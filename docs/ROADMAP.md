@@ -5499,3 +5499,14 @@ Source audit confirms the current rendering order is implemented by wrapper recu
 Status: regression source committed directly to `main`; no Go test execution or independent-renderer comparison is claimed. No production behavior changed. L268 now has direct Filter composition fixtures for transformed Group, transformed `use`, Mask, and transformed ClipPath, plus existing nested SVG viewport clipping fixtures.
 
 Next L269: audit nested `use` instances whose referenced subtree contains nested SVG viewports and Filter targets, then add a single composed fixture combining transformed `use`, nested viewport, Filter, and ClipPath. After that, run focused/full Go tests and resolve any fixture failures before integrating reverse dependency bounds into temporary surface allocation.
+
+
+## SVG protocol increment — L269 `use` symbol viewport with nested SVG Filter and ClipPath
+
+Added `use_nested_svg_filter_clip_render_test.go` as a public-`Render` integration regression. A `use` instance instantiates a `symbol` with an explicit viewBox and non-default viewport dimensions; the symbol contains a nested `svg` viewport whose rectangle is replaced by an `feFlood` Filter and constrained by a user-space ClipPath. Pixel assertions check the scaled visible half, the clipped half, the viewport boundary, and the exterior of the use instance.
+
+Source audit of the `use` renderer confirms that symbol instances are converted to an SVG viewport using the `use` width/height, that x/y placement is composed into the instance matrix, and that nested SVG viewport dimensions are installed in the render-scoped viewport context while descendants are rendered. The new fixture exercises these mechanisms together with Filter and ClipPath wrappers; it does not assert that all SVG2 use-shadow-tree semantics are complete.
+
+Status: test source committed directly to `main`; Go execution and independent-renderer comparison remain pending. No production behavior or allocation strategy changed. L269 remains open pending additional use-reference cases (including transforms and inherited context), plus actual execution of the focused tests.
+
+Next: add transformed `use` and nested viewport variants with explicit pixel oracles, then audit referenced subtree style/context inheritance and reference cycles across nested SVG resources. Keep full-size Filter intermediate surfaces as the correctness baseline until these cases are executed and validated.
