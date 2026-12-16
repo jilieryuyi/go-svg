@@ -1300,3 +1300,43 @@ func TestImagePercentageLengthsUseActiveViewportForGeometryAndRaster(t *testing.
 		}
 	}
 }
+
+
+
+func TestImagePercentageLengthsUseNestedViewBoxViewport(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="24" viewBox="0 0 40 24">
+		<svg x="10" y="5" width="20" height="10" viewBox="0 0 10 10" preserveAspectRatio="none">
+			<image x="10%" y="20%" width="50%" height="50%"
+				preserveAspectRatio="none" href="` + embeddedPNG(t) + `"/>
+		</svg>
+	</svg>`)
+	root, err := parseSVG(bytes.NewReader(src))
+	if err != nil {
+		t.Fatalf("parseSVG() error = %v", err)
+	}
+	nested := root.children[0]
+	bounds, err := nodeGeometryBoundsWithViewport(nested.children[0], nil, make(map[string]bool), 10, 10, 16, 16)
+	if err != nil {
+		t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err)
+	}
+	if !bounds.valid || bounds.minX != 1 || bounds.minY != 2 || bounds.maxX != 6 || bounds.maxY != 7 {
+		t.Fatalf("nested viewBox image bounds = %#v, want [1,2]-[6,7]", bounds)
+	}
+
+	img, err := Render(src, Options{Width: 40, Height: 24})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for _, point := range [][2]int{{14, 10}, {20, 13}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.R < 200 || got.G > 60 || got.B > 70 || got.A < 240 {
+			t.Errorf("nested percentage image interior %v = %#v, want opaque image color", point, got)
+		}
+	}
+	for _, point := range [][2]int{{9, 10}, {23, 10}, {14, 15}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("nested percentage image exterior %v = %#v, want transparent", point, got)
+		}
+	}
+}
