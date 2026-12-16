@@ -136,3 +136,21 @@ After L43, continue the S0 clause inventory and close the existing unverified ac
 - Two sibling hosts supply distinct red/blue user-space Pattern strokes. Marker content passes `context-stroke` through two nested `<use>` references before painting a rectangle outline.
 - Disjoint pixel-region assertions require each Marker instance to retain its own host Pattern paint, complementing L520's context-fill Pattern case.
 - No new test file or production change. Local Go execution and independent browser/reference-renderer comparison remain pending; status is authored / unverified.
+
+
+### L522 — Nested SVG overflow value matrix (2026-12-16)
+
+- Added TestNestedSVGOverflowClippingValueMatrix to the existing engine_viewport_test.go; no new test file.
+- The table covers the nested viewport's initial behavior, explicit hidden, clip, scroll, and visible.
+- Each case uses a translated nested viewport, a non-zero viewBox origin, and content extending beyond the viewport. It asserts one interior pixel and one exterior pixel so the test distinguishes viewport clipping from viewBox mapping.
+- This is authored source-level coverage only. Local Go execution, full-suite/vet, and independent renderer comparison remain pending; no pass is claimed.
+
+## Next implementation plan — L523
+
+1. Extend the viewport matrix to symbol instances created by use, covering omitted and explicit width/height, preserveAspectRatio meet/slice/none, and overflow clipping at the symbol viewport boundary.
+2. Verify nested SVG clipping composition with ancestor clipPath, Mask, group opacity, and nested transforms; keep each cross-feature fixture in engine_viewport_test.go unless an existing owning module suite is more appropriate.
+3. Audit invalid, zero, negative, percentage, and very large viewport dimensions against SVG 1.1/SVG 2 rules; distinguish ignored invalid overrides from rendering-disabled zero extents.
+4. Add only cases that expose a missing normative behavior or a real implementation defect. Then update the clause inventory and continue S0 static-rendering feature enumeration.
+5. Run focused and full Go tests/vet when an executable Go environment is available; keep authored, executed, and reference-rendered evidence separate.
+
+L523 remains a planned slice; do not mark L43 complete until its viewport, symbol, marker, and acceptance checks have evidence.
