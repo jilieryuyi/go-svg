@@ -9839,3 +9839,40 @@ func TestArcMarkerTangentsAcrossMinorRadiusRepresentabilityThresholds(t *testing
 		})
 	}
 }
+
+
+// L506 — marker endpoint tangents must use the same log-corrected ellipse
+// radii as arc tessellation, even when the normalized minor chord is lost.
+func TestArcMarkerTangentsAfterLogDomainRadiusCorrection(t *testing.T) {
+	tests := []struct {
+		name string
+		xp, yp float64
+	}{
+		{name: "representable minor chord", xp: 1e160, yp: 2.5e-201},
+		{name: "zero minor chord", xp: 1e160, yp: 0},
+	}
+	const rx, ry = 1e-160, 1e-200
+	for _, tc := range tests {
+		for _, largeArc := range []bool{false, true} {
+			for _, sweep := range []bool{false, true} {
+				t.Run(fmt.Sprintf("%s/large=%v/sweep=%v", tc.name, largeArc, sweep), func(t *testing.T) {
+					start := pathPoint{x: -tc.xp, y: -tc.yp}
+					end := pathPoint{x: tc.xp, y: tc.yp}
+					gotStart, gotEnd := arcEndpointTangents(start, end, rx, ry, 0, largeArc, sweep)
+					for label, tangent := range map[string]pathPoint{"start": gotStart, "end": gotEnd} {
+						length := math.Hypot(tangent.x, tangent.y)
+						if length == 0 || math.IsNaN(length) || math.IsInf(length, 0) {
+							t.Errorf("%s tangent is not finite and nonzero: %#v", label, tangent)
+						}
+					}
+					if math.Abs(gotStart.x) > 1e-12 || math.Abs(gotEnd.x) > 1e-12 {
+						t.Errorf("major-axis aligned arc should have vertical endpoint tangents: start=%#v end=%#v", gotStart, gotEnd)
+					}
+					if math.Signbit(gotStart.y) == math.Signbit(gotEnd.y) {
+						t.Errorf("opposite endpoints should have opposite tangent directions: start=%#v end=%#v", gotStart, gotEnd)
+					}
+				})
+			}
+		}
+	}
+}
