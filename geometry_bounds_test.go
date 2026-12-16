@@ -1,6 +1,8 @@
 package svg2image
 
 import (
+	"bytes"
+	"errors"
 	"math"
 	"testing"
 )
