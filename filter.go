@@ -1549,16 +1549,24 @@ func filterPrimitiveInputRegion(primitive *svgNode, current image.Rectangle, fil
 		}
 		inputs = append(inputs, name)
 	}
-	addInput(primitive.attrs["in"])
-	// Only these primitives consume in2. Do not let an irrelevant in2
-	// attribute on a single-input primitive widen its default subregion.
+	// Only these primitives consume in2. Resolve omitted slots exactly like
+	// svgFilterDependencyPlan: in defaults to CURRENT, while in2 defaults to
+	// SourceGraphic. Treating both omissions as CURRENT gives incorrect
+	// inferred primitive subregions for mixed named/built-in input pairs.
 	twoInput := primitive.name == "feBlend" || primitive.name == "feComposite" || primitive.name == "feDisplacementMap"
 	if twoInput {
-		addInput(primitive.attrs["in2"])
-		// An omitted in defaults to the current previous-primitive result.
-		if strings.TrimSpace(primitive.attrs["in"]) == "" || strings.TrimSpace(primitive.attrs["in2"]) == "" {
+		if strings.TrimSpace(primitive.attrs["in"]) == "" {
 			inputs = append(inputs, "CURRENT")
+		} else {
+			addInput(primitive.attrs["in"])
 		}
+		if strings.TrimSpace(primitive.attrs["in2"]) == "" {
+			inputs = append(inputs, "SourceGraphic")
+		} else {
+			addInput(primitive.attrs["in2"])
+		}
+	} else {
+		addInput(primitive.attrs["in"])
 	}
 	if primitive.name == "feMerge" {
 		inputs = inputs[:0]
