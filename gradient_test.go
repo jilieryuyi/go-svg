@@ -1465,3 +1465,75 @@ func TestNestedGradientTransformHrefInheritanceRendersLikeOuterTemplate(t *testi
 		t.Fatal("nested gradient template lost or changed inherited gradientTransform")
 	}
 }
+
+// L359: SVG 2 descriptive children do not count as paint-server child content,
+// so a gradient containing only title/desc/metadata inherits template stops.
+func TestGradientHrefInheritsStopsWithOnlyDescriptiveChildren(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg">
+		<defs>
+			<linearGradient id="base">
+				<stop stop-color="red"/><stop offset="1" stop-color="blue"/>
+			</linearGradient>
+			<linearGradient id="title-only" href="#base"><title>Accessible label</title></linearGradient>
+			<linearGradient id="descriptive-only" href="#base">
+				<desc>Gradient description</desc><metadata>source metadata</metadata>
+			</linearGradient>
+		</defs>
+	</svg>`))
+	if err != nil { t.Fatal(err) }
+	gradients := parseGradients(root)
+	for _, id := range []string{"title-only","descriptive-only"} {
+		g := gradients[id]
+		if g == nil || len(g.stops)!=2 {
+			t.Fatalf("%s should inherit both template stops despite descriptive children: %#v",id,g)
+		}
+		if g.stops[0].col.R != 255 || g.stops[1].col.B != 255 {
+			t.Fatalf("%s inherited unexpected stop colors: %#v",id,g.stops)
+		}
+	}
+}
+
+// L359: a non-descriptive child makes the current gradient's child content
+// authoritative; it must not silently inherit template stops just because
+// that child is not itself a stop.
+func TestGradientHrefDoesNotInheritStopsWhenNonDescriptiveChildExists(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg">
+		<defs>
+			<linearGradient id="base">
+				<stop stop-color="red"/><stop offset="1" stop-color="blue"/>
+			</linearGradient>
+			<linearGradient id="has-animation" href="#base">
+				<animate attributeName="x2" from="0%" to="100%"/>
+			</linearGradient>
+		</defs>
+	</svg>`))
+	if err != nil { t.Fatal(err) }
+	g := parseGradients(root)["has-animation"]
+	if g == nil { t.Fatal("gradient with non-descriptive child should remain defined") }
+	if len(g.stops)!=0 {
+		t.Fatalf("non-descriptive child should suppress template stop cloning, got %#v",g.stops)
+	}
+}
+
+// L359: descriptive children do not suppress local stop content, and local
+// stops replace the referenced template's stop list.
+func TestGradientHrefLocalStopsReplaceTemplateAlongsideDescriptiveChildren(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg">
+		<defs>
+			<linearGradient id="base">
+				<stop stop-color="red"/><stop offset="1" stop-color="blue"/>
+			</linearGradient>
+			<linearGradient id="derived" href="#base">
+				<title>Local gradient</title><stop stop-color="lime"/>
+			</linearGradient>
+		</defs>
+	</svg>`))
+	if err != nil { t.Fatal(err) }
+	g := parseGradients(root)["derived"]
+	if g == nil || len(g.stops)!=1 {
+		t.Fatalf("local stop should replace template stops: %#v",g)
+	}
+	if g.stops[0].col.G < 240 || g.stops[0].col.R > 10 {
+		t.Fatalf("derived gradient did not retain its own lime stop: %#v",g.stops[0].col)
+	}
+}
