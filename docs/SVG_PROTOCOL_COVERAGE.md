@@ -2281,3 +2281,10 @@ The cases cover fallback application for unresolved references only. They do not
 Extended quoted CSS URL string parsing to consume escaped LF, CR, CRLF, and form-feed line continuations without adding characters to the target. Hexadecimal escapes now consume CRLF as one optional whitespace terminator, matching CSS newline tokenization. Added parser regressions for quoted LF/CRLF continuations and a hexadecimal escape followed by CRLF.
 
 These changes refine CSS Syntax token handling; they do not constitute a complete CSS tokenizer or URL Standard implementation. Runtime test execution and independent browser comparison remain pending.
+
+
+### SVG 2 paint fallback grammar boundaries (2026-12-16)
+
+Added parser regressions for omitted fallback, `none`, `currentColor`, hexadecimal colors, CSS-wide keywords used incorrectly as URL fallback tokens, multiple fallback tokens, and trailing `!important` text. The tests also distinguish whitespace-only omitted fallback from an invalid fallback token. Added a public-render regression asserting that an unresolved paint-server URL with explicit `none` fallback produces no paint (transparent output).
+
+These are focused grammar and rendering cases, not a complete CSS cascade or SVG 2 paint grammar conformance claim. The Go tests have not been executed locally; independent renderer comparison remains pending.
