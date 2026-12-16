@@ -2451,3 +2451,57 @@ func TestCoincidentEndpointArcMarkersRenderLikeMoveOnlyPath(t *testing.T) {
 		t.Fatal("coincident-endpoint arc changed the start/end Marker output from a move-only path")
 	}
 }
+
+// L451 — zero-radius arcs embedded between segments retain the line vertex Marker.
+func TestZeroRadiusArcMidMarkerMatchesEquivalentLineVertices(t *testing.T) {
+	render := func(pathData string) []byte {
+		t.Helper()
+		src := []byte(fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="36" viewBox="0 0 48 36">
+			<defs>
+				<marker id="mid" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8"
+					viewBox="0 0 8 8" refX="4" refY="4" orient="auto">
+					<path d="M0 0 L8 4 L0 8 Z" fill="red"/>
+				</marker>
+			</defs>
+			<path d="%s" fill="none" stroke="none" marker-mid="url(#mid)"/>
+		</svg>`, pathData))
+		img, err := Render(src, Options{Width: 48, Height: 36})
+		if err != nil {
+			t.Fatalf("Render(path=%q): %v", pathData, err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+
+	withArc := render("M8 18 L16 18 A0 0 35 1 0 24 18 L32 18")
+	asLines := render("M8 18 L16 18 L24 18 L32 18")
+	if !bytes.Equal(withArc, asLines) {
+		t.Fatal("zero-radius arc embedded in a path changed Marker-mid placement from equivalent line vertices")
+	}
+}
+
+// L451 — a coincident-endpoint arc adds no intermediate Marker vertex.
+func TestCoincidentEndpointArcDoesNotAddMidMarkerVertex(t *testing.T) {
+	render := func(pathData string) []byte {
+		t.Helper()
+		src := []byte(fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="36" viewBox="0 0 48 36">
+			<defs>
+				<marker id="mid" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8"
+					viewBox="0 0 8 8" refX="4" refY="4" orient="auto">
+					<path d="M0 0 L8 4 L0 8 Z" fill="red"/>
+				</marker>
+			</defs>
+			<path d="%s" fill="none" stroke="none" marker-mid="url(#mid)"/>
+		</svg>`, pathData))
+		img, err := Render(src, Options{Width: 48, Height: 36})
+		if err != nil {
+			t.Fatalf("Render(path=%q): %v", pathData, err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+
+	withDegenerateArc := render("M8 18 L16 18 A14 9 35 1 0 16 18 L32 18")
+	withoutArc := render("M8 18 L16 18 L32 18")
+	if !bytes.Equal(withDegenerateArc, withoutArc) {
+		t.Fatal("coincident-endpoint arc added or changed a Marker-mid vertex")
+	}
+}
