@@ -2631,3 +2631,8 @@ L384 follow-up: implemented the CSS attribute selector matcher used by presence 
 ### L385 — attribute selector case flags and selector syntax validation (2026-12-16)
 
 Added CSS attribute selector `i` and `s` flags. The `i` flag applies ASCII case-insensitive matching; `s` explicitly preserves case-sensitive matching, which is also the default. Attribute parsing now validates unsupported flags and duplicate flag tokens. Hardened selector combinator parsing to reject leading, trailing, and repeated combinators while preserving valid descendant, child, adjacent-sibling, and general-sibling forms. Added grouped regressions in the existing `color_test.go`. Runtime validation remains outstanding.
+
+
+### L386 — CSS escaped selector identifiers (2026-12-16)
+
+Added CSS identifier escape consumption and decoding for simple escapes and one-to-six-digit hexadecimal escapes, including the optional whitespace terminator. Escaped identifiers are decoded before matching ID, class, and element type selectors; the selector scanner preserves escaped whitespace and escaped combinator characters as part of the identifier. Added grouped regression coverage in `color_test.go` for punctuation, whitespace, hexadecimal Unicode escapes, type names, and escaped-selector specificity. CSS string escapes inside attribute values and complete CSS tokenization remain future work. Runtime validation remains outstanding.
