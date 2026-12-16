@@ -3744,4 +3744,12 @@ Status: **Implemented — unverified**. The stage adds conformance tests only; n
 
 Planned work: exercise transform attribute composition through nested SVG groups and graphics elements, not only parser matrices. Compare nested parent/child transform attributes with an equivalent flattened transform on the rendered geometry. Include rotation about a center, non-uniform scale with skew, and translation order; verify transformed bounds and pixel output remain equivalent. Add malformed child transforms to ensure errors do not leak partially transformed output. Reuse existing transform/renderer tests and avoid new test files.
 
-Status: **Planned**. L518 transform numeric grammar regressions are committed but unverified.
+L519 adds an end-to-end render equivalence fixture: a multi-level group transform chain combining translation, centered rotation, non-uniform scale, skew, and a nested translation is compared pixel-for-pixel with the same ordered transform list flattened onto one group. It also asserts malformed nested child transforms return ErrUnsupportedTransform without a partial image.
+
+Status: **Implemented — unverified**. No production change was made. gofmt, focused render tests, full Go suite, go vet, and independent SVG renderer comparison remain outstanding.
+
+## SVG transform inheritance and nested viewport interaction — L520
+
+Planned work: test transform composition when nested graphics groups contain nested SVG viewports with viewBox and preserveAspectRatio. Compare nested viewport transforms against explicitly composed matrices for meet, slice, and none, including non-zero viewBox origins. Verify clipping occurs in the correct viewport coordinate space after parent and child transforms, and that siblings remain unaffected. Reuse nested_test.go and existing viewport tests.
+
+Status: **Planned**. L519 nested-vs-flattened transform rendering regressions are committed but unverified.
