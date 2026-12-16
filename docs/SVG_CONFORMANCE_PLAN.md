@@ -3828,3 +3828,8 @@ Four whole-image parity regressions were added for mixed per-hop overrides, inhe
 ### L315 — Pattern href fallback and failure boundaries (2026-12-16)
 
 Four whole-image regressions cover missing local targets, self-reference, legacy xlink:href fallback when href is absent, and explicit empty href precedence over xlink:href. The mutual-reference cycle regression remains tracked under L311. These cases are authored but not executed; the resolver's href-presence branch was inspected, not experimentally validated.
+
+
+### L316 — Pattern geometry boundaries (2026-12-16)
+
+Reference basis: SVG 2 paint servers, Pattern attributes, and object bounding box units. Test equivalence of objectBoundingBox percentage and fractional geometry, allow negative offsets, disable zero-sized tiles, and reject negative dimensions. The new tests are authored but unexecuted. Next inspect viewport percentages and nested viewBox coordinate transforms.
