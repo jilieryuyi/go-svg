@@ -199,3 +199,37 @@ func TestSVGFilterFeImageRejectsMalformedFragmentEscapes(t *testing.T) {
 		})
 	}
 }
+
+func TestSVGFilterFeImageXLinkHrefSupportsAlternateNamespacePrefix(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:legacy="http://www.w3.org/1999/xlink" width="8" height="8">
+		<defs>
+			<g id="target"><rect width="8" height="8" fill="teal"/></g>
+			<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="8" primitiveUnits="userSpaceOnUse">
+				<feImage legacy:href="#target" x="0" y="0" width="8" height="8" preserveAspectRatio="none"/>
+			</filter>
+		</defs>
+		<rect width="8" height="8" fill="none" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 8})
+	if err != nil {
+		t.Fatalf("feImage with an alternate XLink namespace prefix should render: %v", err)
+	}
+	if got := img.RGBAAt(4, 4); got.G < 100 || got.B < 100 || got.A < 240 {
+		t.Fatalf("alternate-prefix XLink target pixel = %#v, want opaque teal", got)
+	}
+}
+
+func TestSVGFilterFeImagePresentEmptyHrefDoesNotUseXLinkFallback(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="8" height="8">
+		<defs>
+			<g id="fallback"><rect width="8" height="8" fill="red"/></g>
+			<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="8" primitiveUnits="userSpaceOnUse">
+				<feImage href="" xlink:href="#fallback" x="0" y="0" width="8" height="8"/>
+			</filter>
+		</defs>
+		<rect width="8" height="8" fill="none" filter="url(#f)"/>
+	</svg>`)
+	if _, err := Render(src, Options{Width: 8, Height: 8}); err == nil {
+		t.Fatal("a present empty SVG 2 href must not silently fall back to xlink:href")
+	}
+}
