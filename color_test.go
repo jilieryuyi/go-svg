@@ -1781,3 +1781,62 @@ func TestCSSNamespaceResolutionInsideFunctionalSelectorLists(t *testing.T) {
 		t.Error(":is() matched an element outside its valid namespace selector members")
 	}
 }
+
+
+func TestCSSLangInheritanceAcrossForeignNamespaceBoundaries(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" xmlns:f="urn:foreign" xml:lang="en">
+		<style>
+			s|rect:lang(en) { fill: red }
+			s|rect:lang(fr) { stroke: blue }
+			s|rect:lang(ja) { opacity: 0.5 }
+			*|widget:lang(ja) { color: green }
+			s|rect:lang(eng) { visibility: hidden }
+			s|rect[xml|lang=""] { display: none }
+		</style>
+		<rect id="root-language"/>
+		<f:container lang="fr">
+			<rect id="foreign-parent-language"/>
+			<f:widget lang="de" xml:lang="ja">
+				<rect id="xml-language-precedence"/>
+			</f:widget>
+			<rect id="empty-xml-language" lang="fr" xml:lang=""/>
+			<f:widget lang="eng"><rect id="language-boundary"/></f:widget>
+		</f:container>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(source))
+	if err != nil {
+		t.Fatalf("parseSVG() error = %v", err)
+	}
+	rootRect := root.children[1]
+	container := root.children[2]
+	foreignRect := container.children[0]
+	widget := container.children[1]
+	xmlLanguageRect := widget.children[0]
+	emptyLanguageRect := container.children[2]
+	boundaryRect := container.children[3].children[0]
+
+	if got, ok := styleProperty(rootRect, "fill"); !ok || got != "red" {
+		t.Errorf("root xml:lang inheritance fill = %q, %v; want red", got, ok)
+	}
+	if got, ok := styleProperty(foreignRect, "stroke"); !ok || got != "blue" {
+		t.Errorf("language inherited through foreign namespace parent stroke = %q, %v; want blue", got, ok)
+	}
+	if got, ok := styleProperty(widget, "color"); !ok || got != "green" {
+		t.Errorf("same-element xml:lang precedence on foreign element color = %q, %v; want green", got, ok)
+	}
+	if got, ok := styleProperty(xmlLanguageRect, "opacity"); !ok || got != "0.5" {
+		t.Errorf("xml:lang inheritance into SVG descendant of foreign element opacity = %q, %v; want 0.5", got, ok)
+	}
+	if _, ok := styleProperty(xmlLanguageRect, "visibility"); ok {
+		t.Error("language prefix en incorrectly matched the unrelated tag ja")
+	}
+	if got, ok := styleProperty(emptyLanguageRect, "display"); !ok || got != "none" {
+		t.Errorf("empty xml:lang attribute selector display = %q, %v; want none", got, ok)
+	}
+	if _, ok := styleProperty(emptyLanguageRect, "stroke"); ok {
+		t.Error("empty xml:lang should stop inheritance from ancestor lang=fr")
+	}
+	if _, ok := styleProperty(boundaryRect, "visibility"); ok {
+		t.Error("language range en incorrectly matched language tag eng")
+	}
+}
