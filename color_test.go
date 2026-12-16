@@ -1014,3 +1014,26 @@ func TestCSSNthOfClauseWhitespace(t *testing.T) {
   if !ok||!hasOf||formula==""||selector==""{t.Errorf("splitCSSNthOfClause(%q)=(%q,%q,%v,%v)",raw,formula,selector,hasOf,ok)}
  }
 }
+
+
+func TestSVGStylesheetAttributeSelectorCaseFlags(t *testing.T) {
+ root,err:=parseSVG(strings.NewReader("<svg xmlns=\"http://www.w3.org/2000/svg\"><style>[data-a=\"mixed\" i] { fill: red } [data-b=\"Mixed\" s] { stroke: blue } [data-c=VALUE I] { opacity: 0.5 } [data-a=\"mixed\" s] { color: green }</style><rect data-a=\"MiXeD\" data-b=\"Mixed\" data-c=\"value\"/></svg>"))
+ if err!=nil{t.Fatal(err)}
+ n:=root.children[1]
+ for property,want:=range map[string]string{"fill":"red","stroke":"blue","opacity":"0.5"}{if got,ok:=styleProperty(n,property);!ok||got!=want{t.Errorf("%s = %q, %v; want %q",property,got,ok,want)}}
+ if _,ok:=styleProperty(n,"color");ok{t.Error("case-sensitive selector unexpectedly matched different case")}
+}
+func TestCSSAttributeSelectorFlagParsing(t *testing.T) {
+ cases:=[]struct{selector,name,op,value,flag string;valid bool}{
+  {"[data-x=\"A B\" i]","data-x","=","A B","i",true},
+  {"[data-x=Value S]","data-x","=","Value","s",true},
+  {"[data-x=value q]","","","","",false},
+  {"[data-x=\"value\" i s]","","","","",false},
+  {"[data-x]","data-x","","","",true},
+ }
+ for _,tc:=range cases{name,op,value,flag,ok:=parseCSSAttributeFlags(tc.selector);if ok!=tc.valid||ok&&(name!=tc.name||op!=tc.op||value!=tc.value||flag!=tc.flag){t.Errorf("parseCSSAttributeFlags(%q)=(%q,%q,%q,%q,%v)",tc.selector,name,op,value,flag,ok)}}
+}
+func TestCSSSelectorRejectsMalformedCombinators(t *testing.T) {
+ for _,selector:=range []string{"rect >","rect + + circle","rect ~ > path","> rect","rect >> path"}{if _,ok:=parseCSSSelector(selector);ok{t.Errorf("parseCSSSelector(%q) unexpectedly succeeded",selector)}}
+ for _,selector:=range []string{"rect > circle","rect + circle","g rect","rect~path"}{if _,ok:=parseCSSSelector(selector);!ok{t.Errorf("parseCSSSelector(%q) unexpectedly failed",selector)}}
+}
