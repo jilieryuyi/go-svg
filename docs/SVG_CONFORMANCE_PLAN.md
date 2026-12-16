@@ -4207,3 +4207,14 @@ Extended the existing gradient regression suite to cover alpha-bearing stop-colo
 Four grouped regression functions were added to gradient_test.go; no new test file and no production code change. Tests are committed on main but have not been executed. The repository workflow is configured for pushes to main, but the commit-specific workflow lookup returned no runs. Do not infer a pass. gofmt, focused/full tests, vet, and independent renderer comparison remain outstanding.
 
 Next L226: audit stop-color modern color functions and color-space conversion (color(srgb-linear ...), display-p3, lab/oklab where parser supports them), plus out-of-gamut/clamping behavior before 8-bit output. Define a supported SVG color syntax matrix and keep all tests grouped in gradient_test.go.
+
+
+### L226 — CSS color() stop colors and sRGB gamut conversion (2026-12-16)
+
+Audited the existing parseColor path for stop-color. It accepts CSS Color 4 color() spaces including srgb, srgb-linear, display-p3, display-p3-linear, A98 RGB, Rec.2020, ProPhoto RGB, and XYZ variants; Lab/LCH and OKLab/OKLCH are handled by the shared color parser. Values are converted to encoded sRGB and passed through the existing OKLCH gamut mapper before being stored in the renderer's 8-bit NRGBA stop representation.
+
+Added two grouped regressions to gradient_test.go: encoded sRGB gray versus linear-sRGB gray conversion (128 versus 188), and Display-P3 red mapped into the sRGB output gamut. No production code change and no new test file.
+
+Status: tests committed on main but not executed. The 8-bit NRGBA stop representation necessarily quantizes wide-gamut/high-precision input before linearRGB interpolation; preserving extended-range precision is a separate architectural task. gofmt, focused/full Go tests, vet, and independent renderer comparison remain outstanding.
+
+Next L227: audit stop-color system/currentColor and contextual paint keywords, CSS Color 4 Lab/LCH/OKLab/OKLCH and HWB gradient stop vectors, plus gamut-boundary behavior for near-neutral and highly chromatic colors. Confirm which are normative CSS color syntaxes available to SVG 2 presentation properties versus implementation extensions. Keep all tests grouped in gradient_test.go.
