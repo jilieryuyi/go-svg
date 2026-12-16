@@ -9257,3 +9257,15 @@ The radius rules follow SVG 2 Geometry Properties and Basic Shapes. See https://
 Specification references: https://www.w3.org/TR/SVG/geometry.html and https://www.w3.org/TR/SVG/shapes.html.
 
 **Status: implementation, regression test, and roadmap committed — not executed.** No local Go tests, gofmt, vet, or external renderer comparison have been run. L641 remains open.
+
+
+### L641 follow-up — SVG 2 Circle geometry properties (2026-12-17)
+
+- Circle rendering and viewport-aware geometry bounds now resolve `cx` and `cy` through the CSS geometry-property cascade, so stylesheet/inline declarations override presentation attributes.
+- Circle `r` is resolved through the same cascade and its percentage basis is the normalized diagonal of the current viewport: `sqrt(width² + height²) / sqrt(2)`.
+- Negative or invalid `r` resolves to the initial used value zero; the circle is disabled without putting the document into an error state. The behavior is applied consistently in geometry bounds and raster rendering.
+- Added `TestCircleGeometryPropertiesUseCSSCascadeAndNormalizedDiagonal` to the existing `engine_viewport_test.go`. It covers CSS overrides for cx/cy/r, normalized-diagonal percentage sizing, and negative radius via both presentation attribute and CSS declaration, including rendered pixels and bounds.
+
+Specification references: https://www.w3.org/TR/SVG2/geometry.html and https://www.w3.org/TR/SVG2/shapes.html.
+
+**Status: implementation, regression test, and roadmap committed — not executed.** No local Go tests, gofmt, vet, or external renderer comparison have been run. L641 remains open.
