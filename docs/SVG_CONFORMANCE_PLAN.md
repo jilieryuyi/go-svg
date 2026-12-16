@@ -4368,3 +4368,9 @@ Next L393: declaration tokenizer boundaries for quoted strings, nested functions
 Improved malformed delimiter recovery and added grouped coverage for quoted separators, nested function separators, escaped property identifiers, custom-property strings containing !important, and valid declarations after malformed ones. No new test file was added.
 
 Next L394: bounded :dir(ltr)/:dir(rtl) matching using explicit inherited dir attributes only; dir=auto remains unresolved without text-direction analysis.
+
+### L394 — CSS :dir() (2026-12-16)
+
+Implemented :dir(ltr)/:dir(rtl) using explicit inherited dir attributes only. Nearest override wins; dir=auto and invalid values remain unresolved rather than guessed. Added grouped tests for inheritance, override, validation, and specificity.
+
+Next L395: validate functional pseudo-class selector lists and nested specificity/error handling.
