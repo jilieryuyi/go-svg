@@ -7441,3 +7441,15 @@ Keep Marker rendering regressions grouped in marker_test.go.
 - Keep each fixture small and deterministic; do not create another test file.
 
 Status: added four Render-level regressions to the existing marker_test.go, plus shared fixture/pixel-count helpers. Coverage now compares strokeWidth marker footprint at stroke widths 1 and 4, verifies userSpaceOnUse footprint is invariant to stroke width, exercises non-scaling-stroke under scale(2 1), and compares hidden versus visible marker overflow. Changes are committed. Tests have not been executed in this workflow, so pixel expectations remain unverified. Next: run focused Go tests where execution is available; then tighten any failing fixture expectations and add marker viewBox/refX/refY viewport clipping combinations.
+
+
+## 2026-12-16 — L478 Marker viewBox and nested transform conformance
+
+Keep all Marker render tests in marker_test.go; reuse existing fixtures rather than duplicating already-covered basics.
+
+- Extend Marker viewBox mapping coverage with preserveAspectRatio meet/slice alignment and non-zero viewBox origins.
+- Verify refX/refY are applied in the viewBox coordinate system after aspect-ratio mapping.
+- Add Path + Marker integration cases under nested translate/scale transforms, including viewport clipping boundaries.
+- Add multi-subpath start/mid/end placement equivalence checks only where existing tests do not already cover the case.
+
+Status: planned after reviewing the consolidated marker suite. Existing tests already cover basic viewBox clipping, viewBox-space reference coordinates, percentage viewport dimensions, and many multi-subpath/smooth-tangent cases; L478 focuses on missing combinations rather than duplicating them. Tests have not been executed in this workflow.
