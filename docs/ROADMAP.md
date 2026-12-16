@@ -8578,3 +8578,8 @@ L586 progress (2026-12-16): added `TestSVGFilterGaussianEdgeModesOnePixelAxisMat
 ## 2026-12-16 — SVG conformance L522
 
 The active viewport/overflow audit remains open. Added a consolidated table-driven regression in engine_viewport_test.go for nested SVG initial overflow, hidden, clip, scroll, and visible, with a translated viewport and non-zero viewBox origin. The fixture is source-authored only; local execution and independent renderer comparison remain outstanding. The next slice (L523) covers symbol viewport clipping through use and viewport/clip/mask/opacity composition. Continue directly on main, preserve the single-file-per-module test grouping, and do not claim a global SVG percentage until S0 defines its clause denominator and static-rendering exclusions.
+
+
+## 2026-12-16 — SVG conformance L523
+
+Added a consolidated symbol/use viewport regression to the existing use_test.go. It compares direct nested SVG and symbol instances across preserveAspectRatio meet/slice/none and checks overflow hidden/visible/clip/scroll, including pixels outside the viewport. Runtime and independent reference-renderer validation remain pending. L524 will focus on symbol viewport dimension overrides and style/sibling isolation.
