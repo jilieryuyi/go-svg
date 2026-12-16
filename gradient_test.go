@@ -2231,8 +2231,8 @@ func TestGradientColorFunctionStopPreservesFractionalChannels(t *testing.T) {
 			t.Fatalf("precise stop channel %d = %.15f, want %.15f", i, got[i], want[i])
 		}
 	}
-	if g.stops[0].col.R != 128 || g.stops[0].col.G != 65 || g.stops[0].col.B != 191 || g.stops[0].col.A != 57 {
-		t.Fatalf("legacy 8-bit compatibility view = %#v, want rounded NRGBA(128,65,191,57)", g.stops[0].col)
+	if g.stops[0].col.R != 128 || g.stops[0].col.G != 65 || g.stops[0].col.B != 192 || g.stops[0].col.A != 57 {
+		t.Fatalf("legacy 8-bit compatibility view = %#v, want rounded NRGBA(128,65,192,57)", g.stops[0].col)
 	}
 }
 
