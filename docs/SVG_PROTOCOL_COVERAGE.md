@@ -4585,3 +4585,8 @@ SVG 2 presentation-attribute mapping audit (L701, 2026-12-17): corrected transfo
 
 
 SVG geometry absolute CSS length update (L702, 2026-12-17): extended `nestedSVGLengthWithFont` to resolve `in`, `cm`, `mm`, `q`, `pt`, `pc`, and `px` using the 96dpi CSS reference pixel. Added one grouped regression in `engine_viewport_test.go` for each unit and for geometry attributes/style declarations. Existing tests already cover ellipse `auto`/negative radii and negative circle radii; those were reviewed but not duplicated. Go tests and independent-renderer checks remain pending. This does not imply support for every CSS font-relative/viewport-relative unit or math function; L703 is planned to audit those remaining value grammars.
+
+
+
+
+SVG geometry invalid-dimension update (L703, 2026-12-17): negative rectangle width/height now suppress only the affected rectangle rather than aborting the entire SVG render. Added grouped rendering regressions confirming sibling geometry remains visible, and expanded the CSS absolute-length unit regression to include uppercase `Q`. Reviewed CSS Values and Units Level 4: font-relative units requiring actual glyph metrics/line-height and viewport units requiring both viewport axes remain explicitly unsupported pending context-aware resolution; no approximate em substitutions were introduced. CSS negative declaration parse-time fallback remains an open issue for L704. Go tests and browser comparison remain pending.
