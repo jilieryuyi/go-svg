@@ -4037,3 +4037,73 @@ func TestSVGPathHorizontalVerticalCommandsMatchExplicitLines(t *testing.T) {
 		})
 	}
 }
+
+
+// L515 — every arc flag pair has the same geometry in absolute and relative
+// form, including the exact endpoint and computed bounds.
+func TestSVGArcAbsoluteRelativeGeometryAcrossAllFlags(t *testing.T) {
+	for _, large := range []string{"0", "1"} {
+		for _, sweep := range []string{"0", "1"} {
+			t.Run("large="+large+"/sweep="+sweep, func(t *testing.T) {
+				absolute := "M7 11 A9 6 25 " + large + " " + sweep + " 19 18"
+				relative := "M7 11 a9 6 25 " + large + " " + sweep + " 12 7"
+				got, err := parsePath(absolute)
+				if err != nil {
+					t.Fatalf("parse absolute arc %q: %v", absolute, err)
+				}
+				want, err := parsePath(relative)
+				if err != nil {
+					t.Fatalf("parse relative arc %q: %v", relative, err)
+				}
+				if !reflect.DeepEqual(got, want) {
+					t.Fatalf("absolute arc geometry = %#v, relative arc geometry = %#v", got, want)
+				}
+				gotBounds, err := exactPathBounds(absolute)
+				if err != nil {
+					t.Fatalf("exactPathBounds(%q): %v", absolute, err)
+				}
+				wantBounds, err := exactPathBounds(relative)
+				if err != nil {
+					t.Fatalf("exactPathBounds(%q): %v", relative, err)
+				}
+				if gotBounds != wantBounds {
+					t.Fatalf("absolute arc bounds = %#v, relative arc bounds = %#v", gotBounds, wantBounds)
+				}
+			})
+		}
+	}
+}
+
+// L515 — smooth-curve reflection is retained only after the matching curve
+// family; intervening line or other-family commands reset its control point.
+func TestSVGPathSmoothCurveReflectionResetsAcrossCommandFamilies(t *testing.T) {
+	tests := []struct {
+		name, shorthand, explicit string
+	}{
+		{
+			name: "smooth cubic after line",
+			shorthand: "M0 0 C5 10 10 10 15 0 L20 0 S25 10 30 0",
+			explicit: "M0 0 C5 10 10 10 15 0 L20 0 C20 0 25 10 30 0",
+		},
+		{
+			name: "smooth cubic after quadratic",
+			shorthand: "M0 0 Q5 10 10 0 S15 10 20 0",
+			explicit: "M0 0 Q5 10 10 0 C10 0 15 10 20 0",
+		},
+		{
+			name: "smooth quadratic after line",
+			shorthand: "M0 0 Q5 10 10 0 L15 0 T20 0",
+			explicit: "M0 0 Q5 10 10 0 L15 0 Q15 0 20 0",
+		},
+		{
+			name: "smooth quadratic after cubic",
+			shorthand: "M0 0 C5 10 10 10 15 0 T25 0",
+			explicit: "M0 0 C5 10 10 10 15 0 Q15 0 25 0",
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			assertPathGeometryEqual(t, tc.shorthand, tc.explicit)
+		})
+	}
+}
