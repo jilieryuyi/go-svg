@@ -9144,3 +9144,14 @@ L639 added `TestUseGeometryDepthFailureUnwindsReferenceStackForShallowRetry` to 
 ## 2026-12-17 — L640 plan: transform order and viewport-aware geometry consolidation
 
 L640 will add a non-commuting nested transform case that verifies `<use>` placement, referenced-target transforms, and nested child transforms are composed in SVG order, comparing geometry bounds with rasterized output. Audit all production callers of `nodeGeometryBounds` and `nodeGeometryBoundsWithViewport`; replace legacy-path use where viewport context is required, but only when caller semantics are established. Add regression coverage for percentage dimensions and nested SVG viewport bounds where relevant. Keep tests in `use_test.go` and `reference_test.go`; do not create new test files.
+
+
+## 2026-12-17 — L639 depth cleanup and viewport-aware context bounds
+
+L639 added `TestUseGeometryDepthFailureUnwindsReferenceStackForShallowRetry` to `use_test.go`. It drives geometry resolution one reference beyond `maxSVGReferenceDepth`, checks `ErrDocumentTooComplex`, verifies the caller-owned stack is empty, and then successfully resolves a shallow target with the same stack. The audit also found a production caller in `<use>` context-paint setup that measured the referenced instance using legacy `nodeGeometryBounds`, bypassing active viewport dimensions and percentage geometry. `engine.go` now calls `nodeGeometryBoundsWithViewport` there, passing the parent viewport and computed font context. `TestUseSymbolContextPaintBoundsResolvePercentageGeometryInViewport` covers a symbol whose 100%-sized rectangle uses `context-fill` from a user-space Pattern, checking the resulting repeated stripe pixels and gaps.
+
+**Status: Implementation and regression committed — not executed.** No Go tests, gofmt, vet, or external renderer comparison have been run. L639 remains open for transform-order parity and review of other legacy geometry callers.
+
+## 2026-12-17 — L640 plan: transform order and remaining geometry callers
+
+L640 will add a non-commuting nested transform case comparing `<use>` geometry bounds with the rasterized occupied region. Audit the remaining legacy `nodeGeometryBounds` callers used by clipPath/mask objectBoundingBox calculations and determine whether viewport-aware measurement is required for their caller context; update only with a regression proving the semantics. Check transform composition order for referenced target transforms versus `<use>` x/y and outer transforms. Keep tests in `use_test.go` and `reference_test.go`, with no new test files.
