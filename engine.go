@@ -6614,10 +6614,8 @@ func computedPreserveAspectRatio(n *svgNode) (string, error) {
 func parsePreserveAspectRatio(raw string) (align, mode string, err error) {
 	align, mode = "xMidYMid", "meet"
 	fields := strings.Fields(raw)
-	if len(fields) == 0 { return align, mode, nil }
-	if fields[0] == "defer" {
-		fields = fields[1:]
-		if len(fields) == 0 { return "", "", errors.New("preserveAspectRatio defer requires an alignment") }
+	if len(fields) == 0 {
+		return align, mode, nil
 	}
 	if len(fields) < 1 || len(fields) > 2 {
 		return "", "", fmt.Errorf("invalid preserveAspectRatio value %q", raw)
