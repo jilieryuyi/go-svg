@@ -17,6 +17,7 @@ import (
 
 // Consolidated from filter_test.go
 // Consolidated from filter_test.go
+// Consolidated from filter_test.go
 func TestSVGFilterOffsetMovesSourceGraphic(t *testing.T) {
 	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12">
 		<defs><filter id="f"><feOffset dx="3" dy="2"/></filter></defs>
@@ -3938,5 +3939,292 @@ func TestConvolveMatrixNoneLeavesOutOfBoundsTapsTransparentIn2D(t *testing.T) {
 				t.Errorf("pixel at %v = %#v, want %#v", point, got, expected)
 			}
 		}
+	}
+}
+
+// Consolidated from filter_feimage_empty_href_precedence_render_test.go
+func TestSVGFilterFeImageEmptyHrefDoesNotRenderXLinkFallback(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="10" height="10" viewBox="0 0 10 10">
+		<defs>
+			<rect id="legacy-source" x="1" y="1" width="8" height="8" fill="#ff0000"/>
+			<filter id="imageFilter" filterUnits="userSpaceOnUse" x="0" y="0" width="10" height="10">
+				<feImage href="" xlink:href="#legacy-source" x="0" y="0" width="10" height="10" preserveAspectRatio="none"/>
+			</filter>
+		</defs>
+		<rect width="10" height="10" fill="#0000ff" filter="url(#imageFilter)"/>
+	</svg>`
+
+	img, err := Render([]byte(source), Options{Width: 10, Height: 10})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	got := color.NRGBAModel.Convert(img.At(4, 4)).(color.NRGBA)
+	if got.A != 0 {
+		t.Fatalf("feImage with present empty href rendered its XLink fallback: %#v, want transparent output", got)
+	}
+}
+
+// Consolidated from filter_morphology_default_operator_test.go
+func TestSVGFilterMorphologyDefaultsToErode(t *testing.T) {
+	render := func(operator string) []byte {
+		operatorAttribute := ""
+		if operator != "" {
+			operatorAttribute = ` operator="` + operator + `"`
+		}
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="5" height="3">
+			<defs>
+				<filter id="morph" x="0" y="0" width="5" height="3" filterUnits="userSpaceOnUse">
+					<feMorphology` + operatorAttribute + ` radius="1 1"/>
+				</filter>
+			</defs>
+			<rect x="1" y="0" width="3" height="3" fill="#4080c0" filter="url(#morph)"/>
+		</svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 5, 3
+		img, err := Render(src, opts)
+		if err != nil {
+			t.Fatalf("Render(operator=%q): %v", operator, err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+
+	implicit := render("")
+	explicit := render("erode")
+	if !bytes.Equal(implicit, explicit) {
+		t.Fatal("feMorphology without operator must behave like operator=\"erode\"")
+	}
+}
+
+// Consolidated from filter_display_none_result_propagation_render_test.go
+// A display:none primitive is absent from the filter primitive list: it must
+// neither replace the current result nor publish its result name. A later
+// unresolved reference consequently uses the preceding primitive result.
+func TestSVGFilterDisplayNoneDoesNotPublishNamedResult(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="3" height="3">
+		<defs><filter id="f" color-interpolation-filters="sRGB">
+			<feFlood flood-color="red" result="current"/>
+			<feFlood flood-color="blue" display="none" result="hidden"/>
+			<feMerge><feMergeNode in="hidden"/></feMerge>
+		</filter></defs>
+		<rect width="3" height="3" fill="lime" filter="url(#f)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 3, Height: 3})
+	if err != nil {
+		t.Fatalf("Render: %v", err)
+	}
+	got := img.RGBAAt(1, 1)
+	if got.R < 250 || got.G > 5 || got.B > 5 || got.A < 250 {
+		t.Fatalf("center pixel = %#v, want opaque red from preceding result", got)
+	}
+}
+
+// Consolidated from filter_convolve_wrap_2d_test.go
+func TestConvolveMatrixWrapsBothAxesWithNonZeroBounds(t *testing.T) {
+	bounds := image.Rect(-2, 5, 1, 7)
+	src := image.NewRGBA(bounds)
+	values := [][]uint8{
+		{10, 20, 30},
+		{40, 50, 60},
+	}
+	for y, row := range values {
+		for x, red := range row {
+			src.SetRGBA(bounds.Min.X+x, bounds.Min.Y+y, color.RGBA{R: red, A: 255})
+		}
+	}
+
+	dst := image.NewRGBA(bounds)
+	// target (1,1) makes the only non-zero kernel tap sample the
+	// upper-left diagonal neighbor. Wrap must apply independently to X and Y.
+	convolveMatrixRGBA(dst, src, []float64{1, 0, 0, 0}, 2, 2, 1, 0, 1, 1, "wrap", false)
+
+	want := [][]uint8{
+		{60, 40, 50},
+		{20, 30, 10},
+	}
+	for y, row := range want {
+		for x, red := range row {
+			point := image.Pt(bounds.Min.X+x, bounds.Min.Y+y)
+			got := dst.RGBAAt(point.X, point.Y)
+			expected := color.RGBA{R: red, A: 255}
+			if got != expected {
+				t.Errorf("pixel at %v = %#v, want %#v", point, got, expected)
+			}
+		}
+	}
+}
+
+// Consolidated from filter_convolve_preserve_alpha_render_test.go
+func TestSVGConvolveMatrixPreserveAlphaThroughFilterPipeline(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="3" height="1">
+		<defs>
+			<filter id="convolve" color-interpolation-filters="sRGB">
+				<feConvolveMatrix order="3 1" kernelMatrix="0.5 0.5 0"
+					targetX="1" targetY="0" preserveAlpha="true"
+					edgeMode="duplicate"/>
+			</filter>
+		</defs>
+		<g filter="url(#convolve)">
+			<rect x="0" y="0" width="1" height="1" fill="#ff0000"/>
+			<rect x="1" y="0" width="1" height="1" fill="#00ff00"/>
+			<rect x="2" y="0" width="1" height="1" fill="#0000ff"/>
+		</g>
+	</svg>`)
+
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 3, 1
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got := img.RGBAAt(1, 0)
+	want := [4]uint8{128, 128, 0, 255}
+	if got.R != want[0] || got.G != want[1] || got.B != want[2] || got.A != want[3] {
+		t.Fatalf("preserveAlpha filter pipeline center pixel = %#v, want RGBA%v", got, want)
+	}
+}
+
+// Consolidated from filter_convolve_duplicate_2d_test.go
+func TestConvolveMatrixDuplicateClampsBothAxesWithNonZeroBounds(t *testing.T) {
+	bounds := image.Rect(-3, 7, 0, 9)
+	src := image.NewRGBA(bounds)
+	values := [][]uint8{
+		{10, 20, 30},
+		{40, 50, 60},
+	}
+	for y, row := range values {
+		for x, red := range row {
+			src.SetRGBA(bounds.Min.X+x, bounds.Min.Y+y, color.RGBA{R: red, A: 255})
+		}
+	}
+
+	dst := image.NewRGBA(bounds)
+	// The bottom-right tap samples (x+1,y+1); duplicate clamps each
+	// coordinate independently at the right and bottom image edges.
+	convolveMatrixRGBA(dst, src, []float64{0, 0, 0, 1}, 2, 2, 1, 0, 0, 0, "duplicate", false)
+
+	want := [][]uint8{
+		{50, 60, 60},
+		{60, 60, 60},
+	}
+	for y, row := range want {
+		for x, red := range row {
+			point := image.Pt(bounds.Min.X+x, bounds.Min.Y+y)
+			got := dst.RGBAAt(point.X, point.Y)
+			expected := color.RGBA{R: red, A: 255}
+			if got != expected {
+				t.Errorf("pixel at %v = %#v, want %#v", point, got, expected)
+			}
+		}
+	}
+}
+
+// Consolidated from filter_gaussian_blur_primitive_region_render_test.go
+func TestSVGGaussianBlurClipsOutputToPrimitiveSubregion(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="7" height="7">
+		<defs>
+			<filter id="blur-subregion" filterUnits="userSpaceOnUse"
+				x="0" y="0" width="7" height="7" primitiveUnits="userSpaceOnUse">
+				<feGaussianBlur in="SourceGraphic" stdDeviation="1"
+					x="3" y="3" width="1" height="1"/>
+			</filter>
+		</defs>
+		<rect width="7" height="7" fill="red" filter="url(#blur-subregion)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 7, Height: 7})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for y := 0; y < 7; y++ {
+		for x := 0; x < 7; x++ {
+			got := img.RGBAAt(x, y)
+			if x == 3 && y == 3 {
+				if got.R == 0 || got.A == 0 {
+					t.Errorf("primitive-region pixel = %#v, want nontransparent blurred red", got)
+				}
+			} else if got.A != 0 {
+				t.Errorf("pixel outside blur primitive region at (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
+
+// Consolidated from filter_morphology_primitive_subregion_render_test.go
+func TestSVGFilterMorphologyDilationIsClippedByExplicitPrimitiveSubregion(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9">
+		<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="9" height="9"
+			primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+			<feMorphology operator="dilate" radius="2" x="4" y="4" width="1" height="1"/>
+		</filter></defs>
+		<rect x="4" y="4" width="1" height="1" fill="red" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 9, Height: 9})
+	if err != nil {
+		t.Fatalf("Render(): %v", err)
+	}
+
+	for y := 0; y < 9; y++ {
+		for x := 0; x < 9; x++ {
+			got := img.RGBAAt(x, y)
+			if x == 4 && y == 4 {
+				if got.R < 240 || got.A < 240 {
+					t.Fatalf("primitive-subregion pixel = %#v, want opaque red", got)
+				}
+			} else if got.A != 0 {
+				t.Fatalf("pixel (%d,%d) = %#v, want transparent outside the 1x1 primitive subregion", x, y, got)
+			}
+		}
+	}
+}
+
+// Consolidated from filter_convolve_adjacent_kernel_render_test.go
+func TestSVGConvolveMatrixRendersAdjacentSignedKernelNumbers(t *testing.T) {
+	render := func(kernel string) []byte {
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="3" height="1">
+			<defs><filter id="f"><feConvolveMatrix order="2 1" kernelMatrix="` + kernel + `" targetX="0" targetY="0" edgeMode="duplicate"/></filter></defs>
+			<g filter="url(#f)">
+				<rect width="1" height="1" fill="#808080"/>
+				<rect x="1" width="1" height="1" fill="#404040"/>
+				<rect x="2" width="1" height="1" fill="#202020"/>
+			</g>
+		</svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 3, 1
+		img, err := Render(src, opts)
+		if err != nil {
+			t.Fatalf("Render(kernelMatrix=%q): %v", kernel, err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+
+	adjacent := render("1-1")
+	separated := render("1 -1")
+	if !bytes.Equal(adjacent, separated) {
+		t.Fatalf("adjacent signed kernel values render differently: adjacent=%v separated=%v", adjacent, separated)
+	}
+}
+
+// Consolidated from filter_convolve_preserve_alpha_test.go
+func TestConvolveMatrixPreserveAlphaStillConvolvesColorChannels(t *testing.T) {
+	bounds := image.Rect(0, 0, 3, 1)
+	src := image.NewRGBA(bounds)
+	src.SetRGBA(0, 0, color.RGBA{R: 32, G: 16, B: 8, A: 64})
+	src.SetRGBA(1, 0, color.RGBA{R: 64, G: 32, B: 16, A: 128})
+	src.SetRGBA(2, 0, color.RGBA{R: 96, G: 48, B: 24, A: 192})
+
+	kernel := []float64{0.5, 0.5, 0}
+	preserved := image.NewRGBA(bounds)
+	convolveMatrixRGBA(preserved, src, kernel, 3, 1, 1, 0, 1, 0, "duplicate", true)
+
+	got := preserved.RGBAAt(1, 0)
+	if got != (color.RGBA{R: 48, G: 24, B: 12, A: 128}) {
+		t.Fatalf("preserveAlpha center pixel = %#v, want RGB convolution with original alpha", got)
+	}
+
+	convolved := image.NewRGBA(bounds)
+	convolveMatrixRGBA(convolved, src, kernel, 3, 1, 1, 0, 1, 0, "duplicate", false)
+	got = convolved.RGBAAt(1, 0)
+	if got != (color.RGBA{R: 48, G: 24, B: 12, A: 96}) {
+		t.Fatalf("ordinary convolution center pixel = %#v, want all four channels convolved", got)
 	}
 }
