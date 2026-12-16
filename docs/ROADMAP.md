@@ -8570,3 +8570,6 @@ L586 progress (2026-12-16): added `TestSVGFilterPrimitiveRequiredInputBoundsDrop
 
 
 L586 progress (2026-12-16): added `TestSVGFilterPrimitiveRequiredInputBoundsShearedLocalFootprints` to the existing `filter_test.go`. Its grouped cases cover fractional `feMorphology` radii, `feDisplacementMap` scale plus bilinear fringe, and fractional `feOffset` inverse translation under a sheared transform at negative coordinates. This is source-level regression coverage only; the full edge-extension matrix and runtime/reference validation remain open.
+
+
+L586 progress (2026-12-16): added `TestSVGFilterGaussianEdgeModesOnePixelAxisMatchSamplingAndBounds` to the existing `filter_test.go`. It exercises the two-pass Gaussian path on a one-pixel-wide source at a negative/non-zero origin for `none`, `duplicate`, `wrap`, and `mirror`, and checks reverse-bound behavior alongside sampled output. The wrapped case must conservatively request the full input region. This is source-level test coverage only; runtime execution and independent renderer comparison remain pending.
