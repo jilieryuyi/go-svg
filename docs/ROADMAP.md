@@ -8210,3 +8210,15 @@ Status: source-level byte-ceiling regressions committed on main. Next: L565 — 
 Status: source-level dependency graph regression committed on main. Runtime Go tests and independent-renderer validation remain pending.
 
 Next: L566 — audit feComponentTransfer and its feFuncR/G/B/A children against SVG 1.1/SVG 2 attribute grammar, component selection, defaults, and transfer-function type-specific parameters; add grouped parser/render regressions in filter_test.go.
+
+
+## L566 — feComponentTransfer channel mapping and type defaults (2026-12-16)
+
+- Add direct parser coverage mapping feFuncR, feFuncG, feFuncB, and feFuncA to their independent channels.
+- Verify omitted linear parameters default to slope=1/intercept=0 and omitted gamma parameters default to amplitude=1/exponent=1/offset=0; verify identity and table function selection.
+- Keep the regression in the existing filter_test.go; no new test file and no production change unless the audit finds a normative mismatch.
+- Existing tests already cover table/discrete interpolation and bins, alpha premultiplication, clamping, duplicate channel precedence, malformed numeric lists, invalid function types, and public rendering.
+
+Status: source-level channel/default regression committed on main. Runtime Go tests and independent-renderer validation remain pending.
+
+Next: L567 — audit feMorphology radius/operator grammar and edge behavior, including one/two-value radius parsing, omitted defaults, zero-radius identity, and anisotropic radii; consolidate protocol tests in filter_test.go.
