@@ -2748,3 +2748,9 @@ Evidence status: source and tests authored/committed, not executed. Full Go test
 Added end-to-end coverage for inherited `xml:lang` and unqualified `lang` across SVG and foreign-namespace ancestors/descendants, same-element `xml:lang` precedence, empty `xml:lang` inheritance stops, namespace-qualified `[xml|lang]`, and language subtag boundary matching (`en` must not match `eng`). Cases are grouped in `color_test.go`; parser retention of per-element expanded-name XML attributes is already grouped in `xml_test.go`.
 
 Evidence status: regression test authored and committed, not executed. Formatting, Go tests, vet, and independent browser comparison remain pending. Next: L406 audits effective inherited `xml:space` behavior and rendering whitespace.
+
+### L406 — `xml:space` support boundary (2026-12-16)
+
+Parser-level retention of per-element `xml:space` values (`preserve` / `default`) is covered in the existing `xml_test.go`. The rendering engine does not currently consume this attribute, and SVG `text` / `tspan` layout is not implemented. Effective whitespace-preservation behavior is therefore unsupported, not complete. The text layout plan now explicitly requires `xml:space` inheritance semantics in its compatibility contract before text rendering is enabled.
+
+Evidence status: source audit and documentation only; no production behavior change or runtime validation. Do not count this as SVG text / whitespace conformance.
