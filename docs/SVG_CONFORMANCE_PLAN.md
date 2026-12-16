@@ -4966,3 +4966,14 @@ L525 implementation update (2026-12-16): added TestMarkerOverflowControlsViewpor
 - Acceptance requires focused/full Go tests and named independent renderer comparison.
 
 L526 implementation update (2026-12-16): added TestMarkerPatternTransformComposesWithMarkerOrientation to marker_test.go. A shared Marker containing a rotated two-color userSpaceOnUse Pattern is placed on horizontal and vertical hosts; broad region assertions require both colors in both instances. Pixel bounds and runtime output remain unverified.
+
+
+## L527 — Marker Pattern tile phase stability (2026-12-16)
+
+- Reuse one Marker containing a four-unit userSpaceOnUse Pattern from two host paths whose marker origins differ by an integer multiple of the tile period.
+- Sample corresponding local coordinates in both Marker instances and assert the same red/blue phase.
+- Keep the test in marker_test.go; phase parity is tested separately from the broader transform-composition check in L526.
+- Next combine Pattern tile clipping with Marker viewport clipping and test non-period-aligned host translations.
+- Acceptance requires focused/full Go tests and a named independent SVG renderer comparison.
+
+L527 implementation update (2026-12-16): added TestMarkerPatternTilePhaseStableAcrossInstances. The two Marker origins are separated by twelve user units (three Pattern periods); four pixel samples assert matching red and blue local phases. Runtime coordinate correctness and independent renderer parity remain unverified.
