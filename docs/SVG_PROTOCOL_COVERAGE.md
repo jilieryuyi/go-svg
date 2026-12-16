@@ -4561,3 +4561,7 @@ Acceptance: the candidate list is re-evaluated after each rollback, and the rema
 5. Keep tests grouped in engine_viewport_test.go and document unsupported UA/user/animation origins without overstating conformance.
 
 Acceptance: SVG presentation attributes enter the modeled cascade at their specified author-presentational-hint position; style attributes and stylesheet declarations override them according to origin/importance/layer ordering, and rollback keywords reveal only the origins/layers they are specified to reveal.
+
+
+
+SVG presentation-attribute cascade update (L698, 2026-12-17): added grouped source regressions in `engine_viewport_test.go` for author stylesheet and inline-style precedence over geometry presentation attributes, layered/unlayered `revert-layer`, `revert`, CSS property-name normalization, and the rule that XML attributes resembling custom-property names do not define CSS custom properties. Existing cascade behavior passed source review, but local Go execution and independent-renderer checks remain pending. The next audit (L699) is explicitly scoped to SVG 2 §6.6 attribute applicability, geometry-element restrictions, and namespace gating; the current L698 tests do not close those gaps.
