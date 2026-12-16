@@ -5405,3 +5405,10 @@ Added conservative input-bound analysis for feConvolveMatrix and feDisplacementM
 Tests cover kernel geometry, transformed fractional kernel steps, non-local edge modes, signed/fractional displacement, invalid scale, and the second input. This is not connected to Mask allocation; the destination-sized fallback remains in place pending complete filter graph/subregion analysis.
 
 Status: committed to `main`; Go test execution is pending. L262 will analyze feDropShadow and begin reverse dependency traversal for primitive inputs and named results.
+
+
+## SVG protocol increment — L262 feDropShadow bounds
+
+Added primary-input bounds for feDropShadow. Because this primitive composites the original input over a generated shadow, its required input is the union of the direct output rectangle and the inverse-offset/blur-expanded source-alpha dependency. The analysis covers default offsets, signed offsets, anisotropic blur, affine rotation, and the renderer's Gaussian support radius. Invalid or excessive geometry is rejected rather than narrowed unsafely.
+
+Added focused unit tests. This is still analysis-only; destination-sized intermediate allocations remain unchanged. L263 will model reverse dependency traversal for named results, default inputs, secondary inputs, and feMerge nodes before any allocation optimization.
