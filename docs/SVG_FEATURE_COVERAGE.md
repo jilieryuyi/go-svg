@@ -260,3 +260,11 @@ The following SVG feature families have not yet been systematically compared aga
 |---|---|---|---|
 | Multi-hop Pattern `href` inherits tile geometry, content children, and `patternTransform` | Regression test authored (unexecuted) | `use_context_paint_pattern_transform_nested_href_render_test.go` — `TestPatternHrefMultiHopInheritsTransformGeometryAndChildren` | Execute; add intermediate/leaf override precedence and compare with SVG 2/reference renderer |
 | Mutual Pattern `href` cycles terminate without recursive rendering or partial paint | Regression test authored (unexecuted) | `use_context_paint_pattern_transform_nested_href_render_test.go` — `TestPatternHrefCycleTerminatesWithoutPainting` | Execute; verify self-cycle, longer cycles, depth boundary, and invalid/external references |
+
+
+| Area | Status | Current evidence | Remaining work |
+|---|---|---|---|
+| Pattern href intermediate node overrides inherited width and patternTransform | Regression test authored (unexecuted) | `use_context_paint_pattern_transform_nested_href_render_test.go` — `TestPatternHrefIntermediateNodeOverridesInheritedAttributes` | Execute; test each Pattern attribute independently and compare reference output |
+| Pattern href leaf patternTransform overrides values from all ancestors | Regression test authored (unexecuted) | `use_context_paint_pattern_transform_nested_href_render_test.go` — `TestPatternHrefLeafOverridesIntermediatePatternTransform` | Execute; verify transform-list parsing and attribute-presence semantics |
+| Pattern href leaf children replace inherited Pattern content | Regression test authored (unexecuted) | `use_context_paint_pattern_transform_nested_href_render_test.go` — `TestPatternHrefLeafChildrenReplaceInheritedPatternContent` | Execute; cover multiple children and non-graphics children |
+| Pattern href intermediate children replace base content and flow to empty leaf | Regression test authored (unexecuted) | `use_context_paint_pattern_transform_nested_href_render_test.go` — `TestPatternHrefMiddleChildrenReplaceBasePatternContent` | Execute; verify content selection at every chain depth |
