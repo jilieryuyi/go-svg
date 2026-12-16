@@ -6306,3 +6306,8 @@ Apply the same strict Base64 and line-break rejection policy to embedded ordinar
 ### L327 — feImage MIME parameter coverage
 
 Add focused MIME parameter and metadata-casing regression cases to the existing filter image validation test module. Runtime verification remains pending.
+
+
+### L328 — feImage URI plus-sign semantics
+
+Preserve literal plus signs in non-Base64 feImage data URIs using URI path-unescaping semantics; keep malformed percent-escape regression coverage consolidated in the existing test file. Runtime verification pending.
