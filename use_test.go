@@ -2896,3 +2896,48 @@ func TestUseSymbolViewportDimensionOverrideMatrix(t *testing.T) {
 		})
 	}
 }
+
+
+// L525: each symbol use instance owns its resolved viewport dimensions.
+func TestUseSymbolSiblingViewportDimensionIsolation(t *testing.T) {
+	src := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"90\" height=\"30\">" +
+		"<defs><symbol id=\"tile\" viewBox=\"0 0 10 10\"><rect width=\"10\" height=\"10\" fill=\"red\"/></symbol></defs>" +
+		"<use href=\"#tile\" x=\"0\" y=\"0\" width=\"10\" height=\"10\"/>" +
+		"<use href=\"#tile\" x=\"20\" y=\"0\" width=\"20\" height=\"20\"/>" +
+		"<use href=\"#tile\" x=\"55\" y=\"0\" width=\"10\" height=\"10\"/>" +
+		"</svg>")
+	img, err := Render(src, Options{Width: 90, Height: 30})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	for _, point := range [][2]int{{5,5},{25,5},{35,15},{60,5}} {
+		got := img.RGBAAt(point[0], point[1])
+		if got != (color.RGBA{R:255,A:255}) {
+			t.Errorf("instance interior pixel %v = %#v, want opaque red", point, got)
+		}
+	}
+	for _, point := range [][2]int{{15,5},{45,5},{54,5},{66,5}} {
+		got := img.RGBAAt(point[0], point[1])
+		if got.A != 0 { t.Errorf("instance exterior pixel %v = %#v, want transparent", point, got) }
+	}
+}
+
+// Percentage dimensions on a use element are resolved against its nearest
+// established nested SVG viewport, not the output image dimensions.
+func TestUseSymbolPercentageDimensionsUseNearestViewport(t *testing.T) {
+	src := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"50\">" +
+		"<defs><symbol id=\"tile\" viewBox=\"0 0 10 10\"><rect width=\"10\" height=\"10\" fill=\"red\"/></symbol></defs>" +
+		"<svg x=\"10\" y=\"5\" width=\"40\" height=\"20\" viewBox=\"0 0 40 20\">" +
+		"<use href=\"#tile\" width=\"50%\" height=\"100%\"/>" +
+		"</svg></svg>")
+	img, err := Render(src, Options{Width: 100, Height: 50})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	for _, point := range [][2]int{{15,10},{25,10},{15,20}} {
+		got := img.RGBAAt(point[0], point[1])
+		if got != (color.RGBA{R:255,A:255}) {
+			t.Errorf("nearest-viewport interior pixel %v = %#v, want opaque red", point, got)
+		}
+	}
+	for _, point := range [][2]int{{31,10},{15,26},{55,10}} {
+		got := img.RGBAAt(point[0], point[1])
+		if got.A != 0 { t.Errorf("nearest-viewport exterior pixel %v = %#v, want transparent", point, got) }
+	}
+}
