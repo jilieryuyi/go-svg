@@ -612,3 +612,41 @@ func TestUseCoordinatesResolveAgainstActiveViewport(t *testing.T) {
 		t.Fatalf("unreferenced origin pixel = %#v, want transparent", got)
 	}
 }
+
+
+// L412: use-instantiated symbols establish a viewport from use width/height,
+// with percentages resolved against the containing SVG viewport and viewBox
+// meet alignment applied to the referenced symbol contents.
+func TestUseSymbolViewportDimensionsAndViewBoxAlignment(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80">
+		<defs>
+			<symbol id="tile" viewBox="0 0 10 10">
+				<rect width="10" height="10" fill="red"/>
+			</symbol>
+		</defs>
+		<use href="#tile" x="10" y="10" width="40" height="20"/>
+		<use href="#tile" x="60" y="10" width="50%" height="25%"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 100, Height: 80})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for _, tc := range []struct {
+		name string
+		x, y int
+	}{
+		{"absolute use viewport with meet alignment", 21, 11},
+		{"percentage use viewport with meet alignment", 76, 11},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := img.RGBAAt(tc.x, tc.y); got != (color.RGBA{R: 255, A: 255}) {
+				t.Fatalf("pixel (%d,%d) = %#v, want opaque red", tc.x, tc.y, got)
+			}
+		})
+	}
+	for _, point := range [][2]int{{11, 11}, {61, 11}, {99, 31}} {
+		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{}) {
+			t.Fatalf("outside symbol content pixel (%d,%d) = %#v, want transparent", point[0], point[1], got)
+		}
+	}
+}
