@@ -3990,3 +3990,7 @@ Evidence status: **Source and tests committed — unverified**. Full origin roll
 Corrected the non-inherited SVG/CSS `opacity` property: a child now starts at initial opacity 1 rather than copying its parent's value. Explicit `inherit` copies the parent; `initial` and `unset` resolve to 1. The adjacent `fill-opacity` inherited behavior is covered as a control. Tests are grouped in path_parser_test.go.
 
 Evidence status: **Source and tests committed — unverified**. Group opacity rendering and full Go tests/vet remain outstanding.
+
+## CSS computed values — L660 stroke and visibility keywords (2026-12-17)
+
+Expanded CSS-wide keyword handling for stroke-linecap/join/miterlimit/dasharray/dashoffset, fill-rule, clip-rule and visibility. Correctly distinguishes inherited properties from non-inherited vector-effect for `unset`. Grouped tests cover initial values and parent-value behavior. Evidence status: **Source and tests committed — unverified**.
