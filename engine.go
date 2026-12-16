@@ -3409,7 +3409,7 @@ func svgPresentationAttributeApplies(n *svgNode, key string) bool {
 		"font-size-adjust", "font-stretch", "font-style", "font-variant",
 		"font-weight", "glyph-orientation-vertical", "image-rendering",
 		"letter-spacing", "lighting-color", "marker-end", "marker-mid",
-		"marker-start", "mask", "mask-type", "opacity", "overflow",
+		"marker-start", "mask", "opacity", "overflow",
 		"paint-order", "pointer-events", "shape-rendering", "stop-color",
 		"stop-opacity", "stroke", "stroke-dasharray", "stroke-dashoffset",
 		"stroke-linecap", "stroke-linejoin", "stroke-miterlimit",
