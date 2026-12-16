@@ -4179,3 +4179,14 @@ Added a failure-path integration regression: a malformed transform in a Marker c
 - Existing Marker-backed Pattern paint coverage already exercises host ClipPath and Mask composition; nested host Filter/`feImage` integration remains for L632.
 
 **Status: source committed, not executed.** No production change or new test file was needed.
+
+
+### L677 progress — Pattern-backed Marker under host Filter/feImage (2026-12-17)
+
+- Extended the existing grouped Marker/Pattern pixel regression in `marker_test.go` with a host Filter that resolves a same-document `feImage` and composites it with `SourceGraphic`.
+- The Marker content continues to paint a contextual Pattern; the same render now exercises Pattern, Marker, host Filter, and feImage reference scopes together.
+- Existing assertions cover opaque Pattern paint, transparent tile gaps, and host ClipPath/Mask exclusion.
+- Renamed the test to `TestPatternMarkerPaintRespectsHostClipPathMaskAndFilter` to reflect the complete composition.
+- No new test file or production code change was needed.
+
+**Status: source committed, not executed.** Failure/retry and explicit cache cleanup assertions are carried into L633.
