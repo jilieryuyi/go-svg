@@ -6457,3 +6457,7 @@ Added grouped coverage in `gradient_test.go` for percentage/unitless equivalence
 ### L353 — userSpaceOnUse radial viewport percentages
 
 Implemented viewport-aware userSpaceOnUse percentages for both linear and radial gradients. Linear endpoints resolve by axis (x against viewport width, y against viewport height); radial centers/foci resolve by axis and radial radii use the normalized viewport diagonal. Raw percentages survive href inheritance and are resolved in the final gradientUnits context. Added five tests to existing `gradient_test.go`, including radial end-to-end rendering with a non-zero viewBox origin; no new test file. Nested viewport behavior and browser-reference validation remain open. Runtime validation is pending.
+
+### L354 — nested SVG gradient viewport scoping
+
+Nested SVG elements now establish a local gradient percentage-resolution scope for gradient definitions declared within their subtree. Local definitions shadow outer same-ID entries for descendants; outer paint servers remain available when no local definitions exist. Added two end-to-end tests in existing `gradient_test.go`; no new test file. Cross-viewport href inheritance remains a known gap. Runtime and browser-reference validation remain pending.
