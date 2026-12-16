@@ -5467,4 +5467,10 @@ Status: **Implemented — unverified**. Next combine transformed `use` ancestors
 
 **Scope:** cover CSS custom properties feeding host `clip-path` and `mask` on a symbol-instantiating `<use>`. Exercise a variable declared on an ancestor and inherited through the cascade, a local override on the use host, and a missing variable with a fallback URL. Use distinct clip/mask geometry for each value so resolution and fallback are observable in rendered Marker pixels.
 
-**Acceptance:** consolidate the cases in `marker_test.go`; compare direct and symbol/use hosts, verify full-raster parity and absolute retained/excluded samples, and distinguish a resolved fallback from an unsupported/ignored declaration. Status: planned; focused/full Go tests and independent SVG 2 renderer comparison remain required.
+**Progress:** added `TestSymbolMarkerUseHostClipMaskCSSVariables` to `marker_test.go`. It covers ancestor custom properties, local use-host overrides, and `var()` URL fallbacks, with direct/use full-raster parity and retained/excluded probes. **Status: Implemented — unverified.** Runtime custom-property and fallback semantics plus independent SVG 2 comparison remain required.
+
+## S4 marker composition plan — L164 (2026-12-17)
+
+**Scope:** test stylesheet selector matching and specificity for host ClipPath/Mask on `<use>`: type, class, ID, descendant/child combinators, and source order. Include a conflict between a class selector and a later type selector, an ID selector overriding class, and a descendant rule that targets the use host but not the referenced symbol's internal Marker path. Use distinct geometry per rule so the winning declaration is observable.
+
+**Acceptance:** add one table-driven test to `marker_test.go`; compare direct/use controls where selector semantics are equivalent and assert absolute pixels for the winning clip/mask regions. Record unsupported selectors as implementation gaps, not passing coverage. Status: planned; focused/full Go tests and independent SVG 2 renderer comparison remain required.
