@@ -89,4 +89,11 @@ Not covered: functional pseudo-classes such as `:nth-child()`, pseudo-elements, 
 
 Added four nth structural pseudo-classes: `:nth-child()`, `:nth-last-child()`, `:nth-of-type()`, and `:nth-last-of-type()`. The formula parser handles integers, odd/even, signed coefficients, offsets, and whitespace normalization; malformed formulas are rejected. Of-type position calculation filters siblings by element name. Added grouped regressions to the existing `color_test.go`.
 
-Not implemented: Selectors Level 4 `of S) clause, nested functional selector lists (`:not()`, `:is()`, `:where()`), pseudo-elements, namespaces, CSS escapes, and complete tokenization. Source and tests are committed but not run; gofmt, focused/full tests, vet, and browser comparison remain outstanding.
+Not implemented: Selectors Level 4 `of S` clause, nested functional selector lists (`:not()`, `:is()`, `:where()`), pseudo-elements, namespaces, CSS escapes, and complete tokenization. Source and tests are committed but not run; gofmt, focused/full tests, vet, and browser comparison remain outstanding.
+
+
+## L383 implementation progress — 2026-12-16
+
+Implemented :not(), :is(), and :where() with selector-list matching. :not() and :is() take the maximum specificity of their arguments; :where() contributes zero. Added :empty, :first-of-type, and :last-of-type. Selector-list splitting tracks parentheses, brackets, and quoted strings so commas within function arguments are preserved. Added grouped regressions to color_test.go.
+
+Not implemented: complete nested functional-selector grammar validation, pseudo-elements, namespace selectors, CSS escapes, attribute case flags, at-rules/media queries, and full CSS tokenization. No Go tests, gofmt, vet, or browser comparison have been executed.
