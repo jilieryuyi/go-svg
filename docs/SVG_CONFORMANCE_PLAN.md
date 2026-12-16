@@ -3818,3 +3818,8 @@ Both fixtures are authored but unexecuted. They do not establish conformance unt
 - `TestPatternHrefHeightOverrideDoesNotChangeOtherGeometry`
 
 覆盖两个 units 属性独立覆盖，以及 x/y/width/height 各自覆盖时其他几何属性仍沿 href 链继承。全部为已编写、未执行状态。下一步补充混合层级组合覆盖、百分比坐标与非法值边界，并根据执行结果决定是否修改生产实现。
+
+
+### L314 — Pattern multi-hop composition and coordinate-system boundaries (2026-12-16)
+
+Four whole-image parity regressions were added for mixed per-hop overrides, inherited viewBox precedence over patternContentUnits, viewport-relative userSpaceOnUse percentages, and preservation of a fully self-contained Pattern when href is external. All remain unexecuted. Follow-up work must validate these expectations against SVG 2 and a reference renderer before marking the cases conformant.
