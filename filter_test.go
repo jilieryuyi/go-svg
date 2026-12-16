@@ -39035,3 +39035,109 @@ func TestNestedFeImageViewportTransformFailureRestoresBackdropScope(t *testing.T
 		t.Fatalf("nested transform failure left recursion state: filter=%v feImage=%v clip=%v", budget.filterStack, useStack, clipStack)
 	}
 }
+
+
+// L598: keep the nested feImage cleanup contract identical across failures
+// during nested filter execution, reference resolution/cycle detection,
+// referenced-subtree dispatch, and viewport/transform setup.
+func TestNestedFeImageFailurePhasesShareCleanupInvariants(t *testing.T) {
+	tests := []struct {
+		name          string
+		nestedKind    string
+		wantErr       error
+	}{
+		{name: "nested filter primitive", nestedKind: "filter-primitive", wantErr: ErrUnsupportedElement},
+		{name: "unresolved nested reference", nestedKind: "unresolved-reference"},
+		{name: "recursive nested reference", nestedKind: "recursive-reference"},
+		{name: "referenced descendant dispatch", nestedKind: "descendant-dispatch", wantErr: ErrUnsupportedElement},
+		{name: "referenced viewport transform", nestedKind: "viewport-transform", wantErr: ErrUnsupportedTransform},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			bounds := image.Rect(0, 0, 3, 2)
+			backdrop := image.NewRGBA(bounds)
+			backdrop.SetRGBA(0, 0, color.RGBA{R: 205, G: 35, B: 25, A: 80})
+			backdrop.SetRGBA(1, 0, color.RGBA{R: 25, G: 145, B: 65, A: 160})
+			backdrop.SetRGBA(2, 0, color.RGBA{R: 35, G: 75, B: 215, A: 240})
+			beforeBackdrop := append([]byte(nil), backdrop.Pix...)
+			background := &backgroundContext{
+				mode: enableBackgroundNew, available: true, surface: backdrop,
+			}
+
+			innerFilter := &svgNode{
+				name: "filter",
+				attrs: map[string]string{
+					"filterUnits": "userSpaceOnUse", "x": "0", "y": "0", "width": "3", "height": "2",
+				},
+				children: []*svgNode{
+					{name: "feBlend", attrs: map[string]string{"in": "SourceGraphic", "in2": "BackgroundImage", "mode": "multiply"}},
+					{name: "feComposite", attrs: map[string]string{"in": "SourceGraphic", "in2": "BackgroundAlpha", "operator": "in"}},
+				},
+			}
+			nestedTarget := &svgNode{name: "rect", attrs: map[string]string{
+				"width": "3", "height": "2", "fill": "white", "filter": "url(#inner)",
+			}}
+			ids := map[string]*svgNode{"inner": innerFilter, "nested-target": nestedTarget}
+
+			switch tc.nestedKind {
+			case "filter-primitive":
+				innerFilter.children = append(innerFilter.children, &svgNode{name: "feUnsupported"})
+			case "unresolved-reference":
+				innerFilter.children = append(innerFilter.children, &svgNode{
+					name: "feImage", attrs: map[string]string{"href": "#missing-target", "width": "3", "height": "2"},
+				})
+			case "recursive-reference":
+				innerFilter.children = append(innerFilter.children, &svgNode{
+					name: "feImage", attrs: map[string]string{"href": "#nested-target", "width": "3", "height": "2"},
+				})
+			case "descendant-dispatch":
+				nestedTarget = &svgNode{name: "g", children: []*svgNode{{name: "unsupported-descendant"}}}
+				ids["nested-target"] = nestedTarget
+			case "viewport-transform":
+				nestedTarget = &svgNode{name: "g", attrs: map[string]string{"transform": "translate(NaN 0)"}}
+				ids["nested-target"] = nestedTarget
+			default:
+				t.Fatalf("unknown nested failure phase %q", tc.nestedKind)
+			}
+
+			outerFilter := &svgNode{
+				name: "filter",
+				attrs: map[string]string{
+					"filterUnits": "userSpaceOnUse", "x": "0", "y": "0", "width": "3", "height": "2",
+				},
+				children: []*svgNode{
+					{name: "feOffset", attrs: map[string]string{"in": "BackgroundImage", "dx": "0", "dy": "0", "result": "caller-image"}},
+					{name: "feOffset", attrs: map[string]string{"in": "BackgroundAlpha", "dx": "0", "dy": "0", "result": "caller-alpha"}},
+					{name: "feImage", attrs: map[string]string{"href": "#nested-target", "width": "3", "height": "2"}},
+					{name: "feMerge", children: []*svgNode{
+						{name: "feMergeNode", attrs: map[string]string{"in": "caller-image"}},
+						{name: "feMergeNode", attrs: map[string]string{"in": "caller-alpha"}},
+					}},
+				},
+			}
+			ids["outer"] = outerFilter
+			target := &svgNode{name: "rect", attrs: map[string]string{"width": "3", "height": "2"}}
+			budget := &temporarySurfaceBudget{background: background, filterStack: make(map[string]bool)}
+			useStack, clipStack := make(map[string]bool), make(map[string]bool)
+			dst := image.NewRGBA(bounds)
+
+			err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil, ids, useStack, clipStack, budget, "outer")
+			if err == nil {
+				t.Fatal("nested feImage failure unexpectedly succeeded")
+			}
+			if tc.wantErr != nil && !errors.Is(err, tc.wantErr) {
+				t.Fatalf("nested feImage error = %v, want %v", err, tc.wantErr)
+			}
+			if !bytes.Equal(backdrop.Pix, beforeBackdrop) {
+				t.Fatal("nested failure mutated the caller's backdrop pixels")
+			}
+			if budget.background != background || budget.usedPixels != 0 {
+				t.Fatalf("nested failure changed caller background or leaked temporary pixels: background=%p usedPixels=%d", budget.background, budget.usedPixels)
+			}
+			if len(budget.filterStack) != 0 || len(useStack) != 0 || len(clipStack) != 0 {
+				t.Fatalf("nested failure left recursion state: filter=%v feImage=%v clip=%v", budget.filterStack, useStack, clipStack)
+			}
+		})
+	}
+}
