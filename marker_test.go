@@ -2051,3 +2051,34 @@ func TestMarkerDescendantFilterOffsetsMarkerContent(t *testing.T) {
 		t.Fatalf("unfiltered marker source position = %#v, want transparent", original)
 	}
 }
+
+
+// L441 — marker viewBox mapping composes with preserveAspectRatio and refX/refY.
+func TestMarkerViewBoxMeetMappingAppliesReferenceCoordinates(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="10" viewBox="0 0 16 10">
+		<defs>
+			<marker id="mapped" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="4"
+				viewBox="0 0 4 4" preserveAspectRatio="xMidYMid meet"
+				refX="2" refY="2" orient="0">
+				<rect x="0" y="0" width="4" height="4" fill="red"/>
+			</marker>
+		</defs>
+		<path d="M8 5 L8 5" fill="none" stroke="none" marker-end="url(#mapped)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 16, 10
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	// The 4x4 viewBox meets an 8x4 viewport with 2x scale and
+	// 2 units of horizontal letterboxing. refX=2 maps to the anchor.
+	anchor := color.NRGBAModel.Convert(img.At(8, 5)).(color.NRGBA)
+	if anchor.R < 200 || anchor.G > 30 || anchor.B > 30 || anchor.A < 240 {
+		t.Fatalf("marker reference anchor pixel = %#v, want opaque red", anchor)
+	}
+	leftLetterbox := color.NRGBAModel.Convert(img.At(6, 5)).(color.NRGBA)
+	if leftLetterbox.A != 0 {
+		t.Fatalf("marker viewBox letterbox pixel = %#v, want transparent", leftLetterbox)
+	}
+}
