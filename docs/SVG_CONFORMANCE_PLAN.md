@@ -5659,3 +5659,22 @@ L599 depth-guard retry follow-up (2026-12-17): added `TestFilterReferenceDepthFa
 
 
 L599 boundary completion follow-up: added `TestMixedFeImageUseReferenceDepthAcceptsOneBelowLimit` to `use_test.go`, completing the intended 255 / 256 / 257 boundary triplet (one below, exact limit, one above) for the mixed feImage/use chain with nested SVG viewports. The three integration tests remain **Implemented — unverified** pending Go execution.
+
+
+## L600 — Cross-mechanism Mask / use / Filter Effects references (2026-12-17)
+
+Added two grouped regressions to the existing `mask_test.go`:
+
+- `TestMaskUseFilterFeImageReferenceComposition`: one rendering path enters an outer ClipPath, applies a Mask, instantiates mask content through `<use>`, and executes a nested Filter whose `feImage` resolves a separate same-document target. It asserts visible output inside the clip and transparency outside it.
+- `TestMaskUseCrossReferenceCycleTerminates`: covers a mixed `mask → use → mask` cycle and requires fail-closed transparent output without a renderer error.
+
+This extends L599's mixed reference-depth coverage to Mask and ClipPath participation, and covers a cross-kind cycle not represented by the prior feImage/use-only fixture. **Implemented — unverified**: no Go test execution, gofmt, vet, or independent renderer comparison has been performed.
+
+### L600 remaining work
+
+1. Add a mixed-depth boundary fixture in which Mask and ClipPath scopes are active alongside `<use>` and Filter references; derive the expected active depth from the actual renderer entry points rather than guessing from element count.
+2. Add retry-after-failure coverage for the combined mask/use/filter path using the same temporary-surface budget and reference maps where the lower-level API permits.
+3. Compare successful rendering semantics against an independent SVG implementation and record exact fixtures/results.
+4. Audit other reference-bearing features (paint servers, markers, patterns, gradients) for cross-kind depth accounting and cycle policy.
+
+Keep related cases in `mask_test.go`, `filter_test.go`, and `use_test.go`; do not create per-scenario test files.
