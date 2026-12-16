@@ -8587,3 +8587,7 @@ Added a consolidated symbol/use viewport regression to the existing use_test.go.
 ## 2026-12-16 — SVG conformance L524
 
 Added a consolidated symbol/use viewport dimension matrix in the existing use_test.go. It covers invalid negative/malformed overrides falling back to symbol dimensions, zero-sized viewports, absolute overrides, and percentage overrides. Tests are authored but not executed; L525 will examine nearest-viewport percentage resolution and sibling-instance isolation.
+
+## 2026-12-16 — SVG conformance L525
+
+Added two consolidated use-module regressions: sibling symbol instances with different viewport sizes remain isolated, and percentage dimensions resolve against the nearest nested SVG viewport. Source inspection confirms per-instance symbol cloning; test execution and reference-renderer evidence remain pending. Next: L526 cross-feature clipping/compositing and transformed percentage viewport coverage.
