@@ -3121,7 +3121,7 @@ Added a grouped render regression matrix in the existing `pattern_test.go` cover
 
 ## Same-document fragment reference grammar update (L560, 2026-12-16)
 
-The shared parseSVGLocalFragmentReference path used by Gradient href inheritance, Pattern href templating, and use now has a consolidated regression matrix for whitespace trimming, percent-decoding, literal-plus preservation, UTF-8 identifiers, malformed escapes, invalid UTF-8, empty fragments, CSS url() wrappers, and external-document references. Module-local render/parser regressions verify that #shared%2Btarget resolves the literal ID shared+target in all three modules. Malformed fragment escapes do not resolve a different target; Gradient and Pattern preserve their own valid content, while use paints no referenced instance.
+The shared parseSVGLocalFragmentReference path used by Gradient href inheritance, Pattern href templating, and use now has a consolidated regression matrix for whitespace trimming, percent-decoding, literal-plus preservation, UTF-8 identifiers, malformed escapes, invalid UTF-8, empty fragments, CSS url() wrappers, and external-document references. Module-local render/parser regressions verify that #shared%C3%A9 resolves the XML-name-valid ID sharedé in all three modules; the parser matrix separately verifies that literal plus signs are preserved rather than converted to spaces. Malformed fragment escapes do not resolve a different target; Gradient and Pattern preserve their own valid content, while use paints no referenced instance.
 
 These are source-level regression additions only. Do not mark runtime conformance or increase a measured protocol-coverage percentage until local Go tests and applicable independent-renderer comparisons have executed.
 
