@@ -8611,3 +8611,7 @@ Added computed-font-aware em/ex/rem resolution for nested SVG viewport geometry 
 ## 2026-12-16 — SVG conformance L530
 
 Added separate rotation-only and skew-only percentage viewport parity cases, plus use presentation-attribute, inline-style, and stylesheet fill inheritance tests for symbol descendants. Test execution and independent renderer validation remain pending.
+
+## 2026-12-16 — SVG conformance L531
+
+Expanded the existing use/symbol viewport override matrix with NaN, infinities, and floating-point overflow values. Invalid values are expected to be ignored in favor of the symbol template dimensions. Existing overflow/default and zero/negative-dimension coverage was audited to avoid redundant test files.
