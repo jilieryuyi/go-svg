@@ -1720,3 +1720,29 @@ func TestLineGeometryResolvesCSSCustomProperties(t *testing.T) {
 		if got.A != 0 { t.Errorf("line custom-property exterior %v = %#v, want transparent", point, got) }
 	}
 }
+
+
+// Invalid computed CSS geometry values use the initial value instead of
+// reviving a lower-priority presentation attribute.
+func TestLineGeometryInvalidCustomPropertiesUseInitialValues(t *testing.T) {
+	tests := []struct {
+		name, style string
+	}{
+		{name: "missing variable", style: "x1:var(--missing); y1:var(--missing); x2:80; y2:48"},
+		{name: "cyclic variable", style: "--a:var(--b); --b:var(--a); x1:var(--a); y1:var(--a); x2:80; y2:48"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60" viewBox="0 0 100 60">
+				<line x1="90" y1="50" x2="100" y2="60" style="` + tt.style + `" stroke="red" stroke-width="2"/>
+			</svg>`)
+			root, err := parseSVG(strings.NewReader(string(src)))
+			if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+			bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 100, 60, 16, 16)
+			if err != nil { t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err) }
+			if !bounds.valid || bounds.minX != 0 || bounds.minY != 0 || bounds.maxX != 80 || bounds.maxY != 48 {
+				t.Fatalf("invalid custom-property line bounds = %#v, want [0,0]-[80,48]", bounds)
+			}
+		})
+	}
+}
