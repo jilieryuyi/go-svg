@@ -1937,6 +1937,7 @@ func TestMarkerOverflowClippingPrecedesMarkerOpacity(t *testing.T) {
 		wantOutsideAlpha uint8
 	}{
 		{name: "hidden clips before opacity", overflow: "hidden", wantOutsideAlpha: 0},
+		{name: "auto clips like hidden", overflow: "auto", wantOutsideAlpha: 0},
 		{name: "visible retains overflow", overflow: "visible", wantOutsideAlpha: 128},
 	}
 	for _, tt := range tests {
