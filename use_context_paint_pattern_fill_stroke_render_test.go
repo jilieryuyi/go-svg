@@ -53,3 +53,37 @@ func TestUseContextStrokeResolvesPatternPaintServer(t *testing.T) {
 		t.Fatalf("context-stroke Pattern pixel = %#v, want opaque blue", got)
 	}
 }
+
+func TestNestedUseContextFillPreservesPatternPaintServer(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+		<defs>
+			<pattern id="nested-context-pattern" patternUnits="userSpaceOnUse"
+				patternContentUnits="userSpaceOnUse" x="0" y="0" width="4" height="4">
+				<rect x="0" y="0" width="2" height="4" fill="red"/>
+			</pattern>
+			<g id="nested-pattern-leaf">
+				<rect width="8" height="4" fill="context-fill"/>
+			</g>
+			<g id="nested-pattern-wrapper">
+				<use href="#nested-pattern-leaf"/>
+			</g>
+		</defs>
+		<use href="#nested-pattern-wrapper" fill="url(#nested-context-pattern)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil {
+		t.Fatalf("Render(nested use context-fill Pattern): %v", err)
+	}
+	for _, x := range []int{0, 1, 4, 5} {
+		got := color.NRGBAModel.Convert(img.At(x, 2)).(color.NRGBA)
+		if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+			t.Errorf("nested context-fill Pattern at x=%d = %#v, want opaque red", x, got)
+		}
+	}
+	for _, x := range []int{2, 3, 6, 7} {
+		got := color.NRGBAModel.Convert(img.At(x, 2)).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("nested context-fill Pattern gap at x=%d = %#v, want transparent", x, got)
+		}
+	}
+}
