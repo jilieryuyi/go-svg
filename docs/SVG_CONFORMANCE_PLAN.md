@@ -4591,3 +4591,10 @@ Added table-driven unit coverage for markerOrientation at both ends of a closed 
 ## L425 — All-zero closed line and curve marker orientation (2026-12-16)
 
 Added TestClosedAllZeroLengthPathMarkerOrientationFallback for closed subpaths composed entirely of zero-length line segments and entirely of a degenerate cubic curve. It asserts the positive-X fallback at every vertex and the 180-degree auto-start-reverse result at the start vertex. No production change made; tests not executed. Next assess SVG marker rendering with marker clipping and opacity when multiple coincident markers overlap.
+
+
+## L437 — Marker overflow clipping and opacity composition (2026-12-16)
+
+Added `TestMarkerOverflowClippingPrecedesMarkerOpacity` to the existing consolidated `marker_test.go`. The grouped hidden/visible overflow cases render marker content extending beyond its viewport while the marker element has `opacity="0.5"`. The test checks that an interior marker pixel is composited at half opacity, hidden overflow leaves the exterior pixel transparent, and visible overflow retains the half-opacity exterior pixel.
+
+This pins the ordering between marker viewport clipping and marker-level opacity without creating another test file. It exercises the existing isolated marker surface and viewport compositing paths; no production behavior was changed. Status: authored, not executed. Focused/full Go execution and independent renderer comparison remain outstanding. Next marker slice: audit marker clipping interactions with transformed viewBox mapping and nested marker content, then test marker opacity with overlapping start/mid/end instances at coincident coordinates.
