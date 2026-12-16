@@ -12,6 +12,8 @@ import (
 	"image/jpeg"
 	"image/png"
 	"io"
+	"math"
+	"strconv"
 	"strings"
 )
 
@@ -42,6 +44,19 @@ func DefaultOptions() Options { return Options{Width:256,Height:256,MaxInputByte
 // viewBox supplies the intrinsic ratio. Percentages are deliberately not
 // treated as absolute lengths because Render has no external containing
 // viewport from which to resolve them.
+func rootSVGDimensionIsZero(raw string) bool {
+	raw = strings.TrimSpace(raw)
+	if strings.HasSuffix(raw, "%") {
+		value, err := strconv.ParseFloat(strings.TrimSpace(strings.TrimSuffix(raw, "%")), 64)
+		return err == nil && !math.IsNaN(value) && !math.IsInf(value, 0) && value == 0
+	}
+	return number(raw, -1) == 0
+}
+
+func rootSVGHasZeroViewportDimension(root *svgNode) bool {
+	return rootSVGDimensionIsZero(root.attrs["width"]) || rootSVGDimensionIsZero(root.attrs["height"])
+}
+
 func rootSVGIntrinsicSize(root *svgNode, fallbackWidth, fallbackHeight float64) (float64, float64) {
 	width := number(root.attrs["width"], -1)
 	height := number(root.attrs["height"], -1)
@@ -52,7 +67,18 @@ func rootSVGIntrinsicSize(root *svgNode, fallbackWidth, fallbackHeight float64) 
 	if hasViewBox && viewBoxWidth > 0 && viewBoxHeight > 0 {
 		return viewBoxWidth, viewBoxHeight
 	}
-	return number(root.attrs["width"], fallbackWidth), number(root.attrs["height"], fallbackHeight)
+	// Negative dimensions are invalid CSS sizes and are ignored. Zero
+	// dimensions disable painting, but must not become a negative/zero
+	// denominator while the output raster size is being inferred.
+	resolvedWidth := number(root.attrs["width"], fallbackWidth)
+	resolvedHeight := number(root.attrs["height"], fallbackHeight)
+	if resolvedWidth <= 0 || !finiteMatrixValue(resolvedWidth) {
+		resolvedWidth = fallbackWidth
+	}
+	if resolvedHeight <= 0 || !finiteMatrixValue(resolvedHeight) {
+		resolvedHeight = fallbackHeight
+	}
+	return resolvedWidth, resolvedHeight
 }
 
 func Render(src []byte, opts Options) (img *image.RGBA, err error) {
