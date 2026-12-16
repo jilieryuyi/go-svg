@@ -2691,3 +2691,9 @@ Runtime validation remains pending.
 Attribute selector matching now handles empty quoted values, explicit case flags, and namespace wildcard candidates including wildcard local names. Wildcard namespace lookup checks every matching attribute, avoiding map iteration nondeterminism. Regressions remain grouped in color_test.go.
 
 Runtime validation remains pending.
+
+### L397 — structural selector parsing
+
+Improved An+B formula token validation and `nth-child(... of ...)` clause scanning. Regression coverage includes malformed whitespace, filtered sibling lists, reverse positions, and foreign namespace type positions. Tests remain grouped in color_test.go.
+
+Runtime validation remains pending.
