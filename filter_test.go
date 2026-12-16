@@ -38675,3 +38675,59 @@ func TestSVGFilterDependencyPlanPreservesBuiltInInputIdentityMatrix(t *testing.T
 		})
 	}
 }
+
+// L592: BackgroundAlpha is an alpha-only snapshot of the pinned backdrop;
+// preserve non-zero image bounds and never leak backdrop RGB into the mask.
+func TestBackgroundAlphaSnapshotPreservesAlphaOnlyAcrossNonZeroBounds(t *testing.T) {
+	bounds := image.Rect(11, 17, 14, 19)
+	backdrop := image.NewRGBA(bounds)
+	backdrop.SetRGBA(11, 17, color.RGBA{R: 96, G: 48, B: 24, A: 64})
+	backdrop.SetRGBA(12, 17, color.RGBA{R: 32, G: 160, B: 80, A: 128})
+	backdrop.SetRGBA(13, 17, color.RGBA{R: 255, G: 200, B: 100, A: 255})
+	backdrop.SetRGBA(11, 18, color.RGBA{R: 200, G: 100, B: 50, A: 0})
+	beforeBackdrop := append([]byte(nil), backdrop.Pix...)
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse", "x": "11", "y": "17", "width": "3", "height": "2",
+		},
+		children: []*svgNode{{
+			name: "feComposite",
+			attrs: map[string]string{"in": "SourceGraphic", "in2": "BackgroundAlpha", "operator": "in"},
+		}},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "11", "y": "17", "width": "3", "height": "2", "fill": "white",
+	}}
+	background := &backgroundContext{mode: enableBackgroundNew, available: true, surface: backdrop}
+	budget := &temporarySurfaceBudget{background: background, filterStack: make(map[string]bool)}
+	dst := image.NewRGBA(bounds)
+	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		map[string]*svgNode{"alpha-mask": filter}, make(map[string]bool),
+		make(map[string]bool), budget, "alpha-mask"); err != nil {
+		t.Fatalf("apply BackgroundAlpha mask over non-zero bounds: %v", err)
+	}
+	for _, tc := range []struct {
+		x, y int
+		a    uint8
+	}{
+		{x: 11, y: 17, a: 64},
+		{x: 12, y: 17, a: 128},
+		{x: 13, y: 17, a: 255},
+		{x: 11, y: 18, a: 0},
+	} {
+		got := dst.RGBAAt(tc.x, tc.y)
+		if got != (color.RGBA{R: tc.a, G: tc.a, B: tc.a, A: tc.a}) {
+			t.Errorf("masked pixel (%d,%d) = %#v; want white with backdrop alpha %d", tc.x, tc.y, got, tc.a)
+		}
+	}
+	if !bytes.Equal(backdrop.Pix, beforeBackdrop) {
+		t.Fatal("BackgroundAlpha snapshot mutated the caller's BackgroundImage")
+	}
+	if budget.usedPixels != 0 {
+		t.Errorf("temporary pixels after BackgroundAlpha filter = %d; want 0", budget.usedPixels)
+	}
+	if budget.background != background || len(budget.filterStack) != 0 {
+		t.Errorf("caller background/recursion state changed: background=%p filterStack=%v", budget.background, budget.filterStack)
+	}
+}
