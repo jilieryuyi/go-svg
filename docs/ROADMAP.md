@@ -5936,3 +5936,10 @@ Next: cover transformed ancestor/nested viewport composition, then test direct a
 Added a Render-level Filter + Mask + clipPath + nested SVG fixture under a translated parent group. It checks the translated visible intersection and excluded pixels. This is translation-only coverage; rotated ancestor mapping and direct-versus-`use` parity remain open. Test source is committed but not executed.
 
 Next: exercise the same effect stack under a rotated ancestor, then compare direct and `use`-instantiated nested SVG rendering.
+
+
+### SVG protocol increment — L275 rotated ancestor effect composition
+
+Added a Render-level Filter + user-space Mask + user-space clipPath + nested SVG fixture beneath a 90-degree rotated ancestor. It checks the transformed visible intersection, a clipPath-excluded point, and a point outside the rotated nested viewport. This is targeted right-angle coverage; arbitrary affine transforms and direct-versus-`use` parity remain open. Test source is committed but not executed.
+
+Next: compare direct nested SVG rendering with equivalent `use`-instantiated content while retaining the same effect stack.
