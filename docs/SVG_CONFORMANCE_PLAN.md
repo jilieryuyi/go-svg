@@ -3636,3 +3636,12 @@ Added `TestUsePercentagePositionUsesNearestNestedSVGViewBox`. A nested SVG has a
 The fixture is committed but not executed. Non-zero viewBox origins, rotated/skewed nested viewport transforms, and CSS geometry-property cascade remain open.
 
 Next: add non-zero viewBox-origin and transformed nested viewport percentage-position cases.
+
+
+### L288 — percentage use positions with non-zero viewBox origin (2026-12-16)
+
+Added `TestUsePercentagePositionWithNonZeroNestedViewBoxOrigin`. The nested SVG viewport maps `viewBox="10 20 16 8"` into an 8×4 viewport. Its symbol instance uses x=75% and y=275%; these percentages resolve from the viewBox width and height, while the non-zero min-x/min-y values participate in the subsequent viewBox coordinate transform. Pixel assertions check the expected yellow area and representative transparent points.
+
+The regression fixture is committed but not executed. Transformed ancestor/viewports, clipping interactions, and CSS geometry-property cascade remain open.
+
+Next: test percentage use positions with translate/rotate transforms on the nested SVG and an ancestor group.
