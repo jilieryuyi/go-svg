@@ -5396,3 +5396,9 @@ Status: **Implemented — unverified**. Next inspect nested SVG viewport clippin
 Added a nested-`svg` viewport boundary regression for marker paint in `marker_test.go`. The marker geometry crosses the nested viewport edge; interior and exterior pixel probes distinguish nested viewport clipping from Marker-local overflow clipping.
 
 Status: **Implemented — unverified**. Next add a paired case for `overflow="visible"` on the nested SVG viewport (where supported by the implementation/spec behavior), then continue Marker overflow edge cases and Symbol/use composition. Do not infer conformance from test presence.
+
+## S4 marker composition progress — L152 (2026-12-17)
+
+Added a paired nested-SVG overflow regression in `marker_test.go`. It compares `overflow="hidden"` and `overflow="visible"` on the nested viewport while sampling both an interior marker pixel and a pixel beyond the viewport edge.
+
+Status: **Implemented — unverified**. Next investigate interactions between nested SVG overflow and Marker-local overflow, then continue Symbol/use composition and boundary coverage. Keep all Marker-specific tests in the existing test file.
