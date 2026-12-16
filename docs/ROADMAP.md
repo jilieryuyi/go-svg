@@ -6060,3 +6060,10 @@ The test is authored and committed but unexecuted. Rotation/skew, clipping bound
 Added `TestUsePercentagePositionComposesWithRotateAndSkewTransforms`. The fixture exercises percentage x/y inside two transformed ancestor groups: one combines translate+rotate(90), the other translate+skewX(10). It checks representative interior blue pixels and transparent exterior points, ensuring use-position translation participates in the ancestor CTM rather than being applied in an unrelated coordinate space.
 
 The test is committed but unexecuted. Exact transform-order and edge rasterization remain runtime verification items. Next: cover nested SVG viewport clipping at the transformed edges and then verify that width/height on `<use>` do not create a viewport when the referenced node is an ordinary graphics element.
+
+
+### SVG protocol increment — L291 nested SVG viewport overflow clipping
+
+Added `TestNestedSVGViewportClipsOverflowByDefaultAndHonorsVisible`. The fixture paints a child rectangle extending beyond a 4×3 nested SVG viewport. It asserts that the default nested viewport clips the excess on all four edges, while explicit `overflow="visible"` preserves the outside pixels. Inspection confirmed that the renderer already has a `compositeNestedSVGViewport` clipping path; this increment adds focused regression coverage rather than changing production behavior.
+
+The test is committed but unexecuted. Transformed viewport clip edges, explicit `overflow="hidden"`/`scroll`, and root-vs-nested SVG distinctions remain to be tested. Next: test clipping after viewport transforms and continue with `<use>` references to ordinary graphics elements.
