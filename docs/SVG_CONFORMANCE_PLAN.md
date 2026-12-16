@@ -5164,3 +5164,15 @@ CSS Cascade Level 5 defines `revert-layer` as rolling back declarations in the c
 - Remaining limitations: nested and anonymous layers are not yet modeled correctly; important inline rollback has additional origin/animation nuance; full CSS-wide keyword handling outside marker overflow remains future work.
 
 Status: marker overflow implementation and focused tests committed; Go execution and browser comparison pending.
+
+
+## L555 — Cross-stylesheet cascade layer identity (2026-12-16)
+
+Extend the Marker overflow layer regression matrix to cover the layer-order registry shared across separate SVG style elements.
+
+- Verify a layer-order statement in one style element governs layer blocks in later style elements.
+- Verify reopening a named layer reuses its existing identity and order.
+- Verify anonymous layer blocks receive distinct identities rather than merging.
+- Keep all regressions in the existing marker test module.
+
+Status: regression cases and coverage notes committed. The current parser still does not implement the full hierarchical ordering model for nested layers, conditional grouping rules, or `@import layer()`; these remain separate conformance work. Go execution and browser comparison pending.
