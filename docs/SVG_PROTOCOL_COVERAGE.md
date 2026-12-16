@@ -4034,3 +4034,7 @@ The shared isolated-container opacity path now includes `a` elements. Regression
 ## SVG switch group opacity and conditional selection (2026-12-17)
 
 `switch` is now treated as a group for opacity isolation. The renderer selects the first unconditional child; a child declaring `requiredExtensions` is conservatively treated as unsupported because no extension registry exists, and a child declaring `systemLanguage` is not selected because no preferred-language profile is configured. Tests cover single-composite group opacity and required-extension fallback. Full system-language negotiation and extension capability reporting remain unsupported and are not counted as complete protocol coverage.
+
+## systemLanguage conditional processing (2026-12-17)
+
+`Options.Languages` supplies preferred BCP 47 language tags in priority order. `switch` evaluates candidate `systemLanguage` comma-separated tags case-insensitively and accepts exact matches or when a preferred language is a hyphen-delimited prefix of the candidate tag, following SVG 2. It selects the first matching child and falls back to the first unconditional child. `requiredExtensions` remains unsupported and evaluates false when present. Full BCP 47 syntax validation and extension registry support remain open.
