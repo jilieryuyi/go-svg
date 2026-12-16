@@ -2671,3 +2671,7 @@ Implementation/test source is committed; runtime validation is pending.
 Stylesheet parser now skips @import/@charset statements before namespace declarations and safely skips unsupported statement/block at-rules as complete units. Added regression coverage ensuring subsequent ordinary rules are still parsed and conditional nested declarations are not applied. Tests remain in color_test.go.
 
 Runtime validation remains pending.
+
+### L393 — declaration parser boundaries
+
+Regression coverage now exercises quoted and nested semicolon/colon values, escaped property identifiers, custom-property strings containing priority-like text, and malformed delimiters followed by valid declarations. Unmatched closing delimiters invalidate the current declaration rather than silently resetting the scanner.
