@@ -4191,6 +4191,22 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 	if n.name == "use" {
 		return nodeGeometryBoundsForUseInstance(n, ids, useStack, viewportWidth, viewportHeight, fontSize, rootFontSize, budget)
 	}
+	if n.name == "rect" {
+		shapeStyle := styleFor(n, svgStyle{fontSize: fontSize})
+		x := nestedSVGLengthWithFont(n.attrs["x"], 0, viewportWidth, shapeStyle.fontSize, rootFontSize)
+		y := nestedSVGLengthWithFont(n.attrs["y"], 0, viewportHeight, shapeStyle.fontSize, rootFontSize)
+		w := nestedSVGLengthWithFont(n.attrs["width"], 0, viewportWidth, shapeStyle.fontSize, rootFontSize)
+		h := nestedSVGLengthWithFont(n.attrs["height"], 0, viewportHeight, shapeStyle.fontSize, rootFontSize)
+		if w < 0 || h < 0 {
+			return floatBounds{}, errors.New("negative rectangle dimensions")
+		}
+		var bounds floatBounds
+		if w > 0 && h > 0 {
+			bounds.addPoint(x, y)
+			bounds.addPoint(x+w, y+h)
+		}
+		return bounds, nil
+	}
 	if n.name != "g" && n.name != "svg" && n.name != "symbol" {
 		return nodeGeometryBounds(n, ids, useStack, budget)
 	}
@@ -4211,6 +4227,11 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 		}
 		if !visible {
 			return floatBounds{}, nil
+		}
+		if _, _, viewWidth, viewHeight, hasViewBox, viewErr := parseViewBox(n.attrs["viewBox"]); viewErr != nil {
+			return floatBounds{}, viewErr
+		} else if hasViewBox {
+			childViewportWidth, childViewportHeight = viewWidth, viewHeight
 		}
 		hasNestedViewport = true
 		overflow := strings.TrimSpace(nodeProperty(n, "overflow"))
@@ -5057,7 +5078,15 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		return nil
 	case "rect":
 		if !drawVisible { break }
-		x:=number(n.attrs["x"],0);y:=number(n.attrs["y"],0);w:=number(n.attrs["width"],0);h:=number(n.attrs["height"],0)
+		viewportWidth, viewportHeight := budget.viewportWidth, budget.viewportHeight
+		if viewportWidth <= 0 || viewportHeight <= 0 {
+			viewportWidth, viewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
+		}
+		rootFontSize := rootComputedFontSize(n)
+		x := nestedSVGLengthWithFont(n.attrs["x"], 0, viewportWidth, s.fontSize, rootFontSize)
+		y := nestedSVGLengthWithFont(n.attrs["y"], 0, viewportHeight, s.fontSize, rootFontSize)
+		w := nestedSVGLengthWithFont(n.attrs["width"], 0, viewportWidth, s.fontSize, rootFontSize)
+		h := nestedSVGLengthWithFont(n.attrs["height"], 0, viewportHeight, s.fontSize, rootFontSize)
 		if w<0||h<0{return errors.New("negative rectangle dimensions")}
 		// SVG rectangles with a zero width or height are non-rendering
 		// geometry; they must not paint stroke or vertex markers.
