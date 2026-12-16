@@ -3072,3 +3072,8 @@ The initial L549 interpretation incorrectly clipped `overflow="auto"`. SVG 2 spe
 ### L550 — Marker overflow CSS cascade and CSS-wide keywords
 
 Corrected L549's mistaken `auto` behavior against the SVG 2 snapshot: `auto` is visible in an SVG rendering environment without scroll UI, while the UA stylesheet separately defaults marker elements to `hidden`. Marker overflow now distinguishes the UA default from the CSS initial value and resolves `inherit`, `initial`, `unset`, and `revert`. Extended the existing L437 raster matrix with `auto` and `scroll`, and added end-to-end cascade tests for presentation attributes, stylesheet/inline precedence, `!important`, and CSS-wide keywords. Source regressions only; Go execution and independent-renderer comparison remain pending.
+
+
+### L551 — Marker overflow invalid-value fallback
+
+Marker overflow now distinguishes invalid SVG presentation attributes from invalid CSS declarations: invalid presentation attributes resolve to the CSS initial value (`auto`, visible in this SVG context), while invalid stylesheet/inline declarations are ignored so valid lower-priority declarations remain effective. Added four raster cases to the existing `marker_test.go`. This is a marker-focused fallback, not yet a general invalid-declaration cascade implementation. Source-authored regression only; Go execution and independent renderer comparison pending.
