@@ -3246,3 +3246,6 @@ Next: L582 — perform repository-wide duplicate declaration and compile validat
 
 
 L581 follow-up — targeted test-symbol hygiene: further scans identified duplicate test declarations in background_test.go, filter_test.go, pattern_test.go, and feimage_reference_target_type_test.go. The declarations were renamed to unique names without dropping their distinct assertions or fuzz input models. The four affected files were rechecked together and have no duplicate Test/Fuzz/Example names. The full repository-wide declaration scan and executable Go validation remain pending; latest CI run 49816850096 failed with no available step details/logs, so its cause is unknown.
+
+
+L582 progress — added skewed-transform dependency-bound regressions to the existing filter_test.go tables: fractional 5×3 mirror convolution at a negative, non-zero, one-pixel output origin, and Gaussian mirror blur under the same skewed transform. Expected rectangles include the bilinear sampling fringe. Allocation cropping remains disabled pending execution and independent sampling-footprint verification.
