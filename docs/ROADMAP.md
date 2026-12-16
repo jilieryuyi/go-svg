@@ -8222,3 +8222,16 @@ Next: L566 — audit feComponentTransfer and its feFuncR/G/B/A children against 
 Status: source-level channel/default regression committed on main. Runtime Go tests and independent-renderer validation remain pending.
 
 Next: L567 — audit feMorphology radius/operator grammar and edge behavior, including one/two-value radius parsing, omitted defaults, zero-radius identity, and anisotropic radii; consolidate protocol tests in filter_test.go.
+
+
+## L567 — feMorphology radius grammar and zero-radius behavior (2026-12-16)
+
+- Add direct grammar coverage for one-value and two-value radii, comma and whitespace separators, zero, and fractional values.
+- Reject trailing/repeated separators, extra values, negative values, non-finite values, and malformed numeric suffixes.
+- Add a public Render regression proving zero radius is an identity operation for both pixel values and the transparent neighborhood.
+- Existing tests already cover erode/dilate, default operator, anisotropic integer radii, alpha/color propagation, image edges, transparent gaps, linearRGB, primitive subregions, and allocation cleanup.
+- Keep all regressions in filter_test.go; no new test file and no production change in this increment.
+
+Status: source-level parser/render regressions committed on main. Runtime Go tests and independent-renderer validation remain pending.
+
+Next: L568 — audit feConvolveMatrix order, kernelMatrix list grammar, targetX/targetY defaults, divisor/bias, preserveAlpha, and edgeMode interactions; add focused missing cases to filter_test.go.
