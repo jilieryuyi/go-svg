@@ -1952,7 +1952,7 @@ func validCSSDDeclaration(raw string) bool {
 func hasCSSDProperty(n *svgNode) bool {
  if n == nil { return false }
  if _, ok := cssDeclarations(n.attrs["style"])["d"]; ok { return true }
- _, ok, _, _, _, _, _ := stylesheetProperty(n, "d")
+ _, ok, _, _, _, _, _, _ := stylesheetProperty(n, "d")
  return ok
 }
 
@@ -3267,16 +3267,16 @@ func markerCascadeProperty(n *svgNode, key, inherited string) string {
  }
 }
 
-func stylesheetProperty(n *svgNode,key string)(string,bool,bool,int,int,int,int){
+func stylesheetProperty(n *svgNode,key string)(string,bool,bool,int,int,int,int,int){
  return stylesheetPropertyExcludingLayers(n,key,nil)
 }
 
-func stylesheetPropertyExcludingLayers(n *svgNode,key string, excludedLayers map[string]bool)(string,bool,bool,int,int,int,int){
+func stylesheetPropertyExcludingLayers(n *svgNode,key string, excludedLayers map[string]bool)(string,bool,bool,int,int,int,int,int){
  root:=n;for root!=nil&&root.parent!=nil{root=root.parent};rules:=collectCSSRules(root);if excludedLayers==nil{excludedLayers=make(map[string]bool)}
  for {
   found,imp:=false,false;value:="";bi,bc,bt,bo:=-1,-1,-1,-1;bestLayerRank:=-1;bestLayer:=""
   for _,r:=range rules{if excludedLayers[r.layer]||!matchCSSSelector(n,r.selector){continue};v,ok:=r.declarations[key];if !ok{continue};ri:=r.important[key];layerRank:=1<<30;if r.layer!=""{layerRank=r.layerOrder;if ri{layerRank=(1<<30)-r.layerOrder}}else if ri{layerRank=-1};better:=!found||ri&&!imp||ri==imp&&(layerRank>bestLayerRank||layerRank==bestLayerRank&&(r.ids>bi||r.ids==bi&&(r.classes>bc||r.classes==bc&&(r.types>bt||r.types==bt&&r.order>=bo))));if better{value,found,imp,bestLayerRank,bi,bc,bt,bo,bestLayer=v,true,ri,layerRank,r.ids,r.classes,r.types,r.order,r.layer}}
-  if !found{return "",false,false,-1,-1,-1,-1}
+  if !found{return "",false,false,-1,-1,-1,-1,-1}
   keyword:=strings.ToLower(strings.TrimSpace(value))
   switch keyword{case "revert": return "revert",true,imp,bi,bc,bt,bo;case "revert-layer": if excludedLayers[bestLayer]{return "",false,false,-1,-1,-1,-1};excludedLayers[bestLayer]=true;continue}
   return value,true,imp,bi,bc,bt,bo
@@ -3285,9 +3285,9 @@ func stylesheetPropertyExcludingLayers(n *svgNode,key string, excludedLayers map
 func styleProperty(n *svgNode,key string)(string,bool){
  key=strings.ToLower(key)
  value,found:=n.attrs[key]
- sheet,sheetOK,sheetImportant,_,_,_,_:=stylesheetProperty(n,key)
+ sheet,sheetOK,sheetImportant,_,_,_,_,sheetLayerRank:=stylesheetProperty(n,key)
  inlineValue,inlineOK,inlineImportant:=cssDeclarationValue(n.attrs["style"],key)
- inlineWins:=inlineOK&&(!sheetImportant||inlineImportant)
+ inlineWins:=inlineOK&&(!sheetImportant||!inlineImportant||sheetLayerRank<0)
  if inlineWins {
   switch strings.ToLower(strings.TrimSpace(inlineValue)) {
   case "revert":
@@ -3296,7 +3296,7 @@ func styleProperty(n *svgNode,key string)(string,bool){
   case "revert-layer":
    // Inline declarations are in the unlayered author layer. Roll back that
    // layer, then allow the last applicable layered declaration to win.
-   layered,ok,_,_,_,_,_:=stylesheetPropertyExcludingLayers(n,key,map[string]bool{"":true})
+   layered,ok,_,_,_,_,_,_:=stylesheetPropertyExcludingLayers(n,key,map[string]bool{"":true})
    if ok {
     if strings.EqualFold(strings.TrimSpace(layered),"revert") { return "",false }
     return layered,true
