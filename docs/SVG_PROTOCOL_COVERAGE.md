@@ -2244,3 +2244,12 @@ Added a Render-level regression with a userSpaceOnUse Mask at a non-zero origin,
 Added analysis-only composition of Filter Region and Primitive Subregion clipping with reverse filter dependency propagation. Per-primitive defaults now follow current and named result regions in renderer execution order; upstream producer requests are clipped to their own output subregions. Regression cases cover empty intersections, named-result chains, independent named producers feeding `feMerge` and `feBlend`, and the distinct omitted `in`/`in2` defaults, alongside existing coordinate-unit, percentage, transform, and fractional-region coverage.
 
 This is analysis/test coverage only. It is not evidence of complete SVG filter conformance or production allocation optimization. Go tests and independent-renderer comparisons remain pending.
+
+
+### CSS URL function tokenization (2026-12-16)
+
+Added a shared CSS `url()` tokenizer used by local resource references and SVG 2 paint-server fallbacks. It handles case-insensitive function names, quoted and unquoted targets, CSS escapes (including hexadecimal escapes and escaped closing parentheses), and rejects malformed function boundaries, invalid unquoted whitespace, empty fragments, and external URLs in local-resource lookup.
+
+`parseSVGPaintReference` now consumes the same tokenized function result while retaining unresolved external IRIs for explicit SVG 2 fallback paint handling. Focused source tests cover local fragment extraction, malformed/external local-resource references, and paint fallback parsing.
+
+Evidence status: implementation and tests are committed directly to `main`; local Go execution and independent renderer comparison have not been performed. The next audit must exercise the shared parser through Marker, ClipPath, Mask, Filter, and paint-server rendering paths, and compare CSS escape/URI edge cases with the selected SVG/CSS normative profile. This does not claim complete CSS Syntax or URL Standard conformance.
