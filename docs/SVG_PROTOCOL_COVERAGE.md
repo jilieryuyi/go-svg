@@ -2782,3 +2782,9 @@ SVG 2 removes legacy `defer` from `preserveAspectRatio` (per the SVG 2 Changes d
 
 Added an integration regression in `engine_viewport_test.go` contrasting transformed nested SVG clipping with `overflow="visible"`. The clipping implementation inverse-maps destination pixel centers through the affine transform and tests them against the viewport rectangle. The missing-context fallback `nestedSVGParentViewportSize` still uses separate column magnitudes and is not proven for rotated/skewed containing blocks. Status remains Partial pending execution and broader nested/use/filter integration coverage.
 
+
+
+### L411 — `<use>` coordinate reference checks (2026-12-16)
+
+Added one grouped render-level test in `engine_viewport_test.go` to verify `<use x="50%" y="50%">` against the active 100×80 root viewport and verify `x="1in"` plus a local translate transform. The implementation already routes use coordinates through `nestedSVGLength`; no production change was justified by this audit. The missing-context affine fallback and symbol/nested viewport integration remain Partial / unverified.
+
