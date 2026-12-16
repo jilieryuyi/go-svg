@@ -8566,3 +8566,56 @@ func TestSymbolInstantiatedMarkerHostRespectsNestedSVGViewport(t *testing.T) {
 		t.Fatalf("symbol marker beyond nested viewport = %#v, want transparent", outside)
 	}
 }
+
+// L156 — transformed ancestors preserve Marker paint and nested SVG clipping for symbol instances.
+func TestTransformedSymbolMarkerHostRespectsNestedSVGViewport(t *testing.T) {
+	render := func(useSymbol bool) (image.Image, error) {
+		host := `<path d="M1 2 L1 2" fill="none" stroke="none"
+			marker-end="url(#transformed-symbol-nested-marker)"/>`
+		if useSymbol {
+			host = `<use href="#transformed-symbol-marker-host" x="0" y="0" width="8" height="4"/>`
+		}
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12">
+			<defs>
+				<symbol id="transformed-symbol-marker-host" viewBox="0 0 8 4">
+					<path d="M1 2 L1 2" fill="none" stroke="none"
+						marker-end="url(#transformed-symbol-nested-marker)"/>
+				</symbol>
+				<marker id="transformed-symbol-nested-marker" markerUnits="userSpaceOnUse"
+					markerWidth="6" markerHeight="2" viewBox="0 0 6 2"
+					preserveAspectRatio="none" refX="0" refY="0" orient="0">
+					<rect width="6" height="2" fill="red"/>
+				</marker>
+			</defs>
+			<svg x="2" y="1" width="6" height="6" overflow="hidden">
+				<g transform="translate(1 1) scale(1.25)">` + host + `</g>
+			</svg>
+		</svg>`)
+		return Render(src, Options{Width: 20, Height: 12})
+	}
+	direct, err := render(false)
+	if err != nil {
+		t.Fatalf("Render(direct transformed Marker host in nested SVG): %v", err)
+	}
+	instanced, err := render(true)
+	if err != nil {
+		t.Fatalf("Render(transformed symbol-instantiated Marker host in nested SVG): %v", err)
+	}
+	for y := 0; y < 12; y++ {
+		for x := 0; x < 20; x++ {
+			got := color.NRGBAModel.Convert(instanced.At(x, y)).(color.NRGBA)
+			want := color.NRGBAModel.Convert(direct.At(x, y)).(color.NRGBA)
+			if got != want {
+				t.Fatalf("direct/transformed-symbol marker output differs at (%d,%d): direct=%#v symbol=%#v", x, y, want, got)
+			}
+		}
+	}
+	inside := color.NRGBAModel.Convert(instanced.At(5, 5)).(color.NRGBA)
+	if inside.R < 240 || inside.G > 20 || inside.B > 20 || inside.A < 240 {
+		t.Fatalf("transformed symbol marker inside nested viewport = %#v, want opaque red", inside)
+	}
+	outside := color.NRGBAModel.Convert(instanced.At(8, 5)).(color.NRGBA)
+	if outside.A != 0 {
+		t.Fatalf("transformed symbol marker beyond nested viewport = %#v, want transparent", outside)
+	}
+}
