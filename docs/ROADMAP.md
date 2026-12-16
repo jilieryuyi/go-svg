@@ -6871,3 +6871,17 @@ Acceptance: deterministic distinction between output surface and root viewport; 
 
 
 L416 implementation update (2026-12-16): the public `Render` API derives an omitted output dimension from a root intrinsic-size pair. Added `rootSVGIntrinsicSize` so a complete pair of positive absolute root `width` / `height` lengths (including physical units resolved at 96 CSS px/in) supplies that ratio ahead of a conflicting square/non-square `viewBox`. If either root dimension is context-dependent or unavailable, a usable `viewBox` remains the aspect-ratio fallback; percentages are not misclassified as absolute lengths because this API has no external containing viewport. With no usable viewBox, existing output-size fallbacks remain. Added grouped public-API regressions in the existing `svg2image_test.go` for absolute dimensions overriding viewBox ratio, physical units, and percentage fallback. No new test file was created. Runtime Go tests, gofmt, vet, and external renderer comparison have not been executed.
+
+
+## 2026-12-16 — L417 root SVG zero, negative, and percentage dimensions
+
+Plan:
+
+1. Audit root `width` / `height` as viewport dimensions separately from intrinsic aspect-ratio inference. L416 only changes output-dimension inference and must not be mistaken for full root viewport sizing.
+2. Establish normative handling for zero and negative root dimensions when explicit output raster dimensions are supplied: distinguish a valid zero-size viewport (non-rendering) from invalid negative lengths and from a missing/context-dependent value.
+3. Audit percentage root dimensions against the Render API: `Options.Width` / `Height` specify output raster dimensions, but do not necessarily define an external containing block for resolving root percentage lengths. Avoid silently conflating these contracts.
+4. Trace root `width` / `height` handling in both `Render` and `renderTreeWithBudget`; identify whether a single shared resolver can prevent output sizing and rendering from disagreeing.
+5. Add grouped public-API tests to existing `svg2image_test.go` and scalar-resolution tests to existing `length_units_test.go` only after the expected behavior is established.
+6. Record unsupported or context-dependent cases explicitly. Keep protocol status Partial until runtime and standards-based conformance evidence is available.
+
+Acceptance: no contradictory behavior between inferred output size and root viewport rendering; explicit tests for zero, negative, missing, absolute, and percentage dimensions; no new test file.
