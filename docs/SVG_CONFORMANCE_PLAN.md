@@ -5953,3 +5953,20 @@ Added `TestPatternNestedUseInsideSymbolInstanceScopes` to the existing `pattern_
 5. Compare the scanner's per-kind stack count with renderer `activeSVGReferenceDepth`; document any intentional difference and ensure cross-kind scopes cannot bypass the complexity bound.
 
 Acceptance: dependency discovery never silently accepts a partially traversed use subtree; limit exhaustion fails closed and does not cache an incomplete Pattern tile.
+
+
+### L628 progress — Background dependency traversal depth boundary
+
+Added a regression in the existing `filter_test.go` proving the Background dependency prepass conservatively reports a possible Background read when a nested `<use>` chain exceeds the shared SVG reference-depth limit. The traversal must not silently truncate and treat an incompletely inspected subtree as dependency-free.
+
+**L628 implementation/test source committed — unverified.** Focused and full Go execution, vet, and independent renderer comparison remain outstanding.
+
+## Next phase — L629: resource failure rollback across Mask, ClipPath, and Filter
+
+1. Extend the Marker cleanup work into Mask, ClipPath, and Filter resource renderers: force a descendant transform/dispatch failure after each resource has acquired its reference scope and temporary surfaces.
+2. Assert per-kind reference stacks, shared use/clip stacks, and temporary pixel reservations return to their pre-call values.
+3. Repair the same parsed subtree and retry with the same document and render budget; verify the resource renders successfully without stale cycle state.
+4. Keep Mask cases in `mask_test.go`, ClipPath cases in `clip_test.go`, and Filter cases in `filter_test.go`; do not add one-file-per-case tests.
+5. Compare the resource renderers' cleanup invariants and fix production code only if a regression exposes a leak or caller-state mutation.
+
+Acceptance: failure and retry behavior is consistent across the three resource kinds; caller-owned stack entries are preserved; no temporary pixel reservation or active reference scope survives a completed call.
