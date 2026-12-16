@@ -2293,3 +2293,37 @@ func TestGradientLabFamilyStopsPreserveFractionalChannels(t *testing.T) {
 		})
 	}
 }
+
+
+// L372: RGB/HSL/HWB gradient stops retain fractional channels through the
+// conversion path, including legacy comma and modern slash-alpha syntax.
+func TestGradientRGBHSLHWBStopsPreserveFractionalChannels(t *testing.T) {
+	for _, fixture := range []struct {
+		name, value string
+	}{
+		{name: "rgb-modern", value: "rgb(12.345 67.891 123.456 / 0.73)"},
+		{name: "rgb-percent", value: "rgb(12.345% 26.789% 48.123% / 73%)"},
+		{name: "rgba-comma", value: "rgba(12.345, 67.891, 123.456, 0.73)"},
+		{name: "hsl-modern", value: "hsl(217.3deg 63.21% 42.35% / 0.73)"},
+		{name: "hwb-modern", value: "hwb(217.3deg 12.34% 23.45% / 73%)"},
+		{name: "hwb-achromatic", value: "hwb(35deg 60.1% 55.2% / 0.4)"},
+	} {
+		t.Run(fixture.name, func(t *testing.T) {
+			want, ok := parseCSSColorFunctionFloat(fixture.value)
+			if !ok { t.Fatalf("precise parser rejected %q", fixture.value) }
+			root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="g">
+				<stop offset="0" stop-color="` + fixture.value + `"/>
+				<stop offset="1" stop-color="black"/>
+			</linearGradient></defs></svg>`))
+			if err != nil { t.Fatal(err) }
+			g := parseGradients(root)["g"]
+			if g == nil || len(g.stops) != 2 { t.Fatalf("gradient stops = %#v", g) }
+			got := gradientStopRGBA(g.stops[0])
+			for i := range want {
+				if math.Abs(got[i]-want[i]) > 1e-12 {
+					t.Fatalf("%s channel %d = %.15f, want %.15f", fixture.name, i, got[i], want[i])
+				}
+			}
+		})
+	}
+}
