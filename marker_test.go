@@ -4947,3 +4947,26 @@ func TestRenderMarkerContentStyleDoesNotLeakFromReferencingElement(t *testing.T)
 	}
 	if equal { t.Fatal("changing marker's own color did not change currentColor marker content") }
 }
+
+
+func TestRenderMarkerRootContextFillUsesReferencingPaint(t *testing.T) {
+	render := func(t *testing.T, hostFill string) image.Image {
+		t.Helper()
+		src := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"32\" height=\"20\">" +
+			"<defs><marker id=\"m\" markerUnits=\"userSpaceOnUse\" markerWidth=\"8\" markerHeight=\"8\" fill=\"context-fill\">" +
+			"<rect width=\"8\" height=\"8\"/></marker></defs>" +
+			"<path d=\"M6 10 L20 10\" fill=\"" + hostFill + "\" stroke=\"none\" marker-end=\"url(#m)\"/>" +
+			"</svg>")
+		img, err := Render(src, Options{Width: 32, Height: 20})
+		if err != nil { t.Fatalf("Render(fill=%q): %v", hostFill, err) }
+		return img
+	}
+	red := render(t, "red")
+	blue := render(t, "blue")
+	if color.NRGBAModel.Convert(red.At(21, 10)).(color.NRGBA).R < 200 {
+		t.Fatal("marker root context-fill did not inherit the host red paint")
+	}
+	if color.NRGBAModel.Convert(blue.At(21, 10)).(color.NRGBA).B < 200 {
+		t.Fatal("marker root context-fill did not inherit the host blue paint")
+	}
+}
