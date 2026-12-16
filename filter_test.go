@@ -37401,3 +37401,56 @@ func TestSVGFilterRequiredPrimitiveInputRegionsClippedTracksBothDisplacementInpu
 		t.Fatalf("displacement map dependency = %v; want output-only map bounds %v", got[1], want)
 	}
 }
+
+// L582: a displacement map consuming a blurred named result must propagate
+// its expanded primary dependency through the blur kernel, while keeping the
+// secondary map dependency independent and output-sized.
+func TestSVGFilterRequiredPrimitiveInputRegionsClippedPropagatesBlurIntoDisplacementSource(t *testing.T) {
+	viewport := image.Rect(0, 0, 30, 30)
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "30", "height": "30",
+	}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{
+		"filterUnits": "userSpaceOnUse",
+		"x": "0", "y": "0", "width": "30", "height": "30",
+		"primitiveUnits": "userSpaceOnUse",
+	}, children: []*svgNode{
+		{name: "feFlood", attrs: map[string]string{
+			"x": "4", "y": "4", "width": "16", "height": "16", "result": "raw",
+		}},
+		{name: "feGaussianBlur", attrs: map[string]string{
+			"in": "raw", "result": "blurred",
+			"stdDeviation": "1", "edgeMode": "mirror",
+			"x": "6", "y": "6", "width": "10", "height": "10",
+		}},
+		{name: "feFlood", attrs: map[string]string{
+			"x": "8", "y": "8", "width": "4", "height": "4", "result": "map",
+		}},
+		{name: "feDisplacementMap", attrs: map[string]string{
+			"in": "blurred", "in2": "map", "scale": "2",
+			"xChannelSelector": "R", "yChannelSelector": "G",
+			"x": "9", "y": "9", "width": "2", "height": "2",
+		}},
+	}}
+
+	got, ok, err := svgFilterRequiredPrimitiveInputRegionsClipped(
+		viewport, viewport, target, filter, 3, identity(), nil, 30, 30,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !ok {
+		t.Fatal("bounded blur-to-displacement dependency chain should be analyzable")
+	}
+	want := map[int]image.Rectangle{
+		3: image.Rect(9, 9, 11, 11),  // final displacement output
+		1: image.Rect(7, 7, 13, 13),  // blur result needed by displacement
+		2: image.Rect(9, 9, 11, 11),  // secondary displacement map
+		0: image.Rect(4, 4, 16, 16),  // raw input needed by the blur kernel
+	}
+	for index, bounds := range want {
+		if got[index] != bounds {
+			t.Errorf("required region for primitive %d = %v; want %v", index, got[index], bounds)
+		}
+	}
+}
