@@ -3499,3 +3499,10 @@ Added `TestMarkerOrientationZeroLengthDirectionsStayWithinSubpathAndWrapClosedSe
 The expected behavior is based on [SVG 2 Paths, §9.4 Path directionality](https://www.w3.org/TR/SVG/paths.html#PathDirectionality) and [§9.5.3 Zero-length path segments](https://www.w3.org/TR/SVG/paths.html#ZeroLengthPathSegments).
 
 Status: **Implemented — unverified**. Source coverage is authored, but gofmt, focused/full Go tests, vet, and independent SVG renderer comparison have not been run. No production behavior is claimed as verified.
+
+
+## Parser-generated curve tangents around zero-length marker segments — L491
+
+Added TestMarkerOrientationUsesParserCurveTangentsAcrossZeroLengthSegments to the existing marker_test.go. The table exercises parser-generated tangent arrays for zero-length cubic and quadratic segments at an open-subpath start, an interior zero-length cubic between horizontal and vertical segments, and a non-zero cubic with coincident control points. It feeds the parsed vertices/incoming/outgoing metadata into the marker orientation resolver to check the expected direction inheritance and bisector behavior.
+
+Status: **Implemented — unverified**. Tests are authored but have not been run; gofmt, focused/full Go tests, vet, and independent SVG renderer comparison remain outstanding. No production change is claimed.
