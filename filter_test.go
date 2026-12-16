@@ -995,6 +995,70 @@ func TestSVGFilterComponentTransferRejectsInvalidFunctions(t *testing.T) {
 }
 
 
+
+
+// L567: feMorphology radius uses one or two non-negative SVG numbers;
+// a single value applies to both axes and comma/whitespace separators are
+// equivalent. Fractional values are preserved by parsing (raster support
+// rounding is applied later by the primitive implementation).
+func TestParseFilterMorphologyRadiusGrammar(t *testing.T) {
+	for _, tc := range []struct {
+		raw string
+		wantX, wantY float64
+	}{
+		{raw: "2", wantX: 2, wantY: 2},
+		{raw: "1 2", wantX: 1, wantY: 2},
+		{raw: "1,2", wantX: 1, wantY: 2},
+		{raw: "0", wantX: 0, wantY: 0},
+		{raw: "0.25 1.5", wantX: 0.25, wantY: 1.5},
+	} {
+		t.Run(tc.raw, func(t *testing.T) {
+			x, y, err := parseFilterDeviation(tc.raw)
+			if err != nil {
+				t.Fatalf("parseFilterDeviation(%q): %v", tc.raw, err)
+			}
+			if x != tc.wantX || y != tc.wantY {
+				t.Fatalf("parseFilterDeviation(%q) = (%v,%v), want (%v,%v)", tc.raw, x, y, tc.wantX, tc.wantY)
+			}
+		})
+	}
+	for _, raw := range []string{"1,", "1,,2", "1 2 3", "-1", "1 -2", "NaN", "Inf", "1x"} {
+		t.Run("reject_"+raw, func(t *testing.T) {
+			if _, _, err := parseFilterDeviation(raw); err == nil {
+				t.Fatalf("parseFilterDeviation(%q) unexpectedly succeeded", raw)
+			}
+		})
+	}
+}
+
+func TestSVGFilterMorphologyZeroRadiusIsIdentity(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="5" height="5">
+		<defs><filter id="m"><feMorphology operator="dilate" radius="0"/></filter></defs>
+		<rect x="2" y="2" width="1" height="1" fill="#804020" filter="url(#m)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 5, 5
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render(): %v", err)
+	}
+	for y := 0; y < 5; y++ {
+		for x := 0; x < 5; x++ {
+			got := img.RGBAAt(x, y)
+			wantAlpha := uint8(0)
+			if x == 2 && y == 2 {
+				wantAlpha = 255
+				if got.R < 125 || got.R > 131 || got.G < 62 || got.G > 66 || got.B < 30 || got.B > 34 {
+					t.Errorf("center pixel = %#v, want original #804020", got)
+				}
+			}
+			if got.A != wantAlpha {
+				t.Errorf("pixel (%d,%d) alpha = %d, want %d", x, y, got.A, wantAlpha)
+			}
+		}
+	}
+}
+
 func TestSVGFilterMorphologyDilatesAlphaAndColor(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><defs><filter id="f"><feMorphology operator="dilate" radius="1"/></filter></defs><rect x="4" y="4" width="2" height="2" fill="red" filter="url(#f)"/></svg>`)
 	opts := DefaultOptions(); opts.Width, opts.Height = 10, 10
