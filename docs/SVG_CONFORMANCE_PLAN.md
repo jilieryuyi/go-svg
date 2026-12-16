@@ -5260,3 +5260,13 @@ Status: regression source committed on `main`. Go execution, `go vet ./...`, rep
 - Retain conservative fallback and do not enable allocation cropping.
 
 Status: grouped regression source committed on `main`; runtime and independent renderer validation remain pending.
+
+## L590 — Secondary-input defaults and built-in alias domains (2026-12-16)
+
+- Verify omitted and whitespace-only `in2` values on `feBlend`, `feComposite`, and `feDisplacementMap` resolve to SourceGraphic rather than CURRENT.
+- Verify SourceGraphic and SourceAlpha remain distinct input names while sharing the built-in dependency-region bucket; their edges must not create synthetic producer indices or overwrite named-result dependencies.
+- Verify a built-in secondary input and a named primary producer remain independently represented and clipped.
+- Keep the matrix in the existing `filter_test.go`; no additional test file.
+- Preserve conservative fallback and do not enable allocation cropping.
+
+Status: grouped regression source committed on `main`; runtime execution and independent renderer validation remain pending.
