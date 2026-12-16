@@ -7,6 +7,20 @@ import (
 	"strings"
 )
 
+func markerPointDirection(from, to pathPoint) pathPoint {
+	dx, dy := to.x-from.x, to.y-from.y
+	if finiteMatrixValue(dx) && finiteMatrixValue(dy) {
+		return pathPoint{x: dx, y: dy}
+	}
+	// Scale coordinates before subtracting when opposite finite extremes
+	// would overflow during direct subtraction.
+	scale := math.Max(math.Max(math.Abs(from.x), math.Abs(from.y)), math.Max(math.Abs(to.x), math.Abs(to.y)))
+	if scale == 0 || !finiteMatrixValue(scale) {
+		return pathPoint{}
+	}
+	return pathPoint{x: to.x/scale - from.x/scale, y: to.y/scale - from.y/scale}
+}
+
 func markerOrientation(raw string, points []pathPoint, incoming,outgoing []pathPoint,index int, closed bool, position int) float64 {
 	value:=strings.TrimSpace(raw)
 	if strings.EqualFold(value,"auto") || strings.EqualFold(value,"auto-start-reverse") {
@@ -39,8 +53,8 @@ func markerOrientation(raw string, points []pathPoint, incoming,outgoing []pathP
 				if outgoing[i]!=(pathPoint{}) { outX,outY=outgoing[i].x,outgoing[i].y;hasOut=true }
 			}
 		}
-		if !hasIn && prev>=0 { inX=points[index].x-points[prev].x;inY=points[index].y-points[prev].y;hasIn=true }
-		if !hasOut && next>=0 { outX=points[next].x-points[index].x;outY=points[next].y-points[index].y;hasOut=true }
+		if !hasIn && prev>=0 { direction:=markerPointDirection(points[prev],points[index]);inX,inY=direction.x,direction.y;hasIn=true }
+		if !hasOut && next>=0 { direction:=markerPointDirection(points[index],points[next]);outX,outY=direction.x,direction.y;hasOut=true }
 		if hasIn && hasOut {
 			inLen,outLen:=math.Hypot(inX,inY),math.Hypot(outX,outY)
 			if inLen>0 {inX/=inLen;inY/=inLen}
@@ -77,16 +91,19 @@ func parseMarkerAngle(raw string) float64 {
 	if err != nil || !finiteMatrixValue(v) {
 		return 0
 	}
+	degrees := v
 	switch unit {
 	case "grad":
-		return v * 0.9
+		degrees = v * 0.9
 	case "rad":
-		return v * 180 / math.Pi
+		degrees = v * 180 / math.Pi
 	case "turn":
-		return v * 360
-	default:
-		return v
+		degrees = v * 360
 	}
+	if !finiteMatrixValue(degrees) {
+		return 0
+	}
+	return degrees
 }
 
 func markerReferenceCoordinate(raw string, extent, fallback float64) float64 {
