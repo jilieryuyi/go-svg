@@ -3558,3 +3558,43 @@ func TestArcTessellationIsInvariantUnderCommonScale(t *testing.T) {
 		}
 	}
 }
+
+
+// L508 — arc tessellation remains finite on both sides of the chord-diameter
+// feasibility boundary, including the exact semicircle case.
+func TestArcToPointsNearDiameterFeasibilityBoundary(t *testing.T) {
+	const rx, ry = 10.0, 4.0
+	tests := []struct {
+		name string
+		halfChord float64
+	}{
+		{name: "just below diameter", halfChord: rx * (1 - 1e-12)},
+		{name: "exact diameter", halfChord: rx},
+		{name: "just above diameter", halfChord: rx * (1 + 1e-12)},
+	}
+	for _, tc := range tests {
+		for _, largeArc := range []bool{false, true} {
+			for _, sweep := range []bool{false, true} {
+				t.Run(fmt.Sprintf("%s/large=%v/sweep=%v", tc.name, largeArc, sweep), func(t *testing.T) {
+					start := pathPoint{-tc.halfChord, 0}
+					end := pathPoint{tc.halfChord, 0}
+					points, err := arcToPoints(start, end, rx, ry, 0, largeArc, sweep, 0.05, 512)
+					if err != nil {
+						t.Fatalf("arcToPoints() error = %v", err)
+					}
+					if len(points) < 2 {
+						t.Fatalf("point count = %d, want a tessellated arc", len(points))
+					}
+					for i, point := range points {
+						if !finitePathPoint(point) {
+							t.Fatalf("point %d is not finite: %#v", i, point)
+						}
+					}
+					if points[len(points)-1] != end {
+						t.Fatalf("final endpoint = %#v, want exact endpoint %#v", points[len(points)-1], end)
+					}
+				})
+			}
+		}
+	}
+}
