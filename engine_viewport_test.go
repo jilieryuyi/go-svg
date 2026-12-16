@@ -1495,3 +1495,39 @@ func TestEllipseAutoRadiiUseSVG2GeometryProperties(t *testing.T) {
 	outside := color.NRGBAModel.Convert(img.At(25,30)).(color.NRGBA)
 	if outside.A != 0 { t.Fatalf("ellipse outside pixel = %#v, want transparent", outside) }
 }
+
+
+func TestCircleGeometryPropertiesUseCSSCascadeAndNormalizedDiagonal(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60" viewBox="0 0 100 60">
+		<circle cx="0" cy="0" r="1" style="cx:25%; cy:50%; r:25%;" fill="red"/>
+	</svg>`)
+	root, err := parseSVG(strings.NewReader(string(src)))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	circle := root.children[0]
+	bounds, err := nodeGeometryBoundsWithViewport(circle, nil, make(map[string]bool), 100, 60, 16, 16)
+	if err != nil { t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err) }
+	radius := math.Hypot(100,60)/math.Sqrt2*0.25
+	if !bounds.valid || math.Abs(bounds.minX-(25-radius))>1e-9 || math.Abs(bounds.maxX-(25+radius))>1e-9 ||
+		math.Abs(bounds.minY-(30-radius))>1e-9 || math.Abs(bounds.maxY-(30+radius))>1e-9 {
+		t.Fatalf("CSS circle bounds = %#v, want center (25,30) radius %g",bounds,radius)
+	}
+	img, err := Render(src,Options{Width:100,Height:60})
+	if err != nil { t.Fatalf("Render() error = %v",err) }
+	center:=color.NRGBAModel.Convert(img.At(25,30)).(color.NRGBA)
+	if center.R<200||center.G>30||center.B>30||center.A<240 { t.Fatalf("circle center = %#v, want opaque red",center) }
+
+	for _, invalid := range []string{`<circle cx="50" cy="30" r="-5" fill="blue"/>`,
+		`<circle cx="50" cy="30" r="20" style="r:-5" fill="blue"/>`} {
+		badSrc:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60" viewBox="0 0 100 60">`+invalid+`</svg>`)
+		badRoot,parseErr:=parseSVG(strings.NewReader(string(badSrc)))
+		if parseErr!=nil { t.Fatalf("parse invalid-radius SVG: %v",parseErr) }
+		badBounds,boundsErr:=nodeGeometryBoundsWithViewport(badRoot.children[0],nil,make(map[string]bool),100,60,16,16)
+		if boundsErr!=nil { t.Fatalf("negative circle radius must not error: %v",boundsErr) }
+		if badBounds.valid { t.Fatalf("negative circle radius bounds = %#v, want empty",badBounds) }
+		badImg,renderErr:=Render(badSrc,Options{Width:100,Height:60})
+		if renderErr!=nil { t.Fatalf("Render() with negative radius: %v",renderErr) }
+		if got:=color.NRGBAModel.Convert(badImg.At(50,30)).(color.NRGBA);got.A!=0 {
+			t.Fatalf("negative-radius circle pixel = %#v, want transparent",got)
+		}
+	}
+}
