@@ -2593,9 +2593,7 @@ func TestGeometryPresentationAttributeCascadeAndRollback(t *testing.T) {
 			rect#inlineImportant { x: 15 !important }
 			rect#rollbackLayer { x: revert-layer }
 			rect#rollbackRevert { x: revert }
-			@layer only { rect#layerRollback { x: revert-layer } }
-			X: 99;
-		</style>
+			@layer only { rect#layerRollback { x: revert-layer } }		</style>
 		<rect id="normal" x="1"/>
 		<rect id="important" x="2"/>
 		<rect id="inlineNormal" x="3" style="x: 16"/>
