@@ -5779,3 +5779,10 @@ Added TestBackgroundDependencyPrepassBoundsNestedUseReferences to the existing f
 The bounded Filter image-reference validator already enforces the combined feImage + use depth limit and distinguishes feImage cycles from use-only cycles. A lifecycle audit found that its local `visiting` and `activeUse` maps were manually deleted after recursive calls. Changed both entries to deferred cleanup immediately after insertion, ensuring every early error return unwinds the current reference path consistently. Existing grouped tests already cover direct/indirect feImage cycles, cycles closed through `<use>`, allowed use-only cycles, XLink references, exact-depth acceptance, and combined-depth rejection.
 
 **Implemented — unverified.** No Go test, gofmt, vet, or independent renderer run has been performed.
+
+
+### L604 progress — Gradient and Pattern template resolver boundary audit
+
+Audited the same-document paint-server template resolvers. `resolvePatternDefinition` uses an ID-keyed visiting set, rejects cycles and chains beyond `maxSVGReferenceDepth`, and defers visiting-set cleanup; existing `pattern_test.go` covers exact/over-depth behavior, cycle recovery, fuzzed graph termination, and reuse of the same visiting map. Gradient template resolution likewise has a visiting-set cycle guard, a maximum-depth check, and deferred cleanup; existing `gradient_test.go` covers exact 256 / over-depth 257 chains and cyclic definitions. Added `TestGradientHrefOverDepthRootDoesNotPoisonValidSubchain` to prove that rejecting an over-depth root does not prevent a valid terminal or last in-range definition from resolving independently.
+
+Pattern dependency expansion is additionally bounded by `maxPatterns` and a `building` cycle guard. The recursive walks over ordinary child nodes do not follow reference edges; their resource recursion returns through the bounded Pattern/Gradient resolvers. **Implemented — unverified.** Go tests, gofmt, vet, and independent renderer comparisons remain outstanding.
