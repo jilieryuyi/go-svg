@@ -4168,3 +4168,14 @@ Added a failure-path integration regression: a malformed transform in a Marker c
 - No production change or new test file was required.
 
 **Status: source committed, not executed.** Next audit contextual Pattern build scopes when Pattern tiles create fresh local use/clip maps.
+
+
+### L676 progress — contextual Pattern respects caller-owned resource depth (2026-12-17)
+
+- Extended the existing `TestContextualPatternBuildDepthIsBounded` in `pattern_test.go`.
+- Added a last-available-slot case where a Pattern build succeeds while caller-owned reference scopes already consume all but one slot; the caller count remains unchanged after tile publication and cache close.
+- Added an at-limit case where the Pattern build is rejected without changing caller scope count, publishing cache entries, or reserving temporary pixels.
+- This covers the render-wide counter used when contextual Pattern tiles create fresh local use/clip maps.
+- Existing Marker-backed Pattern paint coverage already exercises host ClipPath and Mask composition; nested host Filter/`feImage` integration remains for L632.
+
+**Status: source committed, not executed.** No production change or new test file was needed.
