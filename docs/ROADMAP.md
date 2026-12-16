@@ -8144,3 +8144,13 @@ Status: source regression committed on `main`; Go execution and independent-rend
 - Keep all cases in the existing `pattern_test.go`; no new test file.
 
 Status: source regressions and conformance notes committed on `main`; runtime and independent-renderer validation pending. Next: L560 — cross-module same-document fragment reference grammar and invalid-target consistency for Gradient, Pattern, and `use`, retaining module-local test grouping.
+
+
+## L560 — shared same-document fragment href grammar (2026-12-16)
+
+- Lock down the common href / xlink:href fragment parser used by Gradient, Pattern, and use: trim surrounding whitespace, decode percent escapes once, preserve literal plus, accept UTF-8 identifiers, and reject empty, malformed, invalid-UTF-8, CSS-wrapped, and external-document references.
+- Add module-local integration regressions for percent-encoded IDs containing plus across Gradient inheritance, Pattern templating, and use instantiation.
+- Verify malformed percent escapes fail closed consistently: Gradient and Pattern retain their own valid content; use does not resolve a different ID.
+- Keep tests in the existing gradient_test.go, pattern_test.go, and use_test.go; do not add test files.
+
+Status: shared parser behavior is covered by source-level unit and render regressions committed on main. Runtime execution and independent-renderer validation remain pending. Next: L561 — audit same-document fragment reference handling in ClipPath, Mask, Marker, and embedded SVG image references; unify only where their normative URI grammar is identical, preserving each resource's target-type and failure semantics.
