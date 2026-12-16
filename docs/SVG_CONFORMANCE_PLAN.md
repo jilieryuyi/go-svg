@@ -6590,3 +6590,25 @@ Acceptance: malformed CSS declarations are discarded before cascade; syntactical
 
 
 - Follow-up grammar refinement: the geometry declaration validator now recognizes the full CSS font-relative, small/large/dynamic viewport-relative, and container-query length-unit families as length tokens. This is grammar recognition only; actual resolution still requires the correct font/viewport/container context and is not claimed complete in L704.
+
+
+### L705 progress — negative geometry values resolve through host-specific auto sizing (2026-12-17)
+
+- Fixed nested SVG viewport sizing so negative `width`/`height` resolve to `auto`, then to 100% of the containing viewport. This keeps a negative nested viewport dimension from incorrectly making the viewport disappear.
+- Fixed rectangle geometry-bounds calculation: negative dimensions now resolve to the rect's `auto` used value of zero and produce empty bounds rather than a fatal geometry error. Updated both viewport-aware and legacy bounds paths.
+- Fixed image element sizing: negative width/height now behave as `auto`; image intrinsic dimensions/aspect ratio determine the missing axis or both axes. Intrinsic decoding is requested for negative-auto dimensions, and negative sizing hints are normalized before embedded-SVG decode.
+- Fixed the drawing path for `image` to use the same negative-to-auto sizing logic as the bounds path.
+- Added grouped regressions in `engine_viewport_test.go` for image intrinsic sizing with negative dimensions, nested SVG viewport fallback, empty rect bounds, and symmetric negative/auto `rx`/`ry` radius resolution. Existing test files only.
+- Go tests, vet, and independent browser comparison remain **not executed**.
+
+## Next phase — L706: geometry property applicability and viewport host audit
+
+1. Audit width/height CSS-property applicability separately from XML presentation attributes on outermost/nested `svg`, `symbol`, `use`, `image`, `foreignObject`, and `rect`; CSS declarations must be ignored on hosts where SVG 2 says they are not CSS geometry properties.
+2. Verify symbol instantiation sizing: symbol width/height defaults, use-level override precedence, viewBox mapping, and negative dimension behavior.
+3. Verify nested SVG width/height attributes versus CSS declarations and distinguish root viewport sizing from nested viewport sizing.
+4. Ensure image intrinsic sizing handles raster and embedded SVG with absent intrinsic dimensions/aspect ratio, one auto axis, both auto axes, and negative-to-auto dimensions without accidental decode errors.
+5. Verify foreignObject dimensions and clipping/overflow behavior; the HTML subtree itself remains a separate support boundary.
+6. Add property applicability tests for `cx/cy/r/rx/ry/x/y/width/height` only on their defined host elements; avoid globally treating every presentation attribute name as an applicable geometry property.
+7. Keep tests grouped in `engine_viewport_test.go` where practical; execute focused/full Go tests, vet, and browser comparisons when available.
+
+Acceptance: CSS geometry properties only affect specified host elements; XML attributes retain the host-specific SVG attribute behavior; nested viewport, symbol/use instance, image, and rect sizing agree with SVG 2 initial and used-value rules.
