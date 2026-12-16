@@ -8301,3 +8301,18 @@ Next: L570 — audit and implement the editor-draft `mirror` edge mode for `feGa
 - Scope: `mirror` is in the current Filter Effects Level 1 editor's draft (14 Dec 2026); the published 2018 Filter Effects Level 1 Recommendation lists only `duplicate | wrap | none`. Mark this explicitly as draft coverage.
 
 Status: plan recorded on main; production changes and tests next.
+
+
+## L570 — feGaussianBlur edgeMode (2026-12-16)
+
+- Added validation for `feGaussianBlur edgeMode`: `duplicate`, `wrap`, `mirror`, and `none`; omitted values retain the SVG default `none`.
+- Added shared edge-index mapping and separable Gaussian sampling for all four modes. Both horizontal/vertical one-axis and two-axis blur paths use the same mapping; `none` remains transparent-zero extension.
+- Added mirror edge-inclusive reflection for negative/non-zero origins, repeated taps, and one-pixel axes. Premultiplied channel writes and existing sRGB/linearRGB conversion paths are preserved.
+- Invalid edge modes are rejected during primitive validation, including empty primitive regions.
+- Added five grouped regression tests to existing `filter_test.go` for edge-index mapping, horizontal/vertical sampling, one-pixel dimensions, two-dimensional blur, and public Render/invalid-value behavior. No new test file.
+- Kept existing auxiliary-surface allocations and temporary-pixel budget/release flow unchanged.
+- Specification status: the 14 December 2026 Filter Effects Level 1 editor's draft includes `mirror`; the published 2018 Recommendation lists `duplicate | wrap | none`. This implementation labels mirror as draft coverage.
+
+Status: production code, tests, README, and protocol documentation committed on main. Runtime Go tests and independent-renderer comparison remain pending; no CI failure was used as a development blocker.
+
+Next: L571 — audit SVG filter edge extension consistently across blur, convolution, and image-sampling primitives; add SVG 2 draft conformance tests for edge modes in `feConvolveMatrix` and `feGaussianBlur`, then assess filter primitive subregion/input-region interactions and edge behavior under transforms. Keep tests grouped in `filter_test.go`.
