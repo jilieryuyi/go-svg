@@ -2236,7 +2236,7 @@ func cssCompoundSpecificity(s string)(ids,classes,types int,ok bool){
 	for i:=0;i<len(s);{
 		switch s[i] {
 		case '#','.' :
-			marker:=s[i];i++;st:=i;for i<len(s)&&cssNameByte(s[i]){i++};if st==i{return 0,0,0,false};if marker=='#'{ids++}else{classes++}
+			marker:=s[i];i++;st:=i;end,valid:=cssIdentifierEnd(s,i);if !valid{return 0,0,0,false};i=end;if _,valid=decodeCSSIdentifier(s[st:i]);!valid{return 0,0,0,false};if marker=='#'{ids++}else{classes++}
 		case '[':
 			j:=i+1;quote:=byte(0);for j<len(s){ch:=s[j];if quote!=0{if ch==quote{quote=0}}else if ch=='"'||ch=='\''{quote=ch}else if ch==']'{break};j++};if j>=len(s){return 0,0,0,false};if _,_,_,valid:=parseCSSAttribute(s[i:j+1]);!valid{return 0,0,0,false};classes++;i=j+1
 		case ':':
@@ -2253,7 +2253,7 @@ func cssCompoundSpecificity(s string)(ids,classes,types int,ok bool){
 			}
 		case '*': i++
 		default:
-			st:=i;for i<len(s)&&cssNameByte(s[i]){i++};if st==i{return 0,0,0,false};types++
+			st:=i;end,valid:=cssIdentifierEnd(s,i);if !valid{return 0,0,0,false};i=end;if _,valid=decodeCSSIdentifier(s[st:i]);!valid{return 0,0,0,false};types++
 		}
 	}
 	return ids,classes,types,true
@@ -2262,7 +2262,7 @@ func matchCSSCompound(n *svgNode,s string)bool{
 	for i:=0;i<len(s);{
 		switch s[i] {
 		case '#','.' :
-			marker:=s[i];i++;st:=i;for i<len(s)&&cssNameByte(s[i]){i++};if st==i{return false};v:=s[st:i]
+			marker:=s[i];i++;st:=i;end,valid:=cssIdentifierEnd(s,i);if !valid{return false};i=end;v,valid:=decodeCSSIdentifier(s[st:i]);if !valid{return false}
 			if marker=='#'{if n.attrs["id"]!=v{return false}}else{found:=false;for _,cl:=range strings.Fields(n.attrs["class"]){if cl==v{found=true;break}};if !found{return false}}
 		case '[':
 			j:=i+1;quote:=byte(0);for j<len(s){ch:=s[j];if quote!=0{if ch==quote{quote=0}}else if ch=='"'||ch=='\''{quote=ch}else if ch==']'{break};j++};if j>=len(s)||!matchCSSAttribute(n,s[i:j+1]){return false};i=j+1
@@ -2275,7 +2275,7 @@ func matchCSSCompound(n *svgNode,s string)bool{
 			default: if !cssPseudo(n,name,arg){return false}
 			};i=next
 		case '*':i++
-		default:st:=i;for i<len(s)&&cssNameByte(s[i]){i++};if st==i||n.name!=s[st:i]{return false}
+		default:st:=i;end,valid:=cssIdentifierEnd(s,i);if !valid{return false};i=end;name,valid:=decodeCSSIdentifier(s[st:i]);if !valid||n.name!=name{return false}
 		}
 	}
 	return true
