@@ -255,3 +255,41 @@ func TestSVGFilterFeImageDataURISchemeAndMIMETypeAreCaseInsensitive(t *testing.T
 		t.Fatalf("case-insensitive SVG data URI pixel = %#v, want opaque blue", got)
 	}
 }
+
+
+func TestSVGFilterFeImageUseTargetRendersReferencedInstance(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs>
+			<g id="shape"><rect width="8" height="8" fill="blue"/></g>
+			<use id="target" href="#shape"/>
+			<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="8" primitiveUnits="userSpaceOnUse">
+				<feImage href="#target" x="0" y="0" width="8" height="8" preserveAspectRatio="none"/>
+			</filter>
+		</defs>
+		<rect width="8" height="8" fill="none" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 8})
+	if err != nil {
+		t.Fatalf("feImage should render a referenced use instance: %v", err)
+	}
+	if got := img.RGBAAt(4, 4); got.B < 240 || got.A < 240 {
+		t.Fatalf("feImage use target pixel = %#v, want opaque blue", got)
+	}
+}
+
+func TestSVGFilterFeImageRejectsNestedReferenceCycle(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs>
+			<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="8" primitiveUnits="userSpaceOnUse">
+				<feImage href="#target" x="0" y="0" width="8" height="8" preserveAspectRatio="none"/>
+			</filter>
+			<g id="target">
+				<rect width="8" height="8" fill="red" filter="url(#f)"/>
+			</g>
+		</defs>
+		<rect width="8" height="8" fill="none" filter="url(#f)"/>
+	</svg>`)
+	if _, err := Render(src, Options{Width: 8, Height: 8}); err == nil {
+		t.Fatal("nested feImage reference cycle must terminate with an error")
+	}
+}
