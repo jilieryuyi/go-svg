@@ -56,3 +56,11 @@ Status: source and regression fixtures committed, but gofmt, focused/full Go tes
 
 
 L44 follow-up: the radial solver now also uses the SVG 2 two-circle model when the focal point lies outside the end circle, including the cone's transparent no-intersection region. Added an outer-boundary regression for the outside-focal-point case to the existing `gradient_test.go`. The special focal-point-on-circle-edge `spreadMethod="repeat"` weighted-average rule remains open.
+
+
+L44 follow-up — focal point on the end-circle edge with repeat (2026-12-16):
+- Implemented the SVG 2 / SVG Working Group resolution for the degenerate case where fr=0, the focal point lies on the end-circle perimeter, and spreadMethod=repeat.
+- Samples in the outward half-plane now use the offset-weighted average of the piecewise-linear gradient stop ramp; inward samples continue through the ordinary radial solver.
+- Added one grouped regression to gradient_test.go covering multiple outward samples and the inward control sample.
+- Added multi-level href inheritance tests for negative r and fr, including valid derived overrides. These preserve the radial-gradient-specific invalid-value behavior instead of applying a generic fallback.
+- This remains implementation evidence only. gofmt, focused/full Go tests, go vet, and independent-renderer comparison are still outstanding.
