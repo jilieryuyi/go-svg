@@ -2074,6 +2074,19 @@ func matchCSSAttribute(n *svgNode, selector string) bool {
 	if name == "{*}*" {
 		return len(n.attrs) > 0
 	}
+	if name == "*" {
+		for key, value := range n.attrs {
+			if !strings.HasPrefix(key, "{") && matchesValue(value) { return true }
+		}
+		return false
+	}
+	if strings.HasSuffix(name, "}*") {
+		namespace := strings.TrimSuffix(name, "*")
+		for key, value := range n.attrs {
+			if strings.HasPrefix(key, namespace) && matchesValue(value) { return true }
+		}
+		return false
+	}
 	if strings.HasPrefix(name, "{*}") {
 		local := strings.TrimPrefix(name, "{*}")
 		for key, value := range n.attrs {
