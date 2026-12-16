@@ -3400,3 +3400,9 @@ Status: **Implemented — unverified**. This extends L146 from a transformed hos
 Added `TestTransformedUseAncestorPreservesNestedMarkerHostClip` to the existing `marker_test.go`. It compares a directly rendered transformed group hierarchy with the same hierarchy instantiated through a transformed `use` referencing a group in defs. Both forms contain nested group transforms, a `userSpaceOnUse` clipPath on the marker host's ancestor, and an end marker extending beyond the clip. The test compares every output pixel and probes one retained red marker pixel and one transparent pixel outside the clip.
 
 Status: **Implemented — unverified**. This is source-level coverage only; focused/full Go test execution and independent renderer comparison remain outstanding. No protocol coverage percentage is inferred from the presence of this test.
+
+## Marker host Mask composition — L149
+
+Added `TestHostMaskRestrictsMarkerPaint` to the existing `marker_test.go`. The marker-referencing path has an alpha mask in user-space coordinates; the marker extends beyond the mask region. The test verifies an opaque red marker sample inside the mask and transparency beyond the mask region, specifically exercising whether host-level Mask composition includes marker paint.
+
+Status: **Implemented — unverified**. Runtime execution and independent SVG renderer comparison remain outstanding. Existing marker-descendant Mask tests cover masking content inside a Marker; L149 adds the complementary host-level case.
