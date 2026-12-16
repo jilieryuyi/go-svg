@@ -3288,3 +3288,6 @@ Filter dependency-analysis follow-up (2026-12-16): implemented non-local `feTile
 
 
 Filter dependency-analysis follow-up (2026-12-16): extended reverse input-region analysis for `feGaussianBlur edgeMode="wrap"` and `feConvolveMatrix edgeMode="wrap"`. Wrapped sampling now requests the complete resolved producer subregion (or full filter region for built-in inputs), rather than an unsafe local kernel expansion. Added `TestSVGFilterRequiredPrimitiveInputRegionsClippedUsesFullWrappedSamplingInput` to the existing `filter_test.go` for named/CURRENT Gaussian inputs and named/built-in ConvolveMatrix inputs. This is source-level implementation and regression coverage only; runtime Go execution and reference-renderer comparison remain pending.
+
+
+Filter dependency-analysis follow-up (2026-12-16): added `TestSVGFilterPrimitiveRequiredInputBoundsDropShadowShearedNegativeOrigin` to the existing `filter_test.go`. It covers a negative-origin output under a sheared affine transform with non-zero offset and anisotropic blur, verifying the required source rectangle conservatively unions the direct and transformed shadow dependencies. Runtime Go execution and independent-renderer comparison remain pending.
