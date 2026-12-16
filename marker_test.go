@@ -2505,3 +2505,75 @@ func TestCoincidentEndpointArcDoesNotAddMidMarkerVertex(t *testing.T) {
 		t.Fatal("coincident-endpoint arc added or changed a Marker-mid vertex")
 	}
 }
+
+// L452 — coincident-endpoint arcs adjacent to closepath do not alter closed markers.
+func TestCoincidentEndpointArcBeforeClosePathPreservesMarkers(t *testing.T) {
+	render := func(pathData string) []byte {
+		t.Helper()
+		src := []byte(fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="40" viewBox="0 0 48 40">
+			<defs>
+				<marker id="start" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8"
+					viewBox="0 0 8 8" refX="0" refY="4" orient="auto-start-reverse">
+					<path d="M0 0 L8 4 L0 8 Z" fill="red"/>
+				</marker>
+				<marker id="mid" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8"
+					viewBox="0 0 8 8" refX="4" refY="4" orient="auto">
+					<path d="M0 0 L8 4 L0 8 Z" fill="green"/>
+				</marker>
+				<marker id="end" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8"
+					viewBox="0 0 8 8" refX="0" refY="4" orient="auto">
+					<path d="M0 0 L8 4 L0 8 Z" fill="blue"/>
+				</marker>
+			</defs>
+			<path d="%s" fill="none" stroke="none" marker-start="url(#start)"
+				marker-mid="url(#mid)" marker-end="url(#end)"/>
+		</svg>`, pathData))
+		img, err := Render(src, Options{Width: 48, Height: 40})
+		if err != nil {
+			t.Fatalf("Render(path=%q): %v", pathData, err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+
+	withArc := render("M8 8 L32 8 L32 28 A14 9 35 1 0 32 28 Z")
+	withoutArc := render("M8 8 L32 8 L32 28 Z")
+	if !bytes.Equal(withArc, withoutArc) {
+		t.Fatal("coincident-endpoint arc before closepath changed start, mid, or end Marker output")
+	}
+}
+
+// L452 — zero-radius arcs before closepath behave as explicit closing-side lines.
+func TestZeroRadiusArcBeforeClosePathMatchesExplicitLine(t *testing.T) {
+	render := func(pathData string) []byte {
+		t.Helper()
+		src := []byte(fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="40" viewBox="0 0 48 40">
+			<defs>
+				<marker id="start" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8"
+					viewBox="0 0 8 8" refX="0" refY="4" orient="auto-start-reverse">
+					<path d="M0 0 L8 4 L0 8 Z" fill="red"/>
+				</marker>
+				<marker id="mid" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8"
+					viewBox="0 0 8 8" refX="4" refY="4" orient="auto">
+					<path d="M0 0 L8 4 L0 8 Z" fill="green"/>
+				</marker>
+				<marker id="end" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8"
+					viewBox="0 0 8 8" refX="0" refY="4" orient="auto">
+					<path d="M0 0 L8 4 L0 8 Z" fill="blue"/>
+				</marker>
+			</defs>
+			<path d="%s" fill="none" stroke="none" marker-start="url(#start)"
+				marker-mid="url(#mid)" marker-end="url(#end)"/>
+		</svg>`, pathData))
+		img, err := Render(src, Options{Width: 48, Height: 40})
+		if err != nil {
+			t.Fatalf("Render(path=%q): %v", pathData, err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+
+	withArc := render("M8 8 L32 8 A0 0 35 1 0 8 8 Z")
+	explicitLine := render("M8 8 L32 8 L8 8 Z")
+	if !bytes.Equal(withArc, explicitLine) {
+		t.Fatal("zero-radius arc before closepath differs from its equivalent explicit line")
+	}
+}
