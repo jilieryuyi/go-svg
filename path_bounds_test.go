@@ -1,10 +1,13 @@
 package svg2image
 
 import (
+	"errors"
 	"math"
+	"strings"
 	"testing"
 )
 
+// Consolidated from path_bounds_test.go
 func assertNear(t *testing.T, got,want float64) {
 	t.Helper()
 	if math.Abs(got-want)>1e-8 {t.Fatalf("got %.12f, want %.12f",got,want)}
@@ -368,4 +371,159 @@ func TestExactArcBoundsDegenerateCases(t *testing.T) {
 			assertNear(t, bounds.maxY, math.Max(tc.start.y, tc.end.y))
 		})
 	}
+}
+
+// Consolidated from path_parser_errors_test.go
+func TestTokenizePathBoundsMalformedNumberDiagnostics(t *testing.T) {
+	for _, input := range []string{
+		strings.Repeat("9", 4096),
+		strings.Repeat("7", 4096) + "e+",
+	} {
+		_, err := tokenizePath(input)
+		if err == nil {
+			t.Fatal("tokenizePath unexpectedly accepted malformed or out-of-range number")
+		}
+		if got := err.Error(); len(got) > 128 || !strings.Contains(got, "...") {
+			t.Fatalf("diagnostic is not bounded: length=%d, error=%q", len(got), got)
+		}
+	}
+}
+
+// Consolidated from path_bounds_control_safety_test.go
+func TestExactPathBoundsRejectsNonFiniteRelativeBezierControls(t *testing.T) {
+	for _, data := range []string{
+		"M1.7e308 0 c1.7e308 0 -1.7e308 0 -1.7e308 0",
+		"M1.7e308 0 q1.7e308 1 -1.7e308 0",
+	} {
+		t.Run(data, func(t *testing.T) {
+			if _, err := parsePath(data); err == nil {
+				t.Fatal("parsePath unexpectedly accepted overflowing Bezier control point")
+			}
+			if _, err := exactPathBounds(data); err == nil {
+				t.Fatal("exactPathBounds unexpectedly accepted overflowing Bezier control point")
+			}
+		})
+	}
+}
+
+// Consolidated from path_bounds_smooth_arc_safety_test.go
+func TestExactPathBoundsRejectsUnstableSmoothCubicExtrema(t *testing.T) {
+	const data = "M0 0 C0 0 1e307 0 8e307 0 S-1.5e308 0 0 0"
+	if _, err := exactPathBounds(data); err == nil {
+		t.Fatal("expected smooth cubic extrema overflow to be rejected")
+	}
+}
+
+func TestExactArcBoundsRejectsOverflowingIntermediateProducts(t *testing.T) {
+	var bounds floatBounds
+	if err := exactArcBounds(&bounds, pathPoint{0, 0}, pathPoint{10, 10}, 1e308, 1e308, 0, false, true); err == nil {
+		t.Fatal("expected overflowing arc intermediate products to be rejected")
+	}
+}
+
+// Consolidated from path_bounds_numeric_test.go
+func TestExactPathBoundsRejectsArcOverflow(t *testing.T) {
+ _,err:=exactPathBounds("M0 0 A1e308 1e308 0 0 1 10 10")
+ if err==nil { t.Fatal("expected overflowing arc bounds to be rejected") }
+}
+
+func TestExactPathBoundsRejectsRelativeCoordinateOverflow(t *testing.T) {
+ _,err:=exactPathBounds("M1e308 0 l1e308 0")
+ if err==nil { t.Fatal("expected overflowing relative coordinate to be rejected") }
+}
+
+func TestExactPathBoundsRejectsNonFiniteArcRotation(t *testing.T) {
+ _,err:=exactPathBounds("M0 0 A10 10 1e308 0 1 20 0")
+ if err==nil { t.Fatal("expected invalid arc rotation to be rejected") }
+}
+
+// Consolidated from path_bounds_extrema_safety_test.go
+func TestExactPathBoundsRejectsOverflowingBezierExtremaArithmetic(t *testing.T) {
+	for _, data := range []string{
+		"M0 0 C1.7e308 1.7e308 1.7e308 1.7e308 0 0",
+		"M0 0 Q1.7e308 1.7e308 0 0",
+	} {
+		t.Run(data, func(t *testing.T) {
+			if _, err := exactPathBounds(data); err == nil {
+				t.Fatal("exactPathBounds unexpectedly accepted unstable extrema arithmetic")
+			}
+		})
+	}
+}
+
+func TestExactPathBoundsStillComputesOrdinaryBezierExtrema(t *testing.T) {
+	for _, data := range []string{
+		"M0 0 C0 100 100 100 100 0",
+		"M0 0 Q50 100 100 0",
+		"M10 10 c0 40 40 40 40 0 s40 -40 40 0",
+	} {
+		if _, err := exactPathBounds(data); err != nil {
+			t.Fatalf("exactPathBounds(%q) returned error: %v", data, err)
+		}
+	}
+}
+
+// Consolidated from path_bounds_bench_test.go
+// BenchmarkExactPathBoundsManyLineSegments tracks allocations in the
+// analytic bounds walker for paths with many repeated line commands.
+func BenchmarkExactPathBoundsManyLineSegments(b *testing.B) {
+	data := "M0 0 " + strings.Repeat("L1 1 ", 4096)
+	b.ReportAllocs()
+	b.SetBytes(int64(len(data)))
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		if _, err := exactPathBounds(data); err != nil {
+			b.Fatal(err)
+		}
+	}
+}
+
+func TestExactPathBoundsManyLineSegments(t *testing.T) {
+	data := "M0 0 " + strings.Repeat("L1 1 ", 4096)
+	got, err := exactPathBounds(data)
+	if err != nil {
+		t.Fatalf("exactPathBounds: %v", err)
+	}
+	if !got.valid || got.minX != 0 || got.minY != 0 || got.maxX != 1 || got.maxY != 1 {
+		t.Fatalf("unexpected bounds: %#v", got)
+	}
+}
+
+// Consolidated from path_flatten_budget_test.go
+func TestFlattenCubicEnforcesPointBudgetDuringRecursion(t *testing.T) {
+ out:=[]pathPoint{{0,0}}
+ err:=flattenCubic(&out,pathPoint{0,0},pathPoint{0,100},pathPoint{100,-100},pathPoint{100,0},0.000001,0,2)
+ if !errors.Is(err,ErrDocumentTooComplex) { t.Fatalf("flattenCubic error = %v, want ErrDocumentTooComplex",err) }
+ if len(out)>2 { t.Fatalf("point count = %d, budget = 2",len(out)) }
+}
+
+func TestFlattenQuadraticEnforcesPointBudgetDuringRecursion(t *testing.T) {
+ out:=[]pathPoint{{0,0}}
+ err:=flattenQuadratic(&out,pathPoint{0,0},pathPoint{50,100},pathPoint{100,0},0.000001,0,2)
+ if !errors.Is(err,ErrDocumentTooComplex) { t.Fatalf("flattenQuadratic error = %v, want ErrDocumentTooComplex",err) }
+ if len(out)>2 { t.Fatalf("point count = %d, budget = 2",len(out)) }
+}
+
+// Consolidated from path_limits_test.go
+func TestTokenizePathRejectsExcessiveTokens(t *testing.T) {
+	input := strings.Repeat("1 ", maxSVGPathTokens+1)
+	_, err := tokenizePath(input)
+	if !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("tokenizePath error = %v, want ErrDocumentTooComplex", err)
+	}
+}
+
+func TestParsePathRejectsExcessiveFlattenedPoints(t *testing.T) {
+	input := "M0 0" + strings.Repeat(" L1 1", maxSVGPathPoints+1)
+	_, err := parsePath(input)
+	if !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("parsePath error = %v, want ErrDocumentTooComplex", err)
+	}
+}
+
+func TestTokenizePathWhitespaceDoesNotReserveByInputLength(t *testing.T) {
+	input := strings.Repeat(" ", 1<<20)
+	tokens, err := tokenizePath(input)
+	if err != nil { t.Fatalf("tokenizePath returned error: %v", err) }
+	if len(tokens) != 0 { t.Fatalf("token count = %d, want 0", len(tokens)) }
 }
