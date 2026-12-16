@@ -654,3 +654,10 @@ This slice does not claim complete closed-path marker conformance.
 |---|---|---|---|
 | marker-mid is emitted at interior vertices across open and closed subpaths, including both boundaries of an intermediate closed subpath | Render regression added; unverified | marker_test.go — TestMarkerMidTargetsInteriorVerticesAcrossMixedSubpaths | Execute focused test; add independent renderer pixel comparison |
 | marker-mid is excluded from only the first and final vertices of the complete path data, not each individual subpath | Render regression added; unverified | Same test, first/final exclusion pixel checks | Verify closepath duplicate-vertex behavior with SVG conformance fixtures |
+
+## L434 — auto-start-reverse on implicit continuation
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| `auto-start-reverse` reverses the resolved automatic tangent by 180 degrees at the start marker of a closed subpath whose following path data implicitly continues it | Render regression added; unverified | marker_test.go — TestClosedContinuationAutoStartReverseMatchesResolvedAngle | Execute focused test; compare with SVG conformance renderers |
+| Zero-length continuation segments are skipped while resolving the inherited outgoing tangent; explicit moveto still isolates the preceding closed subpath | Render regression added; unverified | Same test: zero-length and explicit-moveto cases | Expand to degenerate arc continuation and transformed geometry |
