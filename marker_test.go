@@ -6927,3 +6927,26 @@ func TestMarkerReferencePercentagesWithViewBoxAlignments(t *testing.T) {
 		})
 	}
 }
+
+
+// L536 — percentage reference coordinates remain stable across equivalent markerUnits scales.
+func TestMarkerReferencePercentagesAcrossMarkerUnits(t *testing.T) {
+	render := func(units, width, height string) (image.Image,error) {
+		src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="28" height="20">
+			<defs><marker id="units-ref" markerUnits="`+units+`" markerWidth="`+width+`" markerHeight="`+height+`"
+				viewBox="0 0 8 8" refX="50%" refY="50%" orient="0">
+				<rect width="8" height="8" fill="red"/></marker></defs>
+			<path d="M8 8 H20" fill="none" stroke="none" stroke-width="2" marker-end="url(#units-ref)"/>
+		</svg>`)
+		return Render(src,Options{Width:28,Height:20})
+	}
+	strokeWidth,err:=render("strokeWidth","4","4")
+	if err!=nil {t.Fatalf("Render(strokeWidth markerUnits): %v",err)}
+	userSpace,err:=render("userSpaceOnUse","8","8")
+	if err!=nil {t.Fatalf("Render(userSpaceOnUse markerUnits): %v",err)}
+	for y:=0;y<20;y++ {for x:=0;x<28;x++ {
+		got:=color.NRGBAModel.Convert(strokeWidth.At(x,y)).(color.NRGBA)
+		want:=color.NRGBAModel.Convert(userSpace.At(x,y)).(color.NRGBA)
+		if got!=want {t.Fatalf("equivalent markerUnits percentage references differ at (%d,%d): got %#v want %#v",x,y,got,want)}
+	}}
+}
