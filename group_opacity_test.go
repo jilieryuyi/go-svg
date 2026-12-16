@@ -407,3 +407,28 @@ func TestSystemLanguageRejectsMalformedAndReversePrefixTags(t *testing.T) {
 	}
 	for _, tc := range cases { if got := systemLanguageMatches(tc.value, tc.preferred); got != tc.want { t.Errorf("systemLanguageMatches(%q, %v) = %v, want %v", tc.value, tc.preferred, got, tc.want) } }
 }
+
+func TestRequiredExtensionsUsesAllOfURITokens(t *testing.T) {
+	supported := map[string]struct{}{
+		"https://example.test/svg/ext-a/1.0": {},
+		"https://example.test/svg/ext-b/2.0": {},
+	}
+	cases := []struct { value string; want bool }{
+		{"https://example.test/svg/ext-a/1.0", true},
+		{"https://example.test/svg/ext-a/1.0 https://example.test/svg/ext-b/2.0", true},
+		{"https://example.test/svg/ext-a/1.0\thttps://example.test/svg/ext-b/2.0", true},
+		{"https://example.test/svg/ext-a/1.0 https://example.test/svg/unknown/1.0", false},
+		{"", false},
+		{" \t\r\n\f ", false},
+	}
+	for _, tc := range cases {
+		if got := requiredExtensionsSupported(tc.value, supported); got != tc.want { t.Errorf("requiredExtensionsSupported(%q) = %v, want %v", tc.value, got, tc.want) }
+	}
+}
+
+func TestRendererDoesNotClaimUnregisteredRequiredExtensions(t *testing.T) {
+	for _, value := range []string{"https://example.test/svg/ext/1.0", "https://example.test/svg/ext-a/1.0 https://example.test/svg/ext-b/2.0", ""} {
+		n := &svgNode{name: "rect", attrs: map[string]string{"requiredExtensions": value}}
+		if conditionalProcessingMatches(n, nil) { t.Errorf("renderer must not claim unsupported extension requirements: %q", value) }
+	}
+}
