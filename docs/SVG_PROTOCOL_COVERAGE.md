@@ -2500,3 +2500,10 @@ Evidence status: tests committed on main but not executed. GitHub Actions workfl
 Added coverage for CSS color(srgb ...) and color(srgb-linear ...) stop colors, verifying transfer conversion to 8-bit sRGB (neutral 0.5 maps to 128 and 188 respectively). Added a Display-P3 red stop test to check conversion/gamut mapping into the renderer's sRGB output. The parser also supports additional Color 4 spaces and Lab-family functions through the shared parseColor path, but those are not all independently covered yet. Two tests added to gradient_test.go; no new test file or production change.
 
 Evidence status: tests committed on main but not executed. Wide-gamut and linear-light source colors are quantized to 8-bit NRGBA at stop parsing; this precision limitation is documented and remains open.
+
+
+### L367 — Lab-family and HWB stop-color syntax (2026-12-16)
+
+Added gradient stop regressions for lab(), lch(), oklab(), oklch(), and hwb() using the existing shared parser. Neutral lightness vectors and HWB red with slash alpha are checked. Tests remain in gradient_test.go; no production code or additional test file.
+
+Evidence status: tests committed on main but not executed. These CSS Color 4 parser paths are tracked separately from the SVG 2 baseline requirement set; independent renderer comparison and full test execution remain outstanding.
