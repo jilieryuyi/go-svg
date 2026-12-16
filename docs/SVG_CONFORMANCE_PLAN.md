@@ -3740,3 +3740,9 @@ The fixture is committed but not executed; pixel expectations must be confirmed 
 Added `TestNestedUseContextFillUserSpaceGradientPreservesOuterTransform`. An outer use applies translation and non-uniform scaling while referencing a wrapper symbol containing an inner use. The final symbol consumes the inherited gradient through `context-fill`; left, middle, and right pixel samples check opacity and red-to-blue progression. This fixture targets preservation of the originating context's user-space transform across a nested use boundary.
 
 Committed but not executed. The exact expected pixel progression remains subject to runtime confirmation. Next: add the corresponding context-stroke case and test nested transforms with rotation.
+
+### L302 — rotated userSpaceOnUse context gradient (2026-12-16)
+
+Added `TestUseContextFillUserSpaceGradientFollowsRotation`. The `<use>` instance applies a 90-degree rotation with a translation that keeps the referenced symbol inside the viewport. A horizontal userSpaceOnUse gradient is consumed through `context-fill`; top and bottom samples check that its color progression follows the transformed user-space axis. The fixture is committed but not executed, so the chosen sample coordinates and expected direction still require runtime verification.
+
+Next: add the matching context-stroke fixture, then exercise Pattern context paints and validate behavior against the SVG 2 coordinate-system rules.
