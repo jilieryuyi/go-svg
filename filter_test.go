@@ -37454,3 +37454,44 @@ func TestSVGFilterRequiredPrimitiveInputRegionsClippedPropagatesBlurIntoDisplace
 		}
 	}
 }
+
+
+// L582: when both feDisplacementMap inputs resolve to the same named result,
+// reverse dependency analysis must union the expanded primary sampling region
+// with the output-sized secondary map region instead of overwriting either.
+func TestSVGFilterRequiredPrimitiveInputRegionsClippedUnionsAliasedDisplacementInputs(t *testing.T) {
+	viewport := image.Rect(0, 0, 30, 30)
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "30", "height": "30",
+	}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{
+		"filterUnits": "userSpaceOnUse",
+		"x": "0", "y": "0", "width": "30", "height": "30",
+		"primitiveUnits": "userSpaceOnUse",
+	}, children: []*svgNode{
+		{name: "feFlood", attrs: map[string]string{
+			"x": "4", "y": "4", "width": "20", "height": "20", "result": "shared",
+		}},
+		{name: "feDisplacementMap", attrs: map[string]string{
+			"in": "shared", "in2": "shared", "scale": "4",
+			"xChannelSelector": "R", "yChannelSelector": "G",
+			"x": "10", "y": "10", "width": "2", "height": "2",
+		}},
+	}}
+
+	got, ok, err := svgFilterRequiredPrimitiveInputRegionsClipped(
+		viewport, viewport, target, filter, 1, identity(), nil, 30, 30,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !ok {
+		t.Fatal("aliased displacement inputs should produce a bounded dependency")
+	}
+	if want := image.Rect(7, 7, 15, 15); got[0] != want {
+		t.Fatalf("shared producer dependency = %v; want union of primary and secondary regions %v", got[0], want)
+	}
+	if want := image.Rect(10, 10, 12, 12); got[1] != want {
+		t.Fatalf("displacement output dependency = %v; want %v", got[1], want)
+	}
+}
