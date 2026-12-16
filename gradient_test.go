@@ -248,3 +248,18 @@ func TestGradientForeignHrefAloneDoesNotResolveInheritance(t *testing.T) {
 		t.Fatalf("foreign href unexpectedly supplied inherited stops: %#v", g.stops)
 	}
 }
+
+
+func TestGradientEmptyHrefDoesNotFallBackToXLinkHref(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+		<defs>
+			<linearGradient id="base"><stop offset="0" stop-color="red"/></linearGradient>
+			<linearGradient id="derived" href="" xlink:href="#base"/>
+		</defs></svg>`))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	g := parseGradients(root)["derived"]
+	if g == nil { t.Fatal("derived gradient should remain a standalone gradient") }
+	if len(g.stops) != 0 {
+		t.Fatalf("empty SVG2 href unexpectedly inherited XLink stops: %#v", g.stops)
+	}
+}
