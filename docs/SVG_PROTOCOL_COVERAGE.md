@@ -3634,4 +3634,14 @@ Planned work: verify that marker tangent calculation and path tessellation deriv
 
 Keep the tests grouped in marker_test.go, reusing the existing independent tangent oracle patterns. No new test files. Make production changes only for a demonstrated mismatch between tessellated arc geometry and marker orientation.
 
-Status: **Planned**. L505 radius-correction and tessellation regressions are committed but unverified.
+Added TestArcMarkerTangentsAfterLogDomainRadiusCorrection to marker_test.go. It exercises both endpoints, all large-arc/sweep combinations, a representable minor-axis chord that disappears during common-scale normalization, and an exactly zero minor-axis chord. It asserts finite nonzero tangent vectors, vertical orientation for the major-axis-aligned ellipse, and opposite endpoint directions. This verifies the marker path against the same corrected radii exercised by L505 tessellation tests.
+
+Status: **Implemented — unverified**. gofmt, focused tests, full Go suite, go vet, and independent SVG 2 renderer comparison remain outstanding.
+
+## SVG arc normalization invariance and scale-family regression — L507
+
+Planned work: generate deterministic scale families of equivalent elliptical arcs by multiplying endpoints and radii by common finite powers of ten. Verify that normalized path shape, sweep/large-arc selection, endpoint tangent directions, and tessellation topology remain invariant within float64 tolerances whenever all transformed inputs and expected outputs remain representable. Include scales spanning small, ordinary, and large magnitudes, and explicitly classify cases where intermediate or final coordinates are not representable rather than requiring fabricated output.
+
+Keep related path tests in path_parser_test.go and tangent tests in marker_test.go. Use a small fixed deterministic matrix, no random dependency, and no new test files. Fix only demonstrated scale-dependent behavior.
+
+Status: **Planned**. L506 tangent consistency cases are committed but unverified.
