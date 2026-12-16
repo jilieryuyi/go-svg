@@ -5591,12 +5591,27 @@ func systemLanguageMatches(value string, preferred []string) bool {
 	return false
 }
 
+func isSVGWhitespace(r rune) bool {
+	return r == ' ' || r == '\t' || r == '\n' || r == '\r' || r == '\f'
+}
+
+// requiredExtensionsSupported implements the all-of test for SVG extension
+// URI tokens. The renderer currently has no registered extension handlers,
+// so production calls pass a nil capability set and reject every non-empty
+// requirement. Keeping the capability set explicit makes future additions
+// auditable against actual implemented extension behavior.
+func requiredExtensionsSupported(value string, supported map[string]struct{}) bool {
+	tokens := strings.FieldsFunc(value, isSVGWhitespace)
+	if len(tokens) == 0 { return false }
+	for _, token := range tokens { if _, ok := supported[token]; !ok { return false } }
+	return true
+}
+
 // conditionalProcessingMatches applies the SVG conditional-processing tests
-// to any element. This renderer advertises no requiredExtensions URIs, so a
-// present requiredExtensions attribute cannot currently pass.
+// to any element. This renderer advertises no requiredExtensions URIs.
 func conditionalProcessingMatches(n *svgNode, preferred []string) bool {
 	if n == nil { return false }
-	if _, present := n.attrs["requiredExtensions"]; present { return false }
+	if value, present := n.attrs["requiredExtensions"]; present && !requiredExtensionsSupported(value, nil) { return false }
 	if value, present := n.attrs["systemLanguage"]; present && !systemLanguageMatches(value, preferred) { return false }
 	return true
 }
