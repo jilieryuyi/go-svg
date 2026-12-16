@@ -2021,6 +2021,33 @@ func cssNthPosition(n *svgNode, fromEnd, ofType bool) int {
 	}
 	return 0
 }
+func splitCSSNthOfClause(raw string) (formula, selector string, hasOf bool, ok bool) {
+	depth,bracket:=0,0;quote:=byte(0)
+	for i:=0;i<len(raw);i++ {
+		ch:=raw[i]
+		if quote!=0 { if ch==quote { quote=0 }; continue }
+		if ch=='"'||ch=='\\'' { quote=ch; continue }
+		if ch=='[' { bracket++ }; if ch==']' { bracket-- }
+		if bracket==0 { if ch=='(' { depth++ }; if ch==')' { depth-- } }
+		if depth==0&&bracket==0&&i+4<=len(raw)&&strings.EqualFold(raw[i:i+4]," of ") {
+			formula=strings.TrimSpace(raw[:i]);selector=strings.TrimSpace(raw[i+4:])
+			return formula,selector,true,formula!=""&&selector!=""
+		}
+	}
+	return strings.TrimSpace(raw),"",false,strings.TrimSpace(raw)!=""
+}
+func cssNthFilteredPosition(n *svgNode, fromEnd bool, selector string) int {
+	if n==nil||n.parent==nil{return 0}
+	position,total:=0,0
+	for _,sibling:=range n.parent.children {
+		if !matchCSSSelector(sibling,selector){continue}
+		total++
+		if sibling==n{position=total}
+	}
+	if position==0{return 0}
+	if fromEnd{return total-position+1}
+	return position
+}
 func cssPseudo(n *svgNode, name, argument string) bool {
 	if n == nil { return false }
 	switch name {
@@ -2029,10 +2056,14 @@ func cssPseudo(n *svgNode, name, argument string) bool {
 	case "last-child": return cssNthPosition(n,true,false)==1
 	case "only-child": return cssNthPosition(n,false,false)==1 && cssNthPosition(n,true,false)==1
 	case "nth-child","nth-last-child","nth-of-type","nth-last-of-type":
-		a,b,ok:=parseCSSNthExpression(argument);if !ok{return false}
+		formula,filter,hasOf,valid:=splitCSSNthOfClause(argument);if !valid{return false}
+		if hasOf&&(name=="nth-of-type"||name=="nth-last-of-type"){return false}
+		a,b,ok:=parseCSSNthExpression(formula);if !ok{return false}
 		fromEnd:=name=="nth-last-child"||name=="nth-last-of-type"
 		ofType:=name=="nth-of-type"||name=="nth-last-of-type"
-		return cssNthMatches(cssNthPosition(n,fromEnd,ofType),a,b)
+		position:=cssNthPosition(n,fromEnd,ofType)
+		if hasOf{position=cssNthFilteredPosition(n,fromEnd,filter)}
+		return cssNthMatches(position,a,b)
 	case "first-of-type": return cssNthPosition(n,false,true)==1
 	case "last-of-type": return cssNthPosition(n,true,true)==1
 	case "empty": return len(n.children)==0 && strings.TrimSpace(n.text)==""
@@ -2086,7 +2117,16 @@ func cssCompoundSpecificity(s string)(ids,classes,types int,ok bool){
 			j:=i+1;quote:=byte(0);for j<len(s){ch:=s[j];if quote!=0{if ch==quote{quote=0}}else if ch=='"'||ch=='\''{quote=ch}else if ch==']'{break};j++};if j>=len(s){return 0,0,0,false};if _,_,_,valid:=parseCSSAttribute(s[i:j+1]);!valid{return 0,0,0,false};classes++;i=j+1
 		case ':':
 			name,arg,next,valid:=parseCSSPseudoAt(s,i);if !valid{return 0,0,0,false};i=next
-			switch name {case "where": case "not","is": a,b,c,valid:=cssMaxSpecificity(arg);if !valid{return 0,0,0,false};ids+=a;classes+=b;types+=c;default:classes++}
+			switch name {
+			case "where":
+			case "not","is": a,b,c,valid:=cssMaxSpecificity(arg);if !valid{return 0,0,0,false};ids+=a;classes+=b;types+=c
+			case "nth-child","nth-last-child":
+				formula,filter,hasOf,valid:=splitCSSNthOfClause(arg);if !valid{return 0,0,0,false};if _,_,valid:=parseCSSNthExpression(formula);!valid{return 0,0,0,false};classes++
+				if hasOf{a,b,c,valid:=cssMaxSpecificity(filter);if !valid{return 0,0,0,false};ids+=a;classes+=b;types+=c}
+			case "nth-of-type","nth-last-of-type":
+				if _,_,hasOf,valid:=splitCSSNthOfClause(arg);!valid||hasOf{return 0,0,0,false};if _,_,valid:=parseCSSNthExpression(arg);!valid{return 0,0,0,false};classes++
+			default:classes++
+			}
 		case '*': i++
 		default:
 			st:=i;for i<len(s)&&cssNameByte(s[i]){i++};if st==i{return 0,0,0,false};types++
