@@ -5041,7 +5041,9 @@ func clipGeometryNode(n *svgNode) *svgNode {
 
 func nodeTransform(n *svgNode) (matrix,error) {
 	m:=identity()
-	if raw:=strings.TrimSpace(n.attrs["transform"]);raw!="" { return parseTransformList(raw) }
+	// SVG 2 maps patternTransform and gradientTransform to the CSS transform
+	// property; styleProperty also resolves stylesheet and inline declarations.
+	if raw:=strings.TrimSpace(nodeProperty(n, "transform"));raw!="" { return parseTransformList(raw) }
 	return m,nil
 }
 
