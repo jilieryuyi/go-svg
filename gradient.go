@@ -18,7 +18,7 @@ type gradientStop struct {
 type svgGradient struct {
 	kind string
 	inheritanceDepth int
-	cx,cy,r,fx,fy float64
+	cx,cy,r,fx,fy,fr float64
 	id string
 	x1,y1,x2,y2 float64
 	units string
@@ -88,13 +88,13 @@ func parseGradients(root *svgNode) map[string]*svgGradient {
 
 		kind:=n.name
 		if kind=="" && parent!=nil { kind=parent.kind }
-		g:=&svgGradient{ id:id,kind:kind,x1:0,y1:0,x2:1,y2:0,cx:.5,cy:.5,r:.5,fx:.5,fy:.5,units:"objectBoundingBox",spread:"pad",transform:identity() }
+		g:=&svgGradient{ id:id,kind:kind,x1:0,y1:0,x2:1,y2:0,cx:.5,cy:.5,r:.5,fx:.5,fy:.5,fr:0,units:"objectBoundingBox",spread:"pad",transform:identity() }
 		if parent!=nil {
 			g.inheritanceDepth=parent.inheritanceDepth+1
 			if g.inheritanceDepth>=maxSVGReferenceDepth { return nil }
 			g.kind=parent.kind
 			g.x1,g.y1,g.x2,g.y2=parent.x1,parent.y1,parent.x2,parent.y2
-			g.cx,g.cy,g.r,g.fx,g.fy=parent.cx,parent.cy,parent.r,parent.fx,parent.fy
+			g.cx,g.cy,g.r,g.fx,g.fy,g.fr=parent.cx,parent.cy,parent.r,parent.fx,parent.fy,parent.fr
 			g.units,g.spread,g.transform=parent.units,parent.spread,parent.transform
 			g.stops=append([]gradientStop(nil),parent.stops...)
 		}
@@ -104,7 +104,7 @@ func parseGradients(root *svgNode) map[string]*svgGradient {
 		if v,ok:=n.attrs["gradientTransform"];ok {
 			m,err:=parseTransformList(v);if err!=nil{return nil};g.transform=m
 		}
-		for key,target:=range map[string]*float64{"x1":&g.x1,"y1":&g.y1,"x2":&g.x2,"y2":&g.y2,"cx":&g.cx,"cy":&g.cy,"r":&g.r,"fx":&g.fx,"fy":&g.fy} {
+		for key,target:=range map[string]*float64{"x1":&g.x1,"y1":&g.y1,"x2":&g.x2,"y2":&g.y2,"cx":&g.cx,"cy":&g.cy,"r":&g.r,"fx":&g.fx,"fy":&g.fy,"fr":&g.fr} {
 			if v,ok:=n.attrs[key];ok { *target=parseGradientNumber(v,*target) }
 		}
 		if _,ok:=n.attrs["cx"];ok { if _,hasFX:=n.attrs["fx"];!hasFX {g.fx=g.cx} }
@@ -155,7 +155,7 @@ func (g *svgGradient) sampleWithBounds(x, y float64, bounds floatBounds, m matri
 	if g==nil{return nil}
 	if len(g.stops)==0{return nil}
 	if g.kind=="radialGradient" {
-		if g.r < 0 { return nil }
+		if g.r < 0 || g.fr < 0 { return nil }
 		// SVG defines a zero-radius radial gradient as the final stop color.
 		if g.r == 0 { return g.stops[len(g.stops)-1].col }
 	}
@@ -183,7 +183,7 @@ func (g *svgGradient) sampleWithBounds(x, y float64, bounds floatBounds, m matri
 	if g.kind=="radialGradient" {
 		dx,dy:=lx-g.fx,ly-g.fy
 		fcx,fcy:=g.fx-g.cx,g.fy-g.cy
-		if hit,ok:=radialGradientRayHit(dx,dy,fcx,fcy,g.r);ok { t=1/hit }
+		if g.fr > 0 {\n\t\t\tif parameter, ok := radialGradientFocalCircleParameter(lx, ly, g.cx, g.cy, g.fx, g.fy, g.r, g.fr); ok { t = parameter }\n\t\t} else if hit,ok:=radialGradientRayHit(dx,dy,fcx,fcy,g.r);ok { t=1/hit }
 	} else {
 		t = linearGradientParameter(lx, ly, x1, y1, x2, y2)
 	}
@@ -193,7 +193,83 @@ func (g *svgGradient) sampleWithBounds(x, y float64, bounds floatBounds, m matri
 	return g.stops[len(g.stops)-1].col
 }
 
- // radialGradientRayHit returns the larger positive intersection of the
+ 
+// radialGradientFocalCircleParameter returns the interpolation parameter for
+// the family of circles between the focal circle (fx, fy, fr) and the outer
+// circle (cx, cy, r). A point on the focal circle has t=0; a point on the
+// outer circle has t=1. The coefficients are normalized before solving so
+// large finite SVG coordinates cannot overflow the quadratic.
+func radialGradientFocalCircleParameter(x, y, cx, cy, fx, fy, r, fr float64) (float64, bool) {
+	values := []float64{x, y, cx, cy, fx, fy, r, fr}
+	scale := 0.0
+	for _, value := range values {
+		if !finiteMatrixValue(value) {
+			return 0, false
+		}
+		scale = math.Max(scale, math.Abs(value))
+	}
+	if r < 0 || fr < 0 || scale == 0 {
+		return 0, false
+	}
+	if r == fr {
+		// Equal-radius circles have no radial interpolation span. The
+		// focal circle is the only defined start boundary.
+		return 0, true
+	}
+	if scale < 1 {
+		scale = 1
+	}
+	qx, qy := (x-fx)/scale, (y-fy)/scale
+	vx, vy := (cx-fx)/scale, (cy-fy)/scale
+	startRadius, radiusDelta := fr/scale, (r-fr)/scale
+	a := math.FMA(vx, vx, math.FMA(vy, vy, -radiusDelta*radiusDelta))
+	b := -2 * (math.FMA(qx, vx, math.FMA(qy, vy, startRadius*radiusDelta)))
+	c := math.FMA(qx, qx, math.FMA(qy, qy, -startRadius*startRadius))
+	if !finiteMatrixValue(a) || !finiteMatrixValue(b) || !finiteMatrixValue(c) {
+		return 0, false
+	}
+	if a == 0 {
+		if b == 0 {
+			if c <= 0 {
+				return 0, true
+			}
+			return 1, true
+		}
+		t := -c / b
+		if !finiteMatrixValue(t) {
+			return 0, false
+		}
+		if t < 0 {
+			t = 0
+		}
+		return t, true
+	}
+	disc := math.FMA(b, b, -4*a*c)
+	if disc < 0 || !finiteMatrixValue(disc) {
+		if c <= 0 {
+			return 0, true
+		}
+		return 1, true
+	}
+	sqrtDisc := math.Sqrt(disc)
+	q := -0.5 * (b + math.Copysign(sqrtDisc, b))
+	var first, second float64
+	if q == 0 {
+		first = -b / (2 * a)
+		second = first
+	} else {
+		first, second = q/a, c/q
+	}
+	t := math.Max(first, second)
+	if !finiteMatrixValue(t) {
+		return 0, false
+	}
+	if t < 0 {
+		t = 0
+	}
+	return t, true
+}
+\n// radialGradientRayHit returns the larger positive intersection of the
 // focal-to-sample ray with the radial gradient circle. Normalization keeps
 // coefficient and discriminant calculations bounded for extreme coordinates.
 func radialGradientRayHit(dx, dy, fcx, fcy, radius float64) (float64, bool) {
