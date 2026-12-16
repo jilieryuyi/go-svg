@@ -3369,3 +3369,50 @@ func renderMarkerOverflowFixture(t *testing.T, overflow string) *image.RGBA {
 	if !ok { t.Fatalf("Render() returned %T, want *image.RGBA", img) }
 	return rgba
 }
+
+
+// L478 — viewBox-space reference coordinates remain anchored through nested transforms.
+func TestRenderMarkerViewBoxReferenceCoordinatesUnderNestedTransforms(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="20" viewBox="0 0 32 20">
+		<defs><marker id="mapped" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="4"
+			viewBox="10 20 4 4" preserveAspectRatio="xMidYMid meet" refX="12" refY="22" orient="0">
+			<rect x="10" y="20" width="4" height="4" fill="red"/>
+		</marker></defs>
+		<g transform="translate(3 2)"><g transform="scale(2 1)">
+			<path d="M2 4 L2 4" fill="none" stroke="none" marker-end="url(#mapped)"/>
+		</g></g>
+	</svg>`)
+	img, err := Render(src, Options{Width: 32, Height: 20})
+	if err != nil { t.Fatalf("Render() nested Marker transform error = %v", err) }
+	anchor := color.NRGBAModel.Convert(img.At(7, 6)).(color.NRGBA)
+	if anchor.R < 200 || anchor.G > 30 || anchor.B > 30 || anchor.A < 240 {
+		t.Fatalf("nested transformed Marker anchor = %#v, want opaque red at (7,6)", anchor)
+	}
+	unshifted := color.NRGBAModel.Convert(img.At(4, 4)).(color.NRGBA)
+	if unshifted.A != 0 {
+		t.Fatalf("untransformed Marker anchor pixel = %#v, want transparent", unshifted)
+	}
+}
+
+// L478 — the marker viewport clip is applied in world space after nested transforms.
+func TestRenderMarkerViewBoxViewportClipUnderNestedTransforms(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="20" viewBox="0 0 32 20">
+		<defs><marker id="clip" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4"
+			viewBox="0 0 4 4" preserveAspectRatio="none" refX="0" refY="0" orient="0">
+			<rect x="0" y="0" width="12" height="4" fill="red"/>
+		</marker></defs>
+		<g transform="translate(3 2)"><g transform="scale(2 1)">
+			<path d="M2 6 L2 6" fill="none" stroke="none" marker-end="url(#clip)"/>
+		</g></g>
+	</svg>`)
+	img, err := Render(src, Options{Width: 32, Height: 20})
+	if err != nil { t.Fatalf("Render() nested Marker viewport error = %v", err) }
+	inside := color.NRGBAModel.Convert(img.At(8, 8)).(color.NRGBA)
+	if inside.R < 200 || inside.G > 30 || inside.B > 30 || inside.A < 240 {
+		t.Fatalf("inside transformed Marker viewport = %#v, want opaque red", inside)
+	}
+	outside := color.NRGBAModel.Convert(img.At(14, 8)).(color.NRGBA)
+	if outside.A != 0 {
+		t.Fatalf("outside transformed Marker viewport = %#v, want transparent", outside)
+	}
+}
