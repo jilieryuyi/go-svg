@@ -3279,3 +3279,6 @@ Filter dependency-analysis follow-up (2026-12-16): added `TestSVGFilterRequiredP
 
 
 Filter dependency-analysis follow-up (2026-12-16): added `TestSVGFilterRequiredPrimitiveInputRegionsClippedUnionsSourceGraphicAndAlpha` in the existing `filter_test.go`. It checks that a displacement map's `SourceGraphic` primary input and `SourceAlpha` secondary map input, which share the built-in source sentinel, retain the union of their different required regions. This is source-level regression coverage only; it does not establish runtime acceptance or a numeric SVG conformance percentage.
+
+
+Filter dependency-analysis follow-up (2026-12-16): added `TestSVGFilterRequiredPrimitiveInputRegionsClippedDropShadowUnionsDirectAndShadowInputs` to the existing `filter_test.go`. It checks that reverse analysis unions the direct source needed by `feDropShadow` compositing with the offset/anisotropically blurred source footprint, then clips the result to the named producer's non-zero subregion. Positive/negative offset directions are covered. This is source-level regression coverage only; local Go execution and reference-renderer comparison remain pending, and no numeric SVG conformance percentage is inferred.
