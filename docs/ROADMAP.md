@@ -7568,3 +7568,8 @@ Repaired the L497 regression so its SVG is well-formed and the comparison genuin
 ## 2026-12-16 — L503 Closed basic-shape Marker seam
 
 Fixed rect, circle, and ellipse marker point sequences to include the repeated closing vertex, matching SVG closed-subpath marker semantics. This affects only the geometry passed to Marker placement; fill and stroke outlines are unchanged. Added one consolidated regression covering rect, polygon, circle, and ellipse, comparing marker-start/end output under fixed and auto orientation. Tests remain unexecuted. Next: cover auto-start-reverse seam direction, rounded-rectangle seam tangents, and marker overflow CSS cascade.
+
+
+## 2026-12-16 — L504 Marker cascade and seam direction
+
+Expanded closed-shape seam comparisons to include `auto-start-reverse` start markers against `auto` end markers, preserving fixed-angle and auto cases. Expanded marker overflow tests to check inline CSS precedence over presentation attributes in both directions. No production code changed. Tests remain unexecuted. Next: cover stylesheet rules, rounded-rectangle seam tangents, and marker-mid behavior at flattened curve subdivisions.
