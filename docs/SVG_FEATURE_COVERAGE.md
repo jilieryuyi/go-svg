@@ -571,3 +571,14 @@ This slice does not claim complete closed-path marker conformance.
 | start → mid → end paint order at one coordinate | Rendering regression added; unverified | TestCoincidentStartMidEndMarkersUseSVGPaintOrder | Execute test |
 | Overlap of three marker instances at one vertex | Partial regression coverage | All-zero three-vertex path with distinct marker colors | Verify opacity, clipping, and complex marker content |
 
+
+
+## L424 — Closed-path endpoint marker orientation
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Start marker wraps to closing tangent at closed path start | Unit regression added; unverified | TestClosedPathMarkerOrientationWrapsAcrossZeroLengthClose | Execute test |
+| End marker wraps to opening tangent at explicit closing vertex | Unit regression added; unverified | Same table-driven test | Execute test |
+| auto-start-reverse on closed zero-length close | Unit regression added; unverified | Same table-driven test | Execute test |
+| Bisector at non-degenerate closed corner | Unit regression added; unverified | Same table-driven test | Execute test |
+
