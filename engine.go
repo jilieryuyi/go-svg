@@ -3355,7 +3355,7 @@ func stylesheetPropertyExcludingLayers(n *svgNode,key string, excludedLayers map
 func styleProperty(n *svgNode,key string)(string,bool){
  key=strings.ToLower(key)
  value,found:=n.attrs[key]
- sheet,sheetOK,sheetImportant,_,_,_,_,sheetLayerRank:=stylesheetProperty(n,key)
+ sheet,sheetOK,sheetImportant,_,_,_,_,_:=stylesheetProperty(n,key)
  inlineValue,inlineOK,inlineImportant:=cssDeclarationValue(n.attrs["style"],key)
  // Element-attached declarations outrank stylesheet rules at equal importance.
  // A normal inline declaration still loses to any important stylesheet rule.
