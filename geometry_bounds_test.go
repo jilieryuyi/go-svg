@@ -170,3 +170,90 @@ func TestCubicExtremaBoundsWithOppositeExtremeFiniteCoordinates(t *testing.T) {
 		t.Fatalf("cubic bounds with unrepresentable spans were marked usable: %#v", bounds)
 	}
 }
+
+
+// L603: geometry-only <use> traversal must count caller scopes retained by
+// the render budget, even though the prepass uses its own local cycle map.
+func TestGeometryBoundsUseReferencesShareRenderBudget(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1" viewBox="0 0 1 1">
+		<defs>
+			<g id="bounds-host"><use href="#bounds-middle"/></g>
+			<g id="bounds-middle"><use href="#bounds-leaf"/></g>
+			<g id="bounds-leaf"><rect width="1" height="1"/></g>
+		</defs>
+		<use id="bounds-entry" href="#bounds-host"/>
+	</svg>`)
+	root, err := parseSVG(bytes.NewReader(source))
+	if err != nil {
+		t.Fatalf("parseSVG() geometry reference fixture: %v", err)
+	}
+	ids := make(map[string]*svgNode)
+	var collectIDs func(*svgNode)
+	collectIDs = func(node *svgNode) {
+		if id := node.attrs["id"]; id != "" {
+			ids[id] = node
+		}
+		for _, child := range node.children {
+			collectIDs(child)
+		}
+	}
+	collectIDs(root)
+	entry := ids["bounds-entry"]
+	if entry == nil {
+		t.Fatal("geometry reference fixture is missing its entry <use>")
+	}
+
+	tests := []struct {
+		name       string
+		baseline   int
+		wantDepth  int
+		wantErr    bool
+	}{
+		{name: "one below", baseline: maxSVGReferenceDepth - 4, wantDepth: maxSVGReferenceDepth - 1},
+		{name: "exact limit", baseline: maxSVGReferenceDepth - 3, wantDepth: maxSVGReferenceDepth},
+		{name: "one over", baseline: maxSVGReferenceDepth - 2, wantDepth: maxSVGReferenceDepth + 1, wantErr: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			for _, helper := range []struct {
+				name string
+				call func(map[string]bool, *temporarySurfaceBudget) (floatBounds, error)
+			}{
+				{
+					name: "nodeGeometryBounds",
+					call: func(stack map[string]bool, budget *temporarySurfaceBudget) (floatBounds, error) {
+						return nodeGeometryBounds(entry, ids, stack, budget)
+					},
+				},
+				{
+					name: "nodeGeometryBoundsForUseInstance",
+					call: func(stack map[string]bool, budget *temporarySurfaceBudget) (floatBounds, error) {
+						return nodeGeometryBoundsForUseInstance(entry, ids, stack, 1, 1, 16, 16, budget)
+					},
+				},
+			} {
+				t.Run(helper.name, func(t *testing.T) {
+					budget := &temporarySurfaceBudget{activeReferenceScopes: tc.baseline}
+					stack := make(map[string]bool)
+					bounds, err := helper.call(stack, budget)
+					if tc.wantErr {
+						if !errors.Is(err, ErrDocumentTooComplex) {
+							t.Fatalf("geometry prepass at combined depth %d error = %v, want ErrDocumentTooComplex", tc.wantDepth, err)
+						}
+					} else {
+						if err != nil {
+							t.Fatalf("geometry prepass at combined depth %d returned error: %v", tc.wantDepth, err)
+						}
+						if !bounds.valid {
+							t.Fatalf("geometry prepass at combined depth %d returned invalid bounds", tc.wantDepth)
+						}
+					}
+					if len(stack) != 0 || budget.activeReferenceScopes != tc.baseline {
+						t.Fatalf("geometry prepass leaked reference state: stack=%v scopes=%d want baseline=%d",
+							stack, budget.activeReferenceScopes, tc.baseline)
+					}
+				})
+			}
+		})
+	}
+}
