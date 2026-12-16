@@ -154,3 +154,21 @@ After L43, continue the S0 clause inventory and close the existing unverified ac
 5. Run focused and full Go tests/vet when an executable Go environment is available; keep authored, executed, and reference-rendered evidence separate.
 
 L523 remains a planned slice; do not mark L43 complete until its viewport, symbol, marker, and acceptance checks have evidence.
+
+
+### L523 — Symbol viewport overflow and aspect-ratio parity (2026-12-16)
+
+- Added TestUseSymbolViewportOverflowAndAspectRatioParity to the existing use_test.go; kept symbol/use behavior with the existing use-module tests rather than creating another file.
+- Compares a directly nested SVG viewport with an equivalent symbol instantiated through use, pixel-by-pixel, for preserveAspectRatio meet, slice, and none.
+- Exercises symbol overflow hidden, visible, clip, and scroll; for the none mapping, also checks that visible paints beyond the viewport while the clipping values do not.
+- This is source-authored regression coverage. Test execution and independent browser/reference-renderer comparison remain pending.
+
+## Next implementation plan — L524
+
+1. Add symbol/use viewport dimension override cases: omitted dimensions, valid absolute and percentage overrides, zero, negative, malformed, and non-finite values. Assert the exact SVG 2 fallback or non-rendering behavior for each.
+2. Verify that symbol overflow is computed from the symbol's own presentation/style cascade and that use-instance dimensions do not leak between sibling instances.
+3. Add one focused composition fixture for symbol viewport clipping combined with ancestor clipPath, mask, and group opacity; avoid duplicating existing independent feature tests.
+4. Audit symbol child percentage lengths against the instantiated symbol viewBox and containing viewport, including sibling instance isolation.
+5. Run focused use/viewport tests, full go test, and go vet when executable repository access is available; record each evidence level separately.
+
+L43 remains open until symbol viewport dimensions, overflow, and cross-feature composition have been verified.
