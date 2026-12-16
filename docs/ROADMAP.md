@@ -6296,3 +6296,8 @@ Added a consolidated decoder regression covering case-insensitive RFC 2397 schem
 ### L325 — strict feImage Base64 validation
 
 Reject non-canonical Base64 payloads, including embedded line breaks and non-zero trailing pad bits. Add focused regression cases to the existing data-URI decoder test module. Go test execution remains pending.
+
+
+### L326 — ordinary image Base64 strictness
+
+Apply the same strict Base64 and line-break rejection policy to embedded ordinary image resources and embedded SVG documents, with regression coverage consolidated in image_element_test.go. Runtime verification remains pending.
