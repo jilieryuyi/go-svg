@@ -243,3 +243,24 @@ The tests are committed but have **not** been executed. No implementation change
 2. Compare Marker shorthand/layer/origin ordering with generic presentation-property cascade using focused equivalence tests.
 3. Add render-level presentation-attribute and shorthand rollback combinations.
 4. Run focused Marker tests and full test/vet suites when execution is available.
+
+
+## Increment: nested `use` inheritance and presentation hints
+
+Added render-level coverage for:
+- A referenced subtree's nested group resolving its own layered `revert-layer` before its child inherits the computed Marker.
+- A longhand Marker presentation attribute surviving an unlayered stylesheet `revert-layer`.
+- The Marker shorthand presentation attribute surviving an unlayered stylesheet `revert-layer`.
+
+The tests are committed but have **not** been executed.
+
+## Cascade implementation audit
+
+Compared `markerCascadeProperty` with the generic `stylesheetProperty` / `styleProperty` path in `engine.go`:
+
+- Marker requires a dedicated candidate path because the `marker` shorthand contributes candidates to each of `marker-start`, `marker-mid`, and `marker-end`; the generic property helper resolves one exact property key and does not expand this shorthand.
+- Marker explicitly models presentation attributes in a separate low-priority candidate bucket, allowing `revert-layer` to remove an author CSS layer without accidentally removing the SVG presentation hint.
+- Marker considers stylesheet and inline declarations together with importance, layer rank, origin, specificity, and declaration order. The generic helper first resolves stylesheet candidates, then applies the inline declaration according to the winning stylesheet importance.
+- These are structural differences, not yet demonstrated conformance defects. The new render tests cover the presentation-hint rollback boundary; no production cascade code was changed in this increment.
+
+Potential follow-up: build cross-property conformance fixtures for the shared cascade primitives (importance, layer order, inline style, and rollback) while keeping shorthand expansion and SVG presentation-hint handling explicitly Marker-aware.
