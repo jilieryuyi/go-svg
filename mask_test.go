@@ -1464,7 +1464,7 @@ func buildMixedMaskUseFilterReferenceDepthSVG(maskCount, useCount int) []byte {
 	source.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1" viewBox="0 0 1 1"><defs>`)
 	source.WriteString(`<rect id="mixed-filter-source" width="1" height="1" fill="white"/>`)
 	source.WriteString(`<filter id="mixed-filter" filterUnits="userSpaceOnUse" x="0" y="0" width="1" height="1"><feImage href="#mixed-filter-source" x="0" y="0" width="1" height="1"/></filter>`)
-	source.WriteString(`<marker id="mixed-marker" markerUnits="userSpaceOnUse" markerWidth="1" markerHeight="1" refX="0" refY="0" orient="0"><rect width="1" height="1" fill="white"/></marker>`)
+	source.WriteString(`<marker id="mixed-marker" markerUnits="userSpaceOnUse" markerWidth="1" markerHeight="1" refX="0" refY="0" orient="0"><rect width="1" height="1" fill="white" clip-path="url(#mixed-inner-clip)" filter="url(#mixed-filter)"/></marker>`)
 	source.WriteString(`<clipPath id="mixed-outer-clip"><rect width="1" height="1"/></clipPath>`)
 	source.WriteString(`<clipPath id="mixed-inner-clip"><rect width="1" height="1"/></clipPath>`)
 	for i := 0; i < maskCount; i++ {
@@ -1472,13 +1472,13 @@ func buildMixedMaskUseFilterReferenceDepthSVG(maskCount, useCount int) []byte {
 			fmt.Fprintf(&source, `<mask id="mixed-mask-%d" mask-type="alpha"><use href="#mixed-use-%d"/></mask>`, i, i)
 			continue
 		}
-		source.WriteString(`<mask id="mixed-mask-` + fmt.Sprint(i) + `" mask-type="alpha"><rect width="1" height="1" fill="white" clip-path="url(#mixed-inner-clip)" filter="url(#mixed-filter)"/><path d="M0 0 L1 1" fill="none" stroke="white" marker-end="url(#mixed-marker)"/></mask>`)
+		source.WriteString(`<mask id="mixed-mask-` + fmt.Sprint(i) + `" mask-type="alpha"><path d="M0 0 L1 1" fill="none" stroke="white" marker-end="url(#mixed-marker)"/></mask>`)
 	}
 	for i := 0; i < useCount; i++ {
 		if i+1 < maskCount {
 			fmt.Fprintf(&source, `<g id="mixed-use-%d"><rect width="1" height="1" fill="white" mask="url(#mixed-mask-%d)"/></g>`, i, i+1)
 		} else {
-			fmt.Fprintf(&source, `<g id="mixed-use-%d"><rect width="1" height="1" fill="white" clip-path="url(#mixed-inner-clip)" filter="url(#mixed-filter)"/><path d="M0 0 L1 1" fill="none" stroke="white" marker-end="url(#mixed-marker)"/></g>`, i)
+			fmt.Fprintf(&source, `<g id="mixed-use-%d"><path d="M0 0 L1 1" fill="none" stroke="white" marker-end="url(#mixed-marker)"/></g>`, i)
 		}
 	}
 	source.WriteString(`</defs><rect width="1" height="1" fill="red" mask="url(#mixed-mask-0)" clip-path="url(#mixed-outer-clip)"/></svg>`)
