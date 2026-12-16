@@ -6217,3 +6217,10 @@ Added four end-to-end image parity regressions:
 - a self-contained Pattern retaining its own content when its optional href is external.
 
 These tests are authored but unexecuted. They do not establish passing conformance or change the measured coverage percentage. Next: execute focused tests when a local Go runtime is available; add invalid/missing href and malformed geometry cases only after verifying expected SVG 2 fallback behavior.
+
+
+### SVG protocol increment — L315 Pattern href fallback and failure boundaries
+
+Added four pixel-parity regressions for a missing local target, a self-reference, legacy XLink fallback when SVG 2 href is absent, and the rule that an explicitly present empty SVG 2 href does not fall back to XLink. Existing mutual-cycle coverage remains in L311.
+
+All four new tests are authored but unexecuted. Code inspection confirms the resolver currently distinguishes href-attribute presence from its value and only uses xlink:href when href is absent; this increment locks that behavior down without claiming execution or a production fix. Next: verify malformed fragment parsing and invalid geometry/default handling against SVG 2 before extending assertions.
