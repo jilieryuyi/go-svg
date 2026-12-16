@@ -661,3 +661,11 @@ This slice does not claim complete closed-path marker conformance.
 |---|---|---|---|
 | `auto-start-reverse` reverses the resolved automatic tangent by 180 degrees at the start marker of a closed subpath whose following path data implicitly continues it | Render regression added; unverified | marker_test.go — TestClosedContinuationAutoStartReverseMatchesResolvedAngle | Execute focused test; compare with SVG conformance renderers |
 | Zero-length continuation segments are skipped while resolving the inherited outgoing tangent; explicit moveto still isolates the preceding closed subpath | Render regression added; unverified | Same test: zero-length and explicit-moveto cases | Expand to degenerate arc continuation and transformed geometry |
+
+## L435 — analytic elliptical-arc marker tangents
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Arc marker-start and marker-end directions use analytic endpoint derivatives rather than tessellated chord approximations | Implementation and regression tests added; unverified | path.go — arcEndpointTangents; marker_test.go — TestArcMarkerTangentsUseAnalyticEndpointDerivatives | Execute focused tests and compare rotated elliptical arcs against SVG reference renderers |
+| Arc tangent normalization follows SVG endpoint-to-center conversion, including absolute radii and zero-radius line fallback | Regression cases added; unverified | Same test: quarter circle, negative radii, zero radius | Add rotated ellipse, large-arc, and both sweep-direction fixtures |
+| A closed subpath followed by an implicit arc continuation inherits the analytic arc start tangent | Regression test added; unverified | marker_test.go — TestClosedPathMarkerOrientationUsesFollowingArcTangent | Verify rendered marker pixels and degenerate same-endpoint arc continuation |
