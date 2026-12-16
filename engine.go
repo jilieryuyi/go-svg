@@ -4268,13 +4268,47 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 		return bounds, nil
 	}
 	instance := target
-
+	if target.name == "symbol" {
+		// A symbol establishes an SVG viewport when instantiated by use.
+		// Resolve descendant percentages against the use dimensions even if
+		// the symbol has no viewBox.
+		clone := *target
+		clone.name = "svg"
+		clone.attrs = make(map[string]string, len(target.attrs)+2)
+		for key, value := range target.attrs {
+			clone.attrs[key] = value
+		}
+		delete(clone.attrs, "x")
+		delete(clone.attrs, "y")
+		if width, ok := n.attrs["width"]; ok && validUseViewportDimensionOverride(width, fontSize, rootFontSize) {
+			clone.attrs["width"] = width
+		}
+		if height, ok := n.attrs["height"]; ok && validUseViewportDimensionOverride(height, fontSize, rootFontSize) {
+			clone.attrs["height"] = height
+		}
+		instance = &clone
+	}
+	useStack[id] = true
+	targetBounds, err := nodeGeometryBoundsWithViewport(instance, ids, useStack, viewportWidth, viewportHeight, fontSize, rootFontSize)
+	delete(useStack, id)
+	if err != nil {
+		return bounds, err
+	}
+	targetTransform, err := nodeTransform(target)
+	if err != nil {
+		return bounds, err
+	}
+	useX := nestedSVGLengthWithFont(n.attrs["x"], 0, viewportWidth, fontSize, rootFontSize)
+	useY := nestedSVGLengthWithFont(n.attrs["y"], 0, viewportHeight, fontSize, rootFontSize)
+	instanceMatrix, err := multiplyFiniteMatrices(matrix{a: 1, d: 1, e: useX, f: useY}, targetTransform)
+	if err != nil {
+		return bounds, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err)
+	}
 	if err := bounds.addBoundsChecked(targetBounds, instanceMatrix); err != nil {
 		return bounds, err
 	}
 	return bounds, nil
 }
-
 func nodeGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string]bool) (floatBounds,error) {
 	var b floatBounds
 	// display:none removes this node and its entire subtree from rendering;
