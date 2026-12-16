@@ -7519,3 +7519,8 @@ Added `TestRenderRoundedRectMarkerMidMatchesEquivalentCubicPath` in `marker_test
 ## 2026-12-16 — L496 Negative basic-shape geometry
 
 Added a focused Marker regression for negative rectangle dimensions and negative circle/ellipse radii when marker properties are present. Existing renderer branches return explicit geometry errors before marker placement; the test records that contract and makes no production-code change. Test authored, not executed. Next: valid marker geometry under nested/group transforms and marker viewport transforms.
+
+
+## 2026-12-16 — L497 Basic-shape Marker rendering
+
+Fixed a missing Marker dispatch in the `rect`, `circle`, and `ellipse` rendering branches. Each now invokes `renderMarkers` with its generated closed outline after fill/stroke painting. Added a differential regression comparing rect marker-start/mid/end with equivalent Path geometry under nested group transforms and element skew. This audit also means earlier basic-shape Marker parity tests must be re-run: before this fix, those branches could produce matching images without painting markers. Tests remain unexecuted. Next: verify actual Marker placement on all six SVG basic shapes, then expand transform and clipping interactions.
