@@ -4851,3 +4851,21 @@ func TestRenderInvalidMarkerUnitsDefaultsToStrokeWidth(t *testing.T) {
 	defaulted:=renderMarkerIntegrationFixture(t,"strokeWidth","3","hidden")
 	assertMarkerImagesEqual(t,invalid,defaulted,"invalid markerUnits defaults to strokeWidth")
 }
+
+
+func TestComputedMarkerReferenceCoordinateHonorsCSSWideKeywords(t *testing.T) {
+	root:=&svgNode{name:"svg",attrs:map[string]string{"font-size":"20px"}}
+	parent:=&svgNode{name:"marker",parent:root,attrs:map[string]string{"font-size":"10px","refX":"2em"}}
+	child:=&svgNode{name:"marker",parent:parent,attrs:map[string]string{"refX":"inherit"}}
+	if got:=computedMarkerReferenceCoordinate(child,"refX",100,0); got!=20 {
+		t.Fatalf("inherited refX = %v, want parent-computed 20px",got)
+	}
+	initial:=&svgNode{name:"marker",parent:parent,attrs:map[string]string{"refX":"initial"}}
+	if got:=computedMarkerReferenceCoordinate(initial,"refX",100,7); got!=7 {
+		t.Fatalf("initial refX = %v, want initial fallback 7",got)
+	}
+	unset:=&svgNode{name:"marker",parent:parent,attrs:map[string]string{"refX":"unset"}}
+	if got:=computedMarkerReferenceCoordinate(unset,"refX",100,7); got!=7 {
+		t.Fatalf("unset refX = %v, want non-inherited initial fallback 7",got)
+	}
+}
