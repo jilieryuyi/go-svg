@@ -16655,3 +16655,46 @@ func TestNestedDerivedPatternLocalCustomPropertyDiscoversGradientDependency(t *t
 		t.Errorf("Gradient dependency changed outer template paint: %#v", got)
 	}
 }
+
+// L618: a nested derived Pattern must not retain a Gradient whose ID is
+// shadowed by a later non-Gradient element; the SVG paint fallback wins.
+func TestNestedDerivedPatternGradientDependencyUsesFinalIDTarget(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="0 0 12 8">
+		<defs>
+			<linearGradient id="shadowed-gradient">
+				<stop offset="0" stop-color="blue"/><stop offset="1" stop-color="blue"/>
+			</linearGradient>
+			<linearGradient id="valid-gradient">
+				<stop offset="0" stop-color="green"/><stop offset="1" stop-color="green"/>
+			</linearGradient>
+			<pattern id="base-pattern" patternUnits="userSpaceOnUse" width="4" height="4">
+				<rect width="4" height="4" fill="black"/>
+			</pattern>
+			<rect id="shadowed-gradient" width="1" height="1"/>
+		</defs>
+		<svg width="12" height="8" viewBox="0 0 12 8">
+			<defs>
+				<pattern id="nested-final-id" href="#base-pattern"
+					patternUnits="userSpaceOnUse" width="4" height="4">
+					<rect x="0" y="0" width="2" height="4" fill="url(#shadowed-gradient) red"/>
+					<rect x="2" y="0" width="2" height="4" fill="url(#valid-gradient)"/>
+				</pattern>
+			</defs>
+			<rect width="12" height="8" fill="url(#nested-final-id)"/>
+		</svg>
+	</svg>`)
+	img, err := Render(src, Options{Width: 12, Height: 8})
+	if err != nil { t.Fatalf("render nested Pattern with shadowed Gradient dependency: %v", err) }
+	for _, point := range [][2]int{{0, 2}, {4, 2}, {8, 2}} {
+		got := img.RGBAAt(point[0], point[1])
+		if got.R < 240 || got.G > 20 || got.B > 20 || got.A < 240 {
+			t.Errorf("shadowed Gradient should use red fallback at %v, got %#v", point, got)
+		}
+	}
+	for _, point := range [][2]int{{2, 2}, {6, 2}, {10, 2}} {
+		got := img.RGBAAt(point[0], point[1])
+		if got.G < 100 || got.R > 20 || got.B > 20 || got.A < 240 {
+			t.Errorf("independent final Gradient target lost green paint at %v: %#v", point, got)
+		}
+	}
+}
