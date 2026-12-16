@@ -3276,3 +3276,6 @@ Filter dependency-analysis follow-up (2026-12-16): added `TestSVGFilterRequiredP
 
 
 Filter dependency-analysis follow-up (2026-12-16): added `TestSVGFilterRequiredPrimitiveInputRegionsClippedMergeCurrentAndNamedInputs` in the existing `filter_test.go`. It covers a single `feMerge` combining an omitted `feMergeNode` input (CURRENT) with an explicit earlier named result, verifying reverse region propagation to both producers. This is source-level regression coverage only; it does not establish runtime acceptance or a numeric SVG conformance percentage.
+
+
+Filter dependency-analysis follow-up (2026-12-16): added `TestSVGFilterRequiredPrimitiveInputRegionsClippedUnionsSourceGraphicAndAlpha` in the existing `filter_test.go`. It checks that a displacement map's `SourceGraphic` primary input and `SourceAlpha` secondary map input, which share the built-in source sentinel, retain the union of their different required regions. This is source-level regression coverage only; it does not establish runtime acceptance or a numeric SVG conformance percentage.
