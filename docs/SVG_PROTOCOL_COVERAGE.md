@@ -4201,3 +4201,13 @@ Added a failure-path integration regression: a malformed transform in a Marker c
 - No new test file or production change.
 
 **Status: source committed, not executed.** Next strengthen completed-cache-entry invariants and sibling isolation.
+
+
+### L679 progress — completed Pattern cache entry checks (2026-12-17)
+
+- Strengthened the existing Pattern-backed Marker/host Filter failure-and-retry regression.
+- Every retained cache entry is checked for a valid tile, matching bounds, positive pixel count, and release callback after failure and after retry.
+- Successful retry must retain at least one completed contextual Pattern tile before cache close.
+- Source committed, not executed; no production change.
+
+Remaining: add sibling Marker isolation and deterministic failure inside Pattern tile construction.
