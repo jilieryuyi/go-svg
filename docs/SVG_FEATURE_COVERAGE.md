@@ -1,0 +1,41 @@
+# SVG 1.1 / SVG 2 Feature Coverage Inventory
+
+This inventory tracks implementation evidence, not a claim of complete SVG conformance. A feature is marked **covered (targeted)** only when the named tests exercise the listed behavior. It does not imply complete coverage of the corresponding specification chapter. **Not inventoried** means that a systematic implementation audit has not yet been completed.
+
+## Reference and XML foundation
+
+| Area | Status | Current evidence | Remaining work |
+|---|---|---|---|
+| XML namespace scope and prefix shadowing | Covered (targeted) | `xml_namespace_scope_test.go`, `xml_namespace_render_test.go` | Expand malformed namespace declaration and XML Namespaces conformance cases |
+| Reserved XML / XMLNS namespace bindings | Covered (targeted) | `xml_namespace_reserved_scope_test.go` | Audit all Namespaces in XML 1.0 edge conditions |
+| QName lexical validation and closing-tag matching | Covered (targeted) | `xml_raw_namespace_prefix_test.go` | Compare parser behavior systematically with XML 1.0 Name productions |
+| XLink href namespace identity and alternate prefixes | Covered (targeted) | `reference_href_namespace_matrix_test.go`, `xlink_href_namespace_test.go` | Add feImage/use consumer-level prefix rebinding cases |
+| SVG 2 href versus XLink fallback precedence | Covered (targeted) | `use_href_empty_precedence_test.go`, `gradient_href_precedence_test.go`, `pattern_href_precedence_test.go`, `filter_href_attribute_precedence_test.go` | Expand consumer matrix to all href-bearing elements |
+| CSS URL tokenization and escapes | Covered (targeted) | `url_reference_tokenizer_test.go`, `url_reference_css_unicode_escape_test.go` | Continue with comments, escaped delimiters, bad strings, and full CSS Syntax conformance |
+| CSS URL consumer resolution | Covered (targeted) | `url_reference_marker_render_test.go`, `url_reference_clip_render_test.go`, `url_reference_mask_render_test.go`, `url_reference_filter_render_test.go`, `url_reference_css_unicode_consumer_render_test.go` | Expand malformed-reference behavior to each consumer |
+| URI percent-encoded fragment identifiers | Covered (targeted) | `url_reference_tokenizer_test.go`, `filter_feimage_percent_encoded_fragment_render_test.go` | Add consumer-level malformed-percent and normalization matrix |
+| feImage fragment and href behavior | Covered (targeted) | `filter_feimage_fragment_uri_test.go`, `filter_feimage_reference_target_type_test.go`, `filter_feimage_empty_href_precedence_render_test.go` | Audit external resources, data URLs, and complete SVG image source semantics |
+
+## Not yet inventoried
+
+The following SVG feature families have not yet been systematically compared against SVG 1.1 and SVG 2. No completeness percentage is assigned until each family has a traceable feature list and test evidence.
+
+- Shapes, paths, path data grammar, and geometry edge cases
+- Coordinate systems, viewports, viewBox, and preserveAspectRatio
+- Painting, stroke geometry, markers, and paint order
+- Gradients, patterns, clipping paths, and masks beyond reference parsing
+- Text layout, fonts, text anchoring, and text-on-path
+- Filters and individual filter primitives
+- Embedded and external images
+- CSS presentation attributes, stylesheets, selectors, and inheritance
+- Animation and declarative interaction
+- Scripting, linking, metadata, and accessibility-related elements
+- SVG 2 additions and changed processing rules
+
+## Coverage policy
+
+1. Keep specification support distinct from implementation behavior and test coverage.
+2. Use **covered (targeted)** only for a bounded behavior with a named regression test.
+3. Use **partial** when a feature is implemented but known syntax or semantics remain untested or unsupported.
+4. Use **unsupported** only after checking the implementation, not merely because no test was found.
+5. Do not calculate a percentage from test count. Build a finite, referenced feature checklist first, then report both feature-level and test-level coverage.
