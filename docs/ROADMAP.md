@@ -8409,7 +8409,7 @@ Status: source-level fix and regression committed on main. Go tests, `go vet ./.
 - Kept `wrap` on the conservative full-input path because it can read from the opposite edge of the source.
 - Corrected Gaussian blur analysis, which previously treated every edge mode as local: `wrap` now reports no finite local bound; `none`, `duplicate`, and `mirror` use transformed kernel support. Invalid Gaussian edge-mode tokens are rejected by the analyzer.
 - Corrected convolution analysis to permit local support for `duplicate` and `mirror`; `wrap` remains unsupported for local bounds. Transparent `none` behavior is unchanged.
-- Expanded the existing `filter_test.go` convolution table and added `TestSVGFilterGaussianBlurRequiredInputBoundsByEdgeMode`. No new test file was created.
+- Expanded the existing `filter_test.go` convolution table and added `TestSVGFilterGaussianBlurRequiredInputBoundsByEdgeMode`. Follow-up cases cover rotated fractional `kernelUnitLength` under convolution `duplicate`/`mirror` and non-uniformly scaled Gaussian blur bounds. No new test file was created.
 - Kept analyzer results disconnected from allocation cropping; the change improves analysis correctness without changing current surface allocation behavior.
 
 Status: source-level implementation and regressions committed on main. Go tests, `go vet ./...`, and independent-renderer comparison remain pending; GitHub Actions runner-allocation failures remain waived per the development policy.
