@@ -4471,3 +4471,13 @@ L408 adds grouped matrix regression cases for all nine alignments in both `meet`
 
 Important limitation: source inspection is not runtime validation. No test execution is claimed in this update.
 
+
+
+## L409 — Nested viewport absolute length units and SVG 2 compatibility delta (2026-12-16)
+
+Source audit found that `number()` already converts SVG/CSS absolute lengths to CSS px at 96 dpi (`in`, `cm`, `mm`, `Q`, `pt`, `pc`, and `px`), and `nestedSVGLength` delegates non-percentage values to it. L409 therefore adds regression coverage rather than duplicate conversion code: unit conversion, viewport percentage basis, unsupported/context-dependent units falling back, and nested SVG `x`/`y`/`width`/`height` integration. Tests are grouped in `engine_viewport_test.go`.
+
+SVG 2 compatibility delta: the 2026 SVG 2 Changes document records removal of the legacy `defer` keyword from `preserveAspectRatio`; the current parser still accepts it as a legacy syntax extension and discards the token before applying alignment. This is a deliberate compatibility divergence, not a claim of strict SVG 2 grammar conformance. A future strict-mode/version policy is needed before removing acceptance.
+
+Remaining coordinate-system gaps: CSS font-relative and viewport-relative units (`em`, `rem`, `vw`, `vh`) require a defined font/CSS viewport context and are not resolved by the current nested viewport helper; transformed containing-block percentage behavior and root/nested clipping still need integration tests. No test execution is claimed.
+
