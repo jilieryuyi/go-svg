@@ -5781,26 +5781,30 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			useX := nestedSVGLengthWithFont(svgGeometryProperty(n, "x"), 0, parentViewportWidth, s.fontSize, rootComputedFontSize(n))
 			useY := nestedSVGLengthWithFont(svgGeometryProperty(n, "y"), 0, parentViewportHeight, s.fontSize, rootComputedFontSize(n))
 			useMatrix,composeErr:=multiplyFiniteMatrices(m,matrix{a:1,d:1,e:useX,f:useY});if composeErr!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,composeErr)}
-			instance := target
+			// A use instance is a reference to the target, not a direct rendering
+			// of the referenced element. SVG 2 explicitly says conditional
+			// processing does not prevent successful referencing via use. Remove
+			// only the target root's tests; descendants still undergo their own
+			// conditional-processing checks when rendered in this instance.
+			clone := *target
+			clone.attrs = make(map[string]string, len(target.attrs)+2)
+			for key, value := range target.attrs { clone.attrs[key] = value }
+			delete(clone.attrs, "requiredExtensions")
+			delete(clone.attrs, "systemLanguage")
+			instance := &clone
 			if target.name == "symbol" {
 				// A symbol is a reusable template, not a directly painted
 				// graphics element. When instantiated by use, it establishes
 				// an SVG viewport whose dimensions come from the use element.
-					clone := *target
-					clone.name = "svg"
-					clone.attrs = make(map[string]string, len(target.attrs)+2)
-					for key, value := range target.attrs {
-						clone.attrs[key] = value
-					}
-					delete(clone.attrs, "x")
-					delete(clone.attrs, "y")
-					if width, ok := styleProperty(n, "width"); ok && validUseViewportDimensionOverride(width, s.fontSize, rootComputedFontSize(n)) {
-						clone.attrs["width"] = width
-					}
-					if height, ok := styleProperty(n, "height"); ok && validUseViewportDimensionOverride(height, s.fontSize, rootComputedFontSize(n)) {
-						clone.attrs["height"] = height
-					}
-					instance = &clone
+				clone.name = "svg"
+				delete(clone.attrs, "x")
+				delete(clone.attrs, "y")
+				if width, ok := styleProperty(n, "width"); ok && validUseViewportDimensionOverride(width, s.fontSize, rootComputedFontSize(n)) {
+					clone.attrs["width"] = width
+				}
+				if height, ok := styleProperty(n, "height"); ok && validUseViewportDimensionOverride(height, s.fontSize, rootComputedFontSize(n)) {
+					clone.attrs["height"] = height
+				}
 			}
 			// SVG 2 defines the referenced use subtree's context element as
 			// the use element itself. Capture its computed fill and stroke so
