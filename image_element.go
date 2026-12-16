@@ -227,20 +227,12 @@ func svgIntrinsicAspectRatio(root *svgNode) (float64, bool) {
 // embedded payload, so malformed attributes cannot trigger expensive decoding.
 // SVG permits meetOrSlice with align=none; that optional value is ignored.
 func validatePreserveAspectRatio(n *svgNode) error {
+	if n == nil { return nil }
 	preserve, hasPreserve := n.attrs["preserveAspectRatio"]
 	if !hasPreserve { return nil }
-	preserve = strings.TrimSpace(preserve)
-	if preserve == "" { return errors.New("empty preserveAspectRatio value") }
-	parts := strings.Fields(preserve)
-	if len(parts) > 0 && parts[0] == "defer" { parts = parts[1:] }
-	if len(parts) < 1 || len(parts) > 2 { return fmt.Errorf("invalid preserveAspectRatio value %q", preserve) }
-	align, mode := parts[0], "meet"
-	if len(parts) == 2 { mode = parts[1] }
-	switch align {
-	case "none", "xMinYMin", "xMidYMin", "xMaxYMin", "xMinYMid", "xMidYMid", "xMaxYMid", "xMinYMax", "xMidYMax", "xMaxYMax":
-	default: return fmt.Errorf("unsupported preserveAspectRatio alignment %q", align)
+	if _, _, err := parsePreserveAspectRatio(preserve); err != nil {
+		return fmt.Errorf("invalid image preserveAspectRatio: %w", err)
 	}
-	if mode != "meet" && mode != "slice" { return fmt.Errorf("unsupported preserveAspectRatio mode %q", mode) }
 	return nil
 }
 
@@ -293,39 +285,14 @@ func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget
 	if w <= 0 || h <= 0 { return nil }
 	if sw == 0 || sh == 0 { return nil }
 	// SVG's default preserveAspectRatio is xMidYMid meet.
+	preserve := "xMidYMid meet"
+	if hasPreserve {
+		preserve = strings.TrimSpace(n.attrs["preserveAspectRatio"])
+		if preserve == "" { return errors.New("empty preserveAspectRatio value") }
+	}
+	align, mode, err := parsePreserveAspectRatio(preserve)
+	if err != nil { return err }
 	ax, ay, aw, ah := x, y, w, h
-	preserve, hasPreserve := n.attrs["preserveAspectRatio"]
-	if !hasPreserve {
-		preserve = "xMidYMid meet"
-	} else {
-		preserve = strings.TrimSpace(preserve)
-		if preserve == "" {
-			return errors.New("empty preserveAspectRatio value")
-		}
-	}
-	parts := strings.Fields(preserve)
-	if len(parts) > 0 && parts[0] == "defer" {
-		parts = parts[1:]
-	}
-	if len(parts) < 1 || len(parts) > 2 {
-		return fmt.Errorf("invalid preserveAspectRatio value %q", preserve)
-	}
-	align, mode := parts[0], "meet"
-	if len(parts) == 2 {
-		mode = parts[1]
-	}
-	switch align {
-	case "none",
-		"xMinYMin", "xMidYMin", "xMaxYMin",
-		"xMinYMid", "xMidYMid", "xMaxYMid",
-		"xMinYMax", "xMidYMax", "xMaxYMax":
-	default:
-		return fmt.Errorf("unsupported preserveAspectRatio alignment %q", align)
-	}
-	// When align is none, SVG requires the optional meetOrSlice token to be ignored.
-	if mode != "meet" && mode != "slice" {
-		return fmt.Errorf("unsupported preserveAspectRatio mode %q", mode)
-	}
 	if align != "none" {
 		sx, sy := w/float64(sw), h/float64(sh)
 		scale := math.Min(sx, sy)
