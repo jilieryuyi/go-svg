@@ -3719,93 +3719,10 @@ func TestSVGTilePrimitiveIsClippedToItsSubregion(t *testing.T) {
 }
 
 // Consolidated from filter_convolve_kernel_unit_length_viewport_render_test.go
-func TestSVGConvolveKernelUnitLengthFractionalSpacingAtViewportEdge(t *testing.T) {
-	render := func(edgeMode string) byte {
-		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="5" height="1">
-			<defs><filter id="f">
-				<feConvolveMatrix order="2 1" kernelMatrix="0 1"
-					targetX="0" targetY="0" kernelUnitLength="1.5"
-					edgeMode="` + edgeMode + `"/>
-			</filter></defs>
-			<rect width="5" height="1" fill="#646464" filter="url(#f)"/>
-		</svg>`)
-		opts := DefaultOptions()
-		opts.Width, opts.Height = 5, 1
-		img, err := Render(source, opts)
-		if err != nil {
-			t.Fatalf("Render(edgeMode=%q): %v", edgeMode, err)
-		}
-		return img.RGBAAt(4, 0).A
-	}
-	if got := render("duplicate"); got != 255 {
-		t.Errorf("duplicate edge alpha = %d, want 255", got)
-	}
-	if got := render("none"); got != 0 {
-		t.Errorf("none edge alpha = %d, want 0", got)
-	}
-}
 
 // Consolidated from filter_offset_default_displacement_test.go
-func TestSVGOffsetDefaultsToZeroDisplacement(t *testing.T) {
-	render := func(offset string) []byte {
-		offsetAttributes := ""
-		if offset != "" {
-			offsetAttributes = " " + offset
-		}
-		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="6" height="4">
-			<defs>
-				<filter id="offset-default" x="0" y="0" width="6" height="4" filterUnits="userSpaceOnUse">
-					<feOffset` + offsetAttributes + `/>
-				</filter>
-			</defs>
-			<rect x="1" y="1" width="3" height="2" fill="#4080c0" filter="url(#offset-default)"/>
-		</svg>`)
-		img, err := Render(source, Options{Width: 6, Height: 4})
-		if err != nil {
-			t.Fatalf("Render(offset=%q): %v", offset, err)
-		}
-		return append([]byte(nil), img.Pix...)
-	}
-
-	implicit := render("")
-	explicit := render(`dx="0" dy="0"`)
-	if !bytes.Equal(implicit, explicit) {
-		t.Fatal("feOffset without dx/dy must behave exactly like dx=0 and dy=0")
-	}
-}
 
 // Consolidated from filter_tile_primitive_region_render_test.go
-func TestSVGTilePrimitiveIsClippedToItsSubregion(t *testing.T) {
-	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="6" height="6">
-		<defs>
-			<filter id="tile" filterUnits="userSpaceOnUse" x="0" y="0" width="6" height="6">
-				<feTile x="2" y="1" width="2" height="3"/>
-			</filter>
-		</defs>
-		<rect width="6" height="6" fill="red" filter="url(#tile)"/>
-	</svg>`)
-
-	opts := DefaultOptions()
-	opts.Width, opts.Height = 6, 6
-	img, err := Render(src, opts)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	for y := 0; y < 6; y++ {
-		for x := 0; x < 6; x++ {
-			got := img.RGBAAt(x, y)
-			inside := x >= 2 && x < 4 && y >= 1 && y < 4
-			if inside {
-				if got.R < 240 || got.A < 240 {
-					t.Errorf("pixel inside feTile subregion at (%d,%d) = %#v, want opaque red", x, y, got)
-				}
-			} else if got.A != 0 {
-				t.Errorf("pixel outside feTile subregion at (%d,%d) = %#v, want transparent", x, y, got)
-			}
-		}
-	}
-}
 
 // Consolidated from filter_tile_subregion_test.go
 func TestTileFilterSurfaceUsesInputSubregionIncludingTransparentPixels(t *testing.T) {
