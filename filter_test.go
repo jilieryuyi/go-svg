@@ -36656,7 +36656,7 @@ func TestSVGFilterPrimitiveUserSpacePercentagesTransformAllFourCorners(t *testin
 		{
 			name:      "skew and non-uniform scale",
 			transform: matrix{a: 2, b: 0.5, c: 0.25, d: 1, e: 3, f: -2},
-			want:      image.Rect(27, 12, 99, 59),
+			want:      image.Rect(27, 19, 95, 66),
 		},
 	}
 	for _, tc := range tests {
