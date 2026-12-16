@@ -5468,3 +5468,12 @@ Added `filter_group_transform_render_test.go` with a public-`Render` fixture for
 This is the first L268 integration fixture; it does not yet cover non-commuting transforms, `use` instances, nested SVG viewBox mapping, or Filter expansion across Mask/viewport boundaries. The test source is committed but has not been executed. No production rendering or allocation code was changed.
 
 Next: extend L268 with transformed `use` and nested viewport cases, then compare equivalent composed transforms and audit clip ordering. Keep destination-sized Filter intermediates until all supported and unsupported dependency paths have explicit conservative behavior.
+
+
+## SVG protocol increment — L268 transformed `use` Filter regression
+
+Added `filter_use_transform_render_test.go` with a public-`Render` fixture for a Filter applied to a `use` instance. The referenced geometry is placed through both the `use` x/y instance translation and a non-identity transform on the `use` element. The regression checks an interior output pixel and transparent pixels outside the translated Filter Region.
+
+The existing Filter suite already contains nested-SVG viewport regressions for viewBox mapping, viewport clipping, `overflow="visible"`, transformed viewports, `preserveAspectRatio`, rotation, non-uniform scaling, and skew. This increment therefore adds the missing transformed-`use` integration case rather than duplicating those nested-viewport fixtures.
+
+Status: test source committed to `main`; Go test execution remains pending. No production behavior or intermediate-surface allocation strategy was changed. Next: inspect and extend cross-feature tests where Filter is nested under Mask/ClipPath and where referenced content itself contains nested SVG viewports; then validate the full test suite before considering any reverse-planner allocation integration.
