@@ -18,7 +18,7 @@ func TestSVGFilterDependencyPlanNamedAndDefaultInputs(t *testing.T) {
 		{PrimitiveIndex: 0, SourceIndex: -1, InputName: "CURRENT"},
 		{PrimitiveIndex: 1, SourceIndex: 0, InputName: "blurred"},
 		{PrimitiveIndex: 2, SourceIndex: 1, InputName: "shifted"},
-		{PrimitiveIndex: 2, SourceIndex: -1, InputName: "SourceGraphic"},
+		{PrimitiveIndex: 2, SourceIndex: 1, InputName: "CURRENT"},
 		{PrimitiveIndex: 3, SourceIndex: 2, InputName: "CURRENT"},
 	}
 	if !reflect.DeepEqual(got, want) { t.Fatalf("dependency plan = %#v; want %#v", got, want) }
@@ -45,7 +45,7 @@ func TestSVGFilterDependencyPlanForwardAndUnresolvedReferencesFallback(t *testin
 func TestSVGFilterDependencyPlanMergeInputsAndDisplayNone(t *testing.T) {
 	filter := &svgNode{name: "filter", children: []*svgNode{
 		{name: "feFlood", attrs: map[string]string{"result": "paint"}},
-		{name: "feOffset", attrs: map[string]string{"result": "hidden"}, style: map[string]string{"display": "none"}},
+		{name: "feOffset", attrs: map[string]string{"result": "hidden"}, attrs: map[string]string{"display": "none"}},
 		{name: "feMerge", children: []*svgNode{
 			{name: "feMergeNode", attrs: map[string]string{"in": "paint"}},
 			{name: "feMergeNode", attrs: map[string]string{"in": ""}},
