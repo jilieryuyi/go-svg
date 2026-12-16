@@ -2788,3 +2788,9 @@ Added an integration regression in `engine_viewport_test.go` contrasting transfo
 
 Added one grouped render-level test in `engine_viewport_test.go` to verify `<use x="50%" y="50%">` against the active 100×80 root viewport and verify `x="1in"` plus a local translate transform. The implementation already routes use coordinates through `nestedSVGLength`; no production change was justified by this audit. The missing-context affine fallback and symbol/nested viewport integration remain Partial / unverified.
 
+
+
+### L412 — `<use>` symbol viewport dimensions and viewBox
+
+Added `TestUseSymbolViewportDimensionsAndViewBoxAlignment` to the existing viewport test module. It covers absolute and percentage use-level viewport dimensions for a referenced symbol, and checks the expected meet-aligned painted region plus transparent exterior pixels. This test is unexecuted and does not establish full symbol conformance. Symbol dimension fallback/invalid overrides and nested instance chains remain open.
+
