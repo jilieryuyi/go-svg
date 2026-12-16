@@ -4796,3 +4796,8 @@ Corrected the L497 test generator: it previously appended a bare attribute name 
 Fixed a production gap in `engine.go`: rect, circle, and ellipse generated closed outlines for fill/stroke but passed marker point arrays without a repeated closing vertex. As a result, marker-end could be placed at the final sampled/corner point rather than the subpath's initial seam vertex. Marker placement now receives a copied point list with the first point appended; paint geometry remains unchanged. Polygon already had equivalent closing-vertex handling.
 
 Added `TestRenderClosedBasicShapeMarkerEndUsesStartSeam` in `marker_test.go`. It compares marker-start and marker-end raster output for rect, polygon, circle, and ellipse under both fixed and auto orientation. Tests are authored but not executed. Next: validate auto-start-reverse seam direction and rounded-rectangle curve seam tangents, then review marker overflow CSS cascade.
+
+
+## L504 — Closed-seam reverse orientation and Marker overflow cascade (2026-12-16)
+
+Extended the consolidated Marker regressions in `marker_test.go`. Closed rect, polygon, circle, and ellipse now compare `marker-start orient="auto-start-reverse"` against `marker-end orient="auto"` at the shared seam, in addition to fixed and auto angle cases. The overflow regression now verifies inline CSS `style="overflow:…"` overrides the marker's presentation attribute in both directions (hidden → visible and visible → hidden). Tests are authored but not executed. Next: verify stylesheet selector cascade (not just inline style), and check rounded-rectangle seam tangents and marker-mid at curve subdivision vertices.
