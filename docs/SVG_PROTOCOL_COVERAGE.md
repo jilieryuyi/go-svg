@@ -2828,3 +2828,8 @@ Next slice separates the output raster dimensions from the root SVG viewport and
 ### L416 — Root SVG intrinsic dimensions and output sizing (2026-12-16)
 
 Implemented a bounded correction to omitted output-dimension inference in `Render`: a complete pair of positive absolute root `width` / `height` lengths now supplies the intrinsic ratio, including CSS absolute units; otherwise a usable root `viewBox` supplies the ratio. Context-dependent percentage lengths are not parsed as absolute dimensions because `Render` does not receive an external containing viewport. With no viewBox, the existing output-dimension fallbacks remain. Grouped public API tests were added to the existing `svg2image_test.go`; test-file count unchanged. This separates output raster sizing from viewBox user-coordinate mapping but does not claim full SVG intrinsic-sizing conformance for embedding, CSS sizing, or percentage viewport resolution. Tests remain unexecuted and status remains Partial / unverified.
+
+
+### L417 — Root SVG zero, negative, and percentage dimensions
+
+Next audit: distinguish root viewport dimensions from the L416 intrinsic aspect-ratio calculation. Verify SVG behavior for explicit zero and negative root width/height, omitted values, and percentage lengths when no external containing block is available. Trace both public `Render` output-size inference and `renderTreeWithBudget` mapping so they cannot disagree. No implementation claim is made yet; expected behavior must be established before adding regression tests. Existing `svg2image_test.go` and `length_units_test.go` are the intended test locations; no new test file.
