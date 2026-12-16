@@ -64,3 +64,10 @@ L44 follow-up — focal point on the end-circle edge with repeat (2026-12-16):
 - Added one grouped regression to gradient_test.go covering multiple outward samples and the inward control sample.
 - Added multi-level href inheritance tests for negative r and fr, including valid derived overrides. These preserve the radial-gradient-specific invalid-value behavior instead of applying a generic fallback.
 - This remains implementation evidence only. gofmt, focused/full Go tests, go vet, and independent-renderer comparison are still outstanding.
+
+L350 follow-up — weighted-average channels and edge tolerance (2026-12-16):
+- Added a non-uniform stop-offset regression with differing alpha values to the existing `gradient_test.go`; the test checks the offset-weighted integral for all RGBA channels and multiple outward samples.
+- Added a focused ULP-boundary regression: exact and four-ULP inward/outward perturbations are treated as the circle edge, while a sixteen-ULP displacement is not.
+- No test file was added.
+- Status remains Implemented — unverified. Formatting, Go tests, vet, and independent-renderer comparison have not been run.
+- Next: coordinate/template parity for objectBoundingBox and userSpaceOnUse, including gradientTransform and href/xlink:href inheritance/override; retain all radial-gradient cases in `gradient_test.go`.
