@@ -4380,3 +4380,9 @@ Next L395: validate functional pseudo-class selector lists and nested specificit
 Separated forgiving selector lists (:is(), :where()) from strict lists (:not(), nth-child(... of ...)). Invalid members are ignored only for forgiving forms; strict forms reject the selector. :where() arguments are validated without adding specificity. Added grouped tests in color_test.go.
 
 Next L396: audit attribute selector flags, operators, escaping, empty values, and namespace matching.
+
+### L396 — CSS attribute selectors (2026-12-16)
+
+Fixed empty quoted attribute values and wildcard namespace matching. Candidate attributes are all evaluated deterministically; wildcard local-name forms and `i`/`s` case flags are covered. Empty search operands remain non-matching for substring/token operators. Grouped tests remain in color_test.go.
+
+Next L397: audit namespace-aware type selectors, nth-child filtering, and sibling-position semantics.
