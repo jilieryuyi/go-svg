@@ -148,3 +148,54 @@ func TestSVGFilterFeImageSupportsXLinkHrefFallback(t *testing.T) {
 		t.Fatalf("xlink:href fallback pixel = %#v, want opaque purple", got)
 	}
 }
+
+func TestSVGFilterFeImagePercentEncodedFragmentIdentifiers(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		id   string
+		href string
+	}{
+		{name: "encoded hyphen", id: "source-shape", href: "#source%2Dshape"},
+		{name: "literal plus", id: "source+shape", href: "#source+shape"},
+		{name: "encoded plus", id: "source+shape", href: "#source%2Bshape"},
+		{name: "encoded UTF-8", id: "图形", href: "#%E5%9B%BE%E5%BD%A2"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+				<defs>
+					<g id="` + tc.id + `"><rect width="8" height="8" fill="orange"/></g>
+					<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="8" primitiveUnits="userSpaceOnUse">
+						<feImage href="` + tc.href + `" x="0" y="0" width="8" height="8" preserveAspectRatio="none"/>
+					</filter>
+				</defs>
+				<rect width="8" height="8" fill="none" filter="url(#f)"/>
+			</svg>`)
+			img, err := Render(src, Options{Width: 8, Height: 8})
+			if err != nil {
+				t.Fatalf("feImage fragment %q should resolve: %v", tc.href, err)
+			}
+			if got := img.RGBAAt(4, 4); got.R < 240 || got.G < 100 || got.A < 240 {
+				t.Fatalf("feImage fragment %q pixel = %#v, want opaque orange", tc.href, got)
+			}
+		})
+	}
+}
+
+func TestSVGFilterFeImageRejectsMalformedFragmentEscapes(t *testing.T) {
+	for _, href := range []string{"#target%", "#target%2", "#target%GG", "#%FF"} {
+		t.Run(href, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+				<defs>
+					<g id="target"><rect width="8" height="8" fill="orange"/></g>
+					<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="8" primitiveUnits="userSpaceOnUse">
+						<feImage href="` + href + `" x="0" y="0" width="8" height="8"/>
+					</filter>
+				</defs>
+				<rect width="8" height="8" filter="url(#f)"/>
+			</svg>`)
+			if _, err := Render(src, Options{Width: 8, Height: 8}); err == nil {
+				t.Fatalf("malformed feImage fragment %q must be rejected", href)
+			}
+		})
+	}
+}
