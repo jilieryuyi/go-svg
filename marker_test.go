@@ -9997,3 +9997,81 @@ func TestMarkerOrientationIsStableAcrossRepeatedClosepathSpellings(t *testing.T)
 		})
 	}
 }
+
+
+// L516 — marker-mid orientation at command-family junctions is determined
+// by the incoming and outgoing segment tangents, not by the command spelling.
+func TestMarkerMidOrientationAtLineAndBezierJunctions(t *testing.T) {
+	tests := []struct {
+		name, path string
+		index int
+		want float64
+	}{
+		{name: "line into cubic", path: "M0 0 L10 0 C10 10 20 10 20 0", index: 1, want: 45},
+		{name: "cubic into line", path: "M0 0 C0 10 10 10 10 0 L20 0", index: 1, want: -45},
+		{name: "line into quadratic", path: "M0 0 L10 0 Q20 10 30 0", index: 1, want: 45},
+		{name: "quadratic into line", path: "M0 0 Q10 10 20 0 L30 0", index: 1, want: -45},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			paths, err := parsePath(tc.path)
+			if err != nil {
+				t.Fatalf("parsePath(%q): %v", tc.path, err)
+			}
+			if len(paths) != 1 {
+				t.Fatalf("subpath count = %d, want 1", len(paths))
+			}
+			sub := paths[0]
+			if tc.index >= len(sub.vertices) {
+				t.Fatalf("junction index %d outside %d marker vertices", tc.index, len(sub.vertices))
+			}
+			got := markerOrientation("auto", sub.vertices, sub.incoming, sub.outgoing, tc.index, sub.closed, 1)
+			if math.IsNaN(got) || math.IsInf(got, 0) || math.Abs(got-tc.want) > 1e-9 {
+				t.Fatalf("marker-mid angle = %v, want finite %v degrees", got, tc.want)
+			}
+		})
+	}
+}
+
+// L516 — repeated line parameter groups and explicit commands have the same
+// marker orientation at every corresponding vertex.
+func TestMarkerOrientationMatchesExpandedRepeatedLineGroups(t *testing.T) {
+	pairs := []struct {
+		name, compact, explicit string
+	}{
+		{name: "absolute", compact: "M0 0 L10 0 10 10 20 10", explicit: "M0 0 L10 0 L10 10 L20 10"},
+		{name: "relative", compact: "M0 0 l10 0 0 10 10 0", explicit: "M0 0 l10 0 l0 10 l10 0"},
+		{name: "horizontal vertical", compact: "M0 0 H10 V10 H20", explicit: "M0 0 L10 0 L10 10 L20 10"},
+	}
+	for _, tc := range pairs {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := parsePath(tc.compact)
+			if err != nil {
+				t.Fatalf("parsePath(%q): %v", tc.compact, err)
+			}
+			want, err := parsePath(tc.explicit)
+			if err != nil {
+				t.Fatalf("parsePath(%q): %v", tc.explicit, err)
+			}
+			if len(got) != 1 || len(want) != 1 {
+				t.Fatalf("subpath counts = %d/%d, want 1/1", len(got), len(want))
+			}
+			a, b := got[0], want[0]
+			if len(a.vertices) != len(b.vertices) {
+				t.Fatalf("marker vertex counts = %d/%d", len(a.vertices), len(b.vertices))
+			}
+			for i := range a.vertices {
+				if a.vertices[i] != b.vertices[i] {
+					t.Fatalf("vertex %d = %#v, explicit = %#v", i, a.vertices[i], b.vertices[i])
+				}
+				for _, mode := range []string{"auto", "auto-start-reverse"} {
+					angleA := markerOrientation(mode, a.vertices, a.incoming, a.outgoing, i, a.closed, 1)
+					angleB := markerOrientation(mode, b.vertices, b.incoming, b.outgoing, i, b.closed, 1)
+					if math.IsNaN(angleA) || math.IsInf(angleA, 0) || math.Abs(angleA-angleB) > 1e-9 {
+						t.Fatalf("%s orientation at vertex %d = %v, explicit = %v", mode, i, angleA, angleB)
+					}
+				}
+			}
+		})
+	}
+}
