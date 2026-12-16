@@ -2717,3 +2717,9 @@ L399 follow-up: selector-list namespace expansion now discards invalid forgiving
 Namespace declarations now use token-aware parsing for quoted and `url(...)` URI values, decode escaped prefixes, enforce reserved prefixes, and isolate malformed declarations from subsequent valid rules. Regression tests remain in color_test.go.
 
 Runtime validation remains pending.
+
+### L401 — namespace scope
+
+Covered escaped whitespace in unquoted namespace URLs, per-style-element namespace isolation, late namespace declaration ordering, and empty default namespace reset. Regressions remain in color_test.go.
+
+Runtime validation remains pending.
