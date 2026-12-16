@@ -6483,3 +6483,17 @@ Added tests for multi-level gradientTransform inheritance, local transform repla
 ### L359 — descriptive children and gradient stop templates
 
 Fixed gradient stop inheritance for descriptive-only children (title/desc/metadata), non-descriptive child content, and local stop replacement. Added parser and end-to-end rendering regressions in the existing gradient test file. Full shadow-tree style semantics and runtime/browser validation remain outstanding.
+
+
+### L360 — Gradient stop CSS-wide values and cascade
+
+- Added computed-value resolution for stop-color / stop-opacity in gradient.go, including explicit parent inheritance and the correct initial/unset values.
+- Routed stop opacity through the shared inline-style declaration parser, so presentation attributes, duplicate declarations, and !important follow the same precedence rules as other supported inline styles.
+- Added three grouped parser/render regressions to the existing gradient_test.go; no new test file.
+- Source and tests are committed on main. Formatting, Go test execution, vet, and independent renderer comparison remain unverified; no passing status is claimed.
+
+## Phase L45 — Gradient color-interpolation semantics (planned 2026-12-16)
+
+Audit and implement the color-interpolation property for linear and radial gradient paint servers. Establish the normative inheritance boundary (ancestor → gradient → stop), initial/default interpolation space, and the alpha model from SVG 1.1 / SVG 2 before changing sampling. Add independent reference vectors for sRGB versus linearRGB, including translucent stops and edge cases where alpha approaches zero. Preserve the renderer's existing output encoding contract and explicitly document any precision limitation caused by 8-bit sRGB output.
+
+Keep the entire phase's regression suite in gradient_test.go. Acceptance requires computed-style tests, direct sampler vectors, public Render pixel tests, gofmt, focused/full Go tests, vet, and an independent renderer comparison. Do not report a gradient coverage percentage until the clause-level denominator is fixed.
