@@ -9876,3 +9876,43 @@ func TestArcMarkerTangentsAfterLogDomainRadiusCorrection(t *testing.T) {
 		}
 	}
 }
+
+
+// L507 — endpoint tangent directions are invariant under common scaling.
+func TestArcMarkerTangentsAreInvariantUnderCommonScale(t *testing.T) {
+	const rx, ry = 1000.0, 500.0
+	const xRatio, yRatio = 0.5, 0.8
+	baseStart := pathPoint{-rx * xRatio, -ry * yRatio}
+	baseEnd := pathPoint{rx * xRatio, ry * yRatio}
+	scales := []struct {
+		name string
+		factor float64
+	}{{"small", 1e-100}, {"unit", 1}, {"large", 1e100}}
+	for _, largeArc := range []bool{false, true} {
+		for _, sweep := range []bool{false, true} {
+			t.Run(fmt.Sprintf("large=%v/sweep=%v", largeArc, sweep), func(t *testing.T) {
+				var reference [2]pathPoint
+				for i, scale := range scales {
+					t.Run(scale.name, func(t *testing.T) {
+						factor := scale.factor
+						start := pathPoint{baseStart.x * factor, baseStart.y * factor}
+						end := pathPoint{baseEnd.x * factor, baseEnd.y * factor}
+						gotStart, gotEnd := arcEndpointTangents(start, end, rx*factor, ry*factor, 0, largeArc, sweep)
+						for endpoint, tangent := range []pathPoint{gotStart, gotEnd} {
+							length := math.Hypot(tangent.x, tangent.y)
+							if length == 0 || math.IsNaN(length) || math.IsInf(length, 0) {
+								t.Fatalf("endpoint %d tangent is invalid: %#v", endpoint, tangent)
+							}
+							tangent.x, tangent.y = tangent.x/length, tangent.y/length
+							if i == 0 {
+								reference[endpoint] = tangent
+							} else if math.Hypot(tangent.x-reference[endpoint].x, tangent.y-reference[endpoint].y) > 1e-10 {
+								t.Errorf("endpoint %d normalized tangent = %#v, reference %#v", endpoint, tangent, reference[endpoint])
+							}
+						}
+					})
+				}
+			})
+		}
+	}
+}
