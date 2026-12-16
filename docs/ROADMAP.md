@@ -6340,3 +6340,8 @@ Cover RFC 2397 default text media type rejection and MIME parameters for feImage
 ### SVG protocol increment — L333 shared Data URI metadata parsing
 
 Centralize Data URI header parsing while preserving distinct resource budgets and decode paths. Next audit: fragment URI percent-decoding and external-resource rejection consistency. Runtime verification pending.
+
+
+### SVG protocol increment — L334 fragment identifiers and href precedence
+
+Test same-document fragment decoding and SVG2 href-over-xlink:href precedence. Next inspect call sites to ensure the helper's semantics are applied consistently to all applicable reference-bearing elements, not just filter image handling.
