@@ -5848,3 +5848,39 @@ func TestMarkerContextFillPatternContentClipsAtTileEdges(t *testing.T) {
 		}
 	}
 }
+
+
+// L524 — Pattern tile clipping must also hold when the host paint is a
+// context-stroke consumed by Marker content.
+func TestMarkerContextStrokePatternContentClipsAtTileEdges(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="24">
+		<defs>
+			<pattern id="edge-stroke-pattern" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse"
+				x="0" y="0" width="4" height="4">
+				<path d="M3 1 H6" fill="none" stroke="red" stroke-width="2"/>
+			</pattern>
+			<marker id="edge-stroke-marker" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8"
+				viewBox="0 0 8 8" refX="0" refY="4" orient="0" fill="none" stroke="context-stroke" stroke-width="2">
+				<path d="M0 1 H8 V7 H0" fill="none" stroke="context-stroke" stroke-width="2"/>
+			</marker>
+		</defs>
+		<path d="M4 8 L20 8" fill="none" stroke="url(#edge-stroke-pattern)" stroke-width="2"
+			marker-end="url(#edge-stroke-marker)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 36, Height: 24})
+	if err != nil {
+		t.Fatalf("Render(Marker context-stroke Pattern tile clipping): %v", err)
+	}
+	redPixels := 0
+	for y := 0; y < 24; y++ {
+		for x := 20; x < 36; x++ {
+			got := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+			if got.R > 240 && got.G < 16 && got.B < 16 && got.A > 240 {
+				redPixels++
+			}
+		}
+	}
+	if redPixels == 0 {
+		t.Fatal("Marker did not render the host's red Pattern context-stroke")
+	}
+}
