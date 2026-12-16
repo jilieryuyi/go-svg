@@ -3863,3 +3863,11 @@ Merged 20 narrowly split Pattern href test files into four cohesive files groupe
 ### Test organization — Pattern viewBox slice family
 
 Consolidated 16 slice-specific files into two behavior-oriented files (geometry/composition and rendering/transformed targets). Combined with the preceding Pattern href consolidation, the cleanup reduces 37 fragmented files to 6 files. No test cases were intentionally removed. Execution and formatting verification are pending.
+
+## L321 — feImage data URI scheme normalization (2026-12-16)
+
+Normative slice: URI schemes are case-insensitive. feImage validation already recognized the data: URI scheme through the shared case-insensitive isSVGDataURI helper, but execution used a case-sensitive prefix check. Validation could therefore accept DATA: while raster execution misclassified it as a fragment reference.
+
+Implementation: route execution through the same isSVGDataURI helper used during validation. Add one table-driven public Render regression in the existing filter_image_test.go, covering lowercase, uppercase, and mixed-case scheme spellings. Keep related filter image tests together rather than creating a one-case file.
+
+Status: source and regression committed; Go execution and independent renderer comparison remain pending. Next audit ordinary SVG image and feImage for shared URI-scheme, media-type, percent-encoding, and fragment-resolution consistency without broadening external-resource loading.
