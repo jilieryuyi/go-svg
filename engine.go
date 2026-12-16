@@ -1975,12 +1975,32 @@ type cssStyleRule struct { selector string; declarations map[string]string; impo
 func cssNameByte(c byte) bool { return c=='-'||c=='_'||c>='0'&&c<='9'||c>='a'&&c<='z'||c>='A'&&c<='Z'||c>=0x80 }
 type cssSelectorPart struct { compound string; combinator byte }
 func parseCSSSelector(s string)([]cssSelectorPart,bool){
- var parts []cssSelectorPart; var b strings.Builder; quote:=byte(0); bracket:=0; paren:=0
- flush:=func(comb byte){v:=strings.TrimSpace(b.String());b.Reset();if v!=""{parts=append(parts,cssSelectorPart{v,comb})}}
- for i:=0;i<len(s);i++{c:=s[i];if quote!=0{b.WriteByte(c);if c==quote{quote=0};continue};if bracket>0&&(c=='"'||c=='\''){quote=c;b.WriteByte(c);continue};if c=='['{bracket++};if c==']'{bracket-- ;if bracket<0{return nil,false}};if bracket==0&&c=='('{paren++};if bracket==0&&c==')'{paren--;if paren<0{return nil,false}}
-  if bracket==0&&paren==0&&(c=='>'||c=='+'||c=='~'||c==' '||c=='\t'||c=='\n'||c=='\r'){if b.Len()>0{flush(' ')};if c=='>'||c=='+'||c=='~'{if len(parts)==0{return nil,false};parts[len(parts)-1].combinator=c;};continue};b.WriteByte(c)
- }
- if quote!=0||bracket!=0||paren!=0{return nil,false};flush(0);if len(parts)==0{return nil,false};return parts,true
+	var parts []cssSelectorPart
+	var b strings.Builder
+	quote:=byte(0);bracket,paren:=0,0
+	flush:=func(comb byte){v:=strings.TrimSpace(b.String());b.Reset();if v!=""{parts=append(parts,cssSelectorPart{v,comb})}}
+	for i:=0;i<len(s);i++{
+		c:=s[i]
+		if quote!=0{b.WriteByte(c);if c==quote{quote=0};continue}
+		if bracket>0&&(c=='"'||c=='\''){quote=c;b.WriteByte(c);continue}
+		if c=='['{bracket++}
+		if c==']'{bracket--;if bracket<0{return nil,false}}
+		if bracket==0&&c=='('{paren++}
+		if bracket==0&&c==')'{paren--;if paren<0{return nil,false}}
+		if bracket==0&&paren==0&&(c=='>'||c=='+'||c=='~'||c==' '||c=='\t'||c=='\n'||c=='\r'||c=='\f'){
+			if b.Len()>0{flush(' ')}
+			if c=='>'||c=='+'||c=='~'{
+				if len(parts)==0||parts[len(parts)-1].combinator!=' '{return nil,false}
+				parts[len(parts)-1].combinator=c
+			}
+			continue
+		}
+		b.WriteByte(c)
+	}
+	if quote!=0||bracket!=0||paren!=0{return nil,false}
+	flush(0)
+	if len(parts)==0||parts[len(parts)-1].combinator!=0{return nil,false}
+	return parts,true
 }
 func matchCSSAttribute(n *svgNode, selector string) bool {
 	if n==nil{return false}
@@ -2033,6 +2053,7 @@ func parseCSSAttributeFlags(s string)(name,op,value,flag string,ok bool){
 		if len(fields)==0||len(fields)>2{return "","","","",false}
 		value=fields[0];if len(fields)==2{flag=fields[1]}
 	}
+	flag=lowerASCII(flag)
 	if flag!=""&&flag!="i"&&flag!="s"{return "","","","",false}
 	if value==""{return "","","","",false}
 	return name,operatorText,value,flag,true
