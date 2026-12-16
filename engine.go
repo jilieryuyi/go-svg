@@ -5313,9 +5313,9 @@ func svgImageDimensionIsAuto(raw string) bool {
 	return raw == "" || strings.EqualFold(raw, "auto")
 }
 
-// svgGeometryProperty resolves SVG image geometry through the CSS
-// cascade, so presentation attributes, stylesheet rules, and inline styles
-// use the same winning declaration in measurement and painting.
+// svgGeometryProperty resolves SVG geometry properties through the CSS
+// cascade and substitutes custom properties at computed-value time, so
+// measurement and painting use the same winning, computed declaration.
 func svgGeometryProperty(n *svgNode, key string) string {
 	if n == nil { return "" }
 	value, ok := styleProperty(n, key)
