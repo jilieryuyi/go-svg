@@ -3235,3 +3235,28 @@ func TestClosedSubpathZeroLengthSeamInheritsMarkerTangents(t *testing.T) {
 		})
 	}
 }
+
+
+// L475 — fallback Marker tangents must remain stable for extreme finite vertices.
+func TestMarkerOrientationFallbackTangentWithExtremeFiniteCoordinates(t *testing.T) {
+	points := []pathPoint{
+		{x: -math.MaxFloat64, y: -math.MaxFloat64},
+		{x: math.MaxFloat64, y: math.MaxFloat64 / 2},
+	}
+	got := markerOrientation("auto", points, nil, nil, 0, false, 0)
+	want := math.Atan2(1.5, 2) * 180 / math.Pi
+	if !finiteMatrixValue(got) || math.Abs(got-want) > 1e-9 {
+		t.Fatalf("extreme-coordinate fallback angle = %v, want %v", got, want)
+	}
+}
+
+// L475 — finite angle inputs that overflow during unit conversion are rejected.
+func TestParseMarkerAngleRejectsNonFiniteConvertedDegrees(t *testing.T) {
+	for _, raw := range []string{"1e308rad", "1e308turn", "-1e308turn"} {
+		t.Run(raw, func(t *testing.T) {
+			if got := parseMarkerAngle(raw); got != 0 {
+				t.Fatalf("parseMarkerAngle(%q) = %v, want safe zero fallback", raw, got)
+			}
+		})
+	}
+}
