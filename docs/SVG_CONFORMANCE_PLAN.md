@@ -6062,3 +6062,22 @@ This specifically tests recovery after Pattern-backed Marker painting has been r
 5. Keep tests grouped in `marker_test.go` and `pattern_test.go`; avoid new per-case files.
 
 Acceptance: completed tiles remain reusable, failed tile construction is never published, and independent siblings remain renderable after a same-budget retry.
+
+
+### L634 progress — completed Pattern cache entry invariants
+
+Strengthened `TestPatternMarkerFilterFailureReleasesCacheAndAllowsRetry` in `marker_test.go`. After the host Filter/feImage failure, every retained Pattern cache entry is checked for a non-nil tile, matching tile bounds, positive pixel accounting, and a release callback; this distinguishes completed published entries from an incomplete cache object. After the same-tree/same-budget retry, the test additionally requires at least one completed contextual Pattern tile and validates every retained entry before cache close.
+
+The cache implementation publishes entries only after the tile builder succeeds; failed builds release their reservation before insertion. This test now checks that public cache invariant at the Marker/host-Filter integration boundary. It does not yet add a second Marker sibling to this exact fixture, nor does it inject a failure from inside Pattern tile construction.
+
+**Status: source committed, not executed.** No production code change.
+
+## Next phase — L635: Marker sibling isolation and Pattern tile failure
+
+1. Extend the grouped Marker fixture with an independent sibling Pattern-backed Marker and verify it remains paintable when the other Marker path's host Filter/feImage fails.
+2. Add a deterministic failure inside Pattern tile content after temporary surface allocation; assert no entry is published and the reservation is released.
+3. Repair the same parsed subtree and retry with the same budget; require a completed cache entry and correct pixels.
+4. Verify render-wide reference scopes and all resource stacks return to the caller baseline.
+5. Keep the regression in existing `marker_test.go` / `pattern_test.go`.
+
+Acceptance: a failed Marker/Filter dependency cannot poison an independent sibling, and a failed Pattern tile build cannot publish partial pixels.
