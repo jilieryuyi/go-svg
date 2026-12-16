@@ -6453,3 +6453,7 @@ L351 was extended with public-rendering regressions for non-zero/non-square obje
 ### L352 — radial objectBoundingBox percentage coordinates
 
 Added grouped coverage in `gradient_test.go` for percentage/unitless equivalence of all radial geometry values in objectBoundingBox mode and for href inheritance/derived percentage overrides. Tests include pixel sampling on non-square, non-zero-origin bounds. No new test file. userSpaceOnUse percentages remain a known gap because they require viewport-aware resolution; next work is tracing viewport/viewBox context into paint-server sampling. Runtime and reference validation remain pending.
+
+### L353 — userSpaceOnUse radial viewport percentages
+
+Implemented viewport-aware radialGradient percentage resolution and passed the root viewBox dimensions into gradient parsing. Horizontal center/focus coordinates use viewport width, vertical coordinates use viewport height, and radial radii use the normalized diagonal. Raw percentage values survive href inheritance and are resolved after final gradientUnits inheritance/overrides. Added three grouped tests to the existing `gradient_test.go` (explicit values, defaults, and end-to-end rendering with a non-zero viewBox origin); no new test file. LinearGradient percentages and nested viewport behavior remain open. Runtime and browser-reference validation are pending.
