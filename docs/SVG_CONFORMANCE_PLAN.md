@@ -5656,3 +5656,6 @@ This closes the previously identified same-state recovery test gap for the neste
 
 
 L599 depth-guard retry follow-up (2026-12-17): added `TestFilterReferenceDepthFailureAllowsRetryAfterUnwinding` to `filter_test.go`. It fills the caller's active-reference map to the shared 256-scope limit, verifies that filter entry returns `ErrDocumentTooComplex` without mutating caller stacks, removes one outer scope, then retries successfully using the same filter, budget, destination, and maps. This complements the unresolved-feImage retry test; the test isolates the filter-entry guard and does not replace the mixed-chain boundary integration test. **Implemented — unverified**.
+
+
+L599 boundary completion follow-up: added `TestMixedFeImageUseReferenceDepthAcceptsOneBelowLimit` to `use_test.go`, completing the intended 255 / 256 / 257 boundary triplet (one below, exact limit, one above) for the mixed feImage/use chain with nested SVG viewports. The three integration tests remain **Implemented — unverified** pending Go execution.
