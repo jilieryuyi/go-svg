@@ -5414,3 +5414,41 @@ func TestMarkerReferenceStackAndSurfaceAreRestoredAfterChildRenderError(t *testi
 		t.Errorf("temporary pixel budget after child render error = %d, want 0", budget.usedPixels)
 	}
 }
+
+ 
+// L520 — context paints remain bound to each host across multiple nested
+// use instances inside one Marker, without leaking between sibling hosts.
+func TestMarkerContextPaintIsolatedAcrossMultipleNestedUses(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="28">
+		<defs>
+			<g id="inner-instance"><rect width="8" height="8" stroke-width="1"/></g>
+			<g id="outer-instance"><use href="#inner-instance"/></g>
+			<marker id="nested" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8"
+				viewBox="0 0 8 8" refX="0" refY="4" orient="0">
+				<use href="#outer-instance" fill="context-fill" stroke="context-stroke"
+					stroke-width="1"/>
+			</marker>
+		</defs>
+		<path d="M4 7 L20 7" fill="red" stroke="blue" stroke-width="2" marker-end="url(#nested)"/>
+		<path d="M4 21 L20 21" fill="lime" stroke="purple" stroke-width="2" marker-end="url(#nested)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 36, Height: 28})
+	if err != nil {
+		t.Fatalf("Render(nested Marker use context): %v", err)
+	}
+	for _, sample := range []struct {
+		x, y int
+		want color.NRGBA
+		name string
+	}{
+		{24, 5, color.NRGBA{R: 255, A: 255}, "first host context-fill"},
+		{24, 19, color.NRGBA{G: 255, A: 255}, "second host context-fill"},
+		{20, 3, color.NRGBA{B: 128, A: 255}, "first host context-stroke"},
+		{20, 17, color.NRGBA{R: 128, B: 128, A: 255}, "second host context-stroke"},
+	} {
+		got := color.NRGBAModel.Convert(img.At(sample.x, sample.y)).(color.NRGBA)
+		if got != sample.want {
+			t.Errorf("%s pixel (%d,%d) = %#v, want %#v", sample.name, sample.x, sample.y, got, sample.want)
+		}
+	}
+}
