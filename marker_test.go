@@ -3287,3 +3287,85 @@ func TestTransformMarkerVectorsScalesExtremeFiniteInputs(t *testing.T) {
 		t.Fatalf("transformed tangent = %#v, want direction (1,1)", got[0])
 	}
 }
+
+
+// L477 — Render-level fixture for Marker unit scaling.
+func renderMarkerIntegrationFixture(t *testing.T, markerUnits, strokeWidth, overflow string) *image.RGBA {
+	t.Helper()
+	if markerUnits == "" { markerUnits = "strokeWidth" }
+	if overflow == "" { overflow = "hidden" }
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20">
+		<defs><marker id="m" markerUnits="` + markerUnits + `" markerWidth="8" markerHeight="8" refX="0" refY="0" orient="auto" overflow="` + overflow + `">
+			<path d="M0 -3 L6 0 L0 3 Z" fill="red"/>
+		</marker></defs>
+		<path d="M4 10 L20 10" fill="none" stroke="black" stroke-width="` + strokeWidth + `" marker-end="url(#m)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 40, Height: 20})
+	if err != nil { t.Fatalf("Render() Marker fixture error = %v", err) }
+	rgba, ok := img.(*image.RGBA)
+	if !ok { t.Fatalf("Render() returned %T, want *image.RGBA", img) }
+	return rgba
+}
+
+func countMarkerRedPixels(img image.Image) int {
+	count := 0
+	for y := img.Bounds().Min.Y; y < img.Bounds().Max.Y; y++ {
+		for x := img.Bounds().Min.X; x < img.Bounds().Max.X; x++ {
+			c := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+			if c.R > 200 && c.G < 40 && c.B < 40 && c.A > 200 { count++ }
+		}
+	}
+	return count
+}
+
+func TestRenderMarkerUnitsStrokeWidthScalesMarkerFootprint(t *testing.T) {
+	thin := renderMarkerIntegrationFixture(t, "strokeWidth", "1", "hidden")
+	thick := renderMarkerIntegrationFixture(t, "strokeWidth", "4", "hidden")
+	thinCount, thickCount := countMarkerRedPixels(thin), countMarkerRedPixels(thick)
+	if thinCount == 0 || thickCount <= thinCount {
+		t.Fatalf("strokeWidth Marker red pixels thin=%d thick=%d, want thick footprint larger", thinCount, thickCount)
+	}
+}
+
+func TestRenderMarkerUnitsUserSpaceOnUseIgnoresStrokeWidth(t *testing.T) {
+	thin := renderMarkerIntegrationFixture(t, "userSpaceOnUse", "1", "hidden")
+	thick := renderMarkerIntegrationFixture(t, "userSpaceOnUse", "4", "hidden")
+	thinCount, thickCount := countMarkerRedPixels(thin), countMarkerRedPixels(thick)
+	if thinCount == 0 || thickCount != thinCount {
+		t.Fatalf("userSpaceOnUse Marker red pixels thin=%d thick=%d, want equal non-zero footprints", thinCount, thickCount)
+	}
+}
+
+func TestRenderMarkerNonScalingStrokeUnderNonUniformTransform(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20">
+		<defs><marker id="m" markerUnits="strokeWidth" markerWidth="8" markerHeight="8" refX="0" refY="0" orient="auto"><path d="M0 -3 L6 0 L0 3 Z" fill="red"/></marker></defs>
+		<g transform="scale(2 1)"><path d="M2 10 L10 10" fill="none" stroke="black" stroke-width="3" vector-effect="non-scaling-stroke" marker-end="url(#m)"/></g>
+	</svg>`)
+	img, err := Render(source, Options{Width: 40, Height: 20})
+	if err != nil { t.Fatalf("Render() non-scaling Marker error = %v", err) }
+	if got := countMarkerRedPixels(img); got == 0 { t.Fatal("non-scaling-stroke Marker produced no visible red pixels") }
+}
+
+func TestRenderMarkerViewportOverflowVisibleExpandsPaintedFootprint(t *testing.T) {
+	clipped := renderMarkerOverflowFixture(t, "hidden")
+	visible := renderMarkerOverflowFixture(t, "visible")
+	clippedCount, visibleCount := countMarkerRedPixels(clipped), countMarkerRedPixels(visible)
+	if clippedCount == 0 || visibleCount <= clippedCount {
+		t.Fatalf("Marker overflow red pixels clipped=%d visible=%d, want visible overflow to paint more", clippedCount, visibleCount)
+	}
+}
+
+func renderMarkerOverflowFixture(t *testing.T, overflow string) *image.RGBA {
+	t.Helper()
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20">
+		<defs><marker id="m" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4" refX="0" refY="0" orient="auto" overflow="` + overflow + `">
+			<rect x="0" y="-4" width="16" height="8" fill="red"/>
+		</marker></defs>
+		<path d="M4 10 L20 10" fill="none" stroke="black" stroke-width="1" marker-end="url(#m)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 40, Height: 20})
+	if err != nil { t.Fatalf("Render() Marker overflow fixture error = %v", err) }
+	rgba, ok := img.(*image.RGBA)
+	if !ok { t.Fatalf("Render() returned %T, want *image.RGBA", img) }
+	return rgba
+}
