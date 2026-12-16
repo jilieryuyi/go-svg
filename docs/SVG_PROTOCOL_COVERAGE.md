@@ -2299,6 +2299,13 @@ The CSS quoted-string tokenizer regression fixture was also checked: the Go raw-
 
 ### Same-document URI href normalization (2026-12-16)
 
-Added `parseSVGLocalFragmentReference` for same-document URI-valued attributes. It strips only optional surrounding quotes/whitespace, requires a local `#fragment`, applies the shared URI percent-decoder, preserves literal plus signs, and rejects malformed escapes/invalid UTF-8. This is intentionally distinct from the CSS `url()` tokenizer.
+Added `parseSVGLocalFragmentReference` for same-document URI-valued attributes. It trims XML attribute whitespace, requires a local `#fragment`, and does not strip quote characters (XML attribute delimiters are not part of the parsed value), applies the shared URI percent-decoder, preserves literal plus signs, and rejects malformed escapes/invalid UTF-8. This is intentionally distinct from the CSS `url()` tokenizer.
 
 Wired it into both `use` resolution paths (including geometry bounds and background-filter dependency traversal), Gradient `href` inheritance, and Pattern `href` templating. Added parser tests and render/inheritance regressions for percent-encoded `use`, Gradient, and Pattern references. Other URI-bearing attributes such as filter primitive `feImage` and image `href` still require separate syntax-aware review.
+
+
+### feImage fragment URI decoder consolidation (2026-12-16)
+
+The `feImage` same-document fragment path now delegates to the shared strict URI fragment decoder used by Gradient, Pattern, `use`, and SVG 2 paint-server references. This aligns malformed-percent and invalid-UTF-8 rejection while preserving literal plus signs. Added invalid UTF-8 coverage and a public render regression for a percent-encoded `feImage` target ID.
+
+The XML href parser was tightened to treat its input as an already-parsed attribute value: quote characters are not silently stripped. A quote-wrapped value is therefore rejected rather than accepted as if quotes were part of a valid URI reference. Ordinary SVG `image` remains on its separate image-resource decode path; it was not incorrectly routed through element-fragment lookup.
