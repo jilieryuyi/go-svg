@@ -5624,9 +5624,9 @@ func svgViewportLength(raw string, fallback, reference, fontSize, rootFontSize f
 // svgConstrainGeometrySize applies CSS min/max sizing constraints to the used
 // width or height of SVG elements that accept the corresponding geometry
 // property. Percentages resolve against the containing SVG viewport axis.
-func svgConstrainGeometrySize(n *svgNode, axis string, used, viewportSize, fontSize, rootFontSize float64) float64 {
-	if n == nil || !finiteMatrixValue(used) || !finiteMatrixValue(viewportSize) {
-		return used
+func svgGeometrySizeConstraintValues(n *svgNode, axis string, viewportSize, fontSize, rootFontSize float64) (minimum, maximum float64, hasMinimum, hasMaximum bool) {
+	if n == nil || !finiteMatrixValue(viewportSize) {
+		return 0, math.Inf(1), false, false
 	}
 	geometryProperty := "width"
 	minProperty, maxProperty := "min-width", "max-width"
@@ -5635,7 +5635,7 @@ func svgConstrainGeometrySize(n *svgNode, axis string, used, viewportSize, fontS
 		minProperty, maxProperty = "min-height", "max-height"
 	}
 	if !svgGeometryCSSPropertyApplies(n, geometryProperty) {
-		return used
+		return 0, math.Inf(1), false, false
 	}
 	var resolveConstraint func(*svgNode, string) (float64, bool)
 	resolveConstraint = func(node *svgNode, property string) (float64, bool) {
@@ -5657,13 +5657,68 @@ func svgConstrainGeometrySize(n *svgNode, axis string, used, viewportSize, fontS
 		if !finiteMatrixValue(value) || value < 0 { return 0, false }
 		return value, true
 	}
-	if maximum, ok := resolveConstraint(n, maxProperty); ok && used > maximum {
-		used = maximum
-	}
-	if minimum, ok := resolveConstraint(n, minProperty); ok && used < minimum {
-		used = minimum
-	}
+	minimum, hasMinimum = resolveConstraint(n, minProperty)
+	maximum, hasMaximum = resolveConstraint(n, maxProperty)
+	if !hasMinimum { minimum = 0 }
+	if !hasMaximum { maximum = math.Inf(1) }
+	// CSS 2.1's replaced-element constraint table requires max >= min.
+	if maximum < minimum { maximum = minimum }
+	return minimum, maximum, hasMinimum, hasMaximum
+}
+
+func svgConstrainGeometrySize(n *svgNode, axis string, used, viewportSize, fontSize, rootFontSize float64) float64 {
+	if n == nil || !finiteMatrixValue(used) { return used }
+	minimum, maximum, _, _ := svgGeometrySizeConstraintValues(n, axis, viewportSize, fontSize, rootFontSize)
+	if used > maximum { used = maximum }
+	if used < minimum { used = minimum }
 	return used
+}
+
+// svgImageConstrainConcreteSize applies the CSS replaced-element min/max
+// constraint table when both image dimensions are auto. The table transfers
+// constraints through the intrinsic aspect ratio; one explicitly specified
+// dimension keeps the independent-axis behavior defined by CSS 2.1.
+func svgImageConstrainConcreteSize(n *svgNode, rawWidth, rawHeight string, width, height, viewportWidth, viewportHeight, fontSize, rootFontSize float64) (float64, float64) {
+	widthAuto := svgImageDimensionIsAuto(rawWidth) || svgDimensionIsNegative(rawWidth, viewportWidth, fontSize, rootFontSize)
+	heightAuto := svgImageDimensionIsAuto(rawHeight) || svgDimensionIsNegative(rawHeight, viewportHeight, fontSize, rootFontSize)
+	if !widthAuto || !heightAuto || width <= 0 || height <= 0 || !finiteMatrixValue(width) || !finiteMatrixValue(height) {
+		return svgConstrainGeometrySize(n, "width", width, viewportWidth, fontSize, rootFontSize),
+			svgConstrainGeometrySize(n, "height", height, viewportHeight, fontSize, rootFontSize)
+	}
+	minW, maxW, _, _ := svgGeometrySizeConstraintValues(n, "width", viewportWidth, fontSize, rootFontSize)
+	minH, maxH, _, _ := svgGeometrySizeConstraintValues(n, "height", viewportHeight, fontSize, rootFontSize)
+	ratio := width / height
+	tooWide, tooNarrow := width > maxW, width < minW
+	tooTall, tooShort := height > maxH, height < minH
+	switch {
+	case !tooWide && !tooNarrow && !tooTall && !tooShort:
+		// Intrinsic size already satisfies all constraints.
+	case tooWide && !tooTall && !tooShort:
+		width, height = maxW, math.Max(minH, maxW/ratio)
+	case tooNarrow && !tooTall && !tooShort:
+		width, height = minW, math.Min(maxH, minW/ratio)
+	case tooTall && !tooWide && !tooNarrow:
+		width, height = math.Max(minW, maxH*ratio), maxH
+	case tooShort && !tooWide && !tooNarrow:
+		width, height = math.Min(maxW, minH*ratio), minH
+	case tooWide && tooTall:
+		if maxW/width <= maxH/height {
+			width, height = maxW, math.Max(minH, maxW/ratio)
+		} else {
+			width, height = math.Max(minW, maxH*ratio), maxH
+		}
+	case tooNarrow && tooShort:
+		if minW/width <= minH/height {
+			width, height = math.Min(maxW, minH*ratio), minH
+		} else {
+			width, height = minW, math.Min(maxH, minW/ratio)
+		}
+	case tooNarrow && tooTall:
+		width, height = minW, maxH
+	case tooWide && tooShort:
+		width, height = maxW, minH
+	}
+	return width, height
 }
 
 func svgImageDimensionIsAuto(raw string) bool {
