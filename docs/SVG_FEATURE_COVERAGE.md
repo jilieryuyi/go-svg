@@ -232,3 +232,7 @@ The following SVG feature families have not yet been systematically compared aga
 | Area | Status | Current evidence | Remaining work |
 |---|---|---|---|
 | Nested `<use>` preserves Pattern paint server through `context-stroke` | Regression test authored (unexecuted) | `use_context_paint_pattern_fill_stroke_render_test.go` — `TestNestedUseContextStrokePreservesPatternPaintServer` | Execute; cover translated/rotated instances and Pattern `patternTransform` composition |
+
+| Area | Status | Current evidence | Remaining work |
+|---|---|---|---|
+| Translated nested `<use>` preserves userSpaceOnUse Pattern phase through `context-fill` | Regression test authored (unexecuted) | `use_context_paint_pattern_fill_stroke_render_test.go` — `TestNestedUseContextFillPatternTracksTranslatedInstance` | Execute; add rotated context-stroke Pattern and non-commuting transform composition |
