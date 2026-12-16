@@ -5074,6 +5074,8 @@ func nodeGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string
 		pathBounds,err:=exactPathBounds(pathData);if err!=nil{return b,fmt.Errorf("invalid path data: %w",err)}
 		b=pathBounds
 	case "use":
+		viewportWidth, viewportHeight := 0.0, 0.0
+		if budget != nil { viewportWidth, viewportHeight = budget.viewportWidth, budget.viewportHeight }
 		href, hasHref := n.attrs["href"]
 		if !hasHref {
 			href = n.attrs["xlink:href"]
@@ -5088,7 +5090,9 @@ func nodeGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string
 				tb,err:=nodeGeometryBounds(target,ids,useStack,budget)
 				if err!=nil{return b,err}
 				tm,err:=nodeTransform(target);if err!=nil{return b,err}
-				useMatrix, composeErr := multiplyFiniteMatrices(matrix{a: 1, d: 1, e: number(svgUseGeometryAttribute(n, "x"), 0), f: number(svgUseGeometryAttribute(n, "y"), 0)}, tm)
+				useX := svgViewportLength(svgUseGeometryAttribute(n, "x"), 0, viewportWidth, 16, 16)
+				useY := svgViewportLength(svgUseGeometryAttribute(n, "y"), 0, viewportHeight, 16, 16)
+				useMatrix, composeErr := multiplyFiniteMatrices(matrix{a: 1, d: 1, e: useX, f: useY}, tm)
 				if composeErr != nil {
 					return b, fmt.Errorf("%w: %v", ErrUnsupportedTransform, composeErr)
 				}
