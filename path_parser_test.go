@@ -3225,3 +3225,33 @@ func TestParsePathArcAfterClosePathMatchesExplicitSubpathStart(t *testing.T) {
 		})
 	}
 }
+
+
+// L496 — automatic arc radii correction is continuous at the chord feasibility boundary.
+func TestCorrectArcRadiiAtChordFeasibilityBoundary(t *testing.T) {
+	const rx, ry = 10.0, 2.5
+	tests := []struct {
+		name string
+		halfChord float64
+		wantScale float64
+	}{
+		{name: "below boundary remains unchanged", halfChord: 9.999999, wantScale: 1},
+		{name: "exact boundary remains unchanged", halfChord: 10, wantScale: 1},
+		{name: "above boundary scales both radii", halfChord: 10.000001, wantScale: 10.000001 / 10},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			gotRX, gotRY, err := correctArcRadii(tc.halfChord, 0, rx, ry)
+			if err != nil {
+				t.Fatalf("correctArcRadii() error = %v", err)
+			}
+			if !finitePositive(gotRX) || !finitePositive(gotRY) {
+				t.Fatalf("corrected radii are invalid: %g, %g", gotRX, gotRY)
+			}
+			if math.Abs(gotRX/rx-tc.wantScale) > 1e-12 ||
+				math.Abs(gotRY/ry-tc.wantScale) > 1e-12 {
+				t.Errorf("corrected radii = %g, %g; scale = %g, want %g", gotRX, gotRY, gotRX/rx, tc.wantScale)
+			}
+		})
+	}
+}
