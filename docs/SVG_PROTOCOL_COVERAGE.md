@@ -3353,3 +3353,6 @@ L145 follow-up (2026-12-17): added grouped cases for markerWidth/markerHeight pe
 
 
 L145 progress (2026-12-17): grouped direct Marker reference-coordinate tests now include negative and overflow percentages/absolute coordinates. A separate characterization test records the current `ex` half-em approximation and is explicitly not counted as SVG font-metric conformance. No numeric global coverage percentage is inferred.
+
+
+L145 progress (2026-12-17): added absolute pixel-position assertions for negative and greater-than-100% `refX` values, complementing helper-level coordinate checks and metamorphic percentage/absolute parity tests. Source-authored only; no global coverage percentage is inferred.
