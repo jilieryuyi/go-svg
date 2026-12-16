@@ -6306,3 +6306,21 @@ Acceptance: layer rollback follows the implemented CSS cascade ordering for name
 5. Keep user-origin/UA-origin stylesheets and unsupported at-rule syntax explicitly out of the conformance claim; run focused tests, full suite, vet, and an independent browser comparison when execution is available.
 
 Acceptance: supported layer-order statements, nested named-layer identity, and anonymous-layer identity produce deterministic rollback results across multiple embedded style elements, with unsupported CSS cascade features documented rather than implied.
+
+
+### L691 progress — CSS layer order statements and cross-stylesheet identity (2026-12-17)
+
+- Added grouped regressions to the existing `engine_viewport_test.go` for `@layer early, late;` ordering declared in one style element and populated in later style elements.
+- Covered normal declarations (later layer wins), important declarations (earlier layer wins), repeated named-layer blocks merging into one layer, and `revert-layer` in a second anonymous layer exposing the first anonymous layer.
+- No new test file was created. The existing shared layer registry in `collectCSSRules` is exercised across all style elements in the SVG tree.
+- Source test commit: `db534b71c3f9c1bc88b58565d60d504339d96268`. Runtime tests, full suite, vet, and independent browser comparison remain **not executed**; this is regression coverage added, not a verified conformance claim.
+
+## Next phase — L692: CSS layer-name parsing and malformed layer at-rules
+
+1. Audit the supported grammar for layer-order statements and nested layer names, including whitespace, comma lists, dotted paths, empty names, and malformed declarations.
+2. Ensure malformed layer names or statements are rejected without silently creating incorrect layer identities or changing the order of subsequent valid layers.
+3. Add compact tests to the existing `engine_viewport_test.go` for valid nested order statements, repeated paths, invalid empty list entries, and malformed at-rule recovery.
+4. Check escaped identifiers and comments around layer names against the parser's documented CSS subset; implement only cases that can be handled consistently by the existing tokenizer.
+5. Document unsupported CSS layer syntax and retain the explicit limitation that user-origin/UA-origin cascade is not modeled.
+
+Acceptance: valid supported layer names and order statements have stable identity/order across style elements; malformed layer syntax does not corrupt following valid rules, and unsupported syntax is clearly recorded.
