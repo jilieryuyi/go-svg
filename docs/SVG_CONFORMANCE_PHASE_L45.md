@@ -785,3 +785,11 @@ L511 semantic correction: author-origin revert on an inherited custom property n
 - Updated the grouped path_parser_test.go rollback/cascade matrix with inline-important, layer-order, and layered-vs-unlayered important cases. No per-case test file was added.
 
 **Status: source and regression tests committed — not executed.** Run focused go test, go test ./..., go vet ./..., and independent browser comparisons when a local Go checkout is available. This correction does not claim full CSS Cascade conformance; origin, animation, transition, scoping, and unsupported stylesheet syntax remain outside the renderer's current profile.
+
+## L657 — Cascade layers for ordinary stylesheet properties (2026-12-17)
+
+- Extended stylesheetProperty so CSS cascade layer priority is resolved before selector specificity for ordinary properties, not only custom properties.
+- Normal declarations prefer later layers and unlayered declarations; important declarations reverse layer order, with earlier layered declarations ahead of later layers and unlayered important declarations.
+- Added a grouped stylesheetProperty regression matrix to the existing path_parser_test.go, including a case proving layer order outranks selector specificity. No new test file was created.
+
+**Status: source and tests committed — not executed.** The next audit should cover CSS-wide rollback keywords on ordinary properties and the interaction of presentation attributes, stylesheet rules, and inline declarations. Local gofmt, focused/full Go tests, vet, and browser comparison remain outstanding.
