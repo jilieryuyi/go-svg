@@ -9155,3 +9155,10 @@ L639 added `TestUseGeometryDepthFailureUnwindsReferenceStackForShallowRetry` to 
 ## 2026-12-17 — L640 plan: transform order and remaining geometry callers
 
 L640 will add a non-commuting nested transform case comparing `<use>` geometry bounds with the rasterized occupied region. Audit the remaining legacy `nodeGeometryBounds` callers used by clipPath/mask objectBoundingBox calculations and determine whether viewport-aware measurement is required for their caller context; update only with a regression proving the semantics. Check transform composition order for referenced target transforms versus `<use>` x/y and outer transforms. Keep tests in `use_test.go` and `reference_test.go`, with no new test files.
+
+
+## 2026-12-17 — SVG conformance L640 transform-order parity
+
+Added `TestUseNestedNonCommutingTransformsMatchGeometryAndRaster` to the existing `use_test.go`. The fixture composes a transformed outer group, a rotated `use` host with x/y placement, a transformed referenced group, and a transformed rectangle. It asserts the analytically derived instance bounds `[10,19]-[16,27]` and checks representative interior/exterior raster pixels. All transforms are deliberately non-commuting so an order mismatch cannot be hidden by translation-only parity.
+
+**Status: Test committed on main — not executed.** No Go tests, gofmt, vet, or independent renderer comparison have been run. L640 remains open for the audit of legacy geometry callers in ClipPath/Mask objectBoundingBox calculations and any viewport-aware parity cases justified by that audit. No new test file was created.
