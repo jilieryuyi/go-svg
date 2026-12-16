@@ -4850,3 +4850,10 @@ L510 implementation update: basic shapes with disabled zero dimensions/radii now
 ## L511 — Marker shorthand declaration ordering and reference edge cases
 
 Expand shorthand in declaration order for stylesheet and inline declarations, then test conflicts with longhands across selector specificity, source order, `!important`, and presentation attributes. Audit invalid/unresolved/cyclic marker references and inherited `none`. Keep regressions in `marker_test.go`; run focused/full Go tests and independent renderer comparisons. Status: planned.
+
+
+L511 implementation update: marker shorthand and longhands now share a unified cascade resolver. It compares presentation attributes, stylesheet declarations, and inline declarations; stylesheet parsing retains declaration indices so shorthand/longhand order within one rule is preserved. Cascade comparison includes `!important`, selector specificity, rule source order, and inline origin. Added consolidated regressions for inline and stylesheet declaration order, importance, specificity, unresolved references, `none`, and recursive marker content. Tests authored but unexecuted.
+
+## L512 — Marker viewport and reference-instance edge cases
+
+Audit marker viewport overflow defaults, viewBox/preserveAspectRatio, refX/refY coordinate units, and invalid viewport dimensions. Verify context/inherited properties and nested `<use>` cycles. Extend `marker_test.go` only. Run focused/full tests and compare with a browser/reference renderer before marking conformance verified. Status: planned.
