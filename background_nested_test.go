@@ -11,6 +11,7 @@ import (
 
 // Source: background_nested_test.go
 // Source: background_nested_test.go
+// Source: background_nested_test.go
 // Source: background_nested_alpha_composed_rotation_shear_publication_test.go
 func TestNestedBackgroundAlphaPublicationUsesComposedRotationShearRegion(t *testing.T) {
 	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="6" height="3">
@@ -3116,5 +3117,1485 @@ func TestNestedBackgroundPatternFilterSourceErrorReleasesInnerOwnersAndPreserves
 	if budget.patternContexts != nil || budget.usedPixels != 0 {
 		t.Fatalf("final cache close changed released state: cache=%p reserved=%d",
 			budget.patternContexts, budget.usedPixels)
+	}
+}
+
+// Source: background_nested_scope_generation_transitions_test.go
+func TestNestedBackgroundGenerationAndPatternIdentityAcrossScopeTransitions(t *testing.T) {
+	bounds := image.Rect(0, 0, 3, 2)
+	budget := &temporarySurfaceBudget{
+		viewportWidth: 3, viewportHeight: 2,
+		background: &backgroundContext{
+			mode: enableBackgroundAccumulate,
+			value: enableBackground{mode: enableBackgroundAccumulate, regionValid: true},
+		},
+	}
+	targetBounds := floatBounds{minX: 0, minY: 0, maxX: 3, maxY: 2, valid: true}
+	key := func() patternContextKey {
+		t.Helper()
+		got, ok := newPatternContextKey("nested-background-transitions", targetBounds, identity(), budget, 1, 1)
+		if !ok {
+			t.Fatal("active Background context did not produce a Pattern key")
+		}
+		return got
+	}
+	push := func(mode enableBackgroundMode) func() {
+		return budget.pushBackgroundScope(enableBackground{
+			mode: mode, regionValid: true,
+		})
+	}
+
+	restoreOuter := push(enableBackgroundNew)
+	outer := budget.background
+	outerDst := image.NewRGBA(bounds)
+	outerDst.SetRGBA(0, 0, color.RGBA{R: 40, A: 255})
+	if err := budget.seedCurrentBackgroundScope(outerDst); err != nil {
+		t.Fatalf("seed outer new scope: %v", err)
+	}
+	if outer.generation != 1 || outer.surface == nil {
+		t.Fatalf("outer seed state = generation %d, surface %p; want generation 1 and a surface", outer.generation, outer.surface)
+	}
+	outerSeedKey := key()
+
+	restoreOuterAccumulate := push(enableBackgroundAccumulate)
+	outerLayer := image.NewRGBA(bounds)
+	outerLayer.SetRGBA(1, 0, color.RGBA{G: 90, A: 255})
+	budget.accumulateBackgroundSurface(outerLayer, 1)
+	if outer.generation != 2 {
+		t.Fatalf("outer generation after outer accumulate = %d, want 2", outer.generation)
+	}
+	outerUpdatedKey := key()
+	if outerUpdatedKey == outerSeedKey {
+		t.Fatal("outer accumulate contribution did not invalidate the outer Pattern key")
+	}
+
+	restoreInner := push(enableBackgroundNew)
+	inner := budget.background
+	innerDst := image.NewRGBA(bounds)
+	innerDst.SetRGBA(2, 0, color.RGBA{B: 120, A: 255})
+	if err := budget.seedCurrentBackgroundScope(innerDst); err != nil {
+		t.Fatalf("seed inner new scope: %v", err)
+	}
+	if inner.generation != 1 || inner.surface == nil {
+		t.Fatalf("inner seed state = generation %d, surface %p; want generation 1 and a surface", inner.generation, inner.surface)
+	}
+	if got := inner.surface.RGBAAt(0, 0); got != (color.RGBA{R: 40, A: 255}) {
+		t.Fatalf("inner inherited outer backdrop pixel = %#v, want outer red pixel", got)
+	}
+	if got := inner.surface.RGBAAt(1, 0); got != (color.RGBA{G: 90, A: 255}) {
+		t.Fatalf("inner inherited accumulated outer pixel = %#v, want outer green pixel", got)
+	}
+	if got := inner.surface.RGBAAt(2, 0); got != (color.RGBA{B: 120, A: 255}) {
+		t.Fatalf("inner destination pixel = %#v, want inner blue pixel", got)
+	}
+	innerSeedKey := key()
+	if innerSeedKey == outerUpdatedKey {
+		t.Fatal("inner new scope reused its ancestor Pattern cache identity")
+	}
+
+	restoreInnerAccumulate := push(enableBackgroundAccumulate)
+	innerLayer := image.NewRGBA(bounds)
+	innerLayer.SetRGBA(0, 1, color.RGBA{R: 200, A: 255})
+	budget.accumulateBackgroundSurface(innerLayer, 1)
+	if inner.generation != 2 || outer.generation != 2 {
+		t.Fatalf("inner accumulate generations = inner %d, outer %d; want 2 and 2", inner.generation, outer.generation)
+	}
+	innerUpdatedKey := key()
+	if innerUpdatedKey == innerSeedKey {
+		t.Fatal("inner accumulate contribution did not invalidate the inner Pattern key")
+	}
+	restoreInnerAccumulate()
+
+	restoreInner()
+	if budget.background == nil || budget.background.mode != enableBackgroundAccumulate || budget.background.parent != outer {
+		t.Fatal("popping inner new scope did not restore the outer accumulate frame")
+	}
+	if got := key(); got != outerUpdatedKey {
+		t.Fatal("popping inner new scope did not restore the updated outer Pattern identity")
+	}
+	if got := outer.surface.RGBAAt(0, 1); got.A != 0 {
+		t.Fatalf("inner contribution leaked into outer Background surface: %#v", got)
+	}
+
+	restoreOuterAccumulate()
+	if budget.background != outer {
+		t.Fatal("popping outer accumulate scope did not restore the outer new frame")
+	}
+	outerFinalLayer := image.NewRGBA(bounds)
+	outerFinalLayer.SetRGBA(2, 1, color.RGBA{G: 210, A: 255})
+	budget.accumulateBackgroundSurface(outerFinalLayer, 1)
+	if outer.generation != 3 {
+		t.Fatalf("outer generation after resumed accumulation = %d, want 3", outer.generation)
+	}
+	if got := key(); got == outerUpdatedKey {
+		t.Fatal("resumed outer accumulation did not invalidate the restored Pattern key")
+	}
+
+	restoreOuter()
+	if budget.background == nil || budget.background.mode != enableBackgroundAccumulate {
+		t.Fatal("popping outer new scope did not restore the root Background frame")
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("nested Background scope cleanup leaked %d temporary pixels", budget.usedPixels)
+	}
+}
+
+// Source: background_nested_scope_pattern_cache_identity_test.go
+func TestPatternContextKeyFollowsPushedNestedBackgroundScopes(t *testing.T) {
+	bounds := floatBounds{minX: 0, minY: 0, maxX: 4, maxY: 4, valid: true}
+	outer := &backgroundContext{
+		mode: enableBackgroundNew,
+		available: true,
+		generation: 11,
+		surface: image.NewRGBA(image.Rect(0, 0, 4, 4)),
+	}
+	budget := &temporarySurfaceBudget{
+		viewportWidth: 4,
+		viewportHeight: 4,
+		background: outer,
+	}
+	key := func() patternContextKey {
+		t.Helper()
+		got, ok := newPatternContextKey("scope-lifecycle", bounds, identity(), budget, 1, 1)
+		if !ok {
+			t.Fatal("valid Background scope did not produce a Pattern context key")
+		}
+		return got
+	}
+
+	outerKey := key()
+
+	// An accumulate frame is transparent to BackgroundImage/BackgroundAlpha
+	// lookup and therefore must preserve the nearest ancestor new-frame key.
+	restoreAccumulate := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundAccumulate,
+		regionValid: true,
+	})
+	accumulateFrame := budget.background
+	if got := key(); got != outerKey {
+		t.Fatal("accumulate frame unexpectedly shadowed its ancestor Background cache identity")
+	}
+
+	restoreInner := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundNew,
+		regionValid: true,
+	})
+	innerFrame := budget.background
+	if innerFrame == accumulateFrame || innerFrame.parent != accumulateFrame {
+		t.Fatal("nested new frame was not linked to the active accumulate frame")
+	}
+	if !innerFrame.available {
+		t.Fatal("valid nested new frame unexpectedly disabled Background access")
+	}
+	innerKey := key()
+	if innerKey == outerKey {
+		t.Fatal("nested new frame reused its ancestor Pattern cache identity")
+	}
+
+	// Restore in stack order, as renderNodeContent does with deferred closures.
+	restoreInner()
+	if budget.background != accumulateFrame {
+		t.Fatal("leaving nested new scope did not restore the exact accumulate frame")
+	}
+	if got := key(); got != outerKey {
+		t.Fatal("leaving nested new scope did not restore the ancestor cache identity")
+	}
+	restoreAccumulate()
+	if budget.background != outer {
+		t.Fatal("leaving accumulate scope did not restore the exact outer frame")
+	}
+	if got := key(); got != outerKey {
+		t.Fatal("outer cache identity changed after all nested scopes were popped")
+	}
+}
+
+// Source: background_nested_scope_render_error_cleanup_test.go
+func TestNestedNewBackgroundScopeRenderErrorRestoresParentAndReleasesChildSurfaces(t *testing.T) {
+	const svg = `<svg xmlns="http://www.w3.org/2000/svg">
+		<g id="nested" enable-background="new">
+			<rect x="0" y="0" width="-1" height="2" fill="red"/>
+		</g>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(svg))
+	if err != nil {
+		t.Fatalf("parse nested Background error fixture: %v", err)
+	}
+	nested := root.children[0]
+	ids := map[string]*svgNode{"nested": nested}
+	dst := image.NewRGBA(image.Rect(0, 0, 4, 3))
+	parentSurface := image.NewRGBA(dst.Bounds())
+	parentSurface.SetRGBA(0, 0, color.RGBA{B: 90, A: 255})
+	parent := &backgroundContext{
+		mode: enableBackgroundNew, available: true, surface: parentSurface,
+		value: enableBackground{mode: enableBackgroundNew, regionValid: true},
+	}
+	budget := &temporarySurfaceBudget{
+		background: parent,
+		filterStack: make(map[string]bool),
+	}
+	base := svgStyle{
+		fill: color.Black, currentColor: color.Black, visibility: "visible",
+		opacity: 1, fillOpacity: 1, strokeOpacity: 1, strokeWidth: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4,
+	}
+	err = renderNodeWithBackgroundCapture(
+		dst, nested, base, identity(), parseGradients(root),
+		map[string]*svgPattern{}, ids, make(map[string]bool),
+		make(map[string]bool), budget,
+	)
+	if err == nil || !strings.Contains(err.Error(), "negative rectangle dimensions") {
+		t.Fatalf("nested render error = %v, want negative rectangle dimensions", err)
+	}
+	if budget.background != parent {
+		t.Fatal("nested render error did not restore the exact parent Background frame")
+	}
+	if parent.surface != parentSurface {
+		t.Fatal("nested render error replaced or released the parent-owned Background surface")
+	}
+	// The parent surface is caller-owned and is not budget-reserved here.
+	// All allocations made by the failing nested traversal (capture layer,
+	// nested Background surface) must have been released.
+	if budget.usedPixels != 0 {
+		t.Fatalf("nested render error leaked %d temporary pixels", budget.usedPixels)
+	}
+	if got, want := parentSurface.RGBAAt(0, 0), (color.RGBA{B: 90, A: 255}); got != want {
+		t.Fatalf("nested render error mutated parent Background surface: got %#v want %#v", got, want)
+	}
+}
+
+
+func TestBackgroundScopeExitInvalidatesPatternTilesBeforeReleasingSurface(t *testing.T) {
+	budget := &temporarySurfaceBudget{
+		viewportWidth: 4, viewportHeight: 4,
+	}
+	restore := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundNew, regionValid: true,
+	})
+	frame := budget.background
+	bounds := image.Rect(0, 0, 4, 4)
+	if err := budget.ensureBackgroundSurface(bounds); err != nil {
+		t.Fatalf("allocate scope-owned Background surface: %v", err)
+	}
+	if frame.surface == nil || budget.usedPixels != 16 {
+		t.Fatalf("Background surface allocation: surface=%p reserved=%d, want surface and 16 pixels", frame.surface, budget.usedPixels)
+	}
+
+	pattern := &svgPattern{
+		width: 4, height: 4, scaleX: 1, scaleY: 1,
+		units: "userSpaceOnUse", contentUnits: "objectBoundingBox",
+		transform: identity(), opacity: 1, contextual: true,
+		definitionID: "scope-owned-pattern",
+		content: []*svgNode{{name: "rect", attrs: map[string]string{
+			"width": "1", "height": "1", "fill": "red",
+		}}},
+		budget: budget,
+	}
+	targetBounds := floatBounds{minX: 0, minY: 0, maxX: 4, maxY: 4, valid: true}
+	tile := pattern.contextualTile(targetBounds, identity())
+	if tile == nil {
+		t.Fatal("contextual Pattern tile build failed inside Background scope")
+	}
+	cache := budget.patternContexts
+	if cache == nil || len(cache.entries) != 1 || len(cache.fastPatterns) != 1 ||
+		pattern.lastContextBackground != frame || budget.usedPixels != 32 {
+		t.Fatalf("in-scope cache state: cache=%p entries=%d owners=%d background=%p reserved=%d",
+			cache, len(cache.entries), len(cache.fastPatterns), pattern.lastContextBackground, budget.usedPixels)
+	}
+
+	restore()
+	if budget.background != nil {
+		t.Fatal("Background scope exit did not restore the root frame")
+	}
+	if frame.surface != nil || frame.release != nil {
+		t.Fatal("Background scope exit retained its owned surface or release closure")
+	}
+	if pattern.lastContextTile != nil || pattern.lastContextValid ||
+		pattern.lastContextCache != nil || pattern.lastContextBackground != nil ||
+		pattern.lastContextBackgroundGeneration != 0 {
+		t.Fatal("Background scope exit retained Pattern fast-path references to the ended scope")
+	}
+	if len(cache.entries) != 0 || len(cache.fastPatterns) != 0 || cache.pixels != 0 ||
+		budget.usedPixels != 0 {
+		t.Fatalf("scope exit retained cache resources: entries=%d owners=%d cachePixels=%d reserved=%d",
+			len(cache.entries), len(cache.fastPatterns), cache.pixels, budget.usedPixels)
+	}
+
+	// The render cache remains open; its later close must tolerate entries
+	// already invalidated and released by the Background scope boundary.
+	budget.closePatternContextCache()
+	if budget.patternContexts != nil || budget.usedPixels != 0 {
+		t.Fatalf("final cache close changed released state: cache=%p reserved=%d",
+			budget.patternContexts, budget.usedPixels)
+	}
+}
+
+
+func TestRepeatedBackgroundScopesDoNotAccumulateReleasedPatternEntries(t *testing.T) {
+	budget := &temporarySurfaceBudget{viewportWidth: 4, viewportHeight: 4}
+	pattern := &svgPattern{
+		width: 4, height: 4, scaleX: 1, scaleY: 1,
+		units: "userSpaceOnUse", contentUnits: "objectBoundingBox",
+		transform: identity(), opacity: 1, contextual: true,
+		definitionID: "repeated-scope-pattern",
+		content: []*svgNode{{name: "rect", attrs: map[string]string{
+			"width": "1", "height": "1", "fill": "red",
+		}}},
+		budget: budget,
+	}
+	targetBounds := floatBounds{minX: 0, minY: 0, maxX: 4, maxY: 4, valid: true}
+	surfaceBounds := image.Rect(0, 0, 4, 4)
+
+	for i := 0; i < 32; i++ {
+		restore := budget.pushBackgroundScope(enableBackground{
+			mode: enableBackgroundNew, regionValid: true,
+		})
+		if err := budget.ensureBackgroundSurface(surfaceBounds); err != nil {
+			t.Fatalf("scope %d Background allocation: %v", i, err)
+		}
+		if pattern.contextualTile(targetBounds, identity()) == nil {
+			t.Fatalf("scope %d contextual Pattern tile build failed", i)
+		}
+		cache := budget.patternContexts
+		if cache == nil || len(cache.entries) != 1 || len(cache.fastPatterns) != 1 ||
+			cache.pixels != 16 || budget.usedPixels != 32 {
+			t.Fatalf("scope %d live state: cache=%p entries=%d owners=%d cachePixels=%d reserved=%d",
+				i, cache, len(cache.entries), len(cache.fastPatterns), cache.pixels, budget.usedPixels)
+		}
+
+		restore()
+		if len(cache.entries) != 0 || len(cache.fastPatterns) != 0 ||
+			cache.pixels != 0 || budget.usedPixels != 0 {
+			t.Fatalf("scope %d retained released cache state: entries=%d owners=%d cachePixels=%d reserved=%d",
+				i, len(cache.entries), len(cache.fastPatterns), cache.pixels, budget.usedPixels)
+		}
+		if pattern.lastContextTile != nil || pattern.lastContextValid ||
+			pattern.lastContextCache != nil || pattern.lastContextBackground != nil {
+			t.Fatalf("scope %d retained Pattern fast-path references", i)
+		}
+	}
+
+	budget.closePatternContextCache()
+	if budget.patternContexts != nil || budget.usedPixels != 0 {
+		t.Fatalf("final close retained resources: cache=%p reserved=%d",
+			budget.patternContexts, budget.usedPixels)
+	}
+}
+
+
+func TestInnerBackgroundScopeExitPreservesOuterPatternCacheEntry(t *testing.T) {
+	budget := &temporarySurfaceBudget{viewportWidth: 4, viewportHeight: 4}
+	pattern := &svgPattern{
+		width: 4, height: 4, scaleX: 1, scaleY: 1,
+		units: "userSpaceOnUse", contentUnits: "objectBoundingBox",
+		transform: identity(), opacity: 1, contextual: true,
+		definitionID: "nested-scope-cache-preservation",
+		content: []*svgNode{{name: "rect", attrs: map[string]string{
+			"width": "1", "height": "1", "fill": "red",
+		}}},
+		budget: budget,
+	}
+	targetBounds := floatBounds{minX: 0, minY: 0, maxX: 4, maxY: 4, valid: true}
+	surfaceBounds := image.Rect(0, 0, 4, 4)
+
+	restoreOuter := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundNew, regionValid: true,
+	})
+	outer := budget.background
+	if err := budget.ensureBackgroundSurface(surfaceBounds); err != nil {
+		t.Fatalf("allocate outer Background surface: %v", err)
+	}
+	outerTile := pattern.contextualTile(targetBounds, identity())
+	if outerTile == nil {
+		t.Fatal("outer contextual Pattern tile build failed")
+	}
+	cache := budget.patternContexts
+	if cache == nil || len(cache.entries) != 1 || budget.usedPixels != 32 {
+		t.Fatalf("outer cache state: cache=%p entries=%d reserved=%d",
+			cache, len(cache.entries), budget.usedPixels)
+	}
+
+	restoreInner := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundNew, regionValid: true,
+	})
+	inner := budget.background
+	if err := budget.ensureBackgroundSurface(surfaceBounds); err != nil {
+		t.Fatalf("allocate inner Background surface: %v", err)
+	}
+	innerTile := pattern.contextualTile(targetBounds, identity())
+	if innerTile == nil || innerTile == outerTile {
+		t.Fatal("inner scope did not build an independent contextual Pattern tile")
+	}
+	if len(cache.entries) != 2 || cache.pixels != 32 || budget.usedPixels != 64 ||
+		pattern.lastContextBackground != inner {
+		t.Fatalf("nested cache state: entries=%d cachePixels=%d reserved=%d owner=%p",
+			len(cache.entries), cache.pixels, budget.usedPixels, pattern.lastContextBackground)
+	}
+
+	restoreInner()
+	if budget.background != outer {
+		t.Fatal("inner scope exit did not restore the outer Background frame")
+	}
+	if inner.surface != nil || inner.release != nil {
+		t.Fatal("inner scope exit retained its owned Background surface")
+	}
+	if len(cache.entries) != 1 || cache.pixels != 16 || budget.usedPixels != 32 {
+		t.Fatalf("inner scope exit damaged outer cache accounting: entries=%d cachePixels=%d reserved=%d",
+			len(cache.entries), cache.pixels, budget.usedPixels)
+	}
+	outerEntryFound := false
+	for key, entry := range cache.entries {
+		if key.background == outer && entry.tile == outerTile {
+			outerEntryFound = true
+		}
+	}
+	if !outerEntryFound {
+		t.Fatal("inner scope exit removed the outer Background cache entry")
+	}
+	if pattern.lastContextTile != nil || pattern.lastContextValid ||
+		pattern.lastContextCache != nil || pattern.lastContextBackground != nil {
+		t.Fatal("inner scope exit retained the inner Pattern fast-path references")
+	}
+
+	// The outer entry must remain reusable even though the Pattern's single
+	// fast-path slot was invalidated when the inner scope ended.
+	reusedOuterTile := pattern.contextualTile(targetBounds, identity())
+	if reusedOuterTile != outerTile {
+		t.Fatal("returning to the outer scope did not reuse its still-live cached tile")
+	}
+	if pattern.lastContextBackground != outer || pattern.lastContextCache != cache ||
+		budget.usedPixels != 32 {
+		t.Fatalf("outer fast path was not restored without reallocating: background=%p cache=%p reserved=%d",
+			pattern.lastContextBackground, pattern.lastContextCache, budget.usedPixels)
+	}
+
+	restoreOuter()
+	if budget.background != nil || outer.surface != nil || outer.release != nil {
+		t.Fatal("outer scope exit did not release and restore its Background state")
+	}
+	if len(cache.entries) != 0 || cache.pixels != 0 || budget.usedPixels != 0 {
+		t.Fatalf("final outer cleanup retained resources: entries=%d cachePixels=%d reserved=%d",
+			len(cache.entries), cache.pixels, budget.usedPixels)
+	}
+	if pattern.lastContextTile != nil || pattern.lastContextValid ||
+		pattern.lastContextCache != nil || pattern.lastContextBackground != nil {
+		t.Fatal("final outer scope exit retained Pattern fast-path references")
+	}
+}
+
+
+func TestNestedBackgroundScopeExitInvalidatesMultipleRealPatternOwners(t *testing.T) {
+	budget := &temporarySurfaceBudget{viewportWidth: 4, viewportHeight: 4}
+	newPattern := func(id, fill string) *svgPattern {
+		return &svgPattern{
+			width: 4, height: 4, scaleX: 1, scaleY: 1,
+			units: "userSpaceOnUse", contentUnits: "objectBoundingBox",
+			transform: identity(), opacity: 1, contextual: true,
+			definitionID: id,
+			content: []*svgNode{{name: "rect", attrs: map[string]string{
+				"width": "1", "height": "1", "fill": fill,
+			}}},
+			budget: budget,
+		}
+	}
+	outerPattern := newPattern("outer-owner", "red")
+	innerPatternA := newPattern("inner-owner-a", "green")
+	innerPatternB := newPattern("inner-owner-b", "blue")
+	patterns := []*svgPattern{outerPattern, innerPatternA, innerPatternB}
+	targetBounds := floatBounds{minX: 0, minY: 0, maxX: 4, maxY: 4, valid: true}
+	surfaceBounds := image.Rect(0, 0, 4, 4)
+
+	restoreOuter := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundNew, regionValid: true,
+	})
+	outer := budget.background
+	if err := budget.ensureBackgroundSurface(surfaceBounds); err != nil {
+		t.Fatalf("allocate outer Background surface: %v", err)
+	}
+	outerTile := outerPattern.contextualTile(targetBounds, identity())
+	if outerTile == nil {
+		t.Fatal("build outer Pattern tile")
+	}
+	cache := budget.patternContexts
+	if cache == nil || len(cache.entries) != 1 || len(cache.fastPatterns) != 1 ||
+		cache.pixels != 16 || budget.usedPixels != 32 {
+		t.Fatalf("outer state: cache=%p entries=%d owners=%d cachePixels=%d reserved=%d",
+			cache, len(cache.entries), len(cache.fastPatterns), cache.pixels, budget.usedPixels)
+	}
+
+	restoreInner := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundNew, regionValid: true,
+	})
+	inner := budget.background
+	if err := budget.ensureBackgroundSurface(surfaceBounds); err != nil {
+		t.Fatalf("allocate inner Background surface: %v", err)
+	}
+	innerTiles := make([]*image.RGBA, 0, 2)
+	for i, pattern := range patterns[1:] {
+		tile := pattern.contextualTile(targetBounds, identity())
+		if tile == nil || tile == outerTile {
+			t.Fatalf("build independent inner Pattern tile %d", i)
+		}
+		innerTiles = append(innerTiles, tile)
+	}
+	if len(cache.entries) != 3 || len(cache.fastPatterns) != 3 ||
+		cache.pixels != 48 || budget.usedPixels != 80 {
+		t.Fatalf("nested state: entries=%d owners=%d cachePixels=%d reserved=%d",
+			len(cache.entries), len(cache.fastPatterns), cache.pixels, budget.usedPixels)
+	}
+
+	restoreInner()
+	if budget.background != outer || inner.surface != nil || inner.release != nil {
+		t.Fatal("inner scope exit did not restore outer frame and release inner surface")
+	}
+	if len(cache.entries) != 1 || len(cache.fastPatterns) != 1 ||
+		cache.pixels != 16 || budget.usedPixels != 32 {
+		t.Fatalf("inner exit retained incorrect resources: entries=%d owners=%d cachePixels=%d reserved=%d",
+			len(cache.entries), len(cache.fastPatterns), cache.pixels, budget.usedPixels)
+	}
+	if outerPattern.lastContextTile != outerTile || !outerPattern.lastContextValid ||
+		outerPattern.lastContextCache != cache || outerPattern.lastContextBackground != outer {
+		t.Fatal("inner scope exit invalidated the outer Pattern's live fast path")
+	}
+	for i, pattern := range patterns[1:] {
+		if pattern.lastContextTile != nil || pattern.lastContextValid ||
+			pattern.lastContextCache != nil || pattern.lastContextBackground != nil ||
+			pattern.lastContextBackgroundGeneration != 0 {
+			t.Fatalf("inner Pattern owner %d retained exited-scope references", i)
+		}
+		if cache.fastPatterns != nil {
+			if _, ok := cache.fastPatterns[pattern]; ok {
+				t.Fatalf("inner Pattern owner %d remained registered after scope exit", i)
+			}
+		}
+	}
+	for i, tile := range innerTiles {
+		if tile == nil {
+			t.Fatalf("inner tile %d unexpectedly nil", i)
+		}
+	}
+
+	if got := outerPattern.contextualTile(targetBounds, identity()); got != outerTile {
+		t.Fatal("outer Pattern did not reuse its original tile after inner scope exit")
+	}
+	if budget.usedPixels != 32 || len(cache.entries) != 1 || len(cache.fastPatterns) != 1 {
+		t.Fatalf("outer tile reuse allocated or retained extra resources: entries=%d owners=%d reserved=%d",
+			len(cache.entries), len(cache.fastPatterns), budget.usedPixels)
+	}
+
+	restoreOuter()
+	if budget.background != nil || outer.surface != nil || outer.release != nil ||
+		len(cache.entries) != 0 || len(cache.fastPatterns) != 0 ||
+		cache.pixels != 0 || budget.usedPixels != 0 {
+		t.Fatalf("outer scope cleanup leaked resources: background=%p entries=%d owners=%d cachePixels=%d reserved=%d",
+			budget.background, len(cache.entries), len(cache.fastPatterns), cache.pixels, budget.usedPixels)
+	}
+	for i, pattern := range patterns {
+		if pattern.lastContextTile != nil || pattern.lastContextValid ||
+			pattern.lastContextCache != nil || pattern.lastContextBackground != nil {
+			t.Fatalf("Pattern owner %d retained references after final cleanup", i)
+		}
+	}
+	budget.closePatternContextCache()
+	if budget.patternContexts != nil || budget.usedPixels != 0 {
+		t.Fatalf("idempotent final cache close changed released state: cache=%p reserved=%d",
+			budget.patternContexts, budget.usedPixels)
+	}
+}
+
+
+func TestAccumulateSnapshotPatternCacheIsIsolatedAndRestored(t *testing.T) {
+	bounds := image.Rect(0, 0, 4, 4)
+	budget := &temporarySurfaceBudget{viewportWidth: 4, viewportHeight: 4}
+	restoreOwner := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundNew, regionValid: true,
+	})
+	owner := budget.background
+	if err := budget.ensureBackgroundSurface(bounds); err != nil {
+		t.Fatalf("allocate owner Background surface: %v", err)
+	}
+	owner.surface.SetRGBA(1, 1, color.RGBA{R: 180, A: 255})
+
+	pattern := &svgPattern{
+		width: 4, height: 4, scaleX: 1, scaleY: 1,
+		units: "userSpaceOnUse", contentUnits: "objectBoundingBox",
+		transform: identity(), opacity: 1, contextual: true,
+		definitionID: "accumulate-snapshot-cache-isolation",
+		content: []*svgNode{{name: "rect", attrs: map[string]string{
+			"width": "1", "height": "1", "fill": "red",
+		}}},
+		budget: budget,
+	}
+	target := floatBounds{minX: 0, minY: 0, maxX: 4, maxY: 4, valid: true}
+	ownerTile := pattern.contextualTile(target, identity())
+	if ownerTile == nil {
+		t.Fatal("build owner-scope Pattern tile")
+	}
+	cache := budget.patternContexts
+	if cache == nil || len(cache.entries) != 1 || budget.usedPixels != 32 {
+		t.Fatalf("owner state: cache=%p entries=%d reserved=%d", cache, len(cache.entries), budget.usedPixels)
+	}
+
+	restoreSnapshot, err := budget.pushBackgroundSnapshot(bounds)
+	if err != nil {
+		t.Fatalf("push private accumulate snapshot: %v", err)
+	}
+	snapshot := budget.background
+	if snapshot == owner || snapshot.parent != owner || snapshot.surface == owner.surface {
+		t.Fatal("snapshot did not own an independent Background frame and surface")
+	}
+	if got := snapshot.surface.RGBAAt(1, 1); got != (color.RGBA{R: 180, A: 255}) {
+		t.Fatalf("snapshot did not copy owner backdrop: got %#v", got)
+	}
+	snapshot.surface.SetRGBA(1, 1, color.RGBA{B: 200, A: 255})
+	if got := owner.surface.RGBAAt(1, 1); got != (color.RGBA{R: 180, A: 255}) {
+		t.Fatalf("mutating private snapshot changed owner backdrop: %#v", got)
+	}
+
+	snapshotTile := pattern.contextualTile(target, identity())
+	if snapshotTile == nil || snapshotTile == ownerTile {
+		t.Fatal("snapshot scope reused the owner's contextual Pattern tile")
+	}
+	if len(cache.entries) != 2 || cache.pixels != 32 || budget.usedPixels != 64 ||
+		pattern.lastContextBackground != snapshot {
+		t.Fatalf("snapshot cache state: entries=%d pixels=%d reserved=%d owner=%p",
+			len(cache.entries), cache.pixels, budget.usedPixels, pattern.lastContextBackground)
+	}
+
+	restoreSnapshot()
+	if budget.background != owner || snapshot.surface != nil || snapshot.release != nil {
+		t.Fatal("snapshot restore did not return to owner or release snapshot surface")
+	}
+	if len(cache.entries) != 1 || cache.pixels != 16 || budget.usedPixels != 32 {
+		t.Fatalf("snapshot restore damaged owner cache accounting: entries=%d pixels=%d reserved=%d",
+			len(cache.entries), cache.pixels, budget.usedPixels)
+	}
+	for key, entry := range cache.entries {
+		if key.background != owner || entry.tile != ownerTile {
+			t.Fatal("snapshot restore retained the private tile or removed the owner tile")
+		}
+	}
+	if pattern.lastContextTile != nil || pattern.lastContextValid ||
+		pattern.lastContextCache != nil || pattern.lastContextBackground != nil {
+		t.Fatal("snapshot restore retained fast-path references to its ended scope")
+	}
+	if got := pattern.contextualTile(target, identity()); got != ownerTile {
+		t.Fatal("owner Pattern tile was not reusable after snapshot restore")
+	}
+	if budget.usedPixels != 32 || len(cache.entries) != 1 {
+		t.Fatalf("owner tile reuse changed accounting: entries=%d reserved=%d", len(cache.entries), budget.usedPixels)
+	}
+
+	restoreOwner()
+	if budget.background != nil || len(cache.entries) != 0 ||
+		len(cache.fastPatterns) != 0 || cache.pixels != 0 || budget.usedPixels != 0 {
+		t.Fatalf("owner cleanup leaked resources: background=%p entries=%d owners=%d pixels=%d reserved=%d",
+			budget.background, len(cache.entries), len(cache.fastPatterns), cache.pixels, budget.usedPixels)
+	}
+	budget.closePatternContextCache()
+}
+
+// Source: background_nested_snapshot_allocation_failure_pattern_cache_retry_test.go
+func TestNestedSnapshotAllocationFailurePreservesOuterPatternCacheForRetry(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	budget := &temporarySurfaceBudget{viewportWidth: 2, viewportHeight: 2}
+	restoreOwner := budget.pushBackgroundScope(enableBackground{mode: enableBackgroundNew, regionValid: true})
+	owner := budget.background
+	if err := budget.ensureBackgroundSurface(bounds); err != nil {
+		t.Fatalf("allocate owner Background surface: %v", err)
+	}
+	cache := budget.patternContextCacheForRender()
+	if cache == nil {
+		t.Fatal("render did not initialize Pattern context cache")
+	}
+	addPattern := func(id string, frame *backgroundContext) (patternContextKey, *image.RGBA, *svgPattern) {
+		t.Helper()
+		key := patternContextKey{
+			definitionID: id, background: frame,
+			backgroundGeneration: frame.generation,
+		}
+		tile, ok := cache.getOrAllocate(key, bounds, budget)
+		if !ok || tile == nil {
+			t.Fatalf("allocate Pattern tile %q", id)
+		}
+		pattern := &svgPattern{
+			lastContextTile: tile, lastContextValid: true,
+			lastContextCache: cache, lastContextBackground: frame,
+			lastContextBackgroundGeneration: frame.generation,
+		}
+		if cache.fastPatterns == nil {
+			cache.fastPatterns = make(map[*svgPattern]struct{})
+		}
+		cache.fastPatterns[pattern] = struct{}{}
+		return key, tile, pattern
+	}
+
+	ownerKey, ownerTile, ownerPattern := addPattern("nested-snapshot-owner", owner)
+	restoreOuter, err := budget.pushBackgroundSnapshot(bounds)
+	if err != nil {
+		t.Fatalf("push outer snapshot: %v", err)
+	}
+	outer := budget.background
+	outerKey, outerTile, outerPattern := addPattern("nested-snapshot-outer", outer)
+	ownedPixels := budget.usedPixels
+	if ownedPixels != 16 || cache.pixels != 8 || len(cache.entries) != 2 {
+		t.Fatalf("outer snapshot accounting: reserved=%d cache=%d entries=%d, want 16/8/2",
+			ownedPixels, cache.pixels, len(cache.entries))
+	}
+
+	// The second snapshot must fail without disturbing the already-live outer
+	// snapshot or either frame's Pattern tile and fast-path owner.
+	budget.usedPixels = maxTemporarySurfacePixels - 3
+	failedReservation := budget.usedPixels
+	if _, err := budget.pushBackgroundSnapshot(bounds); err == nil {
+		t.Fatal("nested snapshot allocation unexpectedly succeeded beyond the pixel budget")
+	}
+	if budget.background != outer || outer.surface == nil || outer.release == nil ||
+		budget.usedPixels != failedReservation {
+		t.Fatal("failed nested snapshot allocation changed the active outer frame or reservation")
+	}
+	if budget.patternContexts != cache || len(cache.entries) != 2 ||
+		cache.entries[ownerKey].tile != ownerTile || cache.entries[outerKey].tile != outerTile ||
+		cache.pixels != 8 || len(cache.fastPatterns) != 2 {
+		t.Fatal("failed nested snapshot allocation changed existing Pattern cache entries")
+	}
+	if ownerPattern.lastContextTile != ownerTile || !ownerPattern.lastContextValid ||
+		ownerPattern.lastContextCache != cache || ownerPattern.lastContextBackground != owner ||
+		outerPattern.lastContextTile != outerTile || !outerPattern.lastContextValid ||
+		outerPattern.lastContextCache != cache || outerPattern.lastContextBackground != outer {
+		t.Fatal("failed nested snapshot allocation invalidated a live Pattern fast path")
+	}
+
+	// Restore the real reservation baseline and retry the nested snapshot.
+	budget.usedPixels = ownedPixels
+	restoreInner, err := budget.pushBackgroundSnapshot(bounds)
+	if err != nil {
+		t.Fatalf("nested snapshot retry: %v", err)
+	}
+	inner := budget.background
+	innerKey, innerTile, _ := addPattern("nested-snapshot-inner", inner)
+	if inner == outer || budget.usedPixels != ownedPixels+8 ||
+		len(cache.entries) != 3 || cache.entries[innerKey].tile != innerTile {
+		t.Fatal("successful nested snapshot retry did not establish an independent cache owner")
+	}
+
+	restoreInner()
+	if budget.background != outer || len(cache.entries) != 2 ||
+		cache.entries[ownerKey].tile != ownerTile || cache.entries[outerKey].tile != outerTile {
+		t.Fatal("inner snapshot restore did not preserve owner and outer Pattern cache entries")
+	}
+	if _, exists := cache.entries[innerKey]; exists || budget.usedPixels != ownedPixels {
+		t.Fatal("inner snapshot restore retained its cache tile or surface reservation")
+	}
+	restoreOuter()
+	if budget.background != owner || len(cache.entries) != 1 ||
+		cache.entries[ownerKey].tile != ownerTile || budget.usedPixels != 8 {
+		t.Fatal("outer snapshot restore did not preserve owner Pattern cache resources")
+	}
+
+	budget.closePatternContextCache()
+	restoreOwner()
+	if budget.background != nil || budget.usedPixels != 0 ||
+		len(cache.entries) != 0 || len(cache.fastPatterns) != 0 || cache.pixels != 0 ||
+		ownerPattern.lastContextTile != nil || ownerPattern.lastContextValid ||
+		outerPattern.lastContextTile != nil || outerPattern.lastContextValid {
+		t.Fatalf("final cleanup leaked resources: frame=%p reserved=%d entries=%d owners=%d cache=%d",
+			budget.background, budget.usedPixels, len(cache.entries), len(cache.fastPatterns), cache.pixels)
+	}
+}
+
+// Source: background_nested_snapshot_allocation_failure_retry_test.go
+func TestNestedBackgroundSnapshotAllocationFailureCanRetry(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	budget := &temporarySurfaceBudget{viewportWidth: 2, viewportHeight: 2}
+	restoreOwner := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundNew, regionValid: true,
+	})
+	owner := budget.background
+	ownerSurface, releaseOwner, err := budget.allocate(bounds)
+	if err != nil {
+		t.Fatalf("allocate owner Background surface: %v", err)
+	}
+	owner.surface, owner.release = ownerSurface, releaseOwner
+	ownerSurface.SetRGBA(0, 0, color.RGBA{R: 180, G: 40, B: 20, A: 192})
+
+	restoreOuter, err := budget.pushBackgroundSnapshot(bounds)
+	if err != nil {
+		t.Fatalf("push outer Background snapshot: %v", err)
+	}
+	outer := budget.background
+	if outer == nil || outer == owner || outer.parent != owner {
+		t.Fatal("outer snapshot did not become a child of the owner frame")
+	}
+	if got := outer.surface.RGBAAt(0, 0); got != (color.RGBA{R: 180, G: 40, B: 20, A: 192}) {
+		t.Fatalf("outer snapshot pixel = %#v, want copied owner pixel", got)
+	}
+	outer.surface.SetRGBA(1, 1, color.RGBA{B: 255, A: 255})
+
+	// Consume every remaining temporary pixel so the nested snapshot fails
+	// before it can publish a child frame. The already-published outer
+	// snapshot must remain active and unchanged.
+	remaining := maxTemporarySurfacePixels - budget.usedPixels
+	releasePressure, err := budget.reservePixels(remaining)
+	if err != nil {
+		t.Fatalf("reserve remaining temporary-pixel budget: %v", err)
+	}
+	if _, err := budget.pushBackgroundSnapshot(bounds); err == nil {
+		t.Fatal("nested snapshot unexpectedly succeeded with an exhausted pixel budget")
+	}
+	if budget.background != outer {
+		t.Fatal("failed nested snapshot changed the active Background frame")
+	}
+	if got := outer.surface.RGBAAt(1, 1); got != (color.RGBA{B: 255, A: 255}) {
+		t.Fatalf("failed nested snapshot modified outer pixels: %#v", got)
+	}
+	if budget.usedPixels != maxTemporarySurfacePixels {
+		t.Fatalf("reservation after failed nested snapshot = %d, want %d",
+			budget.usedPixels, maxTemporarySurfacePixels)
+	}
+
+	releasePressure()
+	if budget.usedPixels != 8 {
+		t.Fatalf("reservation after releasing pressure = %d, want owner+outer 8", budget.usedPixels)
+	}
+
+	restoreInner, err := budget.pushBackgroundSnapshot(bounds)
+	if err != nil {
+		t.Fatalf("retry nested Background snapshot: %v", err)
+	}
+	inner := budget.background
+	if inner == nil || inner == outer || inner.parent != outer {
+		t.Fatal("retried nested snapshot did not become a child of the outer snapshot")
+	}
+	if got := inner.surface.RGBAAt(0, 0); got != (color.RGBA{R: 180, G: 40, B: 20, A: 192}) {
+		t.Fatalf("inner snapshot did not preserve inherited owner pixel: %#v", got)
+	}
+	if got := inner.surface.RGBAAt(1, 1); got != (color.RGBA{B: 255, A: 255}) {
+		t.Fatalf("inner snapshot did not copy current outer snapshot pixel: %#v", got)
+	}
+
+	restoreInner()
+	if budget.background != outer {
+		t.Fatal("inner snapshot restore did not reinstate outer frame")
+	}
+	restoreOuter()
+	if budget.background != owner {
+		t.Fatal("outer snapshot restore did not reinstate owner frame")
+	}
+	restoreOwner()
+	if budget.background != nil || budget.usedPixels != 0 {
+		t.Fatalf("nested snapshot cleanup leaked resources: frame=%p reserved=%d",
+			budget.background, budget.usedPixels)
+	}
+}
+
+// Source: background_nested_snapshot_copy_on_write_test.go
+func TestBackgroundSnapshotNestedCopyOnWriteAndRestore(t *testing.T) {
+	bounds := image.Rect(2, 3, 4, 5)
+	ownerSurface := image.NewRGBA(bounds)
+	ownerSurface.SetRGBA(2, 3, color.RGBA{R: 200, A: 128})
+	ownerSurface.SetRGBA(3, 4, color.RGBA{G: 160, A: 192})
+	ownerPixels := append([]byte(nil), ownerSurface.Pix...)
+
+	owner := &backgroundContext{
+		mode: enableBackgroundNew,
+		value: enableBackground{mode: enableBackgroundNew, regionValid: true},
+		available: true,
+		surface: ownerSurface,
+	}
+	budget := &temporarySurfaceBudget{background: owner}
+	base := budget.usedPixels
+
+	restoreOuter, err := budget.pushBackgroundSnapshot(bounds)
+	if err != nil {
+		t.Fatalf("push outer background snapshot: %v", err)
+	}
+	outer := budget.background
+	if outer == owner || outer.surface == owner.surface {
+		t.Fatal("outer snapshot must own a distinct surface")
+	}
+	if got := outer.surface.RGBAAt(2, 3); got != (color.RGBA{R: 200, A: 128}) {
+		t.Fatalf("outer snapshot initial pixel = %#v, want copied owner pixel", got)
+	}
+	outer.surface.SetRGBA(2, 3, color.RGBA{B: 255, A: 255})
+	if got := owner.surface.RGBAAt(2, 3); got != (color.RGBA{R: 200, A: 128}) {
+		t.Fatalf("outer snapshot mutation leaked into owner: %#v", got)
+	}
+
+	restoreInner, err := budget.pushBackgroundSnapshot(bounds)
+	if err != nil {
+		t.Fatalf("push nested background snapshot: %v", err)
+	}
+	inner := budget.background
+	if inner == outer || inner.surface == outer.surface {
+		t.Fatal("nested snapshot must own a distinct surface")
+	}
+	if got := inner.surface.RGBAAt(2, 3); got != (color.RGBA{B: 255, A: 255}) {
+		t.Fatalf("nested snapshot did not copy active outer snapshot: %#v", got)
+	}
+	inner.surface.SetRGBA(3, 4, color.RGBA{R: 255, A: 255})
+	if got := outer.surface.RGBAAt(3, 4); got != (color.RGBA{G: 160, A: 192}) {
+		t.Fatalf("nested snapshot mutation leaked into outer snapshot: %#v", got)
+	}
+
+	restoreInner()
+	if budget.background != outer {
+		t.Fatalf("nested snapshot restore selected frame %p, want outer %p", budget.background, outer)
+	}
+	if got := outer.surface.RGBAAt(3, 4); got != (color.RGBA{G: 160, A: 192}) {
+		t.Fatalf("nested snapshot changed outer pixel after restore: %#v", got)
+	}
+	restoreOuter()
+	if budget.background != owner {
+		t.Fatalf("outer snapshot restore selected frame %p, want owner %p", budget.background, owner)
+	}
+	if !equalBytes(owner.surface.Pix, ownerPixels) {
+		t.Fatal("nested snapshot lifecycle mutated the original owner surface")
+	}
+	if budget.usedPixels != base {
+		t.Fatalf("temporary pixel budget after nested restores = %d, want %d", budget.usedPixels, base)
+	}
+
+	// Restores are one-shot; a duplicate call must not pop a newer scope.
+	restoreOuter()
+	if budget.background != owner {
+		t.Fatalf("duplicate snapshot restore changed active owner to %p", budget.background)
+	}
+}
+
+func equalBytes(a, b []byte) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
+}
+
+// Source: background_nested_snapshot_out_of_order_pattern_cache_test.go
+func TestNestedSnapshotOutOfOrderRestorePreservesAncestorPatternCacheOwnership(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	budget := &temporarySurfaceBudget{viewportWidth: 2, viewportHeight: 2}
+	restoreOwner := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundNew, regionValid: true,
+	})
+	owner := budget.background
+	if err := budget.ensureBackgroundSurface(bounds); err != nil {
+		t.Fatalf("allocate owner Background surface: %v", err)
+	}
+	cache := budget.patternContextCacheForRender()
+	if cache == nil {
+		t.Fatal("render did not initialize Pattern context cache")
+	}
+	addEntry := func(id string, frame *backgroundContext) (patternContextKey, *image.RGBA) {
+		t.Helper()
+		key := patternContextKey{
+			definitionID: id, background: frame,
+			backgroundGeneration: frame.generation,
+		}
+		tile, ok := cache.getOrAllocate(key, bounds, budget)
+		if !ok || tile == nil {
+			t.Fatalf("allocate Pattern cache tile %q", id)
+		}
+		return key, tile
+	}
+
+	ownerKey, ownerTile := addEntry("nested-snapshot-owner", owner)
+	restoreOuter, err := budget.pushBackgroundSnapshot(bounds)
+	if err != nil {
+		t.Fatalf("push outer Background snapshot: %v", err)
+	}
+	outer := budget.background
+	outerKey, outerTile := addEntry("nested-snapshot-outer", outer)
+
+	restoreInner, err := budget.pushBackgroundSnapshot(bounds)
+	if err != nil {
+		t.Fatalf("push inner Background snapshot: %v", err)
+	}
+	inner := budget.background
+	innerKey, innerTile := addEntry("nested-snapshot-inner", inner)
+	if owner == outer || outer == inner || len(cache.entries) != 3 {
+		t.Fatal("nested snapshots did not establish three independent cache owners")
+	}
+	if budget.usedPixels != 24 || cache.pixels != 12 {
+		t.Fatalf("initial resource accounting: reserved=%d cache=%d, want 24/12",
+			budget.usedPixels, cache.pixels)
+	}
+
+	// The outer restore is deliberately attempted while its inner snapshot
+	// remains active. It must leave every frame's Pattern tile reachable.
+	restoreOuter()
+	if budget.background != inner || len(cache.entries) != 3 ||
+		cache.entries[ownerKey].tile != ownerTile ||
+		cache.entries[outerKey].tile != outerTile ||
+		cache.entries[innerKey].tile != innerTile ||
+		budget.usedPixels != 24 || cache.pixels != 12 {
+		t.Fatal("out-of-order outer restore changed nested snapshot/cache ownership")
+	}
+
+	restoreInner()
+	if budget.background != outer || len(cache.entries) != 2 ||
+		cache.entries[ownerKey].tile != ownerTile ||
+		cache.entries[outerKey].tile != outerTile {
+		t.Fatal("inner snapshot exit did not invalidate only the inner Pattern entry")
+	}
+	if _, exists := cache.entries[innerKey]; exists ||
+		budget.usedPixels != 16 || cache.pixels != 8 {
+		t.Fatalf("inner snapshot resources remain after restore: entries=%d reserved=%d cache=%d",
+			len(cache.entries), budget.usedPixels, cache.pixels)
+	}
+
+	// The outer closure must remain retryable after the inner snapshot exits.
+	restoreOuter()
+	if budget.background != owner || len(cache.entries) != 1 ||
+		cache.entries[ownerKey].tile != ownerTile {
+		t.Fatal("outer snapshot retry did not restore owner while preserving owner cache")
+	}
+	if _, exists := cache.entries[outerKey]; exists ||
+		budget.usedPixels != 8 || cache.pixels != 4 {
+		t.Fatalf("outer snapshot resources remain after restore: entries=%d reserved=%d cache=%d",
+			len(cache.entries), budget.usedPixels, cache.pixels)
+	}
+
+	cache.close()
+	restoreOwner()
+	if budget.background != nil || budget.usedPixels != 0 ||
+		len(cache.entries) != 0 || len(cache.fastPatterns) != 0 || cache.pixels != 0 {
+		t.Fatalf("final cleanup leaked resources: frame=%p reserved=%d entries=%d owners=%d cache=%d",
+			budget.background, budget.usedPixels, len(cache.entries), len(cache.fastPatterns), cache.pixels)
+	}
+}
+
+// Source: background_nested_snapshot_out_of_order_restore_test.go
+func TestBackgroundSnapshotOuterRestoreWaitsForNestedSnapshot(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	ownerSurface := image.NewRGBA(bounds)
+	ownerSurface.SetRGBA(0, 0, color.RGBA{R: 180, A: 255})
+	owner := &backgroundContext{
+		mode:      enableBackgroundNew,
+		value:     enableBackground{mode: enableBackgroundNew, regionValid: true},
+		available: true,
+		surface:   ownerSurface,
+	}
+	budget := &temporarySurfaceBudget{background: owner}
+
+	restoreOuter, err := budget.pushBackgroundSnapshot(bounds)
+	if err != nil {
+		t.Fatalf("push outer snapshot: %v", err)
+	}
+	outer := budget.background
+	restoreInner, err := budget.pushBackgroundSnapshot(bounds)
+	if err != nil {
+		t.Fatalf("push inner snapshot: %v", err)
+	}
+	inner := budget.background
+	if outer == owner || inner == outer {
+		t.Fatal("each nested snapshot must own a distinct context")
+	}
+	usedWithBoth := budget.usedPixels
+
+	// An outer restore attempted before its child is restored must not
+	// detach the active child or release either snapshot's surface.
+	restoreOuter()
+	if budget.background != inner {
+		t.Fatalf("out-of-order outer restore selected %p, want active inner snapshot %p", budget.background, inner)
+	}
+	if budget.usedPixels != usedWithBoth {
+		t.Fatalf("out-of-order outer restore changed pixel accounting: got %d, want %d", budget.usedPixels, usedWithBoth)
+	}
+	if inner.surface == nil || outer.surface == nil {
+		t.Fatal("out-of-order outer restore released a still-active snapshot surface")
+	}
+
+	restoreInner()
+	if budget.background != outer {
+		t.Fatalf("inner restore selected %p, want outer snapshot %p", budget.background, outer)
+	}
+	if outer.surface == nil {
+		t.Fatal("inner restore released the parent snapshot surface")
+	}
+
+	// The first restore attempt was deferred; retrying it after the child
+	// exits must release the outer snapshot and restore the original owner.
+	restoreOuter()
+	if budget.background != owner {
+		t.Fatalf("outer restore selected %p, want original owner %p", budget.background, owner)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("pixel accounting after nested snapshot cleanup = %d, want 0", budget.usedPixels)
+	}
+	if outer.surface != nil || inner.surface != nil {
+		t.Fatal("completed snapshot restores must release both owned surfaces")
+	}
+}
+
+// Source: background_nested_snapshot_published_accumulate_failure_retry_test.go
+func TestNestedSnapshotAllocationFailurePreservesPublishedAccumulateGenerationForRetry(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	budget := &temporarySurfaceBudget{viewportWidth: 2, viewportHeight: 2}
+	restoreOwner := budget.pushBackgroundScope(enableBackground{mode: enableBackgroundNew, regionValid: true})
+	owner := budget.background
+	if err := budget.ensureBackgroundSurface(bounds); err != nil {
+		t.Fatalf("allocate owner surface: %v", err)
+	}
+	cache := budget.patternContextCacheForRender()
+	if cache == nil {
+		t.Fatal("Pattern cache was not initialized")
+	}
+	ownerKey := patternContextKey{definitionID: "owner-generation", background: owner, backgroundGeneration: owner.generation}
+	ownerTile, ok := cache.getOrAllocate(ownerKey, bounds, budget)
+	if !ok || ownerTile == nil {
+		t.Fatal("allocate owner Pattern tile")
+	}
+
+	restoreOuter, err := budget.pushBackgroundSnapshot(bounds)
+	if err != nil {
+		t.Fatalf("push outer snapshot: %v", err)
+	}
+	outer := budget.background
+	initialGeneration := outer.generation
+	restoreAccumulate := budget.pushBackgroundScope(enableBackground{mode: enableBackgroundAccumulate, regionValid: true})
+	layer := image.NewRGBA(bounds)
+	layer.SetRGBA(1, 1, color.RGBA{R: 180, G: 70, B: 20, A: 255})
+	budget.accumulateBackgroundSurface(layer, 1)
+	if outer.generation != initialGeneration+1 {
+		t.Fatalf("published generation = %d, want %d", outer.generation, initialGeneration+1)
+	}
+	publishedGeneration := outer.generation
+	if got := outer.surface.RGBAAt(1, 1); got != (color.RGBA{R: 180, G: 70, B: 20, A: 255}) {
+		t.Fatalf("published outer pixel = %#v", got)
+	}
+
+	publishedKey := patternContextKey{definitionID: "outer-published-generation", background: outer, backgroundGeneration: publishedGeneration}
+	publishedTile, ok := cache.getOrAllocate(publishedKey, bounds, budget)
+	if !ok || publishedTile == nil {
+		t.Fatal("allocate Pattern tile for published generation")
+	}
+	ownedPixels, cachePixels := budget.usedPixels, cache.pixels
+	entryCount := len(cache.entries)
+	if ownedPixels != 16 || cachePixels != 8 || entryCount != 2 {
+		t.Fatalf("pre-failure accounting = reserved:%d cache:%d entries:%d, want 24/8/2", ownedPixels, cachePixels, entryCount)
+	}
+
+	// Exhaust the remaining reservation without changing the actual owned
+	// surface/cache state. A nested snapshot must fail atomically.
+	budget.usedPixels = maxTemporarySurfacePixels - 3
+	failedReservation := budget.usedPixels
+	if _, err := budget.pushBackgroundSnapshot(bounds); err == nil {
+		t.Fatal("nested snapshot unexpectedly succeeded after budget exhaustion")
+	}
+	if budget.background != accumulate || outer.generation != publishedGeneration ||
+		outer.surface.RGBAAt(1, 1) != (color.RGBA{R: 180, G: 70, B: 20, A: 255}) ||
+		budget.usedPixels != failedReservation || len(cache.entries) != entryCount ||
+		cache.pixels != cachePixels || cache.entries[ownerKey].tile != ownerTile ||
+		cache.entries[publishedKey].tile != publishedTile {
+		t.Fatal("failed nested snapshot disturbed published backdrop, generation, or live Pattern cache")
+	}
+
+	// Retry from the same active accumulate child after restoring the exact
+	// reservation count. The new snapshot must observe the published pixels.
+	budget.usedPixels = ownedPixels
+	restoreInner, err := budget.pushBackgroundSnapshot(bounds)
+	if err != nil {
+		t.Fatalf("retry nested snapshot after budget recovery: %v", err)
+	}
+	inner := budget.background
+	if inner.parent != accumulate || inner.generation != publishedGeneration {
+		t.Fatalf("retry snapshot parent/generation = %p/%d, want %p/%d",
+			inner.parent, inner.generation, accumulate, publishedGeneration)
+	}
+	if got := inner.surface.RGBAAt(1, 1); got != (color.RGBA{R: 180, G: 70, B: 20, A: 255}) {
+		t.Fatalf("retry snapshot missed published accumulate pixel: %#v", got)
+	}
+	restoreInner()
+	if budget.background != accumulate || budget.usedPixels != ownedPixels {
+		t.Fatal("inner restore did not retain published outer frame and reservation")
+	}
+	restoreAccumulate()
+	if budget.background != outer || outer.generation != publishedGeneration {
+		t.Fatal("accumulate restore did not reinstate the published outer snapshot")
+	}
+	restoreOuter()
+	if budget.background != owner || owner.surface.RGBAAt(1, 1) != (color.RGBA{}) {
+		t.Fatal("private accumulate publication escaped into original owner")
+	}
+	cache.close()
+	restoreOwner()
+	if budget.background != nil || budget.usedPixels != 0 || len(cache.entries) != 0 || cache.pixels != 0 {
+		t.Fatalf("final cleanup leaked resources: frame=%p reserved=%d entries=%d cache=%d",
+			budget.background, budget.usedPixels, len(cache.entries), cache.pixels)
+	}
+}
+
+// Source: background_nested_snapshot_transformed_region_isolation_test.go
+func TestNestedBackgroundSnapshotsReapplyTransformedExplicitRegion(t *testing.T) {
+	bounds := image.Rect(0, 0, 4, 4)
+	budget := &temporarySurfaceBudget{viewportWidth: 4, viewportHeight: 4}
+	restoreOwner := budget.pushBackgroundScope(enableBackground{
+		mode: enableBackgroundNew,
+		region: enableBackgroundRegion{x: 0, y: 0, width: 2, height: 1},
+		hasRegion: true,
+		regionValid: true,
+	})
+	owner := budget.background
+	transform := matrix{a: 0, b: 1, c: -1, d: 0, e: 3, f: 0}
+	if err := configureBackgroundRegion(owner, transform, bounds); err != nil {
+		t.Fatalf("configure transformed owner region: %v", err)
+	}
+	ownerSurface, releaseOwner, err := budget.allocate(bounds)
+	if err != nil {
+		t.Fatalf("allocate owner surface: %v", err)
+	}
+	owner.surface, owner.release = ownerSurface, releaseOwner
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			ownerSurface.SetRGBA(x, y, color.RGBA{R: 12, G: 34, B: 56, A: 255})
+		}
+	}
+
+	restoreOuter, err := budget.pushBackgroundSnapshot(bounds)
+	if err != nil {
+		t.Fatalf("push outer snapshot: %v", err)
+	}
+	outer := budget.background
+	if outer.regionTransform != transform || outer.regionInverse != owner.regionInverse ||
+		outer.regionDeviceBounds != owner.regionDeviceBounds {
+		t.Fatal("outer snapshot did not retain transformed region metadata")
+	}
+
+	// Simulate an internal producer accidentally writing outside the region
+	// after the first snapshot. A second snapshot must independently enforce
+	// the inherited region instead of trusting its parent's pixel contents.
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			if !backgroundPixelInRegion(outer, x, y) {
+				outer.surface.SetRGBA(x, y, color.RGBA{R: 255, G: 0, B: 0, A: 255})
+			}
+		}
+	}
+
+	restoreInner, err := budget.pushBackgroundSnapshot(bounds)
+	if err != nil {
+		t.Fatalf("push inner snapshot: %v", err)
+	}
+	inner := budget.background
+	if inner.regionTransform != transform || inner.regionInverse != owner.regionInverse ||
+		inner.regionDeviceBounds != owner.regionDeviceBounds {
+		t.Fatal("inner snapshot did not retain transformed region metadata")
+	}
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			got := inner.surface.RGBAAt(x, y)
+			inside := x == 2 && (y == 0 || y == 1)
+			if inside {
+				if got != (color.RGBA{R: 12, G: 34, B: 56, A: 255}) {
+					t.Errorf("inner snapshot pixel inside transformed region (%d,%d) = %#v, want owner pixel", x, y, got)
+				}
+			} else if got != (color.RGBA{}) {
+				t.Errorf("nested snapshot leaked pixel outside transformed region (%d,%d): %#v", x, y, got)
+			}
+		}
+	}
+
+	restoreInner()
+	if budget.background != outer {
+		t.Fatal("inner restore did not reinstate outer snapshot")
+	}
+	restoreOuter()
+	if budget.background != owner {
+		t.Fatal("outer restore did not reinstate owner frame")
+	}
+	restoreOwner()
+	if budget.background != nil || budget.usedPixels != 0 {
+		t.Fatalf("nested snapshot cleanup leaked resources: frame=%p reserved=%d", budget.background, budget.usedPixels)
+	}
+}
+
+// Source: background_nested_svg_ancestor_dual_inputs_snapshot_test.go
+func TestNestedSVGFilterRefreshesAncestorBackgroundAlphaAndImage(t *testing.T) {
+	render := func(t *testing.T, innerFilter bool) *image.RGBA {
+		t.Helper()
+		filterDefinition := ""
+		filterReference := ""
+		if innerFilter {
+			filterDefinition = `<filter id="inner-alpha">
+				<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+			</filter>`
+			filterReference = `filter="url(#inner-alpha)"`
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="2">
+		<defs>
+			` + filterDefinition + `
+			<filter id="ancestor-dual-inputs">
+				<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in" result="alpha-gated"/>
+				<feBlend in="alpha-gated" in2="BackgroundImage" mode="multiply"/>
+			</filter>
+		</defs>
+		<g enable-background="new">
+			<rect x="0" y="0" width="4" height="2" fill="red" opacity="0.5"/>
+			<svg x="0" y="0" width="2" height="2" overflow="hidden"
+				enable-background="new">
+				<rect x="0" y="0" width="2" height="2" fill="lime" opacity="0.5"/>
+				<rect x="0" y="0" width="2" height="2" fill="blue" opacity="0.5" ` + filterReference + `/>
+			</svg>
+			<rect x="0" y="0" width="4" height="2" fill="yellow"
+				filter="url(#ancestor-dual-inputs)"/>
+		</g>
+		</svg>`
+
+		dst := image.NewRGBA(image.Rect(0, 0, 4, 2))
+		if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+			t.Fatalf("render nested SVG ancestor dual-input fixture (innerFilter=%t): %v", innerFilter, err)
+		}
+		return dst
+	}
+
+	withInnerFilter := render(t, true)
+	withoutInnerFilter := render(t, false)
+
+	// The nested Filter changes the nested SVG's completed contribution.
+	// The ancestor's later Filter consumes that published result through
+	// both BackgroundAlpha and BackgroundImage. Its output must therefore
+	// differ from the control, while pixels beyond the nested viewport must
+	// continue to observe only the original half-alpha red backdrop.
+	changedPixels := 0
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 2; x++ {
+			got := withInnerFilter.RGBAAt(x, y).A
+			plain := withoutInnerFilter.RGBAAt(x, y).A
+			if got == plain {
+				t.Errorf("pixel (%d,%d) ancestor alpha with and without nested Filter is unchanged at %d", x, y, got)
+			} else {
+				changedPixels++
+			}
+		}
+		for x := 2; x < 4; x++ {
+			got := withInnerFilter.RGBAAt(x, y).A
+			plain := withoutInnerFilter.RGBAAt(x, y).A
+			if got != plain {
+				t.Errorf("pixel (%d,%d) outside nested viewport changed with inner Filter: %d vs %d", x, y, got, plain)
+			}
+			if got < 191 || got > 193 {
+				t.Errorf("pixel (%d,%d) outside nested viewport alpha = %d, want approximately 192", x, y, got)
+			}
+		}
+	}
+	if changedPixels == 0 {
+		t.Fatal("nested SVG Filter did not affect any ancestor dual-input pixels")
+	}
+}
+
+// Source: background_nested_svg_filter_test.go
+func TestNestedSVGViewportFilterBackgroundAlphaRemainsScoped(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="2">
+	<defs>
+		<filter id="mask-by-background-alpha">
+			<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+		</filter>
+	</defs>
+	<g enable-background="new">
+		<svg x="0" y="0" width="2" height="2" overflow="hidden" enable-background="new">
+			<rect x="0" y="0" width="4" height="2" fill="lime" opacity="0.5"/>
+			<rect x="0" y="0" width="4" height="2" fill="red" filter="url(#mask-by-background-alpha)"/>
+		</svg>
+		<rect x="0" y="0" width="4" height="2" fill="red" filter="url(#mask-by-background-alpha)"/>
+	</g>
+	</svg>`
+
+	dst := image.NewRGBA(image.Rect(0, 0, 4, 2))
+	if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+		t.Fatalf("render nested SVG BackgroundAlpha fixture: %v", err)
+	}
+
+	// Inside the nested viewport, the inner filter composites a half-alpha
+	// red contribution over a half-alpha lime backdrop (alpha ~= 192).
+	// The ancestor then consumes that completed nested contribution through
+	// BackgroundAlpha once more, producing alpha ~= 239.
+	if got := dst.RGBAAt(0, 0).A; got < 238 || got > 240 {
+		t.Fatalf("pixel inside nested SVG viewport alpha = %d, want approximately 239", got)
+	}
+	// The nested SVG viewport clips both its visible contribution and the
+	// backdrop published to the ancestor.
+	if got := dst.RGBAAt(3, 0).A; got != 0 {
+		t.Fatalf("pixel outside nested SVG viewport alpha = %d, want 0", got)
+	}
+}
+
+// Source: background_nested_svg_mask_background_alpha_filter_test.go
+func TestNestedSVGMaskFilterReadsBackgroundWithoutLeakingMaskSurface(t *testing.T) {
+	render := func(t *testing.T, filterMaskContent bool) *image.RGBA {
+		t.Helper()
+		maskFilter := ""
+		maskFilterRef := ""
+		if filterMaskContent {
+			maskFilter = `<filter id="mask-background-alpha">
+				<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+			</filter>`
+			maskFilterRef = `filter="url(#mask-background-alpha)"`
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="2">
+		<defs>
+			` + maskFilter + `
+			<mask id="nested-mask" mask-type="alpha" maskUnits="userSpaceOnUse"
+				x="0" y="0" width="2" height="2">
+				<rect x="0" y="0" width="2" height="2" fill="white" ` + maskFilterRef + `/>
+			</mask>
+			<filter id="ancestor-background-alpha">
+				<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+			</filter>
+		</defs>
+		<g enable-background="new">
+			<rect x="0" y="0" width="4" height="2" fill="red" opacity="0.5"/>
+			<svg x="0" y="0" width="2" height="2" overflow="hidden"
+				enable-background="new">
+				<rect x="0" y="0" width="2" height="2" fill="lime"
+					mask="url(#nested-mask)"/>
+			</svg>
+			<rect x="0" y="0" width="4" height="2" fill="blue"
+				filter="url(#ancestor-background-alpha)"/>
+		</g>
+		</svg>`
+
+		dst := image.NewRGBA(image.Rect(0, 0, 4, 2))
+		if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+			t.Fatalf("render nested SVG Mask BackgroundAlpha fixture (filterMaskContent=%t): %v", filterMaskContent, err)
+		}
+		return dst
+	}
+
+	withMaskFilter := render(t, true)
+	withoutMaskFilter := render(t, false)
+
+	// The Mask's own Filter reads the active BackgroundAlpha while rendering
+	// its offscreen content. Its intermediate white mask must not be
+	// published as a painted sibling or replace the ancestor backdrop.
+	// The changed mask coverage should affect only the nested SVG viewport;
+	// outside that viewport the ancestor still sees the original backdrop.
+	changedPixels := 0
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 2; x++ {
+			got := withMaskFilter.RGBAAt(x, y)
+			plain := withoutMaskFilter.RGBAAt(x, y)
+			if got == plain {
+				t.Errorf("pixel (%d,%d) with/without Mask-content BackgroundAlpha Filter is unchanged: %#v", x, y, got)
+			} else {
+				changedPixels++
+			}
+		}
+		for x := 2; x < 4; x++ {
+			got := withMaskFilter.RGBAAt(x, y)
+			plain := withoutMaskFilter.RGBAAt(x, y)
+			if got != plain {
+				t.Errorf("pixel (%d,%d) outside nested viewport changed: with Mask Filter %#v, without %#v", x, y, got, plain)
+			}
+			if got.A < 191 || got.A > 193 {
+				t.Errorf("pixel (%d,%d) outside nested viewport alpha = %d, want approximately 192 from original backdrop", x, y, got.A)
+			}
+		}
+	}
+	if changedPixels == 0 {
+		t.Fatal("Mask-content Filter did not affect the nested SVG contribution")
 	}
 }
