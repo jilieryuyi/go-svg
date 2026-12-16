@@ -3347,3 +3347,46 @@ func TestUseResourceTargetsDoNotContributeGeometryOrPaint(t *testing.T) {
 		}
 	}
 }
+
+
+func TestUseSymbolViewportGeometryMatchesNonUniformInstanceScale(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="24" viewBox="0 0 40 24">
+		<defs>
+			<symbol id="scaled-symbol" viewBox="0 0 10 10" preserveAspectRatio="none">
+				<rect x="1" y="2" width="3" height="4" fill="red"/>
+			</symbol>
+		</defs>
+		<use href="#scaled-symbol" x="5" y="6" width="20" height="10"/>
+	</svg>`)
+	root, err := parseSVG(strings.NewReader(string(src)))
+	if err != nil {
+		t.Fatalf("parseSVG() error = %v", err)
+	}
+	symbol := root.children[0].children[0]
+	ids := map[string]*svgNode{"scaled-symbol": symbol}
+	bounds, err := nodeGeometryBoundsForUseInstance(root.children[1], ids, make(map[string]bool), 40, 24, 16, 16)
+	if err != nil {
+		t.Fatalf("nodeGeometryBoundsForUseInstance() error = %v", err)
+	}
+	if !bounds.valid || bounds.minX != 7 || bounds.minY != 8 || bounds.maxX != 13 || bounds.maxY != 12 {
+		t.Fatalf("symbol instance bounds = %#v, want [7,8]-[13,12]", bounds)
+	}
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 40, 24
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for _, point := range [][2]int{{7, 8}, {12, 11}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.R < 200 || got.G > 30 || got.B > 30 || got.A < 240 {
+			t.Errorf("symbol instance pixel %v = %#v, want opaque red", point, got)
+		}
+	}
+	for _, point := range [][2]int{{6, 8}, {13, 11}, {7, 12}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("symbol instance exterior pixel %v = %#v, want transparent", point, got)
+		}
+	}
+}
