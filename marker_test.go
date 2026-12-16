@@ -7791,3 +7791,55 @@ func TestMarkerViewportPercentagesResolveAgainstNestedViewBox(t *testing.T) {
 		if got != want { t.Fatalf("nested SVG marker viewport percentages differ from active viewBox dimensions at (%d,%d): got %#v want %#v", x, y, got, want) }
 	} }
 }
+
+
+// L145 — marker viewport percentages also use a nested SVG viewport without a viewBox.
+func TestMarkerViewportPercentagesResolveAgainstNestedViewportWithoutViewBox(t *testing.T) {
+	render := func(width, height string) (image.Image, error) {
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="60">
+			<svg x="8" y="6" width="40" height="20">
+				<defs><marker id="nested-no-viewbox" markerUnits="userSpaceOnUse"
+					markerWidth="` + width + `" markerHeight="` + height + `"
+					viewBox="0 0 20 10" preserveAspectRatio="none" refX="0" refY="5" orient="0">
+					<rect width="20" height="10" fill="red"/>
+				</marker></defs>
+				<path transform="rotate(17 20 10) skewX(12)" d="M10 10 H25"
+					fill="none" stroke="none" marker-end="url(#nested-no-viewbox)"/>
+			</svg>
+		</svg>`)
+		return Render(src, Options{Width: 80, Height: 60})
+	}
+	percent, err := render("50%", "50%")
+	if err != nil { t.Fatalf("Render(nested viewport percentages): %v", err) }
+	absolute, err := render("20", "10")
+	if err != nil { t.Fatalf("Render(nested viewport absolute dimensions): %v", err) }
+	for y := 0; y < 60; y++ { for x := 0; x < 80; x++ {
+		got := color.NRGBAModel.Convert(percent.At(x, y)).(color.NRGBA)
+		want := color.NRGBAModel.Convert(absolute.At(x, y)).(color.NRGBA)
+		if got != want { t.Fatalf("nested SVG viewport percentages differ from equivalent absolute dimensions at (%d,%d): got %#v want %#v", x, y, got, want) }
+	} }
+}
+
+// L145 — em/rem marker reference coordinates resolve against marker and root font sizes.
+func TestMarkerReferenceFontRelativeCoordinatesMatchAbsoluteLengths(t *testing.T) {
+	render := func(refX, refY string) (image.Image, error) {
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="32" font-size="12px">
+			<defs><marker id="font-ref" markerUnits="userSpaceOnUse" markerWidth="20" markerHeight="12"
+				viewBox="0 0 20 12" preserveAspectRatio="none" font-size="10px"
+				refX="` + refX + `" refY="` + refY + `" orient="0">
+				<rect width="20" height="12" fill="red"/>
+			</marker></defs>
+			<path d="M4 16 H8" fill="none" stroke="none" marker-end="url(#font-ref)"/>
+		</svg>`)
+		return Render(src, Options{Width: 48, Height: 32})
+	}
+	fontRelative, err := render("2em", "1rem")
+	if err != nil { t.Fatalf("Render(font-relative marker refs): %v", err) }
+	absolute, err := render("20", "12")
+	if err != nil { t.Fatalf("Render(absolute marker refs): %v", err) }
+	for y := 0; y < 32; y++ { for x := 0; x < 48; x++ {
+		got := color.NRGBAModel.Convert(fontRelative.At(x, y)).(color.NRGBA)
+		want := color.NRGBAModel.Convert(absolute.At(x, y)).(color.NRGBA)
+		if got != want { t.Fatalf("font-relative marker refs differ from equivalent absolute lengths at (%d,%d): got %#v want %#v", x, y, got, want) }
+	} }
+}
