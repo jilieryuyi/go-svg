@@ -3526,3 +3526,12 @@ Added `TestSVGFilterMaskAndClipComposeAtRotatedNestedViewportBoundary`, composin
 This is one right-angle rotation fixture; it does not establish arbitrary-angle raster edge behavior, skew/non-uniform scaling, all mask coordinate-unit combinations, or direct-versus-`use` parity. Test source is committed but not executed. No production rendering code changed.
 
 Next: verify direct nested SVG versus equivalent `use`-instantiated content under the same effect stack, then expand mask region/content unit combinations and clipPath coordinate semantics.
+
+
+### L276 — direct versus `use` nested SVG effect parity (2026-12-16)
+
+Added `TestDirectAndUseNestedSVGFilterMaskClipRenderingParity`. The fixture renders the same nested SVG effect stack directly and through a symbol instantiated with `<use>`, then compares corresponding pixels across the complete nested viewport. The stack combines Filter output, a user-space Mask, and a user-space clipPath.
+
+This is a targeted parity fixture for a 1:1 symbol viewport mapping. It does not cover transformed `<use>`, non-uniform symbol scaling, `preserveAspectRatio` variants, or all mask/clip coordinate units. Test source is committed but not executed; no production behavior change is claimed.
+
+Next: extend parity to transformed `<use>` and alternate symbol/viewBox mappings, then broaden mask and clip coordinate-unit combinations.
