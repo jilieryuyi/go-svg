@@ -1771,25 +1771,18 @@ func stripCSSImportantDeclaration(raw string) (string, bool) {
 	end := len(value)
 	for end > 0 && isCSSSpace(value[end-1]) { end-- }
 
-	// CSS permits escapes in the important identifier (for example,
-	// !impor\74 ant). Search for an identifier token after a bang.
-	wordStart, bang := -1, -1
-	for candidate := 0; candidate < end; candidate++ {
-		if candidate > 0 && !isCSSSpace(value[candidate-1]) && value[candidate-1] != '!' { continue }
-		decoded, valid := decodeCSSPropertyName(value[candidate:end])
-		if !valid || lowerASCII(decoded) != "important" { continue }
-		bangEnd := candidate
-		for bangEnd > 0 && isCSSSpace(value[bangEnd-1]) { bangEnd-- }
-		if bangEnd > 0 && value[bangEnd-1] == '!' {
-			wordStart, bang = candidate, bangEnd-1
-			break
-		}
-	}
-	if wordStart < 0 { return value, false }
-
+	// The priority flag is a CSS identifier token, so escapes such as
+	// !impor\74 ant must be decoded before comparing it with "important".
+	bang := strings.LastIndex(value[:end], "!")
+	if bang < 0 { return value, false }
 	backslashes := 0
 	for i := bang - 1; i >= 0 && value[i] == '\\'; i-- { backslashes++ }
 	if backslashes%2 == 1 { return value, false }
+
+	wordStart := bang + 1
+	for wordStart < end && isCSSSpace(value[wordStart]) { wordStart++ }
+	decoded, valid := decodeCSSPropertyName(value[wordStart:end])
+	if !valid || lowerASCII(decoded) != "important" { return value, false }
 
 	var stack []byte
 	var quote byte
