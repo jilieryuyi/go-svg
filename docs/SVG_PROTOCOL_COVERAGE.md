@@ -2416,3 +2416,8 @@ Added tests for percent-decoded fragment IDs (including UTF-8), literal plus han
 ### L335 — `<use>` percent-encoded fragment integration (2026-12-16)
 
 Added an end-to-end `<use>` rendering test for percent-encoded punctuation and UTF-8 fragment IDs in the existing `use_test.go`. This complements helper-level fragment decoding cases. Runtime verification pending. A cross-element audit of empty `href` versus `xlink:href` fallback is still required.
+
+
+### L336 — href / xlink:href precedence audit (2026-12-16)
+
+Audited <use>, <image>, <feImage>, Gradient, and Pattern. Existing implementations consistently choose SVG2 href by attribute presence, with legacy xlink:href fallback only when href is absent. Corrected the <use> test that had encoded the opposite behavior for an explicitly empty href. Runtime verification pending.
