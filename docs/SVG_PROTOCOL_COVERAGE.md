@@ -4002,3 +4002,7 @@ Grouped tests now cover `fill`, `stroke`, `color` and marker-start/mid/end CSS-w
 ## Marker cascade layers — L662 (2026-12-17)
 
 Marker shorthand and marker-start/mid/end now use layer-aware cascade selection. `revert-layer` excludes the winning named or unlayered layer and recomputes, including shorthand candidates; unlayered rollback exposes named-layer declarations. `revert` currently resolves to inherited state as a documented partial implementation. Regression tests committed but not executed.
+
+## Marker custom-property substitution — L663 (2026-12-17)
+
+Computed marker-start/mid/end values now resolve CSS `var()` after cascade selection, including fallback scopes used for `<use>` instances. Invalid or cyclic substitutions use the inherited marker value. Unlayered `revert-layer` now excludes the complete unlayered bucket, including inline declarations and presentation hints. Regression tests committed but not executed.
