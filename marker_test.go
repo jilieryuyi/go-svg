@@ -2715,3 +2715,58 @@ func TestArcBetweenBezierSegmentsProducesVisibleMidMarker(t *testing.T) {
 		t.Fatalf("Bezier/arc/Bezier path produced only %d visible Marker-mid pixels", visible)
 	}
 }
+
+// L455 — smooth T/S commands retain reflected control-point tangents for Markers.
+func TestSmoothBezierMarkerRenderingMatchesExplicitControlPoints(t *testing.T) {
+	render := func(pathData string) []byte {
+		t.Helper()
+		src := []byte(fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="72" height="56" viewBox="0 0 72 56">
+			<defs>
+				<marker id="mid" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10"
+					viewBox="0 0 10 10" refX="5" refY="5" orient="auto">
+					<path d="M0 0 L10 5 L0 10 Z" fill="red"/>
+				</marker>
+			</defs>
+			<path d="%s" fill="none" stroke="none" marker-mid="url(#mid)"/>
+		</svg>`, pathData))
+		img, err := Render(src, Options{Width: 72, Height: 56})
+		if err != nil {
+			t.Fatalf("Render(path=%q): %v", pathData, err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+
+	tests := []struct {
+		name, shorthand, explicit string
+	}{
+		{
+			name: "T after quadratic",
+			shorthand: "M8 40 Q16 8 24 24 T40 24",
+			explicit: "M8 40 Q16 8 24 24 Q32 40 40 24",
+		},
+		{
+			name: "S after cubic",
+			shorthand: "M8 12 C16 40 24 40 32 24 S48 8 56 24",
+			explicit: "M8 12 C16 40 24 40 32 24 C40 8 48 8 56 24",
+		},
+		{
+			name: "T after arc",
+			shorthand: "M8 40 A16 10 25 0 1 32 24 T56 40",
+			explicit: "M8 40 A16 10 25 0 1 32 24 Q32 24 56 40",
+		},
+		{
+			name: "S after arc",
+			shorthand: "M8 12 A16 10 25 0 1 32 24 S48 8 56 24",
+			explicit: "M8 12 A16 10 25 0 1 32 24 C32 24 48 8 56 24",
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := render(tc.shorthand)
+			want := render(tc.explicit)
+			if !bytes.Equal(got, want) {
+				t.Fatalf("smooth Bezier shorthand changed Marker output compared with explicit control points")
+			}
+		})
+	}
+}
