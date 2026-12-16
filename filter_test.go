@@ -38300,3 +38300,45 @@ func TestSVGFilterRequiredPrimitiveInputRegionsClipsMergeFanInMatrix(t *testing.
 		}
 	}
 }
+
+
+// A Merge output can itself be consumed by another multi-input primitive.
+// The shared source must accumulate the direct Blend edge and the
+// MergeNode->Offset chain without losing either path.
+func TestSVGFilterRequiredPrimitiveInputRegionsUnionsNestedMergeAndBlendFanIn(t *testing.T) {
+	filterRegion := image.Rect(0, 0, 50, 40)
+	requested := image.Rect(20, 20, 24, 24)
+	filter := &svgNode{name: "filter", children: []*svgNode{
+		{name: "feFlood", attrs: map[string]string{"result": "shared"}},
+		{name: "feOffset", attrs: map[string]string{
+			"in": "shared", "dx": "3", "dy": "-2", "result": "shifted",
+		}},
+		{name: "feMerge", attrs: map[string]string{"result": "merged"}, children: []*svgNode{
+			{name: "feMergeNode", attrs: map[string]string{"in": "shifted"}},
+			{name: "feMergeNode", attrs: map[string]string{"in": "shared"}},
+		}},
+		{name: "feBlend", attrs: map[string]string{"in": "merged", "in2": "shared"}},
+	}}
+	regions := map[int]image.Rectangle{
+		0: filterRegion, 1: filterRegion, 2: filterRegion, 3: filterRegion,
+	}
+	got, ok, err := svgFilterRequiredPrimitiveInputRegionsWithSubregions(
+		filter, 3, requested, identity(), filterRegion, regions,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !ok {
+		t.Fatal("nested Merge and Blend fan-in should be analyzable")
+	}
+	if got[2] != requested {
+		t.Errorf("Merge output region = %v; want %v", got[2], requested)
+	}
+	if got[1] != requested {
+		t.Errorf("Offset output region = %v; want %v", got[1], requested)
+	}
+	wantShared := requested.Union(image.Rect(17, 22, 21, 26))
+	if got[0] != wantShared {
+		t.Errorf("shared producer region = %v; want union %v", got[0], wantShared)
+	}
+}
