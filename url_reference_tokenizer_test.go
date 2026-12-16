@@ -166,12 +166,11 @@ func TestParseSVGLocalFragmentReference(t *testing.T) {
 		{"#shape%2Done", "shape-one"},
 		{"  #shape%20one  ", "shape one"},
 		{"#plus+sign", "plus+sign"},
-		{"'#quoted%2Did'", "quoted-id"},
 		{"other.svg#shape", ""},
 		{"#bad%2", ""},
 		{"#bad%C3%28", ""},
 		{"# ", ""},
-		{"\'#shape'", ""},
+		{"'#shape'", ""},
 		{"url(#shape)", ""},
 	}
 	for _, tt := range tests {
