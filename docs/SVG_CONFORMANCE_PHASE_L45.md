@@ -307,3 +307,15 @@ Status: source and regression tests committed. Go formatting, focused/full test 
 ### Next increment L405
 
 Audit XML language and whitespace metadata as CSS selector inputs: `:lang()` inheritance from `xml:lang`, unqualified `lang` precedence, empty-value inheritance stops, case-insensitive language ranges, and namespace-qualified `[xml|lang]` selectors across nested SVG and foreign-namespace nodes. Keep tests in `color_test.go` and `xml_test.go` according to module ownership.
+
+## L405 — XML language inheritance and namespace boundaries (2026-12-16)
+
+Audited the existing `:lang()` path: language lookup walks the element-parent chain, checks the XML namespace `xml:lang` before the unqualified `lang` attribute on each element, and treats an explicitly empty value as an inheritance stop. Matching is ASCII case-insensitive and requires either an exact language tag or a hyphen-delimited subtag boundary. The parser retains per-element XML attributes in expanded-name form; no synthetic inherited attributes are written into child nodes.
+
+Added a grouped end-to-end regression to the existing `color_test.go` for language inheritance from SVG into a foreign-namespace wrapper and back into SVG descendants; same-element `xml:lang` precedence over `lang`; inherited language on a foreign-namespace element; empty `xml:lang` stopping both ancestor inheritance and fallback to same-element `lang`; and the `en` versus `eng` subtag-boundary distinction. It also checks a namespace-qualified `[xml|lang]` selector.
+
+Status: regression test committed. Formatting, focused/full Go tests, vet, and independent browser comparison remain unexecuted; behavior is not yet runtime-verified.
+
+### Next increment L406
+
+Audit effective `xml:space` processing rather than only XML attribute retention. Trace inherited `preserve` / `default` values through nested SVG and foreign-namespace containers, verify the scope reset behavior, and test text-node whitespace handling at rendering boundaries. Keep XML parsing assertions in `xml_test.go` and rendering/style assertions in the existing text-focused test module; do not create one-file-per-case tests.
