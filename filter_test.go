@@ -3556,7 +3556,7 @@ func TestSharedFilterKeepsSourceGraphicIsolatedPerElement(t *testing.T) {
 }
 
 
-func TestSVGFilterFeImagePresentEmptyHrefDoesNotUseXLinkFallback(t *testing.T) {
+func TestSVGFilterFeImagePresentEmptyHrefRejectsFallbackAtPrimitiveLevel(t *testing.T) {
 	target := &svgNode{name: "rect", attrs: map[string]string{"width": "4", "height": "4"}}
 	filter := &svgNode{name: "filter", children: []*svgNode{{
 		name: "feImage",
