@@ -16571,3 +16571,48 @@ func TestNestedDerivedPatternLocalChildrenAndStyleDoNotMutateTemplate(t *testing
 		t.Errorf("derived Pattern mutated its outer template: samples=%#v %#v %#v", img.RGBAAt(0, 19), img.RGBAAt(2, 19), img.RGBAAt(3, 19))
 	}
 }
+
+// L616: dependency discovery must inspect the effective local children of a
+// nested href-derived Pattern, including paint-server URLs after var() expansion.
+func TestNestedDerivedPatternLocalCustomPropertyDiscoversPatternDependency(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="16" viewBox="0 0 20 16">
+		<defs>
+			<pattern id="outer-template" patternUnits="userSpaceOnUse" width="4" height="4">
+				<rect width="4" height="4" fill="green"/>
+			</pattern>
+			<pattern id="inner-blue" patternUnits="userSpaceOnUse" width="2" height="2">
+				<rect width="1" height="2" fill="blue"/>
+			</pattern>
+		</defs>
+		<svg x="0" y="0" width="8" height="8" viewBox="0 0 8 8">
+			<defs>
+				<pattern id="nested-derived" href="#outer-template"
+					patternUnits="userSpaceOnUse" width="50%" height="100%"
+					style="--nested-paint: url(#inner-blue)">
+					<rect width="100%" height="100%" fill="var(--nested-paint)"/>
+				</pattern>
+			</defs>
+			<rect width="8" height="8" fill="url(#nested-derived)"/>
+		</svg>
+		<svg x="10" y="0" width="8" height="8" viewBox="0 0 8 8">
+			<rect width="8" height="8" fill="url(#nested-derived)"/>
+		</svg>
+		<rect x="0" y="10" width="20" height="6" fill="url(#outer-template)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 20, Height: 16})
+	if err != nil { t.Fatalf("render nested Pattern dependency through custom property: %v", err) }
+	blue := func(x, y int) bool {
+		got := img.RGBAAt(x, y)
+		return got.B >= 240 && got.R < 20 && got.G < 20 && got.A >= 240
+	}
+	green := func(x, y int) bool {
+		got := img.RGBAAt(x, y)
+		return got.G >= 100 && got.R < 20 && got.B < 20 && got.A >= 240
+	}
+	if !blue(0, 3) || !blue(10, 3) {
+		t.Errorf("nested derived child did not resolve its var()-provided Pattern dependency: %#v %#v", img.RGBAAt(0, 3), img.RGBAAt(10, 3))
+	}
+	if !green(0, 13) || !green(3, 13) {
+		t.Errorf("derived dependency/style mutated the outer template: %#v %#v", img.RGBAAt(0, 13), img.RGBAAt(3, 13))
+	}
+}
