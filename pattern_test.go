@@ -16193,7 +16193,7 @@ func buildNestedContextualPatternUseDepthSVG(patternCount int) []byte {
 			fmt.Fprintf(&source, `<pattern id="context-depth-%d" patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox" x="0" y="0" width="1" height="1"><use href="#context-depth-leaf"/></pattern>`, i)
 		}
 	}
-	source.WriteString(`<g id="context-depth-leaf"><rect width="1" height="1" fill="white"/></g></defs><rect width="1" height="1" fill="url(#context-depth-0)"/></svg>`)
+	source.WriteString(`<g id="context-depth-leaf"><rect width="1" height="1" fill="white"/></g><g id="context-depth-host"><rect width="1" height="1" fill="url(#context-depth-0)"/></g></defs><use href="#context-depth-host"/></svg>`)
 	return []byte(source.String())
 }
 
@@ -16204,11 +16204,12 @@ func TestContextualPatternUseReferenceDepthBoundary(t *testing.T) {
 	tests := []struct {
 		name         string
 		patternCount int
+		wantDepth    int
 		wantOpaque   bool
 	}{
-		{name: "one below", patternCount: maxSVGReferenceDepth - 2, wantOpaque: true},
-		{name: "exact limit", patternCount: maxSVGReferenceDepth - 1, wantOpaque: true},
-		{name: "one over", patternCount: maxSVGReferenceDepth, wantOpaque: false},
+		{name: "one below", patternCount: maxSVGReferenceDepth - 3, wantDepth: maxSVGReferenceDepth - 1, wantOpaque: true},
+		{name: "exact limit", patternCount: maxSVGReferenceDepth - 2, wantDepth: maxSVGReferenceDepth, wantOpaque: true},
+		{name: "one over", patternCount: maxSVGReferenceDepth - 1, wantDepth: maxSVGReferenceDepth + 1, wantOpaque: false},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -16220,11 +16221,71 @@ func TestContextualPatternUseReferenceDepthBoundary(t *testing.T) {
 			}
 			got := img.RGBAAt(0, 0)
 			if tc.wantOpaque && got.A < 240 {
-				t.Fatalf("mixed Pattern/<use> depth %d pixel = %#v, want opaque", tc.patternCount+1, got)
+				t.Fatalf("mixed outer-use/Pattern/inner-use depth %d pixel = %#v, want opaque", tc.wantDepth, got)
 			}
 			if !tc.wantOpaque && got.A != 0 {
-				t.Fatalf("mixed Pattern/<use> depth %d pixel = %#v, want fail-closed transparency", tc.patternCount+1, got)
+				t.Fatalf("mixed outer-use/Pattern/inner-use depth %d pixel = %#v, want fail-closed transparency", tc.wantDepth, got)
 			}
 		})
+	}
+}
+
+
+// L602: a rejected cross-context Pattern build must release the render-wide
+// scope counter and temporary tiles so the same parsed tree and budget can
+// render after the final inner reference is simplified.
+func TestContextualPatternReferenceDepthFailureAllowsSameBudgetRetry(t *testing.T) {
+	source := buildNestedContextualPatternUseDepthSVG(maxSVGReferenceDepth - 1)
+	root, err := parseSVG(bytes.NewReader(source))
+	if err != nil {
+		t.Fatalf("parseSVG() contextual Pattern fixture: %v", err)
+	}
+	budget := &temporarySurfaceBudget{}
+	dst := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
+		t.Fatalf("over-depth contextual Pattern render should fail closed without aborting document: %v", err)
+	}
+	if got := dst.RGBAAt(0, 0); got.A != 0 {
+		t.Fatalf("over-depth contextual Pattern output = %#v, want transparent", got)
+	}
+	if budget.activeReferenceScopes != 0 || budget.usedPixels != 0 ||
+		len(budget.maskStack) != 0 || len(budget.filterStack) != 0 || budget.patternContexts != nil {
+		t.Fatalf("failed contextual Pattern render leaked budget state: scopes=%d pixels=%d masks=%v filters=%v cache=%p",
+			budget.activeReferenceScopes, budget.usedPixels, budget.maskStack, budget.filterStack, budget.patternContexts)
+	}
+
+	var findNode func(*svgNode, string) *svgNode
+	findNode = func(node *svgNode, id string) *svgNode {
+		if node == nil {
+			return nil
+		}
+		if node.attrs["id"] == id {
+			return node
+		}
+		for _, child := range node.children {
+			if found := findNode(child, id); found != nil {
+				return found
+			}
+		}
+		return nil
+	}
+	lastPattern := findNode(root, fmt.Sprintf("context-depth-%d", maxSVGReferenceDepth-2))
+	if lastPattern == nil || len(lastPattern.children) != 1 {
+		t.Fatal("contextual Pattern fixture is missing its final nested <use>")
+	}
+	leaf := lastPattern.children[0]
+	leaf.name = "rect"
+	leaf.attrs = map[string]string{"width": "1", "height": "1", "fill": "white"}
+
+	if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
+		t.Fatalf("retry with the same parsed tree and render budget failed: %v", err)
+	}
+	if got := dst.RGBAAt(0, 0); got.A < 240 || got.R < 240 {
+		t.Fatalf("same-budget contextual Pattern retry output = %#v, want opaque white", got)
+	}
+	if budget.activeReferenceScopes != 0 || budget.usedPixels != 0 ||
+		len(budget.maskStack) != 0 || len(budget.filterStack) != 0 || budget.patternContexts != nil {
+		t.Fatalf("successful contextual Pattern retry left budget state: scopes=%d pixels=%d masks=%v filters=%v cache=%p",
+			budget.activeReferenceScopes, budget.usedPixels, budget.maskStack, budget.filterStack, budget.patternContexts)
 	}
 }
