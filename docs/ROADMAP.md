@@ -9122,3 +9122,14 @@ L637 added `TestUseSymbolViewportGeometryMatchesNonUniformInstanceScale` to `use
 ## 2026-12-17 — L638 plan: use reference stack cleanup and viewport edge cases
 
 L638 will test that a cyclic or depth-limited `<use>` instance does not poison a later sibling that references the same target at a shallower depth, and compare geometry/raster behavior under nested SVG transforms and symbol viewport clipping. Review `nodeGeometryBoundsForUseInstance` and `renderNode` for consistent reference-stack entry/exit and target filtering. Keep additions in `use_test.go`; do not create new test files. Execute targeted Go tests and formatting if a supported repository execution path becomes available; otherwise keep verification explicitly marked unexecuted.
+
+
+## 2026-12-17 — L638 cycle unwinding across sibling use instances
+
+L638 added `TestUseCycleUnwindsBeforeSiblingInstances` to the existing `use_test.go`. The referenced group contains visible rectangle geometry plus a recursive `<use>` back to itself. Two sibling instances must each retain the rectangle's geometry and render independently. The test calls `nodeGeometryBoundsForUseInstance` repeatedly with the same `useStack`, verifies the expected translated bounds for each sibling, and asserts the stack is empty after each call; it then checks both rendered instances and transparent gaps. This directly exercises deferred reference-stack cleanup after a cycle is encountered.
+
+**Status: Test added — not executed.** No Go tests, gofmt, vet, or external renderer comparison have been run. L638 remains open for depth-limit unwinding and nested transform geometry parity.
+
+## 2026-12-17 — L639 plan: depth-limit cleanup and transformed nested-use parity
+
+L639 will exercise an error path where a nested `<use>` chain reaches the shared reference-depth limit after one or more stack entries have been acquired, then verify the stack and budget accounting are restored for a subsequent sibling/shallow request. Add a transformed nested-use geometry/raster parity case with non-commuting transforms where practical. Audit the difference between `nodeGeometryBounds` and `nodeGeometryBoundsWithViewport` so percentage geometry and symbol/svg viewport behavior are not silently bypassed. Keep tests in existing `use_test.go` and `reference_test.go`; do not add new test files. Report execution status honestly and continue deferring CI runner failures as requested.
