@@ -4368,7 +4368,11 @@ func TestRenderMarkerOverflowDefaultsToHiddenUnderAffineTransforms(t *testing.T)
 	defaultOverflow := render(t, "")
 	hiddenOverflow := render(t, "hidden")
 	visibleOverflow := render(t, "visible")
+	autoOverflow := render(t, "auto")
+	scrollOverflow := render(t, "scroll")
 	assertMarkerImagesEqual(t, defaultOverflow, hiddenOverflow, "omitted marker overflow versus explicit hidden")
+	assertMarkerImagesEqual(t, autoOverflow, visibleOverflow, "explicit auto overflow versus visible")
+	assertMarkerImagesEqual(t, scrollOverflow, hiddenOverflow, "explicit scroll overflow versus hidden")
 
 	countRed := func(img image.Image) int {
 		count := 0
