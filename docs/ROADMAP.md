@@ -5636,3 +5636,10 @@ Added `url_reference_gradient_render_test.go` and `url_reference_pattern_render_
 The initial integration slice now exercises Marker, ClipPath, Mask, Filter, Gradient, and Pattern. This is source-level regression coverage only: no Go test execution or independent renderer comparison is claimed.
 
 Next: extend render-level cases to SVG 2 paint fallback when a paint server is unresolved; cover malformed URL functions and invalid/wrong resource targets at each reference-bearing property; audit percent-encoded fragment identifiers separately from CSS escapes; then continue the L267 Filter dependency work and the normative SVG 1.1/SVG 2 coverage matrix.
+
+
+### SVG 2 paint fallback — public rendering coverage
+
+Added `url_reference_paint_fallback_render_test.go`. The test checks visible fallback output for missing local and unsupported external paint servers, plus a quoted/case-insensitive URL with a green fallback. This complements the parser-level fallback cases and the Gradient/Pattern URL integration fixtures.
+
+The implementation intentionally does not fetch external documents; an explicit fallback is used when the referenced paint server cannot be resolved. These tests are committed but not executed. Next: cover fallback token grammar boundaries (including `none`, malformed trailing paint, and CSS-wide keywords where applicable), then expand malformed and wrong-target reference tests for all resource-bearing attributes.
