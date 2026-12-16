@@ -4423,17 +4423,27 @@ func nodeGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string
 	// hidden geometry must not enlarge objectBoundingBox clip calculations.
 	if strings.EqualFold(nodeProperty(n, "display"), "none") { return b, nil }
 	switch n.name {
-	case "rect","image":
-		x,y,w,h:=number(svgGeometryProperty(n, "x"),0),number(svgGeometryProperty(n, "y"),0),number(svgGeometryProperty(n, "width"),0),number(svgGeometryProperty(n, "height"),0)
-		if w<0||h<0{return b,errors.New("negative rectangle dimensions")}
-		b.addPoint(x,y);b.addPoint(x+w,y+h)
+	case "rect", "image":
+		viewportWidth, viewportHeight := 0.0, 0.0
+		if budget != nil {
+			viewportWidth, viewportHeight = budget.viewportWidth, budget.viewportHeight
+		}
+		x := svgViewportLength(svgGeometryProperty(n, "x"), 0, viewportWidth, 16, 16)
+		y := svgViewportLength(svgGeometryProperty(n, "y"), 0, viewportHeight, 16, 16)
+		w := svgViewportLength(svgGeometryProperty(n, "width"), 0, viewportWidth, 16, 16)
+		h := svgViewportLength(svgGeometryProperty(n, "height"), 0, viewportHeight, 16, 16)
+		if w < 0 || h < 0 { return b, errors.New("negative rectangle dimensions") }
+		if w > 0 && h > 0 {
+			b.addPoint(x, y)
+			b.addPoint(x+w, y+h)
+		}
 	case "circle", "ellipse":
 		viewportWidth, viewportHeight := 0.0, 0.0
 		if budget != nil {
 			viewportWidth, viewportHeight = budget.viewportWidth, budget.viewportHeight
 		}
-		cx := number(svgGeometryProperty(n, "cx"), 0)
-		cy := number(svgGeometryProperty(n, "cy"), 0)
+		cx := svgViewportLength(svgGeometryProperty(n, "cx"), 0, viewportWidth, 16, 16)
+		cy := svgViewportLength(svgGeometryProperty(n, "cy"), 0, viewportHeight, 16, 16)
 		rx, ry := 0.0, 0.0
 		if n.name == "circle" {
 			r := svgCircleRadius(svgGeometryProperty(n, "r"), viewportWidth, viewportHeight, 16, 16)
@@ -4446,8 +4456,16 @@ func nodeGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string
 			b.addPoint(cx+rx, cy+ry)
 		}
 	case "line":
-		b.addPoint(number(svgGeometryProperty(n, "x1"), 0), number(svgGeometryProperty(n, "y1"), 0))
-		b.addPoint(number(svgGeometryProperty(n, "x2"), 0), number(svgGeometryProperty(n, "y2"), 0))
+		viewportWidth, viewportHeight := 0.0, 0.0
+		if budget != nil {
+			viewportWidth, viewportHeight = budget.viewportWidth, budget.viewportHeight
+		}
+		x1 := svgViewportLength(svgGeometryProperty(n, "x1"), 0, viewportWidth, 16, 16)
+		y1 := svgViewportLength(svgGeometryProperty(n, "y1"), 0, viewportHeight, 16, 16)
+		x2 := svgViewportLength(svgGeometryProperty(n, "x2"), 0, viewportWidth, 16, 16)
+		y2 := svgViewportLength(svgGeometryProperty(n, "y2"), 0, viewportHeight, 16, 16)
+		b.addPoint(x1, y1)
+		b.addPoint(x2, y2)
 	case "polygon","polyline":
 		for _,p:=range parseFloatPoints(n.attrs["points"]){b.addPoint(p.x,p.y)}
 	case "path":
