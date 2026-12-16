@@ -2617,3 +2617,35 @@ func TestSVGArcCompactFlagTokenization(t *testing.T) {
 		})
 	}
 }
+
+
+// L416 — SVG 1.1/2 elliptical-arc radii with a negative sign are interpreted
+// by magnitude, not rejected. Verify both parsed geometry and rendered output.
+func TestSVGArcNegativeRadiiUseAbsoluteValues(t *testing.T) {
+	for _, tc := range []struct {
+		name, negative, positive string
+	}{
+		{name: "negative rx", negative: "M2 3 A-10 8 35 0 1 12 13", positive: "M2 3 A10 8 35 0 1 12 13"},
+		{name: "negative ry", negative: "M2 3 A10 -8 35 1 0 12 13", positive: "M2 3 A10 8 35 1 0 12 13"},
+		{name: "both radii negative", negative: "M2 3 A-10 -8 35 1 1 12 13", positive: "M2 3 A10 8 35 1 1 12 13"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := parsePath(tc.negative)
+			if err != nil { t.Fatalf("parse negative radii: %v", err) }
+			want, err := parsePath(tc.positive)
+			if err != nil { t.Fatalf("parse positive radii: %v", err) }
+			if !reflect.DeepEqual(got, want) {
+				t.Fatalf("negative radii geometry = %#v, want absolute-value geometry %#v", got, want)
+			}
+			negativeSVG := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><path d="` + tc.negative + `" fill="none" stroke="red" stroke-width="1"/></svg>`)
+			positiveSVG := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><path d="` + tc.positive + `" fill="none" stroke="red" stroke-width="1"/></svg>`)
+			negativeImage, err := Render(negativeSVG, Options{Width: 24, Height: 24})
+			if err != nil { t.Fatalf("Render(negative radii): %v", err) }
+			positiveImage, err := Render(positiveSVG, Options{Width: 24, Height: 24})
+			if err != nil { t.Fatalf("Render(positive radii): %v", err) }
+			if !reflect.DeepEqual(negativeImage.Pix, positiveImage.Pix) {
+				t.Fatal("negative arc radii must render identically to their absolute values")
+			}
+		})
+	}
+}
