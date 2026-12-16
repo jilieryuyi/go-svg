@@ -244,3 +244,21 @@ L43 remains open; no completion claim is made.
 5. Build a clause-to-test evidence table for SVG 2 symbol/use viewport sizing, clipping, and percentage resolution; run focused/full tests and vet when Go execution is available.
 
 L43 remains open.
+
+
+### L528 — Physical CSS lengths for use viewports (2026-12-16)
+
+- Updated nestedSVGLength to use the shared SVG number/length parser for non-percentage values, enabling its existing absolute-unit conversions for px, in, cm, mm, q, pt, and pc in nested SVG and use viewport dimensions/coordinates.
+- Added TestUseSymbolPhysicalLengthViewportDimensionParity in use_test.go. It compares six physical-unit spellings against an equivalent px viewport pixel-for-pixel.
+- em/ex/rem are not included: they require element computed-font context and are not safely resolvable by the current context-free nestedSVGLength helper. They remain explicit follow-up work.
+- Test source is authored; Go execution and independent browser/reference-renderer validation remain pending.
+
+## Next implementation plan — L529
+
+1. Introduce computed-font-aware SVG length resolution for em/ex/rem without changing percentage reference semantics.
+2. Test rotation-only and skew-only percentage viewport cases separately, alongside the combined transform regression.
+3. Verify stylesheet-computed symbol overflow and presentation-attribute cascade for use instances.
+4. Add deterministic tests for non-finite, negative, and extreme viewport dimensions and allocation bounds.
+5. Build a clause-to-test evidence table for SVG 2 symbol/use viewport sizing, clipping, and percentage resolution; run focused/full tests and vet when Go execution is available.
+
+L43 remains open.
