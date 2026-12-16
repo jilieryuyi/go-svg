@@ -4857,3 +4857,10 @@ L511 implementation update: marker shorthand and longhands now share a unified c
 ## L512 — Marker viewport and reference-instance edge cases
 
 Audit marker viewport overflow defaults, viewBox/preserveAspectRatio, refX/refY coordinate units, and invalid viewport dimensions. Verify context/inherited properties and nested `<use>` cycles. Extend `marker_test.go` only. Run focused/full tests and compare with a browser/reference renderer before marking conformance verified. Status: planned.
+
+
+L512 implementation update: reviewed existing viewport behavior and test coverage for viewBox, preserveAspectRatio, clipping, overflow, percentages, affine transforms, and marker descendant filter/mask/clip composition. Fixed absolute CSS length conversion in `markerReferenceCoordinate` for px/in/cm/mm/pt/pc and extended the consolidated reference-coordinate test table. `em`/`ex` remain pending a computed font-size model. Runtime tests have not been executed.
+
+## L513 — Marker computed lengths and inherited context
+
+Resolve font-relative refX/refY units and CSS-wide values through computed style; audit marker dimension/unit invalid values and nested context-fill/context-stroke/currentColor propagation. Keep tests in `marker_test.go`; verify with focused/full Go tests and a browser/reference renderer.
