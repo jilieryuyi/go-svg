@@ -3373,14 +3373,73 @@ func svgGeometryPresentationAttributeApplies(n *svgNode, key string) bool {
 	return false
 }
 
+// svgPresentationAttributeApplies implements the SVG 2 §6.6 XML
+// presentation-attribute whitelist. It deliberately does not decide whether
+// a CSS declaration is valid: stylesheet and style-attribute declarations
+// continue through the normal CSS cascade independently.
+func svgPresentationAttributeApplies(n *svgNode, key string) bool {
+	if n == nil || n.namespaceURI != "http://www.w3.org/2000/svg" {
+		return false
+	}
+	if svgGeometryPresentationAttributeApplies(n, key) {
+		return true
+	}
+	switch key {
+	case "rx", "ry":
+		return n.name == "rect" || n.name == "ellipse"
+	case "d":
+		return n.name == "path"
+	case "fill":
+		switch n.name {
+		case "animate", "animateColor", "animateMotion", "animateTransform", "set":
+			return false // These elements use fill as an animation timing attribute.
+		}
+		return true
+	case "transform":
+		return n.name != "pattern" && n.name != "linearGradient" && n.name != "radialGradient"
+	case "patterntransform":
+		return n.name == "pattern"
+	case "gradienttransform":
+		return n.name == "linearGradient" || n.name == "radialGradient"
+	}
+	switch key {
+	case "alignment-baseline", "baseline-shift", "clip-path", "clip-rule",
+		"color", "color-interpolation", "color-interpolation-filters", "cursor",
+		"direction", "display", "dominant-baseline", "fill-opacity", "fill-rule",
+		"filter", "flood-color", "flood-opacity", "font-family", "font-size",
+		"font-size-adjust", "font-stretch", "font-style", "font-variant",
+		"font-weight", "glyph-orientation-vertical", "image-rendering",
+		"letter-spacing", "lighting-color", "marker-end", "marker-mid",
+		"marker-start", "mask", "mask-type", "opacity", "overflow",
+		"paint-order", "pointer-events", "shape-rendering", "stop-color",
+		"stop-opacity", "stroke", "stroke-dasharray", "stroke-dashoffset",
+		"stroke-linecap", "stroke-linejoin", "stroke-miterlimit",
+		"stroke-opacity", "stroke-width", "text-anchor", "text-decoration",
+		"text-overflow", "text-rendering", "transform-origin", "unicode-bidi",
+		"vector-effect", "visibility", "white-space", "word-spacing",
+		"writing-mode":
+		return true
+	}
+	return false
+}
+
 func styleProperty(n *svgNode,key string)(string,bool){
  key=strings.ToLower(key)
  value,found:=n.attrs[key]
- // A same-named XML attribute is not automatically a CSS presentation
- // attribute. In particular, geometry attributes are only presentational
- // hints on the SVG 2-defined element types and in the SVG namespace.
- if key == "cx" || key == "cy" || key == "r" || key == "x" || key == "y" || key == "width" || key == "height" {
-  if !svgGeometryPresentationAttributeApplies(n, key) { value,found = "",false }
+ // A same-named XML attribute is a presentation hint only when SVG 2 §6.6
+ // explicitly maps it. Preserve two separately parsed SVG 1.1 compatibility
+ // attributes used by this renderer; they are not part of the SVG 2 whitelist.
+ if found && key != "enable-background" && key != "preserveaspectratio" &&
+	!svgPresentationAttributeApplies(n, key) {
+	value,found = "",false
+ }
+ // Presentation attributes are parsed as CSS values, not declarations.
+ // An !important token therefore makes the attribute value invalid; it must
+ // not promote the attribute above author stylesheet declarations.
+ if found {
+	if _, important := stripCSSImportantDeclaration(value); important {
+		value = ""
+	}
  }
  sheet,sheetOK,sheetImportant,_,_,_,_,_:=stylesheetProperty(n,key)
  inlineValue,inlineOK,inlineImportant:=cssDeclarationValue(n.attrs["style"],key)
