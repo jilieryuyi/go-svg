@@ -5251,3 +5251,12 @@ L582 follow-up — chained Gaussian Blur to DisplacementMap dependencies (2026-1
 - Preserve conservative full-region fallback for unsupported dependency geometry; do not enable allocation cropping.
 
 Status: regression source committed on `main`. Go execution, `go vet ./...`, repository-wide declaration audit, and independent renderer comparison remain pending.
+
+## L589 — Multi-input secondary-reference fallback semantics (2026-12-16)
+
+- Audit the secondary `in2` edge for `feBlend`, `feComposite`, and `feDisplacementMap` against the dependency planner's execution-order fallback rules.
+- Verify a first-primitive forward secondary reference resolves to SourceGraphic, while a later unresolved secondary reference resolves to CURRENT even when the primary input names a different earlier producer.
+- Keep all cases in the existing `filter_test.go`; no per-primitive test files.
+- Retain conservative fallback and do not enable allocation cropping.
+
+Status: grouped regression source committed on `main`; runtime and independent renderer validation remain pending.
