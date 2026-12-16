@@ -3527,3 +3527,10 @@ Status: **Test fixture corrected — unverified**. No production change was made
 Added TestArcMarkerTangentsRemainStableNearSemicircleAcrossScales to marker_test.go. It compares analytic endpoint tangents against independent rotated-ellipse derivatives for arcs just below and above 180 degrees, in both sweep directions, at scales 1e-150, 1, and 1e150. Assertions use normalized cross/dot products so they compare direction rather than absolute derivative magnitude.
 
 Status: **Implemented — unverified**. No production change was made. Tests, formatting, vet, and independent renderer comparison have not been run.
+
+
+## Highly eccentric elliptical arc marker tangents — L495
+
+Added TestArcMarkerTangentsRemainStableForHighlyEccentricEllipses to marker_test.go. It checks endpoint direction for wide and tall ellipses with a 1e12 major/minor radius ratio, rotated orientations, and endpoints close to ellipse extrema. The expected directions are computed independently from the ellipse parameterization.
+
+Status: **Implemented — unverified**. No production code change was made. Formatting, Go tests, vet, and independent renderer comparison remain outstanding.
