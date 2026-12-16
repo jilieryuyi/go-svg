@@ -1847,3 +1847,69 @@ func TestRotatedEllipticalArcMarkerTangentsRespectArcParameters(t *testing.T) {
 	}
 }
 
+// L437 — compare analytic arc tangents with derivatives from independently
+// parameterized ellipse points, and cover SVG's automatic radii correction.
+func TestArcMarkerTangentsMatchParameterizedEllipseDerivatives(t *testing.T) {
+	ellipsePoint := func(cx, cy, rx, ry, rotation, theta float64) pathPoint {
+		phi, theta := rotation*math.Pi/180, theta*math.Pi/180
+		x, y := rx*math.Cos(theta), ry*math.Sin(theta)
+		return pathPoint{
+			x: cx + math.Cos(phi)*x - math.Sin(phi)*y,
+			y: cy + math.Sin(phi)*x + math.Cos(phi)*y,
+		}
+	}
+	ellipseTangent := func(rx, ry, rotation, theta float64, sweep bool) pathPoint {
+		phi, theta := rotation*math.Pi/180, theta*math.Pi/180
+		x, y := -rx*math.Sin(theta), ry*math.Cos(theta)
+		sign := 1.0
+		if !sweep { sign = -1 }
+		return pathPoint{
+			x: sign*(math.Cos(phi)*x-math.Sin(phi)*y),
+			y: sign*(math.Sin(phi)*x+math.Cos(phi)*y),
+		}
+	}
+	assertSameDirection := func(t *testing.T, label string, got, want pathPoint) {
+		t.Helper()
+		cross := got.x*want.y-got.y*want.x
+		dot := got.x*want.x+got.y*want.y
+		if math.Abs(cross) > 1e-8*math.Hypot(got.x,got.y)*math.Hypot(want.x,want.y) || dot <= 0 {
+			t.Errorf("%s tangent %#v does not match independent derivative %#v",label,got,want)
+		}
+	}
+	tests := []struct {
+		name string
+		startAngle, endAngle float64
+		largeArc, sweep bool
+	}{
+		{name:"rotated small arc",startAngle:20,endAngle:100,sweep:true},
+		{name:"rotated large arc",startAngle:20,endAngle:250,largeArc:true,sweep:true},
+		{name:"rotated reverse small arc",startAngle:100,endAngle:20,sweep:false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name,func(t *testing.T) {
+			const cx,cy,rx,ry,rotation = 3.0,-4.0,12.0,5.0,30.0
+			start:=ellipsePoint(cx,cy,rx,ry,rotation,tc.startAngle)
+			end:=ellipsePoint(cx,cy,rx,ry,rotation,tc.endAngle)
+			out,in:=arcEndpointTangents(start,end,rx,ry,rotation,tc.largeArc,tc.sweep)
+			assertSameDirection(t,"start",out,ellipseTangent(rx,ry,rotation,tc.startAngle,tc.sweep))
+			assertSameDirection(t,"end",in,ellipseTangent(rx,ry,rotation,tc.endAngle,tc.sweep))
+		})
+	}
+}
+
+func TestArcMarkerTangentsAfterAutomaticRadiiCorrection(t *testing.T) {
+	// The endpoint chord is twice rx, so SVG must scale both radii by two.
+	// The corrected ellipse is centered at the chord midpoint.
+	out,in:=arcEndpointTangents(pathPoint{-10,0},pathPoint{10,0},5,3,0,false,true)
+	assertDirection:=func(label string,got,want pathPoint) {
+		t.Helper()
+		cross:=got.x*want.y-got.y*want.x
+		dot:=got.x*want.x+got.y*want.y
+		if math.Abs(cross)>1e-8 || dot<=0 {
+			t.Errorf("%s corrected-radius tangent = %#v, want direction %#v",label,got,want)
+		}
+	}
+	assertDirection("start",out,pathPoint{0,-1})
+	assertDirection("end",in,pathPoint{0,1})
+}
+
