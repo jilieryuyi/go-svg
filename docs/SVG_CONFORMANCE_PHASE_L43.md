@@ -121,3 +121,10 @@ After L43, continue the S0 clause inventory and close the existing unverified ac
 - `TestMarkerNestedUseTransformsPreserveHostContextStroke` checks host-specific red/blue `context-stroke` through nested translated/scaled `<use>` instances in Marker content.
 - `TestMarkerNestedUseErrorRestoresReferenceStacksAndSurface` exercises an invalid descendant transform reached through a Marker child `<use>`, asserting the shared reference stack and temporary surface budget are restored.
 - These are static regression additions; runtime/pixel validation remains pending.
+
+
+#### L520 follow-up — Pattern context and reference-stack assertion precision
+
+- `TestMarkerNestedUseContextFillPreservesHostPattern` verifies red/blue host Pattern paints remain distinct through a two-level nested `<use>` chain inside Marker content.
+- Corrected `TestMarkerNestedUseErrorRestoresReferenceStacksAndSurface` to inspect the actual shared use-reference stack (which tracks both Marker and `<use>` references) and the separate clip stack. The assertions now reflect the renderer's parameter semantics rather than treating Marker references as a separate stack.
+- Runtime and pixel verification remain pending.
