@@ -3395,6 +3395,7 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 		}
 	}
 	if v, ok := property("fill"); ok {
+		if resolved, valid := resolveCSSCustomProperties(n, v, 0); valid { v = resolved } else { v = "unset" }
 		switch {
 		case strings.EqualFold(v, "context-fill"):
 			s.fill, s.fillRef = parent.contextFill, parent.contextFillRef
@@ -3420,6 +3421,7 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 		}
 	}
 	if v, ok := property("stroke"); ok {
+		if resolved, valid := resolveCSSCustomProperties(n, v, 0); valid { v = resolved } else { v = "unset" }
 		switch {
 		case strings.EqualFold(v, "context-fill"):
 			s.stroke, s.strokeRef = parent.contextFill, parent.contextFillRef
