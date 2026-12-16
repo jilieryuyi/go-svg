@@ -3087,3 +3087,8 @@ Refined marker overflow resolution to filter invalid declaration values before c
 ### L553 — Basic CSS cascade layers
 
 The stylesheet rule model now retains named top-level cascade-layer identity and first-declaration order. Marker overflow resolution observes normal and important layer precedence, including unlayered normal declarations. Added four raster cases to the existing `marker_test.go`. This is a deliberately limited first increment: nested/anonymous layers, conditional rules, imports, and `revert-layer` are not implemented yet. Go execution and independent renderer comparison pending.
+
+
+### L554 — Marker overflow `revert-layer`
+
+Marker overflow now recognizes `revert-layer` and re-runs its candidate cascade after rolling back the winning stylesheet layer. Inline style rollback is handled separately so author stylesheet declarations remain eligible. Four raster regressions cover normal, important, no-lower-layer, and inline cases. This does not yet constitute full CSS Cascade Level 5 support; nested/anonymous layers and important inline corner cases remain open. Go execution and independent renderer comparison pending.
