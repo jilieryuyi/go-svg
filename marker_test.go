@@ -3825,3 +3825,19 @@ func TestRenderMarkerAutoAtClosedSubpathSeamMatchesBisector(t *testing.T) {
 	explicit := renderAsymmetricMarkerOrientationFixture(t, path, "marker-start", "76.71747441146101deg")
 	assertMarkerImagesEqual(t, auto, explicit, "auto orientation at closed-subpath seam")
 }
+
+
+// L487 — degenerate path vertices retain a deterministic marker orientation.
+func TestRenderMarkerAutoRepeatedVertexInheritsNonZeroTangent(t *testing.T) {
+	path := "M8 12 L8 12 L20 12"
+	auto := renderAsymmetricMarkerOrientationFixture(t, path, "marker-mid", "auto")
+	explicit := renderAsymmetricMarkerOrientationFixture(t, path, "marker-mid", "0deg")
+	assertMarkerImagesEqual(t, auto, explicit, "auto at repeated vertex inherits eastward non-zero tangent")
+}
+
+func TestRenderMarkerAutoAllZeroLengthPathMatchesZeroAngle(t *testing.T) {
+	path := "M12 12 L12 12 L12 12"
+	auto := renderAsymmetricMarkerOrientationFixture(t, path, "marker-start", "auto")
+	explicit := renderAsymmetricMarkerOrientationFixture(t, path, "marker-start", "0deg")
+	assertMarkerImagesEqual(t, auto, explicit, "auto orientation on an all-zero-length path")
+}
