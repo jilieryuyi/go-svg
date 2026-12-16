@@ -392,7 +392,7 @@ func TestConditionalProcessingAppliesToUseReferencedElement(t *testing.T) {
 func TestValidLanguageTagBCP47Syntax(t *testing.T) {
 	valid := []string{"en", "en-US", "zh-Hans-CN", "sr-Latn-RS", "de-CH-1901", "sl-rozaj-biske", "en-a-foo", "en-x-private", "x-private", "i-klingon", "sgn-BE-FR", "und", "abcd", "abcdefgh"}
 	for _, tag := range valid { if !validLanguageTag(tag) { t.Errorf("validLanguageTag(%q) = false, want true", tag) } }
-	invalid := []string{"", "en_US", "en--US", "e", "abcdefghi-j", "en-a", "en-a-foo-a-bar", "en-1901-1901", "x", "en-ä", "en-123456789"}
+	invalid := []string{"", "en_US", "en--US", "e", "abcdefghi-j", "en-a", "en-a-foo-a-bar", "en-1901-1901", "x", "en-ä", "Kn", "en-123456789"}
 	for _, tag := range invalid { if validLanguageTag(tag) { t.Errorf("validLanguageTag(%q) = true, want false", tag) } }
 }
 
