@@ -3645,3 +3645,12 @@ Added `TestUsePercentagePositionWithNonZeroNestedViewBoxOrigin`. The nested SVG 
 The regression fixture is committed but not executed. Transformed ancestor/viewports, clipping interactions, and CSS geometry-property cascade remain open.
 
 Next: test percentage use positions with translate/rotate transforms on the nested SVG and an ancestor group.
+
+
+### L289 — transformed nested viewport and percentage use coordinates (2026-12-16)
+
+Added `TestUsePercentagePositionComposesWithNestedSVGTransform`. The fixture combines a nested SVG `viewBox="10 20 16 8"`, use x=75%/y=275%, `transform="translate(2 1)"` on the nested SVG, and `translate(1 0)` on an ancestor group. Assertions check the resulting red region and transparent exterior points.
+
+The fixture is committed but not executed. Rotation/skew transforms, viewport clipping edges, and CSS geometry-property cascade remain open.
+
+Next: add rotate/skew transform combinations and boundary clipping assertions before testing ordinary referenced SVG width/height behavior.
