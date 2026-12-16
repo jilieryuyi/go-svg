@@ -7405,3 +7405,15 @@ Keep bounds regressions in geometry_bounds_test.go; do not create a new test fil
 - Inspect floatBounds.usable and its callers. Make the smallest production change only if a finite-coordinate range with overflowing extent is currently accepted as usable.
 
 Status: reproduced a bounds usability gap: floatBounds.finite validated each endpoint but floatBounds.usable accepted a finite-coordinate rectangle whose width or height overflowed to infinity. Updated engine.go so usable additionally requires finite width and height. Added two cases to the existing geometry_bounds_test.go: opposite-MaxFloat64 endpoints remain valid finite coordinates but are not usable layout bounds, and cubic extrema with extreme finite controls remain finite and are likewise not usable when their span is unrepresentable. Changes are committed; tests have not been executed in this workflow. Next: inspect callers of usable and width/height to ensure rejected bounds consistently trigger safe fallback/error handling, then extend Path+Marker extreme-coordinate interaction coverage.
+
+
+## 2026-12-16 — L475 Marker orientation finite-arithmetic safety
+
+Keep Marker regressions in marker_test.go.
+
+- Audit fallback tangent construction when incoming/outgoing vectors are absent and points use opposite extreme finite coordinates.
+- Ensure SVG angle unit conversion cannot return NaN or infinity after parsing a finite numeric value (notably very large rad/turn values).
+- Add direct markerOrientation and parseMarkerAngle boundary tests; preserve existing normal-angle behavior.
+- Change production code only for reproducible non-finite orientation results.
+
+Status: planned. Inspection found two arithmetic edges: subtracting opposite finite point coordinates can overflow while deriving fallback tangents, and finite rad/turn values can overflow during conversion to degrees. Tests have not been executed in this workflow.
