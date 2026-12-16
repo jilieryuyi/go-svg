@@ -6668,3 +6668,10 @@ Replace gradient-only precision resolution with a shared computed-color represen
 ## Phase L58 — stylesheet-backed computed color cascade (planned 2026-12-16)
 
 Integrate SVG `<style>` stylesheet declarations into computed color resolution for `color`, `stop-color`, and custom properties. Implement the applicable selector subset with specificity, source order, and `!important` precedence consistent with existing inline/presentation-attribute handling. Ensure custom properties inherit with case-sensitive names and resolve after cascade selection, including nested `var()` fallback and invalid/cyclic computed values. Carry float64 color values through stylesheet-derived currentColor and stop-color. Add grouped regressions in gradient_test.go and shared CSS tests in the existing CSS test module; do not create one-file-per-case tests. Validate parsing, cascade precedence, inherited values, and paint output.
+
+
+## 2026-12-16 — SVG CSS selector increment L388
+
+The stylesheet matcher now includes the :lang() pseudo-class with inherited XML/HTML language attributes and bounded language-range matching. Regression cases are grouped in color_test.go. The implementation remains unverified at runtime; CI runner failures are not treated as passing validation.
+
+Next: continue CSS selector edge coverage (directionality only where derivable from computed SVG values), harden selector tokenization and nested-function limits, then proceed to namespace-aware selector semantics and broader stylesheet grammar.
