@@ -3355,7 +3355,17 @@ func cssCustomPropertyValue(n *svgNode, name string) (string, bool) {
   }
   inlineOrder++
  }
- if best.found { return best.value, true }
+ if best.found {
+  switch strings.ToLower(strings.TrimSpace(best.value)) {
+  case "inherit", "unset":
+   return cssCustomPropertyValue(n.parent, name)
+  case "initial":
+   // Custom properties have the guaranteed-invalid initial value.
+   return "", false
+  default:
+   return best.value, true
+  }
+ }
  return cssCustomPropertyValue(n.parent, name)
 }
 

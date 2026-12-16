@@ -4343,3 +4343,19 @@ func TestSVGPathGeometryCustomPropertyCascadeAndEscapedNames(t *testing.T) {
   if got!=tc.want{t.Fatalf("computed d=%q, want %q",got,tc.want)}
  })}
 }
+
+
+func TestSVGPathGeometryCustomPropertyCSSWideKeywords(t *testing.T) {
+ tests := []struct { name, parentStyle, style, want string }{
+  {name:"unset inherits custom property", parentStyle:"--shape: \"M2 2 H7 V7 Z\"", style:"--shape: unset; d: path(var(--shape))", want:"M2 2 H7 V7 Z"},
+  {name:"inherit explicitly inherits custom property", parentStyle:"--shape: \"M3 3 H8 V8 Z\"", style:"--shape: inherit; d: path(var(--shape))", want:"M3 3 H8 V8 Z"},
+  {name:"initial makes custom property invalid and uses var fallback", parentStyle:"--shape: \"M2 2 H7 V7 Z\"", style:"--shape: initial; d: path(var(--shape, \"M5 5 H9 V9 Z\"))", want:"M5 5 H9 V9 Z"},
+  {name:"initial without fallback invalidates d", style:"--shape: initial; d: path(var(--shape))", want:""},
+ }
+ for _,tc:=range tests { t.Run(tc.name,func(t *testing.T){
+  parent:=&svgNode{name:"g",attrs:map[string]string{"style":tc.parentStyle}}
+  n:=&svgNode{name:"path",parent:parent,attrs:map[string]string{"style":tc.style}}
+  got,err:=svgPathData(n);if err!=nil{t.Fatalf("svgPathData: %v",err)}
+  if got!=tc.want{t.Fatalf("computed d=%q, want %q",got,tc.want)}
+ })}
+}

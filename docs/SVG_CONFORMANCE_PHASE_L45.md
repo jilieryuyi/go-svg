@@ -730,3 +730,20 @@ Status: source and regression tests committed — not executed. The cascade mode
 
 
 L509 test-fixture correction: CSS escaped custom-property references and declaration names use a single CSS backslash in the Go test string, so the regression exercises identifier escape decoding rather than an escaped literal backslash.
+
+
+## L510 — CSS-wide keywords on custom properties
+
+- Implemented the inherited computed-value behavior of custom-property inherit and unset.
+- Implemented the guaranteed-invalid initial value for custom properties; a var() reference now activates its fallback when the winning custom-property declaration is initial.
+- Added grouped tests for explicit inheritance, unset inheritance, initial with fallback, and initial without fallback in the existing path parser test file.
+
+Status: source and regression tests committed — not executed. Exact revert and revert-layer rollback for custom properties still require origin/layer candidate filtering; nested layer ordering and complete CSS tokenization remain under audit.
+
+### Next increment L511
+
+1. Implement layer-aware revert-layer for custom-property declarations by excluding the current layer's candidate and resolving the next eligible candidate.
+2. Define the supported author-origin behavior of revert without pretending user-agent/user-origin declarations exist in this renderer.
+3. Add nested-layer and unlayered-vs-layered normal/important regressions.
+4. Ensure stylesheet and inline style parsing share consistent declaration validation for CSS d.
+5. Run gofmt and focused/full Go tests when a local Go checkout is available.

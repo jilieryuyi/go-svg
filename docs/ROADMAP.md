@@ -9368,3 +9368,12 @@ Status: committed, not executed. Continue with nested/unlayered layer ordering a
 
 
 L651 verification refinement — corrected escaped-name test fixtures and added an escaped declaration-name case; tests remain unexecuted.
+
+
+### L652 progress — custom-property CSS-wide keywords (2026-12-17)
+
+- Custom-property inherit and unset now inherit the computed custom property from the nearest ancestor.
+- Custom-property initial now produces the guaranteed-invalid value, allowing var() fallback arguments to take effect.
+- Added grouped path geometry tests for all three behaviors, including the no-fallback invalidation case.
+
+Status: committed, not executed. Next implement layer-aware custom-property revert-layer and clarify author-only revert semantics.
