@@ -3047,3 +3047,8 @@ Added `TestMarkerNonScalingStrokeAutoStartReverseUsesTransformedTangent` to the 
 ### L545 — non-scaling marker skew and position semantics
 
 Added `TestMarkerNonScalingStrokeAutoStartReverseAcrossSkewsAndPositions` to `marker_test.go`. It covers skewX and skewY on an oblique path under `vector-effect="non-scaling-stroke"`. For each transform, marker-start is compared with the explicit reversed transformed tangent; marker-mid and marker-end are compared with ordinary `auto` to ensure reversal is position-specific. Source coverage only; runtime and independent renderer validation remain pending.
+
+
+### L546 — closed non-scaling marker seam
+
+Added `TestMarkerNonScalingStrokeAutoStartReverseClosedPathSeam` to `marker_test.go`. The closed path is transformed by an affine matrix with both skew terms. The expected start angle is derived from the normalized incoming closing-segment vector and outgoing first-segment vector at the seam, transformed into device space, then reversed by 180 degrees. Mid and end positions are compared with ordinary `auto`. Source coverage only; runtime and independent renderer validation remain pending.
