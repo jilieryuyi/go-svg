@@ -38253,3 +38253,50 @@ func TestSVGFilterRequiredPrimitiveInputRegionsClipsMultiInputProducerRegions(t 
 	})
 
 }
+
+
+// L587: MergeNode fan-in must retain each producer's clipped footprint,
+// including empty producers, repeated aliases, and built-in inputs.
+func TestSVGFilterRequiredPrimitiveInputRegionsClipsMergeFanInMatrix(t *testing.T) {
+	filterRegion := image.Rect(0, 0, 50, 40)
+	left := image.Rect(2, 3, 9, 12)
+	right := image.Rect(30, 20, 38, 29)
+	empty := image.Rectangle{}
+	requested := image.Rect(5, 8, 35, 25)
+	filter := &svgNode{name: "filter", children: []*svgNode{
+		{name: "feFlood", attrs: map[string]string{"result": "left"}},
+		{name: "feFlood", attrs: map[string]string{"result": "right"}},
+		{name: "feFlood", attrs: map[string]string{"result": "empty"}},
+		{name: "feMerge", children: []*svgNode{
+			{name: "feMergeNode", attrs: map[string]string{"in": "left"}},
+			{name: "feMergeNode", attrs: map[string]string{"in": "right"}},
+			{name: "feMergeNode", attrs: map[string]string{"in": "empty"}},
+			{name: "feMergeNode", attrs: map[string]string{"in": "left"}},
+			{name: "feMergeNode", attrs: map[string]string{"in": "SourceGraphic"}},
+		}},
+	}}
+	regions := map[int]image.Rectangle{
+		0: left, 1: right, 2: empty, 3: filterRegion,
+	}
+	got, ok, err := svgFilterRequiredPrimitiveInputRegionsWithSubregions(
+		filter, 3, requested, identity(), filterRegion, regions,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !ok {
+		t.Fatal("MergeNode fan-in should be analyzable")
+	}
+	want := map[int]image.Rectangle{
+		0: requested.Intersect(left),
+		1: requested.Intersect(right),
+		2: empty,
+		3: requested,
+		-1: requested,
+	}
+	for index, region := range want {
+		if got[index] != region {
+			t.Errorf("MergeNode producer %d region = %v; want %v", index, got[index], region)
+		}
+	}
+}
