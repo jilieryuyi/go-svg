@@ -36452,3 +36452,106 @@ func TestConvolveMatrixWithUnitLengthMirrorFractionalBoundary(t *testing.T) {
 		t.Fatalf("fractional kernelUnitLength mirror result = %#v, want opaque channel 25", got)
 	}
 }
+
+
+// L570: feGaussianBlur edgeMode coverage for the Filter Effects editor draft.
+func TestGaussianBlurEdgeModeIndexMapping(t *testing.T) {
+	tests := []struct {
+		mode string
+		value, minValue, maxValue int
+		want int
+		wantOK bool
+	}{
+		{"mirror", -1, 0, 3, 0, true},
+		{"mirror", -2, 0, 3, 1, true},
+		{"mirror", 3, 0, 3, 2, true},
+		{"mirror", 4, 0, 3, 2, true},
+		{"duplicate", -9, 5, 8, 5, true},
+		{"duplicate", 99, 5, 8, 7, true},
+		{"wrap", -1, 5, 8, 7, true},
+		{"wrap", 8, 5, 8, 5, true},
+		{"none", -1, 0, 3, 0, false},
+	}
+	for _, tc := range tests {
+		got, ok := blurEdgeIndex(tc.value, tc.minValue, tc.maxValue, tc.mode)
+		if got != tc.want || ok != tc.wantOK {
+			t.Errorf("blurEdgeIndex(%d,%d,%d,%q) = (%d,%v), want (%d,%v)",
+				tc.value, tc.minValue, tc.maxValue, tc.mode, got, ok, tc.want, tc.wantOK)
+		}
+	}
+	if got, ok := blurEdgeIndex(-100, 7, 8, "mirror"); !ok || got != 7 {
+		t.Errorf("single-pixel mirror = (%d,%v), want (7,true)", got, ok)
+	}
+}
+
+func TestGaussianBlurRGBAWithMirrorEdgeModeHorizontal(t *testing.T) {
+	bounds := image.Rect(-4, 3, -1, 4)
+	src, dst := image.NewRGBA(bounds), image.NewRGBA(bounds)
+	for x, v := range []uint8{10, 80, 200} {
+		src.SetRGBA(bounds.Min.X+x, bounds.Min.Y, color.RGBA{R:v,G:v,B:v,A:255})
+	}
+	sigma := 0.8
+	kernel := gaussianKernel(sigma)
+	gaussianBlurRGBAWithEdgeMode(dst, nil, src, sigma, 0, "mirror")
+	for x:=0; x<bounds.Dx(); x++ {
+		var sum float64
+		for k,w := range kernel {
+			index,_ := blurEdgeIndex(bounds.Min.X+x+k-len(kernel)/2,bounds.Min.X,bounds.Max.X,"mirror")
+			sum += float64(src.RGBAAt(index,bounds.Min.Y).R)*w
+		}
+		want := filterByte(sum)
+		if got:=dst.RGBAAt(bounds.Min.X+x,bounds.Min.Y); got.R!=want || got.A!=255 {
+			t.Errorf("horizontal mirror pixel %d = %#v, want channel %d",x,got,want)
+		}
+	}
+}
+
+func TestGaussianBlurRGBAWithMirrorEdgeModeVerticalAndOnePixel(t *testing.T) {
+	bounds := image.Rect(2, -3, 3, 0)
+	src, dst := image.NewRGBA(bounds), image.NewRGBA(bounds)
+	for y,v := range []uint8{20,100,220} {
+		src.SetRGBA(bounds.Min.X,bounds.Min.Y+y,color.RGBA{R:v,G:v,B:v,A:255})
+	}
+	gaussianBlurRGBAWithEdgeMode(dst,nil,src,0,0.75,"mirror")
+	if dst.RGBAAt(2,-3).R <= src.RGBAAt(2,-3).R {
+		t.Fatalf("vertical mirror edge did not include reflected taps: got %#v",dst.RGBAAt(2,-3))
+	}
+	one := image.NewRGBA(image.Rect(7,9,8,10))
+	one.SetRGBA(7,9,color.RGBA{R:60,G:30,B:10,A:90})
+	out := image.NewRGBA(one.Bounds())
+	gaussianBlurRGBAWithEdgeMode(out,nil,one,1.2,0,"mirror")
+	if got:=out.RGBAAt(7,9); got!=(color.RGBA{R:60,G:30,B:10,A:90}) {
+		t.Fatalf("single-pixel mirror blur = %#v, want source pixel",got)
+	}
+}
+
+func TestGaussianBlurRGBAWithMirrorEdgeModeTwoDimensional(t *testing.T) {
+	bounds:=image.Rect(-2,5,1,8)
+	src,tmp,dst:=image.NewRGBA(bounds),image.NewRGBA(bounds),image.NewRGBA(bounds)
+	for y:=0;y<3;y++ { for x:=0;x<3;x++ {
+		v:=uint8(20+x*40+y*30)
+		src.SetRGBA(bounds.Min.X+x,bounds.Min.Y+y,color.RGBA{R:v,G:v,B:v,A:255})
+	}}
+	gaussianBlurRGBAWithEdgeMode(dst,tmp,src,0.7,1.1,"mirror")
+	for y:=bounds.Min.Y;y<bounds.Max.Y;y++ { for x:=bounds.Min.X;x<bounds.Max.X;x++ {
+		p:=dst.RGBAAt(x,y)
+		if p.A!=255 || p.R!=p.G || p.G!=p.B {
+			t.Fatalf("2D mirror blur pixel (%d,%d) = %#v",x,y,p)
+		}
+	}}
+}
+
+func TestSVGFilterGaussianBlurMirrorEdgeModeAndInvalidValue(t *testing.T) {
+	base := "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"3\" height=\"1\"><defs><filter id=\"f\"><feGaussianBlur stdDeviation=\"0.8\" edgeMode=\"%s\"/></filter></defs><g filter=\"url(#f)\"><rect width=\"1\" height=\"1\" fill=\"#0a0a0a\"/><rect x=\"1\" width=\"1\" height=\"1\" fill=\"#505050\"/><rect x=\"2\" width=\"1\" height=\"1\" fill=\"#c8c8c8\"/></g></svg>"
+	opts:=DefaultOptions();opts.Width,opts.Height=3,1
+	mirror,err:=Render([]byte(fmt.Sprintf(base,"mirror")),opts)
+	if err!=nil { t.Fatalf("Render(edgeMode=mirror): %v",err) }
+	none,err:=Render([]byte(fmt.Sprintf(base,"none")),opts)
+	if err!=nil { t.Fatalf("Render(edgeMode=none): %v",err) }
+	if mirror.RGBAAt(0,0)==none.RGBAAt(0,0) {
+		t.Fatalf("mirror and none unexpectedly produce identical edge pixel: %#v",mirror.RGBAAt(0,0))
+	}
+	if _,err:=Render([]byte(fmt.Sprintf(base,"invalid")),opts); err==nil {
+		t.Fatal("invalid feGaussianBlur edgeMode should fail")
+	}
+}
