@@ -4242,7 +4242,7 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 		return nodeGeometryBounds(n, ids, useStack, budget)
 	}
 	var bounds floatBounds
-	style := styleFor(n, nil)
+	style := styleFor(n, svgStyle{fontSize: fontSize})
 	childViewportWidth, childViewportHeight := viewportWidth, viewportHeight
 	var nestedViewport matrix
 	hasNestedViewport := false
@@ -4250,6 +4250,7 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 	var nestedClipBounds floatBounds
 	if n.name == "svg" {
 		childViewportWidth, childViewportHeight = nestedSVGViewportSizeInParent(n, viewportWidth, viewportHeight, style.fontSize, rootFontSize)
+		nestedPhysicalWidth, nestedPhysicalHeight := childViewportWidth, childViewportHeight
 		var visible bool
 		var err error
 		nestedViewport, visible, err = nestedSVGViewportMatrix(n, identity(), childViewportWidth, childViewportHeight, viewportWidth, viewportHeight, style.fontSize, rootFontSize)
@@ -4266,7 +4267,7 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 		}
 		hasNestedViewport = true
 		overflow := strings.TrimSpace(nodeProperty(n, "overflow"))
-		clipNestedViewport = childViewportWidth > 0 && childViewportHeight > 0 && !strings.EqualFold(overflow, "visible")
+		clipNestedViewport = nestedPhysicalWidth > 0 && nestedPhysicalHeight > 0 && !strings.EqualFold(overflow, "visible")
 		if clipNestedViewport {
 			clipX, clipY := nestedSVGViewportOrigin(n, viewportWidth, viewportHeight, style.fontSize, rootFontSize)
 				clipTransform, transformErr := nodeTransform(n)
@@ -4274,7 +4275,7 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 					return floatBounds{}, fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr)
 				}
 				nestedClipBounds.addPoint(clipX, clipY)
-				nestedClipBounds.addPoint(clipX+childViewportWidth, clipY+childViewportHeight)
+				nestedClipBounds.addPoint(clipX+nestedPhysicalWidth, clipY+nestedPhysicalHeight)
 				var transformedClip floatBounds
 				if err := transformedClip.addBoundsChecked(nestedClipBounds, clipTransform); err != nil {
 					return floatBounds{}, err
