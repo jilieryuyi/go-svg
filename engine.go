@@ -1678,13 +1678,18 @@ func splitCSSDeclarations(raw string) []string {
 				stack = append(stack, ch)
 			}
 		case ')', ']':
-			if overflowDepth > 0 {				overflowDepth--
+			if overflowDepth > 0 {
+				overflowDepth--
 			} else if len(stack) > 0 {
-				open := stack[len(stack)-1]				if (open == '(' && ch == ')') || (open == '[' && ch == ']') {
+				open := stack[len(stack)-1]
+				if (open == '(' && ch == ')') || (open == '[' && ch == ']') {
 					stack = stack[:len(stack)-1]
 				} else {
 					stack = nil
+					invalid = true
 				}
+			} else {
+				invalid = true
 			}
 		case ';':
 			if len(stack) == 0 && overflowDepth == 0 {
