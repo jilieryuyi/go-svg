@@ -1213,3 +1213,19 @@ func TestCSSDefaultNamespaceAppliesOnlyToTypeSelectors(t *testing.T) {
 	if _, ok := styleProperty(customRect, "fill"); ok { t.Error("default namespace type selector matched foreign element") }
 	if _, ok := styleProperty(customRect, "stroke"); ok { t.Error("default namespace universal selector matched foreign element") }
 }
+
+
+func TestCSSStylesheetBalancedRuleBlocks(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg"><style>
+		@media screen { rect { fill: red } }
+		rect { stroke: blue; --payload: "a } b { c"; }
+	</style><rect id="target"/></svg>`))
+	if err != nil { t.Fatal(err) }
+	rect := root.children[1]
+	if got, ok := styleProperty(rect, "stroke"); !ok || got != "blue" {
+		t.Errorf("rule after nested at-rule/string braces stroke = %q, %v; want blue", got, ok)
+	}
+	if _, ok := styleProperty(rect, "fill"); ok {
+		t.Error("unsupported @media nested rule should remain unevaluated")
+	}
+}
