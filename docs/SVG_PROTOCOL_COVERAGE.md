@@ -3145,3 +3145,10 @@ Source-level regression only: runtime Go tests and independent-renderer comparis
 Added grouped negative integration coverage in the existing feimage_reference_target_type_test.go for missing data-URI separators, malformed MIME parameters, empty and unsupported media types, malformed percent escapes, invalid and truncated Base64, non-SVG XML payloads, and SVG/PNG MIME-payload mismatches. Added direct parseSVGDataURIHeader regressions for malformed RFC 2397 metadata. These tests assert malformed embedded resources fail rather than being rendered as valid feImage content.
 
 The production decoder already applies strict Base64 decoding and embedded SVG resource-byte limits; no production behavior was changed in this increment. Runtime Go test execution, explicit byte-budget boundary tests, and independent-renderer comparison remain pending. No protocol coverage percentage is inferred.
+
+
+## Embedded SVG Data URI byte-ceiling regressions (L564, 2026-12-16)
+
+Added TestDecodeEmbeddedSVGDocumentRejectsOversizedPayloadsBeforeAccounting to the existing embedded_svg_resource_cleanup_test.go. It exercises payloads above the encoded-input ceiling for percent-encoded and Base64 SVG data URIs and asserts ErrInputTooLarge with no retained byte, pixel, or reference-stack accounting. The existing temporary_surface_budget_test.go already covers exact aggregate byte-budget acceptance, aggregate overflow rejection, and idempotent release.
+
+These are source-level regression additions only; Go execution and independent-renderer validation remain pending. No coverage percentage is inferred.
