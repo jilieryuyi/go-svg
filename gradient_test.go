@@ -2097,10 +2097,19 @@ func TestGradientStopHWBColorFunction(t *testing.T) {
 // L368: every supported RGB/XYZ color() source space must preserve the
 // achromatic black and white endpoints when converted to the sRGB stop store.
 func TestGradientStopColorFunctionWideSpaceAchromaticEndpoints(t *testing.T) {
-	spaces := []string{
-		"srgb", "srgb-linear", "display-p3", "display-p3-linear",
-		"a98-rgb", "rec2020", "prophoto-rgb", "xyz",
-		"xyz-d50", "xyz-d65",
+	spaces := []struct {
+		name, white string
+	}{
+		{name: "srgb", white: "1 1 1"},
+		{name: "srgb-linear", white: "1 1 1"},
+		{name: "display-p3", white: "1 1 1"},
+		{name: "display-p3-linear", white: "1 1 1"},
+		{name: "a98-rgb", white: "1 1 1"},
+		{name: "rec2020", white: "1 1 1"},
+		{name: "prophoto-rgb", white: "1 1 1"},
+		{name: "xyz", white: "0.95047 1 1.08883"},
+		{name: "xyz-d50", white: "0.96422 1 0.82521"},
+		{name: "xyz-d65", white: "0.95047 1 1.08883"},
 	}
 	for _, space := range spaces {
 		for _, endpoint := range []struct {
@@ -2108,11 +2117,11 @@ func TestGradientStopColorFunctionWideSpaceAchromaticEndpoints(t *testing.T) {
 			want uint8
 		}{
 			{name: "black", channels: "0 0 0", want: 0},
-			{name: "white", channels: "1 1 1", want: 255},
+			{name: "white", channels: space.white, want: 255},
 		} {
-			t.Run(space+"/"+endpoint.name, func(t *testing.T) {
+			t.Run(space.name+"/"+endpoint.name, func(t *testing.T) {
 				root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="g">
-					<stop offset="0" stop-color="color(` + space + ` ` + endpoint.channels + ` / 40%)"/>
+					<stop offset="0" stop-color="color(` + space.name + ` ` + endpoint.channels + ` / 40%)"/>
 					<stop offset="1" stop-color="black"/>
 				</linearGradient></defs></svg>`))
 				if err != nil { t.Fatal(err) }
@@ -2120,7 +2129,7 @@ func TestGradientStopColorFunctionWideSpaceAchromaticEndpoints(t *testing.T) {
 				if g == nil || len(g.stops) != 2 { t.Fatalf("gradient stops = %#v", g) }
 				got := g.stops[0].col
 				if got.R != endpoint.want || got.G != endpoint.want || got.B != endpoint.want || got.A != 102 {
-					t.Fatalf("color(%s %s) = %#v, want neutral %d with alpha 102", space, endpoint.channels, got, endpoint.want)
+					t.Fatalf("color(%s %s) = %#v, want neutral %d with alpha 102", space.name, endpoint.channels, got, endpoint.want)
 				}
 			})
 		}
