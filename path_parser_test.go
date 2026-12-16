@@ -2673,3 +2673,26 @@ func TestSVGZeroLengthSubpathLineCapRendering(t *testing.T) {
 		})
 	}
 }
+
+
+// L418 — A move followed by closepath is a closed zero-length subpath.
+// SVG 2 requires the same round/square cap treatment as an explicit
+// zero-length line segment; butt must remain invisible.
+func TestSVGClosedZeroLengthSubpathLineCapRendering(t *testing.T) {
+	for _, tc := range []struct {
+		name, cap string
+		center, corner bool
+	}{
+		{name: "butt", cap: "butt", center: false, corner: false},
+		{name: "round", cap: "round", center: true, corner: false},
+		{name: "square", cap: "square", center: true, corner: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><path d="M10 10 Z" fill="none" stroke="red" stroke-width="6" stroke-linecap="` + tc.cap + `"/></svg>`)
+			img, err := Render(svg, Options{Width: 20, Height: 20})
+			if err != nil { t.Fatalf("Render: %v", err) }
+			if got := img.RGBAAt(10,10).A > 0; got != tc.center { t.Errorf("center painted = %v, want %v", got, tc.center) }
+			if got := img.RGBAAt(7,7).A > 0; got != tc.corner { t.Errorf("corner painted = %v, want %v", got, tc.corner) }
+		})
+	}
+}
