@@ -6522,3 +6522,23 @@ Acceptance: the SVG 2 presentation-attribute mapping is explicit and testable; X
 6. Keep all regressions in `engine_viewport_test.go`; run focused tests, full suite, vet, and independent-renderer comparisons when Go execution is available.
 
 Acceptance: the XML presentation-attribute mapping matches the current SVG 2 §6.6 table, and geometry values proceed through a coherent CSS computed/used-value path with invalid values handled according to the relevant property definitions.
+
+
+### L702 progress — CSS absolute length units in SVG geometry values (2026-12-17)
+
+- Audited the shared geometry length resolver `nestedSVGLengthWithFont`. It previously handled unitless values, percentages, `em`, `rem`, and approximate `ex`, but did not resolve the CSS absolute length family.
+- Added CSS absolute unit conversion to the 96dpi CSS reference pixel: `in`, `cm`, `mm`, `Q` (normalized to lowercase `q`), `pt`, `pc`, and `px`. The shared resolver now applies these units to geometry attributes and CSS geometry declarations that use this length path.
+- Added a consolidated regression to `engine_viewport_test.go` covering all seven units and their use through SVG geometry attributes and style declarations. No new test file was created.
+- Existing ellipse auto/negative-radius and circle negative-radius regressions were reviewed; they already cover the current initial/used-value behavior for these cases, so this increment does not duplicate them.
+- Runtime tests, full suite, vet, and independent renderer comparison remain **not executed**. Advanced font-relative units and viewport/container-relative units are not claimed complete by this increment.
+
+## Next phase — L703: CSS length units, invalid geometry values, and property-specific validation
+
+1. Audit the full CSS length grammar used by SVG geometry properties, including font-relative units (`ch`, `cap`, `ic`, `lh`, `rlh`) and viewport-relative units where the renderer has sufficient context.
+2. Distinguish invalid-at-computed-value from valid zero/negative used values for each geometry property; do not share one generic fallback rule where the specification differs.
+3. Verify `width`/`height` and radius property negative-value handling, and check zero dimensions disable rendering without producing invalid bounds.
+4. Verify `d` property's CSS path data syntax and invalid-value behavior independently of XML path parsing.
+5. Test `calc()`, `min()`, `max()`, and `clamp()` only where the existing CSS value engine can evaluate them; otherwise document unsupported syntax explicitly.
+6. Keep tests grouped in `engine_viewport_test.go`; run focused tests, full suite, vet, and independent browser comparison when execution is available.
+
+Acceptance: geometry values are parsed and resolved according to their property-specific CSS grammar and SVG used-value rules; unsupported unit families or math functions are documented rather than silently treated as unitless values.
