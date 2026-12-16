@@ -5654,3 +5654,10 @@ Refined the shared CSS URL tokenizer for CSS string continuations and hexadecima
 - Added focused parser regressions for LF and CRLF continuations and a CRLF-terminated hex escape.
 
 The change is committed directly to `main`. It is a targeted CSS Syntax correction, not full CSS tokenizer conformance. Tests remain unexecuted locally. Next: validate the new cases against browser/CSS Syntax reference behavior and continue malformed URL plus SVG 2 fallback boundary coverage.
+
+
+### SVG 2 paint fallback grammar — boundary regression slice
+
+Extended `url_reference_tokenizer_test.go` to pin down valid omitted/none/color/currentColor fallbacks and reject CSS-wide keywords as nested fallback paints, multiple color tokens, and trailing declaration syntax. Whitespace after the URL with no fallback is explicitly treated as the omitted-fallback form. Added `url_reference_paint_none_fallback_render_test.go` to verify an unresolved paint server with `none` fallback renders transparent pixels.
+
+Next increment: audit fragment URI percent-encoding separately from CSS escapes; establish the normative decoding behavior and malformed-percent policy before changing identifier lookup. Then add wrong-target resource tests (for example, a gradient ID used as a ClipPath, or a ClipPath ID used as a paint server) and assert safe unresolved behavior. Continue to keep local-fragment resolution separate from external-resource fetching.
