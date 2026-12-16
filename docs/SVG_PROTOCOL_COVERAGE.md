@@ -2449,3 +2449,12 @@ Implemented computed-value handling for gradient stop stop-color and stop-opacit
 Added three parser/render regressions to the existing gradient_test.go; no new test file was created.
 
 Evidence status: implementation and regression source committed on main, not executed. gofmt, focused/full Go tests, vet, and independent renderer comparison remain outstanding. CSS revert / revert-layer remain unsupported because stylesheet origin/layer cascade is not represented. Gradient color-interpolation is the next paint-server audit target (L361).
+
+
+### L361 — Gradient color-interpolation (2026-12-16)
+
+Implemented the inherited color-interpolation property for linear and radial gradient definitions. The default/initial value is sRGB; explicit linearRGB converts stop RGB channels to linear light for component-wise interpolation and converts the result back to sRGB. Alpha is interpolated independently. auto deterministically selects sRGB. For href templates, the property is computed on the gradient directly referenced by fill/stroke and is not copied from the referenced template.
+
+Added four public-Render regression functions to the existing gradient_test.go, covering midpoint vectors with partial alpha, ancestor inheritance, referencing-element/template boundaries, and CSS-wide/inline declarations. No new test file was created.
+
+Evidence status: implementation and test source committed on main, not executed. gofmt, focused/full Go tests, vet, and independent renderer comparison remain outstanding. Output remains 8-bit sRGB; no full wide-gamut or CSS cascade conformance claim is made.
