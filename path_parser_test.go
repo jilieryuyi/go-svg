@@ -2555,3 +2555,36 @@ func TestArcToPointsSameEndpointNeedsNoAdditionalPoints(t *testing.T) {
 	if err != nil { t.Fatalf("arcToPoints returned error: %v", err) }
 	if len(points) != 0 { t.Fatalf("arc point count = %d, want 0", len(points)) }
 }
+
+
+// L414 — SVG arc degenerate rendering contract. A zero x- or y-radius
+// converts the elliptical arc to a straight segment regardless of the two
+// arc flags; coincident endpoints contribute no segment at all.
+func TestSVGArcDegenerateRenderingMatchesLineAndNoOp(t *testing.T) {
+	for _, flags := range []string{"0 0", "0 1", "1 0", "1 1"} {
+		t.Run("zero_x_radius_flags_"+strings.ReplaceAll(flags, " ", "_"), func(t *testing.T) {
+			arc := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><path d="M2 3 A0 8 35 ` + flags + ` 12 13" fill="none" stroke="red" stroke-width="1"/></svg>`)
+			line := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><path d="M2 3 L12 13" fill="none" stroke="red" stroke-width="1"/></svg>`)
+			got, err := Render(arc, Options{Width: 20, Height: 20})
+			if err != nil { t.Fatalf("Render(arc): %v", err) }
+			want, err := Render(line, Options{Width: 20, Height: 20})
+			if err != nil { t.Fatalf("Render(line): %v", err) }
+			if !reflect.DeepEqual(got.Pix, want.Pix) {
+				t.Fatalf("zero-radius arc with flags %q differs from its required line rendering", flags)
+			}
+		})
+	}
+	for _, flags := range []string{"0 0", "0 1", "1 0", "1 1"} {
+		t.Run("coincident_endpoint_flags_"+strings.ReplaceAll(flags, " ", "_"), func(t *testing.T) {
+			arc := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><path d="M2 3 A8 5 35 ` + flags + ` 2 3" fill="none" stroke="red" stroke-width="1"/></svg>`)
+			move := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><path d="M2 3" fill="none" stroke="red" stroke-width="1"/></svg>`)
+			got, err := Render(arc, Options{Width: 20, Height: 20})
+			if err != nil { t.Fatalf("Render(arc): %v", err) }
+			want, err := Render(move, Options{Width: 20, Height: 20})
+			if err != nil { t.Fatalf("Render(move): %v", err) }
+			if !reflect.DeepEqual(got.Pix, want.Pix) {
+				t.Fatalf("coincident-endpoint arc with flags %q must be a no-op", flags)
+			}
+		})
+	}
+}
