@@ -484,3 +484,19 @@ func TestConditionalProcessingOnNeverRenderedResourceRootsDoesNotSuppressEffects
 		if got.A == 0 { t.Errorf("conditional attribute on never-rendered %s resource root must not suppress its effect", tc.name) }
 	}
 }
+
+func TestConditionalProcessingInsideMarkerContent(t *testing.T) {
+	for _, tc := range []struct { language string; wantVisible bool }{{"en", false}, {"fr", true}} {
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"><defs><marker id="m" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4" refX="0" refY="0" orient="0"><rect width="4" height="4" fill="red" systemLanguage="fr"/></marker></defs><path d="M2 4 L3 4" fill="none" stroke="black" marker-end="url(#m)"/></svg>`)
+		img, err := Render(src, Options{Width: 12, Height: 12, Languages: []string{tc.language}}); if err != nil { t.Fatalf("Render(%s) error = %v", tc.language, err) }
+		got := color.NRGBAModel.Convert(img.At(4, 5)).(color.NRGBA)
+		if (got.R > 200 && got.A > 0) != tc.wantVisible { t.Errorf("marker child for language %s: pixel=%#v, want visible=%v", tc.language, got, tc.wantVisible) }
+	}
+}
+
+func TestConditionalProcessingOnNeverRenderedMarkerRootDoesNotSuppressMarker(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"><defs><marker id="m" systemLanguage="fr" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4" refX="0" refY="0" orient="0"><rect width="4" height="4" fill="red"/></marker></defs><path d="M2 4 L3 4" fill="none" stroke="black" marker-end="url(#m)"/></svg>`)
+	img, err := Render(src, Options{Width: 12, Height: 12, Languages: []string{"en"}}); if err != nil { t.Fatalf("Render() error = %v", err) }
+	got := color.NRGBAModel.Convert(img.At(4, 5)).(color.NRGBA)
+	if got.R < 200 || got.A == 0 { t.Fatalf("conditional attribute on never-rendered marker root must not suppress its effect: %#v", got) }
+}
