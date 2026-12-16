@@ -2539,3 +2539,8 @@ RGB(A), HSL(A), and HWB gradient stops now have float64 conversion paths, includ
 ### L374 — currentColor and CSS custom-property precision (2026-12-16)
 
 Added float-preserving `currentColor` resolution from inherited `color` declarations and gradient-local `var()` substitution. Custom properties are searched through the ancestor chain; nested references, fallback arguments, missing references, and recursion limits are supported. Tests are grouped in gradient_test.go. Remaining work includes integrating precision into the shared computed-style/cascade pipeline, stylesheet rules, CSS-wide invalid-at-computed-value behavior across all paint properties, and gradient href edge cases. No Go test or browser-reference run was performed.
+
+
+### L375–L376 — CSS custom-property identity and stop-color inheritance (2026-12-16)
+
+Gradient `var()` lookup now preserves custom-property case sensitivity. A cyclic custom-property value can use the fallback at the consuming `var()` expression. Gradient stop-color now inherits when omitted or set to `unset`; `initial` remains opaque black. Regressions remain consolidated in gradient_test.go. Remaining work includes stylesheet selectors/cascade, full shared computed-style integration, escaped custom-property identifiers, CSS-wide revert semantics, and reference-browser validation. No local Go tests or gofmt were run.
