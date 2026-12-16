@@ -2613,3 +2613,8 @@ Added support for `:nth-child()`, `:nth-last-child()`, `:nth-of-type()`, and `:n
 Grouped regression coverage was added to the existing `color_test.go`, including mixed element siblings and formula parsing edge cases. No test file was added.
 
 The `of S` clause in Selectors Level 4 nth syntax, nested functional selector lists, pseudo-elements, namespace selectors, CSS escapes, and full tokenization remain unsupported. Source and tests are committed; runtime test execution and formatting remain outstanding.
+
+
+### L383 — functional and type structural pseudo-classes (2026-12-16)
+
+Added :not(), :is(), and :where() selector-list matching. Specificity follows the functional pseudo-class rules: :not() and :is() use the maximum argument specificity, while :where() contributes zero. Selector-list splitting respects commas nested inside functional arguments and quoted strings. Added :empty, :first-of-type, and :last-of-type. Added grouped tests to the existing color_test.go for matching and specificity. Runtime validation remains outstanding.
