@@ -6930,3 +6930,18 @@ Plan:
 5. Correct any mismatch between documented behavior and code, and mark only cases with deterministic assertions as covered.
 
 Acceptance: one readable table-driven matrix captures the current standalone API contract; malformed/unsupported values never become bogus intrinsic ratios; test-file count remains unchanged.
+
+
+L420 implementation update (2026-12-16): added one table-driven root intrinsic-sizing edge matrix to the existing `svg2image_test.go`. It covers absolute width/height pairs with and without viewBox, mixed absolute/percentage dimensions, two percentages, `auto`, omitted dimensions, malformed lengths, and unsupported relative units. The matrix asserts that only a complete absolute pair overrides the viewBox ratio; malformed and unsupported lengths do not become accidental intrinsic values. No production behavior was changed in this audit slice because the existing standalone fallback is intentional and documented by L419. Runtime Go tests, gofmt, vet, and external renderer comparison remain unexecuted.
+
+## 2026-12-16 — L421 root sizing cascade edge cases
+
+Plan:
+
+1. Verify root width/height CSS cascade handling for `!important`, selector specificity, source order, and inline declarations against the shared style resolver.
+2. Check invalid stylesheet declarations and unsupported computed values against presentation-attribute fallback behavior.
+3. Verify zero dimensions supplied through stylesheet rules disable painting, while overridden zero presentation attributes do not.
+4. Add table-driven cascade tests in the existing `svg2image_test.go`; do not add test files.
+5. Fix only discrepancies demonstrated against CSS cascade rules and record any unsupported CSS sizing syntax.
+
+Acceptance: root intrinsic sizing and zero viewport suppression observe the same winning CSS declaration, with focused regression coverage for importance, specificity, and source order.
