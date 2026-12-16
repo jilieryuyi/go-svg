@@ -3846,3 +3846,6 @@ L599 viewport follow-up: the mixed feImage/use chain builder now wraps each refe
 Added `TestNestedFeImageFailureAllowsRetryWithSameRenderState` in `filter_test.go`. It runs a failing unresolved-feImage filter, asserts filter/feImage/clip stack cleanup, zero temporary-pixel usage, and unchanged background state, then fixes the target reference and retries using the same budget, background context, and maps. The second invocation must succeed and again leave all state clean.
 
 Evidence: **Implemented — unverified**. Maximum-depth failure recovery and local test execution remain open.
+
+
+L599 depth-guard recovery: `TestFilterReferenceDepthFailureAllowsRetryAfterUnwinding` now checks the shared 256-reference guard directly. At the limit, filter entry must return `ErrDocumentTooComplex` without pushing/leaking filter state; after one outer scope is removed, the same state must successfully execute the filter. This complements the unresolved-feImage same-state retry. **Implemented — unverified**.
