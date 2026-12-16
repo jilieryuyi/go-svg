@@ -6473,3 +6473,5 @@ Expanded existing gradient tests for multi-level outer-to-inner href inheritance
 ### L357 — cross-type gradient href inheritance
 
 Fixed cross-type linear/radial gradient template inheritance to copy only type-appropriate coordinates while retaining shared attributes and stops. Added two tests to the existing gradient test file; no new test file. External-document URL support and runtime/browser validation remain outstanding.
+
+L357 follow-up: cross-type references now ignore unsupported coordinate attributes on the template itself; only shared attributes/stops cross the type boundary, and type-specific coordinates come from same-type templates or initial values.
