@@ -55,3 +55,9 @@ The following SVG feature families have not yet been systematically compared aga
 |---|---|---|---|
 | Filter output clipped by nested SVG viewport overflow | Covered (targeted) | `filter_nested_svg_viewport_render_test.go` | Execute test; add transformed viewport and use-instance parity cases |
 | Filter output with nested SVG `overflow="visible"` | Covered (targeted) | `filter_nested_svg_viewport_render_test.go` | Verify transformed overflow-visible behavior and outer viewport clipping |
+
+
+| Area | Status | Current evidence | Remaining work |
+|---|---|---|---|
+| Filter output clipped by translated nested SVG viewport | Covered (targeted) | `filter_nested_svg_viewport_render_test.go` | Execute test; add rotated/skewed and non-commuting transform cases |
+| Filter output with translated nested SVG `overflow="visible"` | Covered (targeted) | `filter_nested_svg_viewport_render_test.go` | Verify `use`-instantiated viewports and combined Mask/clipPath ordering |
