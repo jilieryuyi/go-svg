@@ -217,17 +217,27 @@ func resolveCSSCustomProperties(n *svgNode, value string, depth int) (string, bo
 	return resolveCSSCustomPropertiesWithFallback(n, nil, value, depth)
 }
 
+// cssCustomPropertyScope describes one use-instance boundary. targetRoot is
+// the root of the referenced shadow subtree; hostBoundary limits lookup on
+// the use host to the containing instance, preventing leakage from unrelated
+// original-DOM ancestors.
+type cssCustomPropertyScope struct {
+	host *svgNode
+	hostBoundary *svgNode
+	targetRoot *svgNode
+}
+
 // resolveCSSCustomPropertiesWithFallback resolves values in a referenced
-// use subtree. The referenced node's own ancestry wins; only when it has no
-// declaration do custom properties inherited from the use host apply.
+// use subtree. The referenced node's own instance ancestry wins; only when it
+// has no declaration do custom properties inherited from the use host apply.
 func resolveCSSCustomPropertiesWithFallback(n, inherited *svgNode, value string, depth int) (string, bool) {
 	if inherited == nil { return resolveCSSCustomPropertiesWithFallbacks(n, nil, value, depth) }
-	return resolveCSSCustomPropertiesWithFallbacks(n, []*svgNode{inherited}, value, depth)
+	return resolveCSSCustomPropertiesWithFallbacks(n, []cssCustomPropertyScope{{host: inherited}}, value, depth)
 }
 
 // resolveCSSCustomPropertiesWithFallbacks resolves custom properties from the
-// referenced subtree first, then from use hosts ordered nearest to farthest.
-func resolveCSSCustomPropertiesWithFallbacks(n *svgNode, inherited []*svgNode, value string, depth int) (string, bool) {
+// current instance subtree first, then from use hosts ordered nearest to farthest.
+func resolveCSSCustomPropertiesWithFallbacks(n *svgNode, inherited []cssCustomPropertyScope, value string, depth int) (string, bool) {
 	if depth > 32 { return "", false }
 	for {
 		lower := strings.ToLower(value)
@@ -247,13 +257,17 @@ func resolveCSSCustomPropertiesWithFallbacks(n *svgNode, inherited []*svgNode, v
 		if !strings.HasPrefix(name, "--") || len(name)<3 { return "", false }
 		var custom string
 		found := false
+		localBoundary := (*svgNode)(nil)
+		if len(inherited) > 0 { localBoundary = inherited[0].targetRoot }
 		for current:=n; current!=nil; current=current.parent {
 			if v,ok:=cssCustomPropertyValue(current,name); ok { custom,found=v,true; break }
+			if localBoundary != nil && current == localBoundary { break }
 		}
 		if !found {
-			for _, host := range inherited {
-				for current:=host; current!=nil; current=current.parent {
+			for _, scope := range inherited {
+				for current:=scope.host; current!=nil; current=current.parent {
 					if v,ok:=cssCustomPropertyValue(current,name); ok { custom,found=v,true; break }
+					if scope.hostBoundary != nil && current == scope.hostBoundary { break }
 				}
 				if found { break }
 			}
