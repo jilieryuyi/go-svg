@@ -9006,3 +9006,103 @@ func TestSymbolMarkerUseHostClipMaskCSSCascade(t *testing.T) {
 		})
 	}
 }
+
+// L162 — CSS-wide keywords resolve host ClipPath and Mask independently on symbol use instances.
+func TestSymbolMarkerUseHostClipMaskCSSWideKeywords(t *testing.T) {
+	tests := []struct {
+		name, hostStyle, parentStyle string
+		insideX, outsideX int
+	}{
+		{
+			name: "initial removes ClipPath while retaining Mask",
+			hostStyle: "clip-path: initial; mask: url(#css-wide-mask-a)",
+			insideX: 5, outsideX: 4,
+		},
+		{
+			name: "unset removes non-inherited Mask while retaining ClipPath",
+			hostStyle: "clip-path: url(#css-wide-clip-a); mask: unset",
+			insideX: 4, outsideX: 3,
+		},
+		{
+			name: "inherit resolves parent ClipPath and Mask",
+			hostStyle: "clip-path: inherit; mask: inherit",
+			parentStyle: "clip-path: url(#css-wide-clip-b); mask: url(#css-wide-mask-b)",
+			insideX: 7, outsideX: 6,
+		},
+		{
+			name: "revert returns both properties to cascade origin defaults",
+			hostStyle: "clip-path: revert; mask: revert",
+			insideX: 3, outsideX: 10,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			render := func(useSymbol bool) (image.Image, error) {
+				host := `<g style="` + tt.hostStyle + `">
+					<path d="M3 3 L3 3" fill="none" stroke="none"
+						marker-end="url(#css-wide-marker)"/>
+				</g>`
+				if useSymbol {
+					host = `<use href="#css-wide-symbol" x="0" y="0" width="8" height="4"
+						style="` + tt.hostStyle + `"/>`
+				}
+				src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="6">
+					<defs>
+						<symbol id="css-wide-symbol" viewBox="0 0 8 4">
+							<path d="M3 3 L3 3" fill="none" stroke="none"
+								marker-end="url(#css-wide-marker)"/>
+						</symbol>
+						<clipPath id="css-wide-clip-a" clipPathUnits="userSpaceOnUse">
+							<rect x="4" y="0" width="4" height="6"/>
+						</clipPath>
+						<clipPath id="css-wide-clip-b" clipPathUnits="userSpaceOnUse">
+							<rect x="6" y="0" width="4" height="6"/>
+						</clipPath>
+						<mask id="css-wide-mask-a" maskUnits="userSpaceOnUse"
+							maskContentUnits="userSpaceOnUse" x="5" y="0" width="4" height="6"
+							mask-type="alpha">
+							<rect x="5" y="0" width="4" height="6" fill="white"/>
+						</mask>
+						<mask id="css-wide-mask-b" maskUnits="userSpaceOnUse"
+							maskContentUnits="userSpaceOnUse" x="7" y="0" width="4" height="6"
+							mask-type="alpha">
+							<rect x="7" y="0" width="4" height="6" fill="white"/>
+						</mask>
+						<marker id="css-wide-marker" markerUnits="userSpaceOnUse"
+							markerWidth="6" markerHeight="2" viewBox="0 0 6 2"
+							preserveAspectRatio="none" refX="0" refY="0" orient="0">
+							<rect width="6" height="2" fill="red"/>
+						</marker>
+					</defs>
+					<g style="` + tt.parentStyle + `">` + host + `</g>
+				</svg>`)
+				return Render(src, Options{Width: 12, Height: 6})
+			}
+			direct, err := render(false)
+			if err != nil {
+				t.Fatalf("Render(direct CSS-wide Marker host): %v", err)
+			}
+			instanced, err := render(true)
+			if err != nil {
+				t.Fatalf("Render(symbol/use CSS-wide Marker host): %v", err)
+			}
+			for y := 0; y < 6; y++ {
+				for x := 0; x < 12; x++ {
+					got := color.NRGBAModel.Convert(instanced.At(x, y)).(color.NRGBA)
+					want := color.NRGBAModel.Convert(direct.At(x, y)).(color.NRGBA)
+					if got != want {
+						t.Fatalf("direct/use CSS-wide Marker output differs at (%d,%d): direct=%#v use=%#v", x, y, want, got)
+					}
+				}
+			}
+			inside := color.NRGBAModel.Convert(instanced.At(tt.insideX, 3)).(color.NRGBA)
+			if inside.R < 240 || inside.G > 20 || inside.B > 20 || inside.A < 240 {
+				t.Fatalf("CSS-wide Marker retained pixel at x=%d = %#v, want opaque red", tt.insideX, inside)
+			}
+			outside := color.NRGBAModel.Convert(instanced.At(tt.outsideX, 3)).(color.NRGBA)
+			if outside.A != 0 {
+				t.Fatalf("CSS-wide Marker excluded pixel at x=%d = %#v, want transparent", tt.outsideX, outside)
+			}
+		})
+	}
+}
