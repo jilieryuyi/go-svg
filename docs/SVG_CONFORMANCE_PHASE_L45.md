@@ -97,3 +97,10 @@ Not implemented: Selectors Level 4 `of S` clause, nested functional selector lis
 Implemented :not(), :is(), and :where() with selector-list matching. :not() and :is() take the maximum specificity of their arguments; :where() contributes zero. Added :empty, :first-of-type, and :last-of-type. Selector-list splitting tracks parentheses, brackets, and quoted strings so commas within function arguments are preserved. Added grouped regressions to color_test.go.
 
 Not implemented: complete nested functional-selector grammar validation, pseudo-elements, namespace selectors, CSS escapes, attribute case flags, at-rules/media queries, and full CSS tokenization. No Go tests, gofmt, vet, or browser comparison have been executed.
+
+
+## L384 implementation progress — 2026-12-16
+
+Added `of S` selector-list filtering for `:nth-child()` and `:nth-last-child()`. Matching computes the position only among siblings matching at least one filter selector. Specificity is the pseudo-class contribution plus the maximum filter-list specificity. `nth-of-type(... of S)` is rejected. Added grouped tests in `color_test.go`.
+
+Next stage: implement CSS attribute selector `i`/`s` flags, escaped identifiers, pseudo-elements where applicable to SVG styling, and harden malformed selector/combinator rejection. Go formatting, tests, vet, and browser comparisons have not been run.
