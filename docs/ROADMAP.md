@@ -7553,3 +7553,18 @@ Status: added `TestRenderMarkerOverflowDefaultsToHiddenUnderAffineTransforms` to
 ## 2026-12-16 — L498 Basic-shape Marker visibility regression
 
 Added a non-parity-based regression requiring red marker pixels and a changed raster when marker attributes are enabled for all six SVG basic shapes. This prevents empty-output false positives in equivalent-Path comparisons. No production code changed in this slice. Tests are authored but not executed. Next: add location/orientation assertions for closed shapes and validate marker placement at their closure seams.
+
+
+## 2026-12-16 — L500 Explicit marker overflow values
+
+SVG's marker user-agent stylesheet makes omitted overflow hidden by default. An explicitly specified `overflow="auto"` is different: SVG overflow semantics make auto render all content, while hidden and scroll clip the viewport.
+
+- Updated marker compositing so explicit visible and auto bypass marker viewport clipping; omitted, hidden, and scroll retain clipping.
+- Extended the L499 affine-transform regression to assert auto equals visible and scroll equals hidden.
+- Kept all Marker tests in `marker_test.go`; no additional test file was created.
+
+Status: production behavior and regression assertions updated in `marker.go` and `marker_test.go`. Normative basis: SVG 2 marker overflow user-agent stylesheet and overflow semantics. Tests remain unexecuted in this workflow. Next: verify CSS cascade/presentation-attribute precedence for marker overflow and run the focused Marker suite.
+
+## 2026-12-16 — L501 Marker paint location on basic shapes
+
+Added a focused location regression to complement the existing all-shapes non-empty-paint test. It checks marker-start/end near the expected initial/final vertices for line, polyline, polygon, rect, circle, and ellipse, plus marker-mid at known vertices for polyline, polygon, and rect. All cases remain grouped in `marker_test.go`. Tests remain unexecuted; expected endpoint behavior for closed shapes and generated curve vertices must be confirmed against SVG 2/reference rendering.
