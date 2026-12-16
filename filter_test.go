@@ -4678,6 +4678,41 @@ func TestSVGFilterPrimitiveRequiredInputBoundsRejectsInvalidGeometry(t *testing.
 	}
 }
 
+
+
+// L565: built-in filter inputs are terminal graph sources, while a reused
+// result name resolves to the most recently preceding primitive that defined it.
+func TestSVGFilterDependencyPlanBuiltInInputsAndResultRedefinition(t *testing.T) {
+	filter := &svgNode{name: "filter", children: []*svgNode{
+		{name: "feFlood", attrs: map[string]string{"result": "shared"}},
+		{name: "feOffset", attrs: map[string]string{"in": "shared", "result": "shared"}},
+		{name: "feBlend", attrs: map[string]string{
+			"in": "SourceGraphic", "in2": "SourceAlpha", "result": "blend",
+		}},
+		{name: "feComposite", attrs: map[string]string{
+			"in": "BackgroundImage", "in2": "BackgroundAlpha", "result": "composite",
+		}},
+		{name: "feOffset", attrs: map[string]string{"in": "FillPaint", "result": "fill"}},
+		{name: "feGaussianBlur", attrs: map[string]string{"in": "StrokePaint"}},
+	}}
+	got, err := svgFilterDependencyPlan(filter)
+	if err != nil {
+		t.Fatalf("svgFilterDependencyPlan: %v", err)
+	}
+	want := []svgFilterDependency{
+		{PrimitiveIndex: 1, SourceIndex: 0, InputName: "shared", InputSlot: "in"},
+		{PrimitiveIndex: 2, SourceIndex: -1, InputName: "SourceGraphic", InputSlot: "in"},
+		{PrimitiveIndex: 2, SourceIndex: -1, InputName: "SourceAlpha", InputSlot: "in2"},
+		{PrimitiveIndex: 3, SourceIndex: -1, InputName: "BackgroundImage", InputSlot: "in"},
+		{PrimitiveIndex: 3, SourceIndex: -1, InputName: "BackgroundAlpha", InputSlot: "in2"},
+		{PrimitiveIndex: 4, SourceIndex: -1, InputName: "FillPaint", InputSlot: "in"},
+		{PrimitiveIndex: 5, SourceIndex: -1, InputName: "StrokePaint", InputSlot: "in"},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("dependency plan = %#v; want %#v", got, want)
+	}
+}
+
 // Consolidated from filter_dependency_plan_test.go
 func TestSVGFilterDependencyPlanNamedAndDefaultInputs(t *testing.T) {
 	filter := &svgNode{name: "filter", children: []*svgNode{
