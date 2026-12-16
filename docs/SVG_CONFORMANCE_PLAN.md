@@ -5098,3 +5098,15 @@ Status: Implemented — unverified. Focused tests, `go test ./...`, `go vet ./..
 Added `TestMarkerNonScalingStrokeClosedSeamSkipsZeroLengthSegments` to the existing `marker_test.go`. It compares full rendered output for an ordinary closed path against equivalent path data containing zero-length segments at the beginning, immediately before closure, and at the repeated seam vertex. A nested transform list and `vector-effect="non-scaling-stroke"` exercise the transformed tangent path. The marker-start geometry must remain unchanged when degenerate segments are introduced. No production code or new test file.
 
 Status: Implemented — unverified. Focused tests, `go test ./...`, `go vet ./...`, and independent renderer comparisons remain pending. Next cover nested subpaths and multiple closed subpath boundaries, including the distinction between shape-level marker-start/end and per-vertex marker-mid.
+
+
+## L549 — SVG 2 marker overflow:auto clipping (2026-12-16)
+
+The current SVG 2 Candidate Recommendation snapshot and the SVG Working Group's 15 December 2026 resolution for issue #1072 establish that `overflow="auto"` on marker viewports clips like `hidden`. The renderer previously treated `auto` like `visible`, allowing marker descendants to paint beyond the marker viewport.
+
+- Change marker viewport compositing so only `overflow="visible"` bypasses viewport clipping; `auto`, `hidden`, and the initial/default behavior use the clipped compositing path.
+- Extend the existing `TestMarkerOverflowClippingPrecedesMarkerOpacity` table in `marker_test.go` with an `auto` case. Assert both the in-viewport half-opacity pixel and zero alpha outside the viewport.
+- Keep the change in the existing Marker implementation and test files; do not add files.
+- Preserve opacity ordering: clip the isolated marker surface before applying marker group opacity.
+
+Status: implementation and source regression committed on `main`; focused Go execution and independent renderer validation remain pending. Next audit marker overflow inheritance/CSS cascade and confirm invalid overflow values resolve through the CSS property initial-value behavior rather than introducing marker-specific parsing.
