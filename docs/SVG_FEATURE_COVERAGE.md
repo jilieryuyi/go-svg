@@ -506,3 +506,14 @@ Normative basis: SVG 1.1 Appendix F.6.2 and SVG 2 §9.5.1. This is a targeted ar
 | Zero-length subpath with square cap | Implementation + regression added; unverified | affineStrokeSolid all-zero branch paints centered square | Execute tests; tangent from adjacent non-zero segments |
 
 Normative basis: SVG 2 §9.4 and §9.5.3. This slice addresses wholly zero-length subpaths only; it does not establish complete zero-length segment, marker, or stroke conformance.
+
+
+## L418 — Closed single-point zero-length subpaths
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| `M x y Z` with butt cap | Regression added; unverified | TestSVGClosedZeroLengthSubpathLineCapRendering | Execute tests |
+| `M x y Z` with round cap | Implementation + regression added; unverified | One-point closed path now reaches all-zero round geometry | Execute tests; dashed stroke |
+| `M x y Z` with square cap | Implementation + regression added; unverified | One-point closed path now reaches all-zero square geometry | Execute tests; dashed stroke |
+
+This is a focused correction to L417, not full zero-length segment or marker conformance.
