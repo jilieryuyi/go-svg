@@ -8656,3 +8656,7 @@ Added `TestSVGFilterRequiredPrimitiveInputRegionsSecondaryFallbackMatrix` to the
 ## 2026-12-16 — SVG conformance L590
 
 Added `TestSVGFilterRequiredPrimitiveInputRegionsSecondaryDefaultAndBuiltInAliases` to the existing `filter_test.go`. It verifies omitted and whitespace-only secondary inputs default to SourceGraphic for Blend, Composite, and DisplacementMap; SourceGraphic and SourceAlpha share the built-in dependency-region bucket without losing the named input edges; and built-in secondary dependencies remain distinct from named primary producers. No new test file was created. Runtime and independent renderer validation remain pending. L591 will examine mixed built-in inputs (BackgroundImage/BackgroundAlpha/FillPaint/StrokePaint), especially shared dependency bucket behavior and source-allocation discovery consistency.
+
+## 2026-12-16 — SVG conformance L591
+
+Added `TestSVGFilterDependencyPlanPreservesBuiltInInputIdentityMatrix` to the existing `filter_test.go`. It exercises all six built-in filter inputs through Blend and MergeNode planning, verifies the planner retains each input keyword and slot while using the shared external-source index, and cross-checks SourceGraphic surface discovery for source versus backdrop/paint inputs. No new test file was created. Runtime and independent renderer validation remain pending. L592 will audit background input snapshot dependencies and verify that BackgroundImage/BackgroundAlpha are not conflated with SourceGraphic or with each other at the rendering/allocation boundary.
