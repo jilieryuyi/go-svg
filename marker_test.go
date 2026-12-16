@@ -6304,3 +6304,38 @@ func TestMarkerViewBoxPreserveAspectRatioModes(t *testing.T) {
 		})
 	}
 }
+
+// L533 — slice scales Marker content beyond the viewport, but the Marker
+// viewport must still clip that overflow before compositing it.
+func TestMarkerSlicePreservesViewportClipping(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="24">
+		<defs>
+			<marker id="slice-clip-marker" markerUnits="userSpaceOnUse"
+				markerWidth="12" markerHeight="8" viewBox="0 0 4 4"
+				preserveAspectRatio="xMidYMid slice" refX="0" refY="2" orient="0">
+				<rect x="-2" y="-2" width="8" height="8" fill="red"/>
+			</marker>
+		</defs>
+		<path d="M8 8 H12" fill="none" stroke="none" marker-end="url(#slice-clip-marker)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 36, Height: 24})
+	if err != nil {
+		t.Fatalf("Render(Marker slice viewport clipping): %v", err)
+	}
+
+	red := color.NRGBA{R: 255, A: 255}
+	transparent := color.NRGBA{}
+	for _, sample := range []struct {
+		name string
+		x, y int
+		want color.NRGBA
+	}{
+		{"slice content retained at viewport edge", 23, 10, red},
+		{"slice overflow clipped at right viewport edge", 24, 10, transparent},
+		{"slice overflow clipped above viewport", 23, 7, transparent},
+	} {
+		if got := color.NRGBAModel.Convert(img.At(sample.x, sample.y)).(color.NRGBA); got != sample.want {
+			t.Errorf("%s at (%d,%d): got %#v, want %#v", sample.name, sample.x, sample.y, got, sample.want)
+		}
+	}
+}
