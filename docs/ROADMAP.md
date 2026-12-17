@@ -11364,3 +11364,21 @@ L836 remains partial and unverified. CSS transform-origin/transform-box parity i
 6. Expand image intrinsic sizing with percentage min/max constraints and raster/geometry cross-checks.
 7. Keep related tests consolidated in image_element_test.go; fix production behavior where a regression demonstrates a mismatch.
 8. Run gofmt, focused tests, go test ./..., go vet ./..., and browser/WPT comparisons when an executable Go environment is available.
+
+
+## L837 implementation update (2026-12-17)
+
+Fixed a transform-context mismatch in nested SVG viewport clipping. The compositing path had used context-free `nodeTransform`, whereas child rendering uses `nodeTransformWithContext`. It now resolves the clip's local transform with the same parent viewport dimensions, computed font context, and parsed viewBox bounds as the content path. This is intended to keep CSS transform-origin/transform-box behavior consistent between content and viewport clipping.
+
+L837 is implemented but unverified. Dedicated raster tests for CSS transform-origin/transform-box are still required, as are rotated-corner edge cases, non-zero viewBox origin combinations, and overflow keyword semantics. No Go tests, gofmt, compilation, vet, or WPT/browser comparisons have been run.
+
+## Next implementation plan — L838
+
+1. Add raster tests proving CSS transform-origin and transform-box affect nested SVG viewport clipping identically to descendant content.
+2. Add rotated-corner probes that distinguish a true transformed viewport quadrilateral from its axis-aligned bounds.
+3. Combine non-zero viewBox origins with meet/slice and asymmetric alignment under translate, scale, and rotate.
+4. Cover overflow visible, hidden, clip, auto, scroll, initial, unset, inherit, and invalid computed values.
+5. Verify transform declarations from presentation attributes, inline styles, stylesheets, and cascade precedence.
+6. Expand image intrinsic sizing with percentage min/max constraints and raster/geometry cross-checks.
+7. Keep related tests consolidated in image_element_test.go and fix production behavior when a regression demonstrates a mismatch.
+8. Run gofmt, focused tests, go test ./..., go vet ./..., and browser/WPT comparisons when an executable Go environment is available.
