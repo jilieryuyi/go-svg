@@ -6210,3 +6210,10 @@ Status: **Authored — unverified**. L857–L859 still require Go execution, gof
 Added TestUseReferencedRootAndHostClipPathScopes to use_test.go. The test covers clip-path on a referenced group root and independently on the use host. Distinct colors and boundary pixels verify that each clip applies to its own instance scope.
 
 Status: **Authored — unverified**. Source inspection confirms the two processing paths, but runtime execution, formatting, compilation, and browser/WPT comparison are still required. No global coverage percentage is claimed.
+
+
+### L861 — Intersection of referenced-root and use-host clip paths (2026-12-17)
+
+Added TestUseReferencedRootAndHostClipPathsIntersect to use_test.go. It verifies that the root clip region [0,6) and host clip region [3,8) combine as an intersection after the use offset, using pixels outside each individual clip and inside the overlap.
+
+Status: **Authored — unverified**. Runtime execution, formatting, compilation, and browser/WPT comparison remain outstanding.
