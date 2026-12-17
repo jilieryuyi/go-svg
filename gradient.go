@@ -293,6 +293,32 @@ func resolveCSSCustomPropertiesWithFallbacks(n *svgNode, inherited []cssCustomPr
 	}
 }
 
+
+func gradientStopInheritanceParent(n *svgNode, fallbacks []cssCustomPropertyScope) (*svgNode, bool) {
+	if n == nil || n.parent == nil { return nil, false }
+	parent := n.parent
+	if len(fallbacks) > 0 && fallbacks[0].targetRoot == parent {
+		return fallbacks[0].host, true
+	}
+	return parent, false
+}
+
+func gradientStopParentCurrentColor(parent *svgNode, fallbacks []cssCustomPropertyScope, redirected bool, fallback color.Color) color.Color {
+	if parent == nil { return color.Black }
+	if redirected {
+		parentFallbacks := fallbacks
+		if len(parentFallbacks) > 0 { parentFallbacks = parentFallbacks[1:] }
+		if rgba, ok := gradientNodeColorRGBA(parent, 0, parentFallbacks); ok {
+			return color.NRGBA{
+				R:uint8(math.Round(rgba[0]*255)), G:uint8(math.Round(rgba[1]*255)),
+				B:uint8(math.Round(rgba[2]*255)), A:uint8(math.Round(rgba[3]*255)),
+			}
+		}
+		return fallback
+	}
+	return inheritedSVGStyleForNode(parent).currentColor
+}
+
 func computedGradientStopRGBA(n *svgNode, currentColor [4]float64, fallbacks []cssCustomPropertyScope) ([4]float64, bool) {
 	initial := [4]float64{0, 0, 0, 1}
 	if n == nil { return initial, true }
@@ -307,8 +333,14 @@ func computedGradientStopRGBA(n *svgNode, currentColor [4]float64, fallbacks []c
 	value = strings.TrimSpace(resolved)
 	switch strings.ToLower(value) {
 	case "inherit":
-		if n.parent == nil { return initial, true }
-		return computedGradientStopRGBA(n.parent, currentColor, fallbacks)
+		parent, _ := gradientStopInheritanceParent(n, fallbacks)
+		if parent == nil { return initial, true }
+		parentColor := currentColor
+		if len(fallbacks) > 0 && n.parent == fallbacks[0].targetRoot {
+			parentColorRGBA, ok := gradientNodeColorRGBA(parent, 0, fallbacks[1:])
+			if ok { parentColor = parentColorRGBA }
+		}
+		return computedGradientStopRGBA(parent, parentColor, fallbacks)
 	case "unset", "initial":
 		return initial, true
 	case "currentcolor":
@@ -332,9 +364,10 @@ func computedGradientStopColor(n *svgNode, currentColor color.Color, fallbacks [
 	value = strings.TrimSpace(resolved)
 	switch strings.ToLower(value) {
 	case "inherit":
-		if n.parent == nil { return color.Black }
-		parentStyle := inheritedSVGStyleForNode(n.parent)
-		return computedGradientStopColor(n.parent, parentStyle.currentColor, fallbacks)
+		parent, redirected := gradientStopInheritanceParent(n, fallbacks)
+		if parent == nil { return color.Black }
+		parentColor := gradientStopParentCurrentColor(parent, fallbacks, redirected, currentColor)
+		return computedGradientStopColor(parent, parentColor, fallbacks)
 	case "unset", "initial":
 		return color.Black
 	case "currentcolor":
@@ -363,10 +396,9 @@ func computedGradientStopOpacity(n *svgNode, fallbacks []cssCustomPropertyScope)
 	case "initial", "unset":
 		return 1
 	case "inherit":
-		if n.parent == nil {
-			return 1
-		}
-		return computedGradientStopOpacity(n.parent, fallbacks)
+		parent, _ := gradientStopInheritanceParent(n, fallbacks)
+		if parent == nil { return 1 }
+		return computedGradientStopOpacity(parent, fallbacks)
 	default:
 		return parseOpacity(value, 1)
 	}
