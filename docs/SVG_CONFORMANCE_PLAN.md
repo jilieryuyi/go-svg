@@ -9887,3 +9887,10 @@ Status: **Authored — unverified**. Next L1093: add a rotated image viewport ca
 Added `TestDrawSVGImageMeetRotatedViewportDoesNotPaintBoundingBoxCorners`. The test rotates a square image viewport containing a 2:1 raster with `xMidYMid meet`, verifies expected red/blue source samples in transformed coordinates, and checks the rotated viewport's axis-aligned bounding-box corners remain transparent.
 
 Status: **Authored — unverified**. Next L1094: test the interaction of a rotated image element with an ancestor clipPath, including pixels inside the image but outside the ancestor clip and pixels inside the clip but outside the image. Keep cases grouped in `image_element_test.go`.
+
+
+## L1094 — rotated image and ancestor clipPath intersection (2026-12-18)
+
+Added `TestDrawSVGImageRotatedViewportIntersectsAncestorClipPath` in the existing image test group. A user-space rectangular clipPath on an ancestor group intersects the transformed painted region of a `meet`-scaled rotated raster image. Assertions cover pixels in the intersection, pixels in the image but outside the clip, and pixels in the clip but outside the image.
+
+Status: **Authored — unverified**. Next L1095: extend ancestor clipping coverage to nested clip regions and a translated/scaled image, checking clip coordinate stability and the intersection edges. Keep related cases in `image_element_test.go`.
