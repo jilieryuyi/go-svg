@@ -812,6 +812,39 @@ func foreignLayoutBoxDeviceClip(box *foreignLayoutBox, transform matrix, inherit
 	return result,nil
 }
 
+// paintForeignLayoutBoxBackground paints only the CSS content-plus-padding box.
+// The transformed rectangle is antialiased and clipped to the inherited polygon.
+// This primitive is intentionally separate from traversal and group opacity.
+func paintForeignLayoutBoxBackground(dst *image.RGBA, box *foreignLayoutBox, transform matrix, inherited []foreignLayoutPoint, budget *temporarySurfaceBudget) error {
+	if dst == nil || box == nil { return errors.New("nil foreignObject background target") }
+	if !transform.finite() { return fmt.Errorf("%w: invalid foreignObject background transform", ErrUnsupportedTransform) }
+	if box.width < 0 || box.height < 0 || !finiteMatrixValue(box.x) || !finiteMatrixValue(box.y) || !finiteMatrixValue(box.width) || !finiteMatrixValue(box.height) || box.width > maxForeignObjectLayoutExtent || box.height > maxForeignObjectLayoutExtent {
+		return fmt.Errorf("%w: invalid foreignObject background geometry", ErrUnsupportedTransform)
+	}
+	if box.width == 0 || box.height == 0 { return nil }
+	raw, ok := box.style["background-color"]
+	if !ok || strings.TrimSpace(raw) == "" { return nil }
+	background := parseColor(raw)
+	if background == nil { return fmt.Errorf("unsupported foreignObject background-color %q", raw) }
+	quad, err := transformForeignLayoutClip(foreignLayoutClip{x:box.x,y:box.y,width:box.width,height:box.height}, transform)
+	if err != nil { return err }
+	polygon := append([]foreignLayoutPoint(nil), quad[:]...)
+	if len(inherited) != 0 {
+		polygon, err = intersectForeignLayoutPolygons(polygon, inherited)
+		if err != nil { return err }
+	}
+	mask, release, err := rasterizeForeignLayoutClipMask(dst.Bounds(), polygon, budget)
+	if err != nil { return err }
+	defer release()
+	for y:=mask.Bounds().Min.Y; y<mask.Bounds().Max.Y; y++ {
+		for x:=mask.Bounds().Min.X; x<mask.Bounds().Max.X; x++ {
+			coverage := mask.Pix[mask.PixOffset(x,y)]
+			if coverage != 0 { blendCoverage(dst,x,y,background,float64(coverage)/255) }
+		}
+	}
+	return nil
+}
+
 // allocateForeignLayoutSurface returns a budget-owned intermediate surface.
 // The caller must invoke release exactly once (the callback is idempotent).
 func allocateForeignLayoutSurface(budget *temporarySurfaceBudget,bounds image.Rectangle)(*image.RGBA,func(),error){
