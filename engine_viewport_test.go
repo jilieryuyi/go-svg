@@ -8578,3 +8578,89 @@ func TestUseNonZeroViewBoxMeetSliceUnderTransformedAncestor(t *testing.T) {
 		})
 	}
 }
+
+
+// L792: root percentage geometry after a transformed Use viewport must use
+// the root viewport basis, while referenced viewport overflow stays equivalent
+// to an explicit nested-svg expansion.
+func TestUseViewportOverflowAndRootPercentageSibling(t *testing.T) {
+	for _, tc := range []struct {
+		name, align, overflow string
+	}{
+		{name: "meet default overflow", align: "xMidYMid meet"},
+		{name: "meet visible overflow", align: "xMidYMid meet", overflow: "visible"},
+		{name: "slice default overflow", align: "xMaxYMin slice"},
+		{name: "slice visible overflow", align: "xMaxYMin slice", overflow: "visible"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			overflowAttr := ""
+			if tc.overflow != "" {
+				overflowAttr = ` overflow="` + tc.overflow + `"`
+			}
+			src := `<svg xmlns="http://www.w3.org/2000/svg" width="150" height="120">
+				<defs>
+					<svg id="viewport-overflow-target" viewBox="10 20 60 30"
+						preserveAspectRatio="` + tc.align + `"` + overflowAttr + `>
+						<rect x="5" y="15" width="70" height="40" fill="darkorange"/>
+					</svg>
+				</defs>
+				<g transform="translate(48.5 18.25) rotate(19)">
+					<use href="#viewport-overflow-target" x="12.25" y="9.5" width="42.5" height="38.25"/>
+				</g>
+				<rect x="90%" y="90%" width="10%" height="10%" fill="royalblue"/>
+			</svg>`
+			expanded := `<svg xmlns="http://www.w3.org/2000/svg" width="150" height="120">
+				<g transform="translate(48.5 18.25) rotate(19)">
+					<svg x="12.25" y="9.5" width="42.5" height="38.25"
+						viewBox="10 20 60 30" preserveAspectRatio="` + tc.align + `"` + overflowAttr + `>
+						<rect x="5" y="15" width="70" height="40" fill="darkorange"/>
+					</svg>
+				</g>
+				<rect x="90%" y="90%" width="10%" height="10%" fill="royalblue"/>
+			</svg>`
+
+			parseBounds := func(markup string) (floatBounds, error) {
+				root, err := parseSVG(strings.NewReader(markup))
+				if err != nil {
+					return floatBounds{}, err
+				}
+				return nodeGeometryBoundsWithViewport(root, map[string]*svgNode{}, make(map[string]bool), 150, 120, 16, 16, nil)
+			}
+			gotBounds, err := parseBounds(src)
+			if err != nil {
+				t.Fatalf("geometry bounds for Use: %v", err)
+			}
+			wantBounds, err := parseBounds(expanded)
+			if err != nil {
+				t.Fatalf("geometry bounds for explicit viewport: %v", err)
+			}
+			if !gotBounds.valid || !wantBounds.valid ||
+				math.Abs(gotBounds.minX-wantBounds.minX) > 1e-8 ||
+				math.Abs(gotBounds.minY-wantBounds.minY) > 1e-8 ||
+				math.Abs(gotBounds.maxX-wantBounds.maxX) > 1e-8 ||
+				math.Abs(gotBounds.maxY-wantBounds.maxY) > 1e-8 {
+				t.Fatalf("Use bounds = %#v, explicit viewport bounds = %#v", gotBounds, wantBounds)
+			}
+
+			gotImage, err := Render([]byte(src), Options{Width: 150, Height: 120})
+			if err != nil {
+				t.Fatalf("Render(Use): %v", err)
+			}
+			wantImage, err := Render([]byte(expanded), Options{Width: 150, Height: 120})
+			if err != nil {
+				t.Fatalf("Render(explicit viewport): %v", err)
+			}
+			for y := 0; y < 120; y++ {
+				for x := 0; x < 150; x++ {
+					if got, want := gotImage.RGBAAt(x, y), wantImage.RGBAAt(x, y); got != want {
+						t.Fatalf("Use and explicit viewport differ at (%d,%d): got %#v, want %#v", x, y, got, want)
+					}
+				}
+			}
+			rootSibling := gotImage.RGBAAt(145, 115)
+			if rootSibling.B == 0 || rootSibling.A == 0 {
+				t.Errorf("root percentage sibling must paint at root viewport coordinates, got %#v", rootSibling)
+			}
+		})
+	}
+}
