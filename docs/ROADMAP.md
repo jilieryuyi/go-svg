@@ -11237,3 +11237,21 @@ L830 is implemented but unverified. Go execution, formatting, compilation, vet, 
 6. Continue normative SVG 2, CSS Sizing, CSS Values, and CSS Cascade coverage inventory; track unsupported behavior separately from implemented behavior.
 7. Keep tests consolidated by module in image_element_test.go; avoid creating new files unless a distinct module genuinely requires isolation.
 8. Run gofmt, focused tests, go test ./..., go vet ./..., and browser/WPT comparisons when an executable Go environment is available.
+
+
+## L831 implementation update (2026-12-17)
+
+Added a nested-SVG max-width/max-height percentage regression that enters geometry traversal at the nested SVG element and derives its inner viewBox viewport from the outer context. Added an independent x/y percentage-basis case: nested SVG x/y use outer viewport width/height, while descendant rect x/y use inner viewBox width/height; final transformed bounds are asserted.
+
+L831 remains partial. Non-zero viewBox origins, preserveAspectRatio letterboxing, transforms, image intrinsic sizing with simultaneous constraints, and cascade/custom-property interactions remain open. The new cases are recorded in the SVG protocol coverage ledger and remain grouped in image_element_test.go.
+
+## Next implementation plan — L832
+
+1. Add non-zero nested viewBox-origin cases for descendant x/y percentage coordinates and verify the resulting transformed bounds.
+2. Cover preserveAspectRatio meet/slice/none interactions with nested viewport sizing and clipping, including percentage min/max geometry on descendants.
+3. Add image intrinsic width/height/aspect-ratio cases where min-width, max-width, min-height, and max-height are simultaneously active and percentage-based.
+4. Exercise percentage-bearing geometry constraints through stylesheet custom properties, named cascade layers, and important-order reversal.
+5. Review SVG geometry-property applicability and percentage bases for remaining SVG elements; document normative support gaps explicitly.
+6. Continue SVG 2 and related CSS protocol coverage, prioritizing real observable rendering behavior over isolated parser acceptance.
+7. Keep related tests consolidated in image_element_test.go and avoid creating unnecessary test files.
+8. Run gofmt, focused tests, go test ./..., go vet ./..., and browser/WPT comparisons when an executable Go environment is available.
