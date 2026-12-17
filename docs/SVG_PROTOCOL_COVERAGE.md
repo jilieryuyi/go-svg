@@ -6231,3 +6231,12 @@ Status: **Authored — unverified**. Runtime execution, formatting, compilation,
 Added TestScaledUseReferencedRootAndHostClipPathsIntersect to use_test.go. The test applies translate(5 0) scale(2) to the use host and checks the transformed intersection of referenced-root and host userSpaceOnUse clips at global x=[101,107).
 
 Status: **Authored — unverified**. The prior L862 GitHub Actions Go run failed, but no job-step details or artifacts were retrievable; the failure cause is unknown. No local execution or browser comparison is claimed.
+
+
+### L875 — clipPath child union order independence (2026-12-17)
+
+Added `TestUseClipPathChildSilhouetteUnionIsOrderIndependent` to the existing `use_test.go`. It renders the same mixed child set in both sibling orders, compares every output pixel, and checks the clipped child, the overlap, the independent sibling extension, and the exterior. This covers the OR-combination invariant without creating another test file.
+
+Status: **Authored — unverified**. No Go execution, formatting, compilation, vet, or browser/WPT comparison is claimed. The accumulated L869–L875 clipPath cases remain unverified until executable validation is available.
+
+Next L876: extend per-child clipping to transformed clipPath children and non-default `clipPathUnits`, while retaining order permutation and overlap checks in `use_test.go`. Prefer a compact table-driven matrix and change renderer code only after a reproducible mismatch.
