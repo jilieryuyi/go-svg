@@ -10278,3 +10278,10 @@ Status: authored / unverified. Next: audit CSS-wide keywords and presentation-at
 Pattern's `patternTransform` presentation hint is now overridden by inline CSS `transform` with CSS-wide reset keywords `initial` and `unset` (case-insensitive), resolving to the property's initial `none`. The current bounded cascade also treats `revert` and `revert-layer` as identity/none; full origin/layer rollback for this property remains outside this increment. Invalid or empty inline transform declarations no longer suppress a valid `patternTransform` hint. Added grouped raster-equivalence tests in the existing `pattern_test.go`.
 
 Status: authored / unverified. Next: unify Pattern transform cascade with the shared stylesheet/layer resolver and cover explicit `inherit`; then audit Marker geometry attributes and CSS mapping boundaries.
+
+
+## L735 — Pattern transform shared CSS cascade (2026-12-17)
+
+Replaced Pattern's inline-only `transform` parsing path with the shared computed-property cascade. Pattern now resolves stylesheet declarations, inline declarations, `!important`, and presentation-hint precedence through `styleProperty` / `stylesheetProperty`. Explicit `transform: inherit` follows the parent computed transform; `initial`, `unset`, `revert`, and `revert-layer` resolve to the currently modeled initial/rollback behavior. CSS transform syntax uses the CSS transform parser, while the SVG `patternTransform` presentation hint retains SVG transform-list parsing. Added grouped tests in `pattern_test.go` for stylesheet precedence, important stylesheet over normal inline, explicit inheritance, and retained invalid-CSS fallback.
+
+Status: authored / unverified. Known limitation: a syntactically invalid winning CSS transform currently falls back to the presentation hint rather than re-running the complete declaration cascade to expose the next valid stylesheet declaration. Next: close this invalid-at-computed-value-time cascade gap and audit CSS-wide values on Marker geometry properties.
