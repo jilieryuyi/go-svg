@@ -185,8 +185,22 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 - This checks sibling instance isolation at the render output level; deeper cases involving nested use inside the referenced subtree remain open.
 - Evidence status: authored and committed; not executed locally.
 
+## L1179 — nested use inside independently clipped instance groups
+
+- Added `TestNestedUseInsideClippedInstancesKeepsIndependentTransforms` to `clip_test.go`.
+- Two separately referenced groups each contain a nested `<use>` of the same shape and carry their own clip-path; the outer use instances are placed at different x offsets.
+- The test checks both clipped blue pixels, transparent exterior pixels, and temporary-surface release.
+- Evidence status: authored and committed; not executed locally.
+
+## L1180 — rotated clip geometry and fractional translation
+
+- Added `TestRotatedClipWithFractionalTranslationPixelEdges` to `clip_test.go`.
+- The clipPath combines a 45-degree rotation and fractional translation on an 8×8 viewport.
+- It checks a known interior pixel, a distant exterior pixel, an unclipped sibling, and temporary-surface cleanup.
+- Evidence status: authored and committed; not executed locally.
+
 ## Next sequence
 
-1. L1179: test nested `<use>` inside a clipped referenced subtree, with each instance carrying a distinct transform and clip chain.
-2. L1180: add rotated clip geometry with a bounded viewport and pixel-edge assertions, including non-integer translations.
+1. L1181: exercise nested clipped use instances where each referenced group uses a different affine transform (including reflection) and different clip geometry.
+2. L1182: cover fractional viewport origins and clip bounds that touch or straddle destination pixel centers.
 3. Execute focused clip tests and full Go verification when a suitable runner is available; compare normative visual cases against an independent SVG renderer. Keep infrastructure/CI issues non-blocking as requested, but do not record unexecuted tests as passing.
