@@ -8025,3 +8025,17 @@ Next L895:
 3. Compare against a fully expanded reference with equivalent transforms and clip intersections.
 4. Check inner/outer clip intersection and ensure no clip state leaks across sibling branches.
 5. Keep coverage in `use_test.go`; only modify production code for reproducible, independently confirmed defects.
+
+
+## L895 — Nested `<use>` mixed-unit clip intersections
+
+Added `TestNestedUseKeepsInnerOuterMixedUnitClipsIsolated` to `use_test.go`. A referenced group contains an inner `<use>` that draws a leaf target with an objectBoundingBox child clip and an inner userSpaceOnUse host clip. Two outer sibling `<use>` instances apply distinct outer userSpaceOnUse clips. Full-raster parity against a fully expanded reference is checked, and both branches must paint.
+
+Status: **Authored — unverified**. No local Go execution or browser/WPT comparison is claimed. Validate nested `<use>` coordinate systems and clip intersections at runtime and against an independent renderer.
+
+Next L896:
+1. Add a non-zero-center transform to the inner `<use>`.
+2. Give outer sibling instances different transform-list orders and non-zero rotation centers.
+3. Preserve distinct inner and outer userSpaceOnUse clips plus the objectBoundingBox leaf clip.
+4. Compare complete rasters with references preserving the exact transform nesting; verify both branches paint.
+5. Keep tests in `use_test.go`; production changes require reproducible, independently confirmed defects.
