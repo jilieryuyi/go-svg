@@ -9260,3 +9260,12 @@ Implementation:
 A grouped Render regression was added to `engine_viewport_test.go` for inline and stylesheet literal fallback, `!important`, negative `calc()`/`var()` and nested fallback, positive math functions, and ensuring zero-radius circles emit no stroke or marker artwork.
 
 Status: **Authored — unverified**. Tests, vet, formatting, and browser/WPT comparison have not been run. Next audit circle `r` percentage and relative-unit resolution across nested SVG viewports, including percentage terms inside CSS math.
+
+
+## L1030 — circle radius percentage and relative-unit bases (2026-12-18)
+
+The circle renderer resolves `r` percentages against the normalized diagonal of the active SVG viewport. `svgCircleRadius` now routes supported CSS math functions through the same normalized-diagonal reference, and existing length resolution supplies font-relative units.
+
+A grouped Render regression was added to `engine_viewport_test.go` for root viewport percentages, percentage terms in `calc()`, a nested SVG viewport, and `em`/`ex`/`rem` values. These cases compare rendered pixels with equivalent explicit CSS-pixel radii.
+
+Status: **Authored — unverified**. Go tests, vet, formatting, and browser/WPT comparisons have not been run. Next audit `cx`/`cy` geometry-property percentage and math resolution, including nested SVG viewport axes and CSS custom-property substitution.
