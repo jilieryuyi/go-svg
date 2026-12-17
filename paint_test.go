@@ -1414,3 +1414,42 @@ func TestCSSSelectorListRejectsMalformedFunctionalArguments(t *testing.T) {
 		})
 	}
 }
+
+
+// L923: forgiving and unforgiving functional selector lists handle empty members differently.
+func TestCSSFunctionalPseudoEmptyListMembers(t *testing.T) {
+	node := &svgNode{name: "rect", attrs: map[string]string{"class": "valid"}}
+	for _, tc := range []struct {
+		name     string
+		selector string
+		want     bool
+	}{
+		{name: "is ignores trailing empty member", selector: `:is(.valid,)`, want: true},
+		{name: "where ignores leading empty member", selector: `:where(, .valid)`, want: true},
+		{name: "not rejects trailing empty member", selector: `:not(.other,)`, want: false},
+		{name: "not rejects leading empty member", selector: `:not(, .other)`, want: false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := matchCSSSelector(node, tc.selector); got != tc.want {
+				t.Errorf("matchCSSSelector(%q) = %v, want %v", tc.selector, got, tc.want)
+			}
+		})
+	}
+	if _, _, _, ok := cssSpecificity(`:not(.other,)`); ok {
+		t.Fatal("strict :not() selector list with an empty member must be invalid")
+	}
+	if _, _, _, ok := cssSpecificity(`:is(.valid,)`); !ok {
+		t.Fatal("forgiving :is() selector list should retain its valid member")
+	}
+}
+
+func TestCSSDefaultNamespacePropagatesIntoFunctionalSelectors(t *testing.T) {
+	got, ok := applyCSSDefaultNamespace(`:is(rect, :not(circle))`, "http://www.w3.org/2000/svg")
+	if !ok {
+		t.Fatal("applyCSSDefaultNamespace rejected nested functional selectors")
+	}
+	want := `:is({http://www.w3.org/2000/svg}rect, :not({http://www.w3.org/2000/svg}circle))`
+	if got != want {
+		t.Errorf("default namespace result = %q, want %q", got, want)
+	}
+}
