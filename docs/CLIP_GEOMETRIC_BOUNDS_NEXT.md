@@ -515,9 +515,9 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 
 ## Next sequence
 
-1. L1217: render two separate clip-path consumers that reference the same nested-SVG ClipPath; verify each consumer gets the same viewport overflow mask and no state leaks between targets.
-2. L1218: vary the first consumer's transform and opacity while keeping the shared reference; verify the second consumer remains geometrically and visually independent.
-3. Run focused clip tests, `go test ./...`, and `go vet ./...` when local execution is available. Keep related tests in `clip_test.go`.
+1. L1218: vary the first consumer's transform and opacity while retaining the shared ClipPath reference; verify the second consumer remains geometrically and visually independent.
+2. L1219: add a reverse-order target case to expose order-dependent mutation of cached clip geometry or masks.
+3. Run focused clip tests, `go test ./...`, and `go vet ./...` when local execution is available. Keep all cases in `clip_test.go`.
 
 
 ## L1217 — shared nested-viewport ClipPath reuse
