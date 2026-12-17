@@ -11271,3 +11271,41 @@ func TestForeignObjectNestedSVGFailureRollsBackEarlierXHTMLPaint(t *testing.T) {
 	if !bytes.Equal(dst.Pix,before) {t.Fatal("foreignObject destination changed after nested SVG failure; staged XHTML paint was partially committed")}
 	if budget.usedPixels!=0 {t.Fatalf("temporary pixel budget after rollback = %d, want 0",budget.usedPixels)}
 }
+
+
+// L990: references declared by the outer SVG document remain available to
+// nested SVG descendants rendered through the foreignObject delegate.
+func TestForeignObjectNestedSVGResolvesOuterDocumentGradient(t *testing.T) {
+	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="18" height="12">
+		<defs><linearGradient id="outer-paint"><stop offset="0" stop-color="#00ff00"/><stop offset="1" stop-color="#00ff00"/></linearGradient></defs>
+		<foreignObject x="1" y="1" width="14" height="9">
+			<div xmlns="http://www.w3.org/1999/xhtml" style="display:block;width:14px;height:9px">
+				<svg width="8" height="6" viewBox="0 0 8 6"><rect width="8" height="6" fill="url(#outer-paint)"/></svg>
+			</div>
+		</foreignObject>
+	</svg>`)
+	opts:=DefaultOptions();opts.Width,opts.Height=18,12;opts.FontProvider=testPublicFontProvider{face:&testPublicFontFace{}}
+	img,err:=Render(src,opts)
+	if err!=nil {t.Fatalf("Render nested SVG outer gradient reference: %v",err)}
+	got:=color.NRGBAModel.Convert(img.At(3,3)).(color.NRGBA)
+	if got.G<240||got.R>10||got.B>10||got.A<240 {t.Fatalf("outer gradient pixel = %#v, want opaque green",got)}
+}
+
+// L990: SVG presentation inheritance crosses the foreignObject replaced-content
+// boundary for the SVG subtree without applying SVG paint to XHTML backgrounds.
+func TestForeignObjectNestedSVGInheritsCurrentColorWithoutPaintingXHTML(t *testing.T) {
+	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="18" height="12">
+		<foreignObject x="1" y="1" width="14" height="9" color="#0000ff">
+			<div xmlns="http://www.w3.org/1999/xhtml" style="display:block;width:14px;height:9px;background-color:#00ff00">
+				<svg width="8" height="6" viewBox="0 0 8 6"><rect width="8" height="6" fill="currentColor"/></svg>
+			</div>
+		</foreignObject>
+	</svg>`)
+	opts:=DefaultOptions();opts.Width,opts.Height=18,12;opts.FontProvider=testPublicFontProvider{face:&testPublicFontFace{}}
+	img,err:=Render(src,opts)
+	if err!=nil {t.Fatalf("Render nested SVG currentColor inheritance: %v",err)}
+	paint:=color.NRGBAModel.Convert(img.At(3,3)).(color.NRGBA)
+	if paint.B<240||paint.R>10||paint.G>10||paint.A<240 {t.Fatalf("nested SVG currentColor pixel = %#v, want opaque blue",paint)}
+	background:=color.NRGBAModel.Convert(img.At(11,8)).(color.NRGBA)
+	if background.G<240||background.R>10||background.B>10||background.A<240 {t.Fatalf("XHTML background pixel = %#v, want green without SVG paint leakage",background)}
+}
