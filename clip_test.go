@@ -5730,3 +5730,115 @@ func TestInvalidClipPathTransformsDoNotLeakReferenceState(t *testing.T) {
 		})
 	}
 }
+
+
+// L1240: a ClipPath traversal error after an earlier sibling has painted must
+// stop later siblings, unwind resource/reference state, and permit retry.
+// The public Render API must not expose a partially rendered image on error.
+func TestClipPathTraversalFailureAfterPaintedSiblingCanRetry(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8"
+		viewBox="0 0 12 8" preserveAspectRatio="none">
+		<defs>
+			<clipPath id="broken" clipPathUnits="userSpaceOnUse"
+				transform="matrix(1 0 0 1 0)">
+				<rect width="4" height="4"/>
+			</clipPath>
+		</defs>
+		<rect width="4" height="4" fill="blue"/>
+		<rect x="4" width="4" height="4" fill="red" clip-path="url(#broken)"/>
+		<rect x="8" width="4" height="4" fill="green"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(src))
+	if err != nil {
+		t.Fatalf("parse partial traversal failure fixture: %v", err)
+	}
+
+	budget := &temporarySurfaceBudget{
+		viewportWidth: 23, viewportHeight: 19,
+		viewportOriginX: 7, viewportOriginY: 11,
+	}
+	failed := image.NewRGBA(image.Rect(0, 0, 12, 8))
+	_, _, err = renderTreeWithBudget(root, failed, budget)
+	if err == nil {
+		t.Fatal("renderTreeWithBudget() with malformed ClipPath transform unexpectedly succeeded")
+	}
+	blue := color.NRGBAModel.Convert(failed.At(1, 1)).(color.NRGBA)
+	if blue.B < 240 || blue.R > 10 || blue.G > 10 || blue.A < 240 {
+		t.Fatalf("first sibling was not painted before traversal failure: %#v", blue)
+	}
+	for _, point := range []struct {
+		name string
+		x, y int
+	}{
+		{name: "failing target", x: 5, y: 1},
+		{name: "later sibling", x: 9, y: 1},
+	} {
+		got := color.NRGBAModel.Convert(failed.At(point.x, point.y)).(color.NRGBA)
+		if got.A != 0 {
+			t.Fatalf("%s painted despite traversal failure: %#v", point.name, got)
+		}
+	}
+	if budget.usedPixels != 0 || budget.activeReferenceScopes != 0 {
+		t.Fatalf("failed traversal leaked resources/reference scopes: pixels=%d scopes=%d",
+			budget.usedPixels, budget.activeReferenceScopes)
+	}
+	if budget.viewportWidth != 23 || budget.viewportHeight != 19 ||
+		budget.viewportOriginX != 7 || budget.viewportOriginY != 11 {
+		t.Fatalf("failed traversal did not restore caller viewport: %#v", budget)
+	}
+
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 12, 8
+	publicImage, publicErr := Render([]byte(src), opts)
+	if publicErr == nil || publicImage != nil {
+		t.Fatalf("Render() on partial traversal failure = (%v, %v), want (nil, error)",
+			publicImage, publicErr)
+	}
+
+	var repairClip func(*svgNode) bool
+	repairClip = func(node *svgNode) bool {
+		if node == nil {
+			return false
+		}
+		if node.attrs["id"] == "broken" {
+			node.attrs["transform"] = "translate(0 0)"
+			return true
+		}
+		for _, child := range node.children {
+			if repairClip(child) {
+				return true
+			}
+		}
+		return false
+	}
+	if !repairClip(root) {
+		t.Fatal("could not find broken ClipPath to repair for retry")
+	}
+
+	retried := image.NewRGBA(image.Rect(0, 0, 12, 8))
+	if _, _, err := renderTreeWithBudget(root, retried, budget); err != nil {
+		t.Fatalf("retry after repairing ClipPath using the same budget: %v", err)
+	}
+	for _, point := range []struct {
+		name string
+		x, y int
+		want color.NRGBA
+	}{
+		{name: "first sibling", x: 1, y: 1, want: color.NRGBA{B: 255, A: 255}},
+		{name: "repaired clipped target", x: 5, y: 1, want: color.NRGBA{R: 255, A: 255}},
+		{name: "later sibling", x: 9, y: 1, want: color.NRGBA{G: 128, A: 255}},
+	} {
+		got := color.NRGBAModel.Convert(retried.At(point.x, point.y)).(color.NRGBA)
+		if got != point.want {
+			t.Fatalf("%s after retry = %#v, want %#v", point.name, got, point.want)
+		}
+	}
+	if budget.usedPixels != 0 || budget.activeReferenceScopes != 0 {
+		t.Fatalf("successful retry leaked resources/reference scopes: pixels=%d scopes=%d",
+			budget.usedPixels, budget.activeReferenceScopes)
+	}
+	if budget.viewportWidth != 23 || budget.viewportHeight != 19 ||
+		budget.viewportOriginX != 7 || budget.viewportOriginY != 11 {
+		t.Fatalf("successful retry did not restore caller viewport: %#v", budget)
+	}
+}
