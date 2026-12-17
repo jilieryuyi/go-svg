@@ -5045,18 +5045,20 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 		return bounds, nil
 	}
 	instance := target
-	if target.name == "symbol" {
-		// A symbol establishes an SVG viewport when instantiated by use.
-		// Resolve descendant percentages against the use dimensions even if
-		// the symbol has no viewBox.
+	if target.name == "symbol" || target.name == "svg" {
+		// Both symbol and referenced SVG elements establish an instance
+		// viewport. The use width/height override that viewport; symbols are
+		// promoted to SVG and have no independent x/y placement.
 		clone := *target
-		clone.name = "svg"
 		clone.attrs = make(map[string]string, len(target.attrs)+2)
 		for key, value := range target.attrs {
 			clone.attrs[key] = value
 		}
-		delete(clone.attrs, "x")
-		delete(clone.attrs, "y")
+		if target.name == "symbol" {
+			clone.name = "svg"
+			delete(clone.attrs, "x")
+			delete(clone.attrs, "y")
+		}
 		if width := svgUseGeometryAttribute(n, "width"); width != "" && validUseViewportDimensionOverride(width, fontSize, rootFontSize) {
 			clone.attrs["width"] = width
 		}
