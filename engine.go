@@ -8737,6 +8737,10 @@ func nestedSVGViewportSizeInParent(n *svgNode, parentWidth, parentHeight, fontSi
 	// resolves to 100% of the containing viewport.
 	if svgDimensionIsNegative(rawWidth, parentWidth, fontSize, rootFontSize) { width = parentWidth }
 	if svgDimensionIsNegative(rawHeight, parentHeight, fontSize, rootFontSize) { height = parentHeight }
+	// SVG viewport dimensions are geometry properties; resolve min/max against
+	// the containing viewport just like other SVG geometry dimensions.
+	width = svgConstrainGeometrySize(n, "width", width, parentWidth, fontSize, rootFontSize)
+	height = svgConstrainGeometrySize(n, "height", height, parentHeight, fontSize, rootFontSize)
 	return width, height
 }
 
