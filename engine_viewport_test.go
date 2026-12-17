@@ -10956,3 +10956,38 @@ func TestForeignTextRunMetricsSkipUnusedFallbackFaces(t *testing.T) {
 		t.Fatalf("metrics=%+v unused metric calls=%d", metrics, unused.metricCalls)
 	}
 }
+
+
+func TestForeignObjectRendersXHTMLThroughSVGTraversal(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="20" style="font-family: Example Sans">
+		<foreignObject x="3" y="4" width="16" height="12">
+			<div xmlns="http://www.w3.org/1999/xhtml" style="display:block;background-color:#00ff00">A</div>
+		</foreignObject>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 24, 20
+	opts.FontProvider = testPublicFontProvider{face: &testPublicFontFace{}}
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render foreignObject: %v", err)
+	}
+	if got := img.RGBAAt(4, 5); got.G < 240 || got.R > 10 || got.B > 10 {
+		t.Fatalf("XHTML background pixel at translated position = %#v, want green", got)
+	}
+	if got := img.RGBAAt(1, 1); got != (color.RGBA{}) {
+		t.Fatalf("foreignObject painted outside its x/y viewport: %#v", got)
+	}
+}
+
+func TestForeignObjectTraversalFailsClosedWithoutFontProvider(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20">
+		<foreignObject width="16" height="12">
+			<div xmlns="http://www.w3.org/1999/xhtml">A</div>
+		</foreignObject>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 20, 20
+	if _, err := Render(src, opts); !errors.Is(err, ErrUnsupportedElement) {
+		t.Fatalf("Render without an explicit font provider error = %v, want ErrUnsupportedElement", err)
+	}
+}
