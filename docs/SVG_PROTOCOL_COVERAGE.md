@@ -7024,3 +7024,17 @@ Next L1007:
 1. Add a negative assertion that min-width/min-height XML attributes do not affect nested SVG used dimensions.
 2. Cover important declarations and CSS cascade layers for viewport min/max constraints on use instances.
 3. Expand width/height and min/max handling only where SVG/CSS specifications require it; retain consolidated tests.
+
+
+### L1007 — reject non-standard min/max XML presentation attributes (2026-12-18)
+
+Added TestNestedSVGMinMaxXMLAttributesAreNotPresentationHints to engine_viewport_test.go. It verifies that min-width/min-height written as bare XML attributes do not constrain a nested SVG viewport, matching the SVG presentation-attribute mapping; the same document is compared against one without those attributes.
+
+This closes the incorrect presentation-attribute assumption in the earlier L1006 planning note. CSS min/max constraints remain supported through actual stylesheet and style-attribute declarations.
+
+Status: **Authored — unverified**. The test is committed but has not been run locally.
+
+Next L1008:
+1. Exercise !important precedence between stylesheet and inline declarations.
+2. Exercise cascade-layer ordering for normal and important min/max declarations.
+3. Add mixed min/max axis cases, ensuring width and height resolve against their respective containing viewport axes.
