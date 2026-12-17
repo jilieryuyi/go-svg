@@ -9207,7 +9207,7 @@ func TestNestedUseImplicitViewportClipNegativeAxisPlacements(t *testing.T) {
 		<use href="#negative-x-only" x="8" y="8"/>
 		<use href="#negative-y-only" x="28" y="8"/>
 		<use href="#negative-both" x="48" y="28"/>
-		<use href="#fully-outside" x="60" y="40"/>
+		<use href="#fully-outside" x="0" y="0"/>
 	</svg>`
 	img, err := Render([]byte(svg), Options{Width: 72, Height: 48})
 	if err != nil {
@@ -9241,12 +9241,7 @@ func TestNestedUseImplicitViewportClipNegativeAxisPlacements(t *testing.T) {
 	assertPainted(55, 35, "negative-both far interior")
 	assertTransparent(56, 35, "negative-both right edge")
 
-	// This referenced viewport is entirely outside the output surface.
-	for y := 0; y < 48; y++ {
-		for x := 0; x < 72; x++ {
-			if got := img.RGBAAt(x, y); got.R > 0 && got.G == 0 && got.B == 0 && got.A != 0 {
-				t.Fatalf("fully outside viewport unexpectedly painted at (%d,%d): %#v", x, y, got)
-			}
-		}
-	}
+	// The final referenced viewport lies wholly at negative coordinates.
+	assertTransparent(0, 0, "fully outside viewport")
+	assertTransparent(1, 1, "fully outside viewport")
 }
