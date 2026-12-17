@@ -7400,3 +7400,8 @@ Added JPEG and GIF truncated-payload regressions. Each requires a readable image
 ## Data URI payload size and Base64 padding update (L1086, 2026-12-18)
 
 Added percent-decoded size checks at exactly maxEmbeddedSVGResourceBytes and one byte above, strict Base64 canonical-padding/remainder/alphabet tests, and public-path rejection checks that preserve existing resource counters. Exact-limit arbitrary payload is expected to pass the size gate but may subsequently fail image parsing. Status: **source-level / unverified**.
+
+
+## Exact Base64 decoded-size accounting (L1087, 2026-12-18)
+
+Raster data URIs and embedded SVG documents now share an allocation-free Base64 syntax/decoded-size validator. It accounts for one/two padding bytes and rejects malformed Base64 shape before decoding, with exact resource-limit comparison. Tests cover canonical and malformed encodings, exact decoded-size limit classification, and percent-encoded NUL/non-ASCII suffix handling. Status: **source-level / unverified**.
