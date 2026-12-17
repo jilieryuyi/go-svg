@@ -6851,12 +6851,18 @@ func computedPreserveAspectRatio(n *svgNode) (string, error) {
 	}
 	keyword = lowerASCII(keyword)
 	switch keyword {
-	case "", "initial", "unset", "revert":
+	case "", "initial", "unset", "revert", "revert-layer":
 		return initial, nil
 	case "inherit":
 		if n.parent == nil { return initial, nil }
 		return computedPreserveAspectRatio(n.parent)
 	default:
+		// Invalid values are discarded at computed-value time. In particular,
+		// do not let a malformed winning declaration turn viewport mapping into
+		// a render error or expose a lower-priority presentation attribute.
+		if _, _, parseErr := parsePreserveAspectRatio(value); parseErr != nil {
+			return initial, nil
+		}
 		return value, nil
 	}
 }
