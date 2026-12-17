@@ -4769,3 +4769,21 @@ func TestCSSTransformCascadeMatchesGeometryAndRasterRendering(t *testing.T) {
 		})
 	}
 }
+
+
+func TestCSSCascadeTransformIsSharedByLegacyGeometryAndClipPathRendering(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"><style>#group { transform: translate(4px, 0); }</style><g id="group"><rect width="2" height="2"/></g></svg>`))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	bounds, err := nodeGeometryBounds(root, nil, make(map[string]bool), nil)
+	if err != nil { t.Fatalf("nodeGeometryBounds() error = %v", err) }
+	want := floatBounds{minX: 4, minY: 0, maxX: 6, maxY: 2, valid: true}
+	if bounds != want { t.Fatalf("legacy geometry bounds = %#v, want %#v", bounds, want) }
+	markup := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"><style>#clip { transform: translate(5px, 0); }</style><defs><clipPath id="clip"><rect width="5" height="10"/></clipPath></defs><rect width="10" height="10" fill="red" clip-path="url(#clip)"/></svg>`)
+	img, err := Render(markup, Options{Width: 20, Height: 10})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	for _, tc := range []struct{name string; x int; want color.RGBA}{
+		{name: "inside CSS-transformed clip", x: 6, want: color.RGBA{R:255, A:255}},
+		{name: "outside original clip position", x: 1, want: color.RGBA{}},
+		{name: "outside translated clip", x: 11, want: color.RGBA{}},
+	} { t.Run(tc.name, func(t *testing.T) { if got := img.RGBAAt(tc.x, 2); got != tc.want { t.Fatalf("pixel x=%d = %#v, want %#v", tc.x, got, tc.want) } }) }
+}
