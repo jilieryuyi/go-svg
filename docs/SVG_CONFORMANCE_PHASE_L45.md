@@ -1160,3 +1160,18 @@ Next L785:
 2. Add focused bounds assertions and verify that geometry bounds use the same computed viewport transforms as rendering, without including pixels outside nested viewport clips.
 3. Keep the related cases in `use_test.go`; do not create another test file.
 4. Preserve the explicit unverified status until local Go execution and independent renderer comparison are available.
+
+
+## L785 — Geometry bounds follow nested Use viewport transforms and clipping (2026-12-17)
+
+Added `TestUseGeometryBoundsRespectNestedNonZeroViewBoxAndViewportClip` to the existing `use_test.go`. The fixture resolves a referenced SVG instance containing a nested SVG with percentage dimensions, a non-zero viewBox origin, `preserveAspectRatio="none"`, and explicit overflow clipping. The bounds assertion checks the exact translated intersection of the transformed child geometry and the nested viewport; raster probes independently check the visible interior and all four clipped exterior edges.
+
+The source audit traced the path through `nodeGeometryBoundsForUseInstance` and `nodeGeometryBoundsWithViewport`: referenced viewport dimensions are resolved from the Use host, nested SVG percentage dimensions use the active containing viewport, viewBox dimensions become the descendant percentage basis, and the nested viewport clip is intersected before its bounds are transformed into the parent coordinate space. No production change was justified by this focused audit.
+
+Status: regression authored and committed to `main`; it has not been executed in this environment. No Go test, vet, or independent browser/reference-renderer comparison is claimed. No global SVG coverage percentage is claimed.
+
+Next L786:
+1. Extend geometry-bounds coverage to the two non-zero-origin three-level chains from L784, checking both `meet` and `slice` alignment and comparing bounds with independently derived explicit viewport geometry.
+2. Verify that a root-level percentage sibling after the referenced subtree retains the original root viewport basis in both geometry-bound traversal and raster rendering.
+3. Keep all related cases in `use_test.go`; avoid additional test files.
+4. Make production changes only if the bounds/raster comparison or normative SVG behavior exposes a concrete mismatch.
