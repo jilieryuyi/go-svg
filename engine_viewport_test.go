@@ -5907,3 +5907,51 @@ func TestNestedSVGViewportScopeRestoresAfterTransformFailure(t *testing.T) {
 			budget.viewportWidth, budget.viewportHeight, budget.viewportOriginX, budget.viewportOriginY)
 	}
 }
+
+
+// L764: after a failed nested SVG, the next sibling must render with the
+// caller's viewport basis, exactly as it does with a fresh render budget.
+func TestNestedSVGViewportSiblingMatchesFreshBudgetAfterFailure(t *testing.T) {
+	renderSibling := func(failFirst bool) *image.RGBA {
+		budget := &temporarySurfaceBudget{
+			viewportWidth: 120, viewportHeight: 80,
+			viewportOriginX: 7, viewportOriginY: 9,
+		}
+		dst := image.NewRGBA(image.Rect(0, 0, 120, 80))
+		style := svgStyle{
+			fill: color.Black, currentColor: color.Black, visibility: "visible",
+			strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1,
+			lineCap: "butt", lineJoin: "miter", miterLimit: 4, fontSize: 16,
+		}
+		if failFirst {
+			bad := &svgNode{name: "svg", attrs: map[string]string{
+				"width": "30", "height": "20", "viewBox": "2 3 15 10",
+				"transform": "translate(1 2",
+			}}
+			err := renderNodeContent(dst, bad, style, identity(), nil, nil, nil,
+				make(map[string]bool), make(map[string]bool), budget)
+			if !errors.Is(err, ErrUnsupportedTransform) {
+				t.Fatalf("failed sibling render error = %v, want %v", err, ErrUnsupportedTransform)
+			}
+		}
+
+		rect := &svgNode{name: "rect", attrs: map[string]string{
+			"width": "100%", "height": "100%", "fill": "red",
+		}}
+		sibling := &svgNode{name: "svg", attrs: map[string]string{
+			"width": "30", "height": "20", "viewBox": "0 0 10 10",
+		}, children: []*svgNode{rect}}
+		rect.parent = sibling
+		if err := renderNodeContent(dst, sibling, style, identity(), nil, nil, nil,
+			make(map[string]bool), make(map[string]bool), budget); err != nil {
+			t.Fatalf("render valid sibling after failure=%t: %v", failFirst, err)
+		}
+		return dst
+	}
+
+	afterFailure := renderSibling(true)
+	freshBudget := renderSibling(false)
+	if !bytes.Equal(afterFailure.Pix, freshBudget.Pix) {
+		t.Fatal("valid nested SVG sibling differs after a failed viewport scope from fresh-budget rendering")
+	}
+}
