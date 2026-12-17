@@ -10581,7 +10581,7 @@ func TestForeignLayoutTextLinePaintsRegisteredGlyph(t *testing.T) {
 	budget:=&temporarySurfaceBudget{}
 	budget.fontProvider=foreignFontProviderAdapter{provider:testPublicFontProvider{face:face},budget:budget}
 	box:=&foreignLayoutBox{effectiveClip:true,effectiveClipX:0,effectiveClipY:0,effectiveClipWidth:8,effectiveClipHeight:8}
-	line:=foreignLayoutLine{x:1,y:2,text:"A",runs:[]foreignLayoutTextRun{{text:"A",style:map[string]string{"font-family":"Example Sans","color":"#ff0000"}}}}
+	line:=foreignLayoutLine{x:1,y:2,text:"A",runs:[]foreignLayoutTextRun{{text:"A",style:map[string]string{"font-family":`Missing, "Example Sans"`,"color":"#ff0000"}}}}
 	if err:=paintForeignLayoutTextLine(dst,box,line,identity(),nil,budget);err!=nil{t.Fatal(err)}
 	got:=color.NRGBAModel.Convert(dst.At(1,2)).(color.NRGBA)
 	if got.R<250||got.G!=0||got.B!=0||got.A<250{t.Fatalf("glyph pixel=%#v",got)}
