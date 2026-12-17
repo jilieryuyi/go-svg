@@ -6331,3 +6331,49 @@ func TestUseObjectBoundingBoxClipUsesFractionalPerInstanceBoundsUnderNonUniformT
 		})
 	}
 }
+
+
+// L867: stylesheet clip-path declarations on both a referenced root and its
+// <use> host must remain separate clipping scopes and intersect.
+func TestUseStylesheetClipPathOnReferencedRootAndHostIntersect(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="70" height="18">
+		<style>
+			#styled-root { clip-path: url(#styled-root-window); }
+			.styled-host { clip-path: url(#styled-host-window); }
+		</style>
+		<defs>
+			<clipPath id="styled-root-window" clipPathUnits="userSpaceOnUse">
+				<rect x="0" y="0" width="6" height="10"/>
+			</clipPath>
+			<clipPath id="styled-host-window" clipPathUnits="userSpaceOnUse">
+				<rect x="3" y="0" width="5" height="10"/>
+			</clipPath>
+			<g id="styled-root">
+				<rect width="10" height="10" fill="teal"/>
+			</g>
+		</defs>
+		<use href="#styled-root" class="styled-host" x="45" y="3"/>
+	</svg>`
+	img, err := Render([]byte(src), Options{Width: 70, Height: 18})
+	if err != nil {
+		t.Fatalf("Render(stylesheet clip-path on referenced root and use host): %v", err)
+	}
+
+	for _, tc := range []struct {
+		x int
+		visible bool
+	}{
+		{x: 46, visible: false}, // outside host clip, inside root clip
+		{x: 49, visible: true},  // intersection
+		{x: 52, visible: false}, // outside root clip, inside host clip
+	} {
+		got := img.RGBAAt(tc.x, 7)
+		if tc.visible {
+			if got.A < 240 || got.G < 100 || got.B < 100 || got.R > 30 {
+				t.Errorf("pixel (%d,7) = %#v, want opaque teal in stylesheet clip intersection", tc.x, got)
+			}
+		} else if got.A != 0 {
+			t.Errorf("pixel (%d,7) = %#v, want transparent outside stylesheet clip intersection", tc.x, got)
+		}
+	}
+}
