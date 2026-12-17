@@ -1269,3 +1269,17 @@ Next L792:
 1. Add a root-level percentage-sized sibling after the transformed `<use>` instance and compare its geometry and pixels to the explicit expansion, guarding viewport-basis restoration.
 2. Add `overflow="visible"` to the referenced SVG target and compare it with the default clipping behavior for both `meet` and `slice`.
 3. Keep the differential tests in `engine_viewport_test.go` and `use_test.go`; only adjust production behavior when an actual mismatch is isolated.
+
+
+## L792 — Referenced viewport overflow and root percentage-basis restoration (2026-12-17)
+
+Added `TestUseViewportOverflowAndRootPercentageSibling` to the existing `engine_viewport_test.go`. The test covers `meet` and `slice` with both default overflow and explicit `overflow="visible"`. Each referenced SVG is instantiated under a translated/rotated ancestor, followed by a root-level rectangle whose x/y/width/height are percentages. The `<use>` tree is compared against an equivalent explicit nested-`<svg>` tree for geometry bounds and every output pixel; a dedicated probe also confirms that the root percentage sibling paints at the root viewport's lower-right coordinates.
+
+The test keeps the reference-instance and explicit-viewport paths under identical content and transforms, so it can detect viewport-basis leakage without relying on hard-coded transformed bounds.
+
+Status: regression authored and committed to `main`; it has not been executed in this environment. No Go test, vet, or independent browser/reference-renderer comparison is claimed. No global SVG coverage percentage is claimed.
+
+Next L793:
+1. Extend the differential matrix to percentage-valued `<use>` x/y/width/height and compare it with explicitly resolved nested viewport dimensions.
+2. Exercise `preserveAspectRatio="none"` alongside `meet`/`slice` for non-zero viewBox origins.
+3. Keep the cases grouped in `engine_viewport_test.go` or the existing `use_test.go`; change production code only for a reproducible discrepancy.
