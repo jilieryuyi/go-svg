@@ -3231,3 +3231,37 @@ func TestSVGGeometryNegativeValueSemantics(t *testing.T) {
 		t.Errorf("ellipse radii with negative ry = (%v,%v), want (3,3) via auto counterpart", rx, ry)
 	}
 }
+
+
+// L818: exercise negative geometry values through parsing, layout and rasterization.
+func TestSVGNegativeGeometryValuesRenderWithPropertySpecificUsedValues(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10" viewBox="-10 -5 20 10">
+		<rect x="-8" y="-3" width="5" height="4" fill="red"/>
+		<circle cx="-4" cy="0" r="-3" fill="blue"/>
+		<rect x="1" y="-3" style="width:-5px;height:4px" fill="green"/>
+		<ellipse cx="5" cy="0" rx="-2" ry="2" fill="lime"/>
+	</svg>`)
+	img, err := Render(src, Options{Width:20, Height:10})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	pixel := func(x, y int) color.NRGBA {
+		t.Helper()
+		return color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+	}
+	red := pixel(2, 2)
+	if red.R < 200 || red.G > 60 || red.B > 60 || red.A < 240 {
+		t.Errorf("negative-coordinate rect pixel = %#v, want opaque red", red)
+	}
+	for _, point := range []struct{x,y int; name string}{
+		{6, 2, "negative-radius circle"},
+		{11, 2, "negative-width rectangle"},
+	} {
+		got := pixel(point.x, point.y)
+		if got.A != 0 {
+			t.Errorf("%s pixel = %#v, want transparent", point.name, got)
+		}
+	}
+	ellipse := pixel(15, 5)
+	if ellipse.G < 180 || ellipse.R > 80 || ellipse.B > 80 || ellipse.A < 240 {
+		t.Errorf("ellipse with negative rx and positive ry pixel = %#v, want opaque lime", ellipse)
+	}
+}
