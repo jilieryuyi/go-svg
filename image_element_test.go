@@ -5165,11 +5165,11 @@ func TestDecodeEmbeddedSVGDocumentUnwindsAccountingOnParseAndRenderFailures(t *t
 				usedEmbeddedSVGBytes: 23,
 				usedPixels: 17,
 				embeddedSVGDepth: 1,
-				embeddedSVGStack: []string{"data-svg:outer-document"},
+				embeddedSVGStack: map[string]bool{"data-svg:outer-document": true},
 			}
 			initialBytes, initialPixels := budget.usedEmbeddedSVGBytes, budget.usedPixels
 			initialDepth := budget.embeddedSVGDepth
-			initialStack := append([]string(nil), budget.embeddedSVGStack...)
+			initialStack := map[string]bool{"data-svg:outer-document": budget.embeddedSVGStack["data-svg:outer-document"]}
 			_, release, err := decodeEmbeddedSVGDocument(tt.markup, false, budget, 2, 2)
 			if err == nil || !strings.Contains(err.Error(), tt.wantError) {
 				t.Fatalf("decodeEmbeddedSVGDocument() error = %v, want substring %q", err, tt.wantError)
@@ -5182,7 +5182,7 @@ func TestDecodeEmbeddedSVGDocumentUnwindsAccountingOnParseAndRenderFailures(t *t
 					budget.usedEmbeddedSVGBytes, budget.usedPixels, initialBytes, initialPixels)
 			}
 			if budget.embeddedSVGDepth != initialDepth || len(budget.embeddedSVGStack) != len(initialStack) ||
-				len(initialStack) > 0 && budget.embeddedSVGStack[0] != initialStack[0] {
+				budget.embeddedSVGStack["data-svg:outer-document"] != initialStack["data-svg:outer-document"] {
 				t.Fatalf("reference accounting after failure = depth:%d stack:%v, want depth:%d stack:%v",
 					budget.embeddedSVGDepth, budget.embeddedSVGStack, initialDepth, initialStack)
 			}
