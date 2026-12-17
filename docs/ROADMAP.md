@@ -12416,3 +12416,11 @@ Next: add a real parsed SVG integration fixture with an alternating cross-kind r
 Added an integration fixture exercising an alternating use/clipPath/mask/filter/contextual-Pattern chain through `Render`, with a below-limit positive control and an over-limit rejection assertion. The case remains Authored — unverified until focused Go execution is available. CI runner-allocation errors remain intentionally out of scope.
 
 L995 follow-up: added a post-rejection positive render to detect cross-call state contamination. Direct same-budget stack/cache unwind assertions are still required; this public API retry only proves that a later independent render remains usable. Test execution remains pending.
+
+### L996 follow-up — pixel-positive integration and same-budget scope recovery
+
+The L995 mixed-reference Render fixture now asserts that its below-limit control paints an opaque red interior pixel, in addition to checking successful traversal. The over-depth case still requires ErrDocumentTooComplex, followed by a fresh below-limit render to detect cross-call contamination.
+
+Added TestSVGReferenceScopesUnwindAfterNestedFailureAndRetrySameBudget to engine_viewport_test.go. It nests use, clipPath, mask, and filter shared-stack scopes, injects a deepest-level failure, and verifies complete scope unwind and same-budget retry. Pattern-specific failure/retry/cache cleanup is already exercised by the existing contextual Pattern cases in pattern_test.go; no duplicate Pattern test file or additional fragmented test file was created.
+
+Status remains **Authored — unverified**. The environment cannot resolve github.com, so focused/full Go tests and vet could not be run. GitHub Actions runner allocation remains intentionally non-blocking.
