@@ -10076,3 +10076,10 @@ Next L1140 covers accumulation of fractional transforms across multiple ancestor
 Added `TestDrawSVGImageAlignmentGridNestedTransformsPreserveObjectBoundingBoxClip` to `image_element_test.go`. It compares two nested fractional translate/scale ancestor transforms around a nested SVG viewport with their combined affine matrix, keeping the same fractional `objectBoundingBox` ellipse clip attached to the same rectangle. Full-raster equality is the primary oracle; visible interior, transparent exterior, and following-sibling isolation are checked. Status: **Authored — unverified**; no local Go execution or independent renderer comparison is claimed.
 
 Next L1141 compares objectBoundingBox clip reference-box resolution across raster images and vector shapes with non-zero local origins and unequal dimensions under nested transforms.
+
+
+## L1141 — per-element objectBoundingBox clip reference boxes
+
+Added `TestDrawSVGImageAlignmentGridObjectBoundingBoxClipUsesEachElementsBounds` to `image_element_test.go`. Raster-image and vector-rectangle subtests use different non-zero local origins and unequal dimensions. For each, an `objectBoundingBox` ellipse result is compared pixel-for-pixel with the equivalent element-local `userSpaceOnUse` ellipse, with an additional visible-center assertion. Status: **Authored — unverified**; no local Go execution or independent renderer comparison is claimed.
+
+Next L1142 repeats the per-element reference-box equivalence under nested fractional translations, non-uniform scale, and viewport mapping.
