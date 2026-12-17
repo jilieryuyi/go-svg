@@ -4914,3 +4914,8 @@ Added `TestLuminanceMaskUsesLinearRGBChannelWeights` in the existing `mask_test.
 ## L730 — mask-type initial keyword
 
 The renderer now maps an explicit `mask-type: initial` declaration to the property's initial value, `luminance`. Added `TestSVGMaskTypeInitialUsesLuminance` alongside existing Mask type cascade tests. Status: authored / unverified; this is a narrow CSS-wide-keyword case and does not establish full CSS cascade coverage for Mask properties.
+
+
+## L731 — computed Mask type inheritance
+
+The computed style now carries `mask-type` through ancestors and resolves `inherit` / `unset` to the parent value and `initial` to `luminance`. Mask compositing reads the computed value rather than a raw attribute. A consolidated regression covers inherited, inherit, unset, and initial behavior. Status: authored / unverified; no coverage percentage change claimed.
