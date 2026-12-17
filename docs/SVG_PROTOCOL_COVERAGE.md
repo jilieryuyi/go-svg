@@ -6758,3 +6758,10 @@ Bridge and provider lifecycle regressions are grouped in existing tests. This is
 The public `Options.FontProvider` field now carries an opt-in provider into the render-scoped budget. Resolved faces registered through the bridge are owned by that render and closed in reverse acquisition order, including on failure/panic; the provider itself remains caller-owned. Tests cover cleanup ordering/idempotence and ordinary render acceptance.
 
 This does not yet enable positive-size foreignObject: the render traversal still rejects HTML integration, and no face resolution or glyph paint is triggered from SVG content. Evidence: authored — unverified.
+
+
+### L982 — glyph-backed foreign text line painter (authored, unverified)
+
+The staging-tree painter can now resolve explicitly registered fonts per text run, measure glyph placements, parse supported text color, and composite masks at the CSS line baseline using the affine/clip primitive. Failures remain confined to the staging layer. Grouped tests cover pixel output and fail-closed behavior.
+
+The outer SVG `foreignObject` branch still rejects positive-size integration before layout construction, so this painter is not yet reachable from ordinary SVG input. This is not a claim of foreignObject conformance. Font-size scaling/shaping/bidi are not implemented.
