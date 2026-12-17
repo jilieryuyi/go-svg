@@ -7116,3 +7116,17 @@ Next L1014:
 1. Expand CSS math tests to mixed units, percentages, nested functions, and arithmetic edge cases.
 2. Verify custom-property fallback, cyclic variables, and invalid substitution for min/max viewport constraints.
 3. Inspect computed-value inheritance and cascade rollback for min/max-height as well as width.
+
+
+### L1014 — mixed CSS math, variables, and height-axis constraints (2026-12-18)
+
+Added TestUseInstanceViewportMixedMathAndCustomPropertyFallback and TestUseInstanceViewportHeightAxisMathAndPercentageConstraints. Coverage includes percentage-plus-pixel calc(), nested min()/max(), var() fallback, cyclic custom properties becoming invalid at computed-value time, and min-height/max-height percentage and calc() resolution against the vertical containing viewport.
+
+Implementation inspection confirms svgCSSMathLength resolves percentage terms using the supplied axis reference and svgGeometrySizeConstraintValues resolves width and height independently. Custom-property substitution is exercised through the existing resolveCSSVariables path.
+
+Status: **Authored — unverified**. No local Go test or browser differential result is claimed.
+
+Next L1015:
+1. Verify variable fallback and cycle behavior for min/max declarations across inherited custom properties and nested use instances.
+2. Cover negative math results, zero, and non-finite/invalid math expressions.
+3. Test percentage constraints on nested SVG viewports with a non-root containing viewport and non-square dimensions.
