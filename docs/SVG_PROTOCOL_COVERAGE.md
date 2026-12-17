@@ -6224,3 +6224,10 @@ Status: **Authored — unverified**. Runtime execution, formatting, compilation,
 Added TestTransformedUseReferencedRootAndHostClipPathsIntersect to use_test.go. The test checks a translated use host with independent referenced-root and host userSpaceOnUse clips; the expected intersection moves to global x=[53,56).
 
 Status: **Authored — unverified**. Runtime execution, formatting, compilation, and browser/WPT comparison remain outstanding.
+
+
+### L863 — Scaled use-host clip intersection (2026-12-17)
+
+Added TestScaledUseReferencedRootAndHostClipPathsIntersect to use_test.go. The test applies translate(5 0) scale(2) to the use host and checks the transformed intersection of referenced-root and host userSpaceOnUse clips at global x=[101,107).
+
+Status: **Authored — unverified**. The prior L862 GitHub Actions Go run failed, but no job-step details or artifacts were retrievable; the failure cause is unknown. No local execution or browser comparison is claimed.
