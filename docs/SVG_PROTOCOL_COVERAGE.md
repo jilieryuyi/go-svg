@@ -7191,3 +7191,10 @@ L1051 syntax follow-up: the newly appended Go raw-string fixtures were normalize
 Audited the embedded SVG sizing helper for finite ratios whose derived missing dimension is nevertheless unrepresentable. A finite ratio can still produce +Inf or underflow to zero when multiplied/divided by a finite intrinsic axis. Updated svgEmbeddedIntrinsicSizing to validate the derived axis before returning a two-axis intrinsic size; when it cannot be represented as a positive finite float, it preserves the known intrinsic axis and falls back to the corresponding default-object dimension for the missing axis.
 
 Added TestEmbeddedSVGIntrinsicSizingExtremeFiniteRatioDoesNotOverflow to image_element_test.go. It covers both overflow directions, both underflow directions, and representable extreme results. The change is authored but unverified; no Go execution, formatting, vet, or browser comparison is claimed.
+
+
+## 2026-12-18 — embedded SVG intrinsic sizing follow-up (L1052)
+
+Added a grouped regression in `image_element_test.go` separating embedded SVG intrinsic metadata from root viewport min/max constraints. The matrix covers stylesheet min/max constraints on absolute intrinsic dimensions, custom-property min/max constraints when only a viewBox ratio exists, and percentage root dimensions combined with min/max declarations.
+
+This is source-level regression coverage only. It has not been executed and does not advance the protocol coverage assessment. Raster image support remains **Partial**; local Go execution and independent renderer comparison are still required.
