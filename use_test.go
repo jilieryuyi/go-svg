@@ -5889,3 +5889,97 @@ func TestUseReferencedSVGNestedOverflowScopesComposeIndependently(t *testing.T) 
 		})
 	}
 }
+
+
+// L858: transformed nested viewport mappings with fractional viewBox origins
+// must preserve each overflow clip scope when the subtree is instantiated.
+func TestUseReferencedSVGNestedOverflowScopesUnderTransformsMatchDirectSVG(t *testing.T) {
+	tests := []struct {
+		name, outerOverflow, innerOverflow string
+		transform string
+	}{
+		{name: "fractional origin rotated visible outer hidden inner", outerOverflow: "visible", innerOverflow: "hidden", transform: "translate(12.5 4.25) rotate(17 20 20)"},
+		{name: "fractional origin scaled hidden outer visible inner", outerOverflow: "hidden", innerOverflow: "visible", transform: "translate(8.75 3.5) scale(1.35 0.8)"},
+		{name: "fractional origin skewed visible both", outerOverflow: "visible", innerOverflow: "visible", transform: "translate(10.25 5.75) skewX(13)"},
+		{name: "fractional origin rotated hidden both", outerOverflow: "hidden", innerOverflow: "hidden", transform: "translate(14.5 2.25) rotate(-11 18 18)"},
+	}
+	render := func(t *testing.T, tt struct {
+		name, outerOverflow, innerOverflow string
+		transform string
+	}, useInstance bool) *image.RGBA {
+		t.Helper()
+		inner := `<svg x="12.25" y="3.5" width="13.5" height="11.25"
+			viewBox="1.5 -0.75 10 10" preserveAspectRatio="none" overflow="` + tt.innerOverflow + `">
+			<rect x="-4" y="-2" width="20" height="15" fill="red"/>
+		</svg>`
+		target := `<svg id="fractional-overflow-target" width="24.5" height="21.75"
+			viewBox="-2.5 1.25 20 20" preserveAspectRatio="none" overflow="` + tt.outerOverflow + `">` + inner + `</svg>`
+		content := `<svg x="5.25" y="4.5" width="24.5" height="21.75"
+			viewBox="-2.5 1.25 20 20" preserveAspectRatio="none" overflow="` + tt.outerOverflow + `">` + inner + `</svg>`
+		if useInstance {
+			content = `<use href="#fractional-overflow-target" x="5.25" y="4.5" width="24.5" height="21.75"/>`
+		}
+		src := `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="72">
+			<defs>` + target + `</defs>
+			<g transform="` + tt.transform + `">` + content + `</g>
+		</svg>`
+		img, err := Render([]byte(src), Options{Width: 96, Height: 72})
+		if err != nil {
+			t.Fatalf("Render(useInstance=%v): %v", useInstance, err)
+		}
+		return img
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			direct := render(t, tt, false)
+			instanced := render(t, tt, true)
+			for y := 0; y < 72; y++ {
+				for x := 0; x < 96; x++ {
+					want, got := direct.RGBAAt(x, y), instanced.RGBAAt(x, y)
+					if want != got {
+						t.Fatalf("direct pixel (%d,%d) = %#v, use pixel = %#v; transformed nested overflow scopes differ",
+							x, y, want, got)
+					}
+				}
+			}
+		})
+	}
+}
+
+// L858 sibling instances with distinct referenced overflow policies must not
+// leak clip state into one another, regardless of their placement transforms.
+func TestUseReferencedSVGSiblingOverflowPoliciesRemainIsolated(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="44">
+		<defs>
+			<svg id="sibling-visible" width="20" height="20" viewBox="0 0 20 20" overflow="visible">
+				<rect x="-5" y="2" width="30" height="16" fill="red"/>
+			</svg>
+			<svg id="sibling-hidden" width="20" height="20" viewBox="0 0 20 20" overflow="hidden">
+				<rect x="-5" y="2" width="30" height="16" fill="blue"/>
+			</svg>
+		</defs>
+		<use href="#sibling-visible" x="10" y="10" transform="rotate(8 20 20)"/>
+		<use href="#sibling-hidden" x="55" y="10" transform="rotate(-8 65 20)"/>
+		<use href="#sibling-hidden" x="10" y="10" transform="translate(0 24)"/>
+		<use href="#sibling-visible" x="55" y="10" transform="translate(0 24)"/>
+	</svg>`
+	img, err := Render([]byte(src), Options{Width: 100, Height: 44})
+	if err != nil {
+		t.Fatalf("Render(sibling referenced SVG overflow policies): %v", err)
+	}
+	// Each visible instance must paint beyond its left viewport edge; each
+	// hidden instance must remain clipped. The checks are intentionally made
+	// away from the transformed instances' rotated corners.
+	if got := img.RGBAAt(7, 18); got.A == 0 {
+		t.Errorf("visible sibling overflow pixel = %#v, want painted content", got)
+	}
+	if got := img.RGBAAt(52, 18); got.A != 0 {
+		t.Errorf("hidden sibling overflow pixel = %#v, want transparent", got)
+	}
+	if got := img.RGBAAt(7, 40); got.A != 0 {
+		t.Errorf("hidden sibling overflow pixel after visible instance = %#v, want transparent", got)
+	}
+	if got := img.RGBAAt(52, 40); got.A == 0 {
+		t.Errorf("visible sibling overflow pixel after hidden instance = %#v, want painted content", got)
+	}
+}
