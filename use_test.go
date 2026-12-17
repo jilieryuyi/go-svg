@@ -6431,3 +6431,55 @@ func TestUseStylesheetClipPathOverridesPresentationAttributesOnBothScopes(t *tes
 		}
 	}
 }
+
+
+// L869: invalid clip-path URL references do not clip a Use instance. Cover
+// unresolved fragments and references to an existing non-clipPath element on
+// both the referenced root and the <use> host.
+func TestUseInvalidClipPathReferencesDoNotApplyClipping(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="16">
+		<defs>
+			<rect id="not-a-clip-path" x="0" y="0" width="1" height="1"/>
+			<g id="root-missing" clip-path="url(#missing-root-clip)">
+				<rect width="10" height="10" fill="red"/>
+			</g>
+			<g id="root-wrong-target" clip-path="url(#not-a-clip-path)">
+				<rect width="10" height="10" fill="green"/>
+			</g>
+			<g id="plain-root">
+				<rect width="10" height="10" fill="blue"/>
+			</g>
+		</defs>
+		<use href="#root-missing" x="0" y="2"/>
+		<use href="#root-wrong-target" x="20" y="2"/>
+		<use href="#plain-root" x="40" y="2"
+			clip-path="url(#missing-host-clip)"/>
+		<use href="#plain-root" x="60" y="2"
+			clip-path="url(#not-a-clip-path)"/>
+	</svg>`
+	img, err := Render([]byte(src), Options{Width: 80, Height: 16})
+	if err != nil {
+		t.Fatalf("Render(invalid clip-path references on Use scopes): %v", err)
+	}
+
+	for _, tc := range []struct {
+		name string
+		x int
+		r, g, b uint8
+	}{
+		{name: "missing root reference", x: 5, r: 255},
+		{name: "wrong-type root reference", x: 25, g: 128},
+		{name: "missing host reference", x: 45, b: 255},
+		{name: "wrong-type host reference", x: 65, b: 255},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := img.RGBAAt(tc.x, 7)
+			if got.A < 240 {
+				t.Fatalf("pixel (%d,7) = %#v, want opaque paint because invalid clip-path must apply no clipping", tc.x, got)
+			}
+			if got.R < tc.r || got.G < tc.g || got.B < tc.b {
+				t.Errorf("pixel (%d,7) = %#v, want expected source color (%d,%d,%d)", tc.x, got, tc.r, tc.g, tc.b)
+			}
+		})
+	}
+}
