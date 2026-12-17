@@ -5463,3 +5463,53 @@ func TestParseSVGDataURIHeaderRejectsMisplacedBase64Marker(t *testing.T) {
 		t.Errorf("base64=1 MIME parameter: encoded=%v err=%v, want false and nil", encoded, err)
 	}
 }
+
+
+// L1084: when a raster header is valid but pixel decoding fails after the
+// temporary pixel reservation, the reservation must be released exactly once.
+func TestEmbeddedRasterDecodeFailureReleasesPixelReservation(t *testing.T) {
+	validURI := embeddedPNG(t)
+	payload := strings.TrimPrefix(validURI, "data:image/png;base64,")
+	raw, err := base64.StdEncoding.DecodeString(payload)
+	if err != nil {
+		t.Fatalf("decode PNG fixture: %v", err)
+	}
+	if len(raw) < 32 {
+		t.Fatalf("PNG fixture unexpectedly short: %d bytes", len(raw))
+	}
+
+	// Keep the signature and IHDR intact so DecodeConfig succeeds, but cut
+	// through the compressed image stream so the full Decode must fail.
+	truncated := raw[:len(raw)-16]
+	if _, format, err := image.DecodeConfig(bytes.NewReader(truncated)); err != nil || format != "png" {
+		t.Fatalf("truncated fixture DecodeConfig = format %q, err %v; want PNG header accepted", format, err)
+	}
+	if _, _, err := image.Decode(bytes.NewReader(truncated)); err == nil {
+		t.Fatal("truncated fixture unexpectedly decoded as a complete PNG")
+	}
+
+	uri := "data:image/png;base64," + base64.StdEncoding.EncodeToString(truncated)
+	const initialPixels int64 = 5
+	const initialBytes int64 = 17
+	budget := &temporarySurfaceBudget{
+		usedPixels: initialPixels,
+		usedEmbeddedSVGBytes: initialBytes,
+	}
+	decoded, release, err := decodeEmbeddedSVGImage(uri, budget, 2, 2)
+	if err == nil {
+		if release != nil {
+			release()
+		}
+		t.Fatal("truncated PNG unexpectedly decoded")
+	}
+	if decoded != nil {
+		t.Fatalf("failed decode returned image %T", decoded)
+	}
+	if release != nil {
+		t.Fatal("failed decode returned a release callback")
+	}
+	if budget.usedPixels != initialPixels || budget.usedEmbeddedSVGBytes != initialBytes {
+		t.Fatalf("budget after decode failure = pixels:%d bytes:%d, want pixels:%d bytes:%d",
+			budget.usedPixels, budget.usedEmbeddedSVGBytes, initialPixels, initialBytes)
+	}
+}
