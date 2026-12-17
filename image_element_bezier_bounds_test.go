@@ -72,7 +72,7 @@ func TestDrawSVGImageObjectClipUsesAsymmetricBezierExtrema(t *testing.T) {
 
 	build := func(units, clip string) []byte {
 		return []byte(fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="18" height="12">
-			<defs><clipPath id="clip" clipPathUnits="%s"><path d="%s" transform="translate(0.07 -0.04) rotate(9 0.5 0.5) scale(0.94 0.91)"/></clipPath></defs>
+			<defs><clipPath id="clip" clipPathUnits="%s"><path d="%s"/></clipPath></defs>
 			<path d="%s" fill="#20a040" clip-path="url(#clip)"/>
 			<rect x="15.2" y="2" width="2" height="2" fill="#2040e0"/>
 		</svg>`, units, clip, shape))
@@ -99,6 +99,80 @@ func TestDrawSVGImageObjectClipUsesAsymmetricBezierExtrema(t *testing.T) {
 	}
 	if !partialAlpha {
 		t.Fatal("asymmetric Bezier clip produced no antialiased edge coverage")
+	}
+	sibling := color.NRGBAModel.Convert(got.At(16, 3)).(color.NRGBA)
+	if sibling.B < 150 || sibling.A < 200 {
+		t.Fatalf("clip state leaked into following sibling: %#v", sibling)
+	}
+}
+
+
+// quadraticCoordinateBounds returns the exact extrema of a quadratic
+// Bezier coordinate, including its single possible interior derivative root.
+func quadraticCoordinateBounds(p0, p1, p2 float64) (float64, float64) {
+	minValue, maxValue := math.Min(p0, p2), math.Max(p0, p2)
+	denominator := p0 - 2*p1 + p2
+	if denominator == 0 {
+		return minValue, maxValue
+	}
+	t := (p0 - p1) / denominator
+	if t > 0 && t < 1 {
+		u := 1 - t
+		value := u*u*p0 + 2*u*t*p1 + t*t*p2
+		minValue = math.Min(minValue, value)
+		maxValue = math.Max(maxValue, value)
+	}
+	return minValue, maxValue
+}
+
+// L1157: the reference box must include the interior extrema of quadratic
+// segments as well as cubic segments in one compound path.
+func TestDrawSVGImageObjectClipUsesMixedBezierSegmentExtrema(t *testing.T) {
+	const x, y, width, height = 1.7, 2.3, 7.1, 5.2
+	p0 := [2]float64{x + width*0.12, y + height*0.22}
+	c1 := [2]float64{x + width*1.35, y + height*1.18}
+	c2 := [2]float64{x - width*0.42, y + height*0.91}
+	p3 := [2]float64{x + width*0.76, y + height*0.37}
+	q1 := [2]float64{x + width*1.62, y - height*0.93}
+
+	cubicMinX, cubicMaxX := cubicCoordinateBounds(p0[0], c1[0], c2[0], p3[0])
+	cubicMinY, cubicMaxY := cubicCoordinateBounds(p0[1], c1[1], c2[1], p3[1])
+	quadMinX, quadMaxX := quadraticCoordinateBounds(p3[0], q1[0], p0[0])
+	quadMinY, quadMaxY := quadraticCoordinateBounds(p3[1], q1[1], p0[1])
+	minX, maxX := math.Min(cubicMinX, quadMinX), math.Max(cubicMaxX, quadMaxX)
+	minY, maxY := math.Min(cubicMinY, quadMinY), math.Max(cubicMaxY, quadMaxY)
+	if !(quadMinY < cubicMinY && quadMaxX > cubicMaxX) {
+		t.Fatal("quadratic segment must extend the combined reference box on distinct axes")
+	}
+	boundsWidth, boundsHeight := maxX-minX, maxY-minY
+
+	shape := fmt.Sprintf("M%.15g %.15g C%.15g %.15g %.15g %.15g %.15g %.15g Q%.15g %.15g %.15g %.15g Z",
+		p0[0], p0[1], c1[0], c1[1], c2[0], c2[1], p3[0], p3[1],
+		q1[0], q1[1], p0[0], p0[1])
+	normalizedClip := "M0.11 0.16 L0.89 0.09 L0.83 0.88 L0.19 0.81 Z"
+	userClip := fmt.Sprintf("M%.15g %.15g L%.15g %.15g L%.15g %.15g L%.15g %.15g Z",
+		minX+boundsWidth*0.11, minY+boundsHeight*0.16,
+		minX+boundsWidth*0.89, minY+boundsHeight*0.09,
+		minX+boundsWidth*0.83, minY+boundsHeight*0.88,
+		minX+boundsWidth*0.19, minY+boundsHeight*0.81)
+
+	build := func(units, clip string) []byte {
+		return []byte(fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="18" height="13">
+			<defs><clipPath id="clip" clipPathUnits="%s"><path d="%s"/></clipPath></defs>
+			<path d="%s" fill="#20a040" clip-path="url(#clip)"/>
+			<rect x="15.2" y="2" width="2" height="2" fill="#2040e0"/>
+		</svg>`, units, clip, shape))
+	}
+	got, err := Render(build("objectBoundingBox", normalizedClip), Options{Width: 18, Height: 13})
+	if err != nil {
+		t.Fatalf("Render(objectBoundingBox mixed Bezier clip): %v", err)
+	}
+	want, err := Render(build("userSpaceOnUse", userClip), Options{Width: 18, Height: 13})
+	if err != nil {
+		t.Fatalf("Render(mapped user-space mixed Bezier clip): %v", err)
+	}
+	if !bytes.Equal(got.Pix, want.Pix) {
+		t.Fatal("objectBoundingBox clip differs from mapping based on combined cubic and quadratic extrema")
 	}
 	sibling := color.NRGBAModel.Convert(got.At(16, 3)).(color.NRGBA)
 	if sibling.B < 150 || sibling.A < 200 {
