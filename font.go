@@ -1,0 +1,34 @@
+package svg2image
+
+import (
+	"image"
+)
+
+// Glyph is a single rasterized glyph in device-independent pixel coordinates.
+// Mask and Bounds must describe the same rectangle. A nil Mask with empty
+// Bounds is valid for spacing glyphs; Advance remains meaningful. Implementors
+// must return a mask that the caller may retain and modify without affecting
+// subsequent calls.
+type Glyph struct {
+	Mask *image.Alpha
+	Bounds image.Rectangle
+	Advance float64
+}
+
+// FontFace provides glyph coverage and pair kerning for one immutable font
+// instance. Implementations must be safe for concurrent calls or serialize
+// access internally. Close releases resources owned by the face; it must be
+// safe to call more than once.
+type FontFace interface {
+	Glyph(rune) (Glyph, bool, error)
+	Kern(left, right rune) float64
+	Close() error
+}
+
+// FontProvider resolves only explicitly registered font families. It must not
+// discover fonts from the host filesystem or network. A successful Resolve
+// transfers ownership of the returned face to the caller, which must Close it.
+// Providers must return a fresh face for each successful resolution.
+type FontProvider interface {
+	Resolve(family, weight, style string) (FontFace, bool, error)
+}
