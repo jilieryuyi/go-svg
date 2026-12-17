@@ -10869,3 +10869,23 @@ Specification focus: SVG 2 Embedded Content and overflow/viewport clipping; SVG 
 6. Run focused tests, `go test ./...`, `go vet ./...`, gofmt, and independent browser/WPT comparisons when an execution environment is available. Do not report authored tests as executed evidence.
 
 L43 remains open; no global SVG conformance percentage is claimed.
+
+
+## L813 implementation update (2026-12-17)
+
+Extended the embedded-SVG `preserveAspectRatio` matrix in the existing `image_element_test.go` suite. The new nine-way alignment cases pair wide and tall intrinsic viewBox ratios so that both horizontal and vertical alignment effects are observable: wide sources expose vertical `meet` and horizontal `slice` alignment; tall sources expose horizontal `meet` and vertical `slice` alignment. The painted source marker is intentionally smaller than the viewBox, preventing a full-viewport solid fill from hiding slice alignment differences. Added a `defer` parsing/equivalence case.
+
+Added a fractional positioning test for an embedded SVG `<image>`, checking exact floating-point geometry bounds separately from raster interior and exterior pixels.
+
+Validation remains source-level only: no Go execution environment was used. The new tests are committed but not claimed to pass; gofmt, focused tests, `go test ./...`, `go vet ./...`, and browser/WPT comparisons remain pending.
+
+## Next implementation plan — L814
+
+1. Verify `<image>` CSS geometry properties against XML presentation attributes with explicit stylesheet specificity, source order, inline style, and `!important`; assert both computed bounds and raster placement.
+2. Cover CSS-wide geometry rollback and invalid-at-computed-value behavior for image `x`, `y`, `width`, and `height`, including unresolved and cyclic custom properties.
+3. Add fractional preserveAspectRatio cases where the fitted content's alignment offset is non-integral; use marker-based pixel assertions with tolerances and exact geometry-bound assertions.
+4. Revisit root min/max cascade tests for `revert`, `revert-layer`, `initial`, `unset`, and invalid/negative values only where the current cascade implementation provides a defined observable contract.
+5. Continue static-rendering clause inventory and separate normative support, tested behavior, known gaps, and unsupported features; do not infer global coverage from test counts.
+6. Run gofmt, focused tests, `go test ./...`, `go vet ./...`, and browser/WPT comparisons when execution infrastructure is available.
+
+L43 remains open; no global SVG conformance percentage is claimed.
