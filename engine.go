@@ -5034,11 +5034,11 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 	if n.name == "svg" && budget != nil {
 		contextWidth, contextHeight := childViewportWidth, childViewportHeight
 		contextOriginX, contextOriginY := 0.0, 0.0
-		if _, _, viewWidth, viewHeight, hasViewBox, viewErr := parseViewBox(n.attrs["viewBox"]); viewErr != nil {
+		if viewX, viewY, viewWidth, viewHeight, hasViewBox, viewErr := parseViewBox(n.attrs["viewBox"]); viewErr != nil {
 			return floatBounds{}, viewErr
 		} else if hasViewBox {
 			contextWidth, contextHeight = viewWidth, viewHeight
-			contextOriginX, contextOriginY, _, _, _, _ = parseViewBox(n.attrs["viewBox"])
+			contextOriginX, contextOriginY = viewX, viewY
 		}
 		restoreViewport := budget.pushViewport(contextWidth, contextHeight, contextOriginX, contextOriginY)
 		defer restoreViewport()
