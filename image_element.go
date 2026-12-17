@@ -287,9 +287,12 @@ func decodeEmbeddedSVGDocument(payload string, base64Encoded bool, budget *tempo
 		y1 := int(math.Round((viewportViewBox.maxY-expandedViewBox.minY)/expandedHeight*float64(rasterHeight)))
 		viewportBounds = image.Rect(x0, y0, x1, y1).Intersect(raster.Bounds())
 	}
-	intrinsicWidth, intrinsicHeight := svgEmbeddedIntrinsicDimensions(root, ratio, hasRatio)
+	intrinsicWidth, intrinsicHeight, hasIntrinsicWidth, hasIntrinsicHeight, hasIntrinsicRatio :=
+		svgEmbeddedIntrinsicSizing(root, ratio, hasRatio)
 	return &embeddedSVGRaster{Image: raster, viewportBounds: viewportBounds,
-		intrinsicWidth: intrinsicWidth, intrinsicHeight: intrinsicHeight}, releasePixels, nil
+		intrinsicWidth: intrinsicWidth, intrinsicHeight: intrinsicHeight,
+		hasIntrinsicWidth: hasIntrinsicWidth, hasIntrinsicHeight: hasIntrinsicHeight,
+		hasIntrinsicRatio: hasIntrinsicRatio}, releasePixels, nil
 }
 
 // embeddedSVGRaster separates the referenced document's intrinsic viewport from
@@ -299,52 +302,67 @@ type embeddedSVGRaster struct {
 	image.Image
 	viewportBounds image.Rectangle
 	intrinsicWidth, intrinsicHeight float64
+	hasIntrinsicWidth, hasIntrinsicHeight, hasIntrinsicRatio bool
 }
 
 // svgEmbeddedIntrinsicDimensions computes CSS intrinsic dimensions separately
 // from the bounded raster's pixel allocation. A viewBox contributes an aspect
 // ratio, not user-unit dimensions. Ratio-only resources use a contain fit
 // against the 300x150 default object size.
-func svgEmbeddedIntrinsicDimensions(root *svgNode, ratio float64, hasRatio bool) (float64, float64) {
-	if root == nil { return 300, 150 }
-	// Intrinsic dimensions come from the computed sizing properties, not
-	// only the XML presentation attributes. This includes stylesheet, inline,
-	// and custom-property declarations on the embedded root SVG.
-	width := rootSVGDimensionValue(root, "width")
-	height := rootSVGDimensionValue(root, "height")
-	w := number(width, math.NaN())
-	h := number(height, math.NaN())
+func svgEmbeddedIntrinsicSizing(root *svgNode, ratio float64, hasRatio bool) (width, height float64, hasWidth, hasHeight, hasIntrinsicRatio bool) {
+	if root == nil { return 300, 150, false, false, false }
+	// Keep natural dimensions and the natural ratio distinct from the 300x150
+	// default object size. The default size is a fallback, not an intrinsic
+	// ratio: treating it as 2:1 incorrectly scales a missing axis when only
+	// the other axis is specified.
+	widthValue := rootSVGDimensionValue(root, "width")
+	heightValue := rootSVGDimensionValue(root, "height")
+	w := number(widthValue, math.NaN())
+	h := number(heightValue, math.NaN())
 	wOK := w > 0 && finiteMatrixValue(w)
 	hOK := h > 0 && finiteMatrixValue(h)
 	switch {
 	case wOK && hOK:
-		return w, h
-	case wOK && hasRatio:
-		return w, w / ratio
-	case hOK && hasRatio:
-		return h * ratio, h
+		return w, h, true, true, true
+	case wOK && hasRatio && ratio > 0 && finiteMatrixValue(ratio):
+		return w, w / ratio, true, true, true
+	case hOK && hasRatio && ratio > 0 && finiteMatrixValue(ratio):
+		return h * ratio, h, true, true, true
 	case wOK:
-		return w, 150
+		return w, 150, true, false, false
 	case hOK:
-		return 300, h
-	case hasRatio:
-		if ratio <= 0 || !finiteMatrixValue(ratio) { return 300, 150 }
-		if ratio >= 2 { return 300, 300 / ratio }
-		return 150 * ratio, 150
+		return 300, h, false, true, false
+	case hasRatio && ratio > 0 && finiteMatrixValue(ratio):
+		if ratio >= 2 { return 300, 300 / ratio, false, false, true }
+		return 150 * ratio, 150, false, false, true
 	default:
-		return 300, 150
+		return 300, 150, false, false, false
 	}
+}
+
+// svgEmbeddedIntrinsicDimensions is retained as a compact compatibility
+// helper for focused tests; sizing code uses the richer metadata above.
+func svgEmbeddedIntrinsicDimensions(root *svgNode, ratio float64, hasRatio bool) (float64, float64) {
+	width, height, _, _, _ := svgEmbeddedIntrinsicSizing(root, ratio, hasRatio)
+	return width, height
 }
 
 // svgImageIntrinsicDimensions returns CSS intrinsic dimensions rather than the
 // source bitmap's working raster resolution.
-func svgImageIntrinsicDimensions(src image.Image) (float64, float64) {
+func svgImageIntrinsicSizing(src image.Image) (width, height float64, hasWidth, hasHeight, hasRatio bool) {
 	if raster, ok := src.(*embeddedSVGRaster); ok {
-		return raster.intrinsicWidth, raster.intrinsicHeight
+		return raster.intrinsicWidth, raster.intrinsicHeight,
+			raster.hasIntrinsicWidth, raster.hasIntrinsicHeight, raster.hasIntrinsicRatio
 	}
-	if src == nil { return 0, 0 }
+	if src == nil { return 0, 0, false, false, false }
 	bounds := src.Bounds()
-	return float64(bounds.Dx()), float64(bounds.Dy())
+	width, height = float64(bounds.Dx()), float64(bounds.Dy())
+	return width, height, width > 0, height > 0, width > 0 && height > 0
+}
+
+func svgImageIntrinsicDimensions(src image.Image) (float64, float64) {
+	width, height, _, _, _ := svgImageIntrinsicSizing(src)
+	return width, height
 }
 
 // svgImageIntrinsicBounds returns the source rectangle that determines the
@@ -450,8 +468,9 @@ func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget
 	defer releaseSource()
 	sourceViewport := svgImageIntrinsicBounds(src)
 	sw, sh := sourceViewport.Dx(), sourceViewport.Dy()
+	intrinsicWidth, intrinsicHeight, hasIntrinsicWidth, hasIntrinsicHeight, hasIntrinsicRatio := svgImageIntrinsicSizing(src)
 	w, h, err = svgImageConcreteSize(svgGeometryProperty(n, "width"), svgGeometryProperty(n, "height"), viewportWidth, viewportHeight,
-		fontSize, rootFontSize, float64(sw), float64(sh))
+		fontSize, rootFontSize, intrinsicWidth, intrinsicHeight, hasIntrinsicWidth, hasIntrinsicHeight, hasIntrinsicRatio)
 	if err != nil { return err }
 	w, h = svgImageConstrainConcreteSize(n, svgGeometryProperty(n, "width"), svgGeometryProperty(n, "height"),
 		w, h, viewportWidth, viewportHeight, fontSize, rootFontSize)
@@ -466,7 +485,7 @@ func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget
 	align, mode, err := parsePreserveAspectRatio(preserve)
 	if err != nil { return err }
 	ax, ay, aw, ah := x, y, w, h
-	if align != "none" {
+	if align != "none" && hasIntrinsicRatio {
 		sx, sy := w/float64(sw), h/float64(sh)
 		scale := math.Min(sx, sy)
 		if mode == "slice" { scale = math.Max(sx, sy) }
