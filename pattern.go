@@ -981,7 +981,10 @@ func applyPatternClipRect(tile *image.RGBA, node *svgNode, clipRaw string, conte
 	clip, hasClip := svg11ClipBounds(clipRaw, node, width, height, fontSize)
 	if !hasClip { return }
 	inverse, ok := newAffineInverse(contentTransform)
-	if !ok { clearRGBA(tile); return }
+	if !ok {
+		for y := tile.Bounds().Min.Y; y < tile.Bounds().Max.Y; y++ { for x := tile.Bounds().Min.X; x < tile.Bounds().Max.X; x++ { i:=tile.PixOffset(x,y); tile.Pix[i],tile.Pix[i+1],tile.Pix[i+2],tile.Pix[i+3]=0,0,0,0 } }
+		return
+	}
 	for y := tile.Bounds().Min.Y; y < tile.Bounds().Max.Y; y++ {
 		for x := tile.Bounds().Min.X; x < tile.Bounds().Max.X; x++ {
 			ux, uy, valid := inverse.point(contentTransform, float64(x)+0.5, float64(y)+0.5)
