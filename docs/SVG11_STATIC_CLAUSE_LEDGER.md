@@ -783,3 +783,6 @@ Tests remain grouped in `engine_viewport_test.go`, with additions to common rend
 Non-goals: general HTML parsing, browser CSS, shaping, bidi, ligatures, textPath, vertical writing, external fonts, network/filesystem access, and arbitrary nested SVG rendering. Root runtime remains standard-library-only.
 
 **Status: Planned — authored only.** Positive-size foreignObject remains fail-closed; no user-visible rendering support or test pass is claimed.
+
+
+L983 progress — added a bounded local geometry resolver for SVG foreignObject x/y/width/height using the active viewport and computed font context. It applies existing SVG geometry size constraints, retains zero-size geometry, and rejects invalid context/results and excessive extents. Grouped tests cover percentage/em resolution and invalid/zero cases. This helper is not yet connected to renderNode; positive-size HTML integration remains unsupported. Evidence: authored — unverified; no Go validation or browser comparison claimed.
