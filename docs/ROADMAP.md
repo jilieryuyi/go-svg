@@ -11944,3 +11944,8 @@ Completed the source-level crosswalk of the full SVG 1.1 Second Edition Appendix
 ## SVG 1.1 conformance continuation — L936 (2026-12-17)
 
 Added a focused computed-style regression for initial versus inherited values of implemented core paint properties. Clarified in the ledger that Appendix M.2 presentation-attribute eligibility and Appendix N property-specific applies-to/inheritance metadata are distinct conformance dimensions. Evidence remains Authored — unverified pending local Go execution and independent renderer comparison. Next: extend computed-value matrices and per-property applies-to constraints without multiplying test files.
+
+
+## SVG 1.1 conformance continuation — L937 (2026-12-17)
+
+Added computed-style regression coverage for inherited color/currentColor and font-size, percentage computation relative to the parent font size, and explicit initial values. Kept the user-agent-dependent font-family initial value distinct from the renderer's current font-size baseline. Evidence remains Authored — unverified pending local Go execution and independent renderer comparison. Next: audit property-specific applies-to constraints separately from presentation-attribute eligibility.
