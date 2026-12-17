@@ -9159,3 +9159,43 @@ func TestDrawSVGImageAlignmentGridClipChildTransformComposition(t *testing.T) {
 		})
 	}
 }
+
+
+// L1146 compares rotation plus non-uniform scaling on asymmetric clip-child
+// geometry with the equivalent affine matrix in both clip coordinate units.
+func TestDrawSVGImageAlignmentGridClipChildRotationScaleMatrixEquivalence(t *testing.T) {
+	const transformList = "rotate(30) scale(0.6 0.8)"
+	const equivalentMatrix = "matrix(0.5196152423 0.3 -0.4 0.6928203230 0 0)"
+	cases := []struct {
+		name, units string
+		path string
+	}{
+		{"object-bounding-box", "objectBoundingBox", "M0.18 0.22 L0.78 0.3 L0.62 0.82 L0.28 0.68 Z"},
+		{"user-space", "userSpaceOnUse", "M2.08 1.41 L5.93 1.65 L4.97 3.81 L2.73 3.39 Z"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			element := `<rect x="1" y="1" width="6" height="4" fill="#20a040" clip-path="url(#rotated-clip)"/>`
+			build := func(transform string) []byte {
+				return []byte(fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="8">
+					<defs><clipPath id="rotated-clip" clipPathUnits="%s">
+						<path d="%s" transform="%s"/>
+					</clipPath></defs>
+					%s
+				</svg>`, tc.units, tc.path, transform, element))
+			}
+			got, err := Render(build(transformList), Options{Width: 10, Height: 8})
+			if err != nil {
+				t.Fatalf("Render(rotation and non-uniform scale list): %v", err)
+			}
+			want, err := Render(build(equivalentMatrix), Options{Width: 10, Height: 8})
+			if err != nil {
+				t.Fatalf("Render(equivalent affine matrix): %v", err)
+			}
+			if !bytes.Equal(got.Pix, want.Pix) {
+				t.Fatal("rotated non-uniformly scaled clip child differs from equivalent affine matrix")
+			}
+		})
+	}
+}
