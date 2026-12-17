@@ -5726,3 +5726,6 @@ Added grouped regressions to `image_element_test.go`:
 - `TestImageCSSGeometryStylesheetAfterTargetElement` verifies a style element appearing after its target image still participates in the cascade and that later equal-specificity stylesheet declarations win.
 
 Source review found the existing cascade and geometry-property helpers already model these paths, so no production change was made. Tests have been authored but not executed; gofmt, Go tests, vet, and browser/WPT remain unverified.
+
+
+L815 follow-up: aligned 31 existing `nodeGeometryBoundsWithViewport` calls in `image_element_test.go` with the current function signature by supplying a nil temporary-surface budget. This prevents the expanded test suite from retaining stale call arity. Go compilation and test execution remain unverified.
