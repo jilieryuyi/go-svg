@@ -10489,3 +10489,10 @@ Added one grouped `use_test.go` regression for the same referenced SVG instantia
 ## SVG protocol coverage — L782 (2026-12-17)
 
 Added a nested Use-chain regression in the existing `use_test.go`: an outer referenced SVG contains a percentage-sized inner Use, and the outer SVG is instantiated at two different physical sizes with the same viewBox. The raster is compared against an explicit-dimension equivalent to verify the inner percentage basis remains the referenced SVG's user-space viewport. The test is authored but unverified; execution, vet, and independent renderer comparison remain required. Next: three-level Use chains with nested SVG viewport and sibling restoration.
+
+
+## SVG protocol coverage — L783 (2026-12-17)
+
+Added `TestThreeLevelUseChainRestoresReferencedViewportForSibling` to the existing `use_test.go`. The fixture exercises a three-level Use reference chain, percentage viewport dimensions resolved at each referenced SVG's viewBox, two differently sized outer instances, and a sibling Use after a nested branch returns. The percentage-based source is compared pixel-for-pixel with an equivalent fixture using explicit dimensions.
+
+Status: regression authored / unverified. Production behavior has not been changed in this slice. Focused/full Go tests, vet, and independent renderer comparison remain outstanding. No global SVG coverage percentage is claimed. Next L784: add nested SVG viewport transitions inside a three-level Use chain, including a sibling after the nested SVG returns; keep related cases grouped in `use_test.go` and `engine_viewport_test.go`.
