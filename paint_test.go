@@ -613,3 +613,51 @@ func TestCurrentColorInitialResetsToBlack(t *testing.T) {
 	got:=color.NRGBAModel.Convert(img.At(5,5)).(color.NRGBA)
 	if got.R>5||got.G>5||got.B>5||got.A<240 {t.Fatalf("color:initial should reset currentColor to black: %#v",got)}
 }
+
+
+// L743: inherited stroke becomes unset when the winning var() declaration is
+// invalid at computed-value time; lower cascade candidates are not reselected.
+func TestStrokeInvalidAtComputedValueUsesInheritedValue(t *testing.T) {
+	tests := []struct {
+		name       string
+		stylesheet string
+		childAttrs string
+		want       color.NRGBA
+	}{
+		{
+			name:       "invalid inline value beats presentation hint",
+			childAttrs: `stroke="red" style="stroke: var(--missing-stroke)"`,
+			want:       color.NRGBA{G: 255, A: 255},
+		},
+		{
+			name:       "invalid stylesheet value beats presentation hint",
+			stylesheet: `rect { stroke: var(--missing-stroke) }`,
+			childAttrs: `stroke="red"`,
+			want:       color.NRGBA{G: 255, A: 255},
+		},
+		{
+			name:       "invalid important stylesheet beats normal inline value",
+			stylesheet: `rect { stroke: var(--missing-stroke) !important }`,
+			childAttrs: `stroke="red" style="stroke: blue"`,
+			want:       color.NRGBA{G: 255, A: 255},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12">
+				<style>` + tc.stylesheet + `</style>
+				<g stroke="lime" stroke-width="2" fill="none">
+					<rect x="3" y="3" width="6" height="6" ` + tc.childAttrs + `/>
+				</g>
+			</svg>`)
+			img, err := Render(src, Options{Width: 12, Height: 12})
+			if err != nil {
+				t.Fatalf("Render(invalid computed stroke): %v", err)
+			}
+			got := color.NRGBAModel.Convert(img.At(6, 3)).(color.NRGBA)
+			if got != tc.want {
+				t.Fatalf("computed stroke pixel = %#v, want %#v", got, tc.want)
+			}
+		})
+	}
+}
