@@ -8326,11 +8326,11 @@ func svgCSSMathLength(raw string, reference, fontSize, rootFontSize float64) (fl
 	if !ok || p.pos != len(p.raw) || v.dimension == svgCSSMathNumber || !finiteMatrixValue(v.value) {
 		return 0, false
 	}
-	// CSS Values range-checks math functions at computed/used-value time:
-	// a negative result for a non-negative sizing property clamps to zero.
+	// Preserve negative results for the consuming property to handle.
+	// Some SVG geometry properties (notably rx/ry) treat a negative computed
+	// result as invalid and use their initial value, rather than clamping it.
 	resolved := v.resolved(reference)
 	if !finiteMatrixValue(resolved) { return 0, false }
-	if resolved < 0 { return 0, true }
 	return resolved, true
 }
 
@@ -8559,7 +8559,16 @@ func svgCornerRadii(rawRX, rawRY string, viewportWidth, viewportHeight, width, h
 	resolve := func(raw string, reference float64) (float64, bool) {
 		raw = strings.TrimSpace(raw)
 		if raw == "" || strings.EqualFold(raw, "auto") { return 0, false }
-		value := nestedSVGLengthWithFont(raw, math.NaN(), reference, fontSize, rootFontSize)
+		lower := strings.ToLower(raw)
+		var value float64
+		if strings.HasPrefix(lower, "calc(") || strings.HasPrefix(lower, "min(") ||
+			strings.HasPrefix(lower, "max(") || strings.HasPrefix(lower, "clamp(") {
+			resolved, valid := svgCSSMathLength(raw, reference, fontSize, rootFontSize)
+			if !valid || resolved < 0 { return 0, false }
+			value = resolved
+		} else {
+			value = nestedSVGLengthWithFont(raw, math.NaN(), reference, fontSize, rootFontSize)
+		}
 		if !finiteMatrixValue(value) || value < 0 { return 0, false }
 		return value, true
 	}
