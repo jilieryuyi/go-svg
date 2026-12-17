@@ -11593,3 +11593,12 @@ Added TestUseReferencedRootAndHostClipPathsIntersect to use_test.go. The referen
 Status: **Authored — unverified**. The fixture has not been executed locally or compared against browser/WPT output.
 
 Next L862: execute L857–L861, then compare combined clipping with browser behavior before adding transformed or nested cases. Keep tests in use_test.go.
+
+
+### SVG protocol increment — L862 transformed use-host clip intersection
+
+Added TestTransformedUseReferencedRootAndHostClipPathsIntersect to use_test.go. It checks that a translate transform on the use host moves the instance and both userSpaceOnUse clip regions together, retaining the expected intersection at global x=[53,56).
+
+Status: **Authored — unverified**. Runtime execution, gofmt, compilation, and browser/WPT comparison remain outstanding.
+
+Next L863: execute L857–L862 and compare transformed clipping with browser behavior before making renderer changes.
