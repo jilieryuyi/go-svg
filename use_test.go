@@ -7875,3 +7875,79 @@ func TestUseSiblingMixedUnitClipsWithNonCommutingHostTransforms(t *testing.T) {
 		})
 	}
 }
+
+
+// L891: translation-then-rotation and rotation-then-translation produce
+// different matrices. Explicit references retain each transform-list order.
+func TestUseTransformListOrderPreservesMixedUnitClipGeometry(t *testing.T) {
+	combinedSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="42" height="28">
+		<defs>
+			<clipPath id="ordered-transform-child-clip" clipPathUnits="objectBoundingBox">
+				<rect x="0.2" y="0.15" width="0.6" height="0.7"/>
+			</clipPath>
+			<clipPath id="ordered-transform-host-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="0" y="0" width="42" height="28"/>
+			</clipPath>
+			<g id="ordered-transform-target" transform="scale(1.1)">
+				<rect x="3" y="2" width="9" height="7" fill="darkgoldenrod"
+					clip-path="url(#ordered-transform-child-clip)"/>
+			</g>
+		</defs>
+		<use href="#ordered-transform-target"
+			transform="translate(4 3) rotate(20 0 0)"
+			clip-path="url(#ordered-transform-host-clip)"/>
+		<use href="#ordered-transform-target"
+			transform="rotate(20 0 0) translate(24 3)"
+			clip-path="url(#ordered-transform-host-clip)"/>
+	</svg>`
+	referenceSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="42" height="28">
+		<defs>
+			<clipPath id="ordered-transform-child-clip" clipPathUnits="objectBoundingBox">
+				<rect x="0.2" y="0.15" width="0.6" height="0.7"/>
+			</clipPath>
+			<clipPath id="ordered-transform-host-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="0" y="0" width="42" height="28"/>
+			</clipPath>
+		</defs>
+		<g transform="translate(4 3) rotate(20 0 0)" clip-path="url(#ordered-transform-host-clip)">
+			<g transform="scale(1.1)">
+				<rect x="3" y="2" width="9" height="7" fill="darkgoldenrod"
+					clip-path="url(#ordered-transform-child-clip)"/>
+			</g>
+		</g>
+		<g transform="rotate(20 0 0) translate(24 3)" clip-path="url(#ordered-transform-host-clip)">
+			<g transform="scale(1.1)">
+				<rect x="3" y="2" width="9" height="7" fill="darkgoldenrod"
+					clip-path="url(#ordered-transform-child-clip)"/>
+			</g>
+		</g>
+	</svg>`
+
+	combined, err := Render([]byte(combinedSVG), Options{Width: 42, Height: 28})
+	if err != nil {
+		t.Fatalf("Render(mixed-unit clips with ordered transform lists): %v", err)
+	}
+	reference, err := Render([]byte(referenceSVG), Options{Width: 42, Height: 28})
+	if err != nil {
+		t.Fatalf("Render(explicit ordered transform references): %v", err)
+	}
+	leftPixels, rightPixels := 0, 0
+	for y := 0; y < 28; y++ {
+		for x := 0; x < 42; x++ {
+			got, want := combined.RGBAAt(x, y), reference.RGBAAt(x, y)
+			if got != want {
+				t.Fatalf("transform-list order differs from explicit reference at (%d,%d): got %#v, want %#v", x, y, got, want)
+			}
+			if got.A != 0 {
+				if x < 21 {
+					leftPixels++
+				} else {
+					rightPixels++
+				}
+			}
+		}
+	}
+	if leftPixels == 0 || rightPixels == 0 {
+		t.Fatalf("ordered transform instances must both paint: left=%d right=%d", leftPixels, rightPixels)
+	}
+}
