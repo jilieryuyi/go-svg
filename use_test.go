@@ -3978,3 +3978,72 @@ func TestNestedUseCustomPropertyScopeAndVarFallback(t *testing.T) {
   outside := color.NRGBAModel.Convert(img.At(1,4)).(color.NRGBA); if outside.A != 0 { t.Fatalf("pixel outside nested Use = %#v, want transparent", outside) }
  }) }
 }
+
+
+// L742: a winning declaration that becomes invalid after var() substitution
+// computes as unset; it must not expose a lower-priority presentation hint or
+// normal inline declaration.
+func TestCSSVariableInvalidAtComputedValueDoesNotRevealLowerCascade(t *testing.T) {
+	tests := []struct {
+		name       string
+		parentFill string
+		childAttrs string
+		stylesheet string
+		want       color.NRGBA
+	}{
+		{
+			name:       "invalid inline declaration inherits instead of presentation hint",
+			parentFill: "lime",
+			childAttrs: `fill="red" style="fill: var(--missing-paint)"`,
+			want:       color.NRGBA{G: 255, A: 255},
+		},
+		{
+			name:       "invalid stylesheet declaration inherits instead of presentation hint",
+			parentFill: "lime",
+			childAttrs: `fill="red"`,
+			stylesheet: `rect { fill: var(--missing-paint) }`,
+			want:       color.NRGBA{G: 255, A: 255},
+		},
+		{
+			name:       "invalid important stylesheet beats normal inline then inherits",
+			parentFill: "lime",
+			childAttrs: `fill="red" style="fill: blue"`,
+			stylesheet: `rect { fill: var(--missing-paint) !important }`,
+			want:       color.NRGBA{G: 255, A: 255},
+		},
+		{
+			name:       "invalid winning declaration uses initial inherited root value",
+			childAttrs: `fill="red" style="fill: var(--missing-paint)"`,
+			want:       color.NRGBA{A: 255},
+		},
+		{
+			name:       "valid var fallback remains a valid winning declaration",
+			childAttrs: `fill="red" style="fill: var(--missing-paint, blue)"`,
+			want:       color.NRGBA{B: 255, A: 255},
+		},
+		{
+			name:       "cyclic variable without fallback inherits",
+			parentFill: "lime",
+			childAttrs: `style="--paint-a: var(--paint-b); --paint-b: var(--paint-a); fill: var(--paint-a)"`,
+			want:       color.NRGBA{G: 255, A: 255},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+				<style>` + tc.stylesheet + `</style>
+				<g fill="` + tc.parentFill + `">
+					<rect width="8" height="8" ` + tc.childAttrs + `/>
+				</g>
+			</svg>`)
+			img, err := Render(src, Options{Width: 8, Height: 8})
+			if err != nil {
+				t.Fatalf("Render(invalid computed var() declaration): %v", err)
+			}
+			got := color.NRGBAModel.Convert(img.At(4, 4)).(color.NRGBA)
+			if got != tc.want {
+				t.Fatalf("computed fill pixel = %#v, want %#v", got, tc.want)
+			}
+		})
+	}
+}
