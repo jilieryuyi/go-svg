@@ -5018,6 +5018,41 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 // extent can be conservatively derived from the geometry bounds implementation.
 // It deliberately rejects paint effects whose extents need separate modeling;
 // callers must not treat nodeGeometryBounds as a complete painted-bounds oracle.
+// svgStrokeBoundsExpansion returns a conservative local-space padding for a
+// supported ordinary stroke. The caller must transform the padded geometry
+// bounds with the same element transform used for the underlying geometry.
+// Non-scaling strokes and markers need viewport/resource-aware bounds.
+func svgStrokeBoundsExpansion(n *svgNode, parent svgStyle) (float64, bool) {
+	style := styleFor(n, parent)
+	if style.nonScalingStroke ||
+		(style.markerStart != "" && !strings.EqualFold(style.markerStart, "none")) ||
+		(style.markerMid != "" && !strings.EqualFold(style.markerMid, "none")) ||
+		(style.markerEnd != "" && !strings.EqualFold(style.markerEnd, "none")) {
+		return 0, false
+	}
+	if style.stroke == nil {
+		return 0, true
+	}
+	width := style.strokeWidth
+	if !finiteMatrixValue(width) || width < 0 {
+		return 0, false
+	}
+	if width == 0 {
+		return 0, true
+	}
+	expansion := width / 2
+	if strings.EqualFold(style.lineJoin, "miter") {
+		if !finiteMatrixValue(style.miterLimit) || style.miterLimit < 1 {
+			return 0, false
+		}
+		expansion *= style.miterLimit
+	}
+	if !finiteMatrixValue(expansion) {
+		return 0, false
+	}
+	return expansion, true
+}
+
 func svgSubtreeHasGeometryOnlyPaintBounds(n *svgNode, parent svgStyle) bool {
 	if n == nil || strings.EqualFold(nodeProperty(n, "display"), "none") {
 		return true

@@ -4679,3 +4679,6 @@ Expanded SVG raster mapping hardening (L713, 2026-12-17): coordinate differences
 
 
 L713 painted-bounds preflight (2026-12-17): added a conservative subtree eligibility gate for fill-only basic geometry and simple containers. It explicitly excludes stroke/non-scaling stroke, markers, filters, masks, clip paths, text, images, use instances, and unsupported elements; display:none subtrees do not contribute. Grouped tests live in engine_viewport_test.go. This gate is preparatory only and is not yet wired to expanded-raster allocation.
+
+
+L713 stroke extent groundwork (2026-12-17): added a conservative local-space expansion calculation for ordinary strokes and miter joins. Non-scaling stroke and markers remain unsupported by this calculation. Added grouped regression cases in engine_viewport_test.go. Root overflow-visible raster expansion remains pending.

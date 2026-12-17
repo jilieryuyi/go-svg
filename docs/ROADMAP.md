@@ -9941,3 +9941,6 @@ L713 raster mapping hardening (2026-12-17): hardened the full-raster mapping hel
 
 
 L713 conservative extent eligibility (2026-12-17): introduced a preflight classifier for subtrees whose extents may be derived from current basic geometry bounds (fill-only shapes and simple containers). It rejects paint effects and elements with unmodeled extents, including strokes, markers, filters, masks, clip paths, text, images, and use instances. Tests are grouped in engine_viewport_test.go. Actual root overflow-visible raster expansion remains pending.
+
+
+L713 stroke bounds groundwork (2026-12-17): ordinary stroke extent padding is now modeled as half-width, with miter-limit expansion for miter joins. Non-scaling stroke and marker extents remain explicitly out of scope for this helper. The helper is preparatory and is not yet wired into raster allocation.

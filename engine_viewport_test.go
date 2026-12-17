@@ -10,6 +10,32 @@ import (
 )
 
 // Consolidated from engine_viewport_test.go
+func TestSVGStrokeBoundsExpansion(t *testing.T) {
+	base := svgStyle{fill: color.Black, visibility: "visible", strokeWidth: 2, lineCap: "butt", lineJoin: "miter", miterLimit: 4, fontSize: 16}
+	cases := []struct {
+		name string
+		node *svgNode
+		parent svgStyle
+		want float64
+		ok bool
+	}{
+		{name: "no stroke", node: &svgNode{name: "rect"}, parent: base, want: 0, ok: true},
+		{name: "ordinary stroke", node: &svgNode{name: "rect", attrs: map[string]string{"stroke": "black", "stroke-width": "6", "stroke-linejoin": "round"}}, parent: base, want: 3, ok: true},
+		{name: "miter limit", node: &svgNode{name: "path", attrs: map[string]string{"stroke": "black", "stroke-width": "2", "stroke-linejoin": "miter", "stroke-miterlimit": "5"}}, parent: base, want: 5, ok: true},
+		{name: "inherited stroke", node: &svgNode{name: "rect"}, parent: svgStyle{stroke: color.Black, strokeWidth: 4, lineJoin: "bevel", miterLimit: 4}, want: 2, ok: true},
+		{name: "non scaling stroke", node: &svgNode{name: "path", attrs: map[string]string{"stroke": "black", "vector-effect": "non-scaling-stroke"}}, parent: base, ok: false},
+		{name: "marker", node: &svgNode{name: "path", attrs: map[string]string{"marker-end": "url(#arrow)"}}, parent: base, ok: false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got, ok := svgStrokeBoundsExpansion(tc.node, tc.parent)
+			if ok != tc.ok || (ok && math.Abs(got-tc.want) > 1e-9) {
+				t.Fatalf("svgStrokeBoundsExpansion() = (%g, %v), want (%g, %v)", got, ok, tc.want, tc.ok)
+			}
+		})
+	}
+}
+
 func TestSVGSubtreeHasGeometryOnlyPaintBounds(t *testing.T) {
 	base := svgStyle{fill: color.Black, visibility: "visible", opacity: 1, fillOpacity: 1, strokeOpacity: 1, strokeWidth: 1, lineCap: "butt", lineJoin: "miter", miterLimit: 4, fontSize: 16}
 	cases := []struct {

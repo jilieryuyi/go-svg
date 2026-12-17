@@ -6825,3 +6825,6 @@ L713 robustness follow-up (2026-12-17): hardened expanded-raster-to-viewport map
 - The gate rejects stroke (including non-scaling stroke), markers, filters, masks, clip paths, text, image, use, and other nodes whose painted extents are not represented by the current geometry-bounds helper. display:none subtrees are ignored.
 - Added a grouped table-driven regression in the existing engine_viewport_test.go.
 - This is a conservative eligibility contract only; it does not yet allocate expanded rasters or claim complete paint bounds. Stroke/marker/filter/text extent modeling and transformed overflow rendering remain open. Runtime tests and browser comparison were not executed.
+
+
+L713 stroke-bound groundwork (2026-12-17): introduced a conservative local-space stroke padding helper. Ordinary strokes use half the stroke width, with miter joins multiplied by the declared miter limit. Non-scaling strokes and marker-bearing elements are explicitly rejected pending viewport/resource-aware bounds. Grouped cases cover ordinary, miter, inherited, absent, and unsupported stroke cases. This helper is not yet connected to expanded-raster allocation; runtime tests remain unexecuted.
