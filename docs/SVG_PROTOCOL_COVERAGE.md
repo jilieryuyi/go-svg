@@ -6918,3 +6918,5 @@ The next unresolved acceptance item is an actual parsed SVG document whose neste
 Added a real `Render`-level fixture in `engine_viewport_test.go` that alternates `use → clipPath → mask → filter → contextual Pattern → use` through parsed SVG definitions. It includes a one-layer positive control and an over-depth chain expected to return `ErrDocumentTooComplex`. This closes the previous gap between synthetic stack fixtures and an actual parsed document, subject to execution.
 
 Status: **Authored — unverified**. The Go test suite has not been run in this environment; the integration fixture and its expected path still require focused execution. This is not a claim of full SVG protocol coverage.
+
+L995 follow-up: the integration test now performs a second below-limit `Render` after the expected depth rejection, checking that one failed render does not poison a subsequent independent render call. This does not replace direct same-budget unwind assertions; those remain a separate acceptance item. Status remains **Authored — unverified**.
