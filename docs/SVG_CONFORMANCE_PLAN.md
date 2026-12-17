@@ -9615,3 +9615,10 @@ Status: **Authored — unverified**. Remaining work:
 The embedded SVG path used by `feImage` delegates to the shared embedded-document decoder. Its raster reservation must be released if nested SVG rendering fails, and the source-byte reservation and embedded-reference depth must unwind as well. Add a focused regression in the existing `filter_test.go` using a positive-size unsupported `foreignObject` to force a post-allocation render error.
 
 Status: **Authored — unverified**. This is a resource-lifecycle regression, not a claim that positive-size `foreignObject` is supported. Continue the feImage data-URI audit with zero-area primitive regions, decode failures, and reference-stack cleanup; keep the tests grouped in `filter_test.go`.
+
+
+## L1060 — empty filter-region embedded SVG feImage validation (2026-12-18)
+
+The empty-region fast path deliberately validates and decodes supported `feImage` data URIs before returning without drawing. Add a positive-path regression for an embedded SVG data URI, complementing the existing corrupt raster payload rejection test. Assert that pixel reservations, embedded source-byte reservations, and embedded-reference depth all return to baseline after the validation decode.
+
+Status: **Authored — unverified**. Next audit: ensure the empty-region path preserves strict payload validation while avoiding unnecessary retained surfaces; cover both SVG and raster payloads without duplicating fixtures across files.
