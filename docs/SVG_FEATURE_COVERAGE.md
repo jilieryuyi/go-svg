@@ -1209,3 +1209,14 @@ Both combinations should yield an empty intersection. These are authored asserti
 
 SVG 2 classifies circular URL references as invalid. These authored tests are not verified coverage and must not increase the verified coverage percentage.
 
+
+
+## L873 — clipPath content-model and nested clip-path property
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Indirect `<use>` reference inside clipPath causes clipPath to be ignored | Implemented — unverified | L873 unclipped target pixel probes | Execute and compare with browser/WPT |
+| clip-path property on clipPath intersects its child silhouette | Implemented — unverified | L873 nested inner/outer intersection probes | Execute and compare with browser/WPT |
+
+These authored cases do not count as verified coverage. CSS Masking Level 1 §5 defines both the direct-reference content-model restriction and nested clip-path intersection behavior.
+
