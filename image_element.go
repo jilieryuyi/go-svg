@@ -178,6 +178,29 @@ func embeddedSVGOverflowViewBox(root *svgNode) (floatBounds, floatBounds, bool) 
 	return viewport, expanded, true
 }
 
+// embeddedSVGViewBoxPixelCoordinate maps a finite viewBox coordinate into
+// the bounded raster grid. The normalized result is clamped before integer
+// conversion so rounding at either edge cannot escape the allocated bounds.
+func embeddedSVGViewBoxPixelCoordinate(coordinate, minimum, extent float64, pixels int) (int, bool) {
+	if pixels <= 0 || !finiteMatrixValue(coordinate) || !finiteMatrixValue(minimum) ||
+		!finiteMatrixValue(extent) || extent <= 0 {
+		return 0, false
+	}
+	delta := coordinate - minimum
+	if !finiteMatrixValue(delta) {
+		return 0, false
+	}
+	position := 0.0
+	if delta > 0 {
+		position, _ = rootSVGScaledProductRatio(1, delta, float64(pixels), extent, 1)
+		if !finiteMatrixValue(position) {
+			return 0, false
+		}
+	}
+	position = math.Max(0, math.Min(float64(pixels), position))
+	return int(math.Round(position)), true
+}
+
 // decodeEmbeddedSVGDocument parses and rasterizes a data-URI SVG as a separate
 // document. It deliberately rejects nested image elements: SVG secure static
 // mode does not permit recursive image embedding, external resource loading,
@@ -285,10 +308,14 @@ func decodeEmbeddedSVGDocument(payload string, base64Encoded bool, budget *tempo
 	if expanded {
 		expandedWidth := expandedViewBox.maxX - expandedViewBox.minX
 		expandedHeight := expandedViewBox.maxY - expandedViewBox.minY
-		x0 := int(math.Round((viewportViewBox.minX-expandedViewBox.minX)/expandedWidth*float64(rasterWidth)))
-		y0 := int(math.Round((viewportViewBox.minY-expandedViewBox.minY)/expandedHeight*float64(rasterHeight)))
-		x1 := int(math.Round((viewportViewBox.maxX-expandedViewBox.minX)/expandedWidth*float64(rasterWidth)))
-		y1 := int(math.Round((viewportViewBox.maxY-expandedViewBox.minY)/expandedHeight*float64(rasterHeight)))
+		x0, okX0 := embeddedSVGViewBoxPixelCoordinate(viewportViewBox.minX, expandedViewBox.minX, expandedWidth, rasterWidth)
+		y0, okY0 := embeddedSVGViewBoxPixelCoordinate(viewportViewBox.minY, expandedViewBox.minY, expandedHeight, rasterHeight)
+		x1, okX1 := embeddedSVGViewBoxPixelCoordinate(viewportViewBox.maxX, expandedViewBox.minX, expandedWidth, rasterWidth)
+		y1, okY1 := embeddedSVGViewBoxPixelCoordinate(viewportViewBox.maxY, expandedViewBox.minY, expandedHeight, rasterHeight)
+		if !okX0 || !okY0 || !okX1 || !okY1 {
+			releasePixels()
+			return nil, nil, errors.New("embedded SVG viewport cannot be mapped to raster coordinates")
+		}
 		viewportBounds = image.Rect(x0, y0, x1, y1).Intersect(raster.Bounds())
 	}
 	intrinsicWidth, intrinsicHeight, hasIntrinsicWidth, hasIntrinsicHeight, hasIntrinsicRatio :=
