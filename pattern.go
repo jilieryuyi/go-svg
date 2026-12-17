@@ -769,6 +769,7 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 				return errNestedPatternBuildFailed
 			}
 		}
+		applyPatternClipRect(dst, p.ids[p.definitionID], p.contentStyle.clip, transform, p.width, p.height, p.contentStyle.fontSize)
 		return nil
 	})
 	if !ok {
@@ -971,6 +972,27 @@ func patternViewBoxTransform(rawViewBox, rawPAR string, width, height int) (matr
 	return result, result.finite()
 }
 
+
+ 
+// applyPatternClipRect masks a rasterized Pattern tile in Pattern content
+// user coordinates. The supplied transform includes contentUnits or viewBox.
+func applyPatternClipRect(tile *image.RGBA, node *svgNode, clipRaw string, contentTransform matrix, width, height, fontSize float64) {
+	if tile == nil || strings.EqualFold(strings.TrimSpace(clipRaw), "auto") || strings.TrimSpace(clipRaw) == "" { return }
+	clip, hasClip := svg11ClipBounds(clipRaw, node, width, height, fontSize)
+	if !hasClip { return }
+	inverse, ok := newAffineInverse(contentTransform)
+	if !ok { clearRGBA(tile); return }
+	for y := tile.Bounds().Min.Y; y < tile.Bounds().Max.Y; y++ {
+		for x := tile.Bounds().Min.X; x < tile.Bounds().Max.X; x++ {
+			ux, uy, valid := inverse.point(contentTransform, float64(x)+0.5, float64(y)+0.5)
+			if !valid || !clip.valid || ux < clip.minX || ux >= clip.maxX || uy < clip.minY || uy >= clip.maxY {
+				i := tile.PixOffset(x,y)
+				tile.Pix[i], tile.Pix[i+1], tile.Pix[i+2], tile.Pix[i+3] = 0,0,0,0
+			}
+		}
+	}
+}
+
 func patternContentBaseStyle(node *svgNode, inherited svgStyle) svgStyle {
 	style := styleFor(node, inherited)
 	// Opacity is not inherited. Pattern opacity is applied once to the
@@ -1148,6 +1170,7 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 			return nil, nil
 		}
 	}
+	applyPatternClipRect(p.tile, node, p.contentStyle.clip, contentTransform, p.width, p.height, p.contentStyle.fontSize)
 	transferred = true
 	return p, release
 }
