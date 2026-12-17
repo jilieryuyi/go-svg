@@ -12766,3 +12766,13 @@ Status: **Authored — unverified**. No local Go test, compilation, formatting, 
 - Status: authored — unverified. Runtime Go tests, formatting, vet, and independent-renderer validation remain pending.
 
 Next: audit the distinction between URI header parsing and payload decoding for escaped delimiters and percent-encoded binary data, then add only cases that expose an actual mismatch with the selected RFC 2397/static-SVG profile. Keep byte and pixel budget boundaries grouped with existing feImage resource tests.
+
+
+## L1076 — feImage reserved payload characters (2026-12-18)
+
+- Added a grouped regression in `filter_test.go` for a literal plus and percent-encoded comma in an embedded SVG data URI.
+- Assert both the raw payload boundary returned by `parseSVGDataURIHeader` and successful production validation through `validateFilterImageDataURI`.
+- This pins URI-path decoding semantics and guards against query/form decoding.
+- Status: authored — unverified; no local Go test or formatting result is claimed.
+
+Next: audit percent-encoded raster binary payloads containing reserved octets, then verify malformed escapes and byte ceilings at exact boundary values. Keep cases in the existing feImage data-URI test group.
