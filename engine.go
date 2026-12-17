@@ -6148,8 +6148,8 @@ func isSVGMathWhitespace(ch byte) bool {
 	return ch == ' ' || ch == '\\t' || ch == '\\n' || ch == '\\r' || ch == '\\f'
 }
 
-// CSS comments are whitespace in component values. Math expressions contain
-// no strings, so replacing comments before token parsing is unambiguous.
+// CSS comments are removed before tokenization. Math expressions contain
+// no strings, so removing comments before token parsing is unambiguous.
 func stripSVGMathComments(raw string) (string, bool) {
 	var out strings.Builder
 	for i := 0; i < len(raw); {
