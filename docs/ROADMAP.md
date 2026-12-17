@@ -12848,6 +12848,6 @@ Next:
 
 ## L1083 — RFC 2397 metadata parameter handling (2026-12-18)
 
-Extended the existing image_element_test.go group; no new test file was added. Added case-insensitive media-type and Base64 marker parsing, MIME parameters (including quoted values), parameterized percent-encoded payloads, end-to-end decode checks, and rejection of misplaced Base64 markers.
+Extended the existing image_element_test.go group; no new test file was added. Added case-insensitive media-type and Base64 marker parsing, MIME parameters (including quoted values), parameterized percent-encoded payloads, end-to-end decode checks, and rejection of misplaced Base64 markers while accepting base64=1 as an ordinary MIME parameter.
 
 Status: **Authored — unverified**. Next continue with decoder failure cleanup and payload-size boundary interactions. GitHub CI failures remain waived as requested; no test execution is claimed.
