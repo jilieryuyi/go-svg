@@ -6972,3 +6972,8 @@ The consolidated Render regression now checks foreign `transform`, `style`, and 
 ### L997 foreignObject attribute boundary (authored, unverified)
 
 A consolidated viewport test now checks that extension-namespaced `style` does not enter the XHTML inline style map, while the ordinary unqualified XHTML `style` still does. The original foreign attribute remains available on the source XML node. Tests have not been executed; no coverage percentage is advanced.
+
+
+### L997 foreignObject descendant namespace gate (authored, unverified)
+
+A grouped regression now checks two invalid namespace transitions inside XHTML: an arbitrary extension element and an SVG graphics element without an intervening nested `<svg>` viewport. Both must fail with `ErrUnsupportedElement`. The nested SVG delegation path remains separately covered. Tests remain unexecuted and no coverage percentage is advanced.

@@ -9542,6 +9542,38 @@ func TestForeignObjectLayoutRejectsUnsupportedNamespace(t *testing.T) {
 	}
 }
 
+
+
+// L997: XHTML descendants inside foreignObject may cross back into SVG only
+// through an SVG <svg> viewport; arbitrary foreign elements and non-root SVG
+// graphics elements must not be silently admitted into the XHTML layout tree.
+func TestForeignObjectRejectsForeignAndNonRootSVGDescendants(t *testing.T) {
+	fixtures := []struct {
+		name string
+		src  string
+	}{
+		{
+			name: "foreign namespace descendant",
+			src: `<svg xmlns="http://www.w3.org/2000/svg" xmlns:h="http://www.w3.org/1999/xhtml" xmlns:ext="urn:extension"><foreignObject><h:div><ext:widget>ignored?</ext:widget></h:div></foreignObject></svg>`,
+		},
+		{
+			name: "SVG graphics element without nested viewport",
+			src: `<svg xmlns="http://www.w3.org/2000/svg" xmlns:h="http://www.w3.org/1999/xhtml"><foreignObject><h:div><rect width="2" height="2"/></h:div></foreignObject></svg>`,
+		},
+	}
+	for _, fixture := range fixtures {
+		t.Run(fixture.name, func(t *testing.T) {
+			root, err := parseSVG(strings.NewReader(fixture.src))
+			if err != nil {
+				t.Fatalf("parseSVG: %v", err)
+			}
+			if _, err := buildForeignLayoutTree(root.children[0]); !errors.Is(err, ErrUnsupportedElement) {
+				t.Fatalf("buildForeignLayoutTree error = %v, want ErrUnsupportedElement", err)
+			}
+		})
+	}
+}
+
 func TestForeignObjectInlineStyleBudgetAndFiltering(t *testing.T) {
 	style, err := parseForeignInlineStyle("color: navy; unknown-prop: ignored; font-weight: bold")
 	if err != nil { t.Fatalf("parseForeignInlineStyle: %v", err) }

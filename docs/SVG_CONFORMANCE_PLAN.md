@@ -9097,3 +9097,8 @@ Extend the existing viewport integration test (do not add a new test file) to ve
 ## L997 foreignObject attribute boundary — 2026-12-18
 
 Add a focused test in the existing viewport test file for foreign-namespaced XHTML `style`, `class`, and `id` attributes. Confirm they are retained by XML parsing but not consumed as unqualified XHTML attributes; preserve normal unqualified `style` behavior. Keep the result authored/unverified pending execution.
+
+
+## L997 foreignObject descendant namespace gate — 2026-12-18
+
+Add a grouped test in `engine_viewport_test.go` proving that XHTML descendants cannot admit arbitrary foreign namespace elements or standalone SVG graphics elements. The only accepted return to SVG content is a nested SVG `<svg>` viewport, which continues through the dedicated renderer. Keep this authored/unverified until execution.

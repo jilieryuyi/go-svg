@@ -12472,3 +12472,8 @@ Expanded the existing `TestForeignNamespaceElementsAndAttributesAreIgnoredForSVG
 ### L997 foreignObject attribute boundary (2026-12-18)
 
 Added `TestForeignObjectIgnoresForeignNamespaceStyleAttributes` to the existing viewport test file. It verifies that the bounded XHTML integration consumes only the unqualified `style` attribute, ignores extension-namespaced `style`/`class`/`id`, and still retains the original expanded foreign attribute in the parsed source node. This is a parser-retention versus XHTML-consumption boundary test; authored but unverified until executed. L997 remains open.
+
+
+### L997 foreignObject descendant namespace gate (2026-12-18)
+
+Added `TestForeignObjectRejectsForeignAndNonRootSVGDescendants` to the existing viewport test file. It verifies that an extension-namespace element nested inside XHTML is rejected, and that an SVG graphics element cannot bypass the nested-`svg` viewport delegation boundary. Only an SVG `<svg>` root is admitted as a nested SVG layout item. This remains authored/unverified pending execution; L997 stays open.
