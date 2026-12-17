@@ -1265,3 +1265,14 @@ These authored assertions do not increase verified SVG protocol coverage.
 | Foreign namespace geometry host rejection | Authored — unverified | L1024 foreign-namespace controls | Execute and verify |
 
 Do not increase verified protocol coverage from this unexecuted host matrix.
+
+
+## L1025 — SVG 2 CSS corner-radius geometry properties
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| CSS rx/ry percentages on rect and ellipse | Authored — unverified | L1025 CSS-vs-attribute Render pixel-buffer comparison | Execute and compare with browser/WPT |
+| Percentage radius resolution on horizontal/vertical viewport axes | Authored — unverified | L1025 25% radius fixture on 80×40 viewport | Execute and add transformed/nested viewport references |
+| Rect rx:auto copies the specified ry value | Authored — unverified | L1025 CSS auto case compared with explicit equal radii | Execute and verify invalid/negative and CSS-wide keyword behavior |
+
+Do not advance verified SVG protocol coverage from these unexecuted assertions.
