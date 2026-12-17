@@ -368,3 +368,23 @@ Next L930:
 1. Inspect whether delimiter mismatch recovery can accidentally reinterpret semicolons inside a malformed but still-open nested construct as top-level recovery points; add adversarial tests for balanced and unbalanced suffixes.
 2. Check escaped newline behavior for LF, CR, and FF separately, including CRLF consumption boundaries.
 3. Expand SVG 1.1 presentation-attribute and stylesheet cascade clause crosswalk, keeping Selectors Level 4 extensions explicitly separate from normative SVG 1.1 coverage.
+
+
+## L930 — CSS escaped line endings and SVG presentation cascade (2026-12-17)
+
+Expanded CSS string-continuation coverage to LF, CR, FF, and CRLF. The regression test checks both the shared escape consumer's byte boundary and declaration property/value scanning. CRLF is represented as one escaped continuation (backslash + CR + LF), not two independent escapes.
+
+Added a rendered SVG cascade check covering:
+- a stylesheet rule overriding a presentation attribute (`rect { fill: lime }` over `fill="red"`);
+- a style attribute overriding the stylesheet rule;
+- an important style declaration retaining its winning status.
+
+The new test is `TestCSSLineContinuationFormsAndSVGPresentationCascade` in `paint_test.go`. This adds implementation-focused evidence for SVG 1.1 presentation attributes being mapped into the author cascade at lower priority than author stylesheet declarations. CSS `!important` and inline style precedence are recorded as CSS cascade behavior, not independent SVG 1.1 rendering features.
+
+Evidence state: **Authored — unverified**. No Go test, gofmt, compilation, vet, fuzz, or external renderer comparison has been executed.
+
+Next L931:
+1. Audit presentation-attribute mapping for SVG 1.1 properties that have special initial/inherited behavior, and cross-check each against the property tables.
+2. Verify stylesheet-vs-presentation precedence for inherited properties and group-level declarations with rendered tests.
+3. Continue adversarial declaration recovery tests where mismatched delimiters are followed by additional open delimiters and semicolons.
+4. Keep CSS Selectors Level 4 support and other post-SVG-1.1 CSS extensions separately tagged in the clause ledger.
