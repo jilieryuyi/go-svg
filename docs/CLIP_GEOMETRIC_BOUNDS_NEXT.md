@@ -257,9 +257,16 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 
 ## Next sequence
 
-1. L1198: cover CSS variable substitution and invalid-at-computed-value-time viewport geometry in referenced clip subtrees.
-2. L1199: test nested viewport clipping with inherited styles, overflow overrides, and transformed reused clip references.
+1. L1199: combine nested viewport clipping with inherited styles, overflow overrides, and transformed reused clip references.
+2. L1200: probe nested viewport edge behavior with fractional transforms and percentage geometry under custom-property substitution.
 3. Run focused clip tests and full Go verification when a suitable local Go environment is available; retain the explicit infrastructure waiver for GitHub Actions without recording unexecuted tests as passing.
+
+## L1198 — nested viewport custom properties and invalid computed values
+
+- Added `TestNestedClipSubtreeViewportCustomPropertiesAndInvalidComputedValues` to the existing `clip_test.go`.
+- Covers inherited/local custom properties for nested viewport x/width/height and missing/cyclic variable fallback.
+- Verifies resolved bounds, viewport initial-value fallback, sibling isolation, and temporary-surface release.
+- Evidence status: **Authored — unverified**; committed but not executed locally.
 
 ## L1197 — nested clip reuse restores caller state
 
