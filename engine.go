@@ -6231,6 +6231,9 @@ func (p *svgCSSMathParser) term() (svgCSSMathValue, bool) {
 func (p *svgCSSMathParser) unary() (svgCSSMathValue, bool) {
 	p.spaces()
 	if p.pos < len(p.raw) && (p.raw[p.pos] == '+' || p.raw[p.pos] == '-') {
+		// A unary sign is part of the numeric token; whitespace after it
+		// would tokenize a delimiter and a separate value.
+		if p.pos+1 >= len(p.raw) || isSVGMathWhitespace(p.raw[p.pos+1]) { return svgCSSMathValue{}, false }
 		sign := p.raw[p.pos]; p.pos++
 		v, ok := p.unary()
 		if ok && sign == '-' { v.value = -v.value }
@@ -6250,7 +6253,10 @@ func (p *svgCSSMathParser) primary() (svgCSSMathValue, bool) {
 	for p.pos < len(p.raw) && ((p.raw[p.pos] >= 'a' && p.raw[p.pos] <= 'z') || p.raw[p.pos] == '-') { p.pos++ }
 	if p.pos > start {
 		name := p.raw[start:p.pos]
-		if !p.consume('(') { return svgCSSMathValue{}, false }
+		// CSS function tokens require the opening parenthesis to be
+		// adjacent to the function name (comments count as whitespace).
+		if p.pos >= len(p.raw) || p.raw[p.pos] != '(' { return svgCSSMathValue{}, false }
+		p.pos++
 		if name == "calc" {
 			v, ok := p.expression()
 			if !ok || !p.consume(')') { return svgCSSMathValue{}, false }
