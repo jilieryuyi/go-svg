@@ -8757,3 +8757,12 @@ Repository inspection confirms the module currently has no font or rasterizer de
 As the first concrete data-contract step, `font-family` is now retained by the bounded XHTML inline-style parser and copied into immutable text-run style snapshots. A grouped regression verifies that it survives parsing, inheritance, and run creation. This does not resolve a font, measure actual glyph advances, or rasterize pixels. The current provisional half-em advance remains layout-only. Missing glyphs, bidi, shaping, variation axes, font synthesis, and external/system font discovery remain unsupported until a provider contract and deterministic fallback policy are implemented.
 
 Evidence: **Authored — unverified**. Next L972: define the internal font-provider and glyph-result interfaces, including deterministic family matching, glyph-not-found semantics, Unicode scalar handling, bounded glyph dimensions/advance, and fallback order. Keep positive-size foreignObject disabled and text paint fail-closed until a real rasterizer adapter and tests are present.
+
+
+## L972 progress — bounded glyph provider contract (2026-12-17)
+
+Defined internal `foreignFontProvider` and `foreignFontFace` contracts for deterministic family/style resolution and per-rune glyph/kerning access, without adding a runtime dependency or bundling fonts. Added `foreignGlyphResult` with an alpha mask, exact bounds, and advance, plus validation for finite/nonnegative bounded advance, maximum glyph dimensions, aggregate pixel area, exact mask/bounds agreement, and spacing-only glyphs. `font-family` is retained in style snapshots from L971. Grouped tests cover valid glyphs, spacing glyphs, invalid advances, mask mismatch, missing mask, and dimension/area limits.
+
+This is only an internal contract and validation boundary: no provider implementation, face selection, kerning use, glyph rasterization, baseline placement, or text paint dispatch exists. Unicode scalar validity and fallback iteration remain to be specified before provider calls are wired. Text painting remains fail-closed and positive-size foreignObject remains disabled.
+
+Evidence: **Authored — unverified**. Next: define deterministic family-list parsing and fallback behavior, validate Unicode scalar inputs, bound provider calls and kerning results, and add fake-provider contract tests. Only after those checks should a permissively licensed rasterizer adapter be considered.
