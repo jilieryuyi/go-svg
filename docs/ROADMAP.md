@@ -10794,3 +10794,20 @@ Validation: commits are confirmed on main; tests, gofmt, go vet, and browser/WPT
 5. Keep regression cases grouped in `image_element_test.go`; run focused tests, go test ./..., go vet ./..., and browser/WPT comparison when execution infrastructure is available.
 
 L43 remains open; no global SVG conformance percentage is claimed.
+## L809 implementation update (2026-12-17)
+
+Fixed an intrinsic-sizing model error: the embedded SVG's 300×150 default object size was being treated as if it supplied a natural 2:1 aspect ratio. Natural width, natural height, natural ratio, and default object size are now tracked separately. The CSS Images default sizing algorithm selects the missing axis from the natural ratio, then a present natural dimension, then the corresponding default-object dimension. Embedded SVGs without a natural ratio now fill the `<image>` positioning rectangle rather than receiving artificial preserveAspectRatio fitting.
+
+Added end-to-end geometry and pixel cases in `image_element_test.go` for no-ratio default sizing and one-axis natural dimensions. See `docs/SVG_PROTOCOL_COVERAGE.md`.
+
+Validation: GitHub commits confirmed on main; Go tests, gofmt, go vet, and browser/WPT comparison remain unverified.
+
+## Next implementation plan — L810
+
+1. Audit whether SVG image intrinsic width/height and ratio metadata correctly distinguish absolute root dimensions, one-axis dimensions, viewBox-only ratio, and CSS percentage/auto values after cascade and custom-property substitution.
+2. Verify the SVG 2 rule that the embedded document root's own `preserveAspectRatio` is ignored while the referencing `<image>`'s `preserveAspectRatio` controls fitting; cover meet, slice, none, and alignment variants with CSS-derived root sizes.
+3. Verify root min/max sizing constraints affect the embedded SVG's specified/used size at the correct stage without being confused with the referencing image's min/max constraints.
+4. Add regression cases for viewBox-only ratio at wide, square, and tall ratios against the 300×150 default object size; verify contain fitting and intrinsic ratio preservation.
+5. Keep cases grouped in `image_element_test.go`; run focused tests, go test ./..., go vet ./..., and browser/WPT comparisons when execution infrastructure is available.
+
+L43 remains open; no global SVG conformance percentage is claimed.
