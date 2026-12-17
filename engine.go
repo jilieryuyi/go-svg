@@ -5122,7 +5122,19 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 	if err != nil {
 		return bounds, err
 	}
-	targetTransform, err := nodeTransform(target)
+	var targetViewBox floatBounds
+	targetHasViewBox := false
+	if instance.name == "svg" || instance.name == "symbol" {
+		vx, vy, vw, vh, present, viewErr := parseViewBox(instance.attrs["viewBox"])
+		if viewErr != nil { return bounds, viewErr }
+		if present && vw >= 0 && vh >= 0 {
+			targetViewBox = floatBounds{minX: vx, minY: vy, maxX: vx + vw, maxY: vy + vh, valid: true}
+			targetHasViewBox = true
+		}
+	}
+	targetTransform, err := nodeTransformWithContext(instance, ids, useStack,
+		viewportWidth, viewportHeight, fontSize, rootFontSize, budget,
+		styleFor(n, boundsOptions.parentStyle), targetViewBox, targetHasViewBox)
 	if err != nil {
 		return bounds, err
 	}
@@ -6736,7 +6748,19 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			// their objectBoundingBox frame, not each descendant's local bounds.
 			contextBounds, boundsErr := nodeGeometryBoundsWithViewport(instance, ids, make(map[string]bool), parentViewportWidth, parentViewportHeight, s.fontSize, rootComputedFontSize(n), budget)
 			if boundsErr != nil { return boundsErr }
-			contextTransform, transformErr := nodeTransform(instance)
+			var instanceViewBox floatBounds
+			instanceHasViewBox := false
+			if instance.name == "svg" || instance.name == "symbol" {
+				vx, vy, vw, vh, present, viewErr := parseViewBox(instance.attrs["viewBox"])
+				if viewErr != nil { return viewErr }
+				if present && vw >= 0 && vh >= 0 {
+					instanceViewBox = floatBounds{minX: vx, minY: vy, maxX: vx + vw, maxY: vy + vh, valid: true}
+					instanceHasViewBox = true
+				}
+			}
+			contextTransform, transformErr := nodeTransformWithContext(instance, ids, useStack,
+				parentViewportWidth, parentViewportHeight, s.fontSize, rootComputedFontSize(n),
+				budget, useContext, instanceViewBox, instanceHasViewBox)
 			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 			contextFrameTransform, transformErr := multiplyFiniteMatrices(useMatrix, contextTransform)
 			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
