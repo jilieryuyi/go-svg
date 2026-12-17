@@ -483,6 +483,8 @@ const (
 
 type foreignLayoutBox struct {
 	tag string
+	source *svgNode
+	style map[string]string
 	x, y, width, height float64
 	flowEndY float64
 	clip bool
@@ -831,7 +833,7 @@ func layoutForeignObject(root *foreignLayoutNode, width, height float64) (*forei
 		contentWidth:=available-margin[1]-margin[3]-padding[1]-padding[3]
 		if raw,ok:=node.style["width"];ok {v,valid:=parseForeignCSSLength(raw,true);if !valid{return nil,fmt.Errorf("unsupported foreignObject width %q",raw)};if raw!="auto" {contentWidth=v}}
 		if contentWidth<0||contentWidth>maxForeignObjectLayoutExtent{return nil,ErrDocumentTooComplex}
-		box:=&foreignLayoutBox{tag:node.tag,x:x+margin[3],y:y+margin[0],width:contentWidth+padding[1]+padding[3]}
+		box:=&foreignLayoutBox{tag:node.tag,source:node.source,style:node.style,x:x+margin[3],y:y+margin[0],width:contentWidth+padding[1]+padding[3]}
 		paintItemCount++
 		if paintItemCount>maxForeignObjectPaintItems{return nil,ErrDocumentTooComplex}
 		box.paintItems=append(box.paintItems,foreignLayoutPaintItem{kind:foreignPaintBox,box:box})
