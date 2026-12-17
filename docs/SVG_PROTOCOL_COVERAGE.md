@@ -5755,3 +5755,12 @@ Added two grouped regression tests to `image_element_test.go`:
 - `TestSVGGeometryMinMaxConstraintsOnRectAndForeignObject`: verifies independent axis constraints, min-over-max normalization, percentage viewport bases, `foreignObject` support, CSS-wide initial/unset, and unresolved custom-property behavior.
 
 Existing image-specific tests already cover intrinsic-ratio transfer, nested viewport percentages, and independent explicit-dimension constraints; no duplicate image cases were added. No production change was needed after source inspection. Tests and formatting have not been executed.
+
+
+### L819 — SVG geometry min/max constraint value resolution (2026-12-17)
+
+Added `TestSVGGeometryMinMaxConstraintValueResolutionMatrix` to the existing `image_element_test.go`. It groups negative min/max lengths, negative and positive custom-property substitutions, `var()` fallback, percentage viewport-axis resolution, min-over-max normalization, CSS-wide reset values, `auto`/`none`, and unresolved variables.
+
+The current source resolver supports numeric, absolute-length, percentage, and custom-property-resolved values, while CSS math functions (`calc()`, `min()`, `max()`, `clamp()`) are not evaluated by this path. They remain an explicit conformance gap for the next phase. No production code change was made.
+
+Validation: test source committed on `main`; Go tests, gofmt, compilation, vet, and browser/WPT have not been executed.
