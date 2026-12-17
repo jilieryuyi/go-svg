@@ -1220,3 +1220,14 @@ SVG 2 classifies circular URL references as invalid. These authored tests are no
 
 These authored cases do not count as verified coverage. CSS Masking Level 1 §5 defines both the direct-reference content-model restriction and nested clip-path intersection behavior.
 
+
+
+## L874 — per-child clipping before clipPath child union
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| clip-path applied to an individual clipPath child | Implemented — unverified | L874 first-child inside/outside probes | Execute and compare with browser/WPT |
+| Independent sibling remains in OR-combined clip silhouette | Implemented — unverified | L874 second-child visibility probe | Add sibling-order permutation and overlap case |
+
+These authored assertions are not verified coverage and do not increase the verified coverage percentage.
+
