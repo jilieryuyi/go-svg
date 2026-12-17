@@ -3557,7 +3557,7 @@ func TestNestedClipViewportPercentagesViewBoxPreserveAspectRatioAndTransformedDe
 		</defs>
 		<rect x="-8" y="4" width="12" height="8" fill="red"
 			clip-path="url(#outer-composed)"/>
-		<rect x="3" y="4" width="1" height="2" fill="green"/>
+		<rect x="3" y="6" width="1" height="2" fill="green"/>
 	</svg>`
 	root, err := parseSVG(strings.NewReader(src))
 	if err != nil {
