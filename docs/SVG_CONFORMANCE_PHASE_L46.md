@@ -70,3 +70,14 @@ Status: **Authored — unverified**. No local Go execution or independent render
 ### L1242 next slice
 
 Extend the nested-use/ClipPath reuse matrix with distinct affine transforms on the outer and inner use instances, and verify pixel placement plus paint-order independence after a failed cyclic or invalid reference. Continue using `clip_test.go`.
+
+
+## L1242 implementation record (2026-12-18)
+
+Added `TestNestedUseClipFailurePreservesInstanceAffineTransforms` to the existing `clip_test.go`. The outer `<use>` instances apply translations, while each nested `<use>` applies a distinct scale matrix and x offset. An invalid ClipPath first forces a traversal failure after the leading sibling paints. The test checks that the later instance remains untouched, resource/reference counters and caller viewport state are restored, then repairs the ClipPath and retries the same parsed tree and budget. The successful retry asserts both instance origins, scaled target pixel positions, and pixels immediately outside the expected target bounds.
+
+Status: **Authored — unverified**. Expected pixel coordinates have not been confirmed by a local Go test run; no gofmt, full suite, vet, race, or independent renderer comparison is claimed.
+
+### L1243 next slice
+
+Add a paired transform-order comparison for nested `<use>` instances around ClipPath references: mathematically equivalent outer/inner affine compositions must render identically, while a deliberately non-equivalent order must move the clipped target. Keep all cases in `clip_test.go`.
