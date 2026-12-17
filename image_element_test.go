@@ -3118,6 +3118,11 @@ func TestSVGGeometryCSSPropertyApplicabilityMatrix(t *testing.T) {
 	}{
 		{"svg", svgNS, "x", true}, {"svg", svgNS, "y", true},
 		{"svg", svgNS, "width", false}, {"svg", svgNS, "height", false},
+		{"circle", svgNS, "cx", true}, {"circle", svgNS, "cy", true}, {"circle", svgNS, "r", true},
+		{"circle", svgNS, "rx", false}, {"circle", svgNS, "ry", false},
+		{"ellipse", svgNS, "cx", true}, {"ellipse", svgNS, "cy", true},
+		{"ellipse", svgNS, "r", false}, {"ellipse", svgNS, "rx", true}, {"ellipse", svgNS, "ry", true},
+		{"rect", svgNS, "rx", true}, {"rect", svgNS, "ry", true},
 		{"rect", svgNS, "x", true}, {"rect", svgNS, "y", true},
 		{"rect", svgNS, "width", true}, {"rect", svgNS, "height", true},
 		{"image", svgNS, "x", true}, {"image", svgNS, "y", true},
