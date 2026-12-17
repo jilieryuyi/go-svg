@@ -12546,3 +12546,10 @@ Next: L1051 nested transformed viewport image sizing and SVG intrinsic-sizing me
 Added a consolidated image regression in image_element_test.go. It compares an auto-sized embedded raster image constrained by min-width/max-height against an equivalent explicit-size image inside a nested SVG viewport with a non-zero viewBox origin, non-uniform viewport mapping, and a translated/rotated/skewed ancestor. The comparison covers nested meet, slice, and none preserveAspectRatio modes and checks analytical image bounds.
 
 Status: Authored — unverified. No local Go execution, compilation, gofmt, vet, or independent browser comparison is claimed. Continue L1051 with overflow/clipping and intrinsic metadata cases; keep tests grouped in image_element_test.go.
+
+
+## L1051 progress — embedded SVG intrinsic metadata (2026-12-18)
+
+Added two tests to the existing image_element_test.go: TestEmbeddedSVGIntrinsicSizingCSSAndPercentageMetadataMatrix and TestEmbeddedSVGImagePercentageRootDimensionsUseViewBoxRatioNotPercentages. The matrix covers absolute dimensions, CSS overrides, one absolute axis plus viewBox ratio, percentage and auto values, CSS-wide initial/unset, and custom-property absolute dimensions. The end-to-end test confirms percentage root dimensions do not become intrinsic dimensions, while the viewBox ratio still drives auto image sizing and rendered output.
+
+Status: Authored — unverified. No local Go execution, gofmt, vet, or independent browser comparison is claimed. Continue with image overflow/clipping interactions and computed-value edge cases; retain all related tests in image_element_test.go.
