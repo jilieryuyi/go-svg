@@ -9185,3 +9185,12 @@ Audit slice: make the supported CSS geometry-property host matrix explicit for `
 The matrix regression is grouped in the existing `engine_viewport_test.go`; no dedicated test file was added.
 
 Status: **Authored — unverified**. No Go execution or normative browser/WPT comparison is claimed. Next add Render-level coverage for CSS `rx`/`ry` on `rect` and `ellipse`, including percentage axis resolution, `auto` behavior, and equivalence with corresponding geometry attributes where the SVG 2 rules require it.
+
+
+## L1025 — SVG 2 CSS corner-radius geometry properties (2026-12-18)
+
+Audit slice: verify CSS `rx`/`ry` geometry declarations on `rect` and `ellipse`, with percentages resolving against the corresponding viewport axes. Include the rounded-rectangle `auto` rule where one radius copies the other. Compare CSS-rendered output with equivalent explicit geometry attributes using a pixel-buffer equality assertion and non-empty interior probes.
+
+The consolidated Render regression is in the existing `engine_viewport_test.go`; no new test file was created.
+
+Status: **Authored — unverified**. Focused/full Go tests, vet, formatting, and browser/WPT comparison have not been run. Next audit invalid/negative computed corner radii and CSS-wide keywords, ensuring the used-value behavior is consistent between rectangles and ellipses.
