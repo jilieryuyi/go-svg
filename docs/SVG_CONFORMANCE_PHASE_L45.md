@@ -950,3 +950,12 @@ Added a grouped Render regression to the existing `use_test.go`. It compares an 
 The current renderer composes the Gradient transform before the accumulated element/viewport matrix in `svgGradient.sampleWithBounds`; this increment locks that ordering down across nested viewport mappings and Use-scoped external-resource rebuilding.
 
 **Status: regression committed, not executed.** No Go test, vet, or independent browser comparison is claimed. Next: add transformed href-template coverage and multi-level nested SVG viewport chains, then run the focused Use/Gradient tests when a compatible Go environment is available. Keep cases in `use_test.go` and `gradient_test.go`; no new test file.
+
+
+## L760 — External Gradient href chains in nested SVG viewports (2026-12-17)
+
+Added a grouped Render equivalence regression to the existing `use_test.go`. It compares an external three-level linearGradient href chain (base → middle → derived), with `gradientUnits="userSpaceOnUse"` and an inherited percentage `gradientTransform`, against the equivalent chain declared inside the innermost nested SVG viewport. The fixture passes through a referenced symbol and two nested SVG viewBox mappings with distinct `preserveAspectRatio` settings.
+
+The full RGBA buffers are compared, exercising external resource discovery, multi-level href inheritance, inherited transform retention, and innermost viewport percentage resolution in one bounded scenario.
+
+Status: test authored / unverified. No Go test, vet, or independent browser comparison is claimed. Next: add a complementary case where a nearer href template overrides the inherited transform, and audit viewport scope restoration between sibling nested SVG elements. Keep tests in `use_test.go` and `gradient_test.go`; do not add a one-off test file.
