@@ -5513,3 +5513,75 @@ func TestEmbeddedRasterDecodeFailureReleasesPixelReservation(t *testing.T) {
 			budget.usedPixels, budget.usedEmbeddedSVGBytes, initialPixels, initialBytes)
 	}
 }
+
+
+// L1085: JPEG and GIF decoder failures must unwind the same temporary pixel
+// reservation as PNG failures, even when their headers remain inspectable.
+func TestEmbeddedJPEGAndGIFDecodeFailuresReleasePixelReservation(t *testing.T) {
+	img := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 2; x++ {
+			img.Set(x, y, color.NRGBA{R: 40, G: 150, B: 210, A: 255})
+		}
+	}
+	var jpegBuffer bytes.Buffer
+	if err := jpeg.Encode(&jpegBuffer, img, &jpeg.Options{Quality: 90}); err != nil {
+		t.Fatalf("encode JPEG fixture: %v", err)
+	}
+	var gifBuffer bytes.Buffer
+	if err := gif.Encode(&gifBuffer, img, nil); err != nil {
+		t.Fatalf("encode GIF fixture: %v", err)
+	}
+
+	fixtures := []struct {
+		name, mediaType, format string
+		data []byte
+	}{
+		{name: "JPEG", mediaType: "image/jpeg", format: "jpeg", data: jpegBuffer.Bytes()},
+		{name: "GIF", mediaType: "image/gif", format: "gif", data: gifBuffer.Bytes()},
+	}
+	for _, fixture := range fixtures {
+		fixture := fixture
+		t.Run(fixture.name, func(t *testing.T) {
+			var truncated []byte
+			// Find a deterministic truncation that retains a readable image
+			// header while making the full decoder reject the payload.
+			for cut := len(fixture.data) - 1; cut >= 16; cut-- {
+				candidate := fixture.data[:cut]
+				_, format, configErr := image.DecodeConfig(bytes.NewReader(candidate))
+				if configErr != nil || format != fixture.format {
+					continue
+				}
+				if _, _, decodeErr := image.Decode(bytes.NewReader(candidate)); decodeErr != nil {
+					truncated = candidate
+					break
+				}
+			}
+			if truncated == nil {
+				t.Fatal("could not construct truncated payload with valid DecodeConfig and failing Decode")
+			}
+
+			uri := "data:" + fixture.mediaType + ";base64," + base64.StdEncoding.EncodeToString(truncated)
+			const initialPixels int64 = 9
+			const initialBytes int64 = 23
+			budget := &temporarySurfaceBudget{usedPixels: initialPixels, usedEmbeddedSVGBytes: initialBytes}
+			decoded, release, err := decodeEmbeddedSVGImage(uri, budget, 2, 2)
+			if err == nil {
+				if release != nil {
+					release()
+				}
+				t.Fatal("truncated raster payload unexpectedly decoded")
+			}
+			if decoded != nil {
+				t.Fatalf("failed decode returned image %T", decoded)
+			}
+			if release != nil {
+				t.Fatal("failed decode returned a release callback")
+			}
+			if budget.usedPixels != initialPixels || budget.usedEmbeddedSVGBytes != initialBytes {
+				t.Fatalf("budget after failed %s decode = pixels:%d bytes:%d, want pixels:%d bytes:%d",
+					fixture.name, budget.usedPixels, budget.usedEmbeddedSVGBytes, initialPixels, initialBytes)
+			}
+		})
+	}
+}
