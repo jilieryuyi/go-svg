@@ -9517,8 +9517,28 @@ Regression coverage in image_element_test.go checks zero-width/positive-height a
 
 Status: **Authored — unverified**. Go tests, vet, formatting, and browser/WPT comparisons have not been run.
 
-## L1046 — image auto sizing with partial intrinsic metadata and constraints (next)
+## L1046 — image auto sizing with partial intrinsic metadata and constraints (2026-12-18)
 
-Continue by validating the partial-intrinsic-dimension fallback against SVG/CSS replaced-element sizing references and expand end-to-end coverage where a decodable source can represent these metadata states. Then audit interactions with min/max constraints for partial metadata, especially percentage constraints and conflicting min/max values. Keep tests grouped in image_element_test.go; do not add new test files for adjacent image sizing cases.
+Fixed a replaced-element min/max constraint issue for images without an intrinsic aspect ratio.
+
+Implementation:
+- `svgImageConstrainConcreteSize` now receives the intrinsic-ratio availability flag from image metadata.
+- When both dimensions are auto but no intrinsic ratio exists, min/max constraints are applied independently to width and height.
+- The fallback/default object's width-to-height quotient is not treated as an intrinsic ratio and no longer transfers a constraint across axes.
+- When an intrinsic ratio exists, the existing ratio-transfer constraint table remains in use.
+
+Regression coverage in `image_element_test.go` checks min-width, max-width, min-height, and max-height independently against a 300×5 no-ratio concrete size. This ensures a constraint on one axis does not resize the other axis.
+
+Status: **Authored — unverified**. Go tests, vet, formatting, and browser/WPT comparisons have not been run.
+
+## L1047 — replaced-image constraints with partial intrinsic metadata (next)
+
+Continue the protocol audit for sources that have only one intrinsic dimension and no intrinsic ratio:
+- verify min/max behavior against the replaced-element sizing rules for all combinations of min/max on both axes;
+- cover percentage constraints resolved against the correct containing viewport axis;
+- compare geometry bounds and rendered output for partial intrinsic metadata when an end-to-end source fixture can represent it;
+- preserve ratio-transfer behavior for sources with a genuine intrinsic ratio.
+
+Keep related cases in `image_element_test.go`; avoid creating a separate test file.
 
 Status: **Planned**.
