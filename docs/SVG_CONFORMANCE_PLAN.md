@@ -9608,3 +9608,10 @@ Status: **Authored — unverified**. Remaining work:
 2. Check nested SVG raster sizing remains within pixel and byte budgets when target dimensions or intrinsic ratios are extreme.
 3. Add zero/negative/invalid computed image dimensions and verify no non-finite geometry or unbounded allocation.
 4. Keep tests grouped in image_element_test.go.
+
+
+## L1059 — feImage embedded SVG render-failure resource cleanup (2026-12-18)
+
+The embedded SVG path used by `feImage` delegates to the shared embedded-document decoder. Its raster reservation must be released if nested SVG rendering fails, and the source-byte reservation and embedded-reference depth must unwind as well. Add a focused regression in the existing `filter_test.go` using a positive-size unsupported `foreignObject` to force a post-allocation render error.
+
+Status: **Authored — unverified**. This is a resource-lifecycle regression, not a claim that positive-size `foreignObject` is supported. Continue the feImage data-URI audit with zero-area primitive regions, decode failures, and reference-stack cleanup; keep the tests grouped in `filter_test.go`.
