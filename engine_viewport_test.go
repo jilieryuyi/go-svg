@@ -6530,3 +6530,71 @@ func TestNestedSVGCustomPropertyOverflowClipsUnderAffineTransformAndRestoresSibl
 		t.Fatal("inherited/local custom-property overflow clipping under affine transforms differs from explicit overflow values")
 	}
 }
+
+
+// L793: invalid overflow values and CSS-wide keywords use their computed
+// initial/inherited behavior after custom-property substitution.
+func TestNestedSVGCustomPropertyOverflowInvalidAndCSSWideKeywords(t *testing.T) {
+	variableSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="130" height="55">
+		<style>
+			.invalid-overflow { overflow:var(--invalid-overflow); }
+			.initial-overflow { overflow:initial; }
+			.inherited-overflow { overflow:inherit; }
+		</style>
+		<g overflow="hidden" style="--invalid-overflow:sideways">
+			<svg class="invalid-overflow" x="5" y="10" width="25" height="25"
+				viewBox="0 0 25 25" preserveAspectRatio="none">
+				<rect width="40" height="40" fill="red"/>
+			</svg>
+			<svg class="initial-overflow" x="45" y="10" width="25" height="25"
+				viewBox="0 0 25 25" preserveAspectRatio="none">
+				<rect width="40" height="40" fill="green"/>
+			</svg>
+			<svg class="inherited-overflow" x="85" y="10" width="25" height="25"
+				viewBox="0 0 25 25" preserveAspectRatio="none">
+				<rect width="40" height="40" fill="blue"/>
+			</svg>
+		</g>
+	</svg>`
+	explicitSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="130" height="55">
+		<g overflow="hidden">
+			<svg x="5" y="10" width="25" height="25" viewBox="0 0 25 25"
+				overflow="visible" preserveAspectRatio="none">
+				<rect width="40" height="40" fill="red"/>
+			</svg>
+			<svg x="45" y="10" width="25" height="25" viewBox="0 0 25 25"
+				overflow="visible" preserveAspectRatio="none">
+				<rect width="40" height="40" fill="green"/>
+			</svg>
+			<svg x="85" y="10" width="25" height="25" viewBox="0 0 25 25"
+				overflow="hidden" preserveAspectRatio="none">
+				<rect width="40" height="40" fill="blue"/>
+			</svg>
+		</g>
+	</svg>`
+
+	got, err := Render([]byte(variableSVG), Options{Width: 130, Height: 55})
+	if err != nil {
+		t.Fatalf("Render(custom-property invalid/CSS-wide overflow): %v", err)
+	}
+	want, err := Render([]byte(explicitSVG), Options{Width: 130, Height: 55})
+	if err != nil {
+		t.Fatalf("Render(explicit invalid/CSS-wide overflow references): %v", err)
+	}
+	if !bytes.Equal(got.Pix, want.Pix) {
+		t.Fatal("invalid custom-property overflow, initial, or inherited overflow differs from explicit computed values")
+	}
+	for _, sample := range []struct {
+		point [2]int
+		color color.RGBA
+	}{
+		{[2]int{32, 20}, color.RGBA{R: 255, A: 255}},
+		{[2]int{72, 20}, color.RGBA{G: 128, A: 255}},
+		{[2]int{112, 20}, color.RGBA{}},
+	} {
+		gotPixel := got.RGBAAt(sample.point[0], sample.point[1])
+		if gotPixel != sample.color {
+			t.Errorf("pixel %v = %#v, want %#v", sample.point, gotPixel, sample.color)
+		}
+	}
+}
