@@ -6982,3 +6982,17 @@ A grouped regression now checks two invalid namespace transitions inside XHTML: 
 ### L997 nested SVG namespace rendering boundary (authored, unverified)
 
 A nested-SVG integration regression now verifies that the delegated renderer suppresses foreign namespace subtrees and shapes while retaining normal SVG sibling rendering. It complements the outer-document namespace test. Execution remains outstanding; L997 is not accepted and no coverage percentage is advanced.
+
+
+### L1004 — Nested SVG viewport CSS min/max constraints (2026-12-18)
+
+Nested SVG viewport sizing now applies the SVG geometry min-width, max-width, min-height, and max-height constraints against the containing viewport axis, after resolving declared width/height (including the SVG negative-dimension auto fallback). The behavior reuses the existing geometry constraint resolver, including CSS cascade, custom-property resolution, absolute CSS units, and the max-below-min rule.
+
+Added TestForeignObjectNestedSVGViewportMinMaxConstraints to the existing engine_viewport_test.go, covering percentage constraints and physical-unit constraints with a max value below min. Each rendered result is compared pixel-for-pixel with an explicit nested viewport using the expected constrained used dimensions.
+
+Status: **Authored — unverified**. No local Go execution, vet, race run, or independent browser comparison is claimed. This is incremental SVG 2 geometry-property coverage, not a global SVG conformance percentage.
+
+Next L1005:
+1. Add min/max constraint coverage for nested SVG viewports under use-instantiated SVG and symbol references, where the containing viewport basis is inherited from the instance.
+2. Verify CSS cascade precedence between stylesheet declarations, inline declarations, and presentation attributes for nested viewport sizing constraints.
+3. Keep the cases grouped in engine_viewport_test.go and existing reference tests; change implementation only for a reproducible mismatch.
