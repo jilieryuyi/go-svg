@@ -9938,3 +9938,8 @@ Added `TestDrawSVGImageFractionalClipIntersectionWithNestedViewport` to the exis
 ## L1117 — nested image viewBox meet/slice under transformed ancestor clipping (2026-12-18)
 
 Added `TestDrawSVGImageNestedViewBoxMeetSliceRespectAncestorClip` to the existing `image_element_test.go` group. Table-driven `xMidYMid meet` and `slice` cases keep the nested viewport and transformed ancestor clip fixed, then inspect letterbox/crop differences, shared interior coverage, clip exterior transparency, and following sibling isolation. Status: **Authored — unverified**. Focused/full Go tests, gofmt, vet, and independent renderer comparison remain outstanding. Next L1118: cover nested viewport `preserveAspectRatio="none"` with a non-zero viewBox origin under the same clip intersection, checking that origin translation and anisotropic scaling do not shift the effective clip.
+
+
+## L1118 — non-zero nested viewBox origin with preserveAspectRatio none under ancestor clipping (2026-12-18)
+
+Added `TestDrawSVGImageNonZeroViewBoxOriginNonePreservesAncestorClip` to the existing `image_element_test.go` image group. The nested viewport maps a non-zero-origin `2×4` viewBox to a `4×2` viewport with `preserveAspectRatio="none"`, producing anisotropic scaling. A translated, non-uniformly scaled ancestor applies a user-space clip; assertions inspect an interior sample, excluded pixels around the effective clip/viewport, and following sibling isolation. Status: **Authored — unverified**. Focused/full Go tests, gofmt, vet, and independent renderer comparison remain outstanding. Next L1119: repeat non-zero-origin coverage with `xMidYMid meet` and `slice`, verifying viewBox-origin translation, alignment offsets, and clip coordinates independently.
