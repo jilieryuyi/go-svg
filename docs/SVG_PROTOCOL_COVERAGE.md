@@ -7633,3 +7633,10 @@ Status: **Authored — unverified**. No local Go execution or independent render
 Added `TestDrawSVGImageNonZeroViewBoxOriginMeetSliceRespectAncestorClip` to `image_element_test.go`. The table-driven cases exercise `xMidYMid meet` and `xMidYMid slice` over viewBox `10 20 2 4`, under the same transformed ancestor clip. Samples distinguish meet's letterboxed area from slice's cropped content, and check excluded regions and following sibling isolation.
 
 Status: **Authored — unverified**. Focused/full Go tests, formatting, vet, and independent renderer comparison have not been run.
+
+
+## 2026-12-18 — fractional non-zero viewBox origin and viewport clipping (L1120)
+
+Added `TestDrawSVGImageFractionalNonZeroViewBoxMeetSliceClipEdges` to `image_element_test.go`. The `xMidYMid meet` and `slice` cases use fractional nested viewport placement/dimensions, a fractional non-zero viewBox origin, and a translated/scaled ancestor user-space clip. Assertions require partial-alpha edge coverage, opaque red image content, transparent excluded pixels, and following sibling isolation.
+
+Status: **Authored — unverified**. No Go test, formatting, vet, or independent renderer run is claimed.
