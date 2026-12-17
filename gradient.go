@@ -437,6 +437,27 @@ func computedGradientTransform(n *svgNode, depth int, fallbacks []cssCustomPrope
 	}
 }
 
+
+// svgStyleForUseInstanceNode computes a node's inherited style as though the
+// referenced subtree were cloned beneath a Use host. Original DOM ancestors
+// above styleRoot are intentionally excluded from the inheritance chain.
+func svgStyleForUseInstanceNode(n, styleRoot *svgNode, inheritedStyle svgStyle) svgStyle {
+	if n == nil || styleRoot == nil { return inheritedStyle }
+	chain := make([]*svgNode, 0, 8)
+	for current := n; current != nil; current = current.parent {
+		chain = append(chain, current)
+		if current == styleRoot { break }
+	}
+	if len(chain) == 0 || chain[len(chain)-1] != styleRoot {
+		return inheritedSVGStyleForNode(n)
+	}
+	style := inheritedStyle
+	for i := len(chain)-1; i >= 0; i-- {
+		style = styleFor(chain[i], style)
+	}
+	return style
+}
+
 func parseGradients(root *svgNode) map[string]*svgGradient {
 	return parseGradientsWithViewport(root, 0, 0)
 }
@@ -463,6 +484,14 @@ func parseGradientsWithViewportAndIDs(root *svgNode, viewportWidth, viewportHeig
 }
 
 func parseGradientsWithViewportAndFallbackAndIDs(root *svgNode, viewportWidth, viewportHeight float64, fallback map[string]*svgNode, ids map[string]*svgNode) map[string]*svgGradient {
+	return parseGradientsWithViewportAndFallbackAndIDsAndStyle(root, viewportWidth, viewportHeight, fallback, ids, nil, svgStyle{})
+}
+
+// parseGradientsWithViewportAndFallbackAndIDsAndStyle resolves paint servers
+// in a referenced Use subtree. styleRoot is the original referenced element;
+// inheritedStyle is the computed Use-host style that becomes its shadow-tree
+// parent. The root-to-gradient path is recomputed for each Use instance.
+func parseGradientsWithViewportAndFallbackAndIDsAndStyle(root *svgNode, viewportWidth, viewportHeight float64, fallback map[string]*svgNode, ids map[string]*svgNode, styleRoot *svgNode, inheritedStyle svgStyle) map[string]*svgGradient {
 	nodes:=make(map[string]*svgNode, len(fallback))
 	for id, node := range fallback {
 		if node != nil && (node.name=="linearGradient" || node.name=="radialGradient") { nodes[id]=node }
@@ -533,6 +562,9 @@ func parseGradientsWithViewportAndFallbackAndIDs(root *svgNode, viewportWidth, v
 		// copied so an absent local value inherits the template, while any
 		// winning local declaration (including invalid var()) overrides it.
 		gradientStyle := inheritedSVGStyleForNode(n)
+			if styleRoot != nil {
+				gradientStyle = svgStyleForUseInstanceNode(n, styleRoot, inheritedStyle)
+			}
 		if transform, specified := computedGradientTransform(n, 0, gradientStyle.customPropertyFallback); specified {
 			g.transform = transform
 		}
