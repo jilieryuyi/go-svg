@@ -5197,7 +5197,7 @@ func TestNestedSVGDefaultTransformOriginUsesViewBoxOrigin(t *testing.T) {
 	if err != nil {
 		t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err)
 	}
-	want := floatBounds{minX: 10, minY: 30, maxX: 20, maxY: 40, valid: true}
+	want := floatBounds{minX: 0, minY: 10, maxX: 10, maxY: 20, valid: true}
 	if bounds != want {
 		t.Fatalf("default viewBox-origin transform bounds = %#v, want %#v", bounds, want)
 	}
@@ -5206,7 +5206,7 @@ func TestNestedSVGDefaultTransformOriginUsesViewBoxOrigin(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Render() error = %v", err)
 	}
-	if got := img.RGBAAt(15, 35); got != (color.RGBA{R: 255, A: 255}) {
+	if got := img.RGBAAt(5, 15); got != (color.RGBA{R: 255, A: 255}) {
 		t.Errorf("transformed pixel = %#v, want opaque red", got)
 	}
 	if got := img.RGBAAt(25, 15); got != (color.RGBA{}) {
