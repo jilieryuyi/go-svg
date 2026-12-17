@@ -4825,10 +4825,11 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 		return floatBounds{}, nil
 	}
 	if n.name == "use" {
-		if len(options) > 0 && options[0].includeStroke {
-			return floatBounds{}, fmt.Errorf("%w: use-instance stroke bounds require context-aware resolution", ErrUnsupportedTransform)
+		boundsOptions := svgBoundsOptions{parentStyle: svgStyle{fontSize: fontSize}}
+		if len(options) > 0 {
+			boundsOptions = options[0]
 		}
-		return nodeGeometryBoundsForUseInstance(n, ids, useStack, viewportWidth, viewportHeight, fontSize, rootFontSize, budget)
+		return nodeGeometryBoundsForUseInstance(n, ids, useStack, viewportWidth, viewportHeight, fontSize, rootFontSize, budget, boundsOptions)
 	}
 	parentStyle := svgStyle{fontSize: fontSize}
 	includeStroke := false
@@ -5024,11 +5025,11 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 	return bounds, nil
 }
 
-func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useStack map[string]bool, viewportWidth, viewportHeight, fontSize, rootFontSize float64, budgets ...*temporarySurfaceBudget) (floatBounds, error) {
+func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useStack map[string]bool, viewportWidth, viewportHeight, fontSize, rootFontSize float64, budget *temporarySurfaceBudget, options ...svgBoundsOptions) (floatBounds, error) {
 	var bounds floatBounds
-	var budget *temporarySurfaceBudget
-	if len(budgets) > 0 {
-		budget = budgets[0]
+	boundsOptions := svgBoundsOptions{parentStyle: svgStyle{fontSize: fontSize}}
+	if len(options) > 0 {
+		boundsOptions = options[0]
 	}
 	if useStack == nil {
 		useStack = make(map[string]bool)
@@ -5071,7 +5072,7 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 	}
 	leaveUseReference := enterSVGReferenceStackWithBudget(useStack, id, budget)
 	defer leaveUseReference()
-	targetBounds, err := nodeGeometryBoundsWithViewport(instance, ids, useStack, viewportWidth, viewportHeight, fontSize, rootFontSize, budget, svgBoundsOptions{parentStyle: styleFor(n, svgStyle{fontSize: fontSize}), includeStroke: false})
+	targetBounds, err := nodeGeometryBoundsWithViewport(instance, ids, useStack, viewportWidth, viewportHeight, fontSize, rootFontSize, budget, svgBoundsOptions{parentStyle: styleFor(n, boundsOptions.parentStyle), includeStroke: boundsOptions.includeStroke})
 	if err != nil {
 		return bounds, err
 	}
