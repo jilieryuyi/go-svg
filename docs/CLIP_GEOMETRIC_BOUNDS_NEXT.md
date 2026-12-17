@@ -29,10 +29,18 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 - A following sibling rectangle checks that clipping remains scoped to the clipped element.
 - Evidence status: test authored and committed; not executed locally in this workflow.
 
+## L1159 — negative and near-degenerate curve bounds
+
+- Added a compound cubic/quadratic fixture entirely in negative user coordinates; its reference box includes the cubic's interior minimum and the quadratic's interior maximum.
+- Added a non-zero but extremely small quadratic height to exercise finite, narrow object-bounding-box mapping without making the geometry exactly degenerate.
+- Both cases derive equivalent `userSpaceOnUse` clip coordinates from the local reference box and compare rendered pixels against `objectBoundingBox`.
+- The test checks that computed reference-box dimensions are positive and finite before rendering.
+- Evidence status: test authored and committed; not executed locally in this workflow. The cases do not yet establish a general parser complexity-limit guarantee.
+
 ## Next sequence
 
-1. L1159: add negative-coordinate and near-degenerate cubic/quadratic bounds, including finite-value and complexity-limit behavior.
-2. L1160: cover singular and near-singular affine transforms, ensuring clip mapping is deterministic and invalid geometry is rejected or handled according to the implementation's documented contract.
+1. L1160: cover singular and near-singular affine transforms, ensuring clip mapping is deterministic and invalid geometry is rejected or handled according to the implementation's documented contract.
+2. L1161: add explicit non-finite and extreme-magnitude geometry inputs, checking safe rejection and resource bounds.
 3. Reconcile each case with the applicable SVG 1.1 clipping and coordinate-system clauses; update the static clause ledger and protocol coverage inventory with evidence and explicit unsupported areas.
 4. Run the focused clip tests, `go test ./...`, and `go vet ./...`; compare supported behavior with an independent SVG renderer before marking acceptance complete.
 
