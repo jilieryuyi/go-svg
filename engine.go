@@ -8600,7 +8600,19 @@ func svgEllipseRadii(rawRX, rawRY string, viewportWidth, viewportHeight, fontSiz
 // svgCircleRadius resolves the SVG 2 r geometry property. A negative or
 // invalid radius has the initial used value zero and disables the circle.
 func svgCircleRadius(raw string, viewportWidth, viewportHeight, fontSize, rootFontSize float64) float64 {
-	value := svgViewportLength(raw, 0, svgViewportNormalizedDiagonal(viewportWidth, viewportHeight), fontSize, rootFontSize)
+	reference := svgViewportNormalizedDiagonal(viewportWidth, viewportHeight)
+	resolved := strings.TrimSpace(raw)
+	lower := strings.ToLower(resolved)
+	var value float64
+	if strings.HasPrefix(lower, "calc(") || strings.HasPrefix(lower, "min(") ||
+		strings.HasPrefix(lower, "max(") || strings.HasPrefix(lower, "clamp(") {
+		var valid bool
+		value, valid = svgCSSMathLength(resolved, reference, fontSize, rootFontSize)
+		if !valid { return 0 }
+	} else {
+		value = svgViewportLength(resolved, 0, reference, fontSize, rootFontSize)
+	}
+	// A negative computed r has the initial used value zero.
 	if !finiteMatrixValue(value) || value < 0 { return 0 }
 	return value
 }
