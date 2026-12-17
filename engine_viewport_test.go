@@ -6867,3 +6867,55 @@ func TestNestedSVGViewportClipStylesheetTransformBoxVariants(t *testing.T) {
 		t.Fatal("fill-box and view-box transforms rendered identical pixels for asymmetric geometry")
 	}
 }
+
+
+// L840: stroke-box must include the painted stroke in the transform reference
+// bounds. Non-zero viewBox origins and preserveAspectRatio alignment are also
+// varied independently so the cases stay localized to nested viewport setup.
+func TestNestedSVGViewportClipStrokeBoxAndViewBoxAlignment(t *testing.T) {
+	const base = `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80">
+		<svg x="15" y="10" width="60" height="50"
+			viewBox="10 20 30 20" preserveAspectRatio="%s"
+			style="overflow:hidden; transform:rotate(17deg);
+				transform-origin:50%% 50%%; transform-box:%s">
+			<rect x="12" y="22" width="12" height="8"
+				fill="none" stroke="red" stroke-width="8"/>
+		</svg>
+	</svg>`
+	render := func(box, aspect string) *image.RGBA {
+		t.Helper()
+		markup := fmt.Sprintf(base, aspect, box)
+		img, err := Render([]byte(markup), Options{Width: 100, Height: 80})
+		if err != nil {
+			t.Fatalf("Render(transform-box=%s, preserveAspectRatio=%s): %v", box, aspect, err)
+		}
+		return img
+	}
+
+	fill := render("fill-box", "xMidYMid meet")
+	stroke := render("stroke-box", "xMidYMid meet")
+	if bytes.Equal(fill.Pix, stroke.Pix) {
+		t.Error("stroke-box and fill-box produced identical pixels for stroked geometry")
+	}
+
+	meet := render("view-box", "xMidYMid meet")
+	slice := render("view-box", "xMidYMid slice")
+	if bytes.Equal(meet.Pix, slice.Pix) {
+		t.Error("meet and slice produced identical pixels for a non-matching viewport/viewBox ratio")
+	}
+
+	alignments := []string{
+		"xMinYMin meet", "xMidYMin meet", "xMaxYMin meet",
+		"xMinYMid meet", "xMidYMid meet", "xMaxYMid meet",
+		"xMinYMax meet", "xMidYMax meet", "xMaxYMax meet",
+	}
+	seen := make(map[string]bool, len(alignments))
+	for _, alignment := range alignments {
+		img := render("view-box", alignment)
+		key := string(img.Pix)
+		if seen[key] {
+			t.Errorf("preserveAspectRatio alignment %q duplicated another alignment's raster", alignment)
+		}
+		seen[key] = true
+	}
+}
