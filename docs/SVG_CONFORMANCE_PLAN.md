@@ -8601,3 +8601,16 @@ Added a bounded affine mapping helper that transforms all four corners of an eff
 Grouped tests cover quarter-turn rotation and invalid geometry. This helper is not yet wired into the foreignObject renderer or a polygon clipper; it establishes a lossless coordinate representation for subsequent compositor integration. Evidence: **Authored — unverified**. Positive-sized foreignObject remains unsupported.
 
 Next L962: add convex polygon intersection for inherited clip polygons, then pass the resulting device-space clip path to raster compositing.
+
+
+## L962 plan — convex foreignObject clip intersection (2026-12-17)
+
+L961 established lossless affine mapping of each foreignObject overflow clip rectangle to a four-corner polygon. L962 will add bounded convex-polygon intersection so nested transformed overflow clips can be combined without widening rotated or skewed regions to axis-aligned bounds.
+
+1. Implement Sutherland–Hodgman clipping for finite convex polygons, accepting either winding direction and preserving the exact intersection boundary within floating-point arithmetic.
+2. Reject malformed/non-finite vertices and bound polygon vertex growth; represent disjoint or zero-area intersections as an empty polygon.
+3. Add grouped geometry tests in the existing `engine_viewport_test.go`: overlapping rectangles, rotated/skewed intersections, reversed winding, containment, disjoint regions, edge-touching, invalid coordinates, and vertex-budget rejection.
+4. Keep the result as geometry metadata only. Do not enable positive-size foreignObject rendering until the polygon can be consumed by a pixel clip/compositor and nested SVG surfaces, opacity, and resource budgets are integrated.
+5. Record this increment as authored/unverified until Go tests, formatting, compilation, vet, and independent browser comparison actually run.
+
+Exit gate for L962: deterministic bounded intersection of nested affine clip polygons, with no AABB expansion and no renderer-support claim. Next L963 will connect the resulting device-space polygon to a bounded raster clip mask/compositor, still keeping renderer activation gated.

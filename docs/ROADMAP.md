@@ -12111,3 +12111,8 @@ Added inherited effective clip geometry for foreignObject layout: viewport bound
 ## Current conformance increment — L961
 
 Added affine coordinate mapping for foreignObject clip rectangles using four-corner polygons. Rotated/skewed clips retain their exact quadrilateral representation; invalid and overflowing mappings fail closed. Renderer integration and polygon intersection remain future work.
+
+
+## SVG conformance continuation — foreignObject L962
+
+The active foreignObject workstream continues from L961 affine clip mapping. L962 is scoped to bounded convex-polygon intersection for nested transformed overflow clips, with grouped tests in `engine_viewport_test.go`. Preserve exact polygon boundaries; never replace rotated/skewed clips with expanded axis-aligned bounding boxes. This remains geometry-only groundwork: positive-size foreignObject stays unsupported until bounded XHTML painting, nested SVG surface composition, opacity, and raster clipping are integrated and validated. Source-authored tests are not passing-test evidence.

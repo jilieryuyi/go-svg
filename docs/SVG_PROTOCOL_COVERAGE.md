@@ -6663,3 +6663,8 @@ Grouped tests in `engine_viewport_test.go` cover block/inline/text ordering, nes
 Added a first bounded layout pass over the L954 tree. It constructs block boxes in source order, separates block children from inline/text runs, collapses ordinary HTML whitespace, supports explicit pre/pre-wrap line breaks, wraps text using a deterministic provisional advance estimate, and resolves a restricted set of non-negative absolute CSS lengths (unitless px, px, in, cm, mm, pt, pc). Basic margin/padding shorthand and longhand values, font-size, line-height, and white-space inputs are consumed. Layout viewport and aggregate extent are bounded, with a maximum of 4,096 generated lines.
 
 This remains a layout primitive, not browser typography: glyph advances are provisional fixed estimates, font shaping and font fallback are absent, nested SVG layout currently fails explicitly, percentage/em/rem lengths and full CSS box sizing are not implemented, and no pixels are painted. Positive-size foreignObject rendering remains unsupported. Tests were authored in `engine_viewport_test.go`; evidence **Authored — unverified**. Next increment: improve inline run handling and style inheritance, implement bounded nested SVG surface integration, and validate geometry before considering renderer activation.
+
+
+### L962 — planned foreignObject convex clip intersection
+
+Next implementation increment: intersect the convex device-space polygons produced by L961, preserving rotated/skewed boundaries and bounding vertex growth. Tests will remain grouped in `engine_viewport_test.go`. This is planned geometry groundwork only; positive-sized foreignObject remains unsupported until a raster compositor consumes the clip polygon. No SVG-wide coverage percentage is claimed.
