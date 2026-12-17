@@ -11522,3 +11522,13 @@ Status: test source committed; **unverified**.
 
 Next L855: test overflow visibility cascade on referenced SVG instances: presentation attribute, stylesheet specificity, inline declaration, CSS-wide keywords, and `overflow:visible` versus hidden clipping. Compare `<use>` output with an equivalent direct nested SVG while retaining a later sibling viewport.
 
+
+
+### SVG protocol increment — L855 referenced SVG overflow cascade
+
+Added a table-driven direct-versus-`<use>` regression for stylesheet and inline overflow precedence over presentation attributes. The cases cover both visible overflow and viewport clipping, with pixel parity between direct and instantiated SVG content.
+
+Status: test source committed; **unverified**.
+
+Next L856: extend referenced SVG overflow cascade coverage to CSS-wide keywords (`inherit`, `initial`, `unset`, and `revert` where supported), then check nested viewport clipping and sibling instance isolation under those computed values.
+
