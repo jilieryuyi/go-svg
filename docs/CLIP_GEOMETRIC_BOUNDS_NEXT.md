@@ -162,8 +162,16 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 - This tests the shared cross-kind depth guard rather than separate per-kind limits.
 - Evidence status: authored and committed; not executed locally.
 
+## L1176 — actual nested use expansion plus descendant clip depth
+
+- Added `TestNestedUseExpansionReachesCombinedClipReferenceBoundary` to `clip_test.go`.
+- The fixture generates a chain of real `<use href="#…">` references ending in a painted rectangle with a descendant `clip-path`.
+- A chain with `maxSVGReferenceDepth-1` use scopes must allow the final clip reference at the combined maximum; a chain with `maxSVGReferenceDepth` use scopes must reject that clip reference with `ErrDocumentTooComplex`.
+- Both paths verify temporary surface accounting returns to zero; the accepted path also verifies visible output.
+- Evidence status: authored and committed; not executed locally.
+
 ## Next sequence
 
-1. L1176: exercise the same exact depth boundary through actual nested `<use>` expansion plus descendant clip references, rather than pre-seeded active stacks.
-2. L1177: add mixed-sign rotation/shear cases with a bounded destination and explicit pixel assertions.
+1. L1177: add mixed-sign rotation/shear cases with a bounded destination and explicit pixel assertions.
+2. L1178: audit clip references inside `<use>` targets where the referenced subtree itself has a clip, including reuse across separate instances.
 3. Execute focused clip tests and full Go verification when a suitable runner is available; compare normative visual cases against an independent SVG renderer. Keep infrastructure/CI issues non-blocking as requested, but do not record unexecuted tests as passing.
