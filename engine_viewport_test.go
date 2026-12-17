@@ -6798,3 +6798,32 @@ func TestForeignObjectZeroDimensionsRemainEmptyWithZeroMinimums(t *testing.T) {
 		t.Fatalf("zero-sized foreignObject bounds = %#v, want empty bounds", bounds)
 	}
 }
+
+
+// L838: CSS transform-origin and transform-box must move the nested SVG
+// viewport clip together with its rendered descendants. The asymmetric
+// viewport makes the rotated clip distinguishable from its untransformed box.
+func TestNestedSVGViewportClipFollowsCSSTransformOriginAndViewBox(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="50">
+		<svg x="20" y="10" width="30" height="20" viewBox="0 0 30 20"
+			preserveAspectRatio="none"
+			style="overflow:hidden; transform:rotate(90deg);
+				transform-origin:50% 50%; transform-box:view-box">
+			<rect x="-10" y="-10" width="50" height="40" fill="red"/>
+		</svg>
+	</svg>`
+	img, err := Render([]byte(markup), Options{Width: 80, Height: 50})
+	if err != nil {
+		t.Fatalf("Render(CSS-transformed nested viewport): %v", err)
+	}
+	for _, point := range [][2]int{{35, 8}, {35, 12}, {28, 20}, {42, 20}, {35, 32}} {
+		if got := img.RGBAAt(point[0], point[1]); got.R < 250 || got.A != 255 {
+			t.Errorf("inside transformed viewport at %v = %#v, want opaque red", point, got)
+		}
+	}
+	for _, point := range [][2]int{{48, 20}, {22, 20}, {35, 36}, {19, 20}} {
+		if got := img.RGBAAt(point[0], point[1]); got.A != 0 {
+			t.Errorf("outside transformed viewport at %v = %#v, want transparent", point, got)
+		}
+	}
+}
