@@ -12496,3 +12496,10 @@ Status: **Authored — unverified**. No focused/full Go tests, vet, gofmt, or in
 Fixed a host-matrix gap: `use` now accepts CSS geometry properties `x`, `y`, `width`, and `height` in `svgGeometryCSSPropertyApplies`. The use-instance helper now delegates to `svgGeometryProperty`, sharing the same applicability checks, CSS-wide keyword semantics, and computed custom-property substitution as other SVG geometry consumers. Added a compact host-matrix regression to `engine_viewport_test.go`; no new test file was created.
 
 Status: **Implemented and authored — unverified**. L1016 Render comparisons remain alongside the new host-matrix test. No Go tests, vet, gofmt, or independent renderer comparison are claimed. Next: audit CSS-wide keywords, invalid-at-computed-value fallback, and percentage containing-block behavior for `<use>`.
+
+
+### L1018 — `<use>` geometry computed-value keywords and invalid variables (2026-12-18)
+
+Added grouped tests in `engine_viewport_test.go` for `inherit`, `initial`, `unset`, valid custom-property fallback, unresolved variables, and cyclic variables with fallback. Added a Render comparison proving invalid-at-computed-value CSS `x` does not fall back to the XML presentation attribute and instead uses the initial position. No new test file was created.
+
+Status: **Authored — unverified**; Go tests, vet, formatting, and independent renderer comparison remain outstanding. Next inspect `revert`/`revert-layer` cascade semantics and verify percentage references for use-instance geometry.
