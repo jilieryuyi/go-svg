@@ -10484,3 +10484,8 @@ Added one grouped integration regression in `engine_viewport_test.go` combining 
 ## SVG protocol coverage — L781 (2026-12-17)
 
 Added one grouped `use_test.go` regression for the same referenced SVG instantiated under two containing viewports. The nested 80 × 40 viewBox resolves 50% dimensions to 40 × 20; the root 200 × 100 viewport resolves them to 100 × 50. Geometry bounds and complete raster output are checked against explicit-dimension equivalents. The test is authored but unverified; local Go execution, vet, and independent renderer comparison remain required. Next: cover nested Use-to-Use percentage dimensions against the referenced SVG's own viewport.
+
+
+## SVG protocol coverage — L782 (2026-12-17)
+
+Added a nested Use-chain regression in the existing `use_test.go`: an outer referenced SVG contains a percentage-sized inner Use, and the outer SVG is instantiated at two different physical sizes with the same viewBox. The raster is compared against an explicit-dimension equivalent to verify the inner percentage basis remains the referenced SVG's user-space viewport. The test is authored but unverified; execution, vet, and independent renderer comparison remain required. Next: three-level Use chains with nested SVG viewport and sibling restoration.
