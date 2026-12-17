@@ -9227,3 +9227,17 @@ Status: **Authored — unverified**. The implementation and regression have been
 Scope: distinguish invalid literal declarations (L1027, discarded before cascade) from declarations that are syntactically accepted but become negative after computed-value substitution. Cover `var()` with a negative custom-property value, nested custom-property references, fallback branches, and supported math functions (`calc()`, `min()`, `max()`, `clamp()`). Verify that invalid-at-computed-value non-inherited `rx`/`ry` resolves to the initial `auto`, rather than resurrecting a lower-priority presentation attribute.
 
 Keep all cases in `engine_viewport_test.go`. Before changing parsing, inspect existing CSS math/custom-property support and avoid tests that merely compare two unsupported syntaxes. Status: **Planned**.
+
+
+## L1028 — negative radius values after computed-value substitution (2026-12-18)
+
+Implementation audit found that `svgCSSMathLength` clamped negative math results to zero. That is not interchangeable with the SVG 2 initial `auto` value for `rx`/`ry`: when one radius becomes invalid, it must behave as `auto` and copy the other valid radius; zero would instead disable corner rounding.
+
+Correction:
+- `svgCSSMathLength` now preserves finite negative results for the consuming property to interpret.
+- `svgCornerRadii` now evaluates supported `calc()`, `min()`, `max()`, and `clamp()` expressions against the relevant viewport axis and maps negative results to the property's initial `auto` behavior.
+- The existing geometry-size-constraint caller still rejects negative values before applying constraints.
+
+A grouped Render regression was added to `engine_viewport_test.go` for negative `calc()`, negative `var()`, nested custom-property fallback, positive `calc()`/`min()`/`max()`/`clamp()`, and ellipse behavior. No new test file was created.
+
+Status: **Authored — unverified**. The implementation and regression are committed, but Go tests, vet, formatting, and browser/WPT comparisons have not been run. Next audit negative `r` values on circles, including literal CSS rejection, custom-property/math computed values, and presentation-attribute fallback.
