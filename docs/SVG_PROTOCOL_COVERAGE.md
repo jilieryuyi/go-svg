@@ -8345,3 +8345,12 @@ Added two tests to `clip_test.go`: `TestClipPathMatrixSkewAndCenteredRotationTra
 Status: **Authored — unverified**. No Go test execution has been performed; confirm transformed pixel regions and the error path against the actual renderer.
 
 Next L1240: exercise transform failures after partial ClipPath traversal and after a sibling has already painted, ensuring destination atomicity, reference-stack cleanup, and successful subsequent rendering.
+
+
+## L1252 — descendant opacity versus ancestor group opacity in nested-use bounds (2026-12-18)
+
+Added `TestNestedUseObjectBoundingBoxClipSeparatesDescendantAndGroupOpacity` to `clip_test.go`. The fixture compares a zero-opacity rectangle with the same rectangle wrapped in a zero-opacity group. It requires pixel-identical output, confirms the invisible geometry still contributes to the compound objectBoundingBox through two differently scaled nested-use instances, and checks a later independent clipped sibling.
+
+Status: **Authored — unverified**. No local Go execution or independent renderer comparison is claimed.
+
+Next L1253: exercise a zero-opacity group containing overlapping visible siblings, separating one-time group compositing from per-descendant opacity while retaining geometric bounds. Keep the regression in `clip_test.go`.
