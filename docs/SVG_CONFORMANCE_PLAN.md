@@ -6948,3 +6948,6 @@ L714 continuation (2026-12-17): added regressions for `<use>` referencing an SVG
 
 
 L714 continuation (2026-12-17): `svgUseGeometryAttribute` now resolves `<use>` x/y/width/height through `styleProperty` and CSS custom-property substitution instead of reading raw XML attributes only. Added `TestEmbeddedSVGOverflowViewBoxResolvesUseViewportGeometryThroughCSS`, covering inline CSS percentages on all four geometry properties while the referenced SVG has its own percentage viewport. The expected bounds account for the referenced SVG's default `xMidYMid meet` mapping. Tests have not been executed.
+
+
+L714 continuation: added `TestEmbeddedSVGOverflowViewBoxComposesReferencedSVGTransformWithUsePosition` to exercise a referenced `<svg>` with its own transform and visible overflow, composed with the referencing `<use>` x/y placement. This specifically guards the instance transform chain and prevents accidental omission or duplication of the referenced root transform. Test execution remains pending.
