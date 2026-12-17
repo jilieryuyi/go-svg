@@ -5402,7 +5402,14 @@ func nodeGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string
 				defer leaveUseReference()
 				tb,err:=nodeGeometryBounds(target,ids,useStack,budget)
 				if err!=nil{return b,err}
-				tm,err:=nodeTransform(target);if err!=nil{return b,err}
+				viewportWidth, viewportHeight := 0.0, 0.0
+				if budget != nil { viewportWidth, viewportHeight = budget.viewportWidth, budget.viewportHeight }
+				parentStyle := styleFor(n, svgStyle{fontSize:16})
+				targetTransform, transformErr := nodeTransformWithContext(target, ids, useStack,
+					viewportWidth, viewportHeight, parentStyle.fontSize, rootComputedFontSize(n),
+					budget, parentStyle, floatBounds{}, false)
+				if transformErr != nil { return b, transformErr }
+				tm := targetTransform
 				useX := svgViewportLength(svgUseGeometryAttribute(n, "x"), 0, viewportWidth, 16, 16)
 				useY := svgViewportLength(svgUseGeometryAttribute(n, "y"), 0, viewportHeight, 16, 16)
 				useMatrix, composeErr := multiplyFiniteMatrices(matrix{a: 1, d: 1, e: useX, f: useY}, tm)
@@ -5417,7 +5424,22 @@ func nodeGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string
 	case "g","svg","symbol":
 		for _,child:=range n.children {
 			cb,err:=nodeGeometryBounds(child,ids,useStack,budget);if err!=nil{return b,err}
-			cm, err := nodeTransform(child)
+			viewportWidth, viewportHeight := 0.0, 0.0
+			if budget != nil { viewportWidth, viewportHeight = budget.viewportWidth, budget.viewportHeight }
+			parentStyle := styleFor(n, svgStyle{fontSize:16})
+			var childViewBox floatBounds
+			childHasViewBox := false
+			if child.name == "svg" || child.name == "symbol" {
+				vx, vy, vw, vh, present, viewErr := parseViewBox(child.attrs["viewBox"])
+				if viewErr != nil { return b, viewErr }
+				if present && vw >= 0 && vh >= 0 {
+					childViewBox = floatBounds{minX:vx,minY:vy,maxX:vx+vw,maxY:vy+vh,valid:true}
+					childHasViewBox = true
+				}
+			}
+			cm, err := nodeTransformWithContext(child, ids, useStack,
+				viewportWidth, viewportHeight, parentStyle.fontSize, rootComputedFontSize(n),
+				budget, parentStyle, childViewBox, childHasViewBox)
 			if err != nil { return b, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err) }
 			if err := b.addBoundsChecked(cb, cm); err != nil {
 				return b, err
