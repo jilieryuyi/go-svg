@@ -477,3 +477,20 @@ Next L936:
 2. Audit SVG 1.1 Appendix N property definitions against `styleFor` for initial values, inheritance, computed values, and unsupported properties; do not infer support from presentation-attribute recognition.
 3. Check CSS2/SVG1.1 cascade requirements against current stylesheet behavior, explicitly excluding later cascade layers/custom properties from the SVG 1.1 baseline.
 4. Continue the same-file test policy: extend paint_test.go and color_test.go rather than creating per-clause test files.
+
+
+## L936 — SVG 1.1 core paint initial and inherited values (2026-12-17)
+
+Audited the renderer’s implemented core paint fields against the SVG 1.1 Second Edition property index (Appendix N, informative summary) and the corresponding property definitions. The important implementation distinction is that presentation-attribute eligibility under Appendix M.2 is not equivalent to a property applying to every listed element; Appendix N records property-specific applies-to and inheritance metadata. L935 tests the M.2 presentation-attribute allowance only and must not be read as proof that every property has universal rendering applicability.
+
+Added TestSVG11CorePaintPropertyInheritanceAndInitialValues to paint_test.go. It verifies the current computed-style behavior for core paint properties: opacity resets at each element (non-inherited, initial 1), while fill-opacity, stroke-opacity, stroke-width, fill-rule, visibility, stroke-linecap/join/miterlimit, stroke-dasharray/offset inherit; explicit initial keywords restore their defined initial values. The test deliberately focuses on fields currently represented by svgStyle rather than claiming coverage of all Appendix N properties.
+
+Normative/source cross-check: SVG 1.1 Second Edition Appendix N property index https://www.w3.org/TR/SVG11/propidx.html (informative summary); property definitions include SVG painting https://www.w3.org/TR/SVG11/painting.html, masking/compositing https://www.w3.org/TR/SVG11/masking.html, and styling https://www.w3.org/TR/SVG11/styling.html. Appendix M.2 presentation-attribute eligibility remains a separate table: https://www.w3.org/TR/SVG11/attindex.html.
+
+Evidence state: Authored — unverified. No local Go execution, gofmt, compilation, vet, fuzzing, or browser comparison has been performed.
+
+Next L937:
+1. Expand the initial/inherited matrix to color/currentColor, font properties, text properties, filter properties, and marker properties, using each normative property definition rather than the informative index alone.
+2. Audit per-property applies-to constraints separately from Appendix M.2 attribute eligibility; prevent properties such as clip-rule or lighting-color from affecting unrelated element rendering.
+3. Add invalid-at-computed-value tests for supported properties; inherited properties must fall back to inherited computed values, non-inherited properties to initial values.
+4. Keep tests in paint_test.go and color_test.go; do not create one file per property or clause.
