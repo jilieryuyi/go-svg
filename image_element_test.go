@@ -5733,3 +5733,55 @@ func TestEmbeddedSVGBase64DecodedSizeAndPercentEncodedOctets(t *testing.T) {
 		}
 	}
 }
+
+
+// L1088: a valid raster payload at the exact decoded-source byte ceiling is
+// accepted by the complete embedded-image decode path, not only by the
+// allocation-free size classifier.
+func TestDecodeEmbeddedRasterAcceptsValidPNGAtExactDecodedByteLimit(t *testing.T) {
+	var original bytes.Buffer
+	if err := png.Encode(&original, image.NewRGBA(image.Rect(0, 0, 1, 1))); err != nil {
+		t.Fatalf("encode PNG fixture: %v", err)
+	}
+	base := original.Bytes()
+	if len(base) < 12 || string(base[len(base)-8:len(base)-4]) != "IEND" {
+		t.Fatalf("unexpected PNG fixture ending: %x", base[max(0, len(base)-16):])
+	}
+	limit := int(maxEmbeddedSVGResourceBytes)
+	chunkDataSize := limit - len(base) - 12
+	if chunkDataSize < 2 {
+		t.Fatalf("resource limit %d is too small for PNG fixture", limit)
+	}
+	chunk := make([]byte, 12+chunkDataSize)
+	binary.BigEndian.PutUint32(chunk[:4], uint32(chunkDataSize))
+	copy(chunk[4:8], "tEXt")
+	chunk[8], chunk[9] = 'k', 0
+	copy(chunk[10:8+chunkDataSize], bytes.Repeat([]byte{'x'}, chunkDataSize-2))
+	binary.BigEndian.PutUint32(chunk[len(chunk)-4:], crc32.ChecksumIEEE(chunk[4:len(chunk)-4]))
+	insertAt := len(base) - 12
+	payload := make([]byte, 0, limit)
+	payload = append(payload, base[:insertAt]...)
+	payload = append(payload, chunk...)
+	payload = append(payload, base[insertAt:]...)
+	if len(payload) != limit {
+		t.Fatalf("PNG payload size = %d, want exact limit %d", len(payload), limit)
+	}
+
+	uri := "data:image/png;base64," + base64.StdEncoding.EncodeToString(payload)
+	budget := &temporarySurfaceBudget{}
+	img, release, err := decodeEmbeddedSVGImage(uri, budget, 1, 1)
+	if err != nil {
+		t.Fatalf("decode exact-limit valid PNG: %v", err)
+	}
+	if img == nil || img.Bounds().Dx() != 1 || img.Bounds().Dy() != 1 {
+		t.Fatalf("decoded image = %#v, want 1x1 image", img)
+	}
+	if release == nil {
+		t.Fatal("successful decode returned no release callback")
+	}
+	release()
+	if budget.usedPixels != 0 || budget.usedEmbeddedSVGBytes != 0 {
+		t.Fatalf("budget after release = pixels:%d bytes:%d, want zero",
+			budget.usedPixels, budget.usedEmbeddedSVGBytes)
+	}
+}
