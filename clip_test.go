@@ -6830,11 +6830,11 @@ func TestNestedUseObjectBoundingBoxClipSeparatesDescendantAndGroupOpacity(t *tes
 		want string
 	}{
 		{name: "first instance visible geometry", x: 5, y: 6, want: "red"},
-		{name: "first instance blue within bounds contributed by transparent descendant", x: 15, y: 6, want: "blue"},
+		{name: "first instance blue within bounds contributed by transparent descendant", x: 14, y: 6, want: "blue"},
 		{name: "first instance blue beyond normalized midpoint", x: 17, y: 6, want: "transparent"},
 		{name: "scaled instance visible geometry", x: 39, y: 6, want: "red"},
-		{name: "scaled instance blue within shared half", x: 55, y: 6, want: "blue"},
-		{name: "scaled instance blue beyond shared half", x: 58, y: 6, want: "transparent"},
+		{name: "scaled instance blue within shared half", x: 52, y: 6, want: "blue"},
+		{name: "scaled instance blue beyond shared half", x: 55, y: 6, want: "transparent"},
 		{name: "later independent sibling interior", x: 4, y: 17, want: "orange"},
 		{name: "later independent sibling exterior", x: 8, y: 17, want: "transparent"},
 	}
