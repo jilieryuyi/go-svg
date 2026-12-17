@@ -10070,3 +10070,6 @@ L714 continuation (2026-12-17): fixed remaining CSS transform cascade bypasses i
 
 
 L714 next implementation slice (2026-12-17): design the reference-box-aware transform context before adding transform-origin/transform-box behavior. Avoid recursive bounds lookup from nodeTransform: geometry traversal already invokes nodeTransform. First isolate non-recursive local geometry bounds, then resolve fill-box/stroke-box/view-box and transform-origin, and finally thread the same matrix through raster, geometry, clip/mask, use, and nested SVG paths. Keep these protocol features marked incomplete until end-to-end tests prove raster/bounds agreement.
+
+
+L714 next implementation slice (2026-12-17): introduced the first non-render-integrated `transform-origin` primitives in `transform.go`: reference-box-relative origin parsing and checked pivot composition, with focused tests in `transform_test.go`. Next implement `transform-box` selection and a non-recursive local-bounds context, then integrate the same matrix into render and geometry traversal. Do not count protocol support until integration tests pass.
