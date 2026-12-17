@@ -1240,7 +1240,7 @@ func TestCSSNthChildFilteredPositionsAndArithmetic(t *testing.T) {
 		{name: "first matching child is not second", index: 0, pseudo: "nth-child", argument: "2 of .pick", want: false},
 		{name: "second matching child from end", index: 2, pseudo: "nth-last-child", argument: "2 of .pick", want: true},
 		{name: "third matching child from end is absent", index: 0, pseudo: "nth-last-child", argument: "3 of .pick", want: false},
-		{name: "selector list includes other", index: 3, pseudo: "nth-child", argument: "2 of .pick, .other", want: true},
+		{name: "selector list includes other", index: 3, pseudo: "nth-child", argument: "3 of .pick, .other", want: true},
 		{name: "odd filtered position", index: 4, pseudo: "nth-child", argument: "odd of .pick", want: true},
 		{name: "even filtered position", index: 2, pseudo: "nth-child", argument: "even of .pick", want: true},
 		{name: "filtered selector excludes target", index: 1, pseudo: "nth-child", argument: "1 of .pick", want: false},
@@ -1272,6 +1272,42 @@ func TestCSSNthChildFilteredPositionsAndArithmetic(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			if got := cssNthMatches(tc.position, tc.a, tc.b); got != tc.want {
 				t.Errorf("cssNthMatches(%d, %d, %d) = %v, want %v", tc.position, tc.a, tc.b, got, tc.want)
+			}
+		})
+	}
+}
+
+
+func TestCSSBasicStructuralPseudoClassPositions(t *testing.T) {
+	root, err := parseSVG(bytes.NewBufferString(`
+		<svg xmlns="http://www.w3.org/2000/svg">
+			<g id="parent"><rect id="first"/><circle id="middle"/><rect id="last"/></g>
+			<g id="single"><path/></g>
+		</svg>`))
+	if err != nil {
+		t.Fatalf("parseSVG: %v", err)
+	}
+	parent, single := root.children[0], root.children[1]
+	cases := []struct {
+		name string
+		node *svgNode
+		pseudo string
+		want bool
+	}{
+		{name: "document element is root", node: root, pseudo: "root", want: true},
+		{name: "child is not root", node: parent, pseudo: "root", want: false},
+		{name: "first child", node: parent.children[0], pseudo: "first-child", want: true},
+		{name: "last child", node: parent.children[2], pseudo: "last-child", want: true},
+		{name: "middle is not first child", node: parent.children[1], pseudo: "first-child", want: false},
+		{name: "single element child", node: single.children[0], pseudo: "only-child", want: true},
+		{name: "multiple element children", node: parent.children[0], pseudo: "only-child", want: false},
+		{name: "first rect of type", node: parent.children[0], pseudo: "first-of-type", want: true},
+		{name: "last rect of type", node: parent.children[2], pseudo: "last-of-type", want: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := cssPseudo(tc.node, tc.pseudo, ""); got != tc.want {
+				t.Errorf("%s = %v, want %v", tc.pseudo, got, tc.want)
 			}
 		})
 	}
