@@ -9268,6 +9268,17 @@ func TestDrawSVGImageAlignmentGridClipChildRotationPivotMatrixEquivalence(t *tes
 			if err != nil {
 				t.Fatalf("Render(expanded pivot matrix): %v", err)
 			}
+			painted := 0
+			for y := got.Bounds().Min.Y; y < got.Bounds().Max.Y; y++ {
+				for x := got.Bounds().Min.X; x < got.Bounds().Max.X; x++ {
+					if color.NRGBAModel.Convert(got.At(x, y)).(color.NRGBA).A != 0 {
+						painted++
+					}
+				}
+			}
+			if painted == 0 {
+				t.Fatal("fractional-pivot clip fixture produced no painted pixels")
+			}
 			if !bytes.Equal(got.Pix, want.Pix) {
 				t.Fatal("clip-child rotation about a fractional pivot differs from its expanded affine matrix")
 			}
