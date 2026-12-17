@@ -17826,3 +17826,52 @@ func TestPatternTransformCustomPropertyComputedValues(t *testing.T) {
 		})
 	}
 }
+
+
+// L949: Pattern clip:rect() is evaluated in the Pattern content coordinate
+// system and repeats consistently for each tile.
+func TestPatternSVG11ClipRectMasksEachTile(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8">
+		<defs>
+			<pattern id="p" x="0" y="0" width="8" height="8"
+				patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse"
+				clip="rect(0, 4, 8, 0)">
+				<rect x="0" y="0" width="8" height="8" fill="red"/>
+			</pattern>
+		</defs>
+		<rect width="16" height="8" fill="url(#p)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 16, Height: 8})
+	if err != nil { t.Fatalf("Render(Pattern clip:rect()): %v", err) }
+	for _, point := range [][2]int{{1, 3}, {9, 3}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.R < 200 || got.G > 30 || got.B > 30 || got.A < 240 {
+			t.Errorf("Pattern clip interior %v = %#v, want opaque red", point, got)
+		}
+	}
+	for _, point := range [][2]int{{5, 3}, {13, 3}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 { t.Errorf("Pattern clip exterior %v = %#v, want transparent", point, got) }
+	}
+}
+
+// Pattern clip:auto is bounded by the repeated tile viewport; child paint
+// outside the tile must never leak into an adjacent repetition.
+func TestPatternSVG11ClipAutoKeepsTileViewportBounds(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8">
+		<defs>
+			<pattern id="p" x="0" y="0" width="8" height="8"
+				patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse"
+				clip="auto" overflow="visible">
+				<rect x="-4" y="0" width="16" height="8" fill="green"/>
+			</pattern>
+		</defs>
+		<rect width="16" height="8" fill="url(#p)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 16, Height: 8})
+	if err != nil { t.Fatalf("Render(Pattern clip:auto): %v", err) }
+	for _, point := range [][2]int{{1, 3}, {7, 3}, {9, 3}, {15, 3}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.G < 150 || got.A < 240 { t.Errorf("Pattern tile interior %v = %#v, want opaque green", point, got) }
+	}
+}
