@@ -437,3 +437,22 @@ L43 remains open.
 5. Keep related tests in `engine_viewport_test.go` and `use_test.go`; execute focused/full tests and vet when local execution is available.
 
 L43 remains open.
+
+
+### L539 — Percentage values and fallback chains in nested SVG viewports (2026-12-17)
+
+- Added `TestNestedSVGViewportCustomPropertyPercentagesOverridesAndFallbacks` to the existing `engine_viewport_test.go`.
+- Covers inherited percentage custom properties, local overrides, nested `var()` fallbacks, and a cyclic custom-property chain recovered by fallback.
+- Compares variable-driven nested viewport placement and dimensions against explicit numeric references at the raster level.
+- No new test file or production code change was needed for this slice; existing substitution and percentage geometry paths are exercised together.
+- Status: **Implemented — unverified**; Go execution and independent browser comparison remain pending.
+
+## Next implementation plan — L540
+
+1. Compare geometry-bound measurement with raster output for variable-driven nested viewports and non-zero viewBox origins.
+2. Exercise variable-driven dimensions through nested `<use>` instances and sibling scope restoration.
+3. Add transformed overflow clip-boundary samples using inherited and locally overridden custom properties.
+4. Distinguish unresolved/cyclic variable failures from syntactically valid substitutions that are invalid for a specific dimension property.
+5. Keep tests grouped in `engine_viewport_test.go` and `use_test.go`; run focused/full tests and vet when local execution is available.
+
+L43 remains open.
