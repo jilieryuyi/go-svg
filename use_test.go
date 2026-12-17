@@ -6697,3 +6697,52 @@ func TestUseNestedClipPathPropertyIntersectsClipRegions(t *testing.T) {
 		})
 	}
 }
+
+
+// L874: clip-path on an individual child of clipPath is evaluated for that
+// child before the child silhouettes are OR-combined. The second, unclipped
+// child must remain visible even where the first child's clip excludes paint.
+func TestUseClipPathChildClippingPrecedesSilhouetteUnion(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="14">
+		<defs>
+			<clipPath id="child-local-clip">
+				<rect x="0" y="0" width="4" height="10"/>
+			</clipPath>
+			<clipPath id="combined-child-clip">
+				<rect x="0" y="0" width="10" height="10"
+					clip-path="url(#child-local-clip)"/>
+				<rect x="12" y="0" width="4" height="10"/>
+			</clipPath>
+			<g id="child-clip-target">
+				<rect width="24" height="10" fill="green"/>
+			</g>
+		</defs>
+		<use href="#child-clip-target" x="2" y="2"
+			clip-path="url(#combined-child-clip)"/>
+	</svg>`
+	img, err := Render([]byte(src), Options{Width: 28, Height: 14})
+	if err != nil {
+		t.Fatalf("Render(clip-path on individual clipPath child): %v", err)
+	}
+
+	for _, tc := range []struct {
+		name string
+		x int
+		wantVisible bool
+	}{
+		{name: "inside clipped first child", x: 4, wantVisible: true},
+		{name: "excluded by first child but not covered by second", x: 9, wantVisible: false},
+		{name: "inside independent second child", x: 15, wantVisible: true},
+		{name: "outside both child silhouettes", x: 23, wantVisible: false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := img.RGBAAt(tc.x, 7)
+			if tc.wantVisible && got.A < 240 {
+				t.Errorf("pixel (%d,7) = %#v, want visible paint in OR-combined child silhouettes", tc.x, got)
+			}
+			if !tc.wantVisible && got.A != 0 {
+				t.Errorf("pixel (%d,7) = %#v, want transparent outside OR-combined child silhouettes", tc.x, got)
+			}
+		})
+	}
+}
