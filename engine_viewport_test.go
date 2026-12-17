@@ -5956,3 +5956,30 @@ func TestNestedSVGViewportSiblingMatchesFreshBudgetAfterFailure(t *testing.T) {
 		t.Fatal("valid nested SVG sibling differs after a failed viewport scope from fresh-budget rendering")
 	}
 }
+
+
+// L765: malformed viewBox parsing happens before a nested viewport scope is
+// entered, so it must leave the caller's dimensions and origin untouched.
+func TestNestedSVGMalformedViewBoxLeavesViewportUnchanged(t *testing.T) {
+	budget := &temporarySurfaceBudget{
+		viewportWidth: 96, viewportHeight: 64,
+		viewportOriginX: -3, viewportOriginY: 5,
+	}
+	dst := image.NewRGBA(image.Rect(0, 0, 96, 64))
+	bad := &svgNode{name: "svg", attrs: map[string]string{
+		"width": "24", "height": "16", "viewBox": "0 0 10",
+	}}
+	err := renderNodeContent(dst, bad, svgStyle{
+		fill: color.Black, currentColor: color.Black, visibility: "visible",
+		strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4, fontSize: 16,
+	}, identity(), nil, nil, nil, make(map[string]bool), make(map[string]bool), budget)
+	if err == nil {
+		t.Fatal("renderNodeContent() error = nil, want malformed viewBox error")
+	}
+	if budget.viewportWidth != 96 || budget.viewportHeight != 64 ||
+		budget.viewportOriginX != -3 || budget.viewportOriginY != 5 {
+		t.Fatalf("malformed viewBox changed caller viewport: got (%g, %g) origin (%g, %g), want (96, 64) origin (-3, 5)",
+			budget.viewportWidth, budget.viewportHeight, budget.viewportOriginX, budget.viewportOriginY)
+	}
+}
