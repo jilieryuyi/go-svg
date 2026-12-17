@@ -6140,8 +6140,16 @@ func compositeOpacity(dst, layer *image.RGBA, opacity float64) {
 // nestedSVGViewportMatrix applies a nested SVG element's x/y origin and viewBox mapping.
 
 type svgCSSMathValue struct {
+	// value stores a unitless number or the absolute-length component.
+	// percentage stores the unresolved percentage component so mixed
+	// <length-percentage> calculations retain their type until a basis exists.
 	value float64
+	percentage float64
 	length bool
+}
+
+func (v svgCSSMathValue) resolved(reference float64) float64 {
+	return v.value + v.percentage*reference/100
 }
 
 func isSVGMathWhitespace(ch byte) bool {
@@ -6203,7 +6211,13 @@ func (p *svgCSSMathParser) expression() (svgCSSMathValue, bool) {
 			// standalone CSS length token, it is not implicitly a length.
 			return svgCSSMathValue{}, false
 		}
-		if op == '+' { left.value += right.value } else { left.value -= right.value }
+		if op == '+' {
+			left.value += right.value
+			left.percentage += right.percentage
+		} else {
+			left.value -= right.value
+			left.percentage -= right.percentage
+		}
 		if !finiteMatrixValue(left.value) { return svgCSSMathValue{}, false }
 	}
 }
@@ -6219,11 +6233,19 @@ func (p *svgCSSMathParser) term() (svgCSSMathValue, bool) {
 		if !valid { return svgCSSMathValue{}, false }
 		if op == '*' {
 			if left.length && right.length { return svgCSSMathValue{}, false }
-			left.value *= right.value
-			left.length = left.length || right.length
+			if left.length {
+				left.value *= right.value
+				left.percentage *= right.value
+			} else if right.length {
+				number := left.value
+				left = svgCSSMathValue{value: right.value * number, percentage: right.percentage * number, length: true}
+			} else {
+				left.value *= right.value
+			}
 		} else {
 			if right.length || right.value == 0 { return svgCSSMathValue{}, false }
 			left.value /= right.value
+			left.percentage /= right.value
 		}
 		if !finiteMatrixValue(left.value) { return svgCSSMathValue{}, false }
 	}
@@ -6289,8 +6311,8 @@ func (p *svgCSSMathParser) primary() (svgCSSMathValue, bool) {
 			// clamp(MIN, VAL, MAX) = max(MIN, min(VAL, MAX));
 			// either endpoint may be the Level 4 keyword none.
 			result := middle
-			if hasUpper && result.value > upper.value { result = upper }
-			if hasLower && result.value < lower.value { result = lower }
+			if hasUpper && result.resolved(p.reference) > upper.resolved(p.reference) { result = upper }
+			if hasLower && result.resolved(p.reference) < lower.resolved(p.reference) { result = lower }
 			return result, true
 		}
 		args := make([]svgCSSMathValue, 0, 3)
@@ -6305,7 +6327,8 @@ func (p *svgCSSMathParser) primary() (svgCSSMathValue, bool) {
 		for _, v := range args[1:] { if v.length != args[0].length { return svgCSSMathValue{}, false } }
 		result := args[0]
 		for _, v := range args[1:] {
-			if name == "min" && v.value < result.value || name == "max" && v.value > result.value { result = v }
+			if name == "min" && v.resolved(p.reference) < result.resolved(p.reference) ||
+				name == "max" && v.resolved(p.reference) > result.resolved(p.reference) { result = v }
 		}
 		return result, true
 	}
@@ -6328,7 +6351,8 @@ func (p *svgCSSMathParser) primary() (svgCSSMathValue, bool) {
 	if unit == "" { return svgCSSMathValue{value:n}, true }
 	var scale float64
 	switch unit {
-	case "%": scale = p.reference / 100
+	case "%":
+		return svgCSSMathValue{percentage: n, length: true}, true
 	case "px": scale = 1
 	case "in": scale = 96
 	case "cm": scale = 96 / 2.54
@@ -6364,8 +6388,10 @@ func svgCSSMathLength(raw string, reference, fontSize, rootFontSize float64) (fl
 	}
 	// CSS Values range-checks math functions at computed/used-value time:
 	// a negative result for a non-negative sizing property clamps to zero.
-	if v.value < 0 { return 0, true }
-	return v.value, true
+	resolved := v.resolved(reference)
+	if !finiteMatrixValue(resolved) { return 0, false }
+	if resolved < 0 { return 0, true }
+	return resolved, true
 }
 
 func nestedSVGLengthWithFont(raw string, fallback, reference, fontSize, rootFontSize float64) float64 {
