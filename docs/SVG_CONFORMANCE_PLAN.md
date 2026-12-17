@@ -7397,3 +7397,12 @@ Added focused cases for both-auto image sizing with intrinsic aspect ratio, cust
 Status: source and coverage record committed; Go execution and independent browser comparison pending. No global SVG coverage percentage is claimed.
 
 Next L799: test one explicit image dimension plus one auto dimension under simultaneous constraints on both axes, constraint conflict ordering, nested viewport percentages, and supported CSS-wide/custom-property keywords. Verify geometry bounds and raster output against a browser renderer.
+
+
+## L799 — One explicit and one auto image dimension (2026-12-17)
+
+Added regressions for independent per-axis min/max application when one image dimension is explicit and the other is auto. Covered min/max conflicts on both axes, CSS-wide `initial`, custom-property substitution, and rendered-pixel checks. The existing sizing implementation already separates this path from the both-auto intrinsic-ratio constraint table, so this stage adds tests without speculative production changes.
+
+Status: source and coverage record committed; Go execution and independent browser comparison remain pending.
+
+Next L800: cover nested viewport percentage constraints for both width-explicit/height-auto and height-explicit/width-auto images, invalid custom-property fallback, and intrinsic SVG versus raster image sizing.
