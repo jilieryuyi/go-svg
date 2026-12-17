@@ -1189,3 +1189,16 @@ Evidence remains **Authored — unverified**. This reconciliation narrows the cl
 | ID | SVG 1.1 / implementation robustness area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-DB-013 | `<use>` instance tree and clip reference state isolation | Two use instances share one clipped definition but retain independent x placement, clipped pixel regions, and transparent excluded regions without temporary-surface leaks | `clip_test.go`: `TestUseInstancesReuseClippedDefinitionWithoutCrossContamination` | Authored — unverified | Exercise nested use and per-instance transform/clip chains |
+
+
+## L1179 — nested use inside independently clipped instance groups
+
+| ID | SVG 1.1 / implementation robustness area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-014 | Nested `<use>` shadow tree and per-instance clip state | Two referenced groups contain nested use of a shared shape, apply independent clip paths, and render at distinct offsets without cross-instance contamination | `clip_test.go`: `TestNestedUseInsideClippedInstancesKeepsIndependentTransforms` | Authored — unverified | Add distinct affine transforms and reflection |
+
+## L1180 — rotated clip geometry and fractional translation
+
+| ID | SVG 1.1 / implementation robustness area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-015 | §14.3 clipPath transform and device-pixel sampling | A 45-degree clipPath transform with fractional translation yields the expected interior/exterior pixels within an 8×8 viewport and releases all temporary surfaces | `clip_test.go`: `TestRotatedClipWithFractionalTranslationPixelEdges` | Authored — unverified | Cover fractional viewport origins and boundary-aligned pixel centers |
