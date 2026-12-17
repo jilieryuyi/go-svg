@@ -8368,3 +8368,14 @@ Added regression cases for leading/trailing empty members in forgiving `:is()`/`
 Status: **Authored — unverified**. No local Go tests, gofmt, compilation, vet, or independent renderer comparison is claimed.
 
 Next L924: exercise CSS nesting-depth limits at and beyond the configured boundary; probe specificity accumulation and pathological selector lengths; test malformed lists through stylesheet parsing and namespace resolution; classify Selectors Level 4 separately from the SVG 1.1 baseline.
+
+
+## L924 — CSS selector nesting and specificity boundaries (2026-12-17)
+
+Added the consolidated regression `TestCSSSelectorNestingDepthBoundaryAndSpecificityAccumulation` to the existing `engine_viewport_test.go` rather than creating a selector-specific test file. It checks the configured CSS functional-pseudo nesting boundary, rejects one level beyond the limit in both pseudo parsing and specificity calculation, and verifies exact specificity accumulation for a long compound selector containing 100,000 ID selectors.
+
+The source audit confirms that functional-pseudo nesting is bounded by `maxCSSNestingDepth` during `parseCSSPseudoAt`. The long-selector case guards against accidental truncation or saturation in specificity accumulation without imposing an arbitrary selector-length policy.
+
+Status: **Authored — unverified**. No local Go tests, gofmt, compilation, vet, race/fuzz run, or independent-renderer comparison is claimed. Selectors Level 4 extensions remain tracked separately from the SVG 1.1 baseline; no global coverage percentage is claimed.
+
+Next L925: exercise malformed selector lists through the complete stylesheet parse/cascade path (including nested functional arguments), and audit specificity/cascade ordering when the selector list contains invalid members. Keep all selector regressions in the existing consolidated CSS/viewport test file.
