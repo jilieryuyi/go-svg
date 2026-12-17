@@ -6411,3 +6411,12 @@ Added `TestUseThreeSiblingRotationTransformsIsolateRepeatedHostClip` to `use_tes
 Status: **Authored — unverified**. No Go execution, gofmt, compilation, vet, or browser/WPT comparison is claimed. Runtime validation is required for clip coordinate mapping, transformed bounds, and the instance-region probes.
 
 Next L895: test nested `<use>` instances where a referenced target itself contains a `<use>`, preserving mixed-unit child and host clips across both instance levels. Compare with a fully expanded reference and check that inner and outer host clips intersect without leaking between sibling branches.
+
+
+### L895 — Nested `<use>` with inner/outer mixed-unit clip intersections (2026-12-17)
+
+Added `TestNestedUseKeepsInnerOuterMixedUnitClipsIsolated` to `use_test.go`. An outer target contains an inner `<use>`; the leaf geometry has an objectBoundingBox clip, the inner instance has a userSpaceOnUse host clip, and two outer sibling instances have distinct userSpaceOnUse clips. The complete raster is compared with a fully expanded reference, and both sibling branches must paint.
+
+Status: **Authored — unverified**. No Go execution, gofmt, compilation, vet, or browser/WPT comparison is claimed. Nested `<use>` viewport/coordinate semantics and host clip mapping require runtime and independent-renderer validation.
+
+Next L896: deepen nested-instance coverage by giving the inner `<use>` its own non-zero-center transform and making the outer sibling instances use different transform-list orders. Preserve separate inner/outer clips and compare full rasters against references that explicitly preserve the transform nesting.
