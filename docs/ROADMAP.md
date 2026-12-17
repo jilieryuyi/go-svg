@@ -10676,3 +10676,27 @@ Status: regression source committed / unverified. Go execution and independent b
 5. Keep related cases grouped in `engine_viewport_test.go` and `use_test.go`; run focused tests, `go test ./...`, and `go vet ./...` when local execution is available.
 
 L43 remains open.
+
+
+## SVG protocol coverage — L793 (2026-12-17)
+
+Added two regressions to existing test files:
+
+- `engine_viewport_test.go:TestNestedSVGCustomPropertyOverflowInvalidAndCSSWideKeywords` compares a custom-property-substituted invalid overflow value, `initial`, and explicit `inherit` against their computed visible/visible/hidden references. It also samples pixels outside the nested viewport to check the clip edge.
+- `use_test.go:TestVariableDrivenNestedUseInstanceTransformWithFractionalViewportOrigin` places the transform directly on the `<use>` instance, drives its XML width/height attributes through custom properties, and combines fractional nested SVG x/y origins, a non-zero viewBox origin, and percentage nested Use geometry. It compares the raster with explicit geometry.
+
+Normative cross-check: SVG 2 Geometry Properties states that nested `svg` and `use` width/height are XML attributes rather than CSS sizing properties; `x/y` are length-percentage geometry properties. SVG 2 attribute syntax also defines parsing of presentation-attribute grammars and initial-value fallback for invalid attributes. See https://www.w3.org/TR/SVG/geometry.html and https://www.w3.org/2026/07/svg-snapshot/CRS-SVG2-20260722/single-page.html#Syntax.
+
+No production change was made. The earlier L791 `calc()` case remains an implementation regression, not a claim that nested SVG XML width/height must accept CSS sizing declarations.
+
+Status: regression source committed / unverified. Go execution and independent browser comparison remain pending.
+
+## Next implementation plan — L794
+
+1. Verify custom-property substitution specifically in nested SVG XML geometry attributes and Use width/height attributes against SVG 2 parsing rules and browser behavior.
+2. Add explicit unitless-number and absolute-unit coverage for nested SVG width/height, including invalid-token fallback where the grammar requires it.
+3. Extend the new transformed Use test with direct geometry-bound assertions and fractional x/y values on the Use instance itself.
+4. Add exact boundary samples for visible, hidden, and invalid overflow under fractional viewport placement.
+5. Keep related tests in `engine_viewport_test.go` and `use_test.go`; run focused tests, `go test ./...`, and `go vet ./...` when local execution is available.
+
+L43 remains open.
