@@ -11405,3 +11405,44 @@ func TestMarkerContentInheritsFillFromDefs(t *testing.T) {
 		t.Fatalf("Marker content inherited pixel = %#v, want opaque red", got)
 	}
 }
+
+
+// L744: marker resource references participate in custom-property
+// substitution, including missing-variable fallback and invalid-value unset.
+func TestMarkerPropertiesResolveCustomProperties(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg">
+		<g style="--marker-ref: url(#child)">
+			<path id="valid" style="marker-start: var(--marker-ref)"/>
+			<path id="fallback" style="marker-start: var(--missing-marker, url(#fallback))"/>
+			<path id="invalid" marker-start="url(#presentation)" style="marker-start: var(--missing-marker)"/>
+		</g>
+	</svg>`))
+	if err != nil {
+		t.Fatalf("parseSVG() error = %v", err)
+	}
+	nodes := make(map[string]*svgNode)
+	var visit func(*svgNode)
+	visit = func(n *svgNode) {
+		if n == nil { return }
+		if id := n.attrs["id"]; id != "" { nodes[id] = n }
+		for _, child := range n.children { visit(child) }
+	}
+	visit(root)
+	for _, tc := range []struct{name, want string}{
+		{name:"valid inherited custom property", want:"url(#child)"},
+		{name:"valid var fallback", want:"url(#fallback)"},
+		{name:"invalid winning declaration uses inherited initial", want:"none"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			id := map[string]string{
+				"valid inherited custom property":"valid",
+				"valid var fallback":"fallback",
+				"invalid winning declaration uses inherited initial":"invalid",
+			}[tc.name]
+			got := computedMarkerProperty(nodes[id], "marker-start", "none", nil)
+			if got != tc.want {
+				t.Fatalf("computed marker-start = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
