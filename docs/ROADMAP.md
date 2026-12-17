@@ -10970,3 +10970,22 @@ Validation remains source-level only. The Go tests have not been run, and gofmt,
 6. Run gofmt, focused tests, `go test ./...`, `go vet ./...`, and browser/WPT comparisons when a Go execution environment is available.
 
 L817 fixture review: corrected the negative-CSS table to store complete declaration-list text in the `style` attribute (including multi-declaration custom-property cases), rather than prefixing the property name to an already complete declaration list. This was a test-fixture correction only; execution is still pending.
+
+
+## L818 implementation update (2026-12-17)
+
+Expanded the existing `image_element_test.go` regression suite from helper-level negative-value assertions to full parsed-SVG layout and rasterization. `TestSVGNegativeGeometryValuesRenderWithPropertySpecificUsedValues` checks that negative coordinates remain renderable, a negative circle radius produces no painted circle, a negative CSS rectangle width produces no painted rectangle, and a negative ellipse `rx` uses the positive `ry` counterpart.
+
+Added `TestSVGGeometryMinMaxConstraintsOnRectAndForeignObject` to exercise independent width/height constraints on both SVG host types. Cases cover min-over-max normalization, percentage references on their respective viewport axes, `foreignObject` applicability, CSS-wide `initial`/`unset`, and unresolved custom-property constraints. Existing image tests already exercise intrinsic-ratio constraint transfer and nested viewport percentage handling, so those cases were not duplicated.
+
+Source review confirmed the shape path applies min/max constraints independently, while auto-sized `image` elements use the replaced-element intrinsic-ratio constraint algorithm. No production-code change was justified in this pass. Go tests, formatting, compilation, vet, and WPT remain unexecuted/unverified.
+
+## Next implementation plan — L819
+
+1. Audit CSS `min-width`/`max-width`/`min-height`/`max-height` grammar and computed-value handling for negative lengths, `calc()`, `min()`, `max()`, `clamp()`, and custom-property substitution.
+2. Add grouped tests for negative or invalid min/max constraints, including variable substitution and percentage values, and verify whether the current resolver ignores invalid constraints rather than clamping to unintended values.
+3. Exercise `revert`/`revert-layer` and explicit `inherit` for min/max constraints across layered stylesheets and parent SVG elements.
+4. Extend full-render assertions to percentage and viewport-relative negative geometry values in nested SVGs and non-zero viewBox origins.
+5. Keep image intrinsic-ratio min/max coverage consolidated in the existing image test group; avoid duplicating already-covered replaced-element constraint cases.
+6. Continue clause-by-clause SVG 2 geometry inventory; do not publish a global conformance percentage until the denominator and exclusions are auditable.
+7. Run gofmt, focused tests, `go test ./...`, `go vet ./...`, and browser/WPT comparisons when an execution environment is available.
