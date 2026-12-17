@@ -12694,3 +12694,12 @@ Status: **Authored — unverified**. Next:
 1. Inspect and test zero-area `feImage` primitive regions separately from empty overall filter regions.
 2. Determine whether the empty-region SVG preflight currently performs redundant nested rendering, and optimize only if strict payload validation remains intact.
 3. Continue raster source-bounds and sampling-origin audits.
+
+## L1062 — zero-width embedded SVG feImage primitive (2026-12-18)
+
+Avoid redundant embedded-SVG rasterization when an `feImage` primitive's computed region is empty. Strict full-document validation remains in the preflight; the empty primitive still yields a transparent output surface for subsequent primitives. The existing `filter.go` path retains the normal decode/draw flow for non-empty regions. Added a grouped regression covering valid and malformed SVG payloads and verifying budget counters return to zero.
+
+Status: **Authored — unverified**. Next:
+1. Cover zero-height and transformed-to-empty `feImage` primitive regions.
+2. Compare raster data URI and same-document fragment behavior for empty primitive regions.
+3. Audit other filter primitives for work that can be skipped safely when their computed output region is empty, without bypassing required attribute/content validation.
