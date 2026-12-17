@@ -8215,3 +8215,10 @@ Status: **Authored — unverified**. Local execution remains pending.
 Added `TestSharedClipPathTwoLevelViewportOverflowAndReuse` to `clip_test.go`. It nests an explicitly visible inner SVG viewport inside an outer hidden viewport, reuses the shared clip, and checks the outer clipping boundary and temporary-surface cleanup.
 
 Status: **Authored — unverified**. Local execution remains pending.
+
+
+## L1224 — transformed shared viewport/ClipPath intersection (2026-12-18)
+
+Added `TestSharedNestedViewportClipIntersectionAcrossTransformsAndPaintOrder` to the existing `clip_test.go`. Two transformed consumers reuse one ClipPath composed from a nested hidden SVG viewport and a descendant ClipPath. The test compares the complete alpha mask before and after reversing paint order, confirms both transformed regions paint, and checks temporary-surface cleanup.
+
+Status: **Authored — unverified**. Local execution and independent-renderer comparison remain pending.
