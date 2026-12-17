@@ -7180,3 +7180,54 @@ func TestNestedSVGViewportOverflowComputedValueMatrix(t *testing.T) {
 		t.Fatal("omitted nested SVG overflow did not use the UA hidden default")
 	}
 }
+
+
+// L847: nested viewport clipping must be applied before an ancestor effect
+// consumes the subtree. A child extending beyond the viewport must be
+// indistinguishable from the same child pre-clipped to the viewport, even
+// when the ancestor applies a clipPath, mask, or filter after transforms.
+func TestNestedSVGViewportClipComposesBeforeAncestorEffects(t *testing.T) {
+	const document = `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="70">
+		<defs>
+			<clipPath id="ancestor-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="25" y="8" width="35" height="32"/>
+			</clipPath>
+			<mask id="ancestor-mask" maskUnits="userSpaceOnUse"
+				maskContentUnits="userSpaceOnUse" x="10" y="5" width="65" height="50">
+				<rect x="10" y="5" width="65" height="50" fill="white"/>
+				<rect x="42" y="5" width="8" height="50" fill="black"/>
+			</mask>
+			<filter id="ancestor-filter" filterUnits="userSpaceOnUse"
+				x="0" y="0" width="100" height="70">
+				<feGaussianBlur stdDeviation="1"/>
+			</filter>
+		</defs>
+		<g %s transform="translate(3 2) rotate(4 40 25)">
+			<svg x="20" y="10" width="30" height="20" overflow="hidden"
+				viewBox="0 0 30 20" preserveAspectRatio="none">
+				<rect x="%s" y="5" width="%s" height="10" fill="red"/>
+			</svg>
+		</g>
+	</svg>`
+	effects := []struct { name, attribute string }{
+		{name: "clipPath", attribute: `clip-path="url(#ancestor-clip)"`},
+		{name: "mask", attribute: `mask="url(#ancestor-mask)"`},
+		{name: "filter", attribute: `filter="url(#ancestor-filter)"`},
+	}
+	for _, effect := range effects {
+		t.Run(effect.name, func(t *testing.T) {
+			render := func(x, width string) *image.RGBA {
+				t.Helper()
+				markup := fmt.Sprintf(document, effect.attribute, x, width)
+				img, err := Render([]byte(markup), Options{Width: 100, Height: 70})
+				if err != nil { t.Fatalf("Render(%s nested viewport composition): %v", effect.name, err) }
+				return img
+			}
+			overflowing := render("-10", "50")
+			preClipped := render("0", "30")
+			if !bytes.Equal(overflowing.Pix, preClipped.Pix) {
+				t.Fatalf("%s output changed when child paint outside the hidden nested viewport was added; viewport clipping must precede ancestor effects", effect.name)
+			}
+		})
+	}
+}
