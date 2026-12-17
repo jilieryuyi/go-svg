@@ -2256,3 +2256,65 @@ func TestImageOneExplicitDimensionResolvesCSSWideAndCustomMinMax(t *testing.T) {
 		t.Fatalf("CSS-wide/custom-property image interior = %#v, want opaque image pixel", inside)
 	}
 }
+
+
+// L800: percentage min-height for an image with explicit width is resolved
+// against the nested SVG viewport's height, not the outer viewport.
+func TestImageExplicitWidthAutoHeightPercentageMinHeightUsesNestedViewport(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60">
+		<svg x="10" y="5" width="40" height="20" viewBox="0 0 10 10" preserveAspectRatio="none">
+			<image x="1" y="1" width="4" height="auto" style="--limit:50%; min-height:var(--limit)"
+				href="`+embeddedPNGWithDimensions(t, 4, 2)+`"/>
+		</svg>
+	</svg>`)
+	root, err := parseSVG(bytes.NewReader(src))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	nestedImage := root.children[0].children[0]
+	bounds, err := nodeGeometryBoundsWithViewport(nestedImage, nil, make(map[string]bool), 10, 10, 16, 16)
+	if err != nil { t.Fatalf("nested image bounds error = %v", err) }
+	if !bounds.valid || bounds.minX != 1 || bounds.minY != 1 || bounds.maxX != 5 || bounds.maxY != 6 {
+		t.Fatalf("nested explicit-width image bounds = %#v, want [1,1]-[5,6]", bounds)
+	}
+}
+
+// L800: percentage min-width for an image with explicit height uses the
+// nested viewport width, then constrains the independently auto-sized width.
+func TestImageExplicitHeightAutoWidthPercentageMinWidthUsesNestedViewport(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60">
+		<svg x="10" y="5" width="40" height="20" viewBox="0 0 10 10" preserveAspectRatio="none">
+			<image x="1" y="1" width="auto" height="4" style="--limit:90%; min-width:var(--limit)"
+				href="`+embeddedPNGWithDimensions(t, 4, 2)+`"/>
+		</svg>
+	</svg>`)
+	root, err := parseSVG(bytes.NewReader(src))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	nestedImage := root.children[0].children[0]
+	bounds, err := nodeGeometryBoundsWithViewport(nestedImage, nil, make(map[string]bool), 10, 10, 16, 16)
+	if err != nil { t.Fatalf("nested image bounds error = %v", err) }
+	if !bounds.valid || bounds.minX != 1 || bounds.minY != 1 || bounds.maxX != 10 || bounds.maxY != 5 {
+		t.Fatalf("nested explicit-height image bounds = %#v, want [1,1]-[10,5]", bounds)
+	}
+}
+
+// L800: embedded SVG's intrinsic dimensions and viewBox ratio feed the same
+// image sizing path as raster intrinsic dimensions.
+func TestEmbeddedSVGImageAutoDimensionsUseIntrinsicViewBoxRatio(t *testing.T) {
+	child := `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 4"><rect width="8" height="4" fill="#ff0000"/></svg>`
+	href := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(child))
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12">
+		<image x="1" y="1" width="auto" height="auto" href="`+href+`"/>
+	</svg>`)
+	root, err := parseSVG(bytes.NewReader(src))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 20, 12, 16, 16)
+	if err != nil { t.Fatalf("embedded SVG image bounds error = %v", err) }
+	if !bounds.valid || bounds.minX != 1 || bounds.minY != 1 || bounds.maxX != 9 || bounds.maxY != 5 {
+		t.Fatalf("embedded SVG intrinsic bounds = %#v, want [1,1]-[9,5]", bounds)
+	}
+	rendered, err := Render(src, Options{Width:20, Height:12})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	inside := color.NRGBAModel.Convert(rendered.At(4, 3)).(color.NRGBA)
+	if inside.A < 240 || inside.R < 200 || inside.G > 60 || inside.B > 70 {
+		t.Fatalf("embedded SVG intrinsic pixel = %#v, want opaque red", inside)
+	}
+}
