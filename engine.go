@@ -5897,8 +5897,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		if err:=renderNode(layer,&clone,parent,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}
 		mask,releaseMask,allocErr:=budget.allocate(dst.Bounds());if allocErr!=nil{return allocErr};defer releaseMask()
 		clipMatrix := clipBase
-		clipStyle := svgStyle{fill:color.White,visibility:"visible",strokeWidth:1,opacity:1,fillOpacity:1,strokeOpacity:1,lineCap:"butt",lineJoin:"miter",miterLimit:4}
-		clipStyle = styleFor(clip, clipStyle)
+		clipStyle := inheritedSVGStyleForNode(clip)
 		clipTransform, transformErr := nodeTransformWithContext(clip, ids, useStack,
 			parentViewportWidth, parentViewportHeight, clipStyle.fontSize, rootComputedFontSize(clip),
 			budget, clipStyle, floatBounds{}, false)
