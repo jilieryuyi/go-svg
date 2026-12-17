@@ -9622,3 +9622,9 @@ Status: **Authored — unverified**. This is a resource-lifecycle regression, no
 The empty-region fast path deliberately validates and decodes supported `feImage` data URIs before returning without drawing. Add a positive-path regression for an embedded SVG data URI, complementing the existing corrupt raster payload rejection test. Assert that pixel reservations, embedded source-byte reservations, and embedded-reference depth all return to baseline after the validation decode.
 
 Status: **Authored — unverified**. Next audit: ensure the empty-region path preserves strict payload validation while avoiding unnecessary retained surfaces; cover both SVG and raster payloads without duplicating fixtures across files.
+
+## L1061 — malformed embedded SVG feImage cleanup (2026-12-18)
+
+Added a malformed embedded SVG data-URI regression in the existing `filter_test.go`. The test exercises decode failure and checks that the returned image/release callback are nil and that temporary pixel reservations, embedded SVG source-byte reservations, and nested SVG depth all return to zero. This complements the successful empty-region validation and post-allocation render-failure tests.
+
+Status: **Authored — unverified**. Next inspect the zero-area primitive path independently; do not infer it from empty overall filter-region behavior.
