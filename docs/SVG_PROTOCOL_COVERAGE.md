@@ -5192,3 +5192,10 @@ Status: test authored / unverified. No Go test, vet, or independent browser comp
 Added a consolidated rendered-output regression for a root-defined `userSpaceOnUse` gradient with percentage coordinates consumed by a `<use>` instance inside a nested SVG viewport, followed by a root-level sibling use. The test compares each region with an isolated render to detect incorrect active-viewport resolution and viewport-scope leakage after nested traversal.
 
 Assessment: Implemented — unverified (test authored; execution and independent-renderer comparison pending). This strengthens the coordinate-system, reusable-content, and gradient interaction evidence; it does not establish full conformance for any of those modules or a global coverage percentage.
+
+
+## L781 — Nested Use percentage dimensions and containing viewport (2026-12-17)
+
+Added a grouped regression in `use_test.go` for two instances of the same referenced SVG: a nested instance uses 50% × 50% against an 80 × 40 nested viewBox (40 × 20 result), while a root-level instance uses the same percentages against the 200 × 100 root viewport (100 × 50 result). The test checks geometry bounds for both contexts and compares raster output with equivalent explicit dimensions.
+
+Status: authored / unverified. No Go test, vet, or independent renderer comparison is claimed. This is a targeted Use/viewport interaction slice, not complete Use conformance and not a global coverage percentage. Next L782: nested Use-to-Use chains with percentage dimensions, resolving the inner instance against the referenced SVG's own viewport. Keep tests in `use_test.go`.
