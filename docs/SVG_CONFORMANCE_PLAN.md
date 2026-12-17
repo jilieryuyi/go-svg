@@ -10139,3 +10139,12 @@ Next: L1234 exercise a descendant reference-resolution/render error after nested
 Added a shared nested percentage ClipPath consumer-isolation test in `clip_test.go`. It targets a later sibling consumer with synthetic temporary-pixel budget pressure, checks that the earlier committed pixel and caller viewport/reference state survive, then retries after removing the pressure. The expected allocation boundary remains unverified and must be confirmed by executing the focused test.
 
 Next: L1235 recursive ClipPath reference-cycle handling beneath nested percentage viewports, with deterministic termination and complete state cleanup. Keep tests in `clip_test.go`.
+
+
+## Active SVG protocol coverage — L1235 update (2026-12-18)
+
+Added `TestNestedPercentageViewportClipReferenceCycleIsolatedFromSiblings` in `clip_test.go`. It exercises a mutual ClipPath reference cycle reached through nested percentage SVG viewports, verifies fail-closed behavior and deterministic rendering, checks resource and viewport cleanup, and confirms a later percentage-sized sibling can still render.
+
+Status: **Authored — unverified**. The focused test has not been executed.
+
+Next: L1236 transformed ClipPaths and mixed preserveAspectRatio mappings around recursive cycles, with independent valid-consumer isolation.
