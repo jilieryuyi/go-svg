@@ -13492,3 +13492,10 @@ Next: L1229 percentage geometry and viewport offsets through three nested viewpo
 Added three-level percentage viewport mapping coverage with non-zero viewBox origins and mixed preserveAspectRatio mappings. The regression compares complete alpha masks under reversed shared-consumer paint order and checks bounded output plus resource cleanup. Status: **Authored — unverified**.
 
 Next: L1230 per-level nested viewport overflow combinations with explicit two-dimensional edge assertions; L1231 transform composition and caller viewport-origin restoration. Keep tests grouped in `clip_test.go`.
+
+
+## Active SVG protocol coverage — L1230 update (2026-12-18)
+
+Added a three-level nested viewport overflow matrix covering all eight visible/hidden combinations. Each hidden case is checked as a strict, non-empty subset of the all-visible alpha mask with bounded two-dimensional geometry. Shared consumers and resource cleanup are included. Status: **Authored — unverified**.
+
+Next: L1231 nested transform composition with percentage geometry and caller viewport-origin restoration on success/failure; L1232 overflow inheritance/reset combined with percentage viewports and explicit pixel-edge expectations. Keep tests grouped in `clip_test.go`.
