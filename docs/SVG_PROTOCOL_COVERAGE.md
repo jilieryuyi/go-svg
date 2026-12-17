@@ -5486,3 +5486,21 @@ Status: regression authored / unverified; no production code change or conforman
 **Status:** regression source committed; Go execution and independent browser comparison pending. No global SVG coverage percentage is claimed.
 
 **Next L799:** audit image sizing with one explicit dimension and one auto dimension under simultaneous min/max constraints on both axes, including aspect-ratio transfer and constraint conflict ordering. Add nested viewport and CSS-wide keyword/custom-property cases where supported; compare computed used bounds and raster pixels with a browser SVG renderer.
+
+
+## L799 — One-auto-dimension image constraints (2026-12-17)
+
+**Regressions:**
+- `image_element_test.go:TestImageOneAutoDimensionAppliesBothAxisMinMaxConstraints`
+- `image_element_test.go:TestImageOneExplicitDimensionResolvesCSSWideAndCustomMinMax`
+
+**Coverage:**
+- Explicit width with auto height, intrinsic aspect-ratio calculation, and independent min/max constraints on both axes.
+- Conflicting min/max values on each axis; verifies the minimum constraint takes precedence in the current used-size resolution.
+- CSS-wide `initial` reset and custom-property max-height.
+- Geometry bounds and rendered image pixels checked.
+- Tests grouped in existing `image_element_test.go`; no new test file or production code change.
+
+**Status:** regression source committed; Go execution and independent browser comparison pending. No global SVG coverage percentage is claimed.
+
+**Next L800:** extend image geometry sizing coverage to nested SVG viewports and percentage min/max constraints with one explicit dimension; audit both width-explicit and height-explicit permutations, invalid-at-computed-value custom properties, and intrinsic SVG versus raster image dimensions.
