@@ -298,6 +298,50 @@ func decodeEmbeddedSVGDocument(payload string, base64Encoded bool, budget *tempo
 type embeddedSVGRaster struct {
 	image.Image
 	viewportBounds image.Rectangle
+	intrinsicWidth, intrinsicHeight float64
+}
+
+// svgEmbeddedIntrinsicDimensions computes CSS intrinsic dimensions separately
+// from the bounded raster's pixel allocation. A viewBox contributes an aspect
+// ratio, not user-unit dimensions. Ratio-only resources use a contain fit
+// against the 300x150 default object size.
+func svgEmbeddedIntrinsicDimensions(root *svgNode, ratio float64, hasRatio bool) (float64, float64) {
+	if root == nil { return 300, 150 }
+	width, hasWidth := root.attrs["width"]
+	height, hasHeight := root.attrs["height"]
+	w, h := 0.0, 0.0
+	wOK, hOK := false, false
+	if hasWidth { w = number(width, math.NaN()); wOK = w > 0 && finiteMatrixValue(w) }
+	if hasHeight { h = number(height, math.NaN()); hOK = h > 0 && finiteMatrixValue(h) }
+	switch {
+	case wOK && hOK:
+		return w, h
+	case wOK && hasRatio:
+		return w, w / ratio
+	case hOK && hasRatio:
+		return h * ratio, h
+	case wOK:
+		return w, 150
+	case hOK:
+		return 300, h
+	case hasRatio:
+		if ratio <= 0 || !finiteMatrixValue(ratio) { return 300, 150 }
+		if ratio >= 2 { return 300, 300 / ratio }
+		return 150 * ratio, 150
+	default:
+		return 300, 150
+	}
+}
+
+// svgImageIntrinsicDimensions returns CSS intrinsic dimensions rather than the
+// source bitmap's working raster resolution.
+func svgImageIntrinsicDimensions(src image.Image) (float64, float64) {
+	if raster, ok := src.(*embeddedSVGRaster); ok {
+		return raster.intrinsicWidth, raster.intrinsicHeight
+	}
+	if src == nil { return 0, 0 }
+	bounds := src.Bounds()
+	return float64(bounds.Dx()), float64(bounds.Dy())
 }
 
 // svgImageIntrinsicBounds returns the source rectangle that determines the
