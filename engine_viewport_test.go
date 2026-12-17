@@ -3857,3 +3857,32 @@ func TestSVGSubtreeHasSupportedPaintBoundsRejectsUnmodeledEffectsAndReferences(t
 	}
 }
 
+
+func TestEmbeddedSVGOverflowViewBoxExpandsForPaintedStroke(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10" overflow="visible"><rect x="8" y="2" width="5" height="4" fill="none" stroke="black" stroke-width="2"/></svg>`))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	viewport, expanded, ok := embeddedSVGOverflowViewBox(root)
+	if !ok { t.Fatal("embeddedSVGOverflowViewBox() did not expand supported overflow-visible content") }
+	if viewport != (floatBounds{minX: 0, minY: 0, maxX: 10, maxY: 10, valid: true}) {
+		t.Fatalf("intrinsic viewport = %#v", viewport)
+	}
+	want := floatBounds{minX: 0, minY: 0, maxX: 14, maxY: 10, valid: true}
+	if expanded != want { t.Fatalf("expanded viewBox = %#v, want %#v", expanded, want) }
+}
+
+func TestEmbeddedSVGOverflowViewBoxFailsClosedForUnmodeledPaint(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10" overflow="visible"><rect x="8" y="2" width="5" height="4" filter="url(#blur)"/></svg>`))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	if _, _, ok := embeddedSVGOverflowViewBox(root); ok {
+		t.Fatal("unmodeled filter paint must not be used for raster expansion")
+	}
+}
+
+func TestEmbeddedSVGOverflowViewBoxIgnoresHiddenOverflow(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10" overflow="hidden"><rect x="8" y="2" width="5" height="4"/></svg>`))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	if _, _, ok := embeddedSVGOverflowViewBox(root); ok {
+		t.Fatal("overflow hidden must retain the intrinsic raster viewport")
+	}
+}
+
