@@ -622,3 +622,18 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 1. L1225: cover nested viewport overflow with mixed inherited, explicit, and unset overflow declarations across two levels, including shared-reference reuse.
 2. L1226: add failure-path coverage for nested viewport clip construction when the temporary-surface budget is exhausted; verify output atomicity, cache rollback, and reservation release.
 3. Run focused clip tests, `go test ./...`, and `go vet ./...` when local Go execution is available. Keep related cases in `clip_test.go`; do not create per-case files.
+
+
+## L1225 — nested viewport overflow inheritance matrix
+
+- Added `TestSharedClipPathNestedViewportOverflowInheritanceMatrix` to `clip_test.go`.
+- Exercises seven combinations of outer and inner overflow: inherited, explicit visible/hidden, and unset declarations.
+- Each fixture reuses one nested-viewport ClipPath for two paint consumers and checks every horizontal output pixel against the expected intersection.
+- Confirms temporary-surface accounting returns to zero.
+- Evidence status: **Authored — unverified**; local execution remains pending.
+
+## Next sequence
+
+1. L1226: nested viewport clip allocation failure at temporary-surface budget exhaustion; verify destination atomicity, cache rollback, and reservation release.
+2. L1227: nested ClipPath composition with three viewport levels, mixed preserveAspectRatio mappings, and shared consumers.
+3. Run focused clip tests, `go test ./...`, and `go vet ./...` when local Go execution is available. Keep related cases in `clip_test.go`; do not create per-case files.
