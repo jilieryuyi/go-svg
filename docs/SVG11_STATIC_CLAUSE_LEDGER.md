@@ -889,3 +889,6 @@ L1091 — image `none` scaling with visible overflow: added an end-to-end regres
 
 
 L1092 — transformed image meet geometry: added a render regression combining `xMidYMid meet`, element translation, and non-uniform scaling. It checks transformed source-color placement and transparent letterbox/outside pixels. Grouped in `image_element_test.go`. Evidence: **Authored — unverified**.
+
+
+L1093 — rotated image viewport: added a `meet`-mode render regression for a rotated image element. It asserts transformed source samples and transparent axis-aligned bounding-box corners, exercising inverse mapping rather than bounding-box fill. Test is grouped in `image_element_test.go`. Evidence: **Authored — unverified**.
