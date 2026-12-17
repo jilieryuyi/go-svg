@@ -926,6 +926,18 @@ func TestCSSImportantDeclarationPriorityAndSourceOrder(t *testing.T) {
 			wantFill:   color.NRGBA{G: 255, A: 255},
 			wantStroke: color.NRGBA{G: 128, A: 255},
 		},
+		{
+			name:       "whitespace after priority delimiter remains important",
+			attributes: `style="fill: red ! important; fill: lime; stroke: blue ! important; stroke: green"`,
+			wantFill:   color.NRGBA{R: 255, A: 255},
+			wantStroke: color.NRGBA{B: 255, A: 255},
+		},
+		{
+			name:       "escaped priority identifier remains important",
+			attributes: `style="fill: red !impor\74 ant; fill: lime; stroke: blue !impor\74 ant; stroke: green"`,
+			wantFill:   color.NRGBA{R: 255, A: 255},
+			wantStroke: color.NRGBA{B: 255, A: 255},
+		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
