@@ -7367,3 +7367,6 @@ Embedded SVG Base64 padding follow-up (2026-12-18): malformed short payloads who
 
 
 Embedded SVG parse/render cleanup update (2026-12-18): the existing `image_element_test.go` now contains a table-driven regression for malformed XML and render-node failure after embedded-document setup. It checks source-byte, raster-pixel, nesting-depth, and reference-stack restoration against pre-existing enclosing-document reservations. Runtime verification is pending.
+
+
+The malformed Base64 padding regression now also includes non-empty prefixes (`A=`, `A==`, and `AA===`) to exercise padding arithmetic independently of empty payloads. Runtime verification remains pending.
