@@ -10658,3 +10658,23 @@ func TestForeignObjectViewportDeviceClipHandlesEmptyAndOffSurface(t *testing.T) 
  if err!=nil {t.Fatal(err)}
  if len(got)!=0 {t.Fatalf("off-surface viewport clip=%#v, want empty",got)}
 }
+
+func TestPaintForeignLayoutTreeClipsToOuterViewportTransactionally(t *testing.T) {
+ dst:=image.NewRGBA(image.Rect(0,0,10,8))
+ root:=&foreignLayoutBox{x:0,y:0,width:10,height:8,effectiveClip:true,effectiveClipWidth:10,effectiveClipHeight:8,style:map[string]string{"background-color":"#00ff00"}}
+ root.paintItems=[]foreignLayoutPaintItem{{kind:foreignPaintBox,box:root}}
+ viewport:=[]foreignLayoutPoint{{x:0,y:0},{x:5,y:0},{x:5,y:8},{x:0,y:8}}
+ budget:=&temporarySurfaceBudget{}
+ if err:=paintForeignLayoutTreeClipped(dst,root,identity(),viewport,budget);err!=nil {t.Fatalf("clipped paint: %v",err)}
+ inside:=color.RGBAModel.Convert(dst.At(2,4)).(color.RGBA)
+ outside:=color.RGBAModel.Convert(dst.At(7,4)).(color.RGBA)
+ if inside.G!=255||inside.A!=255 {t.Fatalf("inside viewport pixel=%#v",inside)}
+ if outside.A!=0 {t.Fatalf("outside viewport pixel=%#v, want transparent",outside)}
+ if budget.usedPixels!=0 {t.Fatalf("temporary pixels after clipped paint=%d",budget.usedPixels)}
+
+ before:=image.NewRGBA(dst.Bounds());copy(before.Pix,dst.Pix)
+ invalid:=[]foreignLayoutPoint{{x:0,y:0},{x:5,y:5},{x:0,y:5},{x:5,y:0}}
+ if err:=paintForeignLayoutTreeClipped(dst,root,identity(),invalid,budget);!errors.Is(err,ErrUnsupportedTransform) {t.Fatalf("invalid outer clip error=%v",err)}
+ for i:=range dst.Pix {if dst.Pix[i]!=before.Pix[i] {t.Fatalf("invalid outer clip modified destination at byte %d",i)}}
+ if budget.usedPixels!=0 {t.Fatalf("temporary pixels after rejected clip=%d",budget.usedPixels)}
+}
