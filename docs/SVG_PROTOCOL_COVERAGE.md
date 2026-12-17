@@ -7793,3 +7793,12 @@ Added two consolidated render regressions to `clip_test.go`:
 Normative context: SVG 1.1 Second Edition §14.3 (`clipPath` / `clipPathUnits`) and Chapter 7 coordinate-system / `viewBox` mapping rules. The implementation-specific overflow error is a safety boundary, not a normative SVG-mandated error value.
 
 Status: **Authored — unverified**. Tests have not been executed in this workflow. No independent renderer comparison or complete clipping-conformance claim is made. Remaining boundaries include transformed/stroked bounds, nested referenced geometry, and integer-coordinate edge behavior.
+
+
+## L1165 — ClipPath normative mapping and robustness boundary (2026-12-18)
+
+Reconciled the L1163–L1164 regressions against SVG 1.1 Second Edition §14.3.2 (`clipPathUnits`) and §7.7 (`viewBox`). The former anchors objectBoundingBox clip coordinate interpretation; the latter anchors mapping the large-origin user-space fixture into the output viewport.
+
+Important separation: SVG defines coordinate and clipping semantics, but does not require IEEE-754 float64 or a specific `ErrUnsupportedTransform` result. Overflow rejection, finite-matrix checks, integer-coordinate safety, and bounded temporary allocation are implementation robustness obligations. They are not added to the SVG normative denominator.
+
+Status remains **Authored — unverified**. Open coverage includes zero/degenerate object bounds, transformed and stroked geometry spans, nested referenced resources, all relevant `preserveAspectRatio` mappings, and integer-coordinate conversion limits. No independent renderer comparison is claimed.
