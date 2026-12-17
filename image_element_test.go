@@ -3402,6 +3402,75 @@ func TestSVGGeometryMinMaxStylesheetCustomPropertyIntegration(t *testing.T) {
 	}
 }
 
+// L828: custom properties inherit through the SVG element tree, while
+// initial produces the guaranteed-invalid value and var() fallback is selected
+// only when substitution itself is missing or invalid.
+func TestSVGGeometryMinMaxCustomPropertyInheritanceAndInvalidValue(t *testing.T) {
+	tests := []struct {
+		name, markup string
+		want float64
+		has bool
+	}{
+		{
+			name: "stylesheet custom property inherits through multiple ancestors",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg"><style>svg { --limit: 66px; }</style><g><g><rect width="20" height="10" style="min-width:var(--limit)"/></g></g></svg>`,
+			want: 66, has: true,
+		},
+		{
+			name: "child custom property overrides inherited parent",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" style="--limit: 70px"><g><rect width="20" height="10" style="--limit:45px;min-width:var(--limit)"/></g></svg>`,
+			want: 45, has: true,
+		},
+		{
+			name: "explicit inherit uses parent custom property",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" style="--limit: 72px"><rect width="20" height="10" style="--limit:inherit;min-width:var(--limit)"/></svg>`,
+			want: 72, has: true,
+		},
+		{
+			name: "unset custom property inherits parent value",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" style="--limit: 74px"><rect width="20" height="10" style="--limit:unset;min-width:var(--limit)"/></svg>`,
+			want: 74, has: true,
+		},
+		{
+			name: "initial custom property activates var fallback",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" style="--limit: 74px"><rect width="20" height="10" style="--limit:initial;min-width:var(--limit, 31px)"/></svg>`,
+			want: 31, has: true,
+		},
+		{
+			name: "existing invalid custom property does not activate var fallback",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg"><rect width="20" height="10" style="--limit:red;min-width:var(--limit, 31px)"/></svg>`,
+			has: false,
+		},
+		{
+			name: "invalid custom property caused by missing nested reference activates outer fallback",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg"><rect width="20" height="10" style="--limit:var(--missing);min-width:var(--limit, 32px)"/></svg>`,
+			want: 32, has: true,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			root, err := parseSVG(strings.NewReader(tc.markup))
+			if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+			var target *svgNode
+			var walk func(*svgNode)
+			walk = func(n *svgNode) {
+				if n == nil { return }
+				if n.name == "rect" { target = n; return }
+				for _, child := range n.children { walk(child); if target != nil { return } }
+			}
+			walk(root)
+			if target == nil { t.Fatal("rect target not found") }
+			minimum, _, hasMinimum, _ := svgGeometrySizeConstraintValues(target, "width", 200, 16, 16)
+			if hasMinimum != tc.has {
+				t.Fatalf("minimum presence = %v, want %v (value %g)", hasMinimum, tc.has, minimum)
+			}
+			if tc.has && math.Abs(minimum-tc.want) > 1e-9 {
+				t.Fatalf("minimum = %g, want %g", minimum, tc.want)
+			}
+		})
+	}
+}
+
 // L819: min/max geometry constraints reject negative or unresolved computed
 // values while retaining supported absolute, percentage, and var()-resolved
 // lengths. Keep the matrix beside the existing geometry constraint tests.
