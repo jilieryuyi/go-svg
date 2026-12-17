@@ -7565,3 +7565,12 @@ Implementation scope:
 Status at planning: L845 omitted/hidden/visible baseline is authored but unverified. L846 implementation and tests are pending; Go execution and independent browser/WPT comparison remain outstanding.
 
 Next L847: after L846, audit viewport overflow interaction with nested SVG transform, clipPath, mask, and filter compositing; only add cases where SVG/CSS normative behavior is independently specified, and keep all viewport regressions consolidated.
+
+
+### L846 implementation result
+
+The renderer's `overflow:auto` path was changed to visible because no scrolling mechanism is exposed. Explicit hidden/clip/scroll remain clipped; omitted nested SVG overflow retains the UA hidden default. Added a grouped raster matrix in `engine_viewport_test.go` for auto, clip, scroll, initial, unset, inherit, invalid var() fallback, custom-property substitution, and CSS-property precedence over presentation attributes.
+
+Status: **Implemented — unverified**. Go execution and browser/WPT comparison have not been performed. Do not count these authored assertions as executed conformance.
+
+Next L847: audit and test nested viewport clip composition with transforms, clipPath, mask, and filter, only where normative behavior or a concrete implementation gap is established. Keep tests in `engine_viewport_test.go`.
