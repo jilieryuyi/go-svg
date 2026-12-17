@@ -8193,7 +8193,7 @@ Added TestUseNestedSVGViewportOverflowDefaultAndCSSOverrides to the existing use
 
 Status: **Authored — unverified**. No Go execution, formatting, compilation, vet, browser/WPT, or independent-renderer comparison is claimed. This adds implementation-focused regression coverage but does not independently establish the normative default or fractional edge behavior. The L905/L906 cases still require comparison against a browser or independent SVG renderer.
 
-Next L908:
+Previous L908 checklist (completed below):
 1. Establish a reproducible browser or independent-renderer comparison harness for nested SVG overflow and viewport clipping; do not use same-renderer expanded SVG as independent evidence.
 2. Compare omitted overflow, visible, hidden, initial, unset, and auto using identical fixtures and dimensions.
 3. Compare L905 negative-axis and L906 fractional placement fixtures; record exact renderer/version and pixel differences.
