@@ -8,8 +8,9 @@ import (
 	"image/color"
 	"math"
 	"reflect"
-	"unicode/utf8"
 	"strings"
+	"testing"
+	"unicode/utf8"
 	"testing"
 )
 
