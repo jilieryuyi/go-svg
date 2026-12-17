@@ -6797,6 +6797,11 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 				clone.name = "svg"
 				delete(clone.attrs, "x")
 				delete(clone.attrs, "y")
+			}
+			// Referenced SVG elements and symbols both establish an instance
+			// viewport. SVG 2 use width/height override that viewport; keeping
+			// this outside the symbol-only promotion also covers href to svg.
+			if target.name == "symbol" || target.name == "svg" {
 				if width := svgUseGeometryAttribute(n, "width"); width != "" && validUseViewportDimensionOverride(width, s.fontSize, rootComputedFontSize(n)) {
 					clone.attrs["width"] = width
 				}
