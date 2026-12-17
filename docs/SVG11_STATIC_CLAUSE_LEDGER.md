@@ -786,3 +786,6 @@ Non-goals: general HTML parsing, browser CSS, shaping, bidi, ligatures, textPath
 
 
 L983 progress — added a bounded local geometry resolver for SVG foreignObject x/y/width/height using the active viewport and computed font context. It applies existing SVG geometry size constraints, retains zero-size geometry, and rejects invalid context/results and excessive extents. Grouped tests cover percentage/em resolution and invalid/zero cases. This helper is not yet connected to renderNode; positive-size HTML integration remains unsupported. Evidence: authored — unverified; no Go validation or browser comparison claimed.
+
+
+L983 progress — added a transformed device-space foreignObject viewport clip helper. It retains the transformed quadrilateral and intersects it with destination bounds; ancestor SVG clipping remains the responsibility of the surrounding render layer. Tests are grouped in engine_viewport_test.go. The helper is not yet connected to ordinary SVG traversal, so this is not a protocol support claim. Evidence: authored — unverified.
