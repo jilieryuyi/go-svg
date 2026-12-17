@@ -4158,3 +4158,34 @@ func TestUseGradientStopExplicitInheritUsesDerivedTemplateHost(t *testing.T) {
 	want := color.NRGBA{B:255,A:128}
 	if got != want { t.Fatalf("inherited Gradient stop = %#v, want derived-host blue at 50%% opacity %#v", got, want) }
 }
+
+
+// L754: a paint server defined outside the referenced subtree is not reparented
+// into the Use shadow tree. Its inherited color/custom properties come from
+// its own definition ancestors, never from the element that references it.
+func TestUseHostStyleDoesNotLeakIntoExternalGradientDefinition(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8">
+		<defs style="color:blue">
+			<linearGradient id="external-current">
+				<stop offset="0" stop-color="currentColor"/><stop offset="1" stop-color="currentColor"/>
+			</linearGradient>
+			<linearGradient id="external-variable">
+				<stop offset="0" stop-color="var(--instance-paint, lime)"/><stop offset="1" stop-color="var(--instance-paint, lime)"/>
+			</linearGradient>
+			<symbol id="external-gradient-user" viewBox="0 0 16 8">
+				<rect width="8" height="8" fill="url(#external-current)"/>
+				<rect x="8" width="8" height="8" fill="url(#external-variable)"/>
+			</symbol>
+		</defs>
+		<use href="#external-gradient-user" width="16" height="8" style="color:red;--instance-paint:red"/>
+	</svg>`)
+	img, err := Render(src, Options{Width:16, Height:8})
+	if err != nil { t.Fatalf("Render(external Gradient definition): %v", err) }
+	for _, sample := range []struct{name string; x int; want color.NRGBA}{
+		{name:"definition ancestor currentColor", x:4, want:color.NRGBA{B:255,A:255}},
+		{name:"definition var() fallback", x:12, want:color.NRGBA{G:255,A:255}},
+	} {
+		got := color.NRGBAModel.Convert(img.At(sample.x,4)).(color.NRGBA)
+		if got != sample.want { t.Errorf("%s pixel = %#v, want %#v", sample.name, got, sample.want) }
+	}
+}
