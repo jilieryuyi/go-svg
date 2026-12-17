@@ -9546,8 +9546,18 @@ The genuine-intrinsic-ratio transfer path remains covered by the existing `TestI
 
 Status: **Authored — unverified**. Go tests, vet, formatting, and browser/WPT comparisons have not been run.
 
-## L1048 — replaced-image sizing: partial metadata, viewport and paint parity (next)
+## L1048 — replaced-image sizing: partial metadata, viewport and paint parity (2026-12-18)
 
-Continue by validating the new matrix with end-to-end SVG fixtures where possible. Compare `nodeGeometryBoundsWithViewport` against rendered pixel extents for partial metadata and percentage min/max constraints; add a nested `<svg>` viewport case to confirm percentage references follow the active containing viewport. Re-check genuine intrinsic-ratio cases to ensure the ratio-transfer table is unchanged. If a valid decodable source cannot express one-axis-only intrinsic metadata, retain direct helper tests and document the fixture limitation rather than fabricating a file format behavior.
+Added an end-to-end nested-viewport regression in `image_element_test.go` using a decodable raster image with a genuine intrinsic ratio. The nested `<svg>` has a 10×10 viewBox mapped into a 20×10 viewport; image `min-width:50%` and `max-height:50%` therefore resolve against the nested 10×10 user-space viewport. The test compares measured image bounds (0,0–5,5) with the expected transformed paint region and verifies transparent pixels outside it.
+
+Fixture limitation: ordinary raster formats expose both natural dimensions and therefore a genuine intrinsic ratio (or no usable dimensions); the embedded SVG decoder's current intrinsic metadata path likewise derives dimensions from document root/viewBox metadata. A valid decodable fixture that represents exactly one intrinsic dimension without a ratio is not currently available in this test harness. Those no-ratio/partial-axis semantics remain covered by direct helper tests rather than inventing invalid resource metadata.
+
+The intrinsic-ratio transfer path was not changed. Existing ratio-transfer and nested-viewport tests remain in place; this increment adds a render-vs-geometry parity case for the nested viewport.
+
+Status: **Authored — unverified**. Go tests, vet, formatting, and browser/WPT comparisons have not been run.
+
+## L1049 — intrinsic-ratio min/max corner cases and rendered sizing parity (next)
+
+Audit the replaced-element constraint table for genuine intrinsic ratios, especially simultaneous width/height violations and mixed `tooNarrow && tooTall` / `tooWide && tooShort` cases. Verify the resulting concrete dimensions preserve the ratio where the applicable CSS constraint algorithm requires it; add table-driven helper tests and at least one end-to-end raster fixture comparing geometry and painted extents. Consult the normative replaced-element sizing algorithm before changing production logic; do not infer expected results from the current implementation.
 
 Status: **Planned**.
