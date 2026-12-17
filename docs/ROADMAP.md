@@ -13564,3 +13564,14 @@ Next: L1232 overflow inheritance/reset combined with nested percentage viewports
 - Checks an independent valid transformed ClipPath consumer, a later percentage sibling, resource cleanup, and viewport restoration.
 - Status: **Authored — unverified**; focused test execution is needed to validate transform support and sample pixels.
 - Next L1238: transform-order variants and equivalent/non-equivalent geometry comparisons.
+
+
+## 2026-12-18 — equivalent transform-order coverage around ClipPath cycles (L1238)
+
+- Added `TestEquivalentTargetTransformOrdersRemainStableAroundClipCycle` to `clip_test.go`.
+- Confirms `translate(2 1) scale(2)` and `scale(2) translate(1 0.5)` produce equal composed matrices and identical rendered pixels.
+- Confirms a non-equivalent transform order produces a distinct matrix and rendered output.
+- Exercises the comparison alongside a mutual ClipPath cycle, independent valid clipped target, and later percentage sibling.
+- Checks temporary/reference cleanup and caller viewport restoration.
+- Status: **Authored — unverified**; focused Go execution is still required.
+- Next L1239: matrix/skew/centered-rotation transform coverage and malformed/non-finite transform failure isolation.
