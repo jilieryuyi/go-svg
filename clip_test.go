@@ -1406,3 +1406,53 @@ func TestClipPathObjectBoundingBoxDegenerateTargetBoundsFailClosed(t *testing.T)
 		})
 	}
 }
+
+
+// L1167: objectBoundingBox uses geometric bounds, not stroke-expanded bounds,
+// and the mapping remains attached to the target through nested transforms.
+func TestClipPathObjectBoundingBoxStrokeDoesNotExpandReferenceBounds(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="32" viewBox="0 0 48 32">
+		<defs>
+			<clipPath id="left-half" clipPathUnits="objectBoundingBox">
+				<rect width="0.5" height="1"/>
+			</clipPath>
+		</defs>
+		<g transform="translate(4 3) scale(1.2 1.1)">
+			<g transform="translate(2 1)">
+				<rect x="10" y="8" width="20" height="12"
+					fill="red" stroke="blue" stroke-width="8"
+					clip-path="url(#left-half)"/>
+			</g>
+		</g>
+		<rect x="1" y="1" width="2" height="2" fill="orange"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 48, 32
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render(stroked objectBoundingBox target): %v", err)
+	}
+
+	// The target's geometric local bounds are x=[10,30], y=[8,20].
+	// Its first-half clip therefore ends at local x=20. The 8-unit stroke
+	// extends beyond the geometry, but must not move the normalized clip edge.
+	// Apply the two ancestor transforms: x'=4+1.2*(2+x), y'=3+1.1*(1+y).
+	strokeOnlyLeft := color.NRGBAModel.Convert(img.At(10, 17)).(color.NRGBA)
+	clippedInterior := color.NRGBAModel.Convert(img.At(22, 17)).(color.NRGBA)
+	clippedRight := color.NRGBAModel.Convert(img.At(34, 17)).(color.NRGBA)
+	if strokeOnlyLeft.A != 0 {
+		t.Fatalf("stroke outside geometric object bounds must not enlarge objectBoundingBox clip: %#v", strokeOnlyLeft)
+	}
+	if clippedInterior.A < 200 || clippedInterior.R < 180 {
+		t.Fatalf("geometric first half should retain filled target pixels: %#v", clippedInterior)
+	}
+	if clippedRight.A != 0 {
+		t.Fatalf("geometric second half must remain clipped after nested transforms: %#v", clippedRight)
+	}
+
+	// A following sibling must not inherit the target's clip or transforms.
+	sibling := color.NRGBAModel.Convert(img.At(2, 2)).(color.NRGBA)
+	if sibling.R < 150 || sibling.A < 200 {
+		t.Fatalf("following sibling should render independently: %#v", sibling)
+	}
+}
