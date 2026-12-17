@@ -7196,3 +7196,10 @@ Added grouped raster regressions in `use_test.go` for invalid winning `var()` de
 Source inspection indicates the shared `styleProperty` → `styleFor` path already implements this for `fill`; this increment records evidence rather than adding property-specific runtime logic. Status: authored / unverified.
 
 Next L743: audit the same invalid-at-computed-value rule across other inherited paint properties and resource-facing style consumers, starting with `stroke`, `color`, and `stop-color`. Ensure custom-property resolution consistently uses the element's computed custom-property environment, with inherited fallback scope applied only where intended. Keep tests in existing paint/gradient/resource test files. Acceptance requires focused tests, `go test ./...`, `go vet ./...`, and independent renderer comparison.
+
+
+## L743 — Custom-property computed values across paint properties
+
+Audited `stroke`, `color`, and gradient `stop-color` against invalid-at-computed-value semantics. Found that `styleFor` resolved custom properties for fill/stroke but not for `color`; fixed `engine.go` so `color` declarations also substitute `var()` using the element's custom-property environment, and an unresolved/cyclic winning value behaves as `unset` (inheritance) instead of exposing a lower cascade candidate. Added grouped Render tests in existing `paint_test.go` and `gradient_test.go` for invalid declaration precedence, valid fallbacks, and the distinct inherited versus non-inherited behavior.
+
+Next L744: audit custom-property substitution for `stop-opacity`, marker properties, and other resource-valued properties; verify that CSS-wide keywords are interpreted after substitution, not before, and that malformed or cyclic substitutions cannot accidentally reveal lower cascade candidates. Keep tests consolidated in the existing Gradient, Marker, and Paint test files. Acceptance requires focused tests, `go test ./...`, `go vet ./...`, and independent renderer comparison. Current L743 status remains authored / unverified.
