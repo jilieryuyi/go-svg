@@ -1912,3 +1912,66 @@ func TestSVG11PresentationAttributePropertyAndElementMatrix(t *testing.T) {
 		t.Fatal("SVG 2 extension property paint-order lost its SVG 2 mapping")
 	}
 }
+
+
+// L936: verify the initial/inherited split for core SVG 1.1 paint properties.
+func TestSVG11CorePaintPropertyInheritanceAndInitialValues(t *testing.T) {
+	parent := svgStyle{
+		fill: color.NRGBA{R: 10, G: 20, B: 30, A: 255},
+		stroke: color.NRGBA{R: 40, G: 50, B: 60, A: 255},
+		strokeWidth: 3,
+		opacity: 0.35,
+		fillOpacity: 0.4,
+		strokeOpacity: 0.6,
+		fillRule: "evenodd",
+		clipRule: "evenodd",
+		visibility: "hidden",
+		lineCap: "round",
+		lineJoin: "bevel",
+		miterLimit: 7,
+		dashArray: []float64{2, 3},
+		dashOffset: 4,
+		fontSize: 20,
+		currentColor: color.NRGBA{R: 70, G: 80, B: 90, A: 255},
+	}
+	child := &svgNode{name: "path", namespaceURI: "http://www.w3.org/2000/svg", attrs: map[string]string{}}
+	computed := styleFor(child, parent)
+	if computed.opacity != 1 {
+		t.Errorf("opacity inherited as %v; SVG 1.1 initial value is 1 and property is non-inherited", computed.opacity)
+	}
+	if computed.fillOpacity != parent.fillOpacity || computed.strokeOpacity != parent.strokeOpacity {
+		t.Errorf("inherited paint opacity mismatch: fill=%v stroke=%v", computed.fillOpacity, computed.strokeOpacity)
+	}
+	if computed.strokeWidth != parent.strokeWidth || computed.fillRule != parent.fillRule || computed.visibility != parent.visibility {
+		t.Errorf("inherited paint properties mismatch: stroke-width=%v fill-rule=%q visibility=%q", computed.strokeWidth, computed.fillRule, computed.visibility)
+	}
+	if computed.lineCap != parent.lineCap || computed.lineJoin != parent.lineJoin || computed.miterLimit != parent.miterLimit {
+		t.Errorf("inherited stroke geometry properties mismatch: cap=%q join=%q miter=%v", computed.lineCap, computed.lineJoin, computed.miterLimit)
+	}
+	if len(computed.dashArray) != 2 || computed.dashArray[0] != 2 || computed.dashArray[1] != 3 || computed.dashOffset != parent.dashOffset {
+		t.Errorf("inherited dash properties mismatch: array=%v offset=%v", computed.dashArray, computed.dashOffset)
+	}
+
+	child.attrs = map[string]string{
+		"opacity": "initial",
+		"fill-opacity": "initial",
+		"stroke-width": "initial",
+		"fill-rule": "initial",
+		"visibility": "initial",
+		"stroke-linecap": "initial",
+		"stroke-linejoin": "initial",
+		"stroke-miterlimit": "initial",
+		"stroke-dasharray": "initial",
+		"stroke-dashoffset": "initial",
+	}
+	computed = styleFor(child, parent)
+	if computed.opacity != 1 || computed.fillOpacity != 1 || computed.strokeWidth != 1 {
+		t.Errorf("initial paint values mismatch: opacity=%v fill-opacity=%v stroke-width=%v", computed.opacity, computed.fillOpacity, computed.strokeWidth)
+	}
+	if computed.fillRule != "nonzero" || computed.visibility != "visible" || computed.lineCap != "butt" || computed.lineJoin != "miter" || computed.miterLimit != 4 {
+		t.Errorf("initial enum values mismatch: fill-rule=%q visibility=%q cap=%q join=%q miter=%v", computed.fillRule, computed.visibility, computed.lineCap, computed.lineJoin, computed.miterLimit)
+	}
+	if len(computed.dashArray) != 0 || computed.dashOffset != 0 {
+		t.Errorf("initial dash values mismatch: array=%v offset=%v", computed.dashArray, computed.dashOffset)
+	}
+}
