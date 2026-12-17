@@ -8088,3 +8088,16 @@ Next L900:
 2. Add a second non-zero `viewBox` origin and vary viewport width/height across sibling instances.
 3. Probe pixels at the viewport boundary and clip intersection, not only full-raster parity.
 4. Keep all cases in `use_test.go`; change production code only after a reproducible, spec-supported mismatch.
+
+
+## L900 — Nested viewport non-uniform scaling with `preserveAspectRatio="none"`
+
+Added `TestNestedUseViewportNoneNonUniformScaleAndBoundaryClips` to the existing `use_test.go`. Two nested SVG viewport targets use different non-zero `viewBox` origins, different viewBox aspect ratios, and different viewport dimensions. Both use `preserveAspectRatio="none"`, forcing non-uniform scaling. The targets are referenced through nested `<use>` groups with inner and outer userSpaceOnUse clips and objectBoundingBox leaf clips. The test compares complete rasters against explicit nested-SVG expansions, requires visible output in both branches, and checks transparent pixels just outside viewport/clip boundaries.
+
+Status: **Authored — unverified**. No local Go execution, gofmt, compilation, vet, browser/WPT, or independent-renderer result is claimed. The expanded reference uses the same renderer and therefore is a regression oracle, not independent conformance evidence.
+
+Next L901:
+1. Cover `preserveAspectRatio` alignment variants (`xMinYMin`, `xMidYMid`, `xMaxYMax`) on a shared non-zero-origin viewBox.
+2. Add edge probes on both sides of the letterbox/alignment offsets and on the nested clip intersection.
+3. Verify `<use>` x/y and referenced SVG viewport x/y composition independently, avoiding ambiguous width/height override semantics in the fixture.
+4. Keep related cases in `use_test.go`; production changes require a reproducible spec-supported mismatch.
