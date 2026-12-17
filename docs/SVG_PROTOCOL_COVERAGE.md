@@ -4832,3 +4832,12 @@ Added two raster-level regression tests to the existing `engine_viewport_test.go
 - `TestMaskUserSpaceRegionWithObjectBoundingBoxContent` checks the independent coordinate systems of `maskUnits="userSpaceOnUse"` and `maskContentUnits="objectBoundingBox"`, including the mask region and actual content raster bounds.
 
 These tests extend existing clipPath/mask implementation paths without adding new test files. They are authored and committed but not executed; no Go test pass or browser/WPT parity is claimed. Normative basis: SVG 2 Coordinate Systems §8.11 and the `clipPathUnits`, `maskUnits`, and `maskContentUnits` definitions.
+
+## L720 — inverse mask units and combined clipping (2026-12-17)
+
+Added two raster-level regressions to `engine_viewport_test.go`:
+
+- `TestMaskObjectBoundingBoxRegionWithUserSpaceContent` reverses the mixed-unit pairing from L719: the mask region uses `maskUnits="objectBoundingBox"`, while its content uses `maskContentUnits="userSpaceOnUse"`. It checks the mapped region and transparent pixels outside it.
+- `TestClipPathAndMaskCoordinateSystemsIntersect` applies a user-space clipPath and an object-bounding-box mask region to the same target, with user-space mask content. It verifies that the final visible pixels are the intersection of both effects.
+
+The cases exercise the existing mask and clipPath rendering paths without splitting tests into new files. They are committed but not executed; no Go test pass or browser/WPT parity is claimed. Remaining L720 work includes transformed targets, mask transform interactions, and nested clipPath references.
