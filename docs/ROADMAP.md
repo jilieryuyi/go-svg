@@ -12091,3 +12091,8 @@ The bounded foreignObject layout model now propagates allowlisted inline text me
 ## Current conformance increment — L957
 
 The bounded foreignObject inline formatter now handles collapsible whitespace across text-node and nested-inline boundaries and preserves whitespace in pre/pre-wrap modes with bounded tab-width estimation. This remains a layout primitive, not renderer support. Next focus: empty-line and line-break edge cases, then overflow/height clipping and nested SVG raster-surface integration. Keep related tests in engine_viewport_test.go.
+
+
+## Current conformance increment — L958
+
+Explicit pre/pre-wrap line breaks now preserve repeated and trailing empty lines, with every line charged against the layout line budget. Soft wrapping at collapsible whitespace avoids leading spaces on the next line. Next: bounded content-height and overflow clipping semantics, then nested SVG raster-surface integration. Related tests remain grouped in engine_viewport_test.go.

@@ -8565,3 +8565,12 @@ The provisional inline formatter now carries pending collapsible whitespace acro
 Grouped regressions were added to engine_viewport_test.go for cross-node whitespace collapse, preserved pre whitespace, tab advance, and pre-wrap wrapping. No new test file was created. Evidence: **Authored — unverified**. Positive-size foreignObject remains unsupported by the renderer.
 
 Next L958: correct whitespace and line-break edge cases for empty lines, repeated explicit newlines, and wrapping at collapsible spaces; then continue box height/overflow and bounded nested-SVG surface integration.
+
+
+## L958 — explicit line-break and empty-line accounting (2026-12-17)
+
+The provisional foreignObject formatter now distinguishes forced pre/pre-wrap line breaks from soft wrapping. Repeated and trailing explicit newlines produce empty line boxes instead of being silently discarded. Every emitted line, including an empty line, is charged against the configured line budget and fails with ErrDocumentTooComplex when exceeded. Soft wrapping at a pending collapsible space continues to discard the separator at the start of the next line.
+
+Grouped regressions were added to engine_viewport_test.go for repeated/trailing pre newlines, soft-wrap whitespace, and explicit-newline budget exhaustion. Evidence: **Authored — unverified**. This is still a provisional text-flow model, not full CSS Text conformance; positive-sized foreignObject remains unsupported.
+
+Next L959: define bounded content-height/overflow clipping semantics and verify nested block flow height accounting before implementing nested SVG raster surfaces.

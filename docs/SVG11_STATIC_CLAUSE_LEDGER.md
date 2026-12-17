@@ -722,3 +722,10 @@ Grouped tests were added to engine_viewport_test.go; no new test file was create
 The bounded XHTML formatter now preserves a pending collapsed-space token across text-node and nested-inline boundaries, avoiding independent per-node trimming. Leading/trailing collapsible whitespace is omitted at the formatting-context edges; block boundaries terminate pending whitespace. pre/pre-wrap preserve tabs and spaces, with a deterministic four-cell tab advance and provisional pre-wrap line wrapping. This is not full CSS Text conformance, shaping, or browser line layout.
 
 Grouped coverage is in engine_viewport_test.go. Evidence: **Authored — unverified**; tests, formatting, compilation, vet, and browser comparison have not been run. Positive-sized foreignObject remains explicitly unsupported.
+
+
+## L958 — foreignObject forced line breaks and line budgets (2026-12-17)
+
+The layout primitive distinguishes explicit pre/pre-wrap breaks from soft wraps. Repeated and trailing explicit newlines retain empty line boxes; empty lines count toward maxForeignObjectLayoutLines and trigger ErrDocumentTooComplex when the cap is exceeded. Soft wraps at collapsible whitespace do not carry a leading separator to the next line. This remains provisional text layout, not full CSS Text conformance.
+
+Tests are grouped in engine_viewport_test.go. Evidence: **Authored — unverified**; no Go execution, formatting, compilation, vet, or browser comparison is claimed. Positive-sized foreignObject remains unsupported.

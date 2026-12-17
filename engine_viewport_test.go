@@ -9675,3 +9675,42 @@ func TestForeignObjectLayoutPreservesPreWhitespaceAndTabAdvance(t *testing.T) {
 	if err != nil { t.Fatalf("pre-wrap layout: %v", err) }
 	if len(wrapped.lines) < 2 { t.Fatalf("pre-wrap lines = %#v, want tab-aware wrapping", wrapped.lines) }
 }
+
+
+// L958: explicit pre newlines retain empty lines, including repeated and trailing breaks.
+func TestForeignObjectPrePreservesRepeatedAndTrailingNewlines(t *testing.T) {
+	root := &foreignLayoutNode{kind: foreignLayoutBlock, tag: "root", children: []*foreignLayoutNode{
+		{kind: foreignLayoutInline, tag: "pre", style: map[string]string{"white-space": "pre"}, children: []*foreignLayoutNode{{kind: foreignLayoutText, text: "a\\n\\n"}}},
+	}}
+	box, err := layoutForeignObject(root, 200, 100)
+	if err != nil { t.Fatalf("layoutForeignObject: %v", err) }
+	if got, want := len(box.lines), 3; got != want {
+		t.Fatalf("line count = %d, want %d (including repeated and trailing empty lines)", got, want)
+	}
+	if box.lines[0].text != "a" || box.lines[1].text != "" || box.lines[2].text != "" {
+		t.Fatalf("pre lines = %#v, want [a, empty, empty]", box.lines)
+	}
+}
+
+// L958: wrapping at a collapsible space must not carry that space to the next line.
+func TestForeignObjectNormalWhitespaceWrapDropsLineLeadingSpace(t *testing.T) {
+	root := &foreignLayoutNode{kind: foreignLayoutBlock, tag: "root", children: []*foreignLayoutNode{
+		{kind: foreignLayoutText, text: "ab cd"},
+	}}
+	box, err := layoutForeignObject(root, 24, 100)
+	if err != nil { t.Fatalf("layoutForeignObject: %v", err) }
+	if len(box.lines) != 2 { t.Fatalf("lines = %#v, want two", box.lines) }
+	if box.lines[0].text != "ab" || box.lines[1].text != "cd" {
+		t.Fatalf("wrapped lines = %#v, want [ab, cd] without leading space", box.lines)
+	}
+}
+
+// L958: explicit blank lines count against the layout line budget.
+func TestForeignObjectExplicitNewlinesRespectLineBudget(t *testing.T) {
+	root := &foreignLayoutNode{kind: foreignLayoutBlock, tag: "root", children: []*foreignLayoutNode{
+		{kind: foreignLayoutInline, tag: "pre", style: map[string]string{"white-space": "pre"}, children: []*foreignLayoutNode{{kind: foreignLayoutText, text: strings.Repeat("\\n", maxForeignObjectLayoutLines+1)}}},
+	}}
+	if _, err := layoutForeignObject(root, 200, 100); !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("layoutForeignObject(newline budget) error = %v, want ErrDocumentTooComplex", err)
+	}
+}
