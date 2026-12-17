@@ -8953,3 +8953,60 @@ func TestDrawSVGImageAlignmentGridObjectBoundingBoxClipUsesEachElementsBounds(t 
 		})
 	}
 }
+
+
+// L1142 checks per-element objectBoundingBox resolution after the same
+// nested fractional transform and nested SVG viewport mapping.
+func TestDrawSVGImageAlignmentGridTransformedObjectBoundingBoxClipUsesEachElementsBounds(t *testing.T) {
+	href := embeddedAlignmentGridPNG(t)
+	cases := []struct {
+		name, element string
+		x, y, width, height float64
+	}{
+		{"raster-image", `<image x="%g" y="%g" width="%g" height="%g" preserveAspectRatio="none" href="%s"/>`, 0.5, 0.75, 3.5, 2.5},
+		{"vector-rectangle", `<rect x="%g" y="%g" width="%g" height="%g" fill="#20a040"/>`, 1.25, 0.5, 2.5, 3.5},
+	}
+	const outer = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
+		<g transform="translate(1.25 0.75) scale(1.2 0.9)">
+			<g transform="translate(0.5 0.25) scale(0.8 1.1)">
+				<svg x="0" y="0" width="5" height="5" viewBox="0 0 5 5"
+					preserveAspectRatio="none" overflow="hidden">`
+	const close = `</svg></g></g></svg>`
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			element := fmt.Sprintf(tc.element, tc.x, tc.y, tc.width, tc.height, href)
+			if tc.name == "vector-rectangle" {
+				element = fmt.Sprintf(tc.element, tc.x, tc.y, tc.width, tc.height)
+			}
+			objectBoxSVG := []byte(outer + `
+				<defs><clipPath id="transformed-element-box" clipPathUnits="objectBoundingBox">
+					<ellipse cx="0.5" cy="0.5" rx="0.4" ry="0.35"/>
+				</clipPath></defs>
+				<g clip-path="url(#transformed-element-box)">` + element + `</g>` + close)
+
+			cx, cy := tc.x+tc.width*0.5, tc.y+tc.height*0.5
+			rx, ry := tc.width*0.4, tc.height*0.35
+			userSpaceSVG := []byte(outer + fmt.Sprintf(`
+				<defs><clipPath id="transformed-element-box" clipPathUnits="userSpaceOnUse">
+					<ellipse cx="%g" cy="%g" rx="%g" ry="%g"/>
+				</clipPath></defs>
+				<g clip-path="url(#transformed-element-box)">%s</g>`, cx, cy, rx, ry, element) + close)
+
+			got, err := Render(objectBoxSVG, Options{Width: 12, Height: 10})
+			if err != nil {
+				t.Fatalf("Render(transformed objectBoundingBox clip): %v", err)
+			}
+			want, err := Render(userSpaceSVG, Options{Width: 12, Height: 10})
+			if err != nil {
+				t.Fatalf("Render(transformed userSpaceOnUse equivalent): %v", err)
+			}
+			if !bytes.Equal(got.Pix, want.Pix) {
+				t.Fatal("transformed objectBoundingBox clip differs from equivalent element-local userSpaceOnUse clip")
+			}
+			if color.NRGBAModel.Convert(got.At(3, 3)).(color.NRGBA).A == 0 {
+				t.Fatal("transformed element-local clip interior is unexpectedly transparent")
+			}
+		})
+	}
+}
