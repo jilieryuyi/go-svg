@@ -12619,3 +12619,17 @@ Next:
 1. Audit embedded SVG raster viewport allocation and viewBox-to-pixel coordinate scaling for extreme finite extents.
 2. Inspect <image> and <feImage> sizing paths for ratios that are valid as float64 but unsafe for integer raster bounds.
 3. Continue protocol coverage with grouped regression tests and document unsupported/partial behavior without overstating conformance.
+
+
+## L1056 — embedded SVG raster ratio scaling safety (2026-12-18)
+
+Audited the embedded SVG overflow raster sizing path. The expanded viewBox raster ratio previously evaluated a sequence of divisions and multiplications that could overflow or underflow intermediate terms even when the final ratio was representable. Added `rootSVGScaledProductRatio`, which evaluates the five-factor positive ratio using binary mantissa/exponent arithmetic, and switched expanded overflow raster sizing to use it. The same audit also routed the embedded SVG intrinsic missing-axis calculations through the shared scaled-dimension helper so representability is checked consistently.
+
+Added `TestRootSVGScaledProductRatioExtremeIntermediates` to the existing `svg2image_test.go`, covering opposing extreme factors with a finite final result and genuinely unrepresentable final overflow/underflow. No new test file was created.
+
+Status: **Authored — unverified**. No local Go test, compilation, gofmt, vet, race, or independent renderer comparison is claimed. CI remains non-blocking per instruction.
+
+Next:
+1. Audit the expanded viewBox-to-raster coordinate mapping and integer rounding boundaries.
+2. Verify clipping bounds cannot overflow integer conversion or produce inverted/empty viewport rectangles unexpectedly.
+3. Continue checking <image> and <feImage> paths for shared raster sizing assumptions and document remaining partial protocol support.
