@@ -7517,3 +7517,11 @@ Added `TestDrawSVGImageClipIntersectsNestedViewportOverflowAcrossModes` to the e
 
 Status: **Authored — unverified**. No local Go execution or independent renderer comparison is claimed.
 
+
+
+## 2026-12-18 — visible nested image overflow with ancestor clipPath (L1103)
+
+Added `TestDrawSVGImageVisibleNestedOverflowIntersectsAncestorClip` to the existing `image_element_test.go`. The matrix covers nested SVG `meet`, `slice`, and `none` with `overflow:visible`, while an ancestor userSpaceOnUse clip intersects the image's objectBoundingBox clip. Complete raster output is compared with an equivalent image-local userSpaceOnUse clip. Pixel checks confirm that image paint outside the nested viewport is retained only where the ancestor clip permits it, excluded regions remain transparent, and a following sibling is unaffected.
+
+Status: **Authored — unverified**. No local Go execution or independent renderer comparison is claimed.
+
