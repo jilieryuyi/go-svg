@@ -9446,3 +9446,26 @@ Audit default/auto sizing and min/max constraints by element:
 - verify geometry bounds and raster output agree for each case.
 
 Keep the cases grouped in existing geometry/viewport test files. Status: **Planned**.
+
+
+## L1040 — image/foreignObject and use/symbol viewport sizing edge cases (2026-12-18)
+
+Continued the used-value audit with the referenced viewport override path. It previously validated <use> width/height using the simple SVG length parser, so valid CSS math functions were rejected even though other SVG geometry dimensions already accepted them.
+
+Implementation:
+- validUseViewportDimensionOverride now uses svgViewportLength, retaining the containing viewport as the percentage basis while supporting calc(), min(), max(), and clamp().
+- Invalid-at-computed-value expressions and negative computed results continue to be ignored, preserving the referenced <svg>/<symbol> viewport dimensions.
+- Added a grouped table-driven regression test to the existing use_test.go; no new test file was created.
+
+Status: **Authored — unverified**. Go tests, vet, formatting, and browser/WPT comparisons have not been run.
+
+## L1041 — image intrinsic sizing and foreignObject used values (next)
+
+Continue the same geometry/viewport audit:
+- cover image width/height auto combinations, including absent, one-axis, and intrinsic-ratio-only metadata;
+- verify invalid/missing intrinsic metadata uses the SVG/CSS default object sizing rules without producing invalid bounds;
+- audit foreignObject auto/zero/negative dimensions and ensure its non-rendering behavior agrees between geometry bounds and raster traversal;
+- compare direct and referenced SVG/symbol viewport sizing for zero, negative, percentages, and CSS math;
+- keep regression cases grouped in engine_viewport_test.go, use_test.go, and the existing image-focused test file.
+
+Status: **Planned**.
