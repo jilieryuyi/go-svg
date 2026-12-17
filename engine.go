@@ -4825,6 +4825,9 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 		return floatBounds{}, nil
 	}
 	if n.name == "use" {
+		if len(options) > 0 && options[0].includeStroke {
+			return floatBounds{}, fmt.Errorf("%w: use-instance stroke bounds require context-aware resolution", ErrUnsupportedTransform)
+		}
 		return nodeGeometryBoundsForUseInstance(n, ids, useStack, viewportWidth, viewportHeight, fontSize, rootFontSize, budget)
 	}
 	parentStyle := svgStyle{fontSize: fontSize}
