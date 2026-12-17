@@ -8684,3 +8684,14 @@ L965 added a compositor boundary but no layout-to-compositor bridge. L966 will a
 5. Keep positive-size foreignObject rendering disabled. This bridge does not implement XHTML painting or nested SVG content rendering.
 
 Exit gate: layout clip propagation and intermediate surface ownership are independently testable, bounded, and explicit. Evidence remains authored/unverified until Go tests, gofmt, compilation, vet, and browser comparison run. Next L967: connect these primitives to the foreignObject traversal only after paint operations and nested SVG surfaces have a complete implementation contract.
+
+
+## L966 progress — layout clip propagation and surface ownership (2026-12-17)
+
+Added `foreignLayoutBoxDeviceClip`, which resolves a layout box's accumulated effective overflow rectangle through a finite device transform and intersects it with an optional inherited device-space convex polygon. It retains transformed quadrilateral edges and delegates intersection to the bounded convex polygon clipper; zero-area and disjoint clips return an empty result. Added `allocateForeignLayoutSurface`, a small ownership boundary backed by the render-scoped temporary surface budget and returning the existing idempotent release callback.
+
+Grouped tests in `engine_viewport_test.go` cover transformed clip propagation with inherited intersection, disjoint/zero-area clips, invalid transforms, and intermediate-surface budget accounting/release. This is still plumbing only: no XHTML paint traversal or nested SVG rendering was enabled.
+
+Evidence: **Authored — unverified**. Go tests, gofmt, compilation, vet, fuzzing, and browser comparison have not run. Positive-size foreignObject rendering remains disabled.
+
+Next L967: inspect and specify the XHTML paint-operation model and nested SVG surface contract, then connect the layout/compositor helpers only to fully implemented operations. Preserve explicit surface ownership and fail closed for unsupported nested SVG elements.

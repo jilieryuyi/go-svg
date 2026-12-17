@@ -6698,3 +6698,8 @@ Added a compositor helper that applies the L964 antialiased device-space polygon
 ### L966 — planned layout-to-compositor clip propagation
 
 Add a bridge from foreignLayoutBox effective overflow clips to device-space convex polygons, intersecting inherited clips without collapsing transformed edges to axis-aligned bounds. Add a budget-owned intermediate RGBA surface allocation helper backed by the render-scoped pixel budget. Group regressions remain in engine_viewport_test.go. This is plumbing only; XHTML painting and positive-size foreignObject rendering remain unsupported.
+
+
+### L966 — layout clip propagation and surface ownership (authored, unverified)
+
+Added a layout-to-compositor helper that transforms a foreignLayoutBox effective overflow clip into a device-space quadrilateral and intersects it with an inherited convex polygon. Transformed edges are preserved; empty and disjoint clips short-circuit. Added a budget-owned intermediate RGBA allocation helper with an idempotent release callback. Grouped tests cover transformed/inherited clips, empty and invalid cases, and surface budget release. XHTML painting and nested SVG rendering remain unimplemented; positive-size foreignObject rendering remains unsupported.

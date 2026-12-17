@@ -12134,3 +12134,6 @@ L965 implementation update: added a bounded compositor boundary for an intermedi
 
 
 L966 plan: propagate foreignLayoutBox effective overflow clips through the supplied device transform and intersect them with inherited device-space polygons while preserving rotated/skewed boundaries. Add a budget-owned intermediate RGBA allocation helper with explicit release. Keep tests grouped in engine_viewport_test.go; do not enable positive-size foreignObject rendering.
+
+
+L966 implementation update: added device-space propagation of foreignLayoutBox effective overflow clips with inherited convex-polygon intersection, plus a shared-budget intermediate RGBA allocation helper with explicit release. Grouped tests remain in engine_viewport_test.go. This is layout/compositor plumbing only; no XHTML painting or nested SVG rendering is enabled. Positive-size foreignObject rendering remains gated. Next: specify XHTML paint operations and nested SVG surface composition before wiring a renderer path.
