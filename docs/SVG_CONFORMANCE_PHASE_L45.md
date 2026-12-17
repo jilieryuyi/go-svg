@@ -1222,3 +1222,21 @@ Next L789:
 2. Compare geometry bounds with raster extents while accounting for pixel coverage/antialiasing at clip edges.
 3. Add a CSS `overflow` declaration case to confirm stylesheet cascade and presentation-attribute precedence feed the same clipping behavior.
 4. Keep these tests in `engine_viewport_test.go`; make implementation changes only for a reproducible SVG semantics mismatch.
+
+
+## L789 — Rotated/scaled nested viewport clipping and CSS overflow cascade (2026-12-17)
+
+Added two focused regressions to the existing `engine_viewport_test.go`:
+
+- `TestNestedSVGViewportOverflowUnderRotationAndNonUniformScale` checks fractional viewport origins and dimensions under an ancestor rotation and a non-uniform scale. It derives the expected clipped geometry bounds by transforming the four corners of the nested viewport, then probes a point inside the viewport and a point in the child's otherwise-painted overflow region.
+- `TestNestedSVGViewportOverflowUsesCSSCascade` verifies that stylesheet `overflow` declarations override conflicting presentation attributes for both the clipping and non-clipping cases.
+
+The cases remain in the existing viewport test file. No production code change was made; this increment adds coverage around the existing viewport clip and computed-style paths.
+
+Status: regressions authored and committed to `main`; they have not been executed in this environment. No Go test, vet, or independent browser/reference-renderer comparison is claimed. No global SVG coverage percentage is claimed.
+
+Next L790:
+1. Add a geometry-bounds assertion for the CSS-cascaded overflow cases, so computed overflow is checked by both geometry and raster traversal.
+2. Exercise nested viewport clipping with `preserveAspectRatio` letterboxing and non-zero viewBox origins under the same ancestor transforms.
+3. Verify clip-edge pixel behavior with probes safely inside/outside the edge, keeping antialiasing expectations separate from exact geometric bounds.
+4. Keep these cases in `engine_viewport_test.go`; change production behavior only when a concrete discrepancy is established.
