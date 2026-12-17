@@ -1641,7 +1641,16 @@ func layoutForeignObjectWithMetrics(root *foreignLayoutNode, width, height float
 		if node.kind == foreignLayoutNestedSVG {
 			width, height, err := foreignNestedSVGFixedViewport(node.source)
 			if err != nil { return nil, err }
-			box := &foreignLayoutBox{tag:"svg", source:node.source, x:x, y:y, width:width, height:height, flowEndY:y+height}
+			// A replaced SVG viewport participates in the same bounded flow
+			// coordinate space as XHTML boxes. Reject an extent that would push
+			// subsequent content beyond the renderer's documented layout bound.
+			flowEndY := y + height
+			if !finiteMatrixValue(x) || !finiteMatrixValue(y) ||
+				x < 0 || y < 0 || !finiteMatrixValue(flowEndY) ||
+				flowEndY > maxForeignObjectLayoutExtent {
+				return nil, ErrDocumentTooComplex
+			}
+			box := &foreignLayoutBox{tag:"svg", source:node.source, x:x, y:y, width:width, height:height, flowEndY:flowEndY}
 			return box, nil
 		}
 		metrics,err:=foreignNodeMetrics(node,parent);if err!=nil{return nil,err}
