@@ -1097,7 +1097,7 @@ const (
 
 // foreignLayoutPaintItem preserves the order in which box backgrounds,
 // completed text lines, and block children enter the paint tree. It is a
-// planning representation only; it does not imply that any operation paints.
+// planning representation only; nested SVG operations are still fail-closed until delegated painting is transactional.
 type foreignLayoutPaintItem struct {
 	kind foreignLayoutPaintKind
 	box *foreignLayoutBox
