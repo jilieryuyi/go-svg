@@ -537,6 +537,20 @@ type foreignFontFaceAtSize interface {
 	KernAtSize(left, right rune, fontSize float64) float64
 }
 
+type foreignFontFaceMetricsAtSize interface {
+	MetricsAtSize(fontSize float64) (FontMetrics, error)
+}
+
+func validateForeignFontMetrics(metrics FontMetrics) error {
+	if !finiteMatrixValue(metrics.Ascent) || !finiteMatrixValue(metrics.Descent) ||
+		!finiteMatrixValue(metrics.LineGap) || metrics.Ascent <= 0 ||
+		metrics.Descent < 0 || metrics.LineGap < 0 ||
+		metrics.Ascent+metrics.Descent+metrics.LineGap > maxForeignObjectLayoutExtent {
+		return errors.New("invalid foreignObject vertical font metrics")
+	}
+	return nil
+}
+
 // foreignFontProvider resolves one requested family/style to a stable face.
 // The bool result distinguishes a missing family from a provider failure.
 type foreignFontProvider interface {
@@ -593,6 +607,31 @@ func (f foreignFontFaceAdapter) KernAtSize(left, right rune, fontSize float64) f
 	sized, ok := f.face.(FontFaceAtSize)
 	if !ok { return math.NaN() }
 	return sized.KernAtSize(left, right, fontSize)
+}
+
+func (f foreignFontFaceAdapter) MetricsAtSize(fontSize float64) (FontMetrics, error) {
+	if f.face == nil { return FontMetrics{}, errors.New("nil public font face") }
+	if !finiteMatrixValue(fontSize) || fontSize <= 0 || fontSize > maxForeignObjectLayoutExtent {
+		return FontMetrics{}, errors.New("invalid foreignObject CSS font size")
+	}
+	provider, ok := f.face.(FontFaceMetricsAtSize)
+	if !ok { return FontMetrics{}, fmt.Errorf("%w: font face does not provide explicit-size vertical metrics", ErrUnsupportedElement) }
+	metrics, err := provider.MetricsAtSize(fontSize)
+	if err != nil { return FontMetrics{}, err }
+	if err := validateForeignFontMetrics(metrics); err != nil { return FontMetrics{}, err }
+	return metrics, nil
+}
+
+func lookupForeignFontMetricsAtSize(face foreignFontFace, fontSize float64) (FontMetrics, error) {
+	if face == nil || !finiteMatrixValue(fontSize) || fontSize <= 0 || fontSize > maxForeignObjectLayoutExtent {
+		return FontMetrics{}, errors.New("invalid sized foreignObject font-metrics request")
+	}
+	provider, ok := face.(foreignFontFaceMetricsAtSize)
+	if !ok { return FontMetrics{}, fmt.Errorf("%w: font face has no explicit-size vertical metrics", ErrUnsupportedElement) }
+	metrics, err := provider.MetricsAtSize(fontSize)
+	if err != nil { return FontMetrics{}, err }
+	if err := validateForeignFontMetrics(metrics); err != nil { return FontMetrics{}, err }
+	return metrics, nil
 }
 
 type foreignFontProviderAdapter struct { provider FontProvider; budget *temporarySurfaceBudget }
