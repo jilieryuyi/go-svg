@@ -996,3 +996,6 @@ L1126 — explicit X-axis RGB expectations across all nine alignment keywords: s
 
 
 L1127 — two-dimensional raster-grid identity across meet/slice alignment: added `embeddedAlignmentGridPNG`, `classifyAlignmentGridCell`, and `TestDrawSVGImageAlignmentGridPreservesIndependentAxes` to `image_element_test.go`. The 3×3 raster has nine distinct RGB cells; all nine alignment keywords are exercised in both `meet` and `slice`, with separate horizontal and vertical viewport geometries. Multiple samples verify expected cell coordinates and orthogonal-axis invariance. Status: **Authored — unverified**.
+
+
+L1128 — planned two-dimensional raster-grid identity under transformed clipping: reuse the L1127 grid fixture in a nested SVG viewport under a translated/non-uniformly scaled ancestor clipPath. Check visible cell identities, excluded transparency, and sibling isolation while keeping antialiasing expectations renderer-independent. Keep coverage in `image_element_test.go`. Status: **Planned**.
