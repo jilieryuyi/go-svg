@@ -7990,3 +7990,10 @@ Status: **Authored — unverified**. The test exercises nested clip references d
 Added `TestNestedClipSubtreeAllocationFailureUnwindsAllReferences` to `clip_test.go`. The fixture nests an overflow-clipped SVG viewport inside an outer ClipPath; a descendant rectangle references a second ClipPath. A synthetic budget allows the outer target surface, outer mask, nested viewport surface, and inner target surface, then rejects the inner mask allocation. The test checks that the destination remains unchanged, both clip-reference markers are removed, the caller's pixel accounting and viewport context are restored, and the same tree succeeds after removing synthetic pressure.
 
 Status: **Authored — unverified**. The five-allocation sequence is derived from the current renderer path; execution is still required to confirm the exact failure point and retry pixels.
+
+
+## L1191 — all nested clip-subtree allocation failure stages (2026-12-18)
+
+Expanded `TestNestedClipSubtreeAllocationFailureUnwindsAllReferences` into table-driven subtests for five sequential one-pixel allocations: outer target layer, outer clip mask, nested SVG viewport surface, inner target layer, and inner clip mask. Each subtest leaves capacity for exactly the allocations before its named stage, expects `ErrTemporaryPixelLimit`, checks destination atomicity, exact restoration of caller pixel accounting, cleanup of both active ClipPath references, unchanged viewport context, and a successful retry of the same node tree.
+
+Status: **Authored — unverified**. The test encodes the renderer's expected allocation order; run focused Go tests to confirm the stage boundaries rather than treating the table labels as execution evidence.
