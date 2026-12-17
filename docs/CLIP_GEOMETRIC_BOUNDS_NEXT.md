@@ -75,10 +75,17 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 - This verifies that large coordinate magnitude alone is not treated as an unrepresentable span, while keeping the raster target bounded by the requested viewport. It is a focused regression, not a proof of every transform or allocation path.
 - Evidence status: test authored and committed; not executed locally in this workflow.
 
+
+
+## L1165 — normative clause and robustness-scope reconciliation
+
+- Reconciled the L1163–L1164 tests with SVG 1.1 Second Edition §14.3.2 (`clipPath` / `clipPathUnits`) and §7.7 (`viewBox`).
+- Separated normative coordinate semantics from implementation-specific float64 overflow handling, error sentinels, integer conversion, and temporary allocation limits.
+- Added explicit open boundaries: degenerate object bounds; transformed/stroked/reference geometry; nested resources; `preserveAspectRatio` variants; integer-coordinate conversion.
+- Updated the static clause ledger, feature inventory, and protocol inventory. Evidence remains authored/unverified; no local execution or independent renderer parity is claimed.
+
 ## Next sequence
 
-1. L1165: inspect the static SVG 1.1 clause ledger and protocol coverage inventory; map the accumulated clipping geometry regressions to exact normative clauses and identify untested/unsupported cases without inflating coverage claims.
-2. Run focused clip tests, `go test ./...`, and `go vet ./...`; compare supported behavior with an independent SVG renderer before marking acceptance complete.
-3. If verification exposes a reproducible mismatch, add a consolidated regression to `clip_test.go` and update the ledger with the result.
-
-GitHub Actions runner allocation remains temporarily non-blocking as requested. This waiver is not a passing CI result. No protocol-coverage percentage is claimed from these focused regressions alone.
+1. L1166: add consolidated `clip_test.go` coverage for degenerate/zero-area object bounding boxes and ensure the implementation follows its documented fail-closed behavior without producing non-finite clip transforms.
+2. L1167: cover transformed and stroked target bounds at extreme but representable magnitudes, including safe device-coordinate conversion and bounded raster surfaces.
+3. Execute focused clip tests and full Go verification when a suitable runner is available; compare normative visual cases against an independent SVG renderer. Keep infrastructure/CI issues non-blocking as requested, but do not record unexecuted tests as passing.
