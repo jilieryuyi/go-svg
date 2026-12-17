@@ -12808,9 +12808,9 @@ Next: verify byte/pixel reservations unwind after XML parse and embedded-documen
 
 ## L1080 — embedded SVG parse/render failure cleanup (2026-12-18)
 
-- Added one table-driven regression in the existing `image_element_test.go` for malformed child XML and a child-root `preserveAspectRatio` render-validation error.
+- Added one table-driven regression in the existing `image_element_test.go` for malformed child XML and a child render-node failure from an unsupported `clipPathUnits` value.
 - Both paths begin with an enclosing document's non-zero byte, pixel, and reference-stack reservations; the test requires all enclosing accounting to remain unchanged after failure.
-- This exercises render-stage pixel reservation release in addition to parse-stage source-byte/reference cleanup.
+- This exercises a render-node error after document setup and render-stage pixel reservation, in addition to parse-stage source-byte/reference cleanup.
 - Status: authored, not locally executed. Focused and full Go tests, gofmt, and vet remain pending.
 
 Next: extend failure injection to render-node errors after document setup, then verify nested-document success/failure accounting under aggregate limits.
