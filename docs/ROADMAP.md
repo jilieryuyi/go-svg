@@ -12675,3 +12675,13 @@ Next:
 1. Audit the corresponding embedded SVG decode and cleanup behavior for zero-area `feImage` primitive regions.
 2. Verify malformed and oversized embedded SVG data URIs fail before retaining pixel or byte reservations.
 3. Keep fragment-reference stack cleanup and mixed `use`/`feImage` depth checks grouped with the existing filter tests.
+
+
+## L1060 — empty-region embedded SVG feImage validation (2026-12-18)
+
+Added a positive-path empty-region regression to the existing `filter_test.go`. It complements the existing malformed/corrupt raster data test by confirming that a valid embedded SVG `feImage` is still decoded/validated when the filter region is empty and that all temporary pixel, embedded source-byte, and reference-depth accounting is restored afterward.
+
+Status: **Authored — unverified**. Next:
+1. Add the equivalent cleanup assertion for malformed embedded SVG input rejected during preflight.
+2. Inspect whether empty-region validation performs redundant full SVG rendering after the earlier structural validation, and retain strict decode behavior without unnecessary work.
+3. Continue auditing zero-area primitive regions separately from an empty overall filter region; they are not interchangeable.
