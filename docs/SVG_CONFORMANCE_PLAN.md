@@ -9107,3 +9107,12 @@ Add a grouped test in `engine_viewport_test.go` proving that XHTML descendants c
 ## L997 nested SVG namespace rendering boundary — 2026-12-18
 
 Add an integration regression in the existing viewport test file for a nested SVG delegated from `foreignObject`: foreign-namespaced group descendants and foreign-namespaced graphical elements must not paint, while a regular SVG sibling must paint. Keep the result authored/unverified until tests execute.
+
+
+## L1016 — SVG 2 CSS geometry properties on use instances (2026-12-18)
+
+Audit slice: verify that the `use` element's SVG 2 geometry properties `x`, `y`, `width`, and `height` are resolved through the author cascade and computed custom properties, and that the resulting instance placement/viewport matches equivalent SVG geometry attributes.
+
+A consolidated regression in `engine_viewport_test.go` compares stylesheet declarations, inline declarations overriding stylesheet rules, and same-element custom-property substitution against explicit `use` geometry attributes. The fixture also checks a painted interior pixel so equality cannot pass on two empty outputs.
+
+Status: **Authored — unverified**. This is a focused CSS-geometry integration slice, not complete SVG 2 geometry-property conformance. Run the focused test, full Go suite, and vet when the repository is available in a compatible environment; retain the current evidence status until those checks actually execute. Next audit the host-element applicability matrix and the interaction of `use` geometry with symbol/SVG instance viewports, including invalid-at-computed-value and percentage containing-block behavior.
