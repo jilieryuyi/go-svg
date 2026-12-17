@@ -9346,3 +9346,49 @@ func TestNestedSVGViewportCSSTransformCascadeOriginClipsBeforeAncestorFilter(t *
 		}
 	}
 }
+
+ 
+// L946: clip:rect() clips nested SVG content in viewBox user coordinates and
+// participates in CSS cascade rather than being treated as overflow.
+func TestSVG11ClipRectNestedSVGUserSpaceAndCSSCascade(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="24">
+		<style>.legacy-clip { clip: rect(2, 5, 12, -5); }</style>
+		<svg x="10" y="5" width="20" height="10" viewBox="-5 2 20 10"
+			preserveAspectRatio="none" overflow="visible" clip="rect(2, 15, 12, -5)"
+			class="legacy-clip">
+			<rect x="-5" y="2" width="20" height="10" fill="red"/>
+		</svg>
+	</svg>`)
+	img, err := Render(src, Options{Width: 48, Height: 24})
+	if err != nil { t.Fatalf("Render(SVG 1.1 clip rect): %v", err) }
+	for _, point := range [][2]int{{12, 8}, {18, 12}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.R < 200 || got.A < 240 { t.Errorf("clip interior %v = %#v, want opaque red", point, got) }
+	}
+	for _, point := range [][2]int{{8, 8}, {26, 8}, {18, 4}, {18, 18}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 { t.Errorf("clip exterior %v = %#v, want transparent", point, got) }
+	}
+}
+
+// L946: clip:rect() composes with overflow:hidden and the nested SVG element
+// transform; it must not leak content outside either clipping region.
+func TestSVG11ClipRectIntersectsOverflowAfterTransform(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="28">
+		<svg x="10" y="5" width="20" height="10" viewBox="0 0 20 10"
+			preserveAspectRatio="none" overflow="hidden" transform="translate(3 0)"
+			clip="rect(0, 12, 10, 2)">
+			<rect x="-5" y="0" width="30" height="10" fill="blue"/>
+		</svg>
+	</svg>`)
+	img, err := Render(src, Options{Width: 48, Height: 28})
+	if err != nil { t.Fatalf("Render(transformed SVG 1.1 clip rect): %v", err) }
+	for _, point := range [][2]int{{16, 8}, {24, 8}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.B < 200 || got.A < 240 { t.Errorf("transformed clip interior %v = %#v, want opaque blue", point, got) }
+	}
+	for _, point := range [][2]int{{12, 8}, {29, 8}, {20, 3}, {20, 17}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 { t.Errorf("transformed clip exterior %v = %#v, want transparent", point, got) }
+	}
+}
