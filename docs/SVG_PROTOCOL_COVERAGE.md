@@ -4685,3 +4685,6 @@ L713 stroke extent groundwork (2026-12-17): added a conservative local-space exp
 
 
 L713 stroke extent follow-up (2026-12-17): added a checked float-bounds expansion primitive for validated stroke padding. Tests cover regular expansion, zero/empty bounds, invalid padding, and numeric overflow. Expanded root SVG raster allocation remains unimplemented.
+
+
+L713 checked stroke-bound input matrix (2026-12-17): grouped tests now cover zero-area geometry expansion and fail-closed rejection of inverted bounds and non-finite endpoints, alongside ordinary/zero/empty expansion, invalid padding, and overflow. This validates the local bounds utility only; it does not claim SVG stroke paint extents or root overflow-visible raster expansion are implemented.
