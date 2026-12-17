@@ -6340,3 +6340,64 @@ func TestNestedUseObjectBoundingBoxClipUsesEachInstanceBounds(t *testing.T) {
 		}
 	}
 }
+
+
+// L1246: objectBoundingBox normalization must use the referenced geometry's
+// non-zero local origin before nested non-uniform instance transforms apply.
+func TestNestedUseObjectBoundingBoxClipMapsNonZeroLocalBounds(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="44" height="24"
+		viewBox="0 0 44 24" preserveAspectRatio="none">
+		<defs>
+			<clipPath id="offset-half" clipPathUnits="objectBoundingBox">
+				<rect width="0.5" height="1"/>
+			</clipPath>
+			<clipPath id="independent-half" clipPathUnits="objectBoundingBox">
+				<rect width="0.5" height="1"/>
+			</clipPath>
+			<rect id="offset-shape" x="4" y="3" width="8" height="6"
+				fill="red" clip-path="url(#offset-half)"/>
+			<g id="offset-inner">
+				<use href="#offset-shape" transform="translate(4 2) scale(2 1)"/>
+			</g>
+		</defs>
+		<use href="#offset-inner" transform="translate(2 1)"/>
+		<rect x="34" y="15" width="8" height="6" fill="green"
+			clip-path="url(#independent-half)"/>
+	</svg>`
+	img, err := Render([]byte(src), Options{Width: 44, Height: 24})
+	if err != nil {
+		t.Fatalf("Render() nested non-zero objectBoundingBox: %v", err)
+	}
+
+	cases := []struct {
+		name string
+		x, y int
+		want string
+	}{
+		{name: "normalized clip left edge", x: 15, y: 7, want: "red"},
+		{name: "normalized clip near right edge", x: 21, y: 11, want: "red"},
+		{name: "clip excludes right half", x: 23, y: 8, want: "transparent"},
+		{name: "clip excludes translated left exterior", x: 13, y: 8, want: "transparent"},
+		{name: "clip excludes top exterior", x: 18, y: 5, want: "transparent"},
+		{name: "clip excludes bottom exterior", x: 18, y: 13, want: "transparent"},
+		{name: "later sibling interior", x: 35, y: 17, want: "green"},
+		{name: "later sibling clipped half", x: 39, y: 17, want: "transparent"},
+	}
+	for _, tc := range cases {
+		got := color.NRGBAModel.Convert(img.At(tc.x, tc.y)).(color.NRGBA)
+		switch tc.want {
+		case "red":
+			if got.R < 180 || got.G > 80 || got.B > 80 || got.A < 240 {
+				t.Errorf("%s at (%d,%d) = %#v, want opaque red", tc.name, tc.x, tc.y, got)
+			}
+		case "green":
+			if got.G < 120 || got.R > 80 || got.B > 80 || got.A < 240 {
+				t.Errorf("%s at (%d,%d) = %#v, want opaque green", tc.name, tc.x, tc.y, got)
+			}
+		case "transparent":
+			if got.A != 0 {
+				t.Errorf("%s at (%d,%d) = %#v, want transparent", tc.name, tc.x, tc.y, got)
+			}
+		}
+	}
+}
