@@ -20194,16 +20194,28 @@ func TestSVGFilterZeroWidthFeImagePrimitiveSkipsRasterizationAfterValidation(t *
 	tests := []struct {
 		name string
 		markup string
+		width string
+		height string
 		wantErr bool
 	}{
 		{
-			name: "valid embedded SVG",
+			name: "valid embedded SVG", width: "0", height: "1",
 			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="1"><rect width="2" height="1" fill="green"/></svg>`,
 		},
 		{
 			name: "malformed embedded SVG is still rejected",
 			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="2"><rect></svg>`,
-			wantErr: true,
+			width: "0", height: "1", wantErr: true,
+		},
+		{
+			name: "zero-height primitive",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="1"><rect width="2" height="1" fill="green"/></svg>`,
+			width: "1", height: "0",
+		},
+		{
+			name: "zero-height malformed embedded SVG is still rejected",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="2"><rect></svg>`,
+			width: "1", height: "0", wantErr: true,
 		},
 	}
 	for _, tc := range tests {
@@ -20218,7 +20230,7 @@ func TestSVGFilterZeroWidthFeImagePrimitiveSkipsRasterizationAfterValidation(t *
 				children: []*svgNode{{
 					name: "feImage",
 					attrs: map[string]string{
-						"href": uri, "x": "0", "y": "0", "width": "0", "height": "1",
+						"href": uri, "x": "0", "y": "0", "width": tc.width, "height": tc.height,
 					},
 				}},
 			}
