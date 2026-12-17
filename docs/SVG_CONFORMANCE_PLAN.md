@@ -10034,3 +10034,10 @@ Added `TestDrawSVGImageAlignmentGridNestedEllipseClipIntersectionMatchesSingleCl
 The current clipping slice advances from the L1133 `userSpaceOnUse` outer / `objectBoundingBox` inner ellipse case to the reversed order. L1134 adds a regression in the existing `image_element_test.go`: an outer fractional `objectBoundingBox` ellipse and inner `userSpaceOnUse` ellipse are compared pixel-for-pixel with an equivalent single ellipse clip. The fixture also checks stable center-grid identity, transparent exterior pixels, and following-sibling isolation. Status: **Authored — unverified**; no local Go execution or independent renderer comparison is claimed.
 
 Next L1135 audits non-coincident nested ellipse centers and unequal radii under a transformed nested SVG viewport, using focused pixel assertions rather than assuming the intersection can be represented by one ellipse. Keep related cases grouped in `image_element_test.go`.
+
+
+## L1135 — non-coincident nested ellipse intersections
+
+Added `TestDrawSVGImageAlignmentGridNestedOffsetEllipseClipIntersection` to the existing `image_element_test.go`. The fixture intersects an outer fractional `objectBoundingBox` ellipse with an offset inner `userSpaceOnUse` ellipse whose radii differ, under translation and non-uniform scaling. Focused pixel checks cover overlap on the left, center, and right, excluded regions, and following-sibling isolation. Status: **Authored — unverified**; no local Go execution or independent renderer comparison is claimed.
+
+Next L1136 covers interaction between the same non-coincident ellipse clips and nested SVG viewport overflow clipping with a non-zero viewport origin and non-default viewBox. Keep all image/clip regressions grouped in `image_element_test.go`.
