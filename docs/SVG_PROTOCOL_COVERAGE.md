@@ -6267,3 +6267,12 @@ Added `TestUseUserSpaceOnUseClipChildTransformWithNonZeroViewBoxOrigin` to `use_
 Status: **Authored — unverified**. No Go execution, gofmt, compilation, vet, or browser/WPT comparison is claimed. The visible-pixel bound and exact coordinate mapping must be confirmed when the test can be run.
 
 Next L879: cover composition of a child-local clipPath with the clipPath applied to the `<use>` host, including non-zero viewBox origin where practical. Keep tests in `use_test.go` and compare composed output with a carefully constructed reference.
+
+
+### L879 — Child-local and <use>-host clip composition (2026-12-17)
+
+Added `TestUseChildLocalAndHostClipPathsComposeByIntersection` to `use_test.go`. A referenced target has a child-local clipPath and the `<use>` host has a separate clipPath. The combined raster is compared against a reference rectangle representing the geometric intersection; probes cover the intersection, each clip's exclusive area, and the exterior.
+
+Status: **Authored — unverified**. No Go execution, gofmt, compilation, vet, or browser/WPT comparison is claimed. The fixture's actual renderer semantics and pixel assertions still require execution and independent browser confirmation.
+
+Next L880: test clip state isolation across multiple sibling `<use>` instances referencing the same target with different host clipPaths. Verify that each instance receives only its own clipping state and compare with independently rendered references.
