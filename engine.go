@@ -6855,7 +6855,7 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 			return floatBounds{}, sizeErr
 		}
 		w, h = svgImageConstrainConcreteSize(n, svgGeometryProperty(n, "width"), svgGeometryProperty(n, "height"),
-			w, h, viewportWidth, viewportHeight, shapeStyle.fontSize, rootFontSize)
+			w, h, viewportWidth, viewportHeight, shapeStyle.fontSize, rootFontSize, hasIntrinsicRatio)
 		var bounds floatBounds
 		if w > 0 && h > 0 {
 			bounds.addPoint(x, y)
@@ -8439,7 +8439,7 @@ func svgConstrainGeometrySize(n *svgNode, axis string, used, viewportSize, fontS
 // constraint table when both image dimensions are auto. The table transfers
 // constraints through the intrinsic aspect ratio; one explicitly specified
 // dimension keeps the independent-axis behavior defined by CSS 2.1.
-func svgImageConstrainConcreteSize(n *svgNode, rawWidth, rawHeight string, width, height, viewportWidth, viewportHeight, fontSize, rootFontSize float64) (float64, float64) {
+func svgImageConstrainConcreteSize(n *svgNode, rawWidth, rawHeight string, width, height, viewportWidth, viewportHeight, fontSize, rootFontSize float64, hasIntrinsicRatio bool) (float64, float64) {
 	widthAuto := svgImageDimensionIsAuto(rawWidth) || svgDimensionIsNegative(rawWidth, viewportWidth, fontSize, rootFontSize)
 	heightAuto := svgImageDimensionIsAuto(rawHeight) || svgDimensionIsNegative(rawHeight, viewportHeight, fontSize, rootFontSize)
 	if !widthAuto || !heightAuto || width <= 0 || height <= 0 || !finiteMatrixValue(width) || !finiteMatrixValue(height) {
@@ -8448,6 +8448,16 @@ func svgImageConstrainConcreteSize(n *svgNode, rawWidth, rawHeight string, width
 	}
 	minW, maxW, _, _ := svgGeometrySizeConstraintValues(n, "width", viewportWidth, fontSize, rootFontSize)
 	minH, maxH, _, _ := svgGeometrySizeConstraintValues(n, "height", viewportHeight, fontSize, rootFontSize)
+	if !hasIntrinsicRatio {
+		// Without an intrinsic ratio, the two axes are constrained independently.
+		// The ratio of a fallback/default object size is not an intrinsic ratio
+		// and must not transfer a min/max constraint to the other axis.
+		if width > maxW { width = maxW }
+		if width < minW { width = minW }
+		if height > maxH { height = maxH }
+		if height < minH { height = minH }
+		return width, height
+	}
 	ratio := width / height
 	tooWide, tooNarrow := width > maxW, width < minW
 	tooTall, tooShort := height > maxH, height < minH
