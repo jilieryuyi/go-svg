@@ -984,3 +984,6 @@ L1122 — colored embedded raster bands expose viewBox alignment offsets: added 
 
 
 L1123 — stable solid raster bands for alignment identity: added `embeddedVerticalBandsPNG` and `TestDrawSVGImageVerticalBandsIdentifyMeetSliceAlignment` to `image_element_test.go`. The fixture uses three broad vertical RGB bands. `meet` uses a wide viewport and a center sample that remains inside the image for all x alignments; `slice` uses a portrait viewport to force horizontal source cropping and samples three interior columns. The test requires opaque samples and distinct sampled color sequences for min/mid/max. Status: **Authored — unverified**.
+
+
+L1124 — RGB-classified bands and isolated vertical alignment: added `classifyAlignmentBand`, `embeddedHorizontalBandsPNG`, and `TestDrawSVGImageHorizontalBandsIdentifyVerticalAlignment` to `image_element_test.go`. The classifier uses tolerant RGB thresholds for red/green/blue and rejects transparent or ambiguous samples. The new `xMidYMin`, `xMidYMid`, and `xMidYMax` matrix separates vertical alignment from x alignment for both `meet` and `slice`; samples are restricted to the shared visible interior. Status: **Authored — unverified**.
