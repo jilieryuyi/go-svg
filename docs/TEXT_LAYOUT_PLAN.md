@@ -415,3 +415,13 @@ The existing renderer already resolves nested SVG percentage geometry through `n
 ### Next increment L1001
 
 Complete nested SVG viewport invalid-dimension behavior: negative width/height computing to auto, invalid/variable dimension fallback, zero viewBox extents, and malformed viewBox rejection. Add edge assertions for clipping on all four viewport boundaries and ensure malformed geometry fails transactionally without affecting later siblings. Keep the cases grouped in `engine_viewport_test.go`; then proceed to physical-unit viewport lengths.
+
+## L1001 progress — negative nested SVG viewport dimensions (2026-12-18)
+
+Added `TestForeignObjectNestedSVGNegativeViewportDimensionsUseAutoSize` to the existing `engine_viewport_test.go`. The public-Render fixture supplies negative width and height on a nested SVG inside a fixed XHTML containing block. Per the existing SVG sizing path, negative viewport dimensions compute to auto and auto resolves to the containing viewport. Pixel assertions check all four included corners and all four outside edges, including overflow content that must remain clipped.
+
+Existing lower-level and public coverage already exercises zero viewBox extents, malformed viewBox parsing, percentage sizing, and transformed viewport clipping. This increment therefore adds the missing negative-dimension integration case rather than duplicating those checks. Evidence is **Authored — unverified**; no gofmt, compile, focused/full tests, vet, race checks, or independent renderer comparison were run.
+
+### Next increment L1002
+
+Add public foreignObject integration coverage for physical-unit nested viewport width/height and x/y (inches, millimetres, centimetres, and points), comparing equivalent absolute lengths and percentage dimensions where useful. Verify fractional device-pixel boundaries and all four viewport edges; then audit invalid numeric dimension tokens and malformed computed values against the established initial-value behavior. Keep tests grouped in `engine_viewport_test.go` unless an existing module-specific file is clearly more appropriate.
