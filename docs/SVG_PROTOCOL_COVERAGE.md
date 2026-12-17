@@ -6069,3 +6069,10 @@ Status: **Implemented — unverified**. The assertion is authored but not execut
 Added `TestNestedSVGViewportMappingMatchesRootViewportRaster` to the grouped viewport test file. It renders the same negative/fractional ViewBox content through a root SVG and a nested SVG viewport of identical dimensions, then compares every pixel in the nested viewport crop. Cases cover non-uniform `none`, representative `meet` alignments, and representative `slice` alignments.
 
 Status: **Implemented — unverified**. This is a cross-path consistency regression, not an external browser conformance result.
+
+
+### L845 — nested SVG default overflow and visible override (2026-12-17)
+
+Added `TestNestedSVGViewportDefaultOverflowClipAndVisibleOverride` to `engine_viewport_test.go`. The fixture paints beyond the nested viewport's left edge and checks that omitted overflow and explicit `hidden` clip the outside pixel, while explicit `visible` exposes it. All three cases must still paint inside the viewport.
+
+Status: **Implemented — unverified**. Confirm behavior against SVG browser references and execute the focused Go test before claiming conformance.
