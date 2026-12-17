@@ -10015,3 +10015,8 @@ L714 continuation: implemented CSS-cascade-aware `<use>` geometry resolution for
 
 
 L714 continuation: added coverage for a transformed referenced `<svg>` composed with `<use>` x/y positioning. Next audit CSS stylesheet geometry on `<use>`, transform-origin/transform-box interactions where supported, and referenced SVG overflow clipping under `meet`/`slice`/`none`. Go tests and CI remain unverified.
+
+L714 continuation (2026-12-17): extended the existing `engine_viewport_test.go` regression group with stylesheet-cascaded `<use>` x/y/width/height geometry and CSS custom-property resolution, plus explicit `var()` fallback coverage for all four geometry properties. The stylesheet case also exercises a custom property declared by the matching author rule. Tests remain source-level only in this environment; focused/full Go tests, `go vet ./...`, and independent renderer comparison are still pending.
+
+Next implementation slice: continue the referenced-SVG instance conformance matrix in the same `engine_viewport_test.go` file. First cover CSS transform composition on the referencing `<use>` and referenced `<svg>`, including non-translation affine transforms; then verify `transform-origin`/`transform-box` behavior only where the renderer implements those properties. Add referenced viewport overflow clipping cases for `meet`, `slice`, and `none`, distinguishing viewport clipping from visible overflow. Do not add a new test file for this module. Keep unsupported painted effects out of geometry-only bounds. Phase L714 remains in progress; no conformance percentage or runtime pass is claimed.
+
