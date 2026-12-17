@@ -7788,14 +7788,29 @@ func TestDrawSVGImageVerticalBandsIdentifyMeetSliceAlignment(t *testing.T) {
 	for _, mode := range []string{"meet", "slice"} {
 		t.Run(mode, func(t *testing.T) {
 			viewportWidth, viewportHeight := 6, 4
-			sampleX := []int{4}
+			sampleX := []int{3}
+			expected := map[string][]int{
+				"XMin": {2}, // blue
+				"XMid": {1}, // green
+				"XMax": {0}, // red
+			}
 			if mode == "slice" {
 				// A portrait viewport forces horizontal source cropping in slice mode.
 				viewportWidth, viewportHeight = 4, 6
 				sampleX = []int{2, 3, 4}
+				expected = map[string][]int{
+					"XMin": {0, 1, 1}, // red, green, green
+					"XMid": {1, 1, 2}, // green, green, blue
+					"XMax": {1, 2, 2}, // green, blue, blue
+				}
 			}
-			samples := make(map[string][]color.NRGBA)
-			for _, align := range []string{"xMinYMin", "xMidYMid", "xMaxYMax"} {
+			samples := make(map[string][]int)
+			alignments := []string{
+				"xMinYMin", "xMinYMid", "xMinYMax",
+				"xMidYMin", "xMidYMid", "xMidYMax",
+				"xMaxYMin", "xMaxYMid", "xMaxYMax",
+			}
+			for _, align := range alignments {
 				t.Run(align, func(t *testing.T) {
 					svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="8" viewBox="0 0 10 8">
 						<svg x="1" y="1" width="` + fmt.Sprintf("%d", viewportWidth) + `" height="` + fmt.Sprintf("%d", viewportHeight) + `"
@@ -7808,34 +7823,25 @@ func TestDrawSVGImageVerticalBandsIdentifyMeetSliceAlignment(t *testing.T) {
 					if err != nil {
 						t.Fatalf("Render(vertical bands %s %s): %v", align, mode, err)
 					}
-					row := make([]color.NRGBA, 0, len(sampleX))
+					row := make([]int, 0, len(sampleX))
 					for _, x := range sampleX {
 						got := color.NRGBAModel.Convert(img.At(x, 4)).(color.NRGBA)
-						if got.A < 240 {
-							t.Errorf("sample at (%d,4) = %#v, want opaque raster band", x, got)
+						band := classifyAlignmentBand(got)
+						if band < 0 {
+							t.Errorf("sample at (%d,4) = %#v classified as %d; want solid RGB band", x, got, band)
 						}
-						row = append(row, got)
+						row = append(row, band)
 					}
 					samples[align] = row
+					xComponent := align[:4]
+					if want := expected[xComponent]; !equalBandSequence(row, want) {
+						t.Errorf("%s %s band sequence = %v, want %v", mode, align, row, want)
+					}
 				})
-			}
-			equal := func(a, b []color.NRGBA) bool {
-				if len(a) != len(b) { return false }
-				for i := range a {
-					if a[i] != b[i] { return false }
-				}
-				return true
-			}
-			if equal(samples["xMinYMin"], samples["xMidYMid"]) ||
-				equal(samples["xMidYMid"], samples["xMaxYMax"]) ||
-				equal(samples["xMinYMin"], samples["xMaxYMax"]) {
-				t.Errorf("%s vertical-band samples do not distinguish all alignments: min=%#v mid=%#v max=%#v",
-					mode, samples["xMinYMin"], samples["xMidYMid"], samples["xMaxYMax"])
 			}
 		})
 	}
 }
-
 
 func classifyAlignmentBand(c color.NRGBA) int {
 	if c.A < 240 {
