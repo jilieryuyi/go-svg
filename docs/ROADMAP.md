@@ -11735,3 +11735,12 @@ Added `TestNestedUseViewportNoneNonUniformScaleAndBoundaryClips` to the existing
 Status: **Authored — unverified**. No local Go execution, gofmt, compilation, vet, browser/WPT, or independent-renderer conformance is claimed. The explicit expansion uses the same renderer and is only a regression oracle.
 
 Next L901: cover `preserveAspectRatio` alignment variants (`xMinYMin`, `xMidYMid`, `xMaxYMax`) with a non-zero-origin viewBox; add probes at alignment/letterbox edges and nested clip intersections; isolate `<use>` x/y versus referenced SVG viewport x/y composition. Keep cases in `use_test.go`.
+
+
+### SVG protocol increment — L901 nested viewport alignment offsets
+
+Added `TestNestedUseViewportPreserveAspectRatioAlignmentOffsets` to `use_test.go`. Three nested SVG viewport references use a shared non-zero-origin viewBox and exercise `xMinYMin meet`, `xMidYMid meet`, and `xMaxYMax meet`. The test compares full rasters with explicit nested SVG references, checks each branch for visible output, and probes the expected letterbox margins.
+
+Status: **Authored — unverified**. No local Go execution, gofmt, compilation, vet, browser/WPT, or independent-renderer conformance is claimed. The explicit reference is rendered by the same implementation.
+
+Next L902: isolate `<use>` x/y translation from referenced nested SVG x/y placement using non-zero offsets on both; test partially clipped viewports and pixel boundaries where nested viewport and host clips intersect. Keep cases consolidated in `use_test.go`.
