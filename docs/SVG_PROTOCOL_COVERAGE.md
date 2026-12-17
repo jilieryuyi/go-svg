@@ -4795,3 +4795,6 @@ L715 — nested and multi-stylesheet layer ordering (2026-12-17): regression cas
 
 
 L715 — anonymous cascade layers (2026-12-17): added regressions for distinct anonymous layer identity, normal and important ordering, nested anonymous siblings, and unlayered inline `revert-layer` revealing anonymous-layer winners. Coverage is grouped in `engine_viewport_test.go`; status implemented — unverified.
+
+
+L715 — nested `revert-layer` scope (2026-12-17): paired normal/important cases verify that rollback excludes only the winning nested sublayer and allows the sibling sublayer to participate in the cascade. Added to the existing viewport regression table; status implemented — unverified.
