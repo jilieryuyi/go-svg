@@ -3,6 +3,7 @@ package svg2image
 import (
 	"bytes"
 	"encoding/base64"
+	"errors"
 	"encoding/binary"
 	"fmt"
 	"hash/crc32"
@@ -11,6 +12,7 @@ import (
 	"image/gif"
 	"image/jpeg"
 	"image/png"
+	"io"
 	"math"
 	"net/url"
 	"strings"
@@ -5591,8 +5593,8 @@ func TestEmbeddedJPEGAndGIFDecodeFailuresReleasePixelReservation(t *testing.T) {
 // and percent-escape syntax must be validated independently.
 func TestEmbeddedRasterDataURIPayloadSizeAndBase64PaddingBoundaries(t *testing.T) {
 	const limit = int(maxEmbeddedSVGResourceBytes)
-	if limit <= 0 || limit%3 != 0 {
-		t.Fatalf("test requires a positive resource limit divisible by 3, got %d", limit)
+	if limit <= 0 {
+		t.Fatalf("test requires a positive resource limit, got %d", limit)
 	}
 	validPNG := embeddedPNG(t)
 	pngPayload := strings.TrimPrefix(validPNG, "data:image/png;base64,")
@@ -5631,6 +5633,14 @@ func TestEmbeddedRasterDataURIPayloadSizeAndBase64PaddingBoundaries(t *testing.T
 		})
 	}
 
+	// Oversized Base64 input is rejected by the encoded-length preflight
+	// before the streaming decoder or image parser needs to consume it.
+	tooLongBase64 := strings.Repeat("A", base64.StdEncoding.EncodedLen(limit)+5)
+	_, _, preflightErr := decodeEmbeddedSVGImage("data:image/png;base64,"+tooLongBase64, &temporarySurfaceBudget{}, 1, 1)
+	if !errors.Is(preflightErr, ErrInputTooLarge) {
+		t.Fatalf("oversized Base64 preflight error = %v, want ErrInputTooLarge", preflightErr)
+	}
+
 	// Strict Base64 accepts canonical padding and rejects excess padding,
 	// impossible remainder lengths, and non-alphabet suffixes.
 	for _, tc := range []struct {
@@ -5640,7 +5650,7 @@ func TestEmbeddedRasterDataURIPayloadSizeAndBase64PaddingBoundaries(t *testing.T
 		{name: "canonical one-byte padding", suffix: "YQ=="},
 		{name: "canonical two-byte padding", suffix: "YWI="},
 		{name: "excess padding", suffix: "YQ===", wantInvalid: true},
-		{name: "impossible remainder", suffix: "Y"},
+		{name: "impossible remainder", suffix: "Y", wantInvalid: true},
 		{name: "non-alphabet suffix", suffix: "YQ==$", wantInvalid: true},
 	} {
 		t.Run("base64/"+tc.name, func(t *testing.T) {
