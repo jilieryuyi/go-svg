@@ -7052,3 +7052,15 @@ Next L1009:
 1. Inspect and test the implemented @layer parser/order semantics before adding layer precedence expectations.
 2. Add max-width/max-height percentage tests alongside min constraints, including max-below-min normalization.
 3. Cover stylesheet source order and selector specificity for use-instantiated viewport roots.
+
+
+### L1009 — cascade-layer ordering for use viewport constraints (2026-12-18)
+
+Inspected collectCSSRules and stylesheetPropertyExcludingLayers: the renderer parses named @layer blocks and layer-order registration, with normal declaration order and reversed important layer rank. Added TestUseInstanceViewportCascadeLayerOrdering to exercise both directions using pixel comparisons against explicit viewports: later named layer wins normal declarations, while earlier named layer wins important declarations.
+
+Status: **Authored — unverified**. These focused tests are committed but have not been executed locally.
+
+Next L1010:
+1. Cover selector specificity and source-order tie breaking for stylesheet min/max declarations on referenced SVG roots.
+2. Add max-width/max-height percentage and max-below-min tests on use instances.
+3. Inspect any failing behavior before changing the cascade implementation.
