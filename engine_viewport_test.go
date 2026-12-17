@@ -3436,7 +3436,7 @@ func TestForeignObjectGeometryBoundsApplyCSSMinMaxWithoutHTMLLayout(t *testing.T
 }
 
 // L713: preserveAspectRatio token grammar is shared by root and nested SVG viewports.
-// defer is an optional image hint; none accepts but ignores meetOrSlice.
+// SVG 2 excludes the legacy defer prefix; none accepts but ignores meetOrSlice.
 func TestPreserveAspectRatioGrammarMatrix(t *testing.T) {
 	alignments := []string{
 		"xMinYMin", "xMidYMin", "xMaxYMin",
@@ -3476,5 +3476,20 @@ func TestPreserveAspectRatioGrammarMatrix(t *testing.T) {
 				t.Errorf("parsePreserveAspectRatio(%q) = (%q,%q), want an error", value, align, mode)
 			}
 		})
+	}
+}
+
+ 
+// SVG 2 defines the image positioning rectangle as its bounding box even
+// when overflow:visible lets a sliced image-rendering rectangle paint beyond it.
+func TestImageGeometryBoundsRemainPositioningRectangleForVisibleSlice(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="4"><image x="1" y="0" width="4" height="4" preserveAspectRatio="xMinYMid slice" overflow="visible"/></svg>`
+	root, err := parseSVG(strings.NewReader(markup))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	imageNode := root.children[0].children[0]
+	bounds, err := nodeGeometryBoundsWithViewport(imageNode, nil, make(map[string]bool), 10, 4, 16, 16)
+	if err != nil { t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err) }
+	if !bounds.valid || bounds.minX != 1 || bounds.minY != 0 || bounds.maxX != 5 || bounds.maxY != 4 {
+		t.Fatalf("image geometry bounds = %#v, want positioning rectangle [1,0]-[5,4]", bounds)
 	}
 }
