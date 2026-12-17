@@ -10575,3 +10575,29 @@ Status: implementation and tests committed; execution remains unverified because
 5. Keep cases grouped in `engine_viewport_test.go` and `use_test.go`; run focused tests, `go test ./...`, and `go vet ./...` when local execution is available.
 
 L43 remains open.
+
+
+## SVG protocol coverage — L789 (2026-12-17)
+
+Added `TestNestedSVGViewportCustomPropertyPercentagesOverridesAndFallbacks` to the existing `engine_viewport_test.go`.
+
+The regression compares variable-driven nested SVG viewports with explicit-value references and covers:
+- Percentage-valued custom properties inherited from the root and resolved against the containing viewport.
+- Local custom-property overrides on a nested SVG viewport.
+- Nested `var()` fallback expressions.
+- A cyclic custom-property chain recovered through a valid fallback.
+- Percentage-based nested viewport x/width/height geometry and raster parity.
+
+No production change was required in this slice: the existing custom-property substitution and nested viewport percentage resolution paths are exercised together.
+
+Status: regression authored / unverified. No Go test execution or independent browser comparison has been performed; no global SVG coverage percentage is claimed.
+
+## Next implementation plan — L790
+
+1. Add geometry-bounds versus raster parity coverage for variable-driven nested SVG viewports, including percentage x/y and non-zero viewBox origins.
+2. Exercise the same variable-driven viewport geometry through nested `<use>` instances and verify sibling viewport state restoration.
+3. Add transformed clip-boundary samples for inherited/local custom-property overflow values.
+4. Verify computed-value invalidation for syntactically valid but property-invalid substituted dimension tokens, distinct from unresolved/cyclic var() failures.
+5. Keep related regressions in `engine_viewport_test.go` and `use_test.go`; run focused tests, `go test ./...`, and `go vet ./...` when local Go execution is available.
+
+L43 remains open.
