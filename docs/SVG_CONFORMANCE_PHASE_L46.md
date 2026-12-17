@@ -162,3 +162,14 @@ Status: **Authored — unverified**. Pixel expectations are derived from the fix
 ### L1250 next slice
 
 Add a focused contrast case for inherited `visibility:hidden` overridden by a descendant's `visibility:visible`, ensuring the visible descendant paints while the hidden ancestor's geometry continues to contribute to the compound object bounding box. Keep `opacity` inheritance separate because group opacity is composited rather than overridden by a child.
+
+
+## L1250 implementation record (2026-12-18)
+
+Added `TestNestedUseObjectBoundingBoxClipVisibilityOverrideKeepsAncestorBounds` to `clip_test.go`. The compound referenced subtree has an ordinary painted descendant, a `visibility="hidden"` group containing both hidden geometry and a child that explicitly restores `visibility="visible"`, plus a later painted descendant. The restored child is asserted visible where it intersects the normalized first half, while geometry beneath the hidden group still contributes to the overall object bounding box and determines the clip midpoint. A second scaled instance and a later independent clipped sibling cover instance mapping and state isolation.
+
+Status: **Authored — unverified**. Pixel samples were adjusted to lie clearly on either side of the derived clip boundary; local Go execution, gofmt, vet, race, and independent renderer comparison have not been performed.
+
+### L1251 next slice
+
+Separate inherited visibility behavior from opacity compositing: cover a compound referenced subtree with a zero-opacity group and an overlapping/later painted descendant, verifying that group opacity suppresses the group's composited paint without changing the geometric object bounding box used by objectBoundingBox clipping.
