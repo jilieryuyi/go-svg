@@ -11081,3 +11081,37 @@ func TestForeignObjectUseReferenceRendersXHTMLAtUsePosition(t *testing.T) {
 		t.Fatalf("referenced foreignObject unexpectedly painted at definition origin: %#v",origin)
 	}
 }
+
+
+// L986: nested SVG source nodes remain intact in the XHTML layout plan, but
+// layout must reject them until viewport mapping and delegated SVG painting
+// can be committed atomically with surrounding XHTML content.
+func TestForeignObjectNestedSVGLayoutRemainsFailClosed(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg">
+		<foreignObject width="40" height="30">
+			<div xmlns="http://www.w3.org/1999/xhtml">
+				before
+				<svg width="8" height="6" viewBox="0 0 8 6">
+					<rect width="8" height="6" fill="red"/>
+				</svg>
+				after
+			</div>
+		</foreignObject>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(src))
+	if err != nil { t.Fatalf("parseSVG: %v",err) }
+	tree, err := buildForeignLayoutTree(root.children[0])
+	if err != nil { t.Fatalf("buildForeignLayoutTree: %v",err) }
+	div := tree.children[0]
+	if len(div.children) != 3 || div.children[1].kind != foreignLayoutNestedSVG {
+		t.Fatalf("mixed XHTML/SVG children = %#v, want text/nested-SVG/text",div.children)
+	}
+	nested := div.children[1]
+	if nested.source == nil || nested.source.name != "svg" ||
+		len(nested.source.children) != 1 || nested.source.children[0].name != "rect" {
+		t.Fatalf("nested SVG source subtree = %#v, want original svg/rect nodes",nested.source)
+	}
+	if _, err := layoutForeignObject(tree,40,30); !errors.Is(err,ErrUnsupportedElement) {
+		t.Fatalf("layoutForeignObject(nested SVG) error = %v, want ErrUnsupportedElement until delegated paint is implemented",err)
+	}
+}
