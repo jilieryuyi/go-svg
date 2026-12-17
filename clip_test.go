@@ -1780,3 +1780,43 @@ func TestNestedClipReferenceCycleDoesNotLeakIntoSiblingReuse(t *testing.T) {
 		t.Fatalf("temporary pixels retained after sibling reuse: %d", budget.usedPixels)
 	}
 }
+
+
+// L1174: negative extreme origins and mixed-sign transforms remain bounded
+// by the ordinary viewport while both target and clipPath transforms apply.
+func TestClipNegativeExtremeViewBoxWithMixedSignTransforms(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="-1e150 -1e150 2e140 1e140">
+		<defs>
+			<clipPath id="shifted-half" transform="translate(-1e139 0)">
+				<rect x="-1e150" y="-1e150" width="1e140" height="1e140"/>
+			</clipPath>
+		</defs>
+		<rect x="-1e150" y="-1e150" width="2e140" height="1e140"
+			transform="translate(2e139 1e139)" fill="red" clip-path="url(#shifted-half)"/>
+		<rect x="-1e150" y="-9.9995e149" width="2e140" height="5e139" fill="green"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(src))
+	if err != nil {
+		t.Fatalf("parse negative extreme-coordinate SVG: %v", err)
+	}
+	dst := image.NewRGBA(image.Rect(0, 0, 8, 4))
+	budget := &temporarySurfaceBudget{}
+	if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
+		t.Fatalf("render negative extreme-coordinate clip fixture: %v", err)
+	}
+	inside := color.NRGBAModel.Convert(dst.At(2, 0)).(color.NRGBA)
+	outside := color.NRGBAModel.Convert(dst.At(6, 0)).(color.NRGBA)
+	sibling := color.NRGBAModel.Convert(dst.At(6, 3)).(color.NRGBA)
+	if inside.R < 200 || inside.A < 200 {
+		t.Fatalf("mixed-sign transformed clip interior should be red: %#v", inside)
+	}
+	if outside.A != 0 {
+		t.Fatalf("outside mixed-sign transformed clip should remain transparent: %#v", outside)
+	}
+	if sibling.G < 100 || sibling.A < 200 {
+		t.Fatalf("negative-origin unclipped sibling should remain visible: %#v", sibling)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels retained after negative-origin render: %d", budget.usedPixels)
+	}
+}
