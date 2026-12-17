@@ -8651,16 +8651,12 @@ func nestedSVGLength(raw string, fallback, reference float64) float64 {
 // a valid non-negative value. SVG 2 ignores negative or malformed overrides,
 // allowing the referenced svg/symbol dimension to remain the used value.
 func svgUseGeometryAttribute(n *svgNode, key string) string {
-	if n == nil { return "" }
-	value, ok := styleProperty(n, key)
-	if !ok {
+	if n == nil || (key != "x" && key != "y" && key != "width" && key != "height") {
 		return ""
 	}
-	resolved, err := resolveCSSVariables(n, value)
-	if err != nil {
-		return ""
-	}
-	return strings.TrimSpace(resolved)
+	// Keep <use> on the same SVG 2 geometry-property applicability and
+	// computed-value path as other geometry-bearing SVG elements.
+	return svgGeometryProperty(n, key)
 }
 
 func validUseViewportDimensionOverride(raw string, viewportReference, fontSize, rootFontSize float64) bool {
