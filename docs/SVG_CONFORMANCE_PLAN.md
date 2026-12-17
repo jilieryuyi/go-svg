@@ -8336,3 +8336,11 @@ Added consolidated tests in `paint_test.go`: `TestCSSNthChildFilteredPositionsAn
 Status: **Authored — unverified**. Source and regression tests are committed, but no local Go test, gofmt, compilation, vet, or independent renderer comparison is claimed.
 
 Next L920: audit `:not()`, `:is()`, and `:where()` selector-list matching, invalid-branch recovery, and specificity. Add cascade tests proving zero specificity for `:where()` and maximum-argument specificity for `:is()`/`:not()`. Keep dynamic/state pseudo-classes separately classified from the static SVG/CSS baseline.
+
+## L920 — Functional selector-list matching and specificity (2026-12-17)
+
+Reviewed the functional selector support for `:not()`, `:is()`, and `:where()`. Matching evaluates argument selectors against the candidate node. Specificity logic applies maximum valid argument specificity to `:is()`, strict/unforgiving argument-list validation plus maximum specificity to `:not()`, and zero specificity to `:where()` while requiring a valid argument list. Added five cases to the existing `TestSVGStylesheetSelectorMatching` cascade matrix: `:where()` zero specificity, `:is()` and `:not()` maximum argument specificity, forgiving invalid-branch handling for `:is()`, and invalid-list rejection for `:not()`.
+
+Status: **Authored — unverified**. No local Go tests, gofmt, compilation, vet, or independent renderer comparison is claimed.
+
+Next L921: test nested functional pseudo-classes and robust selector-list splitting (commas in quoted strings, attribute selectors, and nested functions); cover escaped identifiers and namespace-qualified selectors in functional lists; inspect specificity accumulation and malformed nested recovery. Classify Selectors Level 4 extensions separately from the SVG 1.1 baseline.
