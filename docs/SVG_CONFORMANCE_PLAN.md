@@ -9963,3 +9963,10 @@ Added `TestDrawSVGImageFractionalViewBoxAlignmentMeetSliceClip` to the existing 
 ## L1122 — observable image-content offsets for meet/slice alignment (2026-12-18)
 
 Added `embeddedAlignmentPatternPNG` and `TestDrawSVGImageColoredBandsExposeViewBoxAlignmentOffsets` to the existing `image_element_test.go` image group. The helper creates an 8×8 embedded PNG whose RGB values vary across both axes. The six `xMinYMin`/`xMidYMid`/`xMaxYMax` and `meet`/`slice` combinations render into the same nested viewport; sampled opaque image pixels must contain multiple colors, and each alignment must yield a distinct viewport color signature within its meet/slice mode. This moves coverage beyond clip-boundary invariants to observable content mapping. Status: **Authored — unverified**. Focused/full Go tests, gofmt, vet, and independent renderer comparison remain outstanding. Next L1123: make the raster pattern use broad solid color bands with stable interior sample coordinates, then assert exact expected band identities and ordering for each alignment/mode to reduce reliance on whole-viewport signatures.
+
+
+## L1123 — stable solid-band samples for meet/slice alignment (2026-12-18)
+
+Added `embeddedVerticalBandsPNG` and `TestDrawSVGImageVerticalBandsIdentifyMeetSliceAlignment` to `image_element_test.go`. The 24×8 embedded PNG contains three broad solid vertical color bands. For `meet`, a wide nested viewport and a center sample are used so the sample remains inside the image regardless of x alignment. For `slice`, a portrait nested viewport forces horizontal source cropping; three interior columns expose the shifted source window. The test checks sample opacity and requires the three alignment sample sequences to differ within each mode.
+
+Status: **Authored — unverified**. Focused/full Go tests, gofmt, vet, and independent renderer comparison remain outstanding. Next L1124: add explicit per-band RGB classification (with interpolation-tolerant thresholds) for the stable interior samples, then cover `xMidYMin`, `xMidYMid`, and `xMidYMax` independently so horizontal and vertical alignment behavior are not conflated by the diagonal keyword pairs.
