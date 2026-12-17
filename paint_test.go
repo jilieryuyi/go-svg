@@ -1534,3 +1534,27 @@ func TestCSSSpecificityAccumulationBoundaries(t *testing.T) {
 		t.Fatalf("specificity tuple (%d,%d,%d) should outrank (%d,%d,%d)", a, b, c, d, e, f)
 	}
 }
+
+
+// L926: balanced CSS blocks beyond the nesting budget are discarded as a
+// single malformed rule/at-rule, without suppressing later valid rules.
+func TestCSSOverDepthBalancedBlocksRecoverFollowingRules(t *testing.T) {
+	nested := strings.Repeat("x{", maxCSSNestingDepth) +
+		"ignored: red;" + strings.Repeat("}", maxCSSNestingDepth)
+	stylesheet := "rect {" + nested + "}" +
+		"@unknown {" + nested + "}" +
+		"rect { fill: lime; }"
+
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12">
+		<style>` + stylesheet + `</style>
+		<rect width="12" height="12" fill="red"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 12, Height: 12})
+	if err != nil {
+		t.Fatalf("Render(stylesheet with balanced over-depth blocks): %v", err)
+	}
+	got := color.NRGBAModel.Convert(img.At(6, 6)).(color.NRGBA)
+	if got.G < 240 || got.R > 15 || got.B > 15 || got.A < 240 {
+		t.Fatalf("valid rule after over-depth rule/at-rule produced %#v, want opaque lime", got)
+	}
+}
