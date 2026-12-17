@@ -1638,7 +1638,8 @@ func stripCSSComments(raw string) string {
 			for i < len(raw) && !(raw[i-1] == '*' && raw[i] == '/') {
 				i++
 			}
-			out.WriteByte(' ')
+			// CSS comments are removed before tokenization; they do not
+			// introduce whitespace between the surrounding tokens.
 			continue
 		}
 		out.WriteByte(ch)
