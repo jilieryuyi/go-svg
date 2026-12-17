@@ -1038,6 +1038,24 @@ func TestSVGPresentationHintStylesheetAndInlineCascade(t *testing.T) {
 			target:     `<rect id="target" class="target" x="2" y="2" width="8" height="8"/>`,
 			want:       color.NRGBA{G: 255, A: 255},
 		},
+		{
+			name:       "nested is and where preserve selector-list grouping",
+			stylesheet: `.target { fill: lime } :is(:where(.target), #other) { fill: red }`,
+			target:     `<rect id="target" class="target" x="2" y="2" width="8" height="8"/>`,
+			want:       color.NRGBA{R: 255, A: 255},
+		},
+		{
+			name:       "comma inside quoted attribute value is not a list separator",
+			stylesheet: `:is([data-label="a,b"], #other) { fill: red }`,
+			target:     `<rect id="target" data-label="a,b" x="2" y="2" width="8" height="8"/>`,
+			want:       color.NRGBA{R: 255, A: 255},
+		},
+		{
+			name:       "comma inside nested attribute selector stays grouped",
+			stylesheet: `:is(:not([data-label="x,y"]), #other) { fill: red }`,
+			target:     `<rect id="target" data-label="a,b" x="2" y="2" width="8" height="8"/>`,
+			want:       color.NRGBA{R: 255, A: 255},
+		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
