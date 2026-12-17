@@ -672,3 +672,14 @@ Added pixel regressions in the existing `nested_test.go` for `clip:rect()` and `
 Coordinate distinction: Symbol placement is controlled by the referencing `use` element and its viewport mapping. `refX`/`refY` belong to Marker semantics, not Symbol. Normative references: SVG 1.1 §14.3.3–§14.3.4 and SVG 2 §5.4.2 / §5.5.1.
 
 Evidence: **Authored — unverified**. The tests have not been executed, and no gofmt, compilation, vet, fuzzing, or independent renderer comparison is claimed. Next L952: audit and implement the legacy `clip` property for `foreignObject`, including its CSS viewport sizing, transform mapping, and interaction with the HTML fragment compositor. Keep regressions in the existing `foreign_object_test.go`.
+
+
+## L952 — zero-sized foreignObject is non-rendering (2026-12-17)
+
+Implemented the SVG geometry rule that a `foreignObject` with a zero used width or height establishes an empty rendering region. The renderer now resolves its CSS/XML geometry dimensions and existing min/max constraints before deciding whether it can contribute content. A zero-sized viewport returns without traversing HTML descendants; a positive-sized viewport still reports `ErrUnsupportedElement` with an explicit HTML-integration diagnostic.
+
+Added grouped cases in the existing `engine_viewport_test.go`: zero XML width, zero XML height, zero CSS width, and positive-size unsupported behavior. No separate test file was created.
+
+Normative scope: SVG 2 Geometry Properties §7.8 specifies zero as the used value for auto-sized foreignObject dimensions; SVG 1.1 §5. foreignObject establishes a viewport for foreign content. This slice covers empty used dimensions only. It does not implement HTML parsing, CSS layout, replaced-content sizing, transformed viewport clipping, or the legacy `clip` property on positive-sized foreignObject.
+
+Evidence: **Authored — unverified**. Tests, gofmt, compilation, vet, and independent renderer comparison have not been executed. Next L953: define and implement the minimum bounded foreign-content integration architecture (namespace-aware HTML fragment parsing, CSS/layout subset, viewport clipping/compositing, and resource limits) before adding positive-size foreignObject pixel tests. Keep tests consolidated in existing viewport/render test files.
