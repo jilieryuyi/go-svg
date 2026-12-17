@@ -4342,3 +4342,45 @@ func TestUseReferencedSVGComposesRotateAndSkewTransforms(t *testing.T) {
 	}
 }
 
+func TestUseTransformCascadePrecedenceAcrossAttributeInlineAndStylesheet(t *testing.T) {
+	tests := []struct {
+		name, stylesheet, useAttrs string
+		want floatBounds
+	}{
+		{
+			name: "stylesheet overrides presentation attribute",
+			stylesheet: "#instance { transform: translate(3px, 0); }",
+			useAttrs: `transform="translate(1 0)"`,
+			want: floatBounds{minX: 3, minY: 0, maxX: 5, maxY: 1, valid: true},
+		},
+		{
+			name: "inline overrides normal stylesheet",
+			stylesheet: "#instance { transform: translate(3px, 0); }",
+			useAttrs: `style="transform: translate(2px, 0)"`,
+			want: floatBounds{minX: 2, minY: 0, maxX: 4, maxY: 1, valid: true},
+		},
+		{
+			name: "important stylesheet overrides normal inline",
+			stylesheet: "#instance { transform: translate(3px, 0) !important; }",
+			useAttrs: `style="transform: translate(2px, 0)"`,
+			want: floatBounds{minX: 3, minY: 0, maxX: 5, maxY: 1, valid: true},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			source := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg"><style>%s</style><defs><svg id="nested" width="5" height="5" viewBox="0 0 5 5" overflow="visible"><rect width="2" height="1"/></svg></defs><use id="instance" href="#nested" %s/></svg>`, tt.stylesheet, tt.useAttrs)
+			root, err := parseSVG(strings.NewReader(source))
+			if err != nil {
+				t.Fatalf("parseSVG() error = %v", err)
+			}
+			got, err := nodeGeometryBoundsWithViewport(root, nil, make(map[string]bool), 100, 100, 16, 16, nil)
+			if err != nil {
+				t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err)
+			}
+			if got != tt.want {
+				t.Fatalf("cascade-resolved use transform bounds = %#v, want %#v", got, tt.want)
+			}
+		})
+	}
+}
+
