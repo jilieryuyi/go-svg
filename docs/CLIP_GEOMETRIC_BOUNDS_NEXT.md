@@ -114,8 +114,16 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 - This is a direct resource-accounting unit test for the shared temporary-surface budget used by clip masks; it does not yet inject allocation failure into a complete render traversal.
 - Evidence status: authored and committed; not executed locally.
 
+## L1170 — extreme translated device-coordinate inversion
+
+- Added `TestClipAffineInverseExtremeTranslatedDeviceCoordinates` to the existing `clip_test.go` clip group.
+- The cases invert finite nonsingular affine transforms with very large positive and negative translation origins, including rotated/anisotropic and sheared linear components.
+- Probes are constructed from known local coordinates and verify finite inverse results within a tolerance that accounts for float64 spacing at the chosen coordinate magnitudes.
+- This directly exercises the inverse mapping used by clip compositing; it does not allocate large raster surfaces or claim full renderer conformance at extreme document coordinates.
+- Evidence status: authored and committed; not executed locally.
+
 ## Next sequence
 
-1. L1170: add transformed device-coordinate conversion cases at large positive/negative origins and verify clipping remains bounded by the destination viewport.
-2. L1171: add render-level failure-path coverage for nested clip references and confirm deferred temporary layer releases under returned errors.
+1. L1171: add render-level failure-path coverage for nested clip references and confirm deferred temporary layer releases under returned errors.
+2. L1172: add bounded render-level extreme-coordinate fixtures that combine transformed clip geometry with ordinary destination viewport dimensions.
 3. Execute focused clip tests and full Go verification when a suitable runner is available; compare normative visual cases against an independent SVG renderer. Keep infrastructure/CI issues non-blocking as requested, but do not record unexecuted tests as passing.
