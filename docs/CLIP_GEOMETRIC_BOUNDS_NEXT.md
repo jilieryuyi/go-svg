@@ -250,12 +250,10 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 
 ## L1194 — percentage nested viewport geometry under transformed clip reuse
 
-- Add one consolidated rendering regression to `clip_test.go`; do not create a new test file.
-- Use a nested SVG inside a referenced ClipPath with percentage `x`, `y`, `width`, and `height`, and an affine transform on the outer ClipPath.
-- Reuse the same ClipPath for disjoint red/blue targets so each target's clipped intersection and paint identity can be checked independently.
-- Assert the nested viewport's four edges, excluded exterior pixels, an unclipped sibling, and zero retained temporary-surface pixels.
-- Add omitted-dimension coverage (auto resolves to the containing viewport) and zero-width/zero-height coverage (non-rendering).
-- Evidence status: planned; tests must remain **Authored — unverified** until Go execution is available.
+- Added `TestNestedClipSubtreePercentageViewportGeometryAndReuse` and `TestNestedClipSubtreeOmittedAndZeroViewportDimensions` to the existing `clip_test.go`; no new test file was created.
+- Covers percentage x/y origins and width/height dimensions, an affine transform on the outer ClipPath, reuse across disjoint red/blue targets, viewport edge exclusions, and an unclipped sibling.
+- Omitted dimensions exercise the containing-viewport auto fallback; zero width and zero height each exercise non-rendering.
+- Evidence status: **Authored — unverified**; the tests are committed but have not been executed locally.
 
 ## Next sequence
 
