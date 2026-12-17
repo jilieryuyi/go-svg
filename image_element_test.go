@@ -3747,7 +3747,7 @@ func TestSVGGeometryMaxPercentagesAndCSSMathRenderedBounds(t *testing.T) {
 		{name: "image max percentages", element: "image", style: "max-width:50%;max-height:25%", viewportWidth: 240, viewportHeight: 120, width: 200, height: 100, wantWidth: 120, wantHeight: 30},
 		{name: "foreignObject max percentages", element: "foreignObject", style: "max-width:50%;max-height:25%", viewportWidth: 240, viewportHeight: 120, width: 200, height: 100, wantWidth: 120, wantHeight: 30},
 		{name: "rect CSS math percentages", element: "rect", style: "max-width:calc(50% - 10px);max-height:clamp(10px, 25%, 40px)", viewportWidth: 240, viewportHeight: 120, width: 200, height: 100, wantWidth: 110, wantHeight: 30},
-		{name: "nested rect max percentages", element: "rect", style: "max-width:50%;max-height:25%", viewportWidth: 120, viewportHeight: 60, width: 100, height: 50, wantWidth: 60, wantHeight: 15},
+		{name: "rect max percentages in smaller viewport", element: "rect", style: "max-width:50%;max-height:25%", viewportWidth: 120, viewportHeight: 60, width: 100, height: 50, wantWidth: 60, wantHeight: 15},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
