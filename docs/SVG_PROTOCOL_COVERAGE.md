@@ -5467,3 +5467,22 @@ Status: regression authored / unverified; no production code change or conforman
 **Status:** regression source committed; Go execution and independent browser comparison pending. No global conformance percentage is claimed.
 
 **Next L798:** inspect image sizing when one/both dimensions are auto and min/max constraints transfer through intrinsic aspect ratio; cover percentage constraints, custom properties, contradictory min/max, and intrinsic dimensions. Compare against a browser implementation. Keep tests in existing image/viewport test files.
+
+
+## L798 — Intrinsic image sizing and min/max ratio transfer (2026-12-17)
+
+**Regressions:**
+- `image_element_test.go:TestImageBothAutoDimensionsResolveCustomPropertyMinMaxConflicts`
+- `image_element_test.go:TestImageAutoWidthTransfersCustomPropertyPercentageMinHeight`
+
+**Coverage:**
+- Both image width and height set to auto with intrinsic 2:1 aspect ratio.
+- Custom-property min-width/max-width conflict where minimum exceeds maximum.
+- Minimum and maximum height constraints transferred to the auto width through intrinsic aspect ratio.
+- Percentage min-height resolved against the active viewport height before ratio transfer.
+- Bounds and rendered image pixels checked for the constrained intrinsic image.
+- Tests grouped in existing `image_element_test.go`; no new test file or production code change.
+
+**Status:** regression source committed; Go execution and independent browser comparison pending. No global SVG coverage percentage is claimed.
+
+**Next L799:** audit image sizing with one explicit dimension and one auto dimension under simultaneous min/max constraints on both axes, including aspect-ratio transfer and constraint conflict ordering. Add nested viewport and CSS-wide keyword/custom-property cases where supported; compare computed used bounds and raster pixels with a browser SVG renderer.
