@@ -4841,12 +4841,17 @@ func nodeTransformContextForNode(n *svgNode, ids map[string]*svgNode, useStack m
 	strokeBox, err := nodeLocalGeometryBounds(n, ids, useStack, viewportWidth, viewportHeight,
 		fontSize, rootFontSize, budget, parentStyle, true)
 	if err != nil { return svgTransformContext{}, err }
-	return svgTransformContext{
+	context := svgTransformContext{
 		viewportWidth: viewportWidth, viewportHeight: viewportHeight,
 		fontSize: fontSize, rootFontSize: rootFontSize,
 		localFillBox: fillBox, localStrokeBox: strokeBox,
 		viewBox: viewBox, hasViewBox: hasViewBox,
-	}, nil
+	}
+	if budget != nil {
+		context.viewportOriginX = budget.viewportOriginX
+		context.viewportOriginY = budget.viewportOriginY
+	}
+	return context, nil
 }
 
 func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStack map[string]bool, viewportWidth, viewportHeight, fontSize, rootFontSize float64, budget *temporarySurfaceBudget, options ...svgBoundsOptions) (floatBounds, error) {
@@ -5031,7 +5036,19 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 		if err != nil {
 			return bounds, err
 		}
-		childTransform, err := nodeTransform(child)
+		var childViewBox floatBounds
+		childHasViewBox := false
+		if child.name == "svg" || child.name == "symbol" {
+			vx, vy, vw, vh, present, viewErr := parseViewBox(child.attrs["viewBox"])
+			if viewErr != nil { return bounds, viewErr }
+			if present && vw >= 0 && vh >= 0 {
+				childViewBox = floatBounds{minX: vx, minY: vy, maxX: vx + vw, maxY: vy + vh, valid: true}
+				childHasViewBox = true
+			}
+		}
+		childTransform, err := nodeTransformWithContext(child, ids, useStack,
+			childViewportWidth, childViewportHeight, style.fontSize, rootFontSize,
+			budget, style, childViewBox, childHasViewBox)
 		if err != nil {
 			return bounds, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err)
 		}
@@ -5420,6 +5437,81 @@ func nodeTransform(n *svgNode) (matrix,error) {
 	// property; styleProperty also resolves stylesheet and inline declarations.
 	if raw:=strings.TrimSpace(nodeProperty(n, "transform"));raw!="" { return parseTransformList(raw) }
 	return m,nil
+}
+
+// nodeTransformWithContext resolves SVG transform-origin/transform-box against
+// precomputed local geometry. The same helper is used by raster traversal and
+// viewport-aware geometry accumulation so their affine matrices stay aligned.
+// Elements without either property retain the established transform path.
+func nodeTransformWithContext(n *svgNode, ids map[string]*svgNode, useStack map[string]bool,
+	viewportWidth, viewportHeight, fontSize, rootFontSize float64,
+	budget *temporarySurfaceBudget, parentStyle svgStyle,
+	viewBox floatBounds, hasViewBox bool) (matrix, error) {
+	rawOrigin, hasOrigin := styleProperty(n, "transform-origin")
+	rawBox, hasBox := styleProperty(n, "transform-box")
+	if !hasOrigin && !hasBox {
+		return nodeTransform(n)
+	}
+	defaultBox := "fill-box"
+	if n.name == "svg" || n.name == "symbol" {
+		defaultBox = "view-box"
+	}
+	if !hasBox || strings.TrimSpace(rawBox) == "" {
+		rawBox = defaultBox
+	} else {
+		rawBox = strings.TrimSpace(rawBox)
+		switch strings.ToLower(rawBox) {
+		case "initial", "unset", "revert", "revert-layer":
+			rawBox = defaultBox
+		case "inherit":
+			if n.parent != nil {
+				if inherited, ok := styleProperty(n.parent, "transform-box"); ok {
+					rawBox = inherited
+				} else {
+					rawBox = defaultBox
+				}
+			} else {
+				rawBox = defaultBox
+			}
+		}
+	}
+	if resolved, err := resolveCSSVariables(n, rawBox); err == nil {
+		rawBox = strings.TrimSpace(resolved)
+	} else {
+		rawBox = defaultBox
+	}
+	if !hasOrigin || strings.TrimSpace(rawOrigin) == "" {
+		rawOrigin = "0 0"
+	} else {
+		rawOrigin = strings.TrimSpace(rawOrigin)
+		switch strings.ToLower(rawOrigin) {
+		case "initial", "unset", "revert", "revert-layer":
+			rawOrigin = "0 0"
+		case "inherit":
+			if n.parent != nil {
+				if inherited, ok := styleProperty(n.parent, "transform-origin"); ok {
+					rawOrigin = inherited
+				} else {
+					rawOrigin = "0 0"
+				}
+			} else {
+				rawOrigin = "0 0"
+			}
+		}
+	}
+	if resolved, err := resolveCSSVariables(n, rawOrigin); err == nil {
+		rawOrigin = strings.TrimSpace(resolved)
+	} else {
+		rawOrigin = "0 0"
+	}
+	context, err := nodeTransformContextForNode(n, ids, useStack,
+		viewportWidth, viewportHeight, fontSize, rootFontSize, budget,
+		parentStyle, viewBox, hasViewBox)
+	if err != nil {
+		return matrix{}, err
+	}
+	return resolveSVGTransform(strings.TrimSpace(nodeProperty(n, "transform")),
+		rawOrigin, rawBox, context)
 }
 
 const (
@@ -6450,7 +6542,18 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		restoreViewport := budget.pushViewport(contextWidth, contextHeight, contextOriginX, contextOriginY)
 		defer restoreViewport()
 	}
-	localTransform, transformErr := nodeTransform(n)
+	transformViewportWidth, transformViewportHeight := viewportWidth, viewportHeight
+	if n.name == "svg" {
+		transformViewportWidth, transformViewportHeight = parentViewportWidth, parentViewportHeight
+	}
+	var transformViewBox floatBounds
+	if hasViewBox {
+		transformViewBox = floatBounds{minX: viewBoxX, minY: viewBoxY,
+			maxX: viewBoxX + viewBoxWidth, maxY: viewBoxY + viewBoxHeight, valid: true}
+	}
+	localTransform, transformErr := nodeTransformWithContext(n, ids, useStack,
+		transformViewportWidth, transformViewportHeight, containerStyle.fontSize, rootFontSize,
+		budget, parent, transformViewBox, hasViewBox)
 	if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 	m, transformErr = multiplyFiniteMatrices(m, localTransform)
 	if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
