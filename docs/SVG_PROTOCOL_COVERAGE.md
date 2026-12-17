@@ -6589,3 +6589,10 @@ Next L921: audit namespace-qualified local-name matching for exact case, wildcar
 Added a consolidated pixel regression in `nested_test.go` for a symbol instantiated through `use`. The fixture verifies that the symbol's `overflow:hidden` and `overflow:visible` values survive promotion to an SVG instance viewport and that the viewport edge follows the use-instance transform.
 
 This is authored source-level coverage only. The test has not been executed, and this does not close marker viewport or Pattern tile clipping. `foreignObject` HTML layout and the legacy SVG 1.1 `clip` property remain unsupported. Keep the next implementation slice focused on marker and Pattern viewport clipping, then evaluate a shared transformed rectangular clipping scope against those existing paths.
+
+
+### L944 — Marker and Pattern viewport clipping audit
+
+The existing Marker renderer uses an isolated surface and transformed viewport compositing for hidden/scroll overflow, with visible/auto bypassing the viewport clip. Existing Marker tests cover CSS cascade, CSS-wide values, affine transforms, viewBox mapping, and Pattern-backed context paint. Pattern content is rasterized into tile-bounded surfaces; existing Pattern tests cover transformed positive/negative overflow, rotation, skew, and tile isolation. No duplicate tests or production changes were warranted in this audit.
+
+This does not establish complete SVG 1.1 viewport coverage: image and foreignObject still need runtime support/coverage, and the legacy `clip` property remains unimplemented. Evidence remains **Authored — unverified**; tests have not been executed in this environment. Next: implement and test SVG 1.1 `clip:auto` and `clip:rect(...)` parsing/coordinate mapping, without conflating it with overflow clipping.
