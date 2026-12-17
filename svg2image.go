@@ -39,6 +39,10 @@ type Options struct {
 	MaxPixels int64
 	// Languages lists preferred BCP 47 language tags in priority order for SVG systemLanguage tests.
 	Languages []string
+	// FontProvider supplies explicitly registered fonts for foreignObject text.
+	// The renderer owns and closes every face returned during this Render call,
+	// but does not close the provider itself.
+	FontProvider FontProvider
 }
 
 func DefaultOptions() Options { return Options{Width:256,Height:256,MaxInputBytes:16<<20,MaxPixels:64<<20} }
@@ -215,6 +219,12 @@ func Render(src []byte, opts Options) (img *image.RGBA, err error) {
 	dst := image.NewRGBA(image.Rect(0, 0, w, h))
 	if opts.Background != nil { draw.Draw(dst, dst.Bounds(), &image.Uniform{C: opts.Background}, image.Point{}, draw.Src) }
 	languageBudget := &temporarySurfaceBudget{preferredLanguages: append([]string(nil), opts.Languages...)}
+	if opts.FontProvider != nil { languageBudget.fontProvider = foreignFontProviderAdapter{provider:opts.FontProvider,budget:languageBudget} }
+	defer func() {
+		if closeErr := languageBudget.closeForeignFontFaces(); closeErr != nil {
+			if err == nil { img = nil; err = fmt.Errorf("svg2image: close render font faces: %w", closeErr) } else { err = errors.Join(err, closeErr) }
+		}
+	}()
 	if _, _, e = renderTreeWithBudget(root, dst, languageBudget); e != nil { return nil, fmt.Errorf("svg2image: render SVG: %w", e) }
 	return dst, nil
 }
