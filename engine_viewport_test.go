@@ -12907,3 +12907,47 @@ func TestUseInstanceViewportUnlayeredRevertLayer(t *testing.T) {
 	if err != nil { t.Fatalf("Render explicit reverted viewport: %v", err) }
 	if !bytes.Equal(got.Pix, want.Pix) { t.Fatal("unlayered revert-layer did not expose the named-layer minimum") }
 }
+
+
+// L1014: mixed-unit math, custom-property fallback/cycles, and height-axis constraints.
+func TestUseInstanceViewportMixedMathAndCustomPropertyFallback(t *testing.T) {
+	cases := []struct { name, css, wantWidth string }{
+		{name: "percentage plus absolute length", css: "min-width:calc(25% + 7px)", wantWidth: "12"},
+		{name: "nested math functions", css: "min-width:max(8px, min(12px, 14px))", wantWidth: "12"},
+		{name: "custom property fallback", css: "min-width:var(--missing, 12px)", wantWidth: "12"},
+		{name: "cyclic custom properties become invalid", css: "--a:var(--b); --b:var(--a); min-width:var(--a)", wantWidth: "6"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			target := "<svg id=\"target\" width=\"6\" height=\"4\" viewBox=\"0 0 12 8\"><rect x=\"-2\" y=\"-2\" width=\"20\" height=\"14\" fill=\"#ff0000\"/></svg>"
+			source := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"14\"><style>#target { " + tc.css + " }</style><defs>" + target + "</defs><use href=\"#target\" x=\"3\" y=\"2\" width=\"6\" height=\"4\"/></svg>")
+			expected := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"14\"><svg x=\"3\" y=\"2\" width=\"" + tc.wantWidth + "\" height=\"4\" viewBox=\"0 0 12 8\"><rect x=\"-2\" y=\"-2\" width=\"20\" height=\"14\" fill=\"#ff0000\"/></svg></svg>")
+			got, err := Render(source, Options{Width: 20, Height: 14})
+			if err != nil { t.Fatalf("Render mixed math/custom-property use viewport: %v", err) }
+			want, err := Render(expected, Options{Width: 20, Height: 14})
+			if err != nil { t.Fatalf("Render expected mixed math viewport: %v", err) }
+			if !bytes.Equal(got.Pix, want.Pix) { t.Fatal("mixed math or custom-property substitution produced an unexpected viewport") }
+		})
+	}
+}
+
+func TestUseInstanceViewportHeightAxisMathAndPercentageConstraints(t *testing.T) {
+	cases := []struct { name, css, wantHeight string }{
+		{name: "percentage min-height", css: "min-height:50%", wantHeight: "7"},
+		{name: "percentage max-height", css: "max-height:50%", wantHeight: "7"},
+		{name: "calc height constraint", css: "min-height:calc(25% + 3.5px)", wantHeight: "7"},
+		{name: "height custom property fallback", css: "--limit:7px; min-height:var(--limit)", wantHeight: "7"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			target := "<svg id=\"target\" width=\"6\" height=\"4\" viewBox=\"0 0 12 8\"><rect x=\"-2\" y=\"-2\" width=\"20\" height=\"14\" fill=\"#ff0000\"/></svg>"
+			source := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"14\"><style>#target { " + tc.css + " }</style><defs>" + target + "</defs><use href=\"#target\" x=\"3\" y=\"2\" width=\"6\" height=\"4\"/></svg>")
+			expected := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"14\"><svg x=\"3\" y=\"2\" width=\"6\" height=\"" + tc.wantHeight + "\" viewBox=\"0 0 12 8\"><rect x=\"-2\" y=\"-2\" width=\"20\" height=\"14\" fill=\"#ff0000\"/></svg></svg>")
+			got, err := Render(source, Options{Width: 20, Height: 14})
+			if err != nil { t.Fatalf("Render height-axis constrained use viewport: %v", err) }
+			want, err := Render(expected, Options{Width: 20, Height: 14})
+			if err != nil { t.Fatalf("Render expected height-axis viewport: %v", err) }
+			if !bytes.Equal(got.Pix, want.Pix) { t.Fatal("height-axis constraint produced an unexpected use viewport") }
+		})
+	}
+}
