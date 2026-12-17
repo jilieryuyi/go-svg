@@ -8169,3 +8169,17 @@ Next L906:
 3. Exercise fractional viewport placement and edge-adjacent samples to expose raster rounding behavior.
 4. Only change production clipping/transform code after a reproducible mismatch is confirmed independently.
 5. Keep SVG `<use>` regressions consolidated in `use_test.go`.
+
+
+## L906 — Fractional nested viewport placement through use
+
+Added TestNestedUseFractionalViewportPlacementMatchesExplicitExpansion to the existing use_test.go. Two referenced nested SVG viewports combine fractional use x/y offsets with fractional nested viewport x/y/width/height, distinct fractional viewBox origins, and non-uniform scaling through preserveAspectRatio="none". Oversized child geometry exercises implicit viewport clipping. The test compares the full raster with an explicitly expanded nested-SVG tree, requires both instances to paint, and checks exterior samples around the translated fractional viewport bounds.
+
+Status: **Authored — unverified**. No local Go execution, gofmt, compilation, vet, browser/WPT, or independent-renderer comparison is claimed. The explicit expansion uses the same renderer and is only a secondary regression oracle; fractional edge rasterization and pixel probes still require runtime and independent validation.
+
+Next L907:
+1. Validate the L905/L906 implicit viewport clipping cases against a browser or independent SVG renderer, including the default overflow behavior.
+2. Recheck fractional edge samples against that independent renderer before treating their expected pixels as normative.
+3. If an independently reproduced mismatch is found, isolate whether it originates in viewport transform composition, clipping bounds, or raster rounding before changing production code.
+4. Keep all nested use viewport regressions in use_test.go; avoid creating another test file.
+5. Continue the clause-level SVG inventory and do not publish a global coverage percentage until S0 defines the denominator and exclusions.
