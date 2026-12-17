@@ -153,6 +153,34 @@ func rootSVGHasZeroViewportDimension(root *svgNode) bool {
 // overflowing an intermediate product when the final positive result is
 // representable. It reports false when the result is zero, non-finite, or
 // cannot be represented as a float64.
+// rootSVGScaledProductRatio evaluates value*a*b/(c*d) using
+// mantissa/exponent arithmetic so intermediate products do not overflow or
+// underflow before the final result is known.
+func rootSVGScaledProductRatio(value, a, b, c, d float64) (float64, bool) {
+	values := [...]float64{value, a, b, c, d}
+	var mantissas [5]float64
+	exponent := 0
+	for i, v := range values {
+		if v <= 0 || !finiteMatrixValue(v) {
+			return 0, false
+		}
+		mantissas[i], exponent = math.Frexp(v)
+		if i == 0 {
+			exponent = 0
+		}
+		_, e := math.Frexp(v)
+		if i < 3 {
+			exponent += e
+		} else {
+			exponent -= e
+		}
+	}
+	mantissa := (mantissas[0] * mantissas[1] * mantissas[2]) /
+		(mantissas[3] * mantissas[4])
+	result := math.Ldexp(mantissa, exponent)
+	return result, result > 0 && finiteMatrixValue(result)
+}
+
 func rootSVGScaledDimension(value, numerator, denominator float64) (float64, bool) {
 	if value <= 0 || numerator <= 0 || denominator <= 0 ||
 		!finiteMatrixValue(value) || !finiteMatrixValue(numerator) || !finiteMatrixValue(denominator) {
