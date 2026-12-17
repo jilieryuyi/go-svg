@@ -40079,3 +40079,82 @@ func TestInspectFilterImageDataURIPercentDecodesRasterPayloadExactlyOnce(t *test
 			got[len(got)-5:], want[len(want)-5:], len(got), len(want))
 	}
 }
+
+
+// L1078: raster feImage enforces the decoded-byte ceiling inclusively.
+// The fixture inserts a valid PNG tEXt chunk before IEND so its complete
+// byte stream can be sized exactly without relying on ignored trailing data.
+func TestInspectFilterImageDataURIEnforcesExactDecodedByteLimit(t *testing.T) {
+	makePNGOfSize := func(size int) []byte {
+		var original bytes.Buffer
+		if err := png.Encode(&original, image.NewRGBA(image.Rect(0, 0, 1, 1))); err != nil {
+			t.Fatalf("encode PNG fixture: %v", err)
+		}
+		base := original.Bytes()
+		if len(base) < 12 || string(base[len(base)-8:len(base)-4]) != "IEND" {
+			t.Fatalf("unexpected PNG fixture ending: %x", base[max(0, len(base)-16):])
+		}
+		chunkDataSize := size - len(base) - 12
+		if chunkDataSize < 0 {
+			t.Fatalf("requested PNG size %d is too small for fixture", size)
+		}
+		chunk := make([]byte, 12+chunkDataSize)
+		binary.BigEndian.PutUint32(chunk[:4], uint32(chunkDataSize))
+		copy(chunk[4:8], "tEXt")
+		copy(chunk[8:8+chunkDataSize], bytes.Repeat([]byte{'x'}, chunkDataSize))
+		binary.BigEndian.PutUint32(chunk[len(chunk)-4:], crc32.ChecksumIEEE(chunk[4:len(chunk)-4]))
+		insertAt := len(base)-12
+		out := make([]byte, 0, size)
+		out = append(out, base[:insertAt]...)
+		out = append(out, chunk...)
+		out = append(out, base[insertAt:]...)
+		if len(out) != size {
+			t.Fatalf("constructed PNG size = %d, want %d", len(out), size)
+		}
+		return out
+	}
+	percentEncode := func(data []byte) string {
+		var out strings.Builder
+		out.Grow(len(data)*3)
+		for _, b := range data {
+			fmt.Fprintf(&out, "%%%02X", b)
+		}
+		return out.String()
+	}
+
+	limit := maxFilterImageDataBytes
+	for _, tc := range []struct {
+		name string
+		encode func([]byte) string
+	}{
+		{name: "base64", encode: base64.StdEncoding.EncodeToString},
+		{name: "percent-encoded", encode: percentEncode},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			for _, sizeCase := range []struct {
+				name string
+				size int
+				wantErr bool
+			}{
+				{name: "exact limit accepted", size: limit},
+					{name: "one byte over rejected", size: limit + 1, wantErr: true},
+			} {
+				t.Run(sizeCase.name, func(t *testing.T) {
+					data := makePNGOfSize(sizeCase.size)
+					uri := "data:image/png"
+					if tc.name == "base64" {
+						uri += ";base64"
+					}
+					uri += "," + tc.encode(data)
+					_, _, err := inspectFilterImageDataURI(uri)
+					if sizeCase.wantErr && err == nil {
+						t.Fatal("payload one byte over decoded limit was accepted")
+					}
+					if !sizeCase.wantErr && err != nil {
+						t.Fatalf("payload exactly at decoded limit rejected: %v", err)
+					}
+				})
+			}
+		})
+	}
+}
