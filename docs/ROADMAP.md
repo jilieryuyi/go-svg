@@ -12432,3 +12432,5 @@ Strengthened the consolidated reference-scope recovery test with a pre-existing 
 Status remains **Authored — unverified** pending local Go execution. This is still part of L996; do not open L997 acceptance or claim a coverage percentage until the cross-kind tests and integration fixture execute successfully.
 
 L996 boundary-matrix addition: the consolidated viewport test group now checks nested failure at each of four reference depths, including preservation of caller-owned state and same-budget retry. Keep L996 **Authored — unverified** until local Go checks execute; do not advance coverage claims or open L997 acceptance prematurely.
+
+L996 reference-depth accounting addition: the existing reference_test.go group now checks Pattern build scopes in the global depth calculation, including mirrored counters and hidden caller-local maps. Keep the item **Authored — unverified** until Go checks execute; do not advance protocol coverage claims.
