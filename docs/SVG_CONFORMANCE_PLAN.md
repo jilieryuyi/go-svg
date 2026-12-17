@@ -8775,3 +8775,12 @@ Extended the provider contract groundwork with a bounded font-family-list parser
 The glyph provider contract and glyph-result validation from the preceding increment remain internal and unused by rendering. No real face provider, glyph lookup, fallback loop, shaping, or rasterization has been implemented. The font-family parser does not imply that any named family is installed or available. Text paint remains unsupported and positive-size foreignObject remains disabled.
 
 Evidence: **Authored — unverified**. Next increment: implement provider resolution in declared family order with explicit missing-family vs provider-error behavior; validate every requested rune before provider access; reject non-finite kerning; and test with deterministic fake faces. Do not add a real font dependency until its license and Unicode behavior are reviewed.
+
+
+## L973 progress — deterministic provider resolution and glyph access (2026-12-17)
+
+Added family-order resolution through the internal font-provider interface. A missing family advances to the next declared family; a provider error aborts rather than silently masking corrupt/unavailable font data; a provider claiming success with a nil face is rejected. Added glyph lookup that validates Unicode scalar values before calling the face and validates returned mask/advance bounds. Added kerning access that rejects invalid scalars and non-finite or excessive adjustments. Grouped fake-provider/fake-face tests cover fallback order, total miss, provider failure, glyph hit/miss, surrogate rejection, valid kerning, and non-finite kerning.
+
+This is still a provider contract, not a production font backend: no system font discovery, font file parser, shaping, glyph rasterizer adapter, or foreignObject text painting is implemented. Fallback is family-level only; per-glyph fallback across multiple faces is not yet connected. Text paint remains fail-closed and positive-size foreignObject remains disabled.
+
+Evidence: **Authored — unverified**. Next L974: define per-glyph fallback behavior across resolved faces and a bounded text-run measurement result (advance plus glyph placements), including kerning only within a single face and explicit missing-glyph policy. Then evaluate an optional permissively licensed rasterizer adapter without changing the core package's dependency policy.
