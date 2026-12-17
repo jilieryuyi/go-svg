@@ -1353,3 +1353,56 @@ func TestClipPathObjectBoundingBoxPreservesLargeRepresentableGeometrySpan(t *tes
 		t.Fatalf("large representable clip should exclude the right half, got %#v", outside)
 	}
 }
+
+
+// L1166: degenerate objectBoundingBox reference geometry must fail closed.
+func TestClipPathObjectBoundingBoxDegenerateTargetBoundsFailClosed(t *testing.T) {
+	cases := []struct {
+		name string
+		source string
+		probe [2]int
+	}{
+		{
+			name: "zero-width vertical line",
+			source: `<line x1="10" y1="2" x2="10" y2="18" stroke="red" stroke-width="6" clip-path="url(#unit)"/>`,
+			probe: [2]int{10, 10},
+		},
+		{
+			name: "zero-height horizontal line",
+			source: `<line x1="2" y1="10" x2="18" y2="10" stroke="blue" stroke-width="6" clip-path="url(#unit)"/>`,
+			probe: [2]int{10, 10},
+		},
+		{
+			name: "zero-width rectangle",
+			source: `<rect x="10" y="2" width="0" height="16" fill="green" stroke="green" stroke-width="6" clip-path="url(#unit)"/>`,
+			probe: [2]int{10, 10},
+		},
+		{
+			name: "zero-height rectangle",
+			source: `<rect x="2" y="10" width="16" height="0" fill="purple" stroke="purple" stroke-width="6" clip-path="url(#unit)"/>`,
+			probe: [2]int{10, 10},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20">
+				<defs><clipPath id="unit" clipPathUnits="objectBoundingBox"><rect width="1" height="1"/></clipPath></defs>` + tc.source + `
+				<rect x="1" y="1" width="2" height="2" fill="orange"/>
+			</svg>`)
+			opts := DefaultOptions()
+			opts.Width, opts.Height = 20, 20
+			img, err := Render(src, opts)
+			if err != nil {
+				t.Fatalf("Render() error = %v; degenerate object bounds should fail closed without non-finite transforms", err)
+			}
+			got := color.NRGBAModel.Convert(img.At(tc.probe[0], tc.probe[1])).(color.NRGBA)
+			if got.A != 0 {
+				t.Fatalf("degenerate objectBoundingBox target must not leak stroke/fill through clip: %#v", got)
+			}
+			unclippedSibling := color.NRGBAModel.Convert(img.At(2, 2)).(color.NRGBA)
+			if unclippedSibling.R < 150 || unclippedSibling.A < 200 {
+				t.Fatalf("following sibling must remain independently painted: %#v", unclippedSibling)
+			}
+		})
+	}
+}
