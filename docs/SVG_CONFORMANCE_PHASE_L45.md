@@ -1371,3 +1371,15 @@ Next L800:
 1. Exercise nested viewport clipping under non-commuting transform lists and transformed overflow edges.
 2. Add percentage siblings before and after the nested viewport to verify root viewport basis restoration.
 3. Continue differential bounds and raster checks; change production code only when a reproducible discrepancy is isolated.
+
+
+## L800 — Transformed nested clipping and root percentage basis restoration (2026-12-17)
+
+Added `TestNestedViewportOverflowTransformOrderPreservesRootPercentageBasis` to `engine_viewport_test.go`. It combines a nested non-zero-origin viewBox, `meet` alignment, hidden overflow, and percentage geometry extending beyond the viewport. A non-commuting ancestor transform list applies translation, rotation, and non-uniform scaling. Percentage-valued root siblings precede and follow the nested viewport. The test compares geometry bounds and every raster pixel against an explicitly expanded nested-SVG tree, then probes both root sibling paint locations.
+
+Status: regression authored and committed to `main`; it has not been executed in this environment. No Go test, vet, or independent browser/reference-renderer comparison is claimed. No global SVG coverage percentage is claimed.
+
+Next L801:
+1. Cover nested viewport overflow with CSS transform properties and transform-origin, not only SVG transform attributes.
+2. Exercise CSS transform cascade and ancestor filter interaction around nested viewport clips.
+3. Preserve root percentage sibling checks and explicit expansion comparisons.
