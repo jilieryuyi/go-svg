@@ -11715,3 +11715,86 @@ func TestClipPathReferenceRejectsDepthConsumedByOtherReferenceKinds(t *testing.T
 		t.Fatal("destination changed although clipPath reference depth was rejected")
 	}
 }
+
+
+// L993: mask entry must count already-active mask scopes at the shared
+// cross-kind limit and reject before allocating or mutating render state.
+func TestMaskReferenceRejectsDepthAtSharedBoundary(t *testing.T) {
+	style := svgStyle{
+		fill: color.Black, currentColor: color.Black, visibility: "visible",
+		strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4, fontSize: 16,
+	}
+	useStack := make(map[string]bool)
+	clipStack := make(map[string]bool)
+	maskStack := make(map[string]bool, maxSVGReferenceDepth-1)
+	for i := 0; i < maxSVGReferenceDepth-1; i++ {
+		maskStack[fmt.Sprintf("active-mask-%d", i)] = true
+	}
+	budget := &temporarySurfaceBudget{
+		viewportWidth: 20, viewportHeight: 16, maskStack: maskStack,
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "5", "height": "5", "fill": "red", "mask": "url(#mask)",
+	}}
+	mask := &svgNode{name: "mask", attrs: map[string]string{
+		"id": "mask", "maskUnits": "userSpaceOnUse",
+	}}
+	dst := image.NewRGBA(image.Rect(0, 0, 20, 16))
+	before := append([]byte(nil), dst.Pix...)
+
+	err := renderNode(dst, target, style, identity(), nil, nil,
+		map[string]*svgNode{"mask": mask}, useStack, clipStack, budget)
+	if !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("renderNode() error = %v, want %v", err, ErrDocumentTooComplex)
+	}
+	if len(maskStack) != maxSVGReferenceDepth-1 {
+		t.Fatalf("mask stack changed at rejected boundary: len=%d", len(maskStack))
+	}
+	if len(useStack) != 0 || len(clipStack) != 0 {
+		t.Fatalf("other reference stacks changed: use=%#v clip=%#v", useStack, clipStack)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels reserved at rejected boundary: %d", budget.usedPixels)
+	}
+	if !bytes.Equal(dst.Pix, before) {
+		t.Fatal("destination changed although mask reference depth was rejected")
+	}
+}
+
+// L993: filter entry uses the same aggregate depth limit as use, clipPath,
+// mask and contextual pattern references.
+func TestFilterReferenceRejectsDepthConsumedByOtherReferenceKinds(t *testing.T) {
+	filterStack := make(map[string]bool, maxSVGReferenceDepth-1)
+	for i := 0; i < maxSVGReferenceDepth-1; i++ {
+		filterStack[fmt.Sprintf("active-filter-%d", i)] = true
+	}
+	budget := &temporarySurfaceBudget{
+		viewportWidth: 20, viewportHeight: 16, filterStack: filterStack,
+	}
+	filter := &svgNode{name: "filter", attrs: map[string]string{"id": "filter"}}
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "5", "height": "5",
+	}}
+	dst := image.NewRGBA(image.Rect(0, 0, 20, 16))
+	before := append([]byte(nil), dst.Pix...)
+	useStack, clipStack := map[string]bool{}, map[string]bool{}
+
+	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+		map[string]*svgNode{"filter": filter}, useStack, clipStack, budget, "filter")
+	if !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("applySVGFilter() error = %v, want %v", err, ErrDocumentTooComplex)
+	}
+	if len(filterStack) != maxSVGReferenceDepth-1 {
+		t.Fatalf("filter stack changed at rejected boundary: len=%d", len(filterStack))
+	}
+	if len(useStack) != 0 || len(clipStack) != 0 {
+		t.Fatalf("other reference stacks changed: use=%#v clip=%#v", useStack, clipStack)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels reserved at rejected boundary: %d", budget.usedPixels)
+	}
+	if !bytes.Equal(dst.Pix, before) {
+		t.Fatal("destination changed although filter reference depth was rejected")
+	}
+}
