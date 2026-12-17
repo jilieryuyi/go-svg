@@ -5481,6 +5481,11 @@ func compositeForeignGlyphMask(dst *image.RGBA, glyph foreignGlyphResult, transf
 	if !transform.finite() || !finiteMatrixValue(opacity) || opacity < 0 || opacity > 1 {
 		return errors.New("invalid foreignObject glyph composite parameters")
 	}
+	if clip.valid && (!finiteMatrixValue(clip.minX) || !finiteMatrixValue(clip.minY) ||
+		!finiteMatrixValue(clip.maxX) || !finiteMatrixValue(clip.maxY) ||
+		clip.maxX <= clip.minX || clip.maxY <= clip.minY) {
+		return errors.New("invalid foreignObject glyph clip bounds")
+	}
 	if opacity == 0 || glyph.mask == nil || glyph.bounds.Empty() { return nil }
 	inverse,ok:=newAffineInverse(transform)
 	if !ok { return nil }
@@ -5510,9 +5515,9 @@ func compositeForeignGlyphMask(dst *image.RGBA, glyph foreignGlyphResult, transf
 		for x:=bounds.Min.X;x<bounds.Max.X;x++ {
 			localX,localY,valid:=inverse.point(transform,float64(x)+0.5,float64(y)+0.5)
 			if !valid { continue }
+			if localX<float64(b.Min.X)||localX>=float64(b.Max.X)||localY<float64(b.Min.Y)||localY>=float64(b.Max.Y) { continue }
 			if clip.valid && (localX<clip.minX||localX>=clip.maxX||localY<clip.minY||localY>=clip.maxY) { continue }
 			sampleX,sampleY:=int(math.Floor(localX)),int(math.Floor(localY))
-			if !image.Pt(sampleX,sampleY).In(glyph.bounds) { continue }
 			coverage:=float64(glyph.mask.AlphaAt(sampleX,sampleY).A)/255*opacity
 			if coverage<=0 { continue }
 			blendCoverage(dst,x,y,paintColor,coverage)
