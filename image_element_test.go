@@ -3393,6 +3393,11 @@ func TestSVGGeometryMinMaxStylesheetCustomPropertyIntegration(t *testing.T) {
 			if !hasMinimum || math.Abs(minimum-tc.want) > 1e-9 {
 				t.Fatalf("stylesheet min-width = (%g, %v), want (%g, true)", minimum, hasMinimum, tc.want)
 			}
+			bounds, err := nodeGeometryBoundsWithViewport(target, nil, make(map[string]bool), 200, 100, 16, 16, nil)
+			if err != nil { t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err) }
+			if !bounds.valid || math.Abs(bounds.maxX-tc.want) > 1e-9 || math.Abs(bounds.maxY-10) > 1e-9 {
+				t.Fatalf("render geometry bounds = %#v, want width %g and height 10", bounds, tc.want)
+			}
 		})
 	}
 }
