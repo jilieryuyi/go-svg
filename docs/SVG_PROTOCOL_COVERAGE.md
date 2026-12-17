@@ -4750,3 +4750,6 @@ L714 coverage update: `<use>` now has explicit bounds regressions for referenced
 
 
 L714 coverage update: `<use>` instance geometry now consumes computed/cascaded x, y, width, and height values, including resolvable CSS variables, rather than attributes alone. Added a regression for inline CSS percentage geometry on a referenced SVG viewport. This closes an attribute-only gap; stylesheet-layer and variable-fallback edge cases still require broader conformance testing. Go tests remain unexecuted.
+
+
+L714 coverage update: added a regression for transform composition across a referenced SVG root and `<use>` instance placement, including visible overflow beyond the referenced viewBox. This adds a targeted case to the `<use>`/nested viewport transform matrix; transform combinations with CSS transforms and non-translation affine matrices remain to be audited. Tests have not been run.
