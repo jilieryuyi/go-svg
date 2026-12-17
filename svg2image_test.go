@@ -778,8 +778,8 @@ func TestRootSVGMinMaxConstraintMatrix(t *testing.T) {
 		},
 		{
 			name: "custom property constraints resolve",
-			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="80" style="--minimum:140px; --maximum:60px; min-width:var(--minimum); max-height:var(--maximum)"/>`,
-			fallbackWidth: 300, fallbackHeight: 150, wantWidth: 200, wantHeight: 60,
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80" style="--minimum:140px; --maximum:60px; min-width:var(--minimum); max-height:var(--maximum)"/>`,
+			fallbackWidth: 300, fallbackHeight: 150, wantWidth: 140, wantHeight: 60,
 		},
 		{
 			name: "invalid custom property constraint is ignored",
