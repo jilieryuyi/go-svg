@@ -509,3 +509,20 @@ Next L938:
 2. Do not mistake parsing a presentation attribute for applying its value to an element outside the property definition's applies-to set.
 3. Add focused element/property matrix tests to paint_test.go; keep shared color and paint cases in color_test.go only when they require rendered pixel assertions.
 4. Separate unsupported-but-recognized SVG 1.1 properties from implemented rendering semantics in the conformance ledger.
+
+
+## L938 — SVG 1.1 property-specific applicability (2026-12-17)
+
+Implemented a narrow applicability gate in styleProperty for property definitions whose target element/context is explicit and currently relevant to the renderer: clip-rule is accepted only on graphics elements descended from clipPath; color-interpolation-filters only on filter primitive elements; stop-color/stop-opacity only on stop; flood-color/flood-opacity only on feFlood; and marker-start/mid/end only on graphics elements. This gate applies to presentation attributes and author CSS alike, because the property applies-to definition is independent of declaration origin. It intentionally does not infer general property applicability from Appendix M.2's shared presentation-attribute element list.
+
+Added TestSVG11PropertySpecificAppliesToConstraints to paint_test.go, covering positive and negative examples for the above property families. This is a targeted first slice, not a claim that the full Appendix N matrix has been completed. SVG 1.1 §14.4 defines clip-rule's restriction to graphics elements within clipPath; §15.16 defines flood properties on feFlood; §13.2 defines stop properties on stop; filter primitive definitions establish the filter color-interpolation behavior.
+
+Normative references: SVG 1.1 Second Edition clipping and masking https://www.w3.org/TR/SVG11/masking.html; filters https://www.w3.org/TR/SVG11/filters.html; gradients https://www.w3.org/TR/SVG11/pservers.html; Appendix M.2 https://www.w3.org/TR/SVG11/attindex.html. The W3C filter-effects reference confirms feFlood as the consumer of flood-color/flood-opacity https://www.w3.org/TR/SVGFilter/.
+
+Evidence state: Authored — unverified. No local Go execution, gofmt, compilation, vet, fuzzing, or browser comparison has been performed.
+
+Next L939:
+1. Verify the graphics-element set and clipPath ancestry semantics for clip-rule, including nested groups and referenced clip paths.
+2. Audit color-interpolation-filters and color-interpolation consumers against every filter primitive and non-filter paint operation.
+3. Audit stop and flood style values at the rendering consumer; currently this gate only prevents out-of-scope declarations and does not claim complete paint-server/filter output support.
+4. Extend the per-property applies-to table to filter, mask, marker and viewport-only properties, with tests grouped in paint_test.go.
