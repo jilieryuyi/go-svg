@@ -4413,13 +4413,13 @@ func TestSharedNestedViewportClipIntersectionAcrossTransformsAndPaintOrder(t *te
 		first := `<g transform="translate(2 1)">
 			<rect width="12" height="12" fill="red" clip-path="url(#shared)"/>
 		</g>`
-		second := `<g transform="translate(17 1) scale(1.2)">
+		second := `<g transform="translate(1.5 1) scale(1.2)">
 			<rect width="12" height="12" fill="blue" clip-path="url(#shared)"/>
 		</g>`
 		if reverse { first, second = second, first }
 		src := `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="18" viewBox="0 0 36 18">
 			<defs>
-				<clipPath id="inner" clipPathUnits="userSpaceOnUse"><rect x="4" y="1" width="2" height="6"/></clipPath>
+				<clipPath id="inner" clipPathUnits="userSpaceOnUse"><rect x="0.5" y="0.5" width="1" height="2"/></clipPath>
 				<clipPath id="shared" clipPathUnits="userSpaceOnUse">
 					<svg x="2" y="1" width="8" height="8" viewBox="0 0 4 4" overflow="hidden">
 						<rect x="-2" y="0" width="8" height="4" clip-path="url(#inner)"/>
@@ -4435,15 +4435,22 @@ func TestSharedNestedViewportClipIntersectionAcrossTransformsAndPaintOrder(t *te
 		return dst
 	}
 	normal, reversed := render(false), render(true)
-	leftPixels, rightPixels := 0, 0
+	paintedPixels := 0
 	for y := 0; y < 18; y++ {
 		for x := 0; x < 36; x++ {
 			a := color.NRGBAModel.Convert(normal.At(x, y)).(color.NRGBA).A
 			b := color.NRGBAModel.Convert(reversed.At(x, y)).(color.NRGBA).A
 			if a != b { t.Fatalf("paint-order reversal changed shared clip alpha at (%d,%d): %d != %d", x, y, a, b) }
-			if a != 0 && x < 14 { leftPixels++ }
-			if a != 0 && x >= 14 { rightPixels++ }
+			if a != 0 { paintedPixels++ }
 		}
 	}
-	if leftPixels == 0 || rightPixels == 0 { t.Errorf("transformed consumers did not both paint through the shared intersection: left=%d right=%d", leftPixels, rightPixels) }
+	if paintedPixels == 0 { t.Fatal("transformed consumers did not paint through the shared intersection") }
+	normalOverlap := color.NRGBAModel.Convert(normal.At(6, 5)).(color.NRGBA)
+	reversedOverlap := color.NRGBAModel.Convert(reversed.At(6, 5)).(color.NRGBA)
+	if normalOverlap.B < 200 || normalOverlap.A < 240 {
+		t.Errorf("normal paint order overlap = %#v, want opaque blue on top", normalOverlap)
+	}
+	if reversedOverlap.R < 200 || reversedOverlap.B > 40 || reversedOverlap.A < 240 {
+		t.Errorf("reversed paint order overlap = %#v, want opaque red on top", reversedOverlap)
+	}
 }
