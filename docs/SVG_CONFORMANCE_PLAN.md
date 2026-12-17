@@ -8245,3 +8245,16 @@ Next L911:
 2. For each requirement, record the normative section, applicability, implementation path, regression location, evidence state, and remaining gap.
 3. Keep SVG 2 requirements in a separate ledger and record intentional exclusions explicitly.
 4. Select a bounded implementation gap only after the source/test audit; consolidate related tests in their existing module.
+
+
+## L911 — Initial clause-to-source/test mapping (2026-12-17)
+
+Created [docs/SVG11_STATIC_CLAUSE_LEDGER.md](SVG11_STATIC_CLAUSE_LEDGER.md) with an initial, explicitly partial atomic-requirement ledger. The first slice maps document/XML structure, namespace handling, root/nested viewports, viewBox/preserveAspectRatio, transforms, path grammar, basic shapes, and absolute physical lengths to actual source functions and consolidated test files.
+
+This is a traceability baseline, not a completed S0 denominator. Existing tests are marked **Authored — unverified** because no Go execution occurred. The ledger also flags an edition-specific audit item: current negative-viewBox handling references SVG 2 behavior and must be reconciled with the SVG 1.1 Second Edition baseline before acceptance.
+
+Next L912:
+1. Audit Chapter 6 styling/presentation property behavior, including presentation attributes, inline style, stylesheet cascade, inheritance, CSS-wide keywords, and custom properties.
+2. Map each property family to computed-style functions and existing consolidated tests; mark unsupported CSS features explicitly.
+3. Resolve SVG 1.1 versus SVG 2 differences in the existing viewport/path/basic-shape slice.
+4. Select a bounded normative gap only after the source/test map is reviewed; keep related tests in existing module files.
