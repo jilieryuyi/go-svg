@@ -9833,3 +9833,10 @@ Status: **Authored — unverified** until Go test execution. Next extend the sam
 Extended the existing image test group with generated JPEG and GIF fixtures. Each fixture searches for a truncation that preserves a successful DecodeConfig result while forcing full image.Decode to fail, then exercises the data-URI path and verifies pixel reservation cleanup and preservation of pre-existing budget counters.
 
 Status: **Authored — unverified**. Next cover encoded payload length and padding boundaries around the configured resource limit.
+
+
+## L1086 — Data URI decoded-size and Base64 padding boundaries (2026-12-18)
+
+Added boundary checks for percent-decoded payloads at the configured resource limit and one byte above it, plus strict Base64 padding/remainder/alphabet cases. The public data-URI path also checks malformed Base64 rejection without changing caller-owned budget counters. Exact-limit payloads are distinguished from over-limit payloads before format decoding; this milestone does not claim the arbitrary exact-size bytes form a valid image.
+
+Status: **Authored — unverified**. Next refine exact-limit acceptance with valid raster fixtures and test Base64 encoded-length preflight at the same boundary.
