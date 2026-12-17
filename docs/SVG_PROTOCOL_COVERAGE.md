@@ -7213,3 +7213,8 @@ Added `TestRootSVGIntrinsicDimensionScalingIsFiniteAndStable` in `svg2image_test
 Updated embedded SVG intrinsic aspect-ratio calculation to use exponent-scaled arithmetic. This preserves representable subnormal ratios and rejects overflowed/infinite or underflowed/zero ratios. An invalid absolute-dimension ratio may fall back to a valid viewBox ratio.
 
 Added `TestEmbeddedSVGIntrinsicAspectRatioExtremeViewBoxExtents` in the existing `image_element_test.go`, covering subnormal, overflow, underflow, and valid-viewBox fallback cases. Source-level coverage only; tests have not been executed and protocol coverage status is unchanged.
+## 2026-12-18 — embedded SVG raster ratio scaling safety (L1056)
+
+Hardened expanded embedded-SVG raster aspect-ratio calculation with a new exponent-scaled multi-factor helper, avoiding intermediate overflow/underflow when the final ratio is representable. Embedded SVG intrinsic missing-axis calculations now use the shared safe dimension helper as well.
+
+Added `TestRootSVGScaledProductRatioExtremeIntermediates` to `svg2image_test.go`, covering finite results despite extreme intermediate factors and rejection of unrepresentable final results. Source-level coverage only; tests have not been executed.
