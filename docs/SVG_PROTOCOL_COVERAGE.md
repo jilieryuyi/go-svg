@@ -6887,3 +6887,10 @@ A second L991 regression, `TestUseReferenceRejectsDepthConsumedByOtherReferenceK
 Added `TestClipPathReferenceRejectsDepthConsumedByOtherReferenceKinds` beside the existing L991 reference-depth cases in `engine_viewport_test.go`. It fills the clipPath traversal stack to one below the configured limit and seeds an active mask scope, then verifies the clipPath entry is rejected with `ErrDocumentTooComplex` before destination mutation, stack mutation, or temporary-surface reservation.
 
 Status: **Authored — unverified**. This closes only the clipPath entry-point boundary for this particular cross-kind combination. Mask, filter, contextual pattern entry boundaries and a real alternating mixed-reference document with complete unwind assertions remain open. No coverage percentage or acceptance status is upgraded.
+
+
+### L993 incremental regression — mask and filter shared-depth boundaries
+
+Added two adjacent cases to `engine_viewport_test.go`: `TestMaskReferenceRejectsDepthAtSharedBoundary` drives the mask stack to one below the configured limit before entering another mask, and `TestFilterReferenceRejectsDepthConsumedByOtherReferenceKinds` calls the filter entry point with its active filter stack at the same boundary. Both require `ErrDocumentTooComplex` before destination mutation, stack mutation, or temporary-pixel reservation.
+
+Status: **Authored — unverified**. These cases exercise the mask and filter entry guards independently; they do not yet establish a real alternating reference chain, contextual pattern recursion behavior, or complete cross-kind unwind. No protocol coverage percentage is upgraded.
