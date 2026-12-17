@@ -7619,3 +7619,10 @@ Status: **Authored — unverified**. No local Go execution or independent render
 Added `TestDrawSVGImageNestedViewBoxMeetSliceRespectAncestorClip` to `image_element_test.go`. Table-driven meet/slice fixtures exercise a nested image viewport under a translated, non-uniformly scaled ancestor clip. Pixel checks distinguish meet letterboxing from slice coverage and verify the clipped exterior and following sibling.
 
 Status: **Authored — unverified**. No local Go execution or independent renderer comparison is claimed.
+
+
+## 2026-12-18 — non-zero nested viewBox origin with preserveAspectRatio none under ancestor clipping (L1118)
+
+Added `TestDrawSVGImageNonZeroViewBoxOriginNonePreservesAncestorClip` to `image_element_test.go`. The test uses a non-zero viewBox origin, anisotropic `preserveAspectRatio="none"` mapping, and a transformed ancestor clip around a nested SVG image. Pixel assertions cover the interior, excluded regions, and following sibling isolation.
+
+Status: **Authored — unverified**. No local Go execution or independent renderer comparison is claimed.
