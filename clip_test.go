@@ -3410,3 +3410,81 @@ func TestNestedClipViewportPreserveAspectRatioAllMeetAlignments(t *testing.T) {
 		})
 	}
 }
+
+
+// L1206: slice alignment controls which portion of oversized nested viewBox
+// content survives the viewport clip. Probe both crop axes independently.
+func TestNestedClipViewportPreserveAspectRatioAllSliceAlignments(t *testing.T) {
+	alignments := []struct {
+		name string
+		x, y int
+	}{
+		{name: "xMinYMin", x: 0, y: 0},
+		{name: "xMidYMin", x: 1, y: 0},
+		{name: "xMaxYMin", x: 2, y: 0},
+		{name: "xMinYMid", x: 0, y: 1},
+		{name: "xMidYMid", x: 1, y: 1},
+		{name: "xMaxYMid", x: 2, y: 1},
+		{name: "xMinYMax", x: 0, y: 2},
+		{name: "xMidYMax", x: 1, y: 2},
+		{name: "xMaxYMax", x: 2, y: 2},
+	}
+	for _, alignment := range alignments {
+		t.Run(alignment.name, func(t *testing.T) {
+			for _, axis := range []string{"vertical crop", "horizontal crop"} {
+				t.Run(axis, func(t *testing.T) {
+					viewportWidth, viewportHeight := 8, 4
+					rectX, rectY, rectWidth, rectHeight := 0, 1, 4, 2
+					probePoints := []image.Point{{4, 1}, {4, 2}, {4, 4}}
+					cropAlignment := alignment.y
+					if axis == "horizontal crop" {
+						viewportWidth, viewportHeight = 4, 8
+						rectX, rectY, rectWidth, rectHeight = 1, 0, 2, 4
+						probePoints = []image.Point{{2, 4}, {3, 4}, {5, 4}}
+						cropAlignment = alignment.x
+					}
+					want := [3]bool{}
+					switch cropAlignment {
+					case 0:
+						want = [3]bool{false, false, true}
+					case 1:
+						want = [3]bool{true, true, true}
+					case 2:
+						want = [3]bool{true, true, false}
+					}
+					src := `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12">
+						<defs><clipPath id="slice-aligned">
+							<svg x="2" y="1" width="` + strconv.Itoa(viewportWidth) + `" height="` + strconv.Itoa(viewportHeight) + `"
+								viewBox="0 0 4 4" preserveAspectRatio="` + alignment.name + ` slice" overflow="hidden">
+								<rect x="` + strconv.Itoa(rectX) + `" y="` + strconv.Itoa(rectY) + `"
+									width="` + strconv.Itoa(rectWidth) + `" height="` + strconv.Itoa(rectHeight) + `"/>
+							</svg>
+						</clipPath></defs>
+						<rect width="12" height="12" fill="red" clip-path="url(#slice-aligned)"/>
+					</svg>`
+					root, err := parseSVG(strings.NewReader(src))
+					if err != nil {
+						t.Fatalf("parse %s slice fixture: %v", axis, err)
+					}
+					dst := image.NewRGBA(image.Rect(0, 0, 12, 12))
+					budget := &temporarySurfaceBudget{}
+					if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
+						t.Fatalf("render %s slice fixture: %v", axis, err)
+					}
+					for i, point := range probePoints {
+						got := color.NRGBAModel.Convert(dst.At(point.X, point.Y)).(color.NRGBA)
+						if want[i] && (got.R < 200 || got.G > 40 || got.B > 40 || got.A < 240) {
+							t.Errorf("%s %s pixel %v = %#v, want opaque red", alignment.name, axis, point, got)
+						}
+						if !want[i] && got.A != 0 {
+							t.Errorf("%s %s pixel %v = %#v, want cropped transparency", alignment.name, axis, point, got)
+						}
+					}
+					if budget.usedPixels != 0 {
+						t.Errorf("%s %s retained temporary pixels: %d", alignment.name, axis, budget.usedPixels)
+					}
+				})
+			}
+		})
+	}
+}
