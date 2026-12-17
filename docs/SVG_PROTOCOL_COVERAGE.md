@@ -5424,3 +5424,25 @@ Status: regression authored / unverified; no production code change or conforman
 **Status:** Regression source committed; Go execution and independent browser comparison remain pending. This increment confirms source-level geometry plumbing, not runtime conformance or a global coverage percentage.
 
 **Next L796:** audit SVG2 geometry host/property applicability and computed-value behavior across `rect`, `circle`, `ellipse`, `line`, `image`, `foreignObject`, nested `svg`, and `use`. Add grouped tests for custom-property lengths, CSS-wide keywords, cyclic/invalid substitutions, negative and zero dimensions, and percentage axis/normalized-diagonal bases. Keep tests in existing geometry/image/use test files; do not create one-off files.
+
+
+## L796 — Complete geometry host matrix and replaced-element percentage bases (2026-12-17)
+
+**Regressions:**
+- `engine_viewport_test.go:TestSVGGeometryCSSPropertyCompleteHostMatrix`
+- `image_element_test.go:TestImageCSSGeometryPercentagesUseViewportAxisBases`
+- `image_element_test.go:TestForeignObjectCSSGeometryPercentagesUseViewportAxisBases`
+
+**Coverage:**
+- Complete CSS geometry-property applicability table for cx/cy/r/rx/ry/x/y/width/height across their SVG 2 host elements, including root versus nested SVG sizing.
+- Explicit rejection of geometry CSS properties on non-SVG namespace elements and unsupported SVG hosts.
+- Image CSS x/width percentages resolve against viewport width; y/height percentages resolve against viewport height.
+- Image computed percentage geometry is checked against both analytical bounds and pixel-for-pixel explicit-length rendering.
+- foreignObject CSS percentage geometry is checked against expected axis-based bounds.
+- Tests remain grouped in existing `engine_viewport_test.go` and `image_element_test.go`; no new test files or production changes.
+
+**Specification audit:** the host matrix follows SVG 2 Geometry Properties §7.1–§7.8. In particular, CSS width/height apply to rect, image, foreignObject and the outermost svg, but not nested svg, use, or symbol. x/y apply to svg, rect, image, and foreignObject. See https://www.w3.org/TR/SVG2/geometry.html.
+
+**Status:** regression source committed; local Go execution and independent browser pixel comparison remain pending. No global conformance percentage is claimed.
+
+**Next L797:** audit percentage and min/max sizing interactions for image/foreignObject, including CSS custom-property percentages, min/max constraints, zero dimensions, and negative values that compute to auto. Then compare the same fixtures with a browser SVG renderer. Keep tests in the existing image and viewport test files.
