@@ -842,6 +842,3 @@ L989 — nested SVG paint-server and transaction coverage: added a nested-local 
 
 
 L990 — cross-boundary nested SVG references and inherited paint: tests now cover an outer-document linearGradient referenced inside nested SVG, host `currentColor` inheritance with XHTML background isolation, and termination of a cyclic nested `use` graph. Tests are grouped in `engine_viewport_test.go`. Evidence: **Authored — unverified**. L991 covers clipPath/mask intersections, CSS custom-property scope, and failure-path temporary resource accounting.
-
-
-L1016 (2026-12-18) — SVG 2 CSS geometry properties on `use`: added a grouped Render regression in `engine_viewport_test.go` for stylesheet `x`/`y`/`width`/`height`, inline-over-stylesheet precedence, and same-element custom-property substitution. Each case is compared against equivalent explicit SVG geometry attributes and checks a positive painted pixel. Status: **Authored — unverified**; focused/full Go tests, vet, formatting, and independent-renderer comparison remain outstanding. This does not advance a global coverage percentage.
