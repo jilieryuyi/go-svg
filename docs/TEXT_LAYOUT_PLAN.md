@@ -266,3 +266,12 @@ This defines the provider contract only. The current XHTML line-box baseline sti
 The XHTML line representation now retains its top edge separately from the baseline and grows its line-box height when an inline run requests a larger line-height. The painter pre-resolves each run's font faces, obtains explicit-size vertical metrics, combines the maximum ascent, descent and line gap across runs, and centers the resulting baseline within the line box. A line box shorter than the combined vertical metrics is rejected before glyph painting. The painter then uses the computed baseline for all glyph runs in that line.
 
 Consolidated tests cover mixed-size metric aggregation, undersized-line rejection, line-box expansion for a larger inline run, and affine glyph painting using the measured baseline. Tests are authored but not executed in this environment. The resolver currently uses the first available face in each run's family list for vertical metrics; per-glyph fallback metric reconciliation remains a follow-up. Ordinary SVG traversal is still disconnected and protocol coverage is unchanged.
+
+
+## L983 progress — per-glyph fallback vertical metrics (2026-12-17)
+
+Corrected mixed-size line metric collection to follow the face that actually supplies each glyph. Before choosing the shared line baseline, each run is measured without painting; only distinct fallback faces selected by real glyph placements contribute their explicit-size ascent, descent, and line gap. Faces that are merely present later in the family list no longer distort the line box, and a face that supplies fallback glyphs can no longer be ignored in favor of the first family. The final paint pass still remeasures at the computed baseline, preserving the existing staged/atomic paint boundary.
+
+Grouped regressions in engine_viewport_test.go cover primary-plus-fallback glyph metrics, mixed-face baseline aggregation, and invalid vertical metrics on an unused family being ignored. This remains an internal painter improvement: ordinary SVG traversal is not connected, and positive-size foreignObject remains unsupported. Tests are authored but have not been executed; protocol coverage is unchanged.
+
+Next L984: define and implement the smallest transactional integration from a parsed SVG foreignObject node into bounded XHTML parsing, inherited SVG transform/clip context, layout, and the existing clipped staging painter. Preserve the current fail-closed behavior until the complete path can commit atomically; do not expose partial rendering.
