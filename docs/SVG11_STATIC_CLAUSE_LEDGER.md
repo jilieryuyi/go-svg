@@ -1114,3 +1114,10 @@ Evidence remains **Authored — unverified**. This reconciliation narrows the cl
 |---|---|---|---|---|---|
 | CLIP-DB-002 | §14.3.2, with geometry bounds from the referenced graphics element | Stroke expansion changes painted extent but must not redefine the target's geometric objectBoundingBox used by objectBoundingBox clipPath units; nested transforms preserve the mapping | `clip_test.go`: `TestClipPathObjectBoundingBoxStrokeDoesNotExpandReferenceBounds` | Authored — unverified | Confirm stroke-only edge samples, all geometry families, vector effects (unsupported/unsupported cases), and transform order against SVG 1.1 plus independent renderers |
 
+
+
+## L1168 — nested group and use objectBoundingBox targets
+
+| ID | SVG 1.1 Second Edition area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-003 | §14.3.2, with referenced graphics elements and `use` instance geometry | Group object bounds derive from the complete child geometry; a use instance's objectBoundingBox mapping includes its instance placement; clip state remains isolated | `clip_test.go`: `TestClipPathObjectBoundingBoxNestedGroupAndUseBounds` | Authored — unverified | Audit nested groups with mixed empty/hidden children, nested use chains, symbol/svg viewports, and inherited transforms against the clause ledger |
