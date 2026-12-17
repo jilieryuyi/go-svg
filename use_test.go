@@ -3728,3 +3728,66 @@ func TestUseSymbolInvalidCustomPropertyDimensionsMatchInitialViewport(t *testing
 	wantBounds := floatBounds{minX: 0, minY: 0, maxX: 80, maxY: 40, valid: true}
 	if bounds != wantBounds { t.Fatalf("invalid custom-property geometry bounds = %#v, want %#v", bounds, wantBounds) }
 }
+
+
+// L737: referenced Use content inherits presentation style from the instance
+// host, while declarations on the referenced child retain normal precedence.
+func TestUseShadowTreeInheritsHostFillCascade(t *testing.T) {
+	tests := []struct {
+		name       string
+		stylesheet string
+		useAttrs   string
+		childAttrs string
+		want       color.NRGBA
+	}{
+		{
+			name:     "presentation attribute",
+			useAttrs: `fill="red"`,
+			want:     color.NRGBA{R: 255, A: 255},
+		},
+		{
+			name:     "inline style",
+			useAttrs: `style="fill: blue"`,
+			want:     color.NRGBA{B: 255, A: 255},
+		},
+		{
+			name:       "author stylesheet",
+			stylesheet: `use { fill: lime }`,
+			want:       color.NRGBA{G: 255, A: 255},
+		},
+		{
+			name:       "important stylesheet beats inline normal",
+			stylesheet: `use { fill: red !important }`,
+			useAttrs:   `style="fill: blue"`,
+			want:       color.NRGBA{R: 255, A: 255},
+		},
+		{
+			name:       "referenced child declaration overrides host",
+			useAttrs:   `fill="red"`,
+			childAttrs: `fill="blue"`,
+			want:       color.NRGBA{B: 255, A: 255},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+				<style>` + tc.stylesheet + `</style>
+				<defs><symbol id="use-style-target" viewBox="0 0 8 8">
+					<rect width="8" height="8" ` + tc.childAttrs + `/>
+				</symbol></defs>
+				<use href="#use-style-target" width="8" height="8" ` + tc.useAttrs + `/>
+			</svg>`)
+			img, err := Render(src, Options{Width: 8, Height: 8})
+			if err != nil {
+				t.Fatalf("Render(Use shadow-tree style): %v", err)
+			}
+			got := color.NRGBAModel.Convert(img.At(4, 4)).(color.NRGBA)
+			if got != tc.want {
+				t.Fatalf("Use interior pixel = %#v, want %#v", got, tc.want)
+			}
+			if outside := color.NRGBAModel.Convert(img.At(0, 0)).(color.NRGBA); outside != tc.want {
+				t.Fatalf("Use edge pixel = %#v, want %#v", outside, tc.want)
+			}
+		})
+	}
+}
