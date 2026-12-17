@@ -954,8 +954,15 @@ The current renderer composes the Gradient transform before the accumulated elem
 
 ## L760 — External Gradient href chains in nested SVG viewports (2026-12-17)
 
-Added a grouped Render equivalence regression to the existing `use_test.go`. It compares an external three-level linearGradient href chain (base → middle → derived), with `gradientUnits="userSpaceOnUse"` and an inherited inherited `gradientTransform`, against the equivalent chain declared inside the innermost nested SVG viewport. The fixture passes through a referenced symbol and two nested SVG viewBox mappings with distinct `preserveAspectRatio` settings.
+Added a grouped Render equivalence regression to the existing `use_test.go`. It compares an external three-level linearGradient href chain (base → middle → derived), with `gradientUnits="userSpaceOnUse"` and an inherited `gradientTransform`, against the equivalent chain declared inside the innermost nested SVG viewport. The fixture passes through a referenced symbol and two nested SVG viewBox mappings with distinct `preserveAspectRatio` settings.
 
 The full RGBA buffers are compared, exercising external resource discovery, multi-level href inheritance, inherited transform retention, and innermost viewport percentage resolution in one bounded scenario.
 
 Status: test authored / unverified. No Go test, vet, or independent browser comparison is claimed. Next: add a complementary case where a nearer href template overrides the inherited transform, and audit viewport scope restoration between sibling nested SVG elements. Keep tests in `use_test.go` and `gradient_test.go`; do not add a one-off test file.
+
+
+## L761 — Derived Gradient transform override inside nested Use viewports (2026-12-17)
+
+Extended the L760 grouped Render regression in the existing `use_test.go` to cover both inherited and locally overridden `gradientTransform` values on the final href-derived Gradient. The override replaces the base template transform while the complete three-level href chain remains scoped to the innermost nested SVG viewport. Each case compares the external-resource rendering against the equivalent local-definition rendering using complete RGBA buffers.
+
+Status: test authored / unverified. No Go test, vet, or independent browser comparison is claimed. Next: add sibling nested SVG viewport isolation coverage, especially ensuring that rebuilding one nested viewport's external Gradient scope does not affect a sibling using different viewBox dimensions. Keep tests grouped in `use_test.go` and `gradient_test.go`.
