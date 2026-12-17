@@ -5576,13 +5576,6 @@ func TestUseSymbolNestedViewportClipMatchesDirectSVGUnderAncestorTransform(t *te
 // L852: <use href="#svg"> width/height overrides must retain the referenced
 // SVG viewport's clip and nested child viewport clipping under transforms.
 func TestUseReferencedSVGNestedViewportClipMatchesDirectSVGWithDimensionOverrides(t *testing.T) {
-	const content = `
-		<svg viewBox="-4.5 2.25 30 20" preserveAspectRatio="none" overflow="hidden">
-			<svg x="-8" y="-4" width="42" height="30"
-				viewBox="10.5 -3.25 20 12" preserveAspectRatio="none" overflow="hidden">
-				<rect x="-20" y="-20" width="80" height="60" fill="orange"/>
-			</svg>
-		</svg>`
 	direct := `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80">
 		<g transform="translate(8.25 5.5) rotate(-7 55 35) scale(1.1 0.9)">
 			<svg x="17" y="11" width="42" height="28"
@@ -5619,5 +5612,4 @@ func TestUseReferencedSVGNestedViewportClipMatchesDirectSVGWithDimensionOverride
 	if !bytes.Equal(directImage.Pix, useImage.Pix) {
 		t.Fatal("use width/height overrides changed referenced SVG viewport clipping or nested child viewport clipping")
 	}
-	_ = content
 }
