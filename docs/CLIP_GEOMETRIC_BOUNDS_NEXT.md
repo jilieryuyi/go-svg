@@ -419,3 +419,18 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 1. L1210: cover CSS declaration and presentation-attribute cascade for computed preserveAspectRatio values, including invalid winning values falling back to the initial mapping.
 2. L1211: exercise nested viewport overflow visible/hidden under meet and slice, checking that viewport clipping and descendant ClipPath clipping remain independent.
 3. Run focused clip tests, `go test ./...`, and `go vet ./...` when local Go execution is available. Do not mark unexecuted tests as passing.
+
+
+## L1210 — computed preserveAspectRatio cascade
+
+- Added `TestNestedClipPreserveAspectRatioComputedCSSCascadeAndFallback` to `clip_test.go`.
+- Covers presentation-attribute fallback, stylesheet override, inline style override, stylesheet `!important` precedence, CSS custom-property substitution, explicit `inherit`, and `unset`.
+- Critically checks that an invalid winning author declaration falls back to the property's initial value rather than exposing a valid lower-priority presentation attribute.
+- These are direct computed-value assertions against parsed SVG nodes; rendering/pixel-level cascade integration remains a follow-up.
+- Evidence status: **Authored — unverified**; not executed locally.
+
+## Next sequence
+
+1. L1211: add rendered viewport/clip regression cases proving computed CSS mapping affects pixels for nested SVG viewports, including invalid-value fallback.
+2. L1212: test `overflow: visible` versus `hidden` independently of child ClipPath clipping under meet/slice.
+3. Run focused and full Go test suites when execution is available.
