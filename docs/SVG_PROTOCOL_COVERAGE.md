@@ -4981,3 +4981,10 @@ Status: authored / unverified. This does not claim complete CSS custom-property 
 Added `TestNestedUseCustomPropertyScopeAndVarFallback` to `use_test.go`. The grouped cases cover outer-host custom-property inheritance into a nested Use, nearer inner-host override, missing-variable fallback, cyclic-variable fallback, and isolation from a custom property declared only on the referenced definition's original `defs` ancestor. Rendered pixels and the outside-instance transparent region are asserted.
 
 Status: authored / unverified. The test matrix is a focused scope check; CSS custom-property registration and the full cascade/invalidation model remain outside this slice.
+
+
+## L742 — Invalid-at-computed-value custom property cascade (2026-12-17)
+
+Added `TestCSSVariableInvalidAtComputedValueDoesNotRevealLowerCascade` to the existing `use_test.go`. The rendered-pixel matrix checks that a winning inline or stylesheet declaration that fails `var()` substitution computes as `unset` (inheritance for `fill`) rather than revealing a lower-priority presentation attribute or normal inline declaration. It also covers an invalid `!important` stylesheet declaration, initial inherited fill, a valid var() fallback, and a cyclic variable without fallback.
+
+Source audit: `styleProperty` selects the cascade winner before `styleFor` performs custom-property substitution; failed substitution is mapped to `unset` for `fill`. This is the intended invalid-at-computed-value behavior for this inherited property. Status: authored / unverified; runtime tests and independent renderer comparison remain outstanding.
