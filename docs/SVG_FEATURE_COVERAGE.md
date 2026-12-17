@@ -1128,3 +1128,14 @@ Authored tests do not establish executed conformance. Do not adjust any global S
 | CSS property over presentation attribute | Implemented — unverified | L846 precedence matrix | Stylesheet layers and !important permutations |
 
 No global SVG coverage percentage is claimed; the new assertions have not been executed.
+
+
+## L866 — Fractional objectBoundingBox clip bounds per instance
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Fractional target origins with objectBoundingBox root and host clips | Implemented — unverified | L866 pixel assertions in `use_test.go` | Run Go test and compare with browser/WPT |
+| Different target widths across sibling use instances | Implemented — unverified | L866 red/blue instance probes | Execute to verify instance-local bounds |
+| Non-uniform use-host scale | Implemented — unverified | L866 `scale(2 1)` fixture | Confirm transform/clip order against browser |
+
+Do not update the global SVG protocol coverage percentage from authored, unexecuted assertions.
