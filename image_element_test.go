@@ -8718,3 +8718,55 @@ func TestDrawSVGImageAlignmentGridViewBoxFittingModesRespectNestedViewportClip(t
 		})
 	}
 }
+
+
+// L1138 samples fractional viewport and ellipse boundaries without assuming
+// that every renderer represents antialiased coverage with binary alpha.
+func TestDrawSVGImageAlignmentGridFractionalViewportEllipseClipAlphaEdges(t *testing.T) {
+	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
+		<defs>
+			<clipPath id="fractional-edge-ellipse" clipPathUnits="userSpaceOnUse">
+				<ellipse cx="4.25" cy="3.5" rx="3.1" ry="2.2"/>
+			</clipPath>
+		</defs>
+		<g clip-path="url(#fractional-edge-ellipse)">
+			<svg x="1.25" y="1.25" width="5.5" height="4.5"
+				viewBox="0 0 6 6" preserveAspectRatio="none" overflow="hidden">
+				<rect x="-2" y="-2" width="12" height="12" fill="#20a040"/>
+			</svg>
+		</g>
+		<rect x="9" y="2" width="1" height="2" fill="#ff2020"/>
+	</svg>`)
+
+	rendered, err := Render(svg, Options{Width: 12, Height: 10})
+	if err != nil {
+		t.Fatalf("Render(fractional viewport and ellipse clip edges): %v", err)
+	}
+
+	interior := color.NRGBAModel.Convert(rendered.At(4, 3)).(color.NRGBA)
+	if interior.G < 150 || interior.A < 200 {
+		t.Fatalf("fractional clip interior = %#v, want substantially covered green", interior)
+	}
+
+	// Boundary samples may be partially covered or fully covered depending on
+	// rasterization strategy; the invariant is that coverage cannot exceed
+	// the fully interior sample and cannot leak beyond the clip intersection.
+	for _, point := range [][2]int{{1, 3}, {2, 1}, {6, 3}, {4, 5}, {7, 3}} {
+		got := color.NRGBAModel.Convert(rendered.At(point[0], point[1])).(color.NRGBA)
+		if got.G > interior.G || got.A > interior.A {
+			t.Errorf("fractional clip boundary sample %v = %#v exceeds interior coverage %#v", point, got, interior)
+		}
+	}
+	for _, point := range [][2]int{{0, 3}, {8, 3}, {4, 0}, {4, 7}} {
+		got := color.NRGBAModel.Convert(rendered.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("fractional viewport/ellipse exterior %v = %#v, want transparent", point, got)
+		}
+	}
+	for _, point := range [][2]int{{9, 2}, {9, 3}} {
+		got := color.NRGBAModel.Convert(rendered.At(point[0], point[1])).(color.NRGBA)
+		if got.R < 240 || got.G > 40 || got.B > 40 || got.A < 240 {
+			t.Errorf("fractional clip following sibling at %v = %#v, want opaque red", point, got)
+		}
+	}
+}
