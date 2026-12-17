@@ -2059,3 +2059,36 @@ func TestSVG11PropertySpecificAppliesToConstraints(t *testing.T) {
 		})
 	}
 }
+
+
+// L939: verify additional SVG 1.1 applies-to sets independently of
+// presentation-attribute eligibility.
+func TestSVG11ColorAndFilterPropertyApplicability(t *testing.T) {
+	svgNS := "http://www.w3.org/2000/svg"
+	tests := []struct {
+		name string
+		node *svgNode
+		property string
+		wantOK bool
+	}{
+		{"color-interpolation on graphics element", &svgNode{name: "path", namespaceURI: svgNS, attrs: map[string]string{"color-interpolation": "linearRGB"}}, true},
+		{"color-interpolation on container", &svgNode{name: "g", namespaceURI: svgNS, attrs: map[string]string{"color-interpolation": "linearRGB"}}, true},
+		{"color-interpolation on animateColor", &svgNode{name: "animateColor", namespaceURI: svgNS, attrs: map[string]string{"color-interpolation": "linearRGB"}}, true},
+		{"color-interpolation not on gradient stop", &svgNode{name: "stop", namespaceURI: svgNS, attrs: map[string]string{"color-interpolation": "linearRGB"}}, false},
+		{"filter on graphics element", &svgNode{name: "rect", namespaceURI: svgNS, attrs: map[string]string{"filter": "url(#f)"}}, true},
+		{"filter on container", &svgNode{name: "g", namespaceURI: svgNS, attrs: map[string]string{"filter": "url(#f)"}}, true},
+		{"filter not on gradient stop", &svgNode{name: "stop", namespaceURI: svgNS, attrs: map[string]string{"filter": "url(#f)"}}, false},
+		{"lighting-color on diffuse lighting", &svgNode{name: "feDiffuseLighting", namespaceURI: svgNS, attrs: map[string]string{"lighting-color": "white"}}, true},
+		{"lighting-color not on blur", &svgNode{name: "feGaussianBlur", namespaceURI: svgNS, attrs: map[string]string{"lighting-color": "white"}}, false},
+		{"color-profile on image", &svgNode{name: "image", namespaceURI: svgNS, attrs: map[string]string{"color-profile": "sRGB"}}, true},
+		{"color-profile not on path", &svgNode{name: "path", namespaceURI: svgNS, attrs: map[string]string{"color-profile": "sRGB"}}, false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			_, got := styleProperty(tc.node, tc.property)
+			if got != tc.wantOK {
+				t.Fatalf("styleProperty(%s) applicability = %v, want %v", tc.property, got, tc.wantOK)
+			}
+		})
+	}
+}
