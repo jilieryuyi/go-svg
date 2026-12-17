@@ -1255,3 +1255,17 @@ Next L791:
 2. Put the viewport under a rotated or non-uniformly scaled ancestor and verify the transformed clip remains consistent.
 3. Probe pixels safely inside and outside the clip, avoiding exact antialiased edge assumptions.
 4. Keep the related tests in `engine_viewport_test.go`; change production code only for a reproducible standards mismatch.
+
+
+## L791 — Non-zero viewBox meet/slice through transformed Use instances (2026-12-17)
+
+Added `TestUseNonZeroViewBoxMeetSliceUnderTransformedAncestor` to the existing `engine_viewport_test.go`. The table covers centered `meet` letterboxing and `slice` cropping on a referenced SVG with a non-zero viewBox origin. The `<use>` instance is nested under a rotated and translated ancestor and contains geometry extending beyond the referenced viewBox. The test compares geometry bounds and every raster pixel against an explicitly expanded nested-`<svg>` equivalent.
+
+This is a differential regression test: it checks that the reference-instance path agrees with the equivalent viewport tree without assuming a particular rasterizer's edge antialiasing. All cases remain grouped in the existing viewport test file.
+
+Status: regression authored and committed to `main`; it has not been executed in this environment. No Go test, vet, or independent browser/reference-renderer comparison is claimed. No global SVG coverage percentage is claimed.
+
+Next L792:
+1. Add a root-level percentage-sized sibling after the transformed `<use>` instance and compare its geometry and pixels to the explicit expansion, guarding viewport-basis restoration.
+2. Add `overflow="visible"` to the referenced SVG target and compare it with the default clipping behavior for both `meet` and `slice`.
+3. Keep the differential tests in `engine_viewport_test.go` and `use_test.go`; only adjust production behavior when an actual mismatch is isolated.
