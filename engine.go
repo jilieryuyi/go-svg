@@ -1249,6 +1249,43 @@ func paintForeignLayoutBoxBackground(dst *image.RGBA, box *foreignLayoutBox, tra
 	return nil
 }
 
+// paintForeignLayoutTextLine resolves explicitly registered font faces and
+// composites one laid-out line into the staging surface. Glyph positions are
+// expressed relative to the line's CSS baseline; unsupported font/style/color
+// declarations fail closed before the staging layer is committed.
+func paintForeignLayoutTextLine(dst *image.RGBA, box *foreignLayoutBox, line foreignLayoutLine, transform matrix, clip []foreignLayoutPoint, budget *temporarySurfaceBudget) error {
+	if dst == nil || box == nil || budget == nil { return errors.New("invalid foreignObject text paint context") }
+	if strings.TrimSpace(line.text)=="" { return nil }
+	if budget.fontProvider==nil { return fmt.Errorf("%w: foreignObject font provider is unavailable",ErrUnsupportedElement) }
+	if !box.effectiveClip { return errors.New("foreignObject text box has no resolved clip") }
+	localClip:=floatBounds{minX:box.effectiveClipX,minY:box.effectiveClipY,maxX:box.effectiveClipX+box.effectiveClipWidth,maxY:box.effectiveClipY+box.effectiveClipHeight,valid:true}
+	cursor:=0.0
+	for _,run:=range line.runs {
+		familyRaw:=run.style["font-family"]
+		if strings.TrimSpace(familyRaw)=="" { return fmt.Errorf("%w: foreignObject text requires explicit font-family",ErrUnsupportedElement) }
+		families,err:=parseForeignFontFamilyList(familyRaw);if err!=nil{return err}
+		weight,style,err:=normalizeForeignFontDescriptor(run.style["font-weight"],run.style["font-style"]);if err!=nil{return err}
+		face,_,err:=resolveForeignFontFace(budget.fontProvider,families,weight,style);if err!=nil{return err}
+		if face==nil{return fmt.Errorf("%w: no registered font matches foreignObject family list",ErrUnsupportedElement)}
+		measurement,err:=measureForeignTextRun(run.text,[]foreignFontFace{face},line.y,true)
+		if err!=nil{return err}
+		paint:=color.Color(color.Black)
+		if raw:=strings.TrimSpace(run.style["color"]);raw!="" {
+			paint=parseColor(raw)
+			if paint==nil{return fmt.Errorf("unsupported foreignObject text color %q",raw)}
+		}
+		for _,placement:=range measurement.placements {
+			origin:=line.x+cursor+placement.originX
+			translated:=matrix{a:1,d:1,e:origin,f:line.y}
+			glyphTransform,err:=multiplyFiniteMatrices(transform,translated);if err!=nil{return err}
+			if err:=compositeForeignGlyphMask(dst,placement.glyph,glyphTransform,localClip,paint,1);err!=nil{return err}
+		}
+		cursor+=measurement.advance
+		if !finiteMatrixValue(cursor)||cursor>maxForeignObjectLayoutExtent{return ErrDocumentTooComplex}
+	}
+	return nil
+}
+
 // paintForeignLayoutTree paints supported operations in source order into a
 // budget-owned staging surface. Unsupported text operations abort before the
 // destination is changed, so callers never observe a partially painted tree.
@@ -1270,7 +1307,7 @@ func paintForeignLayoutTree(dst *image.RGBA, root *foreignLayoutBox, transform m
 				if err := paintForeignLayoutBoxBackground(layer, box, transform, clip, budget); err != nil { return err }
 			case foreignPaintTextLine:
 				if strings.TrimSpace(item.line.text) != "" {
-					return fmt.Errorf("%w: foreignObject text paint is not implemented", ErrUnsupportedElement)
+					if err:=paintForeignLayoutTextLine(layer,box,item.line,transform,clip,budget);err!=nil{return err}
 				}
 			case foreignPaintChild:
 				if item.box == nil { return errors.New("nil foreignObject child paint item") }
