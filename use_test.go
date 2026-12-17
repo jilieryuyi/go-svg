@@ -6038,3 +6038,53 @@ func TestUseReferencedSVGClipPathIntersectsNestedViewportOverflow(t *testing.T) 
 		t.Errorf("paint inside nested viewport and clipPath = %#v, want opaque red", got)
 	}
 }
+
+
+// L860: clip-path on the referenced root and clip-path on the use host
+// are independent scopes. Both must clip the same instance geometry without
+// leaking into the neighboring instance.
+func TestUseReferencedRootAndHostClipPathScopes(t *testing.T) {
+	src := \`<svg xmlns="http://www.w3.org/2000/svg" width="60" height="16">
+		<defs>
+			<clipPath id="instance-left-half" clipPathUnits="userSpaceOnUse">
+				<rect x="0" y="0" width="4" height="10"/>
+			</clipPath>
+			<g id="root-clipped" clip-path="url(#instance-left-half)">
+				<rect width="10" height="10" fill="red"/>
+			</g>
+			<g id="host-clipped">
+				<rect width="10" height="10" fill="blue"/>
+			</g>
+		</defs>
+		<use href="#root-clipped" x="5" y="2"/>
+		<use href="#host-clipped" x="25" y="2" clip-path="url(#instance-left-half)"/>
+	</svg>\`
+	img, err := Render([]byte(src), Options{Width: 60, Height: 16})
+	if err != nil {
+		t.Fatalf("Render(referenced root and use host clip-path): %v", err)
+	}
+
+	for _, tc := range []struct {
+		name string
+		insideX, outsideX int
+		wantBlue bool
+	}{
+		{name: "referenced root clip-path", insideX: 6, outsideX: 10},
+		{name: "use host clip-path", insideX: 26, outsideX: 30, wantBlue: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			inside := img.RGBAAt(tc.insideX, 6)
+			if tc.wantBlue {
+				if inside.A < 240 || inside.B < 200 || inside.R > 30 || inside.G > 30 {
+					t.Errorf("inside clipped use instance = %#v, want opaque blue", inside)
+				}
+			} else if inside.A < 240 || inside.R < 200 || inside.G > 30 || inside.B > 30 {
+				t.Errorf("inside clipped referenced root = %#v, want opaque red", inside)
+			}
+			outside := img.RGBAAt(tc.outsideX, 6)
+			if outside.A != 0 {
+				t.Errorf("outside clip-path boundary = %#v, want transparent", outside)
+			}
+		})
+	}
+}
