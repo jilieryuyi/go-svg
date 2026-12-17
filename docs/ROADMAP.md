@@ -11842,3 +11842,12 @@ Next L912: audit Chapter 6 styling and presentation semantics from computed-styl
 Extended the clause ledger with Chapter 6 rows covering presentation attributes, inline style, embedded stylesheets, cascade/specificity, inheritance, display/visibility, fill/stroke/currentColor, and group opacity. Modern CSS custom properties and cascade layers are listed separately as extensions. The audit identified that the current presentation-attribute whitelist is documented in source as SVG 2 §6.6; an explicit SVG 1.1 crosswalk is required before counting those mappings toward the SVG 1.1 baseline.
 
 No production code changed because the audit has not yet isolated a normative defect. Existing tests remain unexecuted. Next L913: build a per-property inheritance/initial-value matrix from `styleFor`, review declaration/cascade behavior against the selected baseline, and reconcile edition-specific presentation-attribute applicability before selecting an implementation slice.
+
+
+### SVG protocol increment — L913 presentation inheritance and initial values
+
+Audited the existing `styleFor` computed-style implementation and added two consolidated source-level regressions to `paint_test.go`: inherited presentation-property matrix and explicit initial-value matrix. Coverage includes fill/stroke/currentColor, stroke metrics and dash state, fill/clip rules, opacity subproperties, visibility, font size, and filter color interpolation; it also checks that group opacity and vector-effect do not inherit. The clause ledger now records the property matrix and separates SVG 2 extensions.
+
+Status: **Authored — unverified**. The tests have been committed but not executed, formatted, compiled, vetted, or independently renderer-compared. No production behavior changed because source inspection did not establish a normative defect.
+
+Next L914: audit CSS declaration parsing/cascade recovery (duplicate and malformed declarations, !important, shorthand/longhand, selector profile), then add only missing cases to existing `paint_test.go` / `color_test.go`. Keep modern CSS extensions separate from the SVG 1.1 baseline.
