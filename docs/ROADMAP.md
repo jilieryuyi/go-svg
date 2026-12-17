@@ -12336,3 +12336,10 @@ These are regression-authored only. The code path and pixel expectations have no
 Added `TestForeignObjectNestedSVGEmptyClipAndTransparentMask` to the existing `engine_viewport_test.go`. Its table-driven cases cover an outer clipPath with no intersection against the foreignObject surface and a mask whose alpha is zero, asserting that nested SVG content paints no pixels anywhere on the destination. The related cases remain consolidated in the same test file.
 
 Status remains **Authored — unverified**. Neither this new regression nor the earlier L991 additions have been executed in this environment. Next: exercise nested custom-property cycle and missing-variable behavior, then inject a delegated-render failure after staging and verify destination rollback, temporary-surface budget release, and reference-stack cleanup. Do not treat authored cases as verified SVG coverage.
+
+
+### L991 implementation checkpoint — transaction recovery after injected failure
+
+Extended the existing `TestForeignObjectNestedSVGFailureRollsBackEarlierXHTMLPaint` in `engine_viewport_test.go`. After the injected nested delegate error, the test now reuses the same destination, layout plan, and temporary-surface budget for a successful delegated paint. It asserts that the subsequent pixel is committed and the budget returns to zero. This checks practical recovery from a failed transaction without adding another test file.
+
+Status: **Authored — unverified**. The repository integration does not provide a local Go execution result in this session. Remaining L991 work is to cover unresolved/cyclic custom-property behavior and inspect whether nested SVG reference stacks and render-scoped state are explicitly restored on all failure exits. Then run focused tests, `go test ./...`, and `go vet ./...`; compare representative output with a pinned browser renderer before promoting the coverage status.
