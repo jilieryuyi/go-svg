@@ -511,6 +511,53 @@ type foreignLayoutLine struct {
 
 const maxForeignObjectTextRuns = 16384
 
+const (
+	maxForeignGlyphDimension = 4096
+	maxForeignGlyphPixels = 1 << 20
+)
+
+// foreignGlyphResult is a provider-owned, single-glyph raster in device
+// independent pixels. Empty bounds with a positive advance represent spacing
+// glyphs; mask pixels must be bounded by bounds and are never trusted directly.
+type foreignGlyphResult struct {
+	mask *image.Alpha
+	bounds image.Rectangle
+	advance float64
+}
+
+// foreignFontFace supplies deterministic metrics and coverage for one
+// resolved face. Implementations must not perform unbounded font discovery.
+type foreignFontFace interface {
+	Glyph(rune) (foreignGlyphResult, bool, error)
+	Kern(left, right rune) float64
+}
+
+// foreignFontProvider resolves one requested family/style to a stable face.
+// The bool result distinguishes a missing family from a provider failure.
+type foreignFontProvider interface {
+	Resolve(family, weight, style string) (foreignFontFace, bool, error)
+}
+
+func validateForeignGlyphResult(value foreignGlyphResult) error {
+	if !finiteMatrixValue(value.advance) || value.advance < 0 || value.advance > maxForeignObjectLayoutExtent {
+		return errors.New("invalid foreignObject glyph advance")
+	}
+	bounds := value.bounds
+	if bounds.Dx() < 0 || bounds.Dy() < 0 || bounds.Dx() > maxForeignGlyphDimension || bounds.Dy() > maxForeignGlyphDimension {
+		return errors.New("foreignObject glyph bounds exceed limits")
+	}
+	if bounds.Dx() > 0 && bounds.Dy() > maxForeignGlyphPixels/bounds.Dx() {
+		return ErrDocumentTooComplex
+	}
+	if value.mask != nil && value.mask.Bounds() != bounds {
+		return errors.New("foreignObject glyph mask bounds mismatch")
+	}
+	if value.mask == nil && !bounds.Empty() {
+		return errors.New("foreignObject glyph has bounds without a mask")
+	}
+	return nil
+}
+
 func cloneForeignTextStyle(style map[string]string) map[string]string {
 	if len(style) == 0 { return nil }
 	clone := make(map[string]string, len(style))
