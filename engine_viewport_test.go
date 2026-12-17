@@ -12501,3 +12501,48 @@ func TestForeignObjectNestedSVGUseCycleDoesNotPoisonSibling(t *testing.T) {
 		t.Fatalf("valid sibling after cyclic use = %#v, want opaque green",got)
 	}
 }
+
+// L1000: percentage nested-SVG viewport dimensions and origin resolve against
+// the XHTML containing viewport, then map the viewBox exactly once.
+func TestForeignObjectNestedSVGPercentageViewportUsesContainingBlock(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="14">
+		<foreignObject x="2" y="2" width="12" height="8">
+			<div xmlns="http://www.w3.org/1999/xhtml" style="display:block;width:12px;height:8px">
+				<svg x="25%" y="25%" width="50%" height="50%" viewBox="10 20 6 4" preserveAspectRatio="none">
+					<rect x="10" y="20" width="6" height="4" fill="#ff0000"/>
+				</svg>
+			</div>
+		</foreignObject>
+	</svg>`)
+	img, err := Render(src, Options{Width:20, Height:14})
+	if err != nil { t.Fatalf("Render percentage nested SVG viewport: %v", err) }
+	inside := color.NRGBAModel.Convert(img.At(5,4)).(color.NRGBA)
+	if inside.R<240||inside.G>10||inside.B>10||inside.A<240 {
+		t.Fatalf("percentage viewport interior = %#v, want opaque red",inside)
+	}
+	before := color.NRGBAModel.Convert(img.At(4,4)).(color.NRGBA)
+	if before.A!=0 { t.Fatalf("percentage nested SVG painted before its resolved x origin: %#v",before) }
+	outside := color.NRGBAModel.Convert(img.At(11,4)).(color.NRGBA)
+	if outside.A!=0 { t.Fatalf("percentage nested SVG escaped its 6px viewport: %#v",outside) }
+}
+
+// L1000: zero-sized nested SVG viewports are non-rendering and cannot leak
+// staged pixels into the following valid nested-SVG sibling.
+func TestForeignObjectNestedSVGZeroViewportDoesNotPoisonSibling(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12">
+		<foreignObject x="1" y="1" width="16" height="8">
+			<div xmlns="http://www.w3.org/1999/xhtml" style="display:block;width:16px;height:8px">
+				<svg width="0" height="4" viewBox="0 0 4 4"><rect width="4" height="4" fill="#ff0000"/></svg>
+				<svg width="4" height="4" viewBox="0 0 4 4"><rect width="4" height="4" fill="#00ff00"/></svg>
+			</div>
+		</foreignObject>
+	</svg>`)
+	img, err := Render(src, Options{Width:20, Height:12})
+	if err != nil { t.Fatalf("Render zero-sized nested SVG followed by valid sibling: %v",err) }
+	if got:=color.NRGBAModel.Convert(img.At(2,2)).(color.NRGBA);got.A!=0 {
+		t.Fatalf("zero-width nested SVG painted pixels: %#v",got)
+	}
+	if got:=color.NRGBAModel.Convert(img.At(3,2)).(color.NRGBA);got.G<240||got.R>10||got.B>10||got.A<240 {
+		t.Fatalf("valid nested SVG after zero viewport = %#v, want opaque green",got)
+	}
+}
