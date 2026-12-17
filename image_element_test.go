@@ -6631,3 +6631,71 @@ func TestDrawSVGImageVisibleNestedOverflowIntersectsAncestorClip(t *testing.T) {
 		})
 	}
 }
+
+
+// L1104: nested SVG clipping stages image paint before committing it to the
+// destination. A deterministic embedded-image decode failure after the
+// nested viewport surface is allocated must leave destination pixels and
+// shared temporary-surface accounting unchanged; the same budget must retry.
+func TestDrawSVGImageNestedViewportFailureReleasesSurfaceAndAllowsRetry(t *testing.T) {
+	bounds := image.Rect(0, 0, 8, 6)
+	dst := image.NewRGBA(bounds)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			dst.SetRGBA(x, y, color.RGBA{B: 90, A: 255})
+		}
+	}
+	before := append([]byte(nil), dst.Pix...)
+	nestedImage := &svgNode{name: "image", attrs: map[string]string{
+		"x": "0", "y": "0", "width": "4", "height": "4",
+		"href": "data:image/png;base64,%%%invalid%%%",
+	}}
+	nested := &svgNode{name: "svg", attrs: map[string]string{
+		"x": "1", "y": "1", "width": "4", "height": "4",
+		"viewBox": "0 0 4 4", "overflow": "hidden",
+	}, children: []*svgNode{nestedImage}}
+	sibling := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "6", "y": "1", "width": "1", "height": "1", "fill": "#0000ff",
+	}}
+	root := &svgNode{name: "svg", attrs: map[string]string{
+		"width": "8", "height": "6",
+	}, children: []*svgNode{nested, sibling}}
+	budget := &temporarySurfaceBudget{viewportWidth: 37, viewportHeight: 29, viewportOriginX: 3, viewportOriginY: 5}
+
+	_, _, err := renderTreeWithBudget(root, dst, budget)
+	if err == nil {
+		t.Fatal("render with malformed embedded image succeeded; want decode failure after nested viewport allocation")
+	}
+	if !bytes.Equal(dst.Pix, before) {
+		t.Fatal("destination pixels changed after nested image failed before viewport clip compositing")
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixel budget after nested image failure = %d, want 0", budget.usedPixels)
+	}
+	if budget.viewportWidth != 37 || budget.viewportHeight != 29 ||
+		budget.viewportOriginX != 3 || budget.viewportOriginY != 5 {
+		t.Fatalf("shared viewport context after nested image failure = (%g,%g @ %g,%g), want restored (37,29 @ 3,5)",
+			budget.viewportWidth, budget.viewportHeight, budget.viewportOriginX, budget.viewportOriginY)
+	}
+
+	nestedImage.attrs["href"] = embeddedPNG(t)
+	if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
+		t.Fatalf("retry nested image render with same budget: %v", err)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixel budget after successful retry = %d, want 0", budget.usedPixels)
+	}
+	if budget.viewportWidth != 37 || budget.viewportHeight != 29 ||
+		budget.viewportOriginX != 3 || budget.viewportOriginY != 5 {
+		t.Fatalf("shared viewport context after retry = (%g,%g @ %g,%g), want restored (37,29 @ 3,5)",
+			budget.viewportWidth, budget.viewportHeight, budget.viewportOriginX, budget.viewportOriginY)
+	}
+	imagePixel := color.NRGBAModel.Convert(dst.At(2, 2)).(color.NRGBA)
+	if imagePixel.R < 200 || imagePixel.G > 60 || imagePixel.A < 240 {
+		t.Errorf("retried nested image pixel = %#v, want opaque red", imagePixel)
+	}
+	siblingPixel := color.NRGBAModel.Convert(dst.At(6, 1)).(color.NRGBA)
+	if siblingPixel.B < 240 || siblingPixel.R > 10 || siblingPixel.A < 240 {
+		t.Errorf("sibling after retried nested image = %#v, want opaque blue", siblingPixel)
+	}
+}
