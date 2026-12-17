@@ -5087,7 +5087,7 @@ func TestNestedUsePercentageViewportUsesReferencedSVGContext(t *testing.T) {
 // referenced nested SVG instances must not clip their content at the viewport.
 func TestUseReferencedSVGOverflowInitialAndUnsetRemainVisible(t *testing.T) {
 	for _, tc := range []struct {
-		name, overflow, rootOverflow, rootStyle string
+		name, overflow, rootOverflow, rootStyle, targetElement string
 		wantMaxX float64
 		outsideViewportVisible bool
 	}{
@@ -5099,6 +5099,8 @@ func TestUseReferencedSVGOverflowInitialAndUnsetRemainVisible(t *testing.T) {
 		{name: "custom property resolves hidden", overflow: "var(--nested-overflow)", rootStyle: "--nested-overflow: hidden", wantMaxX: 20},
 		{name: "custom property fallback resolves visible", overflow: "var(--missing-overflow, visible)", wantMaxX: 24, outsideViewportVisible: true},
 		{name: "unresolved custom property inherits parent", overflow: "var(--missing-overflow)", rootOverflow: "visible", wantMaxX: 24, outsideViewportVisible: true},
+		{name: "symbol default nested viewport clips", targetElement: "symbol", overflow: "", wantMaxX: 20},
+		{name: "symbol visible overflow remains visible", targetElement: "symbol", overflow: "visible", wantMaxX: 24, outsideViewportVisible: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			overflowAttr := ""
@@ -5107,11 +5109,13 @@ func TestUseReferencedSVGOverflowInitialAndUnsetRemainVisible(t *testing.T) {
 			if tc.rootOverflow != "" { rootOverflowAttr = ` overflow="` + tc.rootOverflow + `"` }
 			rootStyleAttr := ""
 			if tc.rootStyle != "" { rootStyleAttr = ` style="` + tc.rootStyle + `"` }
+			targetElement := tc.targetElement
+			if targetElement == "" { targetElement = "svg" }
 			markup := `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"` + rootOverflowAttr + rootStyleAttr + `>
 				<defs>
-					<svg id="tile" width="10" height="10" viewBox="0 0 10 10"` + overflowAttr + `>
+					<` + targetElement + ` id="tile" width="10" height="10" viewBox="0 0 10 10"` + overflowAttr + `>
 						<rect x="8" y="0" width="6" height="10" fill="red"/>
-					</svg>
+					</` + targetElement + `>
 				</defs>
 				<use href="#tile" x="10" y="0" width="10" height="10"/>
 			</svg>`
