@@ -11798,3 +11798,38 @@ func TestFilterReferenceRejectsDepthConsumedByOtherReferenceKinds(t *testing.T) 
 		t.Fatal("destination changed although filter reference depth was rejected")
 	}
 }
+
+
+// L994: contextual Pattern recursion must honor scopes already active in
+// other reference mechanisms, and a rejected build must not leak its scope.
+func TestContextualPatternRejectsSharedDepthAndPreservesScopes(t *testing.T) {
+	budget := &temporarySurfaceBudget{
+		activeReferenceScopes: maxSVGReferenceDepth - 1,
+	}
+	pattern := &svgPattern{
+		contextual: true,
+		definitionID: "nested-pattern",
+		budget: budget,
+	}
+	bounds := floatBounds{minX: 0, minY: 0, maxX: 8, maxY: 8, valid: true}
+	beforeGeneration := budget.patternContextFailureGeneration
+
+	if got := pattern.contextualTile(bounds, identity()); got != nil {
+		t.Fatal("contextualTile() returned a tile at the shared reference-depth boundary")
+	}
+	if budget.activeReferenceScopes != maxSVGReferenceDepth-1 {
+		t.Fatalf("active reference scopes changed after rejection: %d", budget.activeReferenceScopes)
+	}
+	if budget.patternContexts == nil {
+		t.Fatal("contextual pattern cache was not initialized for this render")
+	}
+	if len(budget.patternContexts.buildingDefinitions) != 0 {
+		t.Fatalf("pattern definition stack leaked after rejection: %#v", budget.patternContexts.buildingDefinitions)
+	}
+	if len(budget.patternContexts.entries) != 0 {
+		t.Fatalf("rejected pattern build published cache entries: %#v", budget.patternContexts.entries)
+	}
+	if budget.patternContextFailureGeneration != beforeGeneration+1 {
+		t.Fatalf("pattern failure generation = %d, want %d", budget.patternContextFailureGeneration, beforeGeneration+1)
+	}
+}
