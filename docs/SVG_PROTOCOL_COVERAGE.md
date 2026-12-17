@@ -6438,3 +6438,12 @@ Added `TestNestedUseThreeOuterBranchesReuseHostClipWithoutStateLeak` to `use_tes
 Status: **Authored — unverified**. No Go execution, gofmt, compilation, vet, or browser/WPT comparison is claimed. Runtime and independent-renderer validation is required for nested transform composition, repeated clip reuse, and branch probes.
 
 Next L898: add a nested three-branch fixture where the inner `<use>` target itself has a non-zero-center transform and each outer branch also applies a non-zero-center rotation. Vary the outer transform-list order, retain repeated/distinct host clips, and compare the complete raster with explicitly expanded references.
+
+
+### L906 — Fractional nested viewport placement through use (2026-12-17)
+
+Added TestNestedUseFractionalViewportPlacementMatchesExplicitExpansion to use_test.go. Two use instances combine fractional instance offsets and fractional referenced nested SVG viewport placement/dimensions, distinct fractional viewBox origins, and non-uniform viewport scaling. Oversized child geometry exercises implicit viewport clipping. The test compares full rasters with an explicitly expanded nested-SVG reference, checks that both instances paint, and probes exterior pixels around the fractional viewport bounds.
+
+Status: **Authored — unverified**. No local Go execution, formatting, compilation, vet, browser/WPT, or independent-renderer validation is claimed. The same-renderer expansion is a regression oracle only; edge rounding and expected boundary pixels remain unverified.
+
+Next L907: independently validate default nested viewport overflow and the L905/L906 implicit clipping boundaries, including fractional placement and raster rounding. Keep related use viewport cases consolidated in use_test.go; production changes require an independently reproducible normative mismatch.
