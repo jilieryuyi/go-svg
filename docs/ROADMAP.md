@@ -11328,3 +11328,21 @@ L834 is partial and unverified. Transformed nested viewport clip boundaries, non
 6. Continue auditing SVG 2 geometry, coordinate-system, clipping, and CSS property applicability; document unsupported semantics separately.
 7. Keep related cases grouped in image_element_test.go and avoid unnecessary test-file proliferation.
 8. Run gofmt, focused tests, go test ./..., go vet ./..., and browser/WPT comparisons when an executable Go environment is available.
+
+
+## L835 implementation update (2026-12-17)
+
+Added a raster regression proving that a nested SVG viewport clip follows a translate transform. The fixture combines a translated nested viewport, a non-square viewBox, meet letterboxing, and overflow clipping. Assertions distinguish the translated painted region from the letterbox, the old untransformed location, and the transformed viewport's outer edge.
+
+L835 remains partial and unverified. Scale/rotate cases, non-zero viewBox origin with alignment, and overflow CSS value behavior remain outstanding. No Go tests, formatting, compilation, vet, or WPT/browser comparisons have been run.
+
+## Next implementation plan — L836
+
+1. Add scale and rotate transform cases for nested SVG viewport clipping, including transformed viewport corner/edge samples.
+2. Cover non-zero viewBox origins with meet/slice and asymmetric alignment, validating translation composition.
+3. Test overflow visible, hidden, clip, auto, scroll, initial, unset, inherit, and invalid-at-computed-value-time behavior on nested SVG.
+4. Exercise CSS transform and transform-origin on nested SVG separately from SVG transform attributes where supported.
+5. Expand image intrinsic sizing under percentage min/max constraints and test raster output against geometry bounds.
+6. Audit remaining SVG geometry element applicability, percentage reference bases, and clipping/coordinate semantics against SVG 2.
+7. Keep regression tests grouped in image_element_test.go and record unsupported behavior distinctly from untested behavior.
+8. Run gofmt, focused tests, go test ./..., go vet ./..., and browser/WPT comparisons when executable tooling is available.
