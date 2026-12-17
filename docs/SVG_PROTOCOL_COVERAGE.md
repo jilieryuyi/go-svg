@@ -6555,4 +6555,10 @@ Reviewed the computed-style path in `engine.go`: `styleFor` requests the rendere
 
 Evidence: **Source audit only**. No production behavior changed and no test execution is claimed.
 
-Next L917: audit embedded stylesheet rule parsing and recovery boundaries in `collectCSSRules`, including malformed rule blocks, selector-list recovery, and declaration-block recovery. Keep source mapping in the clause ledger and add regressions only for demonstrated gaps in the existing `color_test.go` / `paint_test.go`.
+### L917 — embedded stylesheet rule recovery (2026-12-17)
+
+Added `TestCSSStylesheetRecoversAfterUnsupportedAtRuleAndInvalidSelector` to the existing `color_test.go`. The regression covers unknown semicolon-form and block-form at-rules, plus an invalid selector rule, each followed by a valid SVG rule whose computed fill is checked at the rendered pixel.
+
+Evidence: **Authored — unverified**. No Go test, gofmt, compilation, vet, or independent-renderer comparison is claimed. No production behavior changed. Selector-list error semantics and malformed/unclosed rule-block recovery remain separate questions.
+
+Next L918: audit selector-list error handling against the selected CSS 2.1/SVG 1.1 profile, including whether one invalid selector invalidates the entire selector list or only its member. Add tests only after the normative recovery rule is established; keep unsupported modern selector syntax outside the SVG 1.1 denominator.
