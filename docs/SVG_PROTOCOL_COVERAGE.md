@@ -4974,3 +4974,10 @@ Status: authored / unverified. This targeted nested-instance cascade check does 
 Added `TestUseShadowTreeInheritsHostCustomProperties` to the existing `use_test.go`. The grouped raster matrix covers custom properties declared inline on the Use host, supplied by an author stylesheet matching the Use host, and inherited by the Use host from its actual parent. The referenced symbol child consumes the value through `fill: var(--instance-paint)`; assertions verify the resulting pixel and transparent area outside the instance.
 
 Status: authored / unverified. This does not claim complete CSS custom-property support (registration, cycles, invalid-at-computed-value handling, and all nested fallback scopes remain separate cases).
+
+
+## L741 — Nested Use custom-property scope and fallback (2026-12-17)
+
+Added `TestNestedUseCustomPropertyScopeAndVarFallback` to `use_test.go`. The grouped cases cover outer-host custom-property inheritance into a nested Use, nearer inner-host override, missing-variable fallback, cyclic-variable fallback, and isolation from a custom property declared only on the referenced definition's original `defs` ancestor. Rendered pixels and the outside-instance transparent region are asserted.
+
+Status: authored / unverified. The test matrix is a focused scope check; CSS custom-property registration and the full cascade/invalidation model remain outside this slice.
