@@ -1156,3 +1156,16 @@ Evidence remains **Authored — unverified**. This reconciliation narrows the cl
 | ID | SVG 1.1 / implementation robustness area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-DB-008 | §14.3 clip reference recursion and traversal state cleanup | A cyclic outer → inner → outer clip chain fails closed, releases all temporary surfaces and active markers, and does not poison a subsequent valid use of the outer definition | `clip_test.go`: `TestNestedClipReferenceCycleDoesNotLeakIntoSiblingReuse` | Authored — unverified | Exercise exact combined use/clip reference-depth boundary |
+
+
+## L1174 — negative extreme origins and mixed-sign transforms
+
+| ID | SVG 1.1 / implementation robustness area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-009 | ViewBox mapping and §14.3 transformed clipping at large negative user-space origins | Negative extreme origin maps into a bounded destination; target and clipPath translations with opposite signs preserve the expected intersection and sibling isolation | `clip_test.go`: `TestClipNegativeExtremeViewBoxWithMixedSignTransforms` | Authored — unverified | Execute and add rotation/shear combinations |
+
+## L1175 — exact combined use/clip reference-depth boundary
+
+| ID | SVG 1.1 / implementation robustness area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-010 | Combined SVG reference recursion complexity guard | 128 active use scopes plus 127 clip scopes allow one final clip reference at the maximum; an additional active scope causes deterministic `ErrDocumentTooComplex` without leaking clip state or temporary surfaces | `clip_test.go`: `TestClipCombinedReferenceDepthExactBoundary` | Authored — unverified | Repeat via actual nested use expansion and descendant clip references |
