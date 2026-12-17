@@ -6087,3 +6087,6 @@ Status: **Regression authored — unverified**. The test has not been executed i
 References:
 - SVG 2 Coordinate Systems, Transformations and Units: https://www.w3.org/TR/SVG2/coords.html
 - SVG 2 Clipping, Masking and Compositing: https://www.w3.org/TR/SVG2/render.html
+
+
+L847 cascade follow-up: `TestNestedSVGViewportOverflowStylesheetCascade` now groups five stylesheet/inline/presentation-hint cascade scenarios in `engine_viewport_test.go`. Status: **Authored — unverified**. This is additional test intent, not evidence of passing CSS cascade conformance.
