@@ -9933,3 +9933,8 @@ Added `TestDrawSVGImageFractionalTransformedClipEdgesRetainPartialCoverage` to t
 ## L1116 — fractional ancestor clip intersecting nested viewport overflow (2026-12-18)
 
 Added `TestDrawSVGImageFractionalClipIntersectionWithNestedViewport` to the existing `image_element_test.go` image group. A fractional user-space ancestor clipPath is transformed by fractional translation and non-uniform scaling, then intersected with the nested SVG's overflow clip around a full-viewBox image. Assertions sample fully included interior pixels, partially covered effective intersection edges, fully excluded regions, and a following sibling. Status: **Authored — unverified**. Focused/full Go tests, gofmt, vet, and independent renderer comparison remain outstanding. Next L1117: vary the nested viewport's viewBox mapping (meet/slice) while keeping the clip intersection geometry stable, and verify the effective clip remains in the correct coordinate space.
+
+
+## L1117 — nested image viewBox meet/slice under transformed ancestor clipping (2026-12-18)
+
+Added `TestDrawSVGImageNestedViewBoxMeetSliceRespectAncestorClip` to the existing `image_element_test.go` group. Table-driven `xMidYMid meet` and `slice` cases keep the nested viewport and transformed ancestor clip fixed, then inspect letterbox/crop differences, shared interior coverage, clip exterior transparency, and following sibling isolation. Status: **Authored — unverified**. Focused/full Go tests, gofmt, vet, and independent renderer comparison remain outstanding. Next L1118: cover nested viewport `preserveAspectRatio="none"` with a non-zero viewBox origin under the same clip intersection, checking that origin translation and anisotropic scaling do not shift the effective clip.
