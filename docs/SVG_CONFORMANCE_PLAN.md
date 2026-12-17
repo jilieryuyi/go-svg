@@ -9880,3 +9880,10 @@ Status: **Authored — unverified**. Next L1092: cover meet alignment and image 
 Added `TestDrawSVGImageMeetLetterboxFollowsTranslatedNonUniformTransform` in the existing image test group. The test combines a square image positioning viewport, a 2:1 two-color raster, `xMidYMid meet`, and an image transform containing translation plus non-uniform scale. It checks that both source halves are painted at transformed coordinates and that local letterbox bands/outside transformed content remain transparent.
 
 Status: **Authored — unverified**. Next L1093: add a rotated image viewport case to exercise inverse mapping and transformed bounds, including corner pixels that must remain outside the rotated viewport. Keep the tests in `image_element_test.go`.
+
+
+## L1093 — rotated image viewport and inverse mapping (2026-12-18)
+
+Added `TestDrawSVGImageMeetRotatedViewportDoesNotPaintBoundingBoxCorners`. The test rotates a square image viewport containing a 2:1 raster with `xMidYMid meet`, verifies expected red/blue source samples in transformed coordinates, and checks the rotated viewport's axis-aligned bounding-box corners remain transparent.
+
+Status: **Authored — unverified**. Next L1094: test the interaction of a rotated image element with an ancestor clipPath, including pixels inside the image but outside the ancestor clip and pixels inside the clip but outside the image. Keep cases grouped in `image_element_test.go`.
