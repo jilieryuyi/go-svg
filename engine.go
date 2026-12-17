@@ -4944,6 +4944,7 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 		x := svgViewportLength(svgGeometryProperty(n, "x"), 0, viewportWidth, shapeStyle.fontSize, rootFontSize)
 		y := svgViewportLength(svgGeometryProperty(n, "y"), 0, viewportHeight, shapeStyle.fontSize, rootFontSize)
 		intrinsicWidth, intrinsicHeight := 0.0, 0.0
+		hasIntrinsicWidth, hasIntrinsicHeight, hasIntrinsicRatio := false, false, false
 		if svgImageDimensionIsAuto(svgGeometryProperty(n, "width")) || svgImageDimensionIsAuto(svgGeometryProperty(n, "height")) ||
 			svgDimensionIsNegative(svgGeometryProperty(n, "width"), viewportWidth, shapeStyle.fontSize, rootFontSize) ||
 			svgDimensionIsNegative(svgGeometryProperty(n, "height"), viewportHeight, shapeStyle.fontSize, rootFontSize) {
@@ -4958,12 +4959,12 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 				if svgDimensionIsNegative(svgGeometryProperty(n, "height"), viewportHeight, shapeStyle.fontSize, rootFontSize) { explicitHeight = 0 }
 				source, release, decodeErr := decodeEmbeddedSVGImage(href, imageBudget, explicitWidth, explicitHeight)
 				if decodeErr != nil { return floatBounds{}, decodeErr }
-				intrinsicWidth, intrinsicHeight = svgImageIntrinsicDimensions(source)
+				intrinsicWidth, intrinsicHeight, hasIntrinsicWidth, hasIntrinsicHeight, hasIntrinsicRatio = svgImageIntrinsicSizing(source)
 				release()
 			}
 		}
 		w, h, sizeErr := svgImageConcreteSize(svgGeometryProperty(n, "width"), svgGeometryProperty(n, "height"), viewportWidth, viewportHeight,
-			shapeStyle.fontSize, rootFontSize, intrinsicWidth, intrinsicHeight)
+			shapeStyle.fontSize, rootFontSize, intrinsicWidth, intrinsicHeight, hasIntrinsicWidth, hasIntrinsicHeight, hasIntrinsicRatio)
 		if sizeErr != nil {
 			if svgImageDimensionIsAuto(svgGeometryProperty(n, "width")) || svgImageDimensionIsAuto(svgGeometryProperty(n, "height")) ||
 				svgDimensionIsNegative(svgGeometryProperty(n, "width"), viewportWidth, shapeStyle.fontSize, rootFontSize) ||
@@ -6390,7 +6391,7 @@ func svgCircleRadius(raw string, viewportWidth, viewportHeight, fontSize, rootFo
 
 // svgImageConcreteSize applies SVG 2 image auto-sizing after intrinsic image
 // dimensions are known. Explicit lengths retain the current viewport basis.
-func svgImageConcreteSize(rawWidth, rawHeight string, viewportWidth, viewportHeight, fontSize, rootFontSize, intrinsicWidth, intrinsicHeight float64) (float64, float64, error) {
+func svgImageConcreteSize(rawWidth, rawHeight string, viewportWidth, viewportHeight, fontSize, rootFontSize, intrinsicWidth, intrinsicHeight float64, hasIntrinsicWidth, hasIntrinsicHeight, hasIntrinsicRatio bool) (float64, float64, error) {
 	widthAuto := svgImageDimensionIsAuto(rawWidth) || svgDimensionIsNegative(rawWidth, viewportWidth, fontSize, rootFontSize)
 	heightAuto := svgImageDimensionIsAuto(rawHeight) || svgDimensionIsNegative(rawHeight, viewportHeight, fontSize, rootFontSize)
 	width := svgViewportLength(rawWidth, 0, viewportWidth, fontSize, rootFontSize)
@@ -6398,17 +6399,32 @@ func svgImageConcreteSize(rawWidth, rawHeight string, viewportWidth, viewportHei
 	if widthAuto { width = 0 }
 	if heightAuto { height = 0 }
 	if widthAuto || heightAuto {
-		if intrinsicWidth <= 0 || intrinsicHeight <= 0 || !finiteMatrixValue(intrinsicWidth) || !finiteMatrixValue(intrinsicHeight) {
-			return 0, 0, errors.New("SVG image has invalid intrinsic dimensions")
+		if !finiteMatrixValue(intrinsicWidth) || !finiteMatrixValue(intrinsicHeight) ||
+			intrinsicWidth < 0 || intrinsicHeight < 0 {
+			return 0, 0, errors.New("SVG image has invalid intrinsic sizing metadata")
 		}
-		ratio := intrinsicWidth / intrinsicHeight
+		ratio := 0.0
+		if hasIntrinsicRatio && intrinsicWidth > 0 && intrinsicHeight > 0 {
+			ratio = intrinsicWidth / intrinsicHeight
+		}
 		switch {
 		case widthAuto && heightAuto:
+			if intrinsicWidth <= 0 || intrinsicHeight <= 0 {
+				return 0, 0, errors.New("SVG image has invalid default object size")
+			}
 			width, height = intrinsicWidth, intrinsicHeight
-		case widthAuto:
+		case widthAuto && ratio > 0:
 			width = height * ratio
-		case heightAuto:
+		case widthAuto && hasIntrinsicWidth:
+			width = intrinsicWidth
+		case widthAuto:
+			width = 300
+		case heightAuto && ratio > 0:
 			height = width / ratio
+		case heightAuto && hasIntrinsicHeight:
+			height = intrinsicHeight
+		case heightAuto:
+			height = 150
 		}
 	}
 	if !finiteMatrixValue(width) || !finiteMatrixValue(height) {
