@@ -7231,3 +7231,33 @@ func TestNestedSVGViewportClipComposesBeforeAncestorEffects(t *testing.T) {
 		})
 	}
 }
+
+
+// L847 follow-up: stylesheet declarations and !important must participate
+// in the nested SVG overflow computed value before viewport compositing.
+func TestNestedSVGViewportOverflowStylesheetCascade(t *testing.T) {
+	const base = `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="50">
+		<style>%s</style>
+		<svg class="nested" x="20" y="10" width="30" height="20" %s>
+			<rect x="-10" y="5" width="50" height="10" fill="red"/>
+		</svg>
+	</svg>`
+	cases := []struct { name, css, attributes string; wantOutside bool }{
+		{name:"stylesheet-hidden-overrides-presentation-visible", css:".nested { overflow: hidden }", attributes:`overflow="visible"`},
+		{name:"stylesheet-visible-overrides-presentation-hidden", css:".nested { overflow: visible }", attributes:`overflow="hidden"`, wantOutside:true},
+		{name:"important-stylesheet-overrides-inline-normal", css:".nested { overflow: visible !important }", attributes:`style="overflow:hidden"`, wantOutside:true},
+		{name:"inline-important-overrides-stylesheet-important", css:".nested { overflow: visible !important }", attributes:`style="overflow:hidden !important"`},
+		{name:"id-specific-important-rule", css:"#viewport { overflow: visible !important } .nested { overflow:hidden }", attributes:`id="viewport"`, wantOutside:true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			markup := fmt.Sprintf(base, tc.css, tc.attributes)
+			img, err := Render([]byte(markup), Options{Width:80, Height:50})
+			if err != nil { t.Fatalf("Render(stylesheet overflow cascade): %v", err) }
+			if got := img.RGBAAt(15,20).A != 0; got != tc.wantOutside {
+				t.Fatalf("outside viewport painted=%v, want %v", !got, tc.wantOutside)
+			}
+			if img.RGBAAt(25,20).A == 0 { t.Fatal("cascade unexpectedly clipped content inside nested viewport") }
+		})
+	}
+}
