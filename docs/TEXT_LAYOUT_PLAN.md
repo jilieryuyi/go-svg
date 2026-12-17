@@ -259,3 +259,10 @@ These are authored tests only; no local Go toolchain/test execution or renderer 
 Added the optional public `FontMetrics` value and `FontFaceMetricsAtSize` extension. Ascent and descent are positive CSS-pixel distances from the baseline; lineGap is non-negative extra leading. The internal adapter validates finite, bounded values and rejects unsupported legacy faces. Consolidated tests cover a valid 20px metric set, invalid requested sizes, legacy rejection, and invalid negative descent.
 
 This defines the provider contract only. The current XHTML line-box baseline still uses the existing provisional font-size-derived placement; vertical metrics are not yet consumed to position lines. Do not claim improved baseline fidelity or ordinary SVG foreignObject support. Next work must define how mixed-size inline runs contribute ascent/descent/line-gap to a line box before connecting metrics to layout.
+
+
+## L983 progress — vertical metrics consumed by line painting (2026-12-17)
+
+The XHTML line representation now retains its top edge separately from the baseline and grows its line-box height when an inline run requests a larger line-height. The painter pre-resolves each run's font faces, obtains explicit-size vertical metrics, combines the maximum ascent, descent and line gap across runs, and centers the resulting baseline within the line box. A line box shorter than the combined vertical metrics is rejected before glyph painting. The painter then uses the computed baseline for all glyph runs in that line.
+
+Consolidated tests cover mixed-size metric aggregation, undersized-line rejection, line-box expansion for a larger inline run, and affine glyph painting using the measured baseline. Tests are authored but not executed in this environment. The resolver currently uses the first available face in each run's family list for vertical metrics; per-glyph fallback metric reconciliation remains a follow-up. Ordinary SVG traversal is still disconnected and protocol coverage is unchanged.
