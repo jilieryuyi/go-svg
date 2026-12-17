@@ -4693,3 +4693,73 @@ func TestThreeLevelNestedClipPathPreserveAspectRatioSharedConsumers(t *testing.T
 		})
 	}
 }
+
+
+// L1228: zero-sized nested viewports suppress only the shared clip subtree,
+// while invalid/negative/non-finite dimensions retain the renderer's existing
+// fallback behavior. Both middle and innermost levels are exercised with
+// multiple consumers and an unclipped sibling after the clipped targets.
+func TestThreeLevelNestedClipPathDegenerateViewportIsolation(t *testing.T) {
+	cases := []struct {
+		name, middleAttrs, innerAttrs string
+		wantClipPaint bool
+	}{
+		{name: "middle zero width", middleAttrs: `width="0" height="12"`, innerAttrs: `width="8" height="6"`},
+		{name: "middle zero height", middleAttrs: `width="16" height="0"`, innerAttrs: `width="8" height="6"`},
+		{name: "inner zero width", middleAttrs: `width="16" height="12"`, innerAttrs: `width="0" height="6"`},
+		{name: "inner zero height", middleAttrs: `width="16" height="12"`, innerAttrs: `width="8" height="0"`},
+		{name: "middle negative width fallback", middleAttrs: `width="-2" height="12"`, innerAttrs: `width="8" height="6"`, wantClipPaint: true},
+		{name: "inner negative height fallback", middleAttrs: `width="16" height="12"`, innerAttrs: `width="8" height="-3"`, wantClipPaint: true},
+		{name: "middle nan width fallback", middleAttrs: `width="NaN" height="12"`, innerAttrs: `width="8" height="6"`, wantClipPaint: true},
+		{name: "inner infinite width fallback", middleAttrs: `width="16" height="12"`, innerAttrs: `width="Infinity" height="6"`, wantClipPaint: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			src := `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12" viewBox="0 0 16 12">
+				<defs>
+					<clipPath id="shared-degenerate">
+						<svg x="0" y="0" width="16" height="12" viewBox="0 0 16 12" overflow="hidden">
+							<svg x="0" y="0" ` + tc.middleAttrs + ` viewBox="0 0 16 12" overflow="hidden">
+								<svg x="0" y="0" ` + tc.innerAttrs + ` viewBox="0 0 8 6" overflow="hidden">
+									<rect width="8" height="6"/>
+								</svg>
+							</svg>
+						</svg>
+					</clipPath>
+				</defs>
+				<rect width="16" height="12" fill="red" clip-path="url(#shared-degenerate)"/>
+				<rect width="16" height="12" fill="blue" clip-path="url(#shared-degenerate)"/>
+				<rect x="14" y="10" width="2" height="2" fill="green"/>
+			</svg>`
+			root, err := parseSVG(strings.NewReader(src))
+			if err != nil {
+				t.Fatalf("parse three-level degenerate viewport fixture: %v", err)
+			}
+			dst := image.NewRGBA(image.Rect(0, 0, 16, 12))
+			budget := &temporarySurfaceBudget{}
+			if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
+				t.Fatalf("render %s: %v", tc.name, err)
+			}
+			for _, point := range []image.Point{image.Pt(2, 2), image.Pt(8, 6), image.Pt(12, 9)} {
+				got := color.NRGBAModel.Convert(dst.At(point.X, point.Y)).(color.NRGBA)
+				if tc.wantClipPaint {
+					if got.B < 200 || got.R > 40 || got.A < 240 {
+						t.Errorf("%s clip pixel at %v = %#v, want opaque blue fallback", tc.name, point, got)
+					}
+				} else if got.A != 0 {
+					t.Errorf("%s zero-sized viewport painted at %v: %#v", tc.name, point, got)
+				}
+			}
+			sibling := color.NRGBAModel.Convert(dst.At(14, 10)).(color.NRGBA)
+			if sibling.G < 180 || sibling.R > 40 || sibling.B > 40 || sibling.A < 240 {
+				t.Errorf("%s changed unclipped following sibling: %#v", tc.name, sibling)
+			}
+			if budget.usedPixels != 0 {
+				t.Errorf("%s retained temporary pixels: %d", tc.name, budget.usedPixels)
+			}
+			if budget.activeReferenceScopes != 0 {
+				t.Errorf("%s retained active reference scopes: %d", tc.name, budget.activeReferenceScopes)
+			}
+		})
+	}
+}
