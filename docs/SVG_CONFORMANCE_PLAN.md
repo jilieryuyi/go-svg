@@ -7187,3 +7187,12 @@ Next L741: audit nested custom-property fallback scope precedence, including inn
 Added a grouped regression in `use_test.go` for nested Use host custom-property scopes, inner-host precedence, missing/cyclic `var()` fallbacks, and definition-ancestor isolation.
 
 Next L742: audit custom-property resolution for invalid-at-computed-value declarations and ensure a failed winning `var()` declaration follows CSS invalidation semantics rather than falling back to a lower-priority presentation attribute. Keep this shared behavior tested in existing property/resource test files. Acceptance requires focused tests, `go test ./...`, `go vet ./...`, and independent renderer comparison. Status remains authored / unverified.
+
+
+## L742 — Invalid-at-computed-value custom property cascade
+
+Added grouped raster regressions in `use_test.go` for invalid winning `var()` declarations. The expected behavior is that the winning declaration remains the cascade winner, then becomes invalid at computed-value time and behaves as `unset`; it must not cause the cascade to reselect a lower-priority presentation attribute or inline declaration. The matrix includes normal and important stylesheet declarations, valid fallback, missing variables, and cyclic variables.
+
+Source inspection indicates the shared `styleProperty` → `styleFor` path already implements this for `fill`; this increment records evidence rather than adding property-specific runtime logic. Status: authored / unverified.
+
+Next L743: audit the same invalid-at-computed-value rule across other inherited paint properties and resource-facing style consumers, starting with `stroke`, `color`, and `stop-color`. Ensure custom-property resolution consistently uses the element's computed custom-property environment, with inherited fallback scope applied only where intended. Keep tests in existing paint/gradient/resource test files. Acceptance requires focused tests, `go test ./...`, `go vet ./...`, and independent renderer comparison.
