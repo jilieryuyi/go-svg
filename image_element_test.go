@@ -7613,3 +7613,74 @@ func TestDrawSVGImageFractionalNonZeroViewBoxMeetSliceClipEdges(t *testing.T) {
 		})
 	}
 }
+
+
+// L1121: alignment keywords must retain their own meet/slice offsets while
+// the effective nested viewport remains intersected with the ancestor clip.
+func TestDrawSVGImageFractionalViewBoxAlignmentMeetSliceClip(t *testing.T) {
+	href := embeddedPNG(t)
+	for _, tc := range []struct {
+		name     string
+		align    string
+		mode     string
+	}{
+		{name: "min-meet", align: "xMinYMin", mode: "meet"},
+		{name: "mid-meet", align: "xMidYMid", mode: "meet"},
+		{name: "max-meet", align: "xMaxYMax", mode: "meet"},
+		{name: "min-slice", align: "xMinYMin", mode: "slice"},
+		{name: "mid-slice", align: "xMidYMid", mode: "slice"},
+		{name: "max-slice", align: "xMaxYMax", mode: "slice"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="0 0 12 8">
+				<defs>
+					<clipPath id="alignmentClip" clipPathUnits="userSpaceOnUse">
+						<rect x="1.25" y="1.125" width="5.5" height="3.25"/>
+					</clipPath>
+				</defs>
+				<g transform="translate(0.25 0.375) scale(1.1 1.15)" clip-path="url(#alignmentClip)">
+					<svg x="1.125" y="1.25" width="5" height="2.75"
+						viewBox="10.25 20.5 2.5 5" preserveAspectRatio="` + tc.align + ` ` + tc.mode + `" overflow="hidden">
+						<image x="10.25" y="20.5" width="2.5" height="5"
+							preserveAspectRatio="none" href="` + href + `"/>
+					</svg>
+				</g>
+				<rect x="9" y="1" width="1" height="1" fill="#00cc00"/>
+			</svg>`)
+			img, err := Render(svg, Options{Width: 12, Height: 8})
+			if err != nil {
+				t.Fatalf("Render(%s %s fractional alignment): %v", tc.align, tc.mode, err)
+			}
+
+			partial, opaqueRed, transparent := false, false, false
+			for y := 0; y < 8; y++ {
+				for x := 0; x < 12; x++ {
+					got := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+					if got.A > 0 && got.A < 255 {
+						partial = true
+					}
+					if got.R > 200 && got.G < 60 && got.B < 70 && got.A >= 240 {
+						opaqueRed = true
+					}
+					if got.A == 0 {
+						transparent = true
+					}
+				}
+			}
+			if !partial {
+				t.Errorf("%s %s produced no fractional effective clip edge", tc.align, tc.mode)
+			}
+			if !opaqueRed {
+				t.Errorf("%s %s produced no opaque embedded-image interior", tc.align, tc.mode)
+			}
+			if !transparent {
+				t.Errorf("%s %s produced no transparent area outside effective clipping", tc.align, tc.mode)
+			}
+
+			sibling := color.NRGBAModel.Convert(img.At(9, 1)).(color.NRGBA)
+			if sibling.G < 180 || sibling.R > 80 || sibling.B > 80 || sibling.A < 240 {
+				t.Errorf("sibling pixel = %#v, want opaque green after %s %s clipping", sibling, tc.align, tc.mode)
+			}
+		})
+	}
+}
