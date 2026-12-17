@@ -6218,7 +6218,7 @@ func (p *svgCSSMathParser) expression() (svgCSSMathValue, bool) {
 			left.value -= right.value
 			left.percentage -= right.percentage
 		}
-		if !finiteMatrixValue(left.value) { return svgCSSMathValue{}, false }
+		if !finiteMatrixValue(left.value) || !finiteMatrixValue(left.percentage) { return svgCSSMathValue{}, false }
 	}
 }
 
@@ -6259,7 +6259,7 @@ func (p *svgCSSMathParser) unary() (svgCSSMathValue, bool) {
 		if p.pos+1 >= len(p.raw) || isSVGMathWhitespace(p.raw[p.pos+1]) { return svgCSSMathValue{}, false }
 		sign := p.raw[p.pos]; p.pos++
 		v, ok := p.unary()
-		if ok && sign == '-' { v.value = -v.value }
+		if ok && sign == '-' { v.value = -v.value; v.percentage = -v.percentage }
 		return v, ok
 	}
 	return p.primary()
