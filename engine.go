@@ -8743,7 +8743,11 @@ func svgUseGeometryAttribute(n *svgNode, key string) string {
 }
 
 func validUseViewportDimensionOverride(raw string, viewportReference, fontSize, rootFontSize float64) bool {
-	value := nestedSVGLengthWithFont(raw, viewportReference, 1, fontSize, rootFontSize)
+	// Use the shared SVG viewport length resolver so use-level width/height
+	// overrides accept the same CSS math grammar as other geometry lengths.
+	// The containing viewport remains the percentage basis; invalid-at-
+	// computed-value and negative results leave the referenced viewport intact.
+	value := svgViewportLength(raw, math.NaN(), viewportReference, fontSize, rootFontSize)
 	return finiteMatrixValue(value) && value >= 0
 }
 
