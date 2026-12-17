@@ -2829,3 +2829,41 @@ func TestGradientTransformCustomPropertyAndTemplateComputedValues(t *testing.T) 
 		})
 	}
 }
+
+
+// L752: gradientUnits and spreadMethod are SVG resource attributes, not CSS
+// properties. Their valid local values override href templates; absent values
+// inherit, while explicitly invalid values fall back to their initial values.
+func TestGradientResourceAttributeValuesAndTemplateInheritance(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg">
+		<defs>
+			<linearGradient id="base" gradientUnits="userSpaceOnUse" spreadMethod="repeat">
+				<stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/>
+			</linearGradient>
+			<linearGradient id="inherited" href="#base"/>
+			<linearGradient id="valid" href="#base" gradientUnits="objectBoundingBox" spreadMethod="reflect"/>
+			<linearGradient id="invalid" href="#base" gradientUnits="not-a-units-value" spreadMethod="mirror"/>
+			<linearGradient id="default-units" gradientUnits="invalid"/>
+			<linearGradient id="default-spread" spreadMethod="invalid"/>
+		</defs>
+	</svg>`))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	gradients := parseGradients(root)
+	want := map[string]struct{ units, spread string }{
+		"base": {"userSpaceOnUse", "repeat"},
+		"inherited": {"userSpaceOnUse", "repeat"},
+		"valid": {"objectBoundingBox", "reflect"},
+		"invalid": {"objectBoundingBox", "pad"},
+		"default-units": {"objectBoundingBox", "pad"},
+		"default-spread": {"objectBoundingBox", "pad"},
+	}
+	for id, expected := range want {
+		t.Run(id, func(t *testing.T) {
+			g := gradients[id]
+			if g == nil { t.Fatalf("gradient %q was not resolved", id) }
+			if g.units != expected.units || g.spread != expected.spread {
+				t.Fatalf("units/spread = %q/%q, want %q/%q", g.units, g.spread, expected.units, expected.spread)
+			}
+		})
+	}
+}
