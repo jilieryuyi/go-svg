@@ -3408,6 +3408,8 @@ func TestSVGGeometryMinMaxCSSMathFunctionMatrix(t *testing.T) {
 		{name: "division by zero is invalid", style: "min-width:calc(10px / 0)", viewport: 100},
 		{name: "length multiplied by length is invalid", style: "min-width:calc(10px * 2px)", viewport: 100},
 		{name: "length plus nonzero number is invalid", style: "min-width:calc(10px + 2)", viewport: 100},
+		{name: "unitless zero plus length is invalid in calc", style: "min-width:calc(0 + 10px)", viewport: 100},
+		{name: "length plus unitless zero is invalid in calc", style: "min-width:calc(10px + 0)", viewport: 100},
 		{name: "negative result is invalid", style: "min-width:calc(2px - 5px)", viewport: 100},
 		{name: "unresolved variable remains invalid", style: "min-width:calc(var(--missing) + 2px)", viewport: 100},
 		{name: "overflow is invalid", style: "min-width:calc(1e308px * 1e308)", viewport: 100},
