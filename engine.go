@@ -845,6 +845,43 @@ func paintForeignLayoutBoxBackground(dst *image.RGBA, box *foreignLayoutBox, tra
 	return nil
 }
 
+// paintForeignLayoutTree paints supported operations in source order into a
+// budget-owned staging surface. Unsupported text operations abort before the
+// destination is changed, so callers never observe a partially painted tree.
+func paintForeignLayoutTree(dst *image.RGBA, root *foreignLayoutBox, transform matrix, budget *temporarySurfaceBudget) error {
+	if dst == nil || root == nil { return errors.New("nil foreignObject paint target") }
+	if budget == nil { return ErrTemporaryPixelLimit }
+	layer, release, err := allocateForeignLayoutSurface(budget, dst.Bounds())
+	if err != nil { return err }
+	defer release()
+	var paintBox func(*foreignLayoutBox, []foreignLayoutPoint) error
+	paintBox = func(box *foreignLayoutBox, inherited []foreignLayoutPoint) error {
+		clip, err := foreignLayoutBoxDeviceClip(box, transform, inherited)
+		if err != nil { return err }
+		if len(clip) == 0 { return nil }
+		for _, item := range box.paintItems {
+			switch item.kind {
+			case foreignPaintBox:
+				if item.box != box { return errors.New("foreignObject box paint item ownership mismatch") }
+				if err := paintForeignLayoutBoxBackground(layer, box, transform, clip, budget); err != nil { return err }
+			case foreignPaintTextLine:
+				if strings.TrimSpace(item.line.text) != "" {
+					return fmt.Errorf("%w: foreignObject text paint is not implemented", ErrUnsupportedElement)
+				}
+			case foreignPaintChild:
+				if item.box == nil { return errors.New("nil foreignObject child paint item") }
+				if err := paintBox(item.box, clip); err != nil { return err }
+			default:
+				return fmt.Errorf("%w: unknown foreignObject paint operation %d", ErrUnsupportedElement, item.kind)
+			}
+		}
+		return nil
+	}
+	if err := paintBox(root, nil); err != nil { return err }
+	compositeSurfaceOver(dst, layer, 1)
+	return nil
+}
+
 // allocateForeignLayoutSurface returns a budget-owned intermediate surface.
 // The caller must invoke release exactly once (the callback is idempotent).
 func allocateForeignLayoutSurface(budget *temporarySurfaceBudget,bounds image.Rectangle)(*image.RGBA,func(),error){
