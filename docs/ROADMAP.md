@@ -11789,3 +11789,12 @@ Added TestNestedUseFractionalViewportPlacementMatchesExplicitExpansion to the ex
 Status: **Authored — unverified**. No local Go execution, formatting, compilation, vet, browser/WPT, or independent-renderer result is claimed. The explicit expansion uses the same renderer and is not independent conformance evidence.
 
 Next L907: compare default nested SVG overflow and fractional implicit viewport clipping with a browser or independent SVG renderer; verify edge rounding before any production change. Keep regressions in use_test.go and avoid adding another test file.
+
+
+### SVG protocol increment — L907 nested viewport overflow defaults and CSS overrides
+
+Added TestUseNestedSVGViewportOverflowDefaultAndCSSOverrides to the existing use_test.go. The table-driven test covers the omitted nested SVG overflow value and hidden/clip/scroll/visible/initial/unset/auto, plus CSS style declarations. Oversized geometry crosses both viewport edges; interior/exterior samples assert the clipping or visible-overflow behavior without explicit clipPaths.
+
+Status: **Authored — unverified**. No local Go execution, formatting, compilation, vet, browser/WPT, or independent-renderer result is claimed. The test does not replace independent validation of L905/L906 or establish a protocol coverage percentage.
+
+Next L908: establish independent browser/reference-renderer comparisons for the nested viewport overflow matrix and the negative/fractional viewport clipping regressions. Keep related cases consolidated in use_test.go.
