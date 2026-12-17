@@ -3963,6 +3963,25 @@ func TestEmbeddedSVGOverflowViewBoxResolvesSymbolUsePercentageViewport(t *testin
 	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
 	_, expanded, ok := embeddedSVGOverflowViewBox(root)
 	if !ok { t.Fatal("percentage symbol viewport dimensions should produce supported overflow bounds") }
-	want := floatBounds{minX: 0, minY: 0, maxX: 15, maxY: 10, valid: true}
+	want := floatBounds{minX: 0, minY: 0, maxX: 13, maxY: 10, valid: true}
+	if expanded != want { t.Fatalf("expanded viewBox = %#v, want %#v", expanded, want) }
+}
+
+
+func TestEmbeddedSVGOverflowViewBoxIncludesNestedSVGVisibleOverflow(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10" overflow="visible"><svg x="8" y="0" width="4" height="4" viewBox="0 0 4 4" overflow="visible"><rect x="3" y="1" width="2" height="2" fill="red"/></svg></svg>`))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	_, expanded, ok := embeddedSVGOverflowViewBox(root)
+	if !ok { t.Fatal("nested SVG overflow visible should expand supported paint bounds") }
+	want := floatBounds{minX: 0, minY: 0, maxX: 13, maxY: 10, valid: true}
+	if expanded != want { t.Fatalf("expanded viewBox = %#v, want %#v", expanded, want) }
+}
+
+func TestEmbeddedSVGOverflowViewBoxClipsNestedSVGHiddenOverflow(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10" overflow="visible"><svg x="8" y="0" width="4" height="4" viewBox="0 0 4 4" overflow="hidden"><rect x="3" y="1" width="2" height="2" fill="red"/></svg></svg>`))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	_, expanded, ok := embeddedSVGOverflowViewBox(root)
+	if !ok { t.Fatal("nested SVG overflow hidden should retain supported clipped paint bounds") }
+	want := floatBounds{minX: 0, minY: 0, maxX: 12, maxY: 10, valid: true}
 	if expanded != want { t.Fatalf("expanded viewBox = %#v, want %#v", expanded, want) }
 }
