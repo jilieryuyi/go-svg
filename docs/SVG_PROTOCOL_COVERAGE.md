@@ -6200,6 +6200,6 @@ Status: **Authored — unverified**. No Go tests, formatting, compilation, or br
 
 ### L859 — Descendant clipPath intersecting nested SVG overflow (2026-12-17)
 
-Added \`TestUseReferencedSVGClipPathIntersectsNestedViewportOverflow\` to \`use_test.go\`. The test compares direct nested-SVG rendering with referenced-SVG \`<use>\` rendering. A user-space clipPath extends beyond the nested SVG viewport; the viewport's \`overflow:hidden\` must still remove paint outside that viewport. Pixel parity is checked across the direct and instantiated regions, with explicit inside/outside boundary probes.
+Added `TestUseReferencedSVGClipPathIntersectsNestedViewportOverflow` to `use_test.go`. The test compares direct nested-SVG rendering with referenced-SVG `<use>` rendering. A user-space clipPath extends beyond the nested SVG viewport; the viewport's `overflow:hidden` must still remove paint outside that viewport. Pixel parity is checked across the direct and instantiated regions, with explicit inside/outside boundary probes.
 
 Status: **Authored — unverified**. L857–L859 still require Go execution, gofmt, compilation, vet, and browser/WPT comparison. Source inspection confirms the intended L857 sample-coordinate relationships, but does not replace runtime validation. No global SVG coverage percentage is claimed.
