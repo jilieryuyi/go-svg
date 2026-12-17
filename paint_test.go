@@ -724,3 +724,116 @@ func TestColorCustomPropertyComputedValueCascade(t *testing.T) {
 		})
 	}
 }
+
+
+// L913: audit inherited presentation-property computation as one module-level
+// matrix. These assertions exercise the existing styleFor path directly; they
+// are source-level regressions until executed in a Go environment.
+func TestSVGPresentationPropertiesInheritComputedValues(t *testing.T) {
+	parentNode := &svgNode{name: "g", attrs: map[string]string{
+		"fill": "#123456",
+		"stroke": "#abcdef",
+		"color": "#804020",
+		"stroke-width": "3",
+		"fill-opacity": "0.4",
+		"stroke-opacity": "0.6",
+		"fill-rule": "evenodd",
+		"clip-rule": "evenodd",
+		"stroke-linecap": "round",
+		"stroke-linejoin": "bevel",
+		"stroke-miterlimit": "7",
+		"stroke-dasharray": "2 3",
+		"stroke-dashoffset": "1.5",
+		"visibility": "hidden",
+		"font-size": "20",
+		"color-interpolation-filters": "sRGB",
+	}}
+	base := svgStyle{
+		fill: color.Black, currentColor: color.Black, visibility: "visible",
+		strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4, fontSize: 16,
+	}
+	parent := styleFor(parentNode, base)
+	child := styleFor(&svgNode{name: "rect", attrs: map[string]string{}}, parent)
+
+	if got := color.NRGBAModel.Convert(child.fill).(color.NRGBA); got != (color.NRGBA{R: 0x12, G: 0x34, B: 0x56, A: 0xff}) {
+		t.Errorf("inherited fill = %#v", got)
+	}
+	if got := color.NRGBAModel.Convert(child.stroke).(color.NRGBA); got != (color.NRGBA{R: 0xab, G: 0xcd, B: 0xef, A: 0xff}) {
+		t.Errorf("inherited stroke = %#v", got)
+	}
+	if got := color.NRGBAModel.Convert(child.currentColor).(color.NRGBA); got != (color.NRGBA{R: 0x80, G: 0x40, B: 0x20, A: 0xff}) {
+		t.Errorf("inherited currentColor = %#v", got)
+	}
+	if child.strokeWidth != 3 || child.fillOpacity != 0.4 || child.strokeOpacity != 0.6 {
+		t.Errorf("inherited stroke/fill metrics = width %v fill-opacity %v stroke-opacity %v", child.strokeWidth, child.fillOpacity, child.strokeOpacity)
+	}
+	if child.fillRule != "evenodd" || child.clipRule != "evenodd" {
+		t.Errorf("inherited fill/clip rules = %q/%q", child.fillRule, child.clipRule)
+	}
+	if child.lineCap != "round" || child.lineJoin != "bevel" || child.miterLimit != 7 {
+		t.Errorf("inherited stroke geometry = %q/%q/%v", child.lineCap, child.lineJoin, child.miterLimit)
+	}
+	if len(child.dashArray) != 2 || child.dashArray[0] != 2 || child.dashArray[1] != 3 || child.dashOffset != 1.5 {
+		t.Errorf("inherited dash pattern = %v offset %v", child.dashArray, child.dashOffset)
+	}
+	if child.visibility != "hidden" || child.fontSize != 20 || child.colorInterpolationFilters != "sRGB" {
+		t.Errorf("inherited visibility/font/filter interpolation = %q/%v/%q", child.visibility, child.fontSize, child.colorInterpolationFilters)
+	}
+	// These two properties are deliberately not inherited.
+	if child.opacity != 1 {
+		t.Errorf("opacity inherited as %v, want initial 1", child.opacity)
+	}
+	if child.nonScalingStroke {
+		t.Error("vector-effect/non-scaling-stroke unexpectedly inherited")
+	}
+}
+
+// L913: explicit CSS-wide initial values must reset the supported properties
+// to their initial values rather than retaining the parent's computed values.
+func TestSVGPresentationPropertiesInitialValueMatrix(t *testing.T) {
+	parent := svgStyle{
+		fill: color.NRGBA{R: 1, A: 255}, stroke: color.NRGBA{G: 2, A: 255},
+		currentColor: color.NRGBA{B: 3, A: 255}, strokeWidth: 9,
+		opacity: 0.25, fillOpacity: 0.2, strokeOpacity: 0.3,
+		fillRule: "evenodd", clipRule: "evenodd", lineCap: "round",
+		lineJoin: "bevel", miterLimit: 8, dashArray: []float64{2, 4},
+		dashOffset: 3, visibility: "hidden", fontSize: 24,
+		colorInterpolationFilters: "sRGB",
+	}
+	node := &svgNode{name: "rect", attrs: map[string]string{
+		"fill": "initial", "stroke": "initial", "color": "initial",
+		"stroke-width": "initial", "opacity": "initial",
+		"fill-opacity": "initial", "stroke-opacity": "initial",
+		"fill-rule": "initial", "clip-rule": "initial",
+		"stroke-linecap": "initial", "stroke-linejoin": "initial",
+		"stroke-miterlimit": "initial", "stroke-dasharray": "initial",
+		"stroke-dashoffset": "initial", "visibility": "initial",
+		"font-size": "initial", "color-interpolation-filters": "initial",
+	}}
+	got := styleFor(node, parent)
+	if c := color.NRGBAModel.Convert(got.fill).(color.NRGBA); c != (color.NRGBA{A: 255}) {
+		t.Errorf("fill initial = %#v, want opaque black", c)
+	}
+	if got.stroke != nil {
+		t.Errorf("stroke initial = %#v, want none", got.stroke)
+	}
+	if c := color.NRGBAModel.Convert(got.currentColor).(color.NRGBA); c != (color.NRGBA{A: 255}) {
+		t.Errorf("color initial = %#v, want opaque black", c)
+	}
+	if got.strokeWidth != 1 || got.opacity != 1 || got.fillOpacity != 1 || got.strokeOpacity != 1 {
+		t.Errorf("initial opacity/width values = %v/%v/%v/%v", got.strokeWidth, got.opacity, got.fillOpacity, got.strokeOpacity)
+	}
+	if got.fillRule != "nonzero" || got.clipRule != "nonzero" {
+		t.Errorf("initial fill/clip rules = %q/%q", got.fillRule, got.clipRule)
+	}
+	if got.lineCap != "butt" || got.lineJoin != "miter" || got.miterLimit != 4 {
+		t.Errorf("initial stroke geometry = %q/%q/%v", got.lineCap, got.lineJoin, got.miterLimit)
+	}
+	if len(got.dashArray) != 0 || got.dashOffset != 0 {
+		t.Errorf("initial dash values = %v offset %v", got.dashArray, got.dashOffset)
+	}
+	if got.visibility != "visible" || got.fontSize != 16 || got.colorInterpolationFilters != "linearRGB" {
+		t.Errorf("initial visibility/font/filter interpolation = %q/%v/%q", got.visibility, got.fontSize, got.colorInterpolationFilters)
+	}
+}
