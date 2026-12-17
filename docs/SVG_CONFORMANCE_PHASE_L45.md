@@ -1001,3 +1001,11 @@ Status: test authored / unverified. No Go test, vet, or independent renderer com
 Added a Render-level regression in `engine_viewport_test.go`. The first nested SVG has a zero-width viewBox and contains a red rectangle; it must produce no pixels. A second sibling nested SVG with a valid viewBox follows it and must still paint an opaque blue region. This verifies the zero-extent non-rendering rule and guards against accidental viewport/context contamination across siblings.
 
 Status: test authored / unverified. No Go test, vet, or independent renderer comparison is claimed. Next L767: add the negative-extent viewBox case (which is treated as absent rather than as zero extent) and verify the nested SVG's content uses the expected unviewBoxed viewport mapping. Keep cases grouped in `engine_viewport_test.go`.
+
+## L767 — Negative-extent nested viewBox falls back to the physical viewport (2026-12-17)
+
+Audited `parseViewBox` and `nestedSVGViewportMatrix`: this renderer already treats a negative width or height as an absent viewBox (without a parse error), while zero extents remain present and suppress rendering. Added `TestParseViewBoxNegativeExtentIsAbsent` to the existing `viewbox_parser_test.go` for both negative-width and negative-height forms. Added `TestNegativeExtentNestedSVGViewBoxUsesViewportCoordinates` to `engine_viewport_test.go`, comparing each negative-extent nested SVG against the same SVG with no viewBox and checking that its content still paints in the physical nested viewport.
+
+This is a regression-coverage addition; no production code change was needed. It explicitly distinguishes negative extents from zero extents and guards against accidentally treating both as non-rendering.
+
+Status: tests authored / unverified. No Go test, vet, or independent browser comparison is claimed. No global SVG coverage percentage is claimed. Next L768: cover nested SVG viewport scope across three or more levels, including non-zero viewBox origins, and verify that each child percentage basis is restored correctly when traversal returns to its parent and then enters a sibling. Keep all related cases grouped in `engine_viewport_test.go`.
