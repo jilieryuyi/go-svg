@@ -6874,3 +6874,6 @@ The L991 regression inventory now also includes an exact edge-aligned nested-SVG
 
 
 L991 now also has an authored regression for a failed `use` instance: after a referenced subtree returns an unsupported-element error, the use/clip reference maps and temporary surface budget must be restored, and the same instance must render successfully when retried with the same state objects. This remains **Authored — unverified** pending test execution and browser comparison.
+
+
+L991 adds `TestActiveSVGReferenceDepthCombinesReferenceKinds`, covering combined depth accounting across use, clipPath, mask, filter and contextual pattern references, including the max(local-stack-count, active-context-scope-count) behavior. This is an authored helper-level regression only; end-to-end mixed-reference depth-limit and unwind coverage remains open. Not executed; no accepted coverage upgrade.
