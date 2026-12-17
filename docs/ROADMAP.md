@@ -9960,3 +9960,6 @@ L713 transformed-bounds atomicity (2026-12-17): hardened `floatBounds.addBoundsC
 
 
 L713 affine stroke bounds (2026-12-17): added `svgTransformStrokeBounds`, which applies validated local-space stroke padding before mapping the padded rectangle through the element affine transform. This preserves stroke-width coordinate semantics and yields conservative AABBs for rotation, shear, and non-uniform scale. Grouped tests cover those transforms and overflow rejection. The helper is infrastructure only; integration into the embedded SVG painted-bounds/raster-allocation path remains the next priority. Tests have not been run.
+
+
+L713 node-aware stroke bounds (2026-12-17): added `svgNodeTransformStrokeBounds` to combine computed ordinary stroke style, node-local transform parsing, local geometry expansion, and checked transformed AABB calculation. It fails closed for non-scaling stroke and marker paint because their extents require separate modeling. Grouped tests cover a styled, rotated node and both unsupported paint cases. This helper is not yet wired into the recursive geometry traversal or embedded-SVG raster allocation. Tests have not been run.
