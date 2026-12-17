@@ -7594,3 +7594,9 @@ Status: **Authored — unverified**. No local Go execution or independent render
 Added `TestDrawSVGImageNonUniformTransformFractionalAncestorClipEdges` to `image_element_test.go`. It combines non-uniform ancestor scaling, a fractional user-space clipPath, nested SVG overflow clipping, and a full-viewBox embedded image. Assertions sample the transformed intersection interior and exterior edges, plus a following sibling.
 
 Status: **Authored — unverified**. No local Go execution or independent renderer comparison is claimed.
+
+## 2026-12-18 — fractional translation and clip coverage under non-uniform scale (L1114)
+
+Added `TestDrawSVGImageFractionalTranslationAndScalePreserveClipCoverage` to `image_element_test.go`. It combines fractional ancestor translation, non-uniform scaling, a fractional user-space clipPath, nested SVG overflow clipping, and an embedded image. Pixel checks target fully included/excluded pixel centers and a later sibling.
+
+Status: **Authored — unverified**. No local Go execution or independent renderer comparison is claimed.
