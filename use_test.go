@@ -8301,3 +8301,93 @@ func TestNestedUseKeepsInnerOuterMixedUnitClipsIsolated(t *testing.T) {
 		t.Fatalf("both nested-use branches must paint independently: first=%d second=%d", branchPixels[0], branchPixels[1])
 	}
 }
+
+
+// L896: nested instances combine an inner non-zero-center rotation with
+// differently ordered outer sibling transforms and separate host clips.
+func TestNestedUseInnerRotationAndOuterTransformOrderPreserveClips(t *testing.T) {
+	combinedSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="68" height="42">
+		<defs>
+			<clipPath id="nested-order-child-clip" clipPathUnits="objectBoundingBox">
+				<rect x="0.15" y="0.2" width="0.7" height="0.6"/>
+			</clipPath>
+			<clipPath id="nested-order-inner-host-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="2" y="2" width="9" height="8"/>
+			</clipPath>
+			<clipPath id="nested-order-first-outer-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="1" y="1" width="17" height="15"/>
+			</clipPath>
+			<clipPath id="nested-order-second-outer-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="4" y="1" width="17" height="15"/>
+			</clipPath>
+			<g id="nested-order-leaf">
+				<rect x="2" y="2" width="11" height="10" fill="darkcyan"
+					clip-path="url(#nested-order-child-clip)"/>
+			</g>
+			<g id="nested-order-middle">
+				<use href="#nested-order-leaf" transform="translate(1 1) rotate(12 6 5)"
+					clip-path="url(#nested-order-inner-host-clip)"/>
+			</g>
+		</defs>
+		<use href="#nested-order-middle" transform="translate(6 9) rotate(14 8 7)"
+			clip-path="url(#nested-order-first-outer-clip)"/>
+		<use href="#nested-order-middle" transform="rotate(-11 8 7) translate(37 9)"
+			clip-path="url(#nested-order-second-outer-clip)"/>
+	</svg>`
+	referenceSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="68" height="42">
+		<defs>
+			<clipPath id="nested-order-child-clip" clipPathUnits="objectBoundingBox">
+				<rect x="0.15" y="0.2" width="0.7" height="0.6"/>
+			</clipPath>
+			<clipPath id="nested-order-inner-host-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="2" y="2" width="9" height="8"/>
+			</clipPath>
+			<clipPath id="nested-order-first-outer-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="1" y="1" width="17" height="15"/>
+			</clipPath>
+			<clipPath id="nested-order-second-outer-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="4" y="1" width="17" height="15"/>
+			</clipPath>
+		</defs>
+		<g transform="translate(6 9) rotate(14 8 7)" clip-path="url(#nested-order-first-outer-clip)">
+			<g transform="translate(1 1) rotate(12 6 5)" clip-path="url(#nested-order-inner-host-clip)">
+				<rect x="2" y="2" width="11" height="10" fill="darkcyan"
+					clip-path="url(#nested-order-child-clip)"/>
+			</g>
+		</g>
+		<g transform="rotate(-11 8 7) translate(37 9)" clip-path="url(#nested-order-second-outer-clip)">
+			<g transform="translate(1 1) rotate(12 6 5)" clip-path="url(#nested-order-inner-host-clip)">
+				<rect x="2" y="2" width="11" height="10" fill="darkcyan"
+					clip-path="url(#nested-order-child-clip)"/>
+			</g>
+		</g>
+	</svg>`
+
+	combined, err := Render([]byte(combinedSVG), Options{Width: 68, Height: 42})
+	if err != nil {
+		t.Fatalf("Render(nested use with inner rotation and outer transform order): %v", err)
+	}
+	reference, err := Render([]byte(referenceSVG), Options{Width: 68, Height: 42})
+	if err != nil {
+		t.Fatalf("Render(explicit nested transform-order references): %v", err)
+	}
+	branchPixels := [2]int{}
+	for y := 0; y < 42; y++ {
+		for x := 0; x < 68; x++ {
+			got, want := combined.RGBAAt(x, y), reference.RGBAAt(x, y)
+			if got != want {
+				t.Fatalf("nested transform/clip result differs from explicit reference at (%d,%d): got %#v, want %#v", x, y, got, want)
+			}
+			if got.A != 0 {
+				if x < 34 {
+					branchPixels[0]++
+				} else {
+					branchPixels[1]++
+				}
+			}
+		}
+	}
+	if branchPixels[0] == 0 || branchPixels[1] == 0 {
+		t.Fatalf("both nested transformed branches must paint: first=%d second=%d", branchPixels[0], branchPixels[1])
+	}
+}
