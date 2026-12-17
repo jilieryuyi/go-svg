@@ -12559,3 +12559,10 @@ L1051 follow-up: added TestEmbeddedSVGIntrinsicSizingStylesheetAndInvalidVariabl
 
 
 L1051 source follow-up: normalized raw-string delimiters in the newly added test fixtures (commit 538bf7400008e6b60c3f760381cd320b03b3da6d) and re-fetched the file to confirm no escaped-backtick sequences remain. This is not a substitute for gofmt or compilation; tests remain unverified.
+
+
+## L1051 progress — extreme intrinsic ratio arithmetic (2026-12-18)
+
+Fixed a numeric edge case in svgEmbeddedIntrinsicSizing: finite intrinsic ratios could still produce an infinite or zero derived dimension. The helper now accepts a derived dimension only when it is positive and finite; otherwise it preserves the known intrinsic axis and uses the default-object fallback for the missing axis. Added TestEmbeddedSVGIntrinsicSizingExtremeFiniteRatioDoesNotOverflow in the existing image_element_test.go.
+
+Status: Authored — unverified. Continue with intrinsic ratio parsing boundaries and resource-budget tests; no local Go test, gofmt, or vet result is claimed.
