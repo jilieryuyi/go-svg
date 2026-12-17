@@ -4979,18 +4979,13 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 		overflow := strings.TrimSpace(nodeProperty(n, "overflow"))
 		clipNestedViewport = nestedPhysicalWidth > 0 && nestedPhysicalHeight > 0 && !strings.EqualFold(overflow, "visible")
 		if clipNestedViewport {
+			// Keep the clip in the nested SVG's local coordinate system. The
+			// caller applies this SVG element's transform to the completed
+			// subtree bounds, so transforming the clip here mixes coordinate
+			// spaces and applies the element transform inconsistently.
 			clipX, clipY := nestedSVGViewportOrigin(n, viewportWidth, viewportHeight, style.fontSize, rootFontSize)
-				clipTransform, transformErr := nodeTransform(n)
-				if transformErr != nil {
-					return floatBounds{}, fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr)
-				}
-				nestedClipBounds.addPoint(clipX, clipY)
-				nestedClipBounds.addPoint(clipX+nestedPhysicalWidth, clipY+nestedPhysicalHeight)
-				var transformedClip floatBounds
-				if err := transformedClip.addBoundsChecked(nestedClipBounds, clipTransform); err != nil {
-					return floatBounds{}, err
-				}
-				nestedClipBounds = transformedClip
+			nestedClipBounds.addPoint(clipX, clipY)
+			nestedClipBounds.addPoint(clipX+nestedPhysicalWidth, clipY+nestedPhysicalHeight)
 		}
 	} else if n.name == "symbol" {
 		if _, _, viewWidth, viewHeight, hasViewBox, err := parseViewBox(n.attrs["viewBox"]); err != nil {
