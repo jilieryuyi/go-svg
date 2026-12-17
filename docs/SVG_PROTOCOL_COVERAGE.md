@@ -8097,3 +8097,10 @@ Status: **Authored — unverified**. The test is committed but has not been exec
 Added `TestNestedClipViewportPreserveAspectRatioAllSliceAlignments` to `clip_test.go`. The matrix covers all nine alignment values while testing horizontal and vertical crop axes independently, with pixel probes for leading/center/trailing crop behavior and temporary-surface release.
 
 Status: **Authored — unverified**. The test is committed but has not been executed locally. The planned `defer` parser coverage remains open pending inspection of parser behavior.
+
+
+## L1207 — preserveAspectRatio parser grammar (2026-12-18)
+
+Inspected `engine.go`'s `parsePreserveAspectRatio` implementation and added `TestNestedClipPreserveAspectRatioParserGrammar` to `clip_test.go`. The test covers defaults, align-only values, meet/slice, `none`, whitespace normalization, and invalid extra or unsupported tokens. It explicitly asserts that `defer` is currently rejected; no support is claimed.
+
+Status: **Authored — unverified**. The regression is committed but has not been executed locally.
