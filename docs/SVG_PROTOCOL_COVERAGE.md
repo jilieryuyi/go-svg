@@ -7465,7 +7465,7 @@ Status: **Authored — unverified**. Pixel coordinates and nested clip compositi
 
 ## 2026-12-18 — direct image clipPath and ancestor parity (L1096)
 
-Added `TestDrawSVGImageDirectClipPathMatchesAncestorClipPath` to the existing `image_element_test.go`. A translated and non-uniformly scaled raster image receives a user-space clipPath directly on the image element. The test compares the complete output against the equivalent ancestor-group clipPath, then checks pixels inside the intersection and outside the clip/image bounds. This covers the distinction between element-local transforms and user-space clipping at the image integration boundary.
+Added `TestDrawSVGImageDirectClipPathMatchesAncestorClipPath` to the existing `image_element_test.go`. A translated and non-uniformly scaled raster image receives a user-space clipPath directly on the image element. The direct clip geometry is expressed in image-local coordinates; the equivalent ancestor-group clip is expressed in parent coordinates after the image transform. The test compares complete output, then checks intersection and exterior pixels. This covers the distinction between element-local transforms and user-space clipping at the image integration boundary.
 
 Status: **Authored — unverified**. The new test has not been run locally, and no independent renderer comparison is claimed.
 
