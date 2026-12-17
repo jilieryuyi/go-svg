@@ -910,3 +910,7 @@ L1097 — image objectBoundingBox clipPath transform mapping: added `TestDrawSVG
 
 L1098 — fractional image object bounds under nested transforms: added `TestDrawSVGImageFractionalObjectBoundsClipPathWithNestedTransforms` to `image_element_test.go`. A non-zero-origin, fractional-size image is clipped in object-bounding-box units beneath nested affine transforms and compared pixel-for-pixel with the equivalent parent-space clip. Evidence: **Authored — unverified**; exact raster expectations require local Go execution and independent renderer comparison.
 
+
+
+L1099 — image objectBoundingBox clipping inside nested SVG viewport: added `TestDrawSVGImageObjectBoundingBoxClipInNestedSVGRestoresOuterViewport` to the existing `image_element_test.go`. The fixture uses a non-zero viewBox origin, non-zero nested viewport position, and an objectBoundingBox clip on an image; it checks transformed clip interior/exterior pixels and a following percentage-sized outer sibling to detect leaked nested viewport state. Evidence: **Authored — unverified**; Go execution and independent renderer comparison remain required.
+
