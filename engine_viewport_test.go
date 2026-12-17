@@ -7595,6 +7595,7 @@ func TestNestedSVGViewportCSSLengthOriginClipsAllViewBoxEdgesBeforeAncestorFilte
 				<rect x="%s" y="%s" width="%s" height="%s" fill="purple"/>
 			</svg>
 		</g>
+		<rect x="88%" y="87%" width="10%" height="11%" fill="royalblue"/>
 	</svg>`
 	render := func(x, y, width, height string) *image.RGBA {
 		t.Helper()
@@ -9308,6 +9309,7 @@ func TestNestedSVGViewportCSSTransformCascadeOriginClipsBeforeAncestorFilter(t *
 				transform: rotate(19deg) translate(2.5px, -1.75px);
 			}
 		</style>
+		<rect x="2%" y="3%" width="8%" height="9%" fill="crimson"/>
 		<g transform="translate(5.5 4.25) rotate(7 48 35)"
 			filter="url(#viewport-ancestor-filter)">
 			<svg class="nested" x="25.5" y="14.25" width="43.5" height="31.75"
@@ -9331,5 +9333,16 @@ func TestNestedSVGViewportCSSTransformCascadeOriginClipsBeforeAncestorFilter(t *
 	viewportContained := render("-4.5", "2.25", "32", "21")
 	if !bytes.Equal(overflowing.Pix, viewportContained.Pix) {
 		t.Fatal("CSS transform cascade/origin or nested viewport clipping changed ancestor-filter output when only out-of-viewport paint was added")
+	}
+	for _, point := range []struct {
+		x, y int
+		name string
+	}{
+		{x: 6, y: 6, name: "root percentage sibling before filtered viewport"},
+		{x: 116, y: 85, name: "root percentage sibling after filtered viewport"},
+	} {
+		if pixel := overflowing.RGBAAt(point.x, point.y); pixel.A == 0 {
+			t.Errorf("%s did not paint at root viewport coordinates: %#v", point.name, pixel)
+		}
 	}
 }
