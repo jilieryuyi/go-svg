@@ -154,6 +154,39 @@ func TestActiveSVGReferenceDepthCountsAllReferenceKinds(t *testing.T) {
 	}
 }
 
+
+func TestActiveSVGReferenceDepthIncludesPatternBuildScopesWithoutDoubleCounting(t *testing.T) {
+	budget := &temporarySurfaceBudget{
+		maskStack:   map[string]bool{"mask": true},
+		filterStack: map[string]bool{"filter": true},
+		patternContexts: &patternContextCache{
+			buildingDefinitions: map[string]bool{"pattern-a": true, "pattern-b": true},
+		},
+	}
+	useStack := map[string]bool{"use": true}
+	clipStack := map[string]bool{"clip": true}
+
+	// Four visible per-kind scopes plus two active Pattern builds.
+	if got, want := activeSVGReferenceDepth(useStack, clipStack, budget), 6; got != want {
+		t.Fatalf("active depth with Pattern builds = %d, want %d", got, want)
+	}
+
+	// activeReferenceScopes may represent the same scopes when nested Pattern
+	// rendering has created fresh local use/clip maps. max(), not addition,
+	// must avoid counting those scopes twice.
+	budget.activeReferenceScopes = 6
+	if got, want := activeSVGReferenceDepth(useStack, clipStack, budget), 6; got != want {
+		t.Fatalf("active depth with mirrored scope count = %d, want %d", got, want)
+	}
+
+	// When the original local maps are no longer visible, the shared counter
+	// can legitimately be larger than the currently visible per-kind maps.
+	budget.activeReferenceScopes = 9
+	if got, want := activeSVGReferenceDepth(nil, nil, budget), 9; got != want {
+		t.Fatalf("active depth with hidden caller scopes = %d, want %d", got, want)
+	}
+}
+
 func TestActiveSVGReferenceDepthHandlesNilAndEmptyStacks(t *testing.T) {
 	if got := activeSVGReferenceDepth(nil, nil, nil); got != 0 {
 		t.Fatalf("empty activeSVGReferenceDepth() = %d, want 0", got)
