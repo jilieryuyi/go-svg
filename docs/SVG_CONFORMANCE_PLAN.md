@@ -8344,3 +8344,11 @@ Reviewed the functional selector support for `:not()`, `:is()`, and `:where()`. 
 Status: **Authored — unverified**. No local Go tests, gofmt, compilation, vet, or independent renderer comparison is claimed.
 
 Next L921: test nested functional pseudo-classes and robust selector-list splitting (commas in quoted strings, attribute selectors, and nested functions); cover escaped identifiers and namespace-qualified selectors in functional lists; inspect specificity accumulation and malformed nested recovery. Classify Selectors Level 4 extensions separately from the SVG 1.1 baseline.
+
+## L921 — Nested functional selectors and selector-list tokenization (2026-12-17)
+
+Added three cases to `TestSVGStylesheetSelectorMatching` for nested `:is()`/`:where()` grouping, commas inside quoted attribute values, and commas inside nested attribute selectors under functional pseudo-classes. The current selector-list splitter tracks quote state, escapes, bracket depth, and parenthesis depth to preserve these groups. This is focused regression coverage, not a claim of full Selectors Level 4 conformance.
+
+Status: **Authored — unverified**. No local Go tests, gofmt, compilation, vet, or independent renderer comparison is claimed.
+
+Next L922: cover escaped identifiers and namespace-qualified selectors inside functional pseudo-classes; malformed nested delimiters, dangling escapes, and empty list members; default namespace propagation and namespace rewriting; specificity accumulation boundaries. Keep Level 4 extensions classified separately from the SVG 1.1 baseline.
