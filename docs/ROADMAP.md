@@ -11067,3 +11067,24 @@ Specification reference: https://www.w3.org/TR/css-values-4/#range-checking . Th
 5. Extend full-render tests for math constraints on `rect`, `foreignObject`, and `image` without duplicating existing intrinsic-ratio coverage.
 6. Continue SVG 2 geometry and CSS Values clause inventory; publish only auditable per-feature status, not a guessed overall percentage.
 7. Run gofmt, focused tests, `go test ./...`, `go vet ./...`, and browser/WPT comparisons when a Go execution environment is available.
+
+
+## L823 implementation update (2026-12-17)
+
+Expanded the existing consolidated CSS math regression matrix with numeric-token edge cases and custom-property resolution scenarios. New cases cover positive/negative/uppercase scientific exponents, leading and trailing decimal points, malformed exponents, repeated decimal points, cyclic custom properties with and without var() fallback, and scientific notation inside a fallback.
+
+The existing parser resolves percentages against the SVG viewport axis at the geometry constraint evaluation stage. This is currently appropriate for the targeted used-value geometry path, where the percentage basis is supplied, but it does not preserve unresolved percentage components for contexts that require computed-value serialization or deferred used-value resolution. A richer typed length-percentage representation remains planned rather than being approximated by a premature global refactor.
+
+CSS Values Level 4 type checking distinguishes <length>, <percentage>, and compatible <length-percentage> combinations; its computed-value section also specifies that unresolved percentages remain represented in math expressions until used-value information is available. Reference: https://www.w3.org/TR/css-values-4/#calc-type-checking and https://www.w3.org/TR/css-values-4/#calc-computed-value .
+
+No Go execution environment was available: tests, gofmt, compilation, vet, and WPT remain unexecuted.
+
+## Next implementation plan — L824
+
+1. Introduce an explicit math dimension model for number, length, percentage, and compatible length-percentage values while preserving the existing geometry call contract.
+2. Keep percentage components separate until the property-specific percentage basis is known; test percentage-only, length-only, and mixed sums, including nested min/max/clamp.
+3. Audit the current number tokenizer against CSS Syntax numeric-token rules, including sign, exponent, decimal, and dimension unit boundaries; add a minimum 20-term conformance matrix.
+4. Exercise custom properties through stylesheet declarations, inline overrides, inheritance, cycles, fallback, and invalid-at-computed-value cases.
+5. Add geometry/render integration cases for stylesheet-provided math values and ensure the cascade chooses the correct winning declaration.
+6. Continue the SVG 2 geometry/CSS Values feature inventory and maintain explicit unsupported-feature notes.
+7. Run gofmt, focused tests, `go test ./...`, `go vet ./...`, and browser/WPT comparisons when a Go execution environment is available.
