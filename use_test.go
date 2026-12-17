@@ -3627,3 +3627,44 @@ func TestUseInvalidCustomPropertyCoordinatesUseInitialValues(t *testing.T) {
 		if got.A != 0 { t.Errorf("invalid use exterior %v = %#v, want transparent", point, got) }
 	}
 }
+
+
+// L532: root-relative lengths use the computed root font size, while em
+// viewport overrides on <use> use the computed font size of that instance.
+func TestUseSymbolFontRelativeViewportUsesRootAndUseComputedFonts(t *testing.T) {
+	render := func(rootFont, groupFont, useStyle, width, height string) *image.RGBA {
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="60" style="font-size:` + rootFont + `">
+			<defs><symbol id="font-context" viewBox="0 0 30 15" preserveAspectRatio="none">
+				<rect width="100%" height="100%" fill="red"/>
+			</symbol></defs>
+			<g style="font-size:` + groupFont + `">
+				<use href="#font-context" style="` + useStyle + `" width="` + width + `" height="` + height + `"/>
+			</g>
+		</svg>`)
+		img, err := Render(src, Options{Width: 120, Height: 60})
+		if err != nil {
+			t.Fatalf("Render(root=%q, group=%q, use=%q, width=%q, height=%q): %v", rootFont, groupFont, useStyle, width, height, err)
+		}
+		return img
+	}
+	baseline := render("20px", "16px", "", "30px", "15px")
+	for _, tt := range []struct {
+		name, rootFont, groupFont, useStyle, width, height string
+	}{
+		{"root rem", "20px", "16px", "", "1.5rem", "0.75rem"},
+		{"inherited em", "20px", "1.5em", "", "1em", "0.5em"},
+		{"font size on use", "20px", "16px", "font-size:30px", "1em", "0.5em"},
+		{"font size on use relative to parent", "20px", "16px", "font-size:1.5em", "1em", "0.5em"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			got := render(tt.rootFont, tt.groupFont, tt.useStyle, tt.width, tt.height)
+			for y := 0; y < 60; y++ {
+				for x := 0; x < 120; x++ {
+					if want, actual := baseline.RGBAAt(x, y), got.RGBAAt(x, y); want != actual {
+						t.Fatalf("font-relative viewport differs from 30px×15px baseline at (%d,%d): got %#v, want %#v", x, y, actual, want)
+					}
+				}
+			}
+		})
+	}
+}
