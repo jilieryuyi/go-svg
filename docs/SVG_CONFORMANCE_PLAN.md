@@ -9130,3 +9130,10 @@ Audit finding and implementation: `svgGeometryCSSPropertyApplies` previously omi
 Added `TestSVGGeometryCSSPropertyApplicabilityForUse` to the existing `engine_viewport_test.go`; it checks the four supported viewport properties, rejects `cx`/`cy`/`r`/`rx`/`ry`, and rejects foreign-namespace use and SVG `<g>` hosts. Existing L1016 Render comparisons continue to cover stylesheet, inline cascade, and custom properties.
 
 Status: **Implemented and authored — unverified**. Focused/full Go tests, vet, formatting, and independent renderer comparison have not been run. Next audit CSS-wide keywords and invalid-at-computed-value behavior on `<use>`, then verify percentages against the correct containing viewport. This is SVG 2 geometry-property work, not an SVG 1.1 clause completion.
+
+
+## L1018 — `<use>` geometry computed-value keywords and invalid variables (2026-12-18)
+
+The L1017 shared resolver is now covered for explicit `inherit`, `initial`, and `unset`, plus valid `var()` fallback, unresolved custom properties, and cyclic custom properties with fallback. The inheritance case uses an applicable SVG geometry parent. A Render integration regression additionally verifies that an invalid-at-computed-value CSS `x` declaration uses the initial position rather than falling back to the lower-priority XML presentation attribute. Tests remain grouped in `engine_viewport_test.go`.
+
+Status: **Authored — unverified**. The tests and implementation have not been executed in this environment; no conformance percentage is advanced. Next verify the computed-value semantics for `revert`/`revert-layer` against the cascade implementation and exercise percentage `x`/`y` plus `width`/`height` against the correct instance containing viewport.
