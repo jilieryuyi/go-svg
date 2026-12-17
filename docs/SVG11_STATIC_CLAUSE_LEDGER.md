@@ -863,3 +863,10 @@ Evidence: authored — unverified; no local Go execution or independent renderer
 Added valid and truncated JPEG/GIF data-URI cases to `TestSVGFilterJPEGAndGIFPayloadValidationForEmptyRegion` in `filter_test.go`. The empty-overall-filter path must fully decode supported raster payloads, reject incomplete streams, and release temporary pixel reservations and embedded-resource accounting.
 
 Evidence: authored — unverified; no local Go execution or independent renderer comparison claimed.
+
+
+## 2026-12-18 — reference-depth validation with empty feImage subregion
+
+Added `TestSVGFilterFeImageReferenceDepthIsBoundedForEmptyPrimitiveRegion`: a same-document feImage chain exceeding the configured reference depth remains rejected even though its terminal primitive has zero area. Empty raster output does not waive structural reference validation.
+
+Evidence: authored — unverified; no local Go execution or independent renderer comparison claimed.
