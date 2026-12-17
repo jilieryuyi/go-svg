@@ -5842,3 +5842,112 @@ func TestClipPathTraversalFailureAfterPaintedSiblingCanRetry(t *testing.T) {
 		t.Fatalf("successful retry did not restore caller viewport: %#v", budget)
 	}
 }
+
+
+// L1241: a failure inside a nested use instance must unwind both use and
+// ClipPath reference scopes so a later render can reuse the same definitions.
+func TestNestedUseClipFailureAllowsLaterDefinitionReuse(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8"
+		viewBox="0 0 16 8" preserveAspectRatio="none">
+		<defs>
+			<clipPath id="nested-bad" clipPathUnits="userSpaceOnUse"
+				transform="translate(NaN 0)">
+				<rect width="2" height="4"/>
+			</clipPath>
+			<g id="nested-clipped-shape">
+				<rect width="2" height="4" fill="red"
+					clip-path="url(#nested-bad)"/>
+			</g>
+			<g id="nested-shared">
+				<rect width="2" height="4" fill="blue"/>
+				<use href="#nested-clipped-shape" x="2"/>
+			</g>
+		</defs>
+		<use href="#nested-shared"/>
+		<use href="#nested-shared" x="8"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(src))
+	if err != nil {
+		t.Fatalf("parse nested use/ClipPath fixture: %v", err)
+	}
+	budget := &temporarySurfaceBudget{
+		viewportWidth: 29, viewportHeight: 23,
+		viewportOriginX: 5, viewportOriginY: 7,
+	}
+	failed := image.NewRGBA(image.Rect(0, 0, 16, 8))
+	if _, _, err := renderTreeWithBudget(root, failed, budget); err == nil {
+		t.Fatal("nested use instance with invalid ClipPath unexpectedly rendered")
+	}
+	firstBlue := color.NRGBAModel.Convert(failed.At(1, 1)).(color.NRGBA)
+	if firstBlue.B < 240 || firstBlue.R > 10 || firstBlue.G > 10 || firstBlue.A < 240 {
+		t.Fatalf("outer use did not paint its leading sibling before nested failure: %#v", firstBlue)
+	}
+	for _, point := range []struct {
+		name string
+		x, y int
+	}{
+		{name: "nested clipped target", x: 3, y: 1},
+		{name: "later outer use", x: 9, y: 1},
+	} {
+		got := color.NRGBAModel.Convert(failed.At(point.x, point.y)).(color.NRGBA)
+		if got.A != 0 {
+			t.Fatalf("%s painted after nested use failure: %#v", point.name, got)
+		}
+	}
+	if budget.usedPixels != 0 || budget.activeReferenceScopes != 0 {
+		t.Fatalf("nested use failure leaked resources/reference scopes: pixels=%d scopes=%d",
+			budget.usedPixels, budget.activeReferenceScopes)
+	}
+	if budget.viewportWidth != 29 || budget.viewportHeight != 23 ||
+		budget.viewportOriginX != 5 || budget.viewportOriginY != 7 {
+		t.Fatalf("nested use failure did not restore caller viewport: %#v", budget)
+	}
+
+	var repairClip func(*svgNode) bool
+	repairClip = func(node *svgNode) bool {
+		if node == nil {
+			return false
+		}
+		if node.attrs["id"] == "nested-bad" {
+			node.attrs["transform"] = "translate(0 0)"
+			return true
+		}
+		for _, child := range node.children {
+			if repairClip(child) {
+				return true
+			}
+		}
+		return false
+	}
+	if !repairClip(root) {
+		t.Fatal("could not find nested ClipPath to repair")
+	}
+
+	retried := image.NewRGBA(image.Rect(0, 0, 16, 8))
+	if _, _, err := renderTreeWithBudget(root, retried, budget); err != nil {
+		t.Fatalf("reuse nested use/ClipPath definitions after repair: %v", err)
+	}
+	for _, point := range []struct {
+		name string
+		x, y int
+		want color.NRGBA
+	}{
+		{name: "first outer-use sibling", x: 1, y: 1, want: color.NRGBA{B: 255, A: 255}},
+		{name: "first nested-use target", x: 3, y: 1, want: color.NRGBA{R: 255, A: 255}},
+		{name: "second outer-use sibling", x: 9, y: 1, want: color.NRGBA{B: 255, A: 255}},
+		{name: "second nested-use target", x: 11, y: 1, want: color.NRGBA{R: 255, A: 255}},
+	} {
+		got := color.NRGBAModel.Convert(retried.At(point.x, point.y)).(color.NRGBA)
+		if got != point.want {
+			t.Fatalf("%s after retry = %#v, want %#v", point.name, got, point.want)
+		}
+	}
+	if budget.usedPixels != 0 || budget.activeReferenceScopes != 0 {
+		t.Fatalf("nested use retry leaked resources/reference scopes: pixels=%d scopes=%d",
+			budget.usedPixels, budget.activeReferenceScopes)
+	}
+	if budget.viewportWidth != 29 || budget.viewportHeight != 23 ||
+		budget.viewportOriginX != 5 || budget.viewportOriginY != 7 {
+		t.Fatalf("nested use retry did not restore caller viewport: %#v", budget)
+	}
+}
