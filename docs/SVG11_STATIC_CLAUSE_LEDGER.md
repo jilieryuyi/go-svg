@@ -1121,3 +1121,10 @@ Evidence remains **Authored — unverified**. This reconciliation narrows the cl
 | ID | SVG 1.1 Second Edition area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-DB-003 | §14.3.2, with referenced graphics elements and `use` instance geometry | Group object bounds derive from the complete child geometry; a use instance's objectBoundingBox mapping includes its instance placement; clip state remains isolated | `clip_test.go`: `TestClipPathObjectBoundingBoxNestedGroupAndUseBounds` | Authored — unverified | Audit nested groups with mixed empty/hidden children, nested use chains, symbol/svg viewports, and inherited transforms against the clause ledger |
+
+
+## L1169 — temporary clip surface budget lifecycle
+
+| ID | SVG 1.1 / implementation robustness area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-004 | Implementation resource-safety invariant supporting §14.3.2 clip mask construction | Temporary pixel reservations are bounded; successful reservations release idempotently; oversized/negative reservations fail without corrupting accounting | `clip_test.go`: `TestClipTemporarySurfaceBudgetReservationLifecycle` | Authored — unverified | Add render-level error-path evidence proving deferred releases after nested clip rendering fails; this budget limit is implementation policy, not an SVG normative requirement |
