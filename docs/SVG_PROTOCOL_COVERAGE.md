@@ -5218,3 +5218,21 @@ Status: regression authored / unverified. Production behavior has not been chang
 Added `TestThreeLevelUseChainNestedSVGViewportRestoresForSibling` to the existing `use_test.go`. The regression places a nested SVG viewport inside a three-level Use chain. A percentage-sized inner Use must resolve against the nested SVG viewBox; after that nested SVG returns, a sibling Use must resolve against the middle referenced SVG's viewBox. Two differently sized outer instances are compared pixel-for-pixel with explicit-dimension equivalents.
 
 Status: regression authored / unverified; no production code change or conformance claim. Focused/full Go tests, vet, and independent renderer comparison remain outstanding. No global SVG coverage percentage is claimed. Next L785: exercise non-zero nested viewBox origins and percentage geometry in both the nested branch and its following sibling, retaining coverage in existing `use_test.go` and `engine_viewport_test.go`.
+
+
+## L785 — Nested Use viewport percentage resolution with non-zero origins (2026-12-17)
+
+**Area:** SVG 2 `<use>` sizing and nested SVG viewport coordinate systems.
+
+**Regression:** `use_test.go:TestThreeLevelUseChainNonZeroNestedViewBoxOriginsRestoreForSibling`.
+
+**Covered source-level behavior:**
+- Non-zero `viewBox` origins on both the middle referenced SVG and a nested SVG viewport.
+- Percentage `x`/`y` and `width`/`height` on the nested SVG viewport.
+- Percentage geometry on a nested Use resolved in the nested viewBox coordinate system.
+- Sibling Use percentage geometry resolved after restoring the middle referenced SVG's non-zero viewBox origin.
+- Two differently sized outer Use instances compared pixel-for-pixel with explicit-coordinate equivalents.
+
+**Status:** Implemented in test source; execution and independent renderer comparison pending. This is not a claim of complete SVG 1.1/2.0 conformance or a global coverage percentage.
+
+**Next:** transformed nested-origin composition (non-uniform scale, rotation, skew), per-viewport overflow clipping, and stylesheet-computed viewport dimensions. Keep cases grouped in the existing Use and viewport test files.
