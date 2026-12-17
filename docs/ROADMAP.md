@@ -11708,3 +11708,10 @@ Strengthened the L883 regression in `use_test.go` with explicit pixel probes for
 Status: **Authored — unverified**. No runtime or browser conformance is claimed.
 
 Next L885: combine objectBoundingBox child-local clipping with userSpaceOnUse host clipping, using referenced content with a non-origin bounding box.
+
+
+### SVG protocol increment — L898 nested `<use>` transform composition
+
+Plan: extend the L897 nested three-branch clip-isolation fixture in the existing `use_test.go`. Add a non-zero-center transform to the inner `<use>`, non-zero-center rotations to all three outer branches, and different outer transform-list orders. Preserve repeated/distinct outer host clips, the inner userSpaceOnUse clip, and the objectBoundingBox leaf clip. Compare complete rasters with explicitly expanded references and require visible output in every branch.
+
+Status: **Planned**. The case must remain authored-unverified until local Go execution and independent renderer/browser comparison are performed. Production code changes require a reproduced mismatch and normative confirmation. Test organization remains consolidated in `use_test.go`.
