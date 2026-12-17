@@ -6420,3 +6420,12 @@ Added `TestNestedUseKeepsInnerOuterMixedUnitClipsIsolated` to `use_test.go`. An 
 Status: **Authored — unverified**. No Go execution, gofmt, compilation, vet, or browser/WPT comparison is claimed. Nested `<use>` viewport/coordinate semantics and host clip mapping require runtime and independent-renderer validation.
 
 Next L896: deepen nested-instance coverage by giving the inner `<use>` its own non-zero-center transform and making the outer sibling instances use different transform-list orders. Preserve separate inner/outer clips and compare full rasters against references that explicitly preserve the transform nesting.
+
+
+### L896 — Nested inner rotation and outer transform-list order (2026-12-17)
+
+Added `TestNestedUseInnerRotationAndOuterTransformOrderPreserveClips` to `use_test.go`. The inner `<use>` applies a non-zero-center rotation and its own userSpaceOnUse clip. Two outer sibling instances use different transform-list orders and distinct userSpaceOnUse clips. The leaf geometry retains its objectBoundingBox clip. The full raster is compared against explicitly nested expanded references, and both branches must paint.
+
+Status: **Authored — unverified**. No Go execution, gofmt, compilation, vet, or browser/WPT comparison is claimed. Nested transform composition and host-clip coordinate mapping require runtime and independent-renderer validation.
+
+Next L897: add a third outer sibling branch that reuses the first branch's outer clip while retaining its own transform list and non-zero rotation center. Verify that the repeated clip does not inherit stale transforms or clip state from the middle branch; compare full rasters and per-branch painted regions.
