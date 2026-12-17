@@ -8942,3 +8942,25 @@ These tests are **Authored — unverified**. They do not yet establish outer-doc
 6. Keep all tests grouped in `engine_viewport_test.go`.
 
 Exit criteria: cross-boundary reference semantics, reference-cycle termination, clipping/style inheritance, and allocation accounting are backed by deterministic tests; execute Go tests and record browser comparison before marking verified.
+
+
+## L990 implementation progress — cross-boundary references and inherited paint (2026-12-17)
+
+Added three grouped integration regressions in `engine_viewport_test.go`:
+
+- An outer-document `linearGradient` is referenced by a rect inside nested SVG content within `foreignObject`, validating that the delegate receives the document's shared ID and paint-server maps.
+- The nested SVG inherits the host `foreignObject` color for `currentColor`, while a green XHTML background remains green; this checks the SVG paint inheritance boundary without treating SVG fill as an XHTML background.
+- A cyclic two-node `use` graph inside nested SVG content terminates without error or visible pixels.
+
+These tests are **Authored — unverified**. They do not establish custom-property substitution across namespace boundaries, clipPath/mask intersection, or every allocation-failure path. No Go tests or browser comparison have been executed.
+
+## L991 plan — clipping and CSS variable scope (2026-12-17)
+
+1. Add nested SVG clipPath cases that intersect its viewport with inherited foreignObject/XHTML clipping.
+2. Add mask cases, separating supported mask semantics from explicitly unsupported filter paths.
+3. Exercise CSS custom-property definitions on the outer SVG host, foreignObject, XHTML wrapper, and nested SVG; verify the supported inheritance/substitution boundary and ensure XHTML declarations do not leak into SVG presentation unexpectedly.
+4. Verify inherited currentColor with explicit nested overrides and text/shape paint.
+5. Test allocation-budget restoration when stage allocation, clip-mask allocation, nested render, and mask application fail.
+6. Keep all regression cases grouped in `engine_viewport_test.go`.
+
+Exit criteria: deterministic pixel checks for clip and mask intersections, documented custom-property scope, and balanced temporary-pixel accounting on every tested path; run Go tests and browser comparisons before marking verified.
