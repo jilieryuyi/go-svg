@@ -236,6 +236,7 @@ func TestDrawSVGImageObjectClipPreservesBoundsThroughNestedTransformsAndViewBox(
 
 
 
+ 
  // L1159: negative coordinates and very small, but non-zero, curve bounds
  // must remain finite and produce equivalent clip mappings in both spaces.
 func TestDrawSVGImageObjectClipHandlesNegativeAndNearDegenerateBezierBounds(t *testing.T) {
@@ -249,7 +250,7 @@ func TestDrawSVGImageObjectClipHandlesNegativeAndNearDegenerateBezierBounds(t *t
 			name: "negative-coordinate-cubic-and-quadratic",
 			path: "M-8 -6 C-2 -13 4 -1 9 -8 Q1 -3 -8 -6 Z",
 			viewBox: "-12 -15 26 22",
-			minX: -8, minY: -9.014..., maxX: 9, maxY: -6,
+			minX: -8, minY: -8.282472940106443, maxX: 9, maxY: -4.875,
 		},
 		{
 			name: "near-degenerate-quadratic-height",
@@ -265,13 +266,13 @@ func TestDrawSVGImageObjectClipHandlesNegativeAndNearDegenerateBezierBounds(t *t
 				t.Fatalf("invalid finite reference box: %g x %g", w, h)
 			}
 			norm := [][2]float64{{0.12, 0.18}, {0.88, 0.18}, {0.88, 0.82}, {0.12, 0.82}}
-			var mapped strings.Builder
+			points := make([]string, len(norm))
 			for i, p := range norm {
-				if i > 0 { mapped.WriteByte(' ') }
-				fmt.Fprintf(&mapped, "%s%.15g %.15g", map[bool]string{true:"M", false:"L"}[i==0],
-					tc.minX+w*p[0], tc.minY+h*p[1])
+				prefix := "L"
+				if i == 0 { prefix = "M" }
+				points[i] = fmt.Sprintf("%s%.15g %.15g", prefix, tc.minX+w*p[0], tc.minY+h*p[1])
 			}
-			mapped.WriteString(" Z")
+			userClip := fmt.Sprintf("%s %s %s %s Z", points[0], points[1], points[2], points[3])
 			build := func(units, clip string) []byte {
 				return []byte(fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="18" viewBox="%s">
 					<defs><clipPath id="c" clipPathUnits="%s"><path d="%s"/></clipPath></defs>
@@ -281,7 +282,7 @@ func TestDrawSVGImageObjectClipHandlesNegativeAndNearDegenerateBezierBounds(t *t
 			normalizedClip := "M0.12 0.18 L0.88 0.18 L0.88 0.82 L0.12 0.82 Z"
 			got, err := Render(build("objectBoundingBox", normalizedClip), Options{Width: 24, Height: 18})
 			if err != nil { t.Fatalf("Render(objectBoundingBox): %v", err) }
-			want, err := Render(build("userSpaceOnUse", mapped.String()), Options{Width: 24, Height: 18})
+			want, err := Render(build("userSpaceOnUse", userClip), Options{Width: 24, Height: 18})
 			if err != nil { t.Fatalf("Render(userSpaceOnUse): %v", err) }
 			if !bytes.Equal(got.Pix, want.Pix) {
 				t.Fatal("objectBoundingBox and equivalent userSpaceOnUse clips differ for negative or near-degenerate curve bounds")
