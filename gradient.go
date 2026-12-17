@@ -605,6 +605,9 @@ func parseGradientsWithViewportAndFallbackAndIDsAndStyle(root *svgNode, viewport
 			// hosted by the referencing gradient. Recompute stop styles in that
 			// host context instead of reusing colors computed on the template.
 			gradientStyle := inheritedSVGStyleForNode(n)
+			if styleRoot != nil {
+				gradientStyle = svgStyleForUseInstanceNode(n, styleRoot, inheritedStyle)
+			}
 			fallbacks := append([]cssCustomPropertyScope(nil), gradientStyle.customPropertyFallback...)
 			if g.stopSourceRoot != nil && g.stopSourceRoot != n {
 				fallbacks = append([]cssCustomPropertyScope{{host:n, targetRoot:g.stopSourceRoot}}, fallbacks...)
