@@ -637,3 +637,20 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 1. L1226: nested viewport clip allocation failure at temporary-surface budget exhaustion; verify destination atomicity, cache rollback, and reservation release.
 2. L1227: nested ClipPath composition with three viewport levels, mixed preserveAspectRatio mappings, and shared consumers.
 3. Run focused clip tests, `go test ./...`, and `go vet ./...` when local Go execution is available. Keep related cases in `clip_test.go`; do not create per-case files.
+
+
+## L1226 — shared nested ClipPath allocation failure and retry
+
+- Added `TestSharedNestedClipPathSecondConsumerAllocationFailuresAndRetry` to `clip_test.go`.
+- Exercises ten allocation failure boundaries across two sibling consumers of the same outer ClipPath, including a nested SVG viewport and descendant ClipPath.
+- For failures in the second consumer, confirms the first consumer's already committed pixel remains unchanged.
+- Confirms failed-target destination atomicity, clip reference stack cleanup, active reference-scope restoration, viewport-context restoration, and temporary-surface reservation rollback.
+- Retries the same target tree after removing synthetic budget pressure and verifies the second consumer paints successfully.
+- Implementation note: there is no separate ClipPath result cache in the current renderer; coverage targets the actual reference-scope and allocation state.
+- Evidence status: **Authored — unverified**; local execution remains pending.
+
+## Next sequence
+
+1. L1227: three-level nested ClipPath composition with mixed `preserveAspectRatio` mappings, shared consumers, and per-level overflow clipping.
+2. L1228: invalid/degenerate viewport dimensions at inner and middle levels, including sibling isolation and no leaked temporary surfaces.
+3. Run focused clip tests, `go test ./...`, and `go vet ./...` when local Go execution is available. Keep related cases in `clip_test.go`; do not create per-case files.
