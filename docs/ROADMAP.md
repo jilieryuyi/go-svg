@@ -11690,3 +11690,12 @@ Added `TestUseNestedTargetAndHostTransformsPreserveClipIsolation` to `use_test.g
 Status: **Authored — unverified**. Runtime and browser conformance are not claimed.
 
 Next L883: combine target-child-local clipping with transformed `<use>` host clipping and verify their intersection under nested coordinate transforms.
+
+
+### SVG protocol increment — L883 nested target-local and host clips
+
+Added `TestUseTransformedInstancesComposeTargetLocalAndHostClips` to `use_test.go`. The referenced target has nested transforms and a child-local clipPath; sibling `<use>` hosts apply distinct transforms and host clipPaths. The combined output is compared with an explicit expansion of the referenced tree.
+
+Status: **Authored — unverified**. Runtime and browser conformance are not claimed.
+
+Next L884: add targeted visibility probes for regions excluded by only the child-local clip or only the host clip, strengthening the nested clip composition assertion.
