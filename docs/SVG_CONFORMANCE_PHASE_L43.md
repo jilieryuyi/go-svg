@@ -624,3 +624,6 @@ Next L870:
 3. Keep related cases in `use_test.go`; change renderer code only after a reproducible mismatch.
 4. Continue distinguishing normative expectations from tests that have actually executed.
 
+
+
+L869 CI observation: push workflow run `50017380921` completed with conclusion **failure**. The job summary provides no step details (`steps: null`) and no log URL, so the failure cause is unavailable. L869 remains **Authored — unverified**; no inference is made about whether the new test or an earlier issue caused the failure.
