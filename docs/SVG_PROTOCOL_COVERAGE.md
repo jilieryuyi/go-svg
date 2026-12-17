@@ -4786,3 +4786,6 @@ L715 — inline `revert-layer` cascade (2026-12-17): fixed rollback of inline un
 
 
 L715 — important cascade-layer precedence (2026-12-17): corrected inline-vs-stylesheet winner selection to account for reversed layer order among important declarations. Added regressions proving named-layer important declarations outrank inline important declarations, while inline important declarations outrank unlayered stylesheet important declarations. Status: implemented — unverified.
+
+
+L715 — custom-property cascade parity (2026-12-17): inline custom properties now use the actual unlayered author layer for both precedence and rollback. Important declarations reverse layer order; inline important loses to named-layer important but wins same-layer unlayered stylesheet important. Inline `revert-layer` excludes both inline and unlayered stylesheet custom-property declarations. Regression cases added to `engine_viewport_test.go`; status implemented — unverified.
