@@ -4753,3 +4753,6 @@ L714 coverage update: `<use>` instance geometry now consumes computed/cascaded x
 
 
 L714 coverage update: added a regression for transform composition across a referenced SVG root and `<use>` instance placement, including visible overflow beyond the referenced viewBox. This adds a targeted case to the `<use>`/nested viewport transform matrix; transform combinations with CSS transforms and non-translation affine matrices remain to be audited. Tests have not been run.
+
+
+L714 continuation — invalid preserveAspectRatio fallback and nested overflow clipping (2026-12-17): added `TestNestedSVGInvalidPreserveAspectRatioUsesInitialMappingBeforeOverflowClip` in the existing `engine_viewport_test.go`. The fixture verifies that an invalid nested-SVG `preserveAspectRatio` uses initial `xMidYMid meet`, maps child geometry, and then clips the result to the physical nested viewport. Both analytical bounds and representative raster pixels are asserted. Status: authored / unverified; Go execution and independent renderer comparison remain outstanding. This is an interaction regression, not a claim that L714 or global SVG coverage is complete.
