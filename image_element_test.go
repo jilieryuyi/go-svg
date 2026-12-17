@@ -2443,3 +2443,55 @@ func TestEmbeddedSVGImageAutoDimensionsUseCSSIntrinsicDefaultObjectSize(t *testi
 		t.Fatalf("embedded SVG rendered pixel = %#v, want opaque red",inside)
 	}
 }
+
+
+// L807: embedded SVG intrinsic dimensions and ratio are based on the
+// computed root sizing properties, including author CSS and custom properties.
+func TestEmbeddedSVGIntrinsicSizingUsesComputedRootCSS(t *testing.T) {
+	tests := []struct {
+		name, markup string
+		wantRatio float64
+		wantRatioOK bool
+		wantWidth, wantHeight float64
+	}{
+		{
+			name: "stylesheet absolute dimensions override XML attributes",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><style>svg { width: 60px; height: 20px; }</style></svg>`,
+			wantRatio: 3, wantRatioOK: true, wantWidth: 60, wantHeight: 20,
+		},
+		{
+			name: "inline dimensions override stylesheet",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" style="width:90px;height:30px"><style>svg { width: 60px; height: 20px; }</style></svg>`,
+			wantRatio: 3, wantRatioOK: true, wantWidth: 90, wantHeight: 30,
+		},
+		{
+			name: "custom properties supply absolute intrinsic dimensions",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1" style="--intrinsic-width:120px;--intrinsic-height:40px;width:var(--intrinsic-width);height:var(--intrinsic-height)"/>`,
+			wantRatio: 3, wantRatioOK: true, wantWidth: 120, wantHeight: 40,
+		},
+		{
+			name: "CSS width with auto height combines with viewBox ratio",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" height="auto" viewBox="0 0 4 2"><style>svg { width: 80px; }</style></svg>`,
+			wantRatio: 2, wantRatioOK: true, wantWidth: 80, wantHeight: 40,
+		},
+		{
+			name: "CSS percentage dimensions remain non-intrinsic",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 4" style="width:100%;height:50%"/>`,
+			wantRatio: 2, wantRatioOK: true, wantWidth: 300, wantHeight: 150,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			root, err := parseSVG(strings.NewReader(tt.markup))
+			if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+			ratio, ok := svgIntrinsicAspectRatio(root)
+			if ok != tt.wantRatioOK || ok && math.Abs(ratio-tt.wantRatio) > 1e-12 {
+				t.Fatalf("svgIntrinsicAspectRatio() = (%g,%v), want (%g,%v)", ratio, ok, tt.wantRatio, tt.wantRatioOK)
+			}
+			width, height := svgEmbeddedIntrinsicDimensions(root, ratio, ok)
+			if math.Abs(width-tt.wantWidth) > 1e-9 || math.Abs(height-tt.wantHeight) > 1e-9 {
+				t.Fatalf("svgEmbeddedIntrinsicDimensions() = (%g,%g), want (%g,%g)", width, height, tt.wantWidth, tt.wantHeight)
+			}
+		})
+	}
+}
