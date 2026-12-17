@@ -4771,3 +4771,6 @@ L714 implementation status: `transform.go` now contains reference-box-relative `
 
 
 L714 implementation status (2026-12-17): `transform-box` now has reference-box selection for fill-box, stroke-box, and view-box, plus CSS content-box/border-box aliases. A non-recursive local-bounds adapter computes fill and ordinary-stroke boxes without applying the current node's transform; the transform resolver consumes these precomputed bounds. `transform-box` is admitted by the CSS property whitelist. This is infrastructure only: transform-origin/transform-box are not yet wired into raster rendering or all geometry/resource traversal paths. Tests are source-level and have not been executed.
+
+
+L715 — nested SVG overflow custom-property resolution (2026-12-17): `overflow` values using CSS `var()` are now resolved at computed-value time before nested viewport clipping decisions. A missing/cyclic custom property without fallback follows inherited overflow behavior; a valid fallback is applied. Regression cases are grouped in `engine_viewport_test.go`. Status: Implemented — unverified; focused/full Go tests and reference-renderer comparison have not been run. Remaining L715 work includes CSS cascade rollback/layer edge cases, symbol/reference clipping parity, and nested viewport transform composition.
