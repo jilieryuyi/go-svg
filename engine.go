@@ -6443,11 +6443,9 @@ func nestedSVGViewportClipsOverflow(n *svgNode) bool {
 	// before interpreting the computed overflow value.
 	resolved, err := resolveCSSVariables(n, raw)
 	if err != nil {
-		// An invalid-at-computed-value-time declaration behaves as unset.
-		// overflow is inherited, so continue with the parent's computed value.
-		if n.parent != nil {
-			return nestedSVGViewportClipsOverflow(n.parent)
-		}
+		// overflow is not inherited. An invalid-at-computed-value-time
+		// declaration therefore behaves as unset and uses the initial value
+		// (visible), rather than inheriting the parent's overflow.
 		return false
 	}
 	raw = strings.ToLower(strings.TrimSpace(resolved))
