@@ -8610,3 +8610,60 @@ func TestDrawSVGImageAlignmentGridNestedOffsetEllipseClipIntersection(t *testing
 		}
 	}
 }
+
+
+// L1136 intersects nested ellipse clips with a non-zero-origin SVG viewport.
+func TestDrawSVGImageAlignmentGridNestedOffsetEllipseClipsRespectNestedViewport(t *testing.T) {
+	href := embeddedAlignmentGridPNG(t)
+	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
+		<defs>
+			<clipPath id="outer-viewport-ellipse" clipPathUnits="userSpaceOnUse">
+				<ellipse cx="3.5" cy="3" rx="3" ry="2.5"/>
+			</clipPath>
+			<clipPath id="inner-viewport-ellipse" clipPathUnits="objectBoundingBox">
+				<ellipse cx="0.5" cy="0.5" rx="0.45" ry="0.45"/>
+			</clipPath>
+		</defs>
+		<g transform="translate(1 1) scale(1.5 1)" clip-path="url(#outer-viewport-ellipse)">
+			<g clip-path="url(#inner-viewport-ellipse)">
+				<svg x="1" y="1" width="5" height="4" viewBox="0 0 6 6"
+					preserveAspectRatio="xMidYMid meet" overflow="hidden">
+					<image x="0" y="0" width="6" height="6"
+						preserveAspectRatio="none" href="` + href + `"/>
+				</svg>
+			</g>
+		</g>
+		<rect x="10" y="2" width="1" height="2" fill="#ff2020"/>
+	</svg>`)
+
+	rendered, err := Render(svg, Options{Width: 12, Height: 10})
+	if err != nil {
+		t.Fatalf("Render(offset nested SVG viewport with nested ellipse clips): %v", err)
+	}
+
+	for _, sample := range []struct {
+		point [2]int
+		cell  int
+	}{
+		{[2]int{5, 4}, 4}, // viewBox center remains aligned to the center grid cell
+		{[2]int{4, 4}, 4},
+		{[2]int{8, 4}, 5}, // right-side cell survives the viewport and both clips
+	} {
+		got := color.NRGBAModel.Convert(rendered.At(sample.point[0], sample.point[1])).(color.NRGBA)
+		if cell := classifyAlignmentGridCell(got); cell != sample.cell {
+			t.Errorf("nested viewport clipped grid sample %v = %#v (cell %d), want cell %d", sample.point, got, cell, sample.cell)
+		}
+	}
+	for _, point := range [][2]int{{2, 4}, {10, 4}, {5, 1}, {5, 6}} {
+		got := color.NRGBAModel.Convert(rendered.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("nested viewport/ellipse exterior %v = %#v, want transparent", point, got)
+		}
+	}
+	for _, point := range [][2]int{{10, 2}, {10, 3}} {
+		got := color.NRGBAModel.Convert(rendered.At(point[0], point[1])).(color.NRGBA)
+		if got.R < 240 || got.G > 40 || got.B > 40 || got.A < 240 {
+			t.Errorf("nested viewport following sibling at %v = %#v, want opaque red", point, got)
+		}
+	}
+}
