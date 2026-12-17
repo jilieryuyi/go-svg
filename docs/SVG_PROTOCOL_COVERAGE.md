@@ -6515,3 +6515,10 @@ Do not publish a numeric percentage yet. Once the clause ledger is complete, pub
 2. Audit each major SVG module against the chosen SVG 1.1 Second Edition sections and record exclusions explicitly.
 3. Resolve ambiguous applicability before counting requirements; preserve a change log when the denominator changes.
 4. Select the first bounded clause cluster only after its source/test mapping is complete.
+
+
+## L911 — Initial clause-level traceability slice (2026-12-17)
+
+The first partial atomic ledger is now maintained in [SVG11_STATIC_CLAUSE_LEDGER.md](SVG11_STATIC_CLAUSE_LEDGER.md). It maps initial requirements for XML/document structure and namespaces, viewport/viewBox/preserveAspectRatio, transforms, path grammar, basic shapes, and absolute physical lengths to source functions and existing regression files.
+
+This is not the full denominator and does not support a global percentage. Every mapped row remains **Authored — unverified** until its test evidence is executed; independent visual comparison remains a separate state. The ledger explicitly calls out the need to reconcile SVG 1.1 normative behavior with SVG 2-specific implementation notes, including negative viewBox extents.
