@@ -1841,3 +1841,42 @@ func TestCSSLangInheritanceAcrossForeignNamespaceBoundaries(t *testing.T) {
 		t.Error("language range en incorrectly matched language tag eng")
 	}
 }
+
+
+// L917: unsupported at-rules and invalid selectors must not prevent a later
+// well-formed SVG style rule from being collected and applied.
+func TestCSSStylesheetRecoversAfterUnsupportedAtRuleAndInvalidSelector(t *testing.T) {
+	tests := []struct {
+		name      string
+		stylesheet string
+	}{
+		{
+			name:       "unknown semicolon at-rule",
+			stylesheet: `@future-feature sample; rect { fill: lime; }`,
+		},
+		{
+			name:       "unknown block at-rule",
+			stylesheet: `@future-feature { ignored: value; } rect { fill: lime; }`,
+		},
+		{
+			name:       "invalid selector rule",
+			stylesheet: `rect ??? { fill: red; } rect { fill: lime; }`,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
+				<style>` + tc.stylesheet + `</style>
+				<rect width="10" height="10" fill="red"/>
+			</svg>`)
+			img, err := Render(src, Options{Width: 10, Height: 10})
+			if err != nil {
+				t.Fatalf("Render(stylesheet recovery): %v", err)
+			}
+			got := color.NRGBAModel.Convert(img.At(5, 5)).(color.NRGBA)
+			if got.G < 240 || got.R > 15 || got.B > 15 || got.A < 240 {
+				t.Fatalf("later valid stylesheet rule produced %#v, want opaque lime", got)
+			}
+		})
+	}
+}
