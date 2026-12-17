@@ -27,6 +27,22 @@ type FontFaceAtSize interface {
 	KernAtSize(left, right rune, fontSize float64) float64
 }
 
+// FontMetrics describes vertical font metrics in CSS-pixel units for one
+// requested font size. Ascent and descent are positive distances from the
+// baseline; lineGap is the non-negative recommended extra leading.
+type FontMetrics struct {
+	Ascent float64
+	Descent float64
+	LineGap float64
+}
+
+// FontFaceMetricsAtSize is an optional extension for faces that can provide
+// vertical metrics at an explicit CSS font size. Metrics must use the same
+// CSS-pixel unit system as GlyphAtSize and KernAtSize.
+type FontFaceMetricsAtSize interface {
+	MetricsAtSize(fontSize float64) (FontMetrics, error)
+}
+
 // FontResource is an application-supplied font source. Data must be trusted by
 // the application; renderers must never infer trust from an SVG reference.
 type FontResource struct {
