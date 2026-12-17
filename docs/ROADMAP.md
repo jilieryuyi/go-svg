@@ -11472,3 +11472,13 @@ Status: test source committed; **unverified**. Go execution and independent brow
 
 Next L850: add transformed nested viewport coverage for CSS `transform-origin` lengths and edge/corner overflow, including negative fractional viewBox origins. Compare overflowed and pre-clipped renderings, retain tests in `engine_viewport_test.go`, and avoid production changes until a failure is reproducible.
 
+
+
+### SVG protocol increment — L850 CSS length transform origin and viewport edge clipping
+
+Added a consolidated regression for a negative fractional nested viewBox, absolute CSS `transform-origin` lengths, rotation, transformed ancestor composition, and simultaneous overflow across all four viewport edges/corners. The filtered raster is compared with the exact pre-clipped geometry.
+
+Status: test source committed; **unverified**. No Go test or browser/WPT result is available.
+
+Next L851: inspect and test the interaction between nested viewport clipping and `<use>`-instantiated nested SVG/symbol content under transformed viewBox mappings. Cover direct-versus-`use` pixel parity and ensure the viewport clip is not duplicated, skipped, or applied in the wrong coordinate space. Keep cases grouped in `engine_viewport_test.go` unless an existing focused use test file is the natural home.
+
