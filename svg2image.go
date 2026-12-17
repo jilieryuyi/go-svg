@@ -149,6 +149,22 @@ func rootSVGHasZeroViewportDimension(root *svgNode) bool {
 	return rootSVGDimensionIsZero(root, "width") || rootSVGDimensionIsZero(root, "height")
 }
 
+// rootSVGScaledDimension computes value*numerator/denominator without
+// overflowing an intermediate product when the final positive result is
+// representable. It reports false when the result is zero, non-finite, or
+// cannot be represented as a float64.
+func rootSVGScaledDimension(value, numerator, denominator float64) (float64, bool) {
+	if value <= 0 || numerator <= 0 || denominator <= 0 ||
+		!finiteMatrixValue(value) || !finiteMatrixValue(numerator) || !finiteMatrixValue(denominator) {
+		return 0, false
+	}
+	vm, ve := math.Frexp(value)
+	nm, ne := math.Frexp(numerator)
+	dm, de := math.Frexp(denominator)
+	result := math.Ldexp((vm*nm)/dm, ve+ne-de)
+	return result, result > 0 && finiteMatrixValue(result)
+}
+
 func rootSVGIntrinsicSize(root *svgNode, fallbackWidth, fallbackHeight float64) (float64, float64) {
 	widthValue := rootSVGDimensionValue(root, "width")
 	heightValue := rootSVGDimensionValue(root, "height")
@@ -166,10 +182,18 @@ func rootSVGIntrinsicSize(root *svgNode, fallbackWidth, fallbackHeight float64) 
 			switch {
 			case width > 0 && finiteMatrixValue(width):
 				resolvedWidth = width
-				resolvedHeight = width * viewBoxHeight / viewBoxWidth
+				if derived, ok := rootSVGScaledDimension(width, viewBoxHeight, viewBoxWidth); ok {
+					resolvedHeight = derived
+				} else {
+					resolvedHeight = fallbackHeight
+				}
 			case height > 0 && finiteMatrixValue(height):
 				resolvedHeight = height
-				resolvedWidth = height * viewBoxWidth / viewBoxHeight
+				if derived, ok := rootSVGScaledDimension(height, viewBoxWidth, viewBoxHeight); ok {
+					resolvedWidth = derived
+				} else {
+					resolvedWidth = fallbackWidth
+				}
 			default:
 				resolvedWidth, resolvedHeight = viewBoxWidth, viewBoxHeight
 			}
