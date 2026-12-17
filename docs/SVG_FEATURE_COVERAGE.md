@@ -1057,3 +1057,14 @@ L760 does not change a global SVG coverage percentage. Authored tests are not ex
 | Slice vertical alignment without vertical overflow | Implemented — unverified | L841 YMin/YMid/YMax equivalence assertion | Cases with vertical overflow |
 
 Authored coverage is not executed conformance evidence. Do not increase the global SVG coverage percentage on this basis.
+
+
+## L762 — Nested SVG slice vertical alignment
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Slice vertical overflow with negative fractional ViewBox origin | Implemented — unverified | L842 tall viewBox fixture | Runtime test and browser parity |
+| YMin/YMid/YMax slice alignment | Implemented — unverified | L842 vertical raster comparisons | Pixel-level reference comparison |
+| X alignment with no horizontal overflow | Implemented — unverified | L842 XMin/XMid/XMax equivalence | Additional viewport chains |
+
+Do not count authored tests as executed protocol conformance or adjust global coverage percentages.
