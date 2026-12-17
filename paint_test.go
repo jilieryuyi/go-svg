@@ -1168,3 +1168,45 @@ func TestCSSStructuralPseudoClassEmptyCharacterData(t *testing.T) {
 		})
 	}
 }
+
+
+// L918: CSS *-of-type positions are based on the expanded element name,
+// including the namespace URI, not merely the local name.
+func TestCSSOfTypePseudoClassesRespectNamespaces(t *testing.T) {
+	root, err := parseSVG(bytes.NewBufferString(`
+		<svg xmlns="http://www.w3.org/2000/svg" xmlns:foreign="urn:foreign">
+			<g>
+				<rect id="svg-first"/>
+				<foreign:rect id="foreign-only"/>
+				<rect id="svg-second"/>
+			</g>
+		</svg>`))
+	if err != nil {
+		t.Fatalf("parseSVG: %v", err)
+	}
+	if len(root.children) != 1 || len(root.children[0].children) != 3 {
+		t.Fatalf("unexpected parsed sibling structure")
+	}
+	siblings := root.children[0].children
+	cases := []struct {
+		name string
+		node *svgNode
+		pseudo string
+		argument string
+		want bool
+	}{
+		{name: "first SVG rect is first of type", node: siblings[0], pseudo: "first-of-type", want: true},
+		{name: "foreign rect is first of its own type", node: siblings[1], pseudo: "first-of-type", want: true},
+		{name: "foreign rect is last of its own type", node: siblings[1], pseudo: "last-of-type", want: true},
+		{name: "second SVG rect is not first of type", node: siblings[2], pseudo: "first-of-type", want: false},
+		{name: "second SVG rect is second of type", node: siblings[2], pseudo: "nth-of-type", argument: "2", want: true},
+		{name: "foreign rect is not second of SVG type", node: siblings[1], pseudo: "nth-of-type", argument: "2", want: false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := cssPseudo(tc.node, tc.pseudo, tc.argument); got != tc.want {
+				t.Errorf("%s(%q) = %v, want %v", tc.pseudo, tc.argument, got, tc.want)
+			}
+		})
+	}
+}
