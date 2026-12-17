@@ -1066,3 +1066,11 @@ Added `TestUseSymbolZeroViewportDimensionDoesNotPaintAndRestoresSibling` to the 
 The test treats zero-sized symbol instance viewports as empty paint regions and checks that rendering continues normally for subsequent siblings. Negative dimensions are intentionally deferred: their invalid-value handling needs separate confirmation against the SVG geometry-property parsing and error model before encoding an expectation.
 
 Status: test authored / unverified. No Go test, vet, or independent browser comparison is claimed. No global SVG coverage percentage is claimed. Next L775: investigate and test negative `use` width/height values according to the engine's SVG length validation semantics; then cover CSS geometry-property overrides versus XML presentation attributes for `use` sizing. Keep related cases in `use_test.go`.
+
+## L775 — Negative use dimensions and CSS geometry cascade (2026-12-17)
+
+Added `TestUseSymbolNegativeDimensionsAndCSSGeometryCascade` to the existing `use_test.go`. Negative XML width/height values and negative inline CSS width/height values are compared against the omitted-dimension baseline, checking that invalid dimensions do not produce flipped or negative instance viewports. A separate full-image comparison checks that valid inline CSS width/height override lower-priority XML presentation attributes.
+
+This increment records the current engine contract as regression expectations. The CSS cases exercise the existing computed-style lookup used by `svgUseGeometryAttribute`; no production-code change was made.
+
+Status: test authored / unverified. No Go test, vet, or independent browser comparison is claimed. No global SVG coverage percentage is claimed. Next L776: extend CSS geometry cascade coverage to stylesheet selectors, specificity, and custom-property substitution on `use` width/height; verify the same computed dimensions are used by both rendering and geometry bounds.
