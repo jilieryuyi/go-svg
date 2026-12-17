@@ -6545,6 +6545,8 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 	transformViewportWidth, transformViewportHeight := viewportWidth, viewportHeight
 	if n.name == "svg" {
 		transformViewportWidth, transformViewportHeight = parentViewportWidth, parentViewportHeight
+	} else if transformViewportWidth <= 0 || transformViewportHeight <= 0 {
+		transformViewportWidth, transformViewportHeight = budget.viewportWidth, budget.viewportHeight
 	}
 	var transformViewBox floatBounds
 	if hasViewBox {
