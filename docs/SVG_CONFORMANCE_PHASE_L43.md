@@ -475,3 +475,21 @@ L43 remains open.
 5. Keep tests in `engine_viewport_test.go` and `use_test.go`; run focused/full Go tests and vet when execution is available.
 
 L43 remains open.
+
+
+### L541 — Property-invalid substituted dimensions and affine overflow (2026-12-17)
+
+- Added `TestNestedSVGViewportPropertyInvalidCustomPropertyTokensUseAuto` to distinguish successful variable substitution from invalid nested SVG length tokens; expected output is compared with explicit auto/100% sizing.
+- Added `TestNestedSVGCustomPropertyOverflowClipsUnderAffineTransformAndRestoresSibling` for inherited hidden overflow, a local visible custom-property override, composed translate/rotate/non-uniform scale, and sibling isolation.
+- Both regressions are grouped in the existing `engine_viewport_test.go`; no production change or new test file was needed.
+- Status: **Implemented — unverified**; Go execution and independent browser comparison remain pending.
+
+## Next implementation plan — L542
+
+1. Check nested viewport length-token expectations against SVG 2/CSS sizing rules, including valid length functions and unsupported units.
+2. Combine custom-property nested viewport dimensions, non-zero viewBox origins, and transformed nested Use percentage geometry.
+3. Add exact clip-edge pixel assertions for inherited, overridden, and invalid overflow values.
+4. Compare fractional geometry bounds with raster extents around device-pixel boundaries.
+5. Keep regressions in existing viewport and Use test files; run focused/full tests and vet when execution is available.
+
+L43 remains open.
