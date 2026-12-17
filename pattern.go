@@ -991,6 +991,39 @@ func stripCSSImportant(value string) string {
 	return strings.TrimSpace(value[:priority])
 }
 
+// patternComputedTransformValue resolves the CSS transform property on a
+// Pattern through the shared presentation-hint / stylesheet / inline cascade.
+// CSS transform is not inherited, but an explicit inherit keyword copies the
+// parent's computed transform value.
+func patternComputedTransformValue(node *svgNode, depth int) (string, bool, bool) {
+	if node == nil || depth > maxSVGReferenceDepth {
+		return "none", true, true
+	}
+	_, sheetOK, _, _, _, _, _, _ := stylesheetProperty(node, "transform")
+	_, inlineOK, _ := cssDeclarationValue(node.attrs["style"], "transform")
+	value, found := styleProperty(node, "transform")
+	isCSS := sheetOK || inlineOK
+	if !found {
+		if isCSS {
+			// A winning revert declaration exposes the property's initial value
+			// in this renderer (there is no modeled lower origin).
+			return "none", true, true
+		}
+		return "", isCSS, false
+	}
+	switch strings.ToLower(strings.TrimSpace(value)) {
+	case "initial", "unset", "revert", "revert-layer":
+		return "none", true, true
+	case "inherit":
+		if node.parent == nil {
+			return "none", true, true
+		}
+		return patternComputedTransformValue(node.parent, depth+1)
+	default:
+		return strings.TrimSpace(value), isCSS, true
+	}
+}
+
 func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, budget *temporarySurfaceBudget, inheritedStyle svgStyle) (*svgPattern, func()) {
 	if node == nil {
 		return nil, nil
@@ -1065,54 +1098,19 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 		rawViewBox: node.attrs["viewBox"], rawPreserveAspectRatio: node.attrs["preserveAspectRatio"],
 	}
 	// patternTransform is the SVG presentation-attribute spelling of
-	// the CSS transform property on <pattern>. An inline style declaration
-	// therefore wins over the presentation attribute in the cascade.
-	transformRaw := node.attrs["patternTransform"]
+	// CSS transform. Resolve it through the shared cascade so stylesheet
+	// rules, !important, and CSS-wide keywords behave like other SVG nodes.
+	transformRaw, cssTransform, hasTransform := patternComputedTransformValue(node, 0)
 	parseTransform := parseTransformList
-	styledTransform := false
-	if styled, ok := cssDeclarations(node.attrs["style"])["transform"]; ok {
-		// Inline CSS transform overrides the presentation-attribute spelling.
-		// CSS-wide reset keywords resolve to the property's initial value
-		// (none); they are not transform-list syntax.
-		transformRaw = strings.TrimSpace(stripCSSImportant(styled))
-		styledTransform = true
+	if cssTransform {
 		parseTransform = parseCSSPatternTransform
 	}
-	keyword := strings.ToLower(strings.TrimSpace(transformRaw))
-	if keyword == "none" || (styledTransform && (keyword == "initial" || keyword == "unset" || keyword == "revert" || keyword == "revert-layer")) {
-		p.transform = identity()
-	} else if transformRaw != "" {
+	if hasTransform && strings.TrimSpace(transformRaw) != "" && !strings.EqualFold(strings.TrimSpace(transformRaw), "none") {
 		m, err := parseTransform(transformRaw)
-		if err != nil && styledTransform {
-			// An invalid CSS declaration is discarded before the cascade. The
-			// lower-priority presentation hint remains available as fallback.
-			transformRaw = strings.TrimSpace(node.attrs["patternTransform"])
-			parseTransform = parseTransformList
-			if strings.EqualFold(transformRaw, "none") {
-				p.transform = identity()
-			} else if transformRaw != "" {
-				m, err = parseTransform(transformRaw)
-				if err != nil {
-					return nil, nil
-				}
-				p.transform = m
-			}
-		} else if err != nil {
+		if err != nil {
 			return nil, nil
-		} else {
-			p.transform = m
 		}
-	} else if styledTransform {
-		// Empty inline declarations are invalid and therefore do not mask
-		// the presentation-attribute value.
-		transformRaw = strings.TrimSpace(node.attrs["patternTransform"])
-		if transformRaw != "" {
-			m, err := parseTransformList(transformRaw)
-			if err != nil {
-				return nil, nil
-			}
-			p.transform = m
-		}
+		p.transform = m
 	}
 	if contextual {
 		return p, nil
