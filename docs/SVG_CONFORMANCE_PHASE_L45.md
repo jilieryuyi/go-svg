@@ -1240,3 +1240,18 @@ Next L790:
 2. Exercise nested viewport clipping with `preserveAspectRatio` letterboxing and non-zero viewBox origins under the same ancestor transforms.
 3. Verify clip-edge pixel behavior with probes safely inside/outside the edge, keeping antialiasing expectations separate from exact geometric bounds.
 4. Keep these cases in `engine_viewport_test.go`; change production behavior only when a concrete discrepancy is established.
+
+
+## L790 — CSS overflow cascade in geometry bounds (2026-12-17)
+
+Added `TestNestedSVGViewportCSSOverflowCascadeGeometryBounds` to the existing `engine_viewport_test.go`. It reuses conflicting stylesheet and presentation-attribute values and now asserts the exact geometry bounds as well as representative raster pixels. A stylesheet `hidden` declaration must constrain bounds to the nested viewport even when the presentation attribute says `visible`; stylesheet `visible` must retain the child's overflow even when the attribute says `hidden`.
+
+The regression remains in the existing viewport test file. No production code change was made; the test checks that the geometry-bounds traversal observes the same computed overflow cascade as rendering.
+
+Status: regression authored and committed to `main`; it has not been executed in this environment. No Go test, vet, or independent browser/reference-renderer comparison is claimed. No global SVG coverage percentage is claimed.
+
+Next L791:
+1. Compare nested viewport rendering and geometry bounds against an explicit viewport expansion using non-zero viewBox origins and `preserveAspectRatio` `meet`/`slice`.
+2. Put the viewport under a rotated or non-uniformly scaled ancestor and verify the transformed clip remains consistent.
+3. Probe pixels safely inside and outside the clip, avoiding exact antialiased edge assumptions.
+4. Keep the related tests in `engine_viewport_test.go`; change production code only for a reproducible standards mismatch.
