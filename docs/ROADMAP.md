@@ -11427,3 +11427,10 @@ L846 completed the nested SVG overflow computed-value matrix. L847 verifies the 
 7. Run gofmt, focused viewport tests, `go test ./...`, and `go vet ./...` when executable Go tooling is available. GitHub Actions runner allocation remains non-blocking under the temporary waiver.
 
 Acceptance: for each supported ancestor effect, adding child paint wholly outside a hidden nested SVG viewport does not change the final raster; transformed clip geometry remains aligned with descendants, and no effect surface leaks outside its own declared region. Browser/WPT comparison is still required before claiming normative conformance.
+
+
+## L847 implementation update (2026-12-17)
+
+Added `TestNestedSVGViewportClipComposesBeforeAncestorEffects` to `engine_viewport_test.go`. The regression compares overflowing nested-SVG child geometry with an equivalent pre-clipped rectangle under ancestor `clipPath`, mask, and Gaussian-filter effects. The ancestor group also applies translate/rotate transforms. This checks the ordering invariant that pixels outside an `overflow:hidden` nested viewport cannot become input to ancestor effects.
+
+Status: **Regression authored — unverified**. No production behavior was changed because no failing execution evidence is available. Go tests, gofmt, compilation, vet, and browser/WPT comparisons have not been run. Continue L847 by extending the invariant to non-zero viewBox origins and effect-region boundaries, then inspect error-path cleanup and fix only demonstrated defects.
