@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/base64"
 	"encoding/binary"
+	"fmt"
 	"hash/crc32"
 	"image"
 	"image/color"
@@ -3263,5 +3264,70 @@ func TestSVGNegativeGeometryValuesRenderWithPropertySpecificUsedValues(t *testin
 	ellipse := pixel(15, 5)
 	if ellipse.G < 180 || ellipse.R > 80 || ellipse.B > 80 || ellipse.A < 240 {
 		t.Errorf("ellipse with negative rx and positive ry pixel = %#v, want opaque lime", ellipse)
+	}
+}
+
+
+// L818: min/max sizing constraints apply to SVG rect and foreignObject geometry
+// independently on each axis; unlike auto-sized images, they do not transfer
+// through an intrinsic aspect ratio.
+func TestSVGGeometryMinMaxConstraintsOnRectAndForeignObject(t *testing.T) {
+	tests := []struct {
+		name, element, style string
+		width, height, viewportWidth, viewportHeight float64
+		wantWidth, wantHeight float64
+	}{
+		{
+			name:"rect minimum wins over smaller maximum on both axes",
+			element:"rect",
+			style:"min-width:8px;max-width:6px;min-height:5px;max-height:3px",
+			width:4, height:2, viewportWidth:20, viewportHeight:12,
+			wantWidth:8, wantHeight:5,
+		},
+		{
+			name:"rect percentage constraints use corresponding viewport axes",
+			element:"rect",
+			style:"min-width:50%;max-height:25%",
+			width:4, height:8, viewportWidth:20, viewportHeight:12,
+			wantWidth:10, wantHeight:3,
+		},
+		{
+			name:"foreignObject receives independent axis constraints",
+			element:"foreignObject",
+			style:"min-width:9px;max-height:4px",
+			width:4, height:8, viewportWidth:20, viewportHeight:12,
+			wantWidth:9, wantHeight:4,
+		},
+		{
+			name:"CSS-wide initial and unset remove constraints",
+			element:"rect",
+			style:"min-width:initial;max-height:unset",
+			width:4, height:8, viewportWidth:20, viewportHeight:12,
+			wantWidth:4, wantHeight:8,
+		},
+		{
+			name:"unresolved custom property constraint is ignored",
+			element:"rect",
+			style:"min-width:var(--missing);max-height:var(--missing)",
+			width:4, height:8, viewportWidth:20, viewportHeight:12,
+			wantWidth:4, wantHeight:8,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			markup := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="%g" height="%g">
+				<%s width="%g" height="%g" style="%s"/>
+			</svg>`, tc.viewportWidth, tc.viewportHeight, tc.element, tc.width, tc.height, tc.style)
+			root, err := parseSVG(strings.NewReader(markup))
+			if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+			bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, nil,
+				tc.viewportWidth, tc.viewportHeight, 16, 16, nil)
+			if err != nil { t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err) }
+			if !bounds.valid || bounds.minX != 0 || bounds.minY != 0 ||
+				bounds.maxX != tc.wantWidth || bounds.maxY != tc.wantHeight {
+				t.Fatalf("constrained bounds = %#v, want [0,0]-[%g,%g]",
+					bounds, tc.wantWidth, tc.wantHeight)
+			}
+		})
 	}
 }
