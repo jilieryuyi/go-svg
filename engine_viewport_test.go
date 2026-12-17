@@ -12871,3 +12871,39 @@ func TestUseInstanceViewportInheritAndRevertConstraintKeywords(t *testing.T) {
 		})
 	}
 }
+
+
+// L1013: CSS math functions and invalid-at-computed-value constraints.
+func TestUseInstanceViewportCSSMathAndInvalidComputedConstraint(t *testing.T) {
+	cases := []struct { name, declaration, wantWidth string }{
+		{name: "calc addition", declaration: "min-width:calc(6px + 6px)", wantWidth: "12"},
+		{name: "min function", declaration: "min-width:min(12px, 14px)", wantWidth: "12"},
+		{name: "max function", declaration: "min-width:max(10px, 12px)", wantWidth: "12"},
+		{name: "clamp function", declaration: "min-width:clamp(10px, 12px, 14px)", wantWidth: "12"},
+		{name: "missing variable invalid at computed value", declaration: "min-width:var(--missing-viewport-limit)", wantWidth: "6"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			target := "<svg id=\"target\" width=\"6\" height=\"4\" viewBox=\"0 0 12 8\"><rect x=\"-2\" y=\"-2\" width=\"20\" height=\"14\" fill=\"#ff0000\"/></svg>"
+			source := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"14\"><style>#target { " + tc.declaration + " }</style><defs>" + target + "</defs><use href=\"#target\" x=\"3\" y=\"2\" width=\"6\" height=\"4\"/></svg>")
+			expected := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"14\"><svg x=\"3\" y=\"2\" width=\"" + tc.wantWidth + "\" height=\"4\" viewBox=\"0 0 12 8\"><rect x=\"-2\" y=\"-2\" width=\"20\" height=\"14\" fill=\"#ff0000\"/></svg></svg>")
+			got, err := Render(source, Options{Width: 20, Height: 14})
+			if err != nil { t.Fatalf("Render use viewport with CSS math constraint: %v", err) }
+			want, err := Render(expected, Options{Width: 20, Height: 14})
+			if err != nil { t.Fatalf("Render explicit CSS math viewport: %v", err) }
+			if !bytes.Equal(got.Pix, want.Pix) { t.Fatal("CSS math or invalid-at-computed-value constraint produced an unexpected viewport") }
+		})
+	}
+}
+
+// L1013: revert-layer on an unlayered author rule exposes the last named layer.
+func TestUseInstanceViewportUnlayeredRevertLayer(t *testing.T) {
+	target := "<svg id=\"target\" width=\"6\" height=\"4\" viewBox=\"0 0 12 8\"><rect x=\"-2\" y=\"-2\" width=\"20\" height=\"14\" fill=\"#ff0000\"/></svg>"
+	source := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"14\"><style>@layer base { #target { min-width:12px } } #target { min-width:revert-layer }</style><defs>" + target + "</defs><use href=\"#target\" x=\"3\" y=\"2\" width=\"6\" height=\"4\"/></svg>")
+	expected := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"14\"><svg x=\"3\" y=\"2\" width=\"12\" height=\"4\" viewBox=\"0 0 12 8\"><rect x=\"-2\" y=\"-2\" width=\"20\" height=\"14\" fill=\"#ff0000\"/></svg></svg>")
+	got, err := Render(source, Options{Width: 20, Height: 14})
+	if err != nil { t.Fatalf("Render unlayered revert-layer use viewport: %v", err) }
+	want, err := Render(expected, Options{Width: 20, Height: 14})
+	if err != nil { t.Fatalf("Render explicit reverted viewport: %v", err) }
+	if !bytes.Equal(got.Pix, want.Pix) { t.Fatal("unlayered revert-layer did not expose the named-layer minimum") }
+}
