@@ -649,3 +649,8 @@ Nested `<svg>` now applies the viewport-bounds clip from `clip:auto` independent
 ## L948 — SVG 1.1 Marker clipping (2026-12-17)
 
 The isolated Marker instance compositor now applies the legacy `clip` property after Marker viewBox and refX/refY mapping. `clip:auto` clips to the Marker viewport independently of `overflow:visible`; `clip:rect()` clips in Marker content user coordinates and intersects the viewport when Marker overflow clips. Added pixel regressions to the existing `marker_test.go`. Pattern, Image, Symbol, and foreignObject clipping remain open. Evidence: **Authored — unverified**.
+
+
+## L949 — SVG 1.1 Pattern clipping (2026-12-17)
+
+Pattern tile rasterization now applies `clip:rect()` in content user coordinates after `patternContentUnits` or `viewBox` mapping, for both shared and contextual tile builds. `clip:auto` is bounded by the repeated tile viewport; regression tests cover repeated tile interiors and clipping boundaries. Image, Symbol, and foreignObject remain open. Evidence: **Authored — unverified**.
