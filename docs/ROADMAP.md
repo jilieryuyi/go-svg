@@ -10012,3 +10012,6 @@ L714 continuation: implemented `<use>` viewport sizing for referenced `<svg>` ta
 
 
 L714 continuation: implemented CSS-cascade-aware `<use>` geometry resolution for x/y/width/height and added a percentage-based regression. Next verify stylesheet rules, CSS custom-property fallback/invalid-at-computed-value behavior, and transform composition for referenced SVG instances. No Go tests have been run in this environment.
+
+
+L714 continuation: added coverage for a transformed referenced `<svg>` composed with `<use>` x/y positioning. Next audit CSS stylesheet geometry on `<use>`, transform-origin/transform-box interactions where supported, and referenced SVG overflow clipping under `meet`/`slice`/`none`. Go tests and CI remain unverified.
