@@ -112,6 +112,72 @@ func decodeEmbeddedSVGImage(uri string, budget *temporarySurfaceBudget, targetWi
 	return img, release, nil
 }
 
+// embeddedSVGOverflowViewBox computes a conservative expanded viewBox for the
+// supported overflow:visible subset. It deliberately falls back to the original
+// viewport when effects or transforms need paint-bound models not implemented
+// by this path. The returned viewport rectangle is kept separate from the
+// expanded raster rectangle so intrinsic image sizing remains unchanged.
+func embeddedSVGOverflowViewBox(root *svgNode) (floatBounds, floatBounds, bool) {
+	if root == nil || !strings.EqualFold(strings.TrimSpace(nodeProperty(root, "overflow")), "visible") {
+		return floatBounds{}, floatBounds{}, false
+	}
+	vx, vy, vw, vh, hasViewBox, err := parseViewBox(root.attrs["viewBox"])
+	if err != nil || !hasViewBox || vw <= 0 || vh <= 0 {
+		return floatBounds{}, floatBounds{}, false
+	}
+	// A transformed root needs the inverse mapping of its expanded paint bounds
+	// back into viewBox space. Keep this optimization fail-closed for now.
+	if strings.TrimSpace(nodeProperty(root, "transform")) != "" {
+		return floatBounds{}, floatBounds{}, false
+	}
+	ratio, hasRatio := svgIntrinsicAspectRatio(root)
+	if hasRatio && math.Abs(ratio-vw/vh) > 1e-9*math.Max(1, math.Abs(ratio)) {
+		return floatBounds{}, floatBounds{}, false
+	}
+	viewport := floatBounds{minX: vx, minY: vy, maxX: vx + vw, maxY: vy + vh, valid: true}
+	expanded := viewport
+	ids := make(map[string]*svgNode)
+	var collect func(*svgNode)
+	collect = func(n *svgNode) {
+		if n == nil { return }
+		if id := n.attrs["id"]; id != "" { ids[id] = n }
+		for _, child := range n.children { collect(child) }
+	}
+	collect(root)
+	parent := svgStyle{fill: color.Black, currentColor: color.Black, visibility: "visible",
+		strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4, fontSize: 16}
+	parent = styleFor(root, parent)
+	rootFontSize := rootComputedFontSize(root)
+	for _, child := range root.children {
+		switch child.name {
+		case "defs", "symbol", "clipPath", "filter", "linearGradient", "radialGradient", "pattern", "mask", "marker", "title", "desc", "metadata":
+			continue
+		}
+		if !svgSubtreeHasSupportedPaintBounds(child, parent, ids, make(map[string]bool)) {
+			return floatBounds{}, floatBounds{}, false
+		}
+		bounds, boundsErr := nodeGeometryBoundsWithViewport(child, ids, make(map[string]bool),
+			vw, vh, parent.fontSize, rootFontSize, nil,
+			svgBoundsOptions{parentStyle: parent, includeStroke: true})
+		if boundsErr != nil { return floatBounds{}, floatBounds{}, false }
+		transform, transformErr := nodeTransform(child)
+		if transformErr != nil { return floatBounds{}, floatBounds{}, false }
+		var transformed floatBounds
+		if boundsErr = transformed.addBoundsChecked(bounds, transform); boundsErr != nil {
+			return floatBounds{}, floatBounds{}, false
+		}
+		if transformed.valid {
+			expanded.addPoint(transformed.minX, transformed.minY)
+			expanded.addPoint(transformed.maxX, transformed.maxY)
+		}
+	}
+	if !expanded.finite() || expanded == viewport {
+		return floatBounds{}, floatBounds{}, false
+	}
+	return viewport, expanded, true
+}
+
 // decodeEmbeddedSVGDocument parses and rasterizes a data-URI SVG as a separate
 // document. It deliberately rejects nested image elements: SVG secure static
 // mode does not permit recursive image embedding, external resource loading,
@@ -172,11 +238,23 @@ func decodeEmbeddedSVGDocument(payload string, base64Encoded bool, budget *tempo
 		} else { ratio = targetWidth / targetHeight }
 	}
 	if ratio <= 0 || !finiteMatrixValue(ratio) { return nil, nil, errors.New("embedded SVG has invalid intrinsic aspect ratio") }
-	// Rasterize at a bounded working resolution while retaining the document's
-	// intrinsic ratio. The normal image sampling path then maps it to the target.
+	// Expand only the explicitly supported overflow:visible subset. The
+	// intrinsic viewport remains a sub-rectangle of the allocated raster.
+	viewportViewBox, expandedViewBox, expanded := embeddedSVGOverflowViewBox(root)
+	if expanded {
+		root.attrs["viewBox"] = fmt.Sprintf("%.17g %.17g %.17g %.17g",
+			expandedViewBox.minX, expandedViewBox.minY,
+			expandedViewBox.maxX-expandedViewBox.minX, expandedViewBox.maxY-expandedViewBox.minY)
+	}
+	rasterRatio := ratio
+	if expanded {
+		rasterRatio = (expandedViewBox.maxX-expandedViewBox.minX) / (expandedViewBox.maxY-expandedViewBox.minY)
+	}
+	// Rasterize at a bounded working resolution. Expanded content changes
+	// allocation dimensions, never the source's intrinsic sizing ratio.
 	const maxSide = 1024
 	rasterWidth, rasterHeight := maxSide, maxSide
-	if ratio >= 1 { rasterHeight = max(1, int(math.Round(float64(maxSide)/ratio))) } else { rasterWidth = max(1, int(math.Round(float64(maxSide)*ratio))) }
+	if rasterRatio >= 1 { rasterHeight = max(1, int(math.Round(float64(maxSide)/rasterRatio))) } else { rasterWidth = max(1, int(math.Round(float64(maxSide)*rasterRatio))) }
 	if int64(rasterWidth) > maxTemporarySurfacePixels/int64(rasterHeight) { return nil, nil, ErrTemporaryPixelLimit }
 	releasePixels, err := budget.reservePixels(int64(rasterWidth)*int64(rasterHeight))
 	if err != nil { return nil, nil, fmt.Errorf("embedded SVG raster exceeds temporary pixel budget: %w", err) }
@@ -188,7 +266,17 @@ func decodeEmbeddedSVGDocument(payload string, base64Encoded bool, budget *tempo
 	_, _, renderErr := renderTreeWithBudget(root, raster, budget)
 	if hadPAR { root.attrs["preserveAspectRatio"] = originalPAR } else { delete(root.attrs, "preserveAspectRatio") }
 	if renderErr != nil { releasePixels(); return nil, nil, fmt.Errorf("render embedded SVG document: %w", renderErr) }
-	return &embeddedSVGRaster{Image: raster, viewportBounds: raster.Bounds()}, releasePixels, nil
+	viewportBounds := raster.Bounds()
+	if expanded {
+		expandedWidth := expandedViewBox.maxX - expandedViewBox.minX
+		expandedHeight := expandedViewBox.maxY - expandedViewBox.minY
+		x0 := int(math.Round((viewportViewBox.minX-expandedViewBox.minX)/expandedWidth*float64(rasterWidth)))
+		y0 := int(math.Round((viewportViewBox.minY-expandedViewBox.minY)/expandedHeight*float64(rasterHeight)))
+		x1 := int(math.Round((viewportViewBox.maxX-expandedViewBox.minX)/expandedWidth*float64(rasterWidth)))
+		y1 := int(math.Round((viewportViewBox.maxY-expandedViewBox.minY)/expandedHeight*float64(rasterHeight)))
+		viewportBounds = image.Rect(x0, y0, x1, y1).Intersect(raster.Bounds())
+	}
+	return &embeddedSVGRaster{Image: raster, viewportBounds: viewportBounds}, releasePixels, nil
 }
 
 // embeddedSVGRaster separates the referenced document's intrinsic viewport from
