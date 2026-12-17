@@ -1058,3 +1058,11 @@ Added `TestUseSymbolDefaultViewportMatchesExplicitPercentAndRestoresSibling` to 
 The regression checks full-image equivalence between implicit and explicit viewport sizing, expected symbol paint bounds, and the later sibling's root-relative paint bounds.
 
 Status: test authored / unverified. No Go test, vet, or independent browser comparison is claimed. No global SVG coverage percentage is claimed. Next L774: cover explicit zero and negative use width/height handling for symbol references (non-rendering viewport dimensions), including one-axis zero cases and following-sibling recovery. Keep cases in `use_test.go`; no per-case test file.
+
+## L774 — Zero-sized symbol instance viewports (2026-12-17)
+
+Added `TestUseSymbolZeroViewportDimensionDoesNotPaintAndRestoresSibling` to the existing `use_test.go`. Table-driven cases cover zero width with nonzero height, zero height with nonzero width, and both dimensions zero. Each output is compared pixel-for-pixel with a baseline that omits the `use` instance. A later root-level nested SVG sibling is checked to ensure its output remains unchanged.
+
+The test treats zero-sized symbol instance viewports as empty paint regions and checks that rendering continues normally for subsequent siblings. Negative dimensions are intentionally deferred: their invalid-value handling needs separate confirmation against the SVG geometry-property parsing and error model before encoding an expectation.
+
+Status: test authored / unverified. No Go test, vet, or independent browser comparison is claimed. No global SVG coverage percentage is claimed. Next L775: investigate and test negative `use` width/height values according to the engine's SVG length validation semantics; then cover CSS geometry-property overrides versus XML presentation attributes for `use` sizing. Keep related cases in `use_test.go`.
