@@ -320,3 +320,13 @@ This closes one source-level interaction gap in the L986 nested-SVG delegation p
 ### Next increment L993
 
 Continue the nested-SVG protocol interaction matrix in the same `engine_viewport_test.go`: exercise transformed nested SVG content under foreignObject group opacity and under a transformed ancestor SVG group, then cover nested-SVG reference failures and temporary-surface budget rollback at the Render boundary. Keep fixed positive width/height as the only accepted nested-SVG viewport sizing mode until percentage/intrinsic containing-block rules are explicitly designed. Do not broaden the accepted XHTML or CSS subset as part of these geometry tests.
+
+## L993 progress — nested SVG ancestor transform and opacity (2026-12-18)
+
+Added a Render-level regression to the existing `engine_viewport_test.go` that places nested SVG content inside a foreignObject under an SVG group with both a translation and 0.5 opacity. The test checks the transformed pixel location, confirms the untransformed location remains transparent, verifies the foreignObject viewport still clips the nested content, and expects a single group-opacity application to the completed foreignObject output.
+
+Evidence remains **Authored — unverified**. This remote GitHub edit did not execute gofmt, compilation, focused/full Go tests, vet, race checks, or independent-renderer comparison.
+
+### Next increment L994
+
+Add failure-path coverage at the public Render boundary for nested SVG references and shared temporary-surface exhaustion. Verify an error leaves no partially committed foreignObject pixels and that all temporary-surface reservations are released. Keep the nested viewport fixed-size and preserve the existing fail-closed behavior for unsupported nested content.
