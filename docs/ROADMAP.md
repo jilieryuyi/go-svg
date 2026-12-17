@@ -11949,3 +11949,8 @@ Added a focused computed-style regression for initial versus inherited values of
 ## SVG 1.1 conformance continuation — L937 (2026-12-17)
 
 Added computed-style regression coverage for inherited color/currentColor and font-size, percentage computation relative to the parent font size, and explicit initial values. Kept the user-agent-dependent font-family initial value distinct from the renderer's current font-size baseline. Evidence remains Authored — unverified pending local Go execution and independent renderer comparison. Next: audit property-specific applies-to constraints separately from presentation-attribute eligibility.
+
+
+## SVG 1.1 conformance continuation — L938 (2026-12-17)
+
+Added a focused property-specific applicability gate for clip-rule, filter color interpolation, gradient stop paint properties, feFlood paint properties, and marker placement properties. Added positive and negative element/context tests in paint_test.go. The gate is separate from Appendix M.2 presentation-attribute eligibility and applies to author CSS as well as XML presentation hints. Evidence remains Authored — unverified pending local Go execution and independent renderer comparison. Next: expand applicability coverage and validate each property at its rendering consumer.
