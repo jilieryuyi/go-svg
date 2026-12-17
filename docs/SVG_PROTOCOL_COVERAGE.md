@@ -5888,3 +5888,19 @@ Status: **Implemented — unverified**. Go tests, gofmt, compilation, vet, and i
 References:
 - SVG 2 Geometry Properties: https://www.w3.org/TR/SVG2/geometry.html
 - CSS Sizing Level 3: https://www.w3.org/TR/css-sizing-3/
+
+
+### L829 follow-up — Exercise nested viewport traversal
+
+Corrected the nested-viewport case to call `nodeGeometryBoundsWithViewport` on the nested `svg` element itself, with the outer viewport dimensions supplied by the caller. The geometry traversal now has to derive the nested physical viewport and the child viewBox coordinate system before evaluating the descendant rectangle's percentage min constraints. This avoids a false-positive test that previously called the descendant rectangle directly with pre-supplied inner dimensions.
+
+### L830 — Max constraints and percentage CSS math on geometry hosts (2026-12-17)
+
+Added `TestSVGGeometryMaxPercentagesAndCSSMathRenderedBounds` to the existing `image_element_test.go` suite. Parsed-SVG rendered-bound cases cover `max-width` and `max-height` percentages for `rect`, `image`, and `foreignObject`; mixed percentage CSS math using `calc()` and `clamp()`; and a smaller viewport basis. The assertions verify used geometry bounds rather than only constraint helper values.
+
+Status: **Implemented — unverified**. The nested viewport traversal regression is represented by L829; L830 currently exercises compact viewport dimensions on a top-level geometry host, not a nested host. Browser/WPT comparison, gofmt, compilation, Go tests, and vet remain outstanding. Additional work is needed for nested viewport max-constraint cases, min/max interaction under intrinsic image sizing, x/y basis independence, and cascade-layer/custom-property combinations.
+
+References:
+- SVG 2 Geometry Properties: https://www.w3.org/TR/SVG2/geometry.html
+- CSS Sizing Level 3: https://www.w3.org/TR/css-sizing-3/
+- CSS Values and Units Level 4: https://drafts.csswg.org/css-values/
