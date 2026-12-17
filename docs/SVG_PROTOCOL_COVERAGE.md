@@ -6582,3 +6582,10 @@ Added `TestSVGTypeSelectorsRemainXMLCaseSensitive` to `color_test.go`. The fixtu
 Evidence: **Authored — unverified**. No Go test, gofmt, compilation, vet, or independent-renderer comparison is claimed. No production behavior changed.
 
 Next L921: audit namespace-qualified local-name matching for exact case, wildcard namespace/local-name combinations, and empty namespace selectors. Keep XML namespace identity and local-name matching separate; record any CSS Namespaces behavior that is outside the SVG 1.1 baseline.
+
+
+## L943 progress — Symbol instance viewport overflow
+
+Added a consolidated pixel regression in `nested_test.go` for a symbol instantiated through `use`. The fixture verifies that the symbol's `overflow:hidden` and `overflow:visible` values survive promotion to an SVG instance viewport and that the viewport edge follows the use-instance transform.
+
+This is authored source-level coverage only. The test has not been executed, and this does not close marker viewport or Pattern tile clipping. `foreignObject` HTML layout and the legacy SVG 1.1 `clip` property remain unsupported. Keep the next implementation slice focused on marker and Pattern viewport clipping, then evaluate a shared transformed rectangular clipping scope against those existing paths.
