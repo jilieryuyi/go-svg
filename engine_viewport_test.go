@@ -12684,3 +12684,22 @@ func TestForeignObjectNestedSVGViewportMinMaxConstraints(t *testing.T) {
 		})
 	}
 }
+
+// L1005: use-instantiated SVG and symbol viewports apply their own min/max constraints.
+func TestUseInstanceViewportMinMaxConstraints(t *testing.T) {
+	cases := []struct { name, target string }{
+		{name: "symbol", target: "<symbol id=\"target\" viewBox=\"0 0 12 8\" style=\"min-width:50%;max-width:75%;min-height:50%;max-height:60%\"><rect x=\"-2\" y=\"-2\" width=\"20\" height=\"14\" fill=\"#ff0000\"/></symbol>"},
+		{name: "referenced svg", target: "<svg id=\"target\" width=\"6\" height=\"4\" viewBox=\"0 0 12 8\" style=\"min-width:50%;max-width:75%;min-height:50%;max-height:60%\"><rect x=\"-2\" y=\"-2\" width=\"20\" height=\"14\" fill=\"#ff0000\"/></svg>"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			useSource := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"14\"><defs>" + tc.target + "</defs><use href=\"#target\" x=\"3\" y=\"2\" width=\"6\" height=\"4\"/></svg>")
+			explicitSource := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"14\"><svg x=\"3\" y=\"2\" width=\"10\" height=\"7\" viewBox=\"0 0 12 8\" preserveAspectRatio=\"xMidYMid meet\"><rect x=\"-2\" y=\"-2\" width=\"20\" height=\"14\" fill=\"#ff0000\"/></svg></svg>")
+			got, err := Render(useSource, Options{Width: 20, Height: 14})
+			if err != nil { t.Fatalf("Render use viewport: %v", err) }
+			want, err := Render(explicitSource, Options{Width: 20, Height: 14})
+			if err != nil { t.Fatalf("Render explicit constrained viewport: %v", err) }
+			if !bytes.Equal(got.Pix, want.Pix) { t.Fatal("use-instantiated viewport min/max constraints differ from explicit constrained SVG viewport") }
+		})
+	}
+}
