@@ -13145,3 +13145,62 @@ func TestUseGeometryPropertyPercentagesUseContainingViewportAxes(t *testing.T) {
 		t.Fatalf("percentage-positioned use interior pixel = %#v, want opaque red", pixel)
 	}
 }
+
+
+// L1022: nested SVG CSS geometry percentages use the immediate parent viewport
+// axes, and remain equivalent to presentation geometry under parent transforms.
+func TestNestedSVGGeometryCSSPercentagesUseImmediateViewport(t *testing.T) {
+	const document = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="90">
+		<style>
+			.nested {
+				x: 10%;
+				y: 10%;
+				width: 20%;
+				height: 20%;
+			}
+		</style>
+		<g transform="translate(4 3) rotate(11 50 35)">
+			<svg x="20" y="15" width="60" height="40" viewBox="0 0 60 40">
+				<svg class="nested" style="x:25%; y:25%; width:50%; height:50%"
+					viewBox="0 0 30 20" preserveAspectRatio="none">
+					<rect width="30" height="20" fill="#ff0000"/>
+				</svg>
+			</svg>
+		</g>
+	</svg>`
+	const equivalent = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="90">
+		<g transform="translate(4 3) rotate(11 50 35)">
+			<svg x="20" y="15" width="60" height="40" viewBox="0 0 60 40">
+				<svg x="15" y="10" width="30" height="20"
+					viewBox="0 0 30 20" preserveAspectRatio="none">
+					<rect width="30" height="20" fill="#ff0000"/>
+				</svg>
+			</svg>
+		</g>
+	</svg>`
+
+	got, err := Render([]byte(document), Options{Width: 120, Height: 90})
+	if err != nil {
+		t.Fatalf("Render(CSS nested SVG geometry): %v", err)
+	}
+	want, err := Render([]byte(equivalent), Options{Width: 120, Height: 90})
+	if err != nil {
+		t.Fatalf("Render(attribute nested SVG geometry): %v", err)
+	}
+	if !bytes.Equal(got.Pix, want.Pix) {
+		t.Fatal("nested SVG CSS percentages differ from equivalent geometry attributes under a transformed parent")
+	}
+
+	redPixels := 0
+	for y := 0; y < got.Bounds().Dy(); y++ {
+		for x := 0; x < got.Bounds().Dx(); x++ {
+			pixel := color.NRGBAModel.Convert(got.At(x, y)).(color.NRGBA)
+			if pixel.R > 240 && pixel.G < 10 && pixel.B < 10 && pixel.A > 240 {
+				redPixels++
+			}
+		}
+	}
+	if redPixels == 0 {
+		t.Fatal("nested SVG CSS geometry fixture painted no red pixels")
+	}
+}
