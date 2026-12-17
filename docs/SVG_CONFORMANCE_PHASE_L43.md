@@ -660,3 +660,6 @@ Next L872:
 3. Keep related tests in `use_test.go`; only change production code after executable or normative evidence.
 4. Run the accumulated L869–L871 matrix when actionable Go diagnostics are available.
 
+
+
+L871 CI observation: push workflow run `50017788957` completed with conclusion **failure**. The job summary exposes no step details (`steps: null`) and no log URL. The cause is therefore undiagnosed; L871 remains **Authored — unverified**.
