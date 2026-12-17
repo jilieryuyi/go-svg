@@ -6894,3 +6894,10 @@ Status: **Authored — unverified**. This closes only the clipPath entry-point b
 Added two adjacent cases to `engine_viewport_test.go`: `TestMaskReferenceRejectsDepthAtSharedBoundary` drives the mask stack to one below the configured limit before entering another mask, and `TestFilterReferenceRejectsDepthConsumedByOtherReferenceKinds` calls the filter entry point with its active filter stack at the same boundary. Both require `ErrDocumentTooComplex` before destination mutation, stack mutation, or temporary-pixel reservation.
 
 Status: **Authored — unverified**. These cases exercise the mask and filter entry guards independently; they do not yet establish a real alternating reference chain, contextual pattern recursion behavior, or complete cross-kind unwind. No protocol coverage percentage is upgraded.
+
+
+### L994 incremental regression — contextual Pattern shared-depth rejection
+
+Added `TestContextualPatternRejectsSharedDepthAndPreservesScopes` to `engine_viewport_test.go`. It enters contextual tile construction with `activeReferenceScopes` already one below the document limit, verifies that the build is rejected, and checks the scope counter, definition-building map, cache entries, and failure-generation signal. This specifically exercises the contextual Pattern guard where local use/clip maps may not represent the caller's active traversal.
+
+Status: **Authored — unverified**. This is a direct guard/unwind-state regression, not an end-to-end alternating reference-chain test. No coverage percentage is upgraded.
