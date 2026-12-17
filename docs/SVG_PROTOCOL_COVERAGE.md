@@ -5688,3 +5688,14 @@ Added grouped cases to the existing `image_element_test.go`:
 The matrix verifies the referencing `<image>` controls fitting. Existing L799/L800 coverage remains responsible for CSS `auto`, percentages, zero/negative values, CSS-wide values, custom properties, and nearest nested viewport percentage bases.
 
 Status: source-authored and committed on `main`; no Go test, gofmt, go vet, or browser/WPT execution is claimed. Normative references: SVG 2 Geometry Properties §7.8, Coordinate Systems §8.12, Embedded Content, and CSS Images 3 §4.3.1.
+
+
+### L812 — embedded SVG overflow clipping and root min/max cascade (2026-12-17)
+
+Added grouped regressions to `image_element_test.go`:
+- `TestEmbeddedSVGRootOverflowAndReferencingImageClipMatrix` separates root SVG overflow expansion from the referencing image's clipping boundary. It covers default/hidden/visible root overflow, inline CSS overflow, and default/hidden/visible image overflow with distinct root viewport and image positioning dimensions.
+- `TestEmbeddedSVGRootMinMaxConstraintCascadeMatrix` covers stylesheet and inline cascade, custom-property substitution, percentage minimum/maximum constraints with explicit reference sizes, width/height axes, and minimum-over-maximum conflict resolution.
+
+No production-code change was made in this pass; the inspected implementation already separates embedded root raster expansion from the outer image clipping rectangle. Tests remain grouped in the existing image-element test file.
+
+Status: committed source regressions only. Go execution, gofmt, go vet, and browser/WPT validation were not run and are not claimed. Normative focus: SVG 2 Embedded Content and Geometry Properties §7.8; CSS Overflow; CSS Cascading and Inheritance; CSS Values and Units.
