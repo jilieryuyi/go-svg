@@ -12865,3 +12865,10 @@ Status: **Authored — unverified**. Next test equivalent decoder-failure cleanu
 Added JPEG and GIF cases to image_element_test.go, generating fixtures and locating truncation points that pass DecodeConfig but fail image.Decode. The data-URI path must return an error without an image/release callback and must preserve pre-existing pixel and embedded-SVG byte counters.
 
 Status: **Authored — unverified**. Next cover Base64 payload length/padding boundaries and percent-decoded size limits. No Go test execution is claimed.
+
+
+## L1086 — Data URI decoded-size and Base64 padding boundaries (2026-12-18)
+
+Extended image_element_test.go with percent-decoded payload size boundary checks and strict Base64 padding/remainder/alphabet cases. Malformed Base64 is also checked through decodeEmbeddedSVGImage for rejection without budget mutation. Exact-limit arbitrary bytes are used only to distinguish size validation from subsequent image-format validation.
+
+Status: **Authored — unverified**. Next add valid-image exact-boundary coverage and Base64 encoded-length preflight cases. No test execution is claimed.
