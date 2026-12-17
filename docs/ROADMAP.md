@@ -13594,3 +13594,13 @@ Next: L1232 overflow inheritance/reset combined with nested percentage viewports
 - Tests remain consolidated in `clip_test.go`; no additional test file was created.
 - Status: **Authored — unverified**. Local Go tests, gofmt, vet, race checks, and independent renderer comparison have not been run.
 - Next L1243: compare equivalent and non-equivalent transform composition orders across nested `<use>` instances with ClipPath references.
+
+
+## 2026-12-18 — nested use transform composition around ClipPath references (L1243)
+
+- Added `TestNestedUseClipEquivalentTransformCompositionOrders` to `clip_test.go`.
+- Compares mathematically equivalent outer-use transform lists after composition with a separately transformed nested use and a referenced ClipPath consumer.
+- Requires pixel-identical output for equivalent forms, visible clipped paint, and a distinct output for a non-equivalent transform order.
+- Checks resource/reference cleanup and caller viewport restoration for each render.
+- Status: **Authored — unverified**; local Go execution and independent renderer comparison remain outstanding.
+- Next L1244: split equivalent affine compositions across outer and inner use elements and add an independent later clipped sibling to detect state leakage.
