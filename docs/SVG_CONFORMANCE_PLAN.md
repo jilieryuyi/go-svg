@@ -9220,3 +9220,10 @@ Implementation correction:
 A grouped Render regression was added to `engine_viewport_test.go`: inline and stylesheet negative values, stylesheet and inline fallback interactions, important declarations, and ellipse coverage. No new test file was created.
 
 Status: **Authored — unverified**. The implementation and regression have been committed, but Go tests, vet, formatting, and browser/WPT execution have not been run. Next audit negative values produced by `var()`, `calc()`, `min()`, `max()`, and `clamp()` at computed-value time, separately from invalid literal declarations.
+
+
+## L1028 — negative radius values after computed-value substitution (next)
+
+Scope: distinguish invalid literal declarations (L1027, discarded before cascade) from declarations that are syntactically accepted but become negative after computed-value substitution. Cover `var()` with a negative custom-property value, nested custom-property references, fallback branches, and supported math functions (`calc()`, `min()`, `max()`, `clamp()`). Verify that invalid-at-computed-value non-inherited `rx`/`ry` resolves to the initial `auto`, rather than resurrecting a lower-priority presentation attribute.
+
+Keep all cases in `engine_viewport_test.go`. Before changing parsing, inspect existing CSS math/custom-property support and avoid tests that merely compare two unsupported syntaxes. Status: **Planned**.
