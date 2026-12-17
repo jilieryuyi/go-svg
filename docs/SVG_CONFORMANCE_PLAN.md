@@ -10175,3 +10175,12 @@ Added `TestEquivalentTargetTransformOrdersRemainStableAroundClipCycle` to `clip_
 Status: **Authored — unverified**. Run the focused Go test to validate the rendered yellow-pixel and blue-sibling assertions.
 
 Next: L1239 matrix(), skewX/skewY, centered rotation, and malformed/non-finite transform handling around ClipPath reference failures.
+
+
+## Active SVG protocol coverage — L1239 update (2026-12-18)
+
+Added `TestClipPathMatrixSkewAndCenteredRotationTransforms` and `TestInvalidClipPathTransformsDoNotLeakReferenceState` to `clip_test.go`. Coverage now includes ClipPath-level `matrix()`, `skewX()`, `skewY()`, centered rotation, malformed argument counts, non-finite input, and invalid transform-list separators. The valid fixture coexists with a cyclic ClipPath; both tests check resource and viewport restoration where rendering is entered.
+
+Status: **Authored — unverified**. Focused tests have not been executed; verify region samples and renderer error semantics.
+
+Next: L1240 partial traversal failure after a painted sibling, destination atomicity, reference-stack cleanup, and successful retry.
