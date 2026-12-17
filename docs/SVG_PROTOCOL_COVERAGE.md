@@ -6113,3 +6113,11 @@ Added `TestNestedSVGViewportCSSViewBoxTransformClipPrecedesAncestorFilter` to th
 
 Status: **Authored — unverified**. No Go test, formatting, compilation, vet, or browser/WPT comparison was run in this session. If the focused test fails, inspect the wrapper clip transform against the transform context used by descendant rendering before changing production code. Keep follow-up cases in `engine_viewport_test.go`.
 
+
+
+### L849 — Non-commuting CSS transforms on nested viewport clips (2026-12-17)
+
+Added `TestNestedSVGViewportCSSNonCommutingTransformListClipPrecedesAncestorFilter` to `engine_viewport_test.go`. It extends L848 with a CSS transform list containing translate, rotate, and skew, plus a non-commuting transformed ancestor and an ancestor Gaussian filter. A non-zero nested viewBox origin is retained; overflowing child geometry is compared pixel-for-pixel with its pre-clipped equivalent.
+
+Status: **Authored — unverified**. The CSS transform-list parser and wrapper clip path have not been exercised by Go tests in this session. No production change or browser conformance claim is made. Keep related cases in the consolidated viewport test file.
+
