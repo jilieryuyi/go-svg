@@ -7,6 +7,8 @@ import (
 	"image"
 	"image/color"
 	"math"
+	"reflect"
+	"unicode/utf8"
 	"strings"
 	"testing"
 )
@@ -10231,4 +10233,24 @@ func TestForeignGlyphResultValidationBoundsAndMaskContract(t *testing.T) {
 	for _,tc:=range cases { t.Run(tc.name,func(t *testing.T){
 		if err:=validateForeignGlyphResult(tc.value);err==nil { t.Fatal("expected invalid glyph result to be rejected") }
 	}) }
+}
+
+
+func TestForeignFontFamilyListParsingAndUnicodeScalars(t *testing.T) {
+	got,err:=parseForeignFontFamilyList(`"Noto Sans", serif, 'Example, Display'`)
+	if err!=nil { t.Fatal(err) }
+	want:=[]string{"Noto Sans","serif","Example, Display"}
+	if !reflect.DeepEqual(got,want) { t.Fatalf("families=%#v want %#v",got,want) }
+	for _,raw:=range []string{"", "serif,", "'unterminated", "serif, \"bad'"} {
+		if _,err:=parseForeignFontFamilyList(raw);err==nil { t.Errorf("expected invalid family list %q to fail",raw) }
+	}
+	if _,err:=parseForeignFontFamilyList(strings.Repeat("family,",maxForeignFontFamilies)+"last");!errors.Is(err,ErrDocumentTooComplex) {
+		t.Fatalf("family-list budget error=%v",err)
+	}
+	for _,tc:=range []struct{value rune; valid bool}{
+		{value:0,valid:true},{value:'A',valid:true},{value:0x1F642,valid:true},
+		{value:-1,valid:false},{value:0xD800,valid:false},{value:0xDFFF,valid:false},{value:utf8.MaxRune+1,valid:false},
+	} {
+		if got:=validForeignUnicodeScalar(tc.value);got!=tc.valid { t.Errorf("validForeignUnicodeScalar(%U)=%v want %v",tc.value,got,tc.valid) }
+	}
 }
