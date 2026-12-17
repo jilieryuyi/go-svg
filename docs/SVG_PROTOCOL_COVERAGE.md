@@ -6904,3 +6904,10 @@ Status: **Authored — unverified**. This is a direct guard/unwind-state regress
 
 
 L994 fixture correction: the mask and filter tests now seed their respective active stacks at the configured limit, and the contextual Pattern test seeds `activeReferenceScopes` at the limit. This matches the production guard's `>= maxSVGReferenceDepth` check, which rejects an additional entry only when the current active depth is already full. These tests remain authored and unverified.
+
+
+### L995 — Shared reference-depth accounting audit
+
+Reviewed `activeSVGReferenceDepth`: it sums visible use/clipPath/mask/filter/Pattern-definition stacks and uses `activeReferenceScopes` as a lower-bound snapshot when contextual Pattern rendering has replaced local traversal maps. The existing `TestActiveSVGReferenceDepthCombinesReferenceKinds` covers mixed-kind accumulation and the snapshot-vs-visible-map cases. L991–L994 now add direct entry-boundary rejection cases for use, clipPath, mask, filter and contextual Pattern.
+
+The next unresolved acceptance item is an actual parsed SVG document whose nested definitions alternate across those reference kinds. Synthetic stack fixtures are useful boundary tests but are not a substitute for that integration case. All recently added cases remain **Authored — unverified**; no conformance percentage is advanced.
