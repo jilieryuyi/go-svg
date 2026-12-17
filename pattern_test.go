@@ -17687,3 +17687,62 @@ func TestPatternInvalidCSSTransformFallsBackToPresentationAttribute(t *testing.T
 		t.Fatal("invalid inline transform should be discarded without masking patternTransform")
 	}
 }
+
+
+// L735: Pattern transform uses the same author cascade as ordinary SVG nodes.
+func renderPatternTransformCascadeCase(t *testing.T, stylesheet, patternAttrs string) []byte {
+	t.Helper()
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="4" viewBox="0 0 16 4">
+		<style>`+stylesheet+`</style>
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" x="0" y="0" width="4" height="4" `+patternAttrs+`>
+				<rect width="1" height="4" fill="red"/>
+			</pattern>
+		</defs>
+		<rect width="16" height="4" fill="url(#p)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 16, 4
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render(Pattern transform cascade): %v", err)
+	}
+	return append([]byte(nil), img.Pix...)
+}
+
+func TestPatternTransformUsesStylesheetCascade(t *testing.T) {
+	want := renderPatternTransformComposition(t, `style="transform: translate(2px, 0px)"`)
+	got := renderPatternTransformCascadeCase(t, `pattern { transform: translate(2px, 0px) }`, `patternTransform="translate(0 0)"`)
+	if !bytes.Equal(got, want.Pix) {
+		t.Fatal("stylesheet transform should override patternTransform presentation attribute")
+	}
+}
+
+func TestPatternTransformImportantStylesheetBeatsInlineNormal(t *testing.T) {
+	want := renderPatternTransformCascadeCase(t, `pattern { transform: translate(2px, 0px) !important }`, `patternTransform="translate(0 0)" style="transform: translate(0px, 0px)"`)
+	got := renderPatternTransformCascadeCase(t, `pattern { transform: translate(2px, 0px) !important }`, `patternTransform="translate(0 0)" style="transform: translate(0px, 0px)"`)
+	if !bytes.Equal(got, want) {
+		t.Fatal("important stylesheet transform should remain stable against normal inline transform")
+	}
+}
+
+func TestPatternTransformExplicitInheritUsesParentComputedValue(t *testing.T) {
+	want := renderPatternTransformComposition(t, `patternTransform="translate(2 0)"`)
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="4" viewBox="0 0 16 4">
+		<defs transform="translate(2 0)">
+			<pattern id="p" patternUnits="userSpaceOnUse" x="0" y="0" width="4" height="4" style="transform: inherit">
+				<rect width="1" height="4" fill="red"/>
+			</pattern>
+		</defs>
+		<rect width="16" height="4" fill="url(#p)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 16, 4
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render(Pattern transform inherit): %v", err)
+	}
+	if !bytes.Equal(img.Pix, want.Pix) {
+		t.Fatal("transform: inherit should use the parent computed transform")
+	}
+}
