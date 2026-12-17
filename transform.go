@@ -369,3 +369,90 @@ func composeTransformOrigin(transform matrix, originX, originY float64) (matrix,
 	if err != nil { return matrix{}, err }
 	return multiplyFiniteMatrices(first, fromOrigin)
 }
+
+
+// svgTransformReferenceBoxKind identifies the geometry source used by
+// transform-box. Bounds are supplied by the caller: selecting a box must
+// never trigger geometry traversal from inside transform resolution.
+type svgTransformReferenceBoxKind uint8
+
+const (
+	svgTransformFillBox svgTransformReferenceBoxKind = iota
+	svgTransformStrokeBox
+	svgTransformViewBox
+)
+
+// svgTransformContext carries the non-recursive inputs needed to resolve an
+// SVG transform. localFillBox/localStrokeBox are computed before resolving
+// the transform; viewport values describe the active SVG user coordinate
+// system. A missing viewBox is represented by hasViewBox=false.
+type svgTransformContext struct {
+	viewportWidth, viewportHeight float64
+	viewportOriginX, viewportOriginY float64
+	fontSize, rootFontSize float64
+	localFillBox floatBounds
+	localStrokeBox floatBounds
+	viewBox floatBounds
+	hasViewBox bool
+}
+
+func parseSVGTransformBox(raw string) (svgTransformReferenceBoxKind, error) {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "", "fill-box", "content-box":
+		return svgTransformFillBox, nil
+	case "stroke-box", "border-box":
+		return svgTransformStrokeBox, nil
+	case "view-box":
+		return svgTransformViewBox, nil
+	default:
+		return svgTransformFillBox, fmt.Errorf("unsupported transform-box value %q", raw)
+	}
+}
+
+// svgTransformReferenceBox selects a precomputed reference rectangle. The
+// viewport fallback for view-box is the active SVG viewport in user space.
+func svgTransformReferenceBox(kind svgTransformReferenceBoxKind, ctx svgTransformContext) (floatBounds, error) {
+	var box floatBounds
+	switch kind {
+	case svgTransformFillBox:
+		box = ctx.localFillBox
+	case svgTransformStrokeBox:
+		box = ctx.localStrokeBox
+	case svgTransformViewBox:
+		if ctx.hasViewBox {
+			box = ctx.viewBox
+		} else if finiteMatrixValue(ctx.viewportWidth) && finiteMatrixValue(ctx.viewportHeight) &&
+			ctx.viewportWidth > 0 && ctx.viewportHeight > 0 &&
+			finiteMatrixValue(ctx.viewportOriginX) && finiteMatrixValue(ctx.viewportOriginY) {
+			box = floatBounds{minX:ctx.viewportOriginX,minY:ctx.viewportOriginY,
+				maxX:ctx.viewportOriginX+ctx.viewportWidth,maxY:ctx.viewportOriginY+ctx.viewportHeight,valid:true}
+		}
+	default:
+		return floatBounds{}, fmt.Errorf("invalid transform-box kind")
+	}
+	if !box.finite() {
+		return floatBounds{}, fmt.Errorf("transform-box reference bounds are unavailable")
+	}
+	return box, nil
+}
+
+// resolveSVGTransform applies a transform around the origin selected from
+// precomputed context. It intentionally performs no node/bounds traversal.
+func resolveSVGTransform(rawTransform, rawOrigin, rawBox string, ctx svgTransformContext) (matrix, error) {
+	transform := identity()
+	var err error
+	if strings.TrimSpace(rawTransform) != "" {
+		transform, err = parseTransformList(rawTransform)
+		if err != nil { return matrix{}, err }
+	}
+	kind, err := parseSVGTransformBox(rawBox)
+	if err != nil { return matrix{}, err }
+	box, err := svgTransformReferenceBox(kind, ctx)
+	if err != nil { return matrix{}, err }
+	fontSize, rootFontSize := ctx.fontSize, ctx.rootFontSize
+	if !finiteMatrixValue(fontSize) || fontSize <= 0 { fontSize = 16 }
+	if !finiteMatrixValue(rootFontSize) || rootFontSize <= 0 { rootFontSize = fontSize }
+	originX, originY, err := parseTransformOrigin(rawOrigin, box, fontSize, rootFontSize)
+	if err != nil { return matrix{}, err }
+	return composeTransformOrigin(transform, originX, originY)
+}
