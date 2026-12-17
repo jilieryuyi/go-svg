@@ -9664,17 +9664,15 @@ func TestUseGeometryBoundsMatchExpandedNonZeroOriginMeetAndSlice(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			src := `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="180">
 				<defs>
-					<svg id="bounds-align-target" viewBox="-10 5 100 50">
+					<svg id="bounds-align-target" viewBox="-10 5 100 50" preserveAspectRatio="` + tc.align + `">
 						<rect x="-10" y="5" width="100" height="50" fill="darkorange"/>
 					</svg>
 				</defs>
-				<use href="#bounds-align-target" x="20" y="10" width="120" height="80"
-					preserveAspectRatio="` + tc.align + `"/>
+				<use href="#bounds-align-target" x="20" y="10" width="120" height="80"/>
 				<rect id="bounds-align-root-sibling" x="90%" y="90%" width="10%" height="10%" fill="royalblue"/>
 			</svg>`
 			expanded := `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="180">
-				<svg x="20" y="10" width="120" height="80" viewBox="-10 5 100 50"
-					preserveAspectRatio="` + tc.align + `">
+				<svg x="20" y="10" width="120" height="80" viewBox="-10 5 100 50" preserveAspectRatio="` + tc.align + `">
 					<rect x="-10" y="5" width="100" height="50" fill="darkorange"/>
 				</svg>
 				<rect id="bounds-align-root-sibling" x="90%" y="90%" width="10%" height="10%" fill="royalblue"/>
