@@ -6986,3 +6986,6 @@ Implementation sequence:
 6. Add grouped tests to engine_viewport_test.go for defaults, percentages, keyword order, negative bounds, stroke-box, view-box, nested viewBox, and geometry/raster agreement.
 
 No runtime support is claimed by this design entry. The existing transform-origin property whitelist is recognition only; transform-box remains absent from the supported property set until its semantics are implemented end-to-end.
+
+
+L714 implementation slice (2026-12-17): added a standalone transform-origin parser for one/two-dimensional keyword, percentage, and length values against an explicitly supplied finite reference box, plus checked pivot-wrapping matrix composition. This is foundational only: callers do not yet supply a shared transform context, and transform-box selection / render integration remain open. Added focused parser and pivot invariance tests in transform_test.go; runtime tests have not been executed.
