@@ -13418,3 +13418,62 @@ func TestSVGNegativeCornerRadiiRenderAsInitialAuto(t *testing.T) {
 		})
 	}
 }
+
+
+// L1027: negative CSS radius declarations are invalid at declaration time.
+// They must be discarded before cascade resolution, preserving a valid
+// stylesheet declaration or XML presentation hint from a lower priority.
+func TestSVGNegativeCSSCornerRadiiAreIgnoredByCascade(t *testing.T) {
+	cases := []struct {
+		name, source, equivalent string
+	}{
+		{
+			name: "negative inline rx falls back to presentation attribute",
+			source: `<rect x="5" y="5" width="50" height="30" rx="12" ry="6" style="rx:-4px" fill="#ff0000"/>`,
+			equivalent: `<rect x="5" y="5" width="50" height="30" rx="12" ry="6" fill="#ff0000"/>`,
+		},
+		{
+			name: "negative stylesheet ry falls back to presentation attribute",
+			source: `<style>.shape { ry:-4px }</style><rect class="shape" x="5" y="5" width="50" height="30" rx="12" ry="6" fill="#ff0000"/>`,
+			equivalent: `<rect x="5" y="5" width="50" height="30" rx="12" ry="6" fill="#ff0000"/>`,
+		},
+		{
+			name: "invalid inline rx permits valid stylesheet declaration",
+			source: `<style>.shape { rx:3px }</style><rect class="shape" x="5" y="5" width="50" height="30" rx="12" ry="6" style="rx:-4px" fill="#ff0000"/>`,
+			equivalent: `<rect x="5" y="5" width="50" height="30" rx="3px" ry="6" fill="#ff0000"/>`,
+		},
+		{
+			name: "invalid important inline rx permits important stylesheet declaration",
+			source: `<style>.shape { rx:3px !important }</style><rect class="shape" x="5" y="5" width="50" height="30" rx="12" ry="6" style="rx:-4px !important" fill="#ff0000"/>`,
+			equivalent: `<rect x="5" y="5" width="50" height="30" rx="3px" ry="6" fill="#ff0000"/>`,
+		},
+		{
+			name: "negative important stylesheet rx does not mask presentation attribute",
+			source: `<style>.shape { rx:-4px !important }</style><rect class="shape" x="5" y="5" width="50" height="30" rx="12" ry="6" fill="#ff0000"/>`,
+			equivalent: `<rect x="5" y="5" width="50" height="30" rx="12" ry="6" fill="#ff0000"/>`,
+		},
+		{
+			name: "negative ellipse rx falls back to presentation attribute",
+			source: `<ellipse cx="35" cy="20" rx="12" ry="6" style="rx:-4px" fill="#0000ff"/>`,
+			equivalent: `<ellipse cx="35" cy="20" rx="12" ry="6" fill="#0000ff"/>`,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			wrap := func(content string) []byte {
+				return []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="70" height="40">` + content + `</svg>`)
+			}
+			got, err := Render(wrap(tc.source), Options{Width: 70, Height: 40})
+			if err != nil {
+				t.Fatalf("Render(negative CSS radius): %v", err)
+			}
+			want, err := Render(wrap(tc.equivalent), Options{Width: 70, Height: 40})
+			if err != nil {
+				t.Fatalf("Render(cascade fallback reference): %v", err)
+			}
+			if !bytes.Equal(got.Pix, want.Pix) {
+				t.Fatal("negative CSS radius was not discarded before resolving the cascade")
+			}
+		})
+	}
+}
