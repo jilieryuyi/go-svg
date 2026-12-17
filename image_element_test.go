@@ -7895,21 +7895,21 @@ func TestDrawSVGImageHorizontalBandsIdentifyVerticalAlignment(t *testing.T) {
 			viewportWidth, viewportHeight := 4, 6
 			sampleY := []int{4, 5}
 			expected := map[string][]int{
-				"xMidYMin": {2, 2}, // blue, blue
-				"xMidYMid": {1, 2}, // green, blue
-				"xMidYMax": {0, 1}, // red, green
+				"YMin": {2, 2}, // blue, blue
+				"YMid": {1, 2}, // green, blue
+				"YMax": {0, 1}, // red, green
 			}
 			if mode == "slice" {
 				viewportWidth, viewportHeight = 6, 4
 				sampleY = []int{3, 4}
 				expected = map[string][]int{
-					"xMidYMin": {1, 1}, // green, green
-					"xMidYMid": {1, 2}, // green, blue
-					"xMidYMax": {2, 2}, // blue, blue
+					"YMin": {1, 1}, // green, green
+					"YMid": {1, 2}, // green, blue
+					"YMax": {2, 2}, // blue, blue
 				}
 			}
 			gotBands := make(map[string][]int)
-			for _, align := range []string{"xMidYMin", "xMidYMid", "xMidYMax"} {
+			for _, align := range []string{"xMinYMin", "xMinYMid", "xMinYMax", "xMidYMin", "xMidYMid", "xMidYMax", "xMaxYMin", "xMaxYMid", "xMaxYMax"} {
 				t.Run(align, func(t *testing.T) {
 					svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="8" viewBox="0 0 10 8">
 						<svg x="1" y="1" width="` + fmt.Sprintf("%d", viewportWidth) + `" height="` + fmt.Sprintf("%d", viewportHeight) + `"
@@ -7932,7 +7932,7 @@ func TestDrawSVGImageHorizontalBandsIdentifyVerticalAlignment(t *testing.T) {
 						bands = append(bands, band)
 					}
 					gotBands[align] = bands
-					if want := expected[align]; !equalBandSequence(bands, want) {
+					if want := expected[align[4:]]; !equalBandSequence(bands, want) {
 						t.Errorf("%s %s band sequence = %v, want %v", mode, align, bands, want)
 					}
 				})
