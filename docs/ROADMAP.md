@@ -12517,3 +12517,10 @@ Status: **Authored — unverified**; focused/full Go tests, vet, formatting, and
 Updated older consolidated tests that contradicted L1017: CSS geometry properties x, y, width, and height on use are now expected to apply, while symbol remains excluded from the CSS geometry host matrix. Reclassified the negative case to unsupported use cx. Added revert and revert-layer cases to the existing use computed-value tests; revert-layer is checked to restore the XML presentation hint. Updated stale comments and kept all tests in engine_viewport_test.go.
 
 Status: **Authored — unverified**. No local Go execution, vet, gofmt, or independent renderer comparison is claimed. Next: nested transformed viewport percentage references and symbol versus referenced-svg instance sizing.
+
+
+### L1021 — nested SVG CSS height host-matrix expectation (2026-12-18)
+
+Corrected the remaining stale host-matrix assertion: CSS height on a nested SVG is expected to apply, matching the existing SVG 2 geometry host implementation and the width behavior. No production code changed in this step.
+
+Status: **Authored — unverified**. Next add/verify Render-level nested SVG sizing and percentage behavior under transformed parent viewports.
