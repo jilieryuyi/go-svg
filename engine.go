@@ -5356,8 +5356,8 @@ func nodeGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string
 	case "g","svg","symbol":
 		for _,child:=range n.children {
 			cb,err:=nodeGeometryBounds(child,ids,useStack,budget);if err!=nil{return b,err}
-			cm:=identity()
-			if raw:=strings.TrimSpace(child.attrs["transform"]);raw!=""{cm,err=parseTransformList(raw);if err!=nil{return b,fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}}
+			cm, err := nodeTransform(child)
+			if err != nil { return b, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err) }
 			if err := b.addBoundsChecked(cb, cm); err != nil {
 				return b, err
 			}
@@ -5624,8 +5624,11 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		}
 		if err:=renderNode(layer,&clone,parent,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}
 		mask,releaseMask,allocErr:=budget.allocate(dst.Bounds());if allocErr!=nil{return allocErr};defer releaseMask()
-		clipMatrix:=clipBase
-		if raw:=strings.TrimSpace(clip.attrs["transform"]);raw!="" { local,err:=parseTransformList(raw);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)};clipMatrix,err=multiplyFiniteMatrices(clipMatrix,local);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)} }
+		clipMatrix := clipBase
+		clipTransform, transformErr := nodeTransform(clip)
+		if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+		clipMatrix, transformErr = multiplyFiniteMatrices(clipMatrix, clipTransform)
+		if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 		clipStyle:=svgStyle{fill:color.White,visibility:"visible",strokeWidth:1,opacity:1,fillOpacity:1,strokeOpacity:1,lineCap:"butt",lineJoin:"miter",miterLimit:4}		// clipPath presentation properties (notably clip-rule) inherit into
 		// its geometry children, just like properties on an ordinary group.
 		clipStyle=styleFor(clip,clipStyle)
@@ -5700,7 +5703,10 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		contentMatrix,composeErr:=multiplyFiniteMatrices(m,targetTransform);if composeErr!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,composeErr)}
 		contentUnits:=maskNode.attrs["maskContentUnits"]; if contentUnits=="objectBoundingBox" {contentMatrix,composeErr=multiplyFiniteMatrices(contentMatrix,bbox);if composeErr!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,composeErr)}} else if contentUnits!="" && contentUnits!="userSpaceOnUse" {return fmt.Errorf("unsupported maskContentUnits %q",contentUnits)}
 		maskStyle:=svgStyle{fill:color.Black,currentColor:color.Black,visibility:"visible",strokeWidth:1,opacity:1,fillOpacity:1,strokeOpacity:1,lineCap:"butt",lineJoin:"miter",miterLimit:4}; maskStyle=styleFor(maskNode,maskStyle)
-		if raw:=strings.TrimSpace(maskNode.attrs["transform"]);raw!="" {local,e:=parseTransformList(raw);if e!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,e)};contentMatrix,e=multiplyFiniteMatrices(contentMatrix,local);if e!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,e)}}
+		maskTransform, transformErr := nodeTransform(maskNode)
+		if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+		contentMatrix, transformErr = multiplyFiniteMatrices(contentMatrix, maskTransform)
+		if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 		for _,child:=range maskNode.children {if e:=renderNode(maskLayer,child,maskStyle,contentMatrix,gradients,patterns,ids,useStack,clipStack,budget);e!=nil{return e}}
 		maskType:strings.ToLower(strings.TrimSpace(nodeProperty(maskNode,"mask-type"))); if maskType==""{maskType="luminance"}; if maskType!="alpha" && maskType!="luminance"{return fmt.Errorf("unsupported mask-type %q",maskType)}
 		// Only pixels intersecting the transformed mask region can contribute to
