@@ -7226,3 +7226,10 @@ Added `TestEmbeddedSVGViewBoxPixelCoordinateBoundsAndExtremes` in `image_element
 ## 2026-12-18 — empty embedded SVG viewport semantics (L1058)
 
 Corrected `svgImageIntrinsicBounds`: an empty embedded SVG intrinsic viewport is now preserved instead of falling back to the entire allocated raster. This prevents overflow-painted pixels from becoming the intrinsic viewport. Extended `TestEmbeddedSVGRasterSeparatesIntrinsicViewportFromPaintedBounds` with an empty-viewport regression. The feImage path is separate and was not changed.
+
+
+## 2026-12-18 — feImage embedded SVG render-failure cleanup (L1059)
+
+Added `TestDecodeFilterImageDataURIReleasesEmbeddedSVGRasterBudgetAfterRenderFailure` to the existing `filter_test.go`. A positive-size unsupported `foreignObject` forces the embedded SVG document to fail during nested rendering after raster allocation. The regression checks that no image or release callback escapes and that temporary pixel usage, embedded SVG source-byte usage, and embedded-reference depth all return to zero.
+
+This is authored source-level coverage only. The test has not been executed; it does not establish feImage acceptance or change the protocol coverage assessment. Positive-size `foreignObject` remains unsupported.
