@@ -11056,3 +11056,28 @@ func TestForeignObjectSVGMaskConstrainsXHTMLSurface(t *testing.T) {
 	outside := color.NRGBAModel.Convert(img.At(7,4)).(color.NRGBA)
 	if outside.A != 0 { t.Fatalf("outside mask = %#v, want transparent",outside) }
 }
+
+
+// L985: a foreignObject referenced through SVG use must enter the same
+// bounded XHTML layout and staged-paint path as a directly traversed node.
+func TestForeignObjectUseReferenceRendersXHTMLAtUsePosition(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="14">
+		<defs>
+			<foreignObject id="xhtml-fragment" width="8" height="6">
+				<div xmlns="http://www.w3.org/1999/xhtml"
+					style="display:block;width:8px;height:6px;background-color:#00ff00"/>
+			</foreignObject>
+		</defs>
+		<use href="#xhtml-fragment" x="5" y="3"/>
+	</svg>`)
+	img, err := Render(src, Options{Width:20, Height:14})
+	if err != nil { t.Fatalf("Render(use foreignObject): %v",err) }
+	inside := color.NRGBAModel.Convert(img.At(7,5)).(color.NRGBA)
+	if inside.G < 240 || inside.R > 10 || inside.B > 10 || inside.A < 240 {
+		t.Fatalf("referenced foreignObject pixel = %#v, want opaque green",inside)
+	}
+	origin := color.NRGBAModel.Convert(img.At(1,1)).(color.NRGBA)
+	if origin.A != 0 {
+		t.Fatalf("referenced foreignObject unexpectedly painted at definition origin: %#v",origin)
+	}
+}
