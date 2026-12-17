@@ -4804,3 +4804,72 @@ func TestEmbeddedSVGIntrinsicSizingStylesheetAndInvalidVariables(t *testing.T) {
 		})
 	}
 }
+
+
+// L1051: finite intrinsic ratios can still overflow or underflow when deriving
+// the missing intrinsic axis. Never expose zero/Inf dimensions to the image
+// sizing and raster-allocation path; retain the known axis and use the
+// corresponding default-object dimension for the unrepresentable axis.
+func TestEmbeddedSVGIntrinsicSizingExtremeFiniteRatioDoesNotOverflow(t *testing.T) {
+	tests := []struct {
+		name string
+		attrs map[string]string
+		ratio float64
+		wantWidth, wantHeight float64
+		wantHasWidth, wantHasHeight, wantHasRatio bool
+	}{
+		{
+			name:"width divided by tiny ratio overflows",
+			attrs:map[string]string{"width":"2"},
+			ratio:1e-308,
+			wantWidth:2, wantHeight:150, wantHasWidth:true,
+		},
+		{
+			name:"width divided by huge ratio underflows",
+			attrs:map[string]string{"width":"1e-308"},
+			ratio:1e308,
+			wantWidth:1e-308, wantHeight:150, wantHasWidth:true,
+		},
+		{
+			name:"height multiplied by huge ratio overflows",
+			attrs:map[string]string{"height":"2"},
+			ratio:1e308,
+			wantWidth:300, wantHeight:2, wantHasHeight:true,
+		},
+		{
+			name:"height multiplied by tiny ratio underflows",
+			attrs:map[string]string{"height":"1e-308"},
+			ratio:1e-308,
+			wantWidth:300, wantHeight:1e-308, wantHasHeight:true,
+		},
+		{
+			name:"representable extreme derived height remains intrinsic",
+			attrs:map[string]string{"width":"1e-200"},
+			ratio:1e100,
+			wantWidth:1e-200, wantHeight:1e-300,
+			wantHasWidth:true, wantHasHeight:true, wantHasRatio:true,
+		},
+		{
+			name:"representable extreme derived width remains intrinsic",
+			attrs:map[string]string{"height":"1e-200"},
+			ratio:1e100,
+			wantWidth:1e-100, wantHeight:1e-200,
+			wantHasWidth:true, wantHasHeight:true, wantHasRatio:true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			root:=&svgNode{name:"svg",attrs:tt.attrs}
+			width,height,hasWidth,hasHeight,hasRatio:=svgEmbeddedIntrinsicSizing(root,tt.ratio,true)
+			if !finiteMatrixValue(width) || !finiteMatrixValue(height) || width<=0 || height<=0 {
+				t.Fatalf("intrinsic dimensions must be positive and finite, got (%g,%g)",width,height)
+			}
+			if width!=tt.wantWidth || height!=tt.wantHeight ||
+				hasWidth!=tt.wantHasWidth || hasHeight!=tt.wantHasHeight || hasRatio!=tt.wantHasRatio {
+				t.Fatalf("intrinsic sizing = (%g,%g,width=%v,height=%v,ratio=%v), want (%g,%g,width=%v,height=%v,ratio=%v)",
+					width,height,hasWidth,hasHeight,hasRatio,
+					tt.wantWidth,tt.wantHeight,tt.wantHasWidth,tt.wantHasHeight,tt.wantHasRatio)
+			}
+		})
+	}
+}
