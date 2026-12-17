@@ -11270,6 +11270,20 @@ func TestForeignObjectNestedSVGFailureRollsBackEarlierXHTMLPaint(t *testing.T) {
 	if !errors.Is(err,delegateErr) {t.Fatalf("nested delegate error = %v, want injected failure",err)}
 	if !bytes.Equal(dst.Pix,before) {t.Fatal("foreignObject destination changed after nested SVG failure; staged XHTML paint was partially committed")}
 	if budget.usedPixels!=0 {t.Fatalf("temporary pixel budget after rollback = %d, want 0",budget.usedPixels)}
+
+	// Reuse the same destination, layout plan, and budget after the injected
+	// failure. A successful commit proves the failed transaction left no stale
+	// reservation or poisoned staging state behind.
+	err = paintForeignLayoutTreeClippedOpacityWithNestedSVG(dst, root, identity(), nil, budget, 1,
+		func(stage *image.RGBA, box *foreignLayoutBox, transform matrix, clip []foreignLayoutPoint, shared *temporarySurfaceBudget) error {
+			blend(stage, 3, 2, color.NRGBA{R: 255, A: 255})
+			return nil
+		})
+	if err != nil { t.Fatalf("valid nested SVG render after rollback: %v", err) }
+	if got := dst.RGBAAt(3, 2); got.R != 255 || got.G != 0 || got.B != 0 || got.A != 255 {
+		t.Fatalf("post-rollback committed pixel = %#v, want opaque red", got)
+	}
+	if budget.usedPixels != 0 { t.Fatalf("temporary pixel budget after recovery = %d, want 0", budget.usedPixels) }
 }
 
 
