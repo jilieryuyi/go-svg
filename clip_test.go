@@ -5022,3 +5022,63 @@ func TestThreeLevelNestedClipPathTransformCompositionRestoresViewportContext(t *
 			budget.viewportWidth,budget.viewportHeight,budget.viewportOriginX,budget.viewportOriginY)
 	}
 }
+
+
+// L1232: inherited/reset overflow on percentage-sized nested viewports must
+// preserve each viewport's own clipping boundary and the outer percentage basis.
+func TestNestedClipPathPercentageViewportOverflowInheritancePixelEdges(t *testing.T) {
+	cases := []struct {
+		name string
+		innerOverflow string
+		wantOutsideInner bool
+	}{
+		{name: "inherit outer hidden", innerOverflow: "inherit"},
+		{name: "explicit hidden", innerOverflow: "hidden"},
+		{name: "explicit visible", innerOverflow: "visible", wantOutsideInner: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			src := `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="16">
+				<defs><clipPath id="nested-percent" clipPathUnits="userSpaceOnUse">
+					<svg x="25%" y="25%" width="50%" height="50%" viewBox="0 0 10 8" overflow="hidden">
+						<svg x="20%" y="25%" width="80%" height="75%" viewBox="0 0 8 6"
+							style="overflow:` + tc.innerOverflow + `">
+							<rect x="-2" y="-2" width="12" height="10"/>
+						</svg>
+					</svg>
+				</clipPath></defs>
+				<rect width="20" height="16" fill="red" clip-path="url(#nested-percent)"/>
+			</svg>`
+			root, err := parseSVG(strings.NewReader(src))
+			if err != nil { t.Fatalf("parse nested percentage overflow: %v", err) }
+			dst := image.NewRGBA(image.Rect(0, 0, 20, 16))
+			budget := &temporarySurfaceBudget{}
+			if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
+				t.Fatalf("render nested percentage overflow: %v", err)
+			}
+			painted := func(x, y int) bool {
+				return color.NRGBAModel.Convert(dst.At(x, y)).(color.NRGBA).A != 0
+			}
+			// The outer viewport resolves to [5,15) x [4,12). The inner
+			// viewport resolves within its 10x8 viewBox to [7,15) x [6,12).
+			for _, p := range []image.Point{{10, 8}, {14, 10}} {
+				if !painted(p.X, p.Y) {
+					t.Errorf("expected interior pixel %v to be clipped in", p)
+				}
+			}
+			if got := painted(6, 8); got != tc.wantOutsideInner {
+				t.Errorf("pixel outside inner but inside outer viewport = %v, want %v",
+					got, tc.wantOutsideInner)
+			}
+			for _, p := range []image.Point{{4, 8}, {15, 8}, {10, 3}, {10, 12}} {
+				if painted(p.X, p.Y) {
+					t.Errorf("pixel %v escaped outer viewport clipping", p)
+				}
+			}
+			if budget.usedPixels != 0 || budget.activeReferenceScopes != 0 {
+				t.Errorf("nested percentage clip leaked resources: pixels=%d scopes=%d",
+					budget.usedPixels, budget.activeReferenceScopes)
+			}
+		})
+	}
+}
