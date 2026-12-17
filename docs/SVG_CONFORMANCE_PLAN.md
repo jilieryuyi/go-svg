@@ -8814,3 +8814,12 @@ Evidence: **Authored — unverified**. Next L977: evaluate a concrete permissive
 
 
 L976 hardening follow-up (2026-12-17): clip bounds are now validated for finite, strictly positive extents before sampling, and local floating-point sample coordinates are checked against glyph bounds before integer conversion. This avoids converting extreme inverse-mapped coordinates to machine integers. Added regressions for NaN clip bounds and very large finite offscreen translations. Evidence remains **Authored — unverified**.
+
+
+## L977 progress — bounded font-family input and rasterizer assessment (2026-12-17)
+
+The family-list parser now applies a 4 KiB total input bound before rune conversion, validates UTF-8, and caps normalized family names at 256 bytes, retaining the 16-entry family limit. Regression cases are grouped in `engine_viewport_test.go`.
+
+The current backend candidate is `golang.org/x/image`: its SFNT and OpenType packages expose TTF/OTF glyph data and rasterization under BSD-3-Clause licensing. This is not sufficient for browser text conformance: shaping, bidi, system font discovery, and color-glyph coverage are not supplied by this low-level path. More importantly, SFNT documentation warns that parsing is not hardened for malicious/corrupt font data. The dependency is therefore not added to the core, and no backend is enabled. Future integration requires a caller-owned trusted-font registration boundary and strict resource limits before an optional adapter can be accepted.
+
+Text painting remains unsupported; positive-size foreignObject remains disabled. Evidence: **Authored — unverified**. Next L978: specify and test the trusted font-resource boundary, including immutable font bytes, maximum source size, face lifetime/concurrency, and failure atomicity; only then prototype an opt-in adapter.
