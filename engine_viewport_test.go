@@ -5460,3 +5460,33 @@ func TestClipPathObjectBoundingBoxTransformRasterMapping(t *testing.T) {
 		}
 	}
 }
+
+
+// L719: mask region and mask content can use different coordinate systems.
+// The region is expressed in the active user space, while the white mask
+// content is positioned relative to the target's object bounding box.
+func TestMaskUserSpaceRegionWithObjectBoundingBoxContent(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80">
+		<defs>
+			<mask id="m" maskUnits="userSpaceOnUse" maskContentUnits="objectBoundingBox"
+				x="20" y="20" width="40" height="20" mask-type="alpha">
+				<rect x="0.25" y="0" width="0.5" height="1" fill="white"/>
+			</mask>
+		</defs>
+		<rect x="20" y="20" width="40" height="20" fill="red" mask="url(#m)"/>
+	</svg>`
+	img, err := Render([]byte(src), Options{Width: 100, Height: 80})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for _, point := range [][2]int{{31, 25}, {49, 35}} {
+		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{R: 255, A: 255}) {
+			t.Errorf("masked pixel (%d,%d) = %#v, want opaque red", point[0], point[1], got)
+		}
+	}
+	for _, point := range [][2]int{{25, 25}, {55, 25}, {31, 19}, {31, 41}} {
+		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{}) {
+			t.Errorf("outside mask content/region pixel (%d,%d) = %#v, want transparent", point[0], point[1], got)
+		}
+	}
+}
