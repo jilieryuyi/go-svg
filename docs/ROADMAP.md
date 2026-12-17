@@ -11182,3 +11182,26 @@ No Go execution environment was available. Tests, gofmt, compilation, vet, and W
 5. Inspect and test cascade interactions with important declarations, unlayered/named layers, and inline style for custom properties used by geometry.
 6. Continue SVG 2 geometry/CSS Values coverage inventory; record unsupported semantics explicitly.
 7. Run gofmt, focused tests, go test ./..., go vet ./..., and browser/WPT comparisons when an executable Go environment is available.
+
+
+## L828 implementation update (2026-12-17)
+
+Extended the parsed-SVG geometry integration matrix to cover custom-property inheritance through multiple SVG ancestors, child override, explicit `inherit`, `unset`, and `initial`. Added invalid-at-computed-value distinctions: an existing custom property containing an invalid geometry value does not activate the consuming `var()` fallback, while a custom property whose own substitution fails due to a missing nested reference can trigger the outer fallback.
+
+These cases assert whether a min-width constraint exists and, when valid, its resolved used value. Together with L827's stylesheet cascade and rendered geometry-bound checks, this exercises the custom-property lifecycle at the geometry consumer.
+
+L828 remains partially complete. The width/height percentage basis audit across nested SVG, foreignObject, and image remains outstanding, as do broader raster-render assertions for all those element types and cascade-layer edge cases.
+
+Normative references: CSS Cascading and Inheritance Level 5 §7.2 (inheritance) and CSS Custom Properties for Cascading Variables Level 1 §3 (custom property value processing and var() substitution): https://drafts.csswg.org/css-cascade-5/ and https://drafts.csswg.org/css-variables-1/ .
+
+No Go execution environment was available. Tests, gofmt, compilation, vet, and WPT remain unexecuted.
+
+## Next implementation plan — L829
+
+1. Trace the percentage reference passed to SVG geometry sizing for root SVG, nested SVG, foreignObject, image, rect, and other applicable geometry elements.
+2. Verify width/min-width/max-width use the width basis and height/min-height/max-height use the height basis; verify x/y geometry values are not accidentally coupled to the width/height constraint basis.
+3. Add nested SVG viewBox/viewport cases where the inner viewport differs from the outer viewport, including percentages and mixed calc() values.
+4. Add rendered output/geometry-bound assertions for stylesheet-selected constraints on rect, image, and foreignObject.
+5. Review CSS cascade layer ordering for custom properties consumed by geometry, including named-layer important reversal and unlayered declarations.
+6. Continue SVG 2 geometry/CSS Values coverage inventory and document unsupported semantics explicitly.
+7. Run gofmt, focused tests, go test ./..., go vet ./..., and browser/WPT comparisons when an executable Go environment is available.
