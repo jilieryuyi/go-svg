@@ -257,9 +257,16 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 
 ## Next sequence
 
-1. L1196: verify negative dimensions and invalid/non-finite percentage inputs follow the selected SVG geometry error-processing behavior without leaking viewport or clip state.
-2. L1197: extend the viewport/clip state-restoration audit to nested reference reuse and allocation failure at each intermediate surface.
+1. L1197: extend the viewport/clip state-restoration audit to nested reference reuse and allocation failure at each intermediate surface.
+2. L1198: cover CSS variable substitution and invalid-at-computed-value-time viewport geometry in referenced clip subtrees.
 3. Run focused clip tests and full Go verification when a suitable local Go environment is available; retain the explicit infrastructure waiver for GitHub Actions without recording unexecuted tests as passing.
+
+## L1196 — invalid and negative nested viewport dimensions
+
+- Added `TestNestedClipSubtreeInvalidAndNegativeViewportDimensions` to the existing `clip_test.go`.
+- Cases include negative numeric width/height, negative `calc()`, invalid length tokens, and `NaN`/`Infinity` tokens.
+- Each case checks fallback viewport rendering through the ClipPath, sibling isolation, and temporary-surface release.
+- Evidence status: **Authored — unverified**; committed but not executed locally.
 
 ## L1195 — mapped parent viewBox percentage resolution
 
