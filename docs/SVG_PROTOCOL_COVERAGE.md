@@ -8090,3 +8090,10 @@ Status: **Authored — unverified**. The regression is committed but has not bee
 Added `TestNestedClipViewportPreserveAspectRatioAllMeetAlignments` to the consolidated `clip_test.go`. It covers all nine x/y alignment positions with separate horizontal and vertical letterbox fixtures, pixel-level placement/transparency checks, and temporary-surface release assertions.
 
 Status: **Authored — unverified**. The test is committed but has not been executed locally or checked against an independent SVG renderer.
+
+
+## L1206 — all nine preserveAspectRatio slice alignments (2026-12-18)
+
+Added `TestNestedClipViewportPreserveAspectRatioAllSliceAlignments` to `clip_test.go`. The matrix covers all nine alignment values while testing horizontal and vertical crop axes independently, with pixel probes for leading/center/trailing crop behavior and temporary-surface release.
+
+Status: **Authored — unverified**. The test is committed but has not been executed locally. The planned `defer` parser coverage remains open pending inspection of parser behavior.
