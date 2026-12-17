@@ -355,3 +355,13 @@ This complements the existing L989 rollback/retry test: together they exercise b
 ### Next increment L996
 
 Close the nested-SVG reference-scope matrix before widening viewport sizing: test local ID shadowing against an outer document ID, ensure a nested SVG's local reference wins within its own subtree while siblings still resolve the outer definition, and verify missing/wrong-type references remain fail-closed without leaking staged output. Keep these grouped with existing foreignObject Render tests in `engine_viewport_test.go`.
+
+## L996 progress — nested SVG reference scope and local ID shadowing (2026-12-18)
+
+Added `TestForeignObjectNestedSVGLocalIDShadowingDoesNotLeakToSibling` to the existing `engine_viewport_test.go`. The fixture defines a green paint server in the outer SVG document and a red paint server with the same ID inside the first nested SVG. It asserts the first nested SVG resolves its local red definition while a following sibling nested SVG, which has no local definition, still resolves the outer green definition. This checks both local-over-outer precedence and that the local shadow does not escape into sibling nested documents.
+
+Together with the existing L989 local-gradient test and L990 outer-gradient test, this expands reference-scope coverage without creating another test file. Evidence is **Authored — unverified**; no gofmt, compile, focused/full tests, vet, race checks, or independent renderer comparison were run.
+
+### Next increment L997
+
+Continue reference-target failure semantics in the same grouped test file: cover a missing paint-server ID and an ID bound to the wrong SVG element type from inside nested SVG content, asserting that neither case paints stale pixels or leaks content outside the nested viewport. Also verify a failed nested reference does not poison a later sibling that uses a valid outer paint server. Keep the current fixed positive nested viewport restriction.
