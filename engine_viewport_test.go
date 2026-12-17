@@ -13338,12 +13338,12 @@ func TestSVGGeometryCSSCornerRadiiPercentagesAndAuto(t *testing.T) {
 		</style>
 		<rect class="rounded-rect" x="2" y="2" width="70" height="35" fill="#ff0000"/>
 		<ellipse class="rounded-ellipse" cx="40" cy="20" fill="#0000ff"/>
-		<rect class="auto-rect" x="2" y="2" width="70" height="35" y="2" fill="#00aa00"/>
+		<rect class="auto-rect" x="5" y="2" width="70" height="35" fill="#00aa00"/>
 	</svg>`)
 	attributeDocument := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40">
 		<rect x="2" y="2" width="70" height="35" rx="20" ry="10" fill="#ff0000"/>
 		<ellipse cx="40" cy="20" rx="20" ry="10" fill="#0000ff"/>
-		<rect x="2" y="2" width="70" height="35" rx="10" ry="10" fill="#00aa00"/>
+		<rect x="5" y="2" width="70" height="35" rx="10" ry="10" fill="#00aa00"/>
 	</svg>`)
 	got, err := Render(cssDocument, Options{Width: 80, Height: 40})
 	if err != nil {
