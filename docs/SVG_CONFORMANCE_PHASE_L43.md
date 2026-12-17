@@ -642,3 +642,6 @@ Next L871:
 3. Keep related cases in `use_test.go`; modify production code only for a reproduced or normative discrepancy.
 4. Keep authored tests explicitly unverified until executable evidence is available.
 
+
+
+L870 CI observation: push workflow run `50017580385` completed with conclusion **failure**. The job summary contains no step details (`steps: null`) and no log URL, so the failure cannot be diagnosed. L870 remains **Authored — unverified**; no conclusion is drawn about the cause.
