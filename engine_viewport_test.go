@@ -12762,3 +12762,24 @@ func TestUseInstanceViewportImportantMinMaxCascade(t *testing.T) {
 		})
 	}
 }
+
+ 
+// L1009: named cascade-layer order reverses for important declarations.
+func TestUseInstanceViewportCascadeLayerOrdering(t *testing.T) {
+	cases := []struct { name, stylesheet, wantWidth string }{
+		{name: "later layer wins normal declarations", stylesheet: "@layer early, late; @layer early { #target { min-width:8px } } @layer late { #target { min-width:12px } }", wantWidth: "12"},
+		{name: "earlier layer wins important declarations", stylesheet: "@layer early, late; @layer early { #target { min-width:12px !important } } @layer late { #target { min-width:8px !important } }", wantWidth: "12"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			target := "<svg id=\"target\" width=\"6\" height=\"4\" viewBox=\"0 0 12 8\"><rect x=\"-2\" y=\"-2\" width=\"20\" height=\"14\" fill=\"#ff0000\"/></svg>"
+			source := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"14\"><style>" + tc.stylesheet + "</style><defs>" + target + "</defs><use href=\"#target\" x=\"3\" y=\"2\" width=\"6\" height=\"4\"/></svg>")
+			expected := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"14\"><svg x=\"3\" y=\"2\" width=\"" + tc.wantWidth + "\" height=\"4\" viewBox=\"0 0 12 8\"><rect x=\"-2\" y=\"-2\" width=\"20\" height=\"14\" fill=\"#ff0000\"/></svg></svg>")
+			got, err := Render(source, Options{Width: 20, Height: 14})
+			if err != nil { t.Fatalf("Render layered use viewport: %v", err) }
+			want, err := Render(expected, Options{Width: 20, Height: 14})
+			if err != nil { t.Fatalf("Render explicit layered viewport: %v", err) }
+			if !bytes.Equal(got.Pix, want.Pix) { t.Fatal("cascade layer ordering produced an unexpected use viewport min-width") }
+		})
+	}
+}
