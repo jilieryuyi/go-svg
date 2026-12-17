@@ -1115,15 +1115,17 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				}
 				if !primitiveRegion.Empty() {
 					renderErr := renderFeImageFragment(out, primitiveRegion, useStack, stackKey, release, func() error {
-											// A same-document feImage reference is rendered with use-element semantics:
-										// referenced content inherits presentation properties from the feImage host,
-										// not from the referenced element's original DOM parent. opacity is not
-										// inherited; it is composited once on the resulting feImage surface.
-										fragmentStyle := styleFor(p, parent)
-										fragmentStyle.opacity = 1
-										return renderNode(out, instance, fragmentStyle, m, gradients, patterns, ids, useStack, clipStack, budget)
-									}, budget)
-									if renderErr != nil { return renderErr }
+						// A same-document feImage reference is rendered with use-element semantics:
+						// referenced content inherits presentation properties from the feImage host,
+						// not from the referenced element's original DOM parent. opacity is not
+						// inherited; it is composited once on the resulting feImage surface.
+						fragmentStyle := styleFor(p, parent)
+						fragmentStyle.opacity = 1
+						return renderNode(out, instance, fragmentStyle, m, gradients, patterns, ids, useStack, clipStack, budget)
+					}, budget)
+					if renderErr != nil {
+						return renderErr
+					}
 				}
 			}
 			if primitiveOpacity < 1 {
