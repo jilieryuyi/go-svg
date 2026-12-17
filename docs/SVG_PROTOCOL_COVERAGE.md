@@ -5185,3 +5185,10 @@ Added `TestNestedSVGViewportScopesRestoreAtMiddleAndOuterSiblingBoundaries` to `
 No production code change was made in this increment.
 
 Status: test authored / unverified. No Go test, vet, or independent browser comparison is claimed. No global SVG coverage percentage is claimed. Next L770: add integration regressions combining nested SVG viewport scopes with `use` references and gradient coordinate systems, ensuring referenced content resolves percentages and gradient units against the correct active viewport. Keep related regression cases grouped in existing test files.
+
+
+## L770 — Nested viewport and paint-server integration
+
+Added a consolidated rendered-output regression for a root-defined `userSpaceOnUse` gradient with percentage coordinates consumed by a `<use>` instance inside a nested SVG viewport, followed by a root-level sibling use. The test compares each region with an isolated render to detect incorrect active-viewport resolution and viewport-scope leakage after nested traversal.
+
+Assessment: Implemented — unverified (test authored; execution and independent-renderer comparison pending). This strengthens the coordinate-system, reusable-content, and gradient interaction evidence; it does not establish full conformance for any of those modules or a global coverage percentage.
