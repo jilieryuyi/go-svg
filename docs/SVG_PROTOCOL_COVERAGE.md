@@ -5204,3 +5204,10 @@ Status: authored / unverified. No Go test, vet, or independent renderer comparis
 ## L782 — Nested Use chain percentage basis (2026-12-17)
 
 Added a grouped `use_test.go` Render regression for an outer referenced SVG containing an inner Use with 50% × 50% dimensions. Two outer instances use different physical sizes while retaining the same 100 × 50 viewBox; the percentage-sized inner instance must match an explicit 50 × 25 instance in both. Status: authored / unverified. No Go test, vet, or independent renderer comparison is claimed. Next L783: three-level Use chains with an intervening nested SVG viewport and sibling-scope restoration.
+
+
+## SVG protocol coverage — L783 (2026-12-17)
+
+Added `TestThreeLevelUseChainRestoresReferencedViewportForSibling` to the existing `use_test.go`. The fixture exercises a three-level Use reference chain, percentage viewport dimensions resolved at each referenced SVG's viewBox, two differently sized outer instances, and a sibling Use after a nested branch returns. The percentage-based source is compared pixel-for-pixel with an equivalent fixture using explicit dimensions.
+
+Status: regression authored / unverified. Production behavior has not been changed in this slice. Focused/full Go tests, vet, and independent renderer comparison remain outstanding. No global SVG coverage percentage is claimed. Next L784: add nested SVG viewport transitions inside a three-level Use chain, including a sibling after the nested SVG returns; keep related cases grouped in `use_test.go` and `engine_viewport_test.go`.
