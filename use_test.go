@@ -5443,7 +5443,8 @@ func TestVariableDrivenNestedUseInstanceTransformWithFractionalViewportOrigin(t 
 			</svg>
 		</defs>
 		<use href="#instance-transform-outer" x="18" y="12"
-			style="--nested-x:0.5px; --nested-y:0.25px; width:var(--use-width); height:var(--use-height); --use-width:39.5px; --use-height:19.25px"
+			width="var(--use-width)" height="var(--use-height)"
+			style="--nested-x:0.5px; --nested-y:0.25px; --use-width:39.5px; --use-height:19.25px"
 			transform="translate(3.25 1.5) rotate(6 30 20)"/>
 	</svg>`
 	explicitSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="150" height="90">
