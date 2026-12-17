@@ -6598,3 +6598,86 @@ func TestNestedSVGCustomPropertyOverflowInvalidAndCSSWideKeywords(t *testing.T) 
 		}
 	}
 }
+
+
+// L794: custom properties in nested SVG XML geometry attributes preserve
+// absolute CSS lengths and unitless user units through viewport mapping.
+func TestNestedSVGViewportXMLGeometryCustomPropertiesAbsoluteAndUnitlessLengths(t *testing.T) {
+	variableSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="100"
+		style="--nested-x:0.25in; --nested-y:6pt; --nested-width:2.54cm; --nested-height:48">
+		<svg x="var(--nested-x)" y="var(--nested-y)"
+			width="var(--nested-width)" height="var(--nested-height)"
+			viewBox="0 0 96 48" preserveAspectRatio="none" overflow="hidden">
+			<rect x="-1" y="-1" width="98" height="50" fill="red"/>
+		</svg>
+	</svg>`
+	explicitSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="100">
+		<svg x="24" y="8" width="96" height="48"
+			viewBox="0 0 96 48" preserveAspectRatio="none" overflow="hidden">
+			<rect x="-1" y="-1" width="98" height="50" fill="red"/>
+		</svg>
+	</svg>`
+
+	got, err := Render([]byte(variableSVG), Options{Width: 160, Height: 100})
+	if err != nil {
+		t.Fatalf("Render(custom-property absolute/unitless nested SVG lengths): %v", err)
+	}
+	want, err := Render([]byte(explicitSVG), Options{Width: 160, Height: 100})
+	if err != nil {
+		t.Fatalf("Render(explicit nested SVG lengths): %v", err)
+	}
+	if !bytes.Equal(got.Pix, want.Pix) {
+		t.Fatal("custom-property absolute and unitless nested SVG XML lengths differ from their explicit user-unit equivalents")
+	}
+	for _, point := range [][2]int{{24, 8}, {119, 55}} {
+		if pixel := got.RGBAAt(point[0], point[1]); pixel != (color.RGBA{R: 255, A: 255}) {
+			t.Errorf("nested viewport interior pixel %v = %#v, want opaque red", point, pixel)
+		}
+	}
+	for _, point := range [][2]int{{23, 20}, {120, 20}, {30, 7}, {30, 56}} {
+		if pixel := got.RGBAAt(point[0], point[1]); pixel.A != 0 {
+			t.Errorf("nested viewport exterior pixel %v = %#v, want transparent", point, pixel)
+		}
+	}
+}
+
+// L794: fractional nested SVG viewport edges are clipped using pixel-center
+// coverage after var() substitution, without rounding the viewport rectangle.
+func TestNestedSVGViewportCustomPropertyFractionalOverflowEdges(t *testing.T) {
+	variableSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="50" height="30"
+		style="--clip-x:10.25px; --clip-y:5.5px; --clip-width:20.5px; --clip-height:12.25px">
+		<svg x="var(--clip-x)" y="var(--clip-y)"
+			width="var(--clip-width)" height="var(--clip-height)"
+			viewBox="0 0 20.5 12.25" preserveAspectRatio="none" overflow="hidden">
+			<rect x="-2" y="-2" width="24.5" height="16.25" fill="green"/>
+		</svg>
+	</svg>`
+	explicitSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="50" height="30">
+		<svg x="10.25" y="5.5" width="20.5" height="12.25"
+			viewBox="0 0 20.5 12.25" preserveAspectRatio="none" overflow="hidden">
+			<rect x="-2" y="-2" width="24.5" height="16.25" fill="green"/>
+		</svg>
+	</svg>`
+
+	got, err := Render([]byte(variableSVG), Options{Width: 50, Height: 30})
+	if err != nil {
+		t.Fatalf("Render(fractional custom-property viewport edges): %v", err)
+	}
+	want, err := Render([]byte(explicitSVG), Options{Width: 50, Height: 30})
+	if err != nil {
+		t.Fatalf("Render(explicit fractional viewport edges): %v", err)
+	}
+	if !bytes.Equal(got.Pix, want.Pix) {
+		t.Fatal("fractional custom-property viewport clipping differs from explicit fractional geometry")
+	}
+	for _, point := range [][2]int{{10, 6}, {30, 6}, {10, 17}, {30, 17}} {
+		if pixel := got.RGBAAt(point[0], point[1]); pixel.G < 250 || pixel.A != 255 {
+			t.Errorf("inside fractional viewport pixel %v = %#v, want opaque green", point, pixel)
+		}
+	}
+	for _, point := range [][2]int{{9, 6}, {31, 6}, {10, 5}, {10, 18}} {
+		if pixel := got.RGBAAt(point[0], point[1]); pixel.A != 0 {
+			t.Errorf("outside fractional viewport pixel %v = %#v, want transparent", point, pixel)
+		}
+	}
+}
