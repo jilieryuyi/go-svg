@@ -6009,3 +6009,14 @@ References:
 
 
 L837 follow-up: the context-aware transform resolver is passed the same parent style context as the content traversal (including the opacity-adjusted traversal parent), while the nested SVG's computed font size remains the transform font context. This avoids accidentally using the element's own computed style as its parent when resolving inherited transform-box behavior. This correction is also **implemented — unverified**.
+
+
+### L838 — CSS transform-origin and transform-box viewport clip parity (2026-12-17)
+
+Added `TestNestedSVGViewportClipFollowsCSSTransformOriginAndViewBox` to the existing `engine_viewport_test.go` suite. The nested SVG uses an asymmetric viewport, `transform-box:view-box`, a centered CSS rotation, and overflowing child geometry. Raster probes distinguish the rotated viewport from its original axis-aligned rectangle and check both painted content and clipped exterior points.
+
+Status: **Implemented — unverified**. The regression specifically exercises the L837 context-aware clip-transform path. Remaining work includes stylesheet cascade and transform-box reference-box variants, rotated-corner edge probes, non-zero viewBox origins with meet/slice alignment, and the complete overflow keyword matrix. Go tests, gofmt, compilation, vet, and browser/WPT comparisons have not been executed.
+
+References:
+- SVG 2 Coordinate Systems, Transformations and Units: https://www.w3.org/TR/SVG2/coords.html
+- SVG 2 Clipping, Masking and Compositing: https://www.w3.org/TR/SVG2/render.html
