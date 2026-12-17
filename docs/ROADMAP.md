@@ -13265,3 +13265,12 @@ Next L1109: extend non-origin/fractional viewport coverage to transformed nested
 - Status: **Authored — unverified**; no local Go execution or independent renderer comparison is claimed.
 - Next L1197: exercise viewport/clip state restoration across nested reference reuse and allocation failure at intermediate surfaces; assert a retry succeeds after temporary budget pressure is released.
 
+
+## 2026-12-18 — nested clip reuse restores caller state (L1197)
+
+- Added `TestNestedClipSubtreeReuseRestoresCallerReferenceAndViewportState` to the existing `clip_test.go`.
+- Reuses one outer ClipPath containing a nested SVG viewport and descendant ClipPath for separate red/blue targets.
+- After each use, verifies caller-owned clip-reference state and viewport dimensions/origin remain unchanged, temporary pixel reservations return to zero, and clipped pixels remain isolated.
+- Status: **Authored — unverified**; no local Go execution or independent renderer comparison is claimed.
+- Next L1198: cover CSS variable substitution and invalid-at-computed-value-time nested viewport geometry inside referenced clip subtrees.
+
