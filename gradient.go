@@ -633,9 +633,9 @@ func parseGradientsWithViewportAndFallbackAndIDsAndStyle(root *svgNode, viewport
 		// copied so an absent local value inherits the template, while any
 		// winning local declaration (including invalid var()) overrides it.
 		gradientStyle := inheritedSVGStyleForNode(n)
-			if styleRoot != nil {
-				gradientStyle = svgStyleForUseInstanceNode(n, styleRoot, inheritedStyle)
-			}
+		if styleRoot != nil {
+			gradientStyle = svgStyleForUseInstanceNode(n, styleRoot, inheritedStyle)
+		}
 		if transform, specified := computedGradientTransform(n, 0, gradientStyle.customPropertyFallback); specified {
 			g.transform = transform
 		}
