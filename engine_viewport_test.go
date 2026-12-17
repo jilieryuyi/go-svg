@@ -3937,3 +3937,13 @@ func TestEmbeddedSVGOverflowViewBoxRejectsCyclicUseReference(t *testing.T) {
 		t.Fatal("cyclic use references must fail closed rather than provide incomplete paint bounds")
 	}
 }
+
+
+func TestEmbeddedSVGOverflowViewBoxMapsSymbolUseViewport(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10" overflow="visible"><defs><symbol id="icon" viewBox="0 0 4 4"><rect x="3" y="1" width="2" height="2" fill="red"/></symbol></defs><use href="#icon" x="8" y="0" width="8" height="8"/></svg>`))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	_, expanded, ok := embeddedSVGOverflowViewBox(root)
+	if !ok { t.Fatal("symbol use with a viewBox and explicit viewport should expand overflow bounds") }
+	want := floatBounds{minX: 0, minY: 0, maxX: 18, maxY: 10, valid: true}
+	if expanded != want { t.Fatalf("expanded viewBox = %#v, want %#v", expanded, want) }
+}
