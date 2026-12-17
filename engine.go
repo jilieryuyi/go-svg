@@ -5707,8 +5707,15 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		if clip==nil||clip.name!="clipPath" { return renderNodeContent(dst,n,parent,m,gradients,patterns,ids,useStack,clipStack,budget) }
 		units:=clip.attrs["clipPathUnits"]
 		clipBase:=m
-		targetTransform,err:=nodeTransform(n)
-		if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
+		parentViewportWidth, parentViewportHeight := budget.viewportWidth, budget.viewportHeight
+		if parentViewportWidth <= 0 || parentViewportHeight <= 0 {
+			parentViewportWidth, parentViewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
+		}
+		targetStyle := styleFor(n, parent)
+		targetTransform, err := nodeTransformWithContext(n, ids, useStack,
+			parentViewportWidth, parentViewportHeight, targetStyle.fontSize, rootComputedFontSize(n),
+			budget, parent, floatBounds{}, false)
+		if err != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, err) }
 		clipBase,err=multiplyFiniteMatrices(m,targetTransform)
 		if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
 		if units=="objectBoundingBox" {
@@ -5761,13 +5768,16 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		if err:=renderNode(layer,&clone,parent,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}
 		mask,releaseMask,allocErr:=budget.allocate(dst.Bounds());if allocErr!=nil{return allocErr};defer releaseMask()
 		clipMatrix := clipBase
-		clipTransform, transformErr := nodeTransform(clip)
+		clipStyle := svgStyle{fill:color.White,visibility:"visible",strokeWidth:1,opacity:1,fillOpacity:1,strokeOpacity:1,lineCap:"butt",lineJoin:"miter",miterLimit:4}
+		clipStyle = styleFor(clip, clipStyle)
+		clipTransform, transformErr := nodeTransformWithContext(clip, ids, useStack,
+			parentViewportWidth, parentViewportHeight, clipStyle.fontSize, rootComputedFontSize(clip),
+			budget, clipStyle, floatBounds{}, false)
 		if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 		clipMatrix, transformErr = multiplyFiniteMatrices(clipMatrix, clipTransform)
 		if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
-		clipStyle:=svgStyle{fill:color.White,visibility:"visible",strokeWidth:1,opacity:1,fillOpacity:1,strokeOpacity:1,lineCap:"butt",lineJoin:"miter",miterLimit:4}		// clipPath presentation properties (notably clip-rule) inherit into
+		// clipPath presentation properties (notably clip-rule) inherit into
 		// its geometry children, just like properties on an ordinary group.
-		clipStyle=styleFor(clip,clipStyle)
 		// Carry clipping context through descendants so each geometry node's
 		// own clip-rule declaration is honored without affecting normal paints.
 		clipStyle.clipGeometry=true
@@ -5786,7 +5796,10 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		bounds, err := nodeGeometryBoundsWithViewport(n, ids, make(map[string]bool),
 			parentViewportWidth, parentViewportHeight, targetStyle.fontSize, rootComputedFontSize(n), budget)
 		if err != nil { return err }; if !bounds.valid || bounds.maxX<=bounds.minX || bounds.maxY<=bounds.minY{return nil}
-		targetTransform,err:=nodeTransform(n); if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
+		targetTransform, err := nodeTransformWithContext(n, ids, useStack,
+			parentViewportWidth, parentViewportHeight, targetStyle.fontSize, rootComputedFontSize(n),
+			budget, parent, floatBounds{}, false)
+		if err != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, err) }
 		bbox:=matrix{a:bounds.maxX-bounds.minX,d:bounds.maxY-bounds.minY,e:bounds.minX,f:bounds.minY}
 		maskUnits:=maskNode.attrs["maskUnits"]; regionMatrix:=m; x,y,w,h:=-0.1,-0.1,1.2,1.2
 		if maskUnits=="" || maskUnits=="objectBoundingBox" {
