@@ -11833,3 +11833,39 @@ func TestContextualPatternRejectsSharedDepthAndPreservesScopes(t *testing.T) {
 		t.Fatalf("pattern failure generation = %d, want %d", budget.patternContextFailureGeneration, beforeGeneration+1)
 	}
 }
+
+
+// L995: build an alternating reference graph that traverses the real renderer
+// entry points in order: use -> clipPath -> mask -> filter -> contextual
+// Pattern -> use. Each generated layer points at the next layer.
+func buildAlternatingSVGReferenceChain(depth int) []byte {
+	var source strings.Builder
+	source.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 8 8"><defs>`)
+	for i := 0; i < depth; i++ {
+		fmt.Fprintf(&source, `<g id="u%d"><rect width="4" height="4" fill="url(#p%d)" clip-path="url(#c%d)" mask="url(#m%d)" filter="url(#f%d)"/></g>`, i, i, i, i, i)
+		fmt.Fprintf(&source, `<clipPath id="c%d"><rect width="4" height="4"/></clipPath>`, i)
+		fmt.Fprintf(&source, `<mask id="m%d" maskUnits="userSpaceOnUse" x="0" y="0" width="8" height="8"><rect width="8" height="8" fill="white"/></mask>`, i)
+		fmt.Fprintf(&source, `<filter id="f%d"><feGaussianBlur stdDeviation="0"/></filter>`, i)
+		fmt.Fprintf(&source, `<pattern id="p%d" patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox" width="4" height="4"><use href="#u%d"/></pattern>`, i, i+1)
+	}
+	fmt.Fprintf(&source, `<g id="u%d"><rect width="4" height="4" fill="red"/></g>`, depth)
+	source.WriteString(`</defs><use href="#u0"/></svg>`)
+	return []byte(source.String())
+}
+
+func TestAlternatingSVGReferenceChainUsesSharedDepthLimit(t *testing.T) {
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+
+	// One complete cross-kind layer is a positive control: all five reference
+	// mechanisms must be traversable when comfortably below the global limit.
+	if _, err := Render(buildAlternatingSVGReferenceChain(1), opts); err != nil {
+		t.Fatalf("Render() for one alternating reference layer returned error: %v", err)
+	}
+
+	// Every layer consumes several shared reference scopes. This chain is
+	// deliberately longer than the configured limit and must fail closed.
+	if _, err := Render(buildAlternatingSVGReferenceChain(maxSVGReferenceDepth), opts); !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("Render() for over-depth alternating reference chain error = %v, want ErrDocumentTooComplex", err)
+	}
+}
