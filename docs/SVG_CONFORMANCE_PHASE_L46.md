@@ -125,3 +125,14 @@ Status: **Authored — unverified**. Expected transformed pixel positions are de
 ### L1247 next slice
 
 Cover nested-use objectBoundingBox clips on compound referenced geometry (multiple painted descendants with distinct local bounds), ensuring the instance bounding box is computed from the complete referenced subtree and the normalized clip is shared consistently across its descendants. Add a second instance with a different transform and retain an independent later sibling.
+
+
+## L1247 implementation record (2026-12-18)
+
+Added `TestNestedUseObjectBoundingBoxClipUsesCompoundSubtreeBounds` to `clip_test.go`. A nested `<use>` references a compound group with two painted descendants whose local bounds jointly define the instance bounding box. The same half-width objectBoundingBox ClipPath is applied to two instances with different transforms. Assertions verify that the first descendant is visible, the second descendant is clipped at the shared subtree boundary, and the transformed second instance follows its own bounds. A later independent clipped sibling checks state isolation.
+
+Status: **Authored — unverified**. Pixel expectations are fixture-derived and have not been checked by local Go execution or an independent SVG renderer.
+
+### L1248 next slice
+
+Exercise compound subtree bounds when descendants have disjoint geometry and one descendant is unpainted or has display disabled. Verify that non-rendering descendants do not expand the painted object bounding box, and that the ClipPath boundary remains consistent across instances.
