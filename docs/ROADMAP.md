@@ -13554,3 +13554,13 @@ Next: L1232 overflow inheritance/reset combined with nested percentage viewports
 - Checks deterministic rendering, fail-closed cycle behavior, resource cleanup, and caller viewport restoration.
 - Status: **Authored — unverified**; pixel sample locations and transformed bounds need focused test execution.
 - Next L1237: target-level transforms and transform ordering, plus consumer paint-order invariance.
+
+
+## 2026-12-18 — target transform and cycle paint-order isolation (L1237)
+
+- Added `TestTargetTransformsWithCyclicClipArePaintOrderIndependent` to `clip_test.go`.
+- Two target elements use different transforms and share a transformed mutual ClipPath cycle beneath nested percentage viewports.
+- Renders both consumer paint orders and compares the entire output pixel-by-pixel.
+- Checks an independent valid transformed ClipPath consumer, a later percentage sibling, resource cleanup, and viewport restoration.
+- Status: **Authored — unverified**; focused test execution is needed to validate transform support and sample pixels.
+- Next L1238: transform-order variants and equivalent/non-equivalent geometry comparisons.
