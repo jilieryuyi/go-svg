@@ -12430,3 +12430,5 @@ Status remains **Authored — unverified**. The environment cannot resolve githu
 Strengthened the consolidated reference-scope recovery test with a pre-existing caller-owned use key and nonzero render-wide active scope baseline. It now verifies that nested use/clipPath/mask/filter scopes unwind without clearing caller state, and that a same-budget retry sees the correct baseline-plus-new-scope depth.
 
 Status remains **Authored — unverified** pending local Go execution. This is still part of L996; do not open L997 acceptance or claim a coverage percentage until the cross-kind tests and integration fixture execute successfully.
+
+L996 boundary-matrix addition: the consolidated viewport test group now checks nested failure at each of four reference depths, including preservation of caller-owned state and same-budget retry. Keep L996 **Authored — unverified** until local Go checks execute; do not advance coverage claims or open L997 acceptance prematurely.
