@@ -6340,9 +6340,12 @@ func svgCSSMathLength(raw string, reference, fontSize, rootFontSize float64) (fl
 	p := svgCSSMathParser{raw:raw, reference:reference, fontSize:fontSize, rootFontSize:rootFontSize}
 	v, ok := p.expression()
 	p.spaces()
-	if !ok || p.pos != len(p.raw) || (!v.length && v.value != 0) || !finiteMatrixValue(v.value) || v.value < 0 {
+	if !ok || p.pos != len(p.raw) || (!v.length && v.value != 0) || !finiteMatrixValue(v.value) {
 		return 0, false
 	}
+	// CSS Values range-checks math functions at computed/used-value time:
+	// a negative result for a non-negative sizing property clamps to zero.
+	if v.value < 0 { return 0, true }
 	return v.value, true
 }
 
