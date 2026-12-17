@@ -314,3 +314,22 @@ Next L927:
 2. Audit declaration splitting for mismatched delimiter and raw-newline recovery, retaining later declarations only where CSS tokenization permits it.
 3. Define a document-level CSS/style-text byte budget before introducing any per-selector or per-rule length caps.
 4. Continue the SVG 1.1 clause crosswalk; keep modern CSS parser extensions separate from the static SVG 1.1 baseline.
+
+
+## L927 — CSS at-rule and namespace prelude delimiter validation (2026-12-17)
+
+Audited the generic at-rule skipper and the leading `@namespace` prelude scanner. Both previously tracked opening parentheses/brackets with independent counters (and the namespace scanner only tracked parentheses), so crossed delimiter pairs such as `([)]` could be mistaken for balanced input. The namespace scanner could also treat a semicolon inside square brackets as the end of a declaration.
+
+Both scanners now use a typed delimiter stack and enforce `maxCSSNestingDepth`. A mismatched closing delimiter marks the current prelude invalid and resets the delimiter state so a subsequent top-level semicolon or rule block can provide a recovery boundary. Invalid at-rule preludes are not accepted; malformed namespace declarations are skipped while later valid namespace declarations remain eligible for parsing.
+
+Added `TestCSSAtRuleAndNamespacePreludeDelimiterValidation` to `paint_test.go`, covering crossed delimiters, at-rule recovery without losing a following qualified rule, and a valid namespace declaration after a malformed one.
+
+No stylesheet byte budget was added: the repository still needs a consistent document-input boundary budget before any per-rule or per-selector byte cap can be justified.
+
+Evidence state: **Authored — unverified**. Go tests, gofmt, compile, vet, fuzzing, and independent browser/reference-renderer checks have not been run in this workflow.
+
+Next L928:
+1. Audit namespace URI token parsing, including escaped URL/string terminators and comment boundaries.
+2. Review declaration splitter recovery when delimiter mismatches occur inside nested function/bracket combinations; prove later declaration preservation with rendered-output tests.
+3. Continue CSS selector conformance checks against the SVG styling integration, keeping Selectors Level 4 extensions labeled separately from the SVG 1.1 baseline.
+4. Continue the SVG 1.1 clause crosswalk and record unsupported clauses explicitly rather than inferring coverage from parser presence.
