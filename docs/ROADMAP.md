@@ -11157,3 +11157,28 @@ No Go execution environment was available. Tests, gofmt, compilation, vet, and W
 5. Record CSS numeric token behaviors still unsupported by the narrow scanner and decide whether to introduce a reusable CSS tokenizer rather than incrementally extending ad hoc scanning.
 6. Continue the SVG 2/CSS Values protocol inventory with explicit unsupported-feature notes.
 7. Run gofmt, focused tests, go test ./..., go vet ./..., and WPT/browser comparisons when an executable Go environment is available.
+
+
+## L827 implementation update (2026-12-17)
+
+Added an end-to-end SVG geometry constraint integration matrix that parses real SVG markup and resolves min-width through stylesheet declarations and custom-property substitution. Cases cover stylesheet-defined custom properties, inheritance from an ancestor's inline declaration, inline custom-property override, important stylesheet versus normal inline, important inline versus important stylesheet in the unlayered author layer, nested fallback chains, and cyclic stylesheet custom properties with a fallback.
+
+Each case asserts both the resolved min-width used value and the resulting rectangle geometry bounds. This verifies that stylesheet selection and custom-property resolution reach actual SVG geometry rather than only isolated cascade or variable helpers.
+
+The current CSS cascade model already gathers style rules from the complete SVG tree, so style elements appearing after the target are included. The existing cascade engine handles specificity, source order, importance, layers, and inline declarations. The new matrix targets the previously under-tested interaction between that cascade and geometry constraint evaluation.
+
+L827 remains partially complete. Further work is needed for inherited stylesheet custom properties across deeper element trees, invalid-at-computed-value fallback behavior, width/height reference auditing for nested SVG, foreignObject, and image, and broader rendered SVG integration coverage.
+
+Normative reference: CSS Cascading and Inheritance Level 5 §§4, 6, and 7 describe declared/cascaded values, importance and element-attached styles, and inheritance: https://drafts.csswg.org/css-cascade-5/ .
+
+No Go execution environment was available. Tests, gofmt, compilation, vet, and WPT remain unexecuted.
+
+## Next implementation plan — L828
+
+1. Audit CSS custom-property inheritance and invalid-at-computed-value handling, especially when a winning custom property expands to an invalid geometry length; verify fallback selection occurs at the var() reference boundary.
+2. Add stylesheet inheritance tests across multiple SVG ancestors, including child override and explicit inherit/initial/unset custom-property behavior.
+3. Verify width/height min/max percentage bases for nested SVG viewport, foreignObject, image, and ordinary geometry elements, keeping x/y coordinate percentage references distinct.
+4. Add rendered output assertions for stylesheet-selected min/max and CSS math constraints on rect, image, and foreignObject.
+5. Inspect and test cascade interactions with important declarations, unlayered/named layers, and inline style for custom properties used by geometry.
+6. Continue SVG 2 geometry/CSS Values coverage inventory; record unsupported semantics explicitly.
+7. Run gofmt, focused tests, go test ./..., go vet ./..., and browser/WPT comparisons when an executable Go environment is available.
