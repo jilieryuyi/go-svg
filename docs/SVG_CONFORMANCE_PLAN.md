@@ -7424,3 +7424,14 @@ Added focused tests for SVG root intrinsic ratio precedence: two absolute dimens
 Status: tests and coverage record committed; Go execution and independent browser comparison pending.
 
 Next L802: validate end-to-end embedded-SVG decode and image layout for all intrinsic-dimension combinations, missing-ratio target-rectangle fallback, and min/max constraints.
+
+
+## L802 — Embedded SVG intrinsic dimensions and default object sizing
+
+L802 found that the embedded SVG working raster dimensions were incorrectly exposed as CSS intrinsic dimensions. The implementation now stores intrinsic CSS dimensions separately from raster pixel bounds. Absolute root dimensions are preserved; one absolute dimension can combine with an intrinsic ratio; ratio-only resources use a contain fit against the 300×150 default object size; resources with no natural dimensions use 300×150. Image auto sizing now consumes this metadata rather than the 1024px working raster allocation.
+
+Added grouped intrinsic-dimension and end-to-end Render regressions in the existing image_element_test.go, and corrected the earlier L800 expectation: viewBox user units do not become CSS intrinsic pixel dimensions.
+
+Status: implementation and regressions committed; Go execution and independent browser comparison pending.
+
+Next L803: audit one-dimension-only intrinsic sizing, absolute units, CSS root sizing interactions, and min/max constraints end-to-end.
