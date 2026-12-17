@@ -2677,9 +2677,14 @@ func TestNestedClipSubtreePercentageViewportGeometryAndReuse(t *testing.T) {
 			clip-path="url(#percentage-viewport)"/>
 		<rect x="15" y="1" width="1" height="1" fill="green"/>
 	</svg>`)
-	img, err := Render(src, Options{Width: 16, Height: 12})
+	root, err := parseSVG(strings.NewReader(string(src)))
 	if err != nil {
-		t.Fatalf("Render(percentage nested clip viewport): %v", err)
+		t.Fatalf("parse percentage nested clip viewport: %v", err)
+	}
+	img := image.NewRGBA(image.Rect(0, 0, 16, 12))
+	budget := &temporarySurfaceBudget{}
+	if _, _, err := renderTreeWithBudget(root, img, budget); err != nil {
+		t.Fatalf("render percentage nested clip viewport: %v", err)
 	}
 
 	assertPaint := func(name string, point image.Point, want string) {
@@ -2710,10 +2715,14 @@ func TestNestedClipSubtreePercentageViewportGeometryAndReuse(t *testing.T) {
 	// [5,13)×[4,10). Each disjoint target must retain its own paint.
 	assertPaint("first target interior", image.Pt(7, 6), "red")
 	assertPaint("first target left exterior", image.Pt(4, 6), "transparent")
+	assertPaint("first target upper exterior", image.Pt(7, 3), "transparent")
 	assertPaint("second target interior", image.Pt(11, 8), "blue")
 	assertPaint("second target right exterior", image.Pt(13, 8), "transparent")
 	assertPaint("second target lower exterior", image.Pt(11, 10), "transparent")
 	assertPaint("unclipped sibling", image.Pt(15, 1), "green")
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels retained after percentage nested clip reuse: %d", budget.usedPixels)
+	}
 }
 
 // L1194: omitted nested SVG dimensions use the containing viewport, whereas
