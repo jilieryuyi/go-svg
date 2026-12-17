@@ -8500,3 +8500,14 @@ The source audit found the scanner's current escape, quote, and nesting state tr
 Status: **Regression-authored — unverified**. No Go tests, gofmt, compilation, vet, fuzzing, or independent renderer comparison has been run.
 
 Next L936: audit CSS declaration parsing around custom properties, escaped property names, and the `!important` priority flag. Focus on escaped identifiers, case-insensitive priority matching, and ensuring priority-like text inside strings/functions is not stripped. Keep the regression suite consolidated in `engine_viewport_test.go`.
+
+
+## L936 — CSS property escapes and priority flags (2026-12-17)
+
+Added `TestCSSPropertyEscapesAndImportantPriority` to `engine_viewport_test.go`. Property-name cases cover ASCII case folding, preservation of custom-property case, hexadecimal CSS escapes in ordinary and custom identifiers, invalid leading digits, and trailing escapes. Priority cases cover case-insensitive `!important`, hexadecimal escapes in the priority identifier, optional whitespace, and rejection of priority-like text inside strings, functions, non-trailing values, or an escaped exclamation mark.
+
+The implementation audit traced declaration parsing through stylesheet rules, inline styles, presentation hints, and the shared property decoder. `decodeCSSPropertyName` preserves the case of custom properties while normalizing ordinary property names; `stripCSSImportantDeclaration` decodes the trailing priority identifier and checks that the preceding value ends at a top-level token boundary. No source change was made because the inspected behavior matches the added cases.
+
+Status: **Regression-authored — unverified**. No Go tests, gofmt, compilation, vet, fuzzing, or independent renderer comparison has been run.
+
+Next L937: audit custom-property declaration storage and substitution boundaries, including case-sensitive names, nested fallback functions, missing/cyclic references, and ensuring invalid substitutions do not leak partially expanded values into other declarations. Keep tests consolidated in `engine_viewport_test.go`.
