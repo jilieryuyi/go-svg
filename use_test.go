@@ -4930,3 +4930,41 @@ func TestUseReferencedSVGPercentageDimensionsMatchGeometryBounds(t *testing.T) {
 		t.Fatal("percentage use dimensions differ from equivalent explicit parent-viewport dimensions")
 	}
 }
+
+// L780: font-relative use viewport overrides use the computed font metrics.
+func TestUseReferencedSVGFontRelativeDimensionsMatchGeometryBounds(t *testing.T) {
+	for _, tc := range []struct {
+		name, width, height string
+		fontSize, rootFontSize float64
+		wantWidth, wantHeight float64
+	}{
+		{name: "em-and-rem", width: "2em", height: "3rem", fontSize: 20, rootFontSize: 10, wantWidth: 40, wantHeight: 30},
+		{name: "rem-and-em", width: "4rem", height: "1.5em", fontSize: 20, rootFontSize: 10, wantWidth: 40, wantHeight: 30},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60">
+				<defs><svg id="font-target" viewBox="0 0 100 60" overflow="hidden">
+					<rect width="100" height="60" fill="red"/>
+				</svg></defs>
+				<use href="#font-target" x="10" y="10" width="` + tc.width + `" height="` + tc.height + `"/>
+			</svg>`
+			root, err := parseSVG(strings.NewReader(src))
+			if err != nil {
+				t.Fatalf("parseSVG(): %v", err)
+			}
+			target := root.children[1].children[0]
+			use := root.children[2]
+			bounds, err := nodeGeometryBoundsForUseInstance(use,
+				map[string]*svgNode{"font-target": target}, make(map[string]bool),
+				100, 60, tc.fontSize, tc.rootFontSize)
+			if err != nil {
+				t.Fatalf("nodeGeometryBoundsForUseInstance(): %v", err)
+			}
+			if !bounds.valid || bounds.minX != 10 || bounds.minY != 10 ||
+				bounds.maxX != 10+tc.wantWidth || bounds.maxY != 10+tc.wantHeight {
+				t.Fatalf("font-relative use bounds = %#v, want [10,10]-[%g,%g]",
+					bounds, 10+tc.wantWidth, 10+tc.wantHeight)
+			}
+		})
+	}
+}
