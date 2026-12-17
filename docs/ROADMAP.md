@@ -12128,3 +12128,6 @@ L964 plan: replace binary pixel-center clip edges with deterministic 4×4 subpix
 
 
 L964 implementation update: convex foreignObject clip masks now use deterministic 4×4 subpixel supersampling with rounded 8-bit coverage, retaining bounds clamping, empty-region short-circuiting, and temporary-pixel accounting. Grouped regressions remain in engine_viewport_test.go. This is still standalone raster groundwork and does not enable positive-size foreignObject rendering. Next: integrate inherited clip masks at a bounded compositor boundary.
+
+
+L965 implementation update: added a bounded compositor boundary for an intermediate RGBA layer. It applies an antialiased device-space convex clip mask, clears pixels outside the mask (including outside its bounds), validates group opacity, composites the clipped layer, and releases the temporary mask budget on return. The caller retains ownership of the intermediate surface. Grouped tests remain in engine_viewport_test.go. This helper is not yet wired into foreignObject painting; positive-size rendering remains gated. Next: connect inherited layout clip polygons and add nested-clip compositor tests.

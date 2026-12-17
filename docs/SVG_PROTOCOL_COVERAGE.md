@@ -6688,3 +6688,8 @@ Improve L963's binary pixel-center mask with deterministic 4×4 subpixel coverag
 ### L964 — antialiased foreignObject clip-mask coverage (authored, unverified)
 
 Upgraded convex polygon mask rasterization from binary pixel-center inclusion to deterministic 4×4 supersampling and rounded 8-bit alpha coverage. Full interior and empty exterior samples remain exact; slanted edges receive fractional coverage. Either polygon winding produces identical coverage. Destination-bound clipping, empty-region short-circuiting, and temporary-pixel accounting are preserved. Grouped tests cover edge coverage, winding invariance, transformed bounds, and resource release. This is still an unintegrated raster primitive; positive-size foreignObject rendering remains unsupported.
+
+
+### L965 — bounded foreignObject clip compositor boundary (authored, unverified)
+
+Added a compositor helper that applies the L964 antialiased device-space polygon mask to an owned intermediate RGBA surface, clears all pixels outside mask bounds, and composites with validated group opacity. Temporary mask allocation is released on return; intermediate-surface allocation remains caller-owned. Grouped tests cover outside-mask clearing, clip plus opacity, mask budget release, and invalid opacity. The helper is not yet connected to foreignObject rendering; positive-size rendering remains unsupported.

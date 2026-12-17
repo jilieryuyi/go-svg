@@ -8660,3 +8660,14 @@ Grouped tests in engine_viewport_test.go cover fractional edge coverage, full/em
 Evidence: **Authored — unverified**. Go tests, gofmt, compilation, vet, fuzzing, and browser comparison have not run. The mask is still a standalone raster primitive; it is not yet connected to foreignObject painting or nested SVG surface composition, and positive-size foreignObject rendering remains disabled.
 
 Next L965: define a compositor boundary that applies inherited clip masks to a bounded intermediate surface, then trace clip polygons through nested foreignObject layout boxes without enabling incomplete XHTML rendering.
+
+
+## L965 progress — bounded clip compositor boundary (2026-12-17)
+
+Added a narrowly scoped compositor helper for an already-rendered intermediate RGBA surface. It rasterizes the supplied device-space convex polygon against destination bounds using the L964 antialiased mask, clears intermediate pixels outside the mask (including pixels beyond the mask's own bounds), then composites the clipped layer using validated group opacity. The temporary mask is released on every return path. Invalid opacity and nil surfaces fail explicitly; opacity zero is a no-op. The helper documents that the intermediate surface is consumed/mutated and that its caller owns the surface allocation/release lifecycle.
+
+Grouped regressions in engine_viewport_test.go cover clearing pixels outside mask bounds, clipping plus group opacity, release of mask budget after composition, and rejection of invalid opacity values. This is a reusable compositor boundary, not yet called by the foreignObject rendering path; XHTML painting, nested SVG composition, and inherited polygon propagation remain incomplete.
+
+Evidence: **Authored — unverified**. No Go tests, gofmt, compilation, vet, fuzzing, or browser comparison have run. Positive-size foreignObject rendering remains disabled.
+
+Next L966: connect inherited clip geometry from foreignObject layout boxes to this compositor boundary, define a bounded intermediate-surface allocation owner, and test nested clip intersections. Do not enable positive-size rendering until XHTML paint and nested SVG composition are complete.
