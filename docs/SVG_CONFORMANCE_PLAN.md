@@ -8511,3 +8511,12 @@ The implementation audit traced declaration parsing through stylesheet rules, in
 Status: **Regression-authored — unverified**. No Go tests, gofmt, compilation, vet, fuzzing, or independent renderer comparison has been run.
 
 Next L937: audit custom-property declaration storage and substitution boundaries, including case-sensitive names, nested fallback functions, missing/cyclic references, and ensuring invalid substitutions do not leak partially expanded values into other declarations. Keep tests consolidated in `engine_viewport_test.go`.
+
+
+## Planned workstream — L953: foreignObject foreign-content integration
+
+Positive-sized `foreignObject` is currently an explicit unsupported gap. The renderer has SVG geometry/bounds support but no HTML fragment layout/raster backend. Do not add SVG-only fake children or claim viewport clipping while foreign content is not painted.
+
+The next stage must establish a bounded XHTML fragment tree, a documented CSS/layout subset, transformed viewport clipping/compositing, legacy `clip:auto` and `clip:rect()` integration, and strict node/depth/text/style/image/surface budgets. The minimum test matrix must include block and inline content, nested SVG content, x/y/width/height geometry, CSS dimensions, transforms, clipping, opacity, malformed markup, and resource-limit rejection. Keep regressions in existing viewport/render test files. Full browser-equivalent HTML/CSS remains out of scope unless separately planned.
+
+Exit gate: deterministic positive-size XHTML content renders within the foreignObject viewport; zero-size viewports remain empty; malformed and oversized inputs fail safely; local Go tests/vet and independent browser comparisons are recorded. Until these gates pass, positive-sized foreignObject remains unsupported.
