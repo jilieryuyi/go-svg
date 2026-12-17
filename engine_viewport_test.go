@@ -7527,3 +7527,45 @@ func TestNestedSVGViewportCSSViewBoxTransformClipPrecedesAncestorFilter(t *testi
 		t.Fatal("CSS transform-box/view-box clip was not applied to nested SVG content before ancestor filter input")
 	}
 }
+
+
+// L849: non-commuting CSS transform functions on a nested SVG must transform
+// its viewport clip in the same order and coordinate context as its content.
+func TestNestedSVGViewportCSSNonCommutingTransformListClipPrecedesAncestorFilter(t *testing.T) {
+	const document = `<svg xmlns="http://www.w3.org/2000/svg" width="110" height="80">
+		<defs>
+			<filter id="ancestor-filter" filterUnits="userSpaceOnUse"
+				x="0" y="0" width="110" height="80">
+				<feGaussianBlur stdDeviation="1.1"/>
+			</filter>
+		</defs>
+		<style>
+			.nested {
+				transform-box: view-box;
+				transform-origin: 50% 50%;
+				transform: translate(2px, 1px) rotate(17deg) skewX(8deg);
+			}
+		</style>
+		<g transform="rotate(5 45 30) translate(3 2)" filter="url(#ancestor-filter)">
+			<svg class="nested" x="20" y="10" width="34" height="22"
+				viewBox="-10 5 30 20" preserveAspectRatio="none"
+				overflow="hidden">
+				<rect x="%s" y="10" width="%s" height="10" fill="blue"/>
+			</svg>
+		</g>
+	</svg>`
+	render := func(x, width string) *image.RGBA {
+		t.Helper()
+		markup := fmt.Sprintf(document, x, width)
+		img, err := Render([]byte(markup), Options{Width: 110, Height: 80})
+		if err != nil {
+			t.Fatalf("Render(non-commuting CSS nested viewport transforms): %v", err)
+		}
+		return img
+	}
+	overflowing := render("-20", "50")
+	preClipped := render("-10", "30")
+	if !bytes.Equal(overflowing.Pix, preClipped.Pix) {
+		t.Fatal("non-commuting CSS transform list changed ancestor-filter output when only out-of-viewport child paint was added")
+	}
+}
