@@ -2586,7 +2586,13 @@ func matchCSSCompound(n *svgNode,s string)bool{
 			name,arg,next,valid:=parseCSSPseudoAt(s,i);if !valid{return false}
 			switch name {
 			case "not","is","where":
-				matched:=false;for _,candidate:=range splitCSSSelectorList(arg){if matchCSSSelector(n,candidate){matched=true;break}}
+				matched:=false
+				for _,candidate:=range splitCSSSelectorList(arg){
+					if name=="not" {
+						if _,_,_,valid:=cssSpecificity(candidate);!valid{return false}
+					}
+					if matchCSSSelector(n,candidate){matched=true}
+				}
 				if name=="not"&&matched||name!="not"&&!matched{return false}
 			default: if !cssPseudo(n,name,arg){return false}
 			};i=next
