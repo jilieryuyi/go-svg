@@ -13256,3 +13256,12 @@ Next L1109: extend non-origin/fractional viewport coverage to transformed nested
 - Status: **Authored — unverified**; no local Go execution or independent renderer comparison is claimed.
 - Next L1196: cover negative nested viewport dimensions and invalid/non-finite percentage values; confirm fail-closed rendering and restoration of clip references, viewport context, and temporary allocations.
 
+
+## 2026-12-18 — invalid and negative nested viewport dimensions (L1196)
+
+- Added `TestNestedClipSubtreeInvalidAndNegativeViewportDimensions` to the existing `clip_test.go`.
+- Covers negative numeric dimensions, negative `calc()`, invalid length tokens, and non-finite `NaN`/`Infinity` tokens for nested SVG viewport width/height.
+- Each case verifies the computed auto/fallback viewport remains paintable through the referenced ClipPath, following sibling isolation, and temporary-surface release.
+- Status: **Authored — unverified**; no local Go execution or independent renderer comparison is claimed.
+- Next L1197: exercise viewport/clip state restoration across nested reference reuse and allocation failure at intermediate surfaces; assert a retry succeeds after temporary budget pressure is released.
+
