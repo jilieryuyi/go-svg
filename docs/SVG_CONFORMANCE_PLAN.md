@@ -7983,3 +7983,17 @@ Next L892:
 3. Preserve the shared objectBoundingBox child clip and explicit transform-order references.
 4. Compare full rasters and probe clip boundaries in each instance.
 5. Keep tests consolidated in `use_test.go`; change production code only after a reproducible, independently confirmed mismatch.
+
+
+## L892 — Non-zero rotation centers with instance-local host clips
+
+Added `TestUseNonZeroRotationCentersKeepHostClipsInstanceLocal` to `use_test.go`. Two sibling `<use>` instances share a scaled target with an objectBoundingBox child clip, while each host uses a different non-zero-center rotation and a distinct userSpaceOnUse clip. Full-raster comparison against explicit expanded references is included, and both instance regions must paint.
+
+Status: **Authored — unverified**. No local Go execution or browser/WPT comparison is claimed. Validate userSpaceOnUse clip mapping under non-zero-center rotation before treating this as conformance evidence.
+
+Next L893:
+1. Combine non-zero-center rotations with differing transform-list orders across sibling instances.
+2. Keep host-specific userSpaceOnUse clips and the shared objectBoundingBox child clip.
+3. Construct explicit references preserving each matrix order and rotation center.
+4. Compare complete rasters and add boundary-focused probes for both transformed clip regions.
+5. Keep tests consolidated in `use_test.go`; production changes require reproducible independent evidence.
