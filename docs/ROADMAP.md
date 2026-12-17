@@ -12915,3 +12915,12 @@ Next L1091: add the complementary `preserveAspectRatio="none"` + visible-overflo
 - Status: authored — unverified; no local Go test or independent renderer comparison is claimed.
 
 Next L1092: combine meet alignment with translated/non-uniform image transforms and verify viewport/letterbox bounds. Keep cases in the existing image test file.
+
+
+## L1092 — transformed image meet/letterbox geometry (2026-12-18)
+
+- Added a grouped render regression combining `xMidYMid meet`, translation, and non-uniform scaling on an image element.
+- Uses a two-color raster to assert transformed source placement and transparent letterbox/outside pixels.
+- Status: authored — unverified; transform composition and pixel expectations still need Go execution.
+
+Next L1093: cover rotated image viewport inverse mapping and transformed corner bounds in the same `image_element_test.go` file.
