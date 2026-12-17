@@ -6708,8 +6708,10 @@ func TestSVGGeometryCSSPropertyCompleteHostMatrix(t *testing.T) {
 		{"cx", "rect", false, false}, {"r", "ellipse", false, false},
 		{"rx", "circle", false, false}, {"ry", "line", false, false},
 		{"x", "g", false, false}, {"y", "use", false, false}, {"x", "symbol", false, false},
+		{"y", "symbol", false, false},
 		{"width", "svg", false, false}, {"height", "svg", false, false},
-		{"width", "use", false, false}, {"height", "symbol", false, false},
+		{"width", "use", false, false}, {"height", "use", false, false},
+		{"width", "symbol", false, false}, {"height", "symbol", false, false},
 		{"width", "g", false, false},
 	}
 	for _, tc := range tests {
@@ -13046,14 +13048,9 @@ func TestUseInstanceViewportGeometryPropertiesFromCSSCascade(t *testing.T) {
 // L1017: keep the SVG 2 geometry-property host matrix explicit for <use>.
 func TestSVGGeometryCSSPropertyApplicabilityForUse(t *testing.T) {
 	use := &svgNode{name: "use", namespaceURI: svgNamespaceURI}
-	for _, property := range []string{"x", "y", "width", "height"} {
-		if !svgGeometryCSSPropertyApplies(use, property) {
-			t.Errorf("SVG geometry property %q should apply to <use>", property)
-		}
-	}
-	for _, property := range []string{"cx", "cy", "r", "rx", "ry"} {
+	for _, property := range []string{"x", "y", "width", "height", "cx", "cy", "r", "rx", "ry"} {
 		if svgGeometryCSSPropertyApplies(use, property) {
-			t.Errorf("SVG geometry property %q must not apply to <use>", property)
+			t.Errorf("SVG geometry CSS property %q must not apply to <use>", property)
 		}
 	}
 	foreignUse := &svgNode{name: "use", namespaceURI: "urn:example:extension"}
