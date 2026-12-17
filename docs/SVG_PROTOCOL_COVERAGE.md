@@ -7038,3 +7038,17 @@ Next L1008:
 1. Exercise !important precedence between stylesheet and inline declarations.
 2. Exercise cascade-layer ordering for normal and important min/max declarations.
 3. Add mixed min/max axis cases, ensuring width and height resolve against their respective containing viewport axes.
+
+
+### L1008 — important cascade and axis-specific percentages (2026-12-18)
+
+Added TestUseInstanceViewportImportantMinMaxCascade to the existing viewport test file. It covers stylesheet !important over inline normal declarations, inline !important over stylesheet !important declarations in the unlayered author cascade, and percentage min-width/min-height resolution against the containing viewport's independent horizontal and vertical dimensions.
+
+Cascade-layer ordering is deliberately not asserted in this increment: the current test evidence does not establish complete @layer parsing and ordering behavior for this CSS subset. It remains a follow-up rather than encoding speculative expectations.
+
+Status: **Authored — unverified**. No local Go test, vet, race, or browser differential run is claimed.
+
+Next L1009:
+1. Inspect and test the implemented @layer parser/order semantics before adding layer precedence expectations.
+2. Add max-width/max-height percentage tests alongside min constraints, including max-below-min normalization.
+3. Cover stylesheet source order and selector specificity for use-instantiated viewport roots.
