@@ -541,12 +541,25 @@ func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget
 	// paint beyond the positioning rectangle while remaining inside the
 	// transformed image-rendering rectangle.
 	clipToPositioningRect := svgImageOverflowClips(n)
+	clipValue, clipSpecified := styleProperty(n, "clip")
+	if !clipSpecified {
+		clipValue = "auto"
+	}
+	if resolved, resolveErr := resolveCSSVariables(n, clipValue); resolveErr == nil {
+		clipValue = resolved
+	} else {
+		// Invalid-at-computed-value clip declarations use the initial value.
+		clipValue = "auto"
+	}
+	imageClip, hasImageClip := svgImageSVG11ClipBounds(clipValue, x, y, w, h, fontSize)
 	for py:=y0; py<y1; py++ { for px:=x0; px<x1; px++ {
 		lx, ly, finite := inv.point(m, float64(px)+0.5, float64(py)+0.5)
 		if !finite {
 			continue
 		}
-		if (clipToPositioningRect && (lx<x || ly<y || lx>=x+w || ly>=y+h)) || lx<renderX || ly<renderY || lx>=renderX+renderWidth || ly>=renderY+renderHeight { continue }
+		if (clipToPositioningRect && (lx<x || ly<y || lx>=x+w || ly>=y+h)) ||
+			(hasImageClip && (!imageClip.valid || lx < imageClip.minX || ly < imageClip.minY || lx >= imageClip.maxX || ly >= imageClip.maxY)) ||
+			lx<renderX || ly<renderY || lx>=renderX+renderWidth || ly>=renderY+renderHeight { continue }
 		u:=(lx-ax)/aw*float64(sw)-0.5
 		v:=(ly-ay)/ah*float64(sh)-0.5
 		u,v=svgImageSampleCoordinates(sourceViewport,u,v)
@@ -629,6 +642,45 @@ func bilinearImageColor(src image.Image, x, y float64) color.Color {
 		out[i] = uint8(v + 0.5)
 	}
 	return color.RGBA{R: out[0], G: out[1], B: out[2], A: out[3]}
+}
+
+// svgImageSVG11ClipBounds resolves the legacy SVG clip property against
+// the image element's local positioning viewport. The rectangle coordinates
+// remain in the containing SVG user coordinate system, before the image
+// element transform is applied by drawSVGImage's inverse mapping.
+func svgImageSVG11ClipBounds(raw string, x, y, width, height, fontSize float64) (floatBounds, bool) {
+	parsed, auto, ok := parseSVG11ClipValue(raw)
+	if !ok || auto {
+		return floatBounds{minX: x, minY: y, maxX: x + width, maxY: y + height, valid: true}, true
+	}
+	if fontSize <= 0 || !finiteMatrixValue(fontSize) {
+		fontSize = 16
+	}
+	resolve := func(value svg11ClipLength, fallback float64) float64 {
+		if value.auto {
+			return fallback
+		}
+		switch value.unit {
+		case "", "px":
+			return value.value
+		case "em":
+			return value.value * fontSize
+		case "ex":
+			return value.value * fontSize * 0.5
+		default:
+			return parseCSSAbsoluteLength(strconv.FormatFloat(value.value, 'g', -1, 64)+value.unit, math.NaN())
+		}
+	}
+	top := y + resolve(parsed.values[0], 0)
+	right := x + resolve(parsed.values[1], width)
+	bottom := y + resolve(parsed.values[2], height)
+	left := x + resolve(parsed.values[3], 0)
+	if !finiteMatrixValue(top) || !finiteMatrixValue(right) ||
+		!finiteMatrixValue(bottom) || !finiteMatrixValue(left) ||
+		right <= left || bottom <= top {
+		return floatBounds{}, true
+	}
+	return floatBounds{minX: left, minY: top, maxX: right, maxY: bottom, valid: true}, true
 }
 
 func svgImageOverflowClips(n *svgNode) bool {
