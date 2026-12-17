@@ -5995,3 +5995,14 @@ Status: **Implemented — unverified**. The cases currently exercise SVG transfo
 References:
 - SVG 2 Coordinate Systems, Transformations and Units: https://www.w3.org/TR/SVG2/coords.html
 - SVG 2 Clipping, Masking and Compositing: https://www.w3.org/TR/SVG2/render.html
+
+
+### L837 — Context-consistent nested SVG viewport clip transforms (2026-12-17)
+
+Fixed the viewport compositing path in `engine.go`: it previously derived the clip transform with the context-free `nodeTransform`, while descendant rendering uses `nodeTransformWithContext`. The clip now resolves the same computed transform using the nested SVG's parent viewport, computed font context, and parsed viewBox bounds. This brings CSS `transform-origin` and `transform-box` resolution into the viewport clip path instead of silently omitting that context.
+
+Status: **Implemented — unverified**. Existing translate/scale/rotate raster cases cover basic SVG transform attributes, but CSS transform-origin/transform-box raster parity still needs dedicated assertions and execution. Rotated quadrilateral edge coverage, non-zero viewBox origin combinations, and overflow keyword semantics remain open. Go tests, gofmt, compilation, vet, and browser/WPT comparisons have not been executed.
+
+References:
+- SVG 2 Coordinate Systems, Transformations and Units: https://www.w3.org/TR/SVG2/coords.html
+- SVG 2 Clipping, Masking and Compositing: https://www.w3.org/TR/SVG2/render.html
