@@ -1116,3 +1116,12 @@ Added `TestUseReferencedSVGFontRelativeDimensionsMatchGeometryBounds` to the exi
 The tests call the geometry-bounds helper with explicit computed font metrics. They do not claim end-to-end CSS font-size cascade coverage or full rendering equivalence for these units.
 
 Status: test authored / unverified. No Go test, vet, or browser comparison is claimed. Next L781: exercise nested `<use>` percentage dimensions as the containing instance viewport changes, comparing computed bounds and raster output where supported.
+
+
+## L781 — Nested Use percentage dimensions follow the containing viewport (2026-12-17)
+
+Added `TestNestedUsePercentageDimensionsFollowContainingViewport` to the existing `use_test.go`. One referenced SVG is instantiated twice: once below a nested SVG whose viewBox is 80 × 40, and once directly below the 200 × 100 root viewport. Both Use instances specify 50% width and height. The regression checks geometry bounds against the respective 40 × 20 and 100 × 50 instance viewports, then compares the complete raster against an equivalent fixture with explicit dimensions.
+
+This isolates the percentage reference basis at two nesting depths and checks that resolving one instance does not contaminate the other. The test is authored but unverified; focused/full Go tests, vet, and independent browser/reference-renderer comparison remain outstanding. No global SVG coverage percentage is claimed.
+
+Next L782: cover nested Use chains where a referenced SVG contains another Use with percentage dimensions, ensuring the inner percentage basis follows the referenced SVG's viewBox viewport and remains isolated from the outer/root viewport. Keep the regression in `use_test.go`.
