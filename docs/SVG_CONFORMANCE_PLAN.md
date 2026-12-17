@@ -7444,3 +7444,14 @@ Added a raster regression for CSS `transform-origin` and `transform-box:view-box
 Status: implementation and regression authored; **unverified**. The L837 production fix and L838 regression are tracked in `docs/SVG_PROTOCOL_COVERAGE.md`. No Go tests, gofmt, compilation, vet, or browser/WPT comparisons have been run.
 
 Next L839: add stylesheet-driven transform declarations and alternate transform-box reference boxes (fill-box/stroke-box), then exercise non-zero viewBox origins with meet/slice and all alignment offsets. Keep tests in the existing viewport test file.
+
+
+## L839 — Stylesheet-driven nested SVG transforms and reference boxes (2026-12-17)
+
+Added a grouped raster regression in the existing `engine_viewport_test.go`:
+- Stylesheet and inline `transform-box:view-box` declarations must render identically.
+- `fill-box` must produce a different result from `view-box` for asymmetric descendant geometry.
+
+Status: test and coverage documentation authored; **unverified**. No production change is claimed in this slice. No Go tests, gofmt, compilation, vet, or browser/WPT comparisons have been run.
+
+Next L840: add `stroke-box` with a visible stroke, non-zero viewBox origins, and preserveAspectRatio meet/slice plus xMin/xMid/xMax and YMin/YMid/YMax alignments. Keep related cases grouped in `engine_viewport_test.go`; only change production code when the new cases expose a demonstrated mismatch.
