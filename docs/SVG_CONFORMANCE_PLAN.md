@@ -7156,3 +7156,6 @@ The next resource-boundary audit targets SVG `use` instance trees. Keep the regr
 5. Audit whether the shadow-tree root's style is resolved from the `use` host without accidentally leaking unrelated DOM-ancestor styles from the referenced definition location. Add a regression only if the current behavior can be distinguished with a normative expected result.
 
 If the existing render path already satisfies these cases, retain a test-only change; otherwise repair the shared computed-style propagation rather than adding a Use-specific cascade implementation. Acceptance requires focused Use tests, `go test ./...`, `go vet ./...`, and independent renderer comparison. Status remains planned until implementation evidence is committed.
+
+
+L737 implementation progress (2026-12-17): added `TestUseShadowTreeInheritsHostFillCascade` in the existing `use_test.go`. The fixture covers host presentation attribute, inline style, author stylesheet, important stylesheet precedence, referenced-child override, and viewport exterior transparency. No production change was made because this increment is intended to establish raster evidence for the current shadow-tree style path first. Status: authored / unverified; focused/full Go execution and independent renderer comparison remain outstanding.
