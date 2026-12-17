@@ -8903,3 +8903,21 @@ Known limits: nested SVG layout is still a narrow fixed-width/fixed-height subse
 6. Keep tests grouped in `engine_viewport_test.go`; do not create a new test file.
 
 Exit criteria: pixel tests cover nested viewport mapping and clip semantics; mixed-content ordering is verified with text on both sides of the nested SVG; failure rollback and resource accounting are verified; local Go tests and browser comparisons have been run. Do not claim full foreignObject or SVG protocol conformance before these checks.
+
+
+## L988 implementation progress — nested viewport mapping regression coverage (2026-12-17)
+
+Added a grouped end-to-end pixel regression for nested SVGs inside foreignObject. The cases cover a non-zero viewBox origin with `preserveAspectRatio` set to `xMidYMid meet`, `xMidYMid slice`, and `none`. Each case also applies non-zero nested SVG `x/y` inside a translated foreignObject, checks a mapped red pixel, and checks a point outside the nested viewport remains transparent. The test explicitly supplies the foreignObject font provider and remains in `engine_viewport_test.go`.
+
+The renderer's existing nested-SVG viewport machinery performs the viewBox mapping and its own viewport clip during ordinary `renderNode` traversal; this increment adds focused integration evidence rather than a second mapping implementation. The test is **Authored — unverified** because Go execution and browser comparison have not been performed.
+
+## L989 plan — nested SVG reference, style, and rollback hardening (2026-12-17)
+
+1. Add a failure-after-earlier-XHTML-paint regression proving the outer destination is byte-for-byte unchanged when nested SVG traversal fails.
+2. Verify nested SVG-local IDs and gradients resolve, and document-level references remain shared across the XHTML/SVG boundary; exercise cyclic `use` references.
+3. Verify nested SVG clip-path and mask composition against both its own viewport and the inherited XHTML clip.
+4. Verify host SVG inherited presentation values and nested SVG local declarations, including `currentColor` and supported CSS custom properties, without leaking SVG CSS into XHTML descendants.
+5. Verify temporary surface budget returns to its prior value after successful nested rendering and every delegated failure path.
+6. Keep all regression cases in `engine_viewport_test.go`.
+
+Exit criteria: pixel-verified reference/style behavior, deterministic rollback and resource accounting, Go tests executed, and browser comparison recorded. Do not claim complete SVG/foreignObject conformance until the broader SVG clause ledger is closed.
