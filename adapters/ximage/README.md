@@ -25,3 +25,5 @@ The adapter does not provide shaping, bidi, font discovery, variable-font
 selection, or complete color-glyph rendering. It is a backend prototype and is
 not yet wired into the root renderer's `foreignObject` paint path. The root
 module remains standard-library-only, and text painting remains fail-closed.
+
+The adapter module currently requires Go 1.26.0, matching the go directive in the pinned x/image v0.49.0 dependency. This does not raise the root module's Go 1.23.0 requirement.
