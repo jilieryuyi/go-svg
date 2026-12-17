@@ -302,3 +302,18 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 - Covers a non-zero containing viewBox origin, non-uniform viewBox-to-viewport mapping, percentage nested viewport x/y/width/height, and a second non-zero nested viewBox origin for descendant geometry.
 - Composes the nested viewport mapping with an outer ClipPath transform; probes all four viewport edges, an unclipped sibling, and temporary-surface release.
 - Evidence status: **Authored — unverified**; committed but not executed locally.
+
+
+## L1201 — inherited clip geometry across nested viewport levels
+
+- Added `TestNestedClipSubtreeInheritedFillAndOverflowAcrossViewportLevels` to the existing `clip_test.go`; no new test file was created.
+- Exercises a ClipPath containing two nested SVG viewports and a second ClipPath referenced by descendant geometry.
+- The descendant inherits `fill` from its ClipPath ancestor group. A four-case matrix independently varies outer and inner `overflow` between `hidden` and `visible`.
+- Pixel probes distinguish the outer viewport boundary, the inner viewport boundary, fully excluded content, and a following unclipped sibling. Temporary clip-surface accounting must return to zero.
+- Evidence status: **Authored — unverified**; the test is committed but has not been executed locally or compared against an independent SVG renderer.
+
+## Next sequence
+
+1. L1202: combine nested viewport percentage geometry with inherited clip properties, nested clip references, and transformed descendants; include non-zero viewBox origins and fractional viewport placement.
+2. L1203: cover invalid nested viewport dimensions and failed descendant clip construction at multiple nesting levels, asserting reference-stack, viewport-context, and temporary-surface rollback.
+3. Run focused clip tests, `go test ./...`, and `go vet ./...` when a suitable local Go environment is available. Keep GitHub Actions infrastructure failures non-blocking as requested, and never describe unexecuted tests as passing.
