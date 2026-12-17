@@ -2092,3 +2092,36 @@ func TestSVG11ColorAndFilterPropertyApplicability(t *testing.T) {
 		})
 	}
 }
+
+
+// L940: SVG 1.1 viewport properties do not apply to arbitrary graphics
+// elements. color-profile additionally depends on the referenced image type,
+// which cannot be determined from the SVG element name alone.
+func TestSVG11ViewportPropertyApplicability(t *testing.T) {
+	svgNS := "http://www.w3.org/2000/svg"
+	tests := []struct {
+		name string
+		node *svgNode
+		property string
+		wantOK bool
+	}{
+		{"overflow on svg viewport", &svgNode{name: "svg", namespaceURI: svgNS, attrs: map[string]string{"overflow": "hidden"}}, true},
+		{"overflow on pattern", &svgNode{name: "pattern", namespaceURI: svgNS, attrs: map[string]string{"overflow": "hidden"}}, true},
+		{"overflow on marker", &svgNode{name: "marker", namespaceURI: svgNS, attrs: map[string]string{"overflow": "hidden"}}, true},
+		{"overflow not on rect", &svgNode{name: "rect", namespaceURI: svgNS, attrs: map[string]string{"overflow": "hidden"}}, false},
+		{"clip on svg viewport", &svgNode{name: "svg", namespaceURI: svgNS, attrs: map[string]string{"clip": "auto"}}, true},
+		{"clip on pattern", &svgNode{name: "pattern", namespaceURI: svgNS, attrs: map[string]string{"clip": "auto"}}, true},
+		{"clip on marker", &svgNode{name: "marker", namespaceURI: svgNS, attrs: map[string]string{"clip": "auto"}}, true},
+		{"clip not on mask in SVG 1.1", &svgNode{name: "mask", namespaceURI: svgNS, attrs: map[string]string{"clip": "auto"}}, false},
+		{"clip not on path", &svgNode{name: "path", namespaceURI: svgNS, attrs: map[string]string{"clip": "auto"}}, false},
+		{"color-profile image element remains resource-dependent", &svgNode{name: "image", namespaceURI: svgNS, attrs: map[string]string{"color-profile": "sRGB"}}, true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			_, got := styleProperty(tc.node, tc.property)
+			if got != tc.wantOK {
+				t.Fatalf("styleProperty(%s) applicability = %v, want %v", tc.property, got, tc.wantOK)
+			}
+		})
+	}
+}
