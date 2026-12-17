@@ -856,6 +856,19 @@ func TestSVGImageSampleCoordinatesPreserveExpandedRasterOrigin(t *testing.T) {
 	}
 }
 
+func TestSVGImageRasterViewportRectExpandsAroundIntrinsicViewport(t *testing.T) {
+	sourceBounds := image.Rect(-6, -4, 18, 15)
+	viewportBounds := image.Rect(0, 0, 12, 8)
+	x, y, width, height := svgImageRasterViewportRect(sourceBounds, viewportBounds, 10, 20, 24, 16)
+	if x != -2 || y != 12 || width != 48 || height != 38 {
+		t.Fatalf("expanded raster rectangle = (%g,%g,%g,%g), want (-2,12,48,38)", x, y, width, height)
+	}
+	viewportX, viewportY, viewportWidth, viewportHeight := svgImageRasterViewportRect(viewportBounds, viewportBounds, 10, 20, 24, 16)
+	if viewportX != 10 || viewportY != 20 || viewportWidth != 24 || viewportHeight != 16 {
+		t.Fatalf("intrinsic viewport rectangle = (%g,%g,%g,%g), want (10,20,24,16)", viewportX, viewportY, viewportWidth, viewportHeight)
+	}
+}
+
 func TestEmbeddedSVGRasterSeparatesIntrinsicViewportFromPaintedBounds(t *testing.T) {
 	painted := image.Rect(-6, -4, 18, 15)
 	viewport := image.Rect(0, 0, 12, 8)

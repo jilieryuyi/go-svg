@@ -4670,3 +4670,6 @@ Absolute-coordinate bilinear sampling (L713, 2026-12-17): corrected bilinearImag
 
 
 Embedded SVG raster viewport metadata (L713, 2026-12-17): added an internal raster wrapper that distinguishes the intrinsic viewport bounds from the full painted raster bounds. Image intrinsic sizing and preserveAspectRatio fitting now use the viewport, while the draw rectangle can later include expanded overflow-visible pixels. The current decoder sets both bounds equal, preserving existing behavior. Added grouped regression coverage for differing viewport and raster rectangles; root overflow-visible expansion is still unimplemented and runtime validation remains pending.
+
+
+Embedded SVG expanded-raster coordinate mapping (L713, 2026-12-17): added a tested mapping from full raster bounds to user-space rendering bounds while preserving the intrinsic viewport's exact alignment with the image positioning rectangle. The draw loop is prepared to sample pixels beyond the intrinsic viewport; the outer image overflow property remains the independent positioning-rectangle clip. The decoder still emits unexpanded rasters, so root overflow-visible paint is not yet implemented.

@@ -327,11 +327,7 @@ func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget
 	// the source raster contains overflow-visible pixels outside that viewport,
 // extend the rendering rectangle by the same pixel-to-user-unit scale.
 	sourceBounds := src.Bounds()
-	sourceScaleX, sourceScaleY := aw/float64(sw), ah/float64(sh)
-	renderX := ax + float64(sourceBounds.Min.X-sourceViewport.Min.X)*sourceScaleX
-	renderY := ay + float64(sourceBounds.Min.Y-sourceViewport.Min.Y)*sourceScaleY
-	renderWidth := float64(sourceBounds.Dx())*sourceScaleX
-	renderHeight := float64(sourceBounds.Dy())*sourceScaleY
+	renderX, renderY, renderWidth, renderHeight := svgImageRasterViewportRect(sourceBounds, sourceViewport, ax, ay, aw, ah)
 	corners := [][2]float64{{renderX,renderY},{renderX+renderWidth,renderY},{renderX+renderWidth,renderY+renderHeight},{renderX,renderY+renderHeight}}
 	minX, minY := math.Inf(1), math.Inf(1)
 	maxX, maxY := math.Inf(-1), math.Inf(-1)
@@ -380,7 +376,7 @@ func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget
 		if !finite {
 			continue
 		}
-		if (clipToPositioningRect && (lx<x || ly<y || lx>=x+w || ly>=y+h)) || lx<ax || ly<ay || lx>=ax+aw || ly>=ay+ah { continue }
+		if (clipToPositioningRect && (lx<x || ly<y || lx>=x+w || ly>=y+h)) || lx<renderX || ly<renderY || lx>=renderX+renderWidth || ly>=renderY+renderHeight { continue }
 		u:=(lx-ax)/aw*float64(sw)-0.5
 		v:=(ly-ay)/ah*float64(sh)-0.5
 		u,v=svgImageSampleCoordinates(sourceViewport,u,v)
@@ -391,6 +387,22 @@ func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget
 		blend(dst,px,py,nrgba)
 	} }
 	return nil
+}
+
+// svgImageRasterViewportRect maps the complete allocated raster rectangle
+// into user space while keeping viewportBounds aligned with the image element's
+// positioning rectangle. Painted pixels outside the intrinsic viewport extend
+// the rendering rectangle rather than changing intrinsic image sizing.
+func svgImageRasterViewportRect(sourceBounds, viewportBounds image.Rectangle, x, y, width, height float64) (float64, float64, float64, float64) {
+	if sourceBounds.Empty() || viewportBounds.Empty() || width <= 0 || height <= 0 {
+		return x, y, 0, 0
+	}
+	scaleX := width / float64(viewportBounds.Dx())
+	scaleY := height / float64(viewportBounds.Dy())
+	return x + float64(sourceBounds.Min.X-viewportBounds.Min.X)*scaleX,
+		y + float64(sourceBounds.Min.Y-viewportBounds.Min.Y)*scaleY,
+		float64(sourceBounds.Dx()) * scaleX,
+		float64(sourceBounds.Dy()) * scaleY
 }
 
 // svgImageSampleCoordinates maps normalized image-viewport coordinates to

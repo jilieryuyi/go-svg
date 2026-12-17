@@ -9932,3 +9932,6 @@ L713 sampling-coordinate contract correction (2026-12-17): bilinearImageColor no
 
 
 L713 intrinsic viewport/raster bounds separation (2026-12-17): embedded SVG raster data now carries explicit intrinsic viewport bounds independently of the full pixel allocation. Replaced-element intrinsic sizing and preserveAspectRatio use the viewport rectangle; rendering geometry is prepared to account for pixels outside it. No expanded bounds are allocated yet. Added one grouped test in image_element_test.go; stroke/text/filter-aware extent discovery and runtime/browser validation remain open.
+
+
+L713 expanded-raster mapping refinement (2026-12-17): separated the mapped full-raster rendering rectangle from the intrinsic viewport rectangle. Sampling can now reach future overflow pixels outside the intrinsic viewport, while image sizing remains based on the intrinsic viewport and the outer image overflow property independently clips to the positioning rectangle. Added a grouped pure-geometry test. No actual root overflow expansion or runtime validation is claimed.
