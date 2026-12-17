@@ -6041,3 +6041,10 @@ Status: **Implemented — unverified**. This is a conformance-oriented raster re
 
 References:
 - SVG 2 Coordinate Systems, Transformations and Units: https://www.w3.org/TR/SVG2/coords.html
+
+
+### L841 — slice alignment and fractional negative ViewBox origin (2026-12-17)
+
+Added `TestNestedSVGViewportSliceAlignmentWithFractionalNegativeViewBoxOrigin` to `engine_viewport_test.go`. The nested viewport uses `viewBox="-3.5 2.25 30 20"` and `preserveAspectRatio` slice. The test checks that xMin/xMid/xMax move content across horizontal overflow while YMin/YMid/YMax remain equivalent when there is no vertical overflow.
+
+Status: **Implemented — unverified**. This extends the authored alignment matrix but does not replace execution of L838–L841. Go tests and browser/WPT comparison remain outstanding.
