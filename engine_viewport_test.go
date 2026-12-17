@@ -4944,3 +4944,28 @@ func TestMaskTransformOriginUsesMaskContentGeometry(t *testing.T) {
 		t.Errorf("outside transformed mask pixel = %#v, want transparent", got)
 	}
 }
+
+
+// L715: geometry-only traversal must scope a nested SVG's non-zero viewBox
+// origin to its descendants and restore the caller's viewport afterward.
+func TestNestedSVGGeometryViewportScopeRestoresNonZeroViewBoxOrigin(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg" x="5" y="7" width="100" height="50" viewBox="10 20 100 50">
+		<rect x="10" y="20" width="10" height="10" fill="red"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(markup))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	budget := &temporarySurfaceBudget{
+		viewportWidth: 80, viewportHeight: 60,
+		viewportOriginX: 3, viewportOriginY: 4,
+	}
+	bounds, err := nodeGeometryBoundsWithViewport(root, nil, make(map[string]bool),
+		80, 60, 16, 16, budget)
+	if err != nil { t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err) }
+	want := floatBounds{minX: 5, minY: 7, maxX: 15, maxY: 17, valid: true}
+	if bounds != want { t.Fatalf("nested SVG geometry bounds = %#v, want %#v", bounds, want) }
+	if budget.viewportWidth != 80 || budget.viewportHeight != 60 ||
+		budget.viewportOriginX != 3 || budget.viewportOriginY != 4 {
+		t.Fatalf("nested geometry viewport leaked: size=(%g,%g) origin=(%g,%g)",
+			budget.viewportWidth, budget.viewportHeight, budget.viewportOriginX, budget.viewportOriginY)
+	}
+}
