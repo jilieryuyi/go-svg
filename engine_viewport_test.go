@@ -11331,3 +11331,55 @@ func TestForeignObjectNestedSVGUseCycleTerminates(t *testing.T) {
 		if got:=img.RGBAAt(x,y);got.A!=0 {t.Fatalf("cyclic use unexpectedly painted pixel (%d,%d) = %#v",x,y,got)}
 	} }
 }
+
+
+// L991: nested SVG delegation must retain the outer foreignObject clip and
+// mask together with the nested SVG viewport clip.
+func TestForeignObjectNestedSVGIntersectsOuterClipPathAndMask(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="18" height="12">
+		<defs>
+			<clipPath id="outer-clip"><rect x="3" y="2" width="5" height="5"/></clipPath>
+			<mask id="outer-mask" maskUnits="userSpaceOnUse" x="1" y="1" width="14" height="9">
+				<rect x="4" y="1" width="4" height="9" fill="white"/>
+			</mask>
+		</defs>
+		<foreignObject x="1" y="1" width="14" height="9" clip-path="url(#outer-clip)" mask="url(#outer-mask)">
+			<div xmlns="http://www.w3.org/1999/xhtml" style="display:block;width:14px;height:9px">
+				<svg width="8" height="6" viewBox="0 0 8 6">
+					<rect width="8" height="6" fill="#ff0000"/>
+				</svg>
+			</div>
+		</foreignObject>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 18, 12
+	opts.FontProvider = testPublicFontProvider{face: &testPublicFontFace{}}
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render nested SVG with outer clipPath and mask: %v", err)
+	}
+
+	assertRed := func(x, y int) {
+		t.Helper()
+		got := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+		if got.R < 240 || got.G > 10 || got.B > 10 || got.A < 240 {
+			t.Fatalf("pixel (%d,%d) = %#v, want opaque red in clip/mask intersection", x, y, got)
+		}
+	}
+	assertTransparent := func(x, y int) {
+		t.Helper()
+		got := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+		if got.A != 0 {
+			t.Fatalf("pixel (%d,%d) = %#v, want transparent outside clip/mask intersection", x, y, got)
+		}
+	}
+
+	// Inside both the host clipPath and mask, and inside the nested SVG viewport.
+	assertRed(5, 3)
+	assertRed(6, 5)
+	// Excluded independently by the mask, the clipPath, and the nested SVG viewport.
+	assertTransparent(3, 3)
+	assertTransparent(8, 3)
+	assertTransparent(5, 7)
+	assertTransparent(10, 3)
+}
