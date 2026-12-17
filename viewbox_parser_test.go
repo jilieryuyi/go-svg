@@ -160,3 +160,17 @@ func TestNestedSVGViewportMatrixPreserveAspectRatioNoneIgnoresMeetOrSlice(t *tes
 		})
 	}
 }
+
+// Negative extents invalidate the viewBox without making the attribute a
+// parse error. The caller must continue with the element's ordinary viewport.
+func TestParseViewBoxNegativeExtentIsAbsent(t *testing.T) {
+	for _, input := range []string{"0 0 -10 10", "0 0 10 -10"} {
+		x, y, width, height, present, err := parseViewBox(input)
+		if err != nil {
+			t.Errorf("parseViewBox(%q) error = %v, want nil", input, err)
+		}
+		if present || x != 0 || y != 0 || width != 0 || height != 0 {
+			t.Errorf("parseViewBox(%q) = (%g, %g, %g, %g, present=%v), want zero values and absent", input, x, y, width, height, present)
+		}
+	}
+}
