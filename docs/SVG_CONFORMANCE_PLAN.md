@@ -9763,3 +9763,10 @@ Acceptance remains contingent on local Go execution and independent renderer com
 For non-Base64 RFC 2397 payloads, percent-decode exactly once using URI path semantics: literal plus remains plus, encoded octets decode once, and a second escape layer remains data. Exercise both embedded SVG and raster feImage paths. Next pin encoded-input and decoded-output size limits at exact accepted/rejected boundaries, including early rejection before large allocations. Maintain existing grouped test files and distinguish byte limits from decoded-pixel limits.
 
 Acceptance requires local Go execution, formatting, and independent renderer comparison for visible behavior. Authored tests remain unverified until executed.
+
+
+## L41 — raster feImage decoded-byte ceiling (2026-12-18)
+
+The raster feImage decoded payload limit is 8 MiB. Test inclusive acceptance at exactly the limit and rejection one byte above it for both Base64 and percent-encoded RFC 2397 payloads. Use a valid PNG stream with a sized ancillary chunk so the test covers the complete payload, not merely a valid header followed by ignored padding. Keep encoded-input ceilings distinct from decoded-byte ceilings and preserve early rejection before unbounded allocation.
+
+Acceptance requires focused Go test execution, gofmt, and the full suite; current regression coverage is authored but unverified.
