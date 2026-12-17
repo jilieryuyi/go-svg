@@ -4240,3 +4240,32 @@ func TestUseExternalGradientReferencedByStylesheet(t *testing.T) {
 	if left.R <= left.B { t.Fatalf("left stylesheet Gradient pixel = %#v, want red-dominant", left) }
 	if right.B <= right.R { t.Fatalf("right stylesheet Gradient pixel = %#v, want blue-dominant", right) }
 }
+
+
+// L757: external Gradient discovery must preserve url() references when an
+// SVG2 paint fallback follows the URL in either stylesheet or inline style.
+func TestUseExternalGradientReferencedWithPaintFallback(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8">
+		<style>.sheet-paint { fill: url("#fallback-gradient") blue; }</style>
+		<defs>
+			<linearGradient id="fallback-gradient">
+				<stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/>
+			</linearGradient>
+			<symbol id="fallback-symbol" viewBox="0 0 16 8">
+				<rect class="sheet-paint" width="8" height="8"/>
+				<rect x="8" width="8" height="8" style="fill:url(#fallback-gradient) lime"/>
+			</symbol>
+		</defs>
+		<use href="#fallback-symbol" width="16" height="8"/>
+	</svg>`)
+	img, err := Render(src, Options{Width:16, Height:8})
+	if err != nil { t.Fatalf("Render(Gradient URL with paint fallback): %v", err) }
+	for _, sample := range []struct{name string; x int; wantBlue bool}{
+		{name:"stylesheet URL fallback", x:1, wantBlue:false},
+		{name:"inline URL fallback", x:14, wantBlue:true},
+	} {
+		got := color.NRGBAModel.Convert(img.At(sample.x,4)).(color.NRGBA)
+		if sample.wantBlue && got.B <= got.R { t.Errorf("%s pixel = %#v, want blue-dominant Gradient", sample.name, got) }
+		if !sample.wantBlue && got.R <= got.B { t.Errorf("%s pixel = %#v, want red-dominant Gradient", sample.name, got) }
+	}
+}
