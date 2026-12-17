@@ -1378,7 +1378,7 @@ func TestImagePercentageLengthsUseActiveViewportForGeometryAndRaster(t *testing.
 	if err != nil {
 		t.Fatalf("parseSVG() error = %v", err)
 	}
-	bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 100, 60, 16, 16)
+	bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 100, 60, 16, 16, nil)
 	if err != nil {
 		t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err)
 	}
@@ -1418,7 +1418,7 @@ func TestImagePercentageLengthsUseNestedViewBoxViewport(t *testing.T) {
 		t.Fatalf("parseSVG() error = %v", err)
 	}
 	nested := root.children[0]
-	bounds, err := nodeGeometryBoundsWithViewport(nested.children[0], nil, make(map[string]bool), 10, 10, 16, 16)
+	bounds, err := nodeGeometryBoundsWithViewport(nested.children[0], nil, make(map[string]bool), 10, 10, 16, 16, nil)
 	if err != nil {
 		t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err)
 	}
@@ -1469,7 +1469,7 @@ func TestImageAutoDimensionsUseIntrinsicRasterSize(t *testing.T) {
 			</svg>`)
 			root, err := parseSVG(bytes.NewReader(src))
 			if err != nil { t.Fatalf("parseSVG() error = %v", err) }
-			bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 12, 12, 16, 16)
+			bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 12, 12, 16, 16, nil)
 			if err != nil { t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err) }
 			if !bounds.valid || bounds.minX != 1 || bounds.minY != 1 ||
 				bounds.maxX != 1+tt.wantWidth || bounds.maxY != 1+tt.wantHeight {
@@ -1504,7 +1504,7 @@ func TestImageCSSGeometryPropertiesOverridePresentationAttributes(t *testing.T) 
 	</svg>`)
 	root, err := parseSVG(bytes.NewReader(src))
 	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
-	bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 100, 60, 16, 16)
+	bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 100, 60, 16, 16, nil)
 	if err != nil { t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err) }
 	if !bounds.valid || bounds.minX != 25 || bounds.minY != 15 || bounds.maxX != 50 || bounds.maxY != 30 {
 		t.Fatalf("CSS image bounds = %#v, want [25,15]-[50,30]", bounds)
@@ -1537,7 +1537,7 @@ func TestImageCSSGeometryPropertiesResolveCustomProperties(t *testing.T) {
 	root, err := parseSVG(bytes.NewReader(src))
 	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
 	imageNode := root.children[0].children[0]
-	bounds, err := nodeGeometryBoundsWithViewport(imageNode, nil, make(map[string]bool), 100, 60, 16, 16)
+	bounds, err := nodeGeometryBoundsWithViewport(imageNode, nil, make(map[string]bool), 100, 60, 16, 16, nil)
 	if err != nil { t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err) }
 	if !bounds.valid || bounds.minX != 20 || bounds.minY != 15 || bounds.maxX != 45 || bounds.maxY != 30 {
 		t.Fatalf("custom-property image bounds = %#v, want [20,15]-[45,30]", bounds)
@@ -1574,7 +1574,7 @@ func TestEmbeddedImageMinMaxSizingMatchesGeometryBounds(t *testing.T) {
 		if child.attrs["id"] == "photo" { photo = child; break }
 	}
 	if photo == nil { t.Fatal("missing image element") }
-	bounds, err := nodeGeometryBoundsWithViewport(photo, nil, nil, 100, 60, 16, 16)
+	bounds, err := nodeGeometryBoundsWithViewport(photo, nil, nil, 100, 60, 16, 16, nil)
 	if err != nil { t.Fatalf("image bounds error = %v", err) }
 	if !bounds.valid || bounds.minX != 10 || bounds.minY != 10 || bounds.maxX != 40 || bounds.maxY != 25 {
 		t.Fatalf("constrained image positioning bounds = %#v, want (10,10)-(40,25)", bounds)
@@ -1616,7 +1616,7 @@ func TestImageAutoDimensionsTransferMinMaxConstraintsThroughIntrinsicRatio(t *te
 			root, err := parseSVG(bytes.NewReader(src))
 			if err != nil { t.Fatalf("parseSVG() error = %v", err) }
 			node := root.children[0]
-			bounds, err := nodeGeometryBoundsWithViewport(node, nil, make(map[string]bool), 12, 12, 16, 16)
+			bounds, err := nodeGeometryBoundsWithViewport(node, nil, make(map[string]bool), 12, 12, 16, 16, nil)
 			if err != nil { t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err) }
 			if !bounds.valid || bounds.minX != 1 || bounds.minY != 1 ||
 				bounds.maxX != 1+tt.wantWidth || bounds.maxY != 1+tt.wantHeight {
@@ -1659,7 +1659,7 @@ func TestImageAutoMinMaxPercentagesUseNestedViewportForRatioTransfer(t *testing.
 	root, err := parseSVG(bytes.NewReader(src))
 	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
 	nestedImage := root.children[0].children[0]
-	bounds, err := nodeGeometryBoundsWithViewport(nestedImage, nil, make(map[string]bool), 10, 10, 16, 16)
+	bounds, err := nodeGeometryBoundsWithViewport(nestedImage, nil, make(map[string]bool), 10, 10, 16, 16, nil)
 	if err != nil { t.Fatalf("nested image bounds error = %v", err) }
 	if !bounds.valid || bounds.minX != 0 || bounds.minY != 0 || bounds.maxX != 5 || bounds.maxY != 5 {
 		t.Fatalf("nested percentage-constrained image bounds = %#v, want [0,0]-[5,5]", bounds)
@@ -1685,7 +1685,7 @@ func TestImageOneExplicitDimensionKeepsIndependentMinMaxConstraint(t *testing.T)
 	root, err := parseSVG(bytes.NewReader(src))
 	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
 	node := root.children[0]
-	bounds, err := nodeGeometryBoundsWithViewport(node, nil, make(map[string]bool), 12, 12, 16, 16)
+	bounds, err := nodeGeometryBoundsWithViewport(node, nil, make(map[string]bool), 12, 12, 16, 16, nil)
 	if err != nil { t.Fatalf("image bounds error = %v", err) }
 	if !bounds.valid || bounds.minX != 1 || bounds.minY != 1 || bounds.maxX != 5 || bounds.maxY != 5 {
 		t.Fatalf("one-explicit-dimension bounds = %#v, want [1,1]-[5,5]", bounds)
@@ -1998,7 +1998,7 @@ func TestImageGeometryCustomPropertiesAbsoluteLengthsMatchExplicitGeometry(t *te
 
 	root, err := parseSVG(bytes.NewReader(variableSVG))
 	if err != nil { t.Fatalf("parseSVG(variable): %v", err) }
-	bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 160, 100, 16, 16)
+	bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 160, 100, 16, 16, nil)
 	if err != nil { t.Fatalf("nodeGeometryBoundsWithViewport(variable): %v", err) }
 	wantBounds := floatBounds{minX: 24, minY: 8, maxX: 120, maxY: 56, valid: true}
 	if bounds != wantBounds { t.Fatalf("variable image bounds = %#v, want %#v", bounds, wantBounds) }
@@ -2035,7 +2035,7 @@ func TestImageInvalidCustomPropertyDimensionUsesAutoIntrinsicSizing(t *testing.T
 	</svg>`)
 	root, err := parseSVG(bytes.NewReader(variableSVG))
 	if err != nil { t.Fatalf("parseSVG(variable): %v", err) }
-	bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 12, 10, 16, 16)
+	bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 12, 10, 16, 16, nil)
 	if err != nil { t.Fatalf("nodeGeometryBoundsWithViewport(variable): %v", err) }
 	wantBounds := floatBounds{minX: 1, minY: 1, maxX: 5, maxY: 5, valid: true}
 	if bounds != wantBounds { t.Fatalf("invalid-var image bounds = %#v, want %#v", bounds, wantBounds) }
@@ -2063,7 +2063,7 @@ func TestForeignObjectGeometryCustomPropertiesAbsoluteLengthsMatchExplicitBounds
 	parseBounds := func(source string) floatBounds {
 		root, err := parseSVG(strings.NewReader(source))
 		if err != nil { t.Fatalf("parseSVG(): %v", err) }
-		bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 160, 100, 16, 16)
+		bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 160, 100, 16, 16, nil)
 		if err != nil { t.Fatalf("nodeGeometryBoundsWithViewport(): %v", err) }
 		return bounds
 	}
@@ -2089,7 +2089,7 @@ func TestImageCSSGeometryPercentagesUseViewportAxisBases(t *testing.T) {
 
 	root, err := parseSVG(bytes.NewReader(variableSVG))
 	if err != nil { t.Fatalf("parseSVG(variable): %v", err) }
-	bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 200, 100, 16, 16)
+	bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 200, 100, 16, 16, nil)
 	if err != nil { t.Fatalf("image percentage bounds: %v", err) }
 	wantBounds := floatBounds{minX: 20, minY: 20, maxX: 120, maxY: 45, valid: true}
 	if bounds != wantBounds { t.Fatalf("image percentage bounds = %#v, want %#v", bounds, wantBounds) }
@@ -2111,7 +2111,7 @@ func TestForeignObjectCSSGeometryPercentagesUseViewportAxisBases(t *testing.T) {
 	</svg>`
 	root, err := parseSVG(strings.NewReader(markup))
 	if err != nil { t.Fatalf("parseSVG(): %v", err) }
-	bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 200, 100, 16, 16)
+	bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 200, 100, 16, 16, nil)
 	if err != nil { t.Fatalf("foreignObject percentage bounds: %v", err) }
 	want := floatBounds{minX: 20, minY: 20, maxX: 120, maxY: 45, valid: true}
 	if bounds != want {
@@ -2152,7 +2152,7 @@ func TestImageBothAutoDimensionsResolveCustomPropertyMinMaxConflicts(t *testing.
 			root, err := parseSVG(bytes.NewReader(src))
 			if err != nil { t.Fatalf("parseSVG() error = %v", err) }
 			node := root.children[0]
-			bounds, err := nodeGeometryBoundsWithViewport(node, nil, make(map[string]bool), 20, 12, 16, 16)
+			bounds, err := nodeGeometryBoundsWithViewport(node, nil, make(map[string]bool), 20, 12, 16, 16, nil)
 			if err != nil { t.Fatalf("image bounds error = %v", err) }
 			if !bounds.valid || bounds.minX != 1 || bounds.minY != 1 ||
 				bounds.maxX != 1+tt.wantWidth || bounds.maxY != 1+tt.wantHeight {
@@ -2184,7 +2184,7 @@ func TestImageAutoWidthTransfersCustomPropertyPercentageMinHeight(t *testing.T) 
 	</svg>`)
 	root, err := parseSVG(bytes.NewReader(src))
 	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
-	bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 100, 40, 16, 16)
+	bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 100, 40, 16, 16, nil)
 	if err != nil { t.Fatalf("image bounds error = %v", err) }
 	want := floatBounds{minX:2, minY:2, maxX:22, maxY:12, valid:true}
 	if bounds != want { t.Fatalf("percentage min-height bounds = %#v, want %#v", bounds, want) }
@@ -2217,7 +2217,7 @@ func TestImageOneAutoDimensionAppliesBothAxisMinMaxConstraints(t *testing.T) {
 			</svg>`)
 			root, err := parseSVG(bytes.NewReader(src))
 			if err != nil { t.Fatalf("parseSVG() error = %v", err) }
-			bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 20, 12, 16, 16)
+			bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 20, 12, 16, 16, nil)
 			if err != nil { t.Fatalf("image bounds error = %v", err) }
 			if !bounds.valid || bounds.minX != 1 || bounds.minY != 1 ||
 				bounds.maxX != 1+tt.width || bounds.maxY != 1+tt.height {
@@ -2244,7 +2244,7 @@ func TestImageOneExplicitDimensionResolvesCSSWideAndCustomMinMax(t *testing.T) {
 	</svg>`)
 	root, err := parseSVG(bytes.NewReader(src))
 	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
-	bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 20, 12, 16, 16)
+	bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 20, 12, 16, 16, nil)
 	if err != nil { t.Fatalf("image bounds error = %v", err) }
 	if !bounds.valid || bounds.minX != 1 || bounds.minY != 1 || bounds.maxX != 9 || bounds.maxY != 4 {
 		t.Fatalf("CSS-wide/custom-property constrained bounds = %#v, want [1,1]-[9,4]", bounds)
@@ -2270,7 +2270,7 @@ func TestImageExplicitWidthAutoHeightPercentageMinHeightUsesNestedViewport(t *te
 	root, err := parseSVG(bytes.NewReader(src))
 	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
 	nestedImage := root.children[0].children[0]
-	bounds, err := nodeGeometryBoundsWithViewport(nestedImage, nil, make(map[string]bool), 10, 10, 16, 16)
+	bounds, err := nodeGeometryBoundsWithViewport(nestedImage, nil, make(map[string]bool), 10, 10, 16, 16, nil)
 	if err != nil { t.Fatalf("nested image bounds error = %v", err) }
 	if !bounds.valid || bounds.minX != 1 || bounds.minY != 1 || bounds.maxX != 5 || bounds.maxY != 6 {
 		t.Fatalf("nested explicit-width image bounds = %#v, want [1,1]-[5,6]", bounds)
@@ -2289,7 +2289,7 @@ func TestImageExplicitHeightAutoWidthPercentageMinWidthUsesNestedViewport(t *tes
 	root, err := parseSVG(bytes.NewReader(src))
 	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
 	nestedImage := root.children[0].children[0]
-	bounds, err := nodeGeometryBoundsWithViewport(nestedImage, nil, make(map[string]bool), 10, 10, 16, 16)
+	bounds, err := nodeGeometryBoundsWithViewport(nestedImage, nil, make(map[string]bool), 10, 10, 16, 16, nil)
 	if err != nil { t.Fatalf("nested image bounds error = %v", err) }
 	if !bounds.valid || bounds.minX != 1 || bounds.minY != 1 || bounds.maxX != 10 || bounds.maxY != 5 {
 		t.Fatalf("nested explicit-height image bounds = %#v, want [1,1]-[10,5]", bounds)
@@ -2306,7 +2306,7 @@ func TestEmbeddedSVGImageAutoDimensionsUseIntrinsicViewBoxRatio(t *testing.T) {
 	</svg>`)
 	root, err := parseSVG(bytes.NewReader(src))
 	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
-	bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 20, 12, 16, 16)
+	bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 20, 12, 16, 16, nil)
 	if err != nil { t.Fatalf("embedded SVG image bounds error = %v", err) }
 	if !bounds.valid || bounds.minX != 1 || bounds.minY != 1 || bounds.maxX != 301 || bounds.maxY != 151 {
 		t.Fatalf("embedded SVG intrinsic bounds = %#v, want default object size [1,1]-[301,151]", bounds)
@@ -2432,7 +2432,7 @@ func TestEmbeddedSVGImageAutoDimensionsUseCSSIntrinsicDefaultObjectSize(t *testi
 	</svg>`)
 	root, err := parseSVG(bytes.NewReader(src))
 	if err != nil { t.Fatalf("parseSVG(): %v",err) }
-	bounds, err := nodeGeometryBoundsWithViewport(root.children[0],nil,make(map[string]bool),20,12,16,16)
+	bounds, err := nodeGeometryBoundsWithViewport(root.children[0],nil,make(map[string]bool),20,12,16,16, nil)
 	if err != nil { t.Fatalf("image bounds: %v",err) }
 	want := floatBounds{minX:1,minY:1,maxX:301,maxY:151,valid:true}
 	if bounds != want { t.Fatalf("embedded SVG auto bounds = %#v, want %#v",bounds,want) }
@@ -2572,7 +2572,7 @@ func TestEmbeddedSVGImageUsesComputedCSSIntrinsicDimensionsEndToEnd(t *testing.T
 	</svg>`)
 	root, err := parseSVG(bytes.NewReader(src))
 	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
-	bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 80, 40, 16, 16)
+	bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 80, 40, 16, 16, nil)
 	if err != nil { t.Fatalf("image bounds error = %v", err) }
 	want := floatBounds{minX:2, minY:2, maxX:62, maxY:22, valid:true}
 	if bounds != want { t.Fatalf("computed CSS intrinsic bounds = %#v, want %#v", bounds, want) }
@@ -2628,7 +2628,7 @@ func TestEmbeddedSVGWithoutIntrinsicRatioUsesDefaultObjectSizing(t *testing.T) {
 			</svg>`)
 			root, err := parseSVG(bytes.NewReader(src))
 			if err != nil { t.Fatalf("parseSVG() error = %v", err) }
-			bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 400, 250, 16, 16)
+			bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 400, 250, 16, 16, nil)
 			if err != nil { t.Fatalf("image bounds error = %v", err) }
 			want := floatBounds{minX:10, minY:10, maxX:10+tt.wantWidth, maxY:10+tt.wantHeight, valid:true}
 			if bounds != want { t.Fatalf("image bounds = %#v, want %#v", bounds, want) }
@@ -2663,7 +2663,7 @@ func TestEmbeddedSVGViewBoxOnlyRatioUsesDefaultObjectSize(t *testing.T) {
 			</svg>`)
 			root, err := parseSVG(bytes.NewReader(src))
 			if err != nil { t.Fatalf("parseSVG() error = %v", err) }
-			bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 400, 250, 16, 16)
+			bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 400, 250, 16, 16, nil)
 			if err != nil { t.Fatalf("image bounds error = %v", err) }
 			want := floatBounds{minX: 10, minY: 10, maxX: 10 + tt.wantWidth, maxY: 10 + tt.wantHeight, valid: true}
 			if !bounds.valid || math.Abs(bounds.minX-want.minX) > 1e-9 ||
@@ -2692,7 +2692,7 @@ func TestEmbeddedSVGAbsoluteRootDimensionsOverrideViewBoxRatio(t *testing.T) {
 	</svg>`)
 	root, err := parseSVG(bytes.NewReader(src))
 	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
-	bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 100, 100, 16, 16)
+	bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 100, 100, 16, 16, nil)
 	if err != nil { t.Fatalf("image bounds error = %v", err) }
 	want := floatBounds{minX: 5, minY: 5, maxX: 45, maxY: 25, valid: true}
 	if bounds != want { t.Fatalf("absolute-dimension ratio bounds = %#v, want %#v", bounds, want) }
@@ -2737,7 +2737,7 @@ func TestEmbeddedSVGImageMinMaxConstrainConcreteSizeIndependently(t *testing.T) 
 	</svg>`)
 	root, err := parseSVG(bytes.NewReader(src))
 	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
-	bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 100, 50, 16, 16)
+	bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 100, 50, 16, 16, nil)
 	if err != nil { t.Fatalf("image bounds error = %v", err) }
 	want := floatBounds{minX:2, minY:2, maxX:62, maxY:12, valid:true}
 	if bounds != want { t.Fatalf("constrained embedded SVG bounds = %#v, want %#v", bounds, want) }
@@ -2937,7 +2937,7 @@ func TestEmbeddedSVGImageFractionalPositioningBounds(t *testing.T) {
 	</svg>`)
 	root, err := parseSVG(bytes.NewReader(src))
 	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
-	got, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 20, 16, 16, 16)
+	got, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 20, 16, 16, 16, nil)
 	if err != nil { t.Fatalf("image geometry bounds error = %v", err) }
 	want := floatBounds{minX:2.25, minY:1.5, maxX:10.75, maxY:9.75, valid:true}
 	if got != want { t.Fatalf("fractional embedded image bounds = %#v, want %#v", got, want) }
@@ -2976,7 +2976,7 @@ func TestImageCSSGeometryCascadeAgainstPresentationAttributes(t *testing.T) {
 			var node *svgNode
 			for _, child := range root.children { if child.name == "image" { node = child; break } }
 			if node == nil { t.Fatal("image node not found") }
-			got, err := nodeGeometryBoundsWithViewport(node, nil, make(map[string]bool), 100, 60, 16, 16)
+			got, err := nodeGeometryBoundsWithViewport(node, nil, make(map[string]bool), 100, 60, 16, 16, nil)
 			if err != nil { t.Fatalf("image geometry bounds error = %v", err) }
 			if got != tc.want { t.Fatalf("image CSS cascade bounds = %#v, want %#v", got, tc.want) }
 			rendered, err := Render(src, Options{Width:100, Height:60})
@@ -3067,7 +3067,7 @@ func TestImageGeometryCSSWideAndInvalidComputedValues(t *testing.T) {
 				}
 			}
 			if tc.checkBounds {
-				bounds, boundsErr := nodeGeometryBoundsWithViewport(node, nil, make(map[string]bool), 100, 60, 16, 16)
+				bounds, boundsErr := nodeGeometryBoundsWithViewport(node, nil, make(map[string]bool), 100, 60, 16, 16, nil)
 				if boundsErr != nil { t.Fatalf("image geometry bounds error = %v", boundsErr) }
 				wantBounds := floatBounds{minX:number(tc.wantX,0), minY:number(tc.wantY,0), maxX:number(tc.wantX,0)+number(tc.wantWidth,0), maxY:number(tc.wantY,0)+number(tc.wantHeight,0), valid:true}
 				if bounds != wantBounds { t.Errorf("image geometry bounds = %#v, want %#v", bounds, wantBounds) }
@@ -3097,7 +3097,7 @@ func TestImageCSSGeometryStylesheetAfterTargetElement(t *testing.T) {
 			t.Errorf("svgGeometryProperty(%q) = %q, want %q", property, got, want[i])
 		}
 	}
-	bounds, err := nodeGeometryBoundsWithViewport(node, nil, make(map[string]bool), 100, 60, 16, 16)
+	bounds, err := nodeGeometryBoundsWithViewport(node, nil, make(map[string]bool), 100, 60, 16, 16, nil)
 	if err != nil { t.Fatalf("image geometry bounds error = %v", err) }
 	wantBounds := floatBounds{minX:12, minY:9, maxX:52, maxY:29, valid:true}
 	if bounds != wantBounds { t.Errorf("image geometry bounds = %#v, want %#v", bounds, wantBounds) }
