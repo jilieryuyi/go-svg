@@ -6904,18 +6904,22 @@ func TestNestedSVGViewportClipStrokeBoxAndViewBoxAlignment(t *testing.T) {
 		t.Error("meet and slice produced identical pixels for a non-matching viewport/viewBox ratio")
 	}
 
-	alignments := []string{
-		"xMinYMin meet", "xMidYMin meet", "xMaxYMin meet",
-		"xMinYMid meet", "xMidYMid meet", "xMaxYMid meet",
-		"xMinYMax meet", "xMidYMax meet", "xMaxYMax meet",
-	}
-	seen := make(map[string]bool, len(alignments))
-	for _, alignment := range alignments {
-		img := render("view-box", alignment)
-		key := string(img.Pix)
-		if seen[key] {
-			t.Errorf("preserveAspectRatio alignment %q duplicated another alignment's raster", alignment)
+	// The base viewport leaves vertical slack under meet, so the three
+	// Y alignments must differ while X alignments correctly coincide.
+	for _, y := range []string{"YMin", "YMid", "YMax"} {
+		for _, x := range []string{"xMin", "xMid", "xMax"} {
+			_ = render("view-box", x+y+" meet")
 		}
-		seen[key] = true
+	}
+	yMin := render("view-box", "xMidYMin meet")
+	yMid := render("view-box", "xMidYMid meet")
+	yMax := render("view-box", "xMidYMax meet")
+	if bytes.Equal(yMin.Pix, yMid.Pix) || bytes.Equal(yMid.Pix, yMax.Pix) || bytes.Equal(yMin.Pix, yMax.Pix) {
+		t.Error("YMin/YMid/YMax meet alignments did not produce distinct vertical placement")
+	}
+	for _, x := range []string{"xMin", "xMid", "xMax"} {
+		if got := render("view-box", x+"YMid meet"); !bytes.Equal(got.Pix, yMid.Pix) {
+			t.Errorf("%sYMid meet changed raster despite no horizontal meet slack", x)
+		}
 	}
 }
