@@ -132,3 +132,10 @@ Implementation consequence: begin with a deliberately documented pre-formatted s
 The first candidate for an optional Go adapter is `golang.org/x/image` (BSD-3-Clause), whose SFNT and OpenType packages provide TTF/OTF decoding and glyph rasterization. It is not a complete browser text stack: shaping, bidi, system font discovery, and color-glyph support are not covered by the proposed minimal path. Its SFNT documentation also warns that it is not hardened against malicious or corrupt font input.
 
 Decision: keep the root module standard-library-only and do not parse arbitrary font bytes implicitly. Before an optional adapter is added, define a caller-owned trusted-font registration boundary, immutable source lifetime, strict byte/glyph/pixel/work budgets, and deterministic face selection. Missing glyphs must follow the existing explicit fallback policy; unsupported shaping must remain a documented gap. This evaluation does not enable text painting or positive-size foreignObject.
+
+
+## Trusted font resource boundary (L978, 2026-12-17)
+
+An internal render-scoped snapshot helper now defines the proposed resource boundary without exposing a public API or adding a dependency. It accepts at most 16 explicit font resources, with an 8 MiB per-resource and 16 MiB aggregate source limit. Family names and weight/style descriptors are normalized and validated; duplicate case-insensitive family/weight/style tuples are rejected; input bytes are deep-copied so caller mutation cannot alter an in-flight resource.
+
+The helper does not parse the font, load paths, access the network, or discover installed fonts. This is intentional: the candidate `sfnt` and `opentype` packages warn that they are not hardened against malicious input. The next step is a narrowly scoped opt-in adapter over the snapshot, with pinned parser version and malformed-font failure-atomicity tests. This work does not enable text painting.
