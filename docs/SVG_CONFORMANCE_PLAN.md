@@ -9458,13 +9458,26 @@ Implementation:
 
 Status: **Authored — unverified**. Go tests, vet, formatting, and browser/WPT comparisons have not been run.
 
-## L1042 — SVG image intrinsic metadata and auto sizing edge cases (next)
+## L1042 — SVG image intrinsic metadata and auto sizing edge cases (2026-12-18)
 
-Continue the image sizing audit with emphasis on:
-- distinguish intrinsic width/height availability from intrinsic aspect-ratio availability;
-- verify ratio-only and single-dimension intrinsic metadata, plus invalid/zero metadata fallbacks;
-- test both-auto and one-axis-auto dimensions against the CSS default object size and intrinsic ratio rules;
-- compare geometry bounds and raster output for the same cases;
-- keep all image regression cases grouped in image_element_test.go and update this plan after each coherent batch.
+Extended the image replaced-element sizing audit to cover one-axis-auto cases where intrinsic metadata differs. The important distinction is between a genuine intrinsic ratio, a lone intrinsic dimension without a ratio, and the default object-size fallback.
+
+Implementation and regression coverage:
+- Added one grouped table-driven end-to-end test to the existing image_element_test.go.
+- Ratio-only wide and tall SVG sources derive the auto axis from the intrinsic ratio.
+- A source with only intrinsic width does not invent a ratio: auto width uses the natural width, while a missing auto height uses the default object height.
+- A source with neither intrinsic dimensions nor ratio uses the default object height when only height is auto.
+- Every case checks both analytical geometry bounds and a rendered interior pixel; no new test file was created.
+
+Status: **Authored — unverified**. Go tests, vet, formatting, and browser/WPT comparisons have not been run.
+
+## L1043 — image metadata validity and zero-dimension fallback (next)
+
+Continue the replaced-element sizing audit:
+- cover zero, negative, non-finite, and partially available intrinsic metadata without conflating dimension availability with ratio availability;
+- check how invalid root width/height values interact with a valid viewBox ratio;
+- verify raster image intrinsic metadata and embedded SVG metadata follow the same concrete-size rules where SVG requires it;
+- test both-auto and one-axis-auto sizing with CSS min/max constraints, especially minimum-wins conflicts and ratio transfer;
+- keep cases grouped in image_element_test.go and document any intentionally unsupported image metadata.
 
 Status: **Planned**.
