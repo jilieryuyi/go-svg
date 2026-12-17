@@ -39603,3 +39603,54 @@ func TestSVGFilterOutputRespectsMaskTypeAlphaVersusLuminance(t *testing.T) {
 		})
 	}
 }
+
+
+// Empty feImage primitive regions still validate fragment identity and cycles,
+// but must not rasterize a same-document referenced subtree.
+func TestSVGFilterFeImageEmptyPrimitiveRegionSkipsFragmentRasterization(t *testing.T) {
+	parent := svgStyle{fill: color.Black, currentColor: color.Black, visibility: "visible", strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1, lineCap: "butt", lineJoin: "miter", miterLimit: 4}
+	t.Run("valid fragment", func(t *testing.T) {
+		dst := image.NewRGBA(image.Rect(0, 0, 8, 8))
+		filter := &svgNode{name: "filter", attrs: map[string]string{"filterUnits": "userSpaceOnUse", "x": "0", "y": "0", "width": "8", "height": "8"}, children: []*svgNode{
+			{name: "feImage", attrs: map[string]string{"href": "#source", "x": "20", "y": "20", "width": "4", "height": "4"}},
+		}}
+		ids := map[string]*svgNode{
+			"filter": filter,
+			"source": {name: "g", children: []*svgNode{{name: "rect", attrs: map[string]string{"width": "4", "height": "4", "fill": "red"}}}},
+		}
+		budget := &temporarySurfaceBudget{}
+		target := &svgNode{name: "rect", attrs: map[string]string{"width": "8", "height": "8"}}
+		if err := applySVGFilter(dst, target, parent, identity(), nil, nil, ids, make(map[string]bool), make(map[string]bool), budget, "filter"); err != nil {
+			t.Fatalf("applySVGFilter: %v", err)
+		}
+		if budget.usedPixels != 0 {
+			t.Fatalf("temporary pixels after empty feImage = %d, want 0", budget.usedPixels)
+		}
+		for y := 0; y < 8; y++ {
+			for x := 0; x < 8; x++ {
+				if got := dst.RGBAAt(x, y); got.A != 0 {
+					t.Fatalf("empty feImage painted pixel (%d,%d) = %#v", x, y, got)
+				}
+			}
+		}
+	})
+	t.Run("cyclic fragment remains rejected", func(t *testing.T) {
+		dst := image.NewRGBA(image.Rect(0, 0, 8, 8))
+		filter := &svgNode{name: "filter", attrs: map[string]string{"filterUnits": "userSpaceOnUse", "x": "0", "y": "0", "width": "8", "height": "8"}, children: []*svgNode{
+			{name: "feImage", attrs: map[string]string{"href": "#cycle", "x": "20", "y": "20", "width": "4", "height": "4"}},
+		}}
+		ids := map[string]*svgNode{
+			"filter": filter,
+			"cycle": {name: "g", children: []*svgNode{{name: "feImage", attrs: map[string]string{"href": "#cycle"}}}},
+		}
+		budget := &temporarySurfaceBudget{}
+		target := &svgNode{name: "rect", attrs: map[string]string{"width": "8", "height": "8"}}
+		err := applySVGFilter(dst, target, parent, identity(), nil, nil, ids, make(map[string]bool), make(map[string]bool), budget, "filter")
+		if err == nil || !strings.Contains(err.Error(), "cyclic SVG feImage reference") {
+			t.Fatalf("applySVGFilter error = %v, want cyclic feImage reference", err)
+		}
+		if budget.usedPixels != 0 {
+			t.Fatalf("temporary pixels after rejected cycle = %d, want 0", budget.usedPixels)
+		}
+	})
+}
