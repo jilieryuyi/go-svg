@@ -12633,3 +12633,17 @@ Next:
 1. Audit the expanded viewBox-to-raster coordinate mapping and integer rounding boundaries.
 2. Verify clipping bounds cannot overflow integer conversion or produce inverted/empty viewport rectangles unexpectedly.
 3. Continue checking <image> and <feImage> paths for shared raster sizing assumptions and document remaining partial protocol support.
+
+
+## L1057 — embedded SVG viewport pixel mapping bounds (2026-12-18)
+
+Completed the next part of the embedded SVG raster audit. The expanded viewBox viewport rectangle previously converted floating-point expressions directly to integers. Replaced those casts with `embeddedSVGViewBoxPixelCoordinate`, which validates finite inputs, maps through the exponent-safe ratio helper, clamps both edges to the allocated raster, and only then rounds to an integer. Invalid mapping data now releases the reserved pixel budget and returns a descriptive error instead of constructing a questionable rectangle.
+
+Added `TestEmbeddedSVGViewBoxPixelCoordinateBoundsAndExtremes` to the existing `image_element_test.go`. It covers both raster edges, coordinates outside the expanded extent, a maximum finite span, subnormal offsets, and invalid/non-finite inputs.
+
+Status: **Authored — unverified**. No local Go test, compilation, gofmt, vet, race, or browser comparison is claimed. CI remains non-blocking.
+
+Next:
+1. Inspect embedded SVG viewport rectangles after clipping for empty/inverted bounds and ensure the downstream sampling path handles them safely.
+2. Trace <feImage> source decoding and clipping to confirm it uses the same hardened image resource path.
+3. Continue integer-boundary review for raster dimensions and image bounds without broadening unsupported SVG behavior.
