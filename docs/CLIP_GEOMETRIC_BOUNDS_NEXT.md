@@ -685,3 +685,17 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 1. L1229: percentage-based geometry and viewport x/y offsets through three nested viewports, including non-zero parent viewBox origins and mixed preserveAspectRatio.
 2. L1230: nested viewport overflow combinations at each level with shared ClipPath consumers and full two-dimensional boundary assertions.
 3. Run focused clip tests, `go test ./...`, and `go vet ./...` when local Go execution is available. Keep related tests grouped in `clip_test.go`.
+
+
+## L1229 — three-level percentage viewport mapping
+
+- Added `TestThreeLevelNestedClipPathPercentageGeometryAndViewportOrigins` to `clip_test.go`.
+- Exercises percentage x/y/width/height at three nested SVG viewport levels, using non-zero parent viewBox origins and three mixed preserveAspectRatio combinations.
+- Reverses shared ClipPath consumer paint order and compares the complete alpha mask; also checks non-empty bounded output and resource/reference-scope cleanup.
+- Evidence status: **Authored — unverified**.
+
+## Next sequence
+
+1. L1230: per-level nested viewport overflow combinations with shared ClipPath consumers and explicit two-dimensional edge assertions.
+2. L1231: nested viewport transform composition with percentage geometry, transformed clipPath, and caller viewport-origin restoration.
+3. Run focused clip tests, `go test ./...`, and `go vet ./...` when local Go execution is available. Keep related tests grouped in `clip_test.go`.
