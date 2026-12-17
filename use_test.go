@@ -9033,14 +9033,18 @@ func TestNestedUseReferencedSVGViewportOverflowAndExplicitClipIntersection(t *te
 				<rect x="0" y="0" width="30" height="24"/>
 			</clipPath>
 		</defs>
-		<svg x="12" y="9" width="16" height="12" viewBox="0 0 16 12"
-			overflow="visible" clip-path="url(#overflow-visible-host)">
-			<rect x="-4" y="2" width="24" height="8" fill="crimson"/>
-		</svg>
-		<svg x="52" y="9" width="16" height="12" viewBox="0 0 16 12"
-			overflow="hidden" clip-path="url(#overflow-hidden-host)">
-			<rect x="-4" y="2" width="24" height="8" fill="royalblue"/>
-		</svg>
+		<g transform="translate(8 6)" clip-path="url(#overflow-visible-host)">
+			<svg x="4" y="3" width="16" height="12" viewBox="0 0 16 12"
+				overflow="visible">
+				<rect x="-4" y="2" width="24" height="8" fill="crimson"/>
+			</svg>
+		</g>
+		<g transform="translate(48 6)" clip-path="url(#overflow-hidden-host)">
+			<svg x="4" y="3" width="16" height="12" viewBox="0 0 16 12"
+				overflow="hidden">
+				<rect x="-4" y="2" width="24" height="8" fill="royalblue"/>
+			</svg>
+		</g>
 	</svg>`
 
 	combined, err := Render([]byte(combinedSVG), Options{Width: 80, Height: 30})
