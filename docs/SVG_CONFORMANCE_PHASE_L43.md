@@ -513,3 +513,21 @@ L43 remains open.
 5. Keep tests in existing viewport and Use files; run focused/full Go tests and vet when execution is available.
 
 L43 remains open.
+
+
+### L543 — Invalid overflow and transformed fractional Use instance (2026-12-17)
+
+- Added `TestNestedSVGCustomPropertyOverflowInvalidAndCSSWideKeywords` to `engine_viewport_test.go`. It checks invalid custom-property overflow, `initial`, and `inherit` against explicit computed values, including samples beyond the viewport boundary.
+- Added `TestVariableDrivenNestedUseInstanceTransformWithFractionalViewportOrigin` to `use_test.go`. The transform is on the Use instance itself; its width/height XML attributes use custom properties, and its referenced content combines fractional nested SVG origins, non-zero viewBox origin, and percentage Use geometry.
+- Normative review confirms SVG 2 distinguishes nested SVG/Use width and height XML attributes from CSS sizing properties, while x/y are length-percentage geometry properties. No implementation behavior was changed based solely on unsupported syntax.
+- Status: **Implemented — unverified**; Go execution and browser interoperability checks remain pending.
+
+## Next implementation plan — L544
+
+1. Verify var() substitution on nested SVG and Use XML geometry attributes against SVG 2 grammar and browser behavior.
+2. Cover unitless numeric and absolute-unit dimensions plus invalid token fallback.
+3. Assert transformed Use geometry bounds with fractional instance x/y.
+4. Add exact overflow edge samples at fractional viewport placements.
+5. Keep tests in existing viewport and Use files; run focused/full tests and vet when execution is available.
+
+L43 remains open.
