@@ -5951,3 +5951,132 @@ func TestNestedUseClipFailureAllowsLaterDefinitionReuse(t *testing.T) {
 		t.Fatalf("nested use retry did not restore caller viewport: %#v", budget)
 	}
 }
+
+
+// L1242: outer and inner use instances compose their own affine transforms
+// independently, including after an earlier failed ClipPath traversal.
+func TestNestedUseClipFailurePreservesInstanceAffineTransforms(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="8"
+		viewBox="0 0 20 8" preserveAspectRatio="none">
+		<defs>
+			<clipPath id="affine-bad" clipPathUnits="userSpaceOnUse"
+				transform="translate(NaN 0)">
+				<rect width="1" height="4"/>
+			</clipPath>
+			<g id="affine-clipped-shape">
+				<rect width="1" height="4" fill="red"
+					clip-path="url(#affine-bad)"/>
+			</g>
+			<g id="affine-shared">
+				<rect width="1" height="4" fill="blue"/>
+				<use href="#affine-clipped-shape" x="2"
+					transform="matrix(2 0 0 2 0 0)"/>
+			</g>
+		</defs>
+		<use href="#affine-shared" x="1" transform="translate(1 0)"/>
+		<use href="#affine-shared" x="10" transform="translate(1 0)"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(src))
+	if err != nil {
+		t.Fatalf("parse nested affine use/ClipPath fixture: %v", err)
+	}
+	budget := &temporarySurfaceBudget{
+		viewportWidth: 31, viewportHeight: 27,
+		viewportOriginX: 4, viewportOriginY: 6,
+	}
+	failed := image.NewRGBA(image.Rect(0, 0, 20, 8))
+	if _, _, err := renderTreeWithBudget(root, failed, budget); err == nil {
+		t.Fatal("nested affine use with invalid ClipPath unexpectedly rendered")
+	}
+	for _, point := range []struct {
+		name string
+		x, y int
+	}{
+		{name: "first transformed leading sibling", x: 2, y: 1},
+	} {
+		got := color.NRGBAModel.Convert(failed.At(point.x, point.y)).(color.NRGBA)
+		if got.B < 240 || got.R > 10 || got.G > 10 || got.A < 240 {
+			t.Fatalf("%s was not painted before nested failure: %#v", point.name, got)
+		}
+	}
+	for _, point := range []struct {
+		name string
+		x, y int
+	}{
+		{name: "first nested clipped target", x: 6, y: 1},
+		{name: "second outer use", x: 11, y: 1},
+	} {
+		got := color.NRGBAModel.Convert(failed.At(point.x, point.y)).(color.NRGBA)
+		if got.A != 0 {
+			t.Fatalf("%s painted after affine nested failure: %#v", point.name, got)
+		}
+	}
+	if budget.usedPixels != 0 || budget.activeReferenceScopes != 0 {
+		t.Fatalf("affine nested failure leaked resources/reference scopes: pixels=%d scopes=%d",
+			budget.usedPixels, budget.activeReferenceScopes)
+	}
+	if budget.viewportWidth != 31 || budget.viewportHeight != 27 ||
+		budget.viewportOriginX != 4 || budget.viewportOriginY != 6 {
+		t.Fatalf("affine nested failure did not restore caller viewport: %#v", budget)
+	}
+
+	var repairClip func(*svgNode) bool
+	repairClip = func(node *svgNode) bool {
+		if node == nil {
+			return false
+		}
+		if node.attrs["id"] == "affine-bad" {
+			node.attrs["transform"] = "translate(0 0)"
+			return true
+		}
+		for _, child := range node.children {
+			if repairClip(child) {
+				return true
+			}
+		}
+		return false
+	}
+	if !repairClip(root) {
+		t.Fatal("could not find affine ClipPath to repair")
+	}
+
+	retried := image.NewRGBA(image.Rect(0, 0, 20, 8))
+	if _, _, err := renderTreeWithBudget(root, retried, budget); err != nil {
+		t.Fatalf("retry transformed nested use instances after repair: %v", err)
+	}
+	for _, point := range []struct {
+		name string
+		x, y int
+		want color.NRGBA
+	}{
+		{name: "first transformed blue sibling", x: 2, y: 1, want: color.NRGBA{B: 255, A: 255}},
+		{name: "first scaled red target", x: 5, y: 1, want: color.NRGBA{R: 255, A: 255}},
+		{name: "second transformed blue sibling", x: 11, y: 1, want: color.NRGBA{B: 255, A: 255}},
+		{name: "second scaled red target", x: 14, y: 1, want: color.NRGBA{R: 255, A: 255}},
+	} {
+		got := color.NRGBAModel.Convert(retried.At(point.x, point.y)).(color.NRGBA)
+		if got != point.want {
+			t.Fatalf("%s after affine retry = %#v, want %#v", point.name, got, point.want)
+		}
+	}
+	for _, point := range []struct {
+		name string
+		x, y int
+	}{
+		{name: "outside first scaled target", x: 7, y: 1},
+		{name: "outside second scaled target", x: 16, y: 1},
+	} {
+		got := color.NRGBAModel.Convert(retried.At(point.x, point.y)).(color.NRGBA)
+		if got.A != 0 {
+			t.Fatalf("%s unexpectedly painted: %#v", point.name, got)
+		}
+	}
+	if budget.usedPixels != 0 || budget.activeReferenceScopes != 0 {
+		t.Fatalf("affine nested retry leaked resources/reference scopes: pixels=%d scopes=%d",
+			budget.usedPixels, budget.activeReferenceScopes)
+	}
+	if budget.viewportWidth != 31 || budget.viewportHeight != 27 ||
+		budget.viewportOriginX != 4 || budget.viewportOriginY != 6 {
+		t.Fatalf("affine nested retry did not restore caller viewport: %#v", budget)
+	}
+}
