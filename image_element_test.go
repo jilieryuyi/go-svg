@@ -8232,3 +8232,62 @@ func TestDrawSVGImageAlignmentGridObjectBoundingBoxClipMatchesUserSpace(t *testi
 		}
 	}
 }
+
+
+// L1130: objectBoundingBox conversion remains equivalent to user-space
+// clipping when both outer and inner ancestors contribute transforms.
+func TestDrawSVGImageAlignmentGridObjectBoundingBoxClipWithNestedTransforms(t *testing.T) {
+	href := embeddedAlignmentGridPNG(t)
+	const start = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
+		<defs>`
+	const body = `</defs>
+		<g transform="translate(1 1) scale(1.5 1)">
+			<g transform="translate(0.5 0.25) scale(0.75 1.25)" clip-path="url(#nested-grid-clip)">
+				<svg x="0" y="0" width="6" height="6" viewBox="0 0 6 6" overflow="hidden">
+					<image x="0" y="0" width="6" height="6"
+						preserveAspectRatio="none" href="` + href + `"/>
+				</svg>
+			</g>
+		</g>
+		<rect x="9" y="2" width="2" height="2" fill="#ff2020"/>
+	</svg>`
+	objectSVG := []byte(start + `
+			<clipPath id="nested-grid-clip" clipPathUnits="objectBoundingBox">
+				<rect x="0.25" y="0.25" width="0.5" height="0.5"/>
+			</clipPath>` + body)
+	userSpaceSVG := []byte(start + `
+			<clipPath id="nested-grid-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="1.5" y="1.5" width="3" height="3"/>
+			</clipPath>` + body)
+
+	objectRendered, err := Render(objectSVG, Options{Width: 12, Height: 10})
+	if err != nil {
+		t.Fatalf("Render(nested transformed grid with objectBoundingBox clip): %v", err)
+	}
+	userSpaceRendered, err := Render(userSpaceSVG, Options{Width: 12, Height: 10})
+	if err != nil {
+		t.Fatalf("Render(nested transformed grid with userSpaceOnUse clip): %v", err)
+	}
+	if !bytes.Equal(objectRendered.Pix, userSpaceRendered.Pix) {
+		t.Fatal("nested objectBoundingBox clip differs from equivalent userSpaceOnUse clip")
+	}
+
+	for _, point := range [][2]int{{5, 5}, {6, 5}, {5, 6}} {
+		got := color.NRGBAModel.Convert(objectRendered.At(point[0], point[1])).(color.NRGBA)
+		if cell := classifyAlignmentGridCell(got); cell != 4 {
+			t.Errorf("nested transformed central grid sample %v = %#v (cell %d), want center cell 4", point, got, cell)
+		}
+	}
+	for _, point := range [][2]int{{3, 5}, {7, 5}, {5, 2}, {5, 7}} {
+		got := color.NRGBAModel.Convert(objectRendered.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("nested transformed clip exterior %v = %#v, want transparent", point, got)
+		}
+	}
+	for _, point := range [][2]int{{9, 2}, {10, 3}} {
+		got := color.NRGBAModel.Convert(objectRendered.At(point[0], point[1])).(color.NRGBA)
+		if got.R < 240 || got.G > 40 || got.B > 40 || got.A < 240 {
+			t.Errorf("nested transformed following sibling at %v = %#v, want opaque red", point, got)
+		}
+	}
+}
