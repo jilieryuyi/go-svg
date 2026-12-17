@@ -4741,3 +4741,6 @@ L714 continuation: added a grouped regression for nested SVG `preserveAspectRati
 
 
 L714 continuation: added a grouped regression covering nested SVG `preserveAspectRatio="xMaxYMid slice"` together with `overflow="hidden"`. It verifies clipping in physical viewport coordinates after viewBox mapping, complementing the existing `meet`, `none`, and hidden-overflow cases. Go execution remains pending.
+
+
+L714 coverage update: nested `slice` + `overflow="hidden"` now has a rotated-transform regression. Bounds calculation was corrected so the physical viewport clip is intersected with viewBox-mapped child bounds in local coordinates, then the nested SVG transform is applied by its parent traversal exactly once. Runtime verification remains pending.
