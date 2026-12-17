@@ -1008,6 +1008,36 @@ func TestSVGPresentationHintStylesheetAndInlineCascade(t *testing.T) {
 			stylesheet: `rect { fill: red } rect { fill: lime }`,
 			want:       color.NRGBA{G: 255, A: 255},
 		},
+		{
+			name:       "where contributes zero specificity",
+			stylesheet: `rect { fill: lime } :where(#target) { fill: red }`,
+			target:     `<rect id="target" x="2" y="2" width="8" height="8"/>`,
+			want:       color.NRGBA{G: 255, A: 255},
+		},
+		{
+			name:       "is uses maximum argument specificity",
+			stylesheet: `.target { fill: lime } :is(rect, #target) { fill: red }`,
+			target:     `<rect id="target" class="target" x="2" y="2" width="8" height="8"/>`,
+			want:       color.NRGBA{R: 255, A: 255},
+		},
+		{
+			name:       "not uses maximum argument specificity",
+			stylesheet: `.target { fill: lime } rect:not(#other, .missing) { fill: red }`,
+			target:     `<rect id="target" class="target" x="2" y="2" width="8" height="8"/>`,
+			want:       color.NRGBA{R: 255, A: 255},
+		},
+		{
+			name:       "is ignores invalid selector-list branches",
+			stylesheet: `.target { fill: lime } :is(:unknown, #target) { fill: red }`,
+			target:     `<rect id="target" class="target" x="2" y="2" width="8" height="8"/>`,
+			want:       color.NRGBA{R: 255, A: 255},
+		},
+		{
+			name:       "not rejects an unforgiving invalid selector list",
+			stylesheet: `.target { fill: lime } rect:not(#other, :unknown) { fill: red }`,
+			target:     `<rect id="target" class="target" x="2" y="2" width="8" height="8"/>`,
+			want:       color.NRGBA{G: 255, A: 255},
+		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
