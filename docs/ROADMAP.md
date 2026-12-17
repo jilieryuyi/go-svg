@@ -10124,3 +10124,6 @@ L715 implementation progress (2026-12-17, symbol viewport clipping parity): exte
 
 
 L715 semantic correction (2026-12-17): corrected invalid custom-property handling for `overflow`. Because `overflow` is non-inherited, a `var()` declaration invalid at computed-value time behaves as `unset` and resolves to the initial visible value; only an explicit `inherit` reads the parent's computed overflow. Extended the grouped regression matrix to distinguish explicit inheritance from invalid-variable fallback using a hidden parent. Tests remain unexecuted.
+
+
+L715 CSS cascade follow-up (2026-12-17): inline `overflow: revert-layer` now excludes the entire unlayered author layer when resolving the rollback, rather than re-reading the ordinary stylesheet winner (which could still be unlayered). Layered declarations remain eligible; presentation attributes remain the lower-priority fallback when no layered declaration remains. Added grouped viewport cases for layered-visible rollback and unlayered stylesheet rollback. Test execution remains outstanding.
