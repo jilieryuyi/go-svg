@@ -7612,3 +7612,10 @@ Status: **Authored — unverified**. The expected partial alpha values have not 
 Added `TestDrawSVGImageFractionalClipIntersectionWithNestedViewport` to `image_element_test.go`. It intersects a transformed fractional user-space clipPath with nested SVG overflow clipping around an embedded image. Pixel assertions cover the intersection interior, partial-alpha boundary pixels, excluded regions, and following sibling isolation.
 
 Status: **Authored — unverified**. No local Go execution or independent renderer comparison is claimed.
+
+
+## 2026-12-18 — nested image viewBox meet/slice under transformed ancestor clipping (L1117)
+
+Added `TestDrawSVGImageNestedViewBoxMeetSliceRespectAncestorClip` to `image_element_test.go`. Table-driven meet/slice fixtures exercise a nested image viewport under a translated, non-uniformly scaled ancestor clip. Pixel checks distinguish meet letterboxing from slice coverage and verify the clipped exterior and following sibling.
+
+Status: **Authored — unverified**. No local Go execution or independent renderer comparison is claimed.
