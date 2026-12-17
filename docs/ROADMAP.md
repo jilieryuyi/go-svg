@@ -13018,3 +13018,15 @@ Next L1101: cover nested SVG image clipping when the nested viewport itself is c
 
 Next L1102: audit nested SVG viewport overflow clipping in the same image/clipPath path. Add cases where the image extends beyond the nested viewport under meet/slice/none and distinguish the image element's own overflow policy from the nested SVG viewport clip and explicit ancestor clipPath. Verify the combined intersection and following-sibling isolation; keep tests grouped in `image_element_test.go`.
 
+
+
+## L1102 — image clip versus nested SVG viewport overflow (2026-12-18)
+
+- Added `TestDrawSVGImageClipIntersectsNestedViewportOverflowAcrossModes` to `image_element_test.go`.
+- Covers meet, slice, and none with nested SVG `overflow:hidden` and `overflow:visible`.
+- Compares objectBoundingBox and equivalent userSpaceOnUse image clips.
+- Checks viewport-exterior image content, visible overflow behavior, and following-sibling isolation.
+- Status: authored — unverified; local Go execution and independent renderer comparison remain outstanding.
+
+Next L1103: add an ancestor clipPath around the nested SVG while its viewport overflow is visible, and verify the final paint is the intersection of image-local clipping, explicit ancestor clipping, and any enabled viewport clip. Include clip edges that cut through the image overflow region, and ensure clip stack and viewport state restore after both successful and failing nested renders. Keep cases grouped in `image_element_test.go`.
+
