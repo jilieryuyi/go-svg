@@ -5327,3 +5327,23 @@ Status: regression authored / unverified; no production code change or conforman
 **Status:** Regression source committed; Go execution and independent renderer comparison pending. No production code change or global conformance percentage is claimed.
 
 **Next:** affine custom-property overflow clipping, property-specific invalid substituted dimensions, combined non-zero-origin nested Use cases, and fractional geometry/raster boundaries.
+
+
+## L791 — Property-invalid substituted dimensions and affine overflow (2026-12-17)
+
+**Area:** computed-value substitution for nested SVG dimensions, overflow custom properties, transformed viewport clipping, and sibling state restoration.
+
+**Regressions:**
+- `engine_viewport_test.go:TestNestedSVGViewportPropertyInvalidCustomPropertyTokensUseAuto`
+- `engine_viewport_test.go:TestNestedSVGCustomPropertyOverflowClipsUnderAffineTransformAndRestoresSibling`
+
+**Covered source-level behavior:**
+- Successful `var()` substitution whose result is not accepted by the current nested SVG length parser, compared with explicit auto/100% sizing.
+- Inherited custom-property overflow resolving to hidden.
+- Local custom-property override resolving overflow to visible.
+- Clip behavior under translation, rotation, and non-uniform scaling.
+- Pixel-for-pixel comparison against explicit overflow declarations, including a following sibling.
+
+**Status:** Regression source committed; Go execution and independent browser comparison pending. No production change or global conformance percentage is claimed.
+
+**Next:** verify normative length-token semantics, combine variable-driven nested Use with non-zero origins and transforms, assert exact clip edges, and cover fractional geometry/raster boundaries.
