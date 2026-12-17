@@ -5858,3 +5858,16 @@ The integration matrix does not establish full CSS cascade conformance. Nested a
 Reference: CSS Cascading and Inheritance Level 5 §§4, 6, and 7: https://drafts.csswg.org/css-cascade-5/ .
 
 Go tests, gofmt, compilation, vet, and WPT have not been executed.
+
+
+### L828 — Custom-property inheritance and invalid-at-computed-value integration (2026-12-17)
+
+Added parsed-SVG geometry cases for multi-level inheritance of stylesheet custom properties, child override, explicit inherit/unset/initial, and invalid-at-computed-value behavior at the `var()` consumer. A present custom property with an invalid geometry token does not activate the outer fallback; a custom property whose nested substitution fails can use the consuming fallback.
+
+These tests complement L827's cascade and rendered rectangle-bound matrix. The percentage reference audit across nested SVG, foreignObject, and image remains open, as do broader rendered cases for these element types and additional cascade-layer interactions.
+
+References: CSS Cascade Level 5 §7.2 and CSS Custom Properties Level 1 §3:
+- https://drafts.csswg.org/css-cascade-5/
+- https://drafts.csswg.org/css-variables-1/
+
+Go tests, gofmt, compilation, vet, and WPT have not been executed.
