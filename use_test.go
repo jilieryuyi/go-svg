@@ -9446,3 +9446,75 @@ func TestUseNestedSVGViewportOverflowComputedValueResolution(t *testing.T) {
 		})
 	}
 }
+
+
+// L783: a three-level reference chain crosses an outer <use>, a nested SVG
+// viewport, and a second <use>; percentage dimensions must use each active
+// viewport, and the root viewport must be restored before the next sibling.
+func TestThreeLevelUseChainNestedViewportPercentagesAndSiblingRestoration(t *testing.T) {
+	const combinedSVG = `<svg xmlns="http://www.w3.org/2000/svg" width="220" height="170">
+		<defs>
+			<rect id="use-chain-leaf" width="100" height="50" fill="darkorange"/>
+			<svg id="use-chain-middle" width="100" height="50" viewBox="0 0 100 50">
+				<use href="#use-chain-leaf" width="50%" height="50%"/>
+			</svg>
+			<svg id="use-chain-outer" width="120" height="60" viewBox="0 0 120 60">
+				<svg x="10" y="5" width="50%" height="50%" viewBox="0 0 60 30"
+					preserveAspectRatio="none">
+					<use href="#use-chain-middle" width="50%" height="50%"/>
+				</svg>
+			</svg>
+		</defs>
+		<use href="#use-chain-outer" x="10" y="8" width="120" height="60"/>
+		<use href="#use-chain-outer" x="10" y="70" width="180" height="90"/>
+		<rect x="205" y="4" width="10" height="10" fill="royalblue"/>
+	</svg>`
+	const expandedSVG = `<svg xmlns="http://www.w3.org/2000/svg" width="220" height="170">
+		<svg x="10" y="8" width="120" height="60" viewBox="0 0 120 60">
+			<svg x="10" y="5" width="60" height="30" viewBox="0 0 60 30"
+				preserveAspectRatio="none">
+				<svg width="30" height="15" viewBox="0 0 100 50">
+					<rect width="50" height="25" fill="darkorange"/>
+				</svg>
+			</svg>
+		</svg>
+		<svg x="10" y="70" width="180" height="90" viewBox="0 0 120 60">
+			<svg x="10" y="5" width="60" height="30" viewBox="0 0 60 30"
+				preserveAspectRatio="none">
+				<svg width="30" height="15" viewBox="0 0 100 50">
+					<rect width="50" height="25" fill="darkorange"/>
+				</svg>
+			</svg>
+		</svg>
+		<rect x="205" y="4" width="10" height="10" fill="royalblue"/>
+	</svg>`
+
+	combined, err := Render([]byte(combinedSVG), Options{Width: 220, Height: 170})
+	if err != nil {
+		t.Fatalf("Render(three-level nested use chain): %v", err)
+	}
+	expanded, err := Render([]byte(expandedSVG), Options{Width: 220, Height: 170})
+	if err != nil {
+		t.Fatalf("Render(explicit three-level use expansion): %v", err)
+	}
+	for y := 0; y < 170; y++ {
+		for x := 0; x < 220; x++ {
+			got, want := combined.RGBAAt(x, y), expanded.RGBAAt(x, y)
+			if got != want {
+				t.Fatalf("nested use percentage scope differs from explicit expansion at (%d,%d): got %#v, want %#v", x, y, got, want)
+			}
+		}
+	}
+	if got := combined.RGBAAt(207, 6); got.B == 0 || got.A == 0 {
+		t.Errorf("root-level sibling after both use chains must paint blue, got %#v", got)
+	}
+	if got := combined.RGBAAt(19, 15); got.A != 0 {
+		t.Errorf("first nested viewport must not paint before its translated origin, got %#v", got)
+	}
+	if got := combined.RGBAAt(21, 14); got.A == 0 {
+		t.Errorf("first nested use chain must paint inside its percentage-derived viewport, got %#v", got)
+	}
+	if got := combined.RGBAAt(26, 79); got.A == 0 {
+		t.Errorf("second nested use chain must paint inside its independently scaled viewport, got %#v", got)
+	}
+}
