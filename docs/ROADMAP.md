@@ -10236,3 +10236,10 @@ Status: authored / unverified. Validate expected raster alpha against the render
 Added `TestSVGFilterOutputRespectsMaskTypeAlphaVersusLuminance` to `filter_test.go`. It applies the same opaque red `feFlood` output through a mid-gray Mask and checks that `mask-type="alpha"` uses the source alpha (~50%), while `mask-type="luminance"` uses linear-light relative luminance (substantially lower for #808080).
 
 Status: authored / unverified; test expectations require execution and comparison with an independent SVG implementation.
+
+
+## L729 — linear-light luminance channel weighting (2026-12-17)
+
+Added `TestLuminanceMaskUsesLinearRGBChannelWeights` to the existing `mask_test.go`. A single luminance mask paints opaque sRGB red, green, and blue into adjacent regions and checks the resulting alpha against the linear-light Rec. 709 weights (approximately 54, 182, and 18 in 8-bit output).
+
+This is a focused formula regression only. It does not establish full mask color-management conformance or independent-renderer parity. Next: add transformed Mask-region coverage with color content crossing fractional edges, and verify Filter/Mask resource-stack cleanup on descendant failures. Keep these tests in the existing mask/filter test files.
