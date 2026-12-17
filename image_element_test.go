@@ -7875,15 +7875,38 @@ func embeddedHorizontalBandsPNG(t *testing.T) string {
 
 // L1124: classify raster bands with tolerant RGB thresholds and isolate
 // vertical alignment from horizontal alignment using xMid* keywords.
+
+func equalBandSequence(a, b []int) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
+}
+
 func TestDrawSVGImageHorizontalBandsIdentifyVerticalAlignment(t *testing.T) {
 	href := embeddedHorizontalBandsPNG(t)
 	for _, mode := range []string{"meet", "slice"} {
 		t.Run(mode, func(t *testing.T) {
 			viewportWidth, viewportHeight := 4, 6
-			sampleY := []int{3, 4}
+			sampleY := []int{4, 5}
+			expected := map[string][]int{
+				"xMidYMin": {2, 2}, // blue, blue
+				"xMidYMid": {1, 2}, // green, blue
+				"xMidYMax": {0, 1}, // red, green
+			}
 			if mode == "slice" {
 				viewportWidth, viewportHeight = 6, 4
 				sampleY = []int{3, 4}
+				expected = map[string][]int{
+					"xMidYMin": {1, 1}, // green, green
+					"xMidYMid": {1, 2}, // green, blue
+					"xMidYMax": {2, 2}, // blue, blue
+				}
 			}
 			gotBands := make(map[string][]int)
 			for _, align := range []string{"xMidYMin", "xMidYMid", "xMidYMax"} {
@@ -7909,18 +7932,15 @@ func TestDrawSVGImageHorizontalBandsIdentifyVerticalAlignment(t *testing.T) {
 						bands = append(bands, band)
 					}
 					gotBands[align] = bands
+					if want := expected[align]; !equalBandSequence(bands, want) {
+						t.Errorf("%s %s band sequence = %v, want %v", mode, align, bands, want)
+					}
 				})
 			}
-			equal := func(a, b []int) bool {
-				if len(a) != len(b) { return false }
-				for i := range a {
-					if a[i] != b[i] { return false }
-				}
-				return true
-			}
-			if equal(gotBands["xMidYMin"], gotBands["xMidYMid"]) ||
-				equal(gotBands["xMidYMid"], gotBands["xMidYMax"]) ||
-				equal(gotBands["xMidYMin"], gotBands["xMidYMax"]) {
+
+			if equalBandSequence(gotBands["xMidYMin"], gotBands["xMidYMid"]) ||
+				equalBandSequence(gotBands["xMidYMid"], gotBands["xMidYMax"]) ||
+				equalBandSequence(gotBands["xMidYMin"], gotBands["xMidYMax"]) {
 				t.Errorf("%s vertical alignment band sequences are not distinct: min=%v mid=%v max=%v",
 					mode, gotBands["xMidYMin"], gotBands["xMidYMid"], gotBands["xMidYMax"])
 			}
