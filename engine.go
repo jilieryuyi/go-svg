@@ -5537,7 +5537,7 @@ func computedSVGTransformOrigin(n *svgNode, depth int) string {
 	return strings.TrimSpace(resolved)
 }
 
-func computedSVGTransformBox(n *svgNode, depth int) string {
+func computedSVGTransformBoxValue(n *svgNode, depth int) string {
 	const initial = "view-box"
 	if n == nil || depth > maxCSSNestingDepth {
 		return initial
@@ -5551,7 +5551,7 @@ func computedSVGTransformBox(n *svgNode, depth int) string {
 		return initial
 	case "inherit":
 		if n.parent != nil {
-			return computedSVGTransformBox(n.parent, depth+1)
+			return computedSVGTransformBoxValue(n.parent, depth+1)
 		}
 		return initial
 	}
@@ -5566,6 +5566,19 @@ func computedSVGTransformBox(n *svgNode, depth int) string {
 	return resolved
 }
 
+// computedSVGTransformBox applies the SVG stroke-box/non-scaling-stroke
+// interaction after resolving the non-inherited transform-box value. A
+// non-scaling stroke has no transform-scaled stroke extent to contribute to
+// its reference box, so stroke-box resolves to the fill box for that element.
+func computedSVGTransformBox(n *svgNode, depth int, parentStyle svgStyle) string {
+	raw := computedSVGTransformBoxValue(n, depth)
+	kind, err := parseSVGTransformBox(raw)
+	if err == nil && kind == svgTransformStrokeBox && styleFor(n, parentStyle).nonScalingStroke {
+		return "fill-box"
+	}
+	return raw
+}
+
 // nodeTransformWithContext resolves SVG transform-origin/transform-box against
 // precomputed local geometry. The same helper is used by raster traversal and
 // viewport-aware geometry accumulation so their affine matrices stay aligned.
@@ -5578,7 +5591,7 @@ func nodeTransformWithContext(n *svgNode, ids map[string]*svgNode, useStack map[
 		return identity(), nil
 	}
 	rawOrigin := computedSVGTransformOrigin(n, 0)
-	rawBox := computedSVGTransformBox(n, 0)
+	rawBox := computedSVGTransformBox(n, 0, parentStyle)
 	// For descendants of an SVG viewport, transform-box:view-box refers to
 	// the active viewport's user-space viewBox, not to the descendant
 	// element's own bounds. Both traversals maintain this scope.
