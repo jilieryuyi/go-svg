@@ -1263,3 +1263,10 @@ Evidence remains **Authored — unverified**. This reconciliation narrows the cl
 | ID | SVG 1.1 / implementation robustness area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-DB-024 | ClipPath geometry subtree containing a nested SVG viewport and a second descendant clip-path reference | An outer referenced clip contains an overflow-clipped nested SVG whose geometry invokes another ClipPath; two independent target elements reuse the outer reference and verify exact interior colors, transparent exterior pixels, and zero retained temporary surfaces | `clip_test.go`: `TestClipSubtreeNestedViewportAndDescendantClipReuse` | Authored — unverified | Run focused/full tests; add allocation-failure injection at inner reference while outer clip surfaces are active |
+
+
+## L1190 — descendant ClipPath allocation rollback under active outer references
+
+| ID | SVG 1.1 / implementation robustness area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-025 | Temporary-surface exhaustion at the innermost descendant ClipPath while an outer ClipPath and nested SVG viewport are active | Fails the fifth one-pixel surface allocation after outer target, outer mask, nested viewport, and inner target allocations; verifies destination atomicity, full pixel-budget rollback, outer/inner reference-stack cleanup, viewport-context preservation, and successful retry of the identical tree | `clip_test.go`: `TestNestedClipSubtreeAllocationFailureUnwindsAllReferences` | Authored — unverified | Confirm the injected failure reaches the inner mask allocation; run focused/full tests and consider failures at each earlier stage |
