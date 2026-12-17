@@ -6885,8 +6885,12 @@ func nestedSVGViewportClipsOverflow(n *svgNode) bool {
 			return false
 		}
 		return nestedSVGViewportClipsOverflow(n.parent)
-	case "hidden", "scroll", "auto", "clip":
+	case "hidden", "scroll", "clip":
 		return true
+	case "auto":
+		// This renderer does not expose a scrolling mechanism. SVG 2 therefore
+		// requires auto to behave as visible rather than clipping descendants.
+		return false
 	case "":
 		return n.name == "svg"
 	default:
