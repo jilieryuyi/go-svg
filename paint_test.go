@@ -1794,3 +1794,54 @@ func TestSVG11LegacyPresentationPropertyWhitelist(t *testing.T) {
 		t.Fatal("unknown property was accepted as an SVG presentation attribute")
 	}
 }
+
+
+// L934: SVG 1.1 Appendix M.2 gives the legacy properties a bounded
+// element set. Namespace-qualified lookalike attributes are not presentation
+// attributes and must not shadow the unqualified SVG attribute.
+func TestSVG11LegacyPresentationAttributeElementApplicability(t *testing.T) {
+	allowed := []string{
+		"a", "altGlyph", "animate", "animateColor", "circle", "clipPath",
+		"defs", "ellipse", "feBlend", "feColorMatrix", "feComponentTransfer",
+		"feComposite", "feConvolveMatrix", "feDiffuseLighting",
+		"feDisplacementMap", "feFlood", "feGaussianBlur", "feImage",
+		"feMerge", "feMorphology", "feOffset", "feSpecularLighting",
+		"feTile", "feTurbulence", "filter", "font", "foreignObject",
+		"g", "glyph", "glyphRef", "image", "line", "linearGradient",
+		"marker", "mask", "missing-glyph", "path", "pattern", "polygon",
+		"polyline", "radialGradient", "rect", "stop", "svg", "switch",
+		"symbol", "text", "textPath", "tref", "tspan", "use",
+	}
+	legacy := []string{"clip", "color-profile", "color-rendering", "glyph-orientation-horizontal", "kerning"}
+	for _, element := range allowed {
+		node := &svgNode{name: element, namespaceURI: "http://www.w3.org/2000/svg"}
+		for _, property := range legacy {
+			if !svgPresentationAttributeApplies(node, property) {
+				t.Errorf("%s presentation attribute %q rejected on SVG 1.1 Appendix M.2 element", property, element)
+			}
+		}
+	}
+	for _, element := range []string{"animateMotion", "animateTransform", "set", "style", "title", "desc", "metadata"} {
+		node := &svgNode{name: element, namespaceURI: "http://www.w3.org/2000/svg"}
+		for _, property := range legacy {
+			if svgPresentationAttributeApplies(node, property) {
+				t.Errorf("%s presentation attribute unexpectedly accepted on %s", property, element)
+			}
+		}
+	}
+}
+
+func TestSVGPresentationAttributeIgnoresNamespacedLookalike(t *testing.T) {
+	node := &svgNode{
+		name: "rect",
+		namespaceURI: "http://www.w3.org/2000/svg",
+		attrs: map[string]string{"{urn:foreign}fill": "lime"},
+	}
+	if got, ok := styleProperty(node, "fill"); ok {
+		t.Fatalf("namespaced lookalike fill unexpectedly entered the presentation cascade: %q", got)
+	}
+	node.attrs["fill"] = "red"
+	if got, ok := styleProperty(node, "fill"); !ok || got != "red" {
+		t.Fatalf("unqualified SVG fill = %q, %v; want red", got, ok)
+	}
+}
