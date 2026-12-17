@@ -7071,3 +7071,10 @@ Next: add a raster-level Filter + Mask ordering case. A useful fixture must dist
 Added `TestSVGFilterSourceGraphicOutsideMaskRegionCanContributeInside` to the existing filter test suite. It distinguishes full-SourceGraphic filtering followed by mask-region clipping using an offset source whose original geometry is outside the mask region but whose filtered output lands inside. The filter region is explicitly user-space and covers the destination viewport.
 
 Next: add blur-edge contribution across the mask-region boundary, then verify reference-stack and temporary-surface cleanup when a Filter descendant fails while nested under a Mask. Acceptance still requires focused/full Go tests and independent renderer comparison.
+
+
+## L727 — GaussianBlur + Mask boundary interaction (2026-12-17)
+
+Added a raster-level blur/mask boundary fixture in `filter_test.go`. The source is adjacent to, but outside, the mask region; a partial blur sample inside the mask distinguishes filtering the full SourceGraphic before applying the final mask. The filter region covers the viewport explicitly.
+
+Next: verify Filter + Mask ordering and coordinate-space behavior against a second SVG implementation, then add a nested Filter failure under Mask to assert both reference stacks and temporary-surface budgets unwind. Focused and full Go tests remain required.

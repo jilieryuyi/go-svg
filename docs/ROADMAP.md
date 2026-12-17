@@ -10222,3 +10222,10 @@ Next: test filter input ordering when a filtered target is masked, especially pi
 Added `TestSVGFilterSourceGraphicOutsideMaskRegionCanContributeInside` to the existing `filter_test.go`. The source rectangle lies outside a user-space mask region; `feOffset` moves its filtered output into that region. The raster assertions require the moved contribution to be visible while the original source location and pixels beyond the mask region remain transparent. This distinguishes filtering the complete SourceGraphic before applying the final mask-region clip from clipping the source first.
 
 Status: authored / unverified. The fixture uses an explicit user-space filter region to avoid the default object-bounding-box filter region truncating the offset output. Independent renderer comparison and Go execution remain required.
+
+
+## L727 — GaussianBlur contribution across Mask boundary (2026-12-17)
+
+Added `TestSVGFilterGaussianBlurContributionCrossesMaskRegionBoundary` to `filter_test.go`. A source rectangle sits immediately outside a user-space mask region; Gaussian blur must sample the unmasked SourceGraphic and produce a partial blue contribution just inside the mask. Pixels outside the final mask region remain transparent. The filter region explicitly covers the viewport so the test isolates Filter/Mask ordering rather than default filter-region clipping.
+
+Status: authored / unverified. Validate expected raster alpha against the renderer implementation and an independent SVG renderer before treating this as conformance evidence.

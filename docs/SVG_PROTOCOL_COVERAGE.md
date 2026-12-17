@@ -4890,3 +4890,10 @@ Status: authored / unverified. This covers one nested error path only; it does n
 Added `TestSVGFilterSourceGraphicOutsideMaskRegionCanContributeInside` in `filter_test.go`. A source rectangle begins outside the mask region, then `feOffset` moves its SourceGraphic contribution into the region. The test checks that the moved pixel survives the mask, the original source position remains transparent, and output outside the mask region is clipped.
 
 Status: authored / unverified. This is a focused ordering fixture, not proof of all Filter/Mask interactions.
+
+
+## L727 — GaussianBlur + Mask boundary interaction (2026-12-17)
+
+Added `TestSVGFilterGaussianBlurContributionCrossesMaskRegionBoundary` in `filter_test.go`. The test checks that blur energy from source pixels outside the mask region can contribute partially inside the region, while the final output remains clipped outside the mask region.
+
+Status: authored / unverified. One boundary configuration only; filter primitive subregions, mask luminance mode, and transformed coordinate systems still require separate coverage.

@@ -39300,3 +39300,36 @@ func TestSVGFilterSourceGraphicOutsideMaskRegionCanContributeInside(t *testing.T
 		t.Fatalf("pixel outside mask region = %#v, want transparent", got)
 	}
 }
+
+
+// L727: Gaussian blur samples SourceGraphic beyond the final mask region;
+// only the blurred contribution inside the mask region is retained.
+func TestSVGFilterGaussianBlurContributionCrossesMaskRegionBoundary(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+		<defs>
+			<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="16" height="12">
+				<feGaussianBlur stdDeviation="1"/>
+			</filter>
+			<mask id="m" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse"
+				x="6" y="3" width="4" height="6" mask-type="alpha">
+				<rect x="6" y="3" width="4" height="6" fill="white"/>
+			</mask>
+		</defs>
+		<rect x="4" y="5" width="2" height="2" fill="blue"
+			filter="url(#f)" mask="url(#m)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 16, 12
+	img, err := Render(src, opts)
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	inside := img.RGBAAt(6, 5)
+	if inside.A == 0 || inside.A >= 255 || inside.B == 0 {
+		t.Fatalf("blur contribution at mask boundary = %#v, want partial blue alpha", inside)
+	}
+	if got := img.RGBAAt(5, 5); got.A != 0 {
+		t.Fatalf("blur contribution outside mask region = %#v, want transparent", got)
+	}
+	if got := img.RGBAAt(10, 5); got.A != 0 {
+		t.Fatalf("pixel beyond mask region = %#v, want transparent", got)
+	}
+}
