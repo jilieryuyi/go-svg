@@ -13485,3 +13485,10 @@ Next: L1228 invalid/degenerate viewport dimensions at middle and inner levels; L
 Added a three-level degenerate viewport regression covering zero dimensions, negative dimensions, and non-finite values at middle and innermost levels. Two consumers share the ClipPath; an unclipped following sibling detects state leakage. The test checks temporary surface and active reference-scope cleanup. Status: **Authored — unverified**.
 
 Next: L1229 percentage geometry and viewport offsets through three nested viewports; L1230 per-level overflow combinations with full two-dimensional boundary assertions. Keep tests grouped in `clip_test.go`.
+
+
+## Active SVG protocol coverage — L1229 update (2026-12-18)
+
+Added three-level percentage viewport mapping coverage with non-zero viewBox origins and mixed preserveAspectRatio mappings. The regression compares complete alpha masks under reversed shared-consumer paint order and checks bounded output plus resource cleanup. Status: **Authored — unverified**.
+
+Next: L1230 per-level nested viewport overflow combinations with explicit two-dimensional edge assertions; L1231 transform composition and caller viewport-origin restoration. Keep tests grouped in `clip_test.go`.
