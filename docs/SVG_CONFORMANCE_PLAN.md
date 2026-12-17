@@ -9789,3 +9789,8 @@ Test `TestDecodeEmbeddedSVGDocumentUnwindsAccountingOnParseAndRenderFailures` in
 - enclosing document reservations (non-zero byte/pixel counters and an existing reference stack) remain unchanged.
 
 The regression is authored but not executed. Focused/full Go tests, gofmt, and vet remain required before marking acceptance complete.
+
+
+## L44 — malformed Base64 padding with non-empty payload prefixes (2026-12-18)
+
+Extend `TestDecodeEmbeddedSVGDocumentRejectsBase64PaddingThatWouldUnderflowDecodedSize` with malformed short payloads such as `A=` and `A==`, ensuring the negative decoded-size guard is not only exercised by padding-only strings. Runtime verification remains pending.
