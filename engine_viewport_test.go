@@ -4273,3 +4273,36 @@ func TestEmbeddedSVGOverflowViewBoxResolvesUseViewportGeometryVariableFallback(t
 	}
 }
 
+func TestUseReferencedSVGComposesTargetAndUseAffineTransforms(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg"><defs><svg id="nested" width="5" height="5" viewBox="0 0 5 5" overflow="visible" transform="translate(3 2)"><rect width="2" height="1"/></svg></defs><use href="#nested" x="1" y="1" transform="scale(2)"/></svg>`))
+	if err != nil {
+		t.Fatalf("parseSVG() error = %v", err)
+	}
+	got, err := nodeGeometryBoundsWithViewport(root, nil, make(map[string]bool), 100, 100, 16, 16, nil)
+	if err != nil {
+		t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err)
+	}
+	// The referenced SVG translation is applied inside the instance; the
+	// use x/y offset follows it, and the use element's scale transforms the
+	// completed instance bounds in its parent coordinate system.
+	want := floatBounds{minX: 8, minY: 6, maxX: 12, maxY: 8, valid: true}
+	if got != want {
+		t.Fatalf("composed referenced-SVG/use transform bounds = %#v, want %#v", got, want)
+	}
+}
+
+func TestUseReferencedSVGComposesStylesheetTransformWithUseTransform(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg"><style>#nested { transform: translate(3px, 2px); } #instance { transform: scale(2); }</style><defs><svg id="nested" width="5" height="5" viewBox="0 0 5 5" overflow="visible"><rect width="2" height="1"/></svg></defs><use id="instance" href="#nested" x="1" y="1"/></svg>`))
+	if err != nil {
+		t.Fatalf("parseSVG() error = %v", err)
+	}
+	got, err := nodeGeometryBoundsWithViewport(root, nil, make(map[string]bool), 100, 100, 16, 16, nil)
+	if err != nil {
+		t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err)
+	}
+	want := floatBounds{minX: 8, minY: 6, maxX: 12, maxY: 8, valid: true}
+	if got != want {
+		t.Fatalf("stylesheet transform composition bounds = %#v, want %#v", got, want)
+	}
+}
+
