@@ -5025,3 +5025,12 @@ The source audit confirms Marker rendering constructs its resource context from 
 Added `TestMaskCurrentColorUsesResourceCustomPropertyContext` to the existing `mask_test.go`. The luminance-mask render matrix verifies that Mask content's `currentColor` comes from the Mask resource's computed `color`, including a custom property inherited from the resource ancestor. It also verifies that an invalid local `color: var()` inherits the resource ancestor color and does not use the masked host's color.
 
 Source audit: Mask rendering obtains `maskStyle` through `inheritedSVGStyleForNode(maskNode)` and passes it to child rendering; no host-color fallback was added in this path. No runtime change was required. Test commit: `c8b068d`. Status: authored / unverified.
+
+
+## L753 — Gradient stop template shadow-tree inheritance (2026-12-17)
+
+`gradient.go` now retains source stop nodes across `href` template inheritance and recomputes their computed colors/opacities in the derived Gradient's host style context. Custom-property resolution is bounded at the source template root, then falls back to the derived paint-server host and its existing outer Use fallback scopes. This avoids reusing stop colors precomputed against the original template's ancestor styles.
+
+`gradient_test.go` adds a base → middle → derived template Render regression for host-specific `currentColor`, nested `var()` fallback and `stop-opacity`, plus a CSS `stop-color: unset` initial-value regression.
+
+Status: authored / unverified. Dedicated nested Use host-boundary fixtures, focused/full Go test execution and independent-renderer comparison remain outstanding. SVG 2 paint-server template semantics are the target for this slice; this does not claim complete paint-server shadow-tree conformance or a global coverage percentage.
