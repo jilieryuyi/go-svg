@@ -13457,3 +13457,10 @@ Next:
 - L1225: mixed inherited, explicit, and unset overflow values across two nested SVG viewport levels, with shared-reference reuse.
 - L1226: nested viewport clip allocation-failure atomicity, cache rollback, and temporary-surface reservation release.
 - Keep same-module tests grouped in `clip_test.go`. Continue static SVG protocol coverage before dynamic SVG/GIF work.
+
+
+## Active SVG protocol coverage — L1225 update (2026-12-18)
+
+Added a table-driven rendering regression for mixed overflow inheritance across two nested SVG viewports inside a shared ClipPath. The test covers inherited, explicit visible/hidden, and unset declarations, verifies the full horizontal mask for repeated consumers, and checks temporary-surface cleanup. Status: **Authored — unverified**.
+
+Next: L1226 allocation-failure atomicity and cache rollback for nested viewport clips; L1227 three-level nested ClipPath composition with mixed viewport mappings. Keep related tests grouped in `clip_test.go`.
