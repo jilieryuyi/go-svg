@@ -10968,3 +10968,5 @@ Validation remains source-level only. The Go tests have not been run, and gofmt,
 4. Compare image intrinsic sizing with min/max constraints for all four CSS replaced-element constraint cases and add grouped regression coverage.
 5. Continue SVG 2 Geometry Properties clause inventory and document any gaps; keep conformance percentages unpublished until the full clause denominator is auditable.
 6. Run gofmt, focused tests, `go test ./...`, `go vet ./...`, and browser/WPT comparisons when a Go execution environment is available.
+
+L817 fixture review: corrected the negative-CSS table to store complete declaration-list text in the `style` attribute (including multi-declaration custom-property cases), rather than prefixing the property name to an already complete declaration list. This was a test-fixture correction only; execution is still pending.
