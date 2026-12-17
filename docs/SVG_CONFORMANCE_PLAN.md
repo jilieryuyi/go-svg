@@ -7695,3 +7695,15 @@ Status: **Authored — unverified**. No Go execution or browser comparison is cl
 
 Next L869: cover unresolved/malformed local clip-path references and distinguish resource fallback from malformed-document behavior, guided by SVG 2 and browser observations.
 
+
+
+## L869 — Invalid clip-path URL references on Use scopes (2026-12-17)
+
+Added `TestUseInvalidClipPathReferencesDoNotApplyClipping` to `use_test.go`. It exercises unresolved fragment URLs and references to an existing non-`clipPath` element, independently on the referenced root and `<use>` host. CSS Masking Level 1 §5.1 says invalid URI references apply no clipping; the fixture asserts that the referenced paint remains visible. This differs from a valid empty clipPath, which is expected to clip everything.
+
+Normative reference: https://www.w3.org/TR/css-masking/#the-clip-path
+
+Status: **Authored — unverified**. No Go execution or browser comparison is claimed.
+
+Next L870: cover a valid empty clipPath on both Use scopes, then inspect circular and nested clipPath references with SVG 2 error-processing guidance. Keep tests in `use_test.go`.
+
