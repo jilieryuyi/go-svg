@@ -4088,3 +4088,51 @@ func TestNestedViewportClipPathReuseAcrossTargets(t *testing.T) {
 		t.Errorf("shared nested viewport ClipPath retained temporary pixels: %d", budget.usedPixels)
 	}
 }
+
+
+// L1218: a transformed, translucent first consumer must not mutate the
+// shared ClipPath geometry or opacity used by the following consumer.
+func TestNestedViewportClipPathReuseTransformOpacityIsolation(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="12" viewBox="0 0 24 12">
+		<defs>
+			<clipPath id="shared" clipPathUnits="userSpaceOnUse">
+				<svg x="2" y="1" width="8" height="8" viewBox="0 0 4 4" overflow="hidden">
+					<rect x="-2" y="0" width="8" height="4"/>
+				</svg>
+			</clipPath>
+		</defs>
+		<rect width="20" height="12" fill="red" opacity="0.25"
+			transform="translate(8 0)" clip-path="url(#shared)"/>
+		<rect width="20" height="12" fill="blue" clip-path="url(#shared)"/>
+	</svg>`)
+	root, err := parseSVG(strings.NewReader(string(src)))
+	if err != nil {
+		t.Fatalf("parse transformed shared ClipPath fixture: %v", err)
+	}
+	dst := image.NewRGBA(image.Rect(0, 0, 24, 12))
+	budget := &temporarySurfaceBudget{}
+	if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
+		t.Fatalf("render transformed shared ClipPath fixture: %v", err)
+	}
+	pixel := func(x, y int) color.NRGBA {
+		return color.NRGBAModel.Convert(dst.At(x, y)).(color.NRGBA)
+	}
+	// The untransformed second consumer must remain fully opaque blue.
+	shared := pixel(5, 5)
+	if shared.B < 200 || shared.R > 40 || shared.A < 240 {
+		t.Errorf("second consumer pixel = %#v, want opaque blue", shared)
+	}
+	// The first consumer's transformed clip occupies a separate region and
+	// retains its own 25% opacity rather than inheriting the second's state.
+	transformed := pixel(13, 5)
+	if transformed.R < 200 || transformed.B > 40 || transformed.A < 40 || transformed.A > 90 {
+		t.Errorf("transformed first consumer pixel = %#v, want translucent red", transformed)
+	}
+	outside := pixel(22, 5)
+	if outside.A != 0 {
+		t.Errorf("shared clip mask leaked into unrelated region: %#v", outside)
+	}
+	if budget.usedPixels != 0 {
+		t.Errorf("transformed shared ClipPath retained temporary pixels: %d", budget.usedPixels)
+	}
+}
