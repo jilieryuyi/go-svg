@@ -382,3 +382,21 @@ L43 remains open.
 5. Run focused Use/viewport tests, `go test ./...`, `go vet ./...`, and independent renderer comparisons when a compatible local Go environment is available.
 
 L43 remains open.
+
+
+### L536 — Affine transforms over non-zero nested Use viewports (2026-12-17)
+
+- Added `TestThreeLevelUseChainNonZeroOriginsUnderAffineTransforms` to the existing `use_test.go`.
+- The percentage and explicit-coordinate variants share the same three-level Use chain, non-zero middle/nested viewBox origins, nested sibling transition, and composed translation, rotation, non-uniform scale, and skew.
+- Pixel-for-pixel output comparison checks that percentage resolution remains consistent when the complete instance chain is transformed.
+- No new test file was created. Status: **Implemented — unverified**; local Go execution and independent browser comparison remain pending.
+
+## Next implementation plan — L537
+
+1. Add direct inside/outside pixel assertions for nested SVG and referenced-SVG overflow clipping under the L536 affine transform chain.
+2. Cover stylesheet-computed overflow and percentage viewport dimensions, including class declarations and custom-property resolution.
+3. Check that geometry-bound measurement and raster rendering agree for transformed, non-zero-origin nested instances.
+4. Keep cases grouped in `use_test.go` and `engine_viewport_test.go`.
+5. Run focused Use/viewport tests, `go test ./...`, `go vet ./...`, and independent renderer comparisons when a compatible local Go environment is available.
+
+L43 remains open.
