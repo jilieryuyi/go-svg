@@ -5608,3 +5608,25 @@ Status: tests committed on main; test execution, gofmt, go vet, and browser comp
 6. Run focused tests, go test ./..., go vet ./..., and compare with a browser/WPT fixtures when execution infrastructure is available.
 
 No global SVG conformance percentage is assigned.
+## L805 — Root SVG viewBox validity and intrinsic-ratio boundaries (2026-12-17)
+
+Cross-checked root SVG intrinsic sizing against SVG 2 §8.12 and viewBox parsing against SVG 2 §8.6. Intrinsic width/height must not be taken from auto or percentage values; intrinsic aspect ratio comes from two absolute sizing dimensions first, otherwise from a correctly specified viewBox. A negative viewBox width or height invalidates the attribute (treated as absent), while a zero extent remains present and disables rendering of that SVG element.
+
+Added grouped regression coverage in the existing svg2image_test.go:
+- negative viewBox width and height are treated as absent;
+- zero viewBox width and height remain present;
+- malformed viewBox syntax is rejected;
+- an invalid negative viewBox does not supply an intrinsic aspect ratio when only one root dimension is absolute.
+
+Implementation was not changed in this pass: the existing parseViewBox behavior already matches the negative-versus-zero distinction. The test suite, formatting, and browser/WPT comparisons remain unverified in this environment.
+
+### Next implementation plan — L806
+
+1. Audit the root SVG's CSS width/height cascade against SVG 2 and CSS Images 3: presentation attributes, stylesheet declarations, inline declarations, and custom-property substitution.
+2. Add cases for width:auto/height:absolute, width:percentage/height:absolute, and the inverse combinations; distinguish intrinsic dimensions from the intrinsic aspect ratio.
+3. Verify CSS-wide keywords and invalid-at-computed-value declarations do not incorrectly revive lower-priority presentation attributes.
+4. Verify the CSS Images default object size (300×150) is applied per missing intrinsic dimension when a viewBox supplies only an aspect ratio.
+5. Keep all cases in svg2image_test.go and image_element_test.go; avoid per-case test files.
+6. Run focused tests, go test ./..., go vet ./..., and compare output against browser/WPT references when execution infrastructure is available.
+
+No global SVG conformance percentage is assigned.
