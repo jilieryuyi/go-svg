@@ -8352,3 +8352,11 @@ Added three cases to `TestSVGStylesheetSelectorMatching` for nested `:is()`/`:wh
 Status: **Authored — unverified**. No local Go tests, gofmt, compilation, vet, or independent renderer comparison is claimed.
 
 Next L922: cover escaped identifiers and namespace-qualified selectors inside functional pseudo-classes; malformed nested delimiters, dangling escapes, and empty list members; default namespace propagation and namespace rewriting; specificity accumulation boundaries. Keep Level 4 extensions classified separately from the SVG 1.1 baseline.
+
+## L922 — Escaped and namespace-qualified functional selector arguments (2026-12-17)
+
+Added tests for escaped identifiers inside `:is()`, `:where()`, and `:not()`; recursive namespace resolution of prefixed type selectors inside nested functional arguments; and rejection of malformed nested arguments (unbalanced parentheses, unterminated quoted attribute values, dangling escapes). The current namespace resolver recursively processes functional selector lists, and matching uses the shared escaped-identifier decoder.
+
+Status: **Authored — unverified**. No local Go tests, gofmt, compilation, vet, or independent renderer comparison is claimed.
+
+Next L923: verify default namespace propagation through nested functional arguments at stylesheet level; test empty list members with forgiving versus strict pseudo-classes; audit nesting-depth and specificity arithmetic boundaries; classify Selectors Level 4 extensions separately from the SVG 1.1 baseline.
