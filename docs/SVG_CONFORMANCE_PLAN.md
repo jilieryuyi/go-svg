@@ -9597,3 +9597,14 @@ Remaining L1051 work:
 
 
 Source review follow-up: raw-string delimiters in the added fixtures were normalized in commit 538bf7400008e6b60c3f760381cd320b03b3da6d and the updated file was re-fetched. This verifies repository content only; gofmt and compilation remain outstanding.
+
+
+### L1051 numeric boundary slice — completed in source, verification pending
+
+Updated svgEmbeddedIntrinsicSizing so a finite ratio cannot leak an infinite or zero derived intrinsic axis into downstream image sizing. If the missing axis cannot be represented as a positive finite float, the known axis is retained and the missing axis uses the corresponding default-object fallback. Added TestEmbeddedSVGIntrinsicSizingExtremeFiniteRatioDoesNotOverflow with overflow, underflow, and representable-extreme cases.
+
+Status: **Authored — unverified**. Remaining work:
+1. Audit extreme but valid viewBox coordinates/dimensions and ratio parsing.
+2. Check nested SVG raster sizing remains within pixel and byte budgets when target dimensions or intrinsic ratios are extreme.
+3. Add zero/negative/invalid computed image dimensions and verify no non-finite geometry or unbounded allocation.
+4. Keep tests grouped in image_element_test.go.
