@@ -839,3 +839,6 @@ L988 — nested SVG viewport integration: grouped end-to-end pixel tests cover a
 
 
 L989 — nested SVG paint-server and transaction coverage: added a nested-local linearGradient rendering case and an injected delegate-failure rollback test. The latter verifies earlier XHTML background paint remains staged, destination bytes remain unchanged on error, and temporary pixel accounting returns to zero. Tests are grouped in `engine_viewport_test.go`. Evidence: **Authored — unverified**. L990 covers outer/nested reference boundaries, cyclic use, clipPath/mask intersection, inherited style, and allocation-failure accounting.
+
+
+L990 — cross-boundary nested SVG references and inherited paint: tests now cover an outer-document linearGradient referenced inside nested SVG, host `currentColor` inheritance with XHTML background isolation, and termination of a cyclic nested `use` graph. Tests are grouped in `engine_viewport_test.go`. Evidence: **Authored — unverified**. L991 covers clipPath/mask intersections, CSS custom-property scope, and failure-path temporary resource accounting.
