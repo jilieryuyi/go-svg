@@ -6997,7 +6997,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			// same symbol cannot share host-dependent stop colors.
 			instanceGradients := gradients
 			if shadowGradients := parseGradientsWithViewportAndFallbackAndIDsAndStyle(
-				target, parentViewportWidth, parentViewportHeight, ids, ids, target, useContext,
+				target, parentViewportWidth, parentViewportHeight, gradientTemplateFallbackNodes(target, ids), ids, target, useContext,
 			); len(shadowGradients) > 0 {
 				instanceGradients = make(map[string]*svgGradient, len(gradients)+len(shadowGradients))
 				for gradientID, gradient := range gradients { instanceGradients[gradientID] = gradient }
