@@ -4556,3 +4556,43 @@ func TestSVGMarkerCascadeLayersAndRollback(t *testing.T) {
  }
  for _, tc := range tests { t.Run(tc.name,func(t *testing.T){root:=&svgNode{name:"svg",attrs:map[string]string{},children:[]*svgNode{}};if tc.stylesheet!=""{root.children=append(root.children,&svgNode{name:"style",text:tc.stylesheet,parent:root})};attrs:=map[string]string{"class":"shape"};if tc.style!=""{attrs["style"]=tc.style};if tc.name=="presentation hint loses to author stylesheet" || tc.presentation {attrs["marker-start"]="url(#hint)"};n:=&svgNode{name:"path",parent:root,attrs:attrs};if got:=markerCascadeProperty(n,"marker-start","none");got!=tc.want{t.Fatalf("marker-start=%q want %q",got,tc.want)}}) }
 }
+
+
+// L1161: relative path commands must reject finite operands whose addition
+// to the current point overflows float64. Each command family is exercised so
+// invalid derived geometry cannot reach bounds calculation or rasterization.
+func TestParsePathRejectsRelativeCoordinateOverflowAcrossCommandFamilies(t *testing.T) {
+	tests := []struct {
+		name string
+		data string
+	}{
+		{name: "lineto", data: "M1e308 0 l1e308 0"},
+		{name: "horizontal lineto", data: "M1e308 0 h1e308"},
+		{name: "vertical lineto", data: "M0 1e308 v1e308"},
+		{name: "quadratic control point", data: "M1e308 0 q1e308 0 0 0"},
+		{name: "cubic control point", data: "M1e308 0 c1e308 0 0 0 0 0"},
+		{name: "arc endpoint", data: "M1e308 0 a1 1 0 0 1 1e308 0"},
+		{name: "relative moveto after close", data: "M1e308 0 L1e308 1 Z m1e308 0"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if paths, err := parsePath(tc.data); err == nil {
+				t.Fatalf("parsePath(%q) succeeded with overflowing derived coordinates: %#v", tc.data, paths)
+			}
+		})
+	}
+}
+
+// L1161: textual NaN/Inf spellings, hexadecimal floats, and decimal exponents
+// outside float64 range are not valid SVG path numbers.
+func TestTokenizePathRejectsNonSVGAndNonFiniteNumericForms(t *testing.T) {
+	for _, number := range []string{
+		"NaN", "Inf", "Infinity", "-Infinity", "0x1p4", "1e309", "-1e309",
+	} {
+		t.Run(number, func(t *testing.T) {
+			if tokens, err := tokenizePath("M" + number + " 0"); err == nil {
+				t.Fatalf("tokenizePath accepted non-SVG or non-finite number %q: %#v", number, tokens)
+			}
+		})
+	}
+}
