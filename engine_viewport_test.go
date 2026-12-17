@@ -6845,11 +6845,7 @@ func TestNestedSVGViewportClipStylesheetTransformBoxVariants(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Render(nested SVG transform-box variant): %v", err)
 		}
-		rgba, ok := img.(*image.RGBA)
-		if !ok {
-			t.Fatalf("Render() image type = %T, want *image.RGBA", img)
-		}
-		return rgba
+		return img
 	}
 	stylesheet := func(box string) string {
 		return strings.Replace(prefix, `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="50">`,
