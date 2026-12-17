@@ -125,3 +125,10 @@ Initial review is based on the W3C SVG 2 Text chapter: [Text](https://www.w3.org
 - Pre-formatted text is the appropriate initial compatibility target because it avoids automatic line wrapping. Auto-wrapped text, CSS paragraph layout, text-on-path, bidi reordering, vertical writing, and complex shaping remain outside the first implementation increments.
 
 Implementation consequence: begin with a deliberately documented pre-formatted subset and a deterministic font source. Only add per-character positioning after the internal model can represent source-character indices separately from emitted glyphs. Any unsupported sequence must produce an explicit, stable result rather than silently dropping text or pretending to match browser output.
+
+
+## Font backend decision (L977, 2026-12-17)
+
+The first candidate for an optional Go adapter is `golang.org/x/image` (BSD-3-Clause), whose SFNT and OpenType packages provide TTF/OTF decoding and glyph rasterization. It is not a complete browser text stack: shaping, bidi, system font discovery, and color-glyph support are not covered by the proposed minimal path. Its SFNT documentation also warns that it is not hardened against malicious or corrupt font input.
+
+Decision: keep the root module standard-library-only and do not parse arbitrary font bytes implicitly. Before an optional adapter is added, define a caller-owned trusted-font registration boundary, immutable source lifetime, strict byte/glyph/pixel/work budgets, and deterministic face selection. Missing glyphs must follow the existing explicit fallback policy; unsupported shaping must remain a documented gap. This evaluation does not enable text painting or positive-size foreignObject.
