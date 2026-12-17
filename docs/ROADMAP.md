@@ -13292,3 +13292,12 @@ Next L1109: extend non-origin/fractional viewport coverage to transformed nested
 - Status: **Authored — unverified**; no local Go execution or independent renderer comparison is claimed.
 - Next L1200: probe fractional transformed viewport edges and percentage geometry after custom-property substitution.
 
+
+## 2026-12-18 — custom-property percentages under fractional viewport transforms (L1200)
+
+- Added `TestNestedClipSubtreeCustomPropertyPercentagesWithFractionalTransform` to the existing `clip_test.go`.
+- Resolves nested SVG x/y/width/height percentages through inherited CSS custom properties, then composes the viewport with a fractional ClipPath translation.
+- Reuses the same clip definition on red/blue targets and checks matching alpha masks, color isolation, an outside point, and temporary-surface release.
+- Status: **Authored — unverified**; no local Go execution or independent renderer comparison is claimed.
+- Next L1201: combine inherited presentation properties and nested clip references across multiple viewport levels, including explicit overflow overrides.
+
