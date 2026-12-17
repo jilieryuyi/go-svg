@@ -6832,3 +6832,8 @@ The painter's line metric aggregation now follows the actual per-glyph fallback 
 ### L984 SVG foreignObject traversal connection (authored, unverified)
 
 The positive-size foreignObject branch now calls the bounded XHTML tree builder, inherited SVG text metrics, layout, transformed viewport clipping, and staged painter. x/y translation is applied once, the transformed viewport quadrilateral clips output, and subtree opacity is applied at final staging composition. End-to-end Render tests cover translated XHTML background output, viewport clipping, and missing-provider rejection. These tests have not been executed. This does not claim full foreignObject conformance: nested SVG paint delegation and broader CSS/HTML remain outstanding.
+
+
+### L985 foreignObject compositing integration (authored, unverified)
+
+Added Render-level regressions for foreignObject's SVG clip-path, mask, and group opacity. The tests assert that clip/mask effects apply to the completed XHTML surface and that opacity is applied once at final composition. The normal SVG renderNode wrappers remain responsible for clip-path and mask; the XHTML painter retains its own viewport/overflow clipping. Tests have not been executed. Nested SVG descendants are parsed as a distinct node kind but remain rejected by layout; overall protocol coverage is not re-rated pending verification and broader integration.
