@@ -66,7 +66,11 @@ func decodeEmbeddedSVGImage(uri string, budget *temporarySurfaceBudget, targetWi
 		if strings.ContainsAny(payload, "\r\n") {
 			return nil, nil, errors.New("invalid SVG image data URI: line breaks are not permitted")
 		}
-		if len(payload) > base64.StdEncoding.EncodedLen(int(maxEmbeddedSVGResourceBytes))+4 {
+		decodedSize, sizeErr := embeddedSVGBase64DecodedSize(payload)
+		if sizeErr != nil {
+			return nil, nil, fmt.Errorf("invalid SVG image data URI: %w", sizeErr)
+		}
+		if decodedSize > maxEmbeddedSVGResourceBytes {
 			return nil, nil, ErrInputTooLarge
 		}
 	} else {
@@ -206,6 +210,36 @@ func embeddedSVGViewBoxPixelCoordinate(coordinate, minimum, extent float64, pixe
 	return int(math.Round(position)), true
 }
 
+// embeddedSVGBase64DecodedSize validates the canonical encoded shape and
+// reports its exact decoded byte count without allocating the decoded payload.
+func embeddedSVGBase64DecodedSize(payload string) (int64, error) {
+	if len(payload)%4 != 0 {
+		return 0, errors.New("invalid Base64 length")
+	}
+	padding := 0
+	if strings.HasSuffix(payload, "==") {
+		padding = 2
+	} else if strings.HasSuffix(payload, "=") {
+		padding = 1
+	}
+	body := payload[:len(payload)-padding]
+	if strings.Contains(body, "=") {
+		return 0, errors.New("invalid Base64 padding")
+	}
+	for i := 0; i < len(body); i++ {
+		c := body[i]
+		if !((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
+			(c >= '0' && c <= '9') || c == '+' || c == '/') {
+			return 0, errors.New("invalid Base64 character")
+		}
+	}
+	decoded := base64.StdEncoding.DecodedLen(len(payload)) - padding
+	if decoded < 0 {
+		return 0, errors.New("invalid Base64 padding")
+	}
+	return int64(decoded), nil
+}
+
 // decodeEmbeddedSVGDocument parses and rasterizes a data-URI SVG as a separate
 // document. It deliberately rejects nested image elements: SVG secure static
 // mode does not permit recursive image embedding, external resource loading,
@@ -214,21 +248,12 @@ func decodeEmbeddedSVGDocument(payload string, base64Encoded bool, budget *tempo
 	if budget == nil { return nil, nil, errors.New("nil resource budget for embedded SVG document") }
 	var raw []byte
 	if base64Encoded {
-		maxEncoded := base64.StdEncoding.EncodedLen(int(maxEmbeddedSVGResourceBytes))
-		if len(payload) > maxEncoded {
+		decodedSize, sizeErr := embeddedSVGBase64DecodedSize(payload)
+		if sizeErr != nil {
+			return nil, nil, fmt.Errorf("invalid embedded SVG data URI: %w", sizeErr)
+		}
+		if decodedSize > maxEmbeddedSVGResourceBytes {
 			return nil, nil, ErrInputTooLarge
-		}
-		decodedSize := base64.StdEncoding.DecodedLen(len(payload))
-		// DecodedLen reports the maximum output size and does not account for
-		// the final Base64 padding bytes. Reserve the exact decoded source size
-		// so a payload exactly at the configured byte ceiling remains valid.
-		if strings.HasSuffix(payload, "==") {
-			decodedSize -= 2
-		} else if strings.HasSuffix(payload, "=") {
-			decodedSize--
-		}
-		if decodedSize < 0 {
-			return nil, nil, errors.New("invalid embedded SVG data URI: invalid Base64 padding")
 		}
 		releaseBytes, err := budget.reserveEmbeddedSVGBytes(int64(decodedSize))
 		if err != nil {
