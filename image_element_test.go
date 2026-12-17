@@ -3004,6 +3004,7 @@ func TestImageGeometryCSSWideAndInvalidComputedValues(t *testing.T) {
 	tests := []struct {
 		name, styles string
 		wantX, wantY, wantWidth, wantHeight string
+		checkBounds bool
 	}{
 		{
 			name:"inline initial and unset reset presentation hints",
@@ -3020,17 +3021,17 @@ func TestImageGeometryCSSWideAndInvalidComputedValues(t *testing.T) {
 		{
 			name:"stylesheet revert-layer exposes lower named layer",
 			styles:`<style>@layer base { image { x:3px; y:4px; width:30px; height:20px } } @layer override { image { x:revert-layer; y:revert-layer; width:revert-layer; height:revert-layer } }</style>`,
-			wantX:"3px", wantY:"4px", wantWidth:"30px", wantHeight:"20px",
+			wantX:"3px", wantY:"4px", wantWidth:"30px", wantHeight:"20px", checkBounds:true,
 		},
 		{
 			name:"inline revert-layer exposes named author layer",
 			styles:`<style>@layer base { image { x:5px; y:6px; width:35px; height:25px } }</style> style="x:revert-layer;y:revert-layer;width:revert-layer;height:revert-layer"`,
-			wantX:"5px", wantY:"6px", wantWidth:"35px", wantHeight:"25px",
+			wantX:"5px", wantY:"6px", wantWidth:"35px", wantHeight:"25px", checkBounds:true,
 		},
 		{
 			name:"var fallback and cyclic fallback are substituted",
 			styles:`style="--cycle:var(--cycle);x:var(--missing, 7px);y:var(--cycle, 8px);width:var(--missing, 40px);height:var(--cycle, 20px)"`,
-			wantX:"7px", wantY:"8px", wantWidth:"40px", wantHeight:"20px",
+			wantX:"7px", wantY:"8px", wantWidth:"40px", wantHeight:"20px", checkBounds:true,
 		},
 		{
 			name:"unresolved and cyclic variables use initial geometry",
@@ -3064,6 +3065,12 @@ func TestImageGeometryCSSWideAndInvalidComputedValues(t *testing.T) {
 				if got[i] != want[i] {
 					t.Errorf("svgGeometryProperty(%q) = %q, want %q", property, got[i], want[i])
 				}
+			}
+			if tc.checkBounds {
+				bounds, boundsErr := nodeGeometryBoundsWithViewport(node, nil, make(map[string]bool), 100, 60, 16, 16)
+				if boundsErr != nil { t.Fatalf("image geometry bounds error = %v", boundsErr) }
+				wantBounds := floatBounds{minX:number(tc.wantX,0), minY:number(tc.wantY,0), maxX:number(tc.wantX,0)+number(tc.wantWidth,0), maxY:number(tc.wantY,0)+number(tc.wantHeight,0), valid:true}
+				if bounds != wantBounds { t.Errorf("image geometry bounds = %#v, want %#v", bounds, wantBounds) }
 			}
 		})
 	}
