@@ -12014,3 +12014,24 @@ Implement the legacy SVG 1.1 `clip` property in the isolated Marker rendering pa
 ## L949 — SVG 1.1 Pattern clipping (2026-12-17)
 
 Implement the legacy `clip` property in Pattern tile rasterization. Resolve `clip:rect()` in Pattern content user coordinates after `patternContentUnits` or `viewBox` mapping, and apply the mask to both shared and target-contextual tiles. The repeated tile itself supplies the finite viewport boundary for `clip:auto`; verify this behavior with pixel regressions. Keep the scope limited to Pattern paint servers; Image, Symbol, and foreignObject remain separate work items. Evidence: **Authored — unverified** until Go tests execute.
+
+
+## L952 — foreignObject empty viewport correctness (2026-12-17)
+
+A zero used width or height on `foreignObject` now suppresses rendering and descendant traversal. Used dimensions are resolved through the existing SVG geometry-property cascade and min/max constraints. Positive-sized foreignObject content remains explicitly unsupported because the renderer has no HTML fragment layout or raster integration layer. Grouped tests were added to `engine_viewport_test.go`; no new test file was created.
+
+Evidence: **Authored — unverified**. Local Go tests, gofmt, compilation, vet, and independent renderer comparisons have not run. This is not positive-size foreignObject support and does not close the SVG 1.1 legacy `clip` property for foreignObject.
+
+### Next planned stage — L953: bounded foreign-content integration
+
+Before attempting positive-size foreignObject clipping, implement the minimum coherent foreign-content pipeline:
+
+1. Preserve XML namespace boundaries and identify HTML/XHTML descendants without treating SVG elements as HTML tags.
+2. Add a bounded HTML fragment tree for the supported XHTML subset; malformed markup must fail predictably and must not escape the foreignObject subtree.
+3. Implement a deliberately documented CSS/layout subset for block flow, inline text, replaced content, inherited font/color, and basic box sizing. Do not claim browser-equivalent HTML/CSS.
+4. Establish the foreignObject viewport from used x/y/width/height, apply its SVG transform, and clip the completed foreign-content surface to the transformed viewport.
+5. Apply opacity and legacy `clip:auto` / `clip:rect()` at the correct composition stage, preserving outer SVG clip-path, mask, filter, and overflow behavior.
+6. Bound DOM depth, node count, text bytes, style declarations, image bytes, raster dimensions, and aggregate temporary surfaces.
+7. Keep tests in existing rendering/viewport suites; do not create one-off test files. Compare deterministic fixtures with at least one independent browser renderer before marking behavior accepted.
+
+Exit criteria: positive-size XHTML fixture renders; zero-size fixtures remain empty; transform/clip edges are pixel-tested; malformed/deep/oversized fragments are bounded; `go test ./...` and `go vet ./...` run locally when the Go environment is available. Until then, foreignObject remains an explicit unsupported gap for positive-size content.
