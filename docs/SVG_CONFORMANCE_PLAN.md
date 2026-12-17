@@ -7809,3 +7809,16 @@ Next L879:
 2. Assert intersection semantics with inside/outside probes and compare equivalent reference geometry where feasible.
 3. Keep the regression in `use_test.go`; preserve L875–L878 cases.
 4. Do not claim conformance percentages or production correctness without executable and browser-backed evidence.
+
+
+## L879 — Child-local and <use>-host clip composition (2026-12-17)
+
+Added `TestUseChildLocalAndHostClipPathsComposeByIntersection` to `use_test.go`. The referenced child has its own clipPath while the `<use>` host has another; the combined raster is compared with an explicitly pre-intersected reference. Targeted probes cover the overlap and both exclusive regions.
+
+Status: **Authored — unverified**. No Go execution or browser comparison is claimed; the expected composition and pixel output require runtime verification.
+
+Next L880:
+1. Render sibling `<use>` instances referencing the same target with different host clipPaths.
+2. Assert that each instance's clipping state remains isolated from its sibling.
+3. Compare the combined raster with independently rendered or explicitly constructed references.
+4. Keep the test in `use_test.go`; retain L875–L879 regressions and avoid claiming unverified conformance.
