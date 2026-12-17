@@ -8664,3 +8664,77 @@ func TestUseViewportOverflowAndRootPercentageSibling(t *testing.T) {
 		})
 	}
 }
+
+
+// L793: percentage-valued Use viewport geometry and preserveAspectRatio=none
+// must match an explicitly expanded nested SVG under the same ancestor.
+func TestUsePercentageViewportPreserveAspectRatioNone(t *testing.T) {
+	for _, tc := range []struct {
+		name, align string
+	}{
+		{name: "none non-zero origin", align: "none"},
+		{name: "meet non-zero origin", align: "xMidYMid meet"},
+		{name: "slice non-zero origin", align: "xMaxYMin slice"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="120">
+				<defs>
+					<svg id="percentage-use-target" viewBox="-12 7 48 24"
+						preserveAspectRatio="` + tc.align + `">
+						<rect x="-18" y="1" width="60" height="36" fill="seagreen"/>
+					</svg>
+				</defs>
+				<g transform="translate(8.5 6.25) scale(1.1 0.9)">
+					<use href="#percentage-use-target" x="10%" y="12.5%" width="35%" height="45%"/>
+				</g>
+			</svg>`
+			expanded := `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="120">
+				<g transform="translate(8.5 6.25) scale(1.1 0.9)">
+					<svg x="10%" y="12.5%" width="35%" height="45%"
+						viewBox="-12 7 48 24" preserveAspectRatio="` + tc.align + `">
+						<rect x="-18" y="1" width="60" height="36" fill="seagreen"/>
+					</svg>
+				</g>
+			</svg>`
+
+			parseBounds := func(markup string) (floatBounds, error) {
+				root, err := parseSVG(strings.NewReader(markup))
+				if err != nil {
+					return floatBounds{}, err
+				}
+				return nodeGeometryBoundsWithViewport(root, map[string]*svgNode{}, make(map[string]bool), 160, 120, 16, 16, nil)
+			}
+			gotBounds, err := parseBounds(src)
+			if err != nil {
+				t.Fatalf("geometry bounds for percentage Use: %v", err)
+			}
+			wantBounds, err := parseBounds(expanded)
+			if err != nil {
+				t.Fatalf("geometry bounds for percentage viewport: %v", err)
+			}
+			if !gotBounds.valid || !wantBounds.valid ||
+				math.Abs(gotBounds.minX-wantBounds.minX) > 1e-8 ||
+				math.Abs(gotBounds.minY-wantBounds.minY) > 1e-8 ||
+				math.Abs(gotBounds.maxX-wantBounds.maxX) > 1e-8 ||
+				math.Abs(gotBounds.maxY-wantBounds.maxY) > 1e-8 {
+				t.Fatalf("percentage Use bounds = %#v, explicit viewport bounds = %#v", gotBounds, wantBounds)
+			}
+
+			gotImage, err := Render([]byte(src), Options{Width: 160, Height: 120})
+			if err != nil {
+				t.Fatalf("Render(percentage Use): %v", err)
+			}
+			wantImage, err := Render([]byte(expanded), Options{Width: 160, Height: 120})
+			if err != nil {
+				t.Fatalf("Render(explicit percentage viewport): %v", err)
+			}
+			for y := 0; y < 120; y++ {
+				for x := 0; x < 160; x++ {
+					if got, want := gotImage.RGBAAt(x, y), wantImage.RGBAAt(x, y); got != want {
+						t.Fatalf("percentage Use and explicit viewport differ at (%d,%d): got %#v, want %#v", x, y, got, want)
+					}
+				}
+			}
+		})
+	}
+}
