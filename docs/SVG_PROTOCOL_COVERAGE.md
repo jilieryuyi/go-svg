@@ -7223,3 +7223,6 @@ Added `TestRootSVGScaledProductRatioExtremeIntermediates` to `svg2image_test.go`
 Hardened embedded SVG expanded-viewBox viewport mapping: coordinates are validated, safely normalized, clamped to raster edges, and rounded only after bounds enforcement. Invalid mapping releases its reserved temporary pixel budget and returns an error.
 
 Added `TestEmbeddedSVGViewBoxPixelCoordinateBoundsAndExtremes` in `image_element_test.go`, covering edge clamping, extreme finite extents, subnormal offsets, and invalid inputs. Status: authored but not executed.
+## 2026-12-18 — empty embedded SVG viewport semantics (L1058)
+
+Corrected `svgImageIntrinsicBounds`: an empty embedded SVG intrinsic viewport is now preserved instead of falling back to the entire allocated raster. This prevents overflow-painted pixels from becoming the intrinsic viewport. Extended `TestEmbeddedSVGRasterSeparatesIntrinsicViewportFromPaintedBounds` with an empty-viewport regression. The feImage path is separate and was not changed.
