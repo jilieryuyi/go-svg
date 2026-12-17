@@ -7257,3 +7257,14 @@ Updated patternComputedTransformValue to resolve custom properties using the Pat
 Status: implementation and regression cases authored; Go execution and independent renderer comparison pending.
 
 Next L751: audit Gradient gradientTransform custom-property substitution and CSS-wide keyword ordering, including href template inheritance and the distinction between an absent declaration and an invalid winning declaration. Reuse gradient_test.go. Also verify whether Gradient resource-root transform is correctly handled through the shared CSS transform cascade; avoid duplicating Pattern's logic if a shared computed-transform helper is warranted. Acceptance requires focused tests, go test ./..., go vet ./..., and independent renderer comparison.
+
+
+## L751 — Gradient transform CSS computed values and href templates (2026-12-17)
+
+The SVG 2 styling mapping identifies transform as the CSS property for both linearGradient and radialGradient, represented by the gradientTransform presentation attribute. parseGradientsWithViewportAndFallbackAndIDs previously read only the raw XML attribute and therefore bypassed stylesheet/inline cascade and custom-property substitution.
+
+Added computedGradientTransform and routed gradient transform resolution through styleProperty, the existing custom-property resolver, and the supported CSS transform parser. The href template transform remains the inherited starting value when the referencing gradient has no local transform declaration. A local declaration computes independently: var() is expanded first; initial/unset/the currently modeled revert and invalid-at-computed-value declarations resolve to identity; explicit inherit uses the DOM parent's computed transform. Added grouped coverage to the existing gradient_test.go for the presentation attribute, href template inheritance, a valid variable, initial, unset, inherit, and an invalid winning declaration.
+
+Status: production change and regression authored; Go execution and independent browser comparison pending. CSS transform support remains bounded by the existing parseCSSPatternTransform 2D subset; percentage/reference-box and 3D transform semantics are not claimed.
+
+Next L752: audit Gradient gradientUnits / spreadMethod CSS-vs-XML parsing and href-template inheritance, including invalid values and CSS-wide keywords only where the SVG 2 styling mapping actually defines a CSS property. Then cover gradient stop inherited style and custom-property fallback through nested use contexts. Keep tests in gradient_test.go; do not create one-off test files. Acceptance requires focused tests, go test ./..., go vet ./..., and independent renderer comparison.
