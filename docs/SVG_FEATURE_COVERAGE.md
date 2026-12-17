@@ -1114,3 +1114,17 @@ Authored assertions do not establish global SVG protocol coverage.
 | CSS-wide, invalid computed values, var(), declaration precedence | Planned | L846 raster matrix | Cascade and computed-value validation |
 
 Authored tests do not establish executed conformance. Do not adjust any global SVG coverage percentage from this ledger entry.
+
+
+## L766 implementation update — Nested SVG overflow computed-value semantics
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| overflow:auto with no scrolling mechanism | Implemented — unverified | L846 grouped raster matrix | Execute and compare with browser/WPT |
+| overflow:clip | Implemented — unverified | L846 grouped raster matrix | Execute and compare with browser/WPT |
+| overflow:scroll fallback | Implemented — unverified | L846 grouped raster matrix | Confirm allowed SVG UA behavior in browser |
+| initial/unset and explicit inherit | Implemented — unverified | L846 grouped raster matrix | Execute and compare computed-value behavior |
+| invalid var() fallback and custom-property auto | Implemented — unverified | L846 grouped raster matrix | Execute and compare computed-value behavior |
+| CSS property over presentation attribute | Implemented — unverified | L846 precedence matrix | Stylesheet layers and !important permutations |
+
+No global SVG coverage percentage is claimed; the new assertions have not been executed.
