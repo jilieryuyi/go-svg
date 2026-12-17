@@ -5551,3 +5551,105 @@ func TestClipPathAndMaskCoordinateSystemsIntersect(t *testing.T) {
 		}
 	}
 }
+
+
+// L721: a transform on the mask maps its content independently of the mask
+// region. The target transform is composed outside that mask-content mapping.
+func TestMaskTransformMapsContentWithinTransformedTargetRegion(t *testing.T) {
+	tests := []struct {
+		name, targetTransform string
+		visible, transparent [][2]int
+	}{
+		{
+			name: "mask transform only",
+			visible: [][2]int{{12, 10}},
+			transparent: [][2]int{{7, 10}, {22, 10}},
+		},
+		{
+			name: "target and mask transforms",
+			targetTransform: "translate(10 0)",
+			visible: [][2]int{{22, 10}},
+			transparent: [][2]int{{17, 10}, {32, 10}},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			targetTransform := ""
+			if tt.targetTransform != "" {
+				targetTransform = ` transform="` + tt.targetTransform + `"`
+			}
+			src := `<svg xmlns="http://www.w3.org/2000/svg" width="50" height="25">
+				<defs>
+					<mask id="m" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse"
+						x="5" y="5" width="20" height="10" mask-type="alpha"
+						transform="translate(5 0)">
+						<rect x="5" y="5" width="10" height="10" fill="white"/>
+					</mask>
+				</defs>
+				<rect x="5" y="5" width="20" height="10" fill="red"` + targetTransform + ` mask="url(#m)"/>
+			</svg>`
+			img, err := Render([]byte(src), Options{Width: 50, Height: 25})
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			for _, point := range tt.visible {
+				if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{R: 255, A: 255}) {
+					t.Errorf("visible mask pixel (%d,%d) = %#v, want opaque red", point[0], point[1], got)
+				}
+			}
+			for _, point := range tt.transparent {
+				if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{}) {
+					t.Errorf("outside transformed mask content/region pixel (%d,%d) = %#v, want transparent", point[0], point[1], got)
+				}
+			}
+		})
+	}
+}
+
+// L721: clip geometry may itself carry a clip-path. The final coverage is the
+// intersection of the outer and inner clipping paths; recursive cycles fail closed.
+func TestNestedClipPathReferencesIntersectAndRejectCycles(t *testing.T) {
+	t.Run("nested references intersect", func(t *testing.T) {
+		src := `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40">
+			<defs>
+				<clipPath id="inner" clipPathUnits="userSpaceOnUse">
+					<rect x="10" y="10" width="10" height="10"/>
+				</clipPath>
+				<clipPath id="outer" clipPathUnits="userSpaceOnUse">
+					<rect x="5" y="5" width="20" height="20" clip-path="url(#inner)"/>
+				</clipPath>
+			</defs>
+			<rect width="40" height="40" fill="red" clip-path="url(#outer)"/>
+		</svg>`
+		img, err := Render([]byte(src), Options{Width: 40, Height: 40})
+		if err != nil {
+			t.Fatalf("Render() error = %v", err)
+		}
+		if got := img.RGBAAt(15, 15); got != (color.RGBA{R: 255, A: 255}) {
+			t.Fatalf("nested clip intersection pixel = %#v, want opaque red", got)
+		}
+		for _, point := range [][2]int{{7, 7}, {22, 22}, {30, 15}} {
+			if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{}) {
+				t.Errorf("outside nested clip pixel (%d,%d) = %#v, want transparent", point[0], point[1], got)
+			}
+		}
+	})
+
+	t.Run("cyclic reference fails closed", func(t *testing.T) {
+		src := `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20">
+			<defs>
+				<clipPath id="cycle" clipPathUnits="userSpaceOnUse">
+					<rect width="20" height="20" clip-path="url(#cycle)"/>
+				</clipPath>
+			</defs>
+			<rect width="20" height="20" fill="red" clip-path="url(#cycle)"/>
+		</svg>`
+		img, err := Render([]byte(src), Options{Width: 20, Height: 20})
+		if err != nil {
+			t.Fatalf("Render() error = %v", err)
+		}
+		if got := img.RGBAAt(10, 10); got != (color.RGBA{}) {
+			t.Fatalf("cyclic clip reference pixel = %#v, want transparent", got)
+		}
+	})
+}
