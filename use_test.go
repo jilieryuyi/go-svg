@@ -5765,3 +5765,55 @@ func TestUseReferencedSVGOverflowCascadeMatchesDirectNestedSVG(t *testing.T) {
 		})
 	}
 }
+
+
+// L856: CSS-wide overflow keywords on referenced SVG instances must resolve
+// from the instance's cascade context and match direct nested SVG behavior.
+func TestUseReferencedSVGOverflowCSSWideKeywordsMatchDirectNestedSVG(t *testing.T) {
+	tests := []struct {
+		name, parentOverflow, presentation, keyword string
+	}{
+		{name: "inherit visible parent", parentOverflow: "visible", presentation: "hidden", keyword: "inherit"},
+		{name: "inherit hidden parent", parentOverflow: "hidden", presentation: "visible", keyword: "inherit"},
+		{name: "initial ignores visible presentation", presentation: "visible", keyword: "initial"},
+		{name: "unset uses initial for non-inherited overflow", presentation: "hidden", keyword: "unset"},
+		{name: "revert restores presentation attribute", presentation: "visible", keyword: "revert"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			parentStyle := ""
+			if tt.parentOverflow != "" {
+				parentStyle = ` style="overflow:` + tt.parentOverflow + `"`
+			}
+			src := `<svg xmlns="http://www.w3.org/2000/svg" width="90" height="30">
+				<defs><svg id="wide-overflow-target" width="20" height="20"
+					viewBox="0 0 10 10" preserveAspectRatio="none"
+					overflow="` + tt.presentation + `" style="overflow:` + tt.keyword + `">
+					<rect x="-5" y="0" width="20" height="10" fill="red"/>
+				</svg></defs>
+				<g` + parentStyle + `>
+					<svg x="5" y="5" width="20" height="20" viewBox="0 0 10 10"
+						preserveAspectRatio="none" overflow="` + tt.presentation + `"
+						style="overflow:` + tt.keyword + `">
+						<rect x="-5" y="0" width="20" height="10" fill="red"/>
+					</svg>
+					<use href="#wide-overflow-target" x="45" y="5" width="20" height="20"/>
+				</g>
+			</svg>`
+			img, err := Render([]byte(src), Options{Width: 90, Height: 30})
+			if err != nil {
+				t.Fatalf("Render(CSS-wide overflow keyword): %v", err)
+			}
+			for y := 0; y < 25; y++ {
+				for x := 0; x < 30; x++ {
+					direct := img.RGBAAt(x, y)
+					instanced := img.RGBAAt(x+40, y)
+					if direct != instanced {
+						t.Fatalf("direct pixel (%d,%d) = %#v, referenced SVG use pixel (%d,%d) = %#v; want CSS-wide keyword parity",
+							x, y, direct, x+40, y, instanced)
+					}
+				}
+			}
+		})
+	}
+}
