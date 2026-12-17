@@ -4118,3 +4118,43 @@ func TestImageSVG11ClipExplicitInheritUsesParentComputedValue(t *testing.T) {
 		t.Fatalf("inherited image clip exterior = %#v, want transparent", outside)
 	}
 }
+
+ 
+// L1041: negative foreignObject dimensions compute to auto (zero) consistently
+// in the rendering viewport and analytical geometry bounds.
+func TestForeignObjectNegativeDimensionsUseZeroUsedValue(t *testing.T) {
+	tests := []struct {
+		name, width, height string
+		wantWidth, wantHeight float64
+	}{
+		{name:"negative width", width:"-4", height:"6", wantWidth:0, wantHeight:6},
+		{name:"negative height", width:"8", height:"-3", wantWidth:8, wantHeight:0},
+		{name:"both negative", width:"-4", height:"-3", wantWidth:0, wantHeight:0},
+		{name:"calculated negative width", width:"calc(2px - 8px)", height:"6", wantWidth:0, wantHeight:6},
+		{name:"calculated negative height", width:"8", height:"calc(1px - 5px)", wantWidth:8, wantHeight:0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			markup := `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12">
+				<foreignObject x="2" y="1" width="`+tt.width+`" height="`+tt.height+`"/>
+			</svg>`
+			root, err := parseSVG(strings.NewReader(markup))
+			if err != nil { t.Fatalf("parseSVG(): %v", err) }
+			node := root.children[0]
+			geometry, err := foreignObjectViewportGeometry(node, 20, 12, 16, 16)
+			if err != nil { t.Fatalf("foreignObjectViewportGeometry(): %v", err) }
+			if geometry.width != tt.wantWidth || geometry.height != tt.wantHeight {
+				t.Fatalf("foreignObject used size = %gx%g, want %gx%g",
+					geometry.width, geometry.height, tt.wantWidth, tt.wantHeight)
+			}
+			bounds, err := nodeGeometryBoundsWithViewport(node, nil, nil, 20, 12, 16, 16, nil)
+			if err != nil { t.Fatalf("nodeGeometryBoundsWithViewport(): %v", err) }
+			if tt.wantWidth == 0 || tt.wantHeight == 0 {
+				if bounds.valid { t.Fatalf("bounds = %#v, want empty geometry", bounds) }
+			} else if !bounds.valid || bounds.maxX-bounds.minX != tt.wantWidth ||
+				bounds.maxY-bounds.minY != tt.wantHeight {
+				t.Fatalf("bounds = %#v, want %gx%g", bounds, tt.wantWidth, tt.wantHeight)
+			}
+		})
+	}
+}
