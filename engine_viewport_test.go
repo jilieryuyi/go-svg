@@ -10209,3 +10209,26 @@ func TestForeignInlineStylePreservesFontFamilyForDeferredGlyphResolution(t *test
 		t.Fatalf("font-family missing from retained run: %#v",line.runs)
 	}
 }
+
+
+func TestForeignGlyphResultValidationBoundsAndMaskContract(t *testing.T) {
+	valid := foreignGlyphResult{
+		mask:image.NewAlpha(image.Rect(0,0,3,5)),
+		bounds:image.Rect(0,0,3,5),
+		advance:4.5,
+	}
+	if err:=validateForeignGlyphResult(valid);err!=nil { t.Fatalf("valid glyph rejected: %v",err) }
+	space:=foreignGlyphResult{advance:5}
+	if err:=validateForeignGlyphResult(space);err!=nil { t.Fatalf("spacing glyph rejected: %v",err) }
+	cases:=[]struct{name string; value foreignGlyphResult}{
+		{name:"negative advance",value:foreignGlyphResult{advance:-1}},
+		{name:"non-finite advance",value:foreignGlyphResult{advance:math.Inf(1)}},
+		{name:"mask mismatch",value:foreignGlyphResult{mask:image.NewAlpha(image.Rect(0,0,2,2)),bounds:image.Rect(0,0,1,1),advance:1}},
+		{name:"bounds without mask",value:foreignGlyphResult{bounds:image.Rect(0,0,1,1),advance:1}},
+		{name:"oversized dimensions",value:foreignGlyphResult{bounds:image.Rect(0,0,maxForeignGlyphDimension+1,1),advance:1}},
+		{name:"oversized area",value:foreignGlyphResult{bounds:image.Rect(0,0,maxForeignGlyphPixels,2),advance:1}},
+	}
+	for _,tc:=range cases { t.Run(tc.name,func(t *testing.T){
+		if err:=validateForeignGlyphResult(tc.value);err==nil { t.Fatal("expected invalid glyph result to be rejected") }
+	}) }
+}
