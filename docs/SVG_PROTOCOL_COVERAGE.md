@@ -6822,3 +6822,8 @@ The bounded XHTML painter now consumes size-aware vertical font metrics to calcu
 ### L983 per-glyph fallback vertical metrics (authored, unverified)
 
 The foreignObject text painter now derives line metrics from the actual font faces selected for glyph placements, including later fallback families. Unused registered fallback faces do not contribute metrics. Grouped tests cover mixed-face metrics and baseline aggregation, but have not been executed. The outer SVG traversal remains disconnected; positive-size foreignObject is still unsupported and SVG protocol coverage is unchanged.
+
+
+### L983 fallback vertical metrics refinement (authored, unverified)
+
+The painter's line metric aggregation now follows the actual per-glyph fallback face chosen by the bounded glyph lookup; unused family fallback faces do not affect ascent/descent/line-gap aggregation. Tests cover both behaviors and mixed fallback baselines. No shaping or cluster fallback is implied, and protocol coverage remains unchanged.
