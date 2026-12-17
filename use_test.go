@@ -4824,3 +4824,67 @@ func TestUseReferencedSVGStylesheetDimensionsAndViewportClipping(t *testing.T) {
 		}
 	}
 }
+ 
+// L778: geometry bounds for a referenced SVG use instance must consume the
+// same stylesheet-computed dimensions as rendering and respect its viewport.
+func TestUseReferencedSVGStylesheetDimensionsMatchGeometryBounds(t *testing.T) {
+	parseCase := func(width, height string) (*svgNode, map[string]*svgNode, *svgNode) {
+		src := `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60">
+			<style>.use-size { width: var(--instance-width); height: var(--instance-height); }</style>
+			<defs><svg id="bounds-target" viewBox="0 0 100 60" overflow="hidden">
+				<rect x="-10" y="-10" width="120" height="80" fill="red"/>
+			</svg></defs>
+			<use class="use-size" href="#bounds-target" x="10" y="10"
+				width="20" height="20" style="--instance-width:` + width + `;--instance-height:` + height + `"/>
+		</svg>`
+		root, err := parseSVG(strings.NewReader(src))
+		if err != nil {
+			t.Fatalf("parseSVG(): %v", err)
+		}
+		target := root.children[1].children[0]
+		use := root.children[2]
+		return use, map[string]*svgNode{"bounds-target": target}, root
+	}
+
+	use, ids, _ := parseCase("40px", "30px")
+	bounds, err := nodeGeometryBoundsForUseInstance(use, ids, make(map[string]bool), 100, 60, 16, 16)
+	if err != nil {
+		t.Fatalf("nodeGeometryBoundsForUseInstance(): %v", err)
+	}
+	if !bounds.valid || bounds.minX != 10 || bounds.minY != 10 || bounds.maxX != 50 || bounds.maxY != 40 {
+		t.Fatalf("stylesheet-sized referenced SVG bounds = %#v, want [10,10]-[50,40]", bounds)
+	}
+
+	// The raster's painted extent must agree with the computed viewport bounds;
+	// content extending beyond the referenced SVG viewBox is clipped.
+	img, err := Render([]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60">
+		<style>.use-size { width: var(--instance-width); height: var(--instance-height); }</style>
+		<defs><svg id="bounds-target" viewBox="0 0 100 60" overflow="hidden">
+			<rect x="-10" y="-10" width="120" height="80" fill="red"/>
+		</svg></defs>
+		<use class="use-size" href="#bounds-target" x="10" y="10"
+			width="20" height="20" style="--instance-width:40px;--instance-height:30px"/>
+	</svg>`), Options{Width: 100, Height: 60})
+	if err != nil {
+		t.Fatalf("Render(): %v", err)
+	}
+	for _, point := range [][2]int{{10, 10}, {49, 39}} {
+		if got := img.RGBAAt(point[0], point[1]); got.R < 240 || got.A < 240 {
+			t.Errorf("inside computed viewport pixel %v = %#v, want opaque red", point, got)
+		}
+	}
+	for _, point := range [][2]int{{9, 10}, {50, 39}, {49, 40}, {50, 40}} {
+		if got := img.RGBAAt(point[0], point[1]); got.A != 0 {
+			t.Errorf("outside computed viewport pixel %v = %#v, want transparent", point, got)
+		}
+	}
+
+	zeroUse, zeroIDs, _ := parseCase("0px", "30px")
+	zeroBounds, err := nodeGeometryBoundsForUseInstance(zeroUse, zeroIDs, make(map[string]bool), 100, 60, 16, 16)
+	if err != nil {
+		t.Fatalf("nodeGeometryBoundsForUseInstance(zero width): %v", err)
+	}
+	if zeroBounds.valid {
+		t.Fatalf("zero-width referenced SVG bounds = %#v, want empty bounds", zeroBounds)
+	}
+}
