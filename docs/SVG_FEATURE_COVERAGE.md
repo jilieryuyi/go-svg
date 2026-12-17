@@ -999,3 +999,15 @@ L755 does not change a global SVG coverage percentage. Authored regression tests
 | CSS paint fallback tokens after url() | Not yet implemented | — | L757 |
 
 L756 adds regression evidence only; it does not change a global SVG coverage percentage. Authored tests are not executed conformance evidence.
+
+
+## L757 — Nested SVG viewport Gradients and SVG2 paint fallbacks
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| External Gradient URL with valid SVG2 fallback paint | Implemented — unverified | Use-scoped collector validates paint syntax and extracts local fragment; use_test.go stylesheet + inline regression | Fallback color semantics when resource is unresolved, malformed values |
+| External Gradient referenced below nested svg | Implemented — unverified | Nested SVG render scope uses style-aware parser and external resource collector | viewBox/preserveAspectRatio matrix combinations |
+| Nested viewport userSpaceOnUse percentages | Implemented — unverified | use_test.go nested viewport Render regression | Nested chains and transformed viewBox edge cases |
+| Duplicate IDs and multi-instance Gradient href chains | Not yet covered | — | L758 |
+
+L757 does not change a global SVG coverage percentage. Authored regression tests are not executed conformance evidence.
