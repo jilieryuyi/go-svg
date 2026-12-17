@@ -236,3 +236,12 @@ Added `resolveForeignObjectDeviceFontMetrics`, which reports transformed CSS-em 
 Important boundary: this helper defines geometry/validation only. It is not consumed by the font provider or glyph painter. The current `FontFace.Glyph(rune)` contract has no requested-size parameter, so a correct font-size-to-glyph-raster contract still requires an explicit API decision; no size scaling is inferred here. Ordinary SVG traversal remains unconnected and positive-size foreignObject remains unsupported.
 
 Evidence: **Authored — unverified**. No gofmt, compile, Go tests, vet, race tests, or renderer comparison are claimed. Next: inspect and evolve the public FontFace/FontProvider sizing contract (including compatibility strategy), then test glyph masks and advances against that contract before renderer integration.
+
+
+## L983 progress — explicit-size font face contract (2026-12-17)
+
+Added the optional public `FontFaceAtSize` interface without changing the existing `FontFace` method set. Its contract requires Glyph mask/bounds/advance and pair kerning to use the same CSS-pixel units for the requested font size; the renderer applies the SVG affine transform exactly once.
+
+The foreignObject painter now requests sized glyphs and sized kerning using each computed run's CSS `font-size`. Legacy faces remain source-compatible but fail closed for this sized text path instead of silently painting at an unspecified size. Added adapter and measurement tests for size propagation, consistent advances/kerning, and legacy rejection.
+
+This remains an internal painter capability, not ordinary SVG traversal support. Evidence: authored — unverified. No gofmt, compile, tests, vet, race, or rendering comparison is claimed.
