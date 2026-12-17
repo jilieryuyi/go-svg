@@ -13604,3 +13604,13 @@ Next: L1232 overflow inheritance/reset combined with nested percentage viewports
 - Checks resource/reference cleanup and caller viewport restoration for each render.
 - Status: **Authored — unverified**; local Go execution and independent renderer comparison remain outstanding.
 - Next L1244: split equivalent affine compositions across outer and inner use elements and add an independent later clipped sibling to detect state leakage.
+
+
+## 2026-12-18 — affine composition split across nested use instances (L1244)
+
+- Added `TestNestedUseClipAffineCompositionCanBeSplitAcrossInstances` to the existing `clip_test.go`.
+- Compares equivalent affine composition placed on the outer use, inner use, and split across both elements.
+- Requires pixel-identical output for equivalent arrangements, visible nested ClipPath paint, and a later independent clipped sibling.
+- Includes a non-equivalent transform-order control and checks resource/reference cleanup plus caller viewport restoration for each render.
+- Status: **Authored — unverified**; no local Go test, gofmt, vet, race, or independent renderer run is claimed.
+- Next L1245: cover objectBoundingBox ClipPath geometry under nested-use instance transforms and independent later sibling rendering.
