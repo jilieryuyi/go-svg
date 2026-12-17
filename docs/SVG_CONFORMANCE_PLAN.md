@@ -8995,3 +8995,17 @@ Remaining acceptance work: create a bounded alternating reference document spann
 
 
 L994 test-fixture clarification: the new mask, filter and contextual Pattern rejection cases seed the active depth at the configured maximum because the guard checks the current depth before entering a new reference scope. This corrects the boundary setup; it does not change verification status.
+
+
+## L995 — Mixed reference accounting audit and integration test (2026-12-18)
+
+Audit the shared `activeSVGReferenceDepth` accounting across use, clipPath, mask, filter, contextual Pattern definition scopes, and the `activeReferenceScopes` snapshot. Preserve the rule that visible stacks are summed while the snapshot is used as a lower bound rather than added again, preventing double-counting when contextual Pattern rendering substitutes local use/clip maps.
+
+Implementation sequence:
+1. Retain helper-level mixed-kind aggregation tests and direct per-entry rejection tests from L991–L994.
+2. Add a parsed SVG integration fixture with a bounded alternating chain across reference kinds, not merely manually seeded stack maps.
+3. Assert deterministic `ErrDocumentTooComplex`, unchanged output on rejected entry where required, and complete cleanup of use/clip/mask/filter/pattern scopes and temporary-surface reservations.
+4. Add a below-limit positive control to ensure valid chains still render.
+5. Execute focused tests, `go test ./...`, `go vet ./...`, and browser pixel comparison before changing verification status.
+
+Keep all related tests in `engine_viewport_test.go`. This stage is still an incremental structural-limit task and does not claim complete SVG protocol coverage.
