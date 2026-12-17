@@ -9078,3 +9078,105 @@ func TestNestedUseReferencedSVGViewportOverflowAndExplicitClipIntersection(t *te
 		t.Errorf("hidden viewport must retain its in-viewport geometry, got %#v", got)
 	}
 }
+
+
+// L904: negative nested SVG viewport placement through <use> keeps partial
+// visibility and intersects implicit viewport clipping with inner/host clips.
+func TestNestedUseNegativeViewportPlacementPartialVisibilityAndClipIntersection(t *testing.T) {
+	combinedSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="92" height="48">
+		<defs>
+			<clipPath id="negative-host-left" clipPathUnits="userSpaceOnUse">
+				<rect x="0" y="0" width="24" height="22"/>
+			</clipPath>
+			<clipPath id="negative-host-right" clipPathUnits="userSpaceOnUse">
+				<rect x="0" y="0" width="23" height="22"/>
+			</clipPath>
+			<clipPath id="negative-inner-left" clipPathUnits="userSpaceOnUse">
+				<rect x="0" y="0" width="16" height="12"/>
+			</clipPath>
+			<clipPath id="negative-inner-right" clipPathUnits="userSpaceOnUse">
+				<rect x="1" y="1" width="14" height="13"/>
+			</clipPath>
+			<svg id="negative-source-left" x="-5" y="-3" width="20" height="16"
+				viewBox="0 0 20 16" preserveAspectRatio="none">
+				<rect x="-3" y="1" width="26" height="13" fill="darkorange"
+					clip-path="url(#negative-inner-left)"/>
+			</svg>
+			<svg id="negative-source-right" x="-4" y="-5" width="18" height="19"
+				viewBox="-6 4 9 11" preserveAspectRatio="none">
+				<rect x="-9" y="5" width="16" height="9" fill="mediumseagreen"
+					clip-path="url(#negative-inner-right)"/>
+			</svg>
+		</defs>
+		<use href="#negative-source-left" x="8" y="6"
+			clip-path="url(#negative-host-left)"/>
+		<use href="#negative-source-right" x="56" y="7"
+			clip-path="url(#negative-host-right)"/>
+	</svg>`
+	referenceSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="92" height="48">
+		<defs>
+			<clipPath id="negative-host-left" clipPathUnits="userSpaceOnUse">
+				<rect x="0" y="0" width="24" height="22"/>
+			</clipPath>
+			<clipPath id="negative-host-right" clipPathUnits="userSpaceOnUse">
+				<rect x="0" y="0" width="23" height="22"/>
+			</clipPath>
+			<clipPath id="negative-inner-left" clipPathUnits="userSpaceOnUse">
+				<rect x="0" y="0" width="16" height="12"/>
+			</clipPath>
+			<clipPath id="negative-inner-right" clipPathUnits="userSpaceOnUse">
+				<rect x="1" y="1" width="14" height="13"/>
+			</clipPath>
+		</defs>
+		<g transform="translate(8 6)" clip-path="url(#negative-host-left)">
+			<svg x="-5" y="-3" width="20" height="16" viewBox="0 0 20 16"
+				preserveAspectRatio="none">
+				<rect x="-3" y="1" width="26" height="13" fill="darkorange"
+					clip-path="url(#negative-inner-left)"/>
+			</svg>
+		</g>
+		<g transform="translate(56 7)" clip-path="url(#negative-host-right)">
+			<svg x="-4" y="-5" width="18" height="19" viewBox="-6 4 9 11"
+				preserveAspectRatio="none">
+				<rect x="-9" y="5" width="16" height="9" fill="mediumseagreen"
+					clip-path="url(#negative-inner-right)"/>
+			</svg>
+		</g>
+	</svg>`
+
+	combined, err := Render([]byte(combinedSVG), Options{Width: 92, Height: 48})
+	if err != nil {
+		t.Fatalf("Render(nested use with negative viewport placement): %v", err)
+	}
+	reference, err := Render([]byte(referenceSVG), Options{Width: 92, Height: 48})
+	if err != nil {
+		t.Fatalf("Render(explicit negative viewport placement): %v", err)
+	}
+	branchPixels := [2]int{}
+	for y := 0; y < 48; y++ {
+		for x := 0; x < 92; x++ {
+			got, want := combined.RGBAAt(x, y), reference.RGBAAt(x, y)
+			if got != want {
+				t.Fatalf("negative nested viewport result differs from explicit reference at (%d,%d): got %#v, want %#v", x, y, got, want)
+			}
+			if got.A != 0 {
+				if x < 46 {
+					branchPixels[0]++
+				} else {
+					branchPixels[1]++
+				}
+			}
+		}
+	}
+	if branchPixels[0] == 0 || branchPixels[1] == 0 {
+		t.Fatalf("both partially visible negative viewport instances must paint: left=%d right=%d", branchPixels[0], branchPixels[1])
+	}
+	// Each source viewport begins at a negative local x/y. Its host clip
+	// still bounds the translated instance; sample outside the host regions.
+	for _, point := range [][2]int{{7, 6}, {33, 6}, {8, 29}, {55, 7}, {80, 7}, {56, 30}} {
+		x, y := point[0], point[1]
+		if got := combined.RGBAAt(x, y); got.A != 0 {
+			t.Errorf("negative viewport host boundary probe (%d,%d) must be transparent, got %#v", x, y, got)
+		}
+	}
+}
