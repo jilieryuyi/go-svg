@@ -898,6 +898,13 @@ func TestEmbeddedSVGRasterSeparatesIntrinsicViewportFromPaintedBounds(t *testing
 	if got := svgImageIntrinsicBounds(raster); got != viewport {
 		t.Fatalf("intrinsic viewport bounds = %v, want %v", got, viewport)
 	}
+	emptyViewport := &embeddedSVGRaster{
+		Image: image.NewRGBA(painted),
+		viewportBounds: image.Rectangle{},
+	}
+	if got := svgImageIntrinsicBounds(emptyViewport); !got.Empty() {
+		t.Fatalf("empty embedded intrinsic viewport = %v, want empty bounds", got)
+	}
 	if got := svgImageIntrinsicBounds(image.NewRGBA(image.Rect(-2, 3, 8, 13))); got != image.Rect(-2, 3, 8, 13) {
 		t.Fatalf("ordinary image intrinsic bounds = %v, want source bounds", got)
 	}
