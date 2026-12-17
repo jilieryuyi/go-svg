@@ -7647,3 +7647,10 @@ Status: **Authored — unverified**. No Go test, formatting, vet, or independent
 Added `TestDrawSVGImageFractionalViewBoxAlignmentMeetSliceClip` to the existing image test group. Six table-driven cases combine `xMinYMin`, `xMidYMid`, and `xMaxYMax` with both `meet` and `slice`, using fractional non-zero viewBox coordinates, fractional nested viewport geometry, and a transformed ancestor clip. Assertions check fractional clip-edge coverage, opaque image content, excluded transparency, and sibling isolation.
 
 Status: **Authored — unverified**. No Go test, gofmt, vet, or independent renderer run is claimed.
+
+
+## 2026-12-18 — colored raster evidence for meet/slice alignment offsets (L1122)
+
+Added `embeddedAlignmentPatternPNG` and `TestDrawSVGImageColoredBandsExposeViewBoxAlignmentOffsets` to the existing image test group. Unlike the preceding solid-color fixture, the generated 8×8 embedded PNG contains spatially varying colors. Six cases cover `xMinYMin`, `xMidYMid`, and `xMaxYMax` with both `meet` and `slice`; each checks for multiple opaque image colors and compares the sampled viewport color signature to ensure alignment choices are observably distinct.
+
+Status: **Authored — unverified**. No local Go test, gofmt, vet, or independent renderer run is claimed.
