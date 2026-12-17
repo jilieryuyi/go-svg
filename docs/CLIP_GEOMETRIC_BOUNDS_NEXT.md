@@ -347,3 +347,18 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 1. L1205: extend alignment coverage to `xMin/xMax` and `YMin/YMax`, plus `defer` parsing where applicable; verify the full nine alignment positions with meet/slice.
 2. L1206: test nested preserveAspectRatio combined with percentage viewport lengths, non-zero viewBox origins, and descendant transforms.
 3. Run focused clip tests, `go test ./...`, and `go vet ./...` when local execution is available. Keep CI infrastructure errors non-blocking without marking unexecuted tests as passing.
+
+
+## L1205 — all nine nested viewport meet alignments
+
+- Added `TestNestedClipViewportPreserveAspectRatioAllMeetAlignments` to the existing `clip_test.go`; no new test file.
+- Exercises all nine SVG alignment positions from `xMinYMin` through `xMaxYMax`.
+- Uses separate horizontal and vertical letterbox fixtures so x-axis and y-axis alignment offsets are each observable rather than accidentally passing because one axis has no spare space.
+- Pixel probes require the clipped geometry to appear at the selected alignment and remain transparent at the other candidate positions; temporary-surface accounting is checked for every subtest.
+- Evidence status: **Authored — unverified**; committed but not executed locally.
+
+## Next sequence
+
+1. L1206: add all-nine alignment coverage for `slice`, including clipping at the viewport edges, then probe `defer` handling against the parser's actual supported grammar.
+2. L1207: combine nested preserveAspectRatio alignment with percentage viewport dimensions, non-zero viewBox origins, and transformed descendant clips.
+3. Run focused clip tests, `go test ./...`, and `go vet ./...` when local execution is available. CI infrastructure failures remain non-blocking; do not mark unexecuted tests as passing.
