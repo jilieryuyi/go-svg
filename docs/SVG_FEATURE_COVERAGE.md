@@ -1089,3 +1089,14 @@ Do not increase global SVG coverage percentages from authored, unexecuted tests.
 | `none`, `meet`, and `slice` mapping parity | Implemented — unverified | L844 representative mapping modes | Broader WPT/reference coverage |
 
 Do not treat internal parity as proof of full SVG protocol conformance or adjust global coverage percentages.
+
+
+## L765 — Nested SVG overflow defaults
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Default nested viewport overflow clipping | Implemented — unverified | L845 outside-pixel assertion | Execute and compare with browser |
+| Explicit `overflow:hidden` | Implemented — unverified | L845 hidden control case | Browser parity |
+| Explicit `overflow:visible` override | Implemented — unverified | L845 visible outside-pixel assertion | Browser parity |
+
+Authored assertions do not establish global SVG protocol coverage.
