@@ -699,3 +699,19 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 1. L1230: per-level nested viewport overflow combinations with shared ClipPath consumers and explicit two-dimensional edge assertions.
 2. L1231: nested viewport transform composition with percentage geometry, transformed clipPath, and caller viewport-origin restoration.
 3. Run focused clip tests, `go test ./...`, and `go vet ./...` when local Go execution is available. Keep related tests grouped in `clip_test.go`.
+
+
+## L1230 — three-level viewport overflow matrix
+
+- Added `TestThreeLevelNestedClipPathOverflowPerLevelMatrix` to `clip_test.go`.
+- Covers all-visible, each individual level hidden, each pair hidden, and all three levels hidden.
+- Compares every hidden combination against the all-visible reference mask: output must be a non-empty subset with strictly smaller area and contained two-dimensional bounds.
+- Two sibling targets reuse the same ClipPath; the later blue consumer must remain intact.
+- Checks temporary-pixel and active-reference-scope cleanup.
+- Evidence status: **Authored — unverified**.
+
+## Next sequence
+
+1. L1231: compose nested viewport transforms with percentage geometry and transformed ClipPath; verify caller viewport-origin restoration on success and allocation failure.
+2. L1232: combine overflow inheritance/reset with nested percentage viewports and shared consumers, using explicit pixel-edge expectations.
+3. Run focused clip tests, `go test ./...`, and `go vet ./...` when local Go execution is available. Keep related tests grouped in `clip_test.go`.
