@@ -2680,6 +2680,8 @@ func skipCSSAtRule(raw string) (string, bool) {
 				overDepth--
 			} else if len(delimiters) == 0 || (delimiters[len(delimiters)-1] == '(') != (ch == ')') {
 				invalid = true
+				delimiters = nil
+				overDepth = 0
 			} else {
 				delimiters = delimiters[:len(delimiters)-1]
 			}
@@ -2822,6 +2824,8 @@ func parseCSSNamespacePrelude(raw string) (map[string]string, string, bool) {
 					overDepth--
 				} else if len(delimiters) == 0 || (delimiters[len(delimiters)-1] == '(') != (ch == ')') {
 					invalid = true
+					delimiters = nil
+					overDepth = 0
 				} else {
 					delimiters = delimiters[:len(delimiters)-1]
 				}
