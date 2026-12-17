@@ -12556,3 +12556,6 @@ Status: Authored — unverified. No local Go execution, gofmt, vet, or independe
 
 
 L1051 follow-up: added TestEmbeddedSVGIntrinsicSizingStylesheetAndInvalidVariables to image_element_test.go. It checks stylesheet absolute/percentage root dimensions and invalid winning custom-property declarations against the intrinsic metadata algorithm. The existing L812 TestEmbeddedSVGRootOverflowAndReferencingImageClipMatrix already covers independent embedded-root and referencing-image overflow clipping; avoid duplicating that matrix without a concrete uncovered case.
+
+
+L1051 source follow-up: normalized raw-string delimiters in the newly added test fixtures (commit 538bf7400008e6b60c3f760381cd320b03b3da6d) and re-fetched the file to confirm no escaped-backtick sequences remain. This is not a substitute for gofmt or compilation; tests remain unverified.
