@@ -10155,3 +10155,12 @@ Added a focused conformance regression for the SVG 2 rule that transform on an `
 ## L718 — referenced SVG/symbol viewport raster parity (2026-12-17)
 
 Added `TestUseReferencedViewportRasterMappingParity` to the existing `engine_viewport_test.go`. It renders both a `<svg>` and a `<symbol>` target through `<use>`, with a non-zero viewBox origin and a 2:1 instance viewport, and checks actual pixels for `xMidYMid meet`, `none`, and `xMidYMid slice`. This complements existing geometry-bound coverage for referenced SVG transforms, viewport dimension overrides, and alignment. The fixture is authored but not executed; no Go test pass or browser/WPT parity is claimed. Normative basis: SVG 2 Document Structure §5.5 and §5.5.2, including viewport-only width/height overrides and the viewBox mapping rules.
+
+## L719 — clipPath and mixed mask coordinate systems (2026-12-17)
+
+Added two raster-level regression tests to the existing `engine_viewport_test.go`:
+
+- `TestClipPathObjectBoundingBoxTransformRasterMapping` checks `clipPathUnits="objectBoundingBox"` with a local `clipPath transform`, ensuring the object-bounding-box supplemental mapping is applied before the local clipPath transform. The fixture checks both visible and clipped pixels. This ordering is also corroborated by WebKit's fix for transformed object-bounding-box clip paths (WebKit changeset 83bf26; regression fixture `transformed-clip.svg`).
+- `TestMaskUserSpaceRegionWithObjectBoundingBoxContent` checks the independent coordinate systems of `maskUnits="userSpaceOnUse"` and `maskContentUnits="objectBoundingBox"`, including the mask region and actual content raster bounds.
+
+These tests extend existing clipPath/mask implementation paths without adding new test files. They are authored and committed but not executed; no Go test pass or browser/WPT parity is claimed. Normative basis: SVG 2 Coordinate Systems §8.11 and the `clipPathUnits`, `maskUnits`, and `maskContentUnits` definitions.
