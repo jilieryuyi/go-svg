@@ -6184,7 +6184,7 @@ func TestTransformedUseReferencedRootAndHostClipPathsIntersect(t *testing.T) {
 // L863: scaling the use host must scale both independent user-space
 // clip regions and preserve their intersection after the use x/y offset.
 func TestScaledUseReferencedRootAndHostClipPathsIntersect(t *testing.T) {
-	src := \`<svg xmlns="http://www.w3.org/2000/svg" width="130" height="32">
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="130" height="32">
 		<defs>
 			<clipPath id="scaled-root-window" clipPathUnits="userSpaceOnUse">
 				<rect x="0" y="0" width="6" height="10"/>
@@ -6198,7 +6198,7 @@ func TestScaledUseReferencedRootAndHostClipPathsIntersect(t *testing.T) {
 		</defs>
 		<use href="#scaled-double-clipped" x="45" y="2"
 			transform="translate(5 0) scale(2)" clip-path="url(#scaled-host-window)"/>
-	</svg>\`
+	</svg>`
 	img, err := Render([]byte(src), Options{Width: 130, Height: 32})
 	if err != nil {
 		t.Fatalf("Render(scaled intersecting referenced-root and use-host clip paths): %v", err)
