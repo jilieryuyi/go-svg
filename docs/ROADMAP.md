@@ -11797,7 +11797,7 @@ Added TestUseNestedSVGViewportOverflowDefaultAndCSSOverrides to the existing use
 
 Status: **Authored — unverified**. No local Go execution, formatting, compilation, vet, browser/WPT, or independent-renderer result is claimed. The test does not replace independent validation of L905/L906 or establish a protocol coverage percentage.
 
-Next L908: establish independent browser/reference-renderer comparisons for the nested viewport overflow matrix and the negative/fractional viewport clipping regressions. Keep related cases consolidated in use_test.go.
+Previous L908 checklist (completed below): establish independent browser/reference-renderer comparisons for the nested viewport overflow matrix and the negative/fractional viewport clipping regressions. Keep related cases consolidated in use_test.go.
 
 
 ### SVG protocol increment — L908 computed overflow inheritance and custom properties
