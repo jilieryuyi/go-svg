@@ -11034,3 +11034,25 @@ func TestForeignObjectOpacityCompositesCompletedXHTMLSurface(t *testing.T) {
 		t.Fatalf("foreignObject opacity pixel = %#v, want green with alpha about 128",got)
 	}
 }
+
+
+// L985: mask application wraps the foreignObject's complete SVG paint result;
+// XHTML descendants must not bypass the mask's target geometry or alpha.
+func TestForeignObjectSVGMaskConstrainsXHTMLSurface(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="14" height="10">
+		<defs><mask id="fo-mask" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse"
+			x="1" y="1" width="8" height="7" mask-type="alpha">
+			<rect x="1" y="1" width="4" height="7" fill="white"/>
+		</mask></defs>
+		<foreignObject x="1" y="1" width="8" height="7" mask="url(#fo-mask)">
+			<div xmlns="http://www.w3.org/1999/xhtml"
+				style="display:block;width:8px;height:7px;background-color:#00ff00"/>
+		</foreignObject>
+	</svg>`)
+	img, err := Render(src, Options{Width:14, Height:10})
+	if err != nil { t.Fatalf("Render(foreignObject mask): %v",err) }
+	inside := color.NRGBAModel.Convert(img.At(2,4)).(color.NRGBA)
+	if inside.G < 240 || inside.A < 240 { t.Fatalf("inside mask = %#v, want opaque green",inside) }
+	outside := color.NRGBAModel.Convert(img.At(7,4)).(color.NRGBA)
+	if outside.A != 0 { t.Fatalf("outside mask = %#v, want transparent",outside) }
+}
