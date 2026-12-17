@@ -4185,3 +4185,80 @@ func TestNestedViewportClipPathReuseReversePaintOrder(t *testing.T) {
 	assertColor(render("red", "blue"), false)
 	assertColor(render("blue", "red"), true)
 }
+
+
+// L1220: shared ClipPaths must resolve objectBoundingBox geometry against
+// each target independently, including a transformed target with a different
+// bounding-box aspect ratio.
+func TestSharedObjectBoundingBoxClipPathResolvesPerTarget(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="14" viewBox="0 0 24 14">
+		<defs>
+			<clipPath id="half" clipPathUnits="objectBoundingBox">
+				<rect x="0" y="0" width="0.5" height="1"/>
+			</clipPath>
+		</defs>
+		<rect x="2" y="2" width="8" height="8" fill="red" clip-path="url(#half)"/>
+		<rect x="12" y="2" width="4" height="8" fill="blue"
+			transform="translate(2 0)" clip-path="url(#half)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 24, 14
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("render shared objectBoundingBox ClipPath fixture: %v", err)
+	}
+	pixel := func(x, y int) color.NRGBA {
+		return color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+	}
+	if got := pixel(4, 6); got.R < 200 || got.A < 240 {
+		t.Errorf("first target's normalized clip interior = %#v, want opaque red", got)
+	}
+	if got := pixel(8, 6); got.A != 0 {
+		t.Errorf("first target's normalized clip exterior = %#v, want transparent", got)
+	}
+	if got := pixel(15, 6); got.B < 200 || got.A < 240 {
+		t.Errorf("transformed second target's normalized clip interior = %#v, want opaque blue", got)
+	}
+	if got := pixel(17, 6); got.A != 0 {
+		t.Errorf("transformed second target's normalized clip exterior = %#v, want transparent", got)
+	}
+}
+
+// L1220: userSpaceOnUse geometry remains in the referencing user coordinate
+// system when the same ClipPath is applied to targets with distinct transforms.
+func TestSharedUserSpaceClipPathResolvesInTargetUserSpace(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="28" height="14" viewBox="0 0 28 14">
+		<defs>
+			<clipPath id="window" clipPathUnits="userSpaceOnUse">
+				<rect x="2" y="2" width="4" height="8"/>
+			</clipPath>
+		</defs>
+		<g transform="translate(0 0)">
+			<rect x="0" y="0" width="10" height="12" fill="red" clip-path="url(#window)"/>
+		</g>
+		<g transform="translate(12 0)">
+			<rect x="0" y="0" width="10" height="12" fill="blue" clip-path="url(#window)"/>
+		</g>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 28, 14
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("render shared userSpaceOnUse ClipPath fixture: %v", err)
+	}
+	pixel := func(x, y int) color.NRGBA {
+		return color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+	}
+	if got := pixel(3, 6); got.R < 200 || got.A < 240 {
+		t.Errorf("first user-space clip interior = %#v, want opaque red", got)
+	}
+	if got := pixel(7, 6); got.A != 0 {
+		t.Errorf("first user-space clip exterior = %#v, want transparent", got)
+	}
+	if got := pixel(15, 6); got.B < 200 || got.A < 240 {
+		t.Errorf("translated user-space clip interior = %#v, want opaque blue", got)
+	}
+	if got := pixel(19, 6); got.A != 0 {
+		t.Errorf("translated user-space clip exterior = %#v, want transparent", got)
+	}
+}
