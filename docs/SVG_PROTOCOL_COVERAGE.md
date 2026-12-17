@@ -7162,3 +7162,10 @@ Next L1051:
 1. Add a nested transformed-viewport Render fixture combining CSS image sizing constraints with viewBox scaling and preserveAspectRatio.
 2. Audit image sizing for SVG 2 intrinsic sizing inputs when root width/height are percentages, auto, or CSS-wide keywords, keeping intrinsic ratio separate from default object size.
 3. Check invalid/negative width and height math at computed-value time against SVG 2 and CSS sizing rules; keep geometry bounds and raster paint in parity.
+
+
+### L1051 — nested transformed viewport image sizing (2026-12-18)
+
+Added TestImageNestedTransformedViewportMinMaxRasterParity to the existing image_element_test.go. The table covers nested SVG viewports with a non-zero viewBox origin, non-uniform viewport mapping, a translated/rotated/skewed ancestor, and nested preserveAspectRatio meet, slice, and none. For each mode, the auto-sized image constrained by min-width/max-height is compared pixel-for-pixel with an equivalent explicit 5×5 image; analytical local bounds are also asserted.
+
+Status: Authored — unverified. The test has not run locally and has no independent browser/WPT comparison. Next: extend the same fixture to mixed-axis min/max constraints and image overflow clipping, then audit intrinsic metadata when embedded SVG root dimensions are percentage/auto/CSS-wide values.
