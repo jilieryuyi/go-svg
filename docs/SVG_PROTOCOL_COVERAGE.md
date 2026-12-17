@@ -6721,3 +6721,10 @@ L968 progress — implemented a bounded XHTML box-background paint primitive usi
 L968 follow-up — introduced a source-order foreign layout paint traversal for supported box-background operations. It recursively visits child boxes, applies accumulated transformed clipping, and stages output in a shared-budget intermediate surface; unsupported text/unknown operations abort without mutating the destination. Grouped tests cover background traversal, rollback, and budget cleanup. This is not yet connected to the main SVG rendering pipeline. Positive-size foreignObject remains unsupported. Evidence: authored — unverified.
 
 L969 groundwork: grouped tests now exercise transformed translucent box backgrounds and ensure invalid non-finite clips cannot mutate the destination during staged traversal. Text glyph rasterization remains unimplemented and explicitly rejected; this does not change positive-size foreignObject support status. Evidence: authored — unverified.
+
+
+### L977 — bounded font-family input and backend evaluation (authored, unverified)
+
+The XHTML font-family parser now enforces a 4 KiB total byte limit before rune conversion, a 256-byte limit per normalized family name, valid UTF-8, and the existing maximum of 16 families. Grouped regressions in `engine_viewport_test.go` cover oversized input, oversized names, and invalid UTF-8.
+
+Evaluated `golang.org/x/image` as an optional Go backend candidate: BSD-3-Clause licensing and its SFNT/OpenType rasterization stack are suitable for a separately opt-in adapter, but the SFNT package warns it is not hardened against malicious/corrupt font inputs. It also does not provide browser-grade shaping, bidi, or system font discovery. No dependency or backend is added to the standard-library-only core. A future adapter must accept only explicitly supplied trusted font resources and enforce bounded bytes, glyph dimensions, pixels, and work. Text paint and positive-size foreignObject remain unsupported. Evidence: authored — unverified.
