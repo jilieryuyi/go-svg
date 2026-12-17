@@ -623,3 +623,12 @@ Next L945:
 2. Resolve clip coordinates in the element's applicable user coordinate system and compose with the element/viewport transform without changing existing nested-SVG clipping.
 3. Add consolidated positive, negative, malformed-value, and transformed-pixel tests to the existing viewport/paint test suites.
 4. Keep image and foreignObject viewport implementation explicitly separate; do not claim full six-element coverage from Marker/Pattern results.
+
+
+## L945 — SVG 1.1 `clip` value parser groundwork (2026-12-17)
+
+Added `parseSVG11ClipValue` and a consolidated table-driven test in the existing `clip_test.go`. The parser recognizes `auto` and four comma-separated `rect(top, right, bottom, left)` components, including per-side `auto`. It preserves numeric values and units for a later rendering stage, accepts unitless coordinates plus px/cm/mm/in/pt/pc/em/ex, and rejects percentages, unknown units, malformed component counts, whitespace-only separators, non-finite numbers, and malformed function syntax.
+
+**Important scope boundary:** this parser is not yet connected to `renderNode`; it does not clip pixels and must not be counted as completed rendering support. Remaining work includes CSS cascade/computed-value integration, resolving auto to the applicable reference rectangle, unit conversion using viewport/font context, transform composition, intersection with overflow and clip-path, and pixel-level regressions.
+
+Evidence: **Authored — unverified**. Go execution, gofmt, compilation, vet, fuzzing, and independent renderer comparison remain pending.
