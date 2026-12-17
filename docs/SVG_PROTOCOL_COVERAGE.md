@@ -7858,3 +7858,13 @@ Added `TestClipExtremeViewBoxCoordinatesStayWithinViewportSurface` to `clip_test
 
 Status: **Authored — unverified**. The fixture has not been executed locally; no pass or renderer-parity claim is made.
 
+
+
+## L1173 — nested clip cycle termination and sibling reuse (2026-12-18)
+
+Added `TestNestedClipReferenceCycleDoesNotLeakIntoSiblingReuse` to `clip_test.go`. An outer → inner → outer reference cycle is expected to fail closed without painting. The test verifies temporary-surface and clip-stack cleanup, then repairs the inner definition and reuses the same outer clip on the same target to confirm later traversal is not poisoned.
+
+Source audit: `renderNode` checks active clip references and the combined use/clip reference depth before descending; clip markers and temporary layers are released with deferred cleanup.
+
+Status: **Authored — unverified**. The regression test has not been executed; exact maximum-depth boundary coverage remains open.
+
