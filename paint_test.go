@@ -1690,3 +1690,28 @@ func TestCSSLineContinuationFormsAndSVGPresentationCascade(t *testing.T) {
 		}
 	}
 }
+
+
+// L931: inherited presentation hints remain overridable by declarations
+// attached to the descendant element in the author cascade.
+func TestSVGPresentationAttributeInheritanceAndAuthorOverride(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="30" height="10">
+		<style>.sheet { fill: lime }</style>
+		<g fill="red">
+			<rect width="10" height="10"/>
+			<rect x="10" width="10" height="10" class="sheet"/>
+			<rect x="20" width="10" height="10" style="fill: blue"/>
+		</g>
+	</svg>`)
+	img, err := Render(src, Options{Width: 30, Height: 10})
+	if err != nil {
+		t.Fatalf("Render inherited presentation attribute: %v", err)
+	}
+	want := []color.NRGBA{{R: 255, A: 255}, {G: 255, A: 255}, {B: 255, A: 255}}
+	for i, x := range []int{5, 15, 25} {
+		got := color.NRGBAModel.Convert(img.At(x, 5)).(color.NRGBA)
+		if got != want[i] {
+			t.Errorf("presentation inheritance pixel at x=%d = %#v, want %#v", x, got, want[i])
+		}
+	}
+}
