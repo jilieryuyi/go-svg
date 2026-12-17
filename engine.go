@@ -4861,6 +4861,11 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 	if n == nil || strings.EqualFold(nodeProperty(n, "display"), "none") {
 		return floatBounds{}, nil
 	}
+	// Geometry callers may omit a render budget. Keep a lightweight viewport
+	// scope anyway so descendant view-box transforms resolve identically.
+	if budget == nil {
+		budget = &temporarySurfaceBudget{viewportWidth: viewportWidth, viewportHeight: viewportHeight}
+	}
 	if n.name == "use" {
 		boundsOptions := svgBoundsOptions{parentStyle: svgStyle{fontSize: fontSize}}
 		if len(options) > 0 {
@@ -5549,6 +5554,19 @@ func nodeTransformWithContext(n *svgNode, ids map[string]*svgNode, useStack map[
 		rawOrigin = strings.TrimSpace(resolved)
 	} else {
 		rawOrigin = "0 0"
+	}
+	// For descendants of an SVG viewport, transform-box:view-box refers
+	// to the active viewport's user-space viewBox, not to the descendant
+	// element's own bounds. The render and geometry traversals both keep the
+	// active viewBox origin and extent in the viewport budget.
+	if !hasViewBox && budget != nil && budget.viewportWidth > 0 && budget.viewportHeight > 0 {
+		viewBox = floatBounds{
+			minX: budget.viewportOriginX, minY: budget.viewportOriginY,
+			maxX: budget.viewportOriginX + budget.viewportWidth,
+			maxY: budget.viewportOriginY + budget.viewportHeight,
+			valid: true,
+		}
+		hasViewBox = true
 	}
 	context, err := nodeTransformContextForNode(n, ids, useStack,
 		viewportWidth, viewportHeight, fontSize, rootFontSize, budget,
