@@ -405,3 +405,17 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 1. L1209: repeat the composed fixture with uniform `meet` and `slice` mappings, including an off-center alignment and explicit overflow behavior; verify edge inclusion and clipping.
 2. L1210: add nested percentage viewport geometry with CSS-resolved preserveAspectRatio values and invalid computed-value fallback, while checking sibling and temporary-surface isolation.
 3. Run focused clip tests, `go test ./...`, and `go vet ./...` when a suitable local Go environment is available. Do not mark unexecuted tests as passing.
+
+
+## L1209 — meet/slice composition with percentage nested viewports
+
+- Added `TestNestedClipViewportPercentagesMeetSliceAndTransformedDescendant` to the existing `clip_test.go`.
+- Exercises two composed cases: `xMaxYMin meet` and `xMinYMax slice`, each with percentage nested viewport dimensions, non-zero root and nested viewBox origins, a fractional descendant transform, and a referenced user-space child ClipPath.
+- Pixel probes check retained content, the mapped right/bottom exterior, an independently painted sibling, and temporary-surface release.
+- Evidence status: **Authored — unverified**; committed but not executed locally. The probes intentionally avoid relying on exact antialiased boundary pixels.
+
+## Next sequence
+
+1. L1210: cover CSS declaration and presentation-attribute cascade for computed preserveAspectRatio values, including invalid winning values falling back to the initial mapping.
+2. L1211: exercise nested viewport overflow visible/hidden under meet and slice, checking that viewport clipping and descendant ClipPath clipping remain independent.
+3. Run focused clip tests, `go test ./...`, and `go vet ./...` when local Go execution is available. Do not mark unexecuted tests as passing.
