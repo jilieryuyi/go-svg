@@ -11663,3 +11663,12 @@ Added `TestUseChildLocalAndHostClipPathsComposeByIntersection` to `use_test.go`.
 Status: **Authored — unverified**. No local Go run or browser/WPT comparison is claimed.
 
 Next L880: verify clip-state isolation between sibling `<use>` instances that reference the same target but use different host clipPaths. Keep related coverage in `use_test.go`; do not change production behavior without a reproducible discrepancy.
+
+
+### SVG protocol increment — L880 sibling <use> clip isolation
+
+Added `TestUseSiblingInstancesKeepHostClipStateIsolated` to `use_test.go`. Sibling instances share one referenced target but apply different userSpaceOnUse host clipPaths; the combined output is compared with independently clipped reference rectangles.
+
+Status: **Authored — unverified**. Runtime and browser conformance are not claimed.
+
+Next L881: exercise clip-state isolation with translated/transformed sibling hosts and coordinate-sensitive clip geometry. Keep related cases consolidated in `use_test.go`.
