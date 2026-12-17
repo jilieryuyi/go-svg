@@ -12794,3 +12794,13 @@ Next: test encoded and decoded size ceilings at their exact boundaries for raste
 - Status: authored — unverified. Run focused tests and the full suite when the Go environment is available.
 
 Next: inspect embedded-SVG source-byte budget exact boundaries and encoded-input preflight limits; then exercise raster decode failures and reservation cleanup at the same boundaries.
+
+
+## L1079 — embedded SVG decoded-source byte ceiling (2026-12-18)
+
+- Added exact-limit and one-byte-over tests for Base64 and percent-encoded embedded SVG documents in the existing `image_element_test.go`.
+- Corrected Base64 decoded-size reservation to subtract terminal padding bytes; `base64.DecodedLen` is an upper bound and otherwise over-reserves by one or two bytes at exact boundaries.
+- The accepted case also releases the raster pixel reservation; over-limit cases must reject before raster allocation.
+- Status: authored — unverified. Run focused tests, the full suite, formatting, and vet when a local Go environment is available.
+
+Next: cover malformed Base64 padding and verify byte/pixel reservations unwind after XML parse and embedded-document render failures. Keep all embedded-image URI and budget cases grouped in `image_element_test.go`.
