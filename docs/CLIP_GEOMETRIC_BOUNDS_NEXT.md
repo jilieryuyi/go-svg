@@ -68,10 +68,17 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 - This is a fail-closed boundary test for an unrepresentable reference-box span; it does not claim all large-but-representable geometry is fully conformant.
 - Evidence status: test authored and committed; not executed locally in this workflow.
 
+## L1164 — large but representable objectBoundingBox geometry spans
+
+- Added a complementary render-level regression in `clip_test.go` using a geometry x-span around `1e140` at a coordinate origin around `1e150`; both endpoints and the derived span remain finite and representable.
+- The root `viewBox` maps this large user-space geometry into a small 20×12 device viewport. An `objectBoundingBox` half-width clip must paint the left interior and leave the right half transparent.
+- This verifies that large coordinate magnitude alone is not treated as an unrepresentable span, while keeping the raster target bounded by the requested viewport. It is a focused regression, not a proof of every transform or allocation path.
+- Evidence status: test authored and committed; not executed locally in this workflow.
+
 ## Next sequence
 
-1. L1164: add the complementary large-but-representable finite geometry case and verify bounded rendering behavior without integer-coordinate overflow or excessive allocation.
-2. Reconcile the singular/near-singular and extreme-span cases with applicable SVG 1.1 clipping and coordinate-system clauses; update the static clause ledger and protocol coverage inventory with evidence and explicit unsupported areas.
-3. Run focused clip tests, `go test ./...`, and `go vet ./...`; compare supported behavior with an independent SVG renderer before marking acceptance complete.
+1. L1165: inspect the static SVG 1.1 clause ledger and protocol coverage inventory; map the accumulated clipping geometry regressions to exact normative clauses and identify untested/unsupported cases without inflating coverage claims.
+2. Run focused clip tests, `go test ./...`, and `go vet ./...`; compare supported behavior with an independent SVG renderer before marking acceptance complete.
+3. If verification exposes a reproducible mismatch, add a consolidated regression to `clip_test.go` and update the ledger with the result.
 
 GitHub Actions runner allocation remains temporarily non-blocking as requested. This waiver is not a passing CI result. No protocol-coverage percentage is claimed from these focused regressions alone.
