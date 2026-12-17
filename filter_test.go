@@ -39978,3 +39978,56 @@ func TestValidateFilterImageDataURIEmptyPayloadAndParameterOrdering(t *testing.T
 		})
 	}
 }
+
+
+// L1075: MIME parameters in feImage data URIs follow media-type parameter
+// parsing rules. Quoted values may contain semicolons; duplicate or malformed
+// parameters must not be accepted as a different supported image type.
+func TestValidateFilterImageDataURIMIMEParameterGrammar(t *testing.T) {
+	var pngData bytes.Buffer
+	if err := png.Encode(&pngData, image.NewRGBA(image.Rect(0, 0, 1, 1))); err != nil {
+		t.Fatalf("encode PNG fixture: %v", err)
+	}
+	payload := base64.StdEncoding.EncodeToString(pngData.Bytes())
+	tests := []struct {
+		name    string
+		uri     string
+		wantErr bool
+	}{
+		{
+			name: "quoted parameter containing semicolon",
+			uri:  `data:image/png;name="fixture;blue";base64,` + payload,
+		},
+		{
+			name:    "duplicate parameter",
+			uri:     "data:image/png;name=first;name=second;base64," + payload,
+			wantErr: true,
+		},
+		{
+			name:    "case-insensitive duplicate parameter",
+			uri:     "data:image/png;Name=first;name=second;base64," + payload,
+			wantErr: true,
+		},
+		{
+			name:    "parameter without value",
+			uri:     "data:image/png;name;base64," + payload,
+			wantErr: true,
+		},
+		{
+			name:    "empty parameter name",
+			uri:     "data:image/png;=fixture;base64," + payload,
+			wantErr: true,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			err := validateFilterImageDataURI(tc.uri)
+			if tc.wantErr && err == nil {
+				t.Fatalf("validateFilterImageDataURI(%q) unexpectedly succeeded", tc.uri)
+			}
+			if !tc.wantErr && err != nil {
+				t.Fatalf("validateFilterImageDataURI(%q) error = %v", tc.uri, err)
+			}
+		})
+	}
+}
