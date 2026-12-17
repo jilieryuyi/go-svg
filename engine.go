@@ -3679,8 +3679,57 @@ func svg11PresentationAttributeElementApplies(n *svgNode) bool {
 	}
 }
 
+// svg11PropertyAppliesTo enforces selected SVG 1.1 property-specific
+// applies-to constraints. Appendix M.2 only governs whether an XML
+// presentation attribute may be written; it does not widen the CSS property.
+func svg11PropertyAppliesTo(n *svgNode, key string) bool {
+	if n == nil || n.namespaceURI != "http://www.w3.org/2000/svg" {
+		return false
+	}
+	switch key {
+	case "clip-rule":
+		if !svgGraphicsElement(n.name) {
+			return false
+		}
+		for ancestor := n.parent; ancestor != nil; ancestor = ancestor.parent {
+			if ancestor.namespaceURI == "http://www.w3.org/2000/svg" && ancestor.name == "clipPath" {
+				return true
+			}
+		}
+		return false
+	case "color-interpolation-filters":
+		switch n.name {
+		case "feBlend", "feColorMatrix", "feComponentTransfer", "feComposite",
+			"feConvolveMatrix", "feDiffuseLighting", "feDisplacementMap",
+			"feFlood", "feGaussianBlur", "feImage", "feMerge", "feMorphology",
+			"feOffset", "feSpecularLighting", "feTile", "feTurbulence":
+			return true
+		}
+		return false
+	case "stop-color", "stop-opacity":
+		return n.name == "stop"
+	case "flood-color", "flood-opacity":
+		return n.name == "feFlood"
+	case "marker-start", "marker-mid", "marker-end":
+		return svgGraphicsElement(n.name)
+	}
+	return true
+}
+
+func svgGraphicsElement(name string) bool {
+	switch name {
+	case "circle", "ellipse", "image", "line", "path", "polygon",
+		"polyline", "rect", "text", "use":
+		return true
+	}
+	return false
+}
+
 func styleProperty(n *svgNode,key string)(string,bool){
  key=strings.ToLower(key)
+ if !svg11PropertyAppliesTo(n, key) {
+	return "", false
+ }
  attributeName := key
  // XML presentation-attribute names are case-sensitive. These SVG host
  // attributes map to CSS properties with different or camel-cased names.
