@@ -8708,3 +8708,5 @@ L966 completed the geometry/compositor plumbing, but it did not paint XHTML. L96
 6. Keep positive-size foreignObject returning ErrUnsupportedElement until box/text/nested-SVG painting, transformed viewport clipping, opacity, cleanup, and error rollback are connected end to end.
 
 Exit criteria for L967: deterministic operation order and geometry, explicit unsupported operation behavior, bounded nested-SVG surface contract, and grouped tests. Evidence remains authored — unverified until Go execution and reference-browser comparison. No global SVG coverage percentage is claimed.
+
+L967 progress (2026-12-17): foreign layout nodes now retain their originating XML source nodes, including nested SVG subtree identity. A grouped test in engine_viewport_test.go checks XHTML source identity, nested SVG namespace identity, and retained nested SVG descendants. This is only the source-retention boundary; paint-operation generation and raster integration remain pending. Positive-size foreignObject remains unsupported. Evidence: authored — unverified; no local Go or independent-browser validation is claimed.
