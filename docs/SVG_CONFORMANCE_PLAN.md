@@ -8445,3 +8445,14 @@ The source audit confirms that `stripCSSComments` preserves escaped bytes while 
 Status: **Regression-authored — unverified**. No Go tests, gofmt, compilation, vet, fuzzing, or independent renderer comparison has been run.
 
 Next L931: inspect the stylesheet rule scanner's behavior around comments preceding selectors and braces, comments inside declaration blocks, and malformed comment/string combinations; add recovery-focused cases to the consolidated test file before considering this tokenizer area complete.
+
+
+## L931 — CSS comments at rule and declaration boundaries (2026-12-17)
+
+Added `TestCSSStylesheetCommentRuleAndDeclarationBoundaries` to `engine_viewport_test.go`. The end-to-end render cases cover comments between a selector and its opening brace, comment bodies containing braces and semicolons, quoted declaration strings containing brace/comment-like text, and malformed newline-terminated strings followed by valid declarations and later qualified rules.
+
+The source audit confirms that stylesheet collection strips comments before calling `cssRuleBlockBounds`, so braces and separators inside actual comments are not visible to the rule scanner. Declaration splitting then tracks strings and nested delimiters, and isolates a declaration containing an invalid raw-newline string while retaining subsequent declarations. The tests preserve these boundaries as regression expectations.
+
+Status: **Regression-authored — unverified**. No Go tests, gofmt, compilation, vet, fuzzing, or independent renderer comparison has been run.
+
+Next L932: inspect CSS at-rule prelude and namespace/layer parsing after comment removal; test comments around `@namespace`, `@layer`, commas, and semicolons, including malformed at-rules followed by ordinary qualified rules. Keep tests consolidated in `engine_viewport_test.go`.
