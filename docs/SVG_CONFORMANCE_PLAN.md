@@ -8793,3 +8793,12 @@ Added `lookupForeignGlyphWithFallback` for an already-resolved, ordered face lis
 No real font provider or rasterizer is connected. The implementation still has no glyph placement pipeline, baseline/offset model, text-run advance calculation, bidi/shaping, or actual pixel painting. The current fallback contract is code-level groundwork, not a claim of multilingual rendering. Text paint remains fail-closed and positive-size foreignObject remains disabled.
 
 Evidence: **Authored — unverified**. Next: define a bounded glyph-placement/run-measurement structure (origin, advance, face index, mask bounds), check aggregate run advance and placement count, then evaluate and integrate a permissively licensed font rasterizer adapter with license and Unicode coverage documented.
+
+
+## L975 progress — bounded glyph placement and run measurement (2026-12-17)
+
+Added a bounded single-run measurement routine over the resolved ordered face list. It validates UTF-8 and baseline coordinates, resolves each Unicode scalar through per-glyph fallback, records each glyph's selected face index, local horizontal origin, baseline, and validated raster result, applies kerning only between adjacent glyphs from the same face, and enforces a 16,384 placement/missing-glyph budget plus a finite maximum aggregate advance. Missing glyphs fail by default; callers must explicitly opt into omission, which resets kerning continuity. Grouped tests cover same-face kerning, cross-face kerning isolation, exact origins/advance/baseline, missing-glyph policy, malformed UTF-8, invalid baseline, and placement-budget exhaustion.
+
+This measurement path is not wired into XHTML layout or paint. It does not implement shaping, bidi, grapheme segmentation, vertical text, letter/word spacing, text-anchor, textLength, font metrics/ascent/descent, or actual glyph rasterization. The provider remains abstract and there is no production font backend. Positive-size foreignObject remains disabled and text paint remains fail-closed.
+
+Evidence: **Authored — unverified**. Next L976: inspect the renderer's existing compositing and paint interfaces, then implement a narrow, bounded glyph-mask compositing primitive with transform/clip/opacity semantics and isolated tests. In parallel, evaluate a permissively licensed font backend and document its dependency/license/Unicode trade-offs before adding it.
