@@ -11204,6 +11204,41 @@ func TestForeignNestedSVGFixedViewportRejectsOversizedDimensions(t *testing.T) {
 
 // L987: a nested SVG is delegated through the ordinary SVG renderer while
 // retaining the XHTML replaced-content position and the foreignObject clip.
+
+
+// L997: the nested-SVG delegation used by foreignObject must apply the same
+// namespace rendering gate as the outer SVG traversal.
+func TestForeignObjectNestedSVGIgnoresForeignNamespaceSubtree(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:h="http://www.w3.org/1999/xhtml" xmlns:ext="urn:extension" width="16" height="10">
+		<foreignObject x="1" y="1" width="14" height="8">
+			<h:div style="display:block;width:14px;height:8px">
+				<svg width="10" height="6" viewBox="0 0 10 6">
+					<ext:g><rect width="3" height="6" fill="#0000ff"/></ext:g>
+					<ext:rect x="3" width="3" height="6" fill="#0000ff"/>
+					<rect x="6" width="4" height="6" fill="#ff0000"/>
+				</svg>
+			</h:div>
+		</foreignObject>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 16, 10
+	opts.FontProvider = testPublicFontProvider{face: &testPublicFontFace{}}
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render nested SVG with foreign namespace descendants: %v", err)
+	}
+	assert := func(x, y int, want color.NRGBA) {
+		t.Helper()
+		got := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+		if got != want {
+			t.Errorf("pixel (%d,%d) = %#v, want %#v", x, y, got, want)
+		}
+	}
+	assert(3, 4, color.NRGBA{})
+	assert(5, 4, color.NRGBA{})
+	assert(9, 4, color.NRGBA{R: 255, A: 255})
+}
+
 func TestForeignObjectNestedSVGDelegatesSVGRendering(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12">
 		<foreignObject x="2" y="2" width="12" height="8">

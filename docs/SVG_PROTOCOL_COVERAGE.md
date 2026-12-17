@@ -6977,3 +6977,8 @@ A consolidated viewport test now checks that extension-namespaced `style` does n
 ### L997 foreignObject descendant namespace gate (authored, unverified)
 
 A grouped regression now checks two invalid namespace transitions inside XHTML: an arbitrary extension element and an SVG graphics element without an intervening nested `<svg>` viewport. Both must fail with `ErrUnsupportedElement`. The nested SVG delegation path remains separately covered. Tests remain unexecuted and no coverage percentage is advanced.
+
+
+### L997 nested SVG namespace rendering boundary (authored, unverified)
+
+A nested-SVG integration regression now verifies that the delegated renderer suppresses foreign namespace subtrees and shapes while retaining normal SVG sibling rendering. It complements the outer-document namespace test. Execution remains outstanding; L997 is not accepted and no coverage percentage is advanced.

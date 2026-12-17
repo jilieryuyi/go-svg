@@ -9102,3 +9102,8 @@ Add a focused test in the existing viewport test file for foreign-namespaced XHT
 ## L997 foreignObject descendant namespace gate — 2026-12-18
 
 Add a grouped test in `engine_viewport_test.go` proving that XHTML descendants cannot admit arbitrary foreign namespace elements or standalone SVG graphics elements. The only accepted return to SVG content is a nested SVG `<svg>` viewport, which continues through the dedicated renderer. Keep this authored/unverified until execution.
+
+
+## L997 nested SVG namespace rendering boundary — 2026-12-18
+
+Add an integration regression in the existing viewport test file for a nested SVG delegated from `foreignObject`: foreign-namespaced group descendants and foreign-namespaced graphical elements must not paint, while a regular SVG sibling must paint. Keep the result authored/unverified until tests execute.
