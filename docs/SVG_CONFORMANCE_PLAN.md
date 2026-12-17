@@ -8101,3 +8101,16 @@ Next L901:
 2. Add edge probes on both sides of the letterbox/alignment offsets and on the nested clip intersection.
 3. Verify `<use>` x/y and referenced SVG viewport x/y composition independently, avoiding ambiguous width/height override semantics in the fixture.
 4. Keep related cases in `use_test.go`; production changes require a reproducible spec-supported mismatch.
+
+
+## L901 — Nested viewport preserveAspectRatio alignment offsets
+
+Added `TestNestedUseViewportPreserveAspectRatioAlignmentOffsets` to `use_test.go`. Three referenced nested SVG viewport instances share a non-zero-origin viewBox and use `xMinYMin meet`, `xMidYMid meet`, and `xMaxYMax meet`. The test compares the complete raster against explicit nested SVG elements, checks that all three branches paint, and probes letterbox margins.
+
+Status: **Authored — unverified**. No local Go execution, gofmt, compilation, vet, browser/WPT, or independent-renderer result is claimed. The explicit expansion uses the same renderer and is not an independent conformance oracle.
+
+Next L902:
+1. Exercise `<use>` x/y offsets separately from referenced nested SVG x/y offsets, including non-zero values on both.
+2. Verify viewport clipping when the nested SVG viewport is partially outside the referencing element's visible region.
+3. Add pixel probes at the translated viewport edges and at the intersection of nested and host clips.
+4. Keep related regressions in `use_test.go`; only change production code when a reproducible SVG-spec mismatch is established.
