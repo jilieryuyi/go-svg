@@ -9037,3 +9037,11 @@ Exit criteria: same-budget unwind/retry assertions pass; the alternating integra
 Added `TestSVGReferenceScopesUnwindAfterNestedFailureAndRetrySameBudget` to the existing `engine_viewport_test.go` module group. The regression nests the real shared-stack wrapper across use, clipPath, mask, and filter, injects an error at the deepest callback, and checks that the original error is preserved, every stack key is removed, the render-wide active-scope count and aggregate depth return to zero, and temporary-pixel accounting remains unchanged. It then retries through the same maps and budget to prove a fresh reference scope can enter and leave.
 
 The test is **Authored — unverified**. A local Go 1.23.2 toolchain is present, but this execution environment cannot resolve github.com, so the updated repository could not be cloned and no focused Go test, full test suite, vet, or browser comparison was run. Do not advance verification status or claim a coverage percentage from this authored regression. L995's parsed alternating-chain pixel-positive-control review also remains outstanding.
+
+## L996 implementation update — positive-control pixel and retry audit (2026-12-18)
+
+The L995 parsed alternating-reference fixture now asserts an opaque red pixel from its below-limit render. This prevents a false-positive pass where the SVG traverses without returning an error but produces no visible paint. The existing fixture still expects ErrDocumentTooComplex for the over-depth chain and rerenders the below-limit document afterward.
+
+The L996 same-budget unwind regression is in engine_viewport_test.go. Pattern-specific same-budget failure/retry and cache cleanup are already covered by TestContextualPatternReferenceDepthFailureAllowsSameBudgetRetry and TestOuterContextualPatternDoesNotCacheFailedNestedPatternAndCanRetry in pattern_test.go; keep those tests in their existing Pattern module group rather than duplicating them.
+
+Verification remains **Authored — unverified**. The current environment cannot resolve github.com, so no focused/full Go test, vet, race check, or independent-browser comparison was run. The L996 stage remains open until these checks can execute and any failures are resolved.
