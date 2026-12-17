@@ -424,3 +424,20 @@ Next L933:
 2. Cover initial values and inherited-vs-non-inherited distinctions for paint, visibility, opacity, and stroke properties.
 3. Test namespace-qualified lookalike attributes and ensure they cannot shadow unqualified presentation attributes.
 4. Continue adversarial CSS recovery tests and document-level resource-budget design.
+
+
+## L933 — restore omitted SVG 1.1 presentation properties (2026-12-17)
+
+Compared the presentation-property whitelist with the normative SVG 1.1 Second Edition Appendix M.2 table. The implementation omitted five legacy property names that appear in that table: `clip`, `color-profile`, `color-rendering`, `glyph-orientation-horizontal`, and `kerning`. Added these names to `svgPresentationAttributeApplies` without changing the SVG 2 geometry mapping or treating the full SVG 2 whitelist as an SVG 1.1 inventory.
+
+Added `TestSVG11LegacyPresentationPropertyWhitelist` to `paint_test.go`. It checks that all five names are recognized on an SVG-namespace element, rejected on a foreign-namespace element, and that an unknown property is not accepted.
+
+Normative source: W3C SVG 1.1 Second Edition, Appendix M.2, “Presentation attributes” (the table enumerates the property names and applicable SVG element set). See https://www.w3.org/TR/SVG11/attindex.html. This change restores property-name recognition only; it does not claim that every SVG 1.1 property has complete value parsing, computed-value behavior, or rendering support. The SVG 1.1 element applicability matrix remains to be checked separately from SVG 2 §6.6 extensions.
+
+Evidence state: **Authored — unverified**. Go tests, formatting, compilation, vet, fuzzing, and external-renderer comparison have not been executed.
+
+Next L934:
+1. Compare the complete Appendix M.2 element set against the renderer's element/namespace model, including filter primitives, text content elements, gradients, and animation elements.
+2. Verify whether SVG 1.1 properties whose values are currently not rendered are parsed, ignored, or incorrectly affect other properties.
+3. Add namespace-qualified attribute collision tests and confirm XML namespace identity is retained by the XML parser.
+4. Keep SVG 2-only geometry and modern CSS properties separately labeled in the ledger.
