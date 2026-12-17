@@ -196,3 +196,16 @@ Next L919:
 2. Exercise nth-child and nth-last-child with odd/even, positive and negative An+B, and `of selector-list` filtering.
 3. Audit overflow and malformed An+B parsing; invalid expressions must not accidentally match.
 4. Verify `:not()`, `:is()`, and `:where()` matching, forgiving selector-list behavior, and specificity in cascade tests.
+
+## L919 — Filtered nth positions and overflow-safe arithmetic (2026-12-17)
+
+The structural selector audit found two issues in nth-position handling. First, the reverse `*-of-type` count used by `:last-of-type` and `:nth-last-of-type()` still compared only local names, despite the forward scan having been corrected in L918. It now compares namespace URI and local name consistently. Second, `cssNthMatches` used signed subtraction and division directly; extreme valid An+B coefficients/offsets could overflow and produce an incorrect match. The predicate now uses direction-aware unsigned differences and computes the magnitude of a negative coefficient without negating the minimum signed integer.
+
+Added tests to the existing `paint_test.go`: `TestCSSNthChildFilteredPositionsAndArithmetic` covers filtered `nth-child`/`nth-last-child`, selector-list filters, odd/even positions, malformed formulas, and signed integer boundaries. `TestCSSBasicStructuralPseudoClassPositions` covers `:root`, first/last/only-child, and first/last-of-type.
+
+Evidence state: **Authored — unverified**. No local Go tests, gofmt, compilation, vet, or independent browser comparison are claimed.
+
+Next L920:
+1. Audit `:not()`, `:is()`, and `:where()` selector-list matching, invalid-branch handling, and specificity.
+2. Add focused cascade tests proving `:where()` contributes zero specificity and `:is()`/`:not()` use the maximum valid argument specificity.
+3. Verify malformed selector-list behavior against the intended static CSS baseline; keep unsupported dynamic/state pseudo-classes explicitly classified.
