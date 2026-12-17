@@ -13204,3 +13204,11 @@ Next L1109: extend non-origin/fractional viewport coverage to transformed nested
 - Two independent target elements reuse the same outer clip definition; assertions cover exact interior colors, transparent exterior pixels, and zero retained temporary pixels.
 - Status: authored — unverified; local Go execution and independent renderer comparison remain outstanding.
 - Next L1190: inject temporary-surface budget exhaustion while the outer clip target/mask surfaces are active and the descendant ClipPath begins allocating; assert full rollback of all active reference markers and pixel reservations, then retry the same render.
+
+
+## 2026-12-18 — nested descendant ClipPath failure rollback (L1190)
+
+- Added a budget-exhaustion regression for the innermost descendant ClipPath while an outer ClipPath target/mask and nested SVG overflow viewport are active.
+- The synthetic one-pixel budget permits four allocations and rejects the fifth (the inner clip mask), then checks destination atomicity, complete reservation rollback, both active clip-reference markers, viewport context, and successful retry.
+- Status: authored — unverified; verify the expected allocation order with focused Go tests.
+- Next L1191: parameterize the nested clip-subtree failure point across outer target, outer mask, nested viewport, inner target, and inner mask allocations; assert identical cleanup and retry behavior for each stage without splitting tests across files.
