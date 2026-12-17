@@ -10585,7 +10585,7 @@ func TestForeignLayoutTextLinePaintsRegisteredGlyph(t *testing.T) {
 	if err:=paintForeignLayoutTextLine(dst,box,line,identity(),nil,budget);err!=nil{t.Fatal(err)}
 	got:=color.NRGBAModel.Convert(dst.At(1,2)).(color.NRGBA)
 	if got.R<250||got.G!=0||got.B!=0||got.A<250{t.Fatalf("glyph pixel=%#v",got)}
-	if !face.closed { t.Fatal("render-scoped font face was not registered for cleanup") }
+	if face.closed { t.Fatal("font face was closed before render cleanup") }
 	if err:=budget.closeForeignFontFaces();err!=nil{t.Fatal(err)}
 	if !face.closed { t.Fatal("font face not closed") }
 }
