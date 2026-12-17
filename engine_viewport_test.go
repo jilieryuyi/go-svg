@@ -4969,3 +4969,30 @@ func TestNestedSVGGeometryViewportScopeRestoresNonZeroViewBoxOrigin(t *testing.T
 			budget.viewportWidth, budget.viewportHeight, budget.viewportOriginX, budget.viewportOriginY)
 	}
 }
+
+
+// L715: descendants using transform-box:view-box must resolve the active
+// nested SVG viewBox, including its non-zero origin, in both geometry and paint.
+func TestNestedSVGDescendantTransformUsesActiveNonZeroViewBox(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60">
+		<svg x="20" y="10" width="40" height="20" viewBox="10 20 20 10" preserveAspectRatio="none">
+			<rect x="10" y="20" width="10" height="5" fill="red"
+				transform="rotate(90)" style="transform-origin: 50% 50%; transform-box: view-box"/>
+		</svg>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(markup))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	bounds, err := nodeGeometryBoundsWithViewport(root, nil, make(map[string]bool), 100, 60, 16, 16, nil)
+	if err != nil { t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err) }
+	want := floatBounds{minX: 40, minY: 10, maxX: 50, maxY: 20, valid: true}
+	if bounds != want { t.Fatalf("nested viewBox transformed bounds = %#v, want %#v", bounds, want) }
+
+	img, err := Render([]byte(markup), Options{Width: 100, Height: 60})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	if got := img.RGBAAt(45, 15); got != (color.RGBA{R: 255, A: 255}) {
+		t.Errorf("visible transformed pixel = %#v, want opaque red", got)
+	}
+	if got := img.RGBAAt(45, 5); got != (color.RGBA{}) {
+		t.Errorf("pixel outside nested viewport = %#v, want transparent", got)
+	}
+}
