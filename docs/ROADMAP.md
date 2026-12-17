@@ -12785,3 +12785,12 @@ Next: audit percent-encoded raster binary payloads containing reserved octets, t
 - Status: authored — unverified; runtime tests and formatting remain pending.
 
 Next: test encoded and decoded size ceilings at their exact boundaries for raster and embedded-SVG data URIs. Prefer focused helper-level tests that avoid allocating multiple maximum-sized image surfaces; do not alter limits without a demonstrated mismatch.
+
+
+## L1078 — feImage raster decoded-byte ceiling (2026-12-18)
+
+- Added exact-limit and one-byte-over tests for both Base64 and percent-encoded PNG payloads.
+- The test fixture uses a valid checksummed PNG ancillary chunk before IEND; it does not depend on ignored trailing bytes.
+- Status: authored — unverified. Run focused tests and the full suite when the Go environment is available.
+
+Next: inspect embedded-SVG source-byte budget exact boundaries and encoded-input preflight limits; then exercise raster decode failures and reservation cleanup at the same boundaries.
