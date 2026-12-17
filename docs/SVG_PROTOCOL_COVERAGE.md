@@ -5745,3 +5745,13 @@ Added `TestSVGGeometryNegativeValueSemantics` in the existing `image_element_tes
 Source inspection found existing geometry consumers already convert negative sizes to auto/zero and disable negative circle radii; this pass adds regression coverage without a production code change. Tests are not executed; formatting, compile, full Go tests, vet, and WPT remain unverified.
 
 L817 fixture maintenance: corrected CSS test fixtures to pass complete declaration lists into the inline `style` attribute, including the custom-property substitution case. No Go test execution has been performed.
+
+
+### L818 — negative geometry rasterization and shape min/max constraints (2026-12-17)
+
+Added two grouped regression tests to `image_element_test.go`:
+
+- `TestSVGNegativeGeometryValuesRenderWithPropertySpecificUsedValues`: parsed-SVG rendering verifies signed coordinates, disabled negative-radius circles, zero-used-size negative-width rectangles, and negative ellipse `rx` fallback to the other radius.
+- `TestSVGGeometryMinMaxConstraintsOnRectAndForeignObject`: verifies independent axis constraints, min-over-max normalization, percentage viewport bases, `foreignObject` support, CSS-wide initial/unset, and unresolved custom-property behavior.
+
+Existing image-specific tests already cover intrinsic-ratio transfer, nested viewport percentages, and independent explicit-dimension constraints; no duplicate image cases were added. No production change was needed after source inspection. Tests and formatting have not been executed.
