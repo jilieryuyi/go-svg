@@ -4485,3 +4485,32 @@ func TestImagePartialIntrinsicMetadataPercentageMinMaxUseAxisViewport(t *testing
 		t.Fatalf("reversed percentage constrained size = %gx%g, want 200x25", gotWidth, gotHeight)
 	}
 }
+
+
+// L1048: nested SVG viewport percentages use the nested viewBox dimensions
+// consistently for image min/max sizing, geometry bounds, and raster paint.
+func TestImageNestedViewportMinMaxGeometryAndRasterParity(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="24" viewBox="0 0 40 24">
+		<svg x="10" y="5" width="20" height="10" viewBox="0 0 10 10" preserveAspectRatio="none">
+			<image style="min-width:50%;max-height:50%" preserveAspectRatio="none" href="` + embeddedPNG(t) + `"/>
+		</svg>
+	</svg>`)
+	root, err := parseSVG(bytes.NewReader(src))
+	if err != nil { t.Fatalf("parseSVG(): %v", err) }
+	nested := root.children[0]
+	bounds, err := nodeGeometryBoundsWithViewport(nested.children[0], nil, make(map[string]bool), 10, 10, 16, 16, nil)
+	if err != nil { t.Fatalf("nodeGeometryBoundsWithViewport(): %v", err) }
+	if !bounds.valid || bounds.minX != 0 || bounds.minY != 0 || bounds.maxX != 5 || bounds.maxY != 5 {
+		t.Fatalf("nested constrained image bounds = %#v, want [0,0]-[5,5]", bounds)
+	}
+	img, err := Render(src, Options{Width: 40, Height: 24})
+	if err != nil { t.Fatalf("Render(): %v", err) }
+	for _, point := range [][2]int{{12, 7}, {18, 9}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.A < 240 { t.Errorf("nested constrained image interior %v = %#v, want opaque paint", point, got) }
+	}
+	for _, point := range [][2]int{{21, 7}, {15, 11}, {9, 7}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 { t.Errorf("nested constrained image exterior %v = %#v, want transparent", point, got) }
+	}
+}
