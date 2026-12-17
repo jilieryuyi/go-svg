@@ -7321,3 +7321,10 @@ Evidence: authored — unverified. No global SVG protocol coverage percentage or
 Added `TestValidateFilterImageDataURIHeaderAndPayloadBoundaries` to the existing `filter_test.go`. It exercises the actual feImage data-URI validator with case-insensitive MIME/base64 metadata and MIME parameters, percent-encoded binary payloads, malformed percent escapes, non-canonical Base64 pad bits, forbidden line breaks, MIME/payload mismatches, unsupported media types, and malformed MIME parameters. Existing `filterImageHref` tests already cover SVG2 `href` precedence over `xlink:href`, including explicitly empty and whitespace-only modern attributes; no duplicate precedence test was added.
 
 Evidence: authored — unverified. No global SVG protocol coverage percentage or independent-renderer conformance claim changes.
+
+
+## 2026-12-18 — feImage empty data and MIME parameter ordering (L1074)
+
+Added `TestValidateFilterImageDataURIEmptyPayloadAndParameterOrdering` to the existing `filter_test.go`. It verifies that multiple MIME parameters may appear in different orders before the terminal case-insensitive `;base64` marker, while empty PNG/SVG payloads and a `;base64` marker placed before a later MIME parameter are rejected. Validation goes through the production `validateFilterImageDataURI` path.
+
+Evidence: authored — unverified. No global SVG protocol coverage percentage or independent-renderer conformance claim changes.
