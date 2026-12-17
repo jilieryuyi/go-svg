@@ -9845,3 +9845,10 @@ Status: **Authored — unverified**. Next refine exact-limit acceptance with val
 ## L1087 — Exact Base64 decoded-size accounting (2026-12-18)
 
 Introduced a shared, allocation-free Base64 shape/decoded-size validator used by raster data URIs and embedded SVG documents. Both paths now reject decoded payloads above maxEmbeddedSVGResourceBytes based on exact decoded size rather than a permissive encoded-length allowance. Added unit coverage for canonical padding, malformed lengths/alphabet/padding, decoded-size boundary classification, and percent-encoded NUL/non-ASCII suffix bytes. Status: **Authored — unverified**. Next exercise valid raster fixtures at exact byte ceilings and compare image/feImage caller budget behavior.
+
+
+## L1088 — valid raster at the exact decoded-source byte ceiling (2026-12-18)
+
+Added `TestDecodeEmbeddedRasterAcceptsValidPNGAtExactDecodedByteLimit` to the existing `image_element_test.go`. The fixture is a valid PNG with a CRC-correct `tEXt` chunk and an exact complete-stream size of `maxEmbeddedSVGResourceBytes`. The test uses the production embedded raster decoder, checks the decoded 1×1 image, and verifies both pixel and source-byte reservations return to zero after release.
+
+Status: **Authored — unverified**. Next L1089: extend valid-fixture boundary parity to percent-encoded raster payloads, then test image viewport sizing, intrinsic dimensions, `preserveAspectRatio`, overflow clipping, and resource cleanup at the render integration boundary. Keep these cases in `image_element_test.go`; avoid a new test file.
