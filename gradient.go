@@ -576,6 +576,7 @@ func parseGradientsWithViewportAndFallbackAndIDs(root *svgNode, viewportWidth, v
 // parent. The root-to-gradient path is recomputed for each Use instance.
 func parseGradientsWithViewportAndFallbackAndIDsAndStyle(root *svgNode, viewportWidth, viewportHeight float64, fallback map[string]*svgNode, ids map[string]*svgNode, styleRoot *svgNode, inheritedStyle svgStyle) map[string]*svgGradient {
 	nodes:=make(map[string]*svgNode, len(fallback))
+	localIDs:=make(map[string]bool)
 	for id, node := range fallback {
 		if node != nil && (node.name=="linearGradient" || node.name=="radialGradient") {
 			nodes[id]=node
@@ -584,7 +585,6 @@ func parseGradientsWithViewportAndFallbackAndIDsAndStyle(root *svgNode, viewport
 			if styleRoot != nil { localIDs[id]=true }
 		}
 	}
-	localIDs:=make(map[string]bool)
 	var collect func(*svgNode)
 	collect=func(n *svgNode) {
 		if (n.name=="linearGradient"||n.name=="radialGradient") && n.attrs["id"]!="" &&
