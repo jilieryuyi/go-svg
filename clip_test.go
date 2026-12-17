@@ -2290,3 +2290,67 @@ func TestNestedViewportClipAllocationFailureRestoresBudgetContext(t *testing.T) 
 	if budget.usedPixels != 0 { t.Fatalf("temporary pixels retained after successful retry: %d", budget.usedPixels) }
 	if budget.viewportWidth != 17 || budget.viewportHeight != 19 || budget.viewportOriginX != 23 || budget.viewportOriginY != 29 { t.Fatalf("caller viewport context not restored after retry") }
 }
+
+
+// L1187: fail each allocation in the two-surface clip pipeline independently.
+// The first allocation holds the unclipped target; the second holds clip
+// geometry. A failure at either point must release every reservation made by
+// the current render and preserve the caller-owned budget context.
+func TestClipPathIntermediateAllocationFailuresRestoreBudgetAndRetry(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4" viewBox="0 0 4 4">
+		<defs><clipPath id="half"><rect width="2" height="4"/></clipPath></defs>
+		<rect width="4" height="4" fill="red" clip-path="url(#half)"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(src))
+	if err != nil {
+		t.Fatalf("parse clip allocation fixture: %v", err)
+	}
+	cases := []struct {
+		name string
+		used int64
+	}{
+		{name: "target layer allocation", used: maxTemporarySurfacePixels - 1},
+		{name: "clip mask allocation", used: maxTemporarySurfacePixels - 16},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			dst := image.NewRGBA(image.Rect(0, 0, 4, 4))
+			budget := &temporarySurfaceBudget{
+				usedPixels: tc.used,
+				viewportWidth: 17, viewportHeight: 19,
+				viewportOriginX: 23, viewportOriginY: 29,
+			}
+			_, _, err := renderTreeWithBudget(root, dst, budget)
+			if !errors.Is(err, ErrTemporaryPixelLimit) {
+				t.Fatalf("render error = %v, want %v", err, ErrTemporaryPixelLimit)
+			}
+			if budget.usedPixels != tc.used {
+				t.Fatalf("failed render changed caller pixel baseline: got %d, want %d", budget.usedPixels, tc.used)
+			}
+			if budget.viewportWidth != 17 || budget.viewportHeight != 19 ||
+				budget.viewportOriginX != 23 || budget.viewportOriginY != 29 {
+				t.Fatalf("caller viewport context leaked: width=%g height=%g origin=(%g,%g)",
+					budget.viewportWidth, budget.viewportHeight, budget.viewportOriginX, budget.viewportOriginY)
+			}
+			budget.usedPixels = 0
+			if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
+				t.Fatalf("retry after %s allocation failure: %v", tc.name, err)
+			}
+			if budget.usedPixels != 0 {
+				t.Fatalf("successful retry retained temporary pixels: %d", budget.usedPixels)
+			}
+			if budget.viewportWidth != 17 || budget.viewportHeight != 19 ||
+				budget.viewportOriginX != 23 || budget.viewportOriginY != 29 {
+				t.Fatalf("caller viewport context not restored after retry")
+			}
+			left := color.NRGBAModel.Convert(dst.At(0, 2)).(color.NRGBA)
+			right := color.NRGBAModel.Convert(dst.At(3, 2)).(color.NRGBA)
+			if left.R < 200 || left.A < 200 {
+				t.Fatalf("successful retry did not paint clipped interior: %#v", left)
+			}
+			if right.A != 0 {
+				t.Fatalf("successful retry painted outside clip: %#v", right)
+			}
+		})
+	}
+}
