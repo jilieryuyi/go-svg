@@ -9646,3 +9646,16 @@ Status: **Authored — unverified**. Next inspect transformed-to-empty regions a
 Closed a validation gap in the whole-filter-empty fast path: raster `feImage` data URIs were only header-inspected during preflight, while embedded SVG data URIs were fully decoded. The empty-filter path now fully decodes every supported `feImage` data URI and immediately releases any temporary decode budget. This preserves strict rejection of corrupt compressed raster payloads without retaining decoded images when no output pixels can be produced. Added valid-PNG and corrupt-PNG regressions in the existing `filter_test.go`; the corrupt case also checks all relevant budget counters.
 
 Status: **Authored — unverified**. Next inspect transformed/clipped empty primitive regions and same-document fragment behavior; retain the distinction between an empty overall filter region and an empty individual primitive region.
+
+
+## L1065 — Same-document feImage empty-region execution (2026-12-18)
+
+Normative basis: SVG 1.1 §15.7.3 defines primitive subregions as hard clipping regions intersected with the overall filter region; §15.18 defines feImage as a referenced graphic rendered into the primitive raster result. When that intersection is empty, the result is transparent and there are no visible pixels to obtain from the referenced subtree.
+
+Implementation: same-document fragment references now avoid nested renderNode traversal for an empty computed primitive region. The renderer still allocates the transparent primitive result surface, and preflight still validates fragment syntax, target existence, cycles, and the combined reference-depth budget. The change does not relax validation for non-empty regions.
+
+Regression: TestSVGFilterFeImageEmptyPrimitiveRegionSkipsFragmentRasterization is grouped in filter_test.go; it covers valid fragment no-op behavior, transparent output, temporary-pixel release, and cyclic-fragment rejection.
+
+Evidence: **Implemented — unverified**. No local Go execution, compilation, gofmt, vet, race checks, or independent renderer comparison is claimed. This slice does not establish full feImage acceptance or alter the global coverage denominator.
+
+Next: transformed/clipped empty primitive-region cases, followed by complete PNG/JPEG/GIF decode-failure cleanup parity and same-document fragment reference-scope tests.
