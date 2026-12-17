@@ -11440,3 +11440,6 @@ L847 follow-up: added `TestNestedSVGViewportOverflowStylesheetCascade` to the sh
 
 
 L847 follow-up: added `TestNestedSVGViewportClipWithNonZeroViewBoxOriginAndEffectRegions` to extend the ancestor-effect invariant to `viewBox="-10 5 30 20"`. It compares child geometry extending beyond the viewBox against pre-clipped geometry under ancestor clipPath, mask, and a bounded user-space Gaussian filter. Status: **Authored — unverified**; no renderer change is justified without execution evidence.
+
+
+L847 follow-up: added `TestNestedSVGOverflowVisibleChangesAncestorFilterInput` to distinguish `overflow:visible` from the nested SVG hidden default when an ancestor Gaussian filter consumes the subtree. The test asserts the two final rasters differ, proving the visible case contributes the out-of-viewport child geometry to the filter input. Status: **Authored — unverified**.
