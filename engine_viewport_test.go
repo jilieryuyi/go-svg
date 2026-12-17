@@ -13894,3 +13894,71 @@ func TestSVGLineEndpointFontMetricsAndCustomProperties(t *testing.T) {
 		})
 	}
 }
+
+
+// L1035: line endpoint CSS cascade and computed-value substitution must be
+// identical for x1/y1/x2/y2 regardless of declaration origin.
+func TestSVGLineEndpointCascadeAndComputedValues(t *testing.T) {
+	cases := []struct {
+		name, source, equivalent string
+	}{
+		{
+			name: "stylesheet overrides presentation attributes",
+			source: `<style>line { x1:10px; y1:8px; x2:50px; y2:8px }</style><line x1="2" y1="2" x2="20" y2="2" stroke="red" stroke-width="2"/>`,
+			equivalent: `<line x1="10px" y1="8px" x2="50px" y2="8px" stroke="red" stroke-width="2"/>`,
+		},
+		{
+			name: "inline normal declaration overrides stylesheet normal declaration",
+			source: `<style>line { x1:10px; y1:8px; x2:50px; y2:8px }</style><line style="x1:15px;y1:12px;x2:55px;y2:12px" x1="2" y1="2" x2="20" y2="2" stroke="blue" stroke-width="2"/>`,
+			equivalent: `<line x1="15px" y1="12px" x2="55px" y2="12px" stroke="blue" stroke-width="2"/>`,
+		},
+		{
+			name: "stylesheet important declaration overrides inline normal declaration",
+			source: `<style>line { x1:20px !important; y1:10px !important; x2:60px !important; y2:10px !important }</style><line style="x1:1px;y1:1px;x2:5px;y2:1px" stroke="green" stroke-width="2"/>`,
+			equivalent: `<line x1="20px" y1="10px" x2="60px" y2="10px" stroke="green" stroke-width="2"/>`,
+		},
+		{
+			name: "inline important declaration wins over normal stylesheet",
+			source: `<style>line { x1:10px; y1:5px; x2:40px; y2:5px }</style><line style="x1:25px !important;y1:15px !important;x2:65px !important;y2:15px !important" stroke="black" stroke-width="2"/>`,
+			equivalent: `<line x1="25px" y1="15px" x2="65px" y2="15px" stroke="black" stroke-width="2"/>`,
+		},
+		{
+			name: "var fallback supplies missing endpoint values",
+			source: `<line style="x1:var(--missing, 12px);y1:var(--missing-y, 8px);x2:var(--missing-x, 52px);y2:var(--missing-y2, 8px)" stroke="red" stroke-width="2"/>`,
+			equivalent: `<line x1="12px" y1="8px" x2="52px" y2="8px" stroke="red" stroke-width="2"/>`,
+		},
+		{
+			name: "cyclic custom property uses var fallback",
+			source: `<line style="--a:var(--b);--b:var(--a);x1:var(--a, 18px);y1:10px;x2:58px;y2:10px" stroke="blue" stroke-width="2"/>`,
+			equivalent: `<line x1="18px" y1="10px" x2="58px" y2="10px" stroke="blue" stroke-width="2"/>`,
+		},
+		{
+			name: "unresolved var without fallback computes to initial zero",
+			source: `<line style="x1:var(--missing);y1:10px;x2:50px;y2:10px" stroke="green" stroke-width="2"/>`,
+			equivalent: `<line x1="0" y1="10px" x2="50px" y2="10px" stroke="green" stroke-width="2"/>`,
+		},
+		{
+			name: "malformed stylesheet declaration is discarded before cascade",
+			source: `<style>line { x1: 12furlong; y1:10px; x2:50px; y2:10px }</style><line x1="5" y1="5" x2="30" y2="5" stroke="black" stroke-width="2"/>`,
+			equivalent: `<line x1="5" y1="10px" x2="50px" y2="10px" stroke="black" stroke-width="2"/>`,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			wrap := func(content string) []byte {
+				return []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40">` + content + `</svg>`)
+			}
+			got, err := Render(wrap(tc.source), Options{Width: 80, Height: 40})
+			if err != nil {
+				t.Fatalf("Render(line cascade case): %v", err)
+			}
+			want, err := Render(wrap(tc.equivalent), Options{Width: 80, Height: 40})
+			if err != nil {
+				t.Fatalf("Render(line cascade reference): %v", err)
+			}
+			if !bytes.Equal(got.Pix, want.Pix) {
+				t.Fatal("line endpoint cascade/computed values differ from equivalent explicit coordinates")
+			}
+		})
+	}
+}
