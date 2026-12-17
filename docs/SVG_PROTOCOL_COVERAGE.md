@@ -7281,3 +7281,8 @@ Added grouped helper-level coverage in `filter_test.go` proving that a positive-
 ## 2026-12-18 — JPEG/GIF empty-filter feImage payload validation (L1067)
 
 Added grouped tests in `filter_test.go` for valid and truncated JPEG and GIF data URIs when the overall filter region is empty. The valid cases verify strict decode acceptance and release of temporary pixel reservations; truncated cases verify decode rejection and restoration of all relevant budget counters. Tests are authored but unexecuted. No overall SVG protocol coverage percentage or independent-renderer conformance claim changes.
+
+
+## 2026-12-18 — nested feImage depth guard for empty terminal regions (L1068)
+
+Added `TestSVGFilterFeImageReferenceDepthIsBoundedForEmptyPrimitiveRegion`. An over-depth same-document feImage chain ends in a zero-area primitive; validation must still return `ErrDocumentTooComplex`. This confirms empty raster output does not weaken structural reference-cycle/depth validation. Test authored but unexecuted; no global SVG coverage percentage change.
