@@ -902,3 +902,7 @@ L1095 — nested ancestor clipPaths: added a translated/scaled raster-image test
 
 L1096 — direct image clipPath parity: added `TestDrawSVGImageDirectClipPathMatchesAncestorClipPath` to the existing `image_element_test.go` group. The direct image clip uses image-local user-space coordinates; a separately defined ancestor clip uses the corresponding transformed parent-space rectangle. The fixture compares complete raster output and checks intersection and exterior pixels. Evidence: **Authored — unverified**; local Go execution and independent renderer comparison are still required.
 
+
+
+L1097 — image objectBoundingBox clipPath transform mapping: added `TestDrawSVGImageObjectBoundingBoxClipPathMatchesParentSpaceClip` to the existing `image_element_test.go` group. A fractional object-bounding-box clip on a non-square image is compared pixel-for-pixel with its equivalent parent-space clip after translation and non-uniform scaling. Interior and exterior pixels are asserted. Evidence: **Authored — unverified**; local Go execution and independent renderer comparison remain required.
+
