@@ -11997,3 +11997,10 @@ This is parser groundwork only: it does **not** yet alter rendered pixels or cla
 Connected SVG 1.1 `clip:rect()` to nested `<svg>` rendering. The property is now computed as non-inherited (with explicit `inherit` handled), resolves CSS custom properties, and is applied in the nested SVG's mapped user coordinate system. The clipping rectangle is intersected with the existing physical viewport clip when overflow clipping is active; the element's CSS/SVG transform and viewBox mapping are included. Added consolidated pixel tests for CSS cascade, non-zero viewBox origins, overflow interaction, and transforms.
 
 Scope remains deliberately limited to nested `<svg>`. `clip:auto` continues to rely on the existing viewport/overflow clipping path; `symbol`, `image`, `foreignObject`, `pattern`, and `marker` are not claimed complete. Evidence: **Authored — unverified**; Go tests, gofmt, compilation, vet, and CI have not been run.
+
+
+## SVG 1.1 conformance continuation — L947 (2026-12-17)
+
+Corrected and tested the independent semantics of `clip:auto` on nested `<svg>`: it establishes a clip at the viewport bounds even when `overflow:visible` is explicitly specified. The renderer now distinguishes the `clip:auto` viewport clip from the overflow-generated viewport clip, while composing either with the legacy `clip:rect()` path. Added a pixel regression with overflowing child geometry and visible overflow.
+
+This remains nested-`svg` coverage only; pattern/marker and other viewport-establishing elements remain outstanding. Evidence: **Authored — unverified**; Go tests, formatting, compilation, vet, and CI have not been run.
