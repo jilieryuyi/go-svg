@@ -6076,3 +6076,14 @@ Status: **Implemented — unverified**. This is a cross-path consistency regress
 Added `TestNestedSVGViewportDefaultOverflowClipAndVisibleOverride` to `engine_viewport_test.go`. The fixture paints beyond the nested viewport's left edge and checks that omitted overflow and explicit `hidden` clip the outside pixel, while explicit `visible` exposes it. All three cases must still paint inside the viewport.
 
 Status: **Implemented — unverified**. Confirm behavior against SVG browser references and execute the focused Go test before claiming conformance.
+
+
+### L847 — Nested SVG viewport clip ordering with ancestor effects (2026-12-17)
+
+Added `TestNestedSVGViewportClipComposesBeforeAncestorEffects` to the existing `engine_viewport_test.go` suite. For ancestor `clipPath`, alpha mask, and Gaussian filter cases, it compares the final raster of an overflowing child against an equivalent child whose geometry is already restricted to the nested viewport. The ancestor group also applies an affine transform. Equality is the key invariant: paint outside a nested SVG with `overflow:hidden` must not enter the ancestor effect input.
+
+Status: **Regression authored — unverified**. The test has not been executed in this session, and no production change is claimed. If it fails, inspect viewport clip surface ordering and transform propagation before changing rendering code. Remaining L847 work includes broader non-zero viewBox-origin cases, error-path cleanup, effect-region boundaries, and browser/WPT comparison.
+
+References:
+- SVG 2 Coordinate Systems, Transformations and Units: https://www.w3.org/TR/SVG2/coords.html
+- SVG 2 Clipping, Masking and Compositing: https://www.w3.org/TR/SVG2/render.html
