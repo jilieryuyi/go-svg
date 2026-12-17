@@ -7271,3 +7271,8 @@ Tests are authored but not executed. This closes a validation-path gap; it does 
 The same-document fragment execution path now skips subtree rasterization when the computed feImage primitive region is empty, while still allocating a transparent result surface. Preflight continues to enforce fragment syntax, target existence, reference cycles, and combined reference-depth limits. Added grouped coverage in filter_test.go for a valid empty-region fragment, transparent output, pixel-budget cleanup, and rejection of a cyclic fragment.
 
 The tests are authored but unexecuted. This is a targeted empty-region execution optimization; it does not change the measured protocol coverage percentage or establish independent renderer conformance.
+
+
+## 2026-12-18 — transformed/clipped empty feImage subregions (L1066)
+
+Added grouped helper-level coverage in `filter_test.go` proving that a positive-area primitive subregion becomes empty after a translation moves it outside the device viewport, and that a primitive subregion outside the filter region is hard-clipped to empty. This exercises the transformed geometry intersection used by `feImage` before allocation and reference rasterization. Tests are authored but unexecuted; no global coverage percentage or renderer-conformance claim changes.
