@@ -906,3 +906,13 @@ L514 implementation update: `rem` now uses computed root font size for `font-siz
 | `mask-type` invalid-at-computed-value handling | Implemented — unverified | Same implementation and grouped test; invalid values compute as `unset` for this inherited property | Verify reference behavior and ensure resource/Use fallback contexts remain correct |
 
 L748 does not change a global SVG coverage percentage. Authored regression tests are not executed conformance evidence.
+
+## L749 — Marker CSS-wide keywords after var() substitution
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Marker reference initial after var() fallback | Implemented — unverified | computedMarkerProperty in marker.go; TestMarkerPropertiesResolveCSSWideKeywordsAfterCustomProperties in marker_test.go | Execute focused/full Go tests and compare with an independent SVG renderer |
+| Marker reference inherit / unset after var() fallback | Implemented — unverified | Same implementation and grouped regression | Verify inherited computed values through nested resource and Use contexts |
+| Invalid Marker reference after custom-property substitution | Implemented — unverified | Same implementation and grouped regression | Verify all cascade origins/layers and fallback scopes |
+
+L749 does not change a global SVG coverage percentage. Authored regression tests are not executed conformance evidence.
