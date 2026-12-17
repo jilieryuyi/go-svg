@@ -8011,3 +8011,11 @@ Status: **Authored — unverified**. Pixel-edge behavior and the expected transf
 Added `TestNestedClipSubtreeRotatedNonUniformScaleViewportEdgesAndSibling` to `clip_test.go`. The fixture composes rotation and non-uniform scale on the outer ClipPath, nested SVG viewport, and child geometry, plus a rotated descendant ClipPath. The outer definition is reused by two differently colored target rows. The test compares normalized alpha masks, checks each target's color, probes surrounding pixels, confirms an unclipped sibling remains visible, and checks temporary-surface release.
 
 Status: **Authored — unverified**. The focused Go test and independent pixel-edge comparison have not been run.
+
+
+## L1194 — percentage nested viewport geometry under transformed clip reuse (2026-12-18)
+
+Added `TestNestedClipSubtreePercentageViewportGeometryAndReuse` and `TestNestedClipSubtreeOmittedAndZeroViewportDimensions` to the existing `clip_test.go`. The first covers percentage x/y origins and width/height dimensions inside a nested SVG viewport rendered as referenced ClipPath geometry, with an affine transform on the outer ClipPath and reuse across disjoint red/blue targets. It checks viewport exterior samples, target-specific paint, and a following unclipped sibling. The second covers omitted dimensions (auto fallback to the containing viewport) and explicit zero width/height (non-rendering), including sibling isolation.
+
+Status: **Authored — unverified**. The regressions are committed but have not been executed locally; no compile, gofmt, vet, or independent renderer result is claimed.
+
