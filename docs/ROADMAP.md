@@ -12343,3 +12343,10 @@ Status remains **Authored — unverified**. Neither this new regression nor the 
 Extended the existing `TestForeignObjectNestedSVGFailureRollsBackEarlierXHTMLPaint` in `engine_viewport_test.go`. After the injected nested delegate error, the test now reuses the same destination, layout plan, and temporary-surface budget for a successful delegated paint. It asserts that the subsequent pixel is committed and the budget returns to zero. This checks practical recovery from a failed transaction without adding another test file.
 
 Status: **Authored — unverified**. The repository integration does not provide a local Go execution result in this session. Remaining L991 work is to cover unresolved/cyclic custom-property behavior and inspect whether nested SVG reference stacks and render-scoped state are explicitly restored on all failure exits. Then run focused tests, `go test ./...`, and `go vet ./...`; compare representative output with a pinned browser renderer before promoting the coverage status.
+
+
+### L991 implementation checkpoint — custom-property cycle and missing-value semantics
+
+Added `TestForeignObjectNestedSVGCustomPropertyCyclesAndMissingValues` beside the existing foreignObject integration tests in `engine_viewport_test.go`. The table-driven resolver matrix covers a two-property cycle with and without a fallback, an undefined property with and without fallback, nested fallback resolution through an inherited custom property, and the rule that var-like text inside a quoted string is not substituted. This isolates CSS computed-value resolution from raster-layout assertions while keeping the module's tests together.
+
+Status remains **Authored — unverified**. The test has not been executed. Next inspect explicit cleanup of nested SVG use/reference state on failure paths and add a boundary case for nested viewport contact with the foreignObject edges. Then run focused tests, the full Go suite, vet, and browser-reference comparisons. No SVG coverage percentage is upgraded based on authored tests alone.
