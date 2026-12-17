@@ -11346,3 +11346,21 @@ L835 remains partial and unverified. Scale/rotate cases, non-zero viewBox origin
 6. Audit remaining SVG geometry element applicability, percentage reference bases, and clipping/coordinate semantics against SVG 2.
 7. Keep regression tests grouped in image_element_test.go and record unsupported behavior distinctly from untested behavior.
 8. Run gofmt, focused tests, go test ./..., go vet ./..., and browser/WPT comparisons when executable tooling is available.
+
+
+## L836 implementation update (2026-12-17)
+
+Added consolidated raster regressions for nested SVG viewport clipping under `scale(2)` and `rotate(90 6 4)`. The tests sample painted and transparent pixels to distinguish transformed viewport/content placement from the untransformed position. The earlier L835 translation case remains the translation baseline.
+
+L836 remains partial and unverified. CSS transform-origin/transform-box parity is not covered by these viewport-clip tests; non-zero viewBox origins with alignment and overflow keyword behavior also remain outstanding. Go tests, gofmt, compilation, vet, and browser/WPT comparisons have not been run.
+
+## Next implementation plan — L837
+
+1. Audit and test the clip transform against the exact transform matrix used to render nested SVG descendants, including CSS transform-origin and transform-box.
+2. Add rotated viewport-corner samples that distinguish the true transformed quadrilateral from its axis-aligned bounding rectangle.
+3. Combine non-zero viewBox origins with meet/slice and asymmetric alignment under translate/scale/rotate.
+4. Cover overflow visible, hidden, clip, auto, scroll, initial, unset, inherit, and invalid computed values.
+5. Verify CSS transform declarations, presentation attributes, inline styles, stylesheet cascade, transform-origin, and transform-box for nested SVG.
+6. Expand image intrinsic sizing with percentage min/max constraints and raster/geometry cross-checks.
+7. Keep related tests consolidated in image_element_test.go; fix production behavior where a regression demonstrates a mismatch.
+8. Run gofmt, focused tests, go test ./..., go vet ./..., and browser/WPT comparisons when an executable Go environment is available.
