@@ -11474,3 +11474,44 @@ func TestMarkerCurrentColorUsesResourceCustomPropertyContext(t *testing.T) {
 	literalBlue := render(t, "", `color: blue`, "green")
 	assertMarkerImagesEqual(t, invalidVariable, literalBlue, "invalid Marker color var() inherits resource ancestor color")
 }
+
+
+// L749: CSS-wide Marker reference keywords are interpreted after var()
+// substitution; these inherited properties retain the parent's computed
+// reference for inherit, unset, and invalid-at-computed-value declarations.
+func TestMarkerPropertiesResolveCSSWideKeywordsAfterCustomProperties(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg">
+		<g style="marker-start: url(#parent)">
+			<path id="initial" style="--mode: initial; marker-start: var(--mode)"/>
+			<path id="inherit" style="--mode: inherit; marker-start: var(--mode)"/>
+			<path id="unset" style="--mode: unset; marker-start: var(--mode)"/>
+			<path id="invalid" style="--mode: not-a-marker-value; marker-start: var(--mode)"/>
+			<path id="fallback" style="marker-start: var(--missing-mode, initial)"/>
+		</g>
+	</svg>`))
+	if err != nil {
+		t.Fatalf("parseSVG() error = %v", err)
+	}
+	nodes := make(map[string]*svgNode)
+	var visit func(*svgNode)
+	visit = func(n *svgNode) {
+		if n == nil { return }
+		if id := n.attrs["id"]; id != "" { nodes[id] = n }
+		for _, child := range n.children { visit(child) }
+	}
+	visit(root)
+	for _, tc := range []struct { id, want string }{
+		{id: "initial", want: "none"},
+		{id: "inherit", want: "url(#parent)"},
+		{id: "unset", want: "url(#parent)"},
+		{id: "invalid", want: "url(#parent)"},
+		{id: "fallback", want: "none"},
+	} {
+		t.Run(tc.id, func(t *testing.T) {
+			got := computedMarkerProperty(nodes[tc.id], "marker-start", "url(#parent)", nil)
+			if got != tc.want {
+				t.Fatalf("computed marker-start = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
