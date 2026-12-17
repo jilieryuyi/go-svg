@@ -7433,3 +7433,10 @@ Status: **Authored — unverified**. No Go execution or renderer comparison is c
 Added `TestDrawSVGImageNoneOverflowVisibleFillsOnlyPositioningViewport` to `image_element_test.go`. A 2:1 raster is non-uniformly scaled into a square image viewport with `preserveAspectRatio="none"` and `overflow="visible"`. Every pixel inside the positioning rectangle must contain the source color, while the entire surrounding canvas remains transparent. Together with L1090 and the existing slice tests, this separates meet letterboxing, none stretching, and slice overflow.
 
 Status: **Authored — unverified**. No Go execution or independent renderer comparison is claimed.
+
+
+## 2026-12-18 — transformed image meet letterboxing (L1092)
+
+Added `TestDrawSVGImageMeetLetterboxFollowsTranslatedNonUniformTransform` to the existing `image_element_test.go`. A two-color 2:1 raster is placed in a square local viewport with `xMidYMid meet`, then the image element receives a translation followed by non-uniform scaling. Pixel assertions verify that the letterbox and source-color halves follow the transformed local geometry and that pixels outside the transformed painted content remain transparent.
+
+Status: **Authored — unverified**. Transform-list composition and exact raster sample expectations still require Go execution; no runtime pass or independent renderer parity is claimed.
