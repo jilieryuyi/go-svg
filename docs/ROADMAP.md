@@ -10811,3 +10811,18 @@ Validation: GitHub commits confirmed on main; Go tests, gofmt, go vet, and brows
 5. Keep cases grouped in `image_element_test.go`; run focused tests, go test ./..., go vet ./..., and browser/WPT comparisons when execution infrastructure is available.
 
 L43 remains open; no global SVG conformance percentage is claimed.
+## L810 implementation update (2026-12-17)
+
+Added end-to-end tests for embedded SVG viewBox-only intrinsic ratios at wide, square, and tall proportions. They verify the 300×150 default object size is contain-fitted to the intrinsic ratio, and check both geometry bounds and rendered pixels. Added a precedence test proving that two absolute root dimensions determine intrinsic ratio before viewBox ratio; viewBox remains responsible for child-coordinate mapping.
+
+Production sizing logic was reviewed against SVG 2 §8.12 and Embedded Content. No further production change was justified in this pass; the existing implementation already distinguishes these inputs. Validation is limited to GitHub source review: Go tests, gofmt, go vet, and browser/WPT checks were not run.
+
+## Next implementation plan — L811
+
+1. Audit root SVG min-width/min-height/max-width/max-height interaction with intrinsic dimensions and ratios. Confirm whether used root sizing constraints should affect the intrinsic sizing inputs and at which stage they apply.
+2. Add paired cases where root min/max constraints conflict with viewBox ratio, and where `<image>` min/max constraints independently constrain the concrete object size.
+3. Verify the `preserveAspectRatio` algorithm with non-square intrinsic ratios and non-matching positioning rectangles for `meet`, `slice`, `none`, and x/y alignments. Check both pixel placement and geometry bounds.
+4. Check CSS geometry declarations on `<image>` (including `auto`, percentages, zero, negative values, and CSS-wide keywords) against the same sizing pipeline used by painting.
+5. Keep related tests grouped in `image_element_test.go`; run focused tests, `go test ./...`, `go vet ./...`, and browser/WPT comparison when an execution environment is available.
+
+L43 remains open; no global SVG conformance percentage is claimed.
