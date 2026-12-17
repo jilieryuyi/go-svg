@@ -7582,3 +7582,9 @@ Status: **Authored — unverified**. No local Go execution or independent render
 Added `TestDrawSVGImagePercentagesUnderTransformedNestedViewportKeepSiblingIsolation` to `image_element_test.go`. It combines a translated/non-uniformly scaled ancestor, fractional nested viewport, centered meet mapping, and percentage-sized embedded image. Assertions cover image pixels, transparent exterior/clip regions, and a later sibling rectangle to detect leaked nested clipping state.
 
 Status: **Authored — unverified**. No local Go execution or independent renderer comparison is claimed.
+
+## 2026-12-18 — transformed nested viewport and ancestor clipPath intersection (L1112)
+
+Added `TestDrawSVGImageTransformedNestedViewportIntersectsAncestorClipPath` to `image_element_test.go`. It intersects a translated nested SVG viewport's own overflow clip with a user-space ancestor clipPath. Percentage-sized image geometry fills the nested viewBox. Assertions cover the intersection, each non-overlap side, and a later sibling.
+
+Status: **Authored — unverified**. No local Go execution or independent renderer comparison is claimed.
