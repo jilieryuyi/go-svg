@@ -8489,7 +8489,11 @@ func svgImageDimensionIsAuto(raw string) bool {
 
 func svgDimensionIsNegative(raw string, reference, fontSize, rootFontSize float64) bool {
 	if svgImageDimensionIsAuto(raw) { return false }
-	value := nestedSVGLengthWithFont(raw, math.NaN(), reference, fontSize, rootFontSize)
+	// Geometry dimensions accept the SVG/CSS length math functions. Resolve
+	// those expressions before checking negativity; parsing only simple
+	// numbers and units would incorrectly let a negative calc() bypass the
+	// property's auto fallback.
+	value := svgViewportLength(raw, math.NaN(), reference, fontSize, rootFontSize)
 	return finiteMatrixValue(value) && value < 0
 }
 
