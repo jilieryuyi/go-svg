@@ -8053,3 +8053,17 @@ Next L897:
 3. Preserve the transformed inner `<use>`, inner host clip, and objectBoundingBox leaf clip.
 4. Compare complete rasters with explicit nested references and require visible pixels in all three branches.
 5. Keep tests in `use_test.go`; only change production code for reproducible, independently confirmed mismatches.
+
+
+## L897 — Nested three-branch repeated outer clip isolation
+
+Added `TestNestedUseThreeOuterBranchesReuseHostClipWithoutStateLeak` to `use_test.go`. Three outer sibling instances share a middle target containing a transformed inner `<use>`. The leaf uses an objectBoundingBox clip and the inner instance has a userSpaceOnUse clip. The first and third outer branches reuse one host clip; the middle branch uses a distinct clip and different transform-list order. Full-raster parity against explicit nested references is checked, and all three branches must paint.
+
+Status: **Authored — unverified**. No local Go execution or browser/WPT comparison is claimed. Validate nested transform composition and repeated clip reuse at runtime and with an independent renderer.
+
+Next L898:
+1. Give the inner `<use>` target a non-zero-center transform.
+2. Apply non-zero-center rotations to all three outer branches.
+3. Vary outer transform-list order while retaining repeated/distinct host clips.
+4. Compare complete rasters with explicitly expanded references and require visible output in each branch.
+5. Keep tests consolidated in `use_test.go`; production changes require reproducible, independently confirmed defects.
