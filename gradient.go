@@ -303,7 +303,7 @@ func computedGradientStopRGBA(n *svgNode, currentColor [4]float64, fallbacks []c
 	switch strings.ToLower(value) {
 	case "inherit", "unset":
 		if n.parent == nil { return initial, true }
-		return computedGradientStopRGBA(n.parent, currentColor)
+		return computedGradientStopRGBA(n.parent, currentColor, fallbacks)
 	case "initial":
 		return initial, true
 	case "currentcolor":
@@ -322,14 +322,14 @@ func computedGradientStopColor(n *svgNode, currentColor color.Color, fallbacks [
 	if n == nil { return color.Black }
 	value, specified := styleProperty(n, "stop-color")
 	if !specified { return color.Black }
-	resolved, valid := resolveCSSCustomProperties(n, value, 0)
+	resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, fallbacks, value, 0)
 	if !valid { return color.Black }
 	value = strings.TrimSpace(resolved)
 	switch strings.ToLower(value) {
 	case "inherit", "unset":
 		if n.parent == nil { return color.Black }
 		parentStyle := inheritedSVGStyleForNode(n.parent)
-		return computedGradientStopColor(n.parent, parentStyle.currentColor)
+		return computedGradientStopColor(n.parent, parentStyle.currentColor, fallbacks)
 	case "initial":
 		return color.Black
 	case "currentcolor":
@@ -347,7 +347,7 @@ func computedGradientStopOpacity(n *svgNode, fallbacks []cssCustomPropertyScope)
 	if !specified {
 		return 1
 	}
-	resolved, valid := resolveCSSCustomProperties(n, value, 0)
+	resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, fallbacks, value, 0)
 	if !valid {
 		// stop-opacity is non-inherited. An invalid winning var() declaration
 		// therefore behaves as unset and computes to the initial value 1.
