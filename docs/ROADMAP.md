@@ -13313,3 +13313,8 @@ Next: extend the same consolidated `clip_test.go` group with percentage/non-zero
 ## Active SVG protocol coverage — nested viewport coordinate composition
 
 L1202 extends the consolidated ClipPath viewport suite with percentage geometry, inherited paint, nested user-space clipping, non-zero viewBox origins at two levels, and fractional ClipPath transformation. Continue on `main` with L1203 failure-unwind/retry coverage, then L1204 preserveAspectRatio mapping variants. Keep tests in the existing `clip_test.go` module group. The current evidence remains authored/unverified until execution and independent renderer comparison are available.
+
+
+## Active SVG protocol coverage — nested viewport preserveAspectRatio
+
+L1204 adds a consolidated pixel-level matrix for `xMidYMid meet`, `none`, and `xMidYMid slice` within ClipPath descendants. Next cover all alignment positions (L1205), then combine alignment with percentage geometry, non-zero viewBox origins, and descendant transforms (L1206). Keep tests grouped in `clip_test.go`; record tests as unverified until actually executed.
