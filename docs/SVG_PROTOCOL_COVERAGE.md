@@ -6842,3 +6842,8 @@ Added Render-level regressions for foreignObject's SVG clip-path, mask, and grou
 ### L985 use-reference coverage and L986 nested-SVG guard (authored, unverified)
 
 Added a Render-level test for foreignObject instantiated through `<use>` with x/y placement. Added a guard regression for mixed-content nested SVG: source order and original SVG descendants are retained by the layout tree, but XHTML layout still returns `ErrUnsupportedElement`. Tests have not been executed. Nested SVG rendering is not yet supported; protocol coverage remains unchanged.
+
+
+### L986 nested SVG viewport planning (authored, unverified)
+
+The XHTML layout tree now emits an ordered nested-SVG paint item for explicit positive fixed width/height viewports, preserving its source subtree and its position between surrounding text runs. Percentage and intrinsic sizing remain unsupported. The paint dispatcher still fails closed with `ErrUnsupportedElement`; nested SVG rendering is not yet counted as supported. Added a focused mixed-content layout regression. Tests are authored but unexecuted.
