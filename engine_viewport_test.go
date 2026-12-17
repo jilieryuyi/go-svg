@@ -5490,3 +5490,64 @@ func TestMaskUserSpaceRegionWithObjectBoundingBoxContent(t *testing.T) {
 		}
 	}
 }
+
+
+// L720: the inverse mixed-unit combination keeps the mask region in
+// objectBoundingBox coordinates while its content remains in user space.
+func TestMaskObjectBoundingBoxRegionWithUserSpaceContent(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80">
+		<defs>
+			<mask id="m" maskUnits="objectBoundingBox" maskContentUnits="userSpaceOnUse"
+				x="0.25" y="0" width="0.5" height="1" mask-type="alpha">
+				<rect x="20" y="20" width="40" height="20" fill="white"/>
+			</mask>
+		</defs>
+		<rect x="20" y="20" width="40" height="20" fill="red" mask="url(#m)"/>
+	</svg>`
+	img, err := Render([]byte(src), Options{Width: 100, Height: 80})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for _, point := range [][2]int{{31, 25}, {49, 35}} {
+		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{R: 255, A: 255}) {
+			t.Errorf("masked pixel (%d,%d) = %#v, want opaque red", point[0], point[1], got)
+		}
+	}
+	for _, point := range [][2]int{{25, 25}, {55, 25}, {31, 19}, {31, 41}} {
+		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{}) {
+			t.Errorf("outside mask region/content pixel (%d,%d) = %#v, want transparent", point[0], point[1], got)
+		}
+	}
+}
+
+// L720: clipPath and mask are both applied to one target. Their independent
+// coordinate mappings must intersect rather than widen either effect.
+func TestClipPathAndMaskCoordinateSystemsIntersect(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80">
+		<defs>
+			<clipPath id="c" clipPathUnits="userSpaceOnUse">
+				<rect x="20" y="20" width="30" height="20"/>
+			</clipPath>
+			<mask id="m" maskUnits="objectBoundingBox" maskContentUnits="userSpaceOnUse"
+				x="0.25" y="0" width="0.5" height="1" mask-type="alpha">
+				<rect x="20" y="20" width="40" height="20" fill="white"/>
+			</mask>
+		</defs>
+		<rect x="20" y="20" width="40" height="20" fill="red"
+			clip-path="url(#c)" mask="url(#m)"/>
+	</svg>`
+	img, err := Render([]byte(src), Options{Width: 100, Height: 80})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for _, point := range [][2]int{{31, 25}, {45, 35}} {
+		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{R: 255, A: 255}) {
+			t.Errorf("intersection pixel (%d,%d) = %#v, want opaque red", point[0], point[1], got)
+		}
+	}
+	for _, point := range [][2]int{{25, 25}, {55, 25}, {31, 19}, {31, 41}} {
+		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{}) {
+			t.Errorf("outside clip/mask intersection pixel (%d,%d) = %#v, want transparent", point[0], point[1], got)
+		}
+	}
+}
