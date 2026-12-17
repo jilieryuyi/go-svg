@@ -223,3 +223,17 @@ Next L921:
 2. Test escaped identifiers and namespace-qualified selectors inside `:is()`/`:not()`/`:where()`.
 3. Audit specificity overflow/accumulation and malformed nested selector recovery.
 4. Separate SVG 1.1 baseline selector requirements from Selectors Level 4 functional extensions in the conformance classification.
+
+## L921 — Nested functional selectors and selector-list tokenization (2026-12-17)
+
+Reviewed the selector-list splitter and functional pseudo-class path. The splitter tracks quoted strings, CSS escapes, bracket nesting, and parenthesis nesting so commas inside attribute values and nested functional selectors are not treated as top-level separators. Added three cases to the existing `TestSVGStylesheetSelectorMatching` matrix: nested `:is()`/`:where()` grouping, a comma inside a quoted attribute value, and a comma inside an attribute selector nested under `:not()` within `:is()`.
+
+The cases are regression coverage for grouping/tokenization behavior; they do not establish complete Selectors Level 4 conformance. Escaped identifiers, namespace-qualified functional arguments, malformed nested recovery, and specificity accumulation still require targeted coverage.
+
+Evidence state: **Authored — unverified**. No local Go tests, gofmt, compilation, vet, or independent browser comparison are claimed.
+
+Next L922:
+1. Add escaped-identifier and namespace-qualified selector cases inside `:is()`, `:not()`, and `:where()`.
+2. Probe malformed nested parentheses/brackets, dangling escapes, and empty selector-list members.
+3. Audit namespace rewriting and default namespace propagation through nested functional arguments.
+4. Check specificity accumulation boundaries and classify Level 4 behavior separately from SVG 1.1 baseline support.
