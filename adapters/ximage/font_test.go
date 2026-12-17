@@ -2,6 +2,7 @@ package ximage
 
 import (
 	"errors"
+	"image/color"
 	"testing"
 
 	"golang.org/x/image/font/gofont/goregular"
@@ -19,7 +20,7 @@ func TestOpenTrustedAndGlyphSnapshot(t *testing.T) {
 		t.Fatalf("glyph mask/bounds mismatch: %#v", glyph)
 	}
 	original := glyph.Mask.AlphaAt(glyph.Bounds.Min.X, glyph.Bounds.Min.Y)
-	glyph.Mask.SetAlpha(glyph.Bounds.Min.X, glyph.Bounds.Min.Y, structAlpha(0))
+	glyph.Mask.SetAlpha(glyph.Bounds.Min.X, glyph.Bounds.Min.Y, color.Alpha{A: 0})
 	again, found, err := face.Glyph('A')
 	if err != nil || !found { t.Fatalf("second glyph: found=%v err=%v", found, err) }
 	if again.Mask.AlphaAt(again.Bounds.Min.X, again.Bounds.Min.Y) != original {
@@ -28,7 +29,6 @@ func TestOpenTrustedAndGlyphSnapshot(t *testing.T) {
 	if _, err := face.Kern('A','V'); err != nil { t.Fatal(err) }
 }
 
-func structAlpha(value uint8) (result color.Alpha) { result.A = value; return }
 
 func TestOpenTrustedRejectsInvalidInputsAndClose(t *testing.T) {
 	if _, err := OpenTrusted(nil, 12, 72); err == nil { t.Fatal("empty font accepted") }
