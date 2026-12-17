@@ -6448,3 +6448,85 @@ func TestNestedSVGViewportCustomPropertyPercentagesOverridesAndFallbacks(t *test
 		t.Fatal("inherited/local percentage custom properties or nested/cyclic var() fallbacks differ from explicit viewport geometry")
 	}
 }
+
+
+// L791: a successfully substituted custom-property token can still be invalid
+// for nested SVG width/height. Such values use the SVG auto sizing behavior,
+// unlike unresolved var() references, and must match explicit auto dimensions.
+func TestNestedSVGViewportPropertyInvalidCustomPropertyTokensUseAuto(t *testing.T) {
+	variableSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="70"
+		style="--bad-width:10px 20px; --bad-height:calc(2px); --valid-x:10px">
+		<svg x="var(--valid-x)" y="0" width="var(--bad-width)" height="var(--bad-height)"
+			viewBox="0 0 120 70" preserveAspectRatio="none">
+			<rect width="120" height="70" fill="red"/>
+		</svg>
+	</svg>`
+	explicitSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="70">
+		<svg x="10" y="0" width="100%" height="100%"
+			viewBox="0 0 120 70" preserveAspectRatio="none">
+			<rect width="120" height="70" fill="red"/>
+		</svg>
+	</svg>`
+
+	got, err := Render([]byte(variableSVG), Options{Width: 120, Height: 70})
+	if err != nil {
+		t.Fatalf("Render(property-invalid substituted dimensions): %v", err)
+	}
+	want, err := Render([]byte(explicitSVG), Options{Width: 120, Height: 70})
+	if err != nil {
+		t.Fatalf("Render(explicit auto dimensions): %v", err)
+	}
+	if !bytes.Equal(got.Pix, want.Pix) {
+		t.Fatal("successfully substituted but property-invalid nested SVG dimensions did not use auto sizing")
+	}
+}
+
+
+// L791: inherited and locally overridden custom-property overflow values
+// preserve nested viewport clipping under composed affine transforms and do
+// not leak their clip state into a following sibling.
+func TestNestedSVGCustomPropertyOverflowClipsUnderAffineTransformAndRestoresSibling(t *testing.T) {
+	variableSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="140" height="90"
+		style="--viewport-overflow:hidden">
+		<style>
+			.variable-clip { overflow:var(--viewport-overflow); }
+			.local-visible { --viewport-overflow:visible; }
+		</style>
+		<g transform="translate(12 4) rotate(8 65 40) scale(1.1 0.9)">
+			<svg x="10" y="10" width="40" height="30" viewBox="0 0 40 30"
+				class="variable-clip" preserveAspectRatio="none">
+				<rect x="-12" y="-8" width="64" height="46" fill="red"/>
+			</svg>
+			<svg x="65" y="10" width="40" height="30" viewBox="0 0 40 30"
+				class="variable-clip local-visible" preserveAspectRatio="none">
+				<rect x="-12" y="-8" width="64" height="46" fill="green"/>
+			</svg>
+			<rect x="115" y="10" width="18" height="18" fill="blue"/>
+		</g>
+	</svg>`
+	explicitSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="140" height="90">
+		<g transform="translate(12 4) rotate(8 65 40) scale(1.1 0.9)">
+			<svg x="10" y="10" width="40" height="30" viewBox="0 0 40 30"
+				overflow="hidden" preserveAspectRatio="none">
+				<rect x="-12" y="-8" width="64" height="46" fill="red"/>
+			</svg>
+			<svg x="65" y="10" width="40" height="30" viewBox="0 0 40 30"
+				overflow="visible" preserveAspectRatio="none">
+				<rect x="-12" y="-8" width="64" height="46" fill="green"/>
+			</svg>
+			<rect x="115" y="10" width="18" height="18" fill="blue"/>
+		</g>
+	</svg>`
+
+	got, err := Render([]byte(variableSVG), Options{Width: 140, Height: 90})
+	if err != nil {
+		t.Fatalf("Render(custom-property overflow under affine transform): %v", err)
+	}
+	want, err := Render([]byte(explicitSVG), Options{Width: 140, Height: 90})
+	if err != nil {
+		t.Fatalf("Render(explicit overflow under affine transform): %v", err)
+	}
+	if !bytes.Equal(got.Pix, want.Pix) {
+		t.Fatal("inherited/local custom-property overflow clipping under affine transforms differs from explicit overflow values")
+	}
+}
