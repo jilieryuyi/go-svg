@@ -12338,3 +12338,34 @@ func TestForeignObjectNestedSVGDelegateReleasesNestedSurfaceOnFailure(t *testing
 	}
 	if budget.usedPixels != 0 { t.Fatalf("temporary pixel budget after successful retry = %d, want 0", budget.usedPixels) }
 }
+
+// L996: a nested SVG-local definition shadows an outer document definition
+// only inside that nested SVG; a following sibling nested SVG still resolves
+// the original outer definition with the same ID.
+func TestForeignObjectNestedSVGLocalIDShadowingDoesNotLeakToSibling(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="18" height="12">
+		<defs><linearGradient id="shared-paint"><stop offset="0" stop-color="#00ff00"/><stop offset="1" stop-color="#00ff00"/></linearGradient></defs>
+		<foreignObject x="1" y="1" width="14" height="9">
+			<div xmlns="http://www.w3.org/1999/xhtml" style="display:block;width:14px;height:9px">
+				<svg width="8" height="3" viewBox="0 0 8 3">
+					<defs><linearGradient id="shared-paint"><stop offset="0" stop-color="#ff0000"/><stop offset="1" stop-color="#ff0000"/></linearGradient></defs>
+					<rect width="8" height="3" fill="url(#shared-paint)"/>
+				</svg>
+				<svg width="8" height="3" viewBox="0 0 8 3">
+					<rect width="8" height="3" fill="url(#shared-paint)"/>
+				</svg>
+			</div>
+		</foreignObject>
+	</svg>`)
+	img, err := Render(src, Options{Width:18, Height:12})
+	if err != nil { t.Fatalf("Render nested SVG ID shadowing: %v", err) }
+	assertPaint := func(x, y int, want color.NRGBA) {
+		t.Helper()
+		got := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+		if got.R != want.R || got.G != want.G || got.B != want.B || got.A < 240 {
+			t.Fatalf("pixel (%d,%d) = %#v, want opaque %#v", x, y, got, want)
+		}
+	}
+	assertPaint(2, 2, color.NRGBA{R:255, A:255}) // local nested definition wins
+	assertPaint(2, 5, color.NRGBA{G:255, A:255}) // sibling sees outer definition
+}
