@@ -1437,7 +1437,7 @@ func TestClipPathObjectBoundingBoxStrokeDoesNotExpandReferenceBounds(t *testing.
 	// Its first-half clip therefore ends at local x=20. The 8-unit stroke
 	// extends beyond the geometry, but must not move the normalized clip edge.
 	// Apply the two ancestor transforms: x'=4+1.2*(2+x), y'=3+1.1*(1+y).
-	strokeOnlyLeft := color.NRGBAModel.Convert(img.At(10, 17)).(color.NRGBA)
+	strokeOnlyLeft := color.NRGBAModel.Convert(img.At(17, 19)).(color.NRGBA)
 	clippedInterior := color.NRGBAModel.Convert(img.At(22, 17)).(color.NRGBA)
 	clippedRight := color.NRGBAModel.Convert(img.At(34, 17)).(color.NRGBA)
 	if strokeOnlyLeft.A != 0 {
