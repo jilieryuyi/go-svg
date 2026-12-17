@@ -9990,7 +9990,7 @@ Status: **Authored — unverified**. Focused/full Go tests, gofmt, vet, and inde
 
 Updated `TestDrawSVGImageVerticalBandsIdentifyMeetSliceAlignment` to use tolerant RGB band classification and explicit expected sequences. All nine `xMin|xMid|xMax` × `YMin|YMid|YMax` combinations now run for both `meet` and `slice`; expected sequences are keyed by X alignment, so changing the Y keyword must not alter the X-axis signature. Sampling uses the shared overlap for `meet` and the common visible crop interior for `slice`.
 
-Status: **Authored — unverified**. Focused/full Go tests, gofmt, vet, and independent renderer comparison remain outstanding. Next L1127: introduce a two-dimensional raster grid with uniquely identifiable cells and sample multiple interior points to verify the combined X/Y offsets independently under `meet` and `slice`; use the same full nine-keyword matrix and assert expected cell identities.
+Status: **Authored — unverified**. Focused/full Go tests, gofmt, vet, and independent renderer comparison remain outstanding. Next L1128: reuse the two-dimensional raster grid under a transformed ancestor clipPath, checking visible cell identities, excluded transparency, and following-sibling isolation.
 
 
 ## L1127 — two-dimensional raster-grid identity across meet/slice alignment (2026-12-18)
