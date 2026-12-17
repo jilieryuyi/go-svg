@@ -13042,3 +13042,15 @@ Next L1103: add an ancestor clipPath around the nested SVG while its viewport ov
 
 Next L1104: add failure-path coverage for nested image clipping. Inject or construct deterministic failures after the image layer has been allocated but before clip compositing completes; assert destination pixels are unchanged, temporary surface reservations are released, and subsequent sibling rendering succeeds. Reuse existing budget/error-injection hooks and keep all image-specific cases in `image_element_test.go`.
 
+
+
+## L1104 — nested image viewport failure cleanup and retry (2026-12-18)
+
+- Added `TestDrawSVGImageNestedViewportFailureReleasesSurfaceAndAllowsRetry` to `image_element_test.go`.
+- Uses malformed embedded PNG data to fail after nested SVG viewport staging allocation and before clip compositing.
+- Asserts destination pixel atomicity, zero outstanding temporary pixels, and restoration of caller-owned viewport dimensions/origin.
+- Replaces the malformed image with a valid embedded PNG and retries using the same budget; verifies image and following sibling rendering plus zero outstanding reservations.
+- Status: authored — unverified; local Go execution remains outstanding.
+
+Next L1105: add failure-path coverage where nested image decoding succeeds but an unsupported/non-finite transform fails during image paint or clip processing after the viewport layer is allocated. Assert destination atomicity, reservation cleanup, viewport restoration, and same-budget retry with a corrected transform. Keep cases in `image_element_test.go`.
+
