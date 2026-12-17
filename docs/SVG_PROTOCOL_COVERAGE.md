@@ -7130,3 +7130,17 @@ Next L1015:
 1. Verify variable fallback and cycle behavior for min/max declarations across inherited custom properties and nested use instances.
 2. Cover negative math results, zero, and non-finite/invalid math expressions.
 3. Test percentage constraints on nested SVG viewports with a non-root containing viewport and non-square dimensions.
+
+
+### L1015 — inherited variables, math range, and nested viewport percentages (2026-12-18)
+
+Added TestUseInstanceViewportInheritedCustomPropertyAndCycleFallback for inherited custom properties, cyclic-variable fallback, division-by-zero invalid math, and negative sizing math clamped to the non-negative range. Added TestUseInstanceViewportNestedContainingViewportPercentages to exercise min-width/min-height percentages inside a non-root, non-square nested SVG viewport.
+
+These are render-comparison regression cases based on the current axis-specific viewport reference and custom-property resolver. In particular, the negative max-width case expects the CSS math result to clamp to zero before the non-negative sizing constraint is applied.
+
+Status: **Authored — unverified**. No local Go test or browser differential result is claimed.
+
+Next L1016:
+1. Verify nested viewport percentages with viewBox scaling, preserveAspectRatio variants, and omitted dimensions.
+2. Exercise inherited custom properties through multiple ancestor levels and shadowed declarations.
+3. Expand invalid CSS math tokenization, including malformed functions, incompatible dimensions, and comments around operators.
