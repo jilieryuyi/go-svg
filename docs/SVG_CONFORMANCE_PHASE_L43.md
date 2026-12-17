@@ -560,3 +560,17 @@ Next L866:
 2. Add sibling instances with different target bounds to detect accidental reuse of a prior instance's objectBoundingBox.
 3. Keep all related tests in `use_test.go`; avoid a new test file.
 4. Do not change production clip mapping without executable evidence or a normative mismatch.
+
+
+### L866 — Fractional per-instance objectBoundingBox clip bounds (2026-12-17)
+
+- Added `TestUseObjectBoundingBoxClipUsesFractionalPerInstanceBoundsUnderNonUniformTransform` to the existing `use_test.go`.
+- The fixture uses fractional target origins, two referenced shapes with different widths, root and host `objectBoundingBox` clips, and a non-uniform `scale(2 1)` on each `<use>` host.
+- Pixel probes target the predicted intersection and both exterior sides for each differently sized instance, detecting integer rounding, wrong normalized bounds, and accidental cross-instance reuse.
+- No production behavior was changed. Status: **Authored — unverified**; local Go execution, gofmt, compile, full tests, vet, and browser/WPT comparison remain outstanding.
+
+Next L867:
+1. Verify L865–L866 against actual Go execution and at least one browser/WPT reference before changing clip mapping.
+2. Add CSS cascade and computed geometry cases for clipPathUnits only where the SVG spec or observed browser behavior requires them.
+3. Keep use/clipPath cases in `use_test.go`; do not create a new test file.
+4. Continue documenting unexecuted tests as unverified and do not claim a global coverage percentage.
