@@ -7116,3 +7116,64 @@ func TestNestedSVGViewportDefaultOverflowClipAndVisibleOverride(t *testing.T) {
 		}
 	}
 }
+
+
+// L846: SVG 2 requires overflow:auto to expose all child content when the
+// user agent has no scrolling mechanism. The nested SVG UA default remains
+// hidden, while explicit CSS-wide and invalid computed values use the initial
+// value (visible). Keep this matrix in the shared viewport test module.
+func TestNestedSVGViewportOverflowComputedValueMatrix(t *testing.T) {
+	const base = `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="50">
+		%s
+		<svg class="nested" x="20" y="10" width="30" height="20" %s>
+			<rect x="-10" y="5" width="50" height="10" fill="red"/>
+		</svg>
+	</svg>`
+	render := func(parent, attributes string) *image.RGBA {
+		t.Helper()
+		markup := fmt.Sprintf(base, parent, attributes)
+		img, err := Render([]byte(markup), Options{Width: 80, Height: 50})
+		if err != nil {
+			t.Fatalf("Render(nested SVG overflow attributes=%q): %v", attributes, err)
+		}
+		return img
+	}
+	outsidePainted := func(img *image.RGBA) bool { return img.RGBAAt(15, 20).A != 0 }
+	insidePainted := func(img *image.RGBA) bool { return img.RGBAAt(25, 20).A != 0 }
+
+	cases := []struct {
+		name       string
+		parent     string
+		attributes string
+		wantClip   bool
+	}{
+		{name: "auto-without-scroll-mechanism", attributes: `style="overflow:auto"`},
+		{name: "clip", attributes: `style="overflow:clip"`, wantClip: true},
+		{name: "scroll-fallback", attributes: `style="overflow:scroll"`, wantClip: true},
+		{name: "initial", attributes: `style="overflow:initial"`},
+		{name: "unset", attributes: `style="overflow:unset"`},
+		{name: "inherit-hidden", parent: `<g style="overflow:hidden">`, attributes: `style="overflow:inherit"`, wantClip: true},
+		{name: "invalid-var-uses-initial", attributes: `style="overflow:var(--missing-overflow)"`},
+		{name: "custom-property-auto", attributes: `style="--nested-overflow:auto; overflow:var(--nested-overflow)"`},
+		{name: "css-visible-overrides-presentation-hidden", attributes: `overflow="hidden" style="overflow:visible"`},
+		{name: "css-hidden-overrides-presentation-visible", attributes: `overflow="visible" style="overflow:hidden"`, wantClip: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			img := render(tc.parent, tc.attributes)
+			if got := outsidePainted(img); got == tc.wantClip {
+				t.Fatalf("outside viewport painted=%v, want %v (clip=%v)", got, !tc.wantClip, tc.wantClip)
+			}
+			if !insidePainted(img) {
+				t.Fatal("overflow handling unexpectedly clipped content inside the viewport")
+			}
+		})
+	}
+
+	// The UA default is specific to nested SVG viewports; an omitted value
+	// must not be confused with the CSS initial value on ordinary containers.
+	defaultNested := render("", "")
+	if outsidePainted(defaultNested) {
+		t.Fatal("omitted nested SVG overflow did not use the UA hidden default")
+	}
+}
