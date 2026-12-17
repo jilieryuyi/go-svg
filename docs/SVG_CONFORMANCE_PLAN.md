@@ -7582,10 +7582,10 @@ Reviewed the L857–L858 fixture geometry and pixel probes from source. In L857,
 
 Local Go execution is unavailable in this session. Therefore L857–L859 remain **Implemented/Authored — unverified**; no formatting, compilation, Go test, vet, or browser/WPT result is claimed.
 
-Added \`TestUseReferencedSVGClipPathIntersectsNestedViewportOverflow\` to the existing \`use_test.go\`. It compares direct and referenced-SVG rendering when a descendant user-space clipPath extends beyond a nested \`overflow:hidden\` viewport, and checks one pixel outside and one pixel inside the viewport. This is a focused cross-feature regression, not a claim of conformance acceptance.
+Added `TestUseReferencedSVGClipPathIntersectsNestedViewportOverflow` to the existing `use_test.go`. It compares direct and referenced-SVG rendering when a descendant user-space clipPath extends beyond a nested `overflow:hidden` viewport, and checks one pixel outside and one pixel inside the viewport. This is a focused cross-feature regression, not a claim of conformance acceptance.
 
 Next L860:
-1. Run the focused L857–L859 tests and \`gofmt\` in an executable Go environment; correct any fixture or sample-coordinate failures before expanding the matrix.
+1. Run the focused L857–L859 tests and `gofmt` in an executable Go environment; correct any fixture or sample-coordinate failures before expanding the matrix.
 2. Compare the same fixtures against a named browser renderer/WPT reference.
-3. Audit clipPath on the referenced SVG root and on the \`<use>\` host separately; add cases only for a normative or observed gap, keeping related tests in \`use_test.go\`.
+3. Audit clipPath on the referenced SVG root and on the `<use>` host separately; add cases only for a normative or observed gap, keeping related tests in `use_test.go`.
 4. Keep the current static-rendering profile and defer a global coverage percentage until S0 defines a stable denominator.
