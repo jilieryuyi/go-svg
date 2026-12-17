@@ -1345,17 +1345,25 @@ func TestNestedSVGPreserveAspectRatioUsesCSSCascade(t *testing.T) {
 	}
 }
 
-// L424: an invalid effective preserveAspectRatio value is reported as a
-// rendering error rather than silently falling back to an unrelated mapping.
-func TestInvalidRootPreserveAspectRatioReturnsError(t *testing.T) {
+// Invalid winning preserveAspectRatio values use the property's initial
+// computed value instead of failing root viewport rendering.
+func TestInvalidRootPreserveAspectRatioUsesInitialMapping(t *testing.T) {
 	for _, declaration := range []string{
 		`preserveAspectRatio="xCenterYMid"`,
 		`style="preserveAspectRatio: xMinYMin stretch"`,
 		`style="preserveAspectRatio: defer"`,
 	} {
-		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100" ` + declaration + `><rect width="100" height="100" fill="red"/></svg>`)
-		if _, err := Render(src, Options{Width: 80, Height: 80}); err == nil {
-			t.Errorf("Render(%s) error = nil, want invalid preserveAspectRatio error", declaration)
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80" viewBox="0 0 100 100" ` + declaration + `><rect width="100" height="100" fill="red"/></svg>`)
+		img, err := Render(src, Options{Width: 120, Height: 80})
+		if err != nil {
+			t.Errorf("Render(%s) error = %v, want initial-value fallback", declaration, err)
+			continue
+		}
+		if got := img.RGBAAt(25, 40); got != (color.RGBA{R:255,A:255}) {
+			t.Errorf("default-centered painted pixel = %#v, want opaque red", got)
+		}
+		if got := img.RGBAAt(5, 40); got != (color.RGBA{}) {
+			t.Errorf("default-centered gutter pixel = %#v, want transparent", got)
 		}
 	}
 }
@@ -4642,6 +4650,28 @@ func TestComputedPreserveAspectRatioRevertLayerUsesInitial(t *testing.T) {
 	if err != nil { t.Fatalf("computedPreserveAspectRatio() error = %v", err) }
 	if got != "xMidYMid meet" {
 		t.Fatalf("computedPreserveAspectRatio() = %q, want initial value", got)
+	}
+}
+
+func TestInvalidNestedSVGPreserveAspectRatioUsesInitialGeometryAndRendering(t *testing.T) {
+	for _, value := range []string{"xCenterYMid", "xMinYMin stretch", "defer"} {
+		t.Run(value, func(t *testing.T) {
+			markup := `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80"><svg id="nested" width="120" height="80" viewBox="0 0 100 100" preserveAspectRatio="` + value + `"><rect width="100" height="100" fill="red"/></svg></svg>`
+			root, err := parseSVG(strings.NewReader(markup))
+			if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+			got, err := nodeGeometryBoundsWithViewport(root, nil, make(map[string]bool), 120, 80, 16, 16, nil)
+			if err != nil { t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err) }
+			want := floatBounds{minX: 20, minY: 0, maxX: 100, maxY: 80, valid: true}
+			if got != want { t.Fatalf("nested invalid-value bounds = %#v, want %#v", got, want) }
+			img, err := Render([]byte(markup), Options{Width: 120, Height: 80})
+			if err != nil { t.Fatalf("Render() error = %v", err) }
+			if px := img.RGBAAt(25, 40); px != (color.RGBA{R:255,A:255}) {
+				t.Errorf("centered painted pixel = %#v, want opaque red", px)
+			}
+			if px := img.RGBAAt(5, 40); px != (color.RGBA{}) {
+				t.Errorf("left gutter pixel = %#v, want transparent", px)
+			}
+		})
 	}
 }
 
