@@ -6971,3 +6971,18 @@ This closes a specific interaction gap between the invalid-at-computed-value fal
 ## L714 continuation — CSS transform cascade in legacy geometry and clip/mask resources (2026-12-17)
 
 A follow-up audit found three remaining direct XML `transform` reads that bypassed the shared CSS cascade resolver: the legacy recursive geometry-bounds path, clipPath resource transform, and mask resource transform. Replaced them with `nodeTransform` and finite matrix composition. Added one grouped regression to the existing `engine_viewport_test.go` that checks stylesheet transforms in legacy geometry bounds and a translated clipPath in raster output. Runtime tests are not yet executed; `transform-origin` and `transform-box` still need a reference-box-aware shared transform context before they can be claimed as supported.
+
+
+## L714 implementation design — reference-box-aware transforms (2026-12-17)
+
+The next transform-origin / transform-box increment is deliberately split before runtime integration because the current nodeTransform(node) API has no viewport, computed-style parent, or pre-transform reference-box context. Calling nodeGeometryBoundsWithViewport from nodeTransform would recurse: geometry traversal itself calls nodeTransform for descendants. Do not add such a call.
+
+Implementation sequence:
+1. Introduce a transform context value carrying active SVG viewport dimensions/origin, computed font sizes, and an optional local reference box. Keep context creation outside nodeTransform and pass it down explicitly.
+2. Add non-recursive local-geometry bounds helpers for basic graphics elements. For container elements, aggregate child local bounds in a dedicated pre-transform traversal that never calls the context-aware transform resolver recursively; then extend it for use instances and nested SVG viewports.
+3. Resolve transform-box into fill-box, stroke-box, or view-box with SVG-specific defaults and explicit unsupported-value handling. Stroke-box must include actual stroke expansion, not an arbitrary padding.
+4. Parse transform-origin axis pairs (keywords, lengths, percentages) against the selected reference box; compose translate(origin) * transform * translate(-origin) using checked matrix composition.
+5. Thread the same resolved local matrix through raster rendering, geometry bounds, clipPath, mask, use, and nested viewport clipping.
+6. Add grouped tests to engine_viewport_test.go for defaults, percentages, keyword order, negative bounds, stroke-box, view-box, nested viewBox, and geometry/raster agreement.
+
+No runtime support is claimed by this design entry. The existing transform-origin property whitelist is recognition only; transform-box remains absent from the supported property set until its semantics are implemented end-to-end.
