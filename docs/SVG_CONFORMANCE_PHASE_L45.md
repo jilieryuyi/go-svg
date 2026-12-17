@@ -1283,3 +1283,15 @@ Next L793:
 1. Extend the differential matrix to percentage-valued `<use>` x/y/width/height and compare it with explicitly resolved nested viewport dimensions.
 2. Exercise `preserveAspectRatio="none"` alongside `meet`/`slice` for non-zero viewBox origins.
 3. Keep the cases grouped in `engine_viewport_test.go` or the existing `use_test.go`; change production code only for a reproducible discrepancy.
+
+
+## L793 — Percentage-sized Use viewports and preserveAspectRatio none (2026-12-17)
+
+Added `TestUsePercentageViewportPreserveAspectRatioNone` to the existing `engine_viewport_test.go`. The test resolves percentage-valued `<use>` x/y/width/height against the root viewport and compares the referenced SVG instance with an explicit nested-`<svg>` equivalent. Its table covers `preserveAspectRatio="none"`, `xMidYMid meet`, and `xMaxYMin slice` with a non-zero viewBox origin and a non-uniformly scaled ancestor. Both geometry bounds and every raster pixel are compared.
+
+Status: regression authored and committed to `main`; it has not been executed in this environment. No Go test, vet, or independent browser/reference-renderer comparison is claimed. No global SVG coverage percentage is claimed.
+
+Next L794:
+1. Add percentage-valued `<use>` dimensions inside a nested SVG viewport, where the percentage basis differs from the root viewport.
+2. Compare the nested-instance result with an explicit expansion, including a root-level percentage sibling after the nested viewport.
+3. Keep related coverage in the existing viewport/reference-instance test files; change production behavior only when a reproducible mismatch is established.
