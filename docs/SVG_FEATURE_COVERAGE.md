@@ -1046,3 +1046,14 @@ L759 does not change a global SVG coverage percentage. Authored tests are not ex
 | Nine x/y alignment combinations | Implemented — unverified | L840 raster uniqueness matrix | Validate against browser and nested viewport chains |
 
 L760 does not change a global SVG coverage percentage. Authored tests are not executed conformance evidence.
+
+
+## L761 — Nested SVG slice alignment and fractional origins
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Negative fractional ViewBox origin | Implemented — unverified | L841 viewBox="-3.5 2.25 30 20" | Negative extents and fractional scaling edge pixels |
+| Slice horizontal alignment | Implemented — unverified | L841 xMin/xMid/xMax slice raster comparisons | Browser pixel parity |
+| Slice vertical alignment without vertical overflow | Implemented — unverified | L841 YMin/YMid/YMax equivalence assertion | Cases with vertical overflow |
+
+Authored coverage is not executed conformance evidence. Do not increase the global SVG coverage percentage on this basis.
