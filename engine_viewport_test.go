@@ -12828,3 +12828,46 @@ func TestUseInstanceViewportCSSWideConstraintKeywords(t *testing.T) {
 		})
 	}
 }
+
+
+// L1012: selector-list specificity and stable nested/repeated layer registration.
+func TestUseInstanceViewportSelectorListAndNestedLayerOrdering(t *testing.T) {
+	cases := []struct { name, styles, wantWidth string }{
+		{name: "selector list retains the matching selector specificity", styles: "<style>svg#target, #target { min-width:12px }</style><style>#target { min-width:8px }</style>", wantWidth: "12"},
+		{name: "is pseudo uses maximum argument specificity", styles: "<style>:is(#target, svg) { min-width:12px }</style><style>svg { min-width:8px }</style>", wantWidth: "12"},
+		{name: "nested later sublayer wins", styles: "<style>@layer framework { @layer base, override; @layer base { #target { min-width:8px } } @layer override { #target { min-width:12px } } }</style>", wantWidth: "12"},
+		{name: "repeated layer declaration preserves first registration", styles: "<style>@layer early, late; @layer early { #target { min-width:12px } }</style><style>@layer late { #target { min-width:8px } } @layer early { #target { min-width:6px } }</style>", wantWidth: "8"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			target := "<svg id=\"target\" width=\"6\" height=\"4\" viewBox=\"0 0 12 8\"><rect x=\"-2\" y=\"-2\" width=\"20\" height=\"14\" fill=\"#ff0000\"/></svg>"
+			source := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"14\">" + tc.styles + "<defs>" + target + "</defs><use href=\"#target\" x=\"3\" y=\"2\" width=\"6\" height=\"4\"/></svg>")
+			expected := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"14\"><svg x=\"3\" y=\"2\" width=\"" + tc.wantWidth + "\" height=\"4\" viewBox=\"0 0 12 8\"><rect x=\"-2\" y=\"-2\" width=\"20\" height=\"14\" fill=\"#ff0000\"/></svg></svg>")
+			got, err := Render(source, Options{Width: 20, Height: 14})
+			if err != nil { t.Fatalf("Render use viewport with selector/layer rules: %v", err) }
+			want, err := Render(expected, Options{Width: 20, Height: 14})
+			if err != nil { t.Fatalf("Render explicit selector/layer viewport: %v", err) }
+			if !bytes.Equal(got.Pix, want.Pix) { t.Fatal("selector-list specificity or nested/repeated layer ordering produced an unexpected use viewport") }
+		})
+	}
+}
+
+// L1012: inherit and revert semantics for viewport min-size constraints.
+func TestUseInstanceViewportInheritAndRevertConstraintKeywords(t *testing.T) {
+	cases := []struct { name, stylesheet, style, wantWidth string }{
+		{name: "inherit uses parent computed minimum", stylesheet: "svg { min-width:12px }", style: "min-width:inherit", wantWidth: "12"},
+		{name: "revert exposes no modeled lower-origin minimum", stylesheet: "#target { min-width:12px }", style: "min-width:revert", wantWidth: "6"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			target := "<svg id=\"target\" width=\"6\" height=\"4\" viewBox=\"0 0 12 8\" style=\"" + tc.style + "\"><rect x=\"-2\" y=\"-2\" width=\"20\" height=\"14\" fill=\"#ff0000\"/></svg>"
+			source := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"14\"><style>" + tc.stylesheet + "</style><defs>" + target + "</defs><use href=\"#target\" x=\"3\" y=\"2\" width=\"6\" height=\"4\"/></svg>")
+			expected := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"14\"><svg x=\"3\" y=\"2\" width=\"" + tc.wantWidth + "\" height=\"4\" viewBox=\"0 0 12 8\"><rect x=\"-2\" y=\"-2\" width=\"20\" height=\"14\" fill=\"#ff0000\"/></svg></svg>")
+			got, err := Render(source, Options{Width: 20, Height: 14})
+			if err != nil { t.Fatalf("Render use viewport with inherit/revert: %v", err) }
+			want, err := Render(expected, Options{Width: 20, Height: 14})
+			if err != nil { t.Fatalf("Render explicit inherit/revert viewport: %v", err) }
+			if !bytes.Equal(got.Pix, want.Pix) { t.Fatal("inherit/revert produced an unexpected use viewport minimum") }
+		})
+	}
+}
