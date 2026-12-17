@@ -3828,3 +3828,40 @@ func TestSVGNestedViewBoxOriginWithPercentageCoordinates(t *testing.T) {
 		t.Fatalf("nested geometry bounds = %#v, want [26,34]-[36,44]", bounds)
 	}
 }
+
+
+// L833: nested SVG preserveAspectRatio meet/slice mapping is applied inside
+// its viewport, and overflow clipping is evaluated in the mapped viewport.
+func TestNestedSVGPreserveAspectRatioMeetSliceAndViewportClip(t *testing.T) {
+	tests := []struct {
+		name, preserve string
+		top, bottom int
+	}{
+		{name: "meet letterboxes vertically", preserve: "xMidYMid meet", top: 2, bottom: 6},
+		{name: "slice fills and clips viewport", preserve: "xMidYMid slice", top: 1, bottom: 7},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8">
+				<svg x="2" y="1" width="8" height="6" viewBox="0 0 4 2"
+					preserveAspectRatio="` + tc.preserve + `" overflow="hidden">
+					<rect width="4" height="2" fill="#ff0000"/>
+				</svg>
+			</svg>`)
+			rendered, err := Render(src, Options{Width: 12, Height: 8})
+			if err != nil { t.Fatalf("Render() error = %v", err) }
+			for y := 0; y < 8; y++ {
+				for x := 0; x < 12; x++ {
+					got := color.NRGBAModel.Convert(rendered.At(x, y)).(color.NRGBA)
+					inside := x >= 2 && x < 10 && y >= tc.top && y < tc.bottom
+					if inside && (got.A < 240 || got.R < 220 || got.G > 40 || got.B > 40) {
+						t.Errorf("pixel (%d,%d) = %#v, want opaque red inside %s", x, y, got, tc.preserve)
+					}
+					if !inside && got.A != 0 {
+						t.Errorf("pixel (%d,%d) = %#v, want transparent outside %s viewport fit", x, y, got, tc.preserve)
+					}
+				}
+			}
+		})
+	}
+}
