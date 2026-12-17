@@ -7106,3 +7106,10 @@ Next: confirm the property's inheritance behavior and add correct `inherit` / `u
 Implemented computed `mask-type` handling in `styleFor` and applied the computed value when rendering referenced Mask content. The grouped regression covers implicit inheritance from `defs`, explicit `inherit`, `unset`, and `initial`. Since `mask-type` is inherited, `unset` resolves to the inherited value.
 
 Next: validate the same ancestor-style propagation model for other referenced SVG resources and add only missing cases to existing module test files. Run `go test ./...` when execution is available; this change is currently authored / unverified.
+
+
+## L732 — ClipPath ancestor style inheritance
+
+ClipPath now uses `inheritedSVGStyleForNode` rather than a hand-built resource-root style. A grouped regression in `clip_test.go` verifies that `clip-rule: evenodd` declared on the containing `defs` reaches ClipPath geometry and creates the expected hole.
+
+Next: inspect Marker and Pattern resource roots for equivalent inheritance gaps; retain shared computed-style logic and grouped module tests. Status remains authored / unverified pending Go execution and renderer comparison.
