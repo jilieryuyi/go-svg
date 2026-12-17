@@ -7969,3 +7969,10 @@ Status: **Authored — unverified**. The test has not been executed; runtime con
 Added `TestClipPathIntermediateAllocationFailuresRestoreBudgetAndRetry` to the existing `clip_test.go`. The regression independently exhausts the shared temporary-surface budget before the target layer allocation and before the clip-mask allocation. Each subtest verifies the expected `ErrTemporaryPixelLimit`, preservation of caller-owned pixel accounting and viewport context, and a successful retry that paints the clipped interior without painting outside the clip.
 
 Status: **Authored — unverified**. The Go test has not been executed; the allocation-stage assumptions and cleanup behavior still require local runtime confirmation.
+
+
+## L1188 — nested viewport and ClipPath multi-stage allocation rollback (2026-12-18)
+
+Expanded the existing `clip_test.go` allocation regression to combine a nested SVG viewport with `overflow="hidden"` and a child user-space ClipPath. The test independently exhausts capacity at three successive surfaces: the nested viewport layer, the ClipPath target layer, and the ClipPath mask layer. Each subtest verifies `ErrTemporaryPixelLimit`, no destination-pixel commit, restoration of the caller's temporary-pixel baseline and viewport context, and a successful retry that respects both the child clip and nested viewport boundaries.
+
+Status: **Authored — unverified**. The allocation order is derived from the current render pipeline; local Go execution is still required to confirm that each budget baseline fails at the intended surface.
