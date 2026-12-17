@@ -218,3 +218,12 @@ Refactored the foreign layout painter through `paintForeignLayoutTreeClipped`. T
 This establishes the paint-boundary contract but is not yet called from ordinary SVG traversal. SVG ancestor clip-path/mask/filter composition, style inheritance, and the font-size/device-metric contract remain pending; positive-size foreignObject stays fail-closed.
 
 Evidence: **Authored — unverified**. No gofmt, compile, Go tests, vet, race tests, or independent renderer comparison are claimed. Next: implement explicit inherited XHTML computed-style context from the SVG foreignObject element without leaking unsupported SVG paint properties into XHTML.
+
+
+## L983 progress — inherited SVG text context (2026-12-17)
+
+Added `foreignObjectInheritedTextMetrics` to transfer the supported inherited text properties from the SVG ancestor chain into the bounded XHTML layout context: computed host font size, font-family, font-style, font-weight, white-space, and color. It resolves the supported custom-property substitution path, validates the bounded white-space/color subset, handles CSS-wide inherit/unset/initial keywords conservatively, and deliberately does not leak SVG fill/stroke or other SVG paint properties into XHTML text styling. Grouped tests cover ancestor inheritance, foreignObject override, host font-size propagation, exclusion of SVG fill, and fail-closed unsupported values.
+
+This helper is not yet consumed by ordinary SVG traversal. The current font-size to CSS-pixel/device metric conversion and full text painting contract remain unconnected; positive-size foreignObject remains unsupported.
+
+Evidence: **Authored — unverified**. No gofmt, compile, Go tests, vet, race tests, or independent renderer comparison are claimed. Next: define and test the CSS-pixel to SVG user-unit conversion using the complete affine transform and font metrics contract before connecting layout and painting.
