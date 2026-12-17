@@ -842,3 +842,10 @@ L989 — nested SVG paint-server and transaction coverage: added a nested-local 
 
 
 L990 — cross-boundary nested SVG references and inherited paint: tests now cover an outer-document linearGradient referenced inside nested SVG, host `currentColor` inheritance with XHTML background isolation, and termination of a cyclic nested `use` graph. Tests are grouped in `engine_viewport_test.go`. Evidence: **Authored — unverified**. L991 covers clipPath/mask intersections, CSS custom-property scope, and failure-path temporary resource accounting.
+
+
+## 2026-12-18 — feImage empty same-document fragment subregion
+
+For SVG 1.1 Filter Effects §§15.7.3 and 15.18, an empty primitive subregion produces no visible fragment pixels. filter.go now retains the transparent primitive result surface but skips nested fragment rasterization when the computed region is empty. Preflight still checks fragment validity, target existence, cycles, and reference-depth limits. Grouped regression: TestSVGFilterFeImageEmptyPrimitiveRegionSkipsFragmentRasterization in filter_test.go.
+
+Evidence: authored — unverified. Local Go tests and independent renderer comparison have not been run.
