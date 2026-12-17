@@ -7772,3 +7772,51 @@ func TestCSSStylesheetMalformedClosingDelimiterRecovery(t *testing.T) {
 		})
 	}
 }
+
+
+// L928: CSS comments are removed without creating token boundaries, while
+// escaped selector braces remain identifier data rather than rule delimiters.
+func TestCSSStylesheetCommentsAndEscapedBraceBoundaries(t *testing.T) {
+	cases := []struct {
+		name string
+		css  string
+		id   string
+	}{
+		{
+			name: "comment between identifier fragments",
+			css:  `#tar/**/get { fill: red } .shape { fill: blue }`,
+			id:   "target",
+		},
+		{
+			name: "braces and comma inside selector comment",
+			css:  `#target/* , { ignored } */ { fill: red } .shape { fill: blue }`,
+			id:   "target",
+		},
+		{
+			name: "escaped opening brace in identifier",
+			css:  `#target\{name { fill: red } .shape { fill: blue }`,
+			id:   "target{name",
+		},
+		{
+			name: "escaped closing brace in identifier",
+			css:  `#target\}name { fill: red } .shape { fill: blue }`,
+			id:   "target}name",
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			markup := `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12">
+				<style>` + tc.css + `</style>
+				<rect id="` + tc.id + `" class="shape" x="1" y="1" width="10" height="10" fill="black"/>
+			</svg>`
+			img, err := Render([]byte(markup), Options{Width: 12, Height: 12})
+			if err != nil {
+				t.Fatalf("Render(comment/escaped-brace selector case): %v", err)
+			}
+			if got, want := img.RGBAAt(5, 5), (color.RGBA{R: 255, A: 255}); got != want {
+				t.Errorf("center pixel = %#v, want red from the parsed selector %#v", got, want)
+			}
+		})
+	}
+}
