@@ -1284,3 +1284,10 @@ Evidence remains **Authored — unverified**. This reconciliation narrows the cl
 | ID | SVG 1.1 / implementation robustness area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-DB-027 | Transform composition across a transformed outer ClipPath, fractional nested SVG viewport origin, transformed geometry, and descendant ClipPath | Reuses one outer clip definition on two separately colored target rows and compares normalized alpha masks, verifies each row retains its own paint color, requires non-empty output, and checks temporary-surface release | `clip_test.go`: `TestNestedClipSubtreeFractionalViewportAndAffineReuse` | Authored — unverified | Run focused tests and compare edge pixels against an independent SVG renderer; add explicit four-edge viewport assertions if raster behavior exposes gaps |
+
+
+## L1193 — rotated and non-uniformly scaled nested clip viewport bounds
+
+| ID | SVG 1.1 / implementation robustness area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-028 | Rotation and non-uniform scale composition across outer ClipPath, nested SVG viewport, transformed geometry, and descendant ClipPath | Reuses the transformed definition on two target rows; compares normalized alpha, checks target-specific colors, probes surrounding viewport edges, verifies an unclipped sibling, and checks temporary-surface release | `clip_test.go`: `TestNestedClipSubtreeRotatedNonUniformScaleViewportEdgesAndSibling` | Authored — unverified | Execute the focused test and compare fractional edge coverage with an independent SVG renderer; refine edge probes if the observed raster bounds differ |
