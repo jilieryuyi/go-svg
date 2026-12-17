@@ -6925,3 +6925,54 @@ func TestUseUserSpaceOnUseClipChildTransformMatchesResolvedGeometry(t *testing.T
 		})
 	}
 }
+
+
+// L878: a non-zero viewBox origin must not change the relationship between
+// a userSpaceOnUse clip child's transform and its explicitly resolved
+// geometry. The same referenced target and transformed <use> host are used
+// for both fixtures so the raster comparison isolates clip geometry.
+func TestUseUserSpaceOnUseClipChildTransformWithNonZeroViewBoxOrigin(t *testing.T) {
+	base := `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="20"
+		viewBox="10 20 32 20">
+		<defs>
+			<clipPath id="transformed-origin-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="12" y="20" width="8" height="10" transform="translate(2 0)"/>
+			</clipPath>
+			<clipPath id="resolved-origin-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="14" y="20" width="8" height="10"/>
+			</clipPath>
+			<g id="origin-clip-target">
+				<rect width="16" height="10" fill="navy"/>
+			</g>
+		</defs>
+		<use href="#origin-clip-target" x="13" y="22"
+			transform="translate(1 1)" clip-path="url(#%s)"/>
+	</svg>`
+	transformed, err := Render([]byte(fmt.Sprintf(base, "transformed-origin-clip")), Options{Width: 32, Height: 20})
+	if err != nil {
+		t.Fatalf("Render(transformed clip with non-zero viewBox origin): %v", err)
+	}
+	resolved, err := Render([]byte(fmt.Sprintf(base, "resolved-origin-clip")), Options{Width: 32, Height: 20})
+	if err != nil {
+		t.Fatalf("Render(resolved clip with non-zero viewBox origin): %v", err)
+	}
+
+	visiblePixels := 0
+	for y := 0; y < 20; y++ {
+		for x := 0; x < 32; x++ {
+			got, want := transformed.RGBAAt(x, y), resolved.RGBAAt(x, y)
+			if got != want {
+				t.Fatalf("non-zero viewBox origin changed resolved clip geometry at (%d,%d): got %#v, want %#v", x, y, got, want)
+			}
+			if got.A != 0 {
+				visiblePixels++
+			}
+		}
+	}
+	if visiblePixels == 0 {
+		t.Fatal("clip comparison produced no visible pixels; fixture must exercise painted target geometry")
+	}
+	if visiblePixels >= 16*10 {
+		t.Fatalf("clip left the entire target visible (%d pixels); fixture must exercise clipping", visiblePixels)
+	}
+}
