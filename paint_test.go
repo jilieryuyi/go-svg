@@ -1847,3 +1847,60 @@ func TestSVGPresentationAttributeIgnoresNamespacedLookalike(t *testing.T) {
 		t.Fatalf("unqualified SVG fill = %q, %v; want red", got, ok)
 	}
 }
+
+
+// L935: the entire SVG 1.1 Appendix M.2 property column shares one element set.
+func TestSVG11PresentationAttributePropertyAndElementMatrix(t *testing.T) {
+	properties := []string{
+		"alignment-baseline", "baseline-shift", "clip-path", "clip-rule",
+		"clip", "color-interpolation-filters", "color-interpolation",
+		"color-profile", "color-rendering", "color", "cursor", "direction",
+		"display", "dominant-baseline", "enable-background", "fill-opacity",
+		"fill-rule", "fill", "filter", "flood-color", "flood-opacity",
+		"font-family", "font-size-adjust", "font-size", "font-stretch",
+		"font-style", "font-variant", "font-weight",
+		"glyph-orientation-horizontal", "glyph-orientation-vertical",
+		"image-rendering", "kerning", "letter-spacing", "lighting-color",
+		"marker-end", "marker-mid", "marker-start", "mask", "opacity",
+		"overflow", "pointer-events", "shape-rendering", "stop-color",
+		"stop-opacity", "stroke-dasharray", "stroke-dashoffset",
+		"stroke-linecap", "stroke-linejoin", "stroke-miterlimit",
+		"stroke-opacity", "stroke-width", "stroke", "text-anchor",
+		"text-decoration", "text-rendering", "unicode-bidi", "visibility",
+		"word-spacing", "writing-mode",
+	}
+	allowed := []string{
+		"a", "altGlyph", "animate", "animateColor", "circle", "clipPath",
+		"defs", "ellipse", "feBlend", "feColorMatrix", "feComponentTransfer",
+		"feComposite", "feConvolveMatrix", "feDiffuseLighting",
+		"feDisplacementMap", "feFlood", "feGaussianBlur", "feImage",
+		"feMerge", "feMorphology", "feOffset", "feSpecularLighting",
+		"feTile", "feTurbulence", "filter", "font", "foreignObject",
+		"g", "glyph", "glyphRef", "image", "line", "linearGradient",
+		"marker", "mask", "missing-glyph", "path", "pattern", "polygon",
+		"polyline", "radialGradient", "rect", "stop", "svg", "switch",
+		"symbol", "text", "textPath", "tref", "tspan", "use",
+	}
+	for _, property := range properties {
+		if !svg11PresentationAttributeProperty(property) {
+			t.Errorf("Appendix M.2 property %q is missing from the implementation inventory", property)
+		}
+		for _, element := range allowed {
+			node := &svgNode{name: element, namespaceURI: "http://www.w3.org/2000/svg"}
+			if !svgPresentationAttributeApplies(node, property) {
+				t.Errorf("SVG 1.1 property %q rejected on Appendix M.2 element %q", property, element)
+			}
+		}
+	}
+	for _, element := range []string{"animateMotion", "animateTransform", "set", "style", "title", "desc", "metadata"} {
+		node := &svgNode{name: element, namespaceURI: "http://www.w3.org/2000/svg"}
+		for _, property := range properties {
+			if svgPresentationAttributeApplies(node, property) {
+				t.Errorf("SVG 1.1 property %q unexpectedly accepted on %q", property, element)
+			}
+		}
+	}
+	if svgPresentationAttributeApplies(&svgNode{name: "g", namespaceURI: "http://www.w3.org/2000/svg"}, "paint-order") == false {
+		t.Fatal("SVG 2 extension property paint-order lost its SVG 2 mapping")
+	}
+}
