@@ -683,3 +683,12 @@ Added grouped cases in the existing `engine_viewport_test.go`: zero XML width, z
 Normative scope: SVG 2 Geometry Properties §7.8 specifies zero as the used value for auto-sized foreignObject dimensions; SVG 1.1 §5. foreignObject establishes a viewport for foreign content. This slice covers empty used dimensions only. It does not implement HTML parsing, CSS layout, replaced-content sizing, transformed viewport clipping, or the legacy `clip` property on positive-sized foreignObject.
 
 Evidence: **Authored — unverified**. Tests, gofmt, compilation, vet, and independent renderer comparison have not been executed. Next L953: define and implement the minimum bounded foreign-content integration architecture (namespace-aware HTML fragment parsing, CSS/layout subset, viewport clipping/compositing, and resource limits) before adding positive-size foreignObject pixel tests. Keep tests consolidated in existing viewport/render test files.
+
+
+## L953 — foreignObject ordered fragment content capture (2026-12-17)
+
+Extended the XML node model with an ordered mixed-content sequence for descendants of SVG `foreignObject`. Text runs and child elements are retained in document order; namespace URIs remain attached to each element so XHTML elements cannot alias SVG elements by local name. The parser enforces a 1 MiB aggregate character-data limit across foreignObject subtrees in addition to existing document depth/count/input limits.
+
+Grouped regressions in `engine_viewport_test.go` cover text/element interleaving, nested XHTML text, nested SVG namespace identity, and text-budget rejection. This is not an HTML parser or renderer: HTML error recovery, CSS cascade/layout, text shaping, painting, viewport compositing, and positive-size foreignObject support remain unimplemented.
+
+Evidence: **Authored — unverified**. No Go test execution, gofmt, compilation, vet, fuzzing, or independent renderer comparison is claimed. Next L954: add a namespace-filtered, bounded XHTML layout tree and initial block/inline formatting primitives without changing positive-size foreignObject's explicit unsupported result.
