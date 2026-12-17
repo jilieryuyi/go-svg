@@ -6044,7 +6044,7 @@ func TestUseReferencedSVGClipPathIntersectsNestedViewportOverflow(t *testing.T) 
 // are independent scopes. Both must clip the same instance geometry without
 // leaking into the neighboring instance.
 func TestUseReferencedRootAndHostClipPathScopes(t *testing.T) {
-	src := \`<svg xmlns="http://www.w3.org/2000/svg" width="60" height="16">
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="60" height="16">
 		<defs>
 			<clipPath id="instance-left-half" clipPathUnits="userSpaceOnUse">
 				<rect x="0" y="0" width="4" height="10"/>
@@ -6058,7 +6058,7 @@ func TestUseReferencedRootAndHostClipPathScopes(t *testing.T) {
 		</defs>
 		<use href="#root-clipped" x="5" y="2"/>
 		<use href="#host-clipped" x="25" y="2" clip-path="url(#instance-left-half)"/>
-	</svg>\`
+	</svg>`
 	img, err := Render([]byte(src), Options{Width: 60, Height: 16})
 	if err != nil {
 		t.Fatalf("Render(referenced root and use host clip-path): %v", err)
