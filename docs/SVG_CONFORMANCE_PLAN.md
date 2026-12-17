@@ -9531,14 +9531,23 @@ Regression coverage in `image_element_test.go` checks min-width, max-width, min-
 
 Status: **Authored — unverified**. Go tests, vet, formatting, and browser/WPT comparisons have not been run.
 
-## L1047 — replaced-image constraints with partial intrinsic metadata (next)
+## L1047 — replaced-image constraints with partial intrinsic metadata (2026-12-18)
 
-Continue the protocol audit for sources that have only one intrinsic dimension and no intrinsic ratio:
-- verify min/max behavior against the replaced-element sizing rules for all combinations of min/max on both axes;
-- cover percentage constraints resolved against the correct containing viewport axis;
-- compare geometry bounds and rendered output for partial intrinsic metadata when an end-to-end source fixture can represent it;
-- preserve ratio-transfer behavior for sources with a genuine intrinsic ratio.
+Expanded the no-intrinsic-ratio image constraint matrix. Code review found that the independent-axis constraint path introduced in L1046 already uses the axis-specific viewport reference and the shared min/max conflict normalization (`max` is raised to `min` when the bounds conflict), so no additional production change was justified in this increment.
 
-Keep related cases in `image_element_test.go`; avoid creating a separate test file.
+Regression coverage added to `image_element_test.go`:
+- both-axis minimums and maximums;
+- crossed min/max constraints between width and height;
+- conflicting min/max values on each axis, verifying minimum wins;
+- percentage min/max constraints resolved against the corresponding viewport axis;
+- reversed percentage axes to catch accidental width/height reference swaps.
+
+The genuine-intrinsic-ratio transfer path remains covered by the existing `TestImageAutoDimensionsTransferMinMaxConstraintsThroughIntrinsicRatio` and nested-viewport percentage test. Tests remain consolidated in the existing image test file.
+
+Status: **Authored — unverified**. Go tests, vet, formatting, and browser/WPT comparisons have not been run.
+
+## L1048 — replaced-image sizing: partial metadata, viewport and paint parity (next)
+
+Continue by validating the new matrix with end-to-end SVG fixtures where possible. Compare `nodeGeometryBoundsWithViewport` against rendered pixel extents for partial metadata and percentage min/max constraints; add a nested `<svg>` viewport case to confirm percentage references follow the active containing viewport. Re-check genuine intrinsic-ratio cases to ensure the ratio-transfer table is unchanged. If a valid decodable source cannot express one-axis-only intrinsic metadata, retain direct helper tests and document the fixture limitation rather than fabricating a file format behavior.
 
 Status: **Planned**.
