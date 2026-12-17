@@ -7268,3 +7268,14 @@ Added computedGradientTransform and routed gradient transform resolution through
 Status: production change and regression authored; Go execution and independent browser comparison pending. CSS transform support remains bounded by the existing parseCSSPatternTransform 2D subset; percentage/reference-box and 3D transform semantics are not claimed.
 
 Next L752: audit Gradient gradientUnits / spreadMethod CSS-vs-XML parsing and href-template inheritance, including invalid values and CSS-wide keywords only where the SVG 2 styling mapping actually defines a CSS property. Then cover gradient stop inherited style and custom-property fallback through nested use contexts. Keep tests in gradient_test.go; do not create one-off test files. Acceptance requires focused tests, go test ./..., go vet ./..., and independent renderer comparison.
+
+
+## L752 — Gradient resource attribute values and href inheritance (2026-12-17)
+
+SVG 2 defines gradientUnits as userSpaceOnUse or objectBoundingBox (initial objectBoundingBox), and spreadMethod as pad, reflect, or repeat (initial pad). Both are gradient resource attributes, not CSS properties. The href template algorithm copies these attributes when they are not defined locally, including across linear/radial gradient template references.
+
+Added explicit validators for both attributes in gradient.go. A valid local value overrides the template; an absent local attribute retains the copied template value; an explicitly invalid local value resolves to the attribute initial value. Added one grouped test in the existing gradient_test.go covering defaults, template inheritance, valid local overrides, and invalid local values.
+
+Status: implementation and regression authored; Go execution and browser comparison pending. This does not claim CSS cascade or var() support for gradientUnits/spreadMethod: SVG 2 does not define them as presentation attributes.
+
+Next L753: investigate gradient stop content inheritance through SVG 2 paint-server shadow-tree semantics, particularly style inheritance and custom-property fallback when a gradient is referenced through nested use instances. Keep coverage in gradient_test.go and related existing Use tests; do not create one-off test files.
