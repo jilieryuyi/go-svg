@@ -4695,3 +4695,6 @@ L713 stroke cap extent refinement (2026-12-17): ordinary stroke bound estimation
 
 
 L713 affine bounds safety (2026-12-17): checked transformed-bounds accumulation now validates source bounds and commits the transformed rectangle atomically, avoiding partial receiver mutation on overflow. Grouped tests cover a 90-degree rotation, overflow rollback, and malformed source bounds. This improves geometry arithmetic robustness but does not yet provide end-to-end transformed stroke or overflow-visible raster coverage.
+
+
+L713 transform-aware ordinary stroke bounds (2026-12-17): introduced a helper that pads local geometry bounds before applying the element affine transform. Added grouped coverage for rotation, shear, non-uniform scale, and overflow. This is conservative bounds infrastructure and is not yet wired to embedded SVG raster expansion; non-scaling stroke and marker extents remain separate work items.
