@@ -7090,3 +7090,15 @@ Next L1012:
 1. Add selector-list and functional-pseudo specificity cases supported by the CSS selector parser.
 2. Cover CSS-wide inherit/revert behavior only after verifying the relevant computed-value and origin semantics in this renderer.
 3. Add nested/repeated @layer registration cases and ensure ordering remains stable across multiple style elements.
+
+
+### L1012 — selector-list specificity and nested layer ordering (2026-12-18)
+
+Added two focused tests in engine_viewport_test.go. Selector/layer cases cover selector-list specificity, :is() maximum argument specificity, nested sublayer ordering, and repeated layer declarations across separate style elements without changing the first registered order. CSS-wide keyword cases cover inherit from the parent SVG element and revert to the renderer's modeled lower-origin state (no author-origin constraint).
+
+Status: **Authored — unverified**. These cases are specification-directed regression coverage; no local Go test or browser differential run is claimed.
+
+Next L1013:
+1. Verify the new selector-list and functional-pseudo tests against actual selector matching, then fix any implementation discrepancy exposed.
+2. Expand viewport constraints to calc()/min()/max()/clamp() and invalid-at-computed-value cases.
+3. Exercise cascade rollback across nested layers and inline declarations, including revert-layer on an unlayered stylesheet rule.
