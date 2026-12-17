@@ -2074,3 +2074,47 @@ func TestForeignObjectGeometryCustomPropertiesAbsoluteLengthsMatchExplicitBounds
 	wantBounds := floatBounds{minX: 24, minY: 8, maxX: 120, maxY: 56, valid: true}
 	if got != wantBounds { t.Fatalf("foreignObject bounds = %#v, want %#v", got, wantBounds) }
 }
+
+
+// L796: image CSS geometry percentages use independent viewport axes for
+// x/width and y/height, matching the explicit used-value rectangle.
+func TestImageCSSGeometryPercentagesUseViewportAxisBases(t *testing.T) {
+	dataURI := embeddedPNG(t)
+	variableSVG := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100">
+		<image href="` + dataURI + `" style="x:10%; y:20%; width:50%; height:25%"/>
+	</svg>`)
+	explicitSVG := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100">
+		<image href="` + dataURI + `" x="20" y="20" width="100" height="25"/>
+	</svg>`)
+
+	root, err := parseSVG(bytes.NewReader(variableSVG))
+	if err != nil { t.Fatalf("parseSVG(variable): %v", err) }
+	bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 200, 100, 16, 16)
+	if err != nil { t.Fatalf("image percentage bounds: %v", err) }
+	wantBounds := floatBounds{minX: 20, minY: 20, maxX: 120, maxY: 45, valid: true}
+	if bounds != wantBounds { t.Fatalf("image percentage bounds = %#v, want %#v", bounds, wantBounds) }
+
+	got, err := Render(variableSVG, Options{Width: 200, Height: 100})
+	if err != nil { t.Fatalf("Render(variable): %v", err) }
+	want, err := Render(explicitSVG, Options{Width: 200, Height: 100})
+	if err != nil { t.Fatalf("Render(explicit): %v", err) }
+	if !bytes.Equal(got.Pix, want.Pix) {
+		t.Fatal("image CSS percentage geometry differs from explicit viewport-axis lengths")
+	}
+}
+
+// L796: foreignObject CSS geometry percentages use the containing viewport's
+// horizontal and vertical axes rather than the normalized diagonal.
+func TestForeignObjectCSSGeometryPercentagesUseViewportAxisBases(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100">
+		<foreignObject style="x:10%; y:20%; width:50%; height:25%"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(markup))
+	if err != nil { t.Fatalf("parseSVG(): %v", err) }
+	bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 200, 100, 16, 16)
+	if err != nil { t.Fatalf("foreignObject percentage bounds: %v", err) }
+	want := floatBounds{minX: 20, minY: 20, maxX: 120, maxY: 45, valid: true}
+	if bounds != want {
+		t.Fatalf("foreignObject percentage bounds = %#v, want %#v", bounds, want)
+	}
+}
