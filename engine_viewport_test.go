@@ -7820,3 +7820,48 @@ func TestCSSStylesheetCommentsAndEscapedBraceBoundaries(t *testing.T) {
 		})
 	}
 }
+
+
+// L929: comment preprocessing must preserve quoted text and concatenate
+// surrounding tokens in attributes, functional selectors, and declarations.
+func TestCSSCommentsAcrossSelectorsAttributesAndDeclarations(t *testing.T) {
+	cases := []struct {
+		name string
+		css  string
+		id   string
+		attr string
+	}{
+		{
+			name: "comment removal inside functional selector identifier",
+			css:  `:is(#tar/**/get, .other) { fill: red } .shape { fill: blue }`,
+			id:   "target",
+		},
+		{
+			name: "comment-like text retained inside attribute string",
+			css:  `[data-note="a/*b*/c"] { fill: red } .shape { fill: blue }`,
+			id:   "target",
+			attr: `data-note="a/*b*/c"`,
+		},
+		{
+			name: "comment removal concatenates declaration value",
+			css:  `.shape { fill: r/**/ed }`,
+			id:   "target",
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			markup := `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12">
+				<style>` + tc.css + `</style>
+				<rect id="` + tc.id + `" class="shape" ` + tc.attr + ` x="1" y="1" width="10" height="10" fill="black"/>
+			</svg>`
+			img, err := Render([]byte(markup), Options{Width: 12, Height: 12})
+			if err != nil {
+				t.Fatalf("Render(CSS comment context case): %v", err)
+			}
+			if got, want := img.RGBAAt(5, 5), (color.RGBA{R: 255, A: 255}); got != want {
+				t.Errorf("center pixel = %#v, want red after context-aware comment handling %#v", got, want)
+			}
+		})
+	}
+}
