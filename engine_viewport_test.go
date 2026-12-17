@@ -7255,7 +7255,7 @@ func TestNestedSVGViewportOverflowStylesheetCascade(t *testing.T) {
 			img, err := Render([]byte(markup), Options{Width:80, Height:50})
 			if err != nil { t.Fatalf("Render(stylesheet overflow cascade): %v", err) }
 			if got := img.RGBAAt(15,20).A != 0; got != tc.wantOutside {
-				t.Fatalf("outside viewport painted=%v, want %v", !got, tc.wantOutside)
+				t.Fatalf("outside viewport painted=%v, want %v", got, tc.wantOutside)
 			}
 			if img.RGBAAt(25,20).A == 0 { t.Fatal("cascade unexpectedly clipped content inside nested viewport") }
 		})
