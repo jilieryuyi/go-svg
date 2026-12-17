@@ -6721,11 +6721,11 @@ func TestDrawSVGImageNestedTransformFailureRestoresClipStackAndAllowsRetry(t *te
 	nestedImage := &svgNode{name: "image", attrs: map[string]string{
 		"x": "0", "y": "0", "width": "4", "height": "4",
 		"href": embeddedPNG(t),
+		"transform": "matrix(1e308 0 0 1 0 0)",
 	}}
 	nested := &svgNode{name: "svg", attrs: map[string]string{
 		"x": "1", "y": "1", "width": "4", "height": "4",
 		"viewBox": "0 0 4 4", "overflow": "hidden",
-		"transform": "matrix(1e309 0 0 1 0 0)",
 	}, children: []*svgNode{nestedImage}}
 	group := &svgNode{name: "g", attrs: map[string]string{
 		"clip-path": "url(#nested-image-clip)",
@@ -6742,8 +6742,8 @@ func TestDrawSVGImageNestedTransformFailureRestoresClipStackAndAllowsRetry(t *te
 		lineCap: "butt", lineJoin: "miter", miterLimit: 4, fontSize: 16}
 
 	err := renderNode(dst, group, parent, identity(), nil, nil, ids, useStack, clipStack, budget)
-	if !errors.Is(err, ErrUnsupportedTransform) {
-		t.Fatalf("nested image transform failure = %v, want ErrUnsupportedTransform", err)
+	if err == nil || !strings.Contains(err.Error(), "non-finite bounds") {
+		t.Fatalf("nested image transform failure = %v, want non-finite transformed image bounds after successful decode", err)
 	}
 	if !bytes.Equal(dst.Pix, before) {
 		t.Fatal("destination pixels changed after nested image transform failure")
@@ -6760,7 +6760,7 @@ func TestDrawSVGImageNestedTransformFailureRestoresClipStackAndAllowsRetry(t *te
 		t.Fatalf("clip reference stack after transform failure = %#v, want empty", clipStack)
 	}
 
-	delete(nested.attrs, "transform")
+	delete(nestedImage.attrs, "transform")
 	if err := renderNode(dst, group, parent, identity(), nil, nil, ids, useStack, clipStack, budget); err != nil {
 		t.Fatalf("retry nested image render with corrected transform: %v", err)
 	}
