@@ -7314,3 +7314,10 @@ Evidence: authored — unverified. No global SVG protocol coverage percentage or
 Added `TestSVGFilterFeImageFragmentURIDecodingAndRejection` to the existing `filter_test.go`. Through the filter validation/render entry point, it checks percent-encoded ASCII and UTF-8 IDs, literal plus preservation (URI path decoding rather than form/query decoding), encoded slash and percent characters, malformed escapes, invalid/overlong UTF-8, empty fragments, and absolute/relative external document references. The accepted cases must resolve to the decoded XML ID; invalid or unsupported references must be rejected. This does not add external-resource fetching or claim complete URI-reference normalization.
 
 Evidence: authored — unverified. No global SVG protocol coverage percentage or independent-renderer conformance claim changes.
+
+
+## 2026-12-18 — feImage data URI metadata and payload boundaries (L1073)
+
+Added `TestValidateFilterImageDataURIHeaderAndPayloadBoundaries` to the existing `filter_test.go`. It exercises the actual feImage data-URI validator with case-insensitive MIME/base64 metadata and MIME parameters, percent-encoded binary payloads, malformed percent escapes, non-canonical Base64 pad bits, forbidden line breaks, MIME/payload mismatches, unsupported media types, and malformed MIME parameters. Existing `filterImageHref` tests already cover SVG2 `href` precedence over `xlink:href`, including explicitly empty and whitespace-only modern attributes; no duplicate precedence test was added.
+
+Evidence: authored — unverified. No global SVG protocol coverage percentage or independent-renderer conformance claim changes.
