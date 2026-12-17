@@ -6616,3 +6616,8 @@ Implemented the SVG 1.1 `clip:auto` viewport-bounds clip independently of `overf
 ### L948 — Marker clipping
 
 Implemented SVG 1.1 `clip:auto` and `clip:rect()` for Marker instances in the Marker compositor, preserving Marker viewport mapping and overflow interaction. Added pixel tests for rect bounds and auto viewport clipping with visible overflow. This does not imply clip-property support for Pattern, Image, Symbol, or foreignObject. Evidence: Authored — unverified.
+
+
+### L949 — Pattern clipping
+
+Implemented Pattern tile masking for SVG 1.1 `clip:rect()` after content-coordinate mapping, including contextual tiles. Added regressions for repeated clipping and `clip:auto` tile bounds. This is Pattern-only coverage; Image, Symbol, and foreignObject are not covered. Evidence: Authored — unverified.
