@@ -605,3 +605,6 @@ Next L869:
 3. Keep Use/clipPath cases in `use_test.go`; avoid redundant test files.
 4. Preserve explicit unverified status until executable evidence is available.
 
+
+
+L868 CI observation: push workflow run `50017143114` completed with conclusion **failure**. The job summary exposes no step details (`steps: null`) and no log URL, so the failure cause cannot be diagnosed from the available result. L868 remains **Authored — unverified**; this is neither evidence of a source defect nor evidence of passing tests.
