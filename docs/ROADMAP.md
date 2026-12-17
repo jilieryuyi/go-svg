@@ -11889,3 +11889,10 @@ Detailed evidence and the next L927 tasks are tracked in [SVG11_STATIC_CLAUSE_LE
 CSS at-rule and namespace prelude scanning now uses a typed delimiter stack with the shared nesting-depth budget. Crossed parentheses/brackets are rejected, and malformed namespace declarations can be skipped without suppressing subsequent valid namespace declarations. Regression coverage was added to the existing `paint_test.go`.
 
 The detailed clause evidence and L928 tasks are tracked in [SVG11_STATIC_CLAUSE_LEDGER.md](SVG11_STATIC_CLAUSE_LEDGER.md). Current status is **Authored — unverified**; no local test or CI success is implied.
+
+
+## Static SVG conformance continuation — L928 (2026-12-17)
+
+Namespace URL tokenization now enforces the shared CSS nesting-depth budget and rejects raw newlines in quoted URL arguments. Regression cases cover quoted namespace URLs, malformed raw-newline strings, over-budget nesting, and escaped closing delimiters. No arbitrary URI or stylesheet byte cap was introduced.
+
+Detailed evidence and L929 priorities are tracked in [SVG11_STATIC_CLAUSE_LEDGER.md](SVG11_STATIC_CLAUSE_LEDGER.md). Status remains **Authored — unverified**; no test or CI success is implied.
