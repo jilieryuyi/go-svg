@@ -3488,3 +3488,48 @@ func TestNestedClipViewportPreserveAspectRatioAllSliceAlignments(t *testing.T) {
 		})
 	}
 }
+
+
+// L1207: preserveAspectRatio's parser accepts only the implemented SVG
+// alignment/mode grammar. Keep defer explicitly rejected until its element-
+// specific semantics are implemented rather than silently discarding it.
+func TestNestedClipPreserveAspectRatioParserGrammar(t *testing.T) {
+	valid := []struct {
+		input, align, mode string
+	}{
+		{input: "", align: "xMidYMid", mode: "meet"},
+		{input: "xMinYMin", align: "xMinYMin", mode: "meet"},
+		{input: "xMaxYMax slice", align: "xMaxYMax", mode: "slice"},
+		{input: "none", align: "none", mode: "meet"},
+		{input: "none slice", align: "none", mode: "slice"},
+		{input: "  xMidYMax   meet  ", align: "xMidYMax", mode: "meet"},
+	}
+	for _, tc := range valid {
+		t.Run("valid/"+tc.input, func(t *testing.T) {
+			align, mode, err := parsePreserveAspectRatio(tc.input)
+			if err != nil {
+				t.Fatalf("parsePreserveAspectRatio(%q): %v", tc.input, err)
+			}
+			if align != tc.align || mode != tc.mode {
+				t.Fatalf("parsePreserveAspectRatio(%q) = (%q,%q), want (%q,%q)", tc.input, align, mode, tc.align, tc.mode)
+			}
+		})
+	}
+	invalid := []string{
+		"defer xMidYMid",
+		"defer xMidYMid meet",
+		"xMidYMid meet extra",
+		"xMidYMid stretch",
+		"none meet slice",
+		"xmidymid meet",
+		"xMinYMinSlice",
+		"xBogusYMid meet",
+	}
+	for _, input := range invalid {
+		t.Run("invalid/"+input, func(t *testing.T) {
+			if _, _, err := parsePreserveAspectRatio(input); err == nil {
+				t.Errorf("parsePreserveAspectRatio(%q) unexpectedly succeeded", input)
+			}
+		})
+	}
+}
