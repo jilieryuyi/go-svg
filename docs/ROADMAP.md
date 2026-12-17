@@ -11917,3 +11917,8 @@ Detailed SVG 1.1 clause evidence, CSS-vs-SVG scope notes, and L931 priorities ar
 Added a rendered regression for inherited group-level SVG presentation attributes and descendant author overrides. The test distinguishes inherited presentation-hint values from a matching stylesheet declaration and a child inline style. The normative SVG 1.1 inventory remains distinct from the existing SVG 2 §6.6 mapping helper; no claim of complete SVG 1.1 mapping coverage is made.
 
 See [SVG11_STATIC_CLAUSE_LEDGER.md](SVG11_STATIC_CLAUSE_LEDGER.md) for clause scope, evidence state, and L932 priorities. Status: **Authored — unverified**.
+
+
+## SVG 1.1 conformance continuation — L932 (2026-12-17)
+
+Expanded rendered regression coverage for inherited group fill/stroke, child inline overrides, inherited visibility, child visibility override, and XML presentation-attribute name case sensitivity. The SVG 1.1 Appendix M.2 presentation-attribute matrix is being audited independently of the SVG 2 §6.6 mapping whitelist. Status: **Authored — unverified**; see `docs/SVG11_STATIC_CLAUSE_LEDGER.md` for normative scope and L933 priorities.
