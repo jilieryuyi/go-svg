@@ -11875,3 +11875,10 @@ Initial exclusions are JavaScript execution, event-triggered animation, user int
 The CSS selector audit now includes checked specificity accumulation. L925 replaces unchecked signed-integer tuple additions with overflow-checked additions and adds grouped regression coverage in `paint_test.go` for integer boundaries, long representable selectors, and lexicographic specificity ordering. The audit deliberately does not impose an isolated selector-length cap until a consistent document-level CSS input budget is specified.
 
 Detailed evidence and the next L926 tasks are tracked in [SVG11_STATIC_CLAUSE_LEDGER.md](SVG11_STATIC_CLAUSE_LEDGER.md). Current evidence remains **Authored — unverified**; no local test or CI success is implied.
+
+
+## Static SVG conformance continuation — L926 (2026-12-17)
+
+CSS stylesheet recovery now retains the matching close position for balanced blocks that exceed the configured nesting budget, allowing the parser to discard the malformed block and continue with subsequent independent rules. The existing `paint_test.go` suite includes a regression covering both a qualified rule and an unknown at-rule before a valid rule. A document-level CSS byte budget remains to be designed before adding isolated selector or rule length caps.
+
+Detailed evidence and the next L927 tasks are tracked in [SVG11_STATIC_CLAUSE_LEDGER.md](SVG11_STATIC_CLAUSE_LEDGER.md). Current evidence remains **Authored — unverified**; no local test or CI success is implied.
