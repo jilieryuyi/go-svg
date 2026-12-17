@@ -7589,3 +7589,18 @@ Next L860:
 2. Compare the same fixtures against a named browser renderer/WPT reference.
 3. Audit clipPath on the referenced SVG root and on the `<use>` host separately; add cases only for a normative or observed gap, keeping related tests in `use_test.go`.
 4. Keep the current static-rendering profile and defer a global coverage percentage until S0 defines a stable denominator.
+
+
+## L860 — Referenced-root and use-host clipPath scopes (2026-12-17)
+
+Added TestUseReferencedRootAndHostClipPathScopes to the existing use_test.go. It exercises clip-path on the referenced group root independently from clip-path on the use host. Each instance paints a wider rectangle than the clip region; inside/outside probes verify the clip boundary and distinct paint colors identify which instance contributed pixels.
+
+Source inspection of renderNode and renderNodeContent confirms that clip-path processing wraps the host use before reference expansion, while the referenced clone re-enters renderNode and receives its own root clip-path processing. This test locks down both scopes and checks that one does not replace the other. It does not establish execution success.
+
+Local Go execution remains unavailable. L857–L860 are **Authored — unverified** pending gofmt, compilation, focused tests, full tests, and browser/WPT comparison.
+
+Next L861:
+1. Execute L857–L860 and fix fixture/test failures before adding more cases.
+2. Add transformed and nested clip-path composition only if the runtime or browser comparison identifies a gap.
+3. Keep related use/clipPath tests in use_test.go; do not split the module into more files.
+4. Continue prioritizing SVG protocol semantics over unrelated CI failures.
