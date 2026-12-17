@@ -7689,6 +7689,8 @@ Status: **Authored — unverified**. No local Go test, gofmt, vet, or independen
 Added a unique-color 3×3 embedded raster fixture and a table-driven test to the existing `image_element_test.go` group. Both `meet` and `slice` exercise all nine alignment keywords. Horizontal and vertical geometry variants sample multiple stable interior points, assert expected grid-cell coordinates, and verify the orthogonal coordinate is invariant. Status: **Authored — unverified**. No local Go execution, formatting, vet, or independent renderer comparison is claimed.
 
 
-## 2026-12-18 — L1128 planned: two-dimensional grid under transformed clipping
 
-Next: reuse the L1127 3×3 unique-color raster fixture in a nested SVG image viewport with a transformed ancestor clipPath. Assert stable visible grid-cell identities, transparent pixels outside the effective clip intersection, and following-sibling isolation. Keep the test in `image_element_test.go`; use fractional geometry only with stable interior and explicit boundary expectations. Status: **Planned**.
+
+## 2026-12-18 — transformed ancestor clipping of the two-dimensional grid (L1128)
+
+Added `TestDrawSVGImageAlignmentGridUnderTransformedAncestorClip` in `image_element_test.go`. The test reuses the nine-cell raster, nests it in an SVG viewport, and applies a translated/non-uniformly scaled ancestor with a `userSpaceOnUse` clipPath. It checks multiple visible cell identities, transparent pixels outside the effective clip intersection, and an unaffected following sibling. Status: **Authored — unverified**. No local Go test, gofmt, vet, or independent renderer run is claimed. Next: L1129 will exercise object-bounding-box clipping and fractional geometry against equivalent parent-space clipping.
