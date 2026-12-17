@@ -8337,3 +8337,105 @@ func TestNestedSVGViewportOverflowRasterAndBoundsUnderTransformedParent(t *testi
 		})
 	}
 }
+
+
+// L789: transformed nested viewport clips remain aligned for rotation,
+// non-uniform scale, fractional geometry, and cascaded CSS overflow.
+func TestNestedSVGViewportOverflowUnderRotationAndNonUniformScale(t *testing.T) {
+	transforms := []struct {
+		name, transform string
+	}{
+		{name: "rotation", transform: "translate(55.25 12.5) rotate(27)"},
+		{name: "non-uniform scale", transform: "translate(18.5 9.25) scale(1.7 0.65)"},
+	}
+	for _, tc := range transforms {
+		t.Run(tc.name, func(t *testing.T) {
+			src := `<svg xmlns="http://www.w3.org/2000/svg" width="140" height="110">
+				<g transform="` + tc.transform + `">
+					<svg x="12.25" y="8.5" width="30.5" height="24.25"
+						viewBox="0 0 30.5 24.25" overflow="hidden">
+						<rect x="-8" y="-6" width="48" height="38" fill="crimson"/>
+					</svg>
+				</g>
+			</svg>`
+			root, err := parseSVG(strings.NewReader(src))
+			if err != nil {
+				t.Fatalf("parseSVG(): %v", err)
+			}
+			bounds, err := nodeGeometryBoundsWithViewport(root, map[string]*svgNode{}, make(map[string]bool), 140, 110, 16, 16, nil)
+			if err != nil {
+				t.Fatalf("nodeGeometryBoundsWithViewport(): %v", err)
+			}
+			parentMatrix, err := parseTransformList(tc.transform)
+			if err != nil {
+				t.Fatalf("parseTransformList(): %v", err)
+			}
+			// The nested viewport clips its child to [0,0]-[30.5,24.25]
+			// before the ancestor transform is applied.
+			want := floatBounds{}
+			for _, point := range [][2]float64{
+				{12.25, 8.5}, {42.75, 8.5}, {42.75, 32.75}, {12.25, 32.75},
+			} {
+				x := parentMatrix.a*point[0] + parentMatrix.c*point[1] + parentMatrix.e
+				y := parentMatrix.b*point[0] + parentMatrix.d*point[1] + parentMatrix.f
+				want.addPoint(x, y)
+			}
+			if !bounds.valid || math.Abs(bounds.minX-want.minX) > 1e-8 ||
+				math.Abs(bounds.minY-want.minY) > 1e-8 ||
+				math.Abs(bounds.maxX-want.maxX) > 1e-8 ||
+				math.Abs(bounds.maxY-want.maxY) > 1e-8 {
+				t.Fatalf("transformed clipped bounds = %#v, want %#v", bounds, want)
+			}
+
+			img, err := Render([]byte(src), Options{Width: 140, Height: 110})
+			if err != nil {
+				t.Fatalf("Render(transformed fractional viewport): %v", err)
+			}
+			// Probe the transformed viewport center and a point just outside
+			// its left edge, where the oversized child would otherwise paint.
+			centerX := parentMatrix.a*27.5 + parentMatrix.c*20.625 + parentMatrix.e
+			centerY := parentMatrix.b*27.5 + parentMatrix.d*20.625 + parentMatrix.f
+			outX := parentMatrix.a*10.25 + parentMatrix.c*20.625 + parentMatrix.e
+			outY := parentMatrix.b*10.25 + parentMatrix.d*20.625 + parentMatrix.f
+			inside := color.NRGBAModel.Convert(img.At(int(math.Round(centerX)), int(math.Round(centerY)))).(color.NRGBA)
+			if inside.R < 200 || inside.G > 80 || inside.B > 80 || inside.A < 240 {
+				t.Errorf("transformed viewport interior = %#v, want opaque crimson", inside)
+			}
+			outside := color.NRGBAModel.Convert(img.At(int(math.Round(outX)), int(math.Round(outY)))).(color.NRGBA)
+			if outside.A != 0 {
+				t.Errorf("transformed viewport exterior = %#v, want transparent", outside)
+			}
+		})
+	}
+}
+
+func TestNestedSVGViewportOverflowUsesCSSCascade(t *testing.T) {
+	for _, tc := range []struct {
+		name, cssOverflow, attributeOverflow string
+		wantClip bool
+	}{
+		{name: "stylesheet hidden overrides visible attribute", cssOverflow: "hidden", attributeOverflow: "visible", wantClip: true},
+		{name: "stylesheet visible overrides hidden attribute", cssOverflow: "visible", attributeOverflow: "hidden", wantClip: false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="60">
+				<style>.viewport { overflow: ` + tc.cssOverflow + `; }</style>
+				<svg class="viewport" x="20" y="15" width="30" height="25"
+					viewBox="0 0 30 25" overflow="` + tc.attributeOverflow + `">
+					<rect x="-10" y="-8" width="50" height="41" fill="crimson"/>
+				</svg>
+			</svg>`
+			img, err := Render([]byte(src), Options{Width: 80, Height: 60})
+			if err != nil {
+				t.Fatalf("Render(CSS overflow cascade): %v", err)
+			}
+			outside := color.NRGBAModel.Convert(img.At(15, 20)).(color.NRGBA)
+			if tc.wantClip && outside.A != 0 {
+				t.Errorf("stylesheet hidden overflow pixel = %#v, want transparent", outside)
+			}
+			if !tc.wantClip && (outside.R < 200 || outside.G > 80 || outside.B > 80 || outside.A < 240) {
+				t.Errorf("stylesheet visible overflow pixel = %#v, want opaque crimson", outside)
+			}
+		})
+	}
+}
