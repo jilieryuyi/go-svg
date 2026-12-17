@@ -10847,3 +10847,25 @@ Specification basis: SVG 2 Geometry Properties §7.8 (used width/height and min/
 6. Run focused tests, `go test ./...`, `go vet ./...`, and independent browser/WPT comparisons when execution infrastructure is available. Do not treat source-authored cases as executed evidence.
 
 L43 remains open; no global SVG conformance percentage is claimed.
+
+
+## L812 implementation update (2026-12-17)
+
+Continued the embedded-SVG overflow audit in the existing `image_element_test.go` suite. Added a matrix separating the embedded document root's overflow behavior from the referencing `<image>` overflow behavior. It checks default and explicit hidden root overflow, visible root overflow from both presentation attributes and inline CSS, and the outer image's default/hidden/visible clipping boundary. The test positions the image rectangle larger than the embedded document's intrinsic viewport so root overflow and outer-image clipping can be observed independently.
+
+Added a compact root min/max constraint matrix covering stylesheet declarations, inline-over-stylesheet precedence, custom-property substitution, width and height percentages against an explicit reference size, and the rule that minimum constraints win when minimum and maximum conflict. Related cases remain in the existing `image_element_test.go`; no new test file was added.
+
+Validation status: source changes and documentation are committed directly to `main`. The GitHub editing workflow did not execute Go code, so these tests are not claimed as passing. `gofmt`, focused tests, `go test ./...`, `go vet ./...`, and browser/WPT comparisons remain unverified. GitHub Actions CI errors remain intentionally out of scope for this development pass.
+
+Specification focus: SVG 2 Embedded Content and overflow/viewport clipping; SVG 2 Geometry Properties §7.8; CSS Overflow; CSS Cascading and Inheritance; CSS Values and Units percentage resolution.
+
+## Next implementation plan — L813
+
+1. Complete the non-square embedded-SVG `preserveAspectRatio` grid: independently vary xMin/xMid/xMax and yMin/yMid/yMax for `meet` and `slice`, include `defer`, `none`, fractional image x/y/width/height, and assert both pixel placement and geometry bounds.
+2. Extend the root min/max matrix to CSS cascade rollback and invalid computed values: `!important`, `revert`, `revert-layer`, `initial`, `unset`, cyclic/unresolved `var()`, and negative/invalid values.
+3. Verify `<image>` CSS geometry properties against presentation attributes for specificity, `!important`, inline style, stylesheet order, CSS-wide rollback, and invalid-at-computed-value substitution; compare geometry bounds and rendered pixels.
+4. Audit embedded-root `overflow:visible` expansion with root transforms and unsupported paint-bound constructs; preserve the fail-closed behavior when a safe expanded bound cannot be established.
+5. Continue the clause-level S0 static-rendering inventory, keeping SVG 1.1 and SVG 2 support evidence distinct. No global coverage percentage until scope, denominator, and exclusions are fixed.
+6. Run focused tests, `go test ./...`, `go vet ./...`, gofmt, and independent browser/WPT comparisons when an execution environment is available. Do not report authored tests as executed evidence.
+
+L43 remains open; no global SVG conformance percentage is claimed.
