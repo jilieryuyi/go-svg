@@ -9947,3 +9947,6 @@ L713 stroke bounds groundwork (2026-12-17): ordinary stroke extent padding is no
 
 
 L713 stroke-bound utility (2026-12-17): a checked local float-bounds expansion helper now applies the padding calculated by the stroke model and rejects non-finite results. It remains groundwork rather than an integrated raster-bound traversal.
+
+
+L713 stroke-bound validation follow-up (2026-12-17): extended the existing grouped `engine_viewport_test.go` table to verify that a zero-area but valid geometry can become a non-empty padded extent, while inverted bounds and non-finite endpoints fail closed. This tightens the arithmetic contract before the helper is used by a future painted-bounds traversal. No expanded raster allocation is claimed; transform-aware stroke traversal, non-scaling stroke, markers, and executable/browser validation remain open.
