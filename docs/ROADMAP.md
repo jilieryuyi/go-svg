@@ -12591,3 +12591,17 @@ Next:
 1. Add an end-to-end rendered embedded-image case for root min/max constraints, verifying child viewport sizing separately from outer image intrinsic sizing.
 2. Audit `revert-layer` and `inherit` behavior in stylesheet cascade resolution before adding expectations; avoid assuming they are equivalent to `revert`.
 3. Continue protocol coverage by module and keep related tests grouped in `image_element_test.go`.
+
+
+## L1054 — root SVG intrinsic dimension scaling safety (2026-12-18)
+
+Hardened `rootSVGIntrinsicSize` when deriving a missing root dimension from a single absolute width/height and the viewBox ratio. The previous multiplication-before-division sequence could overflow or underflow an intermediate even when the mathematical result was representable. Added `rootSVGScaledDimension`, using binary mantissa/exponent scaling to avoid that intermediate loss. If the final derived dimension is not a positive finite float64, the known axis is retained and the missing axis uses the caller's fallback dimension.
+
+Added `TestRootSVGIntrinsicDimensionScalingIsFiniteAndStable` to the existing `svg2image_test.go`, covering representable large/tiny results and genuinely unrepresentable derived dimensions in both directions. No new test file was created.
+
+Status: **Authored — unverified**. No local Go test, gofmt, vet, race, or independent renderer comparison is claimed. CI remains non-blocking per instruction.
+
+Next:
+1. Audit the same arithmetic pattern in embedded SVG intrinsic sizing and viewport inference for duplicated unsafe calculations.
+2. Add boundary cases for subnormal positive viewBox extents and the smallest/largest finite dimensions.
+3. Continue SVG protocol coverage by element/property module; group related tests in existing files.
