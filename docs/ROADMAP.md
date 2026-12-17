@@ -10003,3 +10003,6 @@ L714 continuation: extended `engine_viewport_test.go` with nested SVG `preserveA
 
 
 L714 continuation: expanded nested SVG viewport coverage to include `slice` mapping followed by physical viewport clipping. Test remains in `engine_viewport_test.go`; focused/full tests and pixel comparison are still pending.
+
+
+L714 continuation: added rotated nested-SVG `slice`/hidden-overflow coverage and fixed clip-bound coordinate handling. Next, validate nested `<use>` instances with percentage viewport dimensions and transformed ancestors; run focused tests when a Go execution environment is available. Current tests remain unexecuted.
