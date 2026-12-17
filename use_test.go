@@ -7256,7 +7256,7 @@ func TestUseTransformedInstancesComposeTargetLocalAndHostClips(t *testing.T) {
 				<rect x="1" y="1" width="7" height="5"/>
 			</clipPath>
 			<clipPath id="first-host-clip" clipPathUnits="userSpaceOnUse">
-				<rect x="3" y="3" width="6" height="6"/>
+				<rect x="6" y="3" width="8" height="6"/>
 			</clipPath>
 			<clipPath id="second-host-clip" clipPathUnits="userSpaceOnUse">
 				<rect x="24" y="5" width="7" height="6"/>
@@ -7279,7 +7279,7 @@ func TestUseTransformedInstancesComposeTargetLocalAndHostClips(t *testing.T) {
 				<rect x="1" y="1" width="7" height="5"/>
 			</clipPath>
 			<clipPath id="first-host-clip" clipPathUnits="userSpaceOnUse">
-				<rect x="3" y="3" width="6" height="6"/>
+				<rect x="6" y="3" width="8" height="6"/>
 			</clipPath>
 			<clipPath id="second-host-clip" clipPathUnits="userSpaceOnUse">
 				<rect x="24" y="5" width="7" height="6"/>
@@ -7325,5 +7325,29 @@ func TestUseTransformedInstancesComposeTargetLocalAndHostClips(t *testing.T) {
 	}
 	if visiblePixels == 0 {
 		t.Fatal("nested target-local and host clip fixture produced no visible pixels")
+	}
+
+	// The first instance's transformed child-local clip spans approximately
+	// x=3.25..12.25, while its host clip spans x=6..14. These probes ensure
+	// neither clipping level can be omitted while still matching a blank image.
+	for _, tc := range []struct {
+		name string
+		x, y int
+		visible bool
+	}{
+		{name: "first instance inside both clips", x: 8, y: 5, visible: true},
+		{name: "first instance inside child clip only", x: 4, y: 5, visible: false},
+		{name: "first instance inside host clip only", x: 13, y: 5, visible: false},
+		{name: "first instance outside both clips", x: 15, y: 5, visible: false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := combined.RGBAAt(tc.x, tc.y)
+			if tc.visible && got.A < 240 {
+				t.Errorf("pixel (%d,%d) = %#v, want visible paint in clip intersection", tc.x, tc.y, got)
+			}
+			if !tc.visible && got.A != 0 {
+				t.Errorf("pixel (%d,%d) = %#v, want transparent paint outside clip intersection", tc.x, tc.y, got)
+			}
+		})
 	}
 }
