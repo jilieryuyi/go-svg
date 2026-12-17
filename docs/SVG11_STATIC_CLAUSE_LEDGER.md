@@ -946,3 +946,7 @@ L1106 — nested image temporary pixel-budget exhaustion and retry: added `TestD
 
 L1107 — nested image decode at the aggregate temporary pixel boundary: added `TestDrawSVGImageNestedViewportDecodeExactTemporaryPixelBoundary` to `image_element_test.go`. A 48-pixel nested viewport surface plus the embedded 2×2 image's four decoded pixels is tested at the exact 16 Mi-pixel budget boundary and one pixel beyond it. The test checks exact-boundary success, `ErrTemporaryPixelLimit` one pixel over, unchanged destination on failure, preservation of caller reservations, viewport restoration, release of the viewport layer, and retry. Evidence: **Authored — unverified**; local Go execution remains required.
 
+
+
+L1108 — fractional nested viewport budget with non-origin raster bounds: added `TestDrawSVGImageFractionalNestedViewportBudgetWithNonOriginBounds` to `image_element_test.go`. The test uses destination bounds `(-3,5)-(5,11)` (48 allocated raster pixels) and a fractional nested viewport of 4.5×3.25 user units. Exact 52-pixel headroom must succeed; 51 pixels must return `ErrTemporaryPixelLimit`. It verifies destination atomicity on failure, preservation of caller reservations, viewport restoration, clip-stack cleanup, and successful retry. Evidence: **Authored — unverified**; local Go execution remains required.
+
