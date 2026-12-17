@@ -3225,3 +3225,58 @@ func TestNestedClipSubtreeInheritedFillAndOverflowAcrossViewportLevels(t *testin
 		})
 	}
 }
+
+
+// L1202: percentage viewport geometry, non-zero viewBox origins, inherited
+// paint properties, nested clips, and fractional transforms must compose in
+// one coordinate chain without expanding the clip beyond its mapped bounds.
+func TestNestedClipSubtreePercentagesInheritedClipAndNonZeroViewBox(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12"
+		viewBox="-4 6 8 6">
+		<defs>
+			<clipPath id="inner-half" clipPathUnits="userSpaceOnUse">
+				<rect x="10" y="-5" width="2" height="3"/>
+			</clipPath>
+			<clipPath id="outer-nested" transform="translate(0.25 0.25)">
+				<g fill="white">
+					<svg x="25%" y="25%" width="50%" height="50%"
+						viewBox="10 -5 4 3" overflow="hidden">
+						<rect x="10" y="-5" width="4" height="3"
+							clip-path="url(#inner-half)"/>
+					</svg>
+				</g>
+			</clipPath>
+		</defs>
+		<rect x="-4" y="6" width="8" height="6" fill="red"
+			clip-path="url(#outer-nested)"/>
+		<rect x="3" y="6" width="1" height="1" fill="green"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(src))
+	if err != nil {
+		t.Fatalf("parse nested percentage/non-zero viewBox clip fixture: %v", err)
+	}
+	dst := image.NewRGBA(image.Rect(0, 0, 16, 12))
+	budget := &temporarySurfaceBudget{}
+	if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
+		t.Fatalf("render nested percentage/non-zero viewBox clip fixture: %v", err)
+	}
+	assertPixel := func(point image.Point, want color.NRGBA) {
+		t.Helper()
+		got := color.NRGBAModel.Convert(dst.At(point.X, point.Y)).(color.NRGBA)
+		if got != want {
+			t.Errorf("pixel %v = %#v, want %#v", point, got, want)
+		}
+	}
+	// The parent viewBox maps 8×6 user units to 16×12 device pixels.
+	// The nested viewport is x=-2, y=7.5, width=4, height=3.
+	// Its non-zero child viewBox maps the inner clip's left half to
+	// device x=[4,8), while the outer fractional translation shifts
+	// the painted clip by half a device pixel.
+	assertPixel(image.Pt(5, 4), color.NRGBA{R: 255, A: 255})
+	assertPixel(image.Pt(10, 4), color.NRGBA{})
+	assertPixel(image.Pt(5, 10), color.NRGBA{})
+	assertPixel(image.Pt(14, 1), color.NRGBA{G: 128, A: 255})
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels retained after nested percentage/non-zero viewBox clip: %d", budget.usedPixels)
+	}
+}
