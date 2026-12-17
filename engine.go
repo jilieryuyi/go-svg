@@ -505,7 +505,7 @@ type foreignLayoutTextRun struct {
 
 type foreignLayoutLine struct {
 	text string
-	x, y, width, height float64
+	x, y, top, width, height float64
 	runs []foreignLayoutTextRun
 }
 
@@ -549,6 +549,26 @@ func validateForeignFontMetrics(metrics FontMetrics) error {
 		return errors.New("invalid foreignObject vertical font metrics")
 	}
 	return nil
+}
+
+func foreignTextLineBaseline(top, lineHeight float64, metrics []FontMetrics) (float64, error) {
+	if !finiteMatrixValue(top) || !finiteMatrixValue(lineHeight) || lineHeight <= 0 || len(metrics) == 0 {
+		return 0, errors.New("invalid foreignObject text line metrics")
+	}
+	var ascent, descent, lineGap float64
+	for _, metric := range metrics {
+		if err := validateForeignFontMetrics(metric); err != nil { return 0, err }
+		ascent = math.Max(ascent, metric.Ascent)
+		descent = math.Max(descent, metric.Descent)
+		lineGap = math.Max(lineGap, metric.LineGap)
+	}
+	required := ascent + descent + lineGap
+	if !finiteMatrixValue(required) || required > lineHeight+1e-9 {
+		return 0, fmt.Errorf("%w: foreignObject line box is shorter than its font metrics", ErrUnsupportedElement)
+	}
+	baseline := top + (lineHeight-required)/2 + ascent
+	if !finiteMatrixValue(baseline) { return 0, errors.New("non-finite foreignObject line baseline") }
+	return baseline, nil
 }
 
 // foreignFontProvider resolves one requested family/style to a stable face.
@@ -1023,6 +1043,7 @@ func appendForeignTextRun(line *foreignLayoutLine, text string, metrics foreignL
 		text:text, fontSize:metrics.fontSize, lineHeight:metrics.lineHeight,
 		whiteSpace:metrics.whiteSpace, style:cloneForeignTextStyle(metrics.style),
 	})
+	if metrics.lineHeight > line.height { line.height = metrics.lineHeight }
 	line.text += text
 	return nil
 }
@@ -1555,7 +1576,7 @@ func layoutForeignObject(root *foreignLayoutNode, width, height float64) (*forei
 		if paintItemCount>maxForeignObjectPaintItems{return nil,ErrDocumentTooComplex}
 		box.paintItems=append(box.paintItems,foreignLayoutPaintItem{kind:foreignPaintBox,box:box})
 		cursorY:=box.y+padding[0]
-		line:=foreignLayoutLine{x:box.x+padding[3],y:cursorY+metrics.fontSize,width:0,height:metrics.lineHeight}
+		line:=foreignLayoutLine{x:box.x+padding[3],y:cursorY+metrics.fontSize,top:cursorY,width:0,height:metrics.lineHeight}
 		lineAfterExplicitBreak := false
 		flush:=func(force bool) error {
 			if force || line.text!="" || len(box.lines)==0 {
@@ -1565,9 +1586,9 @@ func layoutForeignObject(root *foreignLayoutNode, width, height float64) (*forei
 				paintItemCount++
 				if paintItemCount>maxForeignObjectPaintItems{return ErrDocumentTooComplex}
 				box.paintItems=append(box.paintItems,foreignLayoutPaintItem{kind:foreignPaintTextLine,line:line})
-				cursorY+=metrics.lineHeight
+				cursorY+=line.height
 			}
-			line=foreignLayoutLine{x:box.x+padding[3],y:cursorY+metrics.fontSize,width:0,height:metrics.lineHeight}
+			line=foreignLayoutLine{x:box.x+padding[3],y:cursorY+metrics.fontSize,top:cursorY,width:0,height:metrics.lineHeight}
 			return nil
 		}
 		pendingCollapsedSpace := false
