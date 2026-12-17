@@ -10148,3 +10148,12 @@ Added `TestNestedPercentageViewportClipReferenceCycleIsolatedFromSiblings` in `c
 Status: **Authored — unverified**. The focused test has not been executed.
 
 Next: L1236 transformed ClipPaths and mixed preserveAspectRatio mappings around recursive cycles, with independent valid-consumer isolation.
+
+
+## Active SVG protocol coverage — L1236 update (2026-12-18)
+
+Added `TestTransformedClipCycleUnderMixedViewportMappingsPreservesIndependentConsumer` in `clip_test.go`. It combines mutual ClipPath references, ClipPath transforms, nested percentage viewports with mixed `preserveAspectRatio` modes, an independent valid transformed consumer, and a later percentage-sized sibling. It checks deterministic output and viewport/reference resource restoration.
+
+Status: **Authored — unverified**. Pixel sample positions and transformed bounds still require focused Go test execution.
+
+Next: L1237 target-level transforms and transform ordering, with consumer paint-order invariance.
