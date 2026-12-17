@@ -939,3 +939,15 @@ L750 does not change a global SVG coverage percentage. Authored regression tests
 | Invalid winning transform value | Implemented — unverified | Invalid-at-computed-value maps to identity | Verify stylesheet cascade/layers and all transform grammar edge cases |
 
 L751 does not change a global SVG coverage percentage. Authored regression tests are not executed conformance evidence.
+
+
+## L752 — Gradient resource attribute values and href inheritance
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| gradientUnits valid values and initial value | Implemented — unverified | gradientUnitsValue in gradient.go | Execute tests and browser comparison |
+| spreadMethod valid values and initial value | Implemented — unverified | gradientSpreadMethodValue in gradient.go | Execute tests and browser comparison |
+| href template inheritance for these attributes | Implemented — unverified | Existing template copy plus validated local overrides | Verify indirect and cross-type template chains |
+| Invalid local attribute values | Implemented — unverified | Invalid values use initial values | Compare invalid enum behavior across browsers |
+
+L752 does not change a global SVG coverage percentage. Authored regression tests are not executed conformance evidence.
