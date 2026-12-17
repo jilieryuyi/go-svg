@@ -392,3 +392,13 @@ The distinction is intentional: unresolved `<use>` has no referenced instance to
 ### Next increment L999
 
 Add explicit public-Render coverage for nested-SVG `<use>` reference cycles and the exact shared cross-kind depth boundary when the use is nested beneath clipPath/mask references. Existing tests cover a basic use cycle, use-stack cleanup after a delegate failure, and helper-level combined depth accounting; close the integration gaps without duplicating those tests. Then move to nested SVG viewport sizing and percentage/physical-unit geometry cases.
+
+## L999 progress — nested SVG use-cycle sibling isolation (2026-12-18)
+
+Added `TestForeignObjectNestedSVGUseCycleDoesNotPoisonSibling` to the existing `engine_viewport_test.go`. The public-Render fixture places a cyclic pair of outer-document `<g>` targets inside one nested SVG, then renders a second nested SVG that references a valid outer-document target. It asserts the cyclic instance paints nothing and the later sibling still paints opaque green. This complements the existing standalone nested-SVG cycle termination test and the lower-level use-reference stack unwind/retry test, covering cycle containment across separate foreignObject nested-document scopes.
+
+The current direct tests already exercise the aggregate reference-depth rejection for use, clipPath and mask, including no destination mutation and no temporary pixel reservation at the rejected boundary. The added public integration case therefore focuses on the uncovered sibling-isolation behavior rather than duplicating those unit-level boundary checks. Evidence is **Authored — unverified**; no gofmt, compile, focused/full tests, vet, race checks, or independent renderer comparison were run.
+
+### Next increment L1000
+
+Begin the nested SVG viewport geometry subset while retaining the fixed-size replaced-content boundary: cover percentage width/height resolution against the XHTML containing block, explicit nested viewBox mapping, and zero/negative/invalid viewport dimensions. Verify clipping at all four edges and that invalid nested viewport geometry does not expose partial output or affect following foreignObject siblings. Keep related tests in `engine_viewport_test.go`; defer broader CSS layout and external-resource support.
