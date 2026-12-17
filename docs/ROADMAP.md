@@ -13369,3 +13369,11 @@ L1211 adds pixel-level nested viewport ClipPath checks for stylesheet alignment,
 - Covers inline-style alignment and stylesheet `!important` precedence over a normal inline declaration, with pixel-level viewport-mask assertions, following-sibling isolation, and temporary-surface cleanup.
 - Status: **Authored — unverified**; no local Go execution or independent renderer comparison is claimed.
 - Next L1214: combine invalid winning preserveAspectRatio values with nested overflow and descendant ClipPath references; keep tests grouped in `clip_test.go`.
+
+
+## 2026-12-18 — invalid computed viewport mapping with nested clipping (L1214)
+
+- Added `TestNestedClipInvalidPreserveAspectRatioFallbackWithOverflowAndChildClip` to the existing `clip_test.go`.
+- Covers invalid winning stylesheet `preserveAspectRatio`, initial-value mapping fallback rather than exposing a presentation attribute, nested viewport overflow modes, descendant user-space ClipPath enforcement, sibling isolation, and temporary-surface cleanup.
+- Status: **Authored — unverified**; local Go execution and independent renderer comparison remain pending.
+- Next L1215: inspect and test parser/computed-value boundaries for malformed or duplicate preserveAspectRatio tokens, separating XML attribute handling from CSS invalid-at-computed-value-time behavior. Keep the consolidated clip test file.
