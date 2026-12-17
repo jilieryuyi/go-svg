@@ -1048,4 +1048,6 @@ L1143 — objectBoundingBox reference-box sizing edge cases: added `TestDrawSVGI
 
 L1144 — objectBoundingBox clip child transforms: added `TestDrawSVGImageAlignmentGridObjectBoundingBoxClipChildTransform` to `image_element_test.go`. Wide and tall non-square rectangle reference boxes apply a translation to an ellipse in objectBoundingBox coordinates; each result is compared pixel-for-pixel with the explicitly converted userSpaceOnUse ellipse. Status: **Authored — unverified**.
 
-L1145 — planned clipPath transform composition: cover transforms on the `clipPath` element itself versus equivalent transforms expressed in child geometry, using both `objectBoundingBox` and `userSpaceOnUse` where supported. Keep tests grouped in `image_element_test.go`. Status: **Planned**.
+L1145 — clip child transform-list composition: added `TestDrawSVGImageAlignmentGridClipChildTransformComposition` to `image_element_test.go`. It exercises a translate-plus-scale transform list in both `objectBoundingBox` and `userSpaceOnUse` clip coordinate systems and compares the result with explicitly transformed ellipse geometry. This deliberately avoids asserting SVG 1.1 support for a `transform` attribute on the `clipPath` container itself. Status: **Authored — unverified**.
+
+L1146 — planned clipPath child geometry transform ordering: cover rotation and non-uniform scaling of clip children with asymmetric shapes, using explicit matrix-equivalent geometry and pixel comparisons. Keep tests grouped in `image_element_test.go`. Status: **Planned**.
