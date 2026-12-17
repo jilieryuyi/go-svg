@@ -726,7 +726,7 @@ func rasterizeForeignLayoutClipMask(bounds image.Rectangle, polygon []foreignLay
 	release,err:=budget.reservePixels(pixels);if err!=nil{return nil,nil,err}
 	mask:=image.NewAlpha(maskBounds)
 	const samplesPerAxis=4
-	const sampleCount:=samplesPerAxis*samplesPerAxis
+	sampleCount:=samplesPerAxis*samplesPerAxis
 	for y:=maskBounds.Min.Y;y<maskBounds.Max.Y;y++ { for x:=maskBounds.Min.X;x<maskBounds.Max.X;x++ {
 		covered:=0
 		for sy:=0;sy<samplesPerAxis;sy++ { for sx:=0;sx<samplesPerAxis;sx++ {
