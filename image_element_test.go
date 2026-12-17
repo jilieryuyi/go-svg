@@ -9840,3 +9840,82 @@ func TestDrawSVGImageAlignmentGridObjectClipUsesNonRectangularElementBounds(t *t
 		t.Fatalf("nonrectangular object-bounds clip leaked into following sibling: %#v", sibling)
 	}
 }
+
+
+// L1155 verifies that objectBoundingBox clip mapping follows Bézier geometric
+// extrema, not the larger control-point hull of the clipped path.
+func TestDrawSVGImageAlignmentGridObjectClipUsesBezierGeometricBounds(t *testing.T) {
+	const x, y, width, height = 2.19, 1.31, 6.23, 4.17
+	targetToUser := matrix{a: width, d: height, e: x, f: y}
+	userToTarget := matrix{a: 1 / width, d: 1 / height, e: -x / width, f: -y / height}
+
+	translate, err := makeTransform("translate", []float64{0.065, -0.045})
+	if err != nil { t.Fatal(err) }
+	rotate, err := makeTransform("rotate", []float64{13, 0.5, 0.5})
+	if err != nil { t.Fatal(err) }
+	scale, err := makeTransform("scale", []float64{0.93, 0.91})
+	if err != nil { t.Fatal(err) }
+	localTransform := translate.mul(rotate).mul(scale)
+	mappedTransform := targetToUser.mul(localTransform).mul(userToTarget)
+	mappedTransformText := fmt.Sprintf("matrix(%.15g %.15g %.15g %.15g %.15g %.15g)",
+		mappedTransform.a, mappedTransform.b, mappedTransform.c,
+		mappedTransform.d, mappedTransform.e, mappedTransform.f)
+
+	// In normalized coordinates the cubic arch runs from (0,.5) to (1,.5)
+	// with controls (0,2.5) and (1,2.5): its true maximum is 2, not 2.5.
+	// The quadratic return has control (.5,-.5), with true minimum 0.
+	// Thus the actual path bounds are exactly [0,1] × [0,2], while the
+	// control-point hull extends beyond both vertical bounds.
+	shapePath := fmt.Sprintf(
+		"M%g %g C%g %g %g %g %g %g Q%g %g %g %g Z",
+		x, y+height*0.25,
+		x, y+height*1.5, x+width, y+height*1.5, x+width, y+height*0.25,
+		x+width*0.5, y-height*0.25, x, y+height*0.25,
+	)
+	normalizedClip := "M0.12 0.14 L0.88 0.1 L0.81 0.86 L0.18 0.8 Z"
+	userClip := fmt.Sprintf("M%.15g %.15g L%.15g %.15g L%.15g %.15g L%.15g %.15g Z",
+		x+width*0.12, y+height*0.14, x+width*0.88, y+height*0.1,
+		x+width*0.81, y+height*0.86, x+width*0.18, y+height*0.8)
+	ancestorPath := fmt.Sprintf("M%g %g L%g %g L%g %g L%g %g Z",
+		x-0.45, y+height*0.12, x+width*0.9, y-0.3,
+		x+width+0.4, y+height*0.86, x+width*0.06, y+height+0.35)
+
+	build := func(units, clipPath, transform string) []byte {
+		return []byte(fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+			<defs>
+				<clipPath id="ancestor" clipPathUnits="userSpaceOnUse">
+					<path d="%s" transform="translate(0.16 0.11) rotate(3)"/>
+				</clipPath>
+				<clipPath id="local" clipPathUnits="%s">
+					<path d="%s" transform="%s"/>
+				</clipPath>
+			</defs>
+			<g transform="translate(0.27 0.18) scale(1.01 0.98)" clip-path="url(#ancestor)">
+				<path d="%s" fill="#20a040" clip-path="url(#local)"/>
+			</g>
+			<rect x="12.5" y="2" width="2" height="2" fill="#2040e0"/>
+		</svg>`, ancestorPath, units, clipPath, transform, shapePath))
+	}
+	got, err := Render(build("objectBoundingBox", normalizedClip,
+		"translate(0.065 -0.045) rotate(13 0.5 0.5) scale(0.93 0.91)"),
+		Options{Width: 16, Height: 12})
+	if err != nil { t.Fatalf("Render(objectBoundingBox clip on Bezier path): %v", err) }
+	want, err := Render(build("userSpaceOnUse", userClip, mappedTransformText),
+		Options{Width: 16, Height: 12})
+	if err != nil { t.Fatalf("Render(mapped user-space clip on Bezier path): %v", err) }
+	if !bytes.Equal(got.Pix, want.Pix) {
+		t.Fatal("objectBoundingBox clip does not use the Bezier path's geometric extrema")
+	}
+	partialAlpha := false
+	for py := got.Bounds().Min.Y; py < got.Bounds().Max.Y; py++ {
+		for px := got.Bounds().Min.X; px < got.Bounds().Max.X; px++ {
+			alpha := color.NRGBAModel.Convert(got.At(px, py)).(color.NRGBA).A
+			if alpha > 0 && alpha < 255 { partialAlpha = true }
+		}
+	}
+	if !partialAlpha { t.Fatal("Bezier object-bounds clip produced no partial-alpha edge coverage") }
+	sibling := color.NRGBAModel.Convert(got.At(13, 3)).(color.NRGBA)
+	if sibling.B < 150 || sibling.A < 200 {
+		t.Fatalf("Bezier object-bounds clip leaked into following sibling: %#v", sibling)
+	}
+}
