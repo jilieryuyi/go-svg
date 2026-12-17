@@ -5919,3 +5919,12 @@ References:
 - SVG 2 Coordinate Systems, Transformations and Units: https://www.w3.org/TR/SVG2/coords.html
 - SVG 2 Geometry Properties: https://www.w3.org/TR/SVG2/geometry.html
 - CSS Sizing Level 3: https://www.w3.org/TR/css-sizing-3/
+
+
+### L832 — Non-zero nested viewBox origin with percentage coordinates (2026-12-17)
+
+Added `TestSVGNestedViewBoxOriginWithPercentageCoordinates` to the existing geometry test module. The case uses a non-zero viewBox origin, a non-square nested viewport, `preserveAspectRatio="none"`, and percentage x/y coordinates on a descendant rectangle. It asserts final geometry bounds after nested viewport mapping, verifying that percentage values resolve against the inner viewBox axes and that the viewBox origin is applied during coordinate mapping.
+
+Status: **Implemented — unverified**. Additional meet/slice alignment and clipping combinations, transformed nested viewports, image intrinsic sizing, and stylesheet/cascade-layer interactions remain open. Go tests, gofmt, compilation, vet, and browser/WPT comparisons have not been executed.
+
+Reference: SVG 2 Coordinate Systems, Transformations and Units: https://www.w3.org/TR/SVG2/coords.html .
