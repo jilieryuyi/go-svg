@@ -4760,6 +4760,22 @@ func (b *floatBounds) addBounds(other floatBounds,m matrix) {
 	if !other.valid{return}
 	for _,p:=range [][2]float64{{other.minX,other.minY},{other.maxX,other.minY},{other.maxX,other.maxY},{other.minX,other.maxY}} {x,y:=m.point(p[0],p[1]);b.addPoint(x,y)}
 }
+
+// svgTransformStrokeBounds expands local geometry for an ordinary stroke,
+// then maps the complete padded rectangle through the element's affine
+// transform. Padding is applied before the transform because stroke width is
+// expressed in the element's local user coordinate system.
+func svgTransformStrokeBounds(bounds floatBounds, padding float64, transform matrix) (floatBounds, error) {
+	padded, ok := svgExpandFloatBoundsForStroke(bounds, padding)
+	if !ok {
+		return floatBounds{}, fmt.Errorf("%w: invalid local stroke bounds", ErrUnsupportedTransform)
+	}
+	var transformed floatBounds
+	if err := transformed.addBoundsChecked(padded, transform); err != nil {
+		return floatBounds{}, err
+	}
+	return transformed, nil
+}
 // nodeGeometryBoundsForUseInstance resolves a use host's placement in its
 // active parent viewport before measuring the referenced geometry. The
 // viewport/font inputs mirror renderNodeContent's use-instance placement.
