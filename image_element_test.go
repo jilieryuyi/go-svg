@@ -8836,3 +8836,64 @@ func TestDrawSVGImageAlignmentGridViewportOverflowMatchesExplicitClipIntersectio
 		}
 	}
 }
+
+
+// L1140 verifies that ancestor transforms accumulate before objectBoundingBox
+// clip geometry is mapped, including content inside a nested SVG viewport.
+func TestDrawSVGImageAlignmentGridNestedTransformsPreserveObjectBoundingBoxClip(t *testing.T) {
+	const defs = `<defs>
+		<clipPath id="fractional-object-ellipse" clipPathUnits="objectBoundingBox">
+			<ellipse cx="0.5" cy="0.5" rx="0.42" ry="0.38"/>
+		</clipPath>
+	</defs>`
+	nested := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">` + defs + `
+		<g transform="translate(1.25 0.75) scale(1.5 0.75)">
+			<g transform="translate(0.5 1.25) scale(0.8 1.2)">
+				<svg x="0" y="0" width="5" height="5" viewBox="0 0 5 5"
+					preserveAspectRatio="none" overflow="hidden">
+					<rect x="0" y="0" width="5" height="5" fill="#20a040"
+						clip-path="url(#fractional-object-ellipse)"/>
+				</svg>
+			</g>
+		</g>
+		<rect x="10" y="2" width="1" height="2" fill="#ff2020"/>
+	</svg>`)
+	flattened := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">` + defs + `
+		<g transform="matrix(1.2 0 0 0.9 2 1.6875)">
+			<svg x="0" y="0" width="5" height="5" viewBox="0 0 5 5"
+				preserveAspectRatio="none" overflow="hidden">
+				<rect x="0" y="0" width="5" height="5" fill="#20a040"
+					clip-path="url(#fractional-object-ellipse)"/>
+			</svg>
+		</g>
+		<rect x="10" y="2" width="1" height="2" fill="#ff2020"/>
+	</svg>`)
+
+	nestedRendered, err := Render(nested, Options{Width: 12, Height: 10})
+	if err != nil {
+		t.Fatalf("Render(multiple ancestor transforms): %v", err)
+	}
+	flattenedRendered, err := Render(flattened, Options{Width: 12, Height: 10})
+	if err != nil {
+		t.Fatalf("Render(combined ancestor transform): %v", err)
+	}
+	if !bytes.Equal(nestedRendered.Pix, flattenedRendered.Pix) {
+		t.Fatal("nested ancestor transforms changed objectBoundingBox clip geometry compared with equivalent combined matrix")
+	}
+	interior := color.NRGBAModel.Convert(nestedRendered.At(4, 3)).(color.NRGBA)
+	if interior.G < 150 || interior.A < 200 {
+		t.Fatalf("nested transform clip interior = %#v, want covered green", interior)
+	}
+	for _, point := range [][2]int{{0, 3}, {8, 3}, {4, 0}, {4, 7}} {
+		got := color.NRGBAModel.Convert(nestedRendered.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("nested transform clip exterior %v = %#v, want transparent", point, got)
+		}
+	}
+	for _, point := range [][2]int{{10, 2}, {10, 3}} {
+		got := color.NRGBAModel.Convert(nestedRendered.At(point[0], point[1])).(color.NRGBA)
+		if got.R < 240 || got.G > 40 || got.B > 40 || got.A < 240 {
+			t.Errorf("nested transform following sibling at %v = %#v, want opaque red", point, got)
+		}
+	}
+}
