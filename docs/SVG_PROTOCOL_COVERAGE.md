@@ -6020,3 +6020,14 @@ Status: **Implemented — unverified**. The regression specifically exercises th
 References:
 - SVG 2 Coordinate Systems, Transformations and Units: https://www.w3.org/TR/SVG2/coords.html
 - SVG 2 Clipping, Masking and Compositing: https://www.w3.org/TR/SVG2/render.html
+
+
+### L839 — Stylesheet transform cascade and transform-box reference variants (2026-12-17)
+
+Added `TestNestedSVGViewportClipStylesheetTransformBoxVariants` to the existing `engine_viewport_test.go`. It compares stylesheet and inline declarations for `transform-box:view-box`, then verifies that `fill-box` produces a distinct raster result for deliberately asymmetric descendant geometry. The fixture keeps the same nested viewport and transform while changing only the CSS declaration source/reference box.
+
+Status: **Implemented — unverified**. This adds authored regression coverage for stylesheet cascade parity and the fill-box/view-box distinction. It does not yet validate stroke-box geometry, CSS specificity/importance permutations, non-zero viewBox origins, meet/slice alignment, or exact browser pixel parity. Go tests, gofmt, compilation, vet, and browser/WPT comparisons have not been executed.
+
+References:
+- SVG 2 Coordinate Systems, Transformations and Units: https://www.w3.org/TR/SVG2/coords.html
+- SVG 2 Styling: https://www.w3.org/TR/SVG2/styling.html
