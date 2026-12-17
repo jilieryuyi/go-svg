@@ -7238,3 +7238,13 @@ L748 — CSS-wide mask-type values after custom-property substitution (2026-12-1
 Status: production change and regression authored; Go execution and independent renderer comparison remain pending. No conformance percentage is increased.
 
 Next L749: continue the resource CSS-wide/custom-property audit at Marker reference properties (`marker-start`, `marker-mid`, `marker-end`). Interpret substituted `initial` as `none`, `inherit`/`unset` as the inherited computed marker reference, and invalid-at-computed-value declarations as `unset`; preserve host/Use custom-property fallback scopes. Add compact render regressions in the existing `marker_test.go`. Then audit Pattern and Gradient resource-root properties for the same post-substitution keyword ordering. Acceptance requires focused tests, `go test ./...`, `go vet ./...`, and independent renderer comparison.
+
+## L749 — Marker reference CSS-wide keywords after custom-property substitution (2026-12-17)
+
+Updated computedMarkerProperty to interpret initial, inherit, unset, and revert after custom-property substitution. initial/the currently modeled revert resolve to none; inherit and unset preserve the inherited computed Marker reference; invalid-at-computed-value substitutions also behave as unset for these inherited properties. Existing Use-instance fallback scopes remain part of the variable resolver. Added grouped cases to TestMarkerPropertiesResolveCSSWideKeywordsAfterCustomProperties in the existing marker_test.go.
+
+Corrected the L748 and L749 regression fixtures to generate CSS-wide keywords through var() fallback tokens. CSS custom-property declarations whose value is itself a CSS-wide keyword are not suitable fixtures because those declarations are interpreted as CSS-wide values on the custom property itself.
+
+Status: implementation and regression cases authored; Go execution and independent renderer comparison pending.
+
+Next L750: audit Pattern transform / patternTransform computed-value handling. The current patternComputedTransformValue reads the cascaded value and handles literal CSS-wide keywords, but the Pattern path needs explicit verification for var() substitution, invalid-at-computed-value behavior, and Use-instance custom-property fallback scopes. Add compact equivalence cases to the existing pattern_test.go. Then audit Gradient gradientTransform and inherited template values for equivalent CSS-variable handling. Keep tests grouped in existing files; do not add one-off files. Acceptance requires focused tests, go test ./..., go vet ./..., and independent renderer comparison.
