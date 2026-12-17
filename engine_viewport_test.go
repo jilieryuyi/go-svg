@@ -5266,8 +5266,8 @@ func TestComputedSVGTransformBoxAccountsForNonScalingStroke(t *testing.T) {
 			attrs := map[string]string{"transform-box": tc.transformBox}
 			if tc.vectorEffect != "" {
 				if tc.name == "CSS vector effect overrides presentation attribute" {
-					attrs["vector-effect"] = "none"
-					attrs["style"] = "vector-effect: non-scaling-stroke"
+					attrs["vector-effect"] = "non-scaling-stroke"
+					attrs["style"] = "vector-effect: none"
 				} else {
 					attrs["vector-effect"] = tc.vectorEffect
 				}
