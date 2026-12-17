@@ -8132,3 +8132,10 @@ Status: **Authored — unverified**. This is a computed-value unit test; pixel-l
 Added `TestNestedClipPreserveAspectRatioComputedCSSChangesRenderedViewportMask` to `clip_test.go`. It verifies that stylesheet and custom-property computed alignments change actual nested viewport ClipPath pixels, and that an invalid winning CSS value uses the initial centered mapping rather than the presentation attribute. It also checks exterior transparency and temporary-surface cleanup.
 
 Status: **Authored — unverified**; execution remains pending.
+
+
+## L1212 — nested viewport overflow and descendant ClipPath independence (2026-12-18)
+
+Added `TestNestedClipViewportOverflowIndependentOfDescendantClip` to the existing `clip_test.go`. The test compares `overflow="hidden"` and `overflow="visible"` for nested SVG viewports using both `xMidYMid meet` and `xMidYMid slice`. It verifies that visible viewport overflow does not bypass a descendant user-space ClipPath, and checks sibling isolation and temporary-surface cleanup.
+
+Status: **Authored — unverified**. Tests have not been executed locally or compared with an independent SVG renderer.
