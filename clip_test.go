@@ -2261,3 +2261,32 @@ func TestNestedViewportFractionalOriginClipsAllFourEdges(t *testing.T) {
 	if sibling.G < 100 || sibling.A < 200 { t.Fatalf("outer sibling should remain visible: %#v", sibling) }
 	if budget.usedPixels != 0 { t.Fatalf("temporary pixels retained after four-edge viewport clip: %d", budget.usedPixels) }
 }
+
+// L1186: a failed temporary allocation inside nested SVG viewport clipping
+// must restore the caller's viewport context and shared pixel accounting.
+func TestNestedViewportClipAllocationFailureRestoresBudgetContext(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4" viewBox="0 0 4 4">
+		<svg x="0.25" y="0.25" width="3" height="3" viewBox="0 0 3 3" overflow="hidden">
+			<defs><clipPath id="local"><rect width="2" height="2"/></clipPath></defs>
+			<rect width="3" height="3" fill="red" clip-path="url(#local)"/>
+		</svg>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(src))
+	if err != nil { t.Fatalf("parse nested viewport allocation-failure fixture: %v", err) }
+	dst := image.NewRGBA(image.Rect(0, 0, 4, 4))
+	budget := &temporarySurfaceBudget{
+		usedPixels: maxTemporarySurfacePixels - 1,
+		viewportWidth: 17, viewportHeight: 19,
+		viewportOriginX: 23, viewportOriginY: 29,
+	}
+	_, _, err = renderTreeWithBudget(root, dst, budget)
+	if !errors.Is(err, ErrTemporaryPixelLimit) { t.Fatalf("render error = %v, want ErrTemporaryPixelLimit", err) }
+	if budget.usedPixels != maxTemporarySurfacePixels-1 { t.Fatalf("failed nested viewport render changed pixel baseline: %d", budget.usedPixels) }
+	if budget.viewportWidth != 17 || budget.viewportHeight != 19 || budget.viewportOriginX != 23 || budget.viewportOriginY != 29 {
+		t.Fatalf("caller viewport context leaked after failed nested render: width=%g height=%g origin=(%g,%g)", budget.viewportWidth, budget.viewportHeight, budget.viewportOriginX, budget.viewportOriginY)
+	}
+	budget.usedPixels = 0
+	if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil { t.Fatalf("retry nested viewport clip after allocation failure: %v", err) }
+	if budget.usedPixels != 0 { t.Fatalf("temporary pixels retained after successful retry: %d", budget.usedPixels) }
+	if budget.viewportWidth != 17 || budget.viewportHeight != 19 || budget.viewportOriginX != 23 || budget.viewportOriginY != 29 { t.Fatalf("caller viewport context not restored after retry") }
+}
