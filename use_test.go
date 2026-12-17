@@ -8893,3 +8893,107 @@ func TestNestedUseViewportPreserveAspectRatioAlignmentOffsets(t *testing.T) {
 		}
 	}
 }
+
+
+// L902: <use> placement and the referenced SVG viewport's own x/y placement
+// compose independently, including a viewport crossing its host clip edge.
+func TestNestedUseAndReferencedSVGViewportOffsetsComposeWithClipping(t *testing.T) {
+	combinedSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="52">
+		<defs>
+			<clipPath id="offset-host-left" clipPathUnits="userSpaceOnUse">
+				<rect x="0" y="0" width="28" height="24"/>
+			</clipPath>
+			<clipPath id="offset-host-right" clipPathUnits="userSpaceOnUse">
+				<rect x="0" y="0" width="27" height="24"/>
+			</clipPath>
+			<clipPath id="offset-viewport-inner" clipPathUnits="userSpaceOnUse">
+				<rect x="1" y="1" width="19" height="13"/>
+			</clipPath>
+			<svg id="offset-source-left" x="4" y="3" width="22" height="16"
+				viewBox="10 20 11 8" preserveAspectRatio="none">
+				<rect x="10" y="20" width="11" height="8" fill="darkorange"/>
+			</svg>
+			<svg id="offset-source-right" x="3" y="2" width="21" height="17"
+				viewBox="-5 7 7 9" preserveAspectRatio="none">
+				<rect x="-5" y="7" width="7" height="9" fill="teal"/>
+			</svg>
+			<g id="offset-left-middle">
+				<use href="#offset-source-left" x="0" y="0"
+					clip-path="url(#offset-viewport-inner)"/>
+			</g>
+			<g id="offset-right-middle">
+				<use href="#offset-source-right" x="0" y="0"
+					clip-path="url(#offset-viewport-inner)"/>
+			</g>
+		</defs>
+		<use href="#offset-left-middle" x="8" y="6"
+			clip-path="url(#offset-host-left)"/>
+		<use href="#offset-right-middle" x="60" y="6"
+			clip-path="url(#offset-host-right)"/>
+	</svg>`
+	referenceSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="52">
+		<defs>
+			<clipPath id="offset-host-left" clipPathUnits="userSpaceOnUse">
+				<rect x="0" y="0" width="28" height="24"/>
+			</clipPath>
+			<clipPath id="offset-host-right" clipPathUnits="userSpaceOnUse">
+				<rect x="0" y="0" width="27" height="24"/>
+			</clipPath>
+			<clipPath id="offset-viewport-inner" clipPathUnits="userSpaceOnUse">
+				<rect x="1" y="1" width="19" height="13"/>
+			</clipPath>
+		</defs>
+		<g transform="translate(8 6)" clip-path="url(#offset-host-left)">
+			<g transform="translate(4 3)" clip-path="url(#offset-viewport-inner)">
+				<svg x="0" y="0" width="22" height="16" viewBox="10 20 11 8"
+					preserveAspectRatio="none">
+					<rect x="10" y="20" width="11" height="8" fill="darkorange"/>
+				</svg>
+			</g>
+		</g>
+		<g transform="translate(60 6)" clip-path="url(#offset-host-right)">
+			<g transform="translate(3 2)" clip-path="url(#offset-viewport-inner)">
+				<svg x="0" y="0" width="21" height="17" viewBox="-5 7 7 9"
+					preserveAspectRatio="none">
+					<rect x="-5" y="7" width="7" height="9" fill="teal"/>
+				</svg>
+			</g>
+		</g>
+	</svg>`
+
+	combined, err := Render([]byte(combinedSVG), Options{Width: 100, Height: 52})
+	if err != nil {
+		t.Fatalf("Render(nested use and referenced SVG viewport offsets): %v", err)
+	}
+	reference, err := Render([]byte(referenceSVG), Options{Width: 100, Height: 52})
+	if err != nil {
+		t.Fatalf("Render(explicit use and viewport offset expansion): %v", err)
+	}
+	branchPixels := [2]int{}
+	for y := 0; y < 52; y++ {
+		for x := 0; x < 100; x++ {
+			got, want := combined.RGBAAt(x, y), reference.RGBAAt(x, y)
+			if got != want {
+				t.Fatalf("nested use/viewport offset composition differs at (%d,%d): got %#v, want %#v", x, y, got, want)
+			}
+			if got.A != 0 {
+				if x < 50 {
+					branchPixels[0]++
+				} else {
+					branchPixels[1]++
+				}
+			}
+		}
+	}
+	if branchPixels[0] == 0 || branchPixels[1] == 0 {
+		t.Fatalf("both offset viewport instances must paint: left=%d right=%d", branchPixels[0], branchPixels[1])
+	}
+	// The translated host clip ends at x=36 and x=87 respectively; these
+	// points lie immediately beyond those clip extents and must stay clear.
+	for _, point := range [][2]int{{36, 15}, {36, 20}, {87, 15}, {87, 20}, {8, 6}, {60, 6}} {
+		x, y := point[0], point[1]
+		if got := combined.RGBAAt(x, y); got.A != 0 {
+			t.Errorf("translated viewport/host-clip boundary (%d,%d) must be transparent, got %#v", x, y, got)
+		}
+	}
+}
