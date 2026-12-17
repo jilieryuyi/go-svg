@@ -6102,3 +6102,6 @@ L847 resource-cleanup follow-up: `TestNestedSVGViewportClipSurfaceAndScopeUnwind
 
 
 L847 combined filter/viewport failure path: `TestAncestorFilterFailureUnwindsNestedSVGViewportSurfaceAndScope` exercises nested viewport clipping inside an ancestor Gaussian-filter render, with a descendant error after intermediate surfaces are allocated. It asserts all temporary pixels are released, viewport width/height/origin are restored, and a later sibling matches fresh-budget rendering. Status: **Authored — unverified**; runtime and browser/WPT validation remain pending.
+
+
+L847 filtered nested SVG viewport parity: fixed `applySVGFilter` to recognize the resolved nested viewport even when one or both dimensions are omitted, and to use the shared computed-overflow helper instead of treating every non-literal-`visible` value as clipping. Added a grouped regression covering width-only viewport default clipping, `overflow:initial`, and CSS `overflow:auto`. Status: **Implemented — unverified**; no runtime test result or browser conformance claim is made.
