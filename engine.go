@@ -5591,16 +5591,29 @@ func nodeTransformWithContext(n *svgNode, ids map[string]*svgNode, useStack map[
 		}
 		hasViewBox = true
 	}
-	context, err := nodeTransformContextForNode(n, ids, useStack,
-		viewportWidth, viewportHeight, fontSize, rootFontSize, budget,
-		parentStyle, viewBox, hasViewBox)
-	if err != nil {
-		return matrix{}, err
-	}
 	kind, err := parseSVGTransformBox(rawBox)
 	if err != nil {
 		rawBox = "view-box"
 		kind = svgTransformViewBox
+	}
+	var context svgTransformContext
+	if kind == svgTransformViewBox {
+		context = svgTransformContext{
+			viewportWidth: viewportWidth, viewportHeight: viewportHeight,
+			fontSize: fontSize, rootFontSize: rootFontSize,
+			viewBox: viewBox, hasViewBox: hasViewBox,
+		}
+		if budget != nil {
+			context.viewportOriginX = budget.viewportOriginX
+			context.viewportOriginY = budget.viewportOriginY
+		}
+	} else {
+		context, err = nodeTransformContextForNode(n, ids, useStack,
+			viewportWidth, viewportHeight, fontSize, rootFontSize, budget,
+			parentStyle, viewBox, hasViewBox)
+		if err != nil {
+			return matrix{}, err
+		}
 	}
 	box, err := svgTransformReferenceBox(kind, context)
 	if err != nil {
