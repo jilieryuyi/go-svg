@@ -2324,6 +2324,9 @@ func TestClipPathIntermediateAllocationFailuresRestoreBudgetAndRetry(t *testing.
 			if !errors.Is(err, ErrTemporaryPixelLimit) {
 				t.Fatalf("render error = %v, want %v", err, ErrTemporaryPixelLimit)
 			}
+			if got := color.NRGBAModel.Convert(dst.At(1, 1)).(color.NRGBA); got.A != 0 {
+				t.Fatalf("failed clip render modified destination before commit: %#v", got)
+			}
 			if budget.usedPixels != tc.used {
 				t.Fatalf("failed render changed caller pixel baseline: got %d, want %d", budget.usedPixels, tc.used)
 			}
