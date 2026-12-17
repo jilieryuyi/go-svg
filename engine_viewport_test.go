@@ -9289,3 +9289,47 @@ func TestNestedViewportOverflowTransformOrderPreservesRootPercentageBasis(t *tes
 		}
 	}
 }
+
+
+// L801: CSS transform cascade and transform-origin on a nested SVG viewport
+// must not move overflow paint beyond its viewport clip before ancestor filters.
+func TestNestedSVGViewportCSSTransformCascadeOriginClipsBeforeAncestorFilter(t *testing.T) {
+	const document = `<svg xmlns="http://www.w3.org/2000/svg" width="124" height="92">
+		<defs>
+			<filter id="viewport-ancestor-filter" filterUnits="userSpaceOnUse"
+				x="0" y="0" width="124" height="92">
+				<feGaussianBlur stdDeviation="1.2"/>
+			</filter>
+		</defs>
+		<style>
+			.nested {
+				transform-box: view-box;
+				transform-origin: 50% 50%;
+				transform: rotate(19deg) translate(2.5px, -1.75px);
+			}
+		</style>
+		<g transform="translate(5.5 4.25) rotate(7 48 35)"
+			filter="url(#viewport-ancestor-filter)">
+			<svg class="nested" x="25.5" y="14.25" width="43.5" height="31.75"
+				viewBox="-4.5 2.25 32 21" preserveAspectRatio="none"
+				overflow="hidden" transform="translate(40 30)">
+				<rect x="%s" y="%s" width="%s" height="%s" fill="purple"/>
+			</svg>
+		</g>
+	</svg>`
+	render := func(x, y, width, height string) *image.RGBA {
+		t.Helper()
+		markup := fmt.Sprintf(document, x, y, width, height)
+		img, err := Render([]byte(markup), Options{Width: 124, Height: 92})
+		if err != nil {
+			t.Fatalf("Render(CSS transformed nested viewport): %v", err)
+		}
+		return img
+	}
+
+	overflowing := render("-15", "-8", "55", "38")
+	viewportContained := render("-4.5", "2.25", "32", "21")
+	if !bytes.Equal(overflowing.Pix, viewportContained.Pix) {
+		t.Fatal("CSS transform cascade/origin or nested viewport clipping changed ancestor-filter output when only out-of-viewport paint was added")
+	}
+}
