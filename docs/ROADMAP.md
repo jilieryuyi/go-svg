@@ -12035,3 +12035,19 @@ Before attempting positive-size foreignObject clipping, implement the minimum co
 7. Keep tests in existing rendering/viewport suites; do not create one-off test files. Compare deterministic fixtures with at least one independent browser renderer before marking behavior accepted.
 
 Exit criteria: positive-size XHTML fixture renders; zero-size fixtures remain empty; transform/clip edges are pixel-tested; malformed/deep/oversized fragments are bounded; `go test ./...` and `go vet ./...` run locally when the Go environment is available. Until then, foreignObject remains an explicit unsupported gap for positive-size content.
+
+
+## L953 — preserve ordered foreignObject fragment content (2026-12-17)
+
+The XML parser now retains text runs and child-element references in source order beneath SVG `foreignObject` nodes. Namespace URIs are preserved for XHTML descendants and nested SVG elements. A 1 MiB aggregate foreignObject character-data limit supplements existing document depth/count and input-byte limits. Grouped tests were added to `engine_viewport_test.go` for mixed-content order, namespace preservation, and budget rejection.
+
+Evidence: **Authored — unverified**. Positive-size foreignObject remains explicitly unsupported; this change does not add HTML parsing, layout, painting, or clipping. No Go execution or formatting checks are claimed.
+
+### Next L954 — bounded XHTML layout tree
+
+1. Consume only the XHTML namespace inside foreignObject; reject or safely isolate unsupported foreign namespaces.
+2. Build a bounded layout-oriented tree from ordered mixed content, preserving text/element order and inherited language/direction/font/color inputs.
+3. Define explicit node, depth, text-run, and style-declaration budgets in addition to the XML parser limits.
+4. Implement a documented initial block/inline subset with deterministic line breaking; do not claim browser-equivalent HTML/CSS or shaping.
+5. Keep positive-size foreignObject rendering explicitly unsupported until the layout tree can produce a bounded raster surface and viewport compositor.
+6. Add tests to existing viewport/render suites only; do not create one-off test files.
