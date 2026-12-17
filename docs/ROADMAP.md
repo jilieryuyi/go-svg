@@ -12137,3 +12137,7 @@ L966 plan: propagate foreignLayoutBox effective overflow clips through the suppl
 
 
 L966 implementation update: added device-space propagation of foreignLayoutBox effective overflow clips with inherited convex-polygon intersection, plus a shared-budget intermediate RGBA allocation helper with explicit release. Grouped tests remain in engine_viewport_test.go. This is layout/compositor plumbing only; no XHTML painting or nested SVG rendering is enabled. Positive-size foreignObject rendering remains gated. Next: specify XHTML paint operations and nested SVG surface composition before wiring a renderer path.
+
+## Current foreignObject work — L967 planned
+
+L966 has added the layout-to-device clip bridge and budget-owned intermediate RGBA allocation helper. The next increment (L967) defines an ordered paint-operation contract for XHTML box backgrounds, text runs, and nested SVG. It must preserve source order and inherited clipping, render nested SVG into an isolated budget-owned surface, and reject unsupported operations explicitly. Positive-size foreignObject remains disabled until the paint/composite pipeline is complete. Related tests remain in engine_viewport_test.go; avoid one-off test files. All recent foreignObject source/test work remains **Authored — unverified** pending local Go checks and independent browser comparison.
