@@ -8846,3 +8846,10 @@ Toolchain note: the optional adapter is pinned to an upstream release declaring 
 Introduced public font resource/glyph/face/provider contracts and a narrow adapter from the public face interface to the existing internal glyph interface. The optional x/image module now implements those contracts, snapshots registered source bytes, performs deterministic exact descriptor lookup, returns fresh caller-owned faces, and releases provider snapshots on Close. Existing grouped tests cover bridge conversion, kerning, missing resources, nil face/provider handling, provider snapshot isolation, duplicate descriptors, and lifecycle.
 
 The bridge is not yet attached to Render options or foreignObject paint. No text-rendering conformance claim is made. Evidence: **Authored — unverified**.
+
+
+## L981 progress — Render-scoped provider lifecycle (2026-12-17)
+
+Added `Options.FontProvider` and attached the public-to-internal provider bridge to the render's shared resource budget. Faces returned by the provider are registered for reverse-order cleanup at the end of Render, with close errors propagated; the provider remains caller-owned. Grouped tests cover ownership, idempotence, cleanup errors, and the new option.
+
+The SVG foreignObject traversal is not yet connected to this provider, so this is lifecycle plumbing rather than text-rendering conformance. Positive-size foreignObject continues to fail closed. Evidence: **Authored — unverified**.
