@@ -4523,3 +4523,58 @@ func TestUseExternalGradientScopesAreIsolatedAcrossSiblingViewports(t *testing.T
 		t.Fatal("external Gradient viewport scope leaked between sibling nested SVG elements")
 	}
 }
+
+// L772: a symbol without its own viewBox inherits the use-instance viewport.
+// Percentage dimensions on a nested SVG inside that symbol must resolve
+// against the instantiated viewport, including one-axis use overrides.
+func TestUseSymbolWithoutViewBoxResolvesNestedSVGPercentagesFromInstanceViewport(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100">
+		<defs>
+			<symbol id="percentage-symbol">
+				<svg x="0" y="0" width="50%" height="50%" preserveAspectRatio="none">
+					<rect width="100%" height="100%" fill="red"/>
+				</svg>
+			</symbol>
+		</defs>
+		<use href="#percentage-symbol" x="10" y="10" width="40" height="20"/>
+		<use href="#percentage-symbol" x="80" y="10" width="80"/>
+		<use href="#percentage-symbol" x="150" y="10" height="20"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 200, Height: 100})
+	if err != nil {
+		t.Fatalf("Render(symbol without viewBox and nested percentage viewport): %v", err)
+	}
+
+	// Both dimensions overridden: the symbol viewport is 40x20, so its
+	// percentage-sized nested SVG paints a 20x10 rectangle.
+	for _, point := range [][2]int{{10, 10}, {29, 19}} {
+		if got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA); got != (color.NRGBA{R: 255, A: 255}) {
+			t.Errorf("two-axis override pixel (%d,%d) = %#v, want opaque red", point[0], point[1], got)
+		}
+	}
+	if got := img.RGBAAt(30, 19); got != (color.RGBA{}) {
+		t.Errorf("two-axis override right boundary = %#v, want transparent", got)
+	}
+
+	// Width-only override: the symbol's omitted height uses the containing
+	// viewport's 100% default. The nested SVG therefore measures 40x50.
+	for _, point := range [][2]int{{80, 10}, {119, 59}} {
+		if got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA); got != (color.NRGBA{R: 255, A: 255}) {
+			t.Errorf("width-only override pixel (%d,%d) = %#v, want opaque red", point[0], point[1], got)
+		}
+	}
+	if got := img.RGBAAt(120, 59); got != (color.RGBA{}) {
+		t.Errorf("width-only override right boundary = %#v, want transparent", got)
+	}
+
+	// Height-only override: the omitted symbol width uses the containing
+	// viewport's 100% default. The nested SVG therefore measures 100x10.
+	for _, point := range [][2]int{{150, 10}, {199, 19}} {
+		if got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA); got != (color.NRGBA{R: 255, A: 255}) {
+			t.Errorf("height-only override pixel (%d,%d) = %#v, want opaque red", point[0], point[1], got)
+		}
+	}
+	if got := img.RGBAAt(150, 20); got != (color.RGBA{}) {
+		t.Errorf("height-only override bottom boundary = %#v, want transparent", got)
+	}
+}
