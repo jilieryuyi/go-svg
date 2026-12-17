@@ -4888,3 +4888,45 @@ func TestUseReferencedSVGStylesheetDimensionsMatchGeometryBounds(t *testing.T) {
 		t.Fatalf("zero-width referenced SVG bounds = %#v, want empty bounds", zeroBounds)
 	}
 }
+
+// L779: percentage use viewport overrides are resolved against the parent
+// viewport for both geometry bounds and the rendered instance.
+func TestUseReferencedSVGPercentageDimensionsMatchGeometryBounds(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60">
+		<defs><svg id="percentage-target" viewBox="0 0 100 60" overflow="hidden">
+			<rect width="100" height="60" fill="red"/>
+		</svg></defs>
+		<use href="#percentage-target" x="10" y="10" width="50%" height="50%"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(src))
+	if err != nil {
+		t.Fatalf("parseSVG(): %v", err)
+	}
+	target := root.children[1].children[0]
+	use := root.children[2]
+	ids := map[string]*svgNode{"percentage-target": target}
+	bounds, err := nodeGeometryBoundsForUseInstance(use, ids, make(map[string]bool), 100, 60, 16, 16)
+	if err != nil {
+		t.Fatalf("nodeGeometryBoundsForUseInstance(): %v", err)
+	}
+	if !bounds.valid || bounds.minX != 10 || bounds.minY != 10 || bounds.maxX != 60 || bounds.maxY != 40 {
+		t.Fatalf("50%% use viewport bounds = %#v, want [10,10]-[60,40]", bounds)
+	}
+
+	got, err := Render([]byte(src), Options{Width: 100, Height: 60})
+	if err != nil {
+		t.Fatalf("Render(percentage dimensions): %v", err)
+	}
+	want, err := Render([]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60">
+		<defs><svg id="percentage-target" viewBox="0 0 100 60" overflow="hidden">
+			<rect width="100" height="60" fill="red"/>
+		</svg></defs>
+		<use href="#percentage-target" x="10" y="10" width="50" height="30"/>
+	</svg>`), Options{Width: 100, Height: 60})
+	if err != nil {
+		t.Fatalf("Render(explicit dimensions): %v", err)
+	}
+	if !bytes.Equal(got.Pix, want.Pix) {
+		t.Fatal("percentage use dimensions differ from equivalent explicit parent-viewport dimensions")
+	}
+}
