@@ -1162,3 +1162,16 @@ Do not update the global SVG coverage percentage from authored, unexecuted asser
 
 Do not update the global SVG protocol coverage percentage from authored, unexecuted assertions.
 
+
+
+## L869 — Invalid clip-path references on Use scopes
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Unresolved local clip-path fragment on referenced root | Implemented — unverified | L869 root-missing pixel assertion | Execute and compare with browser/WPT |
+| Existing non-clipPath target on referenced root | Implemented — unverified | L869 wrong-target root assertion | Execute and compare with browser/WPT |
+| Unresolved local clip-path fragment on Use host | Implemented — unverified | L869 host-missing pixel assertion | Execute and compare with browser/WPT |
+| Existing non-clipPath target on Use host | Implemented — unverified | L869 wrong-target host assertion | Execute and compare with browser/WPT |
+
+Normative expectation: invalid URI references apply no clipping (CSS Masking Level 1 §5.1). This must not be conflated with a valid empty clipPath. Do not update the global SVG coverage percentage from authored, unexecuted assertions.
+
