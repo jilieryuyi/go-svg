@@ -1135,3 +1135,10 @@ Evidence remains **Authored — unverified**. This reconciliation narrows the cl
 | ID | SVG 1.1 / implementation robustness area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-DB-005 | Implementation numeric robustness supporting clip compositing coordinate mapping | Finite nonsingular affine transforms with very large positive/negative translation origins invert finite device probes accurately within float64 representational precision | `clip_test.go`: `TestClipAffineInverseExtremeTranslatedDeviceCoordinates` | Authored — unverified | Add render-level viewport-bounded fixtures; distinguish finite inverse math from raster allocation and SVG normative coordinate requirements |
+
+
+## L1171 — nested clip allocation failure cleanup
+
+| ID | SVG 1.1 / implementation robustness area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-006 | Implementation resource-safety invariant during nested §14.3.2 clip composition | If the nested mask allocation fails after outer and inner temporary layers were reserved, deferred releases restore the prior budget baseline and clip reference stacks unwind; a retry can render successfully | `clip_test.go`: `TestNestedClipTemporarySurfaceBudgetFailureRestoresState` | Authored — unverified | Execute the forced-budget test and audit depth/cycle boundaries across mixed use/clip references |
