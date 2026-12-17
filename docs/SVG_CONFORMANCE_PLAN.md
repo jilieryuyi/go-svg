@@ -6930,3 +6930,6 @@ This phase is a targeted composition milestone, not a claim of 100% SVG protocol
 
 
 L714 follow-up (2026-12-17): added a third grouped regression for `overflow="hidden"` on a nested SVG, asserting geometry is intersected with the transformed physical viewport. Also reviewed the nested symbol/use expected bound against the ordered nested-viewBox and symbol-viewBox mappings. Runtime execution remains pending.
+
+
+L714 continuation (2026-12-17): added `TestNestedSVGViewportPercentageDimensionsComposeWithPreserveAspectRatio` to cover percentage-resolved nested viewport width/height and x/y origins combined with `xMaxYMid meet`. The test asserts the resolved 50×20 viewport, scale 2, and composed translation (40,5). It is grouped in `engine_viewport_test.go`; execution remains pending.
