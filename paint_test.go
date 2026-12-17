@@ -1210,3 +1210,69 @@ func TestCSSOfTypePseudoClassesRespectNamespaces(t *testing.T) {
 		})
 	}
 }
+
+
+// L919: nth-child filtering counts only siblings matching the selector list,
+// while nth arithmetic must remain correct at signed integer boundaries.
+func TestCSSNthChildFilteredPositionsAndArithmetic(t *testing.T) {
+	root, err := parseSVG(bytes.NewBufferString(`
+		<svg xmlns="http://www.w3.org/2000/svg">
+			<g>
+				<rect id="pick-1" class="pick"/>
+				<circle id="skip" class="skip"/>
+				<rect id="pick-2" class="pick"/>
+				<rect id="other" class="other"/>
+				<rect id="pick-3" class="pick"/>
+			</g>
+		</svg>`))
+	if err != nil {
+		t.Fatalf("parseSVG: %v", err)
+	}
+	siblings := root.children[0].children
+	cases := []struct {
+		name string
+		index int
+		pseudo string
+		argument string
+		want bool
+	}{
+		{name: "second matching child", index: 2, pseudo: "nth-child", argument: "2 of .pick", want: true},
+		{name: "first matching child is not second", index: 0, pseudo: "nth-child", argument: "2 of .pick", want: false},
+		{name: "second matching child from end", index: 2, pseudo: "nth-last-child", argument: "2 of .pick", want: true},
+		{name: "third matching child from end is absent", index: 0, pseudo: "nth-last-child", argument: "3 of .pick", want: false},
+		{name: "selector list includes other", index: 3, pseudo: "nth-child", argument: "2 of .pick, .other", want: true},
+		{name: "odd filtered position", index: 4, pseudo: "nth-child", argument: "odd of .pick", want: true},
+		{name: "even filtered position", index: 2, pseudo: "nth-child", argument: "even of .pick", want: true},
+		{name: "filtered selector excludes target", index: 1, pseudo: "nth-child", argument: "1 of .pick", want: false},
+		{name: "malformed formula rejected", index: 2, pseudo: "nth-child", argument: "2n+-1 of .pick", want: false},
+		{name: "empty filter rejected", index: 2, pseudo: "nth-child", argument: "2n of ", want: false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := cssPseudo(siblings[tc.index], tc.pseudo, tc.argument); got != tc.want {
+				t.Errorf("%s(%q) = %v, want %v", tc.pseudo, tc.argument, got, tc.want)
+			}
+		})
+	}
+
+	maxInt := int(^uint(0) >> 1)
+	minInt := -maxInt - 1
+	arithmetic := []struct {
+		name string
+		position, a, b int
+		want bool
+	}{
+		{name: "positive coefficient with minimum offset", position: 1, a: 1, b: minInt, want: true},
+		{name: "negative coefficient with maximum offset", position: 1, a: -1, b: maxInt, want: true},
+		{name: "minimum coefficient does not overflow", position: 1, a: minInt, b: maxInt, want: false},
+		{name: "zero coefficient is exact", position: 2, a: 0, b: 2, want: true},
+		{name: "negative sequence cannot grow upward", position: 3, a: -2, b: 1, want: false},
+	}
+	for _, tc := range arithmetic {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := cssNthMatches(tc.position, tc.a, tc.b); got != tc.want {
+				t.Errorf("cssNthMatches(%d, %d, %d) = %v, want %v", tc.position, tc.a, tc.b, got, tc.want)
+			}
+		})
+	}
+}
