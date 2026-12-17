@@ -6869,3 +6869,11 @@ L713 stroke-bound follow-up (2026-12-17): added svgExpandFloatBoundsForStroke to
 - This ordering keeps stroke width in local user units and conservatively covers rotation, shear, and non-uniform scale.
 - Grouped regressions cover quarter-turn rotation, shear, non-uniform scaling, and transform overflow.
 - Non-scaling strokes, markers, and effects remain explicitly unsupported by this helper; connecting these bounds to embedded SVG overflow-visible raster allocation remains outstanding. Tests have not been run.
+
+
+### L713 progress — node-aware ordinary stroke bounds adapter (2026-12-17)
+
+- Added `svgNodeTransformStrokeBounds`, which obtains stroke expansion from the node's computed style, parses its own transform, and returns checked transformed paint bounds.
+- Unsupported `vector-effect="non-scaling-stroke"` and marker references return an explicit unsupported-bounds error rather than silently underestimating paint.
+- Grouped tests cover a rotated stroked rectangle and fail-closed behavior for markers/non-scaling strokes.
+- Important limitation: this adapter is not yet integrated into `nodeGeometryBoundsWithViewport`; recursive inherited styles, nested viewport transforms, and the actual embedded SVG raster allocation still need end-to-end work. Tests have not been run.
