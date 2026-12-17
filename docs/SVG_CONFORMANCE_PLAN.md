@@ -8379,3 +8379,14 @@ The source audit confirms that functional-pseudo nesting is bounded by `maxCSSNe
 Status: **Authored — unverified**. No local Go tests, gofmt, compilation, vet, race/fuzz run, or independent-renderer comparison is claimed. Selectors Level 4 extensions remain tracked separately from the SVG 1.1 baseline; no global coverage percentage is claimed.
 
 Next L925: exercise malformed selector lists through the complete stylesheet parse/cascade path (including nested functional arguments), and audit specificity/cascade ordering when the selector list contains invalid members. Keep all selector regressions in the existing consolidated CSS/viewport test file.
+
+
+## L925 — Stylesheet selector-list validation and cascade (2026-12-17)
+
+Added `TestCSSStylesheetSelectorListValidationAndCascade` to the existing consolidated `engine_viewport_test.go`. The end-to-end render cases cover four distinct contracts: a single unsupported top-level selector invalidates the complete comma-separated rule; a malformed member inside strict `:not()` invalidates the selector; forgiving `:is()` drops its invalid member while retaining its valid member; and selector-list members contribute their own specificity during cascade resolution.
+
+The source audit traced these cases through `collectCSSRules`, namespace resolution, `cssSpecificity`, and the cascade resolver. Rule publication occurs only after every top-level selector member has been validated, while functional pseudo-classes apply their own strict/forgiving list behavior.
+
+Status: **Authored — unverified**. The tests have not been executed in this environment; no compilation, gofmt, vet, or renderer comparison is claimed. The test remains grouped with the existing CSS/viewport regression suite.
+
+Next L926: probe malformed selector-list tokenization with escaped commas, nested brackets/parentheses, unterminated strings, and dangling escapes at the complete stylesheet boundary; ensure malformed rules cannot consume or corrupt following valid rules. Keep the regression in `engine_viewport_test.go`.
