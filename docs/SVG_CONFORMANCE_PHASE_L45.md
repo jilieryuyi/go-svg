@@ -1347,3 +1347,15 @@ Next L798:
 1. Extend nested percentage geometry cases to include `preserveAspectRatio="none"` at either viewport level.
 2. Exercise nested viewport overflow clipping while the inner and outer viewBox aspect ratios differ.
 3. Retain exact geometry comparisons and full-image differential checks; do not assume antialiased edge pixels independently.
+
+
+## L798 — Nested percentage geometry with non-uniform viewBox scaling and clipping (2026-12-17)
+
+Added `TestNestedViewportPercentageGeometryNoneAndOverflowClipping` to `engine_viewport_test.go`. The table covers `preserveAspectRatio="none"` at the outer viewport and at the inner viewport, combined with `meet` and `slice` at the other level. The inner viewBox has a non-zero origin and a different aspect ratio. Percentage geometry deliberately extends beyond the inner viewBox; cases exercise hidden and visible overflow. Each nested tree is compared with an equivalent explicit nested-SVG expansion using geometry bounds and a full pixel-by-pixel raster comparison.
+
+Status: regression authored and committed to `main`; it has not been executed in this environment. No Go test, vet, or independent browser/reference-renderer comparison is claimed. No global SVG coverage percentage is claimed.
+
+Next L799:
+1. Cover percentage geometry and overflow when both nested viewport levels use `preserveAspectRatio="none"`.
+2. Add outer transforms and non-zero fractional viewport positions to the clipping cases.
+3. Continue using explicit nested-SVG differential references before changing production behavior.
