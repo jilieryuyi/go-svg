@@ -5199,3 +5199,8 @@ Assessment: Implemented — unverified (test authored; execution and independent
 Added a grouped regression in `use_test.go` for two instances of the same referenced SVG: a nested instance uses 50% × 50% against an 80 × 40 nested viewBox (40 × 20 result), while a root-level instance uses the same percentages against the 200 × 100 root viewport (100 × 50 result). The test checks geometry bounds for both contexts and compares raster output with equivalent explicit dimensions.
 
 Status: authored / unverified. No Go test, vet, or independent renderer comparison is claimed. This is a targeted Use/viewport interaction slice, not complete Use conformance and not a global coverage percentage. Next L782: nested Use-to-Use chains with percentage dimensions, resolving the inner instance against the referenced SVG's own viewport. Keep tests in `use_test.go`.
+
+
+## L782 — Nested Use chain percentage basis (2026-12-17)
+
+Added a grouped `use_test.go` Render regression for an outer referenced SVG containing an inner Use with 50% × 50% dimensions. Two outer instances use different physical sizes while retaining the same 100 × 50 viewBox; the percentage-sized inner instance must match an explicit 50 × 25 instance in both. Status: authored / unverified. No Go test, vet, or independent renderer comparison is claimed. Next L783: three-level Use chains with an intervening nested SVG viewport and sibling-scope restoration.
