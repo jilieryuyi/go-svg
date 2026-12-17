@@ -6627,7 +6627,7 @@ Implemented Pattern tile masking for SVG 1.1 `clip:rect()` after content-coordin
 
 Connected the legacy `clip` property to the image rendering path. The image element now resolves `clip:auto` to its local positioning viewport and resolves `clip:rect(top, right, bottom, left)` against that viewport before the image transform is applied. CSS custom-property substitution is performed before parsing; explicit `inherit` uses the parent's computed clip value, and an invalid-at-computed-value declaration falls back to the initial `auto` behavior.
 
-Added grouped pixel regressions to the existing `image_element_test.go` for inline CSS property handling, explicit inheritance, a transformed `rect()` clip, and `clip:auto` with `overflow:visible`. The implementation remains **Authored — unverified**: Go tests, gofmt, compilation, vet, and independent-renderer comparison have not been run. This does not close the remaining Symbol instance or foreignObject work, and no global coverage percentage is claimed.
+Added grouped pixel regressions to the existing `image_element_test.go` for inline CSS property handling, explicit inheritance, a transformed `rect()` clip, and `clip:auto` with `overflow:visible`. The implementation remains **Authored — unverified**: Go tests, gofmt, compilation, vet, and independent-renderer comparison have not been run. Symbol instance behavior is tracked separately in L951; foreignObject remains open. No global coverage percentage is claimed.
 
 
 ### L951 — SVG 1.1 legacy clip on Symbol use instances
