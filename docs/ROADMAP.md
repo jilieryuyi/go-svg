@@ -12240,3 +12240,12 @@ L982 follow-up: text-line painting now resolves the declared font-family list in
 Line baseline measurement now includes the vertical metrics of every distinct font face that actually supplies a glyph in the run. The implementation performs a non-painting measurement pass before baseline selection and leaves unused fallback families out of the metric aggregation. Grouped regressions were added to engine_viewport_test.go. This remains authored and unverified; the positive-size foreignObject renderer branch is still fail-closed.
 
 Next L984: integrate the parsed SVG foreignObject node with bounded XHTML parsing/layout and the clipped staging painter as one transaction, preserving ancestor transform and clipping semantics. Keep positive-size content unsupported until the complete integration path and rollback behavior are covered.
+
+
+## L984 implementation update — foreignObject traversal connection (2026-12-17)
+
+The SVG renderer's positive-size foreignObject case now resolves the active viewport geometry, builds the bounded XHTML layout tree, transfers inherited SVG text metrics, performs XHTML box layout, and paints through the clipped staging surface. The foreignObject x/y offset is composed with the active transform exactly once; the transformed viewport polygon is clipped to destination bounds and existing ancestor clip-path processing remains outside the foreign-content renderer. Staging commit applies foreignObject group opacity as one unit. `layoutForeignObjectWithMetrics` preserves inherited SVG font/text context while the existing helper retains its default behavior for focused layout tests.
+
+Added grouped Render-level regressions for translated XHTML background output, clipping outside the foreignObject viewport, and fail-closed behavior when text has no explicit registered font provider. Authored but not executed; do not treat CI as a gate or claim passing tests. This is an initial supported subset, not complete SVG 1.1 foreignObject conformance. Nested SVG paint delegation and integration with all ancestor mask/filter/reference paths remain to be validated.
+
+Next L985: exercise opacity, clip-path, mask, filter, use/reference scopes and nested SVG children end-to-end; verify rollback and resource-budget behavior on failures; only then expand XHTML/CSS support.
