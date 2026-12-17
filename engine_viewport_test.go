@@ -13487,17 +13487,17 @@ func TestSVGComputedNegativeAndMathCornerRadii(t *testing.T) {
 	}{
 		{
 			name: "negative calc rx becomes initial auto",
-			source: `<rect x="5" y="5" width="50" height="30" style="rx:calc(-4px);ry:6px" fill="#ff0000"/>`,
+			source: `<rect x="5" y="5" width="50" height="30" rx="12px" ry="6px" style="rx:calc(-4px);ry:6px" fill="#ff0000"/>`,
 			equivalent: `<rect x="5" y="5" width="50" height="30" rx="6px" ry="6px" fill="#ff0000"/>`,
 		},
 		{
 			name: "negative custom property rx becomes initial auto",
-			source: `<rect x="5" y="5" width="50" height="30" style="--negative-radius:-4px;rx:var(--negative-radius);ry:6px" fill="#ff0000"/>`,
+			source: `<rect x="5" y="5" width="50" height="30" rx="12px" ry="6px" style="--negative-radius:-4px;rx:var(--negative-radius);ry:6px" fill="#ff0000"/>`,
 			equivalent: `<rect x="5" y="5" width="50" height="30" rx="6px" ry="6px" fill="#ff0000"/>`,
 		},
 		{
 			name: "nested custom property fallback negative rx becomes auto",
-			source: `<rect x="5" y="5" width="50" height="30" style="--outer-radius:var(--missing-radius, -4px);rx:var(--outer-radius);ry:6px" fill="#ff0000"/>`,
+			source: `<rect x="5" y="5" width="50" height="30" rx="12px" ry="6px" style="--outer-radius:var(--missing-radius, -4px);rx:var(--outer-radius);ry:6px" fill="#ff0000"/>`,
 			equivalent: `<rect x="5" y="5" width="50" height="30" rx="6px" ry="6px" fill="#ff0000"/>`,
 		},
 		{
