@@ -5773,3 +5773,12 @@ Implemented a targeted CSS math evaluator in `engine.go` and wired it into the e
 Added `TestSVGGeometryMinMaxCSSMathFunctionMatrix` in the existing `image_element_test.go` with grouped cases for valid arithmetic, mixed units, nesting, min/max/clamp, variables, invalid arithmetic, overflow, and inverted clamp bounds.
 
 This is a targeted length-constraint subset, not full CSS Values conformance. Binary operator whitespace/tokenization, comments/escapes, full typed dimensions, and additional math functions remain open. Tests, formatting, compilation, vet, and WPT have not been executed in this session.
+
+
+### L821 — CSS math tokenization and dimensional correctness (2026-12-17)
+
+Hardened the L820 evaluator with CSS tokenization-oriented checks: whitespace is mandatory on both sides of binary plus/minus; comments are removed without inserting whitespace; a function name must be adjacent to its opening parenthesis; and unary signs must be adjacent to their numeric token. Scientific notation remains supported.
+
+Removed the incorrect promotion of unitless zero to a length inside `calc()`. The CSS Values and Units type-checking rules keep unitless zero as a number in math expressions. Added grouped regressions to the existing `image_element_test.go` for comment boundaries, missing operator whitespace, function token adjacency, unary signs, and `calc(0 + 10px)` / `calc(10px + 0)` invalidity.
+
+References: https://www.w3.org/TR/2024/CRD-css-values-3-20240322/#calc-syntax and https://www.w3.org/TR/css-syntax-3/#tokenization. These changes improve conformance but do not complete CSS tokenization or the full typed-math grammar. Tests and toolchain validation have not been executed.
