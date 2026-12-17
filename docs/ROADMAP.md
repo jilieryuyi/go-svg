@@ -11744,3 +11744,12 @@ Added `TestNestedUseViewportPreserveAspectRatioAlignmentOffsets` to `use_test.go
 Status: **Authored — unverified**. No local Go execution, gofmt, compilation, vet, browser/WPT, or independent-renderer conformance is claimed. The explicit reference is rendered by the same implementation.
 
 Next L902: isolate `<use>` x/y translation from referenced nested SVG x/y placement using non-zero offsets on both; test partially clipped viewports and pixel boundaries where nested viewport and host clips intersect. Keep cases consolidated in `use_test.go`.
+
+
+### SVG protocol increment — L902 nested use and viewport offset composition
+
+Added `TestNestedUseAndReferencedSVGViewportOffsetsComposeWithClipping` to `use_test.go`. The fixture combines non-zero `<use>` x/y placement with distinct non-zero x/y on each referenced nested SVG viewport, different non-zero viewBox origins, non-uniform scaling, and inner/host clipping. Both viewports cross their translated host-clip boundaries. Full-raster parity against explicit transform/viewport expansions, visible-output checks, and translated boundary probes are authored.
+
+Status: **Authored — unverified**. No local Go execution, gofmt, compilation, vet, browser/WPT, or independent-renderer conformance is claimed. The explicit expansion uses the same renderer.
+
+Next L903: investigate nested viewport overflow semantics, isolate implicit viewport clipping from explicit clipPath intersections, and cover negative viewport placement with a partially visible referenced instance. Keep regressions consolidated in `use_test.go`.
