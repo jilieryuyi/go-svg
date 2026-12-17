@@ -7440,3 +7440,10 @@ Status: **Authored — unverified**. No Go execution or independent renderer com
 Added `TestDrawSVGImageMeetLetterboxFollowsTranslatedNonUniformTransform` to the existing `image_element_test.go`. A two-color 2:1 raster is placed in a square local viewport with `xMidYMid meet`, then the image element receives a translation followed by non-uniform scaling. Pixel assertions verify that the letterbox and source-color halves follow the transformed local geometry and that pixels outside the transformed painted content remain transparent.
 
 Status: **Authored — unverified**. Transform-list composition and exact raster sample expectations still require Go execution; no runtime pass or independent renderer parity is claimed.
+
+
+## 2026-12-18 — rotated image viewport inverse-mapping bounds (L1093)
+
+Added `TestDrawSVGImageMeetRotatedViewportDoesNotPaintBoundingBoxCorners` to `image_element_test.go`. The test rotates a square image positioning viewport containing a 2:1 raster rendered with `xMidYMid meet`. It checks source-color samples after rotation and verifies that corners of the rotated viewport's axis-aligned bounding box remain transparent, guarding against filling the bounding box instead of inverse-mapping the actual transformed geometry.
+
+Status: **Authored — unverified**. Rotation composition and sample coordinates have not been validated by executing Go tests.
