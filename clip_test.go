@@ -4837,3 +4837,101 @@ func TestThreeLevelNestedClipPathPercentageGeometryAndViewportOrigins(t *testing
 		})
 	}
 }
+
+
+// L1230: overflow clipping is independently applied at each of three nested
+// SVG viewport levels. Hiding any one level must monotonically reduce the
+// visible mask relative to the all-visible reference, without changing the
+// shared ClipPath consumers' isolation or leaking temporary render state.
+func TestThreeLevelNestedClipPathOverflowPerLevelMatrix(t *testing.T) {
+	cases := []struct {
+		name, outer, middle, inner string
+	}{
+		{name: "all visible", outer: "visible", middle: "visible", inner: "visible"},
+		{name: "outer hidden", outer: "hidden", middle: "visible", inner: "visible"},
+		{name: "middle hidden", outer: "visible", middle: "hidden", inner: "visible"},
+		{name: "inner hidden", outer: "visible", middle: "visible", inner: "hidden"},
+		{name: "outer and middle hidden", outer: "hidden", middle: "hidden", inner: "visible"},
+		{name: "outer and inner hidden", outer: "hidden", middle: "visible", inner: "hidden"},
+		{name: "middle and inner hidden", outer: "visible", middle: "hidden", inner: "hidden"},
+		{name: "all hidden", outer: "hidden", middle: "hidden", inner: "hidden"},
+	}
+	type mask struct {
+		pixels map[image.Point]bool
+		minX, minY, maxX, maxY int
+	}
+	render := func(tc struct{name, outer, middle, inner string}) mask {
+		t.Helper()
+		src := `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="24" viewBox="0 0 16 12">
+			<defs><clipPath id="overflow-chain" clipPathUnits="userSpaceOnUse">
+				<svg x="2" y="1" width="12" height="10" viewBox="0 0 6 5" style="overflow:` + tc.outer + `">
+					<svg x="-1" y="-0.5" width="8" height="7" viewBox="0 0 4 3.5" style="overflow:` + tc.middle + `">
+						<svg x="-1" y="-0.5" width="6" height="5" viewBox="0 0 3 2.5" style="overflow:` + tc.inner + `">
+							<rect x="-4" y="-4" width="12" height="10"/>
+						</svg>
+					</svg>
+				</svg>
+			</clipPath></defs>
+			<rect width="16" height="12" fill="red" clip-path="url(#overflow-chain)"/>
+			<rect width="16" height="12" fill="blue" clip-path="url(#overflow-chain)"/>
+		</svg>`
+		root, err := parseSVG(strings.NewReader(src))
+		if err != nil { t.Fatalf("parse overflow matrix (%s): %v", tc.name, err) }
+		dst := image.NewRGBA(image.Rect(0, 0, 32, 24))
+		budget := &temporarySurfaceBudget{}
+		if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
+			t.Fatalf("render overflow matrix (%s): %v", tc.name, err)
+		}
+		if budget.usedPixels != 0 || budget.activeReferenceScopes != 0 {
+			t.Fatalf("overflow matrix leaked resources (%s): pixels=%d scopes=%d",
+				tc.name, budget.usedPixels, budget.activeReferenceScopes)
+		}
+		got := mask{pixels: make(map[image.Point]bool), minX: 32, minY: 24, maxX: -1, maxY: -1}
+		for y := 0; y < 24; y++ {
+			for x := 0; x < 32; x++ {
+				p := image.Pt(x,y)
+				px := color.NRGBAModel.Convert(dst.At(x,y)).(color.NRGBA)
+				if px.A != 0 {
+					if px.B < 200 || px.R > 40 || px.A < 240 {
+						t.Fatalf("%s pixel %v = %#v, want opaque blue from second consumer", tc.name,p,px)
+					}
+					got.pixels[p] = true
+					if x < got.minX { got.minX=x }; if x > got.maxX { got.maxX=x }
+					if y < got.minY { got.minY=y }; if y > got.maxY { got.maxY=y }
+				}
+			}
+		}
+		return got
+	}
+	var reference mask
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := render(tc)
+			if tc.name == "all visible" {
+				reference = got
+				if len(got.pixels) == 0 { t.Fatal("all-visible nested viewport mask is empty") }
+				if got.minX == got.maxX || got.minY == got.maxY {
+					t.Fatalf("all-visible mask lacks two-dimensional extent: (%d,%d)-(%d,%d)",
+						got.minX,got.minY,got.maxX,got.maxY)
+				}
+				return
+			}
+			if len(got.pixels) == 0 { t.Fatalf("%s unexpectedly removed the entire clip mask",tc.name) }
+			if len(got.pixels) >= len(reference.pixels) {
+				t.Fatalf("%s mask area=%d, want smaller than all-visible area=%d",
+					tc.name,len(got.pixels),len(reference.pixels))
+			}
+			for p := range got.pixels {
+				if !reference.pixels[p] {
+					t.Fatalf("%s added pixel %v outside all-visible reference",tc.name,p)
+				}
+			}
+			if got.minX < reference.minX || got.minY < reference.minY ||
+				got.maxX > reference.maxX || got.maxY > reference.maxY {
+				t.Fatalf("%s bounds (%d,%d)-(%d,%d) escaped all-visible bounds (%d,%d)-(%d,%d)",
+					tc.name,got.minX,got.minY,got.maxX,got.maxY,
+					reference.minX,reference.minY,reference.maxX,reference.maxY)
+			}
+		})
+	}
+}
