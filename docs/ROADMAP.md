@@ -13377,3 +13377,11 @@ L1211 adds pixel-level nested viewport ClipPath checks for stylesheet alignment,
 - Covers invalid winning stylesheet `preserveAspectRatio`, initial-value mapping fallback rather than exposing a presentation attribute, nested viewport overflow modes, descendant user-space ClipPath enforcement, sibling isolation, and temporary-surface cleanup.
 - Status: **Authored — unverified**; local Go execution and independent renderer comparison remain pending.
 - Next L1215: inspect and test parser/computed-value boundaries for malformed or duplicate preserveAspectRatio tokens, separating XML attribute handling from CSS invalid-at-computed-value-time behavior. Keep the consolidated clip test file.
+
+
+## 2026-12-18 — preserveAspectRatio malformed token boundaries (L1215)
+
+- Added `TestNestedClipPreserveAspectRatioMalformedTokenBoundaries` to the consolidated `clip_test.go` suite.
+- Covers duplicate alignment/mode tokens, extra tokens, malformed separators, invalid mode names, misplaced `defer`, and valid tab/newline whitespace separators. Parser behavior is characterized without expanding unsupported grammar.
+- Status: **Authored — unverified**; local Go execution remains pending.
+- Next L1216: inspect nested SVG overflow inheritance/reset behavior and add a two-level referenced-ClipPath regression. Keep tests in `clip_test.go`.
