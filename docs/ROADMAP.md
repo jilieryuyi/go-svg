@@ -12851,3 +12851,10 @@ Next:
 Extended the existing image_element_test.go group; no new test file was added. Added case-insensitive media-type and Base64 marker parsing, MIME parameters (including quoted values), parameterized percent-encoded payloads, end-to-end decode checks, and rejection of misplaced Base64 markers while accepting base64=1 as an ordinary MIME parameter.
 
 Status: **Authored — unverified**. Next continue with decoder failure cleanup and payload-size boundary interactions. GitHub CI failures remain waived as requested; no test execution is claimed.
+
+
+## L1084 — raster decoder failure reservation cleanup (2026-12-18)
+
+Added a truncated PNG regression to image_element_test.go. The fixture must pass DecodeConfig but fail image.Decode; the renderer path must then return an error without an image or release callback and restore the pixel reservation to the caller's original count. Existing source-byte accounting is also checked for preservation.
+
+Status: **Authored — unverified**. Next test equivalent decoder-failure cleanup for JPEG/GIF and exercise encoded-payload size boundaries. CI runner issues remain waived; no execution is claimed.
