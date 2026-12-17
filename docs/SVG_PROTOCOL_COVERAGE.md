@@ -7946,3 +7946,11 @@ Added `TestNestedFractionalViewportIntersectsTransformedClip` to `clip_test.go`.
 
 Status: **Authored — unverified**. The test has not been executed.
 
+
+
+## L1185 — nested viewport clipping on all four sides (2026-12-18)
+
+Added `TestNestedViewportFractionalOriginClipsAllFourEdges` to `clip_test.go`. The nested SVG viewport has a fractional origin; child geometry and its user-space clip extend beyond it. The test checks interior samples at all four edges, exterior samples, an outer sibling, and temporary-surface cleanup.
+
+Status: **Authored — unverified**. The test has not been executed.
+
