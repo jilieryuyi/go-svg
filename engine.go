@@ -6995,9 +6995,19 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			// Use instance's shadow tree. Recompute them against this host's
 			// inherited style and custom-property scopes so two instances of the
 			// same symbol cannot share host-dependent stop colors.
+			gradientViewportWidth, gradientViewportHeight := parentViewportWidth, parentViewportHeight
+			if target.name == "symbol" || target.name == "svg" {
+				if _, _, viewWidth, viewHeight, present, viewErr := parseViewBox(target.attrs["viewBox"]); viewErr != nil {
+					return viewErr
+				} else if present && viewWidth > 0 && viewHeight > 0 {
+					// userSpaceOnUse percentages inside a referenced viewport are
+					// resolved in its viewBox user coordinate system.
+					gradientViewportWidth, gradientViewportHeight = viewWidth, viewHeight
+				}
+			}
 			instanceGradients := gradients
 			if shadowGradients := parseGradientsWithViewportAndFallbackAndIDsAndStyle(
-				target, parentViewportWidth, parentViewportHeight, gradientTemplateFallbackNodes(target, ids), ids, target, useContext,
+				target, gradientViewportWidth, gradientViewportHeight, gradientTemplateFallbackNodes(target, ids), ids, target, useContext,
 			); len(shadowGradients) > 0 {
 				instanceGradients = make(map[string]*svgGradient, len(gradients)+len(shadowGradients))
 				for gradientID, gradient := range gradients { instanceGradients[gradientID] = gradient }
