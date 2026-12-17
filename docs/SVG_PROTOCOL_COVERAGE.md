@@ -6928,3 +6928,9 @@ The below-limit branch of TestAlternatingSVGReferenceChainUsesSharedDepthLimit n
 L996 adds TestSVGReferenceScopesUnwindAfterNestedFailureAndRetrySameBudget in the same consolidated engine_viewport_test.go group. It injects an error at the deepest nested shared-stack callback and checks error identity, per-kind stack cleanup, zero aggregate active depth, and successful re-entry with the exact same maps and budget. Pattern-specific same-budget retry and nested cache cleanup remain covered in the existing pattern_test.go cases TestContextualPatternReferenceDepthFailureAllowsSameBudgetRetry and TestOuterContextualPatternDoesNotCacheFailedNestedPatternAndCanRetry.
 
 Status: **Authored — unverified**. The execution environment cannot resolve github.com; no Go test, vet, race, or browser comparison is claimed. This incremental reference-safety work does not increase a global coverage percentage.
+
+### L996 follow-up — caller-owned reference scope preservation
+
+Strengthened TestSVGReferenceScopesUnwindAfterNestedFailureAndRetrySameBudget: the initial state now includes a caller-owned use key and a nonzero activeReferenceScopes baseline. The injected nested failure must remove only the four scopes acquired by the nested traversal, preserving the caller key and baseline. The retry uses the same maps and budget and verifies depth accounting includes the preserved caller scope.
+
+Status remains **Authored — unverified**. No global protocol coverage percentage or acceptance upgrade is claimed.
