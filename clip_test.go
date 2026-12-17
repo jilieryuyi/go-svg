@@ -5323,3 +5323,84 @@ func TestNestedPercentageViewportClipReferenceCycleIsolatedFromSiblings(t *testi
 		t.Fatalf("ordinary percentage sibling after cyclic consumers = %#v, want opaque blue", blue)
 	}
 }
+
+
+// L1236: transformed cyclic ClipPath references under mixed nested viewport
+// mappings must fail closed without affecting an independent valid consumer.
+func TestTransformedClipCycleUnderMixedViewportMappingsPreservesIndependentConsumer(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="16"
+		viewBox="10 20 24 16" preserveAspectRatio="none">
+		<defs>
+			<clipPath id="outer" clipPathUnits="userSpaceOnUse"
+				transform="translate(0.5 0.25) rotate(2)">
+				<svg x="10%" y="10%" width="80%" height="80%" viewBox="100 200 12 8"
+					preserveAspectRatio="xMidYMid meet" overflow="hidden">
+					<svg x="20%" y="25%" width="75%" height="75%" viewBox="-5 7 8 6"
+						preserveAspectRatio="xMaxYMin slice" overflow="hidden">
+						<rect x="-10" y="-10" width="30" height="30" clip-path="url(#inner)"/>
+					</svg>
+				</svg>
+			</clipPath>
+			<clipPath id="inner" clipPathUnits="userSpaceOnUse"
+				transform="translate(-0.25 0.5) scale(0.95)">
+				<svg x="15%" y="20%" width="70%" height="70%" viewBox="3 4 10 8"
+					preserveAspectRatio="xMinYMax slice" overflow="hidden">
+					<rect x="-5" y="-5" width="30" height="30" clip-path="url(#outer)"/>
+				</svg>
+			</clipPath>
+			<clipPath id="safe" clipPathUnits="userSpaceOnUse"
+				transform="translate(0.25 0.25) scale(0.9)">
+				<rect width="8" height="8"/>
+			</clipPath>
+		</defs>
+		<rect width="24" height="16" fill="red" clip-path="url(#outer)"/>
+		<rect width="24" height="16" fill="green" clip-path="url(#outer)"/>
+		<rect width="4" height="4" fill="yellow" clip-path="url(#safe)"/>
+		<rect x="50%" y="50%" width="25%" height="25%" fill="blue"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(src))
+	if err != nil {
+		t.Fatalf("parse transformed nested cycle fixture: %v", err)
+	}
+	render := func() *image.RGBA {
+		t.Helper()
+		dst := image.NewRGBA(image.Rect(0, 0, 24, 16))
+		budget := &temporarySurfaceBudget{
+			viewportWidth: 31, viewportHeight: 29,
+			viewportOriginX: 17, viewportOriginY: 19,
+		}
+		if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
+			t.Fatalf("render transformed nested cycle fixture: %v", err)
+		}
+		if budget.usedPixels != 0 || budget.activeReferenceScopes != 0 {
+			t.Fatalf("transformed cycle leaked resources: pixels=%d scopes=%d",
+				budget.usedPixels, budget.activeReferenceScopes)
+		}
+		if budget.viewportWidth != 31 || budget.viewportHeight != 29 ||
+			budget.viewportOriginX != 17 || budget.viewportOriginY != 19 {
+			t.Fatalf("transformed cycle did not restore caller viewport: %#v", budget)
+		}
+		return dst
+	}
+	first, second := render(), render()
+	for y := 0; y < 16; y++ {
+		for x := 0; x < 24; x++ {
+			a := color.NRGBAModel.Convert(first.At(x, y)).(color.NRGBA)
+			b := color.NRGBAModel.Convert(second.At(x, y)).(color.NRGBA)
+			if a != b {
+				t.Fatalf("transformed cycle render differs at (%d,%d): %#v != %#v", x, y, a, b)
+			}
+			if a.R > 40 || (a.G > 40 && a.B < 180) {
+				t.Fatalf("cyclic consumers painted unexpected red/green at (%d,%d): %#v", x, y, a)
+			}
+		}
+	}
+	safe := color.NRGBAModel.Convert(first.At(1, 1)).(color.NRGBA)
+	if safe.R < 180 || safe.G < 180 || safe.B > 80 || safe.A < 240 {
+		t.Fatalf("independent transformed ClipPath consumer = %#v, want opaque yellow", safe)
+	}
+	blue := color.NRGBAModel.Convert(first.At(15, 10)).(color.NRGBA)
+	if blue.B < 180 || blue.R > 50 || blue.G > 50 || blue.A < 240 {
+		t.Fatalf("percentage sibling after transformed cycle = %#v, want opaque blue", blue)
+	}
+}
