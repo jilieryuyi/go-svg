@@ -9274,3 +9274,20 @@ Status: **Authored — unverified**. Go tests, vet, formatting, and browser/WPT 
 ## L1031 — circle and ellipse center coordinates (next)
 
 Audit `cx` and `cy` as SVG geometry properties. Verify that `cx` percentages resolve against the active viewport width and `cy` percentages against its height; cover root and nested SVG viewports, supported CSS math functions, `var()` substitution, invalid-at-computed-value behavior, and stylesheet/inline/presentation-attribute cascade. Keep related tests together in `engine_viewport_test.go`. Status: **Planned**.
+
+
+
+## L1031 — circle and ellipse center coordinates (2026-12-18)
+
+Normative slice: SVG 2 Geometry Properties for `cx` and `cy`. Their percentage references are axis-specific: `cx` uses the active SVG viewport width and `cy` uses its height. The renderer already resolves the declarations through the geometry-property cascade and substitutes `var()`; this slice closes the missing CSS math evaluation in the shared viewport-length resolver.
+
+Implementation:
+- `svgViewportLength` now evaluates supported `calc()`, `min()`, `max()`, and `clamp()` expressions against the supplied viewport-axis reference.
+- Invalid math remains fail-closed to the property-specific fallback; computed custom-property substitution continues to occur before used-value resolution.
+- Added one grouped Render regression in `engine_viewport_test.go` covering independent root viewport axes, math functions, custom properties, invalid computed values, inline/style/presentation precedence, and nested SVG viewports.
+
+Status: **Authored — unverified**. The source and regression are committed to `main`; Go tests, vet, formatting, and browser/WPT comparison have not been run in this environment. Do not treat authored fixtures as executed or reference-compared evidence.
+
+## L1032 — line endpoint coordinate semantics (next)
+
+Audit `line` `x1`, `y1`, `x2`, and `y2` used-value resolution. Verify axis-specific percentage references, nested SVG viewports, supported CSS math where the property model permits it, malformed/non-finite values, and consistency between geometry bounds, stroke painting, and marker placement. Keep the regression cases in the existing line/viewport test grouping; do not create a new file for a small related matrix. Status: **Planned**.
