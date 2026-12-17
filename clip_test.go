@@ -2427,82 +2427,97 @@ func TestClipSubtreeNestedViewportAndDescendantClipReuse(t *testing.T) {
 // the outer clip target/mask and nested SVG viewport surfaces are active must
 // release every reservation and both active clip references before retry.
 func TestNestedClipSubtreeAllocationFailureUnwindsAllReferences(t *testing.T) {
-	dst := image.NewRGBA(image.Rect(0, 0, 1, 1))
-	target := &svgNode{
-		name: "rect",
-		attrs: map[string]string{
-			"width": "1", "height": "1", "fill": "red",
-			"clip-path": "url(#outer)",
-		},
+	stages := []struct {
+		name string
+		allocation int64
+	}{
+		{name: "outer target layer", allocation: 1},
+		{name: "outer clip mask", allocation: 2},
+		{name: "nested SVG viewport", allocation: 3},
+		{name: "inner target layer", allocation: 4},
+		{name: "inner clip mask", allocation: 5},
 	}
-	inner := &svgNode{
-		name: "clipPath",
-		children: []*svgNode{{
-			name: "rect",
-			attrs: map[string]string{"width": "1", "height": "1"},
-		}},
-	}
-	outer := &svgNode{
-		name: "clipPath",
-		children: []*svgNode{{
-			name: "svg",
-			attrs: map[string]string{
-				"x": "0", "y": "0", "width": "1", "height": "1",
-				"viewBox": "0 0 1 1", "overflow": "hidden",
-			},
-			children: []*svgNode{{
+	for _, stage := range stages {
+		t.Run(stage.name, func(t *testing.T) {
+			dst := image.NewRGBA(image.Rect(0, 0, 1, 1))
+			target := &svgNode{
 				name: "rect",
 				attrs: map[string]string{
-					"width": "1", "height": "1",
-					"clip-path": "url(#inner)",
+					"width": "1", "height": "1", "fill": "red",
+					"clip-path": "url(#outer)",
 				},
-			}},
-		}},
-	}
-	ids := map[string]*svgNode{"outer": outer, "inner": inner}
-	clipStack := make(map[string]bool)
-	const baseline = maxTemporarySurfacePixels - 5
-	budget := &temporarySurfaceBudget{
-		usedPixels: baseline,
-		viewportWidth: 7, viewportHeight: 9,
-		viewportOriginX: 11, viewportOriginY: 13,
-	}
+			}
+			inner := &svgNode{
+				name: "clipPath",
+				children: []*svgNode{{
+					name: "rect",
+					attrs: map[string]string{"width": "1", "height": "1"},
+				}},
+			}
+			outer := &svgNode{
+				name: "clipPath",
+				children: []*svgNode{{
+					name: "svg",
+					attrs: map[string]string{
+						"x": "0", "y": "0", "width": "1", "height": "1",
+						"viewBox": "0 0 1 1", "overflow": "hidden",
+					},
+					children: []*svgNode{{
+						name: "rect",
+						attrs: map[string]string{
+							"width": "1", "height": "1",
+							"clip-path": "url(#inner)",
+						},
+					}},
+				}},
+			}
+			ids := map[string]*svgNode{"outer": outer, "inner": inner}
+			clipStack := make(map[string]bool)
+			// Each surface is one pixel. Leave exactly enough room for all
+			// allocations preceding the selected failure point.
+			baseline := maxTemporarySurfacePixels - (stage.allocation - 1)
+			budget := &temporarySurfaceBudget{
+				usedPixels: baseline,
+				viewportWidth: 7, viewportHeight: 9,
+				viewportOriginX: 11, viewportOriginY: 13,
+			}
 
-	err := renderNode(dst, target, svgStyle{}, identity(), nil, nil, ids, nil, clipStack, budget)
-	if !errors.Is(err, ErrTemporaryPixelLimit) {
-		t.Fatalf("innermost clip allocation error = %v, want ErrTemporaryPixelLimit", err)
-	}
-	if budget.usedPixels != baseline {
-		t.Fatalf("temporary pixels after descendant allocation failure = %d, want baseline %d", budget.usedPixels, baseline)
-	}
-	if clipStack["outer"] || clipStack["inner"] {
-		t.Fatalf("active clip references leaked after descendant allocation failure: %#v", clipStack)
-	}
-	if got := dst.RGBAAt(0, 0).A; got != 0 {
-		t.Fatalf("failed nested clip render modified destination, alpha=%d", got)
-	}
-	if budget.viewportWidth != 7 || budget.viewportHeight != 9 ||
-		budget.viewportOriginX != 11 || budget.viewportOriginY != 13 {
-		t.Fatalf("caller viewport context changed after descendant allocation failure: %#v", budget)
-	}
+			err := renderNode(dst, target, svgStyle{}, identity(), nil, nil, ids, nil, clipStack, budget)
+			if !errors.Is(err, ErrTemporaryPixelLimit) {
+				t.Fatalf("allocation error = %v, want ErrTemporaryPixelLimit", err)
+			}
+			if budget.usedPixels != baseline {
+				t.Fatalf("temporary pixels after allocation failure = %d, want baseline %d", budget.usedPixels, baseline)
+			}
+			if clipStack["outer"] || clipStack["inner"] {
+				t.Fatalf("active clip references leaked after allocation failure: %#v", clipStack)
+			}
+			if got := dst.RGBAAt(0, 0).A; got != 0 {
+				t.Fatalf("failed nested clip render modified destination, alpha=%d", got)
+			}
+			if budget.viewportWidth != 7 || budget.viewportHeight != 9 ||
+				budget.viewportOriginX != 11 || budget.viewportOriginY != 13 {
+				t.Fatalf("caller viewport context changed after allocation failure: %#v", budget)
+			}
 
-	// Remove only synthetic pressure; retry the identical node tree with the
-	// same reference map and stack to detect stale resource or recursion state.
-	budget.usedPixels = 0
-	if err := renderNode(dst, target, svgStyle{}, identity(), nil, nil, ids, nil, clipStack, budget); err != nil {
-		t.Fatalf("retry after innermost descendant clip allocation failure: %v", err)
-	}
-	if got := dst.RGBAAt(0, 0); got.R < 200 || got.A < 200 {
-		t.Fatalf("successful retry did not composite clipped red target: %#v", got)
-	}
-	if budget.usedPixels != 0 {
-		t.Fatalf("temporary pixels retained after successful descendant retry: %d", budget.usedPixels)
-	}
-	if clipStack["outer"] || clipStack["inner"] {
-		t.Fatalf("active clip references leaked after successful descendant retry: %#v", clipStack)
-	}
-	if budget.viewportWidth != 7 || budget.viewportHeight != 9 ||
-		budget.viewportOriginX != 11 || budget.viewportOriginY != 13 {
-		t.Fatalf("caller viewport context changed after successful descendant retry: %#v", budget)
+			// Retry the exact same tree after removing only synthetic pressure.
+			budget.usedPixels = 0
+			if err := renderNode(dst, target, svgStyle{}, identity(), nil, nil, ids, nil, clipStack, budget); err != nil {
+				t.Fatalf("retry after %s allocation failure: %v", stage.name, err)
+			}
+			if got := dst.RGBAAt(0, 0); got.R < 200 || got.A < 200 {
+				t.Fatalf("successful retry did not composite clipped red target: %#v", got)
+			}
+			if budget.usedPixels != 0 {
+				t.Fatalf("temporary pixels retained after successful retry: %d", budget.usedPixels)
+			}
+			if clipStack["outer"] || clipStack["inner"] {
+				t.Fatalf("active clip references leaked after successful retry: %#v", clipStack)
+			}
+			if budget.viewportWidth != 7 || budget.viewportHeight != 9 ||
+				budget.viewportOriginX != 11 || budget.viewportOriginY != 13 {
+				t.Fatalf("caller viewport context changed after successful retry: %#v", budget)
+			}
+		})
 	}
 }
