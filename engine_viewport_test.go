@@ -7968,3 +7968,71 @@ func TestCSSStylesheetCommentRuleAndDeclarationBoundaries(t *testing.T) {
 		})
 	}
 }
+
+
+// L932: comment removal must preserve at-rule token boundaries while
+// malformed namespace declarations remain isolated at their semicolon.
+func TestCSSAtRuleCommentPreludes(t *testing.T) {
+	t.Run("namespace comments preserve prefix and URI tokens", func(t *testing.T) {
+		raw := stripCSSComments(`@namespace/**/svg/**/"urn:example:svg"; @namespace/**/"urn:example:default"; .shape { fill: red }`)
+		namespaces, remaining, ok := parseCSSNamespacePrelude(raw)
+		if !ok {
+			t.Fatal("parseCSSNamespacePrelude rejected comment-separated namespace rules")
+		}
+		if got := namespaces["svg"]; got != "urn:example:svg" {
+			t.Errorf("svg namespace = %q, want %q", got, "urn:example:svg")
+		}
+		if got := namespaces[""]; got != "urn:example:default" {
+			t.Errorf("default namespace = %q, want %q", got, "urn:example:default")
+		}
+		if !strings.Contains(remaining, ".shape") {
+			t.Errorf("remaining stylesheet = %q, want qualified rule", remaining)
+		}
+	})
+
+	t.Run("malformed namespace does not hide later declaration", func(t *testing.T) {
+		raw := stripCSSComments(`@namespace bad/**/extra "urn:invalid"; @namespace good "urn:good"; .shape { fill: red }`)
+		namespaces, remaining, ok := parseCSSNamespacePrelude(raw)
+		if !ok {
+			t.Fatal("malformed namespace should be skipped through its semicolon")
+		}
+		if _, exists := namespaces["bad"]; exists {
+			t.Fatal("malformed namespace prefix was unexpectedly registered")
+		}
+		if got := namespaces["good"]; got != "urn:good" {
+			t.Errorf("good namespace = %q, want %q", got, "urn:good")
+		}
+		if !strings.Contains(remaining, ".shape") {
+			t.Errorf("remaining stylesheet = %q, want qualified rule", remaining)
+		}
+	})
+
+	t.Run("layer name list comments preserve comma boundaries", func(t *testing.T) {
+		raw := stripCSSComments(`base/**/,/**/theme.dark, icons`)
+		names, ok := splitCSSLayerNameList(raw)
+		if !ok || len(names) != 3 {
+			t.Fatalf("splitCSSLayerNameList(%q) = %#v, %v; want three names", raw, names, ok)
+		}
+		want := []string{"base", "theme.dark", " icons"}
+		for i := range want {
+			if names[i] != want[i] {
+				t.Errorf("layer name %d = %q, want %q", i, names[i], want[i])
+			}
+			if _, valid := parseCSSLayerName(strings.TrimSpace(names[i])); !valid {
+				t.Errorf("layer name %q did not parse", names[i])
+			}
+		}
+	})
+
+	t.Run("comment inside identifier joins layer-name token", func(t *testing.T) {
+		raw := stripCSSComments(`theme/**/dark, icons`)
+		names, ok := splitCSSLayerNameList(raw)
+		if !ok || len(names) != 2 {
+			t.Fatalf("splitCSSLayerNameList(%q) = %#v, %v", raw, names, ok)
+		}
+		parts, valid := parseCSSLayerName(names[0])
+		if !valid || len(parts) != 1 || parts[0] != "themedark" {
+			t.Errorf("first layer name = %#v, %v; want [themedark], true", parts, valid)
+		}
+	})
+}
