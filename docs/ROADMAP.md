@@ -11310,3 +11310,21 @@ L834 remains partial and unverified. Other alignment combinations, transformed v
 6. Cover percentage-bearing min/max geometry math through custom properties, named cascade layers, and important-order reversal.
 7. Audit SVG geometry-property applicability and percentage bases for remaining elements against SVG 2 normative tables; record unsupported semantics separately.
 8. Keep related tests in image_element_test.go and run focused/full Go tests, gofmt, vet, and browser/WPT comparisons when executable tooling is available.
+
+
+## L834 implementation update (2026-12-17)
+
+Added asymmetric raster regressions for nested SVG preserveAspectRatio alignment. The meet cases distinguish yMin/yMid/yMax; slice cases distinguish xMin/xMid/xMax under viewport clipping. Cases remain consolidated in image_element_test.go.
+
+L834 is partial and unverified. Transformed nested viewport clip boundaries, non-zero viewBox origins combined with meet/slice, CSS overflow keyword interactions, and image intrinsic sizing remain outstanding. Go tests, formatting, compilation, vet, and browser/WPT comparisons have not been run.
+
+## Next implementation plan — L835
+
+1. Test nested SVG viewport clip boundaries after translate, scale, and rotate transforms, using descendants that deliberately cross each viewport edge.
+2. Combine non-zero viewBox origins with meet/slice and asymmetric x/y alignment to verify translation composition.
+3. Cover overflow visible/hidden/clip and CSS-wide values on nested SVG, distinguishing viewport clipping from descendant clipping.
+4. Expand image intrinsic dimensions and simultaneous percentage min/max constraints with observable raster assertions.
+5. Add stylesheet custom-property and cascade-layer cases for percentage-bearing min/max geometry math where the current implementation exposes a protocol gap.
+6. Continue auditing SVG 2 geometry, coordinate-system, clipping, and CSS property applicability; document unsupported semantics separately.
+7. Keep related cases grouped in image_element_test.go and avoid unnecessary test-file proliferation.
+8. Run gofmt, focused tests, go test ./..., go vet ./..., and browser/WPT comparisons when an executable Go environment is available.
