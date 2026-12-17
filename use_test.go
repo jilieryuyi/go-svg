@@ -9609,7 +9609,7 @@ func TestUseGeometryBoundsRespectNestedNonZeroViewBoxAndViewportClip(t *testing.
 	const src = `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100">
 		<defs>
 			<svg id="bounds-nested-target" viewBox="10 20 100 50" overflow="hidden">
-				<svg x="15" y="5" width="50%" height="60%" viewBox="-10 4 20 10"
+				<svg x="15" y="25" width="50%" height="60%" viewBox="-10 4 20 10"
 					preserveAspectRatio="none" overflow="hidden">
 					<rect x="-20" y="0" width="40" height="20" fill="crimson"/>
 				</svg>
@@ -9628,22 +9628,22 @@ func TestUseGeometryBoundsRespectNestedNonZeroViewBoxAndViewportClip(t *testing.
 	if err != nil {
 		t.Fatalf("nodeGeometryBoundsForUseInstance(): %v", err)
 	}
-	if !bounds.valid || math.Abs(bounds.minX-35) > 1e-9 || math.Abs(bounds.minY-15) > 1e-9 ||
-		math.Abs(bounds.maxX-85) > 1e-9 || math.Abs(bounds.maxY-45) > 1e-9 {
-		t.Fatalf("nested viewport geometry bounds = %#v, want clipped [35,15]-[85,45]", bounds)
+	if !bounds.valid || math.Abs(bounds.minX-35) > 1e-9 || math.Abs(bounds.minY-35) > 1e-9 ||
+		math.Abs(bounds.maxX-85) > 1e-9 || math.Abs(bounds.maxY-65) > 1e-9 {
+		t.Fatalf("nested viewport geometry bounds = %#v, want clipped [35,35]-[85,65]", bounds)
 	}
 
 	img, err := Render([]byte(src), Options{Width: 200, Height: 100})
 	if err != nil {
 		t.Fatalf("Render(nested viewport geometry bounds fixture): %v", err)
 	}
-	for _, point := range [][2]int{{36, 16}, {50, 30}, {84, 44}} {
+	for _, point := range [][2]int{{36, 36}, {50, 50}, {84, 64}} {
 		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
 		if got.R < 200 || got.G > 80 || got.B > 80 || got.A < 240 {
 			t.Errorf("inside nested viewport pixel %v = %#v, want opaque crimson", point, got)
 		}
 	}
-	for _, point := range [][2]int{{34, 30}, {85, 30}, {50, 14}, {50, 45}} {
+	for _, point := range [][2]int{{34, 50}, {85, 50}, {50, 34}, {50, 65}} {
 		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
 		if got.A != 0 {
 			t.Errorf("outside nested viewport pixel %v = %#v, want transparent", point, got)
