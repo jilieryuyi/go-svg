@@ -9972,3 +9972,5 @@ L713 `<use>` stroke-bound traversal (2026-12-17): removed the temporary blanket 
 
 
 L713 regression expansion (2026-12-17): added grouped `<use>` stroke-bound cases for nested use references, referenced-target transforms combined with use x/y placement, and `stroke="none"` overriding an inherited ancestor stroke. These tests lock down style propagation and transform order for the currently supported ordinary-stroke subset. Go tests have not been executed.
+
+L713 painted-bounds eligibility extension (2026-12-17): introduced a separate conservative classifier that recognizes ordinary stroke and resolvable <use> instances using the same inherited-style context as the bounds traversal. It fails closed for non-scaling stroke, marker paint, filters, masks, clip paths, missing references, and cycles. Tests are grouped in engine_viewport_test.go. This does not yet allocate expanded embedded-SVG rasters; that integration remains the next implementation target. Tests have not been executed.
