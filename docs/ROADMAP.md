@@ -10058,3 +10058,6 @@ L714 continuation (2026-12-17): added end-to-end geometry and raster regression 
 
 Commit: `7125b76`. Go tests remain unexecuted, so expected bounds and raster assertions still require runtime verification. Next: inspect nested SVG overflow clipping under invalid-value fallback, then move from declaration coverage toward the shared transform/reference-box implementation.
 
+
+
+L714 continuation (2026-12-17): added `TestNestedSVGInvalidPreserveAspectRatioUsesInitialMappingBeforeOverflowClip` to the existing `engine_viewport_test.go`. It exercises the computed-value fallback for an invalid nested SVG `preserveAspectRatio` together with `overflow="hidden"`, asserting that viewBox mapping precedes physical viewport clipping in both geometry bounds and raster output. No test file was added. Go execution and independent renderer comparison remain pending; L714 is still in progress.
