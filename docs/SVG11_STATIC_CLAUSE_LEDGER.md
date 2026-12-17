@@ -1053,3 +1053,8 @@ L1145 — clip child transform-list composition: added `TestDrawSVGImageAlignmen
 L1146 — clip child rotation and non-uniform scale matrix equivalence: added `TestDrawSVGImageAlignmentGridClipChildRotationScaleMatrixEquivalence` to `image_element_test.go`. Asymmetric path geometry is tested in both `objectBoundingBox` and `userSpaceOnUse`; a `rotate(30) scale(0.6 0.8)` transform list is compared pixel-for-pixel with its equivalent affine `matrix(...)`. Status: **Authored — unverified**.
 
 L1147 — planned clip-child transform pivot coverage: test rotation about a non-origin pivot against an explicitly expanded affine matrix, including fractional pivots and non-square reference boxes. Keep tests grouped in `image_element_test.go`. Status: **Planned**.
+
+
+L1147 — clip-child rotation about fractional non-origin pivots: added `TestDrawSVGImageAlignmentGridClipChildRotationPivotMatrixEquivalence` to `image_element_test.go`. Four cases cover wide/tall non-square reference geometry in both `objectBoundingBox` and `userSpaceOnUse`, with fractional pivots. Each compares the SVG `rotate(angle, cx, cy)` result pixel-for-pixel against the explicitly expanded affine matrix `T(cx,cy)·R·T(-cx,-cy)`. Status: **Authored — unverified**; local Go execution and independent renderer comparison remain required.
+
+Next L1148: extend clip-child transform coverage to composition around a fractional rotation pivot: combine pivot rotation with non-uniform scale and translation in a transform list, compare against the explicitly multiplied affine matrix, and include nested transformed ancestors to verify matrix order and clip-state isolation. Keep all cases grouped in `image_element_test.go`. Status: **Planned**.
