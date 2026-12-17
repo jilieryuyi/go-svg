@@ -9628,3 +9628,9 @@ Status: **Authored — unverified**. Next audit: ensure the empty-region path pr
 Added a malformed embedded SVG data-URI regression in the existing `filter_test.go`. The test exercises decode failure and checks that the returned image/release callback are nil and that temporary pixel reservations, embedded SVG source-byte reservations, and nested SVG depth all return to zero. This complements the successful empty-region validation and post-allocation render-failure tests.
 
 Status: **Authored — unverified**. Next inspect the zero-area primitive path independently; do not infer it from empty overall filter-region behavior.
+
+## L1062 — zero-width embedded SVG feImage primitive (2026-12-18)
+
+The `feImage` execution path now avoids a second embedded-SVG rasterization when its computed primitive region is empty. The earlier filter preflight still fully validates the SVG data URI; the renderer allocates the transparent primitive result surface but skips redundant decode/render and draw work. Non-empty regions retain the existing decode/draw path. Added `TestSVGFilterZeroWidthFeImagePrimitiveSkipsRasterizationAfterValidation`, covering both a valid SVG and malformed SVG that must still be rejected, with all temporary budget counters restored.
+
+Status: **Authored — unverified**. Follow up with zero-height and transformed-to-empty primitive regions, plus equivalent raster-image behavior.
