@@ -7517,3 +7517,20 @@ Next L844:
 2. Avoid adding more alignment permutations until the current test set can be executed or a concrete implementation defect is identified.
 3. Continue investigating why the CI job has no retrievable step/log payload.
 4. Keep related viewport tests in `engine_viewport_test.go`.
+
+
+## L844 — Root/nested SVG viewport mapping parity (2026-12-17)
+
+Code review confirmed that root SVG mapping in `renderTreeWithBudget` and nested SVG mapping in `nestedSVGViewportMatrix` use parallel scale/offset equations, but are separate code paths. Added `TestNestedSVGViewportMappingMatchesRootViewportRaster` to test the contract directly:
+- Same negative/fractional ViewBox and same 60×50 viewport.
+- Render once as the root SVG and once as a nested SVG at (15,10) in a 100×80 outer SVG.
+- Compare every pixel in the nested viewport crop.
+- Exercise `none`, representative `meet`, and representative `slice` alignments.
+
+The test is **Implemented — unverified**. It does not establish browser conformance until executed and compared against an external renderer.
+
+Next L845:
+1. Run the focused viewport tests if a Go execution environment becomes available.
+2. If parity fails, isolate whether root mapping, nested mapping, clipping, or compositing is responsible before changing production code.
+3. Inspect SVG viewport overflow defaults and CSS overflow interactions with browser references.
+4. Keep related cases in `engine_viewport_test.go`; avoid duplicating test files.
