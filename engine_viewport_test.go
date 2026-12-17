@@ -8140,3 +8140,57 @@ func TestCSSDeclarationBlockMalformedDelimiterRecovery(t *testing.T) {
 		}
 	})
 }
+
+
+// L935: escaped separators and quoted delimiters must not split CSS declarations.
+func TestCSSDeclarationEscapedAndQuotedDelimiterBoundaries(t *testing.T) {
+	cases := []struct {
+		name string
+		raw  string
+		want []string
+	}{
+		{
+			name: "escaped semicolon remains in declaration",
+			raw:  `--token: first\\;second; fill: red`,
+			want: []string{`--token: first\\;second`, " fill: red"},
+		},
+		{
+			name: "semicolon and delimiters inside strings",
+			raw:  `content: "a;([{}])"; fill: blue`,
+			want: []string{`content: "a;([{}])"`, " fill: blue"},
+		},
+		{
+			name: "escaped closing delimiter does not close nesting",
+			raw:  `fill: fn(value\\)); stroke: red`,
+			want: []string{`fill: fn(value\\))`, " stroke: red"},
+		},
+		{
+			name: "unterminated function consumes remaining declaration input",
+			raw:  `fill: fn(value; stroke: red`,
+			want: []string{`fill: fn(value; stroke: red`},
+		},
+		{
+			name: "unterminated string consumes remaining declaration input",
+			raw:  "content: \"unterminated; fill: red",
+			want: []string{"content: \"unterminated; fill: red"},
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := splitCSSDeclarations(tc.raw)
+			if len(got) != len(tc.want) {
+				t.Fatalf("splitCSSDeclarations() = %#v, want %#v", got, tc.want)
+			}
+			for i := range tc.want {
+				if got[i] != tc.want[i] {
+					t.Errorf("declaration %d = %q, want %q", i, got[i], tc.want[i])
+				}
+			}
+		})
+	}
+
+	if property, value, ok := splitCSSPropertyValue(`content\\:label: prefix\\:suffix`); !ok || property != `content\\:label` || value != ` prefix\\:suffix` {
+		t.Errorf("splitCSSPropertyValue() = (%q, %q, %v), want escaped colons preserved", property, value, ok)
+	}
+}
