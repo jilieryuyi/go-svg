@@ -7895,3 +7895,8 @@ Next L885:
 Planned slice: apply an `objectBoundingBox` clipPath to a child geometry node inside a referenced target, while the `<use>` host applies a separate `userSpaceOnUse` clipPath. Use a non-origin child bounding box so normalized clip coordinates cannot accidentally pass as user-space coordinates. Compare the instantiated result against an explicitly expanded target with the same two clipping levels, and probe the intersection plus each excluded region.
 
 Keep the regression in `use_test.go`. This is a test-first coordinate-contract probe: do not modify production clipping code unless execution demonstrates a mismatch and an independent SVG renderer confirms the expected result. Status remains planned until the fixture is authored; authored tests remain unverified until Go execution and browser/WPT comparison.
+
+
+L885 progress: authored `TestUseObjectBoundingBoxChildClipIntersectsUserSpaceHostClip` in the existing `use_test.go`. It combines a non-origin target bounding box and an objectBoundingBox child clip with a separate userSpaceOnUse host clip, compares the complete raster with explicit target expansion, and probes both exclusive regions and the intersection. Status: **Authored — unverified**; no local Go execution or browser/WPT comparison is claimed.
+
+Next L886: extend this mixed-unit composition to a positioned/transformed `<use>` host and compare it with an equivalent explicitly transformed reference. Keep the test in `use_test.go`; production changes require a reproducible mismatch and independent renderer confirmation.
