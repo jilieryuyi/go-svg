@@ -11645,3 +11645,12 @@ Added `TestUseUserSpaceOnUseClipChildTransformMatchesResolvedGeometry` to `use_t
 Status: **Authored — unverified**. No local Go execution or browser/WPT comparison is claimed.
 
 Next L878: cover non-zero user-space/viewBox origins combined with transformed clip children. Keep tests in `use_test.go`, compare against explicit resolved geometry, and avoid production changes absent a reproducible discrepancy.
+
+
+### SVG protocol increment — L878 non-zero viewBox origin and clip child transform
+
+Added `TestUseUserSpaceOnUseClipChildTransformWithNonZeroViewBoxOrigin` to `use_test.go`. It compares transformed and explicitly resolved userSpaceOnUse clip geometry under a non-zero viewBox origin, with positioned and transformed `<use>` host. Full-raster equality plus non-empty/clipped-output checks are included.
+
+Status: **Authored — unverified**. No local Go run or browser/WPT comparison is claimed.
+
+Next L879: test intersection/composition of child-local clipping and the clipPath on the `<use>` host. Keep related coverage in `use_test.go`; do not modify production behavior without a reproducible failure and normative confirmation.
