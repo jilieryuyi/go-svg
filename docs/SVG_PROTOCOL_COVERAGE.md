@@ -6285,3 +6285,12 @@ Added `TestUseSiblingInstancesKeepHostClipStateIsolated` to `use_test.go`. Two s
 Status: **Authored — unverified**. No Go execution, compilation, gofmt, or browser/WPT comparison is claimed.
 
 Next L881: extend instance-isolation coverage to transformed and translated sibling `<use>` hosts, ensuring each clip remains associated with the correct instance coordinate system.
+
+
+### L881 — Transformed sibling <use> clip-state isolation (2026-12-17)
+
+Added `TestUseTransformedSiblingInstancesKeepClipStateIsolated` to `use_test.go`. Two sibling instances share one referenced target but use distinct userSpaceOnUse clipPaths and different host transforms (translation and rotation). The combined raster is compared pixel-by-pixel with explicit rectangles carrying the corresponding transforms and clips; the fixture also requires non-empty output.
+
+Status: **Authored — unverified**. No Go execution, compilation, formatting, or browser/WPT comparison is claimed.
+
+Next L882: cover nested transforms on both the referenced target and each `<use>` host while retaining distinct clip geometry; compare against explicitly flattened reference geometry.
