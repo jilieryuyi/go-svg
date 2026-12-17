@@ -644,3 +644,8 @@ Not covered by this slice: the remaining applicable elements (`symbol`, `image`,
 ## L947 — SVG 1.1 `clip:auto` viewport semantics (2026-12-17)
 
 Nested `<svg>` now applies the viewport-bounds clip from `clip:auto` independently of `overflow`; explicitly visible overflow no longer suppresses the `clip:auto` clipping path. Added a pixel-level regression using child geometry extending beyond all four viewport edges. This is a focused nested-`svg` implementation and does not establish completion for `pattern`, `marker`, `image`, `symbol`, or `foreignObject`. Evidence: **Authored — unverified**.
+
+
+## L948 — SVG 1.1 Marker clipping (2026-12-17)
+
+The isolated Marker instance compositor now applies the legacy `clip` property after Marker viewBox and refX/refY mapping. `clip:auto` clips to the Marker viewport independently of `overflow:visible`; `clip:rect()` clips in Marker content user coordinates and intersects the viewport when Marker overflow clips. Added pixel regressions to the existing `marker_test.go`. Pattern, Image, Symbol, and foreignObject clipping remain open. Evidence: **Authored — unverified**.
