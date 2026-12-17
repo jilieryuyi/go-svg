@@ -3919,3 +3919,21 @@ func TestEmbeddedSVGOverflowViewBoxAllowsIntrinsicRatioDifferentFromViewBox(t *t
 	want := floatBounds{minX: 0, minY: 0, maxX: 12, maxY: 10, valid: true}
 	if expanded != want { t.Fatalf("expanded viewBox = %#v, want %#v", expanded, want) }
 }
+
+
+func TestEmbeddedSVGOverflowViewBoxIncludesTransformedUseInstance(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10" overflow="visible"><defs><rect id="tile" x="0" y="0" width="2" height="2" fill="red"/></defs><use href="#tile" x="8" y="3" transform="translate(1,0)"/></svg>`))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	_, expanded, ok := embeddedSVGOverflowViewBox(root)
+	if !ok { t.Fatal("supported transformed use instance should expand overflow bounds") }
+	want := floatBounds{minX: 0, minY: 0, maxX: 11, maxY: 10, valid: true}
+	if expanded != want { t.Fatalf("expanded viewBox = %#v, want %#v", expanded, want) }
+}
+
+func TestEmbeddedSVGOverflowViewBoxRejectsCyclicUseReference(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10" overflow="visible"><defs><g id="cycle"><use href="#cycle"/></g></defs><use href="#cycle"/></svg>`))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	if _, _, ok := embeddedSVGOverflowViewBox(root); ok {
+		t.Fatal("cyclic use references must fail closed rather than provide incomplete paint bounds")
+	}
+}
