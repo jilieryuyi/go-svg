@@ -7551,3 +7551,17 @@ Next L846:
 2. Run the focused L838–L845 tests if execution access is available.
 3. Compare default nested SVG overflow behavior with browser/SVG conformance references before changing the implementation.
 4. Continue only with concrete failures or independently specified behavior; keep tests grouped in `engine_viewport_test.go`.
+
+
+## L846 — Nested SVG overflow computed-value semantics (2026-12-17)
+
+SVG 2 defines `overflow:auto` so all child content remains visible when the user agent has no scrolling mechanism; `overflow:hidden` clips to the viewport, and `scroll` may be treated as hidden. The nested SVG user-agent stylesheet still defaults omitted overflow to hidden. Reference: https://www.w3.org/TR/SVG2/render.html .
+
+Implementation scope:
+- Correct the renderer's no-scrollbar `auto` behavior to avoid clipping.
+- Add raster tests for auto, clip, scroll, initial, unset, inherit, invalid-at-computed-value-time, var() substitution, and presentation-attribute/CSS precedence.
+- Keep cases in `engine_viewport_test.go`; avoid another test file.
+
+Status at planning: L845 omitted/hidden/visible baseline is authored but unverified. L846 implementation and tests are pending; Go execution and independent browser/WPT comparison remain outstanding.
+
+Next L847: after L846, audit viewport overflow interaction with nested SVG transform, clipPath, mask, and filter compositing; only add cases where SVG/CSS normative behavior is independently specified, and keep all viewport regressions consolidated.
