@@ -4953,3 +4953,10 @@ Status: authored / unverified. The existing computed-style path already uses the
 Added `TestUseShadowTreeInheritsHostFillCascade` to the existing `use_test.go`. The grouped rendered-pixel cases cover inherited fill from a Use presentation attribute, inline style, and author stylesheet; `!important` stylesheet precedence over normal inline style; and an explicit fill on referenced child geometry overriding the host's inherited value. The fixture also checks that pixels outside the Use viewport remain transparent.
 
 Status: authored / unverified. This is a targeted shadow-tree style regression, not complete Use conformance. Verify referenced-definition ancestor-style isolation separately where a normative fixture can distinguish it. Focused/full Go tests and independent renderer comparison remain required.
+
+
+## L738 — Use shadow-tree definition-ancestor style isolation (2026-12-17)
+
+Added `TestUseShadowTreeDoesNotInheritReferencedDOMAncestorStyle` to the existing `use_test.go`. It distinguishes the referenced definition's original ancestor style from the instance tree: a `fill` on the source `defs` must not leak into the Use instance, an explicit fill on the Use host must win, and inheritance from the Use element's actual parent must still reach the instance. Raster pixels and the exterior transparent region are asserted.
+
+Status: authored / unverified. Confirm the expected behavior against the selected SVG 2 shadow-tree model and an independent renderer before treating this as accepted conformance. No global coverage percentage is claimed.
