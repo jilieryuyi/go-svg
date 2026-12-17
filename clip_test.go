@@ -1679,7 +1679,7 @@ func TestClipExtremeViewBoxCoordinatesStayWithinViewportSurface(t *testing.T) {
 		</defs>
 		<rect x="1e150" y="1e150" width="2e140" height="1e140"
 			fill="red" clip-path="url(#left-half)"/>
-		<rect x="1e150" y="1.5e150" width="2e140" height="5e139" fill="green"/>
+		<rect x="1e150" y="1.05e150" width="2e140" height="5e139" fill="green"/>
 	</svg>`
 	root, err := parseSVG(strings.NewReader(src))
 	if err != nil {
