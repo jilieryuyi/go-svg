@@ -4798,3 +4798,6 @@ L715 — anonymous cascade layers (2026-12-17): added regressions for distinct a
 
 
 L715 — nested `revert-layer` scope (2026-12-17): paired normal/important cases verify that rollback excludes only the winning nested sublayer and allows the sibling sublayer to participate in the cascade. Added to the existing viewport regression table; status implemented — unverified.
+
+
+L715 — custom properties in `<use>` instances (2026-12-17): added cases for custom properties inherited from the `<use>` host, overridden on the referenced viewport, and consumed through nested fallback. Grouped in the existing viewport test table; status implemented — unverified.
