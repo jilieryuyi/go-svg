@@ -11515,3 +11515,50 @@ func TestMarkerPropertiesResolveCSSWideKeywordsAfterCustomProperties(t *testing.
 		})
 	}
 }
+
+
+// L948: legacy clip:rect() is evaluated in Marker content user space after
+// the marker viewport and reference-coordinate transforms have been applied.
+func TestMarkerSVG11ClipRectUsesMarkerContentCoordinates(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8">
+		<defs>
+			<marker id="m" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="4"
+				refX="0" refY="0" orient="0" overflow="visible" clip="rect(0, 3, 4, 0)">
+				<rect x="0" y="0" width="6" height="4" fill="red"/>
+			</marker>
+		</defs>
+		<path d="M2 3 L4 3" fill="none" stroke="none" marker-end="url(#m)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 16, Height: 8})
+	if err != nil { t.Fatalf("Render(Marker clip:rect()): %v", err) }
+	for _, point := range [][2]int{{5, 3}, {6, 3}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.R < 200 || got.G > 30 || got.B > 30 || got.A < 240 {
+			t.Errorf("clipped Marker interior %v = %#v, want opaque red", point, got)
+		}
+	}
+	for _, point := range [][2]int{{7, 3}, {8, 3}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 { t.Errorf("clipped Marker exterior %v = %#v, want transparent", point, got) }
+	}
+}
+
+// SVG 1.1 clip:auto constrains a Marker to its viewport even if overflow is
+// explicitly visible, independently of the Marker overflow property.
+func TestMarkerSVG11ClipAutoClipsVisibleOverflow(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8">
+		<defs>
+			<marker id="m" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4"
+				refX="0" refY="0" orient="0" overflow="visible" clip="auto">
+				<rect x="0" y="0" width="8" height="4" fill="green"/>
+			</marker>
+		</defs>
+		<path d="M2 3 L4 3" fill="none" stroke="none" marker-end="url(#m)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 16, Height: 8})
+	if err != nil { t.Fatalf("Render(Marker clip:auto): %v", err) }
+	inside := color.NRGBAModel.Convert(img.At(5, 3)).(color.NRGBA)
+	if inside.G < 150 || inside.A < 240 { t.Fatalf("Marker viewport interior = %#v, want opaque green", inside) }
+	outside := color.NRGBAModel.Convert(img.At(8, 3)).(color.NRGBA)
+	if outside.A != 0 { t.Fatalf("Marker viewport exterior = %#v, want transparent", outside) }
+}
