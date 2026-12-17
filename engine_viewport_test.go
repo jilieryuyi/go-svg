@@ -10060,3 +10060,33 @@ func TestForeignObjectLayoutPaintItemsPreserveSourceOrder(t *testing.T) {
 	if div.paintItems[2].box == nil || div.paintItems[2].box.tag != "p" { t.Fatalf("block child operation = %#v, want p box", div.paintItems[2].box) }
 	if got := div.paintItems[3].line.text; got != "after" { t.Fatalf("trailing text operation = %q, want after", got) }
 }
+
+
+// L968: background painting is transformed, clipped, and budget-accounted.
+func TestPaintForeignLayoutBoxBackground(t *testing.T) {
+	dst := image.NewRGBA(image.Rect(0,0,8,8))
+	box := &foreignLayoutBox{x:1,y:1,width:4,height:4,style:map[string]string{"background-color":"#ff0000"}}
+	budget := &temporarySurfaceBudget{}
+	if err:=paintForeignLayoutBoxBackground(dst,box,identity(),nil,budget);err!=nil{t.Fatalf("paint background: %v",err)}
+	if got:=color.RGBAModel.Convert(dst.At(2,2)).(color.RGBA);got.R!=255||got.G!=0||got.B!=0||got.A!=255{t.Fatalf("interior pixel = %#v, want opaque red",got)}
+	if got:=color.RGBAModel.Convert(dst.At(0,0)).(color.RGBA);got.A!=0{t.Fatalf("outside pixel = %#v, want transparent",got)}
+	if budget.usedPixels!=0{t.Fatalf("mask budget after paint = %d, want released",budget.usedPixels)}
+}
+
+func TestPaintForeignLayoutBoxBackgroundRespectsInheritedClip(t *testing.T) {
+	dst:=image.NewRGBA(image.Rect(0,0,8,8))
+	box:=&foreignLayoutBox{x:1,y:1,width:6,height:6,style:map[string]string{"background-color":"blue"}}
+	clip:=[]foreignLayoutPoint{{0,0},{4,0},{4,8},{0,8}}
+	if err:=paintForeignLayoutBoxBackground(dst,box,identity(),clip,&temporarySurfaceBudget{});err!=nil{t.Fatalf("paint clipped background: %v",err)}
+	if got:=color.RGBAModel.Convert(dst.At(2,3)).(color.RGBA);got.B!=255||got.A!=255{t.Fatalf("inside clip pixel = %#v, want opaque blue",got)}
+	if got:=color.RGBAModel.Convert(dst.At(5,3)).(color.RGBA);got.A!=0{t.Fatalf("outside clip pixel = %#v, want transparent",got)}
+}
+
+func TestPaintForeignLayoutBoxBackgroundRejectsInvalidInput(t *testing.T) {
+	dst:=image.NewRGBA(image.Rect(0,0,4,4))
+	box:=&foreignLayoutBox{x:0,y:0,width:2,height:2,style:map[string]string{"background-color":"not-a-color"}}
+	if err:=paintForeignLayoutBoxBackground(dst,box,identity(),nil,&temporarySurfaceBudget{});err==nil{t.Fatal("invalid color accepted")}
+	box.style["background-color"]="red"
+	if err:=paintForeignLayoutBoxBackground(dst,box,matrix{a:math.NaN(),d:1},nil,&temporarySurfaceBudget{});!errors.Is(err,ErrUnsupportedTransform){t.Fatalf("invalid transform error = %v",err)}
+	if err:=paintForeignLayoutBoxBackground(dst,box,identity(),nil,nil);!errors.Is(err,ErrTemporaryPixelLimit){t.Fatalf("nil budget error = %v",err)}
+}
