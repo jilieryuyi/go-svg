@@ -1358,3 +1358,25 @@ These authored assertions do not increase verified SVG protocol coverage.
 | Relative font units resolve consistently for circle r | Planned | L1030 plan | Audit em/rem/ex and computed font inheritance |
 | Nested SVG viewport changes r percentage reference | Planned | L1030 plan | Add nested viewport regression |
 
+
+
+## L1030 — circle radius percentage and relative-unit bases
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Root viewport r percentage uses normalized diagonal | Authored — unverified | L1030 explicit-pixel Render comparison | Execute and compare browser/WPT |
+| Percentage terms in CSS math use normalized diagonal | Authored — unverified | L1030 calc(5% + 5%) comparison | Execute and verify mixed length-percentage math |
+| Nested SVG viewport supplies r percentage basis | Authored — unverified | L1030 nested viewport Render comparison | Execute and verify viewport propagation |
+| em/ex/rem radius units | Authored — unverified | L1030 font-relative Render comparisons | Execute and verify inherited/root font-size behavior |
+
+These authored assertions do not increase verified SVG protocol coverage.
+
+## L1031 — circle and ellipse center coordinates (planned)
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| cx percentage uses viewport width | Planned | L1031 plan | Add root/nested viewport cases |
+| cy percentage uses viewport height | Planned | L1031 plan | Add root/nested viewport cases |
+| cx/cy CSS math and var() computed values | Planned | L1031 plan | Audit parsing and add Render regressions |
+| CSS geometry properties override presentation attributes consistently | Planned | L1031 plan | Add cascade and invalid-computed-value tests |
+
