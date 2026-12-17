@@ -3957,3 +3957,51 @@ func TestNestedClipInvalidPreserveAspectRatioFallbackWithOverflowAndChildClip(t 
 		})
 	}
 }
+
+
+// L1215: malformed and duplicate preserveAspectRatio tokens must not be
+// accepted as valid alignment/mode pairs.
+func TestNestedClipPreserveAspectRatioMalformedTokenBoundaries(t *testing.T) {
+	invalid := []string{
+		"xMinYMin xMinYMax",
+		"xMidYMid meet meet",
+		"xMidYMid slice meet",
+		"xMinYMin,meet",
+		"xMinYMin, meet",
+		"xMinYMin / meet",
+		"xMidYMid none",
+		"none xMidYMid",
+		"none none",
+		"xMinYMin !important",
+		"xMinYMin\nmeet\nslice",
+		"xMinYMin\tmeet\tmeet",
+		"defer",
+		"defer none",
+	}
+	for _, input := range invalid {
+		t.Run(strconv.Quote(input), func(t *testing.T) {
+			if align, mode, err := parsePreserveAspectRatio(input); err == nil {
+				t.Errorf("parsePreserveAspectRatio(%q) = (%q,%q), want syntax error", input, align, mode)
+			}
+		})
+	}
+	valid := []struct {
+		input, align, mode string
+	}{
+		{"xMinYMin\tmeet", "xMinYMin", "meet"},
+		{"xMaxYMax\nslice", "xMaxYMax", "slice"},
+		{"none\tmeet", "none", "meet"},
+		{"none\nslice", "none", "slice"},
+	}
+	for _, tc := range valid {
+		t.Run("valid/"+strconv.Quote(tc.input), func(t *testing.T) {
+			align, mode, err := parsePreserveAspectRatio(tc.input)
+			if err != nil {
+				t.Fatalf("parsePreserveAspectRatio(%q): %v", tc.input, err)
+			}
+			if align != tc.align || mode != tc.mode {
+				t.Errorf("parsePreserveAspectRatio(%q) = (%q,%q), want (%q,%q)", tc.input, align, mode, tc.align, tc.mode)
+			}
+		})
+	}
+}
