@@ -9594,3 +9594,6 @@ Remaining L1051 work:
 2. Cover CSS stylesheet declarations and CSS-wide/custom-property root dimensions in the end-to-end decoder path, including invalid computed values.
 3. Add zero/negative/invalid dimensions and extreme finite ratio cases, ensuring no unbounded allocations.
 4. Keep all related tests in image_element_test.go; only split a file if a distinct module genuinely requires it.
+
+
+Source review follow-up: raw-string delimiters in the added fixtures were normalized in commit 538bf7400008e6b60c3f760381cd320b03b3da6d and the updated file was re-fetched. This verifies repository content only; gofmt and compilation remain outstanding.
