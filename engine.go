@@ -1098,7 +1098,7 @@ func layoutForeignObject(root *foreignLayoutNode, width, height float64) (*forei
 
 var foreignAllowedStyleProperties = map[string]bool{
 	"background-color":true, "color":true, "display":true,
-	"font-size":true, "font-style":true, "font-weight":true,
+	"font-family":true, "font-size":true, "font-style":true, "font-weight":true,
 	"height":true, "line-height":true, "overflow":true, "margin":true, "margin-bottom":true,
 	"margin-left":true, "margin-right":true, "margin-top":true,
 	"padding":true, "padding-bottom":true, "padding-left":true,
