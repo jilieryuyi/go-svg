@@ -7668,3 +7668,101 @@ func TestUseSiblingInstancesIsolateMixedUnitHostClips(t *testing.T) {
 		})
 	}
 }
+
+
+// L889: a host clip reused by the first and third sibling instances must not
+// be replaced by the distinct middle host clip during instance traversal.
+func TestUseThreeSiblingInstancesPreserveRepeatedAndDistinctMixedUnitClips(t *testing.T) {
+	combinedSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="15">
+		<defs>
+			<clipPath id="three-instance-shared-child-clip" clipPathUnits="objectBoundingBox">
+				<rect x="0.25" y="0.2" width="0.4" height="0.6"/>
+			</clipPath>
+			<clipPath id="three-instance-reused-host-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="6" y="4" width="8" height="5"/>
+			</clipPath>
+			<clipPath id="three-instance-middle-host-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="5" y="4" width="7" height="5"/>
+			</clipPath>
+			<g id="three-instance-shared-target" transform="translate(1 0) scale(1.1)">
+				<rect x="4" y="3" width="8" height="6" fill="darkcyan"
+					clip-path="url(#three-instance-shared-child-clip)"/>
+			</g>
+		</defs>
+		<use href="#three-instance-shared-target" x="2" y="1"
+			transform="translate(1 1)" clip-path="url(#three-instance-reused-host-clip)"/>
+		<use href="#three-instance-shared-target" x="10" y="1"
+			transform="translate(1 1)" clip-path="url(#three-instance-middle-host-clip)"/>
+		<use href="#three-instance-shared-target" x="18" y="1"
+			transform="translate(1 1)" clip-path="url(#three-instance-reused-host-clip)"/>
+	</svg>`
+	referenceSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="15">
+		<defs>
+			<clipPath id="three-instance-shared-child-clip" clipPathUnits="objectBoundingBox">
+				<rect x="0.25" y="0.2" width="0.4" height="0.6"/>
+			</clipPath>
+			<clipPath id="three-instance-reused-host-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="6" y="4" width="8" height="5"/>
+			</clipPath>
+			<clipPath id="three-instance-middle-host-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="5" y="4" width="7" height="5"/>
+			</clipPath>
+		</defs>
+		<g transform="translate(3 2)" clip-path="url(#three-instance-reused-host-clip)">
+			<g transform="translate(1 0) scale(1.1)">
+				<rect x="4" y="3" width="8" height="6" fill="darkcyan"
+					clip-path="url(#three-instance-shared-child-clip)"/>
+			</g>
+		</g>
+		<g transform="translate(11 2)" clip-path="url(#three-instance-middle-host-clip)">
+			<g transform="translate(1 0) scale(1.1)">
+				<rect x="4" y="3" width="8" height="6" fill="darkcyan"
+					clip-path="url(#three-instance-shared-child-clip)"/>
+			</g>
+		</g>
+		<g transform="translate(19 2)" clip-path="url(#three-instance-reused-host-clip)">
+			<g transform="translate(1 0) scale(1.1)">
+				<rect x="4" y="3" width="8" height="6" fill="darkcyan"
+					clip-path="url(#three-instance-shared-child-clip)"/>
+			</g>
+		</g>
+	</svg>`
+
+	combined, err := Render([]byte(combinedSVG), Options{Width: 36, Height: 15})
+	if err != nil {
+		t.Fatalf("Render(three sibling instances with repeated and distinct clips): %v", err)
+	}
+	reference, err := Render([]byte(referenceSVG), Options{Width: 36, Height: 15})
+	if err != nil {
+		t.Fatalf("Render(expanded three-instance clip references): %v", err)
+	}
+	for y := 0; y < 15; y++ {
+		for x := 0; x < 36; x++ {
+			got, want := combined.RGBAAt(x, y), reference.RGBAAt(x, y)
+			if got != want {
+				t.Fatalf("three-instance repeated/distinct clip state differs from explicit references at (%d,%d): got %#v, want %#v", x, y, got, want)
+			}
+		}
+	}
+	for _, tc := range []struct {
+		name string
+		x, y int
+		visible bool
+	}{
+		{name: "first instance with shared host clip", x: 12, y: 7, visible: true},
+		{name: "middle instance with distinct host clip", x: 20, y: 7, visible: true},
+		{name: "third instance reusing first host clip", x: 28, y: 7, visible: true},
+		{name: "gap after first instance", x: 16, y: 7},
+		{name: "gap after middle instance", x: 24, y: 7},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := combined.RGBAAt(tc.x, tc.y)
+			if tc.visible && got.A < 240 {
+				t.Errorf("pixel (%d,%d) = %#v, want visible paint for this sibling instance", tc.x, tc.y, got)
+			}
+			if !tc.visible && got.A != 0 {
+				t.Errorf("pixel (%d,%d) = %#v, want transparent inter-instance gap", tc.x, tc.y, got)
+			}
+		})
+	}
+}
