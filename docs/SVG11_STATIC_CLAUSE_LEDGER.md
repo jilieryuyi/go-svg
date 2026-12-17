@@ -978,3 +978,6 @@ L1120 — fractional viewport placement and non-zero viewBox origin with meet/sl
 
 
 L1121 — fractional `preserveAspectRatio` alignment matrix under nested viewport/ancestor clipping: added `TestDrawSVGImageFractionalViewBoxAlignmentMeetSliceClip` to `image_element_test.go`. Six cases cover `xMinYMin`, `xMidYMid`, and `xMaxYMax` with both `meet` and `slice`, using fractional viewport/viewBox geometry and a transformed user-space ancestor clip. Each case checks partial-alpha clip edges, opaque image content, transparent excluded area, and following sibling isolation. Status: **Authored — unverified**.
+
+
+L1122 — colored embedded raster bands expose viewBox alignment offsets: added `embeddedAlignmentPatternPNG` and `TestDrawSVGImageColoredBandsExposeViewBoxAlignmentOffsets` to `image_element_test.go`. The generated 8×8 raster varies color across both axes; six nested viewport cases cover min/mid/max alignment with meet/slice. The test samples the rendered viewport, requires multiple opaque raster colors, and verifies that each alignment produces a distinct sampled color signature within its mode. Status: **Authored — unverified**.
