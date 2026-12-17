@@ -7067,3 +7067,52 @@ func TestNestedSVGViewportMappingMatchesRootViewportRaster(t *testing.T) {
 		})
 	}
 }
+
+
+// L845: nested SVG viewports clip overflow by default, while an explicit
+// visible value allows descendants to paint outside the viewport rectangle.
+func TestNestedSVGViewportDefaultOverflowClipAndVisibleOverride(t *testing.T) {
+	const base = `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="50">
+		<svg x="20" y="10" width="30" height="20" %s>
+			<rect x="-10" y="5" width="50" height="10" fill="red"/>
+		</svg>
+	</svg>`
+	render := func(attributes string) *image.RGBA {
+		t.Helper()
+		img, err := Render([]byte(fmt.Sprintf(base, attributes)), Options{Width: 80, Height: 50})
+		if err != nil {
+			t.Fatalf("Render(nested SVG attributes=%q): %v", attributes, err)
+		}
+		return img
+	}
+
+	defaultOverflow := render("")
+	hiddenOverflow := render(`style="overflow:hidden"`)
+	visibleOverflow := render(`style="overflow:visible"`)
+
+	// This point lies inside the painted rectangle but to the left of the
+	// nested viewport. The default and hidden cases must clip it.
+	for name, img := range map[string]*image.RGBA{
+		"default": defaultOverflow,
+		"hidden":  hiddenOverflow,
+	} {
+		if got := img.RGBAAt(15, 20); got.A != 0 {
+			t.Errorf("%s overflow painted outside nested viewport: %#v", name, got)
+		}
+	}
+
+	// Explicit visible must expose the same outside point, while a point
+	// inside the viewport remains painted for all three cases.
+	if got := visibleOverflow.RGBAAt(15, 20); got.A == 0 {
+		t.Error("overflow:visible did not paint outside nested viewport")
+	}
+	for name, img := range map[string]*image.RGBA{
+		"default": defaultOverflow,
+		"hidden":  hiddenOverflow,
+		"visible": visibleOverflow,
+	} {
+		if got := img.RGBAAt(25, 20); got.A == 0 {
+			t.Errorf("%s overflow failed to paint inside nested viewport", name)
+		}
+	}
+}
