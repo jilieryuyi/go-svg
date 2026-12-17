@@ -12119,3 +12119,6 @@ The active foreignObject workstream continues from L961 affine clip mapping. L96
 
 
 L962 implementation update: added bounded convex-polygon intersection for transformed foreignObject overflow clips. The helper accepts either winding, rejects non-convex and non-finite input, caps input/output vertices, and returns empty results for disjoint or zero-area intersections. Grouped tests were added to `engine_viewport_test.go`. This is source-authored geometry groundwork only; tests and formatting/build checks remain unverified. Next: L963 raster clip-mask/compositor integration with bounded allocation, while retaining the positive-size foreignObject renderer gate.
+
+
+L963 implementation update: added bounds-clamped pixel-center rasterization of convex foreignObject clip polygons into budget-accounted alpha masks, plus premultiplied RGBA mask application. Empty bounds short-circuit without allocation. Grouped tests were added to `engine_viewport_test.go`. This remains an unverified standalone raster primitive, not end-to-end foreignObject clipping; positive-size rendering remains gated. Next: define edge coverage policy and integrate inherited clip polygons into the bounded compositor.

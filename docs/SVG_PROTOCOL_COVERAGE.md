@@ -6673,3 +6673,8 @@ Next implementation increment: intersect the convex device-space polygons produc
 ### L962 — foreignObject convex clip intersection (authored, unverified)
 
 Added bounded Sutherland–Hodgman intersection for convex device-space polygons, accepting either winding and preserving transformed clip edges. Invalid/non-convex/non-finite polygons and excessive vertex counts are rejected; disjoint and zero-area intersections produce an empty result. Grouped tests are in `engine_viewport_test.go`. This is not yet a raster clipper and does not enable positive-sized foreignObject rendering. Go execution and browser comparison remain pending.
+
+
+### L963 — foreignObject raster clip-mask groundwork (authored, unverified)
+
+Added a bounds-clamped convex-polygon rasterizer producing an `image.Alpha` mask using pixel-center inclusion. Temporary mask pixels are charged to the shared surface budget and released by a callback; empty intersections allocate no pixels. Added an in-place premultiplied-RGBA mask application helper. Grouped tests cover rectangular and rotated masks, surface bounds, budget rejection, empty masks, and alpha application. The primitive is not yet connected to foreignObject painting, has binary rather than antialiased edges, and does not enable positive-size foreignObject rendering. Runtime tests and browser comparison remain pending.

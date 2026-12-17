@@ -8625,3 +8625,14 @@ Grouped regressions were added to the existing `engine_viewport_test.go` for ove
 Evidence: **Authored — unverified**. No Go tests, gofmt, compilation, vet, fuzzing, or independent browser comparison has run.
 
 Next L963: carry the intersected device-space polygon into a bounded raster clip mask/compositor, validating pixel-center inclusion, transformed nested clips, empty-region short-circuiting, and allocation budgets. Keep positive-size foreignObject renderer activation disabled until nested SVG surface composition and opacity are also integrated.
+
+
+## L963 progress — bounded raster clip mask groundwork (2026-12-17)
+
+Added pixel-center rasterization for convex device-space clip polygons into `image.Alpha`. The candidate mask rectangle is clipped to the destination surface bounds before allocation; empty/disjoint bounds return an empty mask without consuming the pixel budget. Mask storage is charged through the existing render-scoped `temporarySurfaceBudget.reservePixels` mechanism and returned with an idempotent release callback. Added in-place mask application for premultiplied RGBA surfaces by multiplying all four channels by mask coverage.
+
+Grouped regressions in `engine_viewport_test.go` cover rectangular mask pixels, rotated diamond clipping against destination bounds, allocation-budget rejection, empty-region zero-allocation behavior, and premultiplied RGBA masking. This is still a reusable raster primitive: it is not yet wired into foreignObject painting or nested SVG surface composition, and it does not provide antialiased edge coverage.
+
+Evidence: **Authored — unverified**. Go tests, gofmt, compilation, vet, fuzzing, and browser comparison have not run.
+
+Next L964: add deterministic antialiased edge coverage (or a documented pixel-center policy if the renderer's raster contract requires binary clips), then wire inherited foreignObject clip polygons into the bounded surface compositor. Preserve allocation accounting and keep positive-size foreignObject rendering disabled until XHTML painting, nested SVG composition, and opacity are end-to-end validated.
