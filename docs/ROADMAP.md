@@ -10520,3 +10520,20 @@ Status: regression authored / unverified; no production code change or conforman
 5. Run focused Use/viewport tests, `go test ./...`, `go vet ./...`, and independent browser-renderer comparisons when a compatible local Go environment is available.
 
 L43 remains open.
+
+
+## SVG protocol coverage — L786 (2026-12-17)
+
+Added `TestThreeLevelUseChainNonZeroOriginsUnderAffineTransforms` to the existing `use_test.go`. It reuses the L785 non-zero-origin nested SVG / three-level Use shape, composes the outer instances with translation, rotation, non-uniform scale, and skew, and compares percentage-based nested viewport/Use geometry against explicit resolved coordinates. The test keeps the transformed percentage and explicit fixtures identical apart from the coordinate declarations.
+
+Status: regression authored / unverified; no production code change or conformance claim. Focused/full Go tests, vet, and independent renderer comparison remain outstanding. No global SVG coverage percentage is claimed.
+
+## Next implementation plan — L787
+
+1. Add pixel assertions at nested SVG and referenced-SVG overflow clip boundaries under the transformed L786 fixture, checking both interior and exterior samples.
+2. Exercise stylesheet-computed `overflow` and percentage viewport dimensions through class rules and custom properties, including invalid computed values.
+3. Compare geometry-bound measurement with raster output for the same transformed nested-origin cases.
+4. Keep related cases in `use_test.go` and `engine_viewport_test.go`; do not add one-off test files.
+5. Run focused Use/viewport tests, `go test ./...`, `go vet ./...`, and independent browser-renderer comparisons when a compatible local Go environment is available.
+
+L43 remains open.
