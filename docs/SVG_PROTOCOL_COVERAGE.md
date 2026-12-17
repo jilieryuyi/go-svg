@@ -4765,3 +4765,6 @@ L714 continuation — completed a targeted audit of remaining direct XML transfo
 
 
 L714 follow-up design (2026-12-17): reference-box-aware transforms are now explicitly staged. Current nodeTransform(node) lacks viewport/font/reference-box context, while geometry traversal calls nodeTransform recursively; therefore computing container bounds from inside nodeTransform would recurse. The implementation must introduce an explicit transform context and non-recursive local-bounds traversal before enabling transform-origin/transform-box. Planned semantics: fill-box/stroke-box/view-box resolution, percentage/keyword origin resolution, checked origin sandwich composition, then shared integration across rendering, geometry, clipPath, mask, use, and nested SVG. Recognition is not implementation; neither property is counted as covered yet.
+
+
+L714 implementation status: `transform.go` now contains reference-box-relative `transform-origin` parsing (center/edge keywords, percentages, CSS lengths) and checked origin sandwich composition. Unit tests cover keyword order, percentages, lengths, invalid boxes, and pivot invariance. These helpers are not yet wired into rendering; `transform-origin` and `transform-box` are therefore still incomplete. Tests pending execution.
