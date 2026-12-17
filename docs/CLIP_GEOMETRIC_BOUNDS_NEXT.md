@@ -317,3 +317,18 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 1. L1202: combine nested viewport percentage geometry with inherited clip properties, nested clip references, and transformed descendants; include non-zero viewBox origins and fractional viewport placement.
 2. L1203: cover invalid nested viewport dimensions and failed descendant clip construction at multiple nesting levels, asserting reference-stack, viewport-context, and temporary-surface rollback.
 3. Run focused clip tests, `go test ./...`, and `go vet ./...` when a suitable local Go environment is available. Keep GitHub Actions infrastructure failures non-blocking as requested, and never describe unexecuted tests as passing.
+
+
+## L1202 — percentage geometry and non-zero viewBox composition
+
+- Added `TestNestedClipSubtreePercentagesInheritedClipAndNonZeroViewBox` to the existing `clip_test.go`; no new test file was created.
+- Combines percentage x/y/width/height on a nested SVG viewport with a non-zero parent viewBox origin and a second non-zero child viewBox origin.
+- Exercises inherited `fill`, a descendant `userSpaceOnUse` ClipPath, and a fractional transform on the containing ClipPath.
+- Pixel probes cover the transformed intersection, the excluded half of the inner clip, the nested viewport exterior, and an independently painted sibling. Temporary clip surfaces must be fully released.
+- Evidence status: **Authored — unverified**; committed but not executed locally or compared against an independent SVG renderer.
+
+## Next sequence
+
+1. L1203: inject nested descendant ClipPath construction failures at multiple viewport depths and verify clip-reference stack, viewport dimensions/origins, and temporary-pixel reservations are restored before retry.
+2. L1204: cover nested percentage viewport geometry with preserveAspectRatio variants and transformed clip descendants, checking letterbox/pillarbox regions and edge inclusion.
+3. Run focused clip tests, `go test ./...`, and `go vet ./...` when a suitable local Go environment is available. GitHub Actions infrastructure failures remain non-blocking per instruction; unexecuted tests remain unverified.
