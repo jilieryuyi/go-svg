@@ -627,3 +627,18 @@ Next L870:
 
 
 L869 CI observation: push workflow run `50017380921` completed with conclusion **failure**. The job summary provides no step details (`steps: null`) and no log URL, so the failure cause is unavailable. L869 remains **Authored — unverified**; no inference is made about whether the new test or an earlier issue caused the failure.
+
+
+### L870 — Valid empty clipPath on Use scopes (2026-12-17)
+
+- Added `TestUseEmptyClipPathClipsReferencedAndHostScopes` to the existing `use_test.go`.
+- A valid `<clipPath>` with no children is applied once to the referenced group root and once to the `<use>` host. Both paint probes must remain transparent because the valid clip region is empty.
+- This explicitly contrasts L869: an unresolved or wrong-type URL applies no clipping, while a successfully resolved empty clipPath clips all paint.
+- Status: **Authored — unverified**. No local Go execution, gofmt, compilation, full tests, vet, or browser/WPT comparison is claimed.
+
+Next L871:
+1. Cover mixed root/host combinations: empty root with non-empty host, and non-empty root with empty host, using paired visible/transparent probes.
+2. Inspect cyclic and nested clipPath references against SVG 2/CSS Masking error processing before asserting fallback.
+3. Keep related cases in `use_test.go`; modify production code only for a reproduced or normative discrepancy.
+4. Keep authored tests explicitly unverified until executable evidence is available.
+
