@@ -7606,3 +7606,9 @@ Status: **Authored — unverified**. No local Go execution or independent render
 Added `TestDrawSVGImageFractionalTransformedClipEdgesRetainPartialCoverage` to `image_element_test.go`. It samples partial-alpha pixels at transformed fractional clip boundaries, fully excluded pixels, and a later sibling after a nested SVG image is clipped.
 
 Status: **Authored — unverified**. The expected partial alpha values have not been checked by local Go execution or an independent renderer.
+
+## 2026-12-18 — fractional ancestor clip intersecting nested viewport overflow (L1116)
+
+Added `TestDrawSVGImageFractionalClipIntersectionWithNestedViewport` to `image_element_test.go`. It intersects a transformed fractional user-space clipPath with nested SVG overflow clipping around an embedded image. Pixel assertions cover the intersection interior, partial-alpha boundary pixels, excluded regions, and following sibling isolation.
+
+Status: **Authored — unverified**. No local Go execution or independent renderer comparison is claimed.
