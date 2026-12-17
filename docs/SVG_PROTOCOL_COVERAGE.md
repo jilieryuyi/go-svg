@@ -4704,3 +4704,6 @@ L713 node-aware stroke bounds (2026-12-17): added an adapter joining computed or
 
 
 L713 recursive stroke-bounds groundwork (2026-12-17): `nodeGeometryBoundsWithViewport` now supports explicit opt-in inherited ordinary-stroke expansion through group descendants. The default geometry-only behavior is retained for clip/mask/objectBoundingBox callers. Use instances fail closed in opt-in mode pending context-aware resolution. Grouped tests cover inherited stroke, transform order, and geometry-only compatibility. Embedded-SVG raster integration remains incomplete; tests were not run.
+
+
+L713 ordinary stroke bounds through `<use>` (2026-12-17): opt-in recursive painted-bounds traversal now propagates computed `<use>` style into referenced subtrees and applies local stroke expansion before target transforms and use placement. Added grouped tests for direct and inherited stroke. Context paint, markers, non-scaling stroke, and end-to-end embedded SVG overflow allocation remain pending. Tests not executed.
