@@ -10061,3 +10061,6 @@ Commit: `7125b76`. Go tests remain unexecuted, so expected bounds and raster ass
 
 
 L714 continuation (2026-12-17): added `TestNestedSVGInvalidPreserveAspectRatioUsesInitialMappingBeforeOverflowClip` to the existing `engine_viewport_test.go`. It exercises the computed-value fallback for an invalid nested SVG `preserveAspectRatio` together with `overflow="hidden"`, asserting that viewBox mapping precedes physical viewport clipping in both geometry bounds and raster output. No test file was added. Go execution and independent renderer comparison remain pending; L714 is still in progress.
+
+
+L714 continuation (2026-12-17): unified CSS `transform` resolution between geometry and rendering by routing root, ordinary nested-node, and nested viewport clip transforms through `nodeTransform`. Added grouped geometry and raster assertions for cascade precedence in the existing `engine_viewport_test.go`. Runtime verification is pending; this is not yet support for `transform-origin` / `transform-box`.
