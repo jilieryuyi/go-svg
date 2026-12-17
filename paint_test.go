@@ -1657,7 +1657,7 @@ func TestCSSLineContinuationFormsAndSVGPresentationCascade(t *testing.T) {
 		{name: "LF", escape: "\\\n"},
 		{name: "CR", escape: "\\\r"},
 		{name: "FF", escape: "\\\f"},
-		{name: "CRLF", escape: "\\\r\\n"},
+		{name: "CRLF", escape: "\\\r\n"},
 	}
 	for _, tc := range continuations {
 		t.Run(tc.name, func(t *testing.T) {
