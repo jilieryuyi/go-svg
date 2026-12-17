@@ -3410,7 +3410,10 @@ func TestSVGGeometryMinMaxCSSMathFunctionMatrix(t *testing.T) {
 		{name: "length plus nonzero number is invalid", style: "min-width:calc(10px + 2)", viewport: 100},
 		{name: "unitless zero plus length is invalid in calc", style: "min-width:calc(0 + 10px)", viewport: 100},
 		{name: "length plus unitless zero is invalid in calc", style: "min-width:calc(10px + 0)", viewport: 100},
-		{name: "negative result is invalid", style: "min-width:calc(2px - 5px)", viewport: 100},
+		{name: "negative result clamps to zero", style: "min-width:calc(2px - 5px)", viewport: 100, wantMin: 0, hasMin: true},
+		{name: "negative min function result clamps to zero", style: "min-width:min(-5px, -2px)", viewport: 100, wantMin: 0, hasMin: true},
+		{name: "negative max function result clamps to zero", style: "min-width:max(-5px, -2px)", viewport: 100, wantMin: 0, hasMin: true},
+		{name: "negative clamp result clamps to zero", style: "min-width:clamp(-10px, -5px, -1px)", viewport: 100, wantMin: 0, hasMin: true},
 		{name: "unresolved variable remains invalid", style: "min-width:calc(var(--missing) + 2px)", viewport: 100},
 		{name: "overflow is invalid", style: "min-width:calc(1e308px * 1e308)", viewport: 100},
 		{name: "max expression is evaluated", style: "max-width:max(40px, calc(20% + 5px))", viewport: 200, wantMax: 45, hasMax: true},
@@ -3425,6 +3428,66 @@ func TestSVGGeometryMinMaxCSSMathFunctionMatrix(t *testing.T) {
 			}
 			if tc.hasMin && math.Abs(minimum-tc.wantMin) > 1e-9 { t.Errorf("minimum = %v, want %v", minimum, tc.wantMin) }
 			if tc.hasMax && math.Abs(maximum-tc.wantMax) > 1e-9 { t.Errorf("maximum = %v, want %v", maximum, tc.wantMax) }
+		})
+	}
+}
+
+
+// L822: math expressions are range-checked at computed/used-value time.
+// Negative calc results in non-negative geometry constraints clamp to zero,
+// unlike a negative literal length which is rejected as an invalid value.
+func TestSVGGeometryMinMaxCSSMathRangeClamping(t *testing.T) {
+	tests := []struct {
+		name, style string
+		wantMin, wantMax float64
+		hasMin, hasMax bool
+	}{
+		{name: "negative calculated minimum clamps to zero", style: "min-width:calc(3px - 8px)", wantMin: 0, hasMin: true},
+		{name: "negative calculated maximum clamps to zero", style: "max-width:calc(3px - 8px)", wantMax: 0, hasMax: true},
+		{name: "negative literal minimum remains invalid", style: "min-width:-5px"},
+		{name: "negative literal maximum remains invalid", style: "max-width:-5px"},
+		{name: "negative intermediate in max function", style: "min-width:max(calc(2px - 8px), 4px)", wantMin: 4, hasMin: true},
+		{name: "negative intermediate in min function", style: "min-width:min(calc(2px - 8px), 4px)", wantMin: 0, hasMin: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			n := &svgNode{name: "rect", namespaceURI: "http://www.w3.org/2000/svg", attrs: map[string]string{"style": tc.style}}
+			minimum, maximum, hasMinimum, hasMaximum := svgGeometrySizeConstraintValues(n, "width", 100, 16, 16)
+			if hasMinimum != tc.hasMin || hasMaximum != tc.hasMax {
+				t.Fatalf("constraint presence=(%v,%v), want (%v,%v)", hasMinimum, hasMaximum, tc.hasMin, tc.hasMax)
+			}
+			if tc.hasMin && math.Abs(minimum-tc.wantMin) > 1e-9 { t.Errorf("minimum=%v, want %v", minimum, tc.wantMin) }
+			if tc.hasMax && math.Abs(maximum-tc.wantMax) > 1e-9 { t.Errorf("maximum=%v, want %v", maximum, tc.wantMax) }
+		})
+	}
+}
+
+func TestSVGGeometryMinMaxCSSMathRangeClampingRenderedBounds(t *testing.T) {
+	tests := []struct {
+		name, element, style string
+		width, height float64
+		wantWidth, wantHeight float64
+	}{
+		{name:"rect negative calculated min leaves intrinsic geometry", element:"rect", style:"min-width:calc(2px - 8px)", width:6, height:4, wantWidth:6, wantHeight:4},
+		{name:"rect negative calculated max clamps used width to zero", element:"rect", style:"max-width:calc(2px - 8px)", width:6, height:4, wantWidth:0, wantHeight:4},
+		{name:"foreignObject negative calculated min leaves geometry", element:"foreignObject", style:"min-width:calc(1px - 5px)", width:7, height:3, wantWidth:7, wantHeight:3},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			markup := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12"><%s width="%g" height="%g" style="%s"/></svg>`,
+				tc.element, tc.width, tc.height, tc.style)
+			root, err := parseSVG(strings.NewReader(markup))
+			if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+			bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, nil, 20, 12, 16, 16, nil)
+			if err != nil { t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err) }
+			if tc.wantWidth == 0 {
+				if bounds.valid { t.Fatalf("bounds=%#v, want no painted geometry", bounds) }
+				return
+			}
+			if !bounds.valid || math.Abs(bounds.maxX-bounds.minX-tc.wantWidth) > 1e-9 ||
+				math.Abs(bounds.maxY-bounds.minY-tc.wantHeight) > 1e-9 {
+				t.Fatalf("bounds=%#v, want size %gx%g", bounds, tc.wantWidth, tc.wantHeight)
+			}
 		})
 	}
 }
