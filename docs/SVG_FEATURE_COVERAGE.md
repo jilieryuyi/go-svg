@@ -927,3 +927,15 @@ L749 does not change a global SVG coverage percentage. Authored regression tests
 | Invalid winning transform declaration | Implemented — unverified | Same implementation and grouped test; no fallback to patternTransform presentation hint | Verify complete cascade behavior for layers, revert, and invalid syntax |
 
 L750 does not change a global SVG coverage percentage. Authored regression tests are not executed conformance evidence.
+
+
+## L751 — Gradient transform CSS computed values
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| SVG 2 CSS transform mapping to gradientTransform | Implemented — unverified | computedGradientTransform in gradient.go; grouped test in gradient_test.go | Execute focused/full Go tests and compare with browser |
+| href-template transform inheritance when local value is absent | Implemented — unverified | Gradient template copy plus computed local override | Verify cross-type template chains and cyclic references |
+| Custom-property and CSS-wide computed values | Implemented — unverified | Shared styleProperty and resolveCSSCustomPropertiesWithFallbacks path | Verify nested Use scopes and unsupported CSS transform syntax |
+| Invalid winning transform value | Implemented — unverified | Invalid-at-computed-value maps to identity | Verify stylesheet cascade/layers and all transform grammar edge cases |
+
+L751 does not change a global SVG coverage percentage. Authored regression tests are not executed conformance evidence.
