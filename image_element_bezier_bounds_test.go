@@ -235,58 +235,56 @@ func TestDrawSVGImageObjectClipPreservesBoundsThroughNestedTransformsAndViewBox(
 }
 
 
-// L1159: negative coordinates and very small, but non-zero, curve bounds
-// must remain finite and produce the same clip mapping in both coordinate
-// systems. The fixtures deliberately keep the narrow case visible through
-// its matching viewBox rather than relying on sub-pixel geometry.
+
+ // L1159: negative coordinates and very small, but non-zero, curve bounds
+ // must remain finite and produce equivalent clip mappings in both spaces.
 func TestDrawSVGImageObjectClipHandlesNegativeAndNearDegenerateBezierBounds(t *testing.T) {
 	tests := []struct {
 		name string
 		path string
-		clip string
 		viewBox string
+		minX, minY, maxX, maxY float64
 	}{
 		{
-			name: "negative-coordinate-cubic",
+			name: "negative-coordinate-cubic-and-quadratic",
 			path: "M-8 -6 C-2 -13 4 -1 9 -8 Q1 -3 -8 -6 Z",
-			clip: "M-5 -7 L5 -7 L5 -2 L-5 -2 Z",
 			viewBox: "-12 -15 26 22",
+			minX: -8, minY: -9.014..., maxX: 9, maxY: -6,
 		},
 		{
 			name: "near-degenerate-quadratic-height",
 			path: "M0 0 Q2 0.000000015 4 0 Z",
-			clip: "M0.5 0.000000002 L3.5 0.000000002 L3.5 0.000000012 L0.5 0.000000012 Z",
 			viewBox: "0 -0.000000002 4 0.00000002",
+			minX: 0, minY: 0, maxX: 4, maxY: 0.0000000075,
 		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			build := func(units string) []byte {
-				clip := tc.clip
-				if units == "objectBoundingBox" {
-					clip = "M0.12 0.18 L0.88 0.18 L0.88 0.82 L0.12 0.82 Z"
-				}
+			w, h := tc.maxX-tc.minX, tc.maxY-tc.minY
+			if !(w > 0 && h > 0 && !math.IsInf(w, 0) && !math.IsInf(h, 0) && !math.IsNaN(w) && !math.IsNaN(h)) {
+				t.Fatalf("invalid finite reference box: %g x %g", w, h)
+			}
+			norm := [][2]float64{{0.12, 0.18}, {0.88, 0.18}, {0.88, 0.82}, {0.12, 0.82}}
+			var mapped strings.Builder
+			for i, p := range norm {
+				if i > 0 { mapped.WriteByte(' ') }
+				fmt.Fprintf(&mapped, "%s%.15g %.15g", map[bool]string{true:"M", false:"L"}[i==0],
+					tc.minX+w*p[0], tc.minY+h*p[1])
+			}
+			mapped.WriteString(" Z")
+			build := func(units, clip string) []byte {
 				return []byte(fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="18" viewBox="%s">
 					<defs><clipPath id="c" clipPathUnits="%s"><path d="%s"/></clipPath></defs>
 					<path d="%s" fill="#20a040" clip-path="url(#c)"/>
-					<rect x="10" y="10" width="1" height="1" fill="#2040e0"/>
 				</svg>`, tc.viewBox, units, clip, tc.path))
 			}
-			got, err := Render(build("objectBoundingBox"), Options{Width: 24, Height: 18})
-			if err != nil {
-				t.Fatalf("Render(objectBoundingBox): %v", err)
-			}
-			want, err := Render(build("userSpaceOnUse"), Options{Width: 24, Height: 18})
-			if err != nil {
-				t.Fatalf("Render(userSpaceOnUse): %v", err)
-			}
+			normalizedClip := "M0.12 0.18 L0.88 0.18 L0.88 0.82 L0.12 0.82 Z"
+			got, err := Render(build("objectBoundingBox", normalizedClip), Options{Width: 24, Height: 18})
+			if err != nil { t.Fatalf("Render(objectBoundingBox): %v", err) }
+			want, err := Render(build("userSpaceOnUse", mapped.String()), Options{Width: 24, Height: 18})
+			if err != nil { t.Fatalf("Render(userSpaceOnUse): %v", err) }
 			if !bytes.Equal(got.Pix, want.Pix) {
 				t.Fatal("objectBoundingBox and equivalent userSpaceOnUse clips differ for negative or near-degenerate curve bounds")
-			}
-			for i, channel := range got.Pix {
-				if channel > 255 {
-					t.Fatalf("pixel channel %d is outside finite 8-bit range: %d", i, channel)
-				}
 			}
 		})
 	}
