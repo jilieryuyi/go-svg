@@ -6348,3 +6348,12 @@ Added `TestUseTransformedTargetPreservesMixedUnitChildAndHostClips` to `use_test
 Status: **Authored — unverified**. No Go execution, gofmt, compilation, vet, or browser/WPT comparison is claimed. Bounding-box computation relative to the transformed target subtree and the order of target/instance transforms require runtime validation.
 
 Next L888: exercise mixed-unit clipping with multiple transformed sibling `<use>` instances sharing the same transformed target but carrying different host clips; assert instance isolation and compare against independently expanded references. Keep cases in `use_test.go`.
+
+
+### L888 — Sibling `<use>` instances isolate mixed-unit clip state (2026-12-17)
+
+Added `TestUseSiblingInstancesIsolateMixedUnitHostClips` to `use_test.go`. Two sibling instances share one transformed target subtree and its non-origin objectBoundingBox child clip, while each host has a distinct userSpaceOnUse clip and placement. The combined raster is compared pixel-by-pixel with two independently expanded references; probes cover each instance's intersection, host-only edge, and the gap between host clips.
+
+Status: **Authored — unverified**. No Go execution, gofmt, compilation, vet, or browser/WPT comparison is claimed. The test's explicit expansion and pixel probes still require runtime validation of clip coordinate mapping and instance-state isolation.
+
+Next L889: add a three-instance variant with a repeated host clip on non-adjacent instances and a distinct middle clip, checking that clip state is not retained or overwritten across traversal order. Keep the coverage in `use_test.go`.
