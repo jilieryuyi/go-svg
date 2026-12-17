@@ -10271,3 +10271,10 @@ Status: authored / unverified. Focused Go tests and independent-renderer compari
 Audited the referenced-resource style paths. Marker content already starts from `inheritedSVGStyleForNode(marker.parent)`, then explicitly transfers only context-fill/context-stroke from the referencing graphics element. Pattern indexing already walks the document tree with `styleFor` and stores each definition's inherited computed style for tile content. No redundant production change was made. Added Render-level regressions to existing `marker_test.go` and `pattern_test.go` proving that `fill` declared on the containing `defs` reaches unstyled Marker and Pattern geometry.
 
 Status: authored / unverified. Next: audit CSS-wide keywords and presentation-attribute/style cascade for Marker and Pattern resource-root properties; then inspect Use shadow-tree inheritance boundaries.
+
+
+## L734 — Pattern transform CSS-wide reset and invalid declaration fallback (2026-12-17)
+
+Pattern's `patternTransform` presentation hint is now overridden by inline CSS `transform` with CSS-wide reset keywords `initial` and `unset` (case-insensitive), resolving to the property's initial `none`. The current bounded cascade also treats `revert` and `revert-layer` as identity/none; full origin/layer rollback for this property remains outside this increment. Invalid or empty inline transform declarations no longer suppress a valid `patternTransform` hint. Added grouped raster-equivalence tests in the existing `pattern_test.go`.
+
+Status: authored / unverified. Next: unify Pattern transform cascade with the shared stylesheet/layer resolver and cover explicit `inherit`; then audit Marker geometry attributes and CSS mapping boundaries.
