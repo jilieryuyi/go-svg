@@ -6177,3 +6177,11 @@ Added `TestUseReferencedSVGOverflowCSSWideKeywordsMatchDirectNestedSVG` to `use_
 
 Status: **Authored — unverified**. Runtime Go and browser/WPT checks remain outstanding; keyword support and expected semantics must be confirmed by execution.
 
+
+
+### L857 — Nested referenced SVG overflow scopes (2026-12-17)
+
+Added `TestUseReferencedSVGNestedOverflowScopesComposeIndependently` to `use_test.go`. Four combinations exercise visible/hidden overflow on the referenced outer SVG and its nested child SVG. Direct nested SVG and `<use>` instances are compared pixel-for-pixel, with additional checks at pixels outside the inner and outer viewport boundaries.
+
+Status: **Authored — unverified**. No Go execution, formatting, compilation, or browser/WPT comparison was run.
+
