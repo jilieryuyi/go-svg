@@ -329,11 +329,13 @@ func svgEmbeddedIntrinsicSizing(root *svgNode, ratio float64, hasRatio bool) (wi
 		if derivedHeight > 0 && finiteMatrixValue(derivedHeight) {
 			return w, derivedHeight, true, true, true
 		}
+		return w, 150, true, false, false
 	case hOK && hasRatio && ratio > 0 && finiteMatrixValue(ratio):
 		derivedWidth := h * ratio
 		if derivedWidth > 0 && finiteMatrixValue(derivedWidth) {
 			return derivedWidth, h, true, true, true
 		}
+		return 300, h, false, true, false
 	case wOK:
 		return w, 150, true, false, false
 	case hOK:
