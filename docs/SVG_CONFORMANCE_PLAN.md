@@ -7676,3 +7676,12 @@ Added `TestUseObjectBoundingBoxClipUsesFractionalPerInstanceBoundsUnderNonUnifor
 Status: **Authored — unverified**. No Go execution or browser comparison is claimed.
 
 Next L867: execute L865–L866 and compare with a browser/WPT reference; then address only reproducible or normative clipPath computed-value gaps. Keep related tests in `use_test.go`.
+
+
+## L867 — Stylesheet clip-path on referenced roots and Use hosts (2026-12-17)
+
+Added `TestUseStylesheetClipPathOnReferencedRootAndHostIntersect` to `use_test.go`. A stylesheet applies one clip-path URL to the referenced group root and another to the Use host; interior and exterior pixel samples check that the two scopes intersect.
+
+Status: **Authored — unverified**. No local Go execution or browser comparison is claimed.
+
+Next L868: test stylesheet-versus-presentation-attribute precedence for clip-path on both scopes, then cover invalid/unresolved URL references where normative behavior is clear. Keep cases in `use_test.go`.
