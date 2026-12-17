@@ -10991,3 +10991,46 @@ func TestForeignObjectTraversalFailsClosedWithoutFontProvider(t *testing.T) {
 		t.Fatalf("Render without an explicit font provider error = %v, want ErrUnsupportedElement", err)
 	}
 }
+
+
+// L985: foreignObject is a leaf at the SVG traversal boundary, so its own
+// clip-path must constrain the completed XHTML staging surface.
+func TestForeignObjectSVGClipPathConstrainsXHTMLSurface(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="14" height="10">
+		<defs><clipPath id="fo-clip" clipPathUnits="userSpaceOnUse">
+			<rect x="4" y="2" width="4" height="5"/>
+		</clipPath></defs>
+		<foreignObject x="1" y="1" width="10" height="7" clip-path="url(#fo-clip)">
+			<div xmlns="http://www.w3.org/1999/xhtml"
+				style="display:block;width:10px;height:7px;background-color:#00ff00"/>
+		</foreignObject>
+	</svg>`)
+	img, err := Render(src, Options{Width:14, Height:10})
+	if err != nil { t.Fatalf("Render(foreignObject clip-path): %v",err) }
+	inside := color.NRGBAModel.Convert(img.At(5,4)).(color.NRGBA)
+	if inside.G < 240 || inside.R > 10 || inside.A < 240 {
+		t.Fatalf("inside SVG clip = %#v, want opaque green",inside)
+	}
+	for _, point := range [][2]int{{2,4},{9,4},{5,1},{5,8}} {
+		got := color.NRGBAModel.Convert(img.At(point[0],point[1])).(color.NRGBA)
+		if got.A != 0 { t.Errorf("outside SVG clip at %v = %#v, want transparent",point,got) }
+	}
+}
+
+// L985: opacity belongs to the foreignObject as a composited SVG graphics
+// object; it must be applied once to the completed XHTML subtree, not once
+// per XHTML box or text paint operation.
+func TestForeignObjectOpacityCompositesCompletedXHTMLSurface(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
+		<foreignObject x="1" y="1" width="8" height="7" opacity="0.5">
+			<div xmlns="http://www.w3.org/1999/xhtml"
+				style="display:block;width:8px;height:7px;background-color:#00ff00"/>
+		</foreignObject>
+	</svg>`)
+	img, err := Render(src, Options{Width:12, Height:10})
+	if err != nil { t.Fatalf("Render(foreignObject opacity): %v",err) }
+	got := color.NRGBAModel.Convert(img.At(3,3)).(color.NRGBA)
+	if got.G < 240 || got.R > 10 || got.A < 120 || got.A > 136 {
+		t.Fatalf("foreignObject opacity pixel = %#v, want green with alpha about 128",got)
+	}
+}
