@@ -307,12 +307,15 @@ type embeddedSVGRaster struct {
 // against the 300x150 default object size.
 func svgEmbeddedIntrinsicDimensions(root *svgNode, ratio float64, hasRatio bool) (float64, float64) {
 	if root == nil { return 300, 150 }
-	width, hasWidth := root.attrs["width"]
-	height, hasHeight := root.attrs["height"]
-	w, h := 0.0, 0.0
-	wOK, hOK := false, false
-	if hasWidth { w = number(width, math.NaN()); wOK = w > 0 && finiteMatrixValue(w) }
-	if hasHeight { h = number(height, math.NaN()); hOK = h > 0 && finiteMatrixValue(h) }
+	// Intrinsic dimensions come from the computed sizing properties, not
+	// only the XML presentation attributes. This includes stylesheet, inline,
+	// and custom-property declarations on the embedded root SVG.
+	width := rootSVGDimensionValue(root, "width")
+	height := rootSVGDimensionValue(root, "height")
+	w := number(width, math.NaN())
+	h := number(height, math.NaN())
+	wOK := w > 0 && finiteMatrixValue(w)
+	hOK := h > 0 && finiteMatrixValue(h)
 	switch {
 	case wOK && hOK:
 		return w, h
@@ -366,9 +369,12 @@ func svgIntrinsicAspectRatio(root *svgNode) (float64, bool) {
 	if root == nil {
 		return 0, false
 	}
-	width, hasWidth := root.attrs["width"]
-	height, hasHeight := root.attrs["height"]
-	if hasWidth && hasHeight {
+	// SVG 2 defines the intrinsic ratio from the root sizing properties.
+	// Resolve the full CSS cascade so author declarations can override the
+	// corresponding presentation attributes before testing for absolute values.
+	width := rootSVGDimensionValue(root, "width")
+	height := rootSVGDimensionValue(root, "height")
+	if width != "" && height != "" {
 		w := number(width, math.NaN())
 		h := number(height, math.NaN())
 		if w > 0 && h > 0 && finiteMatrixValue(w) && finiteMatrixValue(h) {
