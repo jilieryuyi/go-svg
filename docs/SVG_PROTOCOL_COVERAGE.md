@@ -6456,3 +6456,12 @@ Added TestUseNestedSVGViewportOverflowDefaultAndCSSOverrides to use_test.go. The
 Status: **Authored — unverified**. No local Go execution, gofmt, compilation, vet, browser/WPT, or independent-renderer comparison is claimed. This is authored implementation regression coverage, not independent proof of SVG overflow conformance. L905/L906 implicit viewport clipping and fractional raster edges remain outstanding for independent comparison.
 
 Next L908: establish a browser/independent-renderer comparison harness and compare the L905/L906 cases plus the L907 overflow matrix. Record exact renderer versions and differences; retain related tests in use_test.go.
+
+
+### L908 — Computed overflow inheritance and CSS custom-property resolution (2026-12-17)
+
+Added TestUseNestedSVGViewportOverflowComputedValueResolution to use_test.go. The table-driven cases cover inherit from parent groups with visible/hidden overflow, custom-property substitution to hidden, var() fallback to visible, and unresolved var() using the initial value. Oversized child geometry crosses the nested viewport edges; inside/outside pixel samples exercise the computed clipping behavior through a use instance.
+
+Status: **Authored — unverified**. No local Go execution, gofmt, compilation, vet, browser/WPT, or independent-renderer comparison is claimed. L905/L906 edge behavior and L907/L908 overflow expectations remain outstanding for independent validation. No separate harness or new dependency was added; the repository search did not identify an existing Playwright, chromedp, resvg, or librsvg harness.
+
+Next L909: compare L905–L908 fixtures against a named browser or independent SVG renderer; record version, dimensions, and exact pixel differences. Keep related cases in use_test.go.
