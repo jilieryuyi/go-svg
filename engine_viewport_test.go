@@ -10544,3 +10544,33 @@ func TestPublicFontProviderBridgePropagatesErrorsAndRejectsNilFace(t *testing.T)
 		t.Fatalf("nil provider must be rejected: found=%v err=%v",found,err)
 	}
 }
+
+type closeTrackingFontFace struct { calls int; closeErr error }
+func (f *closeTrackingFontFace) Glyph(rune)(Glyph,bool,error){return Glyph{},false,nil}
+func (f *closeTrackingFontFace) Kern(rune,rune)float64{return 0}
+func (f *closeTrackingFontFace) Close()error{f.calls++;return f.closeErr}
+
+func TestRenderScopedFontFaceOwnershipClosesInReverseOrder(t *testing.T) {
+	first:=&closeTrackingFontFace{}
+	second:=&closeTrackingFontFace{closeErr:errors.New("close second")}
+	budget:=&temporarySurfaceBudget{}
+	if err:=budget.ownForeignFontFace(first);err!=nil{t.Fatal(err)}
+	if err:=budget.ownForeignFontFace(second);err!=nil{t.Fatal(err)}
+	if err:=budget.closeForeignFontFaces();err==nil||!strings.Contains(err.Error(),"close second"){
+		t.Fatalf("expected aggregated close error, got %v",err)
+	}
+	if first.calls!=1||second.calls!=1{t.Fatalf("close calls first=%d second=%d",first.calls,second.calls)}
+	if err:=budget.closeForeignFontFaces();err!=nil{t.Fatalf("second close must be idempotent: %v",err)}
+	if first.calls!=1||second.calls!=1{t.Fatal("faces closed more than once")}
+	if err:=budget.ownForeignFontFace(&closeTrackingFontFace{});err==nil{t.Fatal("closed budget accepted a new face")}
+}
+
+func TestRenderAcceptsOptionalFontProviderWithoutTakingProviderOwnership(t *testing.T) {
+	provider:=testPublicFontProvider{face:&testPublicFontFace{}}
+	opts:=DefaultOptions()
+	opts.FontProvider=provider
+	if _,err:=Render([]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"><rect width="2" height="2" fill="red"/></svg>`),opts);err!=nil{
+		t.Fatalf("render with optional font provider: %v",err)
+	}
+	if provider.face.closed{t.Fatal("renderer closed a provider-owned font face that it never resolved")}
+}
