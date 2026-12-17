@@ -11272,3 +11272,21 @@ L832 is partial and unverified. preserveAspectRatio meet/slice alignment and cli
 5. Audit additional SVG geometry elements and property applicability against SVG 2 normative tables.
 6. Keep related regression cases in image_element_test.go; avoid unnecessary test-file proliferation.
 7. Run gofmt, focused tests, go test ./..., go vet ./..., and WPT/browser comparisons when an executable Go environment is available.
+
+
+## L833 implementation update (2026-12-17)
+
+Added a raster-level nested SVG preserveAspectRatio matrix for a non-square viewport and wide viewBox. The meet case asserts vertical letterboxing; the slice case asserts scale-to-cover and horizontal clipping at the nested viewport. The test checks every output pixel inside and outside the expected region. Related cases remain consolidated in image_element_test.go.
+
+L833 is partial and unverified. Alignment extremes, transformed viewport clip boundaries, non-zero viewBox origin combined with meet/slice, and CSS overflow keyword interactions remain outstanding. Go tests, formatting, compilation, vet, and WPT/browser comparisons have not been run.
+
+## Next implementation plan — L834
+
+1. Add xMin/xMid/xMax and yMin/yMid/yMax alignment coverage for nested SVG meet and slice, using asymmetric content to expose both offsets.
+2. Verify nested SVG viewport clipping after translate, scale, and rotate transforms, including content extending beyond each viewport edge.
+3. Combine non-zero viewBox origins with meet/slice and asymmetric alignment to validate translation composition.
+4. Test overflow visible/hidden/clip and CSS-wide values on nested SVG, distinguishing viewport clipping from descendant clipping.
+5. Expand image intrinsic dimensions and simultaneous min/max percentage constraints with raster-level assertions.
+6. Continue auditing SVG 2 geometry, coordinate-system, clipping, and CSS property applicability; record unsupported semantics separately.
+7. Keep related cases grouped in image_element_test.go; avoid unnecessary test-file creation.
+8. Run gofmt, focused tests, go test ./..., go vet ./..., and browser/WPT comparisons when an executable Go environment is available.
