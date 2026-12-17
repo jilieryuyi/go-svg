@@ -595,3 +595,9 @@ func TestResolveSVGTransformUsesSelectedReferenceBoxWithoutTraversal(t *testing.
 	x,y=got.point(10,15)
 	if math.Abs(x-10)>1e-9||math.Abs(y-15)>1e-9{t.Fatalf("view-box center moved to (%g,%g)",x,y)}
 }
+
+
+func TestTransformBoxIsRecognizedAsPresentationProperty(t *testing.T) {
+	n:=&svgNode{name:"rect",attrs:map[string]string{"transform-box":"stroke-box"}}
+	if got:=nodeProperty(n,"transform-box");got!="stroke-box"{t.Fatalf("transform-box property = %q, want stroke-box",got)}
+}
