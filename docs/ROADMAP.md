@@ -13212,3 +13212,11 @@ Next L1109: extend non-origin/fractional viewport coverage to transformed nested
 - The synthetic one-pixel budget permits four allocations and rejects the fifth (the inner clip mask), then checks destination atomicity, complete reservation rollback, both active clip-reference markers, viewport context, and successful retry.
 - Status: authored — unverified; verify the expected allocation order with focused Go tests.
 - Next L1191: parameterize the nested clip-subtree failure point across outer target, outer mask, nested viewport, inner target, and inner mask allocations; assert identical cleanup and retry behavior for each stage without splitting tests across files.
+
+
+## 2026-12-18 — exhaustive nested clip allocation failure points (L1191)
+
+- Converted the L1190 nested ClipPath allocation regression into table-driven cases for outer target, outer mask, nested SVG viewport, inner target, and inner mask allocations.
+- Each case independently exhausts the shared one-pixel surface budget at its selected allocation and verifies destination atomicity, complete reservation rollback, outer/inner reference cleanup, viewport-context restoration, and retry success.
+- Status: authored — unverified; focused Go execution must confirm the five expected allocation boundaries.
+- Next L1192: audit nested clip geometry under combined transforms and fractional viewport origins, ensuring the clip subtree's viewport mapping and descendant clip coordinates remain consistent across repeated outer-reference reuse.
