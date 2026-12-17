@@ -11568,8 +11568,8 @@ Next L859: inspect and validate the L857–L858 fixture geometry and sample poin
 
 Reviewed the L857 boundary geometry: x=16 isolates overflow beyond the inner viewport while remaining inside the outer viewport; x=26 isolates overflow beyond the outer viewport while remaining inside the inner viewport. Runtime confirmation is still required, especially for L858 sibling samples.
 
-Added \`TestUseReferencedSVGClipPathIntersectsNestedViewportOverflow\` to the existing \`use_test.go\`. It compares direct and referenced SVG output where a descendant user-space clipPath reaches beyond a nested hidden viewport, and checks pixels on both sides of the viewport edge.
+Added `TestUseReferencedSVGClipPathIntersectsNestedViewportOverflow` to the existing `use_test.go`. It compares direct and referenced SVG output where a descendant user-space clipPath reaches beyond a nested hidden viewport, and checks pixels on both sides of the viewport edge.
 
 Status: **Authored — unverified**. Local Go execution, gofmt, compilation, vet, and browser/WPT comparison remain outstanding.
 
-Next L860: execute and correct L857–L859 before expanding the interaction matrix; then audit clipPath on the referenced SVG root versus the \`<use>\` host only where normative behavior or an observed mismatch justifies additional coverage. Keep the tests in \`use_test.go\`.
+Next L860: execute and correct L857–L859 before expanding the interaction matrix; then audit clipPath on the referenced SVG root versus the `<use>` host only where normative behavior or an observed mismatch justifies additional coverage. Keep the tests in `use_test.go`.
