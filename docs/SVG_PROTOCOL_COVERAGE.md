@@ -5405,3 +5405,22 @@ Status: regression authored / unverified; no production code change or conforman
 **Status:** Regression source committed; local Go execution and independent browser/reference comparison remain pending. These cases add no production change and do not increase a global conformance percentage.
 
 **Next:** audit XML geometry attributes on image/foreignObject and referenced SVG/symbol instances for the same length grammar; test negative/zero/overflowing substituted lengths and invalid-at-computed-value behavior, then compare the exact fractional boundary behavior with an independent renderer.
+
+
+## L795 — Image and foreignObject geometry custom-property lengths (2026-12-17)
+
+**Regressions:**
+- `image_element_test.go:TestImageGeometryCustomPropertiesAbsoluteLengthsMatchExplicitGeometry`
+- `image_element_test.go:TestImageInvalidCustomPropertyDimensionUsesAutoIntrinsicSizing`
+- `image_element_test.go:TestForeignObjectGeometryCustomPropertiesAbsoluteLengthsMatchExplicitBounds`
+
+**Coverage:**
+- Image x/y/width/height XML geometry attributes resolve CSS custom properties containing absolute CSS lengths (`in`, `pt`, `cm`).
+- Image geometry bounds and raster output match explicit numeric user-unit geometry.
+- Cyclic custom-property substitution invalidates the winning image width at computed-value time; the width follows image auto/intrinsic sizing and matches an explicit `width="auto"` reference.
+- foreignObject x/y/width/height custom-property geometry resolves to the same absolute-length bounds as explicit numeric values.
+- Related tests remain grouped in the existing `image_element_test.go`; no new test files or production changes were added.
+
+**Status:** Regression source committed; Go execution and independent browser comparison remain pending. This increment confirms source-level geometry plumbing, not runtime conformance or a global coverage percentage.
+
+**Next L796:** audit SVG2 geometry host/property applicability and computed-value behavior across `rect`, `circle`, `ellipse`, `line`, `image`, `foreignObject`, nested `svg`, and `use`. Add grouped tests for custom-property lengths, CSS-wide keywords, cyclic/invalid substitutions, negative and zero dimensions, and percentage axis/normalized-diagonal bases. Keep tests in existing geometry/image/use test files; do not create one-off files.
