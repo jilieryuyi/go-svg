@@ -713,3 +713,6 @@ Next L875:
 2. Add overlapping child silhouettes to ensure OR semantics preserve the overlap and do not subtract one child from another.
 3. If CI remains opaque, inspect repository execution options and record a reproducible local validation path rather than inferring a pass.
 
+
+
+L874 CI observation: push workflow run `50018577734` completed with conclusion **failure**. The job summary has no step details (`steps: null`) and no log URL. The cause is undiagnosed; L874 remains **Authored — unverified**.
