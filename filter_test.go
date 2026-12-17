@@ -20190,6 +20190,58 @@ func TestSVGFilterRejectsCorruptFeImagePayloadForEmptyRegion(t *testing.T) {
 }
 
 
+func TestSVGFilterZeroWidthFeImagePrimitiveSkipsRasterizationAfterValidation(t *testing.T) {
+	tests := []struct {
+		name string
+		markup string
+		wantErr bool
+	}{
+		{
+			name: "valid embedded SVG",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="1"><rect width="2" height="1" fill="green"/></svg>`,
+		},
+		{
+			name: "malformed embedded SVG is still rejected",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="2"><rect></svg>`,
+			wantErr: true,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			uri := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(tc.markup))
+			filter := &svgNode{
+				name: "filter",
+				attrs: map[string]string{
+					"filterUnits": "userSpaceOnUse",
+					"x": "0", "y": "0", "width": "2", "height": "2",
+				},
+				children: []*svgNode{{
+					name: "feImage",
+					attrs: map[string]string{
+						"href": uri, "x": "0", "y": "0", "width": "0", "height": "1",
+					},
+				}},
+			}
+			target := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2"}}
+			budget := &temporarySurfaceBudget{}
+			dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+
+			err := applySVGFilter(
+				dst, target, svgStyle{}, identity(), nil, nil,
+				map[string]*svgNode{"filter": filter},
+				make(map[string]bool), make(map[string]bool), budget, "filter",
+			)
+			if (err != nil) != tc.wantErr {
+				t.Fatalf("applySVGFilter() error = %v, wantErr %v", err, tc.wantErr)
+			}
+			if budget.usedPixels != 0 || budget.usedEmbeddedSVGBytes != 0 || budget.embeddedSVGDepth != 0 {
+				t.Errorf("budget after zero-width feImage: pixels=%d embeddedBytes=%d depth=%d, want all zero",
+					budget.usedPixels, budget.usedEmbeddedSVGBytes, budget.embeddedSVGDepth)
+			}
+		})
+	}
+}
+
 func TestSVGFilterEmptyRegionValidatesEmbeddedSVGAndReleasesBudget(t *testing.T) {
 	markup := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="1" viewBox="0 0 2 1"><rect width="2" height="1" fill="green"/></svg>`
 	uri := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(markup))
