@@ -7541,3 +7541,11 @@ Added `TestDrawSVGImageNestedTransformFailureRestoresClipStackAndAllowsRetry` to
 
 Status: **Authored — unverified**. No local Go test execution or independent renderer comparison is claimed.
 
+
+
+## 2026-12-18 — nested image temporary pixel-budget exhaustion and retry (L1106)
+
+Added `TestDrawSVGImageNestedViewportAndAncestorClipBudgetFailuresRecover` to the existing `image_element_test.go`. Two independent cases deliberately exhaust the shared temporary pixel budget at different allocation boundaries. The first leaves room for the ancestor clipped target layer but not the nested SVG viewport staging surface. The second uses a visible-overflow nested SVG and leaves exactly enough headroom for the ancestor layer plus the embedded 2×2 PNG decode, forcing the later ancestor clip-mask allocation to fail. Each case asserts `ErrTemporaryPixelLimit`, unchanged destination pixels, preservation of the pre-existing caller reservation (rather than incorrectly resetting it to zero), restoration of viewport dimensions/origin, and an empty clip-reference stack. The test then releases the caller's reservation and retries with the same node graph and budget object, checking image and sibling pixels plus zero outstanding reservations.
+
+Status: **Authored — unverified**. No local Go test execution or independent renderer comparison is claimed.
+
