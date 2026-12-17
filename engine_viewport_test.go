@@ -8085,3 +8085,58 @@ func TestCSSAtRuleScannerAndNestedLayerRecovery(t *testing.T) {
 		}
 	})
 }
+
+
+// L934: malformed declaration delimiters must be isolated without
+// discarding valid declarations that follow at the next top-level semicolon.
+func TestCSSDeclarationBlockMalformedDelimiterRecovery(t *testing.T) {
+	cases := []struct {
+		name string
+		raw  string
+		want []string
+	}{
+		{
+			name: "mismatched parenthesis and bracket",
+			raw:  `bad: fn([value)]; fill: red; stroke: blue`,
+			want: []string{"", " fill: red", " stroke: blue"},
+		},
+		{
+			name: "unmatched closing delimiter",
+			raw:  `bad: value]); fill: red`,
+			want: []string{"", " fill: red"},
+		},
+		{
+			name: "balanced nesting beyond supported depth",
+			raw:  "bad: fn(" + strings.Repeat("(", maxCSSNestingDepth+1) + "x" + strings.Repeat(")", maxCSSNestingDepth+1) + "); fill: red",
+			want: []string{"", " fill: red"},
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := splitCSSDeclarations(tc.raw)
+			if len(got) != len(tc.want) {
+				t.Fatalf("splitCSSDeclarations() = %#v, want %#v", got, tc.want)
+			}
+			for i := range tc.want {
+				if got[i] != tc.want[i] {
+					t.Errorf("declaration %d = %q, want %q", i, got[i], tc.want[i])
+				}
+			}
+		})
+	}
+
+	t.Run("invalid declaration does not override later valid property", func(t *testing.T) {
+		markup := `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12">
+			<style>.shape { fill: red; stroke: fn([broken)]; fill: blue }</style>
+			<rect class="shape" x="1" y="1" width="10" height="10" fill="black"/>
+		</svg>`
+		img, err := Render([]byte(markup), Options{Width: 12, Height: 12})
+		if err != nil {
+			t.Fatalf("Render(malformed declaration recovery): %v", err)
+		}
+		if got, want := img.RGBAAt(5, 5), (color.RGBA{B: 255, A: 255}); got != want {
+			t.Errorf("center pixel = %#v, want %#v", got, want)
+		}
+	})
+}
