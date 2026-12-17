@@ -7361,3 +7361,6 @@ Status: authored — unverified. The test has not been run locally; formatting, 
 ## Embedded SVG Data URI resource boundary update (2026-12-18)
 
 The embedded SVG source-byte ceiling is now explicitly tested at the inclusive boundary for Base64 and percent-encoded payloads. Base64 accounting subtracts terminal padding from the decoder's maximum decoded length before reserving source bytes. Exact-limit acceptance and one-byte-over rejection are source-level regressions in `image_element_test.go`; runtime verification remains pending. This does not change the separate raster pixel ceiling or claim complete SVG image conformance.
+
+
+Embedded SVG Base64 padding follow-up (2026-12-18): malformed short payloads whose terminal padding would make the decoder's maximum-length estimate negative are rejected before byte reservation. Grouped regressions assert that malformed payloads do not leak source-byte or raster-pixel budget. Runtime execution remains pending.
