@@ -12357,3 +12357,10 @@ Status remains **Authored — unverified**. The test has not been executed. Next
 Added `TestForeignObjectNestedSVGViewportTouchesAllForeignObjectEdges` to `engine_viewport_test.go`. A fixed-size nested SVG exactly matches the foreignObject content box; the test samples all four corner pixels and the immediately adjacent exterior pixels on each side. This closes the authored boundary-control item for a viewport touching every foreignObject edge, while retaining same-module tests in the existing consolidated file.
 
 Status remains **Authored — unverified**. The CSS var() matrix and edge-aligned viewport regression have not been run. Next review nested render state restoration and execute the focused test set, then the complete Go suite and vet. Browser-reference comparisons remain required before acceptance.
+
+
+### L991 implementation checkpoint — use-reference stack rollback
+
+Added `TestForeignObjectNestedSVGUseReferenceStackUnwindsAfterFailure` in the consolidated `engine_viewport_test.go`. The test renders a `use` instance whose referenced subtree fails on an unsupported foreignObject, checks that both reference maps and temporary-pixel reservations return to their entry state, then replaces the failing child with a supported rectangle and retries using the exact same maps and budget. The retry checks the committed pixel as well as cleanup.
+
+Status remains **Authored — unverified**. This exercises the existing reference-scope guard under a nested-render failure; it does not claim every reference mechanism has been exhaustively validated. Focused/full Go tests, vet, and browser-reference comparisons are still outstanding.
