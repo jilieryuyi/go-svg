@@ -13584,3 +13584,13 @@ Next: L1232 overflow inheritance/reset combined with nested percentage viewports
 - Valid render checks painted color regions, temporary/reference resource cleanup, and caller viewport restoration. Invalid transforms must be rejected by parsing or rendering; renderer rejection must restore state.
 - Status: **Authored — unverified**; focused Go execution is needed to validate pixel regions and error behavior.
 - Next L1240: partial ClipPath traversal failure after an earlier sibling paints, checking destination atomicity, reference cleanup, and successful retry.
+
+
+## 2026-12-18 — nested use ClipPath affine-instance coverage (L1240–L1242)
+
+- L1240: added a mid-traversal ClipPath failure regression after a painted sibling; checks later-sibling suppression, resource/reference cleanup, viewport restoration, public nil-image-on-error behavior, and retry with the same budget.
+- L1241: added nested `<use>` failure/reuse coverage, checking that nested and subsequent outer instances do not inherit stale reference state.
+- L1242: added outer translated and inner matrix-scaled `<use>` instances around the same ClipPath; checks failure isolation, cleanup, retry, expected pixel placement, and outside-boundary transparency.
+- Tests remain consolidated in `clip_test.go`; no additional test file was created.
+- Status: **Authored — unverified**. Local Go tests, gofmt, vet, race checks, and independent renderer comparison have not been run.
+- Next L1243: compare equivalent and non-equivalent transform composition orders across nested `<use>` instances with ClipPath references.
