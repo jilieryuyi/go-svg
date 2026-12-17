@@ -6393,3 +6393,12 @@ Added `TestUseNonZeroRotationCentersKeepHostClipsInstanceLocal` to `use_test.go`
 Status: **Authored — unverified**. No Go execution, gofmt, compilation, vet, or browser/WPT comparison is claimed. The test still requires runtime validation of userSpaceOnUse clip coordinate mapping under non-zero-center rotation.
 
 Next L893: combine non-zero-center rotation with transform-list order differences across sibling instances, retaining distinct host clips and the shared objectBoundingBox child clip. Compare explicit references and add boundary-focused probes for each transformed clip.
+
+
+### L893 — Rotation centers and transform-list order with instance-local clips (2026-12-17)
+
+Added `TestUseRotationCentersAndTransformOrderKeepMixedUnitClipsAligned` to `use_test.go`. Two sibling instances share a scaled target and objectBoundingBox child clip, but use different userSpaceOnUse host clips. Their host transform lists use different orders and non-zero rotation centers. The full raster is compared with explicit references preserving each list and center; both instance regions must paint.
+
+Status: **Authored — unverified**. No Go execution, gofmt, compilation, vet, or browser/WPT comparison is claimed. Runtime and independent-renderer checks are needed to validate transformed host-clip coordinate mapping and the selected visible regions.
+
+Next L894: extend the same fixture to three sibling instances, reuse the first host clip on the third instance, and retain a distinct middle clip while varying rotation centers and transform-list order. Check for traversal-order state leakage and compare full rasters with explicit references.
