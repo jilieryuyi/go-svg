@@ -3520,7 +3520,7 @@ func TestSVGGeometryCSSPropertyHostApplicability(t *testing.T) {
 		{"x", "svg", false, true}, {"y", "rect", false, true},
 		{"x", "image", false, true}, {"y", "foreignObject", false, true},
 		{"x", "use", false, true}, {"y", "symbol", false, false},
-		{"width", "svg", true, true}, {"height", "svg", false, false},
+		{"width", "svg", true, true}, {"height", "svg", false, true},
 		{"width", "rect", false, true}, {"height", "image", false, true},
 		{"width", "foreignObject", false, true}, {"width", "use", false, true},
 		{"height", "symbol", false, false},
