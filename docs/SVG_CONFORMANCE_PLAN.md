@@ -10083,3 +10083,10 @@ Next L1141 compares objectBoundingBox clip reference-box resolution across raste
 Added `TestDrawSVGImageAlignmentGridObjectBoundingBoxClipUsesEachElementsBounds` to `image_element_test.go`. Raster-image and vector-rectangle subtests use different non-zero local origins and unequal dimensions. For each, an `objectBoundingBox` ellipse result is compared pixel-for-pixel with the equivalent element-local `userSpaceOnUse` ellipse, with an additional visible-center assertion. Status: **Authored — unverified**; no local Go execution or independent renderer comparison is claimed.
 
 Next L1142 repeats the per-element reference-box equivalence under nested fractional translations, non-uniform scale, and viewport mapping.
+
+
+## L1142 — transformed per-element objectBoundingBox reference boxes
+
+Added `TestDrawSVGImageAlignmentGridTransformedObjectBoundingBoxClipUsesEachElementsBounds` to `image_element_test.go`. Raster-image and vector-rectangle subtests use distinct local origins and dimensions beneath two fractional translate/scale ancestors and a nested SVG viewport. For each element, the transformed `objectBoundingBox` ellipse output is compared pixel-for-pixel with an equivalent element-local `userSpaceOnUse` ellipse under the same transform chain. Status: **Authored — unverified**; no local Go execution or independent renderer comparison is claimed.
+
+Next L1143 investigates objectBoundingBox clip sizing edge cases, including non-zero/negative local coordinates and stroke-independent reference geometry where applicable.
