@@ -2921,3 +2921,28 @@ func TestEmbeddedSVGImagePreserveAspectRatioNineWayAlignment(t *testing.T) {
 		})
 	}
 }
+
+
+// L813: fractional positioning dimensions must remain exact in geometry
+// bounds instead of being rounded to the embedded raster's pixel grid.
+func TestEmbeddedSVGImageFractionalPositioningBounds(t *testing.T) {
+	child := `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 2"><rect width="4" height="2" fill="#ff0000"/></svg>`
+	href := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(child))
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="16">
+		<image x="2.25" y="1.5" width="8.5" height="8.25" preserveAspectRatio="none" href="`+href+`"/>
+	</svg>`)
+	root, err := parseSVG(bytes.NewReader(src))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	got, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 20, 16, 16, 16)
+	if err != nil { t.Fatalf("image geometry bounds error = %v", err) }
+	want := floatBounds{minX:2.25, minY:1.5, maxX:10.75, maxY:9.75, valid:true}
+	if got != want { t.Fatalf("fractional embedded image bounds = %#v, want %#v", got, want) }
+	rendered, err := Render(src, Options{Width:20, Height:16})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	inside := color.NRGBAModel.Convert(rendered.At(6,5)).(color.NRGBA)
+	if inside.A < 240 || inside.R < 220 || inside.G > 40 || inside.B > 40 {
+		t.Fatalf("fractional image interior pixel = %#v, want opaque red", inside)
+	}
+	outside := color.NRGBAModel.Convert(rendered.At(12,5)).(color.NRGBA)
+	if outside.A != 0 { t.Fatalf("pixel beyond fractional image bounds = %#v, want transparent", outside) }
+}
