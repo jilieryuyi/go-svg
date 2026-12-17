@@ -5782,3 +5782,12 @@ Hardened the L820 evaluator with CSS tokenization-oriented checks: whitespace is
 Removed the incorrect promotion of unitless zero to a length inside `calc()`. The CSS Values and Units type-checking rules keep unitless zero as a number in math expressions. Added grouped regressions to the existing `image_element_test.go` for comment boundaries, missing operator whitespace, function token adjacency, unary signs, and `calc(0 + 10px)` / `calc(10px + 0)` invalidity.
 
 References: https://www.w3.org/TR/2024/CRD-css-values-3-20240322/#calc-syntax and https://www.w3.org/TR/css-syntax-3/#tokenization. These changes improve conformance but do not complete CSS tokenization or the full typed-math grammar. Tests and toolchain validation have not been executed.
+
+
+### L822 — CSS math range clamping and clamp() none endpoints (2026-12-17)
+
+Aligned non-negative geometry constraint math results with CSS Values and Units Level 4 range checking. A negative result from a top-level math expression is clamped to zero; negative literal lengths outside math functions remain invalid. Added support for `clamp(none, VAL, MAX)`, `clamp(MIN, VAL, none)`, and `clamp(none, VAL, none)`.
+
+Grouped regression coverage in the existing `image_element_test.go` checks negative `calc()`, `min()`, `max()`, and `clamp()` results, negative literal rejection, intermediate negative comparison values, all `clamp()` none endpoint combinations, and actual geometry bounds for `rect` and `foreignObject`.
+
+Reference: https://www.w3.org/TR/css-values-4/#range-checking . This is not full CSS Values Level 4 math conformance. Go tests, gofmt, compilation, vet, and WPT have not been executed.
