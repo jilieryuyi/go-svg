@@ -9779,3 +9779,13 @@ For embedded `image/svg+xml` data URIs, enforce the decoded source-byte ceiling 
 Regression: `TestDecodeEmbeddedSVGDocumentEnforcesExactDecodedByteLimit` in the existing `image_element_test.go`.
 
 Malformed short-padding inputs that would otherwise produce a negative decoded-size estimate are explicitly rejected before reservation; grouped regressions verify byte and pixel budgets remain unchanged. Acceptance remains pending focused/full Go execution, gofmt, vet, and parse/render-failure cleanup checks. Authored source is not executed evidence.
+
+
+## L43 — embedded SVG parse/render failure cleanup (2026-12-18)
+
+Test `TestDecodeEmbeddedSVGDocumentUnwindsAccountingOnParseAndRenderFailures` in the existing `image_element_test.go` verifies:
+- malformed XML releases the just-reserved source bytes and reference entry;
+- child-root `preserveAspectRatio` validation failure releases raster pixels as well as source bytes and reference entry;
+- enclosing document reservations (non-zero byte/pixel counters and an existing reference stack) remain unchanged.
+
+The regression is authored but not executed. Focused/full Go tests, gofmt, and vet remain required before marking acceptance complete.
