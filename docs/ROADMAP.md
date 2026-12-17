@@ -12749,3 +12749,10 @@ Status: **Authored — unverified**. No local Go test, compilation, formatting, 
 Added `TestSVGFilterJPEGAndGIFPayloadValidationForEmptyRegion` to the existing `filter_test.go`. Both JPEG and GIF now have valid and truncated data-URI cases through the empty-overall-filter execution path. Valid payloads must decode successfully and release temporary pixel reservations; truncated payloads must remain rejected, with pixel, embedded-SVG-byte, and nesting-depth counters restored.
 
 Status: **Authored — unverified**. No local Go test, compilation, formatting, vet, race, or independent-renderer run is claimed. Next inspect clip-path-induced empty primitive regions and reference-budget behavior; then expand malformed raster coverage beyond truncation where decoder behavior is deterministic.
+
+
+## L1068 — nested feImage depth limit with empty terminal region (2026-12-18)
+
+Added `TestSVGFilterFeImageReferenceDepthIsBoundedForEmptyPrimitiveRegion` to `filter_test.go`. It builds a same-document feImage reference chain beyond `maxSVGReferenceDepth`, with the terminal feImage declaring a zero-width/zero-height primitive region. The static reference validator must still reject the document with `ErrDocumentTooComplex`; an empty raster region must not bypass structural reference-depth validation.
+
+Status: **Authored — unverified**. No local Go test, compilation, formatting, vet, race, or independent-renderer run is claimed. Next: inspect nested SVG viewport/resource-budget cleanup for empty feImage references, then audit malformed fragment and URI normalization parity.
