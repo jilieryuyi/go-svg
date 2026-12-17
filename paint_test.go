@@ -2,6 +2,7 @@ package svg2image
 
 import (
 	"bytes"
+	"strings"
 	"image"
 	"image/color"
 	"math"
@@ -1451,5 +1452,44 @@ func TestCSSDefaultNamespacePropagatesIntoFunctionalSelectors(t *testing.T) {
 	want := `:is({http://www.w3.org/2000/svg}rect, :not({http://www.w3.org/2000/svg}circle))`
 	if got != want {
 		t.Errorf("default namespace result = %q, want %q", got, want)
+	}
+}
+
+
+// L924: functional selector nesting is bounded at the configured CSS depth,
+// and a rejected over-depth rule must not prevent following rules from applying.
+func TestCSSFunctionalSelectorNestingDepthBoundaryAndRecovery(t *testing.T) {
+	node := &svgNode{name: "rect", attrs: map[string]string{"class": "target"}}
+	atLimit := strings.Repeat(":is(", maxCSSNestingDepth) + ".target" + strings.Repeat(")", maxCSSNestingDepth)
+	if !matchCSSSelector(node, atLimit) {
+		t.Fatal("functional selector at maxCSSNestingDepth did not match")
+	}
+	if _, _, _, ok := cssSpecificity(atLimit); !ok {
+		t.Fatal("functional selector at maxCSSNestingDepth has no valid specificity")
+	}
+
+	overLimit := strings.Repeat(":is(", maxCSSNestingDepth+1) + ".target" + strings.Repeat(")", maxCSSNestingDepth+1)
+	if matchCSSSelector(node, overLimit) {
+		t.Fatal("functional selector beyond maxCSSNestingDepth unexpectedly matched")
+	}
+	if _, _, _, ok := cssSpecificity(overLimit); ok {
+		t.Fatal("functional selector beyond maxCSSNestingDepth unexpectedly has valid specificity")
+	}
+
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12">
+		<style>
+			.target { fill: red; }
+			` + overLimit + ` { fill: blue; }
+			.target { fill: lime; }
+		</style>
+		<rect class="target" width="12" height="12"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 12, Height: 12})
+	if err != nil {
+		t.Fatalf("Render(stylesheet with over-depth selector): %v", err)
+	}
+	got := color.NRGBAModel.Convert(img.At(6, 6)).(color.NRGBA)
+	if got.G < 240 || got.R > 15 || got.B > 15 || got.A < 240 {
+		t.Fatalf("later valid rule after over-depth selector produced %#v, want opaque lime", got)
 	}
 }
