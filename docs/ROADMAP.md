@@ -12933,3 +12933,12 @@ Next L1093: cover rotated image viewport inverse mapping and transformed corner 
 - Status: authored — unverified; rotation composition and sample coordinates require Go execution.
 
 Next L1094: cover rotated image and ancestor clipPath interaction with inside/outside pixel assertions in the existing image test file.
+
+
+## L1094 — rotated image and ancestor clipPath intersection (2026-12-18)
+
+- Added an image regression with `xMidYMid meet`, element rotation, and an ancestor user-space clipPath.
+- Checks the intersection and transparent regions belonging exclusively to either the image or the clip.
+- Status: authored — unverified; no Go test execution or renderer parity is claimed.
+
+Next L1095: test nested ancestor clip regions with a translated/scaled image and assert stable clip coordinates and intersection edges in `image_element_test.go`.
