@@ -10157,3 +10157,12 @@ Added `TestTransformedClipCycleUnderMixedViewportMappingsPreservesIndependentCon
 Status: **Authored — unverified**. Pixel sample positions and transformed bounds still require focused Go test execution.
 
 Next: L1237 target-level transforms and transform ordering, with consumer paint-order invariance.
+
+
+## Active SVG protocol coverage — L1237 update (2026-12-18)
+
+Added `TestTargetTransformsWithCyclicClipArePaintOrderIndependent` to `clip_test.go`. It combines target-level transforms, a transformed mutual ClipPath cycle, nested percentage viewports, reversed consumer paint order, an independent valid transformed consumer, and a later percentage-sized sibling. Full-image comparison checks paint-order stability; resource and viewport state are also checked.
+
+Status: **Authored — unverified**. Run the focused test to validate the fixture and pixel sample positions.
+
+Next: L1238 transform-order variants with mathematically equivalent and non-equivalent geometry cases.
