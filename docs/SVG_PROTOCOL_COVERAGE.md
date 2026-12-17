@@ -6137,3 +6137,11 @@ Added `TestUseSymbolNestedViewportClipMatchesDirectSVGUnderAncestorTransform` to
 
 Status: **Authored — unverified**. No Go test, formatting, compilation, or browser/WPT comparison was run in this session. This test targets symbol viewport promotion and clip coordinate composition; it does not claim implementation correctness until executed.
 
+
+
+### L852 — Referenced SVG `<use>` viewport overrides and nested clipping (2026-12-17)
+
+Added `TestUseReferencedSVGNestedViewportClipMatchesDirectSVGWithDimensionOverrides` to `use_test.go`. It compares direct nested SVG rendering with `<use href="#...">` of an SVG resource whose intrinsic dimensions differ from the use instance dimensions. The fixture includes nested viewports, fractional/non-zero viewBox origins, overflow clipping, and a transformed ancestor.
+
+Status: **Authored — unverified**. Runtime Go and browser/WPT checks remain outstanding.
+
