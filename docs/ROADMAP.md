@@ -10649,3 +10649,30 @@ Status: regression source committed / unverified. Go execution and independent b
 5. Keep related tests grouped in `engine_viewport_test.go` and `use_test.go`; run focused tests, `go test ./...`, and `go vet ./...` when local execution is available.
 
 L43 remains open.
+
+
+## SVG protocol coverage — L792 (2026-12-17)
+
+Added `TestVariableDrivenNestedUseNonZeroOriginFractionalViewportUnderTransform` to the existing `use_test.go`.
+
+The regression combines:
+- CSS custom properties supplying fractional outer Use viewport dimensions (39.5 × 19.25 CSS px).
+- A nested referenced SVG with a non-zero viewBox origin.
+- Percentage x/y/width/height on the nested Use.
+- Translation, rotation, and non-uniform scaling.
+- A direct geometry-bounds assertion for the variable-driven Use instance.
+- Pixel-for-pixel raster comparison against an explicit-dimension reference.
+
+No production code or new test file was added.
+
+Status: regression source committed / unverified. Go execution and independent browser comparison remain pending. The earlier L791 calc() expectation is intentionally retained as an implementation-level regression pending normative and interoperability verification; it is not asserted as a standards conclusion.
+
+## Next implementation plan — L793
+
+1. Verify the nested SVG dimension attribute/presentation-property grammar for calc(), unitless numbers, and unsupported units against SVG 2 and interoperable browser behavior before changing implementation semantics.
+2. Add computed-value tests for invalid overflow custom-property values and CSS-wide keywords, including exact clip-edge and sibling samples.
+3. Exercise fractional x/y origins as well as fractional viewport dimensions in geometry bounds and raster comparisons.
+4. Add a variable-driven nested Use case where the inner viewport has a non-zero origin and the outer Use instance itself has a transform attribute, not only an ancestor transform.
+5. Keep related cases grouped in `engine_viewport_test.go` and `use_test.go`; run focused tests, `go test ./...`, and `go vet ./...` when local execution is available.
+
+L43 remains open.
