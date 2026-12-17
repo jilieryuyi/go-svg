@@ -9018,3 +9018,16 @@ Added `buildAlternatingSVGReferenceChain` and `TestAlternatingSVGReferenceChainU
 Acceptance still requires executing the focused test and full `go test ./...` / `go vet ./...`, then inspecting any failure and verifying cleanup/retry behavior. Status remains **Authored — unverified**; no protocol coverage percentage is advanced. Keep GitHub Actions runner-allocation errors out of scope as requested.
 
 L995 follow-up: `TestAlternatingSVGReferenceChainUsesSharedDepthLimit` now reruns the below-limit control after the over-depth failure. Treat this as a cross-call recovery check only; it does not prove same-budget scope cleanup. Add direct internal cleanup assertions if the focused test exposes any state leak. Remains Authored — unverified until executed.
+
+## L996 plan — cross-kind reference scope unwind and same-budget retry (2026-12-18)
+
+L995 added a parsed alternating reference graph and independent-render recovery check. The remaining gap is to prove that nested per-kind reference scopes unwind on an error inside one render budget, rather than relying only on a later call to `Render` with fresh state.
+
+1. Add one consolidated nested traversal regression for use, clipPath, mask, and filter scopes using the real shared-stack wrapper.
+2. Inject a deterministic child-render error at the deepest level and assert that the original error is preserved.
+3. Assert all per-kind stack keys are removed, `activeReferenceScopes` returns to its entry value, aggregate depth returns to zero, and temporary-pixel accounting is unchanged.
+4. Retry with the exact same stack maps and budget; verify a new reference can enter and leave successfully.
+5. Keep the regression in `engine_viewport_test.go`; do not create a new test file.
+6. Revisit the L995 parsed alternating-chain fixture after local execution: verify it reaches each intended renderer entry point and that its positive control paints the expected pixels, not merely that it returns no error.
+
+Exit criteria: same-budget unwind/retry assertions pass; the alternating integration fixture proves positive rendering and deterministic over-depth rejection; focused tests, `go test ./...`, `go vet ./...`, and browser comparison are recorded when an appropriate environment is available. Until then, evidence remains **Authored — unverified**. This is a bounded reference-safety increment, not a global SVG protocol coverage percentage claim.
