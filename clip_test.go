@@ -4136,3 +4136,52 @@ func TestNestedViewportClipPathReuseTransformOpacityIsolation(t *testing.T) {
 		t.Errorf("transformed shared ClipPath retained temporary pixels: %d", budget.usedPixels)
 	}
 }
+
+
+// L1219: reversing the order of targets sharing a nested viewport ClipPath
+// must reverse only paint stacking, never the computed clip mask itself.
+func TestNestedViewportClipPathReuseReversePaintOrder(t *testing.T) {
+	render := func(first, second string) *image.RGBA {
+		t.Helper()
+		src := `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12" viewBox="0 0 20 12">
+			<defs>
+				<clipPath id="shared" clipPathUnits="userSpaceOnUse">
+					<svg x="2" y="1" width="8" height="8" viewBox="0 0 4 4" overflow="hidden">
+						<rect x="-2" y="0" width="8" height="4"/>
+					</svg>
+				</clipPath>
+			</defs>
+			<rect width="20" height="12" fill="` + first + `" clip-path="url(#shared)"/>
+			<rect width="20" height="12" fill="` + second + `" clip-path="url(#shared)"/>
+		</svg>`
+		root, err := parseSVG(strings.NewReader(src))
+		if err != nil {
+			t.Fatalf("parse reverse-order shared ClipPath fixture: %v", err)
+		}
+		dst := image.NewRGBA(image.Rect(0, 0, 20, 12))
+		budget := &temporarySurfaceBudget{}
+		if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
+			t.Fatalf("render reverse-order shared ClipPath fixture: %v", err)
+		}
+		if budget.usedPixels != 0 {
+			t.Errorf("reverse-order shared ClipPath retained temporary pixels: %d", budget.usedPixels)
+		}
+		return dst
+	}
+	assertColor := func(dst *image.RGBA, wantRed bool) {
+		t.Helper()
+		inside := color.NRGBAModel.Convert(dst.At(5, 5)).(color.NRGBA)
+		if wantRed && (inside.R < 200 || inside.B > 40 || inside.A < 240) {
+			t.Errorf("inside pixel = %#v, want opaque red", inside)
+		}
+		if !wantRed && (inside.B < 200 || inside.R > 40 || inside.A < 240) {
+			t.Errorf("inside pixel = %#v, want opaque blue", inside)
+		}
+		outside := color.NRGBAModel.Convert(dst.At(15, 5)).(color.NRGBA)
+		if outside.A != 0 {
+			t.Errorf("outside shared mask = %#v, want transparent", outside)
+		}
+	}
+	assertColor(render("red", "blue"), false)
+	assertColor(render("blue", "red"), true)
+}
