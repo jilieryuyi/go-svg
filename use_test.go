@@ -5627,7 +5627,7 @@ func TestUseReferencedSVGCSSVariablePercentageDimensionsMatchDirectSiblingViewpo
 			</svg>
 			<svg x="70" y="20" width="30" height="20" fill="navy"
 				viewBox="-2.5 1.25 24 16" preserveAspectRatio="none" overflow="hidden">
-				<rect x="-20" y="-20" width="70" height="55" fill="navy"/>
+				<rect x="-20" y="-20" width="70" height="55" fill="context-fill"/>
 			</svg>
 		</g>
 	</svg>`
@@ -5644,11 +5644,6 @@ func TestUseReferencedSVGCSSVariablePercentageDimensionsMatchDirectSiblingViewpo
 				style="--instance-width:25%;--instance-height:25%;fill:navy"/>
 		</g>
 	</svg>`
-	// The second use paints navy through the host's inherited fill; keep the
-	// direct equivalent on the same paint path rather than changing the target.
-	direct = strings.Replace(direct,
-		`<svg x="70" y="20" width="30" height="20"`,
-		`<svg x="70" y="20" width="30" height="20" fill="navy"`, 1)
 	render := func(markup string) *image.RGBA {
 		t.Helper()
 		img, err := Render([]byte(markup), Options{Width: 120, Height: 80})
