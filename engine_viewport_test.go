@@ -10090,3 +10090,35 @@ func TestPaintForeignLayoutBoxBackgroundRejectsInvalidInput(t *testing.T) {
 	if err:=paintForeignLayoutBoxBackground(dst,box,matrix{a:math.NaN(),d:1},nil,&temporarySurfaceBudget{});!errors.Is(err,ErrUnsupportedTransform){t.Fatalf("invalid transform error = %v",err)}
 	if err:=paintForeignLayoutBoxBackground(dst,box,identity(),nil,nil);!errors.Is(err,ErrTemporaryPixelLimit){t.Fatalf("nil budget error = %v",err)}
 }
+
+
+// L968: ordered paint traversal stages supported work and rolls back on unsupported text.
+func TestPaintForeignLayoutTreeBackgroundOrderAndRollback(t *testing.T) {
+	dst:=image.NewRGBA(image.Rect(0,0,12,8))
+	root:=&foreignLayoutBox{x:0,y:0,width:10,height:6,effectiveClip:true,effectiveClipWidth:10,effectiveClipHeight:6,paintItems:[]foreignLayoutPaintItem{{kind:foreignPaintBox}}}
+	root.paintItems[0].box=root
+	child:=&foreignLayoutBox{x:2,y:2,width:4,height:3,effectiveClip:true,effectiveClipX:2,effectiveClipY:2,effectiveClipWidth:4,effectiveClipHeight:3,style:map[string]string{"background-color":"#00ff00"}}
+	child.paintItems=[]foreignLayoutPaintItem{{kind:foreignPaintBox,box:child}}
+	root.paintItems=append(root.paintItems,foreignLayoutPaintItem{kind:foreignPaintChild,box:child})
+	budget:=&temporarySurfaceBudget{}
+	if err:=paintForeignLayoutTree(dst,root,identity(),budget);err!=nil{t.Fatalf("paint tree: %v",err)}
+	if got:=color.RGBAModel.Convert(dst.At(3,3)).(color.RGBA);got.G!=255||got.A!=255{t.Fatalf("child background pixel = %#v, want green",got)}
+	if budget.usedPixels!=0{t.Fatalf("temporary pixels after paint = %d, want 0",budget.usedPixels)}
+
+	before:=image.NewRGBA(dst.Bounds());copy(before.Pix,dst.Pix)
+	root.paintItems=append(root.paintItems,foreignLayoutPaintItem{kind:foreignPaintTextLine,line:foreignLayoutLine{text:"unsupported"}})
+	if err:=paintForeignLayoutTree(dst,root,identity(),budget);!errors.Is(err,ErrUnsupportedElement){t.Fatalf("unsupported text error = %v",err)}
+	for i:=range dst.Pix{if dst.Pix[i]!=before.Pix[i]{t.Fatalf("destination mutated on failed traversal at byte %d",i)}}
+	if budget.usedPixels!=0{t.Fatalf("temporary pixels after rollback = %d, want 0",budget.usedPixels)}
+}
+
+func TestPaintForeignLayoutTreeRejectsInvalidOperationsAndBudget(t *testing.T) {
+	dst:=image.NewRGBA(image.Rect(0,0,4,4))
+	root:=&foreignLayoutBox{effectiveClip:true,effectiveClipWidth:4,effectiveClipHeight:4,paintItems:[]foreignLayoutPaintItem{{kind:foreignPaintBox}}}
+	root.paintItems[0].box=root
+	if err:=paintForeignLayoutTree(dst,root,identity(),nil);!errors.Is(err,ErrTemporaryPixelLimit){t.Fatalf("nil budget error = %v",err)}
+	budget:=&temporarySurfaceBudget{usedPixels:maxTemporarySurfacePixels}
+	if err:=paintForeignLayoutTree(dst,root,identity(),budget);!errors.Is(err,ErrTemporaryPixelLimit){t.Fatalf("exhausted budget error = %v",err)}
+	root.paintItems=[]foreignLayoutPaintItem{{kind:foreignLayoutPaintKind(255)}}
+	if err:=paintForeignLayoutTree(dst,root,identity(),&temporarySurfaceBudget{});!errors.Is(err,ErrUnsupportedElement){t.Fatalf("unknown operation error = %v",err)}
+}
