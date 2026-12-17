@@ -4514,3 +4514,33 @@ func TestImageNestedViewportMinMaxGeometryAndRasterParity(t *testing.T) {
 		if got.A != 0 { t.Errorf("nested constrained image exterior %v = %#v, want transparent", point, got) }
 	}
 }
+
+
+// CSS 2.1 §10.4's replaced-element table preserves the intrinsic ratio for
+// same-direction violations, but explicitly resolves mixed min/max violations
+// to the corresponding min/max corner (which may not preserve that ratio).
+func TestImageIntrinsicRatioMinMaxConstraintCornerCases(t *testing.T) {
+	tests := []struct { name, style string; wantWidth, wantHeight float64; wantRatioPreserved bool }{
+		{name: "too wide and too tall chooses limiting maximum", style: "max-width:2px;max-height:1px", wantWidth:2, wantHeight:1, wantRatioPreserved:true},
+		{name: "too narrow and too short chooses limiting minimum", style: "min-width:8px;min-height:4px", wantWidth:8, wantHeight:4, wantRatioPreserved:true},
+		{name: "too narrow and too tall uses mixed min max corner", style: "min-width:8px;max-height:1px", wantWidth:8, wantHeight:1},
+		{name: "too wide and too short uses mixed max min corner", style: "max-width:2px;min-height:3px", wantWidth:2, wantHeight:3},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			doc := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><image style="`+tt.style+`"/></svg>`)
+			root, err := parseSVG(bytes.NewReader(doc))
+			if err != nil { t.Fatalf("parseSVG(): %v", err) }
+			gotWidth, gotHeight := svgImageConstrainConcreteSize(root.children[0], "auto", "auto", 4, 2, 20, 20, 16, 16, true)
+			if gotWidth != tt.wantWidth || gotHeight != tt.wantHeight {
+				t.Fatalf("constrained size = %gx%g, want %gx%g", gotWidth, gotHeight, tt.wantWidth, tt.wantHeight)
+			}
+			if tt.wantRatioPreserved && math.Abs(gotWidth/gotHeight-2) > 1e-9 {
+				t.Errorf("intrinsic ratio changed: got %g, want 2", gotWidth/gotHeight)
+			}
+			if !tt.wantRatioPreserved && gotWidth/gotHeight == 2 {
+				t.Errorf("mixed min/max corner unexpectedly preserved ratio: %gx%g", gotWidth, gotHeight)
+			}
+		})
+	}
+}
