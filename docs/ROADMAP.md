@@ -12350,3 +12350,10 @@ Status: **Authored — unverified**. The repository integration does not provide
 Added `TestForeignObjectNestedSVGCustomPropertyCyclesAndMissingValues` beside the existing foreignObject integration tests in `engine_viewport_test.go`. The table-driven resolver matrix covers a two-property cycle with and without a fallback, an undefined property with and without fallback, nested fallback resolution through an inherited custom property, and the rule that var-like text inside a quoted string is not substituted. This isolates CSS computed-value resolution from raster-layout assertions while keeping the module's tests together.
 
 Status remains **Authored — unverified**. The test has not been executed. Next inspect explicit cleanup of nested SVG use/reference state on failure paths and add a boundary case for nested viewport contact with the foreignObject edges. Then run focused tests, the full Go suite, vet, and browser-reference comparisons. No SVG coverage percentage is upgraded based on authored tests alone.
+
+
+### L991 implementation checkpoint — edge-aligned nested viewport
+
+Added `TestForeignObjectNestedSVGViewportTouchesAllForeignObjectEdges` to `engine_viewport_test.go`. A fixed-size nested SVG exactly matches the foreignObject content box; the test samples all four corner pixels and the immediately adjacent exterior pixels on each side. This closes the authored boundary-control item for a viewport touching every foreignObject edge, while retaining same-module tests in the existing consolidated file.
+
+Status remains **Authored — unverified**. The CSS var() matrix and edge-aligned viewport regression have not been run. Next review nested render state restoration and execute the focused test set, then the complete Go suite and vet. Browser-reference comparisons remain required before acceptance.
