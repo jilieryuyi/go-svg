@@ -10519,6 +10519,10 @@ func (f *testPublicFontFace) GlyphAtSize(value rune, fontSize float64) (Glyph,bo
  return Glyph{Mask:mask,Bounds:mask.Bounds(),Advance:fontSize},true,nil
 }
 func (f *testPublicFontFace) KernAtSize(left,right rune,fontSize float64) float64 { return -0.25*fontSize }
+func (f *testPublicFontFace) MetricsAtSize(fontSize float64) (FontMetrics,error) {
+ if f.closed { return FontMetrics{},errors.New("closed") }
+ return FontMetrics{Ascent:fontSize*0.75,Descent:fontSize*0.2,LineGap:fontSize*0.05},nil
+}
 func (f *testPublicFontFace) Close() error { f.closed=true;return nil }
 
 type testPublicFontProvider struct { face *testPublicFontFace }
@@ -10807,3 +10811,27 @@ func TestForeignLayoutTextLineRejectsLegacyFontFaceWithoutPartialPaint(t *testin
 
 type legacyOnlyTestFontProvider struct { face FontFace }
 func (p legacyOnlyTestFontProvider) Resolve(string,string,string)(FontFace,bool,error) { return p.face,true,nil }
+
+func TestForeignFontMetricsAtSizeContractAndValidation(t *testing.T) {
+ face:=&testPublicFontFace{}
+ adapter:=foreignFontFaceAdapter{face:face}
+ got,err:=lookupForeignFontMetricsAtSize(adapter,20)
+ if err!=nil {t.Fatalf("sized metrics: %v",err)}
+ want:=FontMetrics{Ascent:15,Descent:4,LineGap:1}
+ if got!=want {t.Fatalf("metrics=%+v, want %+v",got,want)}
+ for _,size:=range []float64{0,-1,math.NaN(),math.Inf(1)} {
+  if _,err:=adapter.MetricsAtSize(size);err==nil {t.Errorf("invalid size %v accepted",size)}
+ }
+ if _,err:=lookupForeignFontMetricsAtSize(foreignFontFaceAdapter{face:legacyOnlyTestFontFace{}},16);!errors.Is(err,ErrUnsupportedElement) {
+  t.Fatalf("legacy metrics error=%v, want ErrUnsupportedElement",err)
+ }
+ invalid:=invalidVerticalMetricsTestFace{}
+ if _,err:=lookupForeignFontMetricsAtSize(foreignFontFaceAdapter{face:invalid},16);err==nil {
+  t.Fatal("negative descent accepted")
+ }
+}
+
+type invalidVerticalMetricsTestFace struct { testPublicFontFace }
+func (f invalidVerticalMetricsTestFace) MetricsAtSize(float64) (FontMetrics,error) {
+ return FontMetrics{Ascent:12,Descent:-1,LineGap:0},nil
+}
