@@ -9528,18 +9528,18 @@ func TestThreeLevelUseChainNonZeroOriginsPreserveAspectRatioAndSiblingBasis(t *t
 		<defs>
 			<svg id="origin-chain-leaf" viewBox="0 0 100 50"><rect width="100" height="50" fill="darkorange"/></svg>
 			<svg id="origin-chain-middle" viewBox="-20 10 100 50">
-				<use href="#origin-chain-leaf" width="50%" height="50%"/>
+				<use href="#origin-chain-leaf" x="-20" y="10" width="50%" height="50%"/>
 			</svg>
 			<svg id="origin-chain-outer-a" viewBox="5 -10 120 80">
 				<svg x="15" y="8" width="50%" height="50%" viewBox="-8 4 60 30"
 					preserveAspectRatio="xMinYMin meet">
-					<use href="#origin-chain-middle" width="50%" height="50%"/>
+					<use href="#origin-chain-middle" x="-8" y="4" width="50%" height="50%"/>
 				</svg>
 			</svg>
 			<svg id="origin-chain-outer-b" viewBox="-12 6 120 80">
 				<svg x="10" y="6" width="50%" height="50%" viewBox="4 -12 60 30"
 					preserveAspectRatio="xMaxYMax slice">
-					<use href="#origin-chain-middle" width="50%" height="50%"/>
+					<use href="#origin-chain-middle" x="4" y="-12" width="50%" height="50%"/>
 				</svg>
 			</svg>
 		</defs>
@@ -9551,15 +9551,15 @@ func TestThreeLevelUseChainNonZeroOriginsPreserveAspectRatioAndSiblingBasis(t *t
 		<svg x="8" y="6" width="120" height="80" viewBox="5 -10 120 80">
 			<svg x="15" y="8" width="60" height="40" viewBox="-8 4 60 30"
 				preserveAspectRatio="xMinYMin meet">
-				<svg width="30" height="15" viewBox="-20 10 100 50">
-					<svg width="50" height="25" viewBox="0 0 100 50"><rect width="100" height="50" fill="darkorange"/></svg>
+				<svg x="-8" y="4" width="30" height="15" viewBox="-20 10 100 50">
+					<svg x="-20" y="10" width="50" height="25" viewBox="0 0 100 50"><rect width="100" height="50" fill="darkorange"/></svg>
 				</svg>
 			</svg>
 		</svg>
 		<svg x="130" y="8" width="100" height="90" viewBox="-12 6 120 80">
 			<svg x="10" y="6" width="60" height="40" viewBox="4 -12 60 30"
 				preserveAspectRatio="xMaxYMax slice">
-				<svg width="30" height="15" viewBox="-20 10 100 50">
+				<svg x="4" y="-12" width="30" height="15" viewBox="-20 10 100 50">
 					<svg width="50" height="25" viewBox="0 0 100 50"><rect width="100" height="50" fill="darkorange"/></svg>
 				</svg>
 			</svg>
