@@ -12601,3 +12601,46 @@ func TestForeignObjectNestedSVGPhysicalUnitViewportLengths(t *testing.T) {
 		if got.A!=0 { t.Errorf("physical-unit nested viewport outside edge %v = %#v, want transparent",point,got) }
 	}
 }
+
+// L1003: malformed, unsupported, and non-finite nested viewport lengths use
+// the established axis-specific fallback (zero for x/y, containing size for
+// width/height). Compare public foreignObject rendering with explicit values.
+func TestForeignObjectNestedSVGInvalidViewportLengthsUseFallbacks(t *testing.T) {
+	cases := []struct {
+		name, x, y, width, height, style string
+	}{
+		{name:"unsupported units", x:"1vw", y:"2vh", width:"10vw", height:"5vh"},
+		{name:"malformed suffixes", x:"12p x", y:"3pixels", width:"8p x", height:"4pixels"},
+		{name:"non-finite values", x:"NaNpx", y:"Infpx", width:"1e999px", height:"-Infpx"},
+		{name:"computed invalid custom properties", x:"var(--bad-x)", y:"var(--bad-y)", width:"var(--bad-width)", height:"var(--bad-height)", style:"--bad-x:calc(2px);--bad-y:10px 20px;--bad-width:calc(2px);--bad-height:10px 20px;"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name,func(t *testing.T) {
+			invalid := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="14">
+				<foreignObject x="2" y="2" width="12" height="8">
+					<div xmlns="http://www.w3.org/1999/xhtml" style="display:block;width:12px;height:8px">
+						<svg x="`+tc.x+`" y="`+tc.y+`" width="`+tc.width+`" height="`+tc.height+`" style="`+tc.style+`" viewBox="0 0 12 8" preserveAspectRatio="none">
+							<rect width="12" height="8" fill="#ff0000"/>
+						</svg>
+					</div>
+				</foreignObject>
+			</svg>`)
+			explicit := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="14">
+				<foreignObject x="2" y="2" width="12" height="8">
+					<div xmlns="http://www.w3.org/1999/xhtml" style="display:block;width:12px;height:8px">
+						<svg x="0" y="0" width="100%" height="100%" viewBox="0 0 12 8" preserveAspectRatio="none">
+							<rect width="12" height="8" fill="#ff0000"/>
+						</svg>
+					</div>
+				</foreignObject>
+			</svg>`)
+			got,err:=Render(invalid,Options{Width:20,Height:14})
+			if err!=nil {t.Fatalf("Render invalid viewport lengths: %v",err)}
+			want,err:=Render(explicit,Options{Width:20,Height:14})
+			if err!=nil {t.Fatalf("Render explicit fallback viewport: %v",err)}
+			if !bytes.Equal(got.Pix,want.Pix) {
+				t.Fatal("invalid nested viewport lengths did not match explicit zero-origin, auto-sized viewport")
+			}
+		})
+	}
+}
