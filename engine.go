@@ -1298,8 +1298,18 @@ func paintForeignLayoutTextLine(dst *image.RGBA, box *foreignLayoutBox, line for
 // budget-owned staging surface. Unsupported text operations abort before the
 // destination is changed, so callers never observe a partially painted tree.
 func paintForeignLayoutTree(dst *image.RGBA, root *foreignLayoutBox, transform matrix, budget *temporarySurfaceBudget) error {
+	return paintForeignLayoutTreeClipped(dst, root, transform, nil, budget)
+}
+
+// paintForeignLayoutTreeClipped adds the outer foreignObject viewport clip to
+// the XHTML box/overflow clips. The viewport polygon is already in device
+// space, so transforms are applied only to local box geometry and never twice.
+func paintForeignLayoutTreeClipped(dst *image.RGBA, root *foreignLayoutBox, transform matrix, viewportClip []foreignLayoutPoint, budget *temporarySurfaceBudget) error {
 	if dst == nil || root == nil { return errors.New("nil foreignObject paint target") }
 	if budget == nil { return ErrTemporaryPixelLimit }
+	if len(viewportClip) != 0 {
+		if _, err := validateForeignLayoutConvexPolygon(viewportClip); err != nil { return err }
+	}
 	layer, release, err := allocateForeignLayoutSurface(budget, dst.Bounds())
 	if err != nil { return err }
 	defer release()
@@ -1326,7 +1336,7 @@ func paintForeignLayoutTree(dst *image.RGBA, root *foreignLayoutBox, transform m
 		}
 		return nil
 	}
-	if err := paintBox(root, nil); err != nil { return err }
+	if err := paintBox(root, viewportClip); err != nil { return err }
 	compositeSurfaceOver(dst, layer, 1)
 	return nil
 }
