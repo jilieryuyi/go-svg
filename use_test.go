@@ -7108,3 +7108,69 @@ func TestUseSiblingInstancesKeepHostClipStateIsolated(t *testing.T) {
 		})
 	}
 }
+
+
+// L881: transformed sibling <use> hosts sharing one target must keep their
+// userSpaceOnUse clip geometry attached to the correct instance. Compare the
+// combined render with explicit rectangles using the same host transforms.
+func TestUseTransformedSiblingInstancesKeepClipStateIsolated(t *testing.T) {
+	combinedSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="28">
+		<defs>
+			<g id="transformed-shared-target"><rect width="8" height="6" fill="darkcyan"/></g>
+			<clipPath id="translated-instance-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="4" y="3" width="4" height="6"/>
+			</clipPath>
+			<clipPath id="rotated-instance-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="20" y="3" width="4" height="6"/>
+			</clipPath>
+		</defs>
+		<use href="#transformed-shared-target" x="2" y="2" transform="translate(2 1)"
+			clip-path="url(#translated-instance-clip)"/>
+		<use href="#transformed-shared-target" x="16" y="2" transform="rotate(8 20 5)"
+			clip-path="url(#rotated-instance-clip)"/>
+	</svg>`
+	referenceSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="28">
+		<defs>
+			<clipPath id="translated-instance-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="4" y="3" width="4" height="6"/>
+			</clipPath>
+			<clipPath id="rotated-instance-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="20" y="3" width="4" height="6"/>
+			</clipPath>
+		</defs>
+		<rect x="2" y="2" width="8" height="6" fill="darkcyan"
+			transform="translate(2 1)" clip-path="url(#translated-instance-clip)"/>
+		<rect x="16" y="2" width="8" height="6" fill="darkcyan"
+			transform="rotate(8 20 5)" clip-path="url(#rotated-instance-clip)"/>
+	</svg>`
+	combined, err := Render([]byte(combinedSVG), Options{Width: 40, Height: 28})
+	if err != nil {
+		t.Fatalf("Render(transformed sibling use instances): %v", err)
+	}
+	reference, err := Render([]byte(referenceSVG), Options{Width: 40, Height: 28})
+	if err != nil {
+		t.Fatalf("Render(transformed explicit references): %v", err)
+	}
+
+	combinedPixels, referencePixels := 0, 0
+	for y := 0; y < 28; y++ {
+		for x := 0; x < 40; x++ {
+			got, want := combined.RGBAAt(x, y), reference.RGBAAt(x, y)
+			if got != want {
+				t.Fatalf("transformed sibling use clip state differs from explicit references at (%d,%d): got %#v, want %#v", x, y, got, want)
+			}
+			if got.A != 0 {
+				combinedPixels++
+			}
+			if want.A != 0 {
+				referencePixels++
+			}
+		}
+	}
+	if combinedPixels == 0 {
+		t.Fatal("transformed sibling clip fixture produced no visible pixels")
+	}
+	if combinedPixels != referencePixels {
+		t.Fatalf("visible pixel count = %d, reference = %d", combinedPixels, referencePixels)
+	}
+}
