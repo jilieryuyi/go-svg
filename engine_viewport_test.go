@@ -10510,6 +10510,15 @@ func (f *testPublicFontFace) Glyph(value rune) (Glyph,bool,error) {
 	return Glyph{Mask:mask,Bounds:mask.Bounds(),Advance:1},value=='A',nil
 }
 func (f *testPublicFontFace) Kern(left,right rune) float64 { return -0.25 }
+func (f *testPublicFontFace) GlyphAtSize(value rune, fontSize float64) (Glyph,bool,error) {
+ if f.closed { return Glyph{},false,errors.New("closed") }
+ if value!='A' { return Glyph{},false,nil }
+ width,height:=int(math.Ceil(fontSize)),int(math.Ceil(fontSize))
+ mask:=image.NewAlpha(image.Rect(0,0,width,height))
+ for y:=0;y<height;y++ { for x:=0;x<width;x++ { mask.SetAlpha(x,y,color.Alpha{A:255}) } }
+ return Glyph{Mask:mask,Bounds:mask.Bounds(),Advance:fontSize},true,nil
+}
+func (f *testPublicFontFace) KernAtSize(left,right rune,fontSize float64) float64 { return -0.25*fontSize }
 func (f *testPublicFontFace) Close() error { f.closed=true;return nil }
 
 type testPublicFontProvider struct { face *testPublicFontFace }
@@ -10581,7 +10590,7 @@ func TestForeignLayoutTextLinePaintsRegisteredGlyph(t *testing.T) {
 	budget:=&temporarySurfaceBudget{}
 	budget.fontProvider=foreignFontProviderAdapter{provider:testPublicFontProvider{face:face},budget:budget}
 	box:=&foreignLayoutBox{effectiveClip:true,effectiveClipX:0,effectiveClipY:0,effectiveClipWidth:8,effectiveClipHeight:8}
-	line:=foreignLayoutLine{x:1,y:2,text:"A",runs:[]foreignLayoutTextRun{{text:"A",style:map[string]string{"font-family":`Missing, "Example Sans"`,"color":"#ff0000"}}}}
+	line:=foreignLayoutLine{x:1,y:2,text:"A",runs:[]foreignLayoutTextRun{{text:"A",fontSize:1,style:map[string]string{"font-family":`Missing, "Example Sans"`,"color":"#ff0000"}}}}
 	if err:=paintForeignLayoutTextLine(dst,box,line,identity(),nil,budget);err!=nil{t.Fatal(err)}
 	got:=color.NRGBAModel.Convert(dst.At(1,2)).(color.NRGBA)
 	if got.R<250||got.G!=0||got.B!=0||got.A<250{t.Fatalf("glyph pixel=%#v",got)}
@@ -10767,3 +10776,34 @@ type legacyOnlyTestFontFace struct{}
 func (legacyOnlyTestFontFace) Glyph(r rune) (Glyph,bool,error) { return Glyph{},false,nil }
 func (legacyOnlyTestFontFace) Kern(left,right rune) float64 { return 0 }
 func (legacyOnlyTestFontFace) Close() error { return nil }
+
+func TestForeignLayoutTextLineRasterizesRequestedFontSizeThroughAffineTransform(t *testing.T) {
+ dst:=image.NewRGBA(image.Rect(0,0,16,16))
+ face:=&testPublicFontFace{}
+ budget:=&temporarySurfaceBudget{}
+ budget.fontProvider=foreignFontProviderAdapter{provider:testPublicFontProvider{face:face},budget:budget}
+ box:=&foreignLayoutBox{effectiveClip:true,effectiveClipX:0,effectiveClipY:0,effectiveClipWidth:16,effectiveClipHeight:16}
+ line:=foreignLayoutLine{x:1,y:1,text:"A",runs:[]foreignLayoutTextRun{{text:"A",fontSize:2,style:map[string]string{"font-family":"Example Sans","color":"#ff0000"}}}}
+ transform:=matrix{a:2,d:3}
+ if err:=paintForeignLayoutTextLine(dst,box,line,transform,nil,budget);err!=nil {t.Fatalf("paint sized glyph: %v",err)}
+ for y:=3;y<9;y++ { for x:=2;x<6;x++ {
+  got:=color.NRGBAModel.Convert(dst.At(x,y)).(color.NRGBA)
+  if got.R<250||got.G!=0||got.B!=0||got.A<250 {t.Fatalf("transformed glyph pixel (%d,%d)=%#v",x,y,got)}
+ }}
+ outside:=color.NRGBAModel.Convert(dst.At(1,1)).(color.NRGBA)
+ if outside.A!=0 {t.Fatalf("outside glyph pixel=%#v, want transparent",outside)}
+ if err:=budget.closeForeignFontFaces();err!=nil {t.Fatal(err)}
+}
+
+func TestForeignLayoutTextLineRejectsLegacyFontFaceWithoutPartialPaint(t *testing.T) {
+ dst:=image.NewRGBA(image.Rect(0,0,8,8))
+ box:=&foreignLayoutBox{effectiveClip:true,effectiveClipWidth:8,effectiveClipHeight:8}
+ face:=&legacyOnlyTestFontFace{}
+ budget:=&temporarySurfaceBudget{fontProvider:foreignFontProviderAdapter{provider:legacyOnlyTestFontProvider{face:face}}}
+ line:=foreignLayoutLine{x:1,y:1,text:"A",runs:[]foreignLayoutTextRun{{text:"A",fontSize:16,style:map[string]string{"font-family":"Legacy"}}}}
+ if err:=paintForeignLayoutTextLine(dst,box,line,identity(),nil,budget);!errors.Is(err,ErrUnsupportedElement) {t.Fatalf("legacy face error=%v, want ErrUnsupportedElement",err)}
+ if !reflect.DeepEqual(dst.Pix,make([]byte,len(dst.Pix))) {t.Fatal("legacy sized-font rejection partially painted destination")}
+}
+
+type legacyOnlyTestFontProvider struct { face FontFace }
+func (p legacyOnlyTestFontProvider) Resolve(string,string,string)(FontFace,bool,error) { return p.face,true,nil }
