@@ -7569,3 +7569,45 @@ func TestNestedSVGViewportCSSNonCommutingTransformListClipPrecedesAncestorFilter
 		t.Fatal("non-commuting CSS transform list changed ancestor-filter output when only out-of-viewport child paint was added")
 	}
 }
+
+
+// L850: absolute CSS transform-origin lengths and simultaneous edge/corner
+// overflow must preserve the viewport clip for a negative fractional viewBox.
+func TestNestedSVGViewportCSSLengthOriginClipsAllViewBoxEdgesBeforeAncestorFilter(t *testing.T) {
+	const document = `<svg xmlns="http://www.w3.org/2000/svg" width="110" height="85">
+		<defs>
+			<filter id="ancestor-filter" filterUnits="userSpaceOnUse"
+				x="0" y="0" width="110" height="85">
+				<feGaussianBlur stdDeviation="1.4"/>
+			</filter>
+		</defs>
+		<style>
+			.nested {
+				transform-box: view-box;
+				transform-origin: 11px 7px;
+				transform: rotate(23deg);
+			}
+		</style>
+		<g transform="translate(4 3) rotate(6 45 35)" filter="url(#ancestor-filter)">
+			<svg class="nested" x="24" y="12" width="34" height="24"
+				viewBox="-3.5 2.25 30 20" preserveAspectRatio="none"
+				overflow="hidden">
+				<rect x="%s" y="%s" width="%s" height="%s" fill="purple"/>
+			</svg>
+		</g>
+	</svg>`
+	render := func(x, y, width, height string) *image.RGBA {
+		t.Helper()
+		markup := fmt.Sprintf(document, x, y, width, height)
+		img, err := Render([]byte(markup), Options{Width: 110, Height: 85})
+		if err != nil {
+			t.Fatalf("Render(length-origin nested viewport edge clipping): %v", err)
+		}
+		return img
+	}
+	overflowing := render("-10", "-5", "50", "35")
+	preClipped := render("-3.5", "2.25", "30", "20")
+	if !bytes.Equal(overflowing.Pix, preClipped.Pix) {
+		t.Fatal("CSS length transform-origin or nested viewport edge/corner clipping changed ancestor-filter output")
+	}
+}
