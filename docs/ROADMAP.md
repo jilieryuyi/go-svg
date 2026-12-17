@@ -11255,3 +11255,20 @@ L831 remains partial. Non-zero viewBox origins, preserveAspectRatio letterboxing
 6. Continue SVG 2 and related CSS protocol coverage, prioritizing real observable rendering behavior over isolated parser acceptance.
 7. Keep related tests consolidated in image_element_test.go and avoid creating unnecessary test files.
 8. Run gofmt, focused tests, go test ./..., go vet ./..., and browser/WPT comparisons when an executable Go environment is available.
+
+
+## L832 implementation update (2026-12-17)
+
+Added a non-zero nested viewBox-origin regression with percentage x/y coordinates on a descendant rectangle. The case uses a non-square viewport and preserveAspectRatio=none, and checks final geometry bounds after the nested viewBox mapping. This complements L831's independent outer/inner x/y percentage-basis checks.
+
+L832 is partial and unverified. preserveAspectRatio meet/slice alignment and clipping, transformed nested viewports, image intrinsic sizing, and cascade/custom-property interactions remain outstanding.
+
+## Next implementation plan — L833
+
+1. Cover nested preserveAspectRatio meet/slice alignment and viewport clipping with percentage-based descendant geometry.
+2. Add transformed nested SVG cases (translate, scale, rotate, transform-origin) and verify percentage geometry and clip bounds remain in consistent coordinate spaces.
+3. Expand image intrinsic dimension/aspect-ratio tests under simultaneous percentage min/max constraints.
+4. Add stylesheet custom-property and cascade-layer coverage for percentage-bearing min/max geometry math.
+5. Audit additional SVG geometry elements and property applicability against SVG 2 normative tables.
+6. Keep related regression cases in image_element_test.go; avoid unnecessary test-file proliferation.
+7. Run gofmt, focused tests, go test ./..., go vet ./..., and WPT/browser comparisons when an executable Go environment is available.
