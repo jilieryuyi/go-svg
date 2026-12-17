@@ -6877,3 +6877,6 @@ L991 now also has an authored regression for a failed `use` instance: after a re
 
 
 L991 adds `TestActiveSVGReferenceDepthCombinesReferenceKinds`, covering combined depth accounting across use, clipPath, mask, filter and contextual pattern references, including the max(local-stack-count, active-context-scope-count) behavior. This is an authored helper-level regression only; end-to-end mixed-reference depth-limit and unwind coverage remains open. Not executed; no accepted coverage upgrade.
+
+
+A second L991 regression, `TestUseReferenceRejectsDepthConsumedByOtherReferenceKinds`, verifies that an active mask scope contributes to the shared limit when a new use reference is entered. At the rejected boundary it checks `ErrDocumentTooComplex`, unchanged destination pixels, unchanged existing reference maps, and no temporary-surface reservation. This is authored but unexecuted; other reference entry points and a full alternating mixed-reference chain remain open.
