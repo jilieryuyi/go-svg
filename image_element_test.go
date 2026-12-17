@@ -2495,3 +2495,91 @@ func TestEmbeddedSVGIntrinsicSizingUsesComputedRootCSS(t *testing.T) {
 		})
 	}
 }
+
+
+// L808: CSS-wide rollback, cascade priority, and invalid custom-property
+// substitutions must be reflected by embedded SVG intrinsic sizing.
+func TestEmbeddedSVGIntrinsicSizingCSSCascadeKeywords(t *testing.T) {
+	tests := []struct {
+		name, markup string
+		wantRatio float64
+		wantWidth, wantHeight float64
+	}{
+		{
+			name: "initial does not revive presentation attribute",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 4 2" style="width:initial"/>`,
+			wantRatio: 2, wantWidth: 20, wantHeight: 10,
+		},
+		{
+			name: "unset does not revive presentation attribute",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 4 2" style="width:unset"/>`,
+			wantRatio: 2, wantWidth: 20, wantHeight: 10,
+		},
+		{
+			name: "inline revert rolls back stylesheet and presentation hint",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 4 2" style="width:revert"><style>svg { width:60px }</style></svg>`,
+			wantRatio: 2, wantWidth: 20, wantHeight: 10,
+		},
+		{
+			name: "stylesheet revert rolls back presentation hint",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="20" viewBox="0 0 4 2"><style>svg { width:revert }</style></svg>`,
+			wantRatio: 2, wantWidth: 40, wantHeight: 20,
+		},
+		{
+			name: "stylesheet revert-layer exposes lower named layer",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><style>@layer base { svg { width:40px; height:20px } } @layer override { svg { width:revert-layer } }</style></svg>`,
+			wantRatio: 2, wantWidth: 40, wantHeight: 20,
+		},
+		{
+			name: "important declaration outranks higher specificity normal declaration",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" id="target" width="10" height="10"><style>#target { width:70px !important; height:35px } svg { width:90px; height:30px }</style></svg>`,
+			wantRatio: 2, wantWidth: 70, wantHeight: 35,
+		},
+		{
+			name: "important named layer outranks inline important declaration",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" style="width:90px !important;height:45px !important"><style>@layer base { svg { width:60px !important; height:30px !important } }</style></svg>`,
+			wantRatio: 2, wantWidth: 60, wantHeight: 30,
+		},
+		{
+			name: "cyclic custom property uses var fallback",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 2" style="--cycle:var(--cycle);width:var(--cycle, 80px);height:40px"/>`,
+			wantRatio: 2, wantWidth: 80, wantHeight: 40,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			root, err := parseSVG(strings.NewReader(tt.markup))
+			if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+			ratio, ok := svgIntrinsicAspectRatio(root)
+			if !ok || math.Abs(ratio-tt.wantRatio) > 1e-12 {
+				t.Fatalf("svgIntrinsicAspectRatio() = (%g,%v), want (%g,true)", ratio, ok, tt.wantRatio)
+			}
+			width, height := svgEmbeddedIntrinsicDimensions(root, ratio, ok)
+			if math.Abs(width-tt.wantWidth) > 1e-9 || math.Abs(height-tt.wantHeight) > 1e-9 {
+				t.Fatalf("intrinsic dimensions = (%g,%g), want (%g,%g)", width, height, tt.wantWidth, tt.wantHeight)
+			}
+		})
+	}
+}
+
+// L808: CSS-computed embedded SVG intrinsic dimensions propagate through the
+// actual image element sizing and rendering path, not only the metadata helpers.
+func TestEmbeddedSVGImageUsesComputedCSSIntrinsicDimensionsEndToEnd(t *testing.T) {
+	child := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><style>svg { width:60px; height:20px }</style><rect width="100%" height="100%" fill="#ff0000"/></svg>`
+	href := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(child))
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40">
+		<image x="2" y="2" width="auto" height="auto" href="`+href+`"/>
+	</svg>`)
+	root, err := parseSVG(bytes.NewReader(src))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 80, 40, 16, 16)
+	if err != nil { t.Fatalf("image bounds error = %v", err) }
+	want := floatBounds{minX:2, minY:2, maxX:62, maxY:22, valid:true}
+	if bounds != want { t.Fatalf("computed CSS intrinsic bounds = %#v, want %#v", bounds, want) }
+	rendered, err := Render(src, Options{Width:80, Height:40})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	pixel := color.NRGBAModel.Convert(rendered.At(30, 10)).(color.NRGBA)
+	if pixel.A < 240 || pixel.R < 200 || pixel.G > 60 || pixel.B > 70 {
+		t.Fatalf("computed CSS intrinsic rendered pixel = %#v, want opaque red", pixel)
+	}
+}
