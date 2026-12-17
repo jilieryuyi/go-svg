@@ -4675,3 +4675,44 @@ func TestInvalidNestedSVGPreserveAspectRatioUsesInitialGeometryAndRendering(t *t
 	}
 }
 
+
+
+func TestNestedSVGInvalidPreserveAspectRatioUsesInitialMappingBeforeOverflowClip(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg" width="150" height="100"><svg x="10" y="5" width="120" height="80" viewBox="0 0 100 100" preserveAspectRatio="xCenterYMid meet" overflow="hidden"><rect x="-10" y="-10" width="120" height="120" fill="red"/></svg></svg>`
+	root, err := parseSVG(strings.NewReader(markup))
+	if err != nil {
+		t.Fatalf("parseSVG() error = %v", err)
+	}
+	got, err := nodeGeometryBoundsWithViewport(root, nil, make(map[string]bool), 150, 100, 16, 16, nil)
+	if err != nil {
+		t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err)
+	}
+	// Invalid preserveAspectRatio falls back to xMidYMid meet: scale 0.8,
+	// with 20 user units of horizontal letterboxing. The child is mapped
+	// first, then clipped to the physical nested viewport [10,130]×[5,85].
+	want := floatBounds{minX: 22, minY: 5, maxX: 118, maxY: 85, valid: true}
+	if got != want {
+		t.Fatalf("invalid-value nested viewport bounds = %#v, want %#v", got, want)
+	}
+
+	img, err := Render([]byte(markup), Options{Width: 150, Height: 100})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for _, tc := range []struct {
+		name string
+		x, y int
+		want color.RGBA
+	}{
+		{name: "inside clipped content", x: 23, y: 6, want: color.RGBA{R: 255, A: 255}},
+		{name: "left letterbox remains transparent", x: 15, y: 6, want: color.RGBA{}},
+		{name: "outside physical viewport remains transparent", x: 23, y: 4, want: color.RGBA{}},
+		{name: "right side outside mapped content remains transparent", x: 125, y: 40, want: color.RGBA{}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if px := img.RGBAAt(tc.x, tc.y); px != tc.want {
+				t.Fatalf("pixel (%d,%d) = %#v, want %#v", tc.x, tc.y, px, tc.want)
+			}
+		})
+	}
+}
