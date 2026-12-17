@@ -9788,3 +9788,30 @@ func TestForeignObjectViewportClipIsInherited(t *testing.T) {
 	got := foreignLayoutClip{x:child.effectiveClipX, y:child.effectiveClipY, width:child.effectiveClipWidth, height:child.effectiveClipHeight}
 	if got != want { t.Fatalf("effective child clip = %+v, want viewport %+v", got, want) }
 }
+
+
+// L961: affine clip mapping retains a quadrilateral instead of widening rotated clips to an AABB.
+func TestForeignObjectClipTransformPreservesRotatedCorners(t *testing.T) {
+	clip := foreignLayoutClip{x:2, y:3, width:10, height:4}
+	rotation := matrix{a:0, b:1, c:-1, d:0}
+	polygon, err := transformForeignLayoutClip(clip, rotation)
+	if err != nil { t.Fatalf("transformForeignLayoutClip: %v", err) }
+	want := foreignLayoutPolygon{{x:-3,y:2},{x:-3,y:12},{x:-7,y:12},{x:-7,y:2}}
+	if polygon != want { t.Fatalf("transformed clip = %#v, want %#v", polygon, want) }
+}
+
+// L961: transformed clip mapping rejects non-finite matrices and overflowed coordinates.
+func TestForeignObjectClipTransformRejectsInvalidGeometry(t *testing.T) {
+	cases := []struct{name string; clip foreignLayoutClip; transform matrix}{
+		{name:"non-finite matrix",clip:foreignLayoutClip{x:0,y:0,width:1,height:1},transform:matrix{a:math.NaN(),d:1}},
+		{name:"negative extent",clip:foreignLayoutClip{x:0,y:0,width:-1,height:1},transform:identity()},
+		{name:"coordinate overflow",clip:foreignLayoutClip{x:1e308,y:0,width:1e308,height:1},transform:matrix{a:2,d:1}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name,func(t *testing.T){
+			if _,err:=transformForeignLayoutClip(tc.clip,tc.transform);err==nil {
+				t.Fatal("expected invalid clip geometry to be rejected")
+			}
+		})
+	}
+}

@@ -12106,3 +12106,8 @@ The foreignObject layout model now supports explicit content-height bounds, reco
 ## Current conformance increment — L960
 
 Added inherited effective clip geometry for foreignObject layout: viewport bounds seed the clip chain, nested overflow:hidden bounds are intersected, and descendants inherit the result. The renderer still does not consume clip metadata. Next: transform-aware clip propagation and raster/compositor integration.
+
+
+## Current conformance increment — L961
+
+Added affine coordinate mapping for foreignObject clip rectangles using four-corner polygons. Rotated/skewed clips retain their exact quadrilateral representation; invalid and overflowing mappings fail closed. Renderer integration and polygon intersection remain future work.

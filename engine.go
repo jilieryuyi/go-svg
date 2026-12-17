@@ -567,6 +567,39 @@ func intersectForeignLayoutClips(a, b foreignLayoutClip) foreignLayoutClip {
 	return foreignLayoutClip{x:left, y:top, width:right-left, height:bottom-top}
 }
 
+
+type foreignLayoutPoint struct {
+	x, y float64
+}
+
+type foreignLayoutPolygon [4]foreignLayoutPoint
+
+// transformForeignLayoutClip preserves the four transformed corners. A
+// rotated or skewed clip is not an axis-aligned rectangle; retaining the
+// quadrilateral avoids incorrectly expanding it to an AABB.
+func transformForeignLayoutClip(clip foreignLayoutClip, transform matrix) (foreignLayoutPolygon, error) {
+	if !transform.finite() || !finiteMatrixValue(clip.x) || !finiteMatrixValue(clip.y) ||
+		!finiteMatrixValue(clip.width) || !finiteMatrixValue(clip.height) ||
+		clip.width < 0 || clip.height < 0 {
+		return foreignLayoutPolygon{}, fmt.Errorf("%w: invalid foreignObject clip transform", ErrUnsupportedTransform)
+	}
+	corners := [4]foreignLayoutPoint{
+		{x:clip.x, y:clip.y},
+		{x:clip.x+clip.width, y:clip.y},
+		{x:clip.x+clip.width, y:clip.y+clip.height},
+		{x:clip.x, y:clip.y+clip.height},
+	}
+	var polygon foreignLayoutPolygon
+	for i, corner := range corners {
+		x, y := transform.point(corner.x, corner.y)
+		if !finiteMatrixValue(x) || !finiteMatrixValue(y) {
+			return foreignLayoutPolygon{}, fmt.Errorf("%w: foreignObject clip transform overflow", ErrUnsupportedTransform)
+		}
+		polygon[i] = foreignLayoutPoint{x:x, y:y}
+	}
+	return polygon, nil
+}
+
 func layoutForeignObject(root *foreignLayoutNode, width, height float64) (*foreignLayoutBox,error) {
 	if root==nil || !finiteMatrixValue(width)||!finiteMatrixValue(height)||width<=0||height<=0||width>maxForeignObjectLayoutExtent||height>maxForeignObjectLayoutExtent {
 		return nil,errors.New("invalid foreignObject layout viewport")

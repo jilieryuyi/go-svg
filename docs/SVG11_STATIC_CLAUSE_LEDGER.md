@@ -743,3 +743,10 @@ Tests are grouped in engine_viewport_test.go. Evidence: **Authored — unverifie
 Each layout box now carries an effective clip rectangle. The foreignObject viewport seeds the clip chain; overflow:hidden intersects its padding-box bounds with the inherited clip, and descendants inherit the resulting rectangle. Empty intersections remain zero-area. This is metadata only and is not yet consumed by the raster renderer.
 
 Tests are grouped in engine_viewport_test.go. Evidence: **Authored — unverified**; no Go tests, formatting, compilation, vet, or browser comparison are claimed. Positive-sized foreignObject remains unsupported.
+
+
+## L961 — foreignObject affine clip mapping (2026-12-17)
+
+An effective axis-aligned layout clip can now be mapped through an affine matrix as a four-corner polygon. The helper preserves rotated/skewed geometry rather than widening it to an axis-aligned bounding rectangle and rejects invalid or overflowing inputs. It is not yet connected to the renderer or polygon clipping.
+
+Tests are grouped in engine_viewport_test.go. Evidence: **Authored — unverified**; no Go tests, formatting, compilation, vet, or browser comparison are claimed. Positive-sized foreignObject remains unsupported.

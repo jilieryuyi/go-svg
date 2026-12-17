@@ -8592,3 +8592,12 @@ The layout tree now carries an effective clip rectangle for each box. The root c
 Grouped tests cover nested clip intersection and viewport clip inheritance. Evidence: **Authored — unverified**. Positive-sized foreignObject remains unsupported.
 
 Next L961: validate clip-coordinate propagation across transforms and connect effective clips to the raster/compositing path without relaxing renderer gating.
+
+
+## L961 — affine foreignObject clip coordinate mapping (2026-12-17)
+
+Added a bounded affine mapping helper that transforms all four corners of an effective clip rectangle into a quadrilateral. It deliberately does not collapse rotated or skewed clips into an axis-aligned bounding box, which would over-expand the clip. Non-finite transforms, negative extents, and coordinate overflow are rejected.
+
+Grouped tests cover quarter-turn rotation and invalid geometry. This helper is not yet wired into the foreignObject renderer or a polygon clipper; it establishes a lossless coordinate representation for subsequent compositor integration. Evidence: **Authored — unverified**. Positive-sized foreignObject remains unsupported.
+
+Next L962: add convex polygon intersection for inherited clip polygons, then pass the resulting device-space clip path to raster compositing.
