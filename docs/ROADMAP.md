@@ -11681,3 +11681,12 @@ Added `TestUseTransformedSiblingInstancesKeepClipStateIsolated` to `use_test.go`
 Status: **Authored — unverified**. No runtime or browser conformance is claimed.
 
 Next L882: exercise nested transforms on referenced content and `<use>` hosts together with per-instance clip geometry.
+
+
+### SVG protocol increment — L882 nested target and host transforms
+
+Added `TestUseNestedTargetAndHostTransformsPreserveClipIsolation` to `use_test.go`. The referenced target has nested group transforms and sibling `<use>` hosts have distinct transforms and userSpaceOnUse clips. Output is compared with explicit transformed target clones.
+
+Status: **Authored — unverified**. Runtime and browser conformance are not claimed.
+
+Next L883: combine target-child-local clipping with transformed `<use>` host clipping and verify their intersection under nested coordinate transforms.
