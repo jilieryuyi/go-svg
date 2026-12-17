@@ -6430,7 +6430,7 @@ func TestNestedSVGViewportCustomPropertyPercentagesOverridesAndFallbacks(t *test
 			preserveAspectRatio="none">
 			<rect width="100" height="100" fill="blue"/>
 		</svg>
-		<svg x="20" y="60" width="50" height="30" viewBox="0 0 100 30"
+		<svg x="20" y="60" width="100" height="30" viewBox="0 0 100 30"
 			preserveAspectRatio="none">
 			<rect width="100" height="30" fill="green"/>
 		</svg>
