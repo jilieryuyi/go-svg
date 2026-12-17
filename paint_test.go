@@ -661,3 +661,66 @@ func TestStrokeInvalidAtComputedValueUsesInheritedValue(t *testing.T) {
 		})
 	}
 }
+
+
+// L743: color is inherited and must resolve var() at computed-value time,
+// including the unset behavior for invalid winning declarations.
+func TestColorCustomPropertyComputedValueCascade(t *testing.T) {
+	tests := []struct {
+		name       string
+		parentAttr string
+		childAttrs string
+		stylesheet string
+		want       color.NRGBA
+	}{
+		{
+			name:       "invalid inline declaration inherits instead of presentation hint",
+			parentAttr: `color="lime"`,
+			childAttrs: `color="red" style="color: var(--missing-color)"`,
+			want:       color.NRGBA{G: 255, A: 255},
+		},
+		{
+			name:       "invalid stylesheet declaration inherits instead of presentation hint",
+			parentAttr: `color="lime"`,
+			childAttrs: `color="red"`,
+			stylesheet: `rect { color: var(--missing-color) }`,
+			want:       color.NRGBA{G: 255, A: 255},
+		},
+		{
+			name:       "invalid important stylesheet beats normal inline then inherits",
+			parentAttr: `color="lime"`,
+			childAttrs: `color="red" style="color: blue"`,
+			stylesheet: `rect { color: var(--missing-color) !important }`,
+			want:       color.NRGBA{G: 255, A: 255},
+		},
+		{
+			name:       "valid inherited custom property resolves color",
+			parentAttr: `style="--instance-color: blue"`,
+			childAttrs: `style="color: var(--instance-color)"`,
+			want:       color.NRGBA{B: 255, A: 255},
+		},
+		{
+			name:       "valid var fallback resolves color",
+			childAttrs: `style="color: var(--missing-color, blue)"`,
+			want:       color.NRGBA{B: 255, A: 255},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+				<style>` + tc.stylesheet + `</style>
+				<g ` + tc.parentAttr + `>
+					<rect width="8" height="8" fill="currentColor" ` + tc.childAttrs + `/>
+				</g>
+			</svg>`)
+			img, err := Render(src, Options{Width: 8, Height: 8})
+			if err != nil {
+				t.Fatalf("Render(color custom property computed value): %v", err)
+			}
+			got := color.NRGBAModel.Convert(img.At(4, 4)).(color.NRGBA)
+			if got != tc.want {
+				t.Fatalf("computed currentColor pixel = %#v, want %#v", got, tc.want)
+			}
+		})
+	}
+}
