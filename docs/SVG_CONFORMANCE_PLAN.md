@@ -8215,3 +8215,20 @@ Next L909:
 3. Compare fractional viewport edges using the independent renderer before changing exact pixel expectations.
 4. Fix production code only after a reproducible normative mismatch; retain tests in use_test.go.
 5. Keep the global coverage percentage unpublished until S0 defines the denominator and exclusions.
+
+
+
+## L909 — Independent nested viewport validation attempt (blocked)
+
+The L905–L908 cases were reviewed for an independent execution path. No runnable browser/WPT or independent-renderer harness is available in the current development environment, and the repository searches performed for Playwright, chromedp, resvg, librsvg, reference-renderer, and golden-image infrastructure did not identify a usable harness. The GitHub connector can inspect repository files and metadata but does not provide a command runner for executing this Go package or rendering SVG fixtures. An attempted Actions endpoint inspection was rejected by the connector's public-endpoint allowlist; this is not evidence that the repository has no Actions workflows.
+
+No independent raster comparison was performed, no pixel expectations were changed, and no production clipping code was modified. L905–L908 remain **Authored — unverified**. Do not interpret same-renderer explicit expansion as independent conformance evidence.
+
+L909 is **Blocked — environment/tooling**, not a conformance pass. Resume independent validation when a browser or independent renderer can be executed against identical fixtures and its exact version and output can be recorded.
+
+Next L910:
+1. Start the S0 clause-level SVG protocol inventory and define the coverage denominator, exclusions, and evidence states before publishing any percentage.
+2. Audit existing coverage documentation and map implemented protocol clauses to source code and tests without assuming that a test name proves conformance.
+3. Identify high-impact untested protocol clauses and select one bounded implementation/test increment.
+4. Keep tests grouped by existing module and do not add a separate test file for related cases.
+5. Preserve L905–L908 as unverified until independent runtime evidence is available.
