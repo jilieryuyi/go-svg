@@ -10069,3 +10069,10 @@ Next L1139 compares clip compositing order for viewport overflow and ellipse mas
 Added `TestDrawSVGImageAlignmentGridViewportOverflowMatchesExplicitClipIntersection` to `image_element_test.go`. It compares the raster from a fractional-origin nested SVG viewport with `overflow="hidden"` against an explicit fractional rectangular clip intersected with the same ellipse mask. Full pixel equality is the primary oracle; interior coverage, transparent exterior samples, and following-sibling isolation are also checked. Status: **Authored — unverified**; no local Go execution or renderer-specific alpha behavior is claimed.
 
 Next L1140 covers accumulation of fractional transforms across multiple ancestors around nested SVG viewports, including preservation of the correct objectBoundingBox reference geometry.
+
+
+## L1140 — nested transform accumulation and objectBoundingBox clip geometry
+
+Added `TestDrawSVGImageAlignmentGridNestedTransformsPreserveObjectBoundingBoxClip` to `image_element_test.go`. It compares two nested fractional translate/scale ancestor transforms around a nested SVG viewport with their combined affine matrix, keeping the same fractional `objectBoundingBox` ellipse clip attached to the same rectangle. Full-raster equality is the primary oracle; visible interior, transparent exterior, and following-sibling isolation are checked. Status: **Authored — unverified**; no local Go execution or independent renderer comparison is claimed.
+
+Next L1141 compares objectBoundingBox clip reference-box resolution across raster images and vector shapes with non-zero local origins and unequal dimensions under nested transforms.
