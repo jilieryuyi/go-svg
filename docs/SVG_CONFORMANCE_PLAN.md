@@ -8114,3 +8114,16 @@ Next L902:
 2. Verify viewport clipping when the nested SVG viewport is partially outside the referencing element's visible region.
 3. Add pixel probes at the translated viewport edges and at the intersection of nested and host clips.
 4. Keep related regressions in `use_test.go`; only change production code when a reproducible SVG-spec mismatch is established.
+
+
+## L902 — Nested `<use>` and referenced SVG viewport offset composition
+
+Added `TestNestedUseAndReferencedSVGViewportOffsetsComposeWithClipping` to `use_test.go`. Two instances combine non-zero outer `<use>` x/y offsets with distinct non-zero x/y offsets on their referenced nested SVG viewports. The viewports use different non-zero viewBox origins and non-uniform scaling. Each viewport crosses the edge of its translated host clip; an additional inner clip is retained. The test compares complete rasters against an explicit transform/viewport expansion, requires both instances to paint, and probes the translated host-clip boundaries.
+
+Status: **Authored — unverified**. No local Go execution, gofmt, compilation, vet, browser/WPT, or independent-renderer result is claimed. The explicit expansion uses the same renderer and is a regression oracle only.
+
+Next L903:
+1. Exercise nested viewport overflow/clipping with `overflow="visible"` and `overflow="hidden"` where supported by the renderer's SVG model.
+2. Separate viewport clipping from explicit clipPath clipping and test their intersection.
+3. Add a nested viewport with negative x/y placement and a partially visible referenced instance.
+4. Keep tests in `use_test.go`; only modify production code after reproducing a normative mismatch and validating it independently.
