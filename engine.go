@@ -601,6 +601,10 @@ func layoutForeignObject(root *foreignLayoutNode, width, height float64) (*forei
 				if r=='\t' { advance*=4 }
 				if textMetrics.whiteSpace=="pre-wrap"&&line.width>0&&line.width+advance>contentWidth { if err:=flush(false);err!=nil{return err} }
 				if textMetrics.whiteSpace!="nowrap"&&textMetrics.whiteSpace!="pre"&&line.width>0&&line.width+advance>contentWidth {
+					if collapsesWhitespace && strings.HasSuffix(line.text," ") {
+						line.text=strings.TrimSuffix(line.text," ")
+						line.width-=spaceAdvance
+					}
 					if err:=flush(false);err!=nil{return err}
 				}
 				line.text+=string(r)
