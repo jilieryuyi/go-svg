@@ -9388,3 +9388,37 @@ Status: **Authored — unverified**. Tests, vet, formatting, and browser/WPT com
 ## L1038 — remaining geometry-property applicability and used-value audit (next)
 
 Audit SVG 2 geometry properties by element/property pair, especially geometry properties on image, foreignObject, use, nested svg, rect, circle, ellipse, and text-adjacent elements. Check whether CSS geometry declarations are consistently recognized by styleProperty, whether presentation attributes follow the correct SVG mapping, and whether invalid/negative/auto values use property-specific initial/used values. Fix shared property applicability/resolution rather than adding element-specific exceptions. Keep relevant tests in existing geometry/viewport test files. Status: **Planned**.
+
+
+## L1038 — SVG 2 geometry-property host applicability (2026-12-18)
+
+Specification audit against SVG 2 Geometry Properties §7 found that the previous CSS host matrix incorrectly treated <use> x/y/width/height as CSS geometry properties and allowed CSS width/height on nested <svg>. SVG 2 distinguishes CSS geometry properties from XML geometry attributes:
+- cx/cy: circle and ellipse; r: circle; rx/ry: rect and ellipse.
+- x/y: svg, rect, image, and foreignObject.
+- width/height: rect, image, foreignObject, and the outermost svg only.
+- <use>, <symbol>, and nested <svg> retain applicable XML geometry attributes, but CSS declarations for the unsupported properties must be ignored.
+
+Implementation:
+- Corrected svgGeometryCSSPropertyApplies to enforce the host matrix, including the outermost-svg check for CSS width/height.
+- Updated svgGeometryProperty so unsupported CSS hosts still retain explicitly mapped XML presentation attributes. This is important for <use>, <symbol>, and nested <svg>; excluding CSS must not accidentally discard their XML geometry attributes.
+- Kept line x1/y1/x2/y2 out of the geometry-property host matrix; SVG 2 Basic Shapes currently specifies these as attributes, not CSS geometry properties.
+- Updated existing host-matrix and <use> tests. Added coverage for ignored stylesheet/inline/custom-property geometry declarations on <use>, retained XML positioning, and nested <svg> CSS x/y with XML-only width/height sizing.
+- Consolidated related regression cases in engine_viewport_test.go.
+
+Specification references:
+- SVG 2 Geometry Properties §7: https://www.w3.org/TR/SVG/geometry.html
+- SVG 2 Basic Shapes, SVGLineElement: https://www.w3.org/TR/SVG/shapes.html
+
+Status: **Authored — unverified**. Go tests, vet, formatting, and browser/WPT comparisons have not been run.
+
+## L1039 — geometry used-value and host-attribute conformance matrix (next)
+
+Extend the matrix from property applicability into per-host computed/used values:
+- outermost versus nested <svg> auto width/height sizing;
+- image intrinsic sizing and one-axis auto sizing;
+- foreignObject auto/zero dimensions;
+- <use>/<symbol> XML width/height overrides when the referenced content establishes a viewport;
+- negative values and invalid-at-computed-value substitutions for r/rx/ry/width/height;
+- verify bounds, clipping, and raster output use the same resolved values.
+
+Prefer shared geometry resolvers and the existing engine_viewport_test.go / geometry module tests. Status: **Planned**.
