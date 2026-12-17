@@ -9785,7 +9785,7 @@ Malformed short-padding inputs that would otherwise produce a negative decoded-s
 
 Test `TestDecodeEmbeddedSVGDocumentUnwindsAccountingOnParseAndRenderFailures` in the existing `image_element_test.go` verifies:
 - malformed XML releases the just-reserved source bytes and reference entry;
-- child-root `preserveAspectRatio` validation failure releases raster pixels as well as source bytes and reference entry;
+- a child render-node error caused by unsupported `clipPathUnits` releases raster pixels as well as source bytes and reference entry;
 - enclosing document reservations (non-zero byte/pixel counters and an existing reference stack) remain unchanged.
 
 The regression is authored but not executed. Focused/full Go tests, gofmt, and vet remain required before marking acceptance complete.
