@@ -15,6 +15,18 @@ type Glyph struct {
 	Advance float64
 }
 
+// FontFaceAtSize is an optional, size-aware extension for renderers that need
+// an explicit CSS font size. GlyphAtSize must rasterize at fontSize CSS pixels
+// per em and return Bounds, Mask pixels, and Advance in CSS-pixel units. The
+// requested size is not an SVG/device transform; the renderer applies the
+// complete affine transform exactly once. KernAtSize must use the same units.
+// Implementations must reject non-finite, non-positive, or unsupported sizes.
+// FontFace remains unchanged so existing providers remain source-compatible.
+type FontFaceAtSize interface {
+	GlyphAtSize(value rune, fontSize float64) (Glyph, bool, error)
+	KernAtSize(left, right rune, fontSize float64) float64
+}
+
 // FontResource is an application-supplied font source. Data must be trusted by
 // the application; renderers must never infer trust from an SVG reference.
 type FontResource struct {
@@ -25,7 +37,8 @@ type FontResource struct {
 }
 
 // FontFace provides glyph coverage and pair kerning for one immutable font
-// instance. Implementations must be safe for concurrent calls or serialize
+// instance. Its legacy Glyph/Kern methods do not declare a CSS font-size
+// contract; foreignObject text rendering requires FontFaceAtSize. Implementations must be safe for concurrent calls or serialize
 // access internally. Close releases resources owned by the face; it must be
 // safe to call more than once.
 type FontFace interface {
