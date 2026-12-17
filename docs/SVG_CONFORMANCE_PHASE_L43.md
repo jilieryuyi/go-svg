@@ -577,3 +577,17 @@ Next L867:
 
 
 L866 GitHub Actions observation: workflow run `50016649617` for the L866 test commit completed with conclusion **failure**. Its only job (`test`) exposed no step summaries; the available job-log endpoint again returned `BlobNotFound`. The cause remains undiagnosed. Per project direction, this does not block continued protocol work, but L866 remains **Authored — unverified** and is not counted as passing.
+
+
+### L867 — Stylesheet clip-path on referenced roots and Use hosts (2026-12-17)
+
+- Added `TestUseStylesheetClipPathOnReferencedRootAndHostIntersect` to `use_test.go`.
+- The stylesheet assigns independent `clip-path` URL declarations to a referenced group root and the `<use>` host. Pixel probes distinguish the expected intersection from either clip being dropped or replacing the other.
+- This adds CSS selector/declaration coverage to the existing referenced-root/host clip-scope matrix; no production behavior was changed.
+- Status: **Authored — unverified**. Go execution, gofmt, compilation, full tests, vet, and browser/WPT comparison remain outstanding.
+
+Next L868:
+1. Verify stylesheet cascade precedence against presentation attributes for clip-path on both referenced roots and Use hosts.
+2. Cover invalid and unresolved clip-path URL references and confirm failure/fallback behavior against SVG 2/browser behavior.
+3. Keep related tests in `use_test.go`; change production code only for a reproducible or normative mismatch.
+4. Continue recording execution and CI diagnostics without treating an undiagnosed failure as a pass or as proof of a source defect.
