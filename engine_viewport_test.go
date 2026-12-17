@@ -13325,3 +13325,38 @@ func TestSVGGeometryCSSAndPresentationAttributeHostMatrices(t *testing.T) {
 		}
 	}
 }
+
+
+// L1025: SVG 2 rx/ry CSS geometry properties resolve percentages on their
+// respective viewport axes and preserve the auto-copy rule for rounded rects.
+func TestSVGGeometryCSSCornerRadiiPercentagesAndAuto(t *testing.T) {
+	cssDocument := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40">
+		<style>
+			.rounded-rect { rx:25%; ry:25%; }
+			.rounded-ellipse { rx:25%; ry:25%; }
+			.auto-rect { rx:auto; ry:10px; }
+		</style>
+		<rect class="rounded-rect" x="2" y="2" width="70" height="35" fill="#ff0000"/>
+		<ellipse class="rounded-ellipse" cx="40" cy="20" fill="#0000ff"/>
+		<rect class="auto-rect" x="2" y="2" width="70" height="35" y="2" fill="#00aa00"/>
+	</svg>`)
+	attributeDocument := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40">
+		<rect x="2" y="2" width="70" height="35" rx="20" ry="10" fill="#ff0000"/>
+		<ellipse cx="40" cy="20" rx="20" ry="10" fill="#0000ff"/>
+		<rect x="2" y="2" width="70" height="35" rx="10" ry="10" fill="#00aa00"/>
+	</svg>`)
+	got, err := Render(cssDocument, Options{Width: 80, Height: 40})
+	if err != nil {
+		t.Fatalf("Render(CSS rx/ry geometry): %v", err)
+	}
+	want, err := Render(attributeDocument, Options{Width: 80, Height: 40})
+	if err != nil {
+		t.Fatalf("Render(attribute rx/ry geometry): %v", err)
+	}
+	if !bytes.Equal(got.Pix, want.Pix) {
+		t.Fatal("CSS rx/ry geometry differs from equivalent SVG geometry attributes")
+	}
+	if got.RGBAAt(10, 10).A == 0 || got.RGBAAt(40, 20).A == 0 {
+		t.Fatal("CSS corner-radius fixture did not paint expected rect and ellipse interiors")
+	}
+}
