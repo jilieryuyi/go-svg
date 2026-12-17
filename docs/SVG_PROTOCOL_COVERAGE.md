@@ -4738,3 +4738,6 @@ L714 continuation: `engine_viewport_test.go` now includes a regression for perce
 
 
 L714 continuation: added a grouped regression for nested SVG `preserveAspectRatio="none"` with non-uniform viewBox scaling, non-zero viewBox origin, nested viewport placement, and an outer transform. This complements the percentage-sized `meet` case without creating a new test file. Execution remains pending.
+
+
+L714 continuation: added a grouped regression covering nested SVG `preserveAspectRatio="xMaxYMid slice"` together with `overflow="hidden"`. It verifies clipping in physical viewport coordinates after viewBox mapping, complementing the existing `meet`, `none`, and hidden-overflow cases. Go execution remains pending.
