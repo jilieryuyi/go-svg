@@ -1562,3 +1562,43 @@ func TestClipTemporarySurfaceBudgetReservationLifecycle(t *testing.T) {
 		t.Fatalf("negative reservation error = %v, want ErrTemporaryPixelLimit", err)
 	}
 }
+
+
+// L1170: inverse device-coordinate mapping remains finite for large positive
+// and negative translations when the destination probes stay viewport-bounded.
+func TestClipAffineInverseExtremeTranslatedDeviceCoordinates(t *testing.T) {
+	cases := []struct {
+		name string
+		m matrix
+		px, py float64
+		wantX, wantY float64
+	}{
+		{
+			name: "large positive origin with rotation and anisotropic scale",
+			m: matrix{a: 0, b: 2e140, c: -3e140, d: 0, e: 1e150, f: 1e150},
+			px: 1e150 - 1.5e140, py: 1e150 + 1e140,
+			wantX: 0.5, wantY: 0.5,
+		},
+		{
+			name: "large negative origin with shear",
+			m: matrix{a: 2e140, b: 1e140, c: 5e139, d: 3e140, e: -1e150, f: -1e150},
+			px: -1e150 + 1.25e140, py: -1e150 + 2e140,
+			wantX: 0.5, wantY: 0.5,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			inv, ok := newAffineInverse(tc.m)
+			if !ok {
+				t.Fatal("newAffineInverse rejected finite nonsingular transform")
+			}
+			x, y, valid := inv.point(tc.m, tc.px, tc.py)
+			if !valid || math.Abs(x-tc.wantX) > 1e-12 || math.Abs(y-tc.wantY) > 1e-12 {
+				t.Fatalf("inverse point = (%g,%g), valid=%v; want (%g,%g)", x, y, valid, tc.wantX, tc.wantY)
+			}
+			if math.IsNaN(x) || math.IsInf(x, 0) || math.IsNaN(y) || math.IsInf(y, 0) {
+				t.Fatalf("inverse mapping produced non-finite coordinates: (%g,%g)", x, y)
+			}
+		})
+	}
+}
