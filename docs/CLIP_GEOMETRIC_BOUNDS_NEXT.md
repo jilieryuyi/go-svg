@@ -45,10 +45,18 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 - A highly anisotropic transform checks the independently normalized matrix columns, guarding against a single global normalization scale erasing the smaller axis.
 - Evidence status: tests authored and committed; not executed locally in this workflow. This validates the inverse-mapping primitive used by transformed clipping/compositing paths; it is not a full cross-renderer clipPath conformance result.
 
+## L1161 — non-finite and extreme-magnitude path inputs
+
+- Added consolidated parser regressions in `path_parser_test.go` for relative-coordinate overflow across line, horizontal/vertical line, quadratic, cubic, arc, and post-close relative moveto commands.
+- These cases use finite numeric operands whose addition to the current point overflows; parsing must fail before invalid derived geometry can reach bounds calculation or rasterization.
+- Added rejection checks for textual NaN/Inf/Infinity forms, hexadecimal floating-point syntax, and decimal exponents outside the finite float64 range.
+- Existing path and geometry suites already cover token/point budgets, smooth-control reflection overflow, finite extreme Bézier bounds, and unrepresentable spans; the new cases extend command-family coverage rather than claiming those protections are newly implemented here.
+- Evidence status: tests authored and committed; not executed locally in this workflow.
+
 ## Next sequence
 
-1. L1161: add explicit non-finite and extreme-magnitude geometry inputs, checking safe rejection and resource bounds.
-2. L1162: exercise clipPath rendering under singular and near-singular transforms, including sibling paint isolation and consistent empty-result handling.
+1. L1162: exercise clipPath rendering under singular and near-singular transforms, including sibling paint isolation and consistent empty-result handling.
+2. L1163: add end-to-end clip geometry tests at extreme finite magnitudes and verify safe behavior when the geometric span is not representable.
 3. Reconcile each case with the applicable SVG 1.1 clipping and coordinate-system clauses; update the static clause ledger and protocol coverage inventory with evidence and explicit unsupported areas.
 4. Run the focused clip tests, `go test ./...`, and `go vet ./...`; compare supported behavior with an independent SVG renderer before marking acceptance complete.
 
