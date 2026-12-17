@@ -6225,3 +6225,39 @@ func TestScaledUseReferencedRootAndHostClipPathsIntersect(t *testing.T) {
 		}
 	}
 }
+
+
+// L865: objectBoundingBox clip scopes on a referenced root and its use host
+// must intersect after the host transform, without replacing one another.
+func TestUseObjectBoundingBoxRootAndHostClipPathsIntersectUnderTransform(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="60" height="20">
+		<defs>
+			<clipPath id="object-root-left" clipPathUnits="objectBoundingBox">
+				<rect x="0" y="0" width="0.5" height="1"/>
+			</clipPath>
+			<clipPath id="object-host-right" clipPathUnits="objectBoundingBox">
+				<rect x="0.25" y="0" width="0.5" height="1"/>
+			</clipPath>
+			<g id="object-bounds-root" clip-path="url(#object-root-left)">
+				<rect width="12" height="10" fill="red"/>
+			</g>
+		</defs>
+		<use href="#object-bounds-root" x="30" y="2"
+			transform="translate(5 1)" clip-path="url(#object-host-right)"/>
+	</svg>`
+	img, err := Render([]byte(src), Options{Width: 60, Height: 20})
+	if err != nil {
+		t.Fatalf("Render(objectBoundingBox root and host clip paths): %v", err)
+	}
+
+	// The translated root clip covers global x=[35,41); the host clip
+	// covers x=[38,44). Their intersection is therefore x=[38,41).
+	for _, point := range [][2]int{{37, 6}, {42, 6}} {
+		if got := img.RGBAAt(point[0], point[1]); got.A != 0 {
+			t.Errorf("pixel outside one objectBoundingBox clip %v = %#v, want transparent", point, got)
+		}
+	}
+	if got := img.RGBAAt(39, 6); got.A < 240 || got.R < 200 || got.G > 30 || got.B > 30 {
+		t.Errorf("pixel in objectBoundingBox clip intersection = %#v, want opaque red", got)
+	}
+}
