@@ -11048,3 +11048,22 @@ Specification references: CSS Values and Units Level 3 §8.1.1–8.1.2 and CSS S
 5. Verify custom-property substitution, fallback, cycles, and invalid-at-computed-value behavior with math functions through stylesheet and inline declarations.
 6. Continue CSS cascade and SVG 2 geometry property inventory; keep unsupported grammar explicit and do not publish an unaudited 100% conformance claim.
 7. Run gofmt, focused tests, `go test ./...`, `go vet ./...`, and browser/WPT comparisons when an executable Go environment is available.
+
+
+## L822 implementation update (2026-12-17)
+
+Corrected the range handling of CSS math values for non-negative SVG geometry sizing constraints. Per CSS Values and Units Level 4 §10.12, range checking occurs on the result of a top-level math calculation, and a negative result in a non-negative context is clamped to zero. This differs from a negative literal length outside a math function, which remains invalid and is ignored. The evaluator now clamps a negative top-level `calc()`/`min()`/`max()`/`clamp()` result to zero instead of discarding the constraint.
+
+Extended `clamp()` parsing to accept the Level 4 `none` lower and/or upper endpoint forms. Added grouped tests to `image_element_test.go` for negative calculated min/max values, negative literals, negative intermediate values in comparison functions, all three `clamp(none, ...)` endpoint combinations, and SVG bounds for `rect` and `foreignObject` constraints.
+
+Specification reference: https://www.w3.org/TR/css-values-4/#range-checking . This remains a targeted implementation: infinity/NaN censoring, full Level 4 typed arithmetic, percentage preservation through all computed-value stages, and the complete math-function family are not implemented. Tests, gofmt, compilation, vet, and WPT remain unexecuted.
+
+## Next implementation plan — L823
+
+1. Expand the math value type model beyond a boolean number/length flag so compatible length-percentage calculations and percentage resolution timing are explicit and testable.
+2. Implement CSS Values Level 4 `clamp()` endpoint and argument typing edge cases, including `none`, mixed compatible percentages/lengths, and computed/used-value range behavior.
+3. Review handling of non-finite arithmetic and CSS infinity/NaN semantics; do not silently treat implementation limits as ordinary syntax errors.
+4. Add stylesheet and inherited custom-property cases for math expressions, including cyclic variables, fallback and invalid-at-computed-value behavior.
+5. Extend full-render tests for math constraints on `rect`, `foreignObject`, and `image` without duplicating existing intrinsic-ratio coverage.
+6. Continue SVG 2 geometry and CSS Values clause inventory; publish only auditable per-feature status, not a guessed overall percentage.
+7. Run gofmt, focused tests, `go test ./...`, `go vet ./...`, and browser/WPT comparisons when a Go execution environment is available.
