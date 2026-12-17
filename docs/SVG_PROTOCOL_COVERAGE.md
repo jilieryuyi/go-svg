@@ -5832,3 +5832,16 @@ L825 remains partially complete: numeric-token conformance inventory, stylesheet
 Normative reference: CSS Values Level 4 §§5.6.1, 10.9, 10.11, and 10.12: https://drafts.csswg.org/css-values/ .
 
 Go tests, gofmt, compilation, vet, and WPT have not been executed.
+
+
+### L826 — CSS math dimension source of truth and numeric token matrix (2026-12-17)
+
+Removed the duplicate length boolean from svgCSSMathValue; the explicit number/length/percentage/length-percentage enum is now the sole dimension representation used by arithmetic and length-context validation.
+
+Added more than 20 numeric token boundary regressions to the existing consolidated image_element_test.go matrix. The cases cover integer and signed dimensions, decimal mantissas, exponent variants, case-insensitive units, unknown/split units, whitespace-separated units, unitless values in a length context, incomplete exponents, bare decimal points, and malformed repeated decimal/exponent sequences.
+
+This remains a targeted numeric scanner, not a complete CSS Syntax tokenizer. Escaped identifiers and all tokenizer start-state rules remain outside the current implementation. Stylesheet/cascade integration and percentage-reference audits remain outstanding.
+
+Reference: CSS Syntax Level 3 §4.3.7: https://www.w3.org/TR/css-syntax-3/#consume-numeric-token .
+
+Go tests, gofmt, compilation, vet, and WPT have not been executed.
