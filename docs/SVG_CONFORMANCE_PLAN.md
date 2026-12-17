@@ -9668,3 +9668,12 @@ Normative basis: SVG 1.1 §15.7.3 states that primitive `x`, `y`, `width`, and `
 Regression: `TestSVGFilterFeImageTransformedEmptyPrimitiveRegion` verifies a positive-area primitive region translated fully outside the viewport and an explicitly positioned primitive region outside the filter region. Both must resolve to an empty device-space rectangle, allowing the existing transparent-result path to skip subtree rasterization.
 
 Evidence: **Authored — unverified**. Local tests and independent renderer comparison remain outstanding. Next: valid/corrupt JPEG and GIF payload validation parity, followed by clip-path-induced emptiness and reference-budget checks.
+
+
+## L1067 — JPEG/GIF strict decode parity for empty filters (2026-12-18)
+
+The empty-filter fast path must not treat a raster data URI as valid based only on its header. It must fully decode supported raster formats, reject incomplete compressed payloads, and release temporary decoded surfaces when no output pixels can be produced.
+
+Regression: `TestSVGFilterJPEGAndGIFPayloadValidationForEmptyRegion` covers valid and truncated JPEG/GIF payloads through `applySVGFilter` with an empty overall filter region. It checks successful validation, failure of truncated streams, and restoration of temporary pixel, embedded SVG byte, and nesting-depth accounting.
+
+Evidence: **Authored — unverified**. No local Go execution or independent renderer comparison is claimed. Next: clip-path-induced empty subregions and nested reference-depth/resource-budget checks.
