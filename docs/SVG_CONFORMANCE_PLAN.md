@@ -8079,4 +8079,10 @@ Acceptance for this slice:
 3. Keep the regression in `use_test.go`; do not add a new test file.
 4. Do not change production code unless execution or independent renderer comparison exposes a reproducible normative mismatch.
 
-Status: **Planned**. The prior L897 fixture is authored but unverified; no runtime, browser/WPT, or reference-renderer conformance is implied. After adding this case, record it as authored-unverified until Go execution and independent comparison are available.
+Status: **Authored — unverified**. Added `TestNestedUseNonZeroCenterTransformsPreserveThreeBranchClipIsolation` to the existing `use_test.go`. The inner `<use>` now has a non-zero-center rotation with a distinct transform-list order; all three outer branches use non-zero-center rotations, with the middle branch using the opposite transform-list order. The first and third branches reuse one outer clip while the middle branch retains a distinct clip. Full-raster parity against explicitly expanded references and per-branch non-empty checks are authored. No Go execution, browser/WPT comparison, or reference-renderer conformance is claimed.
+
+Next L899:
+1. Add a referenced nested `<svg>` viewport with a non-zero `viewBox` origin inside the existing nested-`<use>` composition.
+2. Exercise a non-default `preserveAspectRatio` alignment while retaining the inner and outer clip scopes.
+3. Compare the complete raster with an explicitly expanded reference and probe viewport/clip boundaries.
+4. Keep the case in `use_test.go`; production changes require a reproduced mismatch and normative confirmation.
