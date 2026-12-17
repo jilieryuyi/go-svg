@@ -7927,3 +7927,17 @@ Next L888:
 3. Retain the shared objectBoundingBox child clip and non-origin geometry.
 4. Compare the combined output with independently expanded references and check cross-instance clip-state isolation.
 5. Keep tests consolidated in `use_test.go`; do not change production code without a reproducible mismatch.
+
+
+## L888 — Sibling instance isolation for mixed-unit clips
+
+Added `TestUseSiblingInstancesIsolateMixedUnitHostClips` to `use_test.go`. Two sibling `<use>` elements share a transformed target with an objectBoundingBox child clip, but apply distinct userSpaceOnUse host clips and placements. The full raster is compared against independently expanded target references, with pixel probes for each instance and the gap between their host clips.
+
+Status: **Authored — unverified**. No local Go execution or browser/WPT comparison is claimed. Confirm clip coordinate mapping and per-instance state isolation at runtime.
+
+Next L889:
+1. Add three sibling instances of the same clipped, transformed target.
+2. Reuse the same host clip on the first and third instances, with a distinct host clip on the middle instance.
+3. Give each instance a distinct placement/transform and verify no clip state leaks or is overwritten during traversal.
+4. Compare the combined output with independently expanded references and probe each instance plus inter-instance gaps.
+5. Keep related tests in `use_test.go`; production changes require a reproducible mismatch.
