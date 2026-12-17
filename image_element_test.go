@@ -6137,3 +6137,62 @@ func TestDrawSVGImageDirectClipPathMatchesAncestorClipPath(t *testing.T) {
 		}
 	}
 }
+
+
+// L1097: objectBoundingBox clipping on an image is resolved from the
+// image's local, pre-transform bounds, then follows the image CTM exactly
+// once. Compare it with the equivalent parent-space userSpaceOnUse clip.
+func TestDrawSVGImageObjectBoundingBoxClipPathMatchesParentSpaceClip(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 4, 2))
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 4; x++ {
+			src.SetRGBA(x, y, color.RGBA{G: 220, B: 80, A: 255})
+		}
+	}
+	var encoded bytes.Buffer
+	if err := png.Encode(&encoded, src); err != nil {
+		t.Fatalf("encode source PNG: %v", err)
+	}
+	href := "data:image/png;base64," + base64.StdEncoding.EncodeToString(encoded.Bytes())
+
+	const definitions = `<defs>
+		<clipPath id="object-clip" clipPathUnits="objectBoundingBox">
+			<rect x="0.25" y="0" width="0.5" height="1"/>
+		</clipPath>
+		<clipPath id="parent-clip" clipPathUnits="userSpaceOnUse">
+			<rect x="5" y="2" width="3" height="2"/>
+		</clipPath>
+	</defs>`
+	const imageElement = `<image x="1" y="1" width="4" height="2"
+		preserveAspectRatio="none" transform="translate(2 1) scale(1.5 1)"
+		href="`
+	objectSVG := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8">` +
+		definitions + imageElement + href + `" clip-path="url(#object-clip)"/></svg>`)
+	parentSVG := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8">` +
+		definitions + `<g clip-path="url(#parent-clip)">` + imageElement + href + `"/></g></svg>`)
+
+	objectRendered, err := Render(objectSVG, Options{Width: 12, Height: 8})
+	if err != nil {
+		t.Fatalf("Render(image with objectBoundingBox clipPath): %v", err)
+	}
+	parentRendered, err := Render(parentSVG, Options{Width: 12, Height: 8})
+	if err != nil {
+		t.Fatalf("Render(image with equivalent parent-space clipPath): %v", err)
+	}
+	if !bytes.Equal(objectRendered.Pix, parentRendered.Pix) {
+		t.Fatal("objectBoundingBox image clipPath differs from equivalent parent-space clipping")
+	}
+
+	for _, point := range [][2]int{{5, 2}, {6, 2}, {7, 2}, {5, 3}, {6, 3}, {7, 3}} {
+		got := color.NRGBAModel.Convert(objectRendered.At(point[0], point[1])).(color.NRGBA)
+		if got.A < 240 || got.G < 200 || got.B < 60 {
+			t.Errorf("objectBoundingBox clip interior %v = %#v, want opaque source color", point, got)
+		}
+	}
+	for _, point := range [][2]int{{4, 2}, {8, 2}, {5, 1}, {5, 4}, {9, 3}} {
+		got := color.NRGBAModel.Convert(objectRendered.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("objectBoundingBox clip exterior %v = %#v, want transparent", point, got)
+		}
+	}
+}
