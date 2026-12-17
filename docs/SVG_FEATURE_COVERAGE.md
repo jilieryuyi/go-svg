@@ -1034,3 +1034,15 @@ L758 does not change a global SVG coverage percentage. Authored tests are not ex
 | Non-zero viewBox origin with meet/slice | Not yet covered | — | L840 |
 
 L759 does not change a global SVG coverage percentage. Authored tests are not executed conformance evidence.
+
+
+## L760 — Nested SVG stroke-box and viewBox alignment matrix
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| stroke-box includes visible stroke in transform reference bounds | Implemented — unverified | L840 stroked asymmetric fixture | Browser comparison and stroke geometry variants |
+| Non-zero viewBox origin | Implemented — unverified | L840 viewBox="10 20 30 20" fixture | Negative origins and fractional origins |
+| preserveAspectRatio meet vs slice | Implemented — unverified | L840 non-matching viewport/viewBox ratio comparison | Exact clipping and edge pixel parity |
+| Nine x/y alignment combinations | Implemented — unverified | L840 raster uniqueness matrix | Validate against browser and nested viewport chains |
+
+L760 does not change a global SVG coverage percentage. Authored tests are not executed conformance evidence.
