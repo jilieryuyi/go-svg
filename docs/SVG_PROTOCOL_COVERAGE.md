@@ -7588,3 +7588,9 @@ Status: **Authored — unverified**. No local Go execution or independent render
 Added `TestDrawSVGImageTransformedNestedViewportIntersectsAncestorClipPath` to `image_element_test.go`. It intersects a translated nested SVG viewport's own overflow clip with a user-space ancestor clipPath. Percentage-sized image geometry fills the nested viewBox. Assertions cover the intersection, each non-overlap side, and a later sibling.
 
 Status: **Authored — unverified**. No local Go execution or independent renderer comparison is claimed.
+
+## 2026-12-18 — fractional ancestor clip edges under non-uniform transform (L1113)
+
+Added `TestDrawSVGImageNonUniformTransformFractionalAncestorClipEdges` to `image_element_test.go`. It combines non-uniform ancestor scaling, a fractional user-space clipPath, nested SVG overflow clipping, and a full-viewBox embedded image. Assertions sample the transformed intersection interior and exterior edges, plus a following sibling.
+
+Status: **Authored — unverified**. No local Go execution or independent renderer comparison is claimed.
