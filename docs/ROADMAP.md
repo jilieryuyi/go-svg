@@ -10738,3 +10738,14 @@ Status: regression tests and documentation committed on main; tests and formatti
 Compare root SVG intrinsic dimensions and intrinsic aspect ratio with the SVG 2 Default Sizing Algorithm. Cover absolute/percentage/auto dimension combinations, viewBox validity and zero dimensions, CSS cascade overrides, and whether min/max constraints affect intrinsic ratio or only concrete used size. Make specification-backed changes only; keep tests in existing sizing test files. Run focused tests, go test ./..., go vet ./..., and browser/WPT comparisons when available.
 
 L43 remains open; no global SVG conformance percentage is claimed.
+## L805 implementation update (2026-12-17)
+
+Cross-checked root SVG intrinsic sizing with SVG 2 §8.12 and viewBox validity with §8.6. Added grouped tests for negative extents (viewBox treated as absent), zero extents (viewBox remains present and disables rendering), malformed syntax, and the absence of an intrinsic ratio when a negative viewBox is invalidated. No implementation change was needed in this pass; see docs/SVG_PROTOCOL_COVERAGE.md.
+
+Status: regression tests and coverage documentation committed on main; Go execution, gofmt, go vet, and browser/WPT comparison remain unverified.
+
+## Next implementation plan — L806
+
+Audit root SVG CSS width/height cascade and intrinsic sizing: presentation attributes vs stylesheet vs inline styles, custom-property substitution, CSS-wide keywords, auto/percentage/absolute combinations, and CSS Images 3 default object sizing when only an intrinsic aspect ratio is available. Keep tests in existing svg2image_test.go and image_element_test.go. Run focused tests, go test ./..., go vet ./..., and browser/WPT comparisons when available.
+
+L43 remains open; no global SVG conformance percentage is claimed.
