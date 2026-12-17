@@ -715,3 +715,18 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 1. L1231: compose nested viewport transforms with percentage geometry and transformed ClipPath; verify caller viewport-origin restoration on success and allocation failure.
 2. L1232: combine overflow inheritance/reset with nested percentage viewports and shared consumers, using explicit pixel-edge expectations.
 3. Run focused clip tests, `go test ./...`, and `go vet ./...` when local Go execution is available. Keep related tests grouped in `clip_test.go`.
+
+
+## L1231 — nested transform composition and viewport restoration
+
+- Added `TestThreeLevelNestedClipPathTransformCompositionRestoresViewportContext` to `clip_test.go`.
+- Combines three nested SVG viewport transforms, percentage x/y/width/height, non-zero parent viewBox origins, mixed preserveAspectRatio, and a transformed shared ClipPath.
+- Repeated successful renders must produce identical pixels and restore caller viewport dimensions/origins and resource counters.
+- A forced temporary-pixel allocation failure must leave destination bytes unchanged and restore the caller's pixel baseline, viewport context, and reference scopes.
+- Evidence status: **Authored — unverified**.
+
+## Next sequence
+
+1. L1232: combine overflow inheritance/reset with nested percentage viewports and transformed shared consumers, with explicit pixel-edge expectations.
+2. L1233: cover viewport-origin restoration across nested ClipPath recursion and descendant render errors, followed by successful reuse.
+3. Run focused clip tests, `go test ./...`, and `go vet ./...` when local Go execution is available. Keep related tests grouped in `clip_test.go`.
