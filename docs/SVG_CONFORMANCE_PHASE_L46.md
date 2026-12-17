@@ -59,3 +59,14 @@ Status: **Authored — unverified**. No local Go execution, gofmt, vet, race run
 ### L1241 next slice
 
 Audit cleanup when a failure occurs inside a nested `<use>` instance whose referenced subtree contains a ClipPath. The regression should include a second valid use of the same definition after the failed instance, proving reference state and per-instance transforms do not leak. Keep it in `clip_test.go`.
+
+
+## L1241 implementation record (2026-12-18)
+
+Added `TestNestedUseClipFailureAllowsLaterDefinitionReuse` to `clip_test.go`. A referenced group paints a leading sibling and then enters a nested `<use>` whose target consumes a ClipPath with a non-finite transform. A second outer use instance follows the failing one. The test checks that the first sibling is painted before failure, later nested/outer content is not visited, reference and temporary-surface accounting is restored, and caller viewport state is unchanged. It then repairs the same ClipPath definition and retries the same parsed tree and budget, requiring both outer instances and both nested targets to render independently.
+
+Status: **Authored — unverified**. No local Go execution or independent renderer comparison is claimed.
+
+### L1242 next slice
+
+Extend the nested-use/ClipPath reuse matrix with distinct affine transforms on the outer and inner use instances, and verify pixel placement plus paint-order independence after a failed cyclic or invalid reference. Continue using `clip_test.go`.
