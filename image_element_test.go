@@ -4873,3 +4873,53 @@ func TestEmbeddedSVGIntrinsicSizingExtremeFiniteRatioDoesNotOverflow(t *testing.
 		})
 	}
 }
+
+
+// L1052: CSS min/max constraints affect the embedded SVG's used root size,
+// not its intrinsic width, height, or aspect-ratio metadata. Keep the
+// replaced-element intrinsic inputs separate from the child viewport sizing.
+func TestEmbeddedSVGIntrinsicMetadataExcludesRootMinMaxConstraints(t *testing.T) {
+	tests := []struct {
+		name, markup string
+		wantWidth, wantHeight, wantRatio float64
+		wantHasWidth, wantHasHeight, wantHasRatio bool
+	}{
+		{
+			name: "stylesheet min and max do not rewrite absolute intrinsic dimensions",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40" viewBox="0 0 4 1"><style>svg { min-width:120px; max-width:60px; min-height:90px; max-height:20px; }</style></svg>`,
+			wantWidth: 80, wantHeight: 40, wantRatio: 2,
+			wantHasWidth: true, wantHasHeight: true, wantHasRatio: true,
+		},
+		{
+			name: "custom property min and max do not create intrinsic dimensions",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 1" style="--limit:120px; min-width:var(--limit); max-height:var(--limit)"/>`,
+			wantWidth: 300, wantHeight: 75, wantRatio: 4,
+			wantHasRatio: true,
+		},
+		{
+			name: "percentage root dimensions stay non-intrinsic under min and max",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="80%" height="40%" viewBox="0 0 4 1" style="min-width:120px;max-height:20px"/>`,
+			wantWidth: 300, wantHeight: 75, wantRatio: 4,
+			wantHasRatio: true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			root, err := parseSVG(strings.NewReader(tt.markup))
+			if err != nil {
+				t.Fatalf("parseSVG(): %v", err)
+			}
+			ratio, hasRatio := svgIntrinsicAspectRatio(root)
+			if hasRatio != tt.wantHasRatio || hasRatio && math.Abs(ratio-tt.wantRatio) > 1e-9 {
+				t.Fatalf("intrinsic ratio = (%g,%v), want (%g,%v)", ratio, hasRatio, tt.wantRatio, tt.wantHasRatio)
+			}
+			width, height, hasWidth, hasHeight, gotHasRatio := svgEmbeddedIntrinsicSizing(root, ratio, hasRatio)
+			if math.Abs(width-tt.wantWidth) > 1e-9 || math.Abs(height-tt.wantHeight) > 1e-9 ||
+				hasWidth != tt.wantHasWidth || hasHeight != tt.wantHasHeight || gotHasRatio != tt.wantHasRatio {
+				t.Fatalf("intrinsic metadata = (%g,%g,width=%v,height=%v,ratio=%v), want (%g,%g,width=%v,height=%v,ratio=%v)",
+					width, height, hasWidth, hasHeight, gotHasRatio,
+					tt.wantWidth, tt.wantHeight, tt.wantHasWidth, tt.wantHasHeight, tt.wantHasRatio)
+			}
+		})
+	}
+}
