@@ -4052,3 +4052,34 @@ func TestNestedSVGViewportMatrixAllPreserveAspectRatioAlignments(t *testing.T) {
 		}
 	}
 }
+
+
+func TestEmbeddedSVGOverflowViewBoxMapsNestedSVGInsideSymbolUse(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10" overflow="visible"><defs><symbol id="icon" viewBox="0 0 4 4"><svg x="3" y="0" width="4" height="4" viewBox="0 0 4 4" overflow="visible"><rect x="3" y="1" width="2" height="2" fill="red"/></svg></symbol></defs><use href="#icon" x="8" y="0" width="8" height="8"/></svg>`))
+	if err != nil {
+		t.Fatalf("parseSVG() error = %v", err)
+	}
+	_, expanded, ok := embeddedSVGOverflowViewBox(root)
+	if !ok {
+		t.Fatal("nested SVG overflow inside a symbol instance should produce supported paint bounds")
+	}
+	want := floatBounds{minX: 0, minY: 0, maxX: 24, maxY: 10, valid: true}
+	if expanded != want {
+		t.Fatalf("expanded viewBox = %#v, want %#v", expanded, want)
+	}
+}
+
+func TestEmbeddedSVGOverflowViewBoxAccumulatesChainedUseInstances(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10" overflow="visible"><defs><rect id="shape" x="3" y="1" width="2" height="2"/><g id="middle"><use href="#shape" x="2" y="0"/></g></defs><use href="#middle" x="8" y="0"/></svg>`))
+	if err != nil {
+		t.Fatalf("parseSVG() error = %v", err)
+	}
+	_, expanded, ok := embeddedSVGOverflowViewBox(root)
+	if !ok {
+		t.Fatal("chained local use instances should produce supported paint bounds")
+	}
+	want := floatBounds{minX: 0, minY: 0, maxX: 15, maxY: 10, valid: true}
+	if expanded != want {
+		t.Fatalf("expanded viewBox = %#v, want %#v", expanded, want)
+	}
+}
