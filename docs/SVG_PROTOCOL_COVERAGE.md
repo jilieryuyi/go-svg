@@ -7682,3 +7682,8 @@ Status: **Authored — unverified**. No local Go test, gofmt, vet, or independen
 Strengthened `TestDrawSVGImageVerticalBandsIdentifyMeetSliceAlignment` with the shared tolerant `classifyAlignmentBand` helper and explicit expected color-band sequences for both `meet` and `slice`. The test now exercises all nine alignment keyword combinations and indexes expected sequences by the X component, asserting that all three Y variants preserve the same horizontal raster signature. The `meet` sample points are inside the common overlap of the three image placements; `slice` samples are inside the common visible crop region.
 
 Status: **Authored — unverified**. No local Go test, gofmt, vet, or independent renderer run is claimed.
+
+
+## 2026-12-18 — L1127 planned: two-dimensional raster-grid alignment identity
+
+Next coverage increment: add a small embedded 3×3 RGB grid with a unique solid color per cell to the existing `image_element_test.go` image test group. Run all nine `preserveAspectRatio` alignment keywords for both `meet` and `slice`, sampling multiple interior points and asserting cell identities. The test must make the geometry's axis behavior explicit: `meet` exposes letterbox alignment on the unconstrained axis, while `slice` exposes source cropping on the overfilled axis. Keep the tests and fixture in the existing file. Status: **Planned**.
