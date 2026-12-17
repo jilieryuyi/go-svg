@@ -9695,3 +9695,12 @@ The combined same-document reference-depth limit is inclusive: a chain that reac
 Regression: `TestSVGFilterFeImageReferenceDepthAcceptsExactLimitForEmptyPrimitiveRegion` is grouped in the existing `filter_test.go`; it complements L1068's over-depth rejection fixture without creating another test file.
 
 Evidence: **Authored — unverified**. Run the focused feImage tests and full Go suite when a local Go environment is available. Next audit nested embedded-SVG viewport/resource-budget unwind and malformed/normalized URI handling, keeping fragment and data-URI cases in the existing feImage test group.
+
+
+## L1070 — nested SVG state restoration after render errors (2026-12-18)
+
+When an embedded SVG is rendered with a shared resource budget, its document-local viewport, background scope, and pattern cache must not leak into the parent if a descendant fails. The caller's prior viewport dimensions and origin, background pointer, pattern-cache pointer, and cache failure generation must be restored. Resource accounting owned by the failed child must unwind without changing pre-existing caller reservations.
+
+Regression: `TestRenderTreeWithBudgetRestoresNestedViewportAndCachesAfterError` is grouped in `temporary_surface_budget_test.go`. It forces a descendant transform error after the nested viewBox has been installed and verifies caller state and accounting.
+
+Evidence: **Authored — unverified**. Run the focused test and full Go suite when a local Go environment is available. Next: exercise embedded-SVG source-byte and nesting-depth failures through the actual feImage decode path, then audit malformed and normalized URI/fragment handling.
