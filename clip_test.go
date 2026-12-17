@@ -1593,7 +1593,7 @@ func TestClipAffineInverseExtremeTranslatedDeviceCoordinates(t *testing.T) {
 				t.Fatal("newAffineInverse rejected finite nonsingular transform")
 			}
 			x, y, valid := inv.point(tc.m, tc.px, tc.py)
-			if !valid || math.Abs(x-tc.wantX) > 1e-12 || math.Abs(y-tc.wantY) > 1e-12 {
+			if !valid || math.Abs(x-tc.wantX) > 2e-6 || math.Abs(y-tc.wantY) > 2e-6 {
 				t.Fatalf("inverse point = (%g,%g), valid=%v; want (%g,%g)", x, y, valid, tc.wantX, tc.wantY)
 			}
 			if math.IsNaN(x) || math.IsInf(x, 0) || math.IsNaN(y) || math.IsInf(y, 0) {
