@@ -6154,7 +6154,6 @@ type svgCSSMathValue struct {
 	// <length-percentage> calculations retain their type until a basis exists.
 	value float64
 	percentage float64
-	length bool
 	dimension svgCSSMathDimension
 }
 
@@ -6257,18 +6256,18 @@ func (p *svgCSSMathParser) term() (svgCSSMathValue, bool) {
 		right, valid := p.unary()
 		if !valid { return svgCSSMathValue{}, false }
 		if op == '*' {
-			if left.length && right.length { return svgCSSMathValue{}, false }
-			if left.length {
+			if left.dimension != svgCSSMathNumber && right.dimension != svgCSSMathNumber { return svgCSSMathValue{}, false }
+			if left.dimension != svgCSSMathNumber {
 				left.value *= right.value
 				left.percentage *= right.value
-			} else if right.length {
+			} else if right.dimension != svgCSSMathNumber {
 				number := left.value
-				left = svgCSSMathValue{value: right.value * number, percentage: right.percentage * number, length: true, dimension: right.dimension}
+				left = svgCSSMathValue{value: right.value * number, percentage: right.percentage * number, dimension: right.dimension}
 			} else {
 				left.value *= right.value
 			}
 		} else {
-			if right.length || right.value == 0 { return svgCSSMathValue{}, false }
+			if right.dimension != svgCSSMathNumber || right.value == 0 { return svgCSSMathValue{}, false }
 			left.value /= right.value
 			left.percentage /= right.value
 		}
@@ -6393,7 +6392,7 @@ func (p *svgCSSMathParser) primary() (svgCSSMathValue, bool) {
 	}
 	value := n * scale
 	if !finiteMatrixValue(value) { return svgCSSMathValue{}, false }
-	return svgCSSMathValue{value:value, length:true, dimension:svgCSSMathLength}, true
+	return svgCSSMathValue{value:value, dimension:svgCSSMathLength}, true
 }
 
 // svgCSSMathLength evaluates CSS Values math functions for a length-valued
