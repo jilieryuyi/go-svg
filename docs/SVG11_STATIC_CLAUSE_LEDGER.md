@@ -1249,3 +1249,10 @@ Evidence remains **Authored — unverified**. This reconciliation narrows the cl
 | ID | SVG 1.1 / implementation robustness area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-DB-022 | ClipPath target-layer and clip-mask temporary surfaces | Independently exhausts capacity before the target layer and before the clip mask; both failures preserve caller pixel accounting and viewport context, and a clean retry paints only the clipped interior | `clip_test.go`: `TestClipPathIntermediateAllocationFailuresRestoreBudgetAndRetry` | Authored — unverified | Execute focused/full tests; extend failure injection to nested viewport plus clip composition |
+
+
+## L1188 — nested viewport and ClipPath multi-stage allocation rollback
+
+| ID | SVG 1.1 / implementation robustness area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-023 | Nested SVG overflow viewport composed with child ClipPath temporary surfaces | Independently exhausts the budget at the nested viewport surface, ClipPath target surface, and ClipPath mask surface; each failure preserves destination pixels, caller accounting, and viewport context, followed by a successful retry checking both clipping boundaries | `clip_test.go`: `TestNestedViewportClipPathAllocationFailuresRestoreBudgetAndRetry` | Authored — unverified | Execute focused/full tests; confirm each synthetic budget boundary reaches its named allocation |
