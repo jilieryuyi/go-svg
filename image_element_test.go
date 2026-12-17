@@ -2189,3 +2189,70 @@ func TestImageAutoWidthTransfersCustomPropertyPercentageMinHeight(t *testing.T) 
 	want := floatBounds{minX:2, minY:2, maxX:22, maxY:12, valid:true}
 	if bounds != want { t.Fatalf("percentage min-height bounds = %#v, want %#v", bounds, want) }
 }
+
+
+// L799: when one image dimension is explicit, min/max constraints are
+// resolved independently on each axis rather than transferred through ratio.
+func TestImageOneAutoDimensionAppliesBothAxisMinMaxConstraints(t *testing.T) {
+	tests := []struct {
+		name, style string
+		width, height float64
+	}{
+		{
+			name: "minimum overrides conflicting maximum on both axes",
+			style: "--min-w:8px; --max-w:6px; --min-h:5px; --max-h:3px; min-width:var(--min-w); max-width:var(--max-w); min-height:var(--min-h); max-height:var(--max-h)",
+			width:8, height:5,
+		},
+		{
+			name: "auto height uses intrinsic ratio before independent min constraint",
+			style: "min-width:6px; max-width:9px; min-height:3px; max-height:4px",
+			width:6, height:3,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12">
+				<image x="1" y="1" width="4" height="auto" style="`+tt.style+`"
+					href="`+embeddedPNGWithDimensions(t, 4, 2)+`"/>
+			</svg>`)
+			root, err := parseSVG(bytes.NewReader(src))
+			if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+			bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 20, 12, 16, 16)
+			if err != nil { t.Fatalf("image bounds error = %v", err) }
+			if !bounds.valid || bounds.minX != 1 || bounds.minY != 1 ||
+				bounds.maxX != 1+tt.width || bounds.maxY != 1+tt.height {
+				t.Fatalf("one-auto-dimension bounds = %#v, want [1,1]-[%g,%g]",
+					bounds, 1+tt.width, 1+tt.height)
+			}
+			rendered, err := Render(src, Options{Width:20, Height:12})
+			if err != nil { t.Fatalf("Render() error = %v", err) }
+			inside := color.NRGBAModel.Convert(rendered.At(int(1+tt.width/2), int(1+tt.height/2))).(color.NRGBA)
+			if inside.A < 240 || inside.R < 200 || inside.G > 60 || inside.B > 70 {
+				t.Fatalf("constrained image interior = %#v, want opaque intrinsic image pixel", inside)
+			}
+		})
+	}
+}
+
+// L799: a CSS-wide min-width reset and a custom-property max-height are
+// computed independently when the other image dimension is explicitly sized.
+func TestImageOneExplicitDimensionResolvesCSSWideAndCustomMinMax(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12">
+		<image x="1" y="1" width="8" height="auto"
+			style="min-width:initial; --limit:3px; max-height:var(--limit)"
+			href="`+embeddedPNGWithDimensions(t, 4, 2)+`"/>
+	</svg>`)
+	root, err := parseSVG(bytes.NewReader(src))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 20, 12, 16, 16)
+	if err != nil { t.Fatalf("image bounds error = %v", err) }
+	if !bounds.valid || bounds.minX != 1 || bounds.minY != 1 || bounds.maxX != 9 || bounds.maxY != 4 {
+		t.Fatalf("CSS-wide/custom-property constrained bounds = %#v, want [1,1]-[9,4]", bounds)
+	}
+	rendered, err := Render(src, Options{Width:20, Height:12})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	inside := color.NRGBAModel.Convert(rendered.At(4, 2)).(color.NRGBA)
+	if inside.A < 240 || inside.R < 200 || inside.G > 60 || inside.B > 70 {
+		t.Fatalf("CSS-wide/custom-property image interior = %#v, want opaque image pixel", inside)
+	}
+}
