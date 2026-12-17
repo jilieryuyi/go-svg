@@ -8434,3 +8434,14 @@ The source audit follows `stripCSSComments` through stylesheet collection, inlin
 Status: **Regression-authored — unverified**. No Go tests, formatting, compilation, vet, fuzzing, or independent renderer comparison has been run.
 
 Next L930: audit CSS comment handling for escaped quote characters, escaped line continuations, CRLF boundaries, and unterminated comments; add focused tests for both stylesheet and inline-style entry points. Keep tests in `engine_viewport_test.go`.
+
+
+## L930 — CSS string escapes, line continuations, and inline styles (2026-12-17)
+
+Added `TestCSSCommentStrippingStringEscapesAndLineContinuations` and `TestCSSInlineStyleCommentPreprocessing` to `engine_viewport_test.go`. Direct helper cases cover escaped quotes containing comment-like text, escaped LF and CRLF continuations, and unterminated comments consuming the remainder of the stylesheet input. An end-to-end render case verifies that inline `style` declarations share the same comment-removal behavior as stylesheet declarations.
+
+The source audit confirms that `stripCSSComments` preserves escaped bytes while inside strings, keeps escaped line continuations within the string token, and does not mistake comment-like text in strings for actual comments. Unterminated CSS comments consume input through EOF, consistent with CSS comment tokenization; no recovery after EOF is possible or required.
+
+Status: **Regression-authored — unverified**. No Go tests, gofmt, compilation, vet, fuzzing, or independent renderer comparison has been run.
+
+Next L931: inspect the stylesheet rule scanner's behavior around comments preceding selectors and braces, comments inside declaration blocks, and malformed comment/string combinations; add recovery-focused cases to the consolidated test file before considering this tokenizer area complete.
