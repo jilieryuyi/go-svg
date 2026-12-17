@@ -5118,3 +5118,24 @@ func TestDecodeEmbeddedSVGDocumentEnforcesExactDecodedByteLimit(t *testing.T) {
 		})
 	}
 }
+
+
+func TestDecodeEmbeddedSVGDocumentRejectsBase64PaddingThatWouldUnderflowDecodedSize(t *testing.T) {
+	for _, payload := range []string{"=", "==", "==="} {
+		t.Run(payload, func(t *testing.T) {
+			budget := &temporarySurfaceBudget{}
+			img, release, err := decodeEmbeddedSVGDocument(payload, true, budget, 1, 1)
+			if err == nil {
+				if release != nil { release() }
+				t.Fatal("malformed Base64 padding was accepted")
+			}
+			if img != nil || release != nil {
+				t.Fatalf("rejected Base64 returned image=%T release=%v", img, release != nil)
+			}
+			if budget.usedEmbeddedSVGBytes != 0 || budget.usedPixels != 0 {
+				t.Fatalf("resource budget after malformed Base64 = bytes:%d pixels:%d, want both zero",
+					budget.usedEmbeddedSVGBytes, budget.usedPixels)
+			}
+		})
+	}
+}
