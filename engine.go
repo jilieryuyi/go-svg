@@ -4812,11 +4812,7 @@ func intersectFloatBounds(a, b floatBounds) floatBounds {
 	return result
 }
 
-func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStack map[string]bool, viewportWidth, viewportHeight, fontSize, rootFontSize float64, budgets ...*temporarySurfaceBudget, inherited ...svgStyle) (floatBounds, error) {
-	var budget *temporarySurfaceBudget
-	if len(budgets) > 0 {
-		budget = budgets[0]
-	}
+func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStack map[string]bool, viewportWidth, viewportHeight, fontSize, rootFontSize float64, budget *temporarySurfaceBudget, inherited ...svgStyle) (floatBounds, error) {
 	if useStack == nil {
 		useStack = make(map[string]bool)
 	}
@@ -4835,13 +4831,17 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 		switch n.name {
 		case "rect", "circle", "ellipse", "line", "polygon", "polyline", "path":
 		default:
-			return paintBounds(bounds)
+			return bounds, nil
 		}
 		padding, ok := svgStrokeBoundsExpansion(n, parentStyle)
 		if !ok {
 			return floatBounds{}, fmt.Errorf("%w: unsupported stroke paint bounds", ErrUnsupportedTransform)
 		}
-		return svgExpandFloatBoundsForStroke(bounds, padding)
+		expanded, ok := svgExpandFloatBoundsForStroke(bounds, padding)
+		if !ok {
+			return floatBounds{}, fmt.Errorf("%w: stroke bounds expansion overflow", ErrUnsupportedTransform)
+		}
+		return expanded, nil
 	}
 	if n.name == "image" {
 		x := svgViewportLength(svgGeometryProperty(n, "x"), 0, viewportWidth, shapeStyle.fontSize, rootFontSize)
