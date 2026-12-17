@@ -7835,3 +7835,95 @@ func TestDrawSVGImageVerticalBandsIdentifyMeetSliceAlignment(t *testing.T) {
 		})
 	}
 }
+
+
+func classifyAlignmentBand(c color.NRGBA) int {
+	if c.A < 240 {
+		return -1
+	}
+	if c.R > 170 && c.G < 100 && c.B < 100 {
+		return 0 // red
+	}
+	if c.G > 150 && c.R < 100 && c.B < 120 {
+		return 1 // green
+	}
+	if c.B > 150 && c.R < 100 && c.G < 120 {
+		return 2 // blue
+	}
+	return -2 // opaque but not a recognized solid band
+}
+
+func embeddedHorizontalBandsPNG(t *testing.T) string {
+	t.Helper()
+	img := image.NewNRGBA(image.Rect(0, 0, 8, 24))
+	bands := []color.NRGBA{
+		{R: 230, G: 35, B: 35, A: 255},
+		{R: 35, G: 210, B: 55, A: 255},
+		{R: 35, G: 65, B: 225, A: 255},
+	}
+	for y := 0; y < 24; y++ {
+		for x := 0; x < 8; x++ {
+			img.SetNRGBA(x, y, bands[y/8])
+		}
+	}
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, img); err != nil {
+		t.Fatal(err)
+	}
+	return "data:image/png;base64," + base64.StdEncoding.EncodeToString(buf.Bytes())
+}
+
+// L1124: classify raster bands with tolerant RGB thresholds and isolate
+// vertical alignment from horizontal alignment using xMid* keywords.
+func TestDrawSVGImageHorizontalBandsIdentifyVerticalAlignment(t *testing.T) {
+	href := embeddedHorizontalBandsPNG(t)
+	for _, mode := range []string{"meet", "slice"} {
+		t.Run(mode, func(t *testing.T) {
+			viewportWidth, viewportHeight := 4, 6
+			sampleY := []int{2, 3, 4}
+			if mode == "slice" {
+				viewportWidth, viewportHeight = 6, 4
+				sampleY = []int{2, 3, 4}
+			}
+			gotBands := make(map[string][]int)
+			for _, align := range []string{"xMidYMin", "xMidYMid", "xMidYMax"} {
+				t.Run(align, func(t *testing.T) {
+					svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="8" viewBox="0 0 10 8">
+						<svg x="1" y="1" width="` + fmt.Sprintf("%d", viewportWidth) + `" height="` + fmt.Sprintf("%d", viewportHeight) + `"
+							viewBox="10 20 4 4" preserveAspectRatio="` + align + ` ` + mode + `" overflow="hidden">
+							<image x="10" y="20" width="4" height="4"
+								preserveAspectRatio="none" href="` + href + `"/>
+						</svg>
+					</svg>`)
+					img, err := Render(svg, Options{Width: 10, Height: 8})
+					if err != nil {
+						t.Fatalf("Render(horizontal bands %s %s): %v", align, mode, err)
+					}
+					bands := make([]int, 0, len(sampleY))
+					for _, y := range sampleY {
+						got := color.NRGBAModel.Convert(img.At(3, y)).(color.NRGBA)
+						band := classifyAlignmentBand(got)
+						if band < 0 {
+							t.Errorf("sample at (3,%d) = %#v classified as %d; want solid RGB band", y, got, band)
+						}
+						bands = append(bands, band)
+					}
+					gotBands[align] = bands
+				})
+			}
+			equal := func(a, b []int) bool {
+				if len(a) != len(b) { return false }
+				for i := range a {
+					if a[i] != b[i] { return false }
+				}
+				return true
+			}
+			if equal(gotBands["xMidYMin"], gotBands["xMidYMid"]) ||
+				equal(gotBands["xMidYMid"], gotBands["xMidYMax"]) ||
+				equal(gotBands["xMidYMin"], gotBands["xMidYMax"]) {
+				t.Errorf("%s vertical alignment band sequences are not distinct: min=%v mid=%v max=%v",
+					mode, gotBands["xMidYMin"], gotBands["xMidYMid"], gotBands["xMidYMax"])
+			}
+		})
+	}
+}
