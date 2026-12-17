@@ -7697,7 +7697,7 @@ Added `TestDrawSVGImageAlignmentGridUnderTransformedAncestorClip` in `image_elem
 
 ## 2026-12-18 — objectBoundingBox and userSpaceOnUse ancestor clip equivalence (L1129)
 
-Added `TestDrawSVGImageAlignmentGridObjectBoundingBoxClipMatchesUserSpace` in `image_element_test.go`. A fractional `objectBoundingBox` clip on a translated/non-uniformly scaled ancestor is compared pixel-for-pixel with its equivalent `userSpaceOnUse` rectangle. The test also checks grid-cell identity, transparent exterior samples, and following-sibling isolation. Status: **Authored — unverified**. No local Go test, gofmt, vet, or independent renderer run is claimed. Next: L1133 introduces non-rectangular clip geometry into nested intersection coverage.
+Added `TestDrawSVGImageAlignmentGridObjectBoundingBoxClipMatchesUserSpace` in `image_element_test.go`. A fractional `objectBoundingBox` clip on a translated/non-uniformly scaled ancestor is compared pixel-for-pixel with its equivalent `userSpaceOnUse` rectangle. The test also checks grid-cell identity, transparent exterior samples, and following-sibling isolation. Status: **Authored — unverified**. No local Go test, gofmt, vet, or independent renderer run is claimed. Next: L1134 reverses the ellipse clip coordinate-unit order.
 
 
 ## 2026-12-18 — objectBoundingBox clipping across nested transforms (L1130)
@@ -7713,3 +7713,8 @@ Added `TestDrawSVGImageAlignmentGridNestedClipIntersectionMatchesSingleClip` to 
 ## 2026-12-18 — reversed nested clip coordinate-system order (L1132)
 
 Added `TestDrawSVGImageAlignmentGridNestedObjectBoundingBoxOuterClipIntersectionMatchesSingleClip` to `image_element_test.go`. An outer fractional `objectBoundingBox` clip and inner `userSpaceOnUse` clip are applied to transformed nested raster content and compared with a single equivalent intersection clip. Grid identity, transparent exterior pixels, and sibling isolation are checked. Status: **Authored — unverified**. No local Go test, gofmt, vet, or independent renderer run is claimed. Next: L1133 introduces non-rectangular clip geometry into nested intersection coverage.
+
+
+## 2026-12-18 — nested non-rectangular ellipse clip intersection (L1133)
+
+Added `TestDrawSVGImageAlignmentGridNestedEllipseClipIntersectionMatchesSingleClip` to `image_element_test.go`. A `userSpaceOnUse` outer ellipse and fractional `objectBoundingBox` inner ellipse clip transformed nested raster content. The full raster is compared with an equivalent single ellipse clip, with center-cell identity, exterior transparency, and following-sibling isolation assertions. Status: **Authored — unverified**. No local Go test, gofmt, vet, or independent renderer run is claimed. Next: L1134 reverses the ellipse clip coordinate-unit order.
