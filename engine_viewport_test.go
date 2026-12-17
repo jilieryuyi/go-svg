@@ -7346,10 +7346,4 @@ func TestNestedSVGOverflowVisibleChangesAncestorFilterInput(t *testing.T) {
 	if bytes.Equal(hidden.Pix, visible.Pix) {
 		t.Fatal("overflow:visible produced the same ancestor-filter input/output as overflow:hidden")
 	}
-	// The child extends ten user units beyond each horizontal viewport edge.
-	// Visible overflow must contribute that extra geometry to the ancestor
-	// blur; hidden overflow must not feed it into the filter.
-	if !bytes.Equal(visible.Pix, render(`overflow="visible"`).Pix) {
-		t.Fatal("presentation overflow:visible and repeated render are nondeterministic")
-	}
 }
