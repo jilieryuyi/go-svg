@@ -10132,3 +10132,10 @@ Next: L1233 error-path viewport-origin and percentage-basis restoration across n
 Added a nested ClipPath failure/retry regression to `clip_test.go`. It forces a temporary-surface allocation error while evaluating two nested SVG viewports, checks that destination pixels and caller resource/viewport state are restored, then retries and compares the full raster with a clean baseline. A following percentage-sized root sibling is checked explicitly. Status: **Authored — unverified**.
 
 Next: L1234 exercise a descendant reference-resolution/render error after nested viewport entry, checking isolation of a following percentage-sized sibling and a second ClipPath consumer. Keep tests in `clip_test.go`.
+
+
+## Active SVG protocol coverage — L1234 update (2026-12-18)
+
+Added a shared nested percentage ClipPath consumer-isolation test in `clip_test.go`. It targets a later sibling consumer with synthetic temporary-pixel budget pressure, checks that the earlier committed pixel and caller viewport/reference state survive, then retries after removing the pressure. The expected allocation boundary remains unverified and must be confirmed by executing the focused test.
+
+Next: L1235 recursive ClipPath reference-cycle handling beneath nested percentage viewports, with deterministic termination and complete state cleanup. Keep tests in `clip_test.go`.
