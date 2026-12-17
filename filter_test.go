@@ -40031,3 +40031,24 @@ func TestValidateFilterImageDataURIMIMEParameterGrammar(t *testing.T) {
 		})
 	}
 }
+
+
+// L1076: RFC 2397 payload decoding is URI-path decoding, not form decoding.
+// A literal plus remains plus and an escaped comma belongs to the payload,
+// rather than becoming a second header/payload separator.
+func TestValidateFilterImageDataURIPreservesPayloadReservedCharacters(t *testing.T) {
+	uri := "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%221%22%20height%3D%221%22%3E%3C!--plus+a%2Cb--%3E%3Crect%20width%3D%221%22%20height%3D%221%22%20fill%3D%22red%22/%3E%3C/svg%3E"
+	mediaType, payload, base64Encoded, err := parseSVGDataURIHeader(uri)
+	if err != nil {
+		t.Fatalf("parseSVGDataURIHeader() error = %v", err)
+	}
+	if mediaType != "image/svg+xml" || base64Encoded {
+		t.Fatalf("parsed header = (%q, base64=%v), want image/svg+xml and non-base64", mediaType, base64Encoded)
+	}
+	if !strings.Contains(payload, "plus+a%2Cb") {
+		t.Fatalf("payload = %q, want literal plus and escaped comma preserved before decoding", payload)
+	}
+	if err := validateFilterImageDataURI(uri); err != nil {
+		t.Fatalf("validateFilterImageDataURI() rejected valid reserved payload characters: %v", err)
+	}
+}
