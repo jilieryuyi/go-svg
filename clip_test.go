@@ -2177,3 +2177,59 @@ func TestFractionalClipBoundsAtPixelCenterEdges(t *testing.T) {
 		t.Fatalf("temporary pixels retained after fractional clip-boundary render: %d", budget.usedPixels)
 	}
 }
+
+// L1183: subpixel movement of each clip edge across a destination pixel center
+// changes geometric inclusion at the half-open boundary without relying on AA.
+func TestClipEdgesStraddlingPixelCentersBySubpixelOffsets(t *testing.T) {
+	cases := []struct {
+		name string
+		x, width float64
+		wantPaint bool
+	}{
+		{name: "lower edge just before center", x: 2.49, width: 1.5, wantPaint: true},
+		{name: "lower edge just after center", x: 2.51, width: 1.5, wantPaint: false},
+		{name: "upper edge just before center", x: 1, width: 1.49, wantPaint: false},
+		{name: "upper edge just after center", x: 1, width: 1.51, wantPaint: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			src := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+				<defs><clipPath id="edge"><rect x="%.2f" y="2" width="%.2f" height="1"/></clipPath></defs>
+				<rect width="8" height="4" fill="red" clip-path="url(#edge)"/>
+			</svg>`, tc.x, tc.width)
+			root, err := parseSVG(strings.NewReader(src))
+			if err != nil { t.Fatalf("parse subpixel edge fixture: %v", err) }
+			dst := image.NewRGBA(image.Rect(0, 0, 8, 4))
+			budget := &temporarySurfaceBudget{}
+			if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil { t.Fatalf("render subpixel edge fixture: %v", err) }
+			got := color.NRGBAModel.Convert(dst.At(2, 2)).(color.NRGBA)
+			if tc.wantPaint && (got.R < 200 || got.A < 200) { t.Errorf("pixel center should be included: %#v", got) }
+			if !tc.wantPaint && got.A != 0 { t.Errorf("pixel center should be excluded: %#v", got) }
+			if budget.usedPixels != 0 { t.Errorf("temporary pixels retained: %d", budget.usedPixels) }
+		})
+	}
+}
+
+// L1184: nested SVG viewport clipping and a transformed user-space clip
+// intersect in device space even when the nested viewport has fractional origin.
+func TestNestedFractionalViewportIntersectsTransformedClip(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 8 8">
+		<svg x="2.25" y="1.25" width="4" height="4" viewBox="0 0 2 2" overflow="hidden">
+			<defs><clipPath id="local"><rect x="0" y="0" width="1" height="1"/></clipPath></defs>
+			<rect x="-1" y="-1" width="4" height="4" fill="blue" transform="translate(0.25 0.25)" clip-path="url(#local)"/>
+		</svg>
+		<rect x="7" y="7" width="1" height="1" fill="green"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(src))
+	if err != nil { t.Fatalf("parse nested fractional viewport fixture: %v", err) }
+	dst := image.NewRGBA(image.Rect(0, 0, 8, 8))
+	budget := &temporarySurfaceBudget{}
+	if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil { t.Fatalf("render nested fractional viewport fixture: %v", err) }
+	inside := color.NRGBAModel.Convert(dst.At(3, 2)).(color.NRGBA)
+	outsideViewport := color.NRGBAModel.Convert(dst.At(6, 2)).(color.NRGBA)
+	sibling := color.NRGBAModel.Convert(dst.At(7, 7)).(color.NRGBA)
+	if inside.B < 200 || inside.A < 200 { t.Fatalf("nested viewport/clip intersection interior should be blue: %#v", inside) }
+	if outsideViewport.A != 0 { t.Fatalf("pixel beyond fractional nested viewport should be transparent: %#v", outsideViewport) }
+	if sibling.G < 100 || sibling.A < 200 { t.Fatalf("outer sibling should remain visible: %#v", sibling) }
+	if budget.usedPixels != 0 { t.Fatalf("temporary pixels retained after nested viewport clip: %d", budget.usedPixels) }
+}
