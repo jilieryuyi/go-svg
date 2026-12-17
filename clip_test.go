@@ -1456,3 +1456,63 @@ func TestClipPathObjectBoundingBoxStrokeDoesNotExpandReferenceBounds(t *testing.
 		t.Fatalf("following sibling should render independently: %#v", sibling)
 	}
 }
+
+
+// L1168: objectBoundingBox clipping resolves against complete group and use
+// instance geometry, including the use element's x/y placement.
+func TestClipPathObjectBoundingBoxNestedGroupAndUseBounds(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="28" viewBox="0 0 64 28">
+		<defs>
+			<clipPath id="half" clipPathUnits="objectBoundingBox">
+				<rect width="0.5" height="1"/>
+			</clipPath>
+			<rect id="shape" x="0" y="0" width="16" height="16" fill="blue"/>
+		</defs>
+		<g transform="translate(4 4)" clip-path="url(#half)">
+			<rect x="0" y="0" width="16" height="16" fill="red"/>
+			<rect x="20" y="0" width="4" height="4" fill="green"/>
+		</g>
+		<use href="#shape" x="36" y="4" clip-path="url(#half)"/>
+		<rect x="1" y="1" width="2" height="2" fill="orange"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 64, 28
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render(nested group/use objectBoundingBox clips): %v", err)
+	}
+	checks := []struct {
+		name string
+		x, y int
+		wantPaint bool
+		want color.NRGBA
+	}{
+		{name:"group clipped interior", x:8, y:10, wantPaint:true, want:color.NRGBA{R:255, A:255}},
+		{name:"group clipped exterior", x:17, y:10, wantPaint:false},
+		{name:"group sibling inside group bounds", x:25, y:5, wantPaint:false},
+		{name:"use instance clipped interior", x:40, y:10, wantPaint:true, want:color.NRGBA{B:255, A:255}},
+		{name:"use instance clipped exterior", x:49, y:10, wantPaint:false},
+		{name:"unclipped document sibling", x:2, y:2, wantPaint:true, want:color.NRGBA{R:255, G:165, A:255}},
+	}
+	for _, tc := range checks {
+		t.Run(tc.name, func(t *testing.T) {
+			got := color.NRGBAModel.Convert(img.At(tc.x, tc.y)).(color.NRGBA)
+			if tc.wantPaint {
+				if got.A < 200 {
+					t.Fatalf("expected painted pixel at (%d,%d), got %#v", tc.x, tc.y, got)
+				}
+				if tc.name == "group clipped interior" && got.R < 200 {
+					t.Fatalf("expected red group interior, got %#v", got)
+				}
+				if tc.name == "use instance clipped interior" && got.B < 200 {
+					t.Fatalf("expected blue use interior, got %#v", got)
+				}
+				if tc.name == "unclipped document sibling" && (got.R < 150 || got.G < 80) {
+					t.Fatalf("expected orange sibling, got %#v", got)
+				}
+			} else if got.A != 0 {
+				t.Fatalf("expected clipped/transparent pixel at (%d,%d), got %#v", tc.x, tc.y, got)
+			}
+		})
+	}
+}
