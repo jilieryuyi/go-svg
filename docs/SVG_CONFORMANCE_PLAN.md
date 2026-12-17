@@ -7256,7 +7256,7 @@ Updated patternComputedTransformValue to resolve custom properties using the Pat
 
 Status: implementation and regression cases authored; Go execution and independent renderer comparison pending.
 
-L751 completes the Gradient transform CSS computed-value slice; see the L751 entry below. Next L752: audit gradientUnits / spreadMethod value parsing and href-template inheritance, then nested Use custom-property propagation for gradient stops. Keep tests in gradient_test.go.
+L751 completes the Gradient transform CSS computed-value slice; see the L751 entry below. L752 completes gradientUnits / spreadMethod value validation and href-template inheritance; see the L752 entry below. Next L753: audit gradient stop content/style inheritance using SVG 2 paint-server shadow-tree semantics, particularly nested Use and custom-property fallback propagation. Keep tests in existing files.
 
 
 ## L751 — Gradient transform CSS computed values and href templates (2026-12-17)
