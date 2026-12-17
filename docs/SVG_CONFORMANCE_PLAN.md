@@ -6942,3 +6942,6 @@ L714 continuation (2026-12-17): added `TestNestedSVGSliceOverflowClipsAfterViewB
 
 
 L714 continuation (2026-12-17): added `TestNestedSVGSliceOverflowClippingComposesRotation` and corrected nested SVG overflow-bound clipping to remain in the nested element's local coordinate space. The enclosing traversal applies the element transform once to the completed clipped subtree; pre-transforming only the clip mixed coordinate spaces. The new rotated-slice regression exercises this ordering. Tests have not yet been executed.
+
+
+L714 continuation (2026-12-17): added regressions for `<use>` referencing an SVG element with percentage width/height, and for `<use width height>` overriding the referenced SVG viewport. Updated `nodeGeometryBoundsForUseInstance` to instantiate referenced `svg` elements through a cloned viewport node, preserving their own x/y and transform while applying valid use width/height overrides; symbol promotion retains its existing x/y removal behavior. Tests have not been executed.
