@@ -9503,3 +9503,83 @@ func TestDrawSVGImageAlignmentGridObjectAncestorClipIntersectsUserSpaceLocalClip
 		})
 	}
 }
+
+
+// L1151 covers a transformed user-space local clip intersecting a rotated
+// non-rectangular objectBoundingBox ancestor clip on fractional target bounds.
+func TestDrawSVGImageAlignmentGridEllipseAncestorClipWithTransformedLocalClip(t *testing.T) {
+	cases := []struct {
+		name string
+		x, y, width, height float64
+	}{
+		{name: "fractional-wide", x: 1.35, y: 1.15, width: 7.25, height: 3.65},
+		{name: "fractional-tall", x: 3.15, y: 0.65, width: 3.65, height: 7.25},
+	}
+	const angle = 19.0
+	radians := angle * math.Pi / 180
+	c, s := math.Cos(radians), math.Sin(radians)
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			// Conjugate normalized-space rotation by the target's
+			// non-uniform object-box-to-user-space mapping.
+			a, b := c, s*tc.height/tc.width
+			cc, d := -s*tc.width/tc.height, c
+			cx, cy := tc.x+tc.width*0.5, tc.y+tc.height*0.5
+			e, f := cx-a*cx-cc*cy, cy-b*cx-d*cy
+			userTransform := fmt.Sprintf("matrix(%.15g %.15g %.15g %.15g %.15g %.15g)", a, b, cc, d, e, f)
+
+			objectEllipse := `<ellipse cx="0.5" cy="0.5" rx="0.43" ry="0.34" transform="rotate(19 0.5 0.5)"/>`
+			userEllipse := fmt.Sprintf(
+				`<ellipse cx="%g" cy="%g" rx="%g" ry="%g" transform="%s"/>`,
+				cx, cy, tc.width*0.43, tc.height*0.34, userTransform,
+			)
+			localPath := fmt.Sprintf(
+				"M%g %g L%g %g L%g %g L%g %g Z",
+				tc.x+tc.width*0.18, tc.y+tc.height*0.25,
+				tc.x+tc.width*0.82, tc.y+tc.height*0.2,
+				tc.x+tc.width*0.76, tc.y+tc.height*0.8,
+				tc.x+tc.width*0.22, tc.y+tc.height*0.74,
+			)
+			element := fmt.Sprintf(
+				`<rect x="%g" y="%g" width="%g" height="%g" fill="#20a040" clip-path="url(#local-transformed-clip)"/>`,
+				tc.x, tc.y, tc.width, tc.height,
+			)
+			build := func(ancestorUnits, ancestorGeometry string) []byte {
+				return []byte(fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+					<defs>
+						<clipPath id="ellipse-ancestor-clip" clipPathUnits="%s">%s</clipPath>
+						<clipPath id="local-transformed-clip" clipPathUnits="userSpaceOnUse">
+							<path d="%s" transform="translate(0.17 0.11) scale(0.96 0.91)"/>
+						</clipPath>
+					</defs>
+					<g transform="translate(0.45 0.25) scale(1.03 0.95) rotate(4)"
+					   clip-path="url(#ellipse-ancestor-clip)">
+						%s
+					</g>
+					<rect x="12.5" y="2" width="2" height="2" fill="#2040e0"/>
+				</svg>`, ancestorUnits, ancestorGeometry, localPath, element))
+			}
+
+			got, err := Render(build("objectBoundingBox", objectEllipse), Options{Width: 16, Height: 12})
+			if err != nil { t.Fatalf("Render(objectBoundingBox ellipse ancestor clip): %v", err) }
+			want, err := Render(build("userSpaceOnUse", userEllipse), Options{Width: 16, Height: 12})
+			if err != nil { t.Fatalf("Render(mapped userSpaceOnUse ellipse ancestor clip): %v", err) }
+			if !bytes.Equal(got.Pix, want.Pix) {
+				t.Fatal("rotated objectBoundingBox ellipse clip differs from mapped userSpaceOnUse ellipse under transformed local clipping")
+			}
+			partialAlpha := false
+			for y := got.Bounds().Min.Y; y < got.Bounds().Max.Y; y++ {
+				for x := got.Bounds().Min.X; x < got.Bounds().Max.X; x++ {
+					alpha := color.NRGBAModel.Convert(got.At(x, y)).(color.NRGBA).A
+					if alpha > 0 && alpha < 255 { partialAlpha = true }
+				}
+			}
+			if !partialAlpha { t.Fatal("fractional ellipse clip edges produced no partial-alpha coverage") }
+			sibling := color.NRGBAModel.Convert(got.At(13, 3)).(color.NRGBA)
+			if sibling.B < 150 || sibling.A < 200 {
+				t.Fatalf("ancestor/local clip scope leaked into following sibling: %#v", sibling)
+			}
+		})
+	}
+}
