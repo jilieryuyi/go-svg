@@ -5596,3 +5596,137 @@ func TestEquivalentTargetTransformOrdersRemainStableAroundClipCycle(t *testing.T
 		t.Fatalf("percentage sibling after transform-order cycle = %#v, want opaque blue", blue)
 	}
 }
+
+
+// L1239: matrix, skew, and centered rotation transforms on ClipPath elements
+// must remain usable beside a cyclic reference, while malformed transform
+// lists fail without leaking temporary surfaces or reference scopes.
+func TestClipPathMatrixSkewAndCenteredRotationTransforms(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="20"
+		viewBox="0 0 36 20" preserveAspectRatio="none">
+		<defs>
+			<clipPath id="cycleA" clipPathUnits="userSpaceOnUse">
+				<rect width="8" height="8" clip-path="url(#cycleB)"/>
+			</clipPath>
+			<clipPath id="cycleB" clipPathUnits="userSpaceOnUse">
+				<rect width="8" height="8" clip-path="url(#cycleA)"/>
+			</clipPath>
+			<clipPath id="matrixClip" clipPathUnits="userSpaceOnUse"
+				transform="matrix(1 0 0 1 1 0)">
+				<rect width="6" height="6"/>
+			</clipPath>
+			<clipPath id="skewXClip" clipPathUnits="userSpaceOnUse"
+				transform="skewX(12)">
+				<rect width="6" height="6"/>
+			</clipPath>
+			<clipPath id="skewYClip" clipPathUnits="userSpaceOnUse"
+				transform="skewY(-8)">
+				<rect width="6" height="6"/>
+			</clipPath>
+			<clipPath id="centerRotateClip" clipPathUnits="userSpaceOnUse"
+				transform="rotate(18 3 3)">
+				<rect width="6" height="6"/>
+			</clipPath>
+		</defs>
+		<rect width="8" height="8" fill="red" clip-path="url(#cycleA)"/>
+		<rect x="2" y="1" width="6" height="6" fill="yellow" clip-path="url(#matrixClip)"/>
+		<rect x="10" y="1" width="6" height="6" fill="green" clip-path="url(#skewXClip)"/>
+		<rect x="19" y="1" width="6" height="6" fill="purple" clip-path="url(#skewYClip)"/>
+		<rect x="28" y="1" width="6" height="6" fill="orange" clip-path="url(#centerRotateClip)"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(src))
+	if err != nil {
+		t.Fatalf("parse matrix/skew/centered rotation ClipPath fixture: %v", err)
+	}
+	dst := image.NewRGBA(image.Rect(0, 0, 36, 20))
+	budget := &temporarySurfaceBudget{
+		viewportWidth: 41, viewportHeight: 37,
+		viewportOriginX: 13, viewportOriginY: 17,
+	}
+	if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
+		t.Fatalf("render matrix/skew/centered rotation ClipPaths: %v", err)
+	}
+	if budget.usedPixels != 0 || budget.activeReferenceScopes != 0 {
+		t.Fatalf("valid transformed ClipPaths leaked resources: pixels=%d scopes=%d",
+			budget.usedPixels, budget.activeReferenceScopes)
+	}
+	if budget.viewportWidth != 41 || budget.viewportHeight != 37 ||
+		budget.viewportOriginX != 13 || budget.viewportOriginY != 17 {
+		t.Fatalf("valid transformed ClipPaths changed caller viewport: %#v", budget)
+	}
+	regions := []struct {
+		name string
+		x0, x1 int
+		want color.NRGBA
+	}{
+		{name: "matrix", x0: 2, x1: 9, want: color.NRGBA{R: 255, G: 255, A: 255}},
+		{name: "skewX", x0: 10, x1: 18, want: color.NRGBA{G: 128, A: 255}},
+		{name: "skewY", x0: 19, x1: 27, want: color.NRGBA{R: 128, B: 128, A: 255}},
+		{name: "centered rotation", x0: 28, x1: 36, want: color.NRGBA{R: 255, G: 165, A: 255}},
+	}
+	for _, region := range regions {
+		t.Run(region.name, func(t *testing.T) {
+			found := false
+			for y := 0; y < 10; y++ {
+				for x := region.x0; x < region.x1; x++ {
+					got := color.NRGBAModel.Convert(dst.At(x, y)).(color.NRGBA)
+					if got == region.want {
+						found = true
+					}
+				}
+			}
+			if !found {
+				t.Fatalf("no expected %s ClipPath pixels found in x=[%d,%d)", region.name, region.x0, region.x1)
+			}
+		})
+	}
+	for y := 0; y < 10; y++ {
+		for x := 0; x < 8; x++ {
+			got := color.NRGBAModel.Convert(dst.At(x, y)).(color.NRGBA)
+			if got.R > 40 {
+				t.Fatalf("cyclic ClipPath unexpectedly painted at (%d,%d): %#v", x, y, got)
+			}
+		}
+	}
+}
+
+// L1239: malformed and non-finite transforms on referenced ClipPaths must
+// fail closed and leave the caller's reference/temporary state reusable.
+func TestInvalidClipPathTransformsDoNotLeakReferenceState(t *testing.T) {
+	for _, transform := range []string{
+		"matrix(1 0 0 1 0)",
+		"skewX(NaN)",
+		"rotate(10 1)",
+		"translate(1)scale(2)",
+	} {
+		t.Run(transform, func(t *testing.T) {
+			src := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+				<defs><clipPath id="bad" clipPathUnits="userSpaceOnUse" transform="` +
+				transform + `"><rect width="8" height="8"/></clipPath></defs>
+				<rect width="8" height="8" fill="red" clip-path="url(#bad)"/>
+			</svg>`
+			root, parseErr := parseSVG(strings.NewReader(src))
+			if parseErr == nil {
+				dst := image.NewRGBA(image.Rect(0, 0, 8, 8))
+				budget := &temporarySurfaceBudget{
+					viewportWidth: 19, viewportHeight: 17,
+					viewportOriginX: 5, viewportOriginY: 7,
+				}
+				_, _, renderErr := renderTreeWithBudget(root, dst, budget)
+				if renderErr == nil {
+					t.Fatalf("invalid ClipPath transform %q unexpectedly rendered", transform)
+				}
+				if budget.usedPixels != 0 || budget.activeReferenceScopes != 0 {
+					t.Fatalf("invalid transform leaked resources: pixels=%d scopes=%d",
+						budget.usedPixels, budget.activeReferenceScopes)
+				}
+				if budget.viewportWidth != 19 || budget.viewportHeight != 17 ||
+					budget.viewportOriginX != 5 || budget.viewportOriginY != 7 {
+					t.Fatalf("invalid transform changed caller viewport: %#v", budget)
+				}
+			}
+			// A parser-level rejection is also valid; either layer must reject
+			// malformed transform syntax before it can paint the consumer.
+		})
+	}
+}
