@@ -995,7 +995,7 @@ func stripCSSImportant(value string) string {
 // Pattern through the shared presentation-hint / stylesheet / inline cascade.
 // CSS transform is not inherited, but an explicit inherit keyword copies the
 // parent's computed transform value.
-func patternComputedTransformValue(node *svgNode, depth int) (string, bool, bool) {
+func patternComputedTransformValue(node *svgNode, depth int, fallbacks []cssCustomPropertyScope) (string, bool, bool) {
 	if node == nil || depth > maxSVGReferenceDepth {
 		return "none", true, true
 	}
@@ -1011,16 +1011,27 @@ func patternComputedTransformValue(node *svgNode, depth int) (string, bool, bool
 		}
 		return "", isCSS, false
 	}
-	switch strings.ToLower(strings.TrimSpace(value)) {
+	if strings.Contains(strings.ToLower(value), "var(") {
+		isCSS = true
+	}
+	resolved, valid := resolveCSSCustomPropertiesWithFallbacks(node, fallbacks, value, 0)
+	if !valid {
+		// transform is non-inherited. An invalid winning declaration at
+		// computed-value time therefore behaves as unset (initial: none),
+		// rather than exposing a lower-priority patternTransform hint.
+		return "none", true, true
+	}
+	value = strings.TrimSpace(resolved)
+	switch strings.ToLower(value) {
 	case "initial", "unset", "revert", "revert-layer":
 		return "none", true, true
 	case "inherit":
 		if node.parent == nil {
 			return "none", true, true
 		}
-		return patternComputedTransformValue(node.parent, depth+1)
+		return patternComputedTransformValue(node.parent, depth+1, fallbacks)
 	default:
-		return strings.TrimSpace(value), isCSS, true
+		return value, isCSS, true
 	}
 }
 
@@ -1100,7 +1111,7 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 	// patternTransform is the SVG presentation-attribute spelling of
 	// CSS transform. Resolve it through the shared cascade so stylesheet
 	// rules, !important, and CSS-wide keywords behave like other SVG nodes.
-	transformRaw, cssTransform, hasTransform := patternComputedTransformValue(node, 0)
+	transformRaw, cssTransform, hasTransform := patternComputedTransformValue(node, 0, inheritedStyle.customPropertyFallback)
 	parseTransform := parseTransformList
 	if cssTransform {
 		parseTransform = parseCSSPatternTransform
@@ -1108,13 +1119,9 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 	if hasTransform && strings.TrimSpace(transformRaw) != "" && !strings.EqualFold(strings.TrimSpace(transformRaw), "none") {
 		m, err := parseTransform(transformRaw)
 		if err != nil && cssTransform {
-			// Invalid computed CSS transform values are discarded. Preserve
-			// the lower-priority SVG presentation hint as the available fallback.
-			fallback := strings.TrimSpace(node.attrs["patternTransform"])
-			if fallback == "" || strings.EqualFold(fallback, "none") {
-				return nil, nil
-			}
-			m, err = parseTransformList(fallback)
+			// A winning CSS declaration that is invalid after substitution
+			// computes to unset (none); it must not reveal the presentation hint.
+			return nil, nil
 		}
 		if err != nil {
 			return nil, nil
