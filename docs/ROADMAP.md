@@ -12364,3 +12364,10 @@ Status remains **Authored — unverified**. The CSS var() matrix and edge-aligne
 Added `TestForeignObjectNestedSVGUseReferenceStackUnwindsAfterFailure` in the consolidated `engine_viewport_test.go`. The test renders a `use` instance whose referenced subtree fails on an unsupported foreignObject, checks that both reference maps and temporary-pixel reservations return to their entry state, then replaces the failing child with a supported rectangle and retries using the exact same maps and budget. The retry checks the committed pixel as well as cleanup.
 
 Status remains **Authored — unverified**. This exercises the existing reference-scope guard under a nested-render failure; it does not claim every reference mechanism has been exhaustively validated. Focused/full Go tests, vet, and browser-reference comparisons are still outstanding.
+
+
+### L991 implementation checkpoint — combined reference-depth accounting
+
+Added `TestActiveSVGReferenceDepthCombinesReferenceKinds` to the consolidated viewport test file. The table exercises simultaneous use, clipPath, mask, filter and contextual pattern scopes; verifies the contextual-scope snapshot is used when local traversal maps are narrower; and verifies visible local maps take precedence when their combined depth is greater. This directly tests the shared accounting helper used by the rendering and geometry paths.
+
+Status remains **Authored — unverified**. This is a helper-level guard regression, not a substitute for end-to-end mixed-reference documents. The next step is to construct a cross-kind document that approaches the configured limit, confirm the expected complexity error, and verify all participating stacks unwind. Tests and vet have not been executed.
