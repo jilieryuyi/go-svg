@@ -7962,3 +7962,10 @@ Added `TestNestedViewportClipAllocationFailureRestoresBudgetContext` to `clip_te
 
 Status: **Authored — unverified**. The test has not been executed; runtime confirmation is still needed that the injected failure occurs at the intended nested clip allocation stage.
 
+
+
+## L1187 — independent clip intermediate allocation rollback (2026-12-18)
+
+Added `TestClipPathIntermediateAllocationFailuresRestoreBudgetAndRetry` to the existing `clip_test.go`. The regression independently exhausts the shared temporary-surface budget before the target layer allocation and before the clip-mask allocation. Each subtest verifies the expected `ErrTemporaryPixelLimit`, preservation of caller-owned pixel accounting and viewport context, and a successful retry that paints the clipped interior without painting outside the clip.
+
+Status: **Authored — unverified**. The Go test has not been executed; the allocation-stage assumptions and cleanup behavior still require local runtime confirmation.
