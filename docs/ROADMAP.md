@@ -13385,3 +13385,12 @@ L1211 adds pixel-level nested viewport ClipPath checks for stylesheet alignment,
 - Covers duplicate alignment/mode tokens, extra tokens, malformed separators, invalid mode names, misplaced `defer`, and valid tab/newline whitespace separators. Parser behavior is characterized without expanding unsupported grammar.
 - Status: **Authored — unverified**; local Go execution remains pending.
 - Next L1216: inspect nested SVG overflow inheritance/reset behavior and add a two-level referenced-ClipPath regression. Keep tests in `clip_test.go`.
+
+
+## 2026-12-18 — nested SVG overflow inheritance and reset (L1216)
+
+- Inspected the computed overflow helper and confirmed the distinction between the non-inherited CSS property and an explicit `inherit` keyword. Unset nested SVG viewport overflow retains its viewport default clipping behavior.
+- Added `TestNestedSVGViewportOverflowInheritanceAndReset` to the consolidated `clip_test.go`.
+- Covers inherited hidden/visible values, explicit child resets/overrides, unset nested viewport defaults, and parsed parent linkage.
+- Status: **Authored — unverified**; local execution remains pending.
+- Next L1217: render two targets that reuse one nested-SVG ClipPath and verify clipping-state isolation. Keep tests grouped in `clip_test.go`.
