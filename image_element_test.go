@@ -7787,25 +7787,32 @@ func TestDrawSVGImageVerticalBandsIdentifyMeetSliceAlignment(t *testing.T) {
 	href := embeddedVerticalBandsPNG(t)
 	for _, mode := range []string{"meet", "slice"} {
 		t.Run(mode, func(t *testing.T) {
+			viewportWidth, viewportHeight := 6, 4
+			sampleX := []int{2, 4, 6}
+			if mode == "slice" {
+				// A portrait viewport forces horizontal source cropping in slice mode.
+				viewportWidth, viewportHeight = 4, 6
+				sampleX = []int{1, 3, 5}
+			}
 			samples := make(map[string][]color.NRGBA)
 			for _, align := range []string{"xMinYMin", "xMidYMid", "xMaxYMax"} {
 				t.Run(align, func(t *testing.T) {
-					svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="6" viewBox="0 0 10 6">
-						<svg x="1" y="1" width="6" height="4"
+					svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="8" viewBox="0 0 10 8">
+						<svg x="1" y="1" width="` + strconv.Itoa(viewportWidth) + `" height="` + strconv.Itoa(viewportHeight) + `"
 							viewBox="10 20 4 4" preserveAspectRatio="` + align + ` ` + mode + `" overflow="hidden">
 							<image x="10" y="20" width="4" height="4"
 								preserveAspectRatio="none" href="` + href + `"/>
 						</svg>
 					</svg>`)
-					img, err := Render(svg, Options{Width: 10, Height: 6})
+					img, err := Render(svg, Options{Width: 10, Height: 8})
 					if err != nil {
 						t.Fatalf("Render(vertical bands %s %s): %v", align, mode, err)
 					}
-					row := make([]color.NRGBA, 0, 3)
-					for _, x := range []int{2, 4, 6} {
-						got := color.NRGBAModel.Convert(img.At(x, 3)).(color.NRGBA)
+					row := make([]color.NRGBA, 0, len(sampleX))
+					for _, x := range sampleX {
+						got := color.NRGBAModel.Convert(img.At(x, 4)).(color.NRGBA)
 						if got.A < 240 {
-							t.Errorf("sample at (%d,3) = %#v, want opaque raster band", x, got)
+							t.Errorf("sample at (%d,4) = %#v, want opaque raster band", x, got)
 						}
 						row = append(row, got)
 					}
