@@ -4801,3 +4801,43 @@ func TestNodeTransformContextUsesUntransformedLocalReferenceBoxes(t *testing.T) 
 	x,y:=m.point(25,40)
 	if math.Abs(x-25)>1e-9||math.Abs(y-40)>1e-9{t.Fatalf("local pivot moved to (%g,%g)",x,y)}
 }
+
+
+func TestTransformOriginAndBoxMatchViewportGeometryAndRaster(t *testing.T) {
+	tests := []struct {
+		name, transformBox string
+		want floatBounds
+	}{
+		{
+			name: "fill-box center",
+			transformBox: "fill-box",
+			want: floatBounds{minX: 15, minY: 5, maxX: 25, maxY: 25, valid: true},
+		},
+		{
+			name: "view-box center",
+			transformBox: "view-box",
+			want: floatBounds{minX: 50, minY: 0, maxX: 60, maxY: 20, valid: true},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			markup := `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="60"><rect x="10" y="10" width="20" height="10" fill="red" transform="rotate(90)" style="transform-origin: 50% 50%; transform-box: ` + tt.transformBox + `"/></svg>`
+			root, err := parseSVG(strings.NewReader(markup))
+			if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+			bounds, err := nodeGeometryBoundsWithViewport(root, nil, make(map[string]bool), 80, 60, 16, 16, nil)
+			if err != nil { t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err) }
+			if bounds != tt.want { t.Fatalf("geometry bounds = %#v, want %#v", bounds, tt.want) }
+
+			img, err := Render([]byte(markup), Options{Width: 80, Height: 60})
+			if err != nil { t.Fatalf("Render() error = %v", err) }
+			insideX := int(math.Floor((tt.want.minX + tt.want.maxX) / 2))
+			insideY := int(math.Floor((tt.want.minY + tt.want.maxY) / 2))
+			if got := img.RGBAAt(insideX, insideY); got != (color.RGBA{R: 255, A: 255}) {
+				t.Errorf("transformed interior pixel (%d,%d) = %#v, want opaque red", insideX, insideY, got)
+			}
+			if got := img.RGBAAt(11, 10); got != (color.RGBA{}) {
+				t.Errorf("original untransformed location pixel = %#v, want transparent", got)
+			}
+		})
+	}
+}
