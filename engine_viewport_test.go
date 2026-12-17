@@ -12783,3 +12783,26 @@ func TestUseInstanceViewportCascadeLayerOrdering(t *testing.T) {
 		})
 	}
 }
+
+
+// L1010: selector specificity, source order, and max-size constraints on use roots.
+func TestUseInstanceViewportSpecificitySourceOrderAndMaxConstraints(t *testing.T) {
+	cases := []struct { name, stylesheet string; useWidth, useHeight, wantWidth, wantHeight string }{
+		{name: "higher specificity wins despite earlier source order", stylesheet: "svg#target { min-width:12px } #target { min-width:8px }", useWidth: "6", useHeight: "4", wantWidth: "12", wantHeight: "4"},
+		{name: "later equal-specificity rule wins", stylesheet: "#target { min-width:8px } #target { min-width:12px }", useWidth: "6", useHeight: "4", wantWidth: "12", wantHeight: "4"},
+		{name: "percentage maximums resolve per axis", stylesheet: "#target { max-width:50%; max-height:50% }", useWidth: "16", useHeight: "10", wantWidth: "10", wantHeight: "7"},
+		{name: "minimum takes precedence when maximum is smaller", stylesheet: "#target { min-width:12px; max-width:8px; min-height:9px; max-height:6px }", useWidth: "6", useHeight: "4", wantWidth: "12", wantHeight: "9"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			target := "<svg id=\"target\" width=\"6\" height=\"4\" viewBox=\"0 0 12 8\"><rect x=\"-2\" y=\"-2\" width=\"20\" height=\"14\" fill=\"#ff0000\"/></svg>"
+			source := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"14\"><style>" + tc.stylesheet + "</style><defs>" + target + "</defs><use href=\"#target\" x=\"3\" y=\"2\" width=\"" + tc.useWidth + "\" height=\"" + tc.useHeight + "\"/></svg>")
+			expected := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"14\"><svg x=\"3\" y=\"2\" width=\"" + tc.wantWidth + "\" height=\"" + tc.wantHeight + "\" viewBox=\"0 0 12 8\"><rect x=\"-2\" y=\"-2\" width=\"20\" height=\"14\" fill=\"#ff0000\"/></svg></svg>")
+			got, err := Render(source, Options{Width: 20, Height: 14})
+			if err != nil { t.Fatalf("Render use viewport with selector/max constraints: %v", err) }
+			want, err := Render(expected, Options{Width: 20, Height: 14})
+			if err != nil { t.Fatalf("Render explicit constrained viewport: %v", err) }
+			if !bytes.Equal(got.Pix, want.Pix) { t.Fatal("use viewport differs from expected selector cascade or max-size constraint result") }
+		})
+	}
+}
