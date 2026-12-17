@@ -8208,3 +8208,10 @@ Status: **Authored — unverified**. Local execution remains pending.
 Added `TestSharedNestedViewportClipPathAcrossTargetTransforms` to `clip_test.go`. It reuses a nested-viewport user-space ClipPath under translated, scaled, and rotated consumers and checks interior/exterior pixels plus temporary-surface cleanup.
 
 Status: **Authored — unverified**. Local execution remains pending.
+
+
+## L1223 — two-level nested viewport overflow (2026-12-18)
+
+Added `TestSharedClipPathTwoLevelViewportOverflowAndReuse` to `clip_test.go`. It nests an explicitly visible inner SVG viewport inside an outer hidden viewport, reuses the shared clip, and checks the outer clipping boundary and temporary-surface cleanup.
+
+Status: **Authored — unverified**. Local execution remains pending.
