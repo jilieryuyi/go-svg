@@ -743,12 +743,28 @@ func rasterizeForeignLayoutClipMask(bounds image.Rectangle, polygon []foreignLay
 // coverage in-place, preserving the premultiplied-alpha invariant.
 func applyForeignLayoutClipMask(src *image.RGBA, mask *image.Alpha) {
 	if src==nil||mask==nil{return}
-	bounds:=src.Bounds().Intersect(mask.Bounds())
-	for y:=bounds.Min.Y;y<bounds.Max.Y;y++ { for x:=bounds.Min.X;x<bounds.Max.X;x++ {
-		coverage:=uint32(mask.Pix[mask.PixOffset(x,y)])
+	for y:=src.Bounds().Min.Y;y<src.Bounds().Max.Y;y++ { for x:=src.Bounds().Min.X;x<src.Bounds().Max.X;x++ {
+		coverage:=uint32(0)
+		if image.Pt(x,y).In(mask.Bounds()) { coverage=uint32(mask.Pix[mask.PixOffset(x,y)]) }
 		offset:=src.PixOffset(x,y)
 		for channel:=0;channel<4;channel++ { src.Pix[offset+channel]=uint8(uint32(src.Pix[offset+channel])*coverage/255) }
 	} }
+}
+
+// compositeForeignLayoutSurface applies a device-space convex clip polygon to
+// an owned intermediate surface, then composites it with group opacity.
+// The intermediate is intentionally consumed/mutated; its owner retains
+// responsibility for releasing its allocation.
+func compositeForeignLayoutSurface(dst, layer *image.RGBA, polygon []foreignLayoutPoint, budget *temporarySurfaceBudget, opacity float64) error {
+	if dst==nil||layer==nil{return errors.New("nil foreignObject composite surface")}
+	if !finiteMatrixValue(opacity)||opacity<0||opacity>1{return errors.New("invalid foreignObject group opacity")}
+	if opacity==0{return nil}
+	mask,release,err:=rasterizeForeignLayoutClipMask(dst.Bounds(),polygon,budget)
+	if err!=nil{return err}
+	defer release()
+	applyForeignLayoutClipMask(layer,mask)
+	compositeSurfaceOver(dst,layer,opacity)
+	return nil
 }
 
 func layoutForeignObject(root *foreignLayoutNode, width, height float64) (*foreignLayoutBox,error) {

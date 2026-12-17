@@ -9937,3 +9937,39 @@ func TestForeignObjectClipMaskBudgetReleasedAfterAntialias(t *testing.T) {
 	release()
 	if budget.usedPixels!=0{t.Fatalf("budget after release = %d, want 0",budget.usedPixels)}
 }
+
+
+func TestForeignObjectClipMaskClearsPixelsOutsideMaskBounds(t *testing.T) {
+	src:=image.NewRGBA(image.Rect(-1,0,3,1))
+	for x:=-1;x<3;x++{src.SetRGBA(x,0,color.RGBA{R:80,G:40,B:20,A:255})}
+	mask:=image.NewAlpha(image.Rect(0,0,1,1))
+	mask.Pix[mask.PixOffset(0,0)]=255
+	applyForeignLayoutClipMask(src,mask)
+	for x:=-1;x<3;x++{
+		got:=src.RGBAAt(x,0)
+		if x==0 { if got.A!=255 {t.Fatalf("inside alpha = %d",got.A)} } else if got!=(color.RGBA{}) {t.Fatalf("outside pixel at x=%d = %+v",x,got)}
+	}
+}
+
+func TestForeignObjectSurfaceCompositeAppliesClipAndOpacity(t *testing.T) {
+	dst:=image.NewRGBA(image.Rect(0,0,4,2))
+	layer:=image.NewRGBA(dst.Bounds())
+	for y:=0;y<2;y++{for x:=0;x<4;x++{layer.SetRGBA(x,y,color.RGBA{R:200,G:40,B:20,A:255})}}
+	polygon:=[]foreignLayoutPoint{{0,0},{2,0},{2,2},{0,2}}
+	budget:=&temporarySurfaceBudget{}
+	if err:=compositeForeignLayoutSurface(dst,layer,polygon,budget,0.5);err!=nil{t.Fatalf("composite: %v",err)}
+	if budget.usedPixels!=0{t.Fatalf("mask budget after composite = %d, want 0",budget.usedPixels)}
+	inside:=dst.RGBAAt(0,0)
+	if inside.A<127||inside.A>128{t.Fatalf("inside alpha = %d, want about 128",inside.A)}
+	if outside:=dst.RGBAAt(3,0);outside.A!=0{t.Fatalf("outside alpha = %d, want 0",outside.A)}
+}
+
+func TestForeignObjectSurfaceCompositeRejectsInvalidOpacity(t *testing.T) {
+	dst:=image.NewRGBA(image.Rect(0,0,1,1))
+	layer:=image.NewRGBA(dst.Bounds())
+	for _,opacity:=range []float64{-0.1,1.1,math.NaN(),math.Inf(1)}{
+		if err:=compositeForeignLayoutSurface(dst,layer,[]foreignLayoutPoint{{0,0},{1,0},{1,1}},&temporarySurfaceBudget{},opacity);err==nil{
+			t.Fatalf("opacity %v accepted",opacity)
+		}
+	}
+}
