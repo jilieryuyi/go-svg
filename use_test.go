@@ -9474,7 +9474,7 @@ func TestThreeLevelUseChainNestedViewportPercentagesAndSiblingRestoration(t *tes
 			<svg x="10" y="5" width="60" height="30" viewBox="0 0 60 30"
 				preserveAspectRatio="none">
 				<svg width="30" height="15" viewBox="0 0 100 50">
-					<rect width="50" height="25" fill="darkorange"/>
+					<rect width="100" height="50" fill="darkorange"/>
 				</svg>
 			</svg>
 		</svg>
@@ -9526,7 +9526,7 @@ func TestThreeLevelUseChainNestedViewportPercentagesAndSiblingRestoration(t *tes
 func TestThreeLevelUseChainNonZeroOriginsPreserveAspectRatioAndSiblingBasis(t *testing.T) {
 	const combinedSVG = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="180">
 		<defs>
-			<rect id="origin-chain-leaf" width="100" height="50" fill="darkorange"/>
+			<svg id="origin-chain-leaf" viewBox="0 0 100 50"><rect width="100" height="50" fill="darkorange"/></svg>
 			<svg id="origin-chain-middle" viewBox="-20 10 100 50">
 				<use href="#origin-chain-leaf" width="50%" height="50%"/>
 			</svg>
