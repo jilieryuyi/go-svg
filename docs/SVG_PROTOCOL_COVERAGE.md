@@ -6611,3 +6611,8 @@ Nested `<svg>` now has computed-style handling for non-inherited `clip` and appl
 ### L947 — nested SVG clip:auto
 
 Implemented the SVG 1.1 `clip:auto` viewport-bounds clip independently of `overflow:visible` and added a pixel regression for geometry overflowing all four edges. Scope remains nested `<svg>` only. Evidence: Authored — unverified.
+
+
+### L948 — Marker clipping
+
+Implemented SVG 1.1 `clip:auto` and `clip:rect()` for Marker instances in the Marker compositor, preserving Marker viewport mapping and overflow interaction. Added pixel tests for rect bounds and auto viewport clipping with visible overflow. This does not imply clip-property support for Pattern, Image, Symbol, or foreignObject. Evidence: Authored — unverified.
