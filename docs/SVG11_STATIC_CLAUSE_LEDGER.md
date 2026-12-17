@@ -936,5 +936,5 @@ L1104 — nested image viewport failure cleanup and retry: added `TestDrawSVGIma
 
 
 
-L1105 — nested image transform failure recovery: added `TestDrawSVGImageNestedTransformFailureRestoresClipStackAndAllowsRetry` to the existing `image_element_test.go`. A non-finite nested SVG transform fails after nested viewport and ancestor clip staging surfaces are allocated. The test checks destination atomicity, temporary-pixel release, viewport-context restoration, clip-reference-stack cleanup, corrected-transform retry, and subsequent sibling rendering. Evidence: **Authored — unverified**; Go execution remains required.
+L1105 — nested image transform failure recovery: added `TestDrawSVGImageNestedTransformFailureRestoresClipStackAndAllowsRetry` to the existing `image_element_test.go`. A finite but extremely large image transform causes non-finite transformed paint bounds only after the embedded PNG has decoded successfully. The test then verifies nested and ancestor staging cleanup, viewport restoration, clip-stack cleanup, corrected-transform retry, and sibling rendering. This specifically exercises the image-paint failure point rather than an earlier SVG transform-validation failure. Evidence: **Authored — unverified**; Go execution remains required.
 
