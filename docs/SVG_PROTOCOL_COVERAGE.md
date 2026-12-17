@@ -8034,3 +8034,10 @@ Status: **Authored — unverified**. The regression is committed but has not bee
 Added `TestNestedClipSubtreeInvalidAndNegativeViewportDimensions` to the existing `clip_test.go`. It covers negative numeric width/height, negative `calc()`, invalid length tokens, and non-finite `NaN`/`Infinity` tokens in nested SVG viewport dimensions. Every case checks fallback viewport rendering through a referenced ClipPath, following-sibling isolation, and temporary-surface release.
 
 Status: **Authored — unverified**. The regression is committed but has not been executed locally or compared against an independent SVG renderer.
+
+
+## L1197 — nested clip reuse restores caller state (2026-12-18)
+
+Added `TestNestedClipSubtreeReuseRestoresCallerReferenceAndViewportState` to the existing `clip_test.go`. The test reuses an outer ClipPath containing a nested SVG viewport and descendant ClipPath across separate red/blue targets. After each render it checks preservation of a caller-owned clip-stack entry and viewport dimensions/origin, zero outstanding temporary pixel reservations, and correct target isolation.
+
+Status: **Authored — unverified**. The regression is committed but has not been executed locally or compared against an independent SVG renderer.
