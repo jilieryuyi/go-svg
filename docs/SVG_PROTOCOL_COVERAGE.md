@@ -8194,3 +8194,10 @@ Added two tests to `clip_test.go`:
 - `TestSharedUserSpaceClipPathResolvesInTargetUserSpace` checks the same user-space geometry reused inside translated groups.
 
 Status: **Authored — unverified**. Local execution remains pending.
+
+
+## L1221 — shared nested viewport and ClipPath intersection (2026-12-18)
+
+Added `TestSharedClipPathNestedViewportOverflowIntersection` to `clip_test.go`. It combines nested SVG viewport overflow clipping with a descendant ClipPath, then reuses the composed clip on two targets and checks interior and exterior pixels.
+
+Status: **Authored — unverified**. Local execution remains pending.
