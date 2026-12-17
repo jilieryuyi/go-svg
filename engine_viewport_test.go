@@ -4474,3 +4474,32 @@ func TestUseReferencedSVGPreserveAspectRatioCascade(t *testing.T) {
 	}
 }
 
+func TestUseReferencedSVGPreserveAspectRatioEdgeAlignment(t *testing.T) {
+	tests := []struct {
+		name, align string
+		width, height float64
+		want floatBounds
+	}{
+		{name: "xMin", align: "xMinYMid", width: 4, height: 2, want: floatBounds{minX: 5, minY: 7, maxX: 7, maxY: 9, valid: true}},
+		{name: "xMax", align: "xMaxYMid", width: 4, height: 2, want: floatBounds{minX: 7, minY: 7, maxX: 9, maxY: 9, valid: true}},
+		{name: "yMin", align: "xMidYMin", width: 2, height: 4, want: floatBounds{minX: 5, minY: 7, maxX: 7, maxY: 9, valid: true}},
+		{name: "yMax", align: "xMidYMax", width: 2, height: 4, want: floatBounds{minX: 5, minY: 9, maxX: 7, maxY: 11, valid: true}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			source := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg"><defs><svg id="nested" width="%g" height="%g" viewBox="0 0 2 2" preserveAspectRatio="%s meet" overflow="visible"><rect width="2" height="2"/></svg></defs><use href="#nested" x="5" y="7" width="%g" height="%g"/></svg>`, tt.width, tt.height, tt.align, tt.width, tt.height)
+			root, err := parseSVG(strings.NewReader(source))
+			if err != nil {
+				t.Fatalf("parseSVG() error = %v", err)
+			}
+			got, err := nodeGeometryBoundsWithViewport(root, nil, make(map[string]bool), 100, 100, 16, 16, nil)
+			if err != nil {
+				t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err)
+			}
+			if got != tt.want {
+				t.Fatalf("edge-aligned referenced viewport bounds = %#v, want %#v", got, tt.want)
+			}
+		})
+	}
+}
+
