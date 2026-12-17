@@ -7406,3 +7406,12 @@ Added regressions for independent per-axis min/max application when one image di
 Status: source and coverage record committed; Go execution and independent browser comparison remain pending.
 
 Next L800: cover nested viewport percentage constraints for both width-explicit/height-auto and height-explicit/width-auto images, invalid custom-property fallback, and intrinsic SVG versus raster image sizing.
+
+
+## L800 — Nested viewport percentages and embedded SVG intrinsic sizing (2026-12-17)
+
+Added tests for both one-explicit/one-auto image dimension permutations with percentage min constraints inside a nested SVG viewport. Added an embedded SVG case whose viewBox supplies the intrinsic aspect ratio when the image dimensions are auto. Tests assert geometry bounds and rendered embedded-SVG pixels.
+
+Status: source and coverage record committed; Go execution and independent browser comparison remain pending.
+
+Next L801: broaden embedded SVG intrinsic sizing across explicit/absent/percentage/auto root dimensions, viewBox-only and explicit-dimension combinations, missing-ratio fallback, and min/max constraints.
