@@ -9059,3 +9059,49 @@ func TestDrawSVGImageAlignmentGridObjectBoundingBoxClipReferenceBoxEdgeCases(t *
 		})
 	}
 }
+
+
+// L1144 verifies that transforms on clipPath children are interpreted in the
+// clipPath's declared coordinate system, including non-square object boxes.
+func TestDrawSVGImageAlignmentGridObjectBoundingBoxClipChildTransform(t *testing.T) {
+	cases := []struct {
+		name string
+		x, y, width, height float64
+	}{
+		{"wide-reference-box", 1.25, 0.75, 6, 3},
+		{"tall-reference-box", 2.5, 0.5, 3, 6},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			element := fmt.Sprintf(`<rect x="%g" y="%g" width="%g" height="%g" fill="#20a040" clip-path="url(#child-transform)"/>`,
+				tc.x, tc.y, tc.width, tc.height)
+			objectBoxSVG := []byte(fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
+				<defs><clipPath id="child-transform" clipPathUnits="objectBoundingBox">
+					<ellipse cx="0.5" cy="0.5" rx="0.375" ry="0.3" transform="translate(0.1 0.05)"/>
+				</clipPath></defs>
+				%s
+			</svg>`, element))
+			userSpaceSVG := []byte(fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
+				<defs><clipPath id="child-transform" clipPathUnits="userSpaceOnUse">
+					<ellipse cx="%g" cy="%g" rx="%g" ry="%g"/>
+				</clipPath></defs>
+				%s
+			</svg>`,
+				tc.x+tc.width*0.6, tc.y+tc.height*0.55,
+				tc.width*0.375, tc.height*0.3, element))
+
+			got, err := Render(objectBoxSVG, Options{Width: 12, Height: 10})
+			if err != nil {
+				t.Fatalf("Render(objectBoundingBox child transform): %v", err)
+			}
+			want, err := Render(userSpaceSVG, Options{Width: 12, Height: 10})
+			if err != nil {
+				t.Fatalf("Render(userSpaceOnUse child transform equivalent): %v", err)
+			}
+			if !bytes.Equal(got.Pix, want.Pix) {
+				t.Fatal("objectBoundingBox child transform differs from equivalent userSpaceOnUse geometry")
+			}
+		})
+	}
+}
