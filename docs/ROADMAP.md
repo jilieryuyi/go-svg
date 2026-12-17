@@ -11798,3 +11798,12 @@ Added TestUseNestedSVGViewportOverflowDefaultAndCSSOverrides to the existing use
 Status: **Authored — unverified**. No local Go execution, formatting, compilation, vet, browser/WPT, or independent-renderer result is claimed. The test does not replace independent validation of L905/L906 or establish a protocol coverage percentage.
 
 Next L908: establish independent browser/reference-renderer comparisons for the nested viewport overflow matrix and the negative/fractional viewport clipping regressions. Keep related cases consolidated in use_test.go.
+
+
+### SVG protocol increment — L908 computed overflow inheritance and custom properties
+
+Added TestUseNestedSVGViewportOverflowComputedValueResolution to the existing use_test.go. Cases cover inherit from parent groups with visible/hidden overflow, custom-property substitution to hidden, var() fallback to visible, and unresolved var() using the initial value. Pixel probes check interior painting and overflow at both horizontal viewport edges through a use instance.
+
+Status: **Authored — unverified**. No local Go execution, formatting, compilation, vet, browser/WPT, or independent-renderer result is claimed. No separate harness or new dependency was introduced; independent comparison remains necessary for L905–L908.
+
+Next L909: run the consolidated nested viewport fixtures against a named browser/reference renderer, record versions and pixel diffs, and only then consider production changes. Keep all related tests in use_test.go.
