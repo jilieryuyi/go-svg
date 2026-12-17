@@ -4763,3 +4763,77 @@ func TestThreeLevelNestedClipPathDegenerateViewportIsolation(t *testing.T) {
 		})
 	}
 }
+
+
+// L1229: percentage x/y/width/height are resolved at each nested SVG level
+// in that level's containing viewBox coordinate system. Non-zero viewBox
+// origins and independent preserveAspectRatio mappings must compose without
+// leaking viewport state between shared ClipPath consumers.
+func TestThreeLevelNestedClipPathPercentageGeometryAndViewportOrigins(t *testing.T) {
+	cases := []struct {
+		name, outerPAR, middlePAR, innerPAR string
+	}{
+		{name: "meet-slice-none", outerPAR: "xMidYMid meet", middlePAR: "xMaxYMin slice", innerPAR: "none"},
+		{name: "slice-none-meet", outerPAR: "xMinYMax slice", middlePAR: "none", innerPAR: "xMidYMid meet"},
+		{name: "none-meet-slice", outerPAR: "none", middlePAR: "xMidYMid meet", innerPAR: "xMinYMin slice"},
+	}
+	render := func(tc struct{name, outerPAR, middlePAR, innerPAR string}, reverse bool) *image.RGBA {
+		t.Helper()
+		first := `<rect x="10" y="20" width="8" height="6" fill="red" clip-path="url(#percent-chain)"/>`
+		second := `<rect x="10" y="20" width="8" height="6" fill="blue" clip-path="url(#percent-chain)"/>`
+		if reverse { first, second = second, first }
+		src := `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="24"
+			viewBox="10 20 8 6" preserveAspectRatio="none">
+			<defs><clipPath id="percent-chain" clipPathUnits="userSpaceOnUse">
+				<svg x="25%" y="25%" width="50%" height="50%" viewBox="100 200 8 6"
+					preserveAspectRatio="` + tc.outerPAR + `" overflow="hidden">
+					<svg x="25%" y="25%" width="50%" height="50%" viewBox="300 400 8 6"
+						preserveAspectRatio="` + tc.middlePAR + `" overflow="hidden">
+						<svg x="25%" y="25%" width="50%" height="50%" viewBox="0 0 4 3"
+							preserveAspectRatio="` + tc.innerPAR + `" overflow="hidden">
+							<rect x="0" y="0" width="4" height="3"/>
+						</svg>
+					</svg>
+				</svg>
+			</clipPath></defs>` + first + second + `</svg>`
+		root, err := parseSVG(strings.NewReader(src))
+		if err != nil { t.Fatalf("parse percentage viewport chain (%s): %v", tc.name, err) }
+		dst := image.NewRGBA(image.Rect(0, 0, 32, 24))
+		budget := &temporarySurfaceBudget{}
+		if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
+			t.Fatalf("render percentage viewport chain (%s, reverse=%t): %v", tc.name, reverse, err)
+		}
+		if budget.usedPixels != 0 || budget.activeReferenceScopes != 0 {
+			t.Fatalf("percentage viewport chain leaked resources (%s): pixels=%d scopes=%d",
+				tc.name, budget.usedPixels, budget.activeReferenceScopes)
+		}
+		return dst
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			normal, reversed := render(tc, false), render(tc, true)
+			painted := 0
+			minX, minY, maxX, maxY := 32, 24, -1, -1
+			for y := 0; y < 24; y++ {
+				for x := 0; x < 32; x++ {
+					a := color.NRGBAModel.Convert(normal.At(x, y)).(color.NRGBA).A
+					b := color.NRGBAModel.Convert(reversed.At(x, y)).(color.NRGBA).A
+					if a != b {
+						t.Fatalf("paint-order reversal changed percentage clip alpha (%s) at (%d,%d): %d != %d",
+							tc.name, x, y, a, b)
+					}
+					if a != 0 {
+						painted++
+						if x < minX { minX = x }; if x > maxX { maxX = x }
+						if y < minY { minY = y }; if y > maxY { maxY = y }
+					}
+				}
+			}
+			if painted == 0 { t.Fatal("three-level percentage viewport clip produced an empty mask") }
+			if painted >= 32*24 { t.Fatalf("nested viewport overflow failed to constrain percentage clip: %d pixels", painted) }
+			if minX < 0 || minY < 0 || maxX >= 32 || maxY >= 24 {
+				t.Fatalf("percentage clip bounds escaped destination: (%d,%d)-(%d,%d)", minX,minY,maxX,maxY)
+			}
+		})
+	}
+}
