@@ -10006,3 +10006,6 @@ L714 continuation: expanded nested SVG viewport coverage to include `slice` mapp
 
 
 L714 continuation: added rotated nested-SVG `slice`/hidden-overflow coverage and fixed clip-bound coordinate handling. Next, validate nested `<use>` instances with percentage viewport dimensions and transformed ancestors; run focused tests when a Go execution environment is available. Current tests remain unexecuted.
+
+
+L714 continuation: implemented `<use>` viewport sizing for referenced `<svg>` targets, including percentage dimensions and use width/height overrides, with regressions kept in `engine_viewport_test.go`. Next inspect nested referenced SVG transforms and CSS-resolved width/height precedence, then continue broader SVG protocol gaps. Go tests remain unexecuted.
