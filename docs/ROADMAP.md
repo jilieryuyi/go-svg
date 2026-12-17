@@ -13464,3 +13464,10 @@ Next:
 Added a table-driven rendering regression for mixed overflow inheritance across two nested SVG viewports inside a shared ClipPath. The test covers inherited, explicit visible/hidden, and unset declarations, verifies the full horizontal mask for repeated consumers, and checks temporary-surface cleanup. Status: **Authored — unverified**.
 
 Next: L1226 allocation-failure atomicity and cache rollback for nested viewport clips; L1227 three-level nested ClipPath composition with mixed viewport mappings. Keep related tests grouped in `clip_test.go`.
+
+
+## Active SVG protocol coverage — L1226 update (2026-12-18)
+
+Added a ten-boundary allocation-failure/retry regression for two sibling targets reusing the same nested ClipPath. It checks per-target destination atomicity, preservation of a previously committed sibling, reference-scope cleanup, viewport-context restoration, and temporary-surface rollback. The renderer currently has no independent ClipPath result cache, so the test deliberately validates the actual reference and resource state instead of a nonexistent cache. Status: **Authored — unverified**.
+
+Next: L1227 three-level nested ClipPath composition with mixed `preserveAspectRatio` mappings and per-level overflow clipping; L1228 degenerate viewport dimensions and sibling isolation. Keep tests grouped in `clip_test.go`.
