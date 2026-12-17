@@ -8813,3 +8813,83 @@ func TestNestedUseViewportNoneNonUniformScaleAndBoundaryClips(t *testing.T) {
 		}
 	}
 }
+
+
+// L901: nested referenced SVG viewports retain preserveAspectRatio alignment
+// offsets for non-zero viewBox origins when instantiated through <use>.
+func TestNestedUseViewportPreserveAspectRatioAlignmentOffsets(t *testing.T) {
+	combinedSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="108" height="42">
+		<defs>
+			<svg id="align-min" x="0" y="0" width="30" height="30"
+				viewBox="10 20 12 8" preserveAspectRatio="xMinYMin meet">
+				<rect x="10" y="20" width="12" height="8" fill="tomato"/>
+			</svg>
+			<svg id="align-mid" x="0" y="0" width="30" height="30"
+				viewBox="10 20 12 8" preserveAspectRatio="xMidYMid meet">
+				<rect x="10" y="20" width="12" height="8" fill="seagreen"/>
+			</svg>
+			<svg id="align-max" x="0" y="0" width="30" height="30"
+				viewBox="10 20 12 8" preserveAspectRatio="xMaxYMax meet">
+				<rect x="10" y="20" width="12" height="8" fill="royalblue"/>
+			</svg>
+		</defs>
+		<use href="#align-min" x="2" y="4"/>
+		<use href="#align-mid" x="38" y="4"/>
+		<use href="#align-max" x="74" y="4"/>
+	</svg>`
+	referenceSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="108" height="42">
+		<svg x="2" y="4" width="30" height="30" viewBox="10 20 12 8"
+			preserveAspectRatio="xMinYMin meet">
+			<rect x="10" y="20" width="12" height="8" fill="tomato"/>
+		</svg>
+		<svg x="38" y="4" width="30" height="30" viewBox="10 20 12 8"
+			preserveAspectRatio="xMidYMid meet">
+			<rect x="10" y="20" width="12" height="8" fill="seagreen"/>
+		</svg>
+		<svg x="74" y="4" width="30" height="30" viewBox="10 20 12 8"
+			preserveAspectRatio="xMaxYMax meet">
+			<rect x="10" y="20" width="12" height="8" fill="royalblue"/>
+		</svg>
+	</svg>`
+
+	combined, err := Render([]byte(combinedSVG), Options{Width: 108, Height: 42})
+	if err != nil {
+		t.Fatalf("Render(nested use with preserveAspectRatio alignment variants): %v", err)
+	}
+	reference, err := Render([]byte(referenceSVG), Options{Width: 108, Height: 42})
+	if err != nil {
+		t.Fatalf("Render(explicit preserveAspectRatio alignment variants): %v", err)
+	}
+	branchPixels := [3]int{}
+	for y := 0; y < 42; y++ {
+		for x := 0; x < 108; x++ {
+			got, want := combined.RGBAAt(x, y), reference.RGBAAt(x, y)
+			if got != want {
+				t.Fatalf("nested preserveAspectRatio alignment differs from explicit reference at (%d,%d): got %#v, want %#v", x, y, got, want)
+			}
+			if got.A != 0 {
+				switch {
+				case x < 36:
+					branchPixels[0]++
+				case x < 72:
+					branchPixels[1]++
+				default:
+					branchPixels[2]++
+				}
+			}
+		}
+	}
+	for i, count := range branchPixels {
+		if count == 0 {
+			t.Errorf("preserveAspectRatio alignment branch %d produced no visible pixels", i+1)
+		}
+	}
+	// The meet scale leaves vertical letterboxing. Probe the top and bottom
+	// margins for each alignment variant while retaining painted center bands.
+	for _, point := range [][2]int{{3, 4}, {3, 33}, {39, 4}, {39, 33}, {75, 4}, {75, 33}} {
+		x, y := point[0], point[1]
+		if got := combined.RGBAAt(x, y); got.A != 0 {
+			t.Errorf("alignment letterbox probe (%d,%d) must remain transparent, got %#v", x, y, got)
+		}
+	}
+}
