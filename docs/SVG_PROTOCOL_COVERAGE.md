@@ -6947,3 +6947,8 @@ L996 exact-boundary integration coverage: TestAlternatingSVGReferenceChainReject
 SVG 1.1 §23.1 requires unknown foreign-namespaced elements to be retained for extensibility but ignored for SVG rendering, with unknown foreign attributes likewise ignored. This is distinct from the explicit `foreignObject` exception. Add a renderer namespace gate that prevents both a foreign element and its descendants from painting, while preserving normal SVG siblings and preventing namespaced attributes from colliding with unqualified presentation attributes.
 
 Keep the rendered regression matrix in `engine_viewport_test.go` and parser-level namespace assertions in the existing `xml_test.go`; do not add a new test file. Acceptance requires executed focused/full tests, vet, and a pinned independent-renderer comparison. No coverage percentage is advanced before those checks. L996 cross-kind reference accounting remains authored/unverified and is not declared complete.
+
+
+### L997 implementation evidence — foreign namespace rendering boundary (authored, unverified)
+
+The renderer now ignores parsed elements whose namespace URI is neither empty (legacy no-namespace SVG) nor the SVG namespace, returning before style, transform, reference, and child traversal. The dedicated `foreignObject` XHTML pipeline is unaffected. `engine_viewport_test.go` adds one Render-level regression covering ignored foreign `ext:rect` plus nested SVG child, non-colliding `ext:fill`, and visible SVG siblings. Evidence remains **Authored — unverified**; execution and independent-renderer comparison are outstanding. This clause is not counted as accepted coverage.

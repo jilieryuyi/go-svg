@@ -9072,3 +9072,10 @@ Normative basis: SVG 1.1 Second Edition §23.1, “Foreign namespaces and privat
 7. Execute focused tests, `go test ./...`, `go vet ./...`, and an independent SVG renderer comparison when a compatible Go/browser environment is available. Do not upgrade the status from Authored — unverified until evidence exists.
 
 This is a narrow SVG 1.1 extensibility clause audit, not full foreign-content HTML conformance. L996's mixed-reference-depth/unwind stage remains open and must not be marked accepted by this plan.
+
+
+## L997 implementation update — foreign namespace rendering boundary (2026-12-18)
+
+Implemented the SVG 1.1 §23.1 rendering boundary in `renderNode`: a node with a non-empty namespace URI other than the SVG namespace is ignored before SVG style resolution, transforms, reference processing, or descendant traversal. The parser continues to retain expanded namespace identity and namespaced attributes; the `foreignObject` XHTML path is separate and unchanged.
+
+Added `TestForeignNamespaceElementsAndAttributesAreIgnoredForSVGRendering` to the existing `engine_viewport_test.go`. It verifies that a foreign `ext:rect` and its nested SVG child are not painted, a foreign `ext:fill` does not override unqualified `fill`, and regular SVG siblings still render. The regression is **Authored — unverified**. No Go execution, vet, gofmt, or independent renderer comparison is claimed; keep L997 unaccepted and do not advance a coverage percentage. L996 cross-kind reference depth/unwind remains open.

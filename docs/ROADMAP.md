@@ -12447,3 +12447,10 @@ Implementation: make the renderer return without painting when it reaches a non-
 Grouped regression in `engine_viewport_test.go`: (1) a foreign `ext:rect` with a nested SVG-namespaced `rect` must paint neither element; (2) a foreign `ext:fill` attribute on an ordinary SVG rect must not override its unqualified `fill`; (3) a normal SVG sibling still renders. Keep the existing foreignObject nested-XHTML tests unchanged.
 
 Acceptance: focused namespace/render tests and the full Go suite plus vet execute successfully; independent SVG renderer comparison confirms the ignored foreign subtree and preserved sibling. Until executed, status remains **Authored — unverified** and no coverage percentage is advanced. L996 remains open pending its own cross-kind depth and unwind execution gates.
+
+
+### L997 implementation progress — foreign namespace rendering boundary (2026-12-18)
+
+`renderNode` now returns without applying SVG styles/references or traversing descendants when a parsed node belongs to a non-empty, non-SVG namespace. This preserves the parser's expanded namespace identity and prevents a foreign element with a familiar local name (for example `ext:rect`) from masquerading as SVG geometry. XHTML descendants of `foreignObject` remain on the dedicated bounded layout/painter path; nested SVG delegation remains unchanged.
+
+Added `TestForeignNamespaceElementsAndAttributesAreIgnoredForSVGRendering` to the existing `engine_viewport_test.go`. The fixture checks that an `ext:rect` and its SVG-namespaced child paint nothing, `ext:fill` cannot override an unqualified SVG `fill`, and ordinary SVG siblings remain visible. The test is **Authored — unverified**; no Go test, vet, formatting, or independent-renderer comparison has been run. L996 remains open and no protocol coverage percentage is advanced.
