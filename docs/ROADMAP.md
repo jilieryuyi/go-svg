@@ -10907,3 +10907,25 @@ Validation is still source-level only. The GitHub editing interface did not run 
 6. Run gofmt, focused tests, `go test ./...`, `go vet ./...`, and browser/WPT comparison when execution infrastructure is available.
 
 L43 remains open; no global SVG conformance percentage is claimed.
+
+
+## L815 implementation update (2026-12-17)
+
+Extended the existing `image_element_test.go` suite for image geometry CSS-wide keywords and computed-value substitution. Added `TestImageGeometryCSSWideAndInvalidComputedValues` covering `initial` and `unset`, inline and stylesheet `revert`, stylesheet and inline `revert-layer` rollback to named author layers, `var()` fallbacks, cyclic custom-property fallbacks, and unresolved/cyclic substitutions without fallback. For cases with concrete resolved geometry, assertions check both the computed property values and the resulting geometry bounds. The cases explicitly guard against falling back to the XML presentation attributes after CSS reset or invalid-at-computed-value behavior.
+
+Added `TestImageCSSGeometryStylesheetAfterTargetElement` to verify that a style element later in document order still applies to an earlier image and that a later equal-specificity sheet declaration wins; the test checks property values and geometry bounds.
+
+Implementation review: `svgGeometryProperty`, `styleProperty`, `stylesheetProperty`, and `resolveCSSVariables` already provide the relevant CSS-wide and variable-resolution behavior, so this pass added focused regression coverage rather than duplicating cascade logic. No production code change was warranted from source inspection.
+
+Validation remains source-level only. GitHub file editing does not execute Go; the new tests are not claimed to pass. No gofmt, focused Go test, `go test ./...`, `go vet ./...`, or browser/WPT comparison was run.
+
+## Next implementation plan — L816
+
+1. Audit CSS geometry property applicability and presentation-hint eligibility separately for SVG elements, especially `image`, `use`, `symbol`, `svg`, `rect`, and `foreignObject`; test XML presentation attributes and CSS declarations independently.
+2. Verify all four image geometry properties with percentage and viewport-relative units under nested SVG viewports, including non-zero viewBox origins and transformed parents.
+3. Check min/max width and height interaction with CSS-wide keywords and variable substitution for image elements; add only behavior grounded in the implemented sizing contract.
+4. Compare SVG 2 Geometry Properties and CSS Cascade clauses against the implementation and record unsupported behavior explicitly, rather than broadening support claims from isolated tests.
+5. Continue the static-rendering conformance inventory and define an auditable clause denominator before reporting any percentage.
+6. Run gofmt, focused tests, `go test ./...`, `go vet ./...`, and browser/WPT comparison when a Go execution environment is available.
+
+L43 remains open; no global SVG conformance percentage is claimed.
