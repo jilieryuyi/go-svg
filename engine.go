@@ -3069,7 +3069,16 @@ func cssRuleBlockBounds(raw string) (int, int, bool) {
 				i = next-1
 				continue
 			}
-			if ch == quote { quote = 0 }
+			if ch == quote {
+				quote = 0
+				continue
+			}
+			// A raw newline terminates a CSS string token. Recover at the
+			// qualified-rule boundary so a malformed selector cannot swallow
+			// every valid rule that follows it in the same style element.
+			if ch == '\n' || ch == '\r' || ch == '\f' {
+				quote = 0
+			}
 			continue
 		}
 		if ch == '\\' {
