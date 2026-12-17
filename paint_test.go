@@ -2011,3 +2011,51 @@ func TestSVG11ColorAndFontSizeComputedInheritance(t *testing.T) {
 		t.Errorf("color initial should resolve to the default black baseline: got %#v", got)
 	}
 }
+
+
+// L938: Appendix M.2 presentation-attribute eligibility does not override
+// the property-specific applies-to constraints in SVG 1.1.
+func TestSVG11PropertySpecificAppliesToConstraints(t *testing.T) {
+	svgNS := "http://www.w3.org/2000/svg"
+	clip := &svgNode{name: "clipPath", namespaceURI: svgNS}
+	clipChild := &svgNode{name: "path", namespaceURI: svgNS, parent: clip, attrs: map[string]string{"clip-rule": "evenodd"}}
+	outsideClip := &svgNode{name: "path", namespaceURI: svgNS, attrs: map[string]string{"clip-rule": "evenodd"}}
+	filterPrimitive := &svgNode{name: "feGaussianBlur", namespaceURI: svgNS, attrs: map[string]string{"color-interpolation-filters": "sRGB"}}
+	ordinaryShape := &svgNode{name: "rect", namespaceURI: svgNS, attrs: map[string]string{
+		"color-interpolation-filters": "sRGB",
+		"stop-color": "red",
+		"stop-opacity": "0.25",
+		"flood-color": "blue",
+		"flood-opacity": "0.5",
+	}}
+	stop := &svgNode{name: "stop", namespaceURI: svgNS, attrs: map[string]string{"stop-color": "red", "stop-opacity": "0.25"}}
+	flood := &svgNode{name: "feFlood", namespaceURI: svgNS, attrs: map[string]string{"flood-color": "blue", "flood-opacity": "0.5"}}
+
+	tests := []struct {
+		name string
+		node *svgNode
+		property string
+		want string
+		wantOK bool
+	}{
+		{"clip-rule inside clipPath", clipChild, "clip-rule", "evenodd", true},
+		{"clip-rule outside clipPath", outsideClip, "clip-rule", "", false},
+		{"filter interpolation on primitive", filterPrimitive, "color-interpolation-filters", "sRGB", true},
+		{"filter interpolation on shape", ordinaryShape, "color-interpolation-filters", "", false},
+		{"stop color on stop", stop, "stop-color", "red", true},
+		{"stop color on shape", ordinaryShape, "stop-color", "", false},
+		{"stop opacity on shape", ordinaryShape, "stop-opacity", "", false},
+		{"flood color on feFlood", flood, "flood-color", "blue", true},
+		{"flood opacity on feFlood", flood, "flood-opacity", "0.5", true},
+		{"flood color on shape", ordinaryShape, "flood-color", "", false},
+		{"flood opacity on shape", ordinaryShape, "flood-opacity", "", false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, ok := styleProperty(tc.node, tc.property)
+			if got != tc.want || ok != tc.wantOK {
+				t.Fatalf("styleProperty(%s): got (%q, %v), want (%q, %v)", tc.property, got, ok, tc.want, tc.wantOK)
+			}
+		})
+	}
+}
