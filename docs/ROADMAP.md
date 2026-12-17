@@ -12605,3 +12605,17 @@ Next:
 1. Audit the same arithmetic pattern in embedded SVG intrinsic sizing and viewport inference for duplicated unsafe calculations.
 2. Add boundary cases for subnormal positive viewBox extents and the smallest/largest finite dimensions.
 3. Continue SVG protocol coverage by element/property module; group related tests in existing files.
+
+
+## L1055 — embedded SVG extreme aspect-ratio handling (2026-12-18)
+
+Continued the L1054 arithmetic audit into embedded SVG intrinsic metadata. `svgIntrinsicAspectRatio` previously divided root absolute dimensions and viewBox extents directly, which can silently overflow to infinity or underflow to zero. It now uses the shared exponent-scaled `rootSVGScaledDimension` helper, retaining representable subnormal ratios and rejecting ratios outside the positive finite float64 range. If an absolute-dimension ratio is unrepresentable, a valid viewBox ratio can still provide the intrinsic ratio.
+
+Added `TestEmbeddedSVGIntrinsicAspectRatioExtremeViewBoxExtents` to the existing `image_element_test.go`, covering the smallest positive subnormal ratio, overflowing and underflowing viewBox ratios, and fallback from an unrepresentable absolute-dimension ratio to a valid viewBox ratio. No new test file was created.
+
+Status: **Authored — unverified**. No local Go test, compilation, gofmt, vet, race, or independent browser comparison is claimed. CI remains non-blocking per instruction.
+
+Next:
+1. Audit embedded SVG raster viewport allocation and viewBox-to-pixel coordinate scaling for extreme finite extents.
+2. Inspect <image> and <feImage> sizing paths for ratios that are valid as float64 but unsafe for integer raster bounds.
+3. Continue protocol coverage with grouped regression tests and document unsupported/partial behavior without overstating conformance.
