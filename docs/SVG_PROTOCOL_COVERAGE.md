@@ -6837,3 +6837,8 @@ The positive-size foreignObject branch now calls the bounded XHTML tree builder,
 ### L985 foreignObject compositing integration (authored, unverified)
 
 Added Render-level regressions for foreignObject's SVG clip-path, mask, and group opacity. The tests assert that clip/mask effects apply to the completed XHTML surface and that opacity is applied once at final composition. The normal SVG renderNode wrappers remain responsible for clip-path and mask; the XHTML painter retains its own viewport/overflow clipping. Tests have not been executed. Nested SVG descendants are parsed as a distinct node kind but remain rejected by layout; overall protocol coverage is not re-rated pending verification and broader integration.
+
+
+### L985 use-reference coverage and L986 nested-SVG guard (authored, unverified)
+
+Added a Render-level test for foreignObject instantiated through `<use>` with x/y placement. Added a guard regression for mixed-content nested SVG: source order and original SVG descendants are retained by the layout tree, but XHTML layout still returns `ErrUnsupportedElement`. Tests have not been executed. Nested SVG rendering is not yet supported; protocol coverage remains unchanged.
