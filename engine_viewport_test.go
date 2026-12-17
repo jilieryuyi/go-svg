@@ -5177,3 +5177,39 @@ func TestUseReferencedSVGOverflowInitialAndUnsetRemainVisible(t *testing.T) {
 		})
 	}
 }
+
+
+// L715: SVG's default transform-origin is the viewport origin (0,0) in the
+// active viewBox coordinate system, not the element's fill-box origin or the
+// document's absolute user-space origin. A non-zero viewBox origin makes the
+// distinction observable in both geometry and raster output.
+func TestNestedSVGDefaultTransformOriginUsesViewBoxOrigin(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80">
+		<svg x="0" y="0" width="100" height="80" viewBox="10 20 100 80" preserveAspectRatio="none">
+			<rect x="20" y="10" width="10" height="10" fill="red" transform="rotate(90)"/>
+		</svg>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(markup))
+	if err != nil {
+		t.Fatalf("parseSVG() error = %v", err)
+	}
+	bounds, err := nodeGeometryBoundsWithViewport(root, nil, make(map[string]bool), 100, 80, 16, 16, nil)
+	if err != nil {
+		t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err)
+	}
+	want := floatBounds{minX: 10, minY: 30, maxX: 20, maxY: 40, valid: true}
+	if bounds != want {
+		t.Fatalf("default viewBox-origin transform bounds = %#v, want %#v", bounds, want)
+	}
+
+	img, err := Render([]byte(markup), Options{Width: 100, Height: 80})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	if got := img.RGBAAt(15, 35); got != (color.RGBA{R: 255, A: 255}) {
+		t.Errorf("transformed pixel = %#v, want opaque red", got)
+	}
+	if got := img.RGBAAt(25, 15); got != (color.RGBA{}) {
+		t.Errorf("untransformed pixel = %#v, want transparent", got)
+	}
+}
