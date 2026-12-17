@@ -5447,7 +5447,6 @@ func TestParseSVGDataURIHeaderRejectsMisplacedBase64Marker(t *testing.T) {
 	invalid := []string{
 		"data:image/png;base64;charset=binary,AAAA",
 		"data:image/png;name=fixture;base64;version=1,AAAA",
-		"data:image/png;base64=1,AAAA",
 	}
 	for _, uri := range invalid {
 		if _, _, _, err := parseSVGDataURIHeader(uri); err == nil {
@@ -5457,5 +5456,10 @@ func TestParseSVGDataURIHeaderRejectsMisplacedBase64Marker(t *testing.T) {
 	// Ordinary MIME parameters followed by the terminal marker are valid.
 	if _, _, encoded, err := parseSVGDataURIHeader("data:image/png;name=fixture;base64,AAAA"); err != nil || !encoded {
 		t.Errorf("terminal Base64 marker after MIME parameters: encoded=%v err=%v", encoded, err)
+	}
+	// A parameter named "base64" with a value is an ordinary MIME parameter,
+	// not the RFC 2397 transfer-encoding flag.
+	if _, _, encoded, err := parseSVGDataURIHeader("data:image/png;base64=1,AAAA"); err != nil || encoded {
+		t.Errorf("base64=1 MIME parameter: encoded=%v err=%v, want false and nil", encoded, err)
 	}
 }
