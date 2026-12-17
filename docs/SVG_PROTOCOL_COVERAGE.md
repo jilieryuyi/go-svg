@@ -6901,3 +6901,6 @@ Status: **Authored — unverified**. These cases exercise the mask and filter en
 Added `TestContextualPatternRejectsSharedDepthAndPreservesScopes` to `engine_viewport_test.go`. It enters contextual tile construction with `activeReferenceScopes` already one below the document limit, verifies that the build is rejected, and checks the scope counter, definition-building map, cache entries, and failure-generation signal. This specifically exercises the contextual Pattern guard where local use/clip maps may not represent the caller's active traversal.
 
 Status: **Authored — unverified**. This is a direct guard/unwind-state regression, not an end-to-end alternating reference-chain test. No coverage percentage is upgraded.
+
+
+L994 fixture correction: the mask and filter tests now seed their respective active stacks at the configured limit, and the contextual Pattern test seeds `activeReferenceScopes` at the limit. This matches the production guard's `>= maxSVGReferenceDepth` check, which rejects an additional entry only when the current active depth is already full. These tests remain authored and unverified.
