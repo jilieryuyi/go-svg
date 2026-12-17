@@ -7684,3 +7684,78 @@ func TestDrawSVGImageFractionalViewBoxAlignmentMeetSliceClip(t *testing.T) {
 		})
 	}
 }
+
+
+func embeddedAlignmentPatternPNG(t *testing.T) string {
+	t.Helper()
+	img := image.NewNRGBA(image.Rect(0, 0, 8, 8))
+	for y := 0; y < 8; y++ {
+		for x := 0; x < 8; x++ {
+			img.SetNRGBA(x, y, color.NRGBA{
+				R: uint8(24 + x*28),
+				G: uint8(20 + y*27),
+				B: uint8(30 + ((x*3+y*5)%8)*25),
+				A: 255,
+			})
+		}
+	}
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, img); err != nil {
+		t.Fatal(err)
+	}
+	return "data:image/png;base64," + base64.StdEncoding.EncodeToString(buf.Bytes())
+}
+
+
+// L1122: colored raster bands make meet/slice alignment offsets observable
+// instead of merely checking that clipping remains bounded.
+func TestDrawSVGImageColoredBandsExposeViewBoxAlignmentOffsets(t *testing.T) {
+	href := embeddedAlignmentPatternPNG(t)
+	for _, mode := range []string{"meet", "slice"} {
+		t.Run(mode, func(t *testing.T) {
+			signatures := make(map[string]string)
+			for _, align := range []string{"xMinYMin", "xMidYMid", "xMaxYMax"} {
+				t.Run(align, func(t *testing.T) {
+					svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="0 0 12 8">
+						<svg x="1" y="1" width="6" height="3"
+							viewBox="10.25 20.5 2.5 5" preserveAspectRatio="` + align + ` ` + mode + `" overflow="hidden">
+							<image x="10.25" y="20.5" width="2.5" height="5"
+								preserveAspectRatio="none" href="` + href + `"/>
+						</svg>
+						<rect x="9" y="1" width="1" height="1" fill="#00cc00"/>
+					</svg>`)
+					img, err := Render(svg, Options{Width: 12, Height: 8})
+					if err != nil {
+						t.Fatalf("Render(colored bands %s %s): %v", align, mode, err)
+					}
+
+					seen := make(map[[3]uint8]bool)
+					var signature strings.Builder
+					for y := 1; y < 4; y++ {
+						for x := 1; x < 7; x++ {
+							got := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+							if got.A < 240 || got.G > 220 && got.R < 80 {
+								continue
+							}
+							key := [3]uint8{got.R, got.G, got.B}
+							seen[key] = true
+							signature.WriteByte(got.R)
+							signature.WriteByte(got.G)
+							signature.WriteByte(got.B)
+						}
+					}
+					if len(seen) < 2 {
+						t.Errorf("%s %s exposed only %d distinct opaque image colors, want multiple raster bands", align, mode, len(seen))
+					}
+					signatures[align] = signature.String()
+				})
+			}
+			if signatures["xMinYMin"] == signatures["xMidYMid"] ||
+				signatures["xMidYMid"] == signatures["xMaxYMax"] ||
+				signatures["xMinYMin"] == signatures["xMaxYMax"] {
+				t.Errorf("%s alignment signatures are not all distinct: min=%d bytes mid=%d bytes max=%d bytes",
+					mode, len(signatures["xMinYMin"]), len(signatures["xMidYMid"]), len(signatures["xMaxYMax"]))
+			}
+		})
+	}
+}
