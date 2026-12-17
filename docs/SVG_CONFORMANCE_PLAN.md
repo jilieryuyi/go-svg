@@ -8011,3 +8011,17 @@ Next L894:
 3. Vary non-zero rotation centers and transform-list order across instances.
 4. Compare the complete raster with explicit expanded references and check for traversal-order state leakage.
 5. Keep tests in `use_test.go`; production changes require reproducible independent evidence.
+
+
+## L894 — Three rotated instances with repeated/distinct host clips
+
+Added `TestUseThreeSiblingRotationTransformsIsolateRepeatedHostClip` to `use_test.go`. Three sibling instances share a scaled target with an objectBoundingBox child clip. The first and third reuse one userSpaceOnUse host clip; the middle uses a distinct clip. Non-zero rotation centers and differing transform-list orders exercise instance-specific coordinate mapping. Full-raster parity against explicit expanded references is checked, and each instance region must paint.
+
+Status: **Authored — unverified**. No local Go execution or browser/WPT comparison is claimed. Validate transformed clip coordinates and probe locations at runtime.
+
+Next L895:
+1. Add nested `<use>`: the referenced target itself contains another `<use>` instance.
+2. Preserve objectBoundingBox child clipping and separate userSpaceOnUse host clips at inner and outer levels.
+3. Compare against a fully expanded reference with equivalent transforms and clip intersections.
+4. Check inner/outer clip intersection and ensure no clip state leaks across sibling branches.
+5. Keep coverage in `use_test.go`; only modify production code for reproducible, independently confirmed defects.
