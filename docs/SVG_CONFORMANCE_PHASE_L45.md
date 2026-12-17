@@ -1025,3 +1025,12 @@ Added `TestNestedSVGViewportScopesRestoreAtMiddleAndOuterSiblingBoundaries` to `
 No production code change was made in this increment.
 
 Status: test authored / unverified. No Go test, vet, or independent browser comparison is claimed. No global SVG coverage percentage is claimed. Next L770: add integration regressions combining nested SVG viewport scopes with `use` references and gradient coordinate systems, ensuring referenced content resolves percentages and gradient units against the correct active viewport. Keep related regression cases grouped in existing test files.
+
+
+## L770 — Nested viewport, use-instance, and gradient percentage integration (2026-12-17)
+
+Added `TestNestedSVGUseGradientPercentageViewportScopeAndSiblingRestoration` to the existing `engine_viewport_test.go`. A root-defined `userSpaceOnUse` linear gradient with percentage coordinates is consumed by a referenced rectangle through `<use>` inside a nested SVG viewport. A second root-level `<use>` follows the nested viewport. The combined render is compared at representative pixels against isolated nested-viewport and root-viewport reference renders, checking both active viewport selection and restoration at the sibling boundary.
+
+No production code change was made in this increment. The test also checks the expected red-to-blue progression within the nested viewport and the distinct root-level gradient basis.
+
+Status: test authored / unverified. No Go test, vet, or independent browser comparison is claimed. No global SVG coverage percentage is claimed. Next L771: extend the same integration slice to nested viewport references whose target is a symbol or nested SVG, and verify that the referenced viewport's own viewBox mapping composes with the caller's percentage gradient basis without leaking across later siblings. Keep related cases in existing viewport/use test files.
