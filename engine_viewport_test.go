@@ -5118,6 +5118,8 @@ func TestUseReferencedSVGOverflowInitialAndUnsetRemainVisible(t *testing.T) {
 		{name: "earlier anonymous layer wins important cascade", stylesheet: "@layer { #tile { overflow: visible !important; } } @layer { #tile { overflow: hidden !important; } }", wantMaxX: 24, outsideViewportVisible: true},
 		{name: "anonymous sublayers keep independent nested order", stylesheet: "@layer framework { @layer { #tile { overflow: hidden; } } @layer { #tile { overflow: visible; } } }", wantMaxX: 24, outsideViewportVisible: true},
 		{name: "inline revert-layer reveals anonymous layer winner", targetStyle: "overflow: revert-layer", stylesheet: "@layer { #tile { overflow: visible; } } @layer { #tile { overflow: hidden; } }", wantMaxX: 20},
+		{name: "nested revert-layer falls back to sibling sublayer", stylesheet: "@layer framework { @layer base { #tile { overflow: hidden; } } @layer theme { #tile { overflow: revert-layer; } } }", wantMaxX: 20},
+		{name: "nested important revert-layer falls back to later important sublayer", stylesheet: "@layer framework { @layer base { #tile { overflow: revert-layer !important; } } @layer theme { #tile { overflow: hidden !important; } } }", wantMaxX: 20},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			overflowAttr := ""
