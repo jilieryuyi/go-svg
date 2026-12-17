@@ -3697,15 +3697,16 @@ func svg11PropertyAppliesTo(n *svgNode, key string) bool {
 			}
 		}
 		return false
+	case "color-interpolation":
+		return svgGraphicsElement(n.name) || svgContainerElement(n.name) || n.name == "animateColor"
+	case "filter":
+		return svgGraphicsElement(n.name) || svgContainerElement(n.name)
+	case "lighting-color":
+		return n.name == "feDiffuseLighting" || n.name == "feSpecularLighting"
+	case "color-profile":
+		return n.name == "image"
 	case "color-interpolation-filters":
-		switch n.name {
-		case "feBlend", "feColorMatrix", "feComponentTransfer", "feComposite",
-			"feConvolveMatrix", "feDiffuseLighting", "feDisplacementMap",
-			"feFlood", "feGaussianBlur", "feImage", "feMerge", "feMorphology",
-			"feOffset", "feSpecularLighting", "feTile", "feTurbulence":
-			return true
-		}
-		return false
+		return svgFilterPrimitiveElement(n.name)
 	case "stop-color", "stop-opacity":
 		return n.name == "stop"
 	case "flood-color", "flood-opacity":
@@ -3714,6 +3715,26 @@ func svg11PropertyAppliesTo(n *svgNode, key string) bool {
 		return svgGraphicsElement(n.name)
 	}
 	return true
+}
+
+
+func svgContainerElement(name string) bool {
+	switch name {
+	case "a", "defs", "g", "marker", "mask", "pattern", "svg", "switch", "symbol":
+		return true
+	}
+	return false
+}
+
+func svgFilterPrimitiveElement(name string) bool {
+	switch name {
+	case "feBlend", "feColorMatrix", "feComponentTransfer", "feComposite",
+		"feConvolveMatrix", "feDiffuseLighting", "feDisplacementMap",
+		"feFlood", "feGaussianBlur", "feImage", "feMerge", "feMorphology",
+		"feOffset", "feSpecularLighting", "feTile", "feTurbulence":
+		return true
+	}
+	return false
 }
 
 func svgGraphicsElement(name string) bool {
