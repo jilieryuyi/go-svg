@@ -708,3 +708,10 @@ Tests added to existing `engine_viewport_test.go` cover mixed content classifica
 Introduced `foreignLayoutBox`, `foreignLayoutLine`, `layoutForeignObject`, absolute-length parsing, and bounded margin/padding edge parsing. The pass creates block boxes in document order, forms simple inline text lines, collapses normal/nowrap whitespace, handles pre/pre-wrap newlines, and wraps using a deterministic provisional character-advance estimate. Supported lengths are non-negative absolute values in unitless px, px, in, cm, mm, pt, and pc. Limits include a 4,096-line cap and a 1,000,000 CSS-pixel layout extent cap.
 
 Not browser-equivalent: no font metrics/shaping/fallback, no CSS cascade, no percentage/em/rem lengths, no complete box sizing, no painting, and nested SVG layout returns an explicit unsupported error. Positive-size foreignObject rendering remains disabled. Tests authored but not run; evidence **Authored — unverified**.
+
+
+## L956 — foreignObject inline metric inheritance (2026-12-17)
+
+The bounded XHTML layout primitive now resolves the allowlisted font-size and white-space properties on inline descendants and carries those computed provisional metrics through nested inline descendants. Text advance estimation and wrapping use the effective inline font size rather than silently applying the containing block's metric. Invalid/unsupported inline metric values fail closed. This remains a layout-model improvement only: it does not implement CSS cascade, font shaping, bidi, or pixel painting, and positive-sized foreignObject remains explicitly unsupported.
+
+Grouped tests were added to engine_viewport_test.go; no new test file was created. Evidence: **Authored — unverified**; no local Go execution, formatting, compilation, vet, fuzzing, or browser comparison is claimed.

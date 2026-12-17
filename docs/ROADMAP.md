@@ -12081,3 +12081,8 @@ Remaining L955 work:
 - Decide and document the text metric contract before any raster integration; do not imply font shaping.
 - Implement nested SVG as a bounded raster item in a later stage, including viewport mapping and clipping.
 - Run gofmt, go test, and vet when execution is available; current evidence remains authored, unverified.
+
+
+## Current conformance increment — L956
+
+The bounded foreignObject layout model now propagates allowlisted inline text metrics through nested XHTML inline descendants. This is not renderer activation: positive-sized foreignObject remains unsupported pending cross-node whitespace correctness, nested SVG surface integration, raster compositing, transformed viewport clipping, opacity, and complete resource-limit regressions. Continue keeping foreignObject tests in engine_viewport_test.go.

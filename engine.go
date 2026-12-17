@@ -564,25 +564,43 @@ func layoutForeignObject(root *foreignLayoutNode, width, height float64) (*forei
 		cursorY:=box.y+padding[0]
 		line:=foreignLayoutLine{x:box.x+padding[3],y:cursorY+metrics.fontSize,width:0,height:metrics.lineHeight}
 		flush:=func(){if line.text!=""||len(box.lines)==0{lineCount++;box.lines=append(box.lines,line);cursorY+=metrics.lineHeight};line=foreignLayoutLine{x:box.x+padding[3],y:cursorY+metrics.fontSize,width:0,height:metrics.lineHeight}}
-		var appendText func(string) error
-		appendText=func(raw string)error{
-			if metrics.whiteSpace=="normal"||metrics.whiteSpace=="nowrap" {raw=strings.Join(strings.Fields(raw)," ")}
+		var appendTextWithMetrics func(string, foreignLayoutMetrics) error
+		appendTextWithMetrics=func(raw string, textMetrics foreignLayoutMetrics)error{
+			if textMetrics.whiteSpace=="normal"||textMetrics.whiteSpace=="nowrap" {raw=strings.Join(strings.Fields(raw)," ")}
 			for _,r:=range raw {
-				if r=='\n'&&(metrics.whiteSpace=="pre"||metrics.whiteSpace=="pre-wrap"){flush();continue}
-				advance:=metrics.fontSize*0.5
+				if r=='\n'&&(textMetrics.whiteSpace=="pre"||textMetrics.whiteSpace=="pre-wrap"){flush();continue}
+				advance:=textMetrics.fontSize*0.5
 				if r=='\t'{advance*=4}
-				if metrics.whiteSpace!="nowrap"&&line.width>0&&line.width+advance>contentWidth {flush()}
+				if textMetrics.whiteSpace!="nowrap"&&line.width>0&&line.width+advance>contentWidth {flush()}
 				line.text+=string(r);line.width+=advance
 				if lineCount>=maxForeignObjectLayoutLines{return ErrDocumentTooComplex}
 			}
 			return nil
 		}
+		var appendInline func(*foreignLayoutNode, foreignLayoutMetrics) error
+		appendInline=func(inline *foreignLayoutNode, inherited foreignLayoutMetrics) error {
+			inlineMetrics,err:=foreignNodeMetrics(inline,inherited)
+			if err!=nil{return err}
+			for _,part:=range inline.children {
+				switch part.kind {
+				case foreignLayoutText:
+					if err:=appendTextWithMetrics(part.text,inlineMetrics);err!=nil{return err}
+				case foreignLayoutInline:
+					if err:=appendInline(part,inlineMetrics);err!=nil{return err}
+				case foreignLayoutNestedSVG:
+					return fmt.Errorf("%w: nested SVG foreignObject layout integration",ErrUnsupportedElement)
+				case foreignLayoutBlock:
+					return fmt.Errorf("%w: block child inside inline foreignObject content",ErrUnsupportedElement)
+				}
+			}
+			return nil
+		}
 		for _,child:=range node.children {
 			switch child.kind {
-			case foreignLayoutText,foreignLayoutInline:
-				if child.kind==foreignLayoutText {if err:=appendText(child.text);err!=nil{return nil,err}} else {
-					for _,part:=range child.children {if part.kind==foreignLayoutText {if err:=appendText(part.text);err!=nil{return nil,err}}}
-				}
+			case foreignLayoutText:
+				if err:=appendTextWithMetrics(child.text,metrics);err!=nil{return nil,err}
+			case foreignLayoutInline:
+				if err:=appendInline(child,metrics);err!=nil{return nil,err}
 			case foreignLayoutBlock:
 				if line.text!="" {flush()}
 				childBox,err:=layout(child,box.x+padding[3],cursorY,contentWidth,metrics);if err!=nil{return nil,err}

@@ -8545,3 +8545,14 @@ Next L955: deterministic block/inline box construction and bounded text-run wrap
 A first layout pass now creates block boxes and text lines from the bounded XHTML tree, with ordinary whitespace collapsing, pre/pre-wrap line breaks, deterministic provisional text measurement, and line wrapping. A restricted absolute-length parser supports px/in/cm/mm/pt/pc and bounded margin/padding values. Layout lines and overall extents have hard limits.
 
 The text metric is provisional and is not font shaping. CSS cascade, full inline formatting, percentage/em/rem units, nested SVG painting, and pixel output remain unimplemented. Positive-size foreignObject remains explicitly unsupported. Tests have been added but not executed; evidence **Authored — unverified**.
+
+
+## L956 — inline foreignObject text metrics and inheritance (2026-12-17)
+
+Inline XHTML descendants now participate in the provisional text metric inheritance pass. font-size and white-space overrides are resolved for inline nodes, inherited by nested inline descendants, and applied when estimating text advances and line wrapping. Unsupported inline metric values fail closed instead of being silently ignored. The metric remains deliberately provisional: this is not font shaping, font fallback, CSS cascade, bidi, or browser-equivalent inline formatting.
+
+Grouped regressions were added to the existing engine_viewport_test.go for nested inline font-size inheritance and rejection of unsupported inline em lengths. No new test file was created. Positive-size foreignObject remains unsupported by the renderer; this change only improves the bounded layout model.
+
+Evidence: **Authored — unverified**. No Go tests, gofmt, compilation, vet, fuzzing, or independent browser comparison has been run.
+
+Next L957: correct inline whitespace token handling across adjacent text nodes and nested inline boundaries (including leading/trailing collapsible whitespace, tabs, and explicit pre/pre-wrap line breaks). Add grouped layout tests; retain the positive-size renderer gate until nested SVG integration, raster composition, transformed viewport clipping, opacity, and resource budgets are validated.

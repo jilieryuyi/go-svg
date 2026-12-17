@@ -9609,3 +9609,30 @@ func TestForeignObjectLayoutKeepsNestedSVGExplicitlyUnsupported(t *testing.T) {
 		t.Fatalf("layoutForeignObject(nested SVG) error=%v, want ErrUnsupportedElement",err)
 	}
 }
+
+
+// L956: inline foreignObject styles participate in inherited text metrics.
+func TestForeignObjectInlineTextInheritsAndOverridesMetrics(t *testing.T) {
+	root := &foreignLayoutNode{kind: foreignLayoutBlock, tag: "root", children: []*foreignLayoutNode{
+		{kind: foreignLayoutInline, tag: "span", style: map[string]string{"font-size": "32px"}, children: []*foreignLayoutNode{
+			{kind: foreignLayoutText, text: "wide"},
+			{kind: foreignLayoutInline, tag: "b", children: []*foreignLayoutNode{{kind: foreignLayoutText, text: "!"}}},
+		}},
+	}}
+	box, err := layoutForeignObject(root, 200, 100)
+	if err != nil { t.Fatalf("layoutForeignObject: %v", err) }
+	if len(box.lines) != 1 { t.Fatalf("lines = %#v, want one line", box.lines) }
+	if got, want := box.lines[0].width, 72.0; got != want {
+		t.Fatalf("inline text advance = %v, want %v (32px inherited through nested inline)", got, want)
+	}
+}
+
+// L956: inline descendants with unsupported metric values fail closed.
+func TestForeignObjectInlineTextRejectsUnsupportedInheritedMetrics(t *testing.T) {
+	root := &foreignLayoutNode{kind: foreignLayoutBlock, tag: "root", children: []*foreignLayoutNode{
+		{kind: foreignLayoutInline, tag: "span", style: map[string]string{"font-size": "1.5em"}, children: []*foreignLayoutNode{{kind: foreignLayoutText, text: "text"}}},
+	}}
+	if _, err := layoutForeignObject(root, 200, 100); err == nil {
+		t.Fatal("unsupported inline em font-size unexpectedly accepted")
+	}
+}
