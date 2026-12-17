@@ -1901,3 +1901,26 @@ func TestCSSInvalidSelectorInvalidatesWholeSelectorList(t *testing.T) {
 		t.Fatalf("valid selector member from an invalid selector list was applied: %#v; want earlier lime rule", got)
 	}
 }
+
+
+// L919: namespace resolution is part of selector-list validation. An
+// undeclared prefix in one member invalidates the whole rule, even when
+// another member has a valid declared SVG namespace prefix.
+func TestCSSNamespaceResolutionInvalidatesWholeSelectorList(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
+		<style>
+			@namespace svg url("http://www.w3.org/2000/svg");
+			svg|rect { fill: lime; }
+			svg|rect, missing|rect { fill: red; }
+		</style>
+		<rect width="10" height="10" fill="black"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 10, Height: 10})
+	if err != nil {
+		t.Fatalf("Render(namespace selector-list validation): %v", err)
+	}
+	got := color.NRGBAModel.Convert(img.At(5, 5)).(color.NRGBA)
+	if got.G < 240 || got.R > 15 || got.B > 15 || got.A < 240 {
+		t.Fatalf("mixed valid/undeclared namespace selector list was partially applied: %#v; want earlier lime rule", got)
+	}
+}
