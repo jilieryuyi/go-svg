@@ -1574,6 +1574,12 @@ func paintForeignLayoutTreeClipped(dst *image.RGBA, root *foreignLayoutBox, tran
 }
 
 func paintForeignLayoutTreeClippedOpacity(dst *image.RGBA, root *foreignLayoutBox, transform matrix, viewportClip []foreignLayoutPoint, budget *temporarySurfaceBudget, opacity float64) error {
+	return paintForeignLayoutTreeClippedOpacityWithNestedSVG(dst, root, transform, viewportClip, budget, opacity, nil)
+}
+
+// paintForeignLayoutTreeClippedOpacityWithNestedSVG keeps the XHTML traversal
+// renderer-agnostic; only this narrow callback may delegate a retained SVG node.
+func paintForeignLayoutTreeClippedOpacityWithNestedSVG(dst *image.RGBA, root *foreignLayoutBox, transform matrix, viewportClip []foreignLayoutPoint, budget *temporarySurfaceBudget, opacity float64, renderNested func(*image.RGBA, *foreignLayoutBox, matrix, []foreignLayoutPoint, *temporarySurfaceBudget) error) error {
 	if dst == nil || root == nil { return errors.New("nil foreignObject paint target") }
 	if !finiteMatrixValue(opacity)||opacity<0||opacity>1{return errors.New("invalid foreignObject group opacity")}
 	if opacity==0{return nil}
@@ -1602,7 +1608,9 @@ func paintForeignLayoutTreeClippedOpacity(dst *image.RGBA, root *foreignLayoutBo
 				if item.box == nil { return errors.New("nil foreignObject child paint item") }
 				if err := paintBox(item.box, clip); err != nil { return err }
 			case foreignPaintNestedSVG:
-				return fmt.Errorf("%w: nested SVG foreignObject delegated paint integration",ErrUnsupportedElement)
+				if item.box == nil || item.box.source == nil { return errors.New("nil nested SVG foreignObject paint item") }
+				if renderNested == nil { return fmt.Errorf("%w: nested SVG foreignObject delegated paint integration",ErrUnsupportedElement) }
+				if err := renderNested(layer, item.box, transform, clip, budget); err != nil { return err }
 			default:
 				return fmt.Errorf("%w: unknown foreignObject paint operation %d", ErrUnsupportedElement, item.kind)
 			}
@@ -9302,7 +9310,33 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		if len(viewportClip)==0 { return nil }
 		offset, err := multiplyFiniteMatrices(m,matrix{a:1,d:1,e:geometry.x,f:geometry.y})
 		if err != nil { return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err) }
-		return paintForeignLayoutTreeClippedOpacity(dst,layout,offset,viewportClip,budget,s.opacity)
+		return paintForeignLayoutTreeClippedOpacityWithNestedSVG(dst,layout,offset,viewportClip,budget,s.opacity,
+			func(target *image.RGBA, box *foreignLayoutBox, foreignTransform matrix, inheritedClip []foreignLayoutPoint, shared *temporarySurfaceBudget) error {
+				if box.source == nil { return errors.New("nested SVG foreignObject source is missing") }
+				stage, release, allocErr := shared.allocate(target.Bounds())
+				if allocErr != nil { return allocErr }
+				defer release()
+				nestedTransform, transformErr := multiplyFiniteMatrices(foreignTransform, matrix{a:1,d:1,e:box.x,f:box.y})
+				if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+				if err := renderNode(stage, box.source, s, nestedTransform, gradients, patterns, ids, useStack, clipStack, shared); err != nil { return err }
+				mask, releaseMask, maskErr := rasterizeForeignLayoutClipMask(target.Bounds(), inheritedClip, shared)
+				if maskErr != nil { return maskErr }
+				defer releaseMask()
+				bounds := target.Bounds().Intersect(stage.Bounds()).Intersect(mask.Bounds())
+				for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+					for x := bounds.Min.X; x < bounds.Max.X; x++ {
+						alpha := mask.AlphaAt(x,y).A
+						if alpha == 255 { continue }
+						i := stage.PixOffset(x,y)
+						stage.Pix[i] = uint8(uint16(stage.Pix[i])*uint16(alpha)/255)
+						stage.Pix[i+1] = uint8(uint16(stage.Pix[i+1])*uint16(alpha)/255)
+						stage.Pix[i+2] = uint8(uint16(stage.Pix[i+2])*uint16(alpha)/255)
+						stage.Pix[i+3] = uint8(uint16(stage.Pix[i+3])*uint16(alpha)/255)
+					}
+				}
+				compositeSurfaceOver(target, stage, 1)
+				return nil
+			})
 	case "text","filter","mask","clipPath":
 		return fmt.Errorf("%w: %s",ErrUnsupportedElement,n.name)
 	default:
