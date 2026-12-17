@@ -7085,3 +7085,10 @@ Next: verify Filter + Mask ordering and coordinate-space behavior against a seco
 Added a paired alpha/luminance Mask fixture around an opaque `feFlood` result. The expected alpha ranges distinguish direct mask alpha from linear-light luminance conversion of #808080.
 
 Next: verify the luminance transfer function and color-interpolation interactions against an independent renderer; then extend transformed Mask-region and Filter primitive coordinate-space combinations. Run the focused test before treating this as conformance evidence.
+
+
+## L729 — Mask luminance channel weighting (2026-12-17)
+
+Added a grouped raster regression in `mask_test.go` for the linear-light Rec. 709 luminance coefficients. Opaque sRGB red, green, and blue samples must yield approximately 21.26%, 71.52%, and 7.22% mask coverage. The test is source-level evidence until executed and compared with an independent SVG renderer.
+
+Next: test transformed mask regions with fractional edge coverage and verify nested Filter/Mask error unwinding, including reference-stack and temporary-surface restoration.
