@@ -6846,3 +6846,10 @@ L713 stroke-bound follow-up (2026-12-17): added svgExpandFloatBoundsForStroke to
 - The helper now validates padding first, preserves empty geometry as an empty successful result, then validates finite ordered bounds before performing expansion.
 - Corrected the function documentation placement so each helper has its own Go doc comment.
 - Existing grouped cases cover empty geometry, zero-area geometry, inverted bounds, non-finite endpoints, invalid padding, and overflow. Tests have not been executed; embedded root overflow rasterization remains open.
+
+### L713 progress — conservative line-cap extent (2026-12-17)
+
+- Extended `svgStrokeBoundsExpansion` to distinguish `butt`/`round` caps from `square` caps. Square caps use `stroke-width / 2 * sqrt(2)` as a conservative orientation-independent axis-aligned padding.
+- Validate line-cap and line-join keywords explicitly; unsupported values fail closed rather than being assigned an optimistic half-width bound.
+- Added grouped tests for square caps and invalid cap/join values in the existing `engine_viewport_test.go`.
+- This still does not connect stroke padding to transform-aware subtree bounds or raster allocation. Non-scaling strokes, markers, and root overflow-visible rendering remain open. Tests/browser comparisons have not been executed.
