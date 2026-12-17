@@ -3585,6 +3585,10 @@ func svgPresentationAttributeApplies(n *svgNode, key string) bool {
 		return true
 	}
 	switch key {
+	case "clip":
+		// These legacy SVG 1.1 properties are not part of the SVG 2
+		// presentation-property set. Keep their Appendix M.2 element scope.
+		return svg11PresentationAttributeElementApplies(n)
 	case "rx", "ry":
 		return n.name == "rect" || n.name == "ellipse"
 	case "d":
@@ -3602,7 +3606,7 @@ func svgPresentationAttributeApplies(n *svgNode, key string) bool {
 		return n.name != "pattern" && n.name != "linearGradient" && n.name != "radialGradient"
 	}
 	switch key {
-	case "alignment-baseline", "baseline-shift", "clip", "clip-path", "clip-rule",
+	case "alignment-baseline", "baseline-shift", "clip-path", "clip-rule",
 		"color", "color-interpolation", "color-interpolation-filters", "color-profile", "color-rendering", "cursor",
 		"direction", "display", "dominant-baseline", "fill-opacity", "fill-rule",
 		"filter", "flood-color", "flood-opacity", "font-family", "font-size",
@@ -3620,6 +3624,30 @@ func svgPresentationAttributeApplies(n *svgNode, key string) bool {
 		return true
 	}
 	return false
+}
+
+// svg11PresentationAttributeElementApplies implements the shared element
+// set in SVG 1.1 Second Edition Appendix M.2. It is intentionally separate
+// from the broader SVG 2 presentation-attribute mapping.
+func svg11PresentationAttributeElementApplies(n *svgNode) bool {
+	if n == nil || n.namespaceURI != "http://www.w3.org/2000/svg" {
+		return false
+	}
+	switch n.name {
+	case "a", "altGlyph", "animate", "animateColor", "circle", "clipPath",
+		"defs", "ellipse", "feBlend", "feColorMatrix", "feComponentTransfer",
+		"feComposite", "feConvolveMatrix", "feDiffuseLighting",
+		"feDisplacementMap", "feFlood", "feGaussianBlur", "feImage",
+		"feMerge", "feMorphology", "feOffset", "feSpecularLighting",
+		"feTile", "feTurbulence", "filter", "font", "foreignObject",
+		"g", "glyph", "glyphRef", "image", "line", "linearGradient",
+		"marker", "mask", "missing-glyph", "path", "pattern", "polygon",
+		"polyline", "radialGradient", "rect", "stop", "svg", "switch",
+		"symbol", "text", "textPath", "tref", "tspan", "use":
+		return true
+	default:
+		return false
+	}
 }
 
 func styleProperty(n *svgNode,key string)(string,bool){
