@@ -7501,3 +7501,11 @@ Added `TestDrawSVGImageClipUnitsMatchInsideNestedSVGPreserveAspectRatioModes` to
 
 Status: **Authored — unverified**. No local Go execution or independent renderer comparison is claimed.
 
+
+
+## 2026-12-18 — nested image clip and ancestor clip intersection (L1101)
+
+Added `TestDrawSVGImageNestedObjectClipIntersectsAncestorClipAcrossViewportModes` to the existing `image_element_test.go`. For nested SVG `meet`, `slice`, and `none` viewport mappings, the image's objectBoundingBox clip is intersected with an ancestor userSpaceOnUse clip. Each complete raster is compared with the equivalent image-local userSpaceOnUse clip under the same ancestor clip. Pixel assertions cover a visible intersection, regions excluded by the ancestor boundary, and a following sibling that must remain unaffected after the nested clip scope exits.
+
+Status: **Authored — unverified**. No local Go execution or independent renderer comparison is claimed.
+
