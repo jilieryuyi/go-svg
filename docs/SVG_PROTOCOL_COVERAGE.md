@@ -6847,3 +6847,10 @@ Added a Render-level test for foreignObject instantiated through `<use>` with x/
 ### L986 nested SVG viewport planning (authored, unverified)
 
 The XHTML layout tree now emits an ordered nested-SVG paint item for explicit positive fixed width/height viewports, preserving its source subtree and its position between surrounding text runs. Percentage and intrinsic sizing remain unsupported. The paint dispatcher still fails closed with `ErrUnsupportedElement`; nested SVG rendering is not yet counted as supported. Added a focused mixed-content layout regression. Tests are authored but unexecuted.
+
+
+### Foreign-content / nested SVG integration (L989–L991)
+
+The bounded XHTML `foreignObject` path now delegates retained nested SVG descendants through the ordinary SVG renderer using shared document references and the render-scoped resource budget. Current authored evidence includes nested viewBox/preserveAspectRatio mapping, local and outer-document Gradient references, inherited `currentColor`, cyclic `use` rejection, and transactional rollback. These cases remain **Authored — unverified**: no local Go execution or independent browser comparison is recorded.
+
+L991 is still in progress. Its consolidated regression matrix belongs in `engine_viewport_test.go` and must cover outer clipPath ∩ nested viewport, clipPath plus mask, custom-property inheritance/override/fallback boundaries, empty intersections, alpha-zero masks, and rollback of destination pixels plus temporary/reference state. The XHTML and SVG style scopes must remain distinct. Do not count this integration slice as accepted protocol coverage until focused/full Go tests, vet, and pinned browser-reference comparisons have actually run.
