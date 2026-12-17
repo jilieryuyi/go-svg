@@ -545,6 +545,13 @@ func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget
 	if !clipSpecified {
 		clipValue = "auto"
 	}
+	if strings.EqualFold(strings.TrimSpace(clipValue), "inherit") {
+		if n.parent != nil {
+			clipValue = styleFor(n.parent, svgStyle{}).clip
+		} else {
+			clipValue = "auto"
+		}
+	}
 	if resolved, resolveErr := resolveCSSVariables(n, clipValue); resolveErr == nil {
 		clipValue = resolved
 	} else {
