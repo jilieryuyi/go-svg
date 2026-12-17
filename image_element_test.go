@@ -6889,3 +6889,91 @@ func TestDrawSVGImageNestedViewportAndAncestorClipBudgetFailuresRecover(t *testi
 		})
 	}
 }
+
+
+// L1107: nested image decode must fit exactly at the aggregate temporary pixel
+// boundary, reject a one-pixel-over reservation, and unwind the viewport layer.
+func TestDrawSVGImageNestedViewportDecodeExactTemporaryPixelBoundary(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		headroom int64
+		wantErr bool
+	}{
+		{name: "exact-boundary", headroom: 52},
+		{name: "one-pixel-over", headroom: 51, wantErr: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			bounds := image.Rect(0, 0, 8, 6)
+			dst := image.NewRGBA(bounds)
+			for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+				for x := bounds.Min.X; x < bounds.Max.X; x++ {
+					dst.SetRGBA(x, y, color.RGBA{G: 95, A: 255})
+				}
+			}
+			before := append([]byte(nil), dst.Pix...)
+			nestedImage := &svgNode{name: "image", attrs: map[string]string{
+				"x": "0", "y": "0", "width": "4", "height": "4",
+				"href": embeddedPNG(t),
+			}}
+			nested := &svgNode{name: "svg", attrs: map[string]string{
+				"x": "1", "y": "1", "width": "4", "height": "4",
+				"viewBox": "0 0 4 4", "overflow": "hidden",
+			}, children: []*svgNode{nestedImage}}
+			initialPixels := maxTemporarySurfacePixels - tc.headroom
+			budget := &temporarySurfaceBudget{
+				usedPixels: initialPixels,
+				viewportWidth: 8, viewportHeight: 6,
+				viewportOriginX: 2, viewportOriginY: 3,
+			}
+			clipStack := make(map[string]bool)
+			useStack := make(map[string]bool)
+			parent := svgStyle{fill: color.Black, currentColor: color.Black, visibility: "visible",
+				strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1,
+				lineCap: "butt", lineJoin: "miter", miterLimit: 4, fontSize: 16}
+
+			err := renderNode(dst, nested, parent, identity(), nil, nil, nil, useStack, clipStack, budget)
+			if tc.wantErr {
+				if !errors.Is(err, ErrTemporaryPixelLimit) {
+					t.Fatalf("one-pixel-over nested image decode error = %v, want ErrTemporaryPixelLimit", err)
+				}
+				if !bytes.Equal(dst.Pix, before) {
+					t.Fatal("destination pixels changed after nested image decode budget failure")
+				}
+				if budget.usedPixels != initialPixels {
+					t.Fatalf("temporary pixel budget after rejected decode = %d, want preserved reservation %d", budget.usedPixels, initialPixels)
+				}
+				if budget.viewportWidth != 8 || budget.viewportHeight != 6 ||
+					budget.viewportOriginX != 2 || budget.viewportOriginY != 3 {
+					t.Fatalf("viewport context after rejected decode = (%g,%g @ %g,%g), want restored (8,6 @ 2,3)",
+						budget.viewportWidth, budget.viewportHeight, budget.viewportOriginX, budget.viewportOriginY)
+				}
+				if len(clipStack) != 0 {
+					t.Fatalf("clip stack after rejected decode = %#v, want empty", clipStack)
+				}
+				budget.usedPixels = 0
+				if err := renderNode(dst, nested, parent, identity(), nil, nil, nil, useStack, clipStack, budget); err != nil {
+					t.Fatalf("retry after restoring temporary pixel budget: %v", err)
+				}
+			} else if err != nil {
+				t.Fatalf("exact-boundary nested image render: %v", err)
+			}
+			if budget.usedPixels != 0 && (tc.wantErr || budget.usedPixels != initialPixels) {
+				t.Fatalf("temporary pixel budget after render = %d, want 0 after retry or %d for exact-boundary caller reservation",
+					budget.usedPixels, initialPixels)
+			}
+			if !tc.wantErr && budget.usedPixels != initialPixels {
+				t.Fatalf("exact-boundary render changed caller reservation: got %d, want %d", budget.usedPixels, initialPixels)
+			}
+			if len(clipStack) != 0 {
+				t.Fatalf("clip stack after render = %#v, want empty", clipStack)
+			}
+			imagePixel := color.NRGBAModel.Convert(dst.At(2, 2)).(color.NRGBA)
+			if imagePixel.R < 200 || imagePixel.G > 60 || imagePixel.A < 240 {
+				t.Errorf("nested image pixel = %#v, want opaque red", imagePixel)
+			}
+			if tc.wantErr && budget.usedPixels != 0 {
+				t.Fatalf("temporary pixel budget after retry = %d, want 0", budget.usedPixels)
+			}
+		})
+	}
+}
