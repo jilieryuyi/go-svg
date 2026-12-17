@@ -634,6 +634,66 @@ func lookupForeignGlyphWithFallback(faces []foreignFontFace, value rune) (foreig
 	return foreignGlyphResult{}, -1, false, nil
 }
 
+const maxForeignGlyphPlacements = 16384
+
+type foreignGlyphPlacement struct {
+	value rune
+	faceIndex int
+	originX, baseline float64
+	glyph foreignGlyphResult
+}
+
+type foreignTextMeasurement struct {
+	placements []foreignGlyphPlacement
+	missing []rune
+	advance float64
+}
+
+// measureForeignTextRun lays out a single logical run without shaping. Kerning
+// is applied only to adjacent glyphs supplied by the same face. Missing glyphs
+// are either explicit errors or recorded omissions according to allowMissing.
+func measureForeignTextRun(value string, faces []foreignFontFace, baseline float64, allowMissing bool) (foreignTextMeasurement, error) {
+	var result foreignTextMeasurement
+	if !utf8.ValidString(value) { return result, errors.New("invalid UTF-8 in foreignObject text run") }
+	if len(faces) == 0 || len(faces) > maxForeignFontFamilies { return result, errors.New("invalid foreignObject face sequence") }
+	if !finiteMatrixValue(baseline) || math.Abs(baseline) > maxForeignObjectLayoutExtent {
+		return result, errors.New("invalid foreignObject text baseline")
+	}
+	var previousRune rune
+	previousFace := -1
+	for _, current := range value {
+		if len(result.placements)+len(result.missing) >= maxForeignGlyphPlacements {
+			return foreignTextMeasurement{}, ErrDocumentTooComplex
+		}
+		glyph, faceIndex, found, err := lookupForeignGlyphWithFallback(faces,current)
+		if err != nil { return foreignTextMeasurement{}, err }
+		if !found {
+			if !allowMissing { return foreignTextMeasurement{}, fmt.Errorf("missing foreignObject glyph U+%04X",current) }
+			result.missing=append(result.missing,current)
+			previousFace=-1
+			continue
+		}
+		if previousFace == faceIndex {
+			kern,err:=foreignGlyphKerning(faces[faceIndex],previousRune,current)
+			if err!=nil { return foreignTextMeasurement{},err }
+			result.advance += kern
+			if !finiteMatrixValue(result.advance) || result.advance < 0 || result.advance > maxForeignObjectLayoutExtent {
+				return foreignTextMeasurement{}, errors.New("foreignObject text advance exceeds limits")
+			}
+		}
+		origin:=result.advance
+		result.placements=append(result.placements,foreignGlyphPlacement{
+			value:current,faceIndex:faceIndex,originX:origin,baseline:baseline,glyph:glyph,
+		})
+		result.advance += glyph.advance
+		if !finiteMatrixValue(result.advance) || result.advance < 0 || result.advance > maxForeignObjectLayoutExtent {
+			return foreignTextMeasurement{}, errors.New("foreignObject text advance exceeds limits")
+		}
+		previousRune,previousFace=current,faceIndex
+	}
+	return result,nil
+}
+
 func foreignGlyphKerning(face foreignFontFace, left, right rune) (float64, error) {
 	if face == nil || !validForeignUnicodeScalar(left) || !validForeignUnicodeScalar(right) {
 		return 0, errors.New("invalid foreignObject kerning request")
