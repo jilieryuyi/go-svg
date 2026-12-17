@@ -5105,3 +5105,10 @@ Added three grouped Render regressions to the existing `use_test.go`:
 Status: authored / unverified. Source audit only; no Go execution, vet, or independent browser pixel comparison was performed. The duplicate-ID fixture exercises deterministic handling of malformed duplicate IDs, not normative validity. No global SVG coverage percentage is claimed.
 
 Next L759: execute focused tests and address failures; then cover `gradientTransform` composition with nested `viewBox` / `preserveAspectRatio` and deeper nested SVG viewport chains. Keep tests in existing `use_test.go` and `gradient_test.go`.
+
+
+## L759 — Gradient transform and nested viewport mapping (2026-12-17)
+
+Coverage increment: grouped Render equivalence test in `use_test.go` checks that a translated external `userSpaceOnUse` Gradient is pixel-identical to its endpoint-translated equivalent inside a nested SVG viewBox instantiated by `use`. The test covers `preserveAspectRatio` `meet`, `slice`, and `none` modes and compares the complete RGBA pixel buffers.
+
+Classification: implementation path already composes Gradient transform before the accumulated viewport CTM; this is a regression-coverage addition, not a newly implemented SVG feature. Test status is **authored / unverified**. Do not count this as independently accepted conformance until focused Go execution and browser/reference-renderer comparison pass.
