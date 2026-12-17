@@ -1866,3 +1866,36 @@ func TestMaskCurrentColorUsesResourceCustomPropertyContext(t *testing.T) {
 		t.Fatal("invalid Mask color var() did not inherit resource ancestor color")
 	}
 }
+
+
+// L748: CSS-wide mask-type keywords are interpreted after var() substitution.
+func TestSVGMaskTypeCSSWideKeywordsAfterCustomPropertySubstitution(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="8">
+		<defs style="mask-type: alpha">
+			<mask id="initial" style="--mode: initial; mask-type: var(--mode)"><rect width="8" height="8" fill="#808080"/></mask>
+			<mask id="inherit" style="--mode: inherit; mask-type: var(--mode)"><rect width="8" height="8" fill="#808080"/></mask>
+			<mask id="unset" style="--mode: unset; mask-type: var(--mode)"><rect width="8" height="8" fill="#808080"/></mask>
+			<mask id="invalid" style="--mode: not-a-mask-mode; mask-type: var(--mode)"><rect width="8" height="8" fill="#808080"/></mask>
+			<mask id="fallback" style="mask-type: var(--missing, initial)"><rect width="8" height="8" fill="#808080"/></mask>
+		</defs>
+		<rect x="0" y="0" width="8" height="8" fill="red" mask="url(#initial)"/>
+		<rect x="8" y="0" width="8" height="8" fill="red" mask="url(#inherit)"/>
+		<rect x="16" y="0" width="8" height="8" fill="red" mask="url(#unset)"/>
+		<rect x="24" y="0" width="8" height="8" fill="red" mask="url(#invalid)"/>
+		<rect x="32" y="0" width="8" height="8" fill="red" mask="url(#fallback)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 40, 8
+	img, err := Render(src, opts)
+	if err != nil { t.Fatalf("Render(mask-type var() CSS-wide keywords): %v", err) }
+	for _, x := range []int{4, 36} {
+		if got := img.RGBAAt(x, 4).A; got < 50 || got > 60 {
+			t.Errorf("initial/fallback luminance mask alpha at x=%d = %d, want approximately 54", x, got)
+		}
+	}
+	for _, x := range []int{12, 20, 28} {
+		if got := img.RGBAAt(x, 4).A; got != 255 {
+			t.Errorf("inherit/unset/invalid mask-type should inherit alpha at x=%d, got %d", x, got)
+		}
+	}
+}
