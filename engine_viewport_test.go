@@ -13545,3 +13545,87 @@ func TestSVGComputedNegativeAndMathCornerRadii(t *testing.T) {
 		})
 	}
 }
+
+
+// L1029: circle r has a zero initial used value, unlike rect/ellipse rx/ry
+// where auto can copy the other radius. Exercise cascade and computed values
+// through Render so zero-radius circles cannot paint strokes or markers.
+func TestSVGCircleRadiusNegativeAndMathValues(t *testing.T) {
+	cases := []struct {
+		name, source, equivalent string
+	}{
+		{
+			name: "negative inline literal falls back to presentation attribute",
+			source: `<circle cx="35" cy="20" r="12" style="r:-4px" fill="#ff0000"/>`,
+			equivalent: `<circle cx="35" cy="20" r="12" fill="#ff0000"/>`,
+		},
+		{
+			name: "negative stylesheet literal falls back to presentation attribute",
+			source: `<style>.shape { r:-4px }</style><circle class="shape" cx="35" cy="20" r="12" fill="#ff0000"/>`,
+			equivalent: `<circle cx="35" cy="20" r="12" fill="#ff0000"/>`,
+		},
+		{
+			name: "negative important stylesheet literal is discarded",
+			source: `<style>.shape { r:-4px !important }</style><circle class="shape" cx="35" cy="20" r="12" fill="#ff0000"/>`,
+			equivalent: `<circle cx="35" cy="20" r="12" fill="#ff0000"/>`,
+		},
+		{
+			name: "negative calc computes to zero rather than attribute fallback",
+			source: `<circle cx="35" cy="20" r="12" style="r:calc(-4px)" fill="#ff0000"/>`,
+			equivalent: `<circle cx="35" cy="20" fill="#ff0000"/>`,
+		},
+		{
+			name: "negative custom property computes to zero",
+			source: `<circle cx="35" cy="20" r="12" style="--radius:-4px;r:var(--radius)" fill="#ff0000"/>`,
+			equivalent: `<circle cx="35" cy="20" fill="#ff0000"/>`,
+		},
+		{
+			name: "negative nested custom property fallback computes to zero",
+			source: `<circle cx="35" cy="20" r="12" style="--outer:var(--missing, -4px);r:var(--outer)" fill="#ff0000"/>`,
+			equivalent: `<circle cx="35" cy="20" fill="#ff0000"/>`,
+		},
+		{
+			name: "positive calc radius is resolved",
+			source: `<circle cx="35" cy="20" style="r:calc(2px + 3px)" fill="#ff0000"/>`,
+			equivalent: `<circle cx="35" cy="20" r="5px" fill="#ff0000"/>`,
+		},
+		{
+			name: "positive min radius is resolved",
+			source: `<circle cx="35" cy="20" style="r:min(8px, 3px)" fill="#ff0000"/>`,
+			equivalent: `<circle cx="35" cy="20" r="3px" fill="#ff0000"/>`,
+		},
+		{
+			name: "positive max radius is resolved",
+			source: `<circle cx="35" cy="20" style="r:max(2px, 4px)" fill="#ff0000"/>`,
+			equivalent: `<circle cx="35" cy="20" r="4px" fill="#ff0000"/>`,
+		},
+		{
+			name: "positive clamp radius is resolved",
+			source: `<circle cx="35" cy="20" style="r:clamp(1px, 3px, 5px)" fill="#ff0000"/>`,
+			equivalent: `<circle cx="35" cy="20" r="3px" fill="#ff0000"/>`,
+		},
+		{
+			name: "negative computed radius disables stroke and markers",
+			source: `<defs><marker id="dot" markerWidth="4" markerHeight="4" refX="2" refY="2"><circle cx="2" cy="2" r="2" fill="#0000ff"/></marker></defs><circle cx="35" cy="20" r="12" style="r:calc(-4px)" fill="none" stroke="#ff0000" stroke-width="4" marker-start="url(#dot)" marker-mid="url(#dot)" marker-end="url(#dot)"/>`,
+			equivalent: `<circle cx="35" cy="20" fill="none" stroke="#ff0000" stroke-width="4"/>`,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			wrap := func(content string) []byte {
+				return []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="70" height="40">` + content + `</svg>`)
+			}
+			got, err := Render(wrap(tc.source), Options{Width: 70, Height: 40})
+			if err != nil {
+				t.Fatalf("Render(circle radius case): %v", err)
+			}
+			want, err := Render(wrap(tc.equivalent), Options{Width: 70, Height: 40})
+			if err != nil {
+				t.Fatalf("Render(circle radius reference): %v", err)
+			}
+			if !bytes.Equal(got.Pix, want.Pix) {
+				t.Fatal("circle radius did not match its expected cascade or computed-value result")
+			}
+		})
+	}
+}
