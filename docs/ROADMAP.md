@@ -10076,3 +10076,15 @@ L714 next implementation slice (2026-12-17): introduced the first non-render-int
 
 
 L714 implementation continuation (2026-12-17): advanced from parser-only transform-origin helpers to explicit transform context and non-recursive local reference-box computation. Added fill/stroke/view-box selection and a local-bounds adapter that excludes the current element transform to avoid recursive origin resolution. Next: thread the context through render, geometry, clipPath, mask, use, and nested SVG call paths; resolve computed transform-origin/transform-box cascade; then add end-to-end bounds/raster parity tests. Current changes are foundational and do not yet claim end-to-end property support.
+
+
+
+L714 implementation progress (2026-12-17): integrated the precomputed transform context into the ordinary nested-element raster path and viewport-aware geometry child accumulation. The new shared `nodeTransformWithContext` resolves CSS `transform-origin` / `transform-box` against fill-box, stroke-box, or view-box bounds, and applies the same checked pivot matrix in both paths. Added `TestTransformOriginAndBoxMatchViewportGeometryAndRaster` to the existing `engine_viewport_test.go`, covering fill-box and view-box rotation pivots with geometry and raster assertions. This is a partial integration milestone, not complete property support: root SVG transform setup, legacy geometry traversal, and dedicated clipPath/mask/use resource transforms still require context threading; nested non-zero viewBox origin propagation through geometry-only traversal also needs verification. Tests have not been executed and no pass or conformance percentage is claimed.
+
+## Next implementation plan — L715
+
+1. Thread the same transform context through root SVG transforms and referenced `<use>` targets, preserving the distinction between the host viewport and referenced element's local reference box.
+2. Carry nested viewport dimensions and non-zero viewBox origins through geometry-only traversal so `transform-box:view-box` resolves identically in raster and bounds paths.
+3. Integrate context-aware matrices into clipPath and mask resource transforms without changing objectBoundingBox geometry semantics; explicitly reject unsupported paint bounds rather than underestimating them.
+4. Add cascade, CSS variable, CSS-wide keyword, stroke-box, nested viewport, and transform composition cases to existing owning test files; do not create another transform test file.
+5. Run focused viewport/transform tests, `go test ./...`, and `go vet ./...` when an executable Go environment is available; compare representative output with an independent SVG renderer before closing L714 or claiming protocol coverage.
