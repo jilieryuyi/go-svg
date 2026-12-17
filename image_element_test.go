@@ -4651,3 +4651,109 @@ func TestImageNestedTransformedViewportMinMaxRasterParity(t *testing.T) {
 		})
 	}
 }
+
+
+// L1051: SVG 2 intrinsic dimensions and intrinsic aspect ratio are separate
+// inputs. Absolute root dimensions determine intrinsic dimensions; otherwise
+// percentages/auto/CSS-wide keywords do not become intrinsic dimensions, while
+// a valid viewBox may still provide the intrinsic aspect ratio.
+func TestEmbeddedSVGIntrinsicSizingCSSAndPercentageMetadataMatrix(t *testing.T) {
+	tests := []struct {
+		name, markup string
+		wantWidth, wantHeight, wantRatio float64
+		wantHasWidth, wantHasHeight, wantHasRatio bool
+	}{
+		{
+			name: "presentation absolute dimensions take precedence over viewBox ratio",
+			markup: \`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20" viewBox="0 0 4 1"/>\`,
+			wantWidth: 40, wantHeight: 20, wantRatio: 2,
+			wantHasWidth: true, wantHasHeight: true, wantHasRatio: true,
+		},
+		{
+			name: "absolute CSS dimensions override presentation attributes and viewBox ratio",
+			markup: \`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20" viewBox="0 0 4 1" style="width:80px;height:10px"/>\`,
+			wantWidth: 80, wantHeight: 10, wantRatio: 8,
+			wantHasWidth: true, wantHasHeight: true, wantHasRatio: true,
+		},
+		{
+			name: "one absolute CSS dimension combines with viewBox ratio",
+			markup: \`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 1" style="width:80px;height:auto"/>\`,
+			wantWidth: 80, wantHeight: 20, wantRatio: 4,
+			wantHasWidth: true, wantHasHeight: true, wantHasRatio: true,
+		},
+		{
+			name: "percentage dimensions are not intrinsic dimensions",
+			markup: \`<svg xmlns="http://www.w3.org/2000/svg" width="80%" height="40%" viewBox="0 0 4 1"/>\`,
+			wantWidth: 300, wantHeight: 75, wantRatio: 4,
+			wantHasRatio: true,
+		},
+		{
+			name: "CSS percentage dimensions override absolute presentation attributes",
+			markup: \`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="20" viewBox="0 0 4 1" style="width:80%;height:40%"/>\`,
+			wantWidth: 300, wantHeight: 75, wantRatio: 4,
+			wantHasRatio: true,
+		},
+		{
+			name: "auto dimensions use viewBox ratio but not intrinsic dimensions",
+			markup: \`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 4" style="width:auto;height:auto"/>\`,
+			wantWidth: 37.5, wantHeight: 150, wantRatio: 0.25,
+			wantHasRatio: true,
+		},
+		{
+			name: "initial and unset override presentation attributes",
+			markup: \`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20" viewBox="0 0 4 1" style="width:initial;height:unset"/>\`,
+			wantWidth: 300, wantHeight: 75, wantRatio: 4,
+			wantHasRatio: true,
+		},
+		{
+			name: "custom property absolute dimensions are intrinsic",
+			markup: \`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 1" style="--iw:90px;--ih:30px;width:var(--iw);height:var(--ih)"/>\`,
+			wantWidth: 90, wantHeight: 30, wantRatio: 3,
+			wantHasWidth: true, wantHasHeight: true, wantHasRatio: true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			root, err := parseSVG(strings.NewReader(tt.markup))
+			if err != nil { t.Fatalf("parseSVG(): %v", err) }
+			ratio, hasRatio := svgIntrinsicAspectRatio(root)
+			if hasRatio != tt.wantHasRatio || hasRatio && math.Abs(ratio-tt.wantRatio) > 1e-9 {
+				t.Fatalf("intrinsic ratio = (%g,%v), want (%g,%v)", ratio, hasRatio, tt.wantRatio, tt.wantHasRatio)
+			}
+			width, height, hasWidth, hasHeight, gotHasRatio := svgEmbeddedIntrinsicSizing(root, ratio, hasRatio)
+			if math.Abs(width-tt.wantWidth) > 1e-9 || math.Abs(height-tt.wantHeight) > 1e-9 ||
+				hasWidth != tt.wantHasWidth || hasHeight != tt.wantHasHeight || gotHasRatio != tt.wantHasRatio {
+				t.Fatalf("intrinsic sizing = (%g,%g,width=%v,height=%v,ratio=%v), want (%g,%g,width=%v,height=%v,ratio=%v)",
+					width, height, hasWidth, hasHeight, gotHasRatio,
+					tt.wantWidth, tt.wantHeight, tt.wantHasWidth, tt.wantHasHeight, tt.wantHasRatio)
+			}
+		})
+	}
+}
+
+// L1051: percentage width/height on an embedded SVG root are not intrinsic
+// dimensions. Its viewBox still supplies the ratio used by an auto-sized image.
+func TestEmbeddedSVGImagePercentageRootDimensionsUseViewBoxRatioNotPercentages(t *testing.T) {
+	child := \`<svg xmlns="http://www.w3.org/2000/svg" width="80%" height="40%" viewBox="0 0 4 1"><rect width="100%" height="100%" fill="#ff0000"/></svg>\`
+	href := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(child))
+	src := []byte(\`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="100">
+		<image x="2" y="3" width="auto" height="auto" href="\`+href+\`"/>
+	</svg>\`)
+	root, err := parseSVG(bytes.NewReader(src))
+	if err != nil { t.Fatalf("parseSVG(): %v", err) }
+	bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, nil, 400, 100, 16, 16, nil)
+	if err != nil { t.Fatalf("nodeGeometryBoundsWithViewport(): %v", err) }
+	want := floatBounds{minX:2, minY:3, maxX:302, maxY:78, valid:true}
+	if !bounds.valid || math.Abs(bounds.minX-want.minX)>1e-9 || math.Abs(bounds.minY-want.minY)>1e-9 ||
+		math.Abs(bounds.maxX-want.maxX)>1e-9 || math.Abs(bounds.maxY-want.maxY)>1e-9 {
+		t.Fatalf("percentage-root embedded image bounds = %#v, want %#v", bounds, want)
+	}
+	rendered, err := Render(src, Options{Width:400, Height:100})
+	if err != nil { t.Fatalf("Render(): %v", err) }
+	inside := color.NRGBAModel.Convert(rendered.At(150, 40)).(color.NRGBA)
+	if inside.A < 240 || inside.R < 200 || inside.G > 60 || inside.B > 70 {
+		t.Fatalf("embedded image interior = %#v, want opaque red", inside)
+	}
+	outside := color.NRGBAModel.Convert(rendered.At(310, 40)).(color.NRGBA)
+	if outside.A != 0 { t.Fatalf("pixel beyond intrinsic 300x75 object = %#v, want transparent", outside) }
+}
