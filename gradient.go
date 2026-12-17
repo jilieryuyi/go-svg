@@ -287,39 +287,60 @@ func resolveCSSCustomPropertiesWithFallbacks(n *svgNode, inherited []cssCustomPr
 }
 
 func computedGradientStopRGBA(n *svgNode, currentColor [4]float64) ([4]float64, bool) {
-	var zero [4]float64
-	if n == nil { return zero, false }
+	initial := [4]float64{0, 0, 0, 1}
+	if n == nil { return initial, true }
 	value, specified := styleProperty(n, "stop-color")
-	if !specified || strings.EqualFold(strings.TrimSpace(value), "inherit") || strings.EqualFold(strings.TrimSpace(value), "unset") {
-		if n.parent == nil { return [4]float64{0,0,0,1}, true }
+	if !specified {
+		if n.parent == nil { return initial, true }
 		return computedGradientStopRGBA(n.parent, currentColor)
 	}
-	switch strings.ToLower(strings.TrimSpace(value)) {
+	resolved, valid := resolveCSSCustomProperties(n, value, 0)
+	if !valid {
+		// stop-color is non-inherited: invalid-at-computed-value behaves as unset,
+		// which computes to the initial opaque black.
+		return initial, true
+	}
+	value = strings.TrimSpace(resolved)
+	switch strings.ToLower(value) {
+	case "inherit", "unset":
+		if n.parent == nil { return initial, true }
+		return computedGradientStopRGBA(n.parent, currentColor)
 	case "initial":
-		return [4]float64{0,0,0,1}, true
+		return initial, true
 	case "currentcolor":
 		return currentColor, true
 	default:
-		resolved, ok := resolveCSSCustomProperties(n, value, 0)
-		if !ok { return zero, false }
-		return parseCSSColorFunctionFloat(resolved)
+		if rgba, ok := parseCSSColorFunctionFloat(value); ok { return rgba, true }
+		if parsed := parsePaintColor(value, color.NRGBA{R:uint8(math.Round(currentColor[0]*255)), G:uint8(math.Round(currentColor[1]*255)), B:uint8(math.Round(currentColor[2]*255)), A:uint8(math.Round(currentColor[3]*255))}); parsed != nil {
+			c := color.NRGBAModel.Convert(parsed).(color.NRGBA)
+			return [4]float64{float64(c.R)/255, float64(c.G)/255, float64(c.B)/255, float64(c.A)/255}, true
+		}
+		return initial, true
 	}
 }
 
 func computedGradientStopColor(n *svgNode, currentColor color.Color) color.Color {
+	if n == nil { return color.Black }
 	value, specified := styleProperty(n, "stop-color")
-	if !specified || strings.EqualFold(strings.TrimSpace(value), "inherit") || strings.EqualFold(strings.TrimSpace(value), "unset") {
+	if !specified {
 		if n.parent == nil { return color.Black }
 		parentStyle := inheritedSVGStyleForNode(n.parent)
 		return computedGradientStopColor(n.parent, parentStyle.currentColor)
 	}
-	switch strings.ToLower(strings.TrimSpace(value)) {
+	resolved, valid := resolveCSSCustomProperties(n, value, 0)
+	if !valid { return color.Black }
+	value = strings.TrimSpace(resolved)
+	switch strings.ToLower(value) {
+	case "inherit", "unset":
+		if n.parent == nil { return color.Black }
+		parentStyle := inheritedSVGStyleForNode(n.parent)
+		return computedGradientStopColor(n.parent, parentStyle.currentColor)
 	case "initial":
 		return color.Black
+	case "currentcolor":
+		return currentColor
 	default:
-		if parsed := parsePaintColor(value, currentColor); parsed != nil {
-			return parsed
-		}
+		if parsed := parsePaintColor(value, currentColor); parsed != nil { return parsed }
 		return color.Black
 	}
 }
