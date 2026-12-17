@@ -6601,3 +6601,8 @@ This does not establish complete SVG 1.1 viewport coverage: image and foreignObj
 ### L945 — SVG 1.1 clip value parser groundwork
 
 Added a bounded parser and table-driven tests for `clip:auto` and `clip:rect(top, right, bottom, left)`, including per-side auto, unitless user coordinates, supported CSS length units, and malformed/non-finite rejection. This is parser-only groundwork and is **not yet connected to raster clipping**; do not count the legacy clip property as render-supported until coordinate resolution, transform composition, and pixel-level tests land. Evidence: Authored — unverified.
+
+
+### L946 — nested SVG clip:rect() rendering
+
+Nested `<svg>` now has computed-style handling for non-inherited `clip` and applies `rect()` in mapped user coordinates, composing it with element transforms and overflow clipping. CSS cascade and pixel-level regression cases were added. This is a partial implementation only; other SVG 1.1 applicable elements and independent `clip:auto` behavior remain open. Evidence: Authored — unverified.
