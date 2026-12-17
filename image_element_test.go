@@ -5798,3 +5798,51 @@ func TestDecodeEmbeddedRasterAcceptsValidPNGAtExactDecodedByteLimit(t *testing.T
 		})
 	}
 }
+
+
+// L1090: overflow:visible permits slice overflow, but meet must retain its
+// letterboxed transparent bands because the source has no pixels there.
+func TestDrawSVGImageMeetOverflowVisibleKeepsLetterboxTransparent(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 4, 2))
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 4; x++ {
+			if x < 2 {
+				src.SetRGBA(x, y, color.RGBA{R: 255, A: 255})
+			} else {
+				src.SetRGBA(x, y, color.RGBA{B: 255, A: 255})
+			}
+		}
+	}
+	var encoded bytes.Buffer
+	if err := png.Encode(&encoded, src); err != nil {
+		t.Fatalf("encode source PNG: %v", err)
+	}
+	href := "data:image/png;base64," + base64.StdEncoding.EncodeToString(encoded.Bytes())
+	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<image x="2" y="2" width="4" height="4" preserveAspectRatio="xMidYMid meet"
+			overflow="visible" href="` + href + `"/>
+	</svg>`)
+	img, err := Render(svg, Options{Width: 8, Height: 8})
+	if err != nil {
+		t.Fatalf("Render(meet with overflow:visible): %v", err)
+	}
+
+	for _, point := range [][2]int{{3, 2}, {3, 5}, {3, 6}, {3, 1}, {3, 0}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("letterbox/outside pixel %v = %#v, want transparent", point, got)
+		}
+	}
+	for _, point := range [][2]int{{2, 3}, {3, 3}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.R < 240 || got.A < 240 {
+			t.Errorf("left source pixel %v = %#v, want opaque red", point, got)
+		}
+	}
+	for _, point := range [][2]int{{4, 3}, {5, 3}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.B < 240 || got.A < 240 {
+			t.Errorf("right source pixel %v = %#v, want opaque blue", point, got)
+		}
+	}
+}
