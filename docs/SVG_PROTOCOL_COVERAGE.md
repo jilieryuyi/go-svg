@@ -6217,3 +6217,10 @@ Status: **Authored — unverified**. Source inspection confirms the two processi
 Added TestUseReferencedRootAndHostClipPathsIntersect to use_test.go. It verifies that the root clip region [0,6) and host clip region [3,8) combine as an intersection after the use offset, using pixels outside each individual clip and inside the overlap.
 
 Status: **Authored — unverified**. Runtime execution, formatting, compilation, and browser/WPT comparison remain outstanding.
+
+
+### L862 — Transformed use-host clip intersection (2026-12-17)
+
+Added TestTransformedUseReferencedRootAndHostClipPathsIntersect to use_test.go. The test checks a translated use host with independent referenced-root and host userSpaceOnUse clips; the expected intersection moves to global x=[53,56).
+
+Status: **Authored — unverified**. Runtime execution, formatting, compilation, and browser/WPT comparison remain outstanding.
