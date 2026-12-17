@@ -4464,13 +4464,13 @@ func TestSharedClipPathNestedViewportOverflowInheritanceMatrix(t *testing.T) {
 		name, outerOverflow, innerOverflow string
 		wantStart, wantEnd int
 	}{
-		{name: "hidden outer and inherited inner", outerOverflow: "hidden", innerOverflow: "inherit", wantStart: 2, wantEnd: 6},
-		{name: "visible outer and inherited inner", outerOverflow: "visible", innerOverflow: "inherit", wantStart: 0, wantEnd: 6},
-		{name: "hidden outer and unset inner", outerOverflow: "hidden", wantStart: 2, wantEnd: 6},
-		{name: "visible outer and unset inner", outerOverflow: "visible", wantStart: 0, wantEnd: 6},
-		{name: "unset outer and inherited inner", innerOverflow: "inherit", wantStart: 2, wantEnd: 6},
-		{name: "visible outer and explicit hidden inner", outerOverflow: "visible", innerOverflow: "hidden", wantStart: 0, wantEnd: 6},
-		{name: "hidden outer and explicit visible inner", outerOverflow: "hidden", innerOverflow: "visible", wantStart: 2, wantEnd: 6},
+		{name: "hidden outer and inherited inner", outerOverflow: "hidden", innerOverflow: "inherit", wantStart: 2, wantEnd: 10},
+		{name: "visible outer and inherited inner", outerOverflow: "visible", innerOverflow: "inherit", wantStart: 0, wantEnd: 10},
+		{name: "hidden outer and unset inner", outerOverflow: "hidden", wantStart: 2, wantEnd: 10},
+		{name: "visible outer and unset inner", outerOverflow: "visible", wantStart: 0, wantEnd: 10},
+		{name: "unset outer and inherited inner", innerOverflow: "inherit", wantStart: 2, wantEnd: 10},
+		{name: "visible outer and explicit hidden inner", outerOverflow: "visible", innerOverflow: "hidden", wantStart: 0, wantEnd: 10},
+		{name: "hidden outer and explicit visible inner", outerOverflow: "hidden", innerOverflow: "visible", wantStart: 2, wantEnd: 10},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			outerStyle := ""
