@@ -7611,3 +7611,37 @@ func TestNestedSVGViewportCSSLengthOriginClipsAllViewBoxEdgesBeforeAncestorFilte
 		t.Fatal("CSS length transform-origin or nested viewport edge/corner clipping changed ancestor-filter output")
 	}
 }
+
+
+// L924: selector nesting is bounded at the parser boundary and specificity
+// accumulation remains exact for long, otherwise valid compound selectors.
+func TestCSSSelectorNestingDepthBoundaryAndSpecificityAccumulation(t *testing.T) {
+	makeNested := func(n int) string {
+		return strings.Repeat(":is(", n) + "#target" + strings.Repeat(")", n)
+	}
+
+	// parseCSSPseudoAt counts the outer function as level one. Therefore 255
+	// nested function calls inside it reach the configured limit of 256.
+	withinLimit := makeNested(maxCSSNestingDepth)
+	if _, _, _, ok := parseCSSPseudoAt(withinLimit, 0); !ok {
+		t.Fatalf("selector at CSS nesting limit (%d) was rejected", maxCSSNestingDepth)
+	}
+	if ids, classes, types, ok := cssSpecificity(withinLimit); !ok || ids != 1 || classes != 0 || types != 0 {
+		t.Fatalf("specificity at nesting limit = (%d,%d,%d,%v), want (1,0,0,true)", ids, classes, types, ok)
+	}
+
+	beyondLimit := makeNested(maxCSSNestingDepth + 1)
+	if _, _, _, ok := parseCSSPseudoAt(beyondLimit, 0); ok {
+		t.Fatalf("selector beyond CSS nesting limit (%d) was accepted", maxCSSNestingDepth)
+	}
+	if _, _, _, ok := cssSpecificity(beyondLimit); ok {
+		t.Fatal("specificity parser accepted a selector beyond the CSS nesting limit")
+	}
+
+	const repeatedIDs = 100_000
+	longSelector := strings.Repeat("#x", repeatedIDs)
+	ids, classes, types, ok := cssSpecificity(longSelector)
+	if !ok || ids != repeatedIDs || classes != 0 || types != 0 {
+		t.Fatalf("long-selector specificity = (%d,%d,%d,%v), want (%d,0,0,true)", ids, classes, types, ok, repeatedIDs)
+	}
+}
