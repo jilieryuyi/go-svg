@@ -10048,3 +10048,10 @@ Next L1136 covers interaction between the same non-coincident ellipse clips and 
 Added `TestDrawSVGImageAlignmentGridNestedOffsetEllipseClipsRespectNestedViewport` to the existing `image_element_test.go`. The fixture uses a nested SVG viewport at a non-zero origin, a non-default `viewBox`, `preserveAspectRatio="xMidYMid meet"`, and `overflow="hidden"`, with outer `userSpaceOnUse` and inner `objectBoundingBox` ellipse clips. Assertions cover retained viewBox grid identity, transparent viewport/clip exterior samples, and an unaffected following sibling. Status: **Authored — unverified**; local execution and independent renderer comparison remain outstanding.
 
 Next L1137 tests nested viewport overflow under `preserveAspectRatio="none"` and `slice` where viewport and viewBox aspect ratios differ. Keep the related regressions in `image_element_test.go`.
+
+
+## L1137 — viewBox fitting modes and nested viewport overflow
+
+Added `TestDrawSVGImageAlignmentGridViewBoxFittingModesRespectNestedViewportClip` to `image_element_test.go`. The test exercises both `preserveAspectRatio="none"` and `xMidYMid slice` with a square viewBox inside a differently proportioned nested viewport, transformed nested ellipse clips, and `overflow="hidden"`. It checks visible center raster content, transparent samples outside the viewport, and following-sibling isolation. Status: **Authored — unverified**; no local Go execution or independent renderer comparison is claimed.
+
+Next L1138 records the antialiasing behavior at nested viewport edges intersected with fractional ellipse clips, using inside/on/outside samples and avoiding unjustified binary-alpha assumptions.
