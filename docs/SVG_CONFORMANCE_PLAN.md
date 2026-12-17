@@ -7822,3 +7822,16 @@ Next L880:
 2. Assert that each instance's clipping state remains isolated from its sibling.
 3. Compare the combined raster with independently rendered or explicitly constructed references.
 4. Keep the test in `use_test.go`; retain L875–L879 regressions and avoid claiming unverified conformance.
+
+
+## L880 — Sibling <use> host clip-state isolation (2026-12-17)
+
+Added `TestUseSiblingInstancesKeepHostClipStateIsolated` to `use_test.go`. Two sibling `<use>` instances reference the same target while using different userSpaceOnUse host clipPaths. The combined raster is compared against explicitly clipped reference rectangles, with probes for each instance's clipped and unclipped regions.
+
+Status: **Authored — unverified**. No Go execution or browser comparison is claimed; actual instance coordinate handling and raster output require verification.
+
+Next L881:
+1. Add translated and transformed sibling `<use>` hosts sharing one referenced target.
+2. Use distinct clip geometry to detect cross-instance state leakage and coordinate-space confusion.
+3. Compare against independently resolved reference geometry and retain targeted pixel probes.
+4. Keep coverage in `use_test.go`; do not change production code without reproducible evidence.
