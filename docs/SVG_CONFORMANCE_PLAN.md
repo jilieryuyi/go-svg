@@ -7969,3 +7969,17 @@ Next L891:
 3. Retain the shared objectBoundingBox child clip and repeated/distinct userSpaceOnUse host clips.
 4. Compare full rasters and probe transformed instance bounds and gaps.
 5. Keep tests in `use_test.go`; do not alter production code without reproducible, independently confirmed evidence.
+
+
+## L891 — SVG transform-list ordering with mixed-unit clips
+
+Added `TestUseTransformListOrderPreservesMixedUnitClipGeometry` to `use_test.go`. Two `<use>` instances share a scaled target and objectBoundingBox child clip; one host uses translate-then-rotate and the other rotate-then-translate. Explicit expanded references preserve each transform list, full-raster parity is checked, and both instance regions must contain painted pixels.
+
+Status: **Authored — unverified**. No local Go execution or browser/WPT comparison is claimed. Validate transform-list semantics with runtime and an independent renderer.
+
+Next L892:
+1. Use non-zero rotation centers in sibling `<use>` transform lists.
+2. Apply host-specific userSpaceOnUse clips to exercise each instance's coordinate context.
+3. Preserve the shared objectBoundingBox child clip and explicit transform-order references.
+4. Compare full rasters and probe clip boundaries in each instance.
+5. Keep tests consolidated in `use_test.go`; change production code only after a reproducible, independently confirmed mismatch.
