@@ -1265,9 +1265,17 @@ func paintForeignLayoutTextLine(dst *image.RGBA, box *foreignLayoutBox, line for
 		if strings.TrimSpace(familyRaw)=="" { return fmt.Errorf("%w: foreignObject text requires explicit font-family",ErrUnsupportedElement) }
 		families,err:=parseForeignFontFamilyList(familyRaw);if err!=nil{return err}
 		weight,style,err:=normalizeForeignFontDescriptor(run.style["font-weight"],run.style["font-style"]);if err!=nil{return err}
-		face,_,err:=resolveForeignFontFace(budget.fontProvider,families,weight,style);if err!=nil{return err}
-		if face==nil{return fmt.Errorf("%w: no registered font matches foreignObject family list",ErrUnsupportedElement)}
-		measurement,err:=measureForeignTextRun(run.text,[]foreignFontFace{face},line.y,true)
+		faces:=make([]foreignFontFace,0,len(families))
+		for _,family:=range families {
+			face,found,resolveErr:=budget.fontProvider.Resolve(family,weight,style)
+			if resolveErr!=nil{return fmt.Errorf("resolve foreignObject font family %q: %w",family,resolveErr)}
+			if found {
+				if face==nil{return errors.New("foreignObject font provider returned a nil face")}
+				faces=append(faces,face)
+			}
+		}
+		if len(faces)==0{return fmt.Errorf("%w: no registered font matches foreignObject family list",ErrUnsupportedElement)}
+		measurement,err:=measureForeignTextRun(run.text,faces,line.y,true)
 		if err!=nil{return err}
 		paint:=color.Color(color.Black)
 		if raw:=strings.TrimSpace(run.style["color"]);raw!="" {
