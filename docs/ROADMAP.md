@@ -12995,3 +12995,14 @@ Next L1099: extend the image clip regression matrix to cover objectBoundingBox c
 
 Next L1100: add an equivalent parent-space userSpaceOnUse clipping fixture for the same nested image and compare complete raster output. Include preserveAspectRatio=meet and slice as well as none, and verify that clip geometry follows the image's local object bounds without being expanded to the nested viewport or transformed twice. Keep all cases in `image_element_test.go`.
 
+
+
+## L1100 — image clip unit parity across nested SVG viewport modes (2026-12-18)
+
+- Added `TestDrawSVGImageClipUnitsMatchInsideNestedSVGPreserveAspectRatioModes` to the existing `image_element_test.go`.
+- Compares complete raster output for equivalent objectBoundingBox and userSpaceOnUse image clips inside a nested SVG.
+- Covers `xMidYMid meet`, `xMidYMid slice`, and `none`; confirms both painted content and clipped transparent exterior.
+- Status: authored — unverified; local Go execution and independent renderer comparison remain outstanding.
+
+Next L1101: cover nested SVG image clipping when the nested viewport itself is clipped by an ancestor clipPath. Verify the intersection of ancestor clip, nested viewport boundary, and image-local clip for meet/slice/none; ensure the image's object bounds are not replaced by the nested viewport bounds and that the clip stack is restored for following siblings. Keep the test matrix in `image_element_test.go`.
+
