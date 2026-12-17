@@ -4644,10 +4644,10 @@ func TestThreeLevelNestedClipPathPreserveAspectRatioSharedConsumers(t *testing.T
 		src := `<svg xmlns="http://www.w3.org/2000/svg" width="48" height="32" viewBox="0 0 24 16">
 			<defs>
 				<clipPath id="shared" clipPathUnits="userSpaceOnUse">
-					<svg x="1" y="1" width="18" height="14" viewBox="0 0 9 7" preserveAspectRatio="` + tc.outer + `" overflow="hidden">
-						<svg x="0.5" y="0.5" width="8" height="6" viewBox="0 0 4 3" preserveAspectRatio="` + tc.middle + `" overflow="hidden">
-							<svg x="0" y="0" width="4" height="3" viewBox="0 0 8 6" preserveAspectRatio="` + tc.inner + `" overflow="hidden">
-								<rect x="-2" y="-1" width="12" height="8"/>
+					<svg x="1" y="1" width="18" height="14" viewBox="0 0 9 5" preserveAspectRatio="` + tc.outer + `" overflow="hidden">
+						<svg x="0.5" y="0.5" width="8" height="6" viewBox="0 0 4 2" preserveAspectRatio="` + tc.middle + `" overflow="hidden">
+							<svg x="0" y="0" width="4" height="3" viewBox="0 0 8 4" preserveAspectRatio="` + tc.inner + `" overflow="hidden">
+								<rect x="2" y="1" width="4" height="2"/>
 							</svg>
 						</svg>
 					</svg>
