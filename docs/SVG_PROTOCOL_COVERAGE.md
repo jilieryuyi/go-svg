@@ -6938,3 +6938,5 @@ Status remains **Authored — unverified**. No global protocol coverage percenta
 L996 boundary matrix: TestSVGReferenceScopesUnwindAtEveryFailureDepth now exercises injected failures at each nesting depth (1–4), checks preservation of caller-owned scope state and aggregate depth, and verifies same-budget retry. This remains **Authored — unverified**; no protocol coverage percentage is advanced.
 
 L996 Pattern-depth accounting: TestActiveSVGReferenceDepthIncludesPatternBuildScopesWithoutDoubleCounting covers active Pattern definition builds, avoids double-counting when activeReferenceScopes mirrors visible maps, and verifies the shared counter when caller-local maps are not visible. Status remains **Authored — unverified** pending execution.
+
+L996 exact-boundary integration coverage: TestAlternatingSVGReferenceChainRejectsImmediatelyBeyondBoundary drives the actual Render path with increasing use/clipPath/mask/filter/Pattern nesting, requires an adjacent successful/rejected transition, then repeats both cases. Status remains **Authored — unverified** pending Go execution; no global percentage is claimed.
