@@ -7335,3 +7335,10 @@ Evidence: authored — unverified. No global SVG protocol coverage percentage or
 Added `TestValidateFilterImageDataURIMIMEParameterGrammar` to the existing `filter_test.go`. The grouped cases cover a quoted MIME parameter containing a semicolon, duplicate parameter names (including case-insensitive duplicates), a parameter without a value, and an empty parameter name. The tests exercise the production feImage validator and keep all data-URI contract tests together.
 
 Evidence: authored — unverified. No Go execution, formatting, vet, or independent-renderer comparison is claimed. No global SVG protocol coverage percentage is inferred.
+
+
+## 2026-12-18 — feImage reserved payload characters (L1076)
+
+Added `TestValidateFilterImageDataURIPreservesPayloadReservedCharacters` to the existing `filter_test.go`. It asserts the shared header parser preserves the payload boundary and raw payload bytes, then validates an embedded SVG data URI containing a literal plus and a percent-encoded comma. This specifically guards against accidental form/query decoding (where plus becomes a space) and against splitting the payload at commas after the first separator.
+
+Status: authored — unverified. No Go execution, formatting, vet, or independent-renderer comparison is claimed.
