@@ -7,6 +7,7 @@ import (
 	"image/color"
 	"math"
 	"strings"
+	"strconv"
 	"testing"
 )
 
@@ -3336,6 +3337,75 @@ func TestNestedClipViewportPreserveAspectRatioMapping(t *testing.T) {
 			}
 			if budget.usedPixels != 0 {
 				t.Errorf("preserveAspectRatio clip retained temporary pixels: %d", budget.usedPixels)
+			}
+		})
+	}
+}
+
+
+// L1205: all nine preserveAspectRatio meet alignments must position nested
+// ClipPath geometry consistently on both horizontal and vertical letterbox axes.
+func TestNestedClipViewportPreserveAspectRatioAllMeetAlignments(t *testing.T) {
+	alignments := []struct {
+		name string
+		x, y int
+	}{
+		{name: "xMinYMin", x: 0, y: 0},
+		{name: "xMidYMin", x: 1, y: 0},
+		{name: "xMaxYMin", x: 2, y: 0},
+		{name: "xMinYMid", x: 0, y: 1},
+		{name: "xMidYMid", x: 1, y: 1},
+		{name: "xMaxYMid", x: 2, y: 1},
+		{name: "xMinYMax", x: 0, y: 2},
+		{name: "xMidYMax", x: 1, y: 2},
+		{name: "xMaxYMax", x: 2, y: 2},
+	}
+	for _, alignment := range alignments {
+		t.Run(alignment.name, func(t *testing.T) {
+			for _, axis := range []string{"horizontal", "vertical"} {
+				t.Run(axis, func(t *testing.T) {
+					viewportWidth, viewportHeight := 8, 4
+					width, height := 2, 4
+					probePoints := []image.Point{{3, 2}, {5, 2}, {7, 2}}
+					wantIndex := alignment.x
+					if axis == "vertical" {
+						viewportWidth, viewportHeight = 4, 8
+						width, height = 4, 2
+						probePoints = []image.Point{{3, 2}, {3, 4}, {3, 6}}
+						wantIndex = alignment.y
+					}
+					src := `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12">
+						<defs><clipPath id="aligned">
+							<svg x="2" y="1" width="` + strconv.Itoa(viewportWidth) + `" height="` + strconv.Itoa(viewportHeight) + `"
+								viewBox="0 0 4 4" preserveAspectRatio="` + alignment.name + ` meet" overflow="hidden">
+								<rect x="0" y="0" width="` + strconv.Itoa(width) + `" height="` + strconv.Itoa(height) + `"/>
+							</svg>
+						</clipPath></defs>
+						<rect width="12" height="12" fill="red" clip-path="url(#aligned)"/>
+					</svg>`
+					root, err := parseSVG(strings.NewReader(src))
+					if err != nil {
+						t.Fatalf("parse %s preserveAspectRatio fixture: %v", axis, err)
+					}
+					dst := image.NewRGBA(image.Rect(0, 0, 12, 12))
+					budget := &temporarySurfaceBudget{}
+					if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
+						t.Fatalf("render %s preserveAspectRatio fixture: %v", axis, err)
+					}
+					for i, point := range probePoints {
+						got := color.NRGBAModel.Convert(dst.At(point.X, point.Y)).(color.NRGBA)
+						if i == wantIndex {
+							if got.R < 200 || got.G > 40 || got.B > 40 || got.A < 240 {
+								t.Errorf("alignment %s %s pixel %v = %#v, want opaque red", alignment.name, axis, point, got)
+							}
+						} else if got.A != 0 {
+							t.Errorf("alignment %s %s pixel %v = %#v, want letterbox transparency", alignment.name, axis, point, got)
+						}
+					}
+					if budget.usedPixels != 0 {
+						t.Errorf("alignment %s %s retained temporary pixels: %d", alignment.name, axis, budget.usedPixels)
+					}
+				})
 			}
 		})
 	}
