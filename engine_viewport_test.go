@@ -11451,7 +11451,7 @@ func TestForeignObjectNestedSVGEmptyClipAndTransparentMask(t *testing.T) {
 		},
 		{
 			name: "zero alpha mask",
-			defs: `<mask id="zero-mask" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="1" y="1" width="14" height="9" mask-type="alpha"><rect x="1" y="1" width="14" height="9" fill="black"/></mask>`,
+			defs: `<mask id="zero-mask" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="1" y="1" width="14" height="9" mask-type="alpha"><rect x="1" y="1" width="14" height="9" fill="none"/></mask>`,
 			attrs: `mask="url(#zero-mask)"`,
 		},
 	}
