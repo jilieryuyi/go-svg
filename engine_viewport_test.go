@@ -12992,7 +12992,7 @@ func TestUseInstanceViewportNestedContainingViewportPercentages(t *testing.T) {
 // the equivalent SVG geometry attributes for the referenced SVG viewport.
 func TestUseInstanceViewportGeometryPropertiesFromCSSCascade(t *testing.T) {
 	cases := []struct {
-		name, stylesheet, inline, customProperties string
+		name, stylesheet, inline string
 		wantX, wantY, wantWidth, wantHeight string
 	}{
 		{
@@ -13017,9 +13017,6 @@ func TestUseInstanceViewportGeometryPropertiesFromCSSCascade(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			target := `<svg id="target" width="5" height="3" viewBox="0 0 5 3"><rect width="5" height="3" fill="#ff0000"/></svg>`
 			style := "<style>" + tc.stylesheet + "</style>"
-			if tc.customProperties != "" {
-				style = "<style>" + tc.stylesheet + "</style>"
-			}
 			source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">` +
 				style + "<defs>" + target + "</defs>" +
 				`<use id="instance" href="#target" style="` + tc.inline + `"/>` +
