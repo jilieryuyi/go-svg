@@ -1149,3 +1149,10 @@ Evidence remains **Authored — unverified**. This reconciliation narrows the cl
 | ID | SVG 1.1 / implementation robustness area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-DB-007 | Root viewBox mapping and §14.3 clip compositing under large finite user-space origins | A large positive user-space origin maps into a small destination viewport; clip inclusion/exclusion and unclipped sibling rendering remain correct without coordinate-sized temporary surfaces | `clip_test.go`: `TestClipExtremeViewBoxCoordinatesStayWithinViewportSurface` | Authored — unverified | Execute and add negative-origin / mixed-sign affine cases |
+
+
+## L1173 — nested clip cycle termination and sibling reuse
+
+| ID | SVG 1.1 / implementation robustness area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-008 | §14.3 clip reference recursion and traversal state cleanup | A cyclic outer → inner → outer clip chain fails closed, releases all temporary surfaces and active markers, and does not poison a subsequent valid use of the outer definition | `clip_test.go`: `TestNestedClipReferenceCycleDoesNotLeakIntoSiblingReuse` | Authored — unverified | Exercise exact combined use/clip reference-depth boundary |
