@@ -4732,16 +4732,27 @@ func (b *floatBounds) addBoundsChecked(other floatBounds, m matrix) error {
 	if !other.valid {
 		return nil
 	}
+	if !other.finite() {
+		return fmt.Errorf("%w: invalid source geometry bounds", ErrUnsupportedTransform)
+	}
 	if !m.finite() {
 		return fmt.Errorf("%w: non-finite geometry bounds transform", ErrUnsupportedTransform)
 	}
+	// Accumulate into a temporary rectangle so a failed corner transform
+	// cannot leave the receiver partially updated.
+	var transformed floatBounds
 	for _, point := range [][2]float64{{other.minX, other.minY}, {other.maxX, other.minY}, {other.maxX, other.maxY}, {other.minX, other.maxY}} {
 		x, y := m.point(point[0], point[1])
 		if !finiteMatrixValue(x) || !finiteMatrixValue(y) {
 			return fmt.Errorf("%w: geometry bounds transform overflow", ErrUnsupportedTransform)
 		}
-		b.addPoint(x, y)
+		transformed.addPoint(x, y)
 	}
+	if !transformed.finite() {
+		return fmt.Errorf("%w: invalid transformed geometry bounds", ErrUnsupportedTransform)
+	}
+	b.addPoint(transformed.minX, transformed.minY)
+	b.addPoint(transformed.maxX, transformed.maxY)
 	return nil
 }
 
