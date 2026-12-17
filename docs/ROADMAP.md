@@ -13066,3 +13066,15 @@ Next L1105: add failure-path coverage where nested image decoding succeeds but a
 
 Next L1106: cover nested image failures at the resource-budget boundary: force temporary pixel exhaustion at the nested viewport allocation and at the ancestor clip mask allocation in separate cases. Assert the exact error, unchanged destination, zero leaked reservations, restored viewport and clip-stack state, then retry after raising the budget. Keep cases consolidated in `image_element_test.go`.
 
+
+
+## L1106 — nested image temporary pixel-budget exhaustion and retry (2026-12-18)
+
+- Added `TestDrawSVGImageNestedViewportAndAncestorClipBudgetFailuresRecover` to `image_element_test.go`.
+- Separate cases force `ErrTemporaryPixelLimit` at nested viewport staging allocation and ancestor clip-mask allocation.
+- The clip-mask case reserves enough headroom for the embedded 2×2 PNG decode, ensuring failure occurs at the later mask allocation rather than during image decoding.
+- Verifies destination atomicity, preservation of caller-owned reservations, viewport restoration, clip-stack cleanup, and successful same-budget retry after the caller releases its reservation.
+- Status: authored — unverified; local Go execution remains outstanding.
+
+Next L1107: cover nested image rendering when a successful decode itself approaches the aggregate temporary pixel limit, then a later image paint/compositing stage requires another temporary surface. Exercise exact-boundary success, one-pixel-over failure, release accounting, and retry; retain all related cases in `image_element_test.go`.
+
