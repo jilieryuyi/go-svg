@@ -701,3 +701,10 @@ Introduced `foreignLayoutNode` and `buildForeignLayoutTree` to convert ordered f
 This stage does not compute layout or render content. CSS cascade, inherited computed values, line breaking, text shaping, box geometry, SVG nested-content painting, and viewport compositing remain open. Positive-sized foreignObject still returns `ErrUnsupportedElement` from the renderer.
 
 Tests added to existing `engine_viewport_test.go` cover mixed content classification, inline style retention/filtering, resource budget, namespace rejection, and active-element rejection. Evidence: **Authored — unverified**. No Go test, gofmt, compilation, vet, fuzz, or browser-comparison result is claimed. Next L955: deterministic block/inline box construction and bounded text-run wrapping, with no renderer activation yet.
+
+
+## L955 — deterministic foreignObject box-layout primitives (in progress, 2026-12-17)
+
+Introduced `foreignLayoutBox`, `foreignLayoutLine`, `layoutForeignObject`, absolute-length parsing, and bounded margin/padding edge parsing. The pass creates block boxes in document order, forms simple inline text lines, collapses normal/nowrap whitespace, handles pre/pre-wrap newlines, and wraps using a deterministic provisional character-advance estimate. Supported lengths are non-negative absolute values in unitless px, px, in, cm, mm, pt, and pc. Limits include a 4,096-line cap and a 1,000,000 CSS-pixel layout extent cap.
+
+Not browser-equivalent: no font metrics/shaping/fallback, no CSS cascade, no percentage/em/rem lengths, no complete box sizing, no painting, and nested SVG layout returns an explicit unsupported error. Positive-size foreignObject rendering remains disabled. Tests authored but not run; evidence **Authored — unverified**.
