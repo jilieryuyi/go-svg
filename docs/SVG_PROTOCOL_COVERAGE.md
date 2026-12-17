@@ -4747,3 +4747,6 @@ L714 coverage update: nested `slice` + `overflow="hidden"` now has a rotated-tra
 
 
 L714 coverage update: `<use>` now has explicit bounds regressions for referenced `<svg>` targets with percentage viewport dimensions and for use-specified width/height overriding the target viewport. The bounds implementation now applies these overrides to both `symbol` and `svg` instance viewports. Runtime test status: not run.
+
+
+L714 coverage update: `<use>` instance geometry now consumes computed/cascaded x, y, width, and height values, including resolvable CSS variables, rather than attributes alone. Added a regression for inline CSS percentage geometry on a referenced SVG viewport. This closes an attribute-only gap; stylesheet-layer and variable-fallback edge cases still require broader conformance testing. Go tests remain unexecuted.
