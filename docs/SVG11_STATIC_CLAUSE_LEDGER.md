@@ -1106,3 +1106,11 @@ Evidence remains **Authored — unverified**. This reconciliation narrows the cl
 |---|---|---|---|---|---|---|
 | CLIP-DB-001 | §14.3.2, in conjunction with §7.7 | Degenerate target geometry (zero width or height) must not produce non-finite objectBoundingBox clip transforms or leak unclipped paint | objectBoundingBox clip reference-box mapping and clip mask construction in `engine.go` | `clip_test.go`: `TestClipPathObjectBoundingBoxDegenerateTargetBoundsFailClosed` | Authored — unverified | Confirm zero-area handling for all geometry classes and reconcile any implementation fallback with SVG 1.1's undefined mapping behavior; test stroked-only geometry separately from fill geometry |
 
+
+
+## L1167 — stroke-independent objectBoundingBox reference geometry
+
+| ID | SVG 1.1 Second Edition area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-002 | §14.3.2, with geometry bounds from the referenced graphics element | Stroke expansion changes painted extent but must not redefine the target's geometric objectBoundingBox used by objectBoundingBox clipPath units; nested transforms preserve the mapping | `clip_test.go`: `TestClipPathObjectBoundingBoxStrokeDoesNotExpandReferenceBounds` | Authored — unverified | Confirm stroke-only edge samples, all geometry families, vector effects (unsupported/unsupported cases), and transform order against SVG 1.1 plus independent renderers |
+
