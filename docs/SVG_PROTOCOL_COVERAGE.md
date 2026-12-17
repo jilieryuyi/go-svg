@@ -7767,3 +7767,10 @@ Evidence status: **Authored — unverified**. No local Go execution or independe
 Added `TestDrawSVGImageAlignmentGridUserAncestorObjectLocalClip` to `image_element_test.go`. Fractional wide/tall targets combine a transformed userSpaceOnUse ancestor clip with an independently transformed objectBoundingBox local path clip. The local transform is mapped through the target bounding-box affine transform and compared against equivalent user-space geometry. Partial-alpha edge coverage and following-sibling isolation are included.
 
 Evidence status: **Authored — unverified**. Local Go execution and independent renderer comparison remain outstanding.
+
+
+## 2026-12-18 — objectBoundingBox clips on non-rectangular element bounds (L1154)
+
+Added `TestDrawSVGImageAlignmentGridObjectClipUsesNonRectangularElementBounds` to the existing `image_element_test.go` group. A non-rectangular closed path defines the clipped element's exact geometric bounds. Its independently transformed objectBoundingBox clip is compared against an equivalent userSpaceOnUse clip mapped through those bounds, beneath a separately transformed user-space ancestor clip. Partial-alpha edge coverage and following-sibling isolation are asserted.
+
+Evidence status: **Authored — unverified**. No local Go execution or independent renderer comparison is claimed.
