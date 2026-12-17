@@ -6792,3 +6792,8 @@ The XHTML painter now accepts a device-space outer viewport polygon and intersec
 ### L983 inherited SVG text context (authored, unverified)
 
 A bounded helper now transfers supported inherited text properties from the SVG host chain into the XHTML layout context, without copying SVG fill/stroke paint properties. It remains unconnected to ordinary SVG traversal, and font/device metric conversion is still pending; protocol coverage is unchanged.
+
+
+### L983 affine device-font metrics (authored, unverified)
+
+Added a helper to report the transformed CSS-em axis lengths and singular-scale bounds under the full affine matrix. It does not rasterize glyphs or connect to the renderer. The public glyph API's lack of a requested-size parameter remains an explicit integration blocker; protocol coverage is unchanged.
