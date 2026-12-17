@@ -6606,3 +6606,8 @@ Added a bounded parser and table-driven tests for `clip:auto` and `clip:rect(top
 ### L946 — nested SVG clip:rect() rendering
 
 Nested `<svg>` now has computed-style handling for non-inherited `clip` and applies `rect()` in mapped user coordinates, composing it with element transforms and overflow clipping. CSS cascade and pixel-level regression cases were added. This is a partial implementation only; other SVG 1.1 applicable elements and independent `clip:auto` behavior remain open. Evidence: Authored — unverified.
+
+
+### L947 — nested SVG clip:auto
+
+Implemented the SVG 1.1 `clip:auto` viewport-bounds clip independently of `overflow:visible` and added a pixel regression for geometry overflowing all four edges. Scope remains nested `<svg>` only. Evidence: Authored — unverified.
