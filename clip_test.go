@@ -3659,3 +3659,58 @@ func TestNestedClipViewportPercentagesMeetSliceAndTransformedDescendant(t *testi
 		})
 	}
 }
+
+
+// L1210: CSS cascade and computed-value fallback for the SVG viewport property.
+func TestNestedClipPreserveAspectRatioComputedCSSCascadeAndFallback(t *testing.T) {
+	const doc = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20">
+		<style>
+			#sheet { preserveAspectRatio: xMaxYMin slice; }
+			#important { preserveAspectRatio: xMinYMax meet !important; }
+			#invalid { preserveAspectRatio: xMidYMax stretch; }
+			#variable { --viewport-map: xMaxYMax slice; preserveAspectRatio: var(--viewport-map); }
+			#parent { preserveAspectRatio: xMinYMax slice; }
+		</style>
+		<svg id="attribute" preserveAspectRatio="xMinYMax meet"/>
+		<svg id="sheet" preserveAspectRatio="xMinYMin meet"/>
+		<svg id="inline" preserveAspectRatio="xMinYMin meet" style="preserveAspectRatio: xMidYMax slice"/>
+		<svg id="important" preserveAspectRatio="xMinYMin meet" style="preserveAspectRatio: xMaxYMin slice"/>
+		<svg id="invalid" preserveAspectRatio="xMinYMin meet"/>
+		<svg id="variable" preserveAspectRatio="xMinYMin meet"/>
+		<svg id="parent"><svg id="inherited" style="preserveAspectRatio: inherit"/></svg>
+		<svg id="unset" preserveAspectRatio="xMinYMax slice" style="preserveAspectRatio: unset"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(doc))
+	if err != nil {
+		t.Fatalf("parse computed preserveAspectRatio fixture: %v", err)
+	}
+	byID := make(map[string]*svgNode)
+	var visit func(*svgNode)
+	visit = func(n *svgNode) {
+		if n == nil { return }
+		if id := n.attrs["id"]; id != "" { byID[id] = n }
+		for _, child := range n.children { visit(child) }
+	}
+	visit(root)
+	cases := []struct { id, want string }{
+		{"attribute", "xMinYMax meet"},
+		{"sheet", "xMaxYMin slice"},
+		{"inline", "xMidYMax slice"},
+		{"important", "xMinYMax meet"},
+		// A malformed winning author declaration is invalid at computed-value
+		// time; it must not expose the lower-priority presentation attribute.
+		{"invalid", "xMidYMid meet"},
+		{"variable", "xMaxYMax slice"},
+		{"inherited", "xMinYMax slice"},
+		{"unset", "xMidYMid meet"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.id, func(t *testing.T) {
+			n := byID[tc.id]
+			if n == nil { t.Fatalf("missing SVG node %q", tc.id) }
+			got, err := computedPreserveAspectRatio(n)
+			if err != nil { t.Fatalf("computedPreserveAspectRatio(%s): %v", tc.id, err) }
+			if got != tc.want { t.Errorf("computedPreserveAspectRatio(%s) = %q, want %q", tc.id, got, tc.want) }
+		})
+	}
+}
