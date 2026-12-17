@@ -458,6 +458,45 @@ func svgStyleForUseInstanceNode(n, styleRoot *svgNode, inheritedStyle svgStyle) 
 	return style
 }
 
+
+ // gradientTemplateFallbackNodes returns only external Gradient templates
+ // reachable through href from the supplied subtree. Passing the full document
+ // ID map here would also reparse unrelated paint servers in a Use instance.
+ func gradientTemplateFallbackNodes(root *svgNode, ids map[string]*svgNode) map[string]*svgNode {
+	inside := make(map[*svgNode]bool)
+	var markSubtree func(*svgNode)
+	markSubtree = func(n *svgNode) {
+		if n == nil || inside[n] { return }
+		inside[n] = true
+		for _, child := range n.children { markSubtree(child) }
+	}
+	markSubtree(root)
+
+	fallbacks := make(map[string]*svgNode)
+	visited := make(map[*svgNode]bool)
+	var visitGradient func(*svgNode)
+	visitGradient = func(n *svgNode) {
+		if n == nil || visited[n] { return }
+		visited[n] = true
+		href, ok := n.attrs["href"]
+		if !ok { href = n.attrs["xlink:href"] }
+		id := parseSVGLocalFragmentReference(strings.TrimSpace(href))
+		if id == "" { return }
+		template := ids[id]
+		if template == nil || (template.name != "linearGradient" && template.name != "radialGradient") { return }
+		if !inside[template] { fallbacks[id] = template }
+		visitGradient(template)
+	}
+	var walk func(*svgNode)
+	walk = func(n *svgNode) {
+		if n == nil { return }
+		if n.name == "linearGradient" || n.name == "radialGradient" { visitGradient(n) }
+		for _, child := range n.children { walk(child) }
+	}
+	walk(root)
+	return fallbacks
+}
+
 func parseGradients(root *svgNode) map[string]*svgGradient {
 	return parseGradientsWithViewport(root, 0, 0)
 }
