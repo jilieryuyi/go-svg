@@ -6549,4 +6549,10 @@ Added `TestCSSImportantDeclarationPriorityAndSourceOrder` to `paint_test.go`. It
 
 Evidence: **Authored — unverified**. No Go test, gofmt, compilation, vet, or independent-renderer comparison is claimed. No production behavior changed; tests remain consolidated in `paint_test.go`.
 
-Next L916: map shorthand/longhand support to the actual supported property set before adding assertions. Verify whether any SVG 1.1-relevant shorthand is implemented; do not count unimplemented modern CSS shorthand behavior as SVG protocol support. Continue checking selector/declaration recovery boundaries in the existing `paint_test.go` and `color_test.go`.
+### L916 — shorthand/longhand implementation boundary (2026-12-17)
+
+Reviewed the computed-style path in `engine.go`: `styleFor` requests the renderer's supported properties individually through `styleProperty`; no general CSS shorthand expansion stage is present in this path. The current static-rendering implementation therefore must not claim shorthand-derived longhand coverage merely because the declaration parser can tokenize a declaration. Shorthand requirements remain explicit gaps where they apply to the SVG 1.1 static profile; modern CSS additions remain outside the baseline unless separately mapped.
+
+Evidence: **Source audit only**. No production behavior changed and no test execution is claimed.
+
+Next L917: audit embedded stylesheet rule parsing and recovery boundaries in `collectCSSRules`, including malformed rule blocks, selector-list recovery, and declaration-block recovery. Keep source mapping in the clause ledger and add regressions only for demonstrated gaps in the existing `color_test.go` / `paint_test.go`.
