@@ -11412,3 +11412,18 @@ Status: **Implemented — unverified**. No Go test, gofmt, compilation, vet, or 
 4. Keep all related regressions grouped in `engine_viewport_test.go`; avoid new test files.
 5. Continue broader SVG 2 protocol coverage only after recording the exact normative behavior and implementation gap; do not infer a global coverage percentage from authored tests.
 6. Run gofmt, focused tests, `go test ./...`, `go vet ./...`, and browser/WPT comparison when executable tooling is available. Keep the GitHub runner allocation issue non-blocking under the user's temporary waiver.
+
+
+## L847 implementation plan — Nested SVG viewport clipping and ancestor effects (2026-12-17)
+
+L846 completed the nested SVG overflow computed-value matrix. L847 verifies the ordering and coordinate-space composition of that viewport clip with ancestor rendering effects:
+
+1. Establish a raster invariant: content outside a nested SVG viewport must be removed before an ancestor `clipPath`, mask, or filter consumes the subtree.
+2. Add grouped end-to-end fixtures in `engine_viewport_test.go`. Compare overflowing child geometry with an equivalent child whose geometry is pre-clipped to the viewport; outputs must match after ancestor transforms and each supported effect.
+3. Cover transformed nested viewports and non-zero viewBox origins in the same invariant where the existing renderer supports them; keep effect-specific expected behavior separate from viewport clipping.
+4. Audit render-surface creation/compositing order in `engine.go`, `clip.go`, mask rendering, and `filter.go`. Fix only demonstrated ordering or coordinate-space defects; preserve bounded temporary-surface accounting and cleanup on errors.
+5. Record unsupported effect combinations distinctly from untested combinations in `docs/SVG_PROTOCOL_COVERAGE.md`. Do not infer a global conformance percentage.
+6. Keep related regressions grouped in `engine_viewport_test.go`; do not create another test file.
+7. Run gofmt, focused viewport tests, `go test ./...`, and `go vet ./...` when executable Go tooling is available. GitHub Actions runner allocation remains non-blocking under the temporary waiver.
+
+Acceptance: for each supported ancestor effect, adding child paint wholly outside a hidden nested SVG viewport does not change the final raster; transformed clip geometry remains aligned with descendants, and no effect surface leaks outside its own declared region. Browser/WPT comparison is still required before claiming normative conformance.
