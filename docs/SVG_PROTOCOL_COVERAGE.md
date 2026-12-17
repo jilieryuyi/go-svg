@@ -5973,3 +5973,14 @@ Status: **Implemented — unverified**. The remaining L834 scope includes transf
 References:
 - SVG 2 Coordinate Systems, Transformations and Units: https://www.w3.org/TR/SVG2/coords.html
 - SVG 2 Clipping, Masking and Compositing: https://www.w3.org/TR/SVG2/render.html
+
+
+### L835 — Transformed nested SVG viewport clipping (2026-12-17)
+
+Added `TestNestedSVGViewportClipFollowsTranslateTransform` to `image_element_test.go`. It applies a translation to a nested SVG with a non-square viewport and `xMidYMid meet`, then checks pixels inside the translated painted region, in the meet letterbox, at the former untransformed location, and immediately outside the translated viewport edge. This targets the transform composition used by viewport clipping rather than only testing the child geometry transform.
+
+Status: **Implemented — unverified**. Scale/rotate transform cases, all four transformed viewport edges, non-zero viewBox origin combined with alignment, and overflow visible/hidden/clip CSS behavior remain open. Go tests, gofmt, compilation, vet, and browser/WPT comparisons have not been executed.
+
+References:
+- SVG 2 Coordinate Systems, Transformations and Units: https://www.w3.org/TR/SVG2/coords.html
+- SVG 2 Clipping, Masking and Compositing: https://www.w3.org/TR/SVG2/render.html
