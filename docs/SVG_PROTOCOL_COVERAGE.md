@@ -6787,3 +6787,8 @@ A helper now transforms the foreignObject viewport quadrilateral into device spa
 ### L983 outer viewport paint boundary (authored, unverified)
 
 The XHTML painter now accepts a device-space outer viewport polygon and intersects it with its per-box clips while painting to a staging surface. This prevents box backgrounds/glyph operations from escaping the foreignObject viewport. The entry point is not connected to normal SVG traversal, so positive-size foreignObject remains unsupported and coverage is unchanged.
+
+
+### L983 inherited SVG text context (authored, unverified)
+
+A bounded helper now transfers supported inherited text properties from the SVG host chain into the XHTML layout context, without copying SVG fill/stroke paint properties. It remains unconnected to ordinary SVG traversal, and font/device metric conversion is still pending; protocol coverage is unchanged.
