@@ -5743,3 +5743,5 @@ Specification cross-check: SVG 2 Geometry Properties §§7.1–7.8: https://www.
 Added `TestSVGGeometryNegativeValueSemantics` in the existing `image_element_test.go`. Coverage distinguishes signed coordinate properties from non-negative radii/sizes, checks negative CSS values and negative XML presentation attributes separately, exercises `var()` substitution to a negative value, and verifies a negative CSS size overrides a positive presentation hint. Used-value checks cover negative circle radius and negative rectangle/ellipse corner radii with the opposite radius specified.
 
 Source inspection found existing geometry consumers already convert negative sizes to auto/zero and disable negative circle radii; this pass adds regression coverage without a production code change. Tests are not executed; formatting, compile, full Go tests, vet, and WPT remain unverified.
+
+L817 fixture maintenance: corrected CSS test fixtures to pass complete declaration lists into the inline `style` attribute, including the custom-property substitution case. No Go test execution has been performed.
