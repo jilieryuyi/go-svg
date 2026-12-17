@@ -849,3 +849,10 @@ L990 — cross-boundary nested SVG references and inherited paint: tests now cov
 For SVG 1.1 Filter Effects §§15.7.3 and 15.18, an empty primitive subregion produces no visible fragment pixels. filter.go now retains the transparent primitive result surface but skips nested fragment rasterization when the computed region is empty. Preflight still checks fragment validity, target existence, cycles, and reference-depth limits. Grouped regression: TestSVGFilterFeImageEmptyPrimitiveRegionSkipsFragmentRasterization in filter_test.go.
 
 Evidence: authored — unverified. Local Go tests and independent renderer comparison have not been run.
+
+
+## 2026-12-18 — transformed/clipped empty feImage subregions
+
+SVG 1.1 §15.7.3: primitive subregion coordinates are transformed into device space and hard-clipped to the filter region. Added `TestSVGFilterFeImageTransformedEmptyPrimitiveRegion` in `filter_test.go` for a translated positive-area region wholly outside the viewport and an explicitly positioned region wholly outside the filter region. Both must resolve to empty rectangles before feImage subtree rasterization.
+
+Evidence: authored — unverified; no local Go execution or independent renderer comparison claimed.
