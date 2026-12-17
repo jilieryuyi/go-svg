@@ -7493,3 +7493,63 @@ func TestDrawSVGImageNonZeroViewBoxOriginNonePreservesAncestorClip(t *testing.T)
 		t.Errorf("sibling pixel = %#v, want opaque green after non-zero viewBox origin clip", sibling)
 	}
 }
+
+
+// L1119: meet/slice alignment with a non-zero viewBox origin must not leak
+// alignment offsets into the ancestor clip coordinate space.
+func TestDrawSVGImageNonZeroViewBoxOriginMeetSliceRespectAncestorClip(t *testing.T) {
+	href := embeddedPNG(t)
+	for _, tc := range []struct {
+		name       string
+		preserve   string
+		sampleX    int
+		letterboxX int
+	}{
+		{name: "meet", preserve: "xMidYMid meet", sampleX: 3, letterboxX: 5},
+		{name: "slice", preserve: "xMidYMid slice", sampleX: 5, letterboxX: 2},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="7" viewBox="0 0 10 7">
+				<defs>
+					<clipPath id="alignedOriginClip" clipPathUnits="userSpaceOnUse">
+						<rect x="1.5" y="1.25" width="3" height="1.5"/>
+					</clipPath>
+				</defs>
+				<g transform="translate(0.5 0.25) scale(1.25 1.5)" clip-path="url(#alignedOriginClip)">
+					<svg x="1" y="1" width="4" height="2"
+						viewBox="10 20 2 4" preserveAspectRatio="` + tc.preserve + `" overflow="hidden">
+						<image x="10" y="20" width="2" height="4"
+							preserveAspectRatio="none" href="` + href + `"/>
+					</svg>
+				</g>
+				<rect x="8" y="1" width="1" height="1" fill="#00cc00"/>
+			</svg>`)
+			img, err := Render(svg, Options{Width: 10, Height: 7})
+			if err != nil {
+				t.Fatalf("Render(non-zero viewBox origin %s): %v", tc.preserve, err)
+			}
+
+			inside := color.NRGBAModel.Convert(img.At(tc.sampleX, 3)).(color.NRGBA)
+			if inside.R < 200 || inside.G > 60 || inside.B > 70 || inside.A < 240 {
+				t.Errorf("%s aligned content pixel (%d,3) = %#v, want opaque red", tc.preserve, tc.sampleX, inside)
+			}
+
+			letterbox := color.NRGBAModel.Convert(img.At(tc.letterboxX, 3)).(color.NRGBA)
+			if letterbox.A != 0 {
+				t.Errorf("%s excluded/alignment pixel (%d,3) = %#v, want transparent", tc.preserve, tc.letterboxX, letterbox)
+			}
+
+			for _, point := range [][2]int{{1, 3}, {7, 3}, {4, 1}, {4, 5}} {
+				got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+				if got.A != 0 {
+					t.Errorf("%s outside effective clip pixel %v = %#v, want transparent", tc.preserve, point, got)
+				}
+			}
+
+			sibling := color.NRGBAModel.Convert(img.At(8, 1)).(color.NRGBA)
+			if sibling.G < 180 || sibling.R > 80 || sibling.B > 80 || sibling.A < 240 {
+				t.Errorf("sibling pixel = %#v, want opaque green after %s alignment clip", sibling, tc.preserve)
+			}
+		})
+	}
+}
