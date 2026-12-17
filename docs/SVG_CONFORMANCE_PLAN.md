@@ -10104,3 +10104,10 @@ Next L1144 covers the interaction of `clipPathUnits` with clip child transforms 
 Added `TestDrawSVGImageAlignmentGridObjectBoundingBoxClipChildTransform` to `image_element_test.go`. It uses wide and tall non-square reference boxes and a translated ellipse child in an `objectBoundingBox` clipPath, comparing the raster output pixel-for-pixel with the equivalent explicitly scaled and translated `userSpaceOnUse` ellipse. Status: **Authored — unverified**; no local Go execution or independent renderer comparison is claimed.
 
 Next L1145 compares transforms on the `clipPath` element itself with equivalent transforms expressed in child geometry, across supported clip coordinate units.
+
+
+## L1145 — clip child transform-list composition
+
+Added `TestDrawSVGImageAlignmentGridClipChildTransformComposition` to `image_element_test.go`. It exercises translate-plus-scale transform lists in both `objectBoundingBox` and `userSpaceOnUse` clip coordinate systems and compares each rendered result with explicitly transformed ellipse geometry. The test does not assume a `transform` attribute on the `clipPath` container, avoiding an unsupported SVG 1.1 assertion. Status: **Authored — unverified**; no local Go execution or independent renderer comparison is claimed.
+
+Next L1146 covers rotation and non-uniform scaling of asymmetric clip-child geometry, using explicit matrix-equivalent shapes.
