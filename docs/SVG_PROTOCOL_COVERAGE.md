@@ -8167,3 +8167,10 @@ Status: **Authored — unverified**. Local execution remains pending.
 Added `TestNestedSVGViewportOverflowInheritanceAndReset` to `clip_test.go`. It characterizes explicit CSS `inherit` from hidden/visible ancestors, child-level visible/hidden overrides, and the default clipping behavior of an unset nested SVG viewport. It also checks the parsed parent relationship.
 
 Status: **Authored — unverified**. Local execution remains pending.
+
+
+## L1217 — shared nested-viewport ClipPath reuse (2026-12-18)
+
+Added `TestNestedViewportClipPathReuseAcrossTargets` to `clip_test.go`. Two graphics targets reference the same user-space ClipPath containing a nested SVG viewport with overflow clipping. The test checks the expected topmost interior color, transparent pixels outside the shared mask, and temporary-surface cleanup.
+
+Status: **Authored — unverified**. Local execution remains pending.
