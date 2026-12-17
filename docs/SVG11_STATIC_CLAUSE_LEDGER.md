@@ -1072,3 +1072,12 @@ L1154 — objectBoundingBox clips on non-rectangular element bounds: added `Test
 L1155 — Bézier geometric extrema in objectBoundingBox mapping: added `TestDrawSVGImageAlignmentGridObjectClipUsesBezierGeometricBounds` to `image_element_test.go`. The clipped path combines a cubic arch and quadratic return whose control-point hull extends beyond the true curve bounds. The objectBoundingBox clip is compared pixel-for-pixel with a userSpaceOnUse clip mapped through the exact analytic bounds; independent local and ancestor transforms, partial-alpha edges, and following-sibling isolation are included. Status: **Authored — unverified**; local Go execution and independent renderer comparison remain required.
 
 Next L1156: add asymmetric cubic and quadratic segments with interior x- and y-extrema at non-midpoint parameters, so both horizontal and vertical geometric-bound calculations are exercised. Compare objectBoundingBox clip mapping with analytically derived user-space geometry under nested transforms; retain edge and sibling checks. Keep tests in `image_element_test.go`. Status: **Planned**.
+
+## 2026-12-18 — ClipPath geometric-span boundary evidence (L1163–L1164)
+
+Normative mapping: SVG 1.1 Second Edition §14.3 (`clipPath` element and `clipPathUnits`) defines clipping-path resource coordinate behavior; Chapter 7 coordinate-system and `viewBox` rules govern mapping user coordinates into the viewport. These clauses provide the relevant semantic context, but they do not prescribe float64 arithmetic or this implementation's error sentinel.
+
+- `TestClipPathObjectBoundingBoxRejectsUnrepresentableGeometrySpan` exercises finite path endpoints whose derived object bounding-box width is not representable. The renderer is expected to fail closed with `ErrUnsupportedTransform` rather than construct a non-finite clip transform.
+- `TestClipPathObjectBoundingBoxPreservesLargeRepresentableGeometrySpan` exercises a large finite and representable span mapped by a large-origin `viewBox` into a bounded raster viewport. It asserts retained interior paint and clipping of the opposite half.
+- Evidence state: **Authored — unverified**. These are implementation-boundary regressions, not normative requirements for a particular error type. No local execution or independent renderer comparison is claimed.
+- Scope boundary: these tests do not establish behavior for every extreme affine composition, stroked geometry bound, nested referenced resource, or integer-coordinate edge.
