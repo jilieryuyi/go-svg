@@ -9518,3 +9518,86 @@ func TestThreeLevelUseChainNestedViewportPercentagesAndSiblingRestoration(t *tes
 		t.Errorf("second nested use chain must paint inside its independently scaled viewport, got %#v", got)
 	}
 }
+
+
+// L784: three-level Use chains must retain non-zero viewBox origins and
+// preserveAspectRatio mappings at each nested viewport, then restore the
+// root percentage basis for a following sibling.
+func TestThreeLevelUseChainNonZeroOriginsPreserveAspectRatioAndSiblingBasis(t *testing.T) {
+	const combinedSVG = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="180">
+		<defs>
+			<rect id="origin-chain-leaf" width="100" height="50" fill="darkorange"/>
+			<svg id="origin-chain-middle" viewBox="-20 10 100 50">
+				<use href="#origin-chain-leaf" width="50%" height="50%"/>
+			</svg>
+			<svg id="origin-chain-outer-a" viewBox="5 -10 120 80">
+				<svg x="15" y="8" width="50%" height="50%" viewBox="-8 4 60 30"
+					preserveAspectRatio="xMinYMin meet">
+					<use href="#origin-chain-middle" width="50%" height="50%"/>
+				</svg>
+			</svg>
+			<svg id="origin-chain-outer-b" viewBox="-12 6 120 80">
+				<svg x="10" y="6" width="50%" height="50%" viewBox="4 -12 60 30"
+					preserveAspectRatio="xMaxYMax slice">
+					<use href="#origin-chain-middle" width="50%" height="50%"/>
+				</svg>
+			</svg>
+		</defs>
+		<use href="#origin-chain-outer-a" x="8" y="6" width="120" height="80"/>
+		<use href="#origin-chain-outer-b" x="130" y="8" width="100" height="90"/>
+		<rect id="root-percentage-sibling" x="90%" y="90%" width="10%" height="10%" fill="royalblue"/>
+	</svg>`
+	const expandedSVG = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="180">
+		<svg x="8" y="6" width="120" height="80" viewBox="5 -10 120 80">
+			<svg x="15" y="8" width="60" height="40" viewBox="-8 4 60 30"
+				preserveAspectRatio="xMinYMin meet">
+				<svg width="30" height="15" viewBox="-20 10 100 50">
+					<rect width="50" height="25" fill="darkorange"/>
+				</svg>
+			</svg>
+		</svg>
+		<svg x="130" y="8" width="100" height="90" viewBox="-12 6 120 80">
+			<svg x="10" y="6" width="60" height="40" viewBox="4 -12 60 30"
+				preserveAspectRatio="xMaxYMax slice">
+				<svg width="30" height="15" viewBox="-20 10 100 50">
+					<rect width="50" height="25" fill="darkorange"/>
+				</svg>
+			</svg>
+		</svg>
+		<rect id="root-percentage-sibling" x="90%" y="90%" width="10%" height="10%" fill="royalblue"/>
+	</svg>`
+
+	combined, err := Render([]byte(combinedSVG), Options{Width: 240, Height: 180})
+	if err != nil {
+		t.Fatalf("Render(three-level Use chain with non-zero viewBox origins): %v", err)
+	}
+	expanded, err := Render([]byte(expandedSVG), Options{Width: 240, Height: 180})
+	if err != nil {
+		t.Fatalf("Render(explicit non-zero-origin viewport expansion): %v", err)
+	}
+	painted := [2]int{}
+	for y := 0; y < 180; y++ {
+		for x := 0; x < 240; x++ {
+			got, want := combined.RGBAAt(x, y), expanded.RGBAAt(x, y)
+			if got != want {
+				t.Fatalf("nested Use viewport mapping differs from explicit expansion at (%d,%d): got %#v, want %#v", x, y, got, want)
+			}
+			if got.A != 0 {
+				if x < 130 {
+					painted[0]++
+				} else if x < 230 {
+					painted[1]++
+				}
+			}
+		}
+	}
+	if painted[0] == 0 || painted[1] == 0 {
+		t.Fatalf("both non-zero-origin reference chains must paint: first=%d second=%d", painted[0], painted[1])
+	}
+	if got := combined.RGBAAt(228, 170); got.B == 0 || got.A == 0 {
+		t.Errorf("root-level percentage sibling after both chains must use the 240x180 root viewport, got %#v", got)
+	}
+	if got := combined.RGBAAt(215, 150); got.B == 0 || got.A == 0 {
+		t.Errorf("root percentage sibling interior must remain painted, got %#v", got)
+	}
+}
