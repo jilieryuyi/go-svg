@@ -12468,3 +12468,36 @@ func TestForeignObjectNestedSVGClipPathMissingAndWrongTypeReferences(t *testing.
 	assert(10,2,color.NRGBA{G:255,A:255})
 	if got:=color.NRGBAModel.Convert(img.At(12,2)).(color.NRGBA);got.A!=0 { t.Fatalf("valid clip leaked outside its geometry: %#v",got) }
 }
+
+// L999: a cyclic use graph in one nested SVG must terminate without poisoning
+// a later sibling nested SVG that resolves a valid target from the outer tree.
+func TestForeignObjectNestedSVGUseCycleDoesNotPoisonSibling(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12">
+		<defs>
+			<g id="cycle-a"><use href="#cycle-b"/></g>
+			<g id="cycle-b"><use href="#cycle-a"/></g>
+			<g id="outer-valid"><rect width="4" height="4" fill="#00ff00"/></g>
+		</defs>
+		<foreignObject x="1" y="1" width="8" height="6">
+			<div xmlns="http://www.w3.org/1999/xhtml" style="display:block;width:8px;height:6px">
+				<svg width="6" height="4" viewBox="0 0 6 4"><use href="#cycle-a"/></svg>
+			</div>
+		</foreignObject>
+		<foreignObject x="11" y="1" width="8" height="6">
+			<div xmlns="http://www.w3.org/1999/xhtml" style="display:block;width:8px;height:6px">
+				<svg width="6" height="4" viewBox="0 0 6 4"><use href="#outer-valid"/></svg>
+			</div>
+		</foreignObject>
+	</svg>`)
+	img, err := Render(src, Options{Width:20, Height:12})
+	if err != nil { t.Fatalf("Render nested SVG cycle followed by valid sibling: %v", err) }
+	for y:=1;y<5;y++ { for x:=1;x<7;x++ {
+		if got:=color.NRGBAModel.Convert(img.At(x,y)).(color.NRGBA);got.A!=0 {
+			t.Fatalf("cyclic nested use painted pixel (%d,%d) = %#v, want transparent",x,y,got)
+		}
+	} }
+	got:=color.NRGBAModel.Convert(img.At(12,2)).(color.NRGBA)
+	if got.G<240||got.R>10||got.B>10||got.A<240 {
+		t.Fatalf("valid sibling after cyclic use = %#v, want opaque green",got)
+	}
+}
