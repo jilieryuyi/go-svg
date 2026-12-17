@@ -6249,3 +6249,12 @@ Added `TestUseObjectBoundingBoxClipChildTransformMatchesResolvedGeometry` to the
 Status: **Authored — unverified**. No Go execution, gofmt, compilation, vet, or browser/WPT comparison is claimed. In particular, the expected transform ordering in objectBoundingBox coordinates still needs runtime and browser confirmation.
 
 Next L877: add a compact userSpaceOnUse counterpart with a transformed clipPath child, non-zero target placement, and a transformed `<use>` host. Compare transformed geometry with an explicitly resolved equivalent and keep all cases in `use_test.go`.
+
+
+### L877 — Transformed userSpaceOnUse clipPath children (2026-12-17)
+
+Added `TestUseUserSpaceOnUseClipChildTransformMatchesResolvedGeometry` to the existing `use_test.go`. It compares a translated clipPath child with an equivalent explicitly shifted rectangle, using `clipPathUnits="userSpaceOnUse"`. The referencing `<use>` also has non-zero x/y placement and its own transform; full-raster parity and targeted visible/transparent probes are included.
+
+Status: **Authored — unverified**. No Go execution, gofmt, compilation, vet, or browser/WPT comparison is claimed. The exact transform/clip coordinate ordering still requires runtime and browser confirmation.
+
+Next L878: add a focused regression for the interaction of non-zero viewBox/user-space origin and clip child transforms, retaining the explicit-geometry parity approach in `use_test.go`.
