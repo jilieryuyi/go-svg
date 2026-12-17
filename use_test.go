@@ -9560,7 +9560,7 @@ func TestThreeLevelUseChainNonZeroOriginsPreserveAspectRatioAndSiblingBasis(t *t
 			<svg x="10" y="6" width="60" height="40" viewBox="4 -12 60 30"
 				preserveAspectRatio="xMaxYMax slice">
 				<svg x="4" y="-12" width="30" height="15" viewBox="-20 10 100 50">
-					<svg width="50" height="25" viewBox="0 0 100 50"><rect width="100" height="50" fill="darkorange"/></svg>
+					<svg x="-20" y="10" width="50" height="25" viewBox="0 0 100 50"><rect width="100" height="50" fill="darkorange"/></svg>
 				</svg>
 			</svg>
 		</svg>
