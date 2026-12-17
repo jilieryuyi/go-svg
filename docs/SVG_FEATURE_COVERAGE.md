@@ -1011,3 +1011,14 @@ L756 adds regression evidence only; it does not change a global SVG coverage per
 | Duplicate IDs and multi-instance Gradient href chains | Not yet covered | — | L758 |
 
 L757 does not change a global SVG coverage percentage. Authored regression tests are not executed conformance evidence.
+
+
+## L758 — CSS transforms on nested SVG viewport clipping
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| CSS transform-origin applied to nested SVG viewport clip | Implemented — unverified | L838 raster regression in engine_viewport_test.go | Execute focused test and compare browser output |
+| transform-box:view-box reference for clip transform | Implemented — unverified | L838 asymmetric nested viewport fixture | fill-box/stroke-box and stylesheet cascade variants |
+| Clip follows transformed viewport rather than original axis-aligned rectangle | Implemented — unverified | Inside/outside raster probes in L838 | More rotated-corner and non-zero viewBox origin cases |
+
+L758 does not change a global SVG coverage percentage. Authored tests are not executed conformance evidence.
