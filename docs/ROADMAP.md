@@ -12510,3 +12510,10 @@ Status: **Authored — unverified**; Go tests, vet, formatting, and independent 
 Added `TestUseGeometryPropertyPercentagesUseContainingViewportAxes` to `engine_viewport_test.go`. It compares CSS 50% `x`/`y`/`width`/`height` against equivalent absolute values for a 20×10 containing SVG viewport and checks a painted red pixel inside the instance. The existing test file remains the sole location for this viewport/geometry regression group.
 
 Status: **Authored — unverified**; focused/full Go tests, vet, formatting, and independent renderer comparison remain outstanding. Next audit nested transformed containing viewports and symbol/referenced-SVG instance sizing.
+
+
+### L1020 — reconcile historical geometry host tests and cascade rollback (2026-12-18)
+
+Updated older consolidated tests that contradicted L1017: CSS geometry properties x, y, width, and height on use are now expected to apply, while symbol remains excluded from the CSS geometry host matrix. Reclassified the negative case to unsupported use cx. Added revert and revert-layer cases to the existing use computed-value tests; revert-layer is checked to restore the XML presentation hint. Updated stale comments and kept all tests in engine_viewport_test.go.
+
+Status: **Authored — unverified**. No local Go execution, vet, gofmt, or independent renderer comparison is claimed. Next: nested transformed viewport percentage references and symbol versus referenced-svg instance sizing.
