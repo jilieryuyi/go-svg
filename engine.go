@@ -3602,13 +3602,13 @@ func svgPresentationAttributeApplies(n *svgNode, key string) bool {
 		return n.name != "pattern" && n.name != "linearGradient" && n.name != "radialGradient"
 	}
 	switch key {
-	case "alignment-baseline", "baseline-shift", "clip-path", "clip-rule",
-		"color", "color-interpolation", "color-interpolation-filters", "cursor",
+	case "alignment-baseline", "baseline-shift", "clip", "clip-path", "clip-rule",
+		"color", "color-interpolation", "color-interpolation-filters", "color-profile", "color-rendering", "cursor",
 		"direction", "display", "dominant-baseline", "fill-opacity", "fill-rule",
 		"filter", "flood-color", "flood-opacity", "font-family", "font-size",
 		"font-size-adjust", "font-stretch", "font-style", "font-variant",
-		"font-weight", "glyph-orientation-vertical", "image-rendering",
-		"letter-spacing", "lighting-color", "marker-end", "marker-mid",
+		"font-weight", "glyph-orientation-horizontal", "glyph-orientation-vertical", "image-rendering",
+		"kerning", "letter-spacing", "lighting-color", "marker-end", "marker-mid",
 		"marker-start", "mask", "opacity", "overflow",
 		"paint-order", "pointer-events", "shape-rendering", "stop-color",
 		"stop-opacity", "stroke", "stroke-dasharray", "stroke-dashoffset",
