@@ -5425,3 +5425,52 @@ func TestVariableDrivenNestedUseNonZeroOriginFractionalViewportUnderTransform(t 
 		t.Fatal("variable-driven fractional nested Use viewport differs from explicit dimensions under composed transforms")
 	}
 }
+
+
+// L793: a transform on the Use instance itself composes with fractional
+// custom-property dimensions and nested non-zero-origin viewport geometry.
+func TestVariableDrivenNestedUseInstanceTransformWithFractionalViewportOrigin(t *testing.T) {
+	variableSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="150" height="90">
+		<defs>
+			<svg id="instance-transform-inner" viewBox="100 200 80 40" overflow="hidden">
+				<rect x="100" y="200" width="80" height="40" fill="red"/>
+			</svg>
+			<svg id="instance-transform-outer" viewBox="0 0 100 50" overflow="hidden">
+				<svg x="var(--nested-x)" y="var(--nested-y)" width="80%" height="80%"
+					viewBox="100 200 80 40" preserveAspectRatio="none">
+					<use href="#instance-transform-inner" x="25%" y="25%" width="50%" height="50%"/>
+				</svg>
+			</svg>
+		</defs>
+		<use href="#instance-transform-outer" x="18" y="12"
+			style="--nested-x:0.5px; --nested-y:0.25px; width:var(--use-width); height:var(--use-height); --use-width:39.5px; --use-height:19.25px"
+			transform="translate(3.25 1.5) rotate(6 30 20)"/>
+	</svg>`
+	explicitSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="150" height="90">
+		<defs>
+			<svg id="instance-transform-inner" viewBox="100 200 80 40" overflow="hidden">
+				<rect x="100" y="200" width="80" height="40" fill="red"/>
+			</svg>
+			<svg id="instance-transform-outer" viewBox="0 0 100 50" overflow="hidden">
+				<svg x="0.5" y="0.25" width="80%" height="80%"
+					viewBox="100 200 80 40" preserveAspectRatio="none">
+					<use href="#instance-transform-inner" x="25%" y="25%" width="50%" height="50%"/>
+				</svg>
+			</svg>
+		</defs>
+		<use href="#instance-transform-outer" x="18" y="12" width="39.5" height="19.25"
+			transform="translate(3.25 1.5) rotate(6 30 20)"/>
+	</svg>`
+
+	got, err := Render([]byte(variableSVG), Options{Width: 150, Height: 90})
+	if err != nil {
+		t.Fatalf("Render(variable-driven transformed Use instance): %v", err)
+	}
+	want, err := Render([]byte(explicitSVG), Options{Width: 150, Height: 90})
+	if err != nil {
+		t.Fatalf("Render(explicit transformed Use instance): %v", err)
+	}
+	if !bytes.Equal(got.Pix, want.Pix) {
+		t.Fatal("variable-driven fractional nested viewport origin differs from explicit geometry with transform on the Use instance")
+	}
+}
