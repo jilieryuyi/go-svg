@@ -6138,6 +6138,173 @@ func compositeOpacity(dst, layer *image.RGBA, opacity float64) {
 }
 
 // nestedSVGViewportMatrix applies a nested SVG element's x/y origin and viewBox mapping.
+
+type svgCSSMathValue struct {
+	value float64
+	length bool
+}
+
+type svgCSSMathParser struct {
+	raw string
+	pos int
+	reference, fontSize, rootFontSize float64
+}
+
+func (p *svgCSSMathParser) spaces() {
+	for p.pos < len(p.raw) && (p.raw[p.pos] == ' ' || p.raw[p.pos] == '\\t' || p.raw[p.pos] == '\\n' || p.raw[p.pos] == '\\r' || p.raw[p.pos] == '\\f') { p.pos++ }
+}
+
+func (p *svgCSSMathParser) consume(ch byte) bool {
+	p.spaces()
+	if p.pos < len(p.raw) && p.raw[p.pos] == ch { p.pos++; return true }
+	return false
+}
+
+func (p *svgCSSMathParser) expression() (svgCSSMathValue, bool) {
+	left, ok := p.term()
+	if !ok { return svgCSSMathValue{}, false }
+	for {
+		p.spaces()
+		if p.pos >= len(p.raw) || (p.raw[p.pos] != '+' && p.raw[p.pos] != '-') { return left, true }
+		op := p.raw[p.pos]; p.pos++
+		right, valid := p.term()
+		if !valid { return svgCSSMathValue{}, false }
+		if left.length != right.length {
+			if !left.length && left.value == 0 { left.length = true
+			} else if !right.length && right.value == 0 { right.length = true
+			} else { return svgCSSMathValue{}, false }
+		}
+		if op == '+' { left.value += right.value } else { left.value -= right.value }
+		if !finiteMatrixValue(left.value) { return svgCSSMathValue{}, false }
+	}
+}
+
+func (p *svgCSSMathParser) term() (svgCSSMathValue, bool) {
+	left, ok := p.unary()
+	if !ok { return svgCSSMathValue{}, false }
+	for {
+		p.spaces()
+		if p.pos >= len(p.raw) || (p.raw[p.pos] != '*' && p.raw[p.pos] != '/') { return left, true }
+		op := p.raw[p.pos]; p.pos++
+		right, valid := p.unary()
+		if !valid { return svgCSSMathValue{}, false }
+		if op == '*' {
+			if left.length && right.length { return svgCSSMathValue{}, false }
+			left.value *= right.value
+			left.length = left.length || right.length
+		} else {
+			if right.length || right.value == 0 { return svgCSSMathValue{}, false }
+			left.value /= right.value
+		}
+		if !finiteMatrixValue(left.value) { return svgCSSMathValue{}, false }
+	}
+}
+
+func (p *svgCSSMathParser) unary() (svgCSSMathValue, bool) {
+	p.spaces()
+	if p.pos < len(p.raw) && (p.raw[p.pos] == '+' || p.raw[p.pos] == '-') {
+		sign := p.raw[p.pos]; p.pos++
+		v, ok := p.unary()
+		if ok && sign == '-' { v.value = -v.value }
+		return v, ok
+	}
+	return p.primary()
+}
+
+func (p *svgCSSMathParser) primary() (svgCSSMathValue, bool) {
+	p.spaces()
+	if p.consume('(') {
+		v, ok := p.expression()
+		if !ok || !p.consume(')') { return svgCSSMathValue{}, false }
+		return v, true
+	}
+	start := p.pos
+	for p.pos < len(p.raw) && ((p.raw[p.pos] >= 'a' && p.raw[p.pos] <= 'z') || p.raw[p.pos] == '-') { p.pos++ }
+	if p.pos > start {
+		name := p.raw[start:p.pos]
+		if !p.consume('(') { return svgCSSMathValue{}, false }
+		if name == "calc" {
+			v, ok := p.expression()
+			if !ok || !p.consume(')') { return svgCSSMathValue{}, false }
+			return v, true
+		}
+		if name != "min" && name != "max" && name != "clamp" { return svgCSSMathValue{}, false }
+		args := make([]svgCSSMathValue, 0, 3)
+		for {
+			v, ok := p.expression()
+			if !ok { return svgCSSMathValue{}, false }
+			args = append(args, v)
+			p.spaces()
+			if p.consume(')') { break }
+			if !p.consume(',') { return svgCSSMathValue{}, false }
+			if len(args) > 3 { return svgCSSMathValue{}, false }
+		}
+		if name == "clamp" && len(args) != 3 || name != "clamp" && len(args) < 1 { return svgCSSMathValue{}, false }
+		for _, v := range args[1:] { if v.length != args[0].length { return svgCSSMathValue{}, false } }
+		if name == "min" || name == "max" {
+			result := args[0]
+			for _, v := range args[1:] {
+				if name == "min" && v.value < result.value || name == "max" && v.value > result.value { result = v }
+			}
+			return result, true
+		}
+		result := args[1]
+		if result.value < args[0].value { result = args[0] }
+		if result.value > args[2].value { result = args[2] }
+		return result, true
+	}
+	p.pos = start
+	numStart := p.pos
+	if p.pos < len(p.raw) && (p.raw[p.pos] == '.' || p.raw[p.pos] >= '0' && p.raw[p.pos] <= '9') {
+		for p.pos < len(p.raw) && (p.raw[p.pos] >= '0' && p.raw[p.pos] <= '9' || p.raw[p.pos] == '.') { p.pos++ }
+		if p.pos < len(p.raw) && (p.raw[p.pos] == 'e' || p.raw[p.pos] == 'E') {
+			p.pos++
+			if p.pos < len(p.raw) && (p.raw[p.pos] == '+' || p.raw[p.pos] == '-') { p.pos++ }
+			for p.pos < len(p.raw) && p.raw[p.pos] >= '0' && p.raw[p.pos] <= '9' { p.pos++ }
+		}
+	}
+	if p.pos == numStart { return svgCSSMathValue{}, false }
+	n, err := strconv.ParseFloat(p.raw[numStart:p.pos], 64)
+	if err != nil || !finiteMatrixValue(n) { return svgCSSMathValue{}, false }
+	unitStart := p.pos
+	for p.pos < len(p.raw) && ((p.raw[p.pos] >= 'a' && p.raw[p.pos] <= 'z') || p.raw[p.pos] == '%') { p.pos++ }
+	unit := p.raw[unitStart:p.pos]
+	if unit == "" { return svgCSSMathValue{value:n}, true }
+	var scale float64
+	switch unit {
+	case "%": scale = p.reference / 100
+	case "px": scale = 1
+	case "in": scale = 96
+	case "cm": scale = 96 / 2.54
+	case "mm": scale = 96 / 25.4
+	case "q": scale = 96 / 101.6
+	case "pt": scale = 96 / 72
+	case "pc": scale = 16
+	case "em": scale = p.fontSize
+	case "rem": scale = p.rootFontSize
+	case "ex": scale = p.fontSize * 0.5
+	default: return svgCSSMathValue{}, false
+	}
+	value := n * scale
+	if !finiteMatrixValue(value) { return svgCSSMathValue{}, false }
+	return svgCSSMathValue{value:value, length:true}, true
+}
+
+// svgCSSMathLength evaluates CSS Values math functions for a length-valued
+// property. Percentages resolve against the containing SVG viewport axis.
+func svgCSSMathLength(raw string, reference, fontSize, rootFontSize float64) (float64, bool) {
+	raw = strings.ToLower(strings.TrimSpace(raw))
+	if !strings.HasPrefix(raw, "calc(") && !strings.HasPrefix(raw, "min(") &&
+		!strings.HasPrefix(raw, "max(") && !strings.HasPrefix(raw, "clamp(") { return 0, false }
+	p := svgCSSMathParser{raw:raw, reference:reference, fontSize:fontSize, rootFontSize:rootFontSize}
+	v, ok := p.expression()
+	p.spaces()
+	if !ok || p.pos != len(p.raw) || (!v.length && v.value != 0) || !finiteMatrixValue(v.value) || v.value < 0 {
+		return 0, false
+	}
+	return v.value, true
+}
+
 func nestedSVGLengthWithFont(raw string, fallback, reference, fontSize, rootFontSize float64) float64 {
 	raw = strings.TrimSpace(strings.ToLower(raw))
 	if strings.HasSuffix(raw, "%") {
