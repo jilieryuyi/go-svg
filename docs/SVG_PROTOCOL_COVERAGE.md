@@ -7233,3 +7233,10 @@ Corrected `svgImageIntrinsicBounds`: an empty embedded SVG intrinsic viewport is
 Added `TestDecodeFilterImageDataURIReleasesEmbeddedSVGRasterBudgetAfterRenderFailure` to the existing `filter_test.go`. A positive-size unsupported `foreignObject` forces the embedded SVG document to fail during nested rendering after raster allocation. The regression checks that no image or release callback escapes and that temporary pixel usage, embedded SVG source-byte usage, and embedded-reference depth all return to zero.
 
 This is authored source-level coverage only. The test has not been executed; it does not establish feImage acceptance or change the protocol coverage assessment. Positive-size `foreignObject` remains unsupported.
+
+
+## 2026-12-18 — empty-region embedded SVG feImage validation (L1060)
+
+Added `TestSVGFilterEmptyRegionValidatesEmbeddedSVGAndReleasesBudget` to the existing `filter_test.go`. The test uses a valid intrinsic-size SVG data URI with a zero-sized filter region and verifies that validation succeeds while temporary pixels, embedded SVG source bytes, and embedded-reference depth return to zero. This complements the existing corrupt raster feImage payload test for empty regions.
+
+Authored source-level coverage only; the test has not been executed. It does not change the protocol coverage percentage or imply independent renderer conformance.
