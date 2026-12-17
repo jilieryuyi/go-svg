@@ -822,3 +822,6 @@ L985 update — added end-to-end authored tests for foreignObject clip-path, mas
 
 
 L985 follow-up — foreignObject `<use>` reference traversal has a new authored Render regression for x/y placement. L986 guard coverage confirms nested SVG node identity/subtree retention and explicit fail-closed layout rejection. These tests are unverified. Nested SVG painting, viewport mapping and rollback remain outstanding.
+
+
+L986: added a bounded fixed-size nested SVG layout paint item. The implementation retains the source subtree, places the nested viewport in mixed XHTML flow order, and advances flow by its explicit viewport height. Percentage/intrinsic sizing and actual delegated painting remain unsupported and fail closed. Regression authored, not executed.
