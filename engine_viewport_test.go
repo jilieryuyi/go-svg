@@ -10787,10 +10787,10 @@ func TestForeignLayoutTextLineRasterizesRequestedFontSizeThroughAffineTransform(
  budget:=&temporarySurfaceBudget{}
  budget.fontProvider=foreignFontProviderAdapter{provider:testPublicFontProvider{face:face},budget:budget}
  box:=&foreignLayoutBox{effectiveClip:true,effectiveClipX:0,effectiveClipY:0,effectiveClipWidth:16,effectiveClipHeight:16}
- line:=foreignLayoutLine{x:1,y:1,text:"A",runs:[]foreignLayoutTextRun{{text:"A",fontSize:2,style:map[string]string{"font-family":"Example Sans","color":"#ff0000"}}}}
+ line:=foreignLayoutLine{x:1,y:2,top:1,height:3,text:"A",runs:[]foreignLayoutTextRun{{text:"A",fontSize:2,style:map[string]string{"font-family":"Example Sans","color":"#ff0000"}}}}
  transform:=matrix{a:2,d:3}
  if err:=paintForeignLayoutTextLine(dst,box,line,transform,nil,budget);err!=nil {t.Fatalf("paint sized glyph: %v",err)}
- for y:=3;y<9;y++ { for x:=2;x<6;x++ {
+ for y:=9;y<15;y++ { for x:=2;x<6;x++ {
   got:=color.NRGBAModel.Convert(dst.At(x,y)).(color.NRGBA)
   if got.R<250||got.G!=0||got.B!=0||got.A<250 {t.Fatalf("transformed glyph pixel (%d,%d)=%#v",x,y,got)}
  }}
@@ -10811,6 +10811,14 @@ func TestForeignLayoutTextLineRejectsLegacyFontFaceWithoutPartialPaint(t *testin
 
 type legacyOnlyTestFontProvider struct { face FontFace }
 func (p legacyOnlyTestFontProvider) Resolve(string,string,string)(FontFace,bool,error) { return p.face,true,nil }
+
+func TestAppendForeignTextRunExpandsLineBoxForLargerInlineRun(t *testing.T) {
+	line:=foreignLayoutLine{height:12}
+	count:=0
+	metrics:=foreignLayoutMetrics{fontSize:24,lineHeight:28.8,whiteSpace:"normal",style:map[string]string{"font-family":"Example Sans"}}
+	if err:=appendForeignTextRun(&line,"B",metrics,&count);err!=nil {t.Fatal(err)}
+	if line.height!=28.8 {t.Fatalf("line height=%v, want 28.8",line.height)}
+}
 
 func TestForeignTextLineBaselineCombinesMixedRunMetrics(t *testing.T) {
 	metrics:=[]FontMetrics{{Ascent:18,Descent:4,LineGap:2},{Ascent:12,Descent:3,LineGap:1}}
