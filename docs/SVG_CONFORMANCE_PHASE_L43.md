@@ -456,3 +456,22 @@ L43 remains open.
 5. Keep tests grouped in `engine_viewport_test.go` and `use_test.go`; run focused/full tests and vet when local execution is available.
 
 L43 remains open.
+
+
+### L540 — Variable-driven nested Use geometry and bounds parity (2026-12-17)
+
+- Added `TestVariableDrivenNestedUseViewportMatchesGeometryBoundsAndRaster` to the existing `use_test.go`.
+- CSS custom properties on a Use instance provide the referenced SVG viewport dimensions.
+- A nested Use resolves percentage geometry against its referenced SVG viewBox, including a non-zero origin on the inner referenced SVG.
+- The test checks `nodeGeometryBoundsForUseInstance`, pixel-for-pixel raster equivalence with explicit dimensions, and interior/exterior pixel samples.
+- No new test file or production change was required. Status: **Implemented — unverified**; local Go execution and independent browser comparison remain pending.
+
+## Next implementation plan — L541
+
+1. Cover inherited and local custom-property overflow under composed affine transforms, including exact clip-edge and sibling-restoration samples.
+2. Distinguish successful var() substitution from invalid nested SVG width/height tokens at computed-value time.
+3. Combine variable-driven nested viewports, non-zero viewBox origins, and nested Use percentage coordinates.
+4. Compare geometry bounds and raster extents at fractional viewport boundaries.
+5. Keep tests in `engine_viewport_test.go` and `use_test.go`; run focused/full Go tests and vet when execution is available.
+
+L43 remains open.
