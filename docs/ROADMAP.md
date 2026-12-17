@@ -9944,3 +9944,6 @@ L713 conservative extent eligibility (2026-12-17): introduced a preflight classi
 
 
 L713 stroke bounds groundwork (2026-12-17): ordinary stroke extent padding is now modeled as half-width, with miter-limit expansion for miter joins. Non-scaling stroke and marker extents remain explicitly out of scope for this helper. The helper is preparatory and is not yet wired into raster allocation.
+
+
+L713 stroke-bound utility (2026-12-17): a checked local float-bounds expansion helper now applies the padding calculated by the stroke model and rejects non-finite results. It remains groundwork rather than an integrated raster-bound traversal.

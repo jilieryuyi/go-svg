@@ -6828,3 +6828,6 @@ L713 robustness follow-up (2026-12-17): hardened expanded-raster-to-viewport map
 
 
 L713 stroke-bound groundwork (2026-12-17): introduced a conservative local-space stroke padding helper. Ordinary strokes use half the stroke width, with miter joins multiplied by the declared miter limit. Non-scaling strokes and marker-bearing elements are explicitly rejected pending viewport/resource-aware bounds. Grouped cases cover ordinary, miter, inherited, absent, and unsupported stroke cases. This helper is not yet connected to expanded-raster allocation; runtime tests remain unexecuted.
+
+
+L713 stroke-bound follow-up (2026-12-17): added svgExpandFloatBoundsForStroke to apply a validated local-space stroke padding to geometry bounds with finite-arithmetic checks. Grouped tests cover ordinary and zero padding, empty geometry, invalid padding, and overflow. This utility is not yet connected to the embedded-document raster allocation path; full painted-bounds traversal remains open.

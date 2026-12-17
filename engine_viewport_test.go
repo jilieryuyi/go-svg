@@ -10,6 +10,34 @@ import (
 )
 
 // Consolidated from engine_viewport_test.go
+func TestSVGExpandFloatBoundsForStroke(t *testing.T) {
+	cases := []struct {
+		name string
+		bounds floatBounds
+		padding float64
+		want floatBounds
+		ok bool
+	}{
+		{name: "ordinary expansion", bounds: floatBounds{minX: 2, minY: 3, maxX: 8, maxY: 9, valid: true}, padding: 1.5, want: floatBounds{minX: 0.5, minY: 1.5, maxX: 9.5, maxY: 10.5, valid: true}, ok: true},
+		{name: "zero padding", bounds: floatBounds{minX: 2, minY: 3, maxX: 8, maxY: 9, valid: true}, padding: 0, want: floatBounds{minX: 2, minY: 3, maxX: 8, maxY: 9, valid: true}, ok: true},
+		{name: "empty geometry", bounds: floatBounds{}, padding: 2, want: floatBounds{}, ok: true},
+		{name: "negative padding", bounds: floatBounds{minX: 0, minY: 0, maxX: 1, maxY: 1, valid: true}, padding: -1, ok: false},
+		{name: "non finite padding", bounds: floatBounds{minX: 0, minY: 0, maxX: 1, maxY: 1, valid: true}, padding: math.Inf(1), ok: false},
+		{name: "overflow", bounds: floatBounds{minX: math.MaxFloat64 / 2, minY: 0, maxX: math.MaxFloat64 / 1.5, maxY: 1, valid: true}, padding: math.MaxFloat64, ok: false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got, ok := svgExpandFloatBoundsForStroke(tc.bounds, tc.padding)
+			if ok != tc.ok {
+				t.Fatalf("svgExpandFloatBoundsForStroke() ok = %v, want %v (bounds=%+v)", ok, tc.ok, got)
+			}
+			if ok && got != tc.want {
+				t.Fatalf("svgExpandFloatBoundsForStroke() = %+v, want %+v", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestSVGStrokeBoundsExpansion(t *testing.T) {
 	base := svgStyle{fill: color.Black, visibility: "visible", strokeWidth: 2, lineCap: "butt", lineJoin: "miter", miterLimit: 4, fontSize: 16}
 	cases := []struct {

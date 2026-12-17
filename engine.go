@@ -5022,6 +5022,29 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 // supported ordinary stroke. The caller must transform the padded geometry
 // bounds with the same element transform used for the underlying geometry.
 // Non-scaling strokes and markers need viewport/resource-aware bounds.
+// svgExpandFloatBoundsForStroke expands local geometry bounds by a
+// previously validated stroke padding. It fails closed if arithmetic
+// would create non-finite coordinates or an invalid rectangle.
+func svgExpandFloatBoundsForStroke(bounds floatBounds, padding float64) (floatBounds, bool) {
+	if !bounds.finite() || !finiteMatrixValue(padding) || padding < 0 {
+		return floatBounds{}, false
+	}
+	if !bounds.valid || padding == 0 {
+		return bounds, true
+	}
+	result := floatBounds{
+		minX: bounds.minX - padding,
+		minY: bounds.minY - padding,
+		maxX: bounds.maxX + padding,
+		maxY: bounds.maxY + padding,
+		valid: true,
+	}
+	if !result.finite() {
+		return floatBounds{}, false
+	}
+	return result, true
+}
+
 func svgStrokeBoundsExpansion(n *svgNode, parent svgStyle) (float64, bool) {
 	style := styleFor(n, parent)
 	if style.nonScalingStroke ||

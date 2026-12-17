@@ -4682,3 +4682,6 @@ L713 painted-bounds preflight (2026-12-17): added a conservative subtree eligibi
 
 
 L713 stroke extent groundwork (2026-12-17): added a conservative local-space expansion calculation for ordinary strokes and miter joins. Non-scaling stroke and markers remain unsupported by this calculation. Added grouped regression cases in engine_viewport_test.go. Root overflow-visible raster expansion remains pending.
+
+
+L713 stroke extent follow-up (2026-12-17): added a checked float-bounds expansion primitive for validated stroke padding. Tests cover regular expansion, zero/empty bounds, invalid padding, and numeric overflow. Expanded root SVG raster allocation remains unimplemented.
