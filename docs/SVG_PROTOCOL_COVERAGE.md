@@ -5944,3 +5944,16 @@ Status: **Implemented — unverified**. Alignment extremes (xMin/xMax and yMin/y
 References:
 - SVG 2 Coordinate Systems, Transformations and Units: https://www.w3.org/TR/SVG2/coords.html
 - SVG 2 Clipping, Masking and Compositing: https://www.w3.org/TR/SVG2/render.html
+
+
+### L834 — Nested SVG alignment offsets and fit-region assertions (2026-12-17)
+
+Corrected the L833 raster test so it no longer treats the entire nested viewport as painted content. The meet case now separately samples painted content, horizontal letterboxing, and the region outside the nested viewport. The slice case samples painted content, its vertical letterbox, and content outside the nested viewport.
+
+Added `TestNestedSVGPreserveAspectRatioMeetAlignmentOffsets` with asymmetric descendant geometry and representative `xMinYMin`, `xMidYMid`, and `xMaxYMax` alignments. Samples are placed away from antialiased edges to make the horizontal and vertical alignment translations observable.
+
+Status: **Implemented — unverified**. Remaining L834 work includes the other six alignment combinations, transformed nested viewport clipping (translate/scale/rotate), non-zero viewBox origin with meet/slice, and overflow CSS keyword behavior. Go tests, gofmt, compilation, vet, and browser/WPT comparisons have not been executed.
+
+References:
+- SVG 2 Coordinate Systems, Transformations and Units: https://www.w3.org/TR/SVG2/coords.html
+- SVG 2 Clipping, Masking and Compositing: https://www.w3.org/TR/SVG2/render.html
