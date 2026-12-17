@@ -2854,7 +2854,7 @@ func TestEmbeddedSVGRootMinMaxConstraintCascadeMatrix(t *testing.T) {
 		used, reference, want float64
 	}{
 		{name:"stylesheet minimum", markup:`<svg xmlns="http://www.w3.org/2000/svg"><style>svg { min-width:80px; }</style></svg>`, axis:"width", used:60, reference:200, want:80},
-		{name:"inline overrides stylesheet", markup:`<svg xmlns="http://www.w3.org/2000/svg"><style>svg { min-width:80px; }</style><g/></svg>`, axis:"width", used:60, reference:200, want:80},
+		{name:"inline overrides stylesheet", markup:`<svg xmlns="http://www.w3.org/2000/svg" style="min-width:90px"><style>svg { min-width:80px; }</style><g/></svg>`, axis:"width", used:60, reference:200, want:90},
 		{name:"custom property minimum", markup:`<svg xmlns="http://www.w3.org/2000/svg" style="--minimum:110px; min-width:var(--minimum)"/>`, axis:"width", used:60, reference:200, want:110},
 		{name:"percentage minimum", markup:`<svg xmlns="http://www.w3.org/2000/svg" style="min-width:50%"/>`, axis:"width", used:60, reference:200, want:100},
 		{name:"percentage maximum", markup:`<svg xmlns="http://www.w3.org/2000/svg" style="max-width:50%"/>`, axis:"width", used:150, reference:200, want:100},
