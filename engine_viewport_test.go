@@ -13273,3 +13273,55 @@ func TestNestedSVGInvalidComputedGeometryDoesNotFallBackToAttribute(t *testing.T
 		t.Fatalf("initial-value nested SVG pixel = %#v, want opaque red at the origin", pixel)
 	}
 }
+
+
+// L1024: keep CSS geometry-property hosts distinct from SVG 2 XML
+// presentation-attribute hosts, including the XML-only symbol sizing case.
+func TestSVGGeometryCSSAndPresentationAttributeHostMatrices(t *testing.T) {
+	cssHosts := map[string]map[string]bool{
+		"svg":          {"x": true, "y": true, "width": true, "height": true},
+		"rect":         {"x": true, "y": true, "width": true, "height": true, "rx": true, "ry": true},
+		"circle":       {"cx": true, "cy": true, "r": true},
+		"ellipse":      {"cx": true, "cy": true, "rx": true, "ry": true},
+		"image":        {"x": true, "y": true, "width": true, "height": true},
+		"foreignObject": {"x": true, "y": true, "width": true, "height": true},
+		"use":          {"x": true, "y": true, "width": true, "height": true},
+	}
+	xmlHosts := map[string]map[string]bool{
+		"svg":          {"x": true, "y": true, "width": true, "height": true},
+		"rect":         {"x": true, "y": true, "width": true, "height": true, "rx": true, "ry": true},
+		"circle":       {"cx": true, "cy": true, "r": true},
+		"ellipse":      {"cx": true, "cy": true},
+		"image":        {"x": true, "y": true, "width": true, "height": true},
+		"foreignObject": {"x": true, "y": true, "width": true, "height": true},
+		"use":          {"x": true, "y": true, "width": true, "height": true},
+		"symbol":       {"x": true, "y": true, "width": true, "height": true},
+	}
+	properties := []string{"cx", "cy", "r", "rx", "ry", "x", "y", "width", "height"}
+	hosts := []string{"svg", "rect", "circle", "ellipse", "image", "foreignObject", "use", "symbol", "g", "path", "text"}
+	for _, host := range hosts {
+		t.Run(host, func(t *testing.T) {
+			node := &svgNode{name: host, namespaceURI: svgNamespaceURI}
+			for _, property := range properties {
+				wantCSS := cssHosts[host][property]
+				if got := svgGeometryCSSPropertyApplies(node, property); got != wantCSS {
+					t.Errorf("CSS geometry host %s property %s = %v, want %v", host, property, got, wantCSS)
+				}
+				wantXML := xmlHosts[host][property]
+				if got := svgGeometryPresentationAttributeApplies(node, property); got != wantXML {
+					t.Errorf("XML presentation host %s property %s = %v, want %v", host, property, got, wantXML)
+				}
+			}
+		})
+	}
+
+	foreign := &svgNode{name: "svg", namespaceURI: "urn:example:extension"}
+	for _, property := range properties {
+		if svgGeometryCSSPropertyApplies(foreign, property) {
+			t.Errorf("CSS geometry property %s unexpectedly applies to a foreign-namespace svg", property)
+		}
+		if svgGeometryPresentationAttributeApplies(foreign, property) {
+			t.Errorf("XML geometry presentation attribute %s unexpectedly applies to a foreign-namespace svg", property)
+		}
+	}
+}
