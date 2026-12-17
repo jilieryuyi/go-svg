@@ -5093,3 +5093,15 @@ Added grouped Render regressions in use_test.go:
 Status: implementation and tests authored / unverified. Full Go tests, vet, and browser pixel comparisons remain outstanding. The tests do not establish complete nested viewport behavior for every viewBox/preserveAspectRatio combination, duplicate-ID selection, or complex multi-level href chains. No global SVG coverage percentage is claimed.
 
 Next L758: audit nested SVG viewBox transforms and preserveAspectRatio interactions with external Gradient coordinates; add duplicate-ID and multi-instance Gradient href chain regressions. Keep related cases in use_test.go and gradient_test.go.
+
+
+## L758 — Nested viewport transforms, duplicate IDs, and shared Gradient templates (2026-12-17)
+
+Added three grouped Render regressions to the existing `use_test.go`:
+- nested SVG `viewBox` + `preserveAspectRatio` mapping for external `userSpaceOnUse` Gradient coordinates (`meet`, `slice`, `none`);
+- two Use instances sharing an external derived → middle → base Gradient href chain;
+- final duplicate-ID target shadowing an earlier external Gradient, with SVG2 URL fallback paint.
+
+Status: authored / unverified. Source audit only; no Go execution, vet, or independent browser pixel comparison was performed. The duplicate-ID fixture exercises deterministic handling of malformed duplicate IDs, not normative validity. No global SVG coverage percentage is claimed.
+
+Next L759: execute focused tests and address failures; then cover `gradientTransform` composition with nested `viewBox` / `preserveAspectRatio` and deeper nested SVG viewport chains. Keep tests in existing `use_test.go` and `gradient_test.go`.
