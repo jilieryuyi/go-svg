@@ -13109,3 +13109,11 @@ Next L1109: extend non-origin/fractional viewport coverage to transformed nested
 - The regression is recorded as authored but unverified. No local Go test, gofmt, vet, or independent renderer comparison is claimed.
 - Next focused item: L1148 will combine pivot rotation with translation/non-uniform scale and nested ancestor transforms, checking affine multiplication order and clip-state isolation.
 - Continue on `main`; keep related clip tests in `image_element_test.go`. GitHub Actions runner allocation remains non-blocking under the temporary development waiver.
+
+
+### Clip child transform regression follow-up (L1147–L1148)
+
+- L1147 covers fractional non-origin rotation pivots for both clip coordinate systems and wide/tall reference boxes.
+- L1148 covers pivot rotation composed with translation and non-uniform scale, compared with a combined affine matrix under nested transformed ancestors; it also checks following-sibling isolation.
+- Both additions are authored and documented but remain unverified until local Go tests and independent renderer comparison can run.
+- Next L1149: compare objectBoundingBox and userSpaceOnUse pivot-composition behavior with a transformed ancestor clip intersection. Keep tests in the existing `image_element_test.go`.
