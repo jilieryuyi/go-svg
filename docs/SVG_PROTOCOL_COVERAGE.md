@@ -6375,3 +6375,12 @@ Added `TestUseSiblingMixedUnitClipsWithNonCommutingHostTransforms` to `use_test.
 Status: **Authored — unverified**. No Go execution, gofmt, compilation, vet, or browser/WPT comparison is claimed. Pixel probe locations and transform/clip coordinate mapping require runtime validation.
 
 Next L891: vary transform-list order on otherwise equivalent sibling instances and compare each result with a reference whose matrix composition is explicitly arranged to test SVG transform-list ordering. Keep mixed-unit child/host clipping and instance isolation in the fixture.
+
+
+### L891 — Transform-list order with mixed-unit clipping on `<use>` (2026-12-17)
+
+Added `TestUseTransformListOrderPreservesMixedUnitClipGeometry` to `use_test.go`. Two instances share a transformed target with an objectBoundingBox child clip and use translation/rotation lists in opposite orders. The complete raster is compared with explicit references preserving each list order; non-empty output is required in both instance regions.
+
+Status: **Authored — unverified**. No Go execution, gofmt, compilation, vet, or browser/WPT comparison is claimed. The test checks reference parity and both painted regions; exact transform-list semantics still require runtime and independent-renderer validation.
+
+Next L892: strengthen transform-order coverage with non-zero rotation centers and host-specific userSpaceOnUse clips, checking that the host clip follows the correct instance coordinate system and does not collapse to a shared/global region.
