@@ -1,0 +1,107 @@
+package svg2image
+
+import (
+	"bytes"
+	"fmt"
+	"image/color"
+	"math"
+	"testing"
+)
+
+// cubicCoordinateBounds returns the exact axis-aligned bounds of one cubic
+// Bezier coordinate, including interior derivative roots.
+func cubicCoordinateBounds(p0, p1, p2, p3 float64) (float64, float64) {
+	value := func(t float64) float64 {
+		u := 1 - t
+		return u*u*u*p0 + 3*u*u*t*p1 + 3*u*t*t*p2 + t*t*t*p3
+	}
+	minValue, maxValue := math.Min(p0, p3), math.Max(p0, p3)
+	a := -p0 + 3*p1 - 3*p2 + p3
+	b := 2 * (p0 - 2*p1 + p2)
+	c := p1 - p0
+	roots := []float64{}
+	if math.Abs(a) < 1e-14 {
+		if math.Abs(b) >= 1e-14 {
+			roots = append(roots, -c/b)
+		}
+	} else {
+		d := b*b - 4*a*c
+		if d >= 0 {
+			s := math.Sqrt(d)
+			roots = append(roots, (-b-s)/(2*a), (-b+s)/(2*a))
+		}
+	}
+	for _, t := range roots {
+		if t > 0 && t < 1 {
+			v := value(t)
+			minValue = math.Min(minValue, v)
+			maxValue = math.Max(maxValue, v)
+		}
+	}
+	return minValue, maxValue
+}
+
+// L1156: asymmetric interior extrema on both axes must define the
+// objectBoundingBox reference box, rather than endpoints or control hull.
+func TestDrawSVGImageObjectClipUsesAsymmetricBezierExtrema(t *testing.T) {
+	const x, y, width, height = 2.17, 1.23, 6.31, 4.27
+	p0 := [2]float64{x + width*0.08, y + height*0.19}
+	p1 := [2]float64{x + width*1.24, y + height*1.41}
+	p2 := [2]float64{x - width*0.31, y + height*0.77}
+	p3 := [2]float64{x + width*0.91, y + height*0.34}
+
+	minX, maxX := cubicCoordinateBounds(p0[0], p1[0], p2[0], p3[0])
+	minY, maxY := cubicCoordinateBounds(p0[1], p1[1], p2[1], p3[1])
+	if !(minX < math.Min(p0[0], p3[0]) && maxX > math.Max(p0[0], p3[0]) &&
+		minY < math.Min(p0[1], p3[1]) && maxY > math.Max(p0[1], p3[1])) {
+		t.Fatal("fixture must have asymmetric interior extrema on both axes")
+	}
+	boundsWidth, boundsHeight := maxX-minX, maxY-minY
+	if boundsWidth <= 0 || boundsHeight <= 0 {
+		t.Fatal("invalid computed Bezier bounds")
+	}
+
+	shape := fmt.Sprintf("M%.15g %.15g C%.15g %.15g %.15g %.15g %.15g %.15g Z",
+		p0[0], p0[1], p1[0], p1[1], p2[0], p2[1], p3[0], p3[1])
+	normalizedClip := "M0.13 0.12 L0.87 0.18 L0.78 0.86 L0.21 0.79 Z"
+	userClip := fmt.Sprintf("M%.15g %.15g L%.15g %.15g L%.15g %.15g L%.15g %.15g Z",
+		minX+boundsWidth*0.13, minY+boundsHeight*0.12,
+		minX+boundsWidth*0.87, minY+boundsHeight*0.18,
+		minX+boundsWidth*0.78, minY+boundsHeight*0.86,
+		minX+boundsWidth*0.21, minY+boundsHeight*0.79)
+
+	build := func(units, clip string) []byte {
+		return []byte(fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="18" height="12">
+			<defs><clipPath id="clip" clipPathUnits="%s"><path d="%s" transform="translate(0.07 -0.04) rotate(9 0.5 0.5) scale(0.94 0.91)"/></clipPath></defs>
+			<path d="%s" fill="#20a040" clip-path="url(#clip)"/>
+			<rect x="15.2" y="2" width="2" height="2" fill="#2040e0"/>
+		</svg>`, units, clip, shape))
+	}
+	got, err := Render(build("objectBoundingBox", normalizedClip), Options{Width: 18, Height: 12})
+	if err != nil {
+		t.Fatalf("Render(objectBoundingBox asymmetric Bezier clip): %v", err)
+	}
+	want, err := Render(build("userSpaceOnUse", userClip), Options{Width: 18, Height: 12})
+	if err != nil {
+		t.Fatalf("Render(mapped user-space asymmetric Bezier clip): %v", err)
+	}
+	if !bytes.Equal(got.Pix, want.Pix) {
+		t.Fatal("objectBoundingBox clip differs from mapping based on asymmetric interior Bezier extrema")
+	}
+	partialAlpha := false
+	for py := got.Bounds().Min.Y; py < got.Bounds().Max.Y; py++ {
+		for px := got.Bounds().Min.X; px < got.Bounds().Max.X; px++ {
+			a := color.NRGBAModel.Convert(got.At(px, py)).(color.NRGBA).A
+			if a > 0 && a < 255 {
+				partialAlpha = true
+			}
+		}
+	}
+	if !partialAlpha {
+		t.Fatal("asymmetric Bezier clip produced no antialiased edge coverage")
+	}
+	sibling := color.NRGBAModel.Convert(got.At(16, 3)).(color.NRGBA)
+	if sibling.B < 150 || sibling.A < 200 {
+		t.Fatalf("clip state leaked into following sibling: %#v", sibling)
+	}
+}
