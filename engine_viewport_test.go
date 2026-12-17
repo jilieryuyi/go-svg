@@ -8274,3 +8274,66 @@ func TestNestedSVGViewportOverflowClippingValues(t *testing.T) {
 		})
 	}
 }
+
+
+// L788: nested viewport overflow clipping must be applied in viewport space
+// before a transformed ancestor moves both the clip and descendant geometry.
+func TestNestedSVGViewportOverflowRasterAndBoundsUnderTransformedParent(t *testing.T) {
+	for _, tc := range []struct {
+		name, overflow string
+		clip bool
+	}{
+		{name: "omitted default", overflow: "", clip: true},
+		{name: "visible", overflow: "visible", clip: false},
+		{name: "hidden", overflow: "hidden", clip: true},
+		{name: "auto", overflow: "auto", clip: false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			overflowAttr := ""
+			if tc.overflow != "" {
+				overflowAttr = " overflow=\"" + tc.overflow + "\""
+			}
+			src := `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80">
+				<g transform="translate(5 3)">
+					<svg x="20" y="15" width="30" height="25" viewBox="0 0 30 25"` + overflowAttr + `>
+						<rect x="-10" y="-10" width="50" height="45" fill="crimson"/>
+					</svg>
+				</g>
+			</svg>`
+			root, err := parseSVG(strings.NewReader(src))
+			if err != nil {
+				t.Fatalf("parseSVG(): %v", err)
+			}
+			bounds, err := nodeGeometryBoundsWithViewport(root, map[string]*svgNode{}, make(map[string]bool), 100, 80, 16, 16, nil)
+			if err != nil {
+				t.Fatalf("nodeGeometryBoundsWithViewport(): %v", err)
+			}
+			want := floatBounds{minX: 15, minY: 8, maxX: 65, maxY: 53, valid: true}
+			if tc.clip {
+				want = floatBounds{minX: 25, minY: 18, maxX: 55, maxY: 43, valid: true}
+			}
+			if !bounds.valid || math.Abs(bounds.minX-want.minX) > 1e-9 ||
+				math.Abs(bounds.minY-want.minY) > 1e-9 ||
+				math.Abs(bounds.maxX-want.maxX) > 1e-9 ||
+				math.Abs(bounds.maxY-want.maxY) > 1e-9 {
+				t.Fatalf("geometry bounds = %#v, want %#v", bounds, want)
+			}
+
+			img, err := Render([]byte(src), Options{Width: 100, Height: 80})
+			if err != nil {
+				t.Fatalf("Render(nested overflow viewport): %v", err)
+			}
+			inside := color.NRGBAModel.Convert(img.At(30, 25)).(color.NRGBA)
+			if inside.R < 200 || inside.G > 80 || inside.B > 80 || inside.A < 240 {
+				t.Errorf("interior pixel = %#v, want opaque crimson", inside)
+			}
+			outside := color.NRGBAModel.Convert(img.At(20, 20)).(color.NRGBA)
+			if tc.clip && outside.A != 0 {
+				t.Errorf("pixel outside transformed viewport clip = %#v, want transparent", outside)
+			}
+			if !tc.clip && (outside.R < 200 || outside.G > 80 || outside.B > 80 || outside.A < 240) {
+				t.Errorf("visible overflow pixel = %#v, want opaque crimson", outside)
+			}
+		})
+	}
+}
