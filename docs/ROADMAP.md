@@ -12131,3 +12131,6 @@ L964 implementation update: convex foreignObject clip masks now use deterministi
 
 
 L965 implementation update: added a bounded compositor boundary for an intermediate RGBA layer. It applies an antialiased device-space convex clip mask, clears pixels outside the mask (including outside its bounds), validates group opacity, composites the clipped layer, and releases the temporary mask budget on return. The caller retains ownership of the intermediate surface. Grouped tests remain in engine_viewport_test.go. This helper is not yet wired into foreignObject painting; positive-size rendering remains gated. Next: connect inherited layout clip polygons and add nested-clip compositor tests.
+
+
+L966 plan: propagate foreignLayoutBox effective overflow clips through the supplied device transform and intersect them with inherited device-space polygons while preserving rotated/skewed boundaries. Add a budget-owned intermediate RGBA allocation helper with explicit release. Keep tests grouped in engine_viewport_test.go; do not enable positive-size foreignObject rendering.

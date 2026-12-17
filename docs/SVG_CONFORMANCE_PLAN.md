@@ -8671,3 +8671,16 @@ Grouped regressions in engine_viewport_test.go cover clearing pixels outside mas
 Evidence: **Authored — unverified**. No Go tests, gofmt, compilation, vet, fuzzing, or browser comparison have run. Positive-size foreignObject rendering remains disabled.
 
 Next L966: connect inherited clip geometry from foreignObject layout boxes to this compositor boundary, define a bounded intermediate-surface allocation owner, and test nested clip intersections. Do not enable positive-size rendering until XHTML paint and nested SVG composition are complete.
+
+
+## L966 plan — propagate layout clips into device-space composition (2026-12-17)
+
+L965 added a compositor boundary but no layout-to-compositor bridge. L966 will add a bounded bridge without enabling XHTML painting:
+
+1. Convert each `foreignLayoutBox` effective overflow clip rectangle into a device-space quadrilateral using the supplied finite transform.
+2. Intersect that quadrilateral with an optional inherited device-space convex polygon, preserving rotated/skewed edges rather than replacing them with an AABB.
+3. Expose a budget-owned intermediate RGBA surface allocation helper backed by the existing `temporarySurfaceBudget.allocate`; callers receive an idempotent release callback.
+4. Add grouped tests for transformed clip propagation, nested clip intersection, empty intersections, invalid transforms, and surface allocation/release.
+5. Keep positive-size foreignObject rendering disabled. This bridge does not implement XHTML painting or nested SVG content rendering.
+
+Exit gate: layout clip propagation and intermediate surface ownership are independently testable, bounded, and explicit. Evidence remains authored/unverified until Go tests, gofmt, compilation, vet, and browser comparison run. Next L967: connect these primitives to the foreignObject traversal only after paint operations and nested SVG surfaces have a complete implementation contract.

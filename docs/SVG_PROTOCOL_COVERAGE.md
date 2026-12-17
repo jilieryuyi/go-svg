@@ -6693,3 +6693,8 @@ Upgraded convex polygon mask rasterization from binary pixel-center inclusion to
 ### L965 — bounded foreignObject clip compositor boundary (authored, unverified)
 
 Added a compositor helper that applies the L964 antialiased device-space polygon mask to an owned intermediate RGBA surface, clears all pixels outside mask bounds, and composites with validated group opacity. Temporary mask allocation is released on return; intermediate-surface allocation remains caller-owned. Grouped tests cover outside-mask clearing, clip plus opacity, mask budget release, and invalid opacity. The helper is not yet connected to foreignObject rendering; positive-size rendering remains unsupported.
+
+
+### L966 — planned layout-to-compositor clip propagation
+
+Add a bridge from foreignLayoutBox effective overflow clips to device-space convex polygons, intersecting inherited clips without collapsing transformed edges to axis-aligned bounds. Add a budget-owned intermediate RGBA surface allocation helper backed by the render-scoped pixel budget. Group regressions remain in engine_viewport_test.go. This is plumbing only; XHTML painting and positive-size foreignObject rendering remain unsupported.
