@@ -4776,6 +4776,22 @@ func svgTransformStrokeBounds(bounds floatBounds, padding float64, transform mat
 	}
 	return transformed, nil
 }
+
+// svgNodeTransformStrokeBounds combines the node's computed ordinary-stroke
+// extent with its own transform. Unsupported paint extents (markers and
+// non-scaling strokes) deliberately fail closed instead of returning geometry
+// bounds that could clip visible paint.
+func svgNodeTransformStrokeBounds(n *svgNode, parent svgStyle, geometry floatBounds) (floatBounds, error) {
+	padding, ok := svgStrokeBoundsExpansion(n, parent)
+	if !ok {
+		return floatBounds{}, fmt.Errorf("%w: unsupported stroke paint bounds", ErrUnsupportedTransform)
+	}
+	transform, err := nodeTransform(n)
+	if err != nil {
+		return floatBounds{}, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err)
+	}
+	return svgTransformStrokeBounds(geometry, padding, transform)
+}
 // nodeGeometryBoundsForUseInstance resolves a use host's placement in its
 // active parent viewport before measuring the referenced geometry. The
 // viewport/font inputs mirror renderNodeContent's use-instance placement.
