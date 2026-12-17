@@ -10133,3 +10133,6 @@ L715 important-layer cascade follow-up (2026-12-17): inline declarations no long
 
 
 L715 custom-property cascade follow-up (2026-12-17): corrected inline custom-property candidates to participate in the unlayered author layer rather than a synthetic layer. Normal inline declarations retain unlayered precedence; important declarations now respect reversed layer order, and inline important only wins same-layer unlayered ties. Inline `revert-layer` consequently rolls back unlayered stylesheet custom properties together with the style attribute. Added grouped viewport regressions for layered important, unlayered important, and custom-property `revert-layer`. Tests remain unexecuted.
+
+
+L715 cascade-layer ordering regressions (2026-12-17): expanded the existing nested-viewport matrix with nested sublayer normal/important ordering, explicit layer-order statements (including important-order reversal), and named-layer order shared across multiple SVG `<style>` elements. The cases deliberately reuse one test function and assert both geometry clipping and rendered pixels. Tests remain authored / unverified.
