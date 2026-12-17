@@ -801,3 +801,6 @@ L983 progress — added affine device-font metrics (transformed CSS-em axis leng
 
 
 L983 update — introduced optional `FontFaceAtSize` with CSS-pixel glyph-mask, bounds, advance, and kerning units. foreignObject painter requests this contract using computed CSS font-size; legacy faces remain source-compatible but are rejected for sized foreignObject painting. This does not connect foreignObject to ordinary SVG traversal or increase protocol coverage. Authored — unverified.
+
+
+L983 update — added authored painter-level tests for explicit CSS font size, non-uniform affine raster coverage, and fail-closed legacy-face rollback. These tests are not locally executed; ordinary SVG traversal remains unconnected and protocol support is unchanged.
