@@ -789,3 +789,6 @@ L983 progress — added a bounded local geometry resolver for SVG foreignObject 
 
 
 L983 progress — added a transformed device-space foreignObject viewport clip helper. It retains the transformed quadrilateral and intersects it with destination bounds; ancestor SVG clipping remains the responsibility of the surrounding render layer. Tests are grouped in engine_viewport_test.go. The helper is not yet connected to ordinary SVG traversal, so this is not a protocol support claim. Evidence: authored — unverified.
+
+
+L983 progress — the foreign layout painter now has a clipped entry point that intersects the outer transformed foreignObject viewport polygon with XHTML box/overflow clips before staging-layer commit. Invalid clips fail before destination mutation. Grouped pixel/rollback tests were added to engine_viewport_test.go. This helper is not yet wired into ordinary SVG traversal; no positive-size foreignObject support claim is made. Evidence: authored — unverified.
