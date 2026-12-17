@@ -13477,3 +13477,71 @@ func TestSVGNegativeCSSCornerRadiiAreIgnoredByCascade(t *testing.T) {
 		})
 	}
 }
+
+
+// L1028: computed-value substitution and CSS math must be resolved before
+// applying rx/ry's negative-value invalidation and auto used-value rules.
+func TestSVGComputedNegativeAndMathCornerRadii(t *testing.T) {
+	cases := []struct {
+		name, source, equivalent string
+	}{
+		{
+			name: "negative calc rx becomes initial auto",
+			source: `<rect x="5" y="5" width="50" height="30" style="rx:calc(-4px);ry:6px" fill="#ff0000"/>`,
+			equivalent: `<rect x="5" y="5" width="50" height="30" rx="6px" ry="6px" fill="#ff0000"/>`,
+		},
+		{
+			name: "negative custom property rx becomes initial auto",
+			source: `<rect x="5" y="5" width="50" height="30" style="--negative-radius:-4px;rx:var(--negative-radius);ry:6px" fill="#ff0000"/>`,
+			equivalent: `<rect x="5" y="5" width="50" height="30" rx="6px" ry="6px" fill="#ff0000"/>`,
+		},
+		{
+			name: "nested custom property fallback negative rx becomes auto",
+			source: `<rect x="5" y="5" width="50" height="30" style="--outer-radius:var(--missing-radius, -4px);rx:var(--outer-radius);ry:6px" fill="#ff0000"/>`,
+			equivalent: `<rect x="5" y="5" width="50" height="30" rx="6px" ry="6px" fill="#ff0000"/>`,
+		},
+		{
+			name: "positive calc rx is resolved",
+			source: `<rect x="5" y="5" width="50" height="30" style="rx:calc(2px + 3px);ry:7px" fill="#ff0000"/>`,
+			equivalent: `<rect x="5" y="5" width="50" height="30" rx="5px" ry="7px" fill="#ff0000"/>`,
+		},
+		{
+			name: "positive min rx is resolved",
+			source: `<rect x="5" y="5" width="50" height="30" style="rx:min(8px, 3px);ry:7px" fill="#ff0000"/>`,
+			equivalent: `<rect x="5" y="5" width="50" height="30" rx="3px" ry="7px" fill="#ff0000"/>`,
+		},
+		{
+			name: "positive max rx is resolved",
+			source: `<rect x="5" y="5" width="50" height="30" style="rx:max(2px, 4px);ry:7px" fill="#ff0000"/>`,
+			equivalent: `<rect x="5" y="5" width="50" height="30" rx="4px" ry="7px" fill="#ff0000"/>`,
+		},
+		{
+			name: "positive clamp rx is resolved",
+			source: `<rect x="5" y="5" width="50" height="30" style="rx:clamp(1px, 3px, 5px);ry:7px" fill="#ff0000"/>`,
+			equivalent: `<rect x="5" y="5" width="50" height="30" rx="3px" ry="7px" fill="#ff0000"/>`,
+		},
+		{
+			name: "negative calc ellipse ry becomes initial auto",
+			source: `<ellipse cx="35" cy="20" style="rx:9px;ry:calc(-4px)" fill="#0000ff"/>`,
+			equivalent: `<ellipse cx="35" cy="20" rx="9px" ry="9px" fill="#0000ff"/>`,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			wrap := func(content string) []byte {
+				return []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="70" height="40">` + content + `</svg>`)
+			}
+			got, err := Render(wrap(tc.source), Options{Width: 70, Height: 40})
+			if err != nil {
+				t.Fatalf("Render(computed CSS radius): %v", err)
+			}
+			want, err := Render(wrap(tc.equivalent), Options{Width: 70, Height: 40})
+			if err != nil {
+				t.Fatalf("Render(computed CSS radius reference): %v", err)
+			}
+			if !bytes.Equal(got.Pix, want.Pix) {
+				t.Fatal("computed CSS radius differs from its equivalent used-value geometry")
+			}
+		})
+	}
+}
