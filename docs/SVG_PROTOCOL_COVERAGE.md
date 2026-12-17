@@ -7842,3 +7842,11 @@ Added `TestClipAffineInverseExtremeTranslatedDeviceCoordinates` to `clip_test.go
 
 Status: **Authored — unverified**. This is a numeric robustness test of the clip compositing inverse transform, not a claim of SVG 1.1 conformance or large-raster support. No local execution is claimed.
 
+
+
+## L1171 — nested clip allocation failure cleanup (2026-12-18)
+
+Added `TestNestedClipTemporarySurfaceBudgetFailureRestoresState` to `clip_test.go`. With a one-pixel destination and only two temporary pixels remaining, the outer and nested clip layers consume the remaining budget; the nested mask allocation then fails. The test checks `ErrTemporaryPixelLimit`, restoration to the pre-existing budget baseline, unwound clip reference markers, and a successful retry after clearing synthetic pressure.
+
+Status: **Authored — unverified**. The test has not been executed locally; it is a targeted regression assertion, not a measured pass.
+
