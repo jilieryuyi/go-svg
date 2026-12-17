@@ -5025,3 +5025,40 @@ func TestEmbeddedSVGViewBoxPixelCoordinateBoundsAndExtremes(t *testing.T) {
 		})
 	}
 }
+
+
+// L1071: embedded SVG byte-budget and nesting-depth failures are exercised
+// through the same data-URI decode path used by SVG image elements.
+func TestDecodeEmbeddedSVGImageUnwindsBudgetOnByteAndDepthFailures(t *testing.T) {
+	child := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"><rect width="2" height="2" fill="red"/></svg>`
+	href := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(child))
+
+	t.Run("source byte budget exhausted", func(t *testing.T) {
+		budget := &temporarySurfaceBudget{usedEmbeddedSVGBytes: maxEmbeddedSVGResourceBytes}
+		_, release, err := decodeEmbeddedSVGImage(href, budget, 2, 2)
+		if err == nil {
+			if release != nil { release() }
+			t.Fatal("expected embedded SVG source-byte budget failure")
+		}
+		if budget.usedEmbeddedSVGBytes != maxEmbeddedSVGResourceBytes ||
+			budget.embeddedSVGDepth != 0 || len(budget.embeddedSVGStack) != 0 ||
+			budget.usedPixels != 0 {
+			t.Fatalf("budget after source-byte failure: bytes=%d depth=%d stack=%v pixels=%d",
+				budget.usedEmbeddedSVGBytes, budget.embeddedSVGDepth, budget.embeddedSVGStack, budget.usedPixels)
+		}
+	})
+
+	t.Run("nesting depth exhausted after byte reservation", func(t *testing.T) {
+		budget := &temporarySurfaceBudget{embeddedSVGDepth: maxEmbeddedSVGReferenceDepth}
+		_, release, err := decodeEmbeddedSVGImage(href, budget, 2, 2)
+		if err == nil {
+			if release != nil { release() }
+			t.Fatal("expected embedded SVG nesting-depth failure")
+		}
+		if budget.usedEmbeddedSVGBytes != 0 || budget.embeddedSVGDepth != maxEmbeddedSVGReferenceDepth ||
+			len(budget.embeddedSVGStack) != 0 || budget.usedPixels != 0 {
+			t.Fatalf("budget after nesting-depth failure: bytes=%d depth=%d stack=%v pixels=%d",
+				budget.usedEmbeddedSVGBytes, budget.embeddedSVGDepth, budget.embeddedSVGStack, budget.usedPixels)
+		}
+	})
+}
