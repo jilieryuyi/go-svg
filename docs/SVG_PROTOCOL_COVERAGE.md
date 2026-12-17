@@ -6006,3 +6006,6 @@ Status: **Implemented — unverified**. Existing translate/scale/rotate raster c
 References:
 - SVG 2 Coordinate Systems, Transformations and Units: https://www.w3.org/TR/SVG2/coords.html
 - SVG 2 Clipping, Masking and Compositing: https://www.w3.org/TR/SVG2/render.html
+
+
+L837 follow-up: the context-aware transform resolver is passed the same parent style context as the content traversal (including the opacity-adjusted traversal parent), while the nested SVG's computed font size remains the transform font context. This avoids accidentally using the element's own computed style as its parent when resolving inherited transform-box behavior. This correction is also **implemented — unverified**.
