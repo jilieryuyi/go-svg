@@ -3476,7 +3476,7 @@ func svgPresentationAttributeApplies(n *svgNode, key string) bool {
 		"stop-opacity", "stroke", "stroke-dasharray", "stroke-dashoffset",
 		"stroke-linecap", "stroke-linejoin", "stroke-miterlimit",
 		"stroke-opacity", "stroke-width", "text-anchor", "text-decoration",
-		"text-overflow", "text-rendering", "transform-origin", "unicode-bidi",
+		"text-overflow", "text-rendering", "transform-box", "transform-origin", "unicode-bidi",
 		"vector-effect", "visibility", "white-space", "word-spacing",
 		"writing-mode":
 		return true
