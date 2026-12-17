@@ -13544,3 +13544,13 @@ Next: L1232 overflow inheritance/reset combined with nested percentage viewports
 - Verifies both cyclic consumers fail closed, rendering is deterministic, temporary/reference resources are released, caller viewport context is restored, and a later percentage-sized sibling still paints.
 - Status: **Authored — unverified**; focused Go tests have not been executed.
 - Next L1236: recursive cycles combined with transformed ClipPaths and mixed preserveAspectRatio mappings, including isolation of a valid independent consumer.
+
+
+## 2026-12-18 — transformed recursive ClipPath cycle coverage (L1236)
+
+- Added `TestTransformedClipCycleUnderMixedViewportMappingsPreservesIndependentConsumer` to `clip_test.go`.
+- Combines mutual ClipPath references with ClipPath translations/rotation/scale and nested percentage SVG viewports using mixed `preserveAspectRatio` mappings.
+- Includes an independent transformed valid ClipPath consumer and a later percentage-sized sibling.
+- Checks deterministic rendering, fail-closed cycle behavior, resource cleanup, and caller viewport restoration.
+- Status: **Authored — unverified**; pixel sample locations and transformed bounds need focused test execution.
+- Next L1237: target-level transforms and transform ordering, plus consumer paint-order invariance.
