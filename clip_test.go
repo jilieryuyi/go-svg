@@ -2899,3 +2899,74 @@ func TestNestedClipSubtreeInvalidAndNegativeViewportDimensions(t *testing.T) {
 		})
 	}
 }
+
+
+// L1197: successful repeated use of a nested clip subtree must unwind only
+// the references it owns and restore the caller's viewport context each time.
+func TestNestedClipSubtreeReuseRestoresCallerReferenceAndViewportState(t *testing.T) {
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	targets := []*svgNode{
+		{name: "rect", attrs: map[string]string{
+			"width": "2", "height": "1", "fill": "red", "clip-path": "url(#outer)",
+		}},
+		{name: "rect", attrs: map[string]string{
+			"width": "2", "height": "1", "fill": "blue", "clip-path": "url(#outer)",
+		}},
+	}
+	inner := &svgNode{
+		name: "clipPath",
+		children: []*svgNode{{
+			name: "rect",
+			attrs: map[string]string{"width": "1", "height": "1"},
+		}},
+	}
+	outer := &svgNode{
+		name: "clipPath",
+		children: []*svgNode{{
+			name: "svg",
+			attrs: map[string]string{
+				"x": "0", "y": "0", "width": "1", "height": "1",
+				"viewBox": "0 0 1 1", "overflow": "hidden",
+			},
+			children: []*svgNode{{
+				name: "rect",
+				attrs: map[string]string{
+					"width": "1", "height": "1", "clip-path": "url(#inner)",
+				},
+			}},
+		}},
+	}
+	ids := map[string]*svgNode{"outer": outer, "inner": inner}
+	clipStack := map[string]bool{"caller-owned-reference": true}
+	budget := &temporarySurfaceBudget{
+		viewportWidth: 17, viewportHeight: 19,
+		viewportOriginX: 23, viewportOriginY: 29,
+	}
+	for i, target := range targets {
+		transform := identity()
+		transform.e = 0
+		transform.f = float64(i)
+		if err := renderNode(dst, target, svgStyle{}, transform, nil, nil, ids, nil, clipStack, budget); err != nil {
+			t.Fatalf("render target %d using reused nested clip subtree: %v", i, err)
+		}
+		if !clipStack["caller-owned-reference"] || clipStack["outer"] || clipStack["inner"] {
+			t.Fatalf("target %d changed caller/temporary clip references: %#v", i, clipStack)
+		}
+		if budget.viewportWidth != 17 || budget.viewportHeight != 19 ||
+			budget.viewportOriginX != 23 || budget.viewportOriginY != 29 {
+			t.Fatalf("target %d changed caller viewport context: %#v", i, budget)
+		}
+		if budget.usedPixels != 0 {
+			t.Fatalf("target %d retained temporary pixels: %d", i, budget.usedPixels)
+		}
+	}
+	for i, want := range []color.NRGBA{{R: 255, A: 255}, {B: 255, A: 255}} {
+		got := color.NRGBAModel.Convert(dst.At(0, i)).(color.NRGBA)
+		if got != want {
+			t.Errorf("reused nested clip target row %d = %#v, want %#v", i, got, want)
+		}
+	}
+	if got := color.NRGBAModel.Convert(dst.At(1, 0)).(color.NRGBA); got.A != 0 {
+		t.Errorf("nested clip leaked beyond viewport: %#v", got)
+	}
+}
