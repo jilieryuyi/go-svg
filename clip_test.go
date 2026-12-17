@@ -1,6 +1,7 @@
 package svg2image
 
 import (
+	"fmt"
 	"errors"
 	"math"
 	"image"
@@ -1818,5 +1819,71 @@ func TestClipNegativeExtremeViewBoxWithMixedSignTransforms(t *testing.T) {
 	}
 	if budget.usedPixels != 0 {
 		t.Fatalf("temporary pixels retained after negative-origin render: %d", budget.usedPixels)
+	}
+}
+
+
+// L1175: the combined use/clip reference budget permits exactly the configured
+// maximum number of active scopes and rejects the next scope without leaks.
+func TestClipCombinedReferenceDepthExactBoundary(t *testing.T) {
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 1))
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{
+			"width": "2", "height": "1", "fill": "red",
+			"clip-path": "url(#outer)",
+		},
+	}
+	outer := &svgNode{
+		name: "clipPath",
+		children: []*svgNode{{
+			name: "rect",
+			attrs: map[string]string{"width": "2", "height": "1"},
+		}},
+	}
+	ids := map[string]*svgNode{"outer": outer}
+	useStack := make(map[string]bool)
+	clipStack := make(map[string]bool)
+	for i := 0; i < 128; i++ {
+		useStack[fmt.Sprintf("use-%d", i)] = true
+	}
+	for i := 0; i < 127; i++ {
+		clipStack[fmt.Sprintf("clip-%d", i)] = true
+	}
+	budget := &temporarySurfaceBudget{}
+
+	if got := activeSVGReferenceDepth(useStack, clipStack, budget); got != maxSVGReferenceDepth-1 {
+		t.Fatalf("seeded combined reference depth = %d, want %d", got, maxSVGReferenceDepth-1)
+	}
+	if err := renderNode(dst, target, svgStyle{}, identity(), nil, nil, ids, useStack, clipStack, budget); err != nil {
+		t.Fatalf("reference at exact maximum depth should render: %v", err)
+	}
+	if got := activeSVGReferenceDepth(useStack, clipStack, budget); got != maxSVGReferenceDepth-1 {
+		t.Fatalf("combined reference depth after exact-boundary render = %d, want %d", got, maxSVGReferenceDepth-1)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels retained at exact reference boundary: %d", budget.usedPixels)
+	}
+	if got := dst.RGBAAt(0, 0).A; got == 0 {
+		t.Fatal("exact-boundary clip did not paint its target")
+	}
+
+	// One additional active scope reaches the limit before entering the outer
+	// clip. The next reference must be rejected deterministically.
+	clipStack["clip-extra"] = true
+	if got := activeSVGReferenceDepth(useStack, clipStack, budget); got != maxSVGReferenceDepth {
+		t.Fatalf("combined reference depth before rejection = %d, want %d", got, maxSVGReferenceDepth)
+	}
+	if err := renderNode(dst, target, svgStyle{}, identity(), nil, nil, ids, useStack, clipStack, budget); !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("reference beyond exact boundary error = %v, want ErrDocumentTooComplex", err)
+	}
+	if got := activeSVGReferenceDepth(useStack, clipStack, budget); got != maxSVGReferenceDepth {
+		t.Fatalf("combined reference depth changed after rejection = %d, want %d", got, maxSVGReferenceDepth)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels retained after over-depth rejection: %d", budget.usedPixels)
+	}
+	if clipStack["outer"] {
+		t.Fatalf("outer clip marker leaked after over-depth rejection: %#v", clipStack)
 	}
 }
