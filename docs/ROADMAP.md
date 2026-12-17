@@ -12924,3 +12924,12 @@ Next L1092: combine meet alignment with translated/non-uniform image transforms 
 - Status: authored — unverified; transform composition and pixel expectations still need Go execution.
 
 Next L1093: cover rotated image viewport inverse mapping and transformed corner bounds in the same `image_element_test.go` file.
+
+
+## L1093 — rotated image viewport inverse-mapping bounds (2026-12-18)
+
+- Added a rotated `xMidYMid meet` image regression to `image_element_test.go`.
+- Checks transformed source-color samples and transparent corners of the rotated viewport's axis-aligned bounding box.
+- Status: authored — unverified; rotation composition and sample coordinates require Go execution.
+
+Next L1094: cover rotated image and ancestor clipPath interaction with inside/outside pixel assertions in the existing image test file.
