@@ -1092,6 +1092,7 @@ const (
 	foreignPaintBox foreignLayoutPaintKind = iota
 	foreignPaintTextLine
 	foreignPaintChild
+	foreignPaintNestedSVG
 )
 
 // foreignLayoutPaintItem preserves the order in which box backgrounds,
@@ -1104,6 +1105,26 @@ type foreignLayoutPaintItem struct {
 }
 
 const maxForeignObjectPaintItems = 2*maxForeignObjectLayoutNodes + maxForeignObjectLayoutLines
+
+// foreignNestedSVGFixedViewport resolves the deliberately narrow first
+// layout subset for SVG fragments embedded in XHTML. Percentage and intrinsic
+// sizing are deferred until their containing-block negotiation is modeled.
+func foreignNestedSVGFixedViewport(node *svgNode) (float64, float64, error) {
+	if node == nil || node.name != "svg" || node.namespaceURI != svgNamespaceURI {
+		return 0, 0, errors.New("nested foreignObject SVG viewport requires an SVG node")
+	}
+	widthRaw, widthOK := node.attrs["width"]
+	heightRaw, heightOK := node.attrs["height"]
+	if !widthOK || !heightOK {
+		return 0, 0, fmt.Errorf("%w: nested SVG in foreignObject requires explicit fixed width and height", ErrUnsupportedElement)
+	}
+	width, validWidth := parseForeignCSSLength(widthRaw, false)
+	height, validHeight := parseForeignCSSLength(heightRaw, false)
+	if !validWidth || !validHeight || width <= 0 || height <= 0 {
+		return 0, 0, fmt.Errorf("%w: nested SVG in foreignObject requires positive fixed viewport dimensions", ErrUnsupportedElement)
+	}
+	return width, height, nil
+}
 
 type foreignLayoutMetrics struct {
 	fontSize float64
@@ -1580,6 +1601,8 @@ func paintForeignLayoutTreeClippedOpacity(dst *image.RGBA, root *foreignLayoutBo
 			case foreignPaintChild:
 				if item.box == nil { return errors.New("nil foreignObject child paint item") }
 				if err := paintBox(item.box, clip); err != nil { return err }
+			case foreignPaintNestedSVG:
+				return fmt.Errorf("%w: nested SVG foreignObject delegated paint integration",ErrUnsupportedElement)
 			default:
 				return fmt.Errorf("%w: unknown foreignObject paint operation %d", ErrUnsupportedElement, item.kind)
 			}
@@ -1615,6 +1638,12 @@ func layoutForeignObjectWithMetrics(root *foreignLayoutNode, width, height float
 	runCount:=0
 	var layout func(*foreignLayoutNode,float64,float64,float64,foreignLayoutMetrics,foreignLayoutClip)(*foreignLayoutBox,error)
 	layout=func(node *foreignLayoutNode,x,y,available float64,parent foreignLayoutMetrics,inheritedClip foreignLayoutClip)(*foreignLayoutBox,error){
+		if node.kind == foreignLayoutNestedSVG {
+			width, height, err := foreignNestedSVGFixedViewport(node.source)
+			if err != nil { return nil, err }
+			box := &foreignLayoutBox{tag:"svg", source:node.source, x:x, y:y, width:width, height:height, flowEndY:y+height}
+			return box, nil
+		}
 		metrics,err:=foreignNodeMetrics(node,parent);if err!=nil{return nil,err}
 		margin,err:=foreignBoxEdges(node.style,"margin");if err!=nil{return nil,err}
 		padding,err:=foreignBoxEdges(node.style,"padding");if err!=nil{return nil,err}
@@ -1714,7 +1743,17 @@ func layoutForeignObjectWithMetrics(root *foreignLayoutNode, width, height float
 				box.paintItems=append(box.paintItems,foreignLayoutPaintItem{kind:foreignPaintChild,box:childBox})
 				cursorY=childBox.flowEndY
 			case foreignLayoutNestedSVG:
-				return nil,fmt.Errorf("%w: nested SVG foreignObject layout integration",ErrUnsupportedElement)
+				pendingCollapsedSpace=false
+				if line.text!="" { if err:=flush(false);err!=nil{return nil,err} }
+				nestedBox,err:=layout(child,box.x+padding[3],cursorY,contentWidth,metrics,foreignLayoutClip{x:box.effectiveClipX,y:box.effectiveClipY,width:box.effectiveClipWidth,height:box.effectiveClipHeight})
+				if err!=nil{return nil,err}
+				if nestedBox.width>contentWidth { return nil,fmt.Errorf("%w: nested SVG viewport exceeds XHTML containing block",ErrUnsupportedElement) }
+				box.children=append(box.children,nestedBox)
+				paintItemCount++
+				if paintItemCount>maxForeignObjectPaintItems{return nil,ErrDocumentTooComplex}
+				box.paintItems=append(box.paintItems,foreignLayoutPaintItem{kind:foreignPaintNestedSVG,box:nestedBox})
+				cursorY=nestedBox.flowEndY
+				line=foreignLayoutLine{x:box.x+padding[3],y:cursorY+metrics.fontSize,top:cursorY,width:0,height:metrics.lineHeight}
 			}
 		}
 		pendingCollapsedSpace=false
