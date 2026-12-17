@@ -6781,3 +6781,11 @@ Continue L713 until embedded-SVG intrinsic sizing and preserveAspectRatio constr
 - Removed the obsolete image-rendering test that expected `defer` to be accepted, and moved those forms into the invalid-input matrix. Kept the parser and image cases in their existing test files; no new test file was added.
 - No production change was needed. This is a test/plan consistency correction, not a claim that the full L713 image-sizing phase is complete. Embedded referenced-SVG overflow beyond its intrinsic raster viewport remains open.
 - Go tests, `go test ./...`, `go vet ./...`, and independent browser comparison remain not executed.
+
+
+### L713 progress — embedded SVG document-level preserveAspectRatio isolation (2026-12-17)
+
+- Added a grouped regression in the existing image_element_test.go proving that an SVG document embedded by an image does not apply its own preserveAspectRatio as a second letterboxing stage. The document intrinsic ratio still determines its raster dimensions; the referencing image's preserveAspectRatio remains responsible for fitting that raster into the outer positioning rectangle.
+- The regression compares pixel output for document values `none`, `xMidYMid meet`, and `xMaxYMax slice`, and checks the far-side pixel to detect accidental internal letterboxing.
+- Root overflow-visible expansion remains open. A correct implementation needs an expanded source raster plus an explicit source-origin/viewport mapping so off-viewport pixels can be sampled without changing the SVG resource's intrinsic width, height, or aspect ratio. A fixed overscan margin is not conformant because visible descendants may extend arbitrarily far and would be silently clipped.
+- This is test coverage only; Go tests and browser comparison remain not executed.

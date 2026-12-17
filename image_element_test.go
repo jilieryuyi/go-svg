@@ -833,6 +833,35 @@ func TestDrawSVGImageRendersEmbeddedSVGDataURI(t *testing.T) {
 }
 
 
+
+// SVG documents used as image resources have no independent preserveAspectRatio
+// viewport: their intrinsic aspect ratio controls image sizing, while the image
+// element's own preserveAspectRatio controls the outer positioning rectangle.
+func TestEmbeddedSVGImageIgnoresDocumentPreserveAspectRatio(t *testing.T) {
+	markup := func(preserve string) string {
+		return `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10" viewBox="0 0 10 10" preserveAspectRatio="` + preserve + `"><rect width="10" height="10" fill="#00ff00"/></svg>`
+	}
+	var baseline []byte
+	for _, value := range []string{"none", "xMidYMid meet", "xMaxYMax slice"} {
+		t.Run(value, func(t *testing.T) {
+			uri := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(markup(value)))
+			img, release, err := decodeEmbeddedSVGImage(uri, &temporarySurfaceBudget{}, 20, 10)
+			if err != nil { t.Fatalf("decode embedded SVG: %v", err) }
+			defer release()
+			if img.Bounds().Dx() != 1024 || img.Bounds().Dy() != 512 {
+				t.Fatalf("raster bounds = %v, want 1024x512", img.Bounds())
+			}
+			if got := color.NRGBAModel.Convert(img.At(16, 256)).(color.NRGBA); got.G < 240 || got.A < 240 {
+				t.Fatalf("right-side pixel = %#v, want opaque green (document preserveAspectRatio must not letterbox)", got)
+			}
+			if baseline == nil { baseline = append([]byte(nil), img.(*image.RGBA).Pix...); return }
+			if !bytes.Equal(img.(*image.RGBA).Pix, baseline) {
+				t.Fatal("document-level preserveAspectRatio changed embedded image raster")
+			}
+		})
+	}
+}
+
 func TestEmbeddedSVGImageUsesTargetRatioWhenIntrinsicRatioIsMissing(t *testing.T) {
 	for _, tc := range []struct{name, markup string; wantWidth, wantHeight int}{
 		{name:"missing dimensions and viewBox", markup:"<svg xmlns=\"http://www.w3.org/2000/svg\"><rect width=\"100%\" height=\"100%\"/></svg>", wantWidth:1024, wantHeight:512},

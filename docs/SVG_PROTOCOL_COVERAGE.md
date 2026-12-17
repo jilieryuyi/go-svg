@@ -4658,3 +4658,6 @@ Embedded SVG intrinsic-dimension fallback matrix (L713, 2026-12-17): `TestSVGInt
 
 
 SVG image preserveAspectRatio grammar audit (L713, 2026-12-17): reconciled stale parser/render tests with SVG 2 grammar. The parser already rejects the legacy `defer` prefix; tests now explicitly reject `defer` both alone and before a valid alignment/mode. Removed the contradictory test that treated `defer` as accepted. No production change was required; embedded-root overflow-visible expansion and runtime/browser validation remain open.
+
+
+Embedded SVG document-level preserveAspectRatio isolation (L713, 2026-12-17): added grouped regression coverage in image_element_test.go for `none`, `xMidYMid meet`, and `xMaxYMax slice`. The embedded document's own preserveAspectRatio must not introduce an inner letterbox; intrinsic ratio controls the resource size and the outer image element controls positioning-rectangle fitting. The embedded root overflow-visible expansion remains open pending a bounded, origin-aware raster/sampling design; arbitrary fixed overscan is not sufficient.

@@ -9920,3 +9920,6 @@ Embedded SVG intrinsic-dimension edge matrix (L713, 2026-12-17): expanded the ex
 
 
 L713 preserveAspectRatio grammar audit (2026-12-17): corrected stale tests to match the SVG 2 `<align> <meetOrSlice>?` grammar. Legacy `defer` forms are negative cases; no new test file or production change was needed. L713 remains open for embedded referenced-SVG overflow-visible content beyond the intrinsic viewport and executable/browser validation.
+
+
+L713 embedded SVG preserveAspectRatio isolation (2026-12-17): grouped regression added to image_element_test.go. It verifies embedded document preserveAspectRatio is ignored as an inner viewport fit while intrinsic ratio and the referencing image's outer fit remain distinct. Root overflow-visible raster expansion remains open: implementation must preserve source-origin mapping and intrinsic ratio, not rely on a fixed overscan margin. Tests/browser comparison not executed.
