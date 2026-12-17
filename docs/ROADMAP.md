@@ -11903,3 +11903,10 @@ Detailed evidence and L929 priorities are tracked in [SVG11_STATIC_CLAUSE_LEDGER
 Added CSS declaration recovery and escaped-line-continuation regression coverage. The tests exercise malformed nested declaration discard, preservation of subsequent declarations, escaped CRLF acceptance, raw CRLF rejection, and SVG rendering where a later valid inline fill must win. No production parser change was made because the audited recovery behavior already follows the intended boundary.
 
 Detailed clause evidence and L930 priorities are tracked in [SVG11_STATIC_CLAUSE_LEDGER.md](SVG11_STATIC_CLAUSE_LEDGER.md). Status remains **Authored — unverified**; no test or CI success is implied.
+
+
+## Static SVG conformance continuation — L930 (2026-12-17)
+
+Added CSS escaped line-ending coverage for LF, CR, FF, and CRLF, plus rendered SVG cascade coverage proving stylesheet declarations override presentation attributes and style attributes override ordinary stylesheet declarations. The tests are authored in the existing `paint_test.go`; no new test file was created.
+
+Detailed SVG 1.1 clause evidence, CSS-vs-SVG scope notes, and L931 priorities are tracked in [SVG11_STATIC_CLAUSE_LEDGER.md](SVG11_STATIC_CLAUSE_LEDGER.md). Status remains **Authored — unverified**.
