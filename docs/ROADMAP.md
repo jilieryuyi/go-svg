@@ -11939,3 +11939,8 @@ See docs/SVG11_STATIC_CLAUSE_LEDGER.md for the normative crosswalk and L935 queu
 ## SVG 1.1 conformance continuation — L935 (2026-12-17)
 
 Completed the source-level crosswalk of the full SVG 1.1 Second Edition Appendix M.2 property column and its shared element set. All baseline properties now take the SVG 1.1 element applicability path; SVG 2-only properties remain on the separately identified extension whitelist, while geometry presentation attributes retain element-specific handling. Added a consolidated property × element regression matrix to paint_test.go. Evidence remains Authored — unverified pending local execution and independent comparison. See docs/SVG11_STATIC_CLAUSE_LEDGER.md for L936 priorities.
+
+
+## SVG 1.1 conformance continuation — L936 (2026-12-17)
+
+Added a focused computed-style regression for initial versus inherited values of implemented core paint properties. Clarified in the ledger that Appendix M.2 presentation-attribute eligibility and Appendix N property-specific applies-to/inheritance metadata are distinct conformance dimensions. Evidence remains Authored — unverified pending local Go execution and independent renderer comparison. Next: extend computed-value matrices and per-property applies-to constraints without multiplying test files.
