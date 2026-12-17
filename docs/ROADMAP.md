@@ -9997,3 +9997,6 @@ L714 follow-up: extended the existing viewport test file with nested `overflow="
 
 
 L714 continuation: added percentage width/height and percentage x/y nested SVG viewport composition coverage with `preserveAspectRatio` alignment in the existing `engine_viewport_test.go`. The expected mapping is asserted at the viewport-matrix boundary; Go tests and vet remain pending.
+
+
+L714 continuation: extended `engine_viewport_test.go` with nested SVG `preserveAspectRatio="none"` and parent-transform composition coverage. The regression checks non-uniform scaling and accumulated translation; runtime validation remains pending.
