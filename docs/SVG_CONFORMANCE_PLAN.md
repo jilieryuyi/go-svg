@@ -8695,3 +8695,16 @@ Grouped tests in `engine_viewport_test.go` cover transformed clip propagation wi
 Evidence: **Authored — unverified**. Go tests, gofmt, compilation, vet, fuzzing, and browser comparison have not run. Positive-size foreignObject rendering remains disabled.
 
 Next L967: inspect and specify the XHTML paint-operation model and nested SVG surface contract, then connect the layout/compositor helpers only to fully implemented operations. Preserve explicit surface ownership and fail closed for unsupported nested SVG elements.
+
+## L967 plan — foreignObject paint-operation contract and nested SVG surface boundary (2026-12-17)
+
+L966 completed the geometry/compositor plumbing, but it did not paint XHTML. L967 defines the smallest auditable bridge from the bounded layout tree to raster work without enabling positive-size foreignObject prematurely.
+
+1. Define an ordered, bounded paint-operation representation for layout boxes and text runs. Preserve source order, local CSS-pixel geometry, inherited text metrics, and the existing viewport/effective-clip chain.
+2. Separate box background painting, text-run painting, and nested-SVG surface operations. A paint operation must not silently discard unsupported content; unsupported operations return an explicit error.
+3. Define nested SVG as an isolated render item with an explicit source node, viewport dimensions, transform mapping, and shared render-scoped surface budget. Do not render nested SVG directly into the parent destination before clipping/opacity is applied.
+4. Keep operation count and aggregate geometry bounded by the existing layout-node, line, extent, and temporary-surface budgets. Validate all coordinates before allocation.
+5. Add focused tests to engine_viewport_test.go; do not create one test file per helper.
+6. Keep positive-size foreignObject returning ErrUnsupportedElement until box/text/nested-SVG painting, transformed viewport clipping, opacity, cleanup, and error rollback are connected end to end.
+
+Exit criteria for L967: deterministic operation order and geometry, explicit unsupported operation behavior, bounded nested-SVG surface contract, and grouped tests. Evidence remains authored — unverified until Go execution and reference-browser comparison. No global SVG coverage percentage is claimed.
