@@ -12712,3 +12712,12 @@ Status: **Authored — unverified**. Next:
 1. Cover primitive regions that become empty after transforms or clipping.
 2. Verify raster data-URI payloads are fully decoded and rejected when corrupt, even for empty primitive regions.
 3. Compare empty-region behavior for embedded data URIs and same-document fragment references.
+
+## L1064 — strict raster feImage validation for empty filters (2026-12-18)
+
+Fixed the empty overall-filter fast path so supported raster `feImage` data URIs are fully decoded and then released, matching the strict payload validation already applied to embedded SVG. Added valid and corrupt PNG regression coverage and resource-budget assertions.
+
+Status: **Authored — unverified**. Next:
+1. Exercise primitive regions that become empty after clipping or transforms, separately from an empty overall filter region.
+2. Audit same-document fragment `feImage` references when their primitive region is empty, preserving fragment resolution, cycle detection, validation, and reference-depth accounting.
+3. Recheck PNG/JPEG/GIF decode-failure cleanup and budget restoration.
