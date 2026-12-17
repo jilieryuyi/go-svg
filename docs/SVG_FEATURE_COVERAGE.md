@@ -1412,3 +1412,6 @@ The L1050 source audit did not justify a production-code change. These rows reco
 | Percentage/auto/CSS-wide dimensions are excluded from intrinsic dimensions | Authored — unverified | image_element_test.go — TestEmbeddedSVGIntrinsicSizingCSSAndPercentageMetadataMatrix | Execute and verify invalid computed-value cases |
 | ViewBox ratio remains available when root dimensions are percentages | Authored — unverified | image_element_test.go — TestEmbeddedSVGImagePercentageRootDimensionsUseViewBoxRatioNotPercentages | Execute geometry/raster parity and browser comparison |
 | Custom-property absolute root dimensions contribute intrinsic metadata | Authored — unverified | image_element_test.go — TestEmbeddedSVGIntrinsicSizingCSSAndPercentageMetadataMatrix | Execute and test stylesheet custom-property cascade |
+
+
+| Stylesheet absolute/percentage root dimensions and invalid winning var() | Authored — unverified | image_element_test.go — TestEmbeddedSVGIntrinsicSizingStylesheetAndInvalidVariables | Execute; verify full CSS cascade and computed-value behavior |
