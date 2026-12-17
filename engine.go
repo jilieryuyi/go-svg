@@ -4812,7 +4812,7 @@ func intersectFloatBounds(a, b floatBounds) floatBounds {
 	return result
 }
 
-func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStack map[string]bool, viewportWidth, viewportHeight, fontSize, rootFontSize float64, budgets ...*temporarySurfaceBudget) (floatBounds, error) {
+func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStack map[string]bool, viewportWidth, viewportHeight, fontSize, rootFontSize float64, budgets ...*temporarySurfaceBudget, inherited ...svgStyle) (floatBounds, error) {
 	var budget *temporarySurfaceBudget
 	if len(budgets) > 0 {
 		budget = budgets[0]
@@ -4826,7 +4826,23 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 	if n.name == "use" {
 		return nodeGeometryBoundsForUseInstance(n, ids, useStack, viewportWidth, viewportHeight, fontSize, rootFontSize, budget)
 	}
-	shapeStyle := styleFor(n, svgStyle{fontSize: fontSize})
+	parentStyle := svgStyle{fontSize: fontSize}
+	if len(inherited) > 0 {
+		parentStyle = inherited[0]
+	}
+	shapeStyle := styleFor(n, parentStyle)
+	paintBounds := func(bounds floatBounds) (floatBounds, error) {
+		switch n.name {
+		case "rect", "circle", "ellipse", "line", "polygon", "polyline", "path":
+		default:
+			return paintBounds(bounds)
+		}
+		padding, ok := svgStrokeBoundsExpansion(n, parentStyle)
+		if !ok {
+			return floatBounds{}, fmt.Errorf("%w: unsupported stroke paint bounds", ErrUnsupportedTransform)
+		}
+		return svgExpandFloatBoundsForStroke(bounds, padding)
+	}
 	if n.name == "image" {
 		x := svgViewportLength(svgGeometryProperty(n, "x"), 0, viewportWidth, shapeStyle.fontSize, rootFontSize)
 		y := svgViewportLength(svgGeometryProperty(n, "y"), 0, viewportHeight, shapeStyle.fontSize, rootFontSize)
@@ -4867,7 +4883,7 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 			bounds.addPoint(x, y)
 			bounds.addPoint(x+w, y+h)
 		}
-		return bounds, nil
+		return paintBounds(bounds)
 	}
 	if n.name == "rect" || n.name == "foreignObject" {
 		x := svgViewportLength(svgGeometryProperty(n, "x"), 0, viewportWidth, shapeStyle.fontSize, rootFontSize)
@@ -4885,7 +4901,7 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 			bounds.addPoint(x, y)
 			bounds.addPoint(x+w, y+h)
 		}
-		return bounds, nil
+		return paintBounds(bounds)
 	}
 	if n.name == "circle" || n.name == "ellipse" {
 		cx := svgViewportLength(svgGeometryProperty(n, "cx"), 0, viewportWidth, shapeStyle.fontSize, rootFontSize)
@@ -4902,7 +4918,7 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 			bounds.addPoint(cx-rx, cy-ry)
 			bounds.addPoint(cx+rx, cy+ry)
 		}
-		return bounds, nil
+		return paintBounds(bounds)
 	}
 	if n.name == "line" {
 		x1 := svgViewportLength(svgGeometryProperty(n, "x1"), 0, viewportWidth, shapeStyle.fontSize, rootFontSize)
@@ -4912,13 +4928,17 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 		var bounds floatBounds
 		bounds.addPoint(x1, y1)
 		bounds.addPoint(x2, y2)
-		return bounds, nil
+		return paintBounds(bounds)
 	}
 	if n.name != "g" && n.name != "svg" && n.name != "symbol" {
-		return nodeGeometryBounds(n, ids, useStack, budget)
+		bounds, err := nodeGeometryBounds(n, ids, useStack, budget)
+		if err != nil {
+			return floatBounds{}, err
+		}
+		return paintBounds(bounds)
 	}
 	var bounds floatBounds
-	style := styleFor(n, svgStyle{fontSize: fontSize})
+	style := shapeStyle
 	childViewportWidth, childViewportHeight := viewportWidth, viewportHeight
 	var nestedViewport matrix
 	hasNestedViewport := false
@@ -4966,7 +4986,7 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 		}
 	}
 	for _, child := range n.children {
-		childBounds, err := nodeGeometryBoundsWithViewport(child, ids, useStack, childViewportWidth, childViewportHeight, style.fontSize, rootFontSize, budget)
+		childBounds, err := nodeGeometryBoundsWithViewport(child, ids, useStack, childViewportWidth, childViewportHeight, style.fontSize, rootFontSize, budget, style)
 		if err != nil {
 			return bounds, err
 		}
@@ -5038,7 +5058,7 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 	}
 	leaveUseReference := enterSVGReferenceStackWithBudget(useStack, id, budget)
 	defer leaveUseReference()
-	targetBounds, err := nodeGeometryBoundsWithViewport(instance, ids, useStack, viewportWidth, viewportHeight, fontSize, rootFontSize, budget)
+	targetBounds, err := nodeGeometryBoundsWithViewport(instance, ids, useStack, viewportWidth, viewportHeight, fontSize, rootFontSize, budget, styleFor(n, svgStyle{fontSize: fontSize}))
 	if err != nil {
 		return bounds, err
 	}
