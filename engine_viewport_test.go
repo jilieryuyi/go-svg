@@ -12192,3 +12192,33 @@ func TestForeignObjectIgnoresForeignNamespaceStyleAttributes(t *testing.T) {
 		t.Fatalf("parser did not retain source foreign attribute: %#v", div.source)
 	}
 }
+
+// L992: nested SVG transforms are composed with the XHTML flow offset and
+// foreignObject origin exactly once by normal SVG traversal.
+func TestForeignObjectNestedSVGTransformComposesWithFlowOffset(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+		<foreignObject x="2" y="2" width="12" height="8">
+			<div xmlns="http://www.w3.org/1999/xhtml" style="display:block;width:12px;height:8px">
+				<svg x="1" y="1" width="4" height="3" transform="translate(2 0)" viewBox="0 0 4 3">
+					<rect width="4" height="3" fill="#ff0000"/>
+				</svg>
+			</div>
+		</foreignObject>
+	</svg>`)
+	img, err := Render(src, Options{Width:16, Height:12})
+	if err != nil {
+		t.Fatalf("Render transformed nested SVG in foreignObject: %v", err)
+	}
+	inside := color.NRGBAModel.Convert(img.At(5, 3)).(color.NRGBA)
+	if inside.R < 240 || inside.G > 10 || inside.B > 10 || inside.A < 240 {
+		t.Fatalf("transformed nested SVG pixel = %#v, want opaque red at composed flow position", inside)
+	}
+	untranslated := color.NRGBAModel.Convert(img.At(3, 3)).(color.NRGBA)
+	if untranslated.A != 0 {
+		t.Fatalf("nested SVG painted before its local transform: %#v", untranslated)
+	}
+	outside := color.NRGBAModel.Convert(img.At(2, 3)).(color.NRGBA)
+	if outside.A != 0 {
+		t.Fatalf("nested SVG escaped its foreignObject viewport: %#v", outside)
+	}
+}
