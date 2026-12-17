@@ -954,7 +954,7 @@ The current renderer composes the Gradient transform before the accumulated elem
 
 ## L760 — External Gradient href chains in nested SVG viewports (2026-12-17)
 
-Added a grouped Render equivalence regression to the existing `use_test.go`. It compares an external three-level linearGradient href chain (base → middle → derived), with `gradientUnits="userSpaceOnUse"` and an inherited percentage `gradientTransform`, against the equivalent chain declared inside the innermost nested SVG viewport. The fixture passes through a referenced symbol and two nested SVG viewBox mappings with distinct `preserveAspectRatio` settings.
+Added a grouped Render equivalence regression to the existing `use_test.go`. It compares an external three-level linearGradient href chain (base → middle → derived), with `gradientUnits="userSpaceOnUse"` and an inherited inherited `gradientTransform`, against the equivalent chain declared inside the innermost nested SVG viewport. The fixture passes through a referenced symbol and two nested SVG viewBox mappings with distinct `preserveAspectRatio` settings.
 
 The full RGBA buffers are compared, exercising external resource discovery, multi-level href inheritance, inherited transform retention, and innermost viewport percentage resolution in one bounded scenario.
 
