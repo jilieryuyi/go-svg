@@ -6991,7 +6991,7 @@ func TestUseChildLocalAndHostClipPathsComposeByIntersection(t *testing.T) {
 				<rect x="6" y="0" width="10" height="10"/>
 			</clipPath>
 			<clipPath id="preintersected-clip">
-				<rect x="6" y="0" width="4" height="10"/>
+				<rect x="6" y="0" width="6" height="10"/>
 			</clipPath>
 			<g id="nested-clipped-target">
 				<rect width="20" height="10" fill="maroon" clip-path="url(#child-local-clip)"/>
