@@ -40101,7 +40101,8 @@ func TestInspectFilterImageDataURIEnforcesExactDecodedByteLimit(t *testing.T) {
 		chunk := make([]byte, 12+chunkDataSize)
 		binary.BigEndian.PutUint32(chunk[:4], uint32(chunkDataSize))
 		copy(chunk[4:8], "tEXt")
-		copy(chunk[8:8+chunkDataSize], bytes.Repeat([]byte{'x'}, chunkDataSize))
+		chunk[8], chunk[9] = 'k', 0
+		copy(chunk[10:8+chunkDataSize], bytes.Repeat([]byte{'x'}, chunkDataSize-2))
 		binary.BigEndian.PutUint32(chunk[len(chunk)-4:], crc32.ChecksumIEEE(chunk[4:len(chunk)-4]))
 		insertAt := len(base)-12
 		out := make([]byte, 0, size)
