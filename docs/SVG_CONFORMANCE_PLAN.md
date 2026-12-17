@@ -8766,3 +8766,12 @@ Defined internal `foreignFontProvider` and `foreignFontFace` contracts for deter
 This is only an internal contract and validation boundary: no provider implementation, face selection, kerning use, glyph rasterization, baseline placement, or text paint dispatch exists. Unicode scalar validity and fallback iteration remain to be specified before provider calls are wired. Text painting remains fail-closed and positive-size foreignObject remains disabled.
 
 Evidence: **Authored — unverified**. Next: define deterministic family-list parsing and fallback behavior, validate Unicode scalar inputs, bound provider calls and kerning results, and add fake-provider contract tests. Only after those checks should a permissively licensed rasterizer adapter be considered.
+
+
+## L972 progress — deterministic font-family input and glyph bounds (2026-12-17)
+
+Extended the provider contract groundwork with a bounded font-family-list parser (maximum 16 families). It supports comma-separated bare names and single/double-quoted names, including commas inside quoted names; malformed/empty entries, mixed quoting, control characters, CSS escapes, functions, and URL-like syntax fail closed. Added a Unicode scalar predicate that excludes surrogate code points and values outside the Unicode range. Grouped tests cover quoted/generic family ordering, malformed lists, family-count exhaustion, and valid/invalid scalar boundaries.
+
+The glyph provider contract and glyph-result validation from the preceding increment remain internal and unused by rendering. No real face provider, glyph lookup, fallback loop, shaping, or rasterization has been implemented. The font-family parser does not imply that any named family is installed or available. Text paint remains unsupported and positive-size foreignObject remains disabled.
+
+Evidence: **Authored — unverified**. Next increment: implement provider resolution in declared family order with explicit missing-family vs provider-error behavior; validate every requested rune before provider access; reject non-finite kerning; and test with deterministic fake faces. Do not add a real font dependency until its license and Unicode behavior are reviewed.
