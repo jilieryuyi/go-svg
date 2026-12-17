@@ -6145,3 +6145,11 @@ Added `TestUseReferencedSVGNestedViewportClipMatchesDirectSVGWithDimensionOverri
 
 Status: **Authored — unverified**. Runtime Go and browser/WPT checks remain outstanding.
 
+
+
+### L853 — CSS custom-property percentage dimensions on referenced SVG instances (2026-12-17)
+
+Added `TestUseReferencedSVGCSSVariablePercentageDimensionsMatchDirectSiblingViewports` to `use_test.go`. Two referenced SVG instances use custom-property-driven percentage dimensions, different positions, and distinct host paints. Their output is compared with direct nested SVG viewports using the equivalent concrete dimensions under a transformed ancestor. The second sibling also checks that the first instance's viewport scope does not leak.
+
+Status: **Authored — unverified**. Go execution and browser/WPT comparison remain outstanding.
+
