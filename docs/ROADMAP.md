@@ -9957,3 +9957,6 @@ L713 stroke-cap bounds refinement (2026-12-17): the conservative ordinary-stroke
 
 
 L713 transformed-bounds atomicity (2026-12-17): hardened `floatBounds.addBoundsChecked` to validate source rectangles and accumulate all four affine-transformed corners in a temporary bounds value. The destination is updated only after every corner is finite, preventing partial mutation when an extreme transform overflows. Added grouped tests for 90-degree rotation, overflow atomicity, and invalid source rectangles in `engine_viewport_test.go`. This is shared geometry-bound infrastructure; stroke expansion is still not wired into the embedded SVG overflow raster path. Tests have not been run.
+
+
+L713 affine stroke bounds (2026-12-17): added `svgTransformStrokeBounds`, which applies validated local-space stroke padding before mapping the padded rectangle through the element affine transform. This preserves stroke-width coordinate semantics and yields conservative AABBs for rotation, shear, and non-uniform scale. Grouped tests cover those transforms and overflow rejection. The helper is infrastructure only; integration into the embedded SVG painted-bounds/raster-allocation path remains the next priority. Tests have not been run.
