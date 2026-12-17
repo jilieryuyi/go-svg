@@ -5933,3 +5933,52 @@ func TestDrawSVGImageMeetLetterboxFollowsTranslatedNonUniformTransform(t *testin
 		}
 	}
 }
+
+
+// L1093: a rotated image is sampled through inverse mapping; the rotated
+// viewport's bounding-box corners must not be filled by the axis-aligned box.
+func TestDrawSVGImageMeetRotatedViewportDoesNotPaintBoundingBoxCorners(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 4, 2))
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 4; x++ {
+			if x < 2 {
+				src.SetRGBA(x, y, color.RGBA{R: 255, A: 255})
+			} else {
+				src.SetRGBA(x, y, color.RGBA{B: 255, A: 255})
+			}
+		}
+	}
+	var encoded bytes.Buffer
+	if err := png.Encode(&encoded, src); err != nil {
+		t.Fatalf("encode source PNG: %v", err)
+	}
+	href := "data:image/png;base64," + base64.StdEncoding.EncodeToString(encoded.Bytes())
+	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="8">
+		<image x="1" y="1" width="4" height="4"
+			preserveAspectRatio="xMidYMid meet"
+			transform="translate(8 0) rotate(90)" href="` + href + `"/>
+	</svg>`)
+	img, err := Render(svg, Options{Width: 10, Height: 8})
+	if err != nil {
+		t.Fatalf("Render(rotated image meet): %v", err)
+	}
+
+	for _, point := range [][2]int{{3, 1}, {7, 1}, {3, 4}, {7, 4}, {5, 0}, {5, 5}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("rotated viewport corner/outside %v = %#v, want transparent", point, got)
+		}
+	}
+	for _, point := range [][2]int{{5, 2}, {5, 3}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.R < 240 || got.A < 240 {
+			t.Errorf("rotated red source pixel %v = %#v, want opaque red", point, got)
+		}
+	}
+	for _, point := range [][2]int{{5, 4}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.B < 240 || got.A < 240 {
+			t.Errorf("rotated blue source pixel %v = %#v, want opaque blue", point, got)
+		}
+	}
+}
