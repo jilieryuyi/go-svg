@@ -10394,3 +10394,10 @@ Next L758: audit nested SVG viewBox transforms and preserveAspectRatio interacti
 Added focused coverage in the existing `use_test.go` for external userSpaceOnUse Gradient coordinates under nested SVG viewBox/preserveAspectRatio modes, shared multi-level external Gradient href templates across multiple Use instances, and final duplicate-ID shadowing with SVG2 paint fallback.
 
 Status: tests authored but not executed. No production behavior or global coverage percentage is claimed. Next: run focused tests, fix any discovered failures, then cover gradientTransform composition and deeper nested SVG viewport chains. Related tests remain grouped in existing files.
+
+
+## L759 — Nested viewport Gradient transform composition (2026-12-17)
+
+Added a grouped pixel-buffer equivalence regression in `use_test.go`: an external `userSpaceOnUse` Gradient with `gradientTransform="translate(4 0)"` is compared against the same Gradient with translated endpoints, through a nested SVG viewBox in a Use instance. The fixture covers `meet`, `slice`, and `none` preserveAspectRatio modes. The existing sampler composes the Gradient transform before the accumulated viewport/element transform; the regression protects that order and the Use-scoped external Gradient rebuild path.
+
+Status: test authored and committed on main; not executed. No Go validation or independent renderer result is claimed. Continue with href-template transforms and deeper nested viewport chains, then execute focused tests before accepting the slice.
