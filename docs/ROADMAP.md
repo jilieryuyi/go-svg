@@ -13247,3 +13247,12 @@ Next L1109: extend non-origin/fractional viewport coverage to transformed nested
 - Status: **Authored — unverified**. Tests have been committed but not executed locally; no Go compile, gofmt, vet, or independent renderer comparison is claimed.
 - Next L1195: audit percentage viewport geometry when the containing SVG establishes a non-zero viewBox origin and non-uniform viewBox-to-viewport mapping; verify positional percentages use the parent viewport dimensions while descendant percentages use the nested viewBox extent and origin.
 
+
+## 2026-12-18 — nested viewport percentages through mapped parent viewBox (L1195)
+
+- Added `TestNestedClipSubtreePercentageViewportWithMappedParentViewBox` to the existing `clip_test.go`.
+- The containing SVG uses a non-zero viewBox origin and non-uniform viewport mapping. Nested SVG x/y and width/height percentages are checked in the parent viewBox extent, with a further non-zero nested viewBox origin for descendant geometry.
+- The outer ClipPath transform is composed with the nested viewport mapping; assertions probe all four viewport edges, an unclipped sibling, and temporary-surface release.
+- Status: **Authored — unverified**; no local Go execution or independent renderer comparison is claimed.
+- Next L1196: cover negative nested viewport dimensions and invalid/non-finite percentage values; confirm fail-closed rendering and restoration of clip references, viewport context, and temporary allocations.
+
