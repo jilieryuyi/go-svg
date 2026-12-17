@@ -7173,3 +7173,10 @@ Next: audit selector matching and nested Use instances across the shadow-tree bo
 Added grouped raster coverage for nested Use instances in `use_test.go`: outer-host inheritance, inner-host override, and referenced-child override. Keep these cases consolidated with the existing Use protocol tests.
 
 Next L740: investigate stylesheet selector matching across Use instance trees and distinguish selectors that match the source-tree element from selectors that should apply to the generated instance. Build fixtures only for behavior defined by the selected SVG 2/CSS scoping model; record SVG 1.1 differences separately. Acceptance requires focused Use tests, full Go tests, vet, and independent renderer comparison. Status remains authored / unverified.
+
+
+## L740 — Use shadow-tree custom property inheritance
+
+Added a grouped Render-level matrix in `use_test.go` for `var()` values supplied by the Use host's inline style, author stylesheet, and actual parent inheritance. Keep the matrix in the existing Use test file.
+
+Next L741: audit nested custom-property fallback scope precedence, including inner Use host overrides and cyclic/missing var() fallback behavior. Verify the implementation's host-boundary scoping against the CSS custom-property inheritance model; fix the shared custom-property resolver if a mismatch is found. Acceptance requires focused Use tests, `go test ./...`, `go vet ./...`, and independent renderer comparison. Status remains authored / unverified.
