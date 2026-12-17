@@ -8853,3 +8853,10 @@ The bridge is not yet attached to Render options or foreignObject paint. No text
 Added `Options.FontProvider` and attached the public-to-internal provider bridge to the render's shared resource budget. Faces returned by the provider are registered for reverse-order cleanup at the end of Render, with close errors propagated; the provider remains caller-owned. Grouped tests cover ownership, idempotence, cleanup errors, and the new option.
 
 The SVG foreignObject traversal is not yet connected to this provider, so this is lifecycle plumbing rather than text-rendering conformance. Positive-size foreignObject continues to fail closed. Evidence: **Authored — unverified**.
+
+
+## L982 progress — glyph-backed text paint primitive (2026-12-17)
+
+Added text-line painting to the foreignObject staging traversal. It resolves each run's explicit family and descriptors from the configured provider, uses the bounded glyph measurement path, applies supported text color, and composites glyph masks through the existing affine/clip code. Errors abort the staged paint without changing the destination. Tests are authored for painted output and failure atomicity.
+
+The SVG traversal still rejects positive-size foreignObject before it calls the layout or paint tree; the primitive is not yet end-to-end reachable. Font-size adaptation and complex shaping remain unsupported. Evidence: **Authored — unverified**.
