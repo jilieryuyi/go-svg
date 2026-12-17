@@ -12735,3 +12735,10 @@ Next:
 1. Audit primitive regions made empty by transforms and clipping, not only explicit out-of-filter coordinates.
 2. Add equivalent strict-decode and cleanup coverage for valid/corrupt JPEG and GIF payloads.
 3. Continue comparing empty-region handling across raster data URIs, embedded SVG data URIs, and same-document fragments without weakening reference validation.
+
+
+## L1066 — transformed and clipped empty feImage subregions (2026-12-18)
+
+Added `TestSVGFilterFeImageTransformedEmptyPrimitiveRegion` to the existing `filter_test.go`. It checks that a positive-area primitive region translated wholly outside the device viewport becomes empty after the required transform and hard intersection, and that an explicitly positioned primitive subregion outside the filter region is also empty. This protects the L1065 no-rasterization branch against transformed geometry, not only raw out-of-range coordinates.
+
+Status: **Authored — unverified**. No local Go test, compilation, formatting, or independent-renderer run is claimed. Next: add JPEG and GIF valid/corrupt payload parity to the existing empty-filter raster validation tests, then inspect clip-path-induced empty regions and nested reference accounting.
