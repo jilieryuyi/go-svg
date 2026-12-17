@@ -6991,8 +6991,20 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			} else {
 				useContext.contextStrokeBounds, useContext.contextStrokeTransform, useContext.contextStrokeUserTransform = contextBounds, contextFrameTransform, useMatrix
 			}
+			// Gradient definitions inside a referenced subtree are part of this
+			// Use instance's shadow tree. Recompute them against this host's
+			// inherited style and custom-property scopes so two instances of the
+			// same symbol cannot share host-dependent stop colors.
+			instanceGradients := gradients
+			if shadowGradients := parseGradientsWithViewportAndFallbackAndIDsAndStyle(
+				target, parentViewportWidth, parentViewportHeight, ids, ids, target, useContext,
+			); len(shadowGradients) > 0 {
+				instanceGradients = make(map[string]*svgGradient, len(gradients)+len(shadowGradients))
+				for gradientID, gradient := range gradients { instanceGradients[gradientID] = gradient }
+				for gradientID, gradient := range shadowGradients { instanceGradients[gradientID] = gradient }
+			}
 			err := renderWithSVGReferenceStack(useStack, id, func() error {
-				return renderNode(dst, instance, useContext, useMatrix, gradients, patterns, ids, useStack, clipStack, budget)
+				return renderNode(dst, instance, useContext, useMatrix, instanceGradients, patterns, ids, useStack, clipStack, budget)
 			}, budget)
 			if err != nil { return err }
 		}
