@@ -5349,7 +5349,7 @@ func TestVariableDrivenNestedUseViewportMatchesGeometryBoundsAndRaster(t *testin
 	if !bytes.Equal(got.Pix, want.Pix) {
 		t.Fatal("variable-driven Use viewport raster differs from geometry-bound reference dimensions")
 	}
-	for _, point := range [][2]int{{14, 12}, {33, 27}} {
+	for _, point := range [][2]int{{14, 12}, {33, 21}} {
 		if got := got.RGBAAt(point[0], point[1]); got.R < 240 || got.A < 240 {
 			t.Errorf("nested referenced viewport pixel %v = %#v, want opaque red", point, got)
 		}
