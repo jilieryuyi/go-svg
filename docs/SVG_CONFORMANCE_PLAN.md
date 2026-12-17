@@ -7224,3 +7224,10 @@ Next L746: extend the same computed-value audit to Marker and Pattern resource s
 Added Marker and Pattern render comparisons for `currentColor` inside resource content. The tests cover inherited custom properties used by the resource's own `color` property, invalid winning `color: var()` declarations inheriting from the resource ancestor, and isolation from the referencing host's color. Source inspection indicates the current Marker and Pattern style-context construction already supplies the required resource-tree computed style, so this increment adds regression evidence without redundant runtime changes.
 
 Next L747: audit Mask content `currentColor` and custom-property inheritance, including alpha/luminance mask modes, local `color` overrides, and invalid-at-computed-value behavior. Check whether mask rendering consistently uses the mask resource's own ancestry rather than leaking the masked host's color. Keep tests in existing `mask_test.go`. Acceptance requires focused tests, `go test ./...`, `go vet ./...`, and independent renderer comparison. L746 is authored / unverified.
+
+
+## L747 — Mask currentColor resource context
+
+Added a grouped render test in `mask_test.go` for luminance-mask content using `currentColor`. It covers inherited custom-property resolution for the Mask's own `color`, invalid local var() inheritance, and isolation from the masked host's color. Source inspection shows the Mask resource style is built from its own tree ancestry and supplied to its children; no redundant runtime patch was made.
+
+Next L748: audit CSS-wide keyword handling after custom-property substitution across resource properties (`mask-type`, Marker references, Pattern/Gradient resource properties), especially values produced by `var()` such as `initial`, `inherit`, `unset`, and invalid tokens. Identify consumers that resolve variables but interpret CSS-wide keywords before substitution or treat invalid values inconsistently. Keep focused tests in existing module test files. Acceptance requires focused tests, `go test ./...`, `go vet ./...`, and independent renderer comparison. L747 remains authored / unverified.
