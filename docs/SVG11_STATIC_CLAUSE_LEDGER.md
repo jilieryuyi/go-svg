@@ -914,3 +914,7 @@ L1098 — fractional image object bounds under nested transforms: added `TestDra
 
 L1099 — image objectBoundingBox clipping inside nested SVG viewport: added `TestDrawSVGImageObjectBoundingBoxClipInNestedSVGRestoresOuterViewport` to the existing `image_element_test.go`. The fixture uses a non-zero viewBox origin, non-zero nested viewport position, and an objectBoundingBox clip on an image; it checks transformed clip interior/exterior pixels and a following percentage-sized outer sibling to detect leaked nested viewport state. Evidence: **Authored — unverified**; Go execution and independent renderer comparison remain required.
 
+
+
+L1100 — image clip unit parity across nested SVG viewport modes: added `TestDrawSVGImageClipUnitsMatchInsideNestedSVGPreserveAspectRatioModes` to `image_element_test.go`. Table-driven meet, slice, and none cases compare complete raster output for equivalent objectBoundingBox and userSpaceOnUse clips on the same nested image. Evidence: **Authored — unverified**; Go execution and independent renderer comparison remain required.
+
