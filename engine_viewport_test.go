@@ -6288,3 +6288,47 @@ func TestNestedSVGSymbolUseGradientViewportScopesRestoreForSibling(t *testing.T)
 			nestedStart, nestedEnd)
 	}
 }
+
+
+// L787: computed stylesheet overflow clips both a nested SVG viewport and a
+// referenced SVG instance. The later sibling must remain in the restored
+// parent coordinate scope and must not be affected by either clip.
+func TestNestedUseViewportStylesheetOverflowClipsAndRestoresSibling(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="70">
+		<style>
+			.viewport-clip { overflow: hidden; }
+			#clip-reference { overflow: hidden; }
+		</style>
+		<defs>
+			<svg id="clip-reference" viewBox="100 200 80 40">
+				<rect x="80" y="180" width="120" height="80" fill="red"/>
+			</svg>
+		</defs>
+		<svg x="10" y="10" width="40" height="20"
+			viewBox="100 200 80 40" class="viewport-clip"
+			preserveAspectRatio="none">
+			<use href="#clip-reference" x="80" y="180" width="120" height="80"/>
+		</svg>
+		<rect x="60" y="10" width="20" height="20" fill="blue"/>
+	</svg>`
+	img, err := Render([]byte(src), Options{Width: 120, Height: 70})
+	if err != nil {
+		t.Fatalf("Render(stylesheet overflow viewport clips): %v", err)
+	}
+
+	for _, point := range [][2]int{{11, 11}, {48, 28}} {
+		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{R: 255, A: 255}) {
+			t.Errorf("inside nested/reference clip at (%d,%d) = %#v, want opaque red", point[0], point[1], got)
+		}
+	}
+	for _, point := range [][2]int{{9, 15}, {50, 15}, {55, 15}, {85, 15}} {
+		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{}) {
+			t.Errorf("outside nested viewport clip at (%d,%d) = %#v, want transparent", point[0], point[1], got)
+		}
+	}
+	for _, point := range [][2]int{{61, 11}, {78, 28}} {
+		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{B: 255, A: 255}) {
+			t.Errorf("following sibling at (%d,%d) = %#v, want opaque blue after viewport restoration", point[0], point[1], got)
+		}
+	}
+}
