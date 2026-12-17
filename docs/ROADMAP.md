@@ -11983,3 +11983,10 @@ Completed a source-and-test audit of the Marker and Pattern viewport clipping pa
 Pattern content is rasterized into a tile-sized surface (including contextual tiles), so positive and negative child overflow is bounded before repeated sampling. Existing Pattern tests cover nested transforms, negative-side overflow, multiple children, rotation, skew, and Marker/Pattern composition. No duplicate tests or new files were added because the current suites already exercise these paths extensively.
 
 The audit did not find evidence to justify changing these two rendering paths in this slice. This does not mean all six SVG 1.1 viewport-establishing elements are complete: image and foreignObject still need independent runtime clipping coverage, and the legacy clip property remains unimplemented. Evidence: **Authored — unverified**; no Go execution or CI success is claimed. L945 will focus on SVG 1.1 clip shape parsing and coordinate semantics, while keeping image/foreignObject clipping as separate follow-up work. See `SVG11_STATIC_CLAUSE_LEDGER.md`.
+
+
+## SVG 1.1 conformance continuation — L945 (2026-12-17)
+
+Started the legacy `clip` property slice with a bounded value parser for `auto` and comma-separated `rect(top, right, bottom, left)`. The parser retains authored units for later resolution against the active viewport/font context; accepts SVG unitless user-coordinate values, CSS absolute units, and em/ex tokens; supports per-side `auto`; and rejects percentages, unsupported units, malformed arity, non-finite numbers, and malformed functions.
+
+This is parser groundwork only: it does **not** yet alter rendered pixels or claim that `clip` is implemented. Next L946 must resolve each side (including auto/reference-rectangle semantics), build the rectangle in the correct user coordinate system, and apply it through the element transform without disturbing clip-path or overflow clipping. Tests were added to the existing `clip_test.go`; no new test file was created. Evidence: **Authored — unverified**; no Go test, gofmt, compilation, vet, or CI success is claimed.
