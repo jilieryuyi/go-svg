@@ -2672,7 +2672,7 @@ func skipCSSAtRule(raw string) (string, bool) {
 		case '{':
 			if paren == 0 && bracket == 0 {
 				_, close, ok := cssRuleBlockBounds(raw)
-				if !ok { return raw, false }
+				if !ok && close < 0 { return raw, false }
 				return raw[close+1:], true
 			}
 		}
@@ -3074,6 +3074,7 @@ func cssQualifiedNameEnd(s string, start int) (string, int, bool) {
 func cssRuleBlockBounds(raw string) (int, int, bool) {
 	quote := byte(0)
 	open, depth := -1, 0
+	overDepth := false
 	for i := 0; i < len(raw); i++ {
 		ch := raw[i]
 		if quote != 0 {
@@ -3105,10 +3106,10 @@ func cssRuleBlockBounds(raw string) (int, int, bool) {
 		if ch == '{' {
 			if open < 0 { open = i }
 			depth++
-			if depth > maxCSSNestingDepth { return -1, -1, false }
+			if depth > maxCSSNestingDepth { overDepth = true }
 		} else if ch == '}' && open >= 0 {
 			depth--
-			if depth == 0 { return open, i, true }
+			if depth == 0 { return open, i, !overDepth }
 			if depth < 0 { return -1, -1, false }
 		}
 	}
@@ -3250,6 +3251,10 @@ func collectCSSRules(root *svgNode) []cssStyleRule {
 				rest := strings.TrimLeft(raw[nameEnd:], " \t\r\n\f")
 				open, close, blockOK := cssRuleBlockBounds(rest)
 				semi := strings.IndexByte(rest, ';')
+				if !blockOK && open >= 0 && close >= 0 && (semi < 0 || open < semi) {
+					raw = rest[close+1:]
+					continue
+				}
 				if blockOK && open >= 0 && (semi < 0 || open < semi) {
 					layerName := strings.TrimSpace(stripCSSComments(rest[:open]))
 					fullName := currentLayer
@@ -3297,7 +3302,13 @@ func collectCSSRules(root *svgNode) []cssStyleRule {
 				continue
 			}
 			open, close, blockOK := cssRuleBlockBounds(raw)
-			if !blockOK { return }
+			if !blockOK {
+				if open >= 0 && close >= 0 {
+					raw = raw[close+1:]
+					continue
+				}
+				return
+			}
 			selector := strings.TrimSpace(raw[:open])
 			body := raw[open+1:close]
 			raw = raw[close+1:]
