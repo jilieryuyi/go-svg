@@ -5729,3 +5729,10 @@ Source review found the existing cascade and geometry-property helpers already m
 
 
 L815 follow-up: aligned 31 existing `nodeGeometryBoundsWithViewport` calls in `image_element_test.go` with the current function signature by supplying a nil temporary-surface budget. This prevents the expanded test suite from retaining stale call arity. Go compilation and test execution remain unverified.
+
+
+### L816 — SVG geometry CSS property applicability matrix (2026-12-17)
+
+Added `TestSVGGeometryCSSPropertyApplicabilityMatrix` in the existing `image_element_test.go`. It checks the CSS applicability matrix for `cx`, `cy`, `r`, `rx`, `ry`, `x`, `y`, `width`, and `height`, including unsupported `use`, `symbol`, and generic `g` hosts, a non-SVG namespace element, and the outermost-vs-nested `svg` distinction for CSS sizing properties. Same-named XML attributes are present in the fixture to ensure they do not masquerade as CSS declarations on unsupported hosts.
+
+Specification cross-check: SVG 2 Geometry Properties §§7.1–7.8: https://www.w3.org/TR/SVG/geometry.html . The inspected host matrix already matches the applicability rules, so no production-code change was needed. The new Go test has not been executed; formatting, compilation, package tests, vet, and WPT remain unverified.
