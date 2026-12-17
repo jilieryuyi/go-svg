@@ -1701,10 +1701,13 @@ func TestDrawSVGImageSliceOverflowVisibility(t *testing.T) {
 	}{
 		{name: "user agent default clips", visible: false},
 		{name: "explicit hidden clips", attribute: `overflow="hidden"`, visible: false},
+		{name: "explicit scroll clips", attribute: `overflow="scroll"`, visible: false},
 		{name: "presentation attribute visible", attribute: `overflow="visible"`, visible: true},
+		{name: "explicit auto uses visible behavior", attribute: `overflow="auto"`, visible: true},
 		{name: "inline style visible", style: `style="overflow: visible"`, visible: true},
 		{name: "stylesheet visible", stylesheet: `<style>image { overflow: visible; }</style>`, visible: true},
-		{name: "initial resets to visible", style: `style="overflow: initial"`, visible: true},
+		{name: "initial resets to auto", style: `style="overflow: initial"`, visible: true},
+		{name: "unset resets non-inherited property to auto", style: `style="overflow: unset"`, visible: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			svg := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="4">` + tc.stylesheet + `<image x="1" y="0" width="4" height="4" preserveAspectRatio="xMinYMid slice" ` + tc.attribute + ` ` + tc.style + ` href="` + href + `"/></svg>`
@@ -1716,7 +1719,7 @@ func TestDrawSVGImageSliceOverflowVisibility(t *testing.T) {
 			if tc.visible {
 				if outside.B < 220 || outside.A < 240 { t.Errorf("overflow pixel = %#v, want opaque blue", outside) }
 			} else if outside.A != 0 {
-				t.Errorf("default overflow pixel = %#v, want transparent", outside)
+				t.Errorf("clipped overflow pixel = %#v, want transparent", outside)
 			}
 		})
 	}
