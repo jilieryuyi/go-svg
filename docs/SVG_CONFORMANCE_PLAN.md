@@ -9894,3 +9894,10 @@ Status: **Authored — unverified**. Next L1094: test the interaction of a rotat
 Added `TestDrawSVGImageRotatedViewportIntersectsAncestorClipPath` in the existing image test group. A user-space rectangular clipPath on an ancestor group intersects the transformed painted region of a `meet`-scaled rotated raster image. Assertions cover pixels in the intersection, pixels in the image but outside the clip, and pixels in the clip but outside the image.
 
 Status: **Authored — unverified**. Next L1095: extend ancestor clipping coverage to nested clip regions and a translated/scaled image, checking clip coordinate stability and the intersection edges. Keep related cases in `image_element_test.go`.
+
+
+## L1095 — nested clipPaths with transformed image geometry (2026-12-18)
+
+Added `TestDrawSVGImageTranslatedScaledNestedAncestorClipPaths` to the existing image test group. A translated and non-uniformly scaled raster image is nested beneath two user-space ancestor clipPaths. Assertions cover the effective intersection and transparent pixels outside the inner clip, outside the transformed image, and outside the outer clip.
+
+Status: **Authored — unverified**. Next L1096: cover a clipPath applied directly to the image element and compare it with ancestor clipping under the same transform, including boundary pixels. Keep related cases in `image_element_test.go`.
