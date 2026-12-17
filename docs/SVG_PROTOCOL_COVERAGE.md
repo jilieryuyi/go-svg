@@ -7258,3 +7258,9 @@ The test is authored but not executed. This is a targeted execution-path optimiz
 Expanded `TestSVGFilterEmptyFeImagePrimitiveSkipsRasterizationAfterValidation` in the existing `filter_test.go` to include zero-height cases in addition to zero-width cases. Both valid and malformed embedded SVG payloads are exercised for each geometry, with assertions that temporary pixels, embedded SVG bytes, and nesting depth return to zero. The strict preflight continues to reject malformed SVG even when no primitive pixels can be painted.
 
 The test remains authored but unexecuted. No protocol coverage percentage or renderer-conformance claim is changed.
+
+## 2026-12-18 — full raster payload decoding for empty filters (L1064)
+
+The `applySVGFilter` fast path for an empty overall filter region now fully decodes raster `feImage` data URIs, rather than relying solely on `image.DecodeConfig`-style header inspection. The decoded image is immediately released, returning temporary pixel accounting to its prior value. Existing corrupt-PNG coverage now asserts pixel, embedded-byte, and nesting-depth counters are restored; a valid-PNG regression confirms valid raster data remains accepted.
+
+Tests are authored but not executed. This closes a validation-path gap; it does not change the measured SVG protocol coverage percentage or establish independent renderer conformance.
