@@ -245,3 +245,10 @@ Added the optional public `FontFaceAtSize` interface without changing the existi
 The foreignObject painter now requests sized glyphs and sized kerning using each computed run's CSS `font-size`. Legacy faces remain source-compatible but fail closed for this sized text path instead of silently painting at an unspecified size. Added adapter and measurement tests for size propagation, consistent advances/kerning, and legacy rejection.
 
 This remains an internal painter capability, not ordinary SVG traversal support. Evidence: authored — unverified. No gofmt, compile, tests, vet, race, or rendering comparison is claimed.
+
+
+## L983 progress — sized glyph raster verification groundwork (2026-12-17)
+
+Extended the consolidated viewport/text tests with a deterministic size-aware fake face. The painter test now verifies that a 2 CSS-pixel glyph mask is transformed by a non-uniform SVG affine transform (2x horizontally, 3x vertically), and checks both the covered device-space region and an outside pixel. Added a transactional rejection test proving a legacy-only face cannot partially paint when the sized contract is required. Updated the existing registered-glyph painter fixture to request an explicit size.
+
+These are authored tests only; no local Go toolchain/test execution or renderer comparison is claimed. The painter is still not reachable from ordinary SVG traversal. Next: validate the font-size-to-line-box relationship (baseline, ascent/descent and line-height), then build a full parsed-SVG foreignObject integration test behind the existing fail-closed gate.
