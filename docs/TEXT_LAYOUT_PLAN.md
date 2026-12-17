@@ -345,3 +345,13 @@ Evidence: **Authored — unverified**. No gofmt, compilation, focused/full tests
 ### Next increment L995
 
 Inspect and strengthen direct callback-level rollback tests so a nested delegate failure after it has painted into its private stage cannot mutate the parent staging surface, and verify temporary pixel reservations return to baseline after both delegate errors and successful retries. Then proceed to nested SVG reference-scope cases (outer-document IDs, shadowing, and cycle/depth limits) before expanding the fixed-size viewport subset.
+
+## L995 progress — nested delegate reservation rollback (2026-12-18)
+
+Added `TestForeignObjectNestedSVGDelegateReleasesNestedSurfaceOnFailure` to the existing `engine_viewport_test.go`. Unlike the public Render-level budget case, this callback-level regression allocates an additional nested-SVG surface from the shared temporary budget, composites into the private foreignObject stage, and then injects a delegate error. It asserts the caller destination remains byte-for-byte unchanged and the shared pixel reservation returns to zero. The same destination, layout plan, and budget are then reused for a successful delegate retry, which must commit the expected pixel and again leave zero outstanding temporary pixels.
+
+This complements the existing L989 rollback/retry test: together they exercise both the outer foreignObject transaction and a nested delegate's own temporary allocation lifetime. Tests are authored but unexecuted; no gofmt, compilation, focused/full tests, vet, race checks, or external renderer comparison were performed.
+
+### Next increment L996
+
+Close the nested-SVG reference-scope matrix before widening viewport sizing: test local ID shadowing against an outer document ID, ensure a nested SVG's local reference wins within its own subtree while siblings still resolve the outer definition, and verify missing/wrong-type references remain fail-closed without leaking staged output. Keep these grouped with existing foreignObject Render tests in `engine_viewport_test.go`.
