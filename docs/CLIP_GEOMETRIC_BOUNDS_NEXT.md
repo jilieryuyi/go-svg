@@ -257,9 +257,16 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 
 ## Next sequence
 
-1. L1200: probe nested viewport edge behavior with fractional transforms and percentage geometry after custom-property substitution.
-2. L1201: combine inherited presentation properties and nested clip references across multiple viewport levels, including explicit overflow overrides.
+1. L1201: combine inherited presentation properties and nested clip references across multiple viewport levels, including explicit overflow overrides.
+2. L1202: probe percentage geometry and fractional transforms at nested viewport boundaries with inherited custom properties and transformed descendant clips.
 3. Run focused clip tests and full Go verification when a suitable local Go environment is available; retain the explicit infrastructure waiver for GitHub Actions without recording unexecuted tests as passing.
+
+## L1200 — custom-property percentages under fractional viewport transforms
+
+- Added `TestNestedClipSubtreeCustomPropertyPercentagesWithFractionalTransform` to the existing `clip_test.go`.
+- Resolves nested SVG x/y/width/height percentages through inherited CSS custom properties, then composes the viewport with a fractional ClipPath translation.
+- Reuses the definition on red/blue targets and checks matching alpha masks, color isolation, an outside point, and temporary-surface release.
+- Evidence status: **Authored — unverified**; committed but not executed locally.
 
 ## L1199 — nested viewport overflow with transformed clip references
 
