@@ -1832,16 +1832,18 @@ func TestSVG11LegacyPresentationAttributeElementApplicability(t *testing.T) {
 }
 
 func TestSVGPresentationAttributeIgnoresNamespacedLookalike(t *testing.T) {
-	node := &svgNode{
-		name: "rect",
-		namespaceURI: "http://www.w3.org/2000/svg",
-		attrs: map[string]string{"{urn:foreign}fill": "lime"},
+	source := `<svg xmlns="http://www.w3.org/2000/svg" xmlns:p="urn:foreign">
+		<rect p:fill="lime"/>
+		<rect fill="red"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(source))
+	if err != nil {
+		t.Fatalf("parseSVG(namespaced presentation lookalike): %v", err)
 	}
-	if got, ok := styleProperty(node, "fill"); ok {
-		t.Fatalf("namespaced lookalike fill unexpectedly entered the presentation cascade: %q", got)
+	if got, ok := styleProperty(root.children[0], "fill"); ok {
+		t.Fatalf("namespaced p:fill unexpectedly entered the presentation cascade: %q", got)
 	}
-	node.attrs["fill"] = "red"
-	if got, ok := styleProperty(node, "fill"); !ok || got != "red" {
+	if got, ok := styleProperty(root.children[1], "fill"); !ok || got != "red" {
 		t.Fatalf("unqualified SVG fill = %q, %v; want red", got, ok)
 	}
 }
