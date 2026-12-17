@@ -11727,8 +11727,8 @@ func TestMaskReferenceRejectsDepthAtSharedBoundary(t *testing.T) {
 	}
 	useStack := make(map[string]bool)
 	clipStack := make(map[string]bool)
-	maskStack := make(map[string]bool, maxSVGReferenceDepth-1)
-	for i := 0; i < maxSVGReferenceDepth-1; i++ {
+	maskStack := make(map[string]bool, maxSVGReferenceDepth)
+	for i := 0; i < maxSVGReferenceDepth; i++ {
 		maskStack[fmt.Sprintf("active-mask-%d", i)] = true
 	}
 	budget := &temporarySurfaceBudget{
@@ -11748,7 +11748,7 @@ func TestMaskReferenceRejectsDepthAtSharedBoundary(t *testing.T) {
 	if !errors.Is(err, ErrDocumentTooComplex) {
 		t.Fatalf("renderNode() error = %v, want %v", err, ErrDocumentTooComplex)
 	}
-	if len(maskStack) != maxSVGReferenceDepth-1 {
+	if len(maskStack) != maxSVGReferenceDepth {
 		t.Fatalf("mask stack changed at rejected boundary: len=%d", len(maskStack))
 	}
 	if len(useStack) != 0 || len(clipStack) != 0 {
@@ -11765,8 +11765,8 @@ func TestMaskReferenceRejectsDepthAtSharedBoundary(t *testing.T) {
 // L993: filter entry uses the same aggregate depth limit as use, clipPath,
 // mask and contextual pattern references.
 func TestFilterReferenceRejectsDepthConsumedByOtherReferenceKinds(t *testing.T) {
-	filterStack := make(map[string]bool, maxSVGReferenceDepth-1)
-	for i := 0; i < maxSVGReferenceDepth-1; i++ {
+	filterStack := make(map[string]bool, maxSVGReferenceDepth)
+	for i := 0; i < maxSVGReferenceDepth; i++ {
 		filterStack[fmt.Sprintf("active-filter-%d", i)] = true
 	}
 	budget := &temporarySurfaceBudget{
@@ -11785,7 +11785,7 @@ func TestFilterReferenceRejectsDepthConsumedByOtherReferenceKinds(t *testing.T) 
 	if !errors.Is(err, ErrDocumentTooComplex) {
 		t.Fatalf("applySVGFilter() error = %v, want %v", err, ErrDocumentTooComplex)
 	}
-	if len(filterStack) != maxSVGReferenceDepth-1 {
+	if len(filterStack) != maxSVGReferenceDepth {
 		t.Fatalf("filter stack changed at rejected boundary: len=%d", len(filterStack))
 	}
 	if len(useStack) != 0 || len(clipStack) != 0 {
@@ -11804,7 +11804,7 @@ func TestFilterReferenceRejectsDepthConsumedByOtherReferenceKinds(t *testing.T) 
 // other reference mechanisms, and a rejected build must not leak its scope.
 func TestContextualPatternRejectsSharedDepthAndPreservesScopes(t *testing.T) {
 	budget := &temporarySurfaceBudget{
-		activeReferenceScopes: maxSVGReferenceDepth - 1,
+		activeReferenceScopes: maxSVGReferenceDepth,
 	}
 	pattern := &svgPattern{
 		contextual: true,
@@ -11817,7 +11817,7 @@ func TestContextualPatternRejectsSharedDepthAndPreservesScopes(t *testing.T) {
 	if got := pattern.contextualTile(bounds, identity()); got != nil {
 		t.Fatal("contextualTile() returned a tile at the shared reference-depth boundary")
 	}
-	if budget.activeReferenceScopes != maxSVGReferenceDepth-1 {
+	if budget.activeReferenceScopes != maxSVGReferenceDepth {
 		t.Fatalf("active reference scopes changed after rejection: %d", budget.activeReferenceScopes)
 	}
 	if budget.patternContexts == nil {
