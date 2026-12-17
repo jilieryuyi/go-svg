@@ -4729,3 +4729,6 @@ L714 plan (2026-12-17): focus on nested <svg> viewport mapping inside referenced
 
 
 L714 implementation progress (2026-12-17): added two grouped regressions to `engine_viewport_test.go`: nested visible-overflow `<svg>` inside a `<symbol>` instantiated by `<use>`, and accumulated placement through chained local `<use>` references. No new test file was added. Expected bounds are asserted; Go execution, `go vet ./...`, and independent pixel comparison have not been run.
+
+
+L714 follow-up: added nested SVG `overflow="hidden"` viewport clipping coverage to `engine_viewport_test.go`; retained the existing symbol/use composition case and corrected its expected extent to reflect nested mapping followed by symbol mapping and use translation. Tests remain unexecuted in this environment.
