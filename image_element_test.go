@@ -5139,3 +5139,53 @@ func TestDecodeEmbeddedSVGDocumentRejectsBase64PaddingThatWouldUnderflowDecodedS
 		})
 	}
 }
+
+
+// L1080: parsing and rendering failures inside an embedded SVG document must
+// unwind only the resources acquired by that decode, preserving any enclosing
+// document's byte, pixel, and reference-stack reservations.
+func TestDecodeEmbeddedSVGDocumentUnwindsAccountingOnParseAndRenderFailures(t *testing.T) {
+	tests := []struct {
+		name, markup, wantError string
+	}{
+		{
+			name: "malformed XML releases source bytes and reference entry",
+			markup: "<svg><rect></svg>",
+			wantError: "parse embedded SVG document",
+		},
+		{
+			name: "render validation failure releases source bytes pixels and reference entry",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2" preserveAspectRatio="xMidYMid stretch"><rect width="2" height="2" fill="red"/></svg>`,
+			wantError: "preserveAspectRatio",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			budget := &temporarySurfaceBudget{
+				usedEmbeddedSVGBytes: 23,
+				usedPixels: 17,
+				embeddedSVGDepth: 1,
+				embeddedSVGStack: []string{"data-svg:outer-document"},
+			}
+			initialBytes, initialPixels := budget.usedEmbeddedSVGBytes, budget.usedPixels
+			initialDepth := budget.embeddedSVGDepth
+			initialStack := append([]string(nil), budget.embeddedSVGStack...)
+			_, release, err := decodeEmbeddedSVGDocument(tt.markup, false, budget, 2, 2)
+			if err == nil || !strings.Contains(err.Error(), tt.wantError) {
+				t.Fatalf("decodeEmbeddedSVGDocument() error = %v, want substring %q", err, tt.wantError)
+			}
+			if release != nil {
+				t.Fatal("failed embedded SVG decode returned a release callback")
+			}
+			if budget.usedEmbeddedSVGBytes != initialBytes || budget.usedPixels != initialPixels {
+				t.Fatalf("resource accounting after failure = bytes:%d pixels:%d, want bytes:%d pixels:%d",
+					budget.usedEmbeddedSVGBytes, budget.usedPixels, initialBytes, initialPixels)
+			}
+			if budget.embeddedSVGDepth != initialDepth || len(budget.embeddedSVGStack) != len(initialStack) ||
+				len(initialStack) > 0 && budget.embeddedSVGStack[0] != initialStack[0] {
+				t.Fatalf("reference accounting after failure = depth:%d stack:%v, want depth:%d stack:%v",
+					budget.embeddedSVGDepth, budget.embeddedSVGStack, initialDepth, initialStack)
+			}
+		})
+	}
+}
