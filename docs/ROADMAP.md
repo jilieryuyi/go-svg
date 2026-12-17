@@ -12872,3 +12872,10 @@ Status: **Authored — unverified**. Next cover Base64 payload length/padding bo
 Extended image_element_test.go with percent-decoded payload size boundary checks and strict Base64 padding/remainder/alphabet cases. Malformed Base64 is also checked through decodeEmbeddedSVGImage for rejection without budget mutation. Exact-limit arbitrary bytes are used only to distinguish size validation from subsequent image-format validation.
 
 Status: **Authored — unverified**. Next add valid-image exact-boundary coverage and Base64 encoded-length preflight cases. No test execution is claimed.
+
+
+## L1087 — Exact Base64 decoded-size accounting (2026-12-18)
+
+Replaced raster data-URI encoded-length slack with exact Base64 decoded-size validation and reused the validator for embedded SVG documents, aligning image and feImage source-size enforcement. Added malformed Base64 shape/padding cases, exact decoded-size limit classification, and percent-encoded NUL/non-ASCII octet regressions.
+
+Status: **Authored — unverified**. Next build valid image fixtures at the exact byte ceiling and test shared image/feImage budget behavior. No Go test execution is claimed.
