@@ -2652,7 +2652,10 @@ func matchCSSSelector(n *svgNode,selector string)bool{
 }
 func skipCSSAtRule(raw string) (string, bool) {
 	if len(raw) == 0 || raw[0] != '@' { return raw, false }
-	quote, paren, bracket := byte(0), 0, 0
+	quote := byte(0)
+	var delimiters []byte
+	overDepth := 0
+	invalid := false
 	for i := 1; i < len(raw); i++ {
 		ch := raw[i]
 		if quote != 0 {
@@ -2663,17 +2666,30 @@ func skipCSSAtRule(raw string) (string, bool) {
 		if ch == '\\' { next, ok := consumeCSSIdentifierEscape(raw, i); if !ok { return raw, false }; i = next-1; continue }
 		if ch == '"' || ch == '\'' { quote = ch; continue }
 		switch ch {
-		case '(': paren++
-		case ')': paren--; if paren < 0 { return raw, false }
-		case '[': bracket++
-		case ']': bracket--; if bracket < 0 { return raw, false }
+		case '(', '[':
+			if overDepth > 0 {
+				overDepth++
+			} else if len(delimiters) >= maxCSSNestingDepth {
+				overDepth = 1
+				invalid = true
+			} else {
+				delimiters = append(delimiters, ch)
+			}
+		case ')', ']':
+			if overDepth > 0 {
+				overDepth--
+			} else if len(delimiters) == 0 || (delimiters[len(delimiters)-1] == '(') != (ch == ')') {
+				invalid = true
+			} else {
+				delimiters = delimiters[:len(delimiters)-1]
+			}
 		case ';':
-			if paren == 0 && bracket == 0 { return raw[i+1:], true }
+			if len(delimiters) == 0 && overDepth == 0 { return raw[i+1:], !invalid }
 		case '{':
-			if paren == 0 && bracket == 0 {
+			if len(delimiters) == 0 && overDepth == 0 {
 				_, close, ok := cssRuleBlockBounds(raw)
 				if !ok && close < 0 { return raw, false }
-				return raw[close+1:], true
+				return raw[close+1:], !invalid
 			}
 		}
 	}
@@ -2778,7 +2794,10 @@ func parseCSSNamespacePrelude(raw string) (map[string]string, string, bool) {
 			return namespaces, trimmed, true
 		}
 		end := -1
-		quote, depth := byte(0), 0
+		quote := byte(0)
+		var delimiters []byte
+		overDepth := 0
+		invalid := false
 		for i := len("@namespace"); i < len(trimmed); i++ {
 			ch := trimmed[i]
 			if quote != 0 {
@@ -2788,11 +2807,34 @@ func parseCSSNamespacePrelude(raw string) (map[string]string, string, bool) {
 			}
 			if ch == '"' || ch == '\'' { quote = ch; continue }
 			if ch == '\\' { next, ok := consumeCSSIdentifierEscape(trimmed, i); if !ok { return namespaces, "", false }; i = next-1; continue }
-			if ch == '(' { depth++ }
-			if ch == ')' { depth--; if depth < 0 { return namespaces, "", false } }
-			if ch == ';' && depth == 0 { end = i; break }
+			switch ch {
+			case '(', '[':
+				if overDepth > 0 {
+					overDepth++
+				} else if len(delimiters) >= maxCSSNestingDepth {
+					overDepth = 1
+					invalid = true
+				} else {
+					delimiters = append(delimiters, ch)
+				}
+			case ')', ']':
+				if overDepth > 0 {
+					overDepth--
+				} else if len(delimiters) == 0 || (delimiters[len(delimiters)-1] == '(') != (ch == ')') {
+					invalid = true
+				} else {
+					delimiters = delimiters[:len(delimiters)-1]
+				}
+			case ';':
+				if len(delimiters) == 0 && overDepth == 0 { end = i; break }
+			}
+			if end >= 0 { break }
 		}
 		if end < 0 { return namespaces, "", false }
+		if invalid {
+			raw = trimmed[end+1:]
+			continue
+		}
 		declaration := strings.TrimSpace(trimmed[len("@namespace"):end])
 		i := cssSkipWhitespace(declaration, 0)
 		prefix := ""
