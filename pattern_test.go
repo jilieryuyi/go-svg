@@ -17719,10 +17719,10 @@ func TestPatternTransformUsesStylesheetCascade(t *testing.T) {
 }
 
 func TestPatternTransformImportantStylesheetBeatsInlineNormal(t *testing.T) {
-	want := renderPatternTransformCascadeCase(t, `pattern { transform: translate(2px, 0px) !important }`, `patternTransform="translate(0 0)" style="transform: translate(0px, 0px)"`)
+	want := renderPatternTransformComposition(t, `style="transform: translate(2px, 0px)"`)
 	got := renderPatternTransformCascadeCase(t, `pattern { transform: translate(2px, 0px) !important }`, `patternTransform="translate(0 0)" style="transform: translate(0px, 0px)"`)
-	if !bytes.Equal(got, want) {
-		t.Fatal("important stylesheet transform should remain stable against normal inline transform")
+	if !bytes.Equal(got, want.Pix) {
+		t.Fatal("important stylesheet transform should override normal inline transform")
 	}
 }
 
