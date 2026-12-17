@@ -8575,6 +8575,33 @@ func conditionalProcessingMatches(n *svgNode, preferred []string) bool {
 	if value, present := n.attrs["systemLanguage"]; present && !systemLanguageMatches(value, preferred) { return false }
 	return true
 }
+
+ // foreignObjectViewportGeometry resolves the element's SVG geometry in the
+ // active user coordinate viewport. The returned rectangle is local to the
+ // already-composed element transform; callers must apply that transform once.
+ func foreignObjectViewportGeometry(n *svgNode, viewportWidth, viewportHeight, fontSize, rootFontSize float64) (foreignLayoutClip, error) {
+  if n == nil || n.name != "foreignObject" || n.namespaceURI != svgNamespaceURI {
+   return foreignLayoutClip{}, errors.New("foreignObject geometry requires an SVG foreignObject node")
+  }
+  for _, value := range []float64{viewportWidth, viewportHeight, fontSize, rootFontSize} {
+   if !finiteMatrixValue(value) || value < 0 { return foreignLayoutClip{}, fmt.Errorf("%w: invalid foreignObject viewport or font context", ErrUnsupportedTransform) }
+  }
+  if viewportWidth == 0 || viewportHeight == 0 { return foreignLayoutClip{}, nil }
+  x := svgViewportLength(svgGeometryProperty(n, "x"), 0, viewportWidth, fontSize, rootFontSize)
+  y := svgViewportLength(svgGeometryProperty(n, "y"), 0, viewportHeight, fontSize, rootFontSize)
+  width := svgViewportLength(svgGeometryProperty(n, "width"), 0, viewportWidth, fontSize, rootFontSize)
+  height := svgViewportLength(svgGeometryProperty(n, "height"), 0, viewportHeight, fontSize, rootFontSize)
+  width = svgConstrainGeometrySize(n, "width", width, viewportWidth, fontSize, rootFontSize)
+  height = svgConstrainGeometrySize(n, "height", height, viewportHeight, fontSize, rootFontSize)
+  geometry := foreignLayoutClip{x:x, y:y, width:width, height:height}
+  if !finiteMatrixValue(x) || !finiteMatrixValue(y) || !finiteMatrixValue(width) || !finiteMatrixValue(height) ||
+   math.Abs(x) > maxForeignObjectLayoutExtent || math.Abs(y) > maxForeignObjectLayoutExtent ||
+   width < 0 || height < 0 || width > maxForeignObjectLayoutExtent || height > maxForeignObjectLayoutExtent {
+   return foreignLayoutClip{}, fmt.Errorf("%w: invalid foreignObject geometry", ErrUnsupportedTransform)
+  }
+  return geometry, nil
+ }
+
 func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients map[string]*svgGradient,patterns map[string]*svgPattern,ids map[string]*svgNode,useStack map[string]bool,clipStack map[string]bool,budget *temporarySurfaceBudget) error {
 	// Enter scopes at the content boundary rather than the outer renderNode
 	// wrapper. ClipPath, Mask, and Filter render a clone of their target via
