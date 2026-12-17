@@ -12546,3 +12546,30 @@ func TestForeignObjectNestedSVGZeroViewportDoesNotPoisonSibling(t *testing.T) {
 		t.Fatalf("valid nested SVG after zero viewport = %#v, want opaque green",got)
 	}
 }
+
+// L1001: negative nested SVG viewport dimensions compute to auto (100% of
+// the XHTML containing block), while the nested viewport still clips exactly
+// at the containing block's four edges.
+func TestForeignObjectNestedSVGNegativeViewportDimensionsUseAutoSize(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="14" height="12">
+		<foreignObject x="3" y="2" width="8" height="6">
+			<div xmlns="http://www.w3.org/1999/xhtml" style="display:block;width:8px;height:6px">
+				<svg width="-1" height="-2" viewBox="0 0 8 6" preserveAspectRatio="none">
+					<rect x="-2" y="-2" width="12" height="10" fill="#ff0000"/>
+				</svg>
+			</div>
+		</foreignObject>
+	</svg>`)
+	img, err := Render(src, Options{Width:14, Height:12})
+	if err != nil { t.Fatalf("Render negative nested SVG viewport dimensions: %v",err) }
+	for _, point := range [][2]int{{3,2},{10,2},{3,7},{10,7}} {
+		got:=color.NRGBAModel.Convert(img.At(point[0],point[1])).(color.NRGBA)
+		if got.R<240||got.G>10||got.B>10||got.A<240 {
+			t.Errorf("auto-sized nested SVG edge pixel %v = %#v, want opaque red",point,got)
+		}
+	}
+	for _, point := range [][2]int{{2,4},{11,4},{6,1},{6,8}} {
+		got:=color.NRGBAModel.Convert(img.At(point[0],point[1])).(color.NRGBA)
+		if got.A!=0 { t.Errorf("negative-sized nested SVG escaped containing block at %v: %#v",point,got) }
+	}
+}
