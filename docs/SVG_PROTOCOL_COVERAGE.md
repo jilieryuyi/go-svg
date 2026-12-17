@@ -5928,3 +5928,19 @@ Added `TestSVGNestedViewBoxOriginWithPercentageCoordinates` to the existing geom
 Status: **Implemented — unverified**. Additional meet/slice alignment and clipping combinations, transformed nested viewports, image intrinsic sizing, and stylesheet/cascade-layer interactions remain open. Go tests, gofmt, compilation, vet, and browser/WPT comparisons have not been executed.
 
 Reference: SVG 2 Coordinate Systems, Transformations and Units: https://www.w3.org/TR/SVG2/coords.html .
+
+
+### L833 — Nested SVG preserveAspectRatio meet/slice and viewport clipping (2026-12-17)
+
+Added `TestNestedSVGPreserveAspectRatioMeetSliceAndViewportClip` to the existing `image_element_test.go` module suite. The raster matrix uses a non-square nested viewport and a wide viewBox to distinguish:
+
+- `xMidYMid meet`: uniform scale-to-fit with vertical letterboxing.
+- `xMidYMid slice`: uniform scale-to-cover with horizontal overflow clipped at the nested SVG viewport.
+
+Every pixel is checked for opaque red within the expected mapped viewport region and transparency outside it. This validates observable rendering and clipping, not only transform helper output.
+
+Status: **Implemented — unverified**. Alignment extremes (xMin/xMax and yMin/yMax), transformed nested viewport clip boundaries, non-zero viewBox origin combined with meet/slice, and CSS overflow keyword interactions remain open. Go tests, gofmt, compilation, vet, and browser/WPT comparisons have not been executed.
+
+References:
+- SVG 2 Coordinate Systems, Transformations and Units: https://www.w3.org/TR/SVG2/coords.html
+- SVG 2 Clipping, Masking and Compositing: https://www.w3.org/TR/SVG2/render.html
