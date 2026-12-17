@@ -6862,3 +6862,6 @@ The consolidated `engine_viewport_test.go` now includes public-Render cases for 
 
 
 L991 has additional authored (not executed) nested-SVG controls in `engine_viewport_test.go`: an outer clipPath with an empty intersection and a fully transparent alpha mask must both suppress all delegated nested SVG output. These complement the clipPath+mask intersection and CSS custom-property scope regressions. Acceptance remains pending actual Go test/vet execution and independent browser comparison.
+
+
+The existing injected nested-delegate failure regression has been extended to perform a successful render immediately afterward using the same destination, layout plan, and temporary-surface budget. It asserts successful pixel commit and zero remaining temporary-pixel reservations. This recovery case is authored but unexecuted; explicit reference-stack cleanup and CSS custom-property cycle/error coverage remain open L991 items.
