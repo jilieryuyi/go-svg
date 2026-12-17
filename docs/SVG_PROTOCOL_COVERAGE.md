@@ -6742,3 +6742,5 @@ No font bytes are parsed and no filesystem, network, or host font discovery occu
 Added a separate nested Go module, `adapters/ximage`, pinned to `golang.org/x/image v0.49.0`. Its explicit `OpenTrusted` API snapshots font bytes, serializes face access, rasterizes one glyph into an owned alpha mask, and enforces source/size/DPI/glyph limits. Tests cover a bundled Go font, glyph-mask detachment, kerning, invalid inputs, and lifecycle.
 
 This adapter is not wired into the root renderer; the root module remains standard-library-only. Because upstream SFNT/OpenType parsing is not hardened against malicious input, only application-trusted font bytes are accepted. SVG-provided or otherwise untrusted font bytes must not be passed to it. No text paint or positive-size foreignObject support is claimed.
+
+Compatibility: `adapters/ximage` requires Go 1.26.0 because its pinned upstream module does; the root renderer remains Go 1.23.0.
