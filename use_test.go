@@ -5990,7 +5990,7 @@ func TestUseReferencedSVGSiblingOverflowPoliciesRemainIsolated(t *testing.T) {
 // a referenced-SVG <use> instance. The clipPath deliberately reaches beyond
 // the inner viewport so the left-side sample distinguishes the viewport clip.
 func TestUseReferencedSVGClipPathIntersectsNestedViewportOverflow(t *testing.T) {
-	src := \`<svg xmlns="http://www.w3.org/2000/svg" width="90" height="36">
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="90" height="36">
 		<defs>
 			<clipPath id="partial-child-clip" clipPathUnits="userSpaceOnUse">
 				<rect x="-5" y="0" width="10" height="10"/>
@@ -6013,7 +6013,7 @@ func TestUseReferencedSVGClipPathIntersectsNestedViewportOverflow(t *testing.T) 
 			</svg>
 		</svg>
 		<use href="#clipped-overflow-target" x="45" y="5" width="20" height="20"/>
-	</svg>\`
+	</svg>`
 	img, err := Render([]byte(src), Options{Width: 90, Height: 36})
 	if err != nil {
 		t.Fatalf("Render(nested viewport overflow with descendant clipPath): %v", err)
