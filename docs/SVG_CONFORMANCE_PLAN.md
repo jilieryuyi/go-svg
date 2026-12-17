@@ -10184,3 +10184,12 @@ Added `TestClipPathMatrixSkewAndCenteredRotationTransforms` and `TestInvalidClip
 Status: **Authored — unverified**. Focused tests have not been executed; verify region samples and renderer error semantics.
 
 Next: L1240 partial traversal failure after a painted sibling, destination atomicity, reference-stack cleanup, and successful retry.
+
+
+## Active SVG protocol coverage — L1252 update (2026-12-18)
+
+Added `TestNestedUseObjectBoundingBoxClipSeparatesDescendantAndGroupOpacity` to `clip_test.go`. It renders the same zero-opacity geometry once as an individually transparent descendant and once under a zero-opacity ancestor group, requires full-raster equality, and verifies that both forms still contribute to the compound referenced subtree's objectBoundingBox. Two nested-use instances with different scale and a later independent clipped sibling check per-instance bounds and state isolation.
+
+Status: **Authored — unverified**. Focused Go execution and independent renderer comparison remain outstanding.
+
+Next L1253: contrast opacity on one descendant with opacity on a containing group that also contains visible overlapping siblings, validating group opacity is composited once without changing the compound geometry frame. Keep related cases in `clip_test.go`.
