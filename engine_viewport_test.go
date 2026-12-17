@@ -7737,3 +7737,38 @@ func TestCSSStylesheetSelectorTokenizationAndMalformedStringRecovery(t *testing.
 		})
 	}
 }
+
+
+// L927: unmatched closing selector delimiters invalidate only their rule and
+// must leave subsequent qualified rules available to the stylesheet parser.
+func TestCSSStylesheetMalformedClosingDelimiterRecovery(t *testing.T) {
+	cases := []struct {
+		name string
+		css  string
+	}{
+		{
+			name: "unmatched closing bracket",
+			css:  `#target], .other { fill: red } .shape { fill: blue }`,
+		},
+		{
+			name: "unmatched closing parenthesis",
+			css:  `#target), .other { fill: red } .shape { fill: blue }`,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			markup := `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12">
+				<style>` + tc.css + `</style>
+				<rect id="target" class="shape" x="1" y="1" width="10" height="10" fill="black"/>
+			</svg>`
+			img, err := Render([]byte(markup), Options{Width: 12, Height: 12})
+			if err != nil {
+				t.Fatalf("Render(malformed closing delimiter case): %v", err)
+			}
+			if got, want := img.RGBAAt(5, 5), (color.RGBA{B: 255, A: 255}); got != want {
+				t.Errorf("center pixel = %#v, want following valid rule color %#v", got, want)
+			}
+		})
+	}
+}
