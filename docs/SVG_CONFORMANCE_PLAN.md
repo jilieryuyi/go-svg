@@ -7617,3 +7617,16 @@ Next L862:
 2. Compare the combined clipping behavior with browser SVG implementations.
 3. Only then add transformed/nested clip combinations if a normative or reproduced gap remains.
 4. Keep all related cases in use_test.go.
+
+
+## L862 — Transformed use-host clip intersection (2026-12-17)
+
+Added TestTransformedUseReferencedRootAndHostClipPathsIntersect to use_test.go. It repeats the independent root/host clip intersection with a translate transform on the use host. The expected combined region is translated with the instance: the root and host clip ranges overlap only at global x=[53,56). Samples outside either clip and inside the overlap check both geometry placement and clip composition.
+
+Status: **Authored — unverified**. The test has not been executed or compared with browser/WPT output. L857–L862 require gofmt, compilation, focused execution, and broader regression testing.
+
+Next L863:
+1. Execute L857–L862 and correct any observed fixture or implementation defects.
+2. Compare transformed use clip behavior against at least one browser implementation.
+3. If a mismatch appears, isolate whether host transform, use x/y, or referenced-root clip coordinates are responsible before changing renderer code.
+4. Keep related tests in use_test.go.
