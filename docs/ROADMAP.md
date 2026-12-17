@@ -11990,3 +11990,10 @@ The audit did not find evidence to justify changing these two rendering paths in
 Started the legacy `clip` property slice with a bounded value parser for `auto` and comma-separated `rect(top, right, bottom, left)`. The parser retains authored units for later resolution against the active viewport/font context; accepts SVG unitless user-coordinate values, CSS absolute units, and em/ex tokens; supports per-side `auto`; and rejects percentages, unsupported units, malformed arity, non-finite numbers, and malformed functions.
 
 This is parser groundwork only: it does **not** yet alter rendered pixels or claim that `clip` is implemented. Next L946 must resolve each side (including auto/reference-rectangle semantics), build the rectangle in the correct user coordinate system, and apply it through the element transform without disturbing clip-path or overflow clipping. Tests were added to the existing `clip_test.go`; no new test file was created. Evidence: **Authored — unverified**; no Go test, gofmt, compilation, vet, or CI success is claimed.
+
+
+## SVG 1.1 conformance continuation — L946 (2026-12-17)
+
+Connected SVG 1.1 `clip:rect()` to nested `<svg>` rendering. The property is now computed as non-inherited (with explicit `inherit` handled), resolves CSS custom properties, and is applied in the nested SVG's mapped user coordinate system. The clipping rectangle is intersected with the existing physical viewport clip when overflow clipping is active; the element's CSS/SVG transform and viewBox mapping are included. Added consolidated pixel tests for CSS cascade, non-zero viewBox origins, overflow interaction, and transforms.
+
+Scope remains deliberately limited to nested `<svg>`. `clip:auto` continues to rely on the existing viewport/overflow clipping path; `symbol`, `image`, `foreignObject`, `pattern`, and `marker` are not claimed complete. Evidence: **Authored — unverified**; Go tests, gofmt, compilation, vet, and CI have not been run.
