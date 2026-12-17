@@ -6976,3 +6976,66 @@ func TestUseUserSpaceOnUseClipChildTransformWithNonZeroViewBoxOrigin(t *testing.
 		t.Fatalf("clip left the entire target visible (%d pixels); fixture must exercise clipping", visiblePixels)
 	}
 }
+
+
+// L879: clipping on a referenced child and clipping on the <use> host
+// compose by intersection. The combined fixture is compared against a
+// reference whose child-local and host clip rectangles are pre-intersected.
+func TestUseChildLocalAndHostClipPathsComposeByIntersection(t *testing.T) {
+	base := `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="16">
+		<defs>
+			<clipPath id="child-local-clip">
+				<rect x="0" y="0" width="10" height="10"/>
+			</clipPath>
+			<clipPath id="host-clip">
+				<rect x="6" y="0" width="10" height="10"/>
+			</clipPath>
+			<clipPath id="preintersected-clip">
+				<rect x="6" y="0" width="4" height="10"/>
+			</clipPath>
+			<g id="nested-clipped-target">
+				<rect width="20" height="10" fill="maroon" clip-path="url(#child-local-clip)"/>
+			</g>
+			<g id="reference-target">
+				<rect width="20" height="10" fill="maroon"/>
+			</g>
+		</defs>
+		<use href="#%s" x="2" y="2" clip-path="url(#%s)"/>
+	</svg>`
+	combined, err := Render([]byte(fmt.Sprintf(base, "nested-clipped-target", "host-clip")), Options{Width: 28, Height: 16})
+	if err != nil {
+		t.Fatalf("Render(child-local plus host clip): %v", err)
+	}
+	reference, err := Render([]byte(fmt.Sprintf(base, "reference-target", "preintersected-clip")), Options{Width: 28, Height: 16})
+	if err != nil {
+		t.Fatalf("Render(pre-intersected reference clip): %v", err)
+	}
+
+	for y := 0; y < 16; y++ {
+		for x := 0; x < 28; x++ {
+			if got, want := combined.RGBAAt(x, y), reference.RGBAAt(x, y); got != want {
+				t.Fatalf("child-local and host clips differ from intersection reference at (%d,%d): got %#v, want %#v", x, y, got, want)
+			}
+		}
+	}
+	for _, tc := range []struct {
+		name string
+		x int
+		visible bool
+	}{
+		{name: "inside both clips", x: 9, visible: true},
+		{name: "inside child clip only", x: 4, visible: false},
+		{name: "inside host clip only", x: 13, visible: false},
+		{name: "outside both clips", x: 20, visible: false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := combined.RGBAAt(tc.x, 7)
+			if tc.visible && got.A < 240 {
+				t.Errorf("pixel (%d,7) = %#v, want visible paint in clip intersection", tc.x, got)
+			}
+			if !tc.visible && got.A != 0 {
+				t.Errorf("pixel (%d,7) = %#v, want transparent paint outside clip intersection", tc.x, got)
+			}
+		})
+	}
+}
