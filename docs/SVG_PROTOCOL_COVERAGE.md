@@ -7918,3 +7918,17 @@ Added `TestRotatedClipWithFractionalTranslationPixelEdges` to `clip_test.go`. A 
 
 Status: **Authored — unverified**. The test has not been executed.
 
+
+
+## L1181 — distinct affine transforms including reflection (2026-12-18)
+
+Added `TestNestedClippedUseInstancesWithDistinctAffineTransforms` to `clip_test.go`. Two nested-use groups share a shape while using independent clip paths; one group is translated and the other translated plus reflected. The test checks expected pixels, transparent exterior regions, and temporary-surface cleanup.
+
+Status: **Authored — unverified**. The test has not been executed.
+
+## L1182 — fractional clip bounds at pixel-center edges (2026-12-18)
+
+Added `TestFractionalClipBoundsAtPixelCenterEdges` to `clip_test.go`. It uses a fractional viewBox origin and a user-space clip rectangle whose lower and upper bounds coincide with destination pixel centers, checking the expected half-open inclusion behavior, an unclipped sibling, and temporary-surface accounting.
+
+Status: **Authored — unverified**. The test has not been executed.
+
