@@ -747,6 +747,8 @@ func TestSVGPresentationPropertiesInheritComputedValues(t *testing.T) {
 		"visibility": "hidden",
 		"font-size": "20",
 		"color-interpolation-filters": "sRGB",
+		"opacity": "0.25",
+		"vector-effect": "non-scaling-stroke",
 	}}
 	base := svgStyle{
 		fill: color.Black, currentColor: color.Black, visibility: "visible",
