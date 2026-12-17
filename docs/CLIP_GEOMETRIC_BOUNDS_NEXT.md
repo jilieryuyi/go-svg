@@ -669,3 +669,19 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 1. L1228: zero, negative, and non-finite viewport dimensions at the middle and innermost levels; verify sibling isolation, destination stability, and resource cleanup.
 2. L1229: nested viewport overflow plus percentage-based geometry under preserveAspectRatio mapping, including viewport-origin restoration.
 3. Run focused clip tests, `go test ./...`, and `go vet ./...` when local Go execution is available. Keep related tests grouped in `clip_test.go`.
+
+
+## L1228 — three-level degenerate viewport isolation
+
+- Added `TestThreeLevelNestedClipPathDegenerateViewportIsolation` to `clip_test.go`.
+- Covers zero width and zero height at both middle and innermost viewport levels; these valid-but-empty viewports must suppress only the clipped subtree.
+- Covers negative and non-finite dimensions at both levels and preserves the renderer's established invalid-dimension fallback behavior.
+- Each fixture reuses one ClipPath from two paint consumers, then paints an unclipped sibling to detect state leakage.
+- Checks temporary-pixel and active-reference-scope cleanup.
+- Evidence status: **Authored — unverified**; local execution remains pending.
+
+## Next sequence
+
+1. L1229: percentage-based geometry and viewport x/y offsets through three nested viewports, including non-zero parent viewBox origins and mixed preserveAspectRatio.
+2. L1230: nested viewport overflow combinations at each level with shared ClipPath consumers and full two-dimensional boundary assertions.
+3. Run focused clip tests, `go test ./...`, and `go vet ./...` when local Go execution is available. Keep related tests grouped in `clip_test.go`.
