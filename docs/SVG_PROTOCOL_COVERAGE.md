@@ -6996,3 +6996,17 @@ Next L1005:
 1. Add min/max constraint coverage for nested SVG viewports under use-instantiated SVG and symbol references, where the containing viewport basis is inherited from the instance.
 2. Verify CSS cascade precedence between stylesheet declarations, inline declarations, and presentation attributes for nested viewport sizing constraints.
 3. Keep the cases grouped in engine_viewport_test.go and existing reference tests; change implementation only for a reproducible mismatch.
+
+
+### L1005 — use/symbol viewport min/max constraints (2026-12-18)
+
+Added TestUseInstanceViewportMinMaxConstraints to the existing engine_viewport_test.go. It exercises both a symbol promoted to an SVG instance viewport and a referenced SVG viewport. In both cases, the use element supplies dimensions below the target root's CSS min-width/min-height; rendering is compared pixel-for-pixel against an explicit nested SVG with the expected constrained used dimensions.
+
+The implementation path is shared with nested SVG rendering: use width/height are copied to the referenced viewport instance, then min/max constraints are resolved by nestedSVGViewportSizeInParent. The earlier L1004 geometry-property applicability change ensures CSS min/max properties apply to nested SVG elements, including cloned use instances.
+
+Status: **Authored — unverified**. Local Go execution and browser differential checks remain outstanding. No SVG protocol coverage percentage is advanced.
+
+Next L1006:
+1. Add CSS cascade precedence tests for min/max constraints supplied by presentation attributes, stylesheet rules, and inline style.
+2. Cover CSS custom properties and invalid-at-computed-value-time values on use-instantiated viewport roots.
+3. Retain the existing consolidated viewport test file; adjust implementation only if a focused test demonstrates a mismatch.
