@@ -856,3 +856,10 @@ Evidence: authored — unverified. Local Go tests and independent renderer compa
 SVG 1.1 §15.7.3: primitive subregion coordinates are transformed into device space and hard-clipped to the filter region. Added `TestSVGFilterFeImageTransformedEmptyPrimitiveRegion` in `filter_test.go` for a translated positive-area region wholly outside the viewport and an explicitly positioned region wholly outside the filter region. Both must resolve to empty rectangles before feImage subtree rasterization.
 
 Evidence: authored — unverified; no local Go execution or independent renderer comparison claimed.
+
+
+## 2026-12-18 — raster payload validation parity for empty filters
+
+Added valid and truncated JPEG/GIF data-URI cases to `TestSVGFilterJPEGAndGIFPayloadValidationForEmptyRegion` in `filter_test.go`. The empty-overall-filter path must fully decode supported raster payloads, reject incomplete streams, and release temporary pixel reservations and embedded-resource accounting.
+
+Evidence: authored — unverified; no local Go execution or independent renderer comparison claimed.
