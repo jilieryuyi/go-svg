@@ -354,7 +354,7 @@ The next development action is validation-environment setup and evidence collect
 
 - The module now declares Go 1.23.0, so the available Go 1.23.2 toolchain satisfies the minimum; the former Go 1.27.0 toolchain blocker is no longer applicable.
 - Reviewed all 16 non-test Go source files for known Go 1.24+ standard-library API dependencies. This targeted static audit found no such use in production source, but it is not a compile/test result and does not cover every test helper/API.
-- Retried obtaining the exact current `main` checkout with `git clone --depth 1 --branch main https://github.com/jilieryuyi/svg2image.git`; the environment could not resolve `github.com`. Therefore focused tests, `go test ./...`, `go vet ./...`, `go test -race ./...`, and independent renderer comparisons remain **not executed**.
+- Retried obtaining the exact current `main` checkout with `git clone --depth 1 --branch main https://github.com/jilieryuyi/go-svg.git`; the environment could not resolve `github.com`. Therefore focused tests, `go test ./...`, `go vet ./...`, `go test -race ./...`, and independent renderer comparisons remain **not executed**.
 - Current blocker: source checkout/network access, not the Go version and not the waived GitHub Actions runner-allocation issue. Phase C remains OPEN.
 
 
