@@ -189,7 +189,7 @@ func gradientNodeColorRGBA(n *svgNode, depth int, fallbacks []cssCustomPropertyS
 		return [4]float64{0,0,0,1}, true
 	}
 	value, ok := resolveCSSCustomPropertiesWithFallbacks(n, fallbacks, value, 0)
-	if !ok { if n.parent != nil { return gradientNodeColorRGBA(n.parent, depth+1) }; return [4]float64{0,0,0,1}, true }
+	if !ok { if n.parent != nil { return gradientNodeColorRGBA(n.parent, depth+1, fallbacks) }; return [4]float64{0,0,0,1}, true }
 	if strings.EqualFold(strings.TrimSpace(value), "initial") { return [4]float64{0,0,0,1}, true }
 	if precise, ok := parseCSSColorFunctionFloat(value); ok { return precise, true }
 	if parsed := parseColor(value); parsed != nil {
