@@ -1516,3 +1516,49 @@ func TestClipPathObjectBoundingBoxNestedGroupAndUseBounds(t *testing.T) {
 		})
 	}
 }
+
+
+// L1169: temporary mask surfaces must respect the shared pixel budget and
+// release reservations exactly once on both successful and rejected paths.
+func TestClipTemporarySurfaceBudgetReservationLifecycle(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	release, err := budget.reservePixels(12)
+	if err != nil {
+		t.Fatalf("reservePixels(12): %v", err)
+	}
+	if budget.usedPixels != 12 {
+		t.Fatalf("usedPixels after reservation = %d, want 12", budget.usedPixels)
+	}
+	release()
+	release() // release callbacks are intentionally idempotent.
+	if budget.usedPixels != 0 {
+		t.Fatalf("usedPixels after repeated release = %d, want 0", budget.usedPixels)
+	}
+
+	bounds := image.Rect(3, 5, 7, 8)
+	layer, releaseLayer, err := budget.allocate(bounds)
+	if err != nil {
+		t.Fatalf("allocate(%v): %v", bounds, err)
+	}
+	if layer.Bounds() != bounds {
+		t.Fatalf("allocated layer bounds = %v, want %v", layer.Bounds(), bounds)
+	}
+	if budget.usedPixels != 12 {
+		t.Fatalf("usedPixels after layer allocation = %d, want 12", budget.usedPixels)
+	}
+	releaseLayer()
+	if budget.usedPixels != 0 {
+		t.Fatalf("usedPixels after layer release = %d, want 0", budget.usedPixels)
+	}
+
+	if _, _, err := budget.allocate(image.Rect(0, 0, int(maxTemporarySurfacePixels), 2)); !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("oversized temporary layer error = %v, want ErrTemporaryPixelLimit", err)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("rejected allocation changed usedPixels to %d", budget.usedPixels)
+	}
+
+	if _, err := budget.reservePixels(-1); !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("negative reservation error = %v, want ErrTemporaryPixelLimit", err)
+	}
+}
