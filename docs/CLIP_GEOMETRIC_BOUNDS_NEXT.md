@@ -551,3 +551,17 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 1. L1220: exercise shared ClipPath references across targets with distinct transforms and objectBoundingBox/userSpaceOnUse units; verify unit-space resolution is target-local.
 2. L1221: combine nested viewport overflow with nested ClipPath intersections and verify the intersection remains stable across repeated references.
 3. Run focused clip tests, `go test ./...`, and `go vet ./...` when local Go execution is available. Keep related tests grouped in `clip_test.go`.
+
+
+## L1220 — shared ClipPath target-local unit resolution
+
+- Added `TestSharedObjectBoundingBoxClipPathResolvesPerTarget`: the same normalized half-width clip is reused on differently sized targets, including a translated target, to ensure object-bounding-box mapping is recomputed per consumer.
+- Added `TestSharedUserSpaceClipPathResolvesInTargetUserSpace`: the same user-space clip geometry is reused in two translated groups; pixel assertions verify that the clip follows the referencing user coordinate system.
+- Both cases remain in `clip_test.go`.
+- Evidence status: **Authored — unverified**; local Go execution remains pending.
+
+## Next sequence
+
+1. L1221: combine nested viewport overflow with nested ClipPath intersections and repeated references; verify the intersection remains stable for every consumer.
+2. L1222: vary target transforms (translation, scale, and rotation) while sharing the same nested ClipPath and check target-local mapping.
+3. Run focused clip tests, `go test ./...`, and `go vet ./...` when local Go execution is available. Keep related tests grouped in `clip_test.go`.
