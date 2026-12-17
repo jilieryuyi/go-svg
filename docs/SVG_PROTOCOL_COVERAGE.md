@@ -7932,3 +7932,17 @@ Added `TestFractionalClipBoundsAtPixelCenterEdges` to `clip_test.go`. It uses a 
 
 Status: **Authored — unverified**. The test has not been executed.
 
+
+
+## L1183 — subpixel clip-edge movement across pixel centers (2026-12-18)
+
+Added `TestClipEdgesStraddlingPixelCentersBySubpixelOffsets` to `clip_test.go`. Four cases place the lower or upper clip edge 0.01 user units on either side of a sampled pixel center. The assertions isolate geometric inclusion and intentionally make no antialiasing claim.
+
+Status: **Authored — unverified**. The test has not been executed.
+
+## L1184 — nested fractional viewport and transformed clip intersection (2026-12-18)
+
+Added `TestNestedFractionalViewportIntersectsTransformedClip` to `clip_test.go`. It combines a nested SVG viewport with fractional origin, viewBox mapping, translated content, and a user-space clip path; assertions cover the intersection interior, viewport exterior, sibling rendering, and temporary-surface cleanup.
+
+Status: **Authored — unverified**. The test has not been executed.
+
