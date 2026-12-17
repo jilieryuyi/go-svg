@@ -10127,3 +10127,6 @@ L715 semantic correction (2026-12-17): corrected invalid custom-property handlin
 
 
 L715 CSS cascade follow-up (2026-12-17): inline `overflow: revert-layer` now excludes the entire unlayered author layer when resolving the rollback, rather than re-reading the ordinary stylesheet winner (which could still be unlayered). Layered declarations remain eligible; presentation attributes remain the lower-priority fallback when no layered declaration remains. Added grouped viewport cases for layered-visible rollback and unlayered stylesheet rollback. Test execution remains outstanding.
+
+
+L715 important-layer cascade follow-up (2026-12-17): inline declarations no longer unconditionally outrank important stylesheet declarations. Normal unlayered inline declarations retain their expected precedence, while named important cascade layers outrank unlayered inline important declarations; inline specificity wins against unlayered stylesheet important declarations. Added both directions as viewport clipping regression cases. Tests remain authored / unverified.
