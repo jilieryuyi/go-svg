@@ -13575,3 +13575,12 @@ Next: L1232 overflow inheritance/reset combined with nested percentage viewports
 - Checks temporary/reference cleanup and caller viewport restoration.
 - Status: **Authored — unverified**; focused Go execution is still required.
 - Next L1239: matrix/skew/centered-rotation transform coverage and malformed/non-finite transform failure isolation.
+
+
+## 2026-12-18 — ClipPath affine transform coverage (L1239)
+
+- Added `TestClipPathMatrixSkewAndCenteredRotationTransforms` for `matrix()`, `skewX()`, `skewY()`, and centered `rotate(angle cx cy)` on ClipPaths, alongside an independent cyclic reference.
+- Added `TestInvalidClipPathTransformsDoNotLeakReferenceState` for malformed matrix arity, non-finite input, invalid rotate arity, and missing transform-list separators.
+- Valid render checks painted color regions, temporary/reference resource cleanup, and caller viewport restoration. Invalid transforms must be rejected by parsing or rendering; renderer rejection must restore state.
+- Status: **Authored — unverified**; focused Go execution is needed to validate pixel regions and error behavior.
+- Next L1240: partial ClipPath traversal failure after an earlier sibling paints, checking destination atomicity, reference cleanup, and successful retry.
