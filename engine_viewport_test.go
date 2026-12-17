@@ -13800,3 +13800,51 @@ func TestSVGLineEndpointViewportPercentagesAndMath(t *testing.T) {
 		})
 	}
 }
+
+
+// L1033: line endpoint edge cases keep stroke and marker placement aligned
+// with the same resolved geometry under clipping and element transforms.
+func TestSVGLineEndpointNegativeCoordinatesTransformsAndMarkers(t *testing.T) {
+	cases := []struct {
+		name, source, equivalent string
+	}{
+		{
+			name: "negative endpoint is clipped without changing the visible segment",
+			source: `<line x1="-5" y1="10" x2="15" y2="10" stroke="#ff0000" stroke-width="4"/>`,
+			equivalent: `<line x1="-5px" y1="10px" x2="15px" y2="10px" stroke="#ff0000" stroke-width="4"/>`,
+		},
+		{
+			name: "translated line endpoints match explicitly translated coordinates",
+			source: `<line x1="2" y1="4" x2="12" y2="4" transform="translate(7 3)" stroke="#0000ff" stroke-width="3"/>`,
+			equivalent: `<line x1="9" y1="7" x2="19" y2="7" stroke="#0000ff" stroke-width="3"/>`,
+		},
+		{
+			name: "marker end follows transformed endpoint",
+			source: `<defs><marker id="tip" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="0"><path d="M0 -2 L4 0 L0 2 Z" fill="#00aa00"/></marker></defs><line x1="2" y1="5" x2="12" y2="5" transform="translate(8 4)" stroke="#000000" stroke-width="1" marker-end="url(#tip)"/>`,
+			equivalent: `<defs><marker id="tip" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="0"><path d="M0 -2 L4 0 L0 2 Z" fill="#00aa00"/></marker></defs><line x1="10" y1="9" x2="20" y2="9" stroke="#000000" stroke-width="1" marker-end="url(#tip)"/>`,
+		},
+		{
+			name: "zero length line remains a degenerate segment",
+			source: `<line x1="12" y1="12" x2="12" y2="12" stroke="#ff0000" stroke-width="3"/>`,
+			equivalent: `<line x1="12px" y1="12px" x2="12px" y2="12px" stroke="#ff0000" stroke-width="3"/>`,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			wrap := func(content string) []byte {
+				return []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="24">` + content + `</svg>`)
+			}
+			got, err := Render(wrap(tc.source), Options{Width: 32, Height: 24})
+			if err != nil {
+				t.Fatalf("Render(line endpoint edge case): %v", err)
+			}
+			want, err := Render(wrap(tc.equivalent), Options{Width: 32, Height: 24})
+			if err != nil {
+				t.Fatalf("Render(line endpoint edge reference): %v", err)
+			}
+			if !bytes.Equal(got.Pix, want.Pix) {
+				t.Fatal("line stroke or marker output differs from the equivalent resolved endpoint geometry")
+			}
+		})
+	}
+}
