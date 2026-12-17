@@ -4047,3 +4047,89 @@ func TestCSSVariableInvalidAtComputedValueDoesNotRevealLowerCascade(t *testing.T
 		})
 	}
 }
+
+
+// L754: paint servers inside a referenced subtree are shadow-tree content.
+// Each Use instance must recompute inherited Gradient stops against its own
+// host style rather than sharing the document-level cached Gradient.
+func TestUseInstancesRecomputeGradientTemplateStopsPerHost(t *testing.T) {
+	tests := []struct {
+		name string
+		stopColor string
+		firstStyle string
+		secondStyle string
+		firstWant color.NRGBA
+		secondWant color.NRGBA
+	}{
+		{
+			name: "currentColor is isolated per Use host",
+			stopColor: "currentColor",
+			firstStyle: "color:red",
+			secondStyle: "color:blue",
+			firstWant: color.NRGBA{R:255,A:255},
+			secondWant: color.NRGBA{B:255,A:255},
+		},
+		{
+			name: "custom properties are isolated per Use host",
+			stopColor: "var(--instance-paint, currentColor)",
+			firstStyle: "color:red;--instance-paint:lime",
+			secondStyle: "color:red;--instance-paint:blue",
+			firstWant: color.NRGBA{G:255,A:255},
+			secondWant: color.NRGBA{B:255,A:255},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8">
+				<defs>
+					<linearGradient id="template">
+						<stop offset="0" stop-color="`+tc.stopColor+`"/>
+						<stop offset="1" stop-color="`+tc.stopColor+`"/>
+					</linearGradient>
+					<symbol id="gradient-symbol" viewBox="0 0 8 8">
+						<defs><linearGradient id="instance-gradient" href="#template"/></defs>
+						<rect width="8" height="8" fill="url(#instance-gradient)"/>
+					</symbol>
+				</defs>
+				<use href="#gradient-symbol" width="8" height="8" style="`+tc.firstStyle+`"/>
+				<use href="#gradient-symbol" x="8" width="8" height="8" style="`+tc.secondStyle+`"/>
+			</svg>`)
+			img, err := Render(src, Options{Width:16, Height:8})
+			if err != nil { t.Fatalf("Render(Use-scoped Gradient): %v", err) }
+			for _, sample := range []struct{name string; x int; want color.NRGBA}{
+				{name:"first instance", x:4, want:tc.firstWant},
+				{name:"second instance", x:12, want:tc.secondWant},
+			} {
+				got := color.NRGBAModel.Convert(img.At(sample.x,4)).(color.NRGBA)
+				if got != sample.want { t.Errorf("%s pixel = %#v, want %#v", sample.name, got, sample.want) }
+			}
+		})
+	}
+}
+
+// L754: nested Use hosts establish a nearer paint-server style scope. A
+// Gradient inside the inner referenced subtree must see the inner host's
+// currentColor and custom properties, not the outer Use host's declarations.
+func TestNestedUseInstancesRecomputeGradientStopsAtNearestHost(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs>
+			<linearGradient id="template">
+				<stop offset="0" stop-color="var(--instance-paint, currentColor)"/>
+				<stop offset="1" stop-color="var(--instance-paint, currentColor)"/>
+			</linearGradient>
+			<symbol id="inner-symbol" viewBox="0 0 8 8">
+				<defs><linearGradient id="inner-gradient" href="#template"/></defs>
+				<rect width="8" height="8" fill="url(#inner-gradient)"/>
+			</symbol>
+			<symbol id="outer-symbol" viewBox="0 0 8 8">
+				<use href="#inner-symbol" width="8" height="8" style="color:blue;--instance-paint:blue"/>
+			</symbol>
+		</defs>
+		<use href="#outer-symbol" width="8" height="8" style="color:red;--instance-paint:red"/>
+	</svg>`)
+	img, err := Render(src, Options{Width:8, Height:8})
+	if err != nil { t.Fatalf("Render(nested Use Gradient): %v", err) }
+	got := color.NRGBAModel.Convert(img.At(4,4)).(color.NRGBA)
+	want := color.NRGBA{B:255,A:255}
+	if got != want { t.Fatalf("nested Use Gradient pixel = %#v, want nearest-host blue %#v", got, want) }
+}
