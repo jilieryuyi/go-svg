@@ -6618,3 +6618,79 @@ func TestNestedUseObjectBoundingBoxClipRetainsInvisibleDescendantBounds(t *testi
 		}
 	}
 }
+
+
+// L1250: a descendant can restore visibility beneath a hidden ancestor;
+// both hidden and visible geometry still define the compound object bounds.
+func TestNestedUseObjectBoundingBoxClipVisibilityOverrideKeepsAncestorBounds(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="76" height="24"
+		viewBox="0 0 76 24" preserveAspectRatio="none">
+		<defs>
+			<clipPath id="compound-half" clipPathUnits="objectBoundingBox">
+				<rect width="0.5" height="1"/>
+			</clipPath>
+			<clipPath id="sibling-half" clipPathUnits="objectBoundingBox">
+				<rect width="0.5" height="1"/>
+			</clipPath>
+			<g id="visibility-compound">
+				<rect x="2" y="2" width="4" height="8" fill="red"/>
+				<g visibility="hidden">
+					<rect x="8" y="2" width="12" height="8" fill="purple"/>
+					<rect x="9" y="3" width="3" height="6" fill="green"
+						visibility="visible"/>
+				</g>
+				<rect x="20" y="2" width="4" height="8" fill="blue"/>
+			</g>
+			<g id="visibility-nested">
+				<use href="#visibility-compound"/>
+			</g>
+		</defs>
+		<use href="#visibility-nested" transform="translate(2 2)"
+			clip-path="url(#compound-half)"/>
+		<use href="#visibility-nested" transform="translate(34 2) scale(1.5 1)"
+			clip-path="url(#compound-half)"/>
+		<rect x="2" y="16" width="8" height="4" fill="orange"
+			clip-path="url(#sibling-half)"/>
+	</svg>`
+	img, err := Render([]byte(src), Options{Width: 76, Height: 24})
+	if err != nil {
+		t.Fatalf("Render() visibility override nested objectBoundingBox: %v", err)
+	}
+
+	cases := []struct {
+		name string
+		x, y int
+		want string
+	}{
+		{name: "first instance visible geometry before hidden ancestor bounds", x: 5, y: 6, want: "red"},
+		{name: "first instance visible override descendant inside shared half", x: 12, y: 6, want: "green"},
+		{name: "first instance visible override descendant outside shared half", x: 14, y: 6, want: "transparent"},
+		{name: "first instance later visible descendant beyond shared half", x: 22, y: 6, want: "transparent"},
+		{name: "scaled instance visible geometry", x: 39, y: 6, want: "red"},
+		{name: "scaled instance visibility override inside shared half", x: 50, y: 6, want: "green"},
+		{name: "scaled instance beyond shared half", x: 55, y: 6, want: "transparent"},
+		{name: "later independent sibling interior", x: 4, y: 17, want: "orange"},
+		{name: "later independent sibling exterior", x: 8, y: 17, want: "transparent"},
+	}
+	for _, tc := range cases {
+		got := color.NRGBAModel.Convert(img.At(tc.x, tc.y)).(color.NRGBA)
+		switch tc.want {
+		case "red":
+			if got.R < 180 || got.G > 80 || got.B > 80 || got.A < 240 {
+				t.Errorf("%s at (%d,%d) = %#v, want opaque red", tc.name, tc.x, tc.y, got)
+			}
+		case "green":
+			if got.G < 120 || got.R > 80 || got.B > 80 || got.A < 240 {
+				t.Errorf("%s at (%d,%d) = %#v, want opaque green from visibility override", tc.name, tc.x, tc.y, got)
+			}
+		case "orange":
+			if got.R < 180 || got.G < 70 || got.B > 80 || got.A < 240 {
+				t.Errorf("%s at (%d,%d) = %#v, want opaque orange", tc.name, tc.x, tc.y, got)
+			}
+		case "transparent":
+			if got.A != 0 {
+				t.Errorf("%s at (%d,%d) = %#v, want transparent", tc.name, tc.x, tc.y, got)
+			}
+		}
+	}
+}
