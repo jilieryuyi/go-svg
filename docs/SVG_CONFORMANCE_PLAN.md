@@ -7210,3 +7210,10 @@ Next L744: audit custom-property substitution for `stop-opacity`, marker propert
 Fixed `computedGradientStopOpacity` to substitute custom properties before interpreting its computed value. Invalid-at-computed-value declarations now behave as `unset` and use the non-inherited initial opacity; valid fallback values are retained. Added render-level regressions in `gradient_test.go`. Audited Marker reference properties: the shared resolver is already used, and added a grouped test in `marker_test.go` for inherited custom properties, fallback, and invalid values.
 
 Next L745: audit `currentColor` and custom-property interactions inside gradient stop color and referenced resource subtrees (Marker/Pattern/Mask), including inherited `color`, stop-local overrides, and invalid winning `color: var()` declarations. Keep test cases in existing module test files. Acceptance requires focused tests, `go test ./...`, `go vet ./...`, and independent renderer comparison. L744 remains authored / unverified.
+
+
+## L745 — Gradient stop-color custom-property computed values
+
+Updated both gradient stop-color computation paths to substitute `var()` before evaluating `currentColor` and CSS-wide keywords. The precision-preserving RGBA path now handles substituted `currentColor`, and invalid winning declarations use stop-color's non-inherited initial opaque black. Added grouped raster comparisons in the existing `gradient_test.go` for direct variable substitution, fallback substitution, and invalid declarations.
+
+Next L746: extend the same computed-value audit to Marker and Pattern resource subtrees. Verify that a resource child resolves `currentColor` against its computed resource/host context, that custom properties inherited from the resource ancestor remain available, and that an invalid local `color: var()` does not leak the host's lower-priority presentation value. Reuse existing `marker_test.go` and `pattern_test.go`; avoid new test files. Acceptance requires focused tests, `go test ./...`, `go vet ./...`, and an independent renderer comparison. L745 remains authored / unverified.
