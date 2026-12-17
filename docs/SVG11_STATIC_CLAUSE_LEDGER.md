@@ -942,3 +942,7 @@ L1105 — nested image transform failure recovery: added `TestDrawSVGImageNested
 
 L1106 — nested image temporary pixel-budget exhaustion and retry: added `TestDrawSVGImageNestedViewportAndAncestorClipBudgetFailuresRecover` to `image_element_test.go`. The table-driven cases independently exhaust the budget at nested viewport surface allocation and at the ancestor clip mask allocation after successful 2×2 embedded PNG decoding. Both verify the exact `ErrTemporaryPixelLimit`, destination atomicity, preservation of caller-owned reservations, viewport restoration, clip-reference-stack cleanup, and successful retry after the caller releases its reservation. Evidence: **Authored — unverified**; local Go execution remains required.
 
+
+
+L1107 — nested image decode at the aggregate temporary pixel boundary: added `TestDrawSVGImageNestedViewportDecodeExactTemporaryPixelBoundary` to `image_element_test.go`. A 48-pixel nested viewport surface plus the embedded 2×2 image's four decoded pixels is tested at the exact 16 Mi-pixel budget boundary and one pixel beyond it. The test checks exact-boundary success, `ErrTemporaryPixelLimit` one pixel over, unchanged destination on failure, preservation of caller reservations, viewport restoration, release of the viewport layer, and retry. Evidence: **Authored — unverified**; local Go execution remains required.
+
