@@ -1321,3 +1321,17 @@ Next L796:
 1. Cover nested viewport percentage dimensions with a non-zero-origin viewBox and an outer transform, using an independently expanded reference tree.
 2. Add viewBox aspect-ratio changes between outer and inner viewports and check percentage geometry against the correct user coordinate system.
 3. Continue differential geometry/raster assertions in the existing viewport test file; do not alter production behavior without a reproducible discrepancy.
+
+
+## L796 — Nested percentage geometry with non-zero viewBox and outer transforms (2026-12-17)
+
+Added `TestNestedViewportPercentageGeometryNonZeroViewBoxUnderTransform` to the existing `engine_viewport_test.go`. It places percentage-valued rectangle geometry inside a nested SVG with a non-zero-origin viewBox, `preserveAspectRatio="xMidYMid meet"`, and an outer translation. A transformed child group adds fractional translation and rotation. The nested viewport is compared with an explicitly expanded equivalent tree for geometry bounds and every raster pixel.
+
+The case focuses on percentage geometry resolving in the nested SVG's user coordinate system before the ancestor transforms are applied. The explicit expansion provides a differential reference without hard-coding raster edge pixels.
+
+Status: regression authored and committed to `main`; it has not been executed in this environment. No Go test, vet, or independent browser/reference-renderer comparison is claimed. No global SVG coverage percentage is claimed.
+
+Next L797:
+1. Combine distinct outer and inner viewBox aspect ratios, including non-zero origins and `meet`/`slice` alignment.
+2. Place percentage geometry at multiple positions in the inner coordinate system and compare against an equivalent expanded tree.
+3. Keep the tests grouped in `engine_viewport_test.go`; modify production code only after isolating a reproducible mismatch.
