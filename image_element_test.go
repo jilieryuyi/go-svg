@@ -7452,3 +7452,44 @@ func TestDrawSVGImageNestedViewBoxMeetSliceRespectAncestorClip(t *testing.T) {
 		})
 	}
 }
+
+
+// L1118: a non-zero nested viewBox origin with preserveAspectRatio=none must
+// map image geometry without moving the ancestor/viewport clip intersection.
+func TestDrawSVGImageNonZeroViewBoxOriginNonePreservesAncestorClip(t *testing.T) {
+	href := embeddedPNG(t)
+	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="7" viewBox="0 0 10 7">
+		<defs>
+			<clipPath id="originClip" clipPathUnits="userSpaceOnUse">
+				<rect x="1.5" y="1.25" width="3" height="1.5"/>
+			</clipPath>
+		</defs>
+		<g transform="translate(0.5 0.25) scale(1.25 1.5)" clip-path="url(#originClip)">
+			<svg x="1" y="1" width="4" height="2"
+				viewBox="10 20 2 4" preserveAspectRatio="none" overflow="hidden">
+				<image x="10" y="20" width="2" height="4"
+					preserveAspectRatio="none" href="` + href + `"/>
+			</svg>
+		</g>
+		<rect x="8" y="1" width="1" height="1" fill="#00cc00"/>
+	</svg>`)
+	img, err := Render(svg, Options{Width: 10, Height: 7})
+	if err != nil {
+		t.Fatalf("Render(non-zero nested viewBox origin with none): %v", err)
+	}
+
+	inside := color.NRGBAModel.Convert(img.At(4, 3)).(color.NRGBA)
+	if inside.R < 200 || inside.G > 60 || inside.B > 70 || inside.A < 240 {
+		t.Errorf("nested viewBox interior pixel = %#v, want opaque red", inside)
+	}
+	for _, point := range [][2]int{{1, 3}, {2, 3}, {7, 3}, {4, 1}, {4, 5}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("outside effective origin/viewport clip pixel %v = %#v, want transparent", point, got)
+		}
+	}
+	sibling := color.NRGBAModel.Convert(img.At(8, 1)).(color.NRGBA)
+	if sibling.G < 180 || sibling.R > 80 || sibling.B > 80 || sibling.A < 240 {
+		t.Errorf("sibling pixel = %#v, want opaque green after non-zero viewBox origin clip", sibling)
+	}
+}
