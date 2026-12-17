@@ -6038,3 +6038,49 @@ func TestNegativeExtentNestedSVGViewBoxUsesViewportCoordinates(t *testing.T) {
 		})
 	}
 }
+
+
+// L768: percentage dimensions at three nested SVG levels use the immediate
+// parent's user-space viewport, including non-zero viewBox origins. Returning
+// from the deepest viewport must restore the middle and outer percentage bases
+// before later siblings are rendered.
+func TestThreeLevelNestedSVGViewBoxPercentageScopesRestoreForSiblings(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80">
+		<svg x="10" y="10" width="80" height="60"
+			viewBox="10 20 40 30" preserveAspectRatio="none">
+			<svg x="50%" y="50%" width="50%" height="50%"
+				viewBox="100 200 20 15" preserveAspectRatio="none">
+				<svg x="50%" y="0" width="50%" height="100%"
+					viewBox="300 400 10 15" preserveAspectRatio="none">
+					<rect x="300" y="400" width="100%" height="100%" fill="red"/>
+				</svg>
+			</svg>
+			<rect x="10" y="20" width="25%" height="25%" fill="blue"/>
+		</svg>
+	</svg>`)
+	img, err := Render(src, Options{Width: 120, Height: 80})
+	if err != nil {
+		t.Fatalf("Render(three-level nested SVG percentage scopes): %v", err)
+	}
+
+	// Deepest child: 10x15 user units in the third viewBox maps to
+	// 10x15 units in the middle viewport, then 2x into root pixels.
+	if got := img.RGBAAt(75, 50); got != (color.RGBA{R: 255, A: 255}) {
+		t.Errorf("deep nested viewport pixel = %#v, want opaque red", got)
+	}
+	if got := img.RGBAAt(89, 69); got != (color.RGBA{R: 255, A: 255}) {
+		t.Errorf("deep nested viewport far-edge pixel = %#v, want opaque red", got)
+	}
+	if got := img.RGBAAt(90, 50); got != (color.RGBA{}) {
+		t.Errorf("pixel beyond deepest viewport = %#v, want transparent", got)
+	}
+
+	// This sibling is resolved in the outer nested SVG's 40x30 viewBox,
+	// not the deepest 10x15 viewBox or middle 20x15 viewBox.
+	if got := img.RGBAAt(15, 15); got != (color.RGBA{B: 255, A: 255}) {
+		t.Errorf("outer-scope sibling pixel = %#v, want opaque blue", got)
+	}
+	if got := img.RGBAAt(30, 15); got != (color.RGBA{}) {
+		t.Errorf("pixel beyond outer-scope sibling = %#v, want transparent", got)
+	}
+}
