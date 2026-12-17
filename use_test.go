@@ -8901,10 +8901,10 @@ func TestNestedUseAndReferencedSVGViewportOffsetsComposeWithClipping(t *testing.
 	combinedSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="52">
 		<defs>
 			<clipPath id="offset-host-left" clipPathUnits="userSpaceOnUse">
-				<rect x="0" y="0" width="28" height="24"/>
+				<rect x="0" y="0" width="19" height="24"/>
 			</clipPath>
 			<clipPath id="offset-host-right" clipPathUnits="userSpaceOnUse">
-				<rect x="0" y="0" width="27" height="24"/>
+				<rect x="0" y="0" width="18" height="24"/>
 			</clipPath>
 			<clipPath id="offset-viewport-inner" clipPathUnits="userSpaceOnUse">
 				<rect x="1" y="1" width="19" height="13"/>
@@ -8988,9 +8988,9 @@ func TestNestedUseAndReferencedSVGViewportOffsetsComposeWithClipping(t *testing.
 	if branchPixels[0] == 0 || branchPixels[1] == 0 {
 		t.Fatalf("both offset viewport instances must paint: left=%d right=%d", branchPixels[0], branchPixels[1])
 	}
-	// The translated host clip ends at x=36 and x=87 respectively; these
+	// The translated host clip ends at x=27 and x=78 respectively; these
 	// points lie immediately beyond those clip extents and must stay clear.
-	for _, point := range [][2]int{{36, 15}, {36, 20}, {87, 15}, {87, 20}, {8, 6}, {60, 6}} {
+	for _, point := range [][2]int{{27, 15}, {27, 20}, {78, 15}, {78, 20}, {8, 6}, {60, 6}} {
 		x, y := point[0], point[1]
 		if got := combined.RGBAAt(x, y); got.A != 0 {
 			t.Errorf("translated viewport/host-clip boundary (%d,%d) must be transparent, got %#v", x, y, got)
