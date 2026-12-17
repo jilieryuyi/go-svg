@@ -7412,3 +7412,10 @@ Raster data URIs and embedded SVG documents now share an allocation-free Base64 
 Added `TestDecodeEmbeddedRasterAcceptsValidPNGAtExactDecodedByteLimit` to the existing `image_element_test.go`. Unlike the previous size-classification test, this builds a structurally valid PNG with a CRC-correct `tEXt` chunk whose complete decoded byte stream is exactly `maxEmbeddedSVGResourceBytes`, then exercises the full embedded raster decode path. It checks the decoded dimensions and that releasing the successful raster reservation restores both temporary pixel and embedded-source-byte counters.
 
 Status: **Authored — unverified**. The large-boundary test has not been executed; no Go test, formatting, vet, or independent-renderer result is claimed. This closes only the exact-limit valid-PNG test gap, not general SVG image conformance.
+
+
+## 2026-12-18 — valid embedded raster exact-limit encoding parity (L1089)
+
+Extended the L1088 regression in the existing `image_element_test.go` so the same valid CRC-correct PNG, whose complete decoded bytes equal `maxEmbeddedSVGResourceBytes`, is decoded through both canonical Base64 and RFC 2397 percent-encoded payloads. Both production-path cases assert the 1×1 result and release temporary pixel/source-byte reservations.
+
+Status: **Authored — unverified**. The percent-encoded exact-limit case expands the input substantially and has not been executed. No runtime or global protocol-coverage claim is made.
