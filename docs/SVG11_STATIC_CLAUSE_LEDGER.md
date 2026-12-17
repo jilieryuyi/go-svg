@@ -639,3 +639,8 @@ Evidence: **Authored — unverified**. Go execution, gofmt, compilation, vet, fu
 Added non-inherited computed-style handling for the `clip` property, including CSS custom-property resolution and explicit `inherit`. Nested `<svg>` content is rendered to an isolated surface when `clip:rect()` is present; the clip rectangle is resolved against the viewBox (or viewport when no viewBox exists), mapped through the same nested viewport and element transform, then intersected with the existing overflow viewport clip where applicable. Pixel tests cover stylesheet cascade, non-zero viewBox origin, transform composition, and overflow intersection.
 
 Not covered by this slice: the remaining applicable elements (`symbol`, `image`, `foreignObject`, `pattern`, `marker`), `clip:auto` behavior independent of overflow, animation of `clip`, and comprehensive CSS unit/edge behavior. Evidence: **Authored — unverified**.
+
+
+## L947 — SVG 1.1 `clip:auto` viewport semantics (2026-12-17)
+
+Nested `<svg>` now applies the viewport-bounds clip from `clip:auto` independently of `overflow`; explicitly visible overflow no longer suppresses the `clip:auto` clipping path. Added a pixel-level regression using child geometry extending beyond all four viewport edges. This is a focused nested-`svg` implementation and does not establish completion for `pattern`, `marker`, `image`, `symbol`, or `foreignObject`. Evidence: **Authored — unverified**.
