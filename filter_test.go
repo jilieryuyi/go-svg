@@ -39858,3 +39858,74 @@ func TestSVGFilterFeImageFragmentURIDecodingAndRejection(t *testing.T) {
 		})
 	}
 }
+
+
+// L1073: exercise data-URI metadata and payload validation through the same
+// feImage validator used by filter preflight, including invisible filter regions.
+func TestValidateFilterImageDataURIHeaderAndPayloadBoundaries(t *testing.T) {
+	var pngData bytes.Buffer
+	if err := png.Encode(&pngData, image.NewRGBA(image.Rect(0, 0, 2, 1))); err != nil {
+		t.Fatalf("encode PNG fixture: %v", err)
+	}
+	base64Payload := base64.StdEncoding.EncodeToString(pngData.Bytes())
+	var percentPayload strings.Builder
+	for _, b := range pngData.Bytes() {
+		fmt.Fprintf(&percentPayload, "%%%02X", b)
+	}
+
+	tests := []struct {
+		name string
+		uri string
+		wantErr bool
+	}{
+		{
+			name: "case-insensitive MIME and base64 marker with MIME parameter",
+			uri: "data:IMAGE/PNG;name=fixture;BASE64," + base64Payload,
+		},
+		{
+			name: "binary percent-encoded payload",
+			uri: "data:image/png," + percentPayload.String(),
+		},
+		{
+			name: "malformed percent escape",
+			uri: "data:image/png,%GG",
+			wantErr: true,
+		},
+		{
+			name: "non-canonical base64 pad bits",
+			uri: "data:image/png;base64,AB==",
+			wantErr: true,
+		},
+		{
+			name: "base64 line break",
+			uri: "data:image/png;base64,AA==\n",
+			wantErr: true,
+		},
+		{
+			name: "declared MIME does not match payload",
+			uri: "data:image/jpeg;base64," + base64Payload,
+			wantErr: true,
+		},
+		{
+			name: "unsupported media type",
+			uri: "data:text/plain,hello",
+			wantErr: true,
+		},
+		{
+			name: "malformed MIME parameter",
+			uri: "data:image/png;broken parameter,",
+			wantErr: true,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			err := validateFilterImageDataURI(tc.uri)
+			if tc.wantErr && err == nil {
+				t.Fatalf("validateFilterImageDataURI(%q) unexpectedly succeeded", tc.uri)
+			}
+			if !tc.wantErr && err != nil {
+				t.Fatalf("validateFilterImageDataURI(%q) error = %v", tc.uri, err)
+			}
+		})
+	}
+}
