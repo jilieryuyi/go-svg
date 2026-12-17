@@ -13420,3 +13420,12 @@ L1211 adds pixel-level nested viewport ClipPath checks for stylesheet alignment,
 - Tests remain consolidated in `clip_test.go`.
 - Status: **Authored — unverified**; local Go execution remains pending.
 - Next L1221: combine nested viewport overflow with nested ClipPath intersections and repeated references.
+
+
+## 2026-12-18 — nested viewport and ClipPath intersection (L1221)
+
+- Added `TestSharedClipPathNestedViewportOverflowIntersection` to `clip_test.go`.
+- A shared ClipPath combines a nested SVG viewport overflow boundary with a descendant ClipPath; two targets reuse the composed geometry.
+- Pixel assertions cover the intersection interior and outside points on both sides of the composed boundary.
+- Status: **Authored — unverified**; local Go execution remains pending.
+- Next L1222: exercise target-local clipping under translation, scale, and rotation while reusing one nested ClipPath.
