@@ -1197,3 +1197,15 @@ Interpretation: valid empty clipPath clips all paint; invalid/unresolved referen
 
 Both combinations should yield an empty intersection. These are authored assertions, not verified coverage; do not increase the verified SVG coverage percentage.
 
+
+
+## L872 — Circular clipPath references
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Direct self-reference on clipPath | Implemented — unverified | L872 self-cycle pixel probes | Execute and compare with browser/WPT |
+| Two-node mutual clipPath reference cycle | Implemented — unverified | L872 cycle-a/cycle-b pixel probes | Execute and compare with browser/WPT |
+| Circular reference does not erase valid child geometry | Implemented — unverified | L872 inside/outside pixel assertions | Confirm exact invalid-edge fallback in implementations |
+
+SVG 2 classifies circular URL references as invalid. These authored tests are not verified coverage and must not increase the verified coverage percentage.
+
