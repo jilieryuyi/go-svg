@@ -6699,3 +6699,92 @@ func TestDrawSVGImageNestedViewportFailureReleasesSurfaceAndAllowsRetry(t *testi
 		t.Errorf("sibling after retried nested image = %#v, want opaque blue", siblingPixel)
 	}
 }
+
+
+// L1105: a nested SVG transform failure after its viewport surface is allocated
+// must release both nested and ancestor clip staging surfaces. The clip
+// reference stack and caller viewport context must be reusable for a retry.
+func TestDrawSVGImageNestedTransformFailureRestoresClipStackAndAllowsRetry(t *testing.T) {
+	bounds := image.Rect(0, 0, 8, 6)
+	dst := image.NewRGBA(bounds)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			dst.SetRGBA(x, y, color.RGBA{G: 70, A: 255})
+		}
+	}
+	before := append([]byte(nil), dst.Pix...)
+	clip := &svgNode{name: "clipPath", attrs: map[string]string{
+		"id": "nested-image-clip", "clipPathUnits": "userSpaceOnUse",
+	}, children: []*svgNode{{name: "rect", attrs: map[string]string{
+		"x": "0", "y": "0", "width": "8", "height": "6",
+	}}}}
+	nestedImage := &svgNode{name: "image", attrs: map[string]string{
+		"x": "0", "y": "0", "width": "4", "height": "4",
+		"href": embeddedPNG(t),
+	}}
+	nested := &svgNode{name: "svg", attrs: map[string]string{
+		"x": "1", "y": "1", "width": "4", "height": "4",
+		"viewBox": "0 0 4 4", "overflow": "hidden",
+		"transform": "matrix(1e309 0 0 1 0 0)",
+	}, children: []*svgNode{nestedImage}}
+	group := &svgNode{name: "g", attrs: map[string]string{
+		"clip-path": "url(#nested-image-clip)",
+	}, children: []*svgNode{nested}}
+	ids := map[string]*svgNode{"nested-image-clip": clip}
+	budget := &temporarySurfaceBudget{
+		viewportWidth: 8, viewportHeight: 6,
+		viewportOriginX: 2, viewportOriginY: 3,
+	}
+	clipStack := make(map[string]bool)
+	useStack := make(map[string]bool)
+	parent := svgStyle{fill: color.Black, currentColor: color.Black, visibility: "visible",
+		strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4, fontSize: 16}
+
+	err := renderNode(dst, group, parent, identity(), nil, nil, ids, useStack, clipStack, budget)
+	if !errors.Is(err, ErrUnsupportedTransform) {
+		t.Fatalf("nested image transform failure = %v, want ErrUnsupportedTransform", err)
+	}
+	if !bytes.Equal(dst.Pix, before) {
+		t.Fatal("destination pixels changed after nested image transform failure")
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixel budget after transform failure = %d, want 0", budget.usedPixels)
+	}
+	if budget.viewportWidth != 8 || budget.viewportHeight != 6 ||
+		budget.viewportOriginX != 2 || budget.viewportOriginY != 3 {
+		t.Fatalf("viewport context after transform failure = (%g,%g @ %g,%g), want restored (8,6 @ 2,3)",
+			budget.viewportWidth, budget.viewportHeight, budget.viewportOriginX, budget.viewportOriginY)
+	}
+	if len(clipStack) != 0 {
+		t.Fatalf("clip reference stack after transform failure = %#v, want empty", clipStack)
+	}
+
+	delete(nested.attrs, "transform")
+	if err := renderNode(dst, group, parent, identity(), nil, nil, ids, useStack, clipStack, budget); err != nil {
+		t.Fatalf("retry nested image render with corrected transform: %v", err)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixel budget after retry = %d, want 0", budget.usedPixels)
+	}
+	if len(clipStack) != 0 {
+		t.Fatalf("clip reference stack after retry = %#v, want empty", clipStack)
+	}
+	imagePixel := color.NRGBAModel.Convert(dst.At(2, 2)).(color.NRGBA)
+	if imagePixel.R < 200 || imagePixel.G > 60 || imagePixel.A < 240 {
+		t.Errorf("retried nested image pixel = %#v, want opaque red", imagePixel)
+	}
+	sibling := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "6", "y": "1", "width": "1", "height": "1", "fill": "#0000ff",
+	}}
+	if err := renderNode(dst, sibling, parent, identity(), nil, nil, ids, useStack, clipStack, budget); err != nil {
+		t.Fatalf("render sibling after nested image retry: %v", err)
+	}
+	siblingPixel := color.NRGBAModel.Convert(dst.At(6, 1)).(color.NRGBA)
+	if siblingPixel.B < 240 || siblingPixel.R > 10 || siblingPixel.A < 240 {
+		t.Errorf("sibling after nested image retry = %#v, want opaque blue", siblingPixel)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixel budget after sibling render = %d, want 0", budget.usedPixels)
+	}
+}
