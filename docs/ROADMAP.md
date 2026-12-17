@@ -11779,7 +11779,7 @@ Added `TestNestedUseImplicitViewportClipNegativeAxisPlacements` to `use_test.go`
 
 Status: **Authored — unverified**. Go execution, formatting, compilation, vet, browser/WPT, and independent-renderer checks have not been run or claimed.
 
-Next L906: add explicit expansion as a secondary regression oracle; validate default nested viewport overflow in a browser or independent renderer; add fractional placement/rounding probes; change production code only after an independently reproducible mismatch.
+L906 was completed below; next validate its cases independently. Previous L906 checklist: add explicit expansion as a secondary regression oracle; validate default nested viewport overflow in a browser or independent renderer; add fractional placement/rounding probes; change production code only after an independently reproducible mismatch.
 
 
 ### SVG protocol increment — L906 fractional nested viewport placement
