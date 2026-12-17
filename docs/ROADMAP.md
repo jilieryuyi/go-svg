@@ -10067,3 +10067,6 @@ L714 continuation (2026-12-17): unified CSS `transform` resolution between geome
 
 
 L714 continuation (2026-12-17): fixed remaining CSS transform cascade bypasses in legacy geometry bounds, clipPath rendering, and mask resource transforms by routing through `nodeTransform`. Added grouped geometry/raster regression coverage in `engine_viewport_test.go`. Go tests remain unexecuted; `transform-origin` / `transform-box` are still open protocol gaps.
+
+
+L714 next implementation slice (2026-12-17): design the reference-box-aware transform context before adding transform-origin/transform-box behavior. Avoid recursive bounds lookup from nodeTransform: geometry traversal already invokes nodeTransform. First isolate non-recursive local geometry bounds, then resolve fill-box/stroke-box/view-box and transform-origin, and finally thread the same matrix through raster, geometry, clip/mask, use, and nested SVG paths. Keep these protocol features marked incomplete until end-to-end tests prove raster/bounds agreement.
