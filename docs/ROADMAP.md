@@ -12503,3 +12503,10 @@ Status: **Implemented and authored — unverified**. L1016 Render comparisons re
 Added grouped tests in `engine_viewport_test.go` for `inherit`, `initial`, `unset`, valid custom-property fallback, unresolved variables, and cyclic variables with fallback. Added a Render comparison proving invalid-at-computed-value CSS `x` does not fall back to the XML presentation attribute and instead uses the initial position. No new test file was created.
 
 Status: **Authored — unverified**; Go tests, vet, formatting, and independent renderer comparison remain outstanding. Next inspect `revert`/`revert-layer` cascade semantics and verify percentage references for use-instance geometry.
+
+
+### L1019 — `<use>` percentage geometry and containing viewport axes (2026-12-18)
+
+Added `TestUseGeometryPropertyPercentagesUseContainingViewportAxes` to `engine_viewport_test.go`. It compares CSS 50% `x`/`y`/`width`/`height` against equivalent absolute values for a 20×10 containing SVG viewport and checks a painted red pixel inside the instance. The existing test file remains the sole location for this viewport/geometry regression group.
+
+Status: **Authored — unverified**; focused/full Go tests, vet, formatting, and independent renderer comparison remain outstanding. Next audit nested transformed containing viewports and symbol/referenced-SVG instance sizing.
