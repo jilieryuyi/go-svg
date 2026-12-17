@@ -10474,3 +10474,8 @@ Added `TestNestedSVGViewportScopesRestoreAtMiddleAndOuterSiblingBoundaries` to `
 No production code change was made in this increment.
 
 Status: test authored / unverified. No Go test, vet, or independent browser comparison is claimed. No global SVG coverage percentage is claimed. Next L770: add integration regressions combining nested SVG viewport scopes with `use` references and gradient coordinate systems, ensuring referenced content resolves percentages and gradient units against the correct active viewport. Keep related regression cases grouped in existing test files.
+
+
+## SVG protocol coverage — L770 (2026-12-17)
+
+Added one grouped integration regression in `engine_viewport_test.go` combining nested SVG viewport percentage scopes, a local `<use>` reference, and a root-defined `userSpaceOnUse` linear gradient. The nested instance and the later root-level sibling are each compared with isolated reference renders to check active viewport selection and restoration. The case is authored but unverified; Go execution and independent-renderer comparison remain outstanding. Next: cover referenced symbol/nested-SVG viewport mapping composed with percentage paint-server coordinates, retaining tests in existing module files.
