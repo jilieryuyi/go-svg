@@ -4678,7 +4678,7 @@ func TestThreeLevelNestedClipPathPreserveAspectRatioSharedConsumers(t *testing.T
 					if a != b {
 						t.Fatalf("paint-order reversal changed three-level clip alpha at (%d,%d): %d != %d", x, y, a, b)
 					}
-\t\t\t\t\tif a != 0 {
+					if a != 0 {
 						painted++
 					}
 				}
