@@ -8390,3 +8390,14 @@ The source audit traced these cases through `collectCSSRules`, namespace resolut
 Status: **Authored — unverified**. The tests have not been executed in this environment; no compilation, gofmt, vet, or renderer comparison is claimed. The test remains grouped with the existing CSS/viewport regression suite.
 
 Next L926: probe malformed selector-list tokenization with escaped commas, nested brackets/parentheses, unterminated strings, and dangling escapes at the complete stylesheet boundary; ensure malformed rules cannot consume or corrupt following valid rules. Keep the regression in `engine_viewport_test.go`.
+
+
+## L926 — Escaped selector delimiters and malformed-string recovery (2026-12-17)
+
+Added `TestCSSStylesheetSelectorTokenizationAndMalformedStringRecovery` to the existing consolidated CSS/viewport test file. It covers an escaped comma inside an identifier alongside a comma inside a quoted attribute value, and a malformed selector string terminated by a raw newline followed by a valid independent rule.
+
+The end-to-end malformed-string case exposed a stylesheet-boundary recovery issue: `cssRuleBlockBounds` previously remained in quote state after an unescaped CSS string newline and could consume the rest of the style element as an unterminated rule. Updated the scanner to terminate the malformed string token at CR/LF/FF and continue finding the current rule boundary. Selector validation then rejects that malformed rule while allowing the following valid rule to be parsed.
+
+Status: **Implemented and regression-authored — unverified**. Go tests, formatting, compilation, vet, and independent renderer comparison have not been run. This is a focused CSS parser recovery fix, not a claim of complete CSS Syntax conformance.
+
+Next L927: test malformed escaped delimiters and unmatched closing brackets/parentheses through stylesheet recovery; verify that invalid selector rules are isolated and subsequent rules remain available. Keep cases in `engine_viewport_test.go`.
