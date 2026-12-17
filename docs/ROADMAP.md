@@ -12424,3 +12424,9 @@ The L995 mixed-reference Render fixture now asserts that its below-limit control
 Added TestSVGReferenceScopesUnwindAfterNestedFailureAndRetrySameBudget to engine_viewport_test.go. It nests use, clipPath, mask, and filter shared-stack scopes, injects a deepest-level failure, and verifies complete scope unwind and same-budget retry. Pattern-specific failure/retry/cache cleanup is already exercised by the existing contextual Pattern cases in pattern_test.go; no duplicate Pattern test file or additional fragmented test file was created.
 
 Status remains **Authored — unverified**. The environment cannot resolve github.com, so focused/full Go tests and vet could not be run. GitHub Actions runner allocation remains intentionally non-blocking.
+
+### L996 follow-up — nested failure preserves caller scope ownership
+
+Strengthened the consolidated reference-scope recovery test with a pre-existing caller-owned use key and nonzero render-wide active scope baseline. It now verifies that nested use/clipPath/mask/filter scopes unwind without clearing caller state, and that a same-budget retry sees the correct baseline-plus-new-scope depth.
+
+Status remains **Authored — unverified** pending local Go execution. This is still part of L996; do not open L997 acceptance or claim a coverage percentage until the cross-kind tests and integration fixture execute successfully.
