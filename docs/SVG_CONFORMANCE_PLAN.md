@@ -7468,3 +7468,19 @@ Added one grouped regression in `engine_viewport_test.go` covering:
 Status: test and coverage documentation authored; **unverified**. The assertions intentionally detect ignored reference-box or alignment behavior, but must be run and compared with a browser before treating them as conformance evidence.
 
 Next L841: execute and correct L838–L840 focused tests; where failures expose renderer defects, fix production code before adding more matrix cases. Then add negative/fractional viewBox origins and slice alignment combinations, keeping tests grouped in `engine_viewport_test.go`.
+
+
+## L841 — Nested SVG slice alignment and fractional origins (2026-12-17)
+
+Added one regression to `engine_viewport_test.go`:
+- Negative fractional ViewBox origin: `-3.5 2.25`.
+- Slice mode with horizontal overflow: xMin/xMid/xMax must shift the painted content.
+- No vertical overflow: YMin/YMid/YMax must produce equivalent output.
+
+Validation constraint: the current execution environment cannot clone the repository or run Go. GitHub Actions reports failure for recent commits, but the job log endpoint returned 404, so the underlying failure has not been established. Per the project priority, do not block ongoing SVG coverage work on the CI issue; however, keep L838–L841 marked **unverified** until a Go environment can run them.
+
+Next L842:
+1. Obtain actionable local test output for L838–L841.
+2. Correct any demonstrated implementation defects before adding further test permutations.
+3. Add slice cases with vertical overflow and meet/slice cases with both negative and fractional origins.
+4. Compare reference pixels with a browser; keep tests grouped in `engine_viewport_test.go`.
