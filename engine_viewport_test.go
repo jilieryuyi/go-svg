@@ -47,6 +47,37 @@ func TestAddBoundsCheckedRejectsInvalidSourceBounds(t *testing.T) {
 }
 
 
+
+func TestSVGNodeTransformStrokeBounds(t *testing.T) {
+	base := svgStyle{fill: color.Black, visibility: "visible", strokeWidth: 2, lineCap: "butt", lineJoin: "miter", miterLimit: 4, fontSize: 16}
+	geometry := floatBounds{minX: 0, minY: 0, maxX: 10, maxY: 4, valid: true}
+	node := &svgNode{name: "rect", attrs: map[string]string{
+		"stroke": "black", "stroke-width": "2", "transform": "rotate(90)",
+	}}
+	got, err := svgNodeTransformStrokeBounds(node, base, geometry)
+	if err != nil {
+		t.Fatalf("svgNodeTransformStrokeBounds() error = %v", err)
+	}
+	want := floatBounds{minX: -5, minY: -1, maxX: 1, maxY: 11, valid: true}
+	if got != want {
+		t.Fatalf("bounds = %+v, want %+v", got, want)
+	}
+}
+
+func TestSVGNodeTransformStrokeBoundsFailsClosedForUnsupportedPaint(t *testing.T) {
+	base := svgStyle{fill: color.Black, visibility: "visible", strokeWidth: 2, lineCap: "butt", lineJoin: "miter", miterLimit: 4, fontSize: 16}
+	geometry := floatBounds{minX: 0, minY: 0, maxX: 10, maxY: 4, valid: true}
+	for _, attrs := range []map[string]string{
+		{"stroke": "black", "vector-effect": "non-scaling-stroke"},
+		{"stroke": "black", "marker-end": "url(#arrow)"},
+	} {
+		node := &svgNode{name: "path", attrs: attrs}
+		if _, err := svgNodeTransformStrokeBounds(node, base, geometry); err == nil {
+			t.Fatalf("svgNodeTransformStrokeBounds(%v) error = nil, want unsupported paint error", attrs)
+		}
+	}
+}
+
 func TestSVGTransformStrokeBounds(t *testing.T) {
 	local := floatBounds{minX: 1, minY: 2, maxX: 4, maxY: 6, valid: true}
 	cases := []struct {
