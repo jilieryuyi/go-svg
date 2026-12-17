@@ -10139,3 +10139,6 @@ L715 cascade-layer ordering regressions (2026-12-17): expanded the existing nest
 
 
 L715 anonymous cascade-layer coverage (2026-12-17): expanded the grouped viewport regression matrix for independent anonymous layers, normal-order precedence, reversed important precedence, nested anonymous siblings, and inline `revert-layer` revealing the strongest anonymous-layer declaration. These cases specifically exercise the parser's per-occurrence anonymous identity. Tests remain authored / unverified.
+
+
+L715 nested `revert-layer` rollback scope (2026-12-17): added paired viewport regressions for normal and important declarations in nested sublayers. Each case asserts that reverting the winning sublayer exposes its sibling sublayer rather than discarding the containing named layer. Tests authored / unverified.
