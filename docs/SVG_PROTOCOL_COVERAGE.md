@@ -6447,3 +6447,12 @@ Added TestNestedUseFractionalViewportPlacementMatchesExplicitExpansion to use_te
 Status: **Authored — unverified**. No local Go execution, formatting, compilation, vet, browser/WPT, or independent-renderer validation is claimed. The same-renderer expansion is a regression oracle only; edge rounding and expected boundary pixels remain unverified.
 
 Next L907: independently validate default nested viewport overflow and the L905/L906 implicit clipping boundaries, including fractional placement and raster rounding. Keep related use viewport cases consolidated in use_test.go; production changes require an independently reproducible normative mismatch.
+
+
+### L907 — Nested SVG viewport overflow defaults and CSS overrides through use (2026-12-17)
+
+Added TestUseNestedSVGViewportOverflowDefaultAndCSSOverrides to use_test.go. The table-driven cases cover omitted overflow, hidden, clip, scroll, visible, initial, unset, auto, and CSS declarations for visible/hidden. Oversized child geometry crosses both nested viewport edges; pixel samples check interior painting and overflow visibility/clipping without explicit clipPath geometry.
+
+Status: **Authored — unverified**. No local Go execution, gofmt, compilation, vet, browser/WPT, or independent-renderer comparison is claimed. This is authored implementation regression coverage, not independent proof of SVG overflow conformance. L905/L906 implicit viewport clipping and fractional raster edges remain outstanding for independent comparison.
+
+Next L908: establish a browser/independent-renderer comparison harness and compare the L905/L906 cases plus the L907 overflow matrix. Record exact renderer versions and differences; retain related tests in use_test.go.
