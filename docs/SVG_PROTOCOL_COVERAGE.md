@@ -5871,3 +5871,20 @@ References: CSS Cascade Level 5 §7.2 and CSS Custom Properties Level 1 §3:
 - https://drafts.csswg.org/css-variables-1/
 
 Go tests, gofmt, compilation, vet, and WPT have not been executed.
+
+
+### L829 — Percentage geometry constraints across SVG viewport hosts (2026-12-17)
+
+Added `TestSVGGeometryMinMaxPercentagesUseElementViewportAxis` to the existing `image_element_test.go` module suite. The grouped parsed-SVG cases cover:
+
+- A `rect` inside a nested, non-square SVG viewport with a non-zero viewport position and explicit `viewBox`; `min-width:50%` and `min-height:25%` are measured against the nested viewport's corresponding axes.
+- `foreignObject` percentage min-width/min-height against the containing viewport width and height.
+- `image` percentage min-width/min-height against the containing viewport width and height.
+
+Each case checks actual geometry bounds rather than only the parsed declaration or constraint resolver result. The tests remain grouped with the existing CSS geometry/math matrix; no new test file was created. No production change was made because this focused source audit did not establish a resolver defect.
+
+Status: **Implemented — unverified**. Go tests, gofmt, compilation, vet, and independent browser/WPT comparisons have not been executed. This matrix does not establish every percentage reference rule for nested `svg`, `foreignObject`, and `image`; transformed nested viewports, CSS cascade-layer interactions, and image intrinsic-sizing cross-products remain open.
+
+References:
+- SVG 2 Geometry Properties: https://www.w3.org/TR/SVG2/geometry.html
+- CSS Sizing Level 3: https://www.w3.org/TR/css-sizing-3/
