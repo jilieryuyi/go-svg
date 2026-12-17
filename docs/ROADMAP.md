@@ -11835,3 +11835,10 @@ Added [docs/SVG11_STATIC_CLAUSE_LEDGER.md](SVG11_STATIC_CLAUSE_LEDGER.md), mappi
 The ledger is deliberately partial; no denominator completion or coverage percentage is claimed. Existing test mappings are **Authored — unverified**, not executed evidence. An explicit edition audit item is recorded for negative viewBox extents, where current implementation comments reference SVG 2 and must be reconciled with the SVG 1.1 baseline.
 
 Next L912: audit Chapter 6 styling and presentation semantics from computed-style implementation through current tests; map cascade, inheritance, presentation attributes, CSS-wide keywords, custom properties, and unsupported CSS features. Keep SVG 1.1 and SVG 2 clauses separate.
+
+
+### L912 — Styling/presentation mapping expanded (2026-12-17)
+
+Extended the clause ledger with Chapter 6 rows covering presentation attributes, inline style, embedded stylesheets, cascade/specificity, inheritance, display/visibility, fill/stroke/currentColor, and group opacity. Modern CSS custom properties and cascade layers are listed separately as extensions. The audit identified that the current presentation-attribute whitelist is documented in source as SVG 2 §6.6; an explicit SVG 1.1 crosswalk is required before counting those mappings toward the SVG 1.1 baseline.
+
+No production code changed because the audit has not yet isolated a normative defect. Existing tests remain unexecuted. Next L913: build a per-property inheritance/initial-value matrix from `styleFor`, review declaration/cascade behavior against the selected baseline, and reconcile edition-specific presentation-attribute applicability before selecting an implementation slice.
