@@ -3474,7 +3474,7 @@ func TestSVGGeometryPresentationAttributeHostMatrix(t *testing.T) {
 	}
 }
 
-func TestSVGNonGeometryViewportAttributesRemainXMLOnly(t *testing.T) {
+func TestSVGUseViewportAttributesRemainAvailableAlongsideCSSGeometryProperties(t *testing.T) {
 	const svgNS = "http://www.w3.org/2000/svg"
 	use := &svgNode{name: "use", namespaceURI: svgNS, attrs: map[string]string{
 		"x": "3", "y": "4", "width": "40", "height": "50",
@@ -3483,8 +3483,8 @@ func TestSVGNonGeometryViewportAttributesRemainXMLOnly(t *testing.T) {
 		if !svgPresentationAttributeApplies(use, property) {
 			t.Errorf("use %s XML attribute must be recognized as a presentation attribute", property)
 		}
-		if svgGeometryCSSPropertyApplies(use, property) {
-			t.Errorf("use %s must not be accepted as a CSS geometry property", property)
+		if !svgGeometryCSSPropertyApplies(use, property) {
+			t.Errorf("use %s must be accepted as a CSS geometry property", property)
 		}
 		if got := svgUseGeometryAttribute(use, property); got != want {
 			t.Errorf("use XML %s = %q, want %q", property, got, want)
@@ -3499,7 +3499,7 @@ func TestSVGNonGeometryViewportAttributesRemainXMLOnly(t *testing.T) {
 			t.Errorf("symbol %s XML attribute must be recognized as a presentation attribute", property)
 		}
 		if svgGeometryCSSPropertyApplies(symbol, property) {
-			t.Errorf("symbol %s must not be accepted as a CSS geometry property", property)
+			t.Errorf("symbol %s must remain outside the CSS geometry-property host matrix", property)
 		}
 	}
 }
@@ -3520,10 +3520,10 @@ func TestSVGGeometryCSSPropertyHostApplicability(t *testing.T) {
 		{"rx", "circle", false, false}, {"ry", "line", false, false},
 		{"x", "svg", false, true}, {"y", "rect", false, true},
 		{"x", "image", false, true}, {"y", "foreignObject", false, true},
-		{"x", "use", false, false}, {"y", "symbol", false, false},
+		{"x", "use", false, true}, {"y", "symbol", false, false},
 		{"width", "svg", true, true}, {"height", "svg", false, false},
 		{"width", "rect", false, true}, {"height", "image", false, true},
-		{"width", "foreignObject", false, true}, {"width", "use", false, false},
+		{"width", "foreignObject", false, true}, {"width", "use", false, true},
 		{"height", "symbol", false, false},
 	}
 	for _, tc := range tests {
@@ -3549,7 +3549,7 @@ func TestSVGGeometryCSSDeclarationsAreIgnoredOnUnsupportedHosts(t *testing.T) {
 		{"ellipse", "r", "9px"},
 		{"circle", "rx", "8px"},
 		{"line", "x", "7px"},
-		{"use", "width", "40px"},
+		{"use", "cx", "40px"},
 		{"symbol", "height", "30px"},
 	}
 	for _, tc := range tests {
@@ -13085,6 +13085,8 @@ func TestUseGeometryPropertyComputedValueKeywordsAndInvalidVariables(t *testing.
 		{name: "inherit from applicable SVG geometry host", value: "inherit", want: "7px"},
 		{name: "initial", value: "initial", want: ""},
 		{name: "unset", value: "unset", want: ""},
+		{name: "revert", value: "revert", want: ""},
+		{name: "revert-layer", value: "revert-layer", want: ""},
 		{name: "valid custom property fallback", value: "var(--missing-x, 9px)", want: "9px"},
 		{name: "invalid unresolved custom property", value: "var(--missing-x)", want: ""},
 		{name: "cyclic custom property with fallback", value: "var(--loop-x, 11px)", want: "11px"},
