@@ -6169,3 +6169,11 @@ Added `TestUseReferencedSVGOverflowCascadeMatchesDirectNestedSVG` to `use_test.g
 
 Status: **Authored — unverified**. No Go test, formatting, compilation, or browser/WPT comparison was run.
 
+
+
+### L856 — CSS-wide overflow values on referenced SVG instances (2026-12-17)
+
+Added `TestUseReferencedSVGOverflowCSSWideKeywordsMatchDirectNestedSVG` to `use_test.go`. The table covers `inherit` with visible and hidden parent contexts, `initial`, `unset`, and `revert`, comparing direct nested SVG and referenced SVG instance pixels under matching cascade contexts.
+
+Status: **Authored — unverified**. Runtime Go and browser/WPT checks remain outstanding; keyword support and expected semantics must be confirmed by execution.
+
