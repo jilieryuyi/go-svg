@@ -13179,3 +13179,11 @@ Next L1109: extend non-origin/fractional viewport coverage to transformed nested
 - Includes independent local and ancestor transforms, partial-alpha edge coverage, and following-sibling isolation.
 - Status: authored but unverified; local Go tests and independent renderer comparison remain outstanding.
 - Next L1156: exercise asymmetric interior x/y extrema at non-midpoint Bézier parameters, checking both horizontal and vertical geometric-bound calculations.
+
+
+## 2026-12-18 — clip intermediate allocation rollback (L1187)
+
+- Added independent failure injection for the ClipPath target layer and clip-mask allocations in the existing `clip_test.go`.
+- Both paths assert that failed rendering preserves the caller's temporary-pixel baseline and viewport context; a subsequent retry checks clipped interior/exterior pixels and zero retained temporary pixels.
+- Status: authored — unverified; local Go execution and independent renderer comparison remain outstanding.
+- Next: exercise allocation rollback when a ClipPath is nested inside a viewport with active overflow clipping, identifying each intermediate surface boundary without adding another test file.
