@@ -9766,3 +9766,77 @@ func TestDrawSVGImageAlignmentGridUserAncestorObjectLocalClip(t *testing.T) {
 		})
 	}
 }
+
+
+// L1154 verifies objectBoundingBox clip mapping against the actual geometric
+// bounds of a non-rectangular path, under an independently clipped ancestor.
+func TestDrawSVGImageAlignmentGridObjectClipUsesNonRectangularElementBounds(t *testing.T) {
+	const x, y, width, height = 2.23, 1.37, 6.17, 4.29
+	targetToUser := matrix{a: width, d: height, e: x, f: y}
+	userToTarget := matrix{a: 1 / width, d: 1 / height, e: -x / width, f: -y / height}
+
+	translate, err := makeTransform("translate", []float64{0.08, -0.035})
+	if err != nil { t.Fatal(err) }
+	rotate, err := makeTransform("rotate", []float64{11, 0.5, 0.5})
+	if err != nil { t.Fatal(err) }
+	scale, err := makeTransform("scale", []float64{0.92, 0.95})
+	if err != nil { t.Fatal(err) }
+	localTransform := translate.mul(rotate).mul(scale)
+	mappedTransform := targetToUser.mul(localTransform).mul(userToTarget)
+	mappedTransformText := fmt.Sprintf("matrix(%.15g %.15g %.15g %.15g %.15g %.15g)",
+		mappedTransform.a, mappedTransform.b, mappedTransform.c,
+		mappedTransform.d, mappedTransform.e, mappedTransform.f)
+
+	// The path is deliberately non-rectangular, but its exact geometric bounds
+	// are [x,x+width] × [y,y+height], defining the objectBoundingBox mapping.
+	shapePath := fmt.Sprintf("M%g %g L%g %g L%g %g L%g %g Z",
+		x, y+height*0.22, x+width*0.78, y,
+		x+width, y+height*0.71, x+width*0.19, y+height)
+	normalizedClip := "M0.13 0.16 L0.86 0.11 L0.79 0.85 L0.2 0.78 Z"
+	userClip := fmt.Sprintf("M%.15g %.15g L%.15g %.15g L%.15g %.15g L%.15g %.15g Z",
+		x+width*0.13, y+height*0.16, x+width*0.86, y+height*0.11,
+		x+width*0.79, y+height*0.85, x+width*0.2, y+height*0.78)
+	ancestorPath := fmt.Sprintf("M%g %g L%g %g L%g %g L%g %g Z",
+		x-0.5, y+0.15, x+width*0.88, y-0.35,
+		x+width+0.45, y+height*0.82, x+width*0.07, y+height+0.4)
+
+	build := func(units, clipPath, transform string) []byte {
+		return []byte(fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+			<defs>
+				<clipPath id="ancestor" clipPathUnits="userSpaceOnUse">
+					<path d="%s" transform="translate(0.17 0.09) rotate(3)"/>
+				</clipPath>
+				<clipPath id="local" clipPathUnits="%s">
+					<path d="%s" transform="%s"/>
+				</clipPath>
+			</defs>
+			<g transform="translate(0.29 0.16) scale(1.01 0.98)" clip-path="url(#ancestor)">
+				<path d="%s" fill="#20a040" clip-path="url(#local)"/>
+			</g>
+			<rect x="12.5" y="2" width="2" height="2" fill="#2040e0"/>
+		</svg>`, ancestorPath, units, clipPath, transform, shapePath))
+	}
+
+	got, err := Render(build("objectBoundingBox", normalizedClip,
+		"translate(0.08 -0.035) rotate(11 0.5 0.5) scale(0.92 0.95)"),
+		Options{Width: 16, Height: 12})
+	if err != nil { t.Fatalf("Render(objectBoundingBox clip on nonrectangular path): %v", err) }
+	want, err := Render(build("userSpaceOnUse", userClip, mappedTransformText),
+		Options{Width: 16, Height: 12})
+	if err != nil { t.Fatalf("Render(mapped user-space clip on nonrectangular path): %v", err) }
+	if !bytes.Equal(got.Pix, want.Pix) {
+		t.Fatal("objectBoundingBox clip based on nonrectangular path bounds differs from equivalent mapped user-space clip")
+	}
+	partialAlpha := false
+	for py := got.Bounds().Min.Y; py < got.Bounds().Max.Y; py++ {
+		for px := got.Bounds().Min.X; px < got.Bounds().Max.X; px++ {
+			alpha := color.NRGBAModel.Convert(got.At(px, py)).(color.NRGBA).A
+			if alpha > 0 && alpha < 255 { partialAlpha = true }
+		}
+	}
+	if !partialAlpha { t.Fatal("nonrectangular object-bounds clip produced no partial-alpha edge coverage") }
+	sibling := color.NRGBAModel.Convert(got.At(13, 3)).(color.NRGBA)
+	if sibling.B < 150 || sibling.A < 200 {
+		t.Fatalf("nonrectangular object-bounds clip leaked into following sibling: %#v", sibling)
+	}
+}
