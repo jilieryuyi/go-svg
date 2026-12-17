@@ -6090,3 +6090,6 @@ References:
 
 
 L847 cascade follow-up: `TestNestedSVGViewportOverflowStylesheetCascade` now groups five stylesheet/inline/presentation-hint cascade scenarios in `engine_viewport_test.go`. Status: **Authored — unverified**. This is additional test intent, not evidence of passing CSS cascade conformance.
+
+
+L847 non-zero viewBox follow-up: added `TestNestedSVGViewportClipWithNonZeroViewBoxOriginAndEffectRegions` to the shared viewport suite. It checks clipping with an offset viewBox and ancestor clipPath, mask, and bounded filter region. Status: **Authored — unverified**; Go execution and browser/WPT parity remain outstanding.
