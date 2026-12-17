@@ -12409,3 +12409,8 @@ L994 fixture correction: mask, filter and contextual Pattern boundary fixtures n
 Audited the shared depth helper and confirmed its intended accounting model: sum currently visible per-kind stacks, then take the maximum with the contextual Pattern scope snapshot to avoid double-counting caller scopes while Pattern rendering uses local traversal maps. Existing helper tests cover aggregate mixed-kind counts; L991–L994 exercise each entry guard.
 
 Next: add a real parsed SVG integration fixture with an alternating cross-kind reference chain, then assert the depth-limit failure is deterministic and all stacks/cache scopes unwind. Synthetic pre-populated stack tests alone do not close this integration gap. No tests have been executed in a local Go environment; authored tests remain unverified.
+
+
+### L995 — Real mixed-reference fixture authored
+
+Added an integration fixture exercising an alternating use/clipPath/mask/filter/contextual-Pattern chain through `Render`, with a below-limit positive control and an over-limit rejection assertion. The case remains Authored — unverified until focused Go execution is available. CI runner-allocation errors remain intentionally out of scope.
