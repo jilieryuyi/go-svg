@@ -1975,3 +1975,39 @@ func TestSVG11CorePaintPropertyInheritanceAndInitialValues(t *testing.T) {
 		t.Errorf("initial dash values mismatch: array=%v offset=%v", computed.dashArray, computed.dashOffset)
 	}
 }
+
+
+// L937: SVG 1.1 color is inherited and supplies currentColor; font-size is
+// inherited by text descendants and computes percentages against its parent.
+func TestSVG11ColorAndFontSizeComputedInheritance(t *testing.T) {
+	parentColor := color.NRGBA{R: 25, G: 100, B: 175, A: 255}
+	parent := svgStyle{currentColor: parentColor, fontSize: 20}
+	node := &svgNode{name: "text", namespaceURI: "http://www.w3.org/2000/svg", attrs: map[string]string{}}
+
+	computed := styleFor(node, parent)
+	if got := color.NRGBAModel.Convert(computed.currentColor).(color.NRGBA); got != parentColor {
+		t.Fatalf("color should inherit its parent computed value: got %#v want %#v", got, parentColor)
+	}
+	if computed.fontSize != 20 {
+		t.Fatalf("font-size should inherit its parent computed value: got %v want 20", computed.fontSize)
+	}
+
+	node.attrs = map[string]string{"font-size": "150%", "color": "#cc3300"}
+	computed = styleFor(node, parent)
+	if computed.fontSize != 30 {
+		t.Errorf("font-size percentage should compute against parent: got %v want 30", computed.fontSize)
+	}
+	wantColor := color.NRGBA{R: 204, G: 51, B: 0, A: 255}
+	if got := color.NRGBAModel.Convert(computed.currentColor).(color.NRGBA); got != wantColor {
+		t.Errorf("specified color should become currentColor: got %#v want %#v", got, wantColor)
+	}
+
+	node.attrs = map[string]string{"font-size": "initial", "color": "initial"}
+	computed = styleFor(node, parent)
+	if computed.fontSize != 16 {
+		t.Errorf("font-size initial should resolve to the renderer's 16px medium-font baseline: got %v", computed.fontSize)
+	}
+	if got := color.NRGBAModel.Convert(computed.currentColor).(color.NRGBA); got != (color.NRGBA{A: 255}) {
+		t.Errorf("color initial should resolve to the default black baseline: got %#v", got)
+	}
+}
