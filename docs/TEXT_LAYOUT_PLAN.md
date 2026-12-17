@@ -200,3 +200,12 @@ Added a bounded geometry resolver for an SVG-namespace `foreignObject`. It resol
 This is the first geometry primitive only. It is not yet called by the main render traversal; positive-size foreignObject remains fail-closed. Transform application, clipping, XHTML style integration, and font metric units remain pending.
 
 Evidence: **Authored — unverified**. No gofmt, compile, Go tests, vet, race tests, or independent renderer comparison are claimed. Next increment: use the resolved rectangle to construct and validate the transformed foreignObject viewport clip, including the destination/device bounds and inherited SVG clip compositing boundary.
+
+
+## L983 progress — transformed viewport clip (2026-12-17)
+
+Added `foreignObjectViewportDeviceClip`: it resolves the bounded local viewport geometry, transforms its four corners into device space without reducing rotation/skew to an axis-aligned bounding box, then intersects the polygon with the destination surface rectangle. The surrounding SVG render layer remains responsible for inherited SVG clip-path and ancestor clipping. Grouped tests cover rotated geometry, destination-bound containment, zero-sized viewports, and fully off-surface viewports.
+
+This remains a preparatory primitive, not ordinary SVG rendering support: the helper is not yet called by `renderNodeContent`, and positive-size foreignObject still fails closed. Next increment: define the safe traversal/compositing boundary and connect XHTML layout and paint only after inherited clipping and failure atomicity are preserved.
+
+Evidence: **Authored — unverified**. No gofmt, compile, Go tests, vet, race tests, or independent renderer comparison are claimed.
