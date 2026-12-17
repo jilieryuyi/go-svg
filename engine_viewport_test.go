@@ -4306,3 +4306,39 @@ func TestUseReferencedSVGComposesStylesheetTransformWithUseTransform(t *testing.
 	}
 }
 
+func TestUseReferencedSVGComposesRotateAndSkewTransforms(t *testing.T) {
+	tests := []struct {
+		name, targetTransform, useTransform string
+		want floatBounds
+	}{
+		{
+			name: "target rotation then use scale",
+			targetTransform: "rotate(90)",
+			useTransform: "scale(2)",
+			want: floatBounds{minX: 2, minY: 8, maxX: 4, maxY: 12, valid: true},
+		},
+		{
+			name: "target skew then use rotation",
+			targetTransform: "skewX(45)",
+			useTransform: "rotate(90)",
+			want: floatBounds{minX: -3, minY: 3, maxX: -2, maxY: 6, valid: true},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			source := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg"><defs><svg id="nested" width="5" height="5" viewBox="0 0 5 5" overflow="visible" transform="%s"><rect width="2" height="1"/></svg></defs><use href="#nested" x="3" y="4" transform="%s"/></svg>`, tt.targetTransform, tt.useTransform)
+			root, err := parseSVG(strings.NewReader(source))
+			if err != nil {
+				t.Fatalf("parseSVG() error = %v", err)
+			}
+			got, err := nodeGeometryBoundsWithViewport(root, nil, make(map[string]bool), 100, 100, 16, 16, nil)
+			if err != nil {
+				t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err)
+			}
+			if got != tt.want {
+				t.Fatalf("composed transform bounds = %#v, want %#v", got, tt.want)
+			}
+		})
+	}
+}
+
