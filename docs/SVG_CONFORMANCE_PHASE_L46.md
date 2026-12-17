@@ -114,3 +114,14 @@ Status: **Authored — unverified**. The pixel expectations have not been confir
 ### L1246 next slice
 
 Extend nested-use objectBoundingBox coverage to non-uniform scale and translated inner-use geometry, including a target whose local bounding box has a non-zero origin. Check normalized clip mapping at both edges and retain a later independent sibling as a state-isolation sentinel.
+
+
+## L1246 implementation record (2026-12-18)
+
+Added `TestNestedUseObjectBoundingBoxClipMapsNonZeroLocalBounds` to `clip_test.go`. The referenced rectangle has a non-zero local origin and is instantiated through an inner `<use>` with non-uniform scale plus translation, then through an outer translated `<use>`. Pixel checks cover the normalized clip's left/right and top/bottom boundaries, including transparent samples outside the transformed clip. A later independent objectBoundingBox-clipped sibling remains as a state-isolation sentinel.
+
+Status: **Authored — unverified**. Expected transformed pixel positions are derived from the fixture's affine composition but have not been confirmed by local Go execution or an independent SVG renderer.
+
+### L1247 next slice
+
+Cover nested-use objectBoundingBox clips on compound referenced geometry (multiple painted descendants with distinct local bounds), ensuring the instance bounding box is computed from the complete referenced subtree and the normalized clip is shared consistently across its descendants. Add a second instance with a different transform and retain an independent later sibling.
