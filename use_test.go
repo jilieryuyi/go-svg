@@ -8391,3 +8391,106 @@ func TestNestedUseInnerRotationAndOuterTransformOrderPreserveClips(t *testing.T)
 		t.Fatalf("both nested transformed branches must paint: first=%d second=%d", branchPixels[0], branchPixels[1])
 	}
 }
+
+
+// L897: three outer branches exercise reuse of the first host clip after
+// a differently transformed middle branch, around one transformed inner use.
+func TestNestedUseThreeOuterBranchesReuseHostClipWithoutStateLeak(t *testing.T) {
+	combinedSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="84" height="44">
+		<defs>
+			<clipPath id="nested-three-child-clip" clipPathUnits="objectBoundingBox">
+				<rect x="0.15" y="0.2" width="0.7" height="0.6"/>
+			</clipPath>
+			<clipPath id="nested-three-inner-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="2" y="2" width="9" height="8"/>
+			</clipPath>
+			<clipPath id="nested-three-reused-outer-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="1" y="1" width="17" height="15"/>
+			</clipPath>
+			<clipPath id="nested-three-middle-outer-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="4" y="1" width="17" height="15"/>
+			</clipPath>
+			<g id="nested-three-leaf">
+				<rect x="2" y="2" width="11" height="10" fill="darkorange"
+					clip-path="url(#nested-three-child-clip)"/>
+			</g>
+			<g id="nested-three-middle">
+				<use href="#nested-three-leaf" transform="translate(1 1) rotate(12 6 5)"
+					clip-path="url(#nested-three-inner-clip)"/>
+			</g>
+		</defs>
+		<use href="#nested-three-middle" transform="translate(5 9) rotate(10 8 7)"
+			clip-path="url(#nested-three-reused-outer-clip)"/>
+		<use href="#nested-three-middle" transform="rotate(-11 8 7) translate(32 9)"
+			clip-path="url(#nested-three-middle-outer-clip)"/>
+		<use href="#nested-three-middle" transform="translate(59 9) rotate(18 8 7)"
+			clip-path="url(#nested-three-reused-outer-clip)"/>
+	</svg>`
+	referenceSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="84" height="44">
+		<defs>
+			<clipPath id="nested-three-child-clip" clipPathUnits="objectBoundingBox">
+				<rect x="0.15" y="0.2" width="0.7" height="0.6"/>
+			</clipPath>
+			<clipPath id="nested-three-inner-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="2" y="2" width="9" height="8"/>
+			</clipPath>
+			<clipPath id="nested-three-reused-outer-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="1" y="1" width="17" height="15"/>
+			</clipPath>
+			<clipPath id="nested-three-middle-outer-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="4" y="1" width="17" height="15"/>
+			</clipPath>
+		</defs>
+		<g transform="translate(5 9) rotate(10 8 7)" clip-path="url(#nested-three-reused-outer-clip)">
+			<g transform="translate(1 1) rotate(12 6 5)" clip-path="url(#nested-three-inner-clip)">
+				<rect x="2" y="2" width="11" height="10" fill="darkorange"
+					clip-path="url(#nested-three-child-clip)"/>
+			</g>
+		</g>
+		<g transform="rotate(-11 8 7) translate(32 9)" clip-path="url(#nested-three-middle-outer-clip)">
+			<g transform="translate(1 1) rotate(12 6 5)" clip-path="url(#nested-three-inner-clip)">
+				<rect x="2" y="2" width="11" height="10" fill="darkorange"
+					clip-path="url(#nested-three-child-clip)"/>
+			</g>
+		</g>
+		<g transform="translate(59 9) rotate(18 8 7)" clip-path="url(#nested-three-reused-outer-clip)">
+			<g transform="translate(1 1) rotate(12 6 5)" clip-path="url(#nested-three-inner-clip)">
+				<rect x="2" y="2" width="11" height="10" fill="darkorange"
+					clip-path="url(#nested-three-child-clip)"/>
+			</g>
+		</g>
+	</svg>`
+
+	combined, err := Render([]byte(combinedSVG), Options{Width: 84, Height: 44})
+	if err != nil {
+		t.Fatalf("Render(three nested-use branches with reused outer clip): %v", err)
+	}
+	reference, err := Render([]byte(referenceSVG), Options{Width: 84, Height: 44})
+	if err != nil {
+		t.Fatalf("Render(explicit three-branch nested clip references): %v", err)
+	}
+	branchPixels := [3]int{}
+	for y := 0; y < 44; y++ {
+		for x := 0; x < 84; x++ {
+			got, want := combined.RGBAAt(x, y), reference.RGBAAt(x, y)
+			if got != want {
+				t.Fatalf("nested branch clip reuse differs from explicit reference at (%d,%d): got %#v, want %#v", x, y, got, want)
+			}
+			if got.A != 0 {
+				switch {
+				case x < 28:
+					branchPixels[0]++
+				case x < 56:
+					branchPixels[1]++
+				default:
+					branchPixels[2]++
+				}
+			}
+		}
+	}
+	for i, count := range branchPixels {
+		if count == 0 {
+			t.Errorf("nested branch %d produced no visible pixels", i+1)
+		}
+	}
+}
