@@ -8151,8 +8151,8 @@ func TestCSSDeclarationEscapedAndQuotedDelimiterBoundaries(t *testing.T) {
 	}{
 		{
 			name: "escaped semicolon remains in declaration",
-			raw:  `--token: first\\;second; fill: red`,
-			want: []string{`--token: first\\;second`, " fill: red"},
+			raw:  `--token: first\;second; fill: red`,
+			want: []string{`--token: first\;second`, " fill: red"},
 		},
 		{
 			name: "semicolon and delimiters inside strings",
@@ -8161,8 +8161,8 @@ func TestCSSDeclarationEscapedAndQuotedDelimiterBoundaries(t *testing.T) {
 		},
 		{
 			name: "escaped closing delimiter does not close nesting",
-			raw:  `fill: fn(value\\)); stroke: red`,
-			want: []string{`fill: fn(value\\))`, " stroke: red"},
+			raw:  `fill: fn(value\)); stroke: red`,
+			want: []string{`fill: fn(value\))`, " stroke: red"},
 		},
 		{
 			name: "unterminated function consumes remaining declaration input",
@@ -8190,7 +8190,7 @@ func TestCSSDeclarationEscapedAndQuotedDelimiterBoundaries(t *testing.T) {
 		})
 	}
 
-	if property, value, ok := splitCSSPropertyValue(`content\\:label: prefix\\:suffix`); !ok || property != `content\\:label` || value != ` prefix\\:suffix` {
+	if property, value, ok := splitCSSPropertyValue(`content\:label: prefix\:suffix`); !ok || property != `content\:label` || value != ` prefix\:suffix` {
 		t.Errorf("splitCSSPropertyValue() = (%q, %q, %v), want escaped colons preserved", property, value, ok)
 	}
 }
