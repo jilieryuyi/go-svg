@@ -333,3 +333,22 @@ Next L928:
 2. Review declaration splitter recovery when delimiter mismatches occur inside nested function/bracket combinations; prove later declaration preservation with rendered-output tests.
 3. Continue CSS selector conformance checks against the SVG styling integration, keeping Selectors Level 4 extensions labeled separately from the SVG 1.1 baseline.
 4. Continue the SVG 1.1 clause crosswalk and record unsupported clauses explicitly rather than inferring coverage from parser presence.
+
+
+## L928 — CSS namespace URL token boundaries (2026-12-17)
+
+Reviewed namespace URI tokenization for quoted strings, `url(...)` forms, escapes, and nesting. The URL-token scanner previously had no nesting-depth bound and accepted raw CSS newlines while inside a quoted URL string, unlike the standalone namespace string-token path.
+
+The scanner now rejects URL-function nesting beyond `maxCSSNestingDepth` and rejects unescaped LF, CR, or form-feed inside a quoted URL argument. Existing CSS escape consumption remains responsible for escaped delimiters and escaped line continuations.
+
+Added `TestCSSNamespaceURLTokenBoundaries` to `paint_test.go`. It covers a valid quoted URL namespace, raw-newline rejection, over-budget nested URL parentheses, and an escaped closing parenthesis in an unquoted URL token.
+
+This change bounds parser nesting but does not introduce an independent URL length cap or stylesheet byte budget. Those limits must be designed at the shared document-input boundary.
+
+Evidence state: **Authored — unverified**. No Go test, gofmt, compile, vet, fuzz, or independent browser/reference-renderer execution has been run.
+
+Next L929:
+1. Audit escaped newline handling in quoted CSS URL and namespace string tokens, including CRLF continuation semantics.
+2. Verify declaration splitter recovery for mismatched nested delimiters and ensure a later declaration is preserved only at a valid top-level separator.
+3. Add rendered-output regression coverage for declaration recovery rather than relying only on tokenizer return values.
+4. Continue SVG 1.1 styling and presentation-attribute clause crosswalk; distinguish CSS extensions from normative SVG 1.1 requirements.
