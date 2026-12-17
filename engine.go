@@ -2270,7 +2270,7 @@ func parseCSSNthExpression(raw string) (int,int,bool) {
 func cssNthPosition(n *svgNode, fromEnd, ofType bool) int {
 	if n==nil||n.parent==nil{return 0};position:=0
 	for i,sibling:=range n.parent.children {
-		if ofType&&sibling.name!=n.name { continue }
+		if ofType && (sibling.name != n.name || sibling.namespaceURI != n.namespaceURI) { continue }
 		position++
 		if sibling==n { if fromEnd { total:=0;for _,candidate:=range n.parent.children{if !ofType||candidate.name==n.name{total++}};return total-position+1 };return position }
 		_ = i
