@@ -13478,3 +13478,10 @@ Next: L1227 three-level nested ClipPath composition with mixed `preserveAspectRa
 Added a three-level nested viewport/ClipPath regression with four mixed `preserveAspectRatio` combinations and two transformed shared consumers. It compares complete alpha masks under reversed paint order, checks overflow constraining, and verifies temporary-surface cleanup. Status: **Authored — unverified**.
 
 Next: L1228 invalid/degenerate viewport dimensions at middle and inner levels; L1229 percentage geometry under nested preserveAspectRatio mappings. Keep related tests grouped in `clip_test.go`.
+
+
+## Active SVG protocol coverage — L1228 update (2026-12-18)
+
+Added a three-level degenerate viewport regression covering zero dimensions, negative dimensions, and non-finite values at middle and innermost levels. Two consumers share the ClipPath; an unclipped following sibling detects state leakage. The test checks temporary surface and active reference-scope cleanup. Status: **Authored — unverified**.
+
+Next: L1229 percentage geometry and viewport offsets through three nested viewports; L1230 per-level overflow combinations with full two-dimensional boundary assertions. Keep tests grouped in `clip_test.go`.
