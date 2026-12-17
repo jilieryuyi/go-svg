@@ -8985,3 +8985,10 @@ This is an incremental security/structural-limit slice, not a claim of full SVG 
 Extended the L992 cross-kind depth plan with direct entry-point tests for mask and filter references. The tests live in the existing `engine_viewport_test.go` file alongside use and clipPath cases; no per-feature test files are introduced.
 
 Acceptance still requires: contextual pattern scope audit; a bounded alternating mixed-reference document; complete unwind and retry checks; focused tests plus `go test ./...` and `go vet ./...`; browser comparison for affected pixels. All newly authored cases remain unverified until executed. This incremental work does not imply 100% SVG protocol coverage.
+
+
+## L994 — Contextual Pattern shared-depth guard regression (2026-12-18)
+
+Add a direct regression for contextual Pattern tile construction when the caller already owns nearly the full shared SVG reference-depth budget. The test verifies rejection and cache/scope cleanliness in `engine_viewport_test.go`, keeping all reference-depth tests consolidated.
+
+Remaining acceptance work: create a bounded alternating reference document spanning use, clipPath, mask, filter and Pattern; verify deterministic `ErrDocumentTooComplex` behavior and complete unwind/retry; execute focused tests, full Go tests and vet; compare rendered pixels in a pinned browser. The present case remains Authored — unverified and does not establish full SVG conformance.
