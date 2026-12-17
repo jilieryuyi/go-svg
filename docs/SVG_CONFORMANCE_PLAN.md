@@ -8360,3 +8360,11 @@ Added tests for escaped identifiers inside `:is()`, `:where()`, and `:not()`; re
 Status: **Authored — unverified**. No local Go tests, gofmt, compilation, vet, or independent renderer comparison is claimed.
 
 Next L923: verify default namespace propagation through nested functional arguments at stylesheet level; test empty list members with forgiving versus strict pseudo-classes; audit nesting-depth and specificity arithmetic boundaries; classify Selectors Level 4 extensions separately from the SVG 1.1 baseline.
+
+## L923 — Empty functional-list members and nested default namespaces (2026-12-17)
+
+Added regression cases for leading/trailing empty members in forgiving `:is()`/`:where()` lists and unforgiving `:not()` lists. Fixed matching so `:not()` validates every selector-list member before evaluating matches; malformed empty members can no longer be silently ignored. Added recursive default-namespace propagation coverage for nested `:is()` and `:not()` arguments.
+
+Status: **Authored — unverified**. No local Go tests, gofmt, compilation, vet, or independent renderer comparison is claimed.
+
+Next L924: exercise CSS nesting-depth limits at and beyond the configured boundary; probe specificity accumulation and pathological selector lengths; test malformed lists through stylesheet parsing and namespace resolution; classify Selectors Level 4 separately from the SVG 1.1 baseline.
