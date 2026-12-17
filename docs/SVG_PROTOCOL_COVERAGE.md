@@ -6920,3 +6920,11 @@ Added a real `Render`-level fixture in `engine_viewport_test.go` that alternates
 Status: **Authored — unverified**. The Go test suite has not been run in this environment; the integration fixture and its expected path still require focused execution. This is not a claim of full SVG protocol coverage.
 
 L995 follow-up: the integration test now performs a second below-limit `Render` after the expected depth rejection, checking that one failed render does not poison a subsequent independent render call. This does not replace direct same-budget unwind assertions; those remain a separate acceptance item. Status remains **Authored — unverified**.
+
+### L995/L996 integration follow-up — rendered positive control and same-budget recovery
+
+The below-limit branch of TestAlternatingSVGReferenceChainUsesSharedDepthLimit now checks an interior pixel for opaque red paint. This verifies that the alternating use → clipPath → mask → filter → contextual Pattern → use chain produces visible output, rather than treating a nil render error as sufficient evidence.
+
+L996 adds TestSVGReferenceScopesUnwindAfterNestedFailureAndRetrySameBudget in the same consolidated engine_viewport_test.go group. It injects an error at the deepest nested shared-stack callback and checks error identity, per-kind stack cleanup, zero aggregate active depth, and successful re-entry with the exact same maps and budget. Pattern-specific same-budget retry and nested cache cleanup remain covered in the existing pattern_test.go cases TestContextualPatternReferenceDepthFailureAllowsSameBudgetRetry and TestOuterContextualPatternDoesNotCacheFailedNestedPatternAndCanRetry.
+
+Status: **Authored — unverified**. The execution environment cannot resolve github.com; no Go test, vet, race, or browser comparison is claimed. This incremental reference-safety work does not increase a global coverage percentage.
