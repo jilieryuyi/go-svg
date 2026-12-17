@@ -5018,3 +5018,10 @@ Runtime commit: `ea2d23f`; test commit: `ee7a48a`. Status: authored / unverified
 Added grouped render regressions to existing `marker_test.go` and `pattern_test.go`. Marker coverage verifies that resource children resolve `currentColor` from the Marker computed `color`, that custom properties inherited from the resource ancestor feed `color: var()`, and that an invalid local variable declaration inherits the resource ancestor's color rather than the referencing host's color. Pattern coverage exercises the same inherited custom-property and invalid-variable behavior for pattern content.
 
 The source audit confirms Marker rendering constructs its resource context from the Marker tree and transfers context paint separately; Pattern content is built from the Pattern's computed style. No runtime change was needed in these two paths. Commits: `de88f91` (Marker tests), `f3f72f8` and `dd4ae0f` (Pattern tests).
+
+
+## L747 — Mask currentColor resource context (2026-12-17)
+
+Added `TestMaskCurrentColorUsesResourceCustomPropertyContext` to the existing `mask_test.go`. The luminance-mask render matrix verifies that Mask content's `currentColor` comes from the Mask resource's computed `color`, including a custom property inherited from the resource ancestor. It also verifies that an invalid local `color: var()` inherits the resource ancestor color and does not use the masked host's color.
+
+Source audit: Mask rendering obtains `maskStyle` through `inheritedSVGStyleForNode(maskNode)` and passes it to child rendering; no host-color fallback was added in this path. No runtime change was required. Test commit: `c8b068d`. Status: authored / unverified.
