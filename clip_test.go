@@ -3158,3 +3158,70 @@ func TestNestedClipSubtreeCustomPropertyPercentagesWithFractionalTransform(t *te
 		t.Fatalf("temporary pixels retained after custom-property percentage clip reuse: %d", budget.usedPixels)
 	}
 }
+
+
+// L1201: inherited clip geometry must compose through multiple nested SVG
+// viewports. Explicit overflow values on each viewport independently control
+// whether its descendants may paint beyond that viewport.
+func TestNestedClipSubtreeInheritedFillAndOverflowAcrossViewportLevels(t *testing.T) {
+	for _, tc := range []struct {
+		name, outerOverflow, innerOverflow string
+		wantBeyondOuter, wantBeyondInner bool
+	}{
+		{name: "both hidden", outerOverflow: "hidden", innerOverflow: "hidden"},
+		{name: "outer hidden inner visible", outerOverflow: "hidden", innerOverflow: "visible"},
+		{name: "outer visible inner hidden", outerOverflow: "visible", innerOverflow: "hidden", wantBeyondOuter: true},
+		{name: "both visible", outerOverflow: "visible", innerOverflow: "visible", wantBeyondOuter: true, wantBeyondInner: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="8">
+				<defs>
+					<clipPath id="nested-geometry">
+						<rect x="0" y="0" width="6" height="3"/>
+					</clipPath>
+					<clipPath id="nested-viewports">
+						<g fill="white">
+							<svg x="2" y="1" width="8" height="6" viewBox="0 0 4 3" overflow="` + tc.outerOverflow + `">
+								<svg x="0" y="0" width="6" height="3" viewBox="0 0 4 3" overflow="` + tc.innerOverflow + `">
+									<rect x="-1" y="0" width="7" height="3" clip-path="url(#nested-geometry)"/>
+								</svg>
+							</svg>
+						</g>
+					</clipPath>
+				</defs>
+				<rect width="24" height="8" fill="red" clip-path="url(#nested-viewports)"/>
+				<rect x="22" y="0" width="2" height="8" fill="green"/>
+			</svg>`
+			root, err := parseSVG(strings.NewReader(src))
+			if err != nil {
+				t.Fatalf("parse nested viewport clip fixture: %v", err)
+			}
+			dst := image.NewRGBA(image.Rect(0, 0, 24, 8))
+			budget := &temporarySurfaceBudget{}
+			if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
+				t.Fatalf("render nested viewport clip fixture: %v", err)
+			}
+			assertRed := func(x int, want bool) {
+				t.Helper()
+				got := color.NRGBAModel.Convert(dst.At(x, 2)).(color.NRGBA)
+				if want && (got.R < 200 || got.G > 40 || got.B > 40 || got.A < 240) {
+					t.Errorf("pixel x=%d = %#v, want opaque red", x, got)
+				}
+				if !want && got.A != 0 {
+					t.Errorf("pixel x=%d = %#v, want transparent", x, got)
+				}
+			}
+			assertRed(4, true)
+			assertRed(11, tc.wantBeyondOuter)
+			assertRed(15, tc.wantBeyondInner)
+			assertRed(21, false)
+			sibling := color.NRGBAModel.Convert(dst.At(23, 2)).(color.NRGBA)
+			if sibling.G < 180 || sibling.R > 40 || sibling.B > 40 || sibling.A < 240 {
+				t.Errorf("nested clip changed following sibling: %#v", sibling)
+			}
+			if budget.usedPixels != 0 {
+				t.Errorf("nested viewport clip retained temporary pixels: %d", budget.usedPixels)
+			}
+		})
+	}
+}
