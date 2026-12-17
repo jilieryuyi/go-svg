@@ -130,10 +130,10 @@ func embeddedSVGOverflowViewBox(root *svgNode) (floatBounds, floatBounds, bool) 
 	if strings.TrimSpace(nodeProperty(root, "transform")) != "" {
 		return floatBounds{}, floatBounds{}, false
 	}
-	ratio, hasRatio := svgIntrinsicAspectRatio(root)
-	if hasRatio && math.Abs(ratio-vw/vh) > 1e-9*math.Max(1, math.Abs(ratio)) {
-		return floatBounds{}, floatBounds{}, false
-	}
+	// Intrinsic width/height ratio and viewBox ratio are independent in SVG.
+	// Raster coordinates are mapped from viewBox space with non-uniform scaling
+	// (the embedded document is rendered with preserveAspectRatio=none), while
+	// the original intrinsic ratio remains authoritative for image sizing.
 	viewport := floatBounds{minX: vx, minY: vy, maxX: vx + vw, maxY: vy + vh, valid: true}
 	expanded := viewport
 	ids := make(map[string]*svgNode)
