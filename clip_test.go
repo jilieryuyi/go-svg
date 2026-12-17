@@ -2847,3 +2847,55 @@ func TestNestedClipSubtreePercentageViewportWithMappedParentViewBox(t *testing.T
 		t.Fatalf("temporary pixels retained after mapped percentage nested clip: %d", budget.usedPixels)
 	}
 }
+
+
+// L1196: invalid, non-finite, and negative nested viewport dimensions must
+// fall back without corrupting the containing clip or following siblings.
+func TestNestedClipSubtreeInvalidAndNegativeViewportDimensions(t *testing.T) {
+	for _, tc := range []struct {
+		name, width, height string
+	}{
+		{name: "negative width", width: "-2", height: "100%"},
+		{name: "negative calc width", width: "calc(-1px)", height: "100%"},
+		{name: "negative height", width: "100%", height: "-3"},
+		{name: "invalid width", width: "not-a-length", height: "100%"},
+		{name: "nan width", width: "NaN", height: "100%"},
+		{name: "infinite width", width: "Infinity", height: "100%"},
+		{name: "invalid height", width: "100%", height: "not-a-length"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+				<defs><clipPath id="invalid-viewport">
+					<svg x="0" y="0" width="` + tc.width + `" height="` + tc.height + `"
+						viewBox="0 0 16 12" overflow="hidden">
+						<rect width="16" height="12"/>
+					</svg>
+				</clipPath></defs>
+				<rect width="16" height="12" fill="red" clip-path="url(#invalid-viewport)"/>
+				<rect x="14" y="10" width="2" height="2" fill="green"/>
+			</svg>`)
+			root, err := parseSVG(strings.NewReader(string(src)))
+			if err != nil {
+				t.Fatalf("parse %s: %v", tc.name, err)
+			}
+			img := image.NewRGBA(image.Rect(0, 0, 16, 12))
+			budget := &temporarySurfaceBudget{}
+			if _, _, err := renderTreeWithBudget(root, img, budget); err != nil {
+				t.Fatalf("render %s: %v", tc.name, err)
+			}
+			for _, point := range []image.Point{image.Pt(1, 1), image.Pt(8, 6), image.Pt(13, 9)} {
+				got := color.NRGBAModel.Convert(img.At(point.X, point.Y)).(color.NRGBA)
+				if got.R < 200 || got.G > 40 || got.B > 40 || got.A < 240 {
+					t.Errorf("%s fallback viewport pixel at %v = %#v, want opaque red", tc.name, point, got)
+				}
+			}
+			sibling := color.NRGBAModel.Convert(img.At(14, 10)).(color.NRGBA)
+			if sibling.G < 180 || sibling.R > 40 || sibling.B > 40 || sibling.A < 240 {
+				t.Errorf("%s changed following sibling: %#v", tc.name, sibling)
+			}
+			if budget.usedPixels != 0 {
+				t.Errorf("%s retained temporary pixels: %d", tc.name, budget.usedPixels)
+			}
+		})
+	}
+}
