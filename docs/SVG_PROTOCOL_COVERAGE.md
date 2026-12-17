@@ -7694,3 +7694,7 @@ Added a unique-color 3×3 embedded raster fixture and a table-driven test to the
 ## 2026-12-18 — transformed ancestor clipping of the two-dimensional grid (L1128)
 
 Added `TestDrawSVGImageAlignmentGridUnderTransformedAncestorClip` in `image_element_test.go`. The test reuses the nine-cell raster, nests it in an SVG viewport, and applies a translated/non-uniformly scaled ancestor with a `userSpaceOnUse` clipPath. It checks multiple visible cell identities, transparent pixels outside the effective clip intersection, and an unaffected following sibling. Status: **Authored — unverified**. No local Go test, gofmt, vet, or independent renderer run is claimed. Next: L1129 will exercise object-bounding-box clipping and fractional geometry against equivalent parent-space clipping.
+
+## 2026-12-18 — objectBoundingBox and userSpaceOnUse ancestor clip equivalence (L1129)
+
+Added `TestDrawSVGImageAlignmentGridObjectBoundingBoxClipMatchesUserSpace` in `image_element_test.go`. A fractional `objectBoundingBox` clip on a translated/non-uniformly scaled ancestor is compared pixel-for-pixel with its equivalent `userSpaceOnUse` rectangle. The test also checks grid-cell identity, transparent exterior samples, and following-sibling isolation. Status: **Authored — unverified**. No local Go test, gofmt, vet, or independent renderer run is claimed. Next: L1130 will extend the coordinate-system equivalence matrix to nested transforms and a non-square object bounding box.
