@@ -8127,3 +8127,17 @@ Next L903:
 2. Separate viewport clipping from explicit clipPath clipping and test their intersection.
 3. Add a nested viewport with negative x/y placement and a partially visible referenced instance.
 4. Keep tests in `use_test.go`; only modify production code after reproducing a normative mismatch and validating it independently.
+
+
+## L903 — Nested SVG viewport overflow and explicit clip intersection
+
+Added `TestNestedUseReferencedSVGViewportOverflowAndExplicitClipIntersection` to `use_test.go`. Two referenced nested SVG viewports contain geometry extending beyond their viewport bounds. One sets `overflow="visible"`; the other sets `overflow="hidden"`. Both are intersected with explicit host clipPaths. The test compares complete rasters against equivalent explicitly placed nested SVG references and probes pixels outside/inside the viewport to distinguish overflow behavior.
+
+Status: **Authored — unverified**. No local Go execution, gofmt, compilation, vet, browser/WPT, or independent-renderer result is claimed. The explicit expansion uses the same renderer. Runtime behavior for SVG overflow on referenced nested SVG elements remains to be validated.
+
+Next L904:
+1. Cover negative nested SVG viewport x/y placement with only a portion of the viewport visible.
+2. Intersect implicit viewport clipping with an inner clipPath and a translated host clipPath.
+3. Probe each visible edge and the fully clipped side to detect off-by-one and transform-order errors.
+4. Compare behavior with a browser or independent SVG renderer before changing production code.
+5. Keep the regression in `use_test.go`.
