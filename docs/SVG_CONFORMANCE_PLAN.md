@@ -9873,3 +9873,10 @@ Status: **Authored — unverified**. Next L1091: add a contrasting `preserveAspe
 Added `TestDrawSVGImageNoneOverflowVisibleFillsOnlyPositioningViewport`. It verifies that `preserveAspectRatio="none"` stretches a 2:1 source to the full square positioning rectangle and that `overflow="visible"` does not extend paint beyond that rectangle.
 
 Status: **Authored — unverified**. Next L1092: cover meet alignment and image element transforms together, asserting that the transformed image viewport and letterbox remain correctly bounded under translation and non-uniform scale. Continue using `image_element_test.go`.
+
+
+## L1092 — transformed image meet/letterbox geometry (2026-12-18)
+
+Added `TestDrawSVGImageMeetLetterboxFollowsTranslatedNonUniformTransform` in the existing image test group. The test combines a square image positioning viewport, a 2:1 two-color raster, `xMidYMid meet`, and an image transform containing translation plus non-uniform scale. It checks that both source halves are painted at transformed coordinates and that local letterbox bands/outside transformed content remain transparent.
+
+Status: **Authored — unverified**. Next L1093: add a rotated image viewport case to exercise inverse mapping and transformed bounds, including corner pixels that must remain outside the rotated viewport. Keep the tests in `image_element_test.go`.
