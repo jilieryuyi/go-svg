@@ -7874,3 +7874,17 @@ Next L884:
 2. Confirm pixels in the intersection remain visible and pixels excluded by either clipping level are transparent.
 3. Retain the expanded-reference comparison and verify both sibling instances independently.
 4. Keep related coverage in `use_test.go`; avoid production changes without reproducible evidence.
+
+
+## L884 — Targeted nested clip intersection probes (2026-12-17)
+
+Strengthened `TestUseTransformedInstancesComposeTargetLocalAndHostClips` in `use_test.go`. The first host clip is deliberately offset relative to the transformed child-local clip so both child-only and host-only regions exist. Added targeted probes for the intersection, each exclusive region, and the exterior, while retaining the explicit expanded-reference raster comparison.
+
+Status: **Authored — unverified**. No Go execution or browser comparison is claimed; probe coordinates and coordinate-space semantics still require runtime validation.
+
+Next L885:
+1. Apply an objectBoundingBox clipPath to a child inside the referenced target.
+2. Apply a separate userSpaceOnUse clipPath to each <use> host.
+3. Use non-origin target geometry to exercise bounding-box normalization.
+4. Compare against explicitly resolved reference geometry and probe both clipping levels.
+5. Keep related cases in `use_test.go`; avoid production changes without reproducible evidence.
