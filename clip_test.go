@@ -2233,3 +2233,31 @@ func TestNestedFractionalViewportIntersectsTransformedClip(t *testing.T) {
 	if sibling.G < 100 || sibling.A < 200 { t.Fatalf("outer sibling should remain visible: %#v", sibling) }
 	if budget.usedPixels != 0 { t.Fatalf("temporary pixels retained after nested viewport clip: %d", budget.usedPixels) }
 }
+
+// L1185: a nested SVG viewport clips all four sides even when its child
+// geometry and user-space clip both extend beyond the viewport.
+func TestNestedViewportFractionalOriginClipsAllFourEdges(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 8 8">
+		<svg x="2.25" y="1.25" width="4" height="4" viewBox="0 0 2 2" overflow="hidden">
+			<defs><clipPath id="wide"><rect x="-2" y="-2" width="6" height="6"/></clipPath></defs>
+			<rect x="-2" y="-2" width="6" height="6" fill="blue" clip-path="url(#wide)"/>
+		</svg>
+		<rect x="7" y="7" width="1" height="1" fill="green"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(src))
+	if err != nil { t.Fatalf("parse four-edge nested viewport fixture: %v", err) }
+	dst := image.NewRGBA(image.Rect(0, 0, 8, 8))
+	budget := &temporarySurfaceBudget{}
+	if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil { t.Fatalf("render four-edge nested viewport fixture: %v", err) }
+	for _, p := range []image.Point{{2, 3}, {5, 3}, {4, 1}, {4, 5}} {
+		got := color.NRGBAModel.Convert(dst.At(p.X, p.Y)).(color.NRGBA)
+		if got.B < 200 || got.A < 200 { t.Errorf("viewport interior edge sample %v should be blue: %#v", p, got) }
+	}
+	for _, p := range []image.Point{{1, 3}, {6, 3}, {4, 0}, {4, 6}} {
+		got := color.NRGBAModel.Convert(dst.At(p.X, p.Y)).(color.NRGBA)
+		if got.A != 0 { t.Errorf("sample beyond viewport edge %v should be transparent: %#v", p, got) }
+	}
+	sibling := color.NRGBAModel.Convert(dst.At(7, 7)).(color.NRGBA)
+	if sibling.G < 100 || sibling.A < 200 { t.Fatalf("outer sibling should remain visible: %#v", sibling) }
+	if budget.usedPixels != 0 { t.Fatalf("temporary pixels retained after four-edge viewport clip: %d", budget.usedPixels) }
+}
