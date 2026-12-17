@@ -9246,3 +9246,17 @@ Status: **Authored — unverified**. The implementation and regression are commi
 ## L1029 — circle r negative-value semantics (next)
 
 Normative basis: SVG 2 Geometry Properties §7.3. Audit the distinct `r` property on `circle`: negative literal CSS declarations must be discarded before cascade resolution, while negative values produced after custom-property/math substitution must resolve to the property's initial value (zero). Verify presentation-attribute fallback, stylesheet/inline priority, and that a zero computed radius disables circle rendering. Keep tests in `engine_viewport_test.go`; do not create a separate test file. Status: **Planned**.
+
+
+## L1029 — circle r negative-value semantics (2026-12-18)
+
+Normative basis: SVG 2 Geometry Properties §7.3. Circle `r` has a non-negative used radius; a negative value after computed-value substitution resolves to the initial zero radius, and the degenerate circle is not rendered. This differs from `rect`/`ellipse` `rx`/`ry`, whose initial `auto` behavior can copy the other radius.
+
+Implementation:
+- `svgCircleRadius` now evaluates supported `calc()`, `min()`, `max()`, and `clamp()` values using the normalized viewport diagonal, matching the percentage reference for `r`.
+- Negative computed math results resolve to zero. The existing paint path already skips zero-radius circles before fill, stroke, and marker rendering.
+- Literal negative CSS declarations are rejected before cascade resolution by the L1027 validation change; valid lower-priority presentation hints remain available.
+
+A grouped Render regression was added to `engine_viewport_test.go` for inline and stylesheet literal fallback, `!important`, negative `calc()`/`var()` and nested fallback, positive math functions, and ensuring zero-radius circles emit no stroke or marker artwork.
+
+Status: **Authored — unverified**. Tests, vet, formatting, and browser/WPT comparison have not been run. Next audit circle `r` percentage and relative-unit resolution across nested SVG viewports, including percentage terms inside CSS math.
