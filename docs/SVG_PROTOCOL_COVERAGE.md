@@ -8041,3 +8041,10 @@ Status: **Authored — unverified**. The regression is committed but has not bee
 Added `TestNestedClipSubtreeReuseRestoresCallerReferenceAndViewportState` to the existing `clip_test.go`. The test reuses an outer ClipPath containing a nested SVG viewport and descendant ClipPath across separate red/blue targets. After each render it checks preservation of a caller-owned clip-stack entry and viewport dimensions/origin, zero outstanding temporary pixel reservations, and correct target isolation.
 
 Status: **Authored — unverified**. The regression is committed but has not been executed locally or compared against an independent SVG renderer.
+
+
+## L1198 — nested viewport custom properties and invalid computed values (2026-12-18)
+
+Added `TestNestedClipSubtreeViewportCustomPropertiesAndInvalidComputedValues` to the existing `clip_test.go`. It covers inherited and local custom properties used by nested SVG x/width/height, missing and cyclic variables, the initial-value fallback for invalid-at-computed-value-time viewport values, sibling isolation, and temporary-surface release.
+
+Status: **Authored — unverified**. The regression is committed but has not been executed locally or compared against an independent SVG renderer.
