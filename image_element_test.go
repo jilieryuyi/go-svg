@@ -5884,3 +5884,52 @@ func TestDrawSVGImageNoneOverflowVisibleFillsOnlyPositioningViewport(t *testing.
 		}
 	}
 }
+
+
+// L1092: image meet alignment is evaluated in the element's local viewport,
+// then the complete image geometry follows the element transform.
+func TestDrawSVGImageMeetLetterboxFollowsTranslatedNonUniformTransform(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 4, 2))
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 4; x++ {
+			if x < 2 {
+				src.SetRGBA(x, y, color.RGBA{R: 255, A: 255})
+			} else {
+				src.SetRGBA(x, y, color.RGBA{B: 255, A: 255})
+			}
+		}
+	}
+	var encoded bytes.Buffer
+	if err := png.Encode(&encoded, src); err != nil {
+		t.Fatalf("encode source PNG: %v", err)
+	}
+	href := "data:image/png;base64," + base64.StdEncoding.EncodeToString(encoded.Bytes())
+	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8">
+		<image x="1" y="1" width="4" height="4"
+			preserveAspectRatio="xMidYMid meet"
+			transform="translate(2 1) scale(2 1)" href="` + href + `"/>
+	</svg>`)
+	img, err := Render(svg, Options{Width: 16, Height: 8})
+	if err != nil {
+		t.Fatalf("Render(transformed image meet): %v", err)
+	}
+
+	for _, point := range [][2]int{{5, 2}, {5, 5}, {3, 3}, {12, 3}, {8, 1}, {8, 5}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("outside transformed image content %v = %#v, want transparent", point, got)
+		}
+	}
+	for _, point := range [][2]int{{5, 3}, {6, 4}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.R < 240 || got.A < 240 {
+			t.Errorf("transformed left source pixel %v = %#v, want opaque red", point, got)
+		}
+	}
+	for _, point := range [][2]int{{9, 3}, {10, 4}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.B < 240 || got.A < 240 {
+			t.Errorf("transformed right source pixel %v = %#v, want opaque blue", point, got)
+		}
+	}
+}
