@@ -6797,3 +6797,8 @@ A bounded helper now transfers supported inherited text properties from the SVG 
 ### L983 affine device-font metrics (authored, unverified)
 
 Added a helper to report the transformed CSS-em axis lengths and singular-scale bounds under the full affine matrix. It does not rasterize glyphs or connect to the renderer. The public glyph API's lack of a requested-size parameter remains an explicit integration blocker; protocol coverage is unchanged.
+
+
+### L983 explicit-size font contract (authored, unverified)
+
+Added an optional public size-aware font-face interface and changed the internal foreignObject painter to request glyphs and kerning in the computed CSS font size. Legacy providers remain compatible but cannot be used for this specific sized text path. The helper/painter remains unreachable from ordinary SVG traversal; protocol coverage is unchanged.
