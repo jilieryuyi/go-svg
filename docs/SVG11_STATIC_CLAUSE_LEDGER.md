@@ -1050,4 +1050,6 @@ L1144 — objectBoundingBox clip child transforms: added `TestDrawSVGImageAlignm
 
 L1145 — clip child transform-list composition: added `TestDrawSVGImageAlignmentGridClipChildTransformComposition` to `image_element_test.go`. It exercises a translate-plus-scale transform list in both `objectBoundingBox` and `userSpaceOnUse` clip coordinate systems and compares the result with explicitly transformed ellipse geometry. This deliberately avoids asserting SVG 1.1 support for a `transform` attribute on the `clipPath` container itself. Status: **Authored — unverified**.
 
-L1146 — planned clipPath child geometry transform ordering: cover rotation and non-uniform scaling of clip children with asymmetric shapes, using explicit matrix-equivalent geometry and pixel comparisons. Keep tests grouped in `image_element_test.go`. Status: **Planned**.
+L1146 — clip child rotation and non-uniform scale matrix equivalence: added `TestDrawSVGImageAlignmentGridClipChildRotationScaleMatrixEquivalence` to `image_element_test.go`. Asymmetric path geometry is tested in both `objectBoundingBox` and `userSpaceOnUse`; a `rotate(30) scale(0.6 0.8)` transform list is compared pixel-for-pixel with its equivalent affine `matrix(...)`. Status: **Authored — unverified**.
+
+L1147 — planned clip-child transform pivot coverage: test rotation about a non-origin pivot against an explicitly expanded affine matrix, including fractional pivots and non-square reference boxes. Keep tests grouped in `image_element_test.go`. Status: **Planned**.
