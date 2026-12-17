@@ -9636,3 +9636,42 @@ func TestForeignObjectInlineTextRejectsUnsupportedInheritedMetrics(t *testing.T)
 		t.Fatal("unsupported inline em font-size unexpectedly accepted")
 	}
 }
+
+
+// L957: collapsible whitespace is continuous across text and inline-node boundaries.
+func TestForeignObjectLayoutCollapsesWhitespaceAcrossInlineBoundaries(t *testing.T) {
+	root := &foreignLayoutNode{kind: foreignLayoutBlock, tag: "root", children: []*foreignLayoutNode{
+		{kind: foreignLayoutText, text: "a "},
+		{kind: foreignLayoutInline, tag: "span", children: []*foreignLayoutNode{
+			{kind: foreignLayoutText, text: " "},
+			{kind: foreignLayoutInline, tag: "b", children: []*foreignLayoutNode{{kind: foreignLayoutText, text: "b  "}}},
+		}},
+		{kind: foreignLayoutText, text: " c "},
+	}}
+	box, err := layoutForeignObject(root, 200, 100)
+	if err != nil { t.Fatalf("layoutForeignObject: %v", err) }
+	if len(box.lines) != 1 { t.Fatalf("lines = %#v, want one", box.lines) }
+	if got, want := box.lines[0].text, "a b c"; got != want {
+		t.Fatalf("collapsed text = %q, want %q", got, want)
+	}
+}
+
+// L957: pre preserves tabs and spaces while pre-wrap preserves them with wrapping.
+func TestForeignObjectLayoutPreservesPreWhitespaceAndTabAdvance(t *testing.T) {
+	root := &foreignLayoutNode{kind: foreignLayoutBlock, tag: "root", children: []*foreignLayoutNode{
+		{kind: foreignLayoutInline, tag: "pre", style: map[string]string{"white-space": "pre"}, children: []*foreignLayoutNode{{kind: foreignLayoutText, text: " a\tb\nc "}}},
+	}}
+	box, err := layoutForeignObject(root, 200, 100)
+	if err != nil { t.Fatalf("layoutForeignObject: %v", err) }
+	if len(box.lines) != 2 { t.Fatalf("lines = %#v, want two explicit pre lines", box.lines) }
+	if got, want := box.lines[0].text, " a\tb"; got != want { t.Fatalf("first pre line = %q, want %q", got, want) }
+	if got, want := box.lines[0].width, 56.0; got != want { t.Fatalf("first pre line width = %v, want %v", got, want) }
+	if got, want := box.lines[1].text, "c "; got != want { t.Fatalf("second pre line = %q, want %q", got, want) }
+
+	wrapRoot := &foreignLayoutNode{kind: foreignLayoutBlock, tag: "root", children: []*foreignLayoutNode{
+		{kind: foreignLayoutInline, tag: "span", style: map[string]string{"white-space": "pre-wrap"}, children: []*foreignLayoutNode{{kind: foreignLayoutText, text: "a\tb"}}},
+	}}
+	wrapped, err := layoutForeignObject(wrapRoot, 24, 100)
+	if err != nil { t.Fatalf("pre-wrap layout: %v", err) }
+	if len(wrapped.lines) < 2 { t.Fatalf("pre-wrap lines = %#v, want tab-aware wrapping", wrapped.lines) }
+}

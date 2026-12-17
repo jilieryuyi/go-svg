@@ -8556,3 +8556,12 @@ Grouped regressions were added to the existing engine_viewport_test.go for neste
 Evidence: **Authored — unverified**. No Go tests, gofmt, compilation, vet, fuzzing, or independent browser comparison has been run.
 
 Next L957: correct inline whitespace token handling across adjacent text nodes and nested inline boundaries (including leading/trailing collapsible whitespace, tabs, and explicit pre/pre-wrap line breaks). Add grouped layout tests; retain the positive-size renderer gate until nested SVG integration, raster composition, transformed viewport clipping, opacity, and resource budgets are validated.
+
+
+## L957 — foreignObject cross-node whitespace handling (2026-12-17)
+
+The provisional inline formatter now carries pending collapsible whitespace across adjacent text nodes and nested inline descendants, preventing duplicated spaces at markup boundaries and discarding collapsible leading/trailing whitespace at the formatting-context edges. Block boundaries terminate pending collapsed whitespace. Preserved white-space modes retain literal spaces and tabs; tab advance is estimated as four provisional character cells, and pre-wrap applies wrapping to preserved content. Explicit pre/pre-wrap newline handling remains line-oriented and is still not a full CSS Text implementation.
+
+Grouped regressions were added to engine_viewport_test.go for cross-node whitespace collapse, preserved pre whitespace, tab advance, and pre-wrap wrapping. No new test file was created. Evidence: **Authored — unverified**. Positive-size foreignObject remains unsupported by the renderer.
+
+Next L958: correct whitespace and line-break edge cases for empty lines, repeated explicit newlines, and wrapping at collapsible spaces; then continue box height/overflow and bounded nested-SVG surface integration.

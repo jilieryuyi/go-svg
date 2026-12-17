@@ -715,3 +715,10 @@ Not browser-equivalent: no font metrics/shaping/fallback, no CSS cascade, no per
 The bounded XHTML layout primitive now resolves the allowlisted font-size and white-space properties on inline descendants and carries those computed provisional metrics through nested inline descendants. Text advance estimation and wrapping use the effective inline font size rather than silently applying the containing block's metric. Invalid/unsupported inline metric values fail closed. This remains a layout-model improvement only: it does not implement CSS cascade, font shaping, bidi, or pixel painting, and positive-sized foreignObject remains explicitly unsupported.
 
 Grouped tests were added to engine_viewport_test.go; no new test file was created. Evidence: **Authored — unverified**; no local Go execution, formatting, compilation, vet, fuzzing, or browser comparison is claimed.
+
+
+## L957 — foreignObject inline whitespace continuity (2026-12-17)
+
+The bounded XHTML formatter now preserves a pending collapsed-space token across text-node and nested-inline boundaries, avoiding independent per-node trimming. Leading/trailing collapsible whitespace is omitted at the formatting-context edges; block boundaries terminate pending whitespace. pre/pre-wrap preserve tabs and spaces, with a deterministic four-cell tab advance and provisional pre-wrap line wrapping. This is not full CSS Text conformance, shaping, or browser line layout.
+
+Grouped coverage is in engine_viewport_test.go. Evidence: **Authored — unverified**; tests, formatting, compilation, vet, and browser comparison have not been run. Positive-sized foreignObject remains explicitly unsupported.

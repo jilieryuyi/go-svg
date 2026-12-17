@@ -12086,3 +12086,8 @@ Remaining L955 work:
 ## Current conformance increment — L956
 
 The bounded foreignObject layout model now propagates allowlisted inline text metrics through nested XHTML inline descendants. This is not renderer activation: positive-sized foreignObject remains unsupported pending cross-node whitespace correctness, nested SVG surface integration, raster compositing, transformed viewport clipping, opacity, and complete resource-limit regressions. Continue keeping foreignObject tests in engine_viewport_test.go.
+
+
+## Current conformance increment — L957
+
+The bounded foreignObject inline formatter now handles collapsible whitespace across text-node and nested-inline boundaries and preserves whitespace in pre/pre-wrap modes with bounded tab-width estimation. This remains a layout primitive, not renderer support. Next focus: empty-line and line-break edge cases, then overflow/height clipping and nested SVG raster-surface integration. Keep related tests in engine_viewport_test.go.

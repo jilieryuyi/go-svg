@@ -564,15 +564,36 @@ func layoutForeignObject(root *foreignLayoutNode, width, height float64) (*forei
 		cursorY:=box.y+padding[0]
 		line:=foreignLayoutLine{x:box.x+padding[3],y:cursorY+metrics.fontSize,width:0,height:metrics.lineHeight}
 		flush:=func(){if line.text!=""||len(box.lines)==0{lineCount++;box.lines=append(box.lines,line);cursorY+=metrics.lineHeight};line=foreignLayoutLine{x:box.x+padding[3],y:cursorY+metrics.fontSize,width:0,height:metrics.lineHeight}}
+		pendingCollapsedSpace := false
 		var appendTextWithMetrics func(string, foreignLayoutMetrics) error
 		appendTextWithMetrics=func(raw string, textMetrics foreignLayoutMetrics)error{
-			if textMetrics.whiteSpace=="normal"||textMetrics.whiteSpace=="nowrap" {raw=strings.Join(strings.Fields(raw)," ")}
-			for _,r:=range raw {
-				if r=='\n'&&(textMetrics.whiteSpace=="pre"||textMetrics.whiteSpace=="pre-wrap"){flush();continue}
+			collapsesWhitespace := textMetrics.whiteSpace=="normal"||textMetrics.whiteSpace=="nowrap"
+				for _,r:=range raw {
+					if collapsesWhitespace && strings.ContainsRune(" \\t\\r\\n\\f",r) {
+						if line.text!="" { pendingCollapsedSpace=true }
+						continue
+					}
+					if r=='\\n'&&(textMetrics.whiteSpace=="pre"||textMetrics.whiteSpace=="pre-wrap") {
+						pendingCollapsedSpace=false
+						flush()
+						continue
+					}
+				if pendingCollapsedSpace {
+					spaceAdvance:=textMetrics.fontSize*0.5
+					if textMetrics.whiteSpace!="nowrap"&&line.width>0&&line.width+spaceAdvance>contentWidth { flush() } else {
+						line.text+=" "
+						line.width+=spaceAdvance
+					}
+					pendingCollapsedSpace=false
+				}
 				advance:=textMetrics.fontSize*0.5
-				if r=='\t'{advance*=4}
-				if textMetrics.whiteSpace!="nowrap"&&line.width>0&&line.width+advance>contentWidth {flush()}
-				line.text+=string(r);line.width+=advance
+				if r=='\\t' { advance*=4 }
+				if textMetrics.whiteSpace=="pre-wrap"&&line.width>0&&line.width+advance>contentWidth { flush() }
+				if textMetrics.whiteSpace!="nowrap"&&textMetrics.whiteSpace!="pre"&&line.width>0&&line.width+advance>contentWidth {
+					flush()
+				}
+				line.text+=string(r)
+				line.width+=advance
 				if lineCount>=maxForeignObjectLayoutLines{return ErrDocumentTooComplex}
 			}
 			return nil
@@ -602,6 +623,7 @@ func layoutForeignObject(root *foreignLayoutNode, width, height float64) (*forei
 			case foreignLayoutInline:
 				if err:=appendInline(child,metrics);err!=nil{return nil,err}
 			case foreignLayoutBlock:
+				pendingCollapsedSpace=false
 				if line.text!="" {flush()}
 				childBox,err:=layout(child,box.x+padding[3],cursorY,contentWidth,metrics);if err!=nil{return nil,err}
 				box.children=append(box.children,childBox);cursorY=childBox.y+childBox.height
@@ -609,6 +631,7 @@ func layoutForeignObject(root *foreignLayoutNode, width, height float64) (*forei
 				return nil,fmt.Errorf("%w: nested SVG foreignObject layout integration",ErrUnsupportedElement)
 			}
 		}
+		pendingCollapsedSpace=false
 		if line.text!=""||len(box.lines)==0 {flush()}
 		box.height=cursorY-box.y+padding[2]
 		if box.height>maxForeignObjectLayoutExtent||box.y+box.height>height+maxForeignObjectLayoutExtent {return nil,ErrDocumentTooComplex}
