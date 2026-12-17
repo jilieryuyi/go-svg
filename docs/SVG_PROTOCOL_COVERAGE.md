@@ -6357,3 +6357,12 @@ Added `TestUseSiblingInstancesIsolateMixedUnitHostClips` to `use_test.go`. Two s
 Status: **Authored — unverified**. No Go execution, gofmt, compilation, vet, or browser/WPT comparison is claimed. The test's explicit expansion and pixel probes still require runtime validation of clip coordinate mapping and instance-state isolation.
 
 Next L889: add a three-instance variant with a repeated host clip on non-adjacent instances and a distinct middle clip, checking that clip state is not retained or overwritten across traversal order. Keep the coverage in `use_test.go`.
+
+
+### L889 — Repeated and distinct host clips across three sibling instances (2026-12-17)
+
+Added `TestUseThreeSiblingInstancesPreserveRepeatedAndDistinctMixedUnitClips` to `use_test.go`. Three sibling `<use>` instances share one transformed target and its objectBoundingBox child clip. The first and third instances reuse the same userSpaceOnUse host clip, while the middle instance uses a distinct clip. The combined raster is compared against three independently expanded references; probes check all three painted instances and the gaps between them.
+
+Status: **Authored — unverified**. No Go execution, gofmt, compilation, vet, or browser/WPT comparison is claimed. Runtime validation is still required for host clip coordinate mapping and traversal-order isolation.
+
+Next L890: add non-commuting rotation/translation transforms to sibling instances while retaining the repeated/distinct host clip pattern; compare with references using the equivalent transform lists and keep targeted pixel probes.
