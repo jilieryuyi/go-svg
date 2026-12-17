@@ -10989,3 +10989,22 @@ Source review confirmed the shape path applies min/max constraints independently
 5. Keep image intrinsic-ratio min/max coverage consolidated in the existing image test group; avoid duplicating already-covered replaced-element constraint cases.
 6. Continue clause-by-clause SVG 2 geometry inventory; do not publish a global conformance percentage until the denominator and exclusions are auditable.
 7. Run gofmt, focused tests, `go test ./...`, `go vet ./...`, and browser/WPT comparisons when an execution environment is available.
+
+
+## L819 implementation update (2026-12-17)
+
+Added `TestSVGGeometryMinMaxConstraintValueResolutionMatrix` to the existing `image_element_test.go` suite. The grouped matrix checks negative min/max lengths, negative values produced by custom properties, positive `var()` substitution and fallback, percentage resolution against the matching viewport axis, max-below-min normalization, CSS-wide reset keywords, `auto`/`none`, and unresolved variables.
+
+The source audit confirms the current constraint resolver rejects negative and unresolved values and handles supported numeric/absolute/percentage lengths. It does not yet evaluate CSS math functions such as `calc()`, `min()`, `max()`, or `clamp()`; these remain explicit coverage gaps rather than being counted as supported. No production behavior was changed in this pass.
+
+Validation is source-level only. The new test has not been executed; gofmt, compilation, focused Go tests, `go test ./...`, `go vet ./...`, and browser/WPT comparison remain unverified.
+
+## Next implementation plan — L820
+
+1. Implement or explicitly reject CSS math functions for SVG min/max geometry constraints according to CSS Values and Units, starting with `calc()` and then `min()`, `max()`, and `clamp()`; do not silently mis-evaluate nested expressions.
+2. Add one grouped parser/resolution matrix for unit arithmetic, percentages, nested functions, whitespace, sign handling, division-by-zero, invalid dimensional arithmetic, and overflow/non-finite results.
+3. Verify custom-property substitution inside math functions, including fallbacks, cycles, and invalid-at-computed-value behavior.
+4. Add raster/bounds assertions proving accepted min/max math expressions affect `rect`, `foreignObject`, and `image` used geometry without duplicating the existing replaced-element intrinsic-ratio matrix.
+5. Extend layered cascade coverage for `inherit`, `revert`, and `revert-layer` where the current stylesheet cascade supports them; keep percentage resolution tied to the containing SVG viewport.
+6. Continue the SVG 2 geometry clause inventory and keep unsupported CSS value grammar visible; do not claim a global conformance percentage until the denominator is auditable.
+7. Run gofmt, focused tests, `go test ./...`, `go vet ./...`, and browser/WPT comparisons when an executable Go environment is available.
