@@ -5018,18 +5018,20 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 // extent can be conservatively derived from the geometry bounds implementation.
 // It deliberately rejects paint effects whose extents need separate modeling;
 // callers must not treat nodeGeometryBounds as a complete painted-bounds oracle.
-// svgStrokeBoundsExpansion returns a conservative local-space padding for a
-// supported ordinary stroke. The caller must transform the padded geometry
-// bounds with the same element transform used for the underlying geometry.
-// Non-scaling strokes and markers need viewport/resource-aware bounds.
 // svgExpandFloatBoundsForStroke expands local geometry bounds by a
-// previously validated stroke padding. It fails closed if arithmetic
-// would create non-finite coordinates or an invalid rectangle.
+// previously validated stroke padding. Empty geometry remains empty; invalid
+// padding or non-finite arithmetic fails closed.
 func svgExpandFloatBoundsForStroke(bounds floatBounds, padding float64) (floatBounds, bool) {
-	if !bounds.finite() || !finiteMatrixValue(padding) || padding < 0 {
+	if !finiteMatrixValue(padding) || padding < 0 {
 		return floatBounds{}, false
 	}
-	if !bounds.valid || padding == 0 {
+	if !bounds.valid {
+		return floatBounds{}, true
+	}
+	if !bounds.finite() {
+		return floatBounds{}, false
+	}
+	if padding == 0 {
 		return bounds, true
 	}
 	result := floatBounds{
@@ -5045,6 +5047,10 @@ func svgExpandFloatBoundsForStroke(bounds floatBounds, padding float64) (floatBo
 	return result, true
 }
 
+// svgStrokeBoundsExpansion returns conservative local-space padding for a
+// supported ordinary stroke. The caller must transform padded geometry bounds
+// with the same element transform used for the underlying geometry.
+// Non-scaling strokes and markers need viewport/resource-aware bounds.
 func svgStrokeBoundsExpansion(n *svgNode, parent svgStyle) (float64, bool) {
 	style := styleFor(n, parent)
 	if style.nonScalingStroke ||
