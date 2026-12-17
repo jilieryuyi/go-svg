@@ -7395,3 +7395,8 @@ Added a truncated PNG data-URI test where DecodeConfig succeeds but full image d
 ## JPEG/GIF decoder failure cleanup parity (L1085, 2026-12-18)
 
 Added JPEG and GIF truncated-payload regressions. Each requires a readable image header but a failing full decode, and asserts that failed data-URI decoding does not leak pixel reservations or modify existing caller budget counters. Status: **source-level / unverified**.
+
+
+## Data URI payload size and Base64 padding update (L1086, 2026-12-18)
+
+Added percent-decoded size checks at exactly maxEmbeddedSVGResourceBytes and one byte above, strict Base64 canonical-padding/remainder/alphabet tests, and public-path rejection checks that preserve existing resource counters. Exact-limit arbitrary payload is expected to pass the size gate but may subsequently fail image parsing. Status: **source-level / unverified**.
