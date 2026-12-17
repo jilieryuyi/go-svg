@@ -5174,3 +5174,77 @@ func TestNestedClipPathDescendantFailureRestoresPercentageViewportBasis(t *testi
 		t.Fatalf("following percentage sibling pixel = %#v, want opaque blue", sibling)
 	}
 }
+
+
+// L1234: failures in a later consumer of a shared nested percentage ClipPath
+// must not damage an earlier committed consumer or leak viewport/reference
+// state; after removing synthetic budget pressure both consumers can retry.
+func TestSharedNestedPercentageClipPathLaterConsumerFailureIsolation(t *testing.T) {
+	target := &svgNode{name: "g", children: []*svgNode{
+		{name: "rect", attrs: map[string]string{
+			"width": "1", "height": "1", "fill": "red", "clip-path": "url(#outer)",
+		}},
+		{name: "rect", attrs: map[string]string{
+			"width": "1", "height": "1", "fill": "blue", "clip-path": "url(#outer)",
+		}},
+	}}
+	outer := &svgNode{name: "clipPath", children: []*svgNode{
+		{name: "svg", attrs: map[string]string{
+			"x": "25%", "y": "10%", "width": "75%", "height": "80%",
+			"viewBox": "10 20 1 1", "preserveAspectRatio": "none", "overflow": "hidden",
+		}, children: []*svgNode{
+			{name: "svg", attrs: map[string]string{
+				"x": "20%", "y": "25%", "width": "80%", "height": "75%",
+				"viewBox": "-5 7 1 1", "preserveAspectRatio": "none", "overflow": "hidden",
+			}, children: []*svgNode{{name: "rect", attrs: map[string]string{
+				"x": "-1", "y": "-1", "width": "3", "height": "3",
+			}}}},
+		}},
+	}}
+	ids := map[string]*svgNode{"outer": outer}
+	clipStack := make(map[string]bool)
+	// The first consumer needs five temporary allocations in this nested
+	// structure; fail the second consumer's first target-layer allocation.
+	baseline := maxTemporarySurfacePixels - 6
+	budget := &temporarySurfaceBudget{
+		usedPixels: baseline,
+		viewportWidth: 7, viewportHeight: 9,
+		viewportOriginX: 11, viewportOriginY: 13,
+	}
+	dst := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	err := renderNode(dst, target, svgStyle{}, identity(), nil, nil, ids, nil, clipStack, budget)
+	if !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("later shared consumer error = %v, want %v", err, ErrTemporaryPixelLimit)
+	}
+	got := color.NRGBAModel.Convert(dst.At(0, 0)).(color.NRGBA)
+	if got.R < 200 || got.B != 0 || got.A < 240 {
+		t.Fatalf("later consumer failure damaged committed first consumer: %#v", got)
+	}
+	if budget.usedPixels != baseline {
+		t.Fatalf("temporary pixel accounting after later failure = %d, want %d", budget.usedPixels, baseline)
+	}
+	if len(clipStack) != 0 || budget.activeReferenceScopes != 0 {
+		t.Fatalf("nested reference state leaked: stack=%#v scopes=%d", clipStack, budget.activeReferenceScopes)
+	}
+	if budget.viewportWidth != 7 || budget.viewportHeight != 9 ||
+		budget.viewportOriginX != 11 || budget.viewportOriginY != 13 {
+		t.Fatalf("later failure changed caller viewport: %#v", budget)
+	}
+
+	budget.usedPixels = 0
+	if err := renderNode(dst, target, svgStyle{}, identity(), nil, nil, ids, nil, clipStack, budget); err != nil {
+		t.Fatalf("retry shared nested percentage consumers: %v", err)
+	}
+	got = color.NRGBAModel.Convert(dst.At(0, 0)).(color.NRGBA)
+	if got.B < 200 || got.R != 0 || got.A < 240 {
+		t.Fatalf("second consumer did not replace first consumer after retry: %#v", got)
+	}
+	if budget.usedPixels != 0 || len(clipStack) != 0 || budget.activeReferenceScopes != 0 {
+		t.Fatalf("retry leaked resources: pixels=%d stack=%#v scopes=%d",
+			budget.usedPixels, clipStack, budget.activeReferenceScopes)
+	}
+	if budget.viewportWidth != 7 || budget.viewportHeight != 9 ||
+		budget.viewportOriginX != 11 || budget.viewportOriginY != 13 {
+		t.Fatalf("retry changed caller viewport: %#v", budget)
+	}
+}
