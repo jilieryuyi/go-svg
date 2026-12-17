@@ -9503,13 +9503,22 @@ Existing tests already exercise image min/max transfer conflicts and geometry/re
 
 Status: **Authored — unverified**. Go tests, vet, formatting, and browser/WPT comparisons have not been run.
 
-## L1045 — image intrinsic metadata fallback and constrained sizing edge matrix (next)
+## L1045 — image intrinsic metadata fallback and constrained sizing edge matrix (2026-12-18)
 
-Continue the image protocol audit:
-- define and test behavior for zero-axis raster resources under both-auto and one-auto sizing, including whether default object-size fallback is required rather than an error;
-- compare invalid/empty intrinsic viewport bounds with valid document dimensions;
-- exercise max-only and min-only constraints independently on both axes for raster and embedded SVG sources;
-- check negative, zero, and percentage min/max values against the correct viewport axis;
-- keep test cases consolidated in image_element_test.go and document any deliberate unsupported cases.
+Fixed a concrete auto-sizing edge case and added focused regression coverage.
+
+Implementation:
+- When both image axes are auto, a source with only one available intrinsic dimension no longer fails with an invalid default-object-size error.
+- The available natural axis is retained; the unavailable axis uses the SVG default object-size fallback (300 for width, 150 for height).
+- When neither intrinsic axis is available, sizing uses the full 300×150 default object size. When a valid intrinsic ratio exists, the metadata helper's ratio-constrained dimensions remain authoritative.
+- One-explicit-axis cases continue to preserve the explicit value and use the available natural dimension on the auto axis.
+
+Regression coverage in image_element_test.go checks zero-width/positive-height and positive-width/zero-height metadata, both-auto sizing, each one-auto direction, and the no-intrinsic-dimensions fallback. Existing min/max tables already cover min-only, max-only, opposing constraints, and ratio transfer; this increment avoids duplicating them.
+
+Status: **Authored — unverified**. Go tests, vet, formatting, and browser/WPT comparisons have not been run.
+
+## L1046 — image auto sizing with partial intrinsic metadata and constraints (next)
+
+Continue by validating the partial-intrinsic-dimension fallback against SVG/CSS replaced-element sizing references and expand end-to-end coverage where a decodable source can represent these metadata states. Then audit interactions with min/max constraints for partial metadata, especially percentage constraints and conflicting min/max values. Keep tests grouped in image_element_test.go; do not add new test files for adjacent image sizing cases.
 
 Status: **Planned**.
