@@ -8139,3 +8139,10 @@ Status: **Authored — unverified**; execution remains pending.
 Added `TestNestedClipViewportOverflowIndependentOfDescendantClip` to the existing `clip_test.go`. The test compares `overflow="hidden"` and `overflow="visible"` for nested SVG viewports using both `xMidYMid meet` and `xMidYMid slice`. It verifies that visible viewport overflow does not bypass a descendant user-space ClipPath, and checks sibling isolation and temporary-surface cleanup.
 
 Status: **Authored — unverified**. Tests have not been executed locally or compared with an independent SVG renderer.
+
+
+## L1213 — rendered inline and important preserveAspectRatio cascade (2026-12-18)
+
+Added `TestNestedClipPreserveAspectRatioRenderedInlineAndImportantCascade` to the existing `clip_test.go`. It verifies that inline-style alignment affects nested viewport clip pixels and that a stylesheet `!important` declaration outranks a normal inline declaration. The regression also checks excluded pixels, following-sibling isolation, and temporary-surface cleanup.
+
+Status: **Authored — unverified**. Local execution and independent renderer comparison remain pending.
