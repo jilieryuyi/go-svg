@@ -7753,3 +7753,10 @@ Evidence status: **Authored — unverified**. No local Go execution or independe
 Added `TestDrawSVGImageAlignmentGridEllipseAncestorClipWithTransformedLocalClip` to the existing `image_element_test.go` group. Fractional wide/tall targets compare a rotated elliptical objectBoundingBox ancestor clip with its affine-mapped userSpaceOnUse equivalent, intersected with a translated/scaled local user-space clip. Assertions cover full-raster parity, partial-alpha edge coverage, and following-sibling isolation.
 
 Evidence status: **Authored — unverified**. No local Go execution or independent renderer comparison is claimed.
+
+
+## 2026-12-18 — independently transformed nested non-rectangular clips (L1152)
+
+Added `TestDrawSVGImageAlignmentGridNestedTransformedNonRectangularClips` to the existing `image_element_test.go` group. Fractional wide/tall targets combine a transformed objectBoundingBox ellipse ancestor clip and a separately transformed userSpaceOnUse path clip beneath a transformed group. Each clip transform list is compared with its explicit affine matrix. Assertions cover complete raster parity, partial-alpha edges, and following-sibling isolation.
+
+Evidence status: **Authored — unverified**. No local Go execution or independent renderer comparison is claimed.
