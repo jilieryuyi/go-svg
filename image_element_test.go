@@ -8291,3 +8291,70 @@ func TestDrawSVGImageAlignmentGridObjectBoundingBoxClipWithNestedTransforms(t *t
 		}
 	}
 }
+
+
+// L1131: the intersection of nested ancestor clips must equal one clip
+// describing the same region, even when the inner clip uses objectBoundingBox.
+func TestDrawSVGImageAlignmentGridNestedClipIntersectionMatchesSingleClip(t *testing.T) {
+	href := embeddedAlignmentGridPNG(t)
+	const start = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
+		<defs>`
+	const body = `</defs>
+		<g transform="translate(1 1) scale(1.5 1)" clip-path="url(#outer-grid-clip)">
+			<g clip-path="url(#inner-grid-clip)">
+				<svg x="0" y="0" width="6" height="6" viewBox="0 0 6 6" overflow="hidden">
+					<image x="0" y="0" width="6" height="6"
+						preserveAspectRatio="none" href="` + href + `"/>
+				</svg>
+			</g>
+		</g>
+		<rect x="9" y="2" width="2" height="2" fill="#ff2020"/>
+	</svg>`
+	nestedSVG := []byte(start + `
+			<clipPath id="outer-grid-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="1" y="1" width="5" height="5"/>
+			</clipPath>
+			<clipPath id="inner-grid-clip" clipPathUnits="objectBoundingBox">
+				<rect x="0.3333333333333333" y="0.3333333333333333"
+					width="0.5" height="0.5"/>
+			</clipPath>` + body)
+	singleSVG := []byte(start + `
+			<clipPath id="outer-grid-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="2" y="2" width="3" height="3"/>
+			</clipPath>
+			<clipPath id="inner-grid-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="0" y="0" width="6" height="6"/>
+			</clipPath>` + strings.Replace(body, `clip-path="url(#inner-grid-clip)"`, `clip-path="url(#inner-grid-clip)"`, 1))
+	// The single-clip reference uses the exact intersection in the outer
+	// user-space coordinate system; the inner clip is deliberately full-size.
+	nestedRendered, err := Render(nestedSVG, Options{Width: 12, Height: 10})
+	if err != nil {
+		t.Fatalf("Render(nested userSpaceOnUse/objectBoundingBox clip intersection): %v", err)
+	}
+	singleRendered, err := Render(singleSVG, Options{Width: 12, Height: 10})
+	if err != nil {
+		t.Fatalf("Render(single equivalent clip): %v", err)
+	}
+	if !bytes.Equal(nestedRendered.Pix, singleRendered.Pix) {
+		t.Fatal("nested ancestor clip intersection differs from equivalent single clip")
+	}
+
+	for _, point := range [][2]int{{5, 3}, {6, 4}, {7, 4}} {
+		got := color.NRGBAModel.Convert(nestedRendered.At(point[0], point[1])).(color.NRGBA)
+		if cell := classifyAlignmentGridCell(got); cell != 4 {
+			t.Errorf("nested clip intersection sample %v = %#v (cell %d), want center cell 4", point, got, cell)
+		}
+	}
+	for _, point := range [][2]int{{3, 3}, {8, 4}, {5, 1}, {5, 6}, {5, 7}} {
+		got := color.NRGBAModel.Convert(nestedRendered.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("nested clip intersection exterior %v = %#v, want transparent", point, got)
+		}
+	}
+	for _, point := range [][2]int{{9, 2}, {10, 3}} {
+		got := color.NRGBAModel.Convert(nestedRendered.At(point[0], point[1])).(color.NRGBA)
+		if got.R < 240 || got.G > 40 || got.B > 40 || got.A < 240 {
+			t.Errorf("nested clip following sibling at %v = %#v, want opaque red", point, got)
+		}
+	}
+}
