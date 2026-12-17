@@ -1981,3 +1981,96 @@ func TestDrawEmbeddedSVGOverflowVisibleClipsTransformedNestedSVG(t *testing.T) {
 		t.Fatalf("pixel outside transformed nested SVG clip = %#v, want transparent", outside)
 	}
 }
+
+
+// L795: image XML geometry attributes and CSS geometry properties share the
+// same computed custom-property length grammar in bounds and rasterization.
+func TestImageGeometryCustomPropertiesAbsoluteLengthsMatchExplicitGeometry(t *testing.T) {
+	variableSVG := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="160" height="100">
+		<image href="` + embeddedPNG(t) + `"
+			x="var(--image-x)" y="var(--image-y)"
+			width="var(--image-width)" height="var(--image-height)"
+			style="--image-x:0.25in; --image-y:6pt; --image-width:2.54cm; --image-height:48"/>
+	</svg>`)
+	explicitSVG := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="160" height="100">
+		<image href="` + embeddedPNG(t) + `" x="24" y="8" width="96" height="48"/>
+	</svg>`)
+
+	root, err := parseSVG(bytes.NewReader(variableSVG))
+	if err != nil { t.Fatalf("parseSVG(variable): %v", err) }
+	bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 160, 100, 16, 16)
+	if err != nil { t.Fatalf("nodeGeometryBoundsWithViewport(variable): %v", err) }
+	wantBounds := floatBounds{minX: 24, minY: 8, maxX: 120, maxY: 56, valid: true}
+	if bounds != wantBounds { t.Fatalf("variable image bounds = %#v, want %#v", bounds, wantBounds) }
+
+	got, err := Render(variableSVG, Options{Width: 160, Height: 100})
+	if err != nil { t.Fatalf("Render(variable): %v", err) }
+	want, err := Render(explicitSVG, Options{Width: 160, Height: 100})
+	if err != nil { t.Fatalf("Render(explicit): %v", err) }
+	if !bytes.Equal(got.Pix, want.Pix) {
+		t.Fatal("custom-property image geometry differs from explicit absolute-length geometry")
+	}
+	for _, point := range [][2]int{{24, 8}, {119, 55}} {
+		pixel := color.NRGBAModel.Convert(got.At(point[0], point[1])).(color.NRGBA)
+		if pixel.R < 200 || pixel.G > 60 || pixel.B > 70 || pixel.A < 240 {
+			t.Errorf("image interior pixel %v = %#v, want opaque embedded image color", point, pixel)
+		}
+	}
+	for _, point := range [][2]int{{23, 8}, {120, 20}, {24, 56}} {
+		if pixel := color.NRGBAModel.Convert(got.At(point[0], point[1])).(color.NRGBA); pixel.A != 0 {
+			t.Errorf("image exterior pixel %v = %#v, want transparent", point, pixel)
+		}
+	}
+}
+
+// L795: a cyclic custom-property substitution invalidates the winning image
+// geometry declaration at computed-value time; width then uses its auto value.
+func TestImageInvalidCustomPropertyDimensionUsesAutoIntrinsicSizing(t *testing.T) {
+	variableSVG := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
+		<image href="` + embeddedPNG(t) + `" x="1" y="1" width="var(--cycle)" height="4"
+			style="--cycle:var(--cycle)"/>
+	</svg>`)
+	explicitSVG := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
+		<image href="` + embeddedPNG(t) + `" x="1" y="1" width="auto" height="4"/>
+	</svg>`)
+	root, err := parseSVG(bytes.NewReader(variableSVG))
+	if err != nil { t.Fatalf("parseSVG(variable): %v", err) }
+	bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 12, 10, 16, 16)
+	if err != nil { t.Fatalf("nodeGeometryBoundsWithViewport(variable): %v", err) }
+	wantBounds := floatBounds{minX: 1, minY: 1, maxX: 5, maxY: 5, valid: true}
+	if bounds != wantBounds { t.Fatalf("invalid-var image bounds = %#v, want %#v", bounds, wantBounds) }
+
+	got, err := Render(variableSVG, Options{Width: 12, Height: 10})
+	if err != nil { t.Fatalf("Render(variable): %v", err) }
+	want, err := Render(explicitSVG, Options{Width: 12, Height: 10})
+	if err != nil { t.Fatalf("Render(explicit): %v", err) }
+	if !bytes.Equal(got.Pix, want.Pix) {
+		t.Fatal("invalid custom-property image width does not use auto intrinsic sizing")
+	}
+}
+
+// L795: foreignObject x/y/width/height geometry properties accept computed
+// custom-property values and use the same absolute-length conversion as image.
+func TestForeignObjectGeometryCustomPropertiesAbsoluteLengthsMatchExplicitBounds(t *testing.T) {
+	variableSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="100">
+		<foreignObject x="var(--foreign-x)" y="var(--foreign-y)"
+			width="var(--foreign-width)" height="var(--foreign-height)"
+			style="--foreign-x:0.25in; --foreign-y:6pt; --foreign-width:2.54cm; --foreign-height:48"/>
+	</svg>`
+	explicitSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="100">
+		<foreignObject x="24" y="8" width="96" height="48"/>
+	</svg>`
+	parseBounds := func(source string) floatBounds {
+		root, err := parseSVG(strings.NewReader(source))
+		if err != nil { t.Fatalf("parseSVG(): %v", err) }
+		bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 160, 100, 16, 16)
+		if err != nil { t.Fatalf("nodeGeometryBoundsWithViewport(): %v", err) }
+		return bounds
+	}
+	got, want := parseBounds(variableSVG), parseBounds(explicitSVG)
+	if got != want {
+		t.Fatalf("foreignObject custom-property bounds = %#v, want explicit bounds %#v", got, want)
+	}
+	wantBounds := floatBounds{minX: 24, minY: 8, maxX: 120, maxY: 56, valid: true}
+	if got != wantBounds { t.Fatalf("foreignObject bounds = %#v, want %#v", got, wantBounds) }
+}
