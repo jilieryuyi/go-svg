@@ -5133,3 +5133,10 @@ Status: test authored / unverified. No Go test, vet, or independent browser comp
 Added a grouped Render equivalence regression to the existing `use_test.go`. A single external `userSpaceOnUse` Gradient is referenced from two sibling nested SVG elements with different viewBox dimensions. The test compares this external-resource case with equivalent, uniquely identified local Gradient definitions in each sibling viewport. Full RGBA buffer equality checks that each sibling resolves percentage coordinates against its own viewport and that rebuilding one nested scope does not leak into the other.
 
 Status: test authored / unverified. No Go test, vet, or independent browser comparison is claimed. Next: audit nested SVG viewport restoration after malformed/unsupported dimensions and add a failure-path sibling regression without introducing another test file. Keep related cases in `use_test.go` and `gradient_test.go`.
+
+
+## L763 — Nested SVG viewport restoration after transform failure (2026-12-17)
+
+Added a focused regression in the existing `engine_viewport_test.go`. It initializes a non-default viewport size and origin, enters a nested SVG with a valid viewBox, and forces transform parsing to fail after the nested viewport scope has been pushed. The test asserts the returned error remains `ErrUnsupportedTransform` and that width, height, and both origin coordinates are restored exactly. This targets the deferred scope-unwind path that sibling viewport rendering depends on.
+
+Status: test authored / unverified. No Go test, vet, or independent renderer comparison is claimed. Next L764: exercise a valid sibling after a failed nested SVG using the same render budget and compare its result with a fresh-budget baseline; then cover malformed viewBox failures, which occur before viewport entry. Keep viewport cases grouped in `engine_viewport_test.go` and Gradient/Use cases in their existing files.
