@@ -39801,3 +39801,60 @@ func TestSVGFilterFeImageReferenceDepthAcceptsExactLimitForEmptyPrimitiveRegion(
 		t.Fatalf("reference validation at exactly maxSVGReferenceDepth = %v, want success", err)
 	}
 }
+
+
+// L1072: feImage same-document fragment references use URI percent-decoding
+// (not form/query decoding), reject malformed UTF-8/escapes, and never fetch
+// external document URLs.
+func TestSVGFilterFeImageFragmentURIDecodingAndRejection(t *testing.T) {
+	tests := []struct {
+		name string
+		href string
+		id string
+		wantErr string
+	}{
+		{name: "percent-encoded ASCII", href: "#source%2Dnode", id: "source-node"},
+		{name: "percent-encoded UTF-8", href: "#caf%C3%A9", id: "café"},
+		{name: "literal plus is not query-space", href: "#source+node", id: "source+node"},
+		{name: "encoded slash remains identifier data", href: "#path%2Fpart", id: "path/part"},
+		{name: "encoded percent", href: "#rate%25complete", id: "rate%complete"},
+		{name: "malformed percent escape", href: "#bad%2", wantErr: "invalid SVG feImage fragment reference"},
+		{name: "non-hex percent escape", href: "#bad%XZ", wantErr: "invalid SVG feImage fragment reference"},
+		{name: "invalid UTF-8", href: "#bad%C3%28", wantErr: "invalid SVG feImage fragment reference"},
+		{name: "overlong UTF-8", href: "#bad%C0%AF", wantErr: "invalid SVG feImage fragment reference"},
+		{name: "empty fragment", href: "#", wantErr: "requires an internal fragment"},
+		{name: "external absolute URI", href: "https://example.invalid/doc.svg#source-node", wantErr: "requires an internal fragment"},
+		{name: "relative external URI", href: "other.svg#source-node", wantErr: "requires an internal fragment"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			filter := &svgNode{
+				name: "filter",
+				attrs: map[string]string{"filterUnits": "userSpaceOnUse", "x": "0", "y": "0", "width": "0", "height": "0"},
+				children: []*svgNode{{
+					name: "feImage",
+					attrs: map[string]string{"href": tc.href, "x": "0", "y": "0", "width": "0", "height": "0"},
+				}},
+			}
+			ids := map[string]*svgNode{
+				"filter": filter,
+				tc.id: {name: "rect", attrs: map[string]string{"width": "1", "height": "1", "fill": "red"}},
+			}
+			err := applySVGFilter(
+				image.NewRGBA(image.Rect(0, 0, 2, 2)),
+				&svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2"}},
+				svgStyle{}, identity(), nil, nil, ids,
+				make(map[string]bool), make(map[string]bool), &temporarySurfaceBudget{}, "filter",
+			)
+			if tc.wantErr != "" {
+				if err == nil || !strings.Contains(err.Error(), tc.wantErr) {
+					t.Fatalf("applySVGFilter() error = %v, want error containing %q", err, tc.wantErr)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("applySVGFilter() rejected valid URI fragment %q (ID %q): %v", tc.href, tc.id, err)
+			}
+		})
+	}
+}
