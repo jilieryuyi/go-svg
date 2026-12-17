@@ -5532,3 +5532,42 @@ func TestUseXMLGeometryCustomPropertiesAbsoluteLengthsAndTransformedBounds(t *te
 		t.Fatal("absolute-length custom-property Use geometry differs from explicit dimensions under an instance transform")
 	}
 }
+
+
+// L851: instantiating a symbol through <use> must preserve the same nested
+// viewport mapping and overflow clip as rendering an equivalent nested <svg>.
+func TestUseSymbolNestedViewportClipMatchesDirectSVGUnderAncestorTransform(t *testing.T) {
+	const prefix = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80">
+		<g transform="translate(7.5 4.25) rotate(9 55 35) scale(1.05 0.95)">
+	`
+	const suffix = `
+		</g>
+	</svg>`
+	direct := prefix + `
+		<svg x="18" y="12" width="42" height="28"
+			viewBox="-5.5 3.25 30 20" preserveAspectRatio="none" overflow="hidden">
+			<rect x="-20" y="-10" width="65" height="50" fill="teal"/>
+		</svg>` + suffix
+	instanced := prefix + `
+		<use href="#viewport-symbol" x="18" y="12" width="42" height="28"/>
+	` + suffix
+	instanced = strings.Replace(instanced, `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80">`,
+		`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80">
+			<defs><symbol id="viewport-symbol" viewBox="-5.5 3.25 30 20"
+				preserveAspectRatio="none" overflow="hidden">
+				<rect x="-20" y="-10" width="65" height="50" fill="teal"/>
+			</symbol></defs>`, 1)
+	render := func(markup string) *image.RGBA {
+		t.Helper()
+		img, err := Render([]byte(markup), Options{Width: 120, Height: 80})
+		if err != nil {
+			t.Fatalf("Render(nested SVG/use symbol viewport): %v", err)
+		}
+		return img
+	}
+	directImage := render(direct)
+	useImage := render(instanced)
+	if !bytes.Equal(directImage.Pix, useImage.Pix) {
+		t.Fatal("symbol instantiated by use does not match equivalent direct nested SVG viewport mapping and overflow clipping under ancestor transform")
+	}
+}
