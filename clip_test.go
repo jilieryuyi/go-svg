@@ -4300,3 +4300,62 @@ func TestSharedClipPathNestedViewportOverflowIntersection(t *testing.T) {
 		}
 	}
 }
+
+
+// L1222: a shared nested-viewport ClipPath follows each consumer's transform
+// without retaining a transformed mask from the preceding consumer.
+func TestSharedNestedViewportClipPathAcrossTargetTransforms(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="30" height="16" viewBox="0 0 30 16">
+		<defs>
+			<clipPath id="shared" clipPathUnits="userSpaceOnUse">
+				<svg x="1" y="1" width="6" height="6" viewBox="0 0 3 3" overflow="hidden">
+					<rect x="-1" y="-1" width="5" height="5"/>
+				</svg>
+			</clipPath>
+		</defs>
+		<g transform="translate(2 1)">
+			<rect width="10" height="10" fill="red" clip-path="url(#shared)"/>
+		</g>
+		<g transform="translate(12 1) scale(1.5)">
+			<rect width="10" height="10" fill="blue" clip-path="url(#shared)"/>
+		</g>
+		<g transform="translate(26 1) rotate(90)">
+			<rect width="10" height="10" fill="green" clip-path="url(#shared)"/>
+		</g>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(src))
+	if err != nil {
+		t.Fatalf("parse transformed shared nested viewport ClipPath fixture: %v", err)
+	}
+	dst := image.NewRGBA(image.Rect(0, 0, 30, 16))
+	budget := &temporarySurfaceBudget{}
+	if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
+		t.Fatalf("render transformed shared nested viewport ClipPath fixture: %v", err)
+	}
+	pixel := func(x, y int) color.NRGBA {
+		return color.NRGBAModel.Convert(dst.At(x, y)).(color.NRGBA)
+	}
+	assert := func(x, y int, want string) {
+		t.Helper()
+		got := pixel(x, y)
+		switch want {
+		case "red":
+			if got.R < 200 || got.A < 240 { t.Errorf("pixel (%d,%d) = %#v, want red", x, y, got) }
+		case "blue":
+			if got.B < 200 || got.A < 240 { t.Errorf("pixel (%d,%d) = %#v, want blue", x, y, got) }
+		case "green":
+			if got.G < 100 || got.R > 80 || got.B > 80 || got.A < 240 { t.Errorf("pixel (%d,%d) = %#v, want green", x, y, got) }
+		case "clear":
+			if got.A != 0 { t.Errorf("pixel (%d,%d) = %#v, want transparent", x, y, got) }
+		}
+	}
+	assert(5, 4, "red")
+	assert(10, 4, "clear")
+	assert(17, 5, "blue")
+	assert(23, 5, "clear")
+	assert(22, 4, "green")
+	assert(27, 4, "clear")
+	if budget.usedPixels != 0 {
+		t.Errorf("transformed shared nested viewport ClipPath retained temporary pixels: %d", budget.usedPixels)
+	}
+}
