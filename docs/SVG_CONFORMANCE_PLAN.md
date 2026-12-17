@@ -7685,3 +7685,13 @@ Added `TestUseStylesheetClipPathOnReferencedRootAndHostIntersect` to `use_test.g
 Status: **Authored — unverified**. No local Go execution or browser comparison is claimed.
 
 Next L868: test stylesheet-versus-presentation-attribute precedence for clip-path on both scopes, then cover invalid/unresolved URL references where normative behavior is clear. Keep cases in `use_test.go`.
+
+
+## L868 — CSS clip-path cascade precedence on Use scopes (2026-12-17)
+
+Added `TestUseStylesheetClipPathOverridesPresentationAttributesOnBothScopes` to `use_test.go`. Conflicting presentation-attribute values and stylesheet clip-path declarations are applied independently to the referenced root and the `<use>` host. Pixel probes check that stylesheet values win and that the computed clip regions intersect.
+
+Status: **Authored — unverified**. No Go execution or browser comparison is claimed.
+
+Next L869: cover unresolved/malformed local clip-path references and distinguish resource fallback from malformed-document behavior, guided by SVG 2 and browser observations.
+
