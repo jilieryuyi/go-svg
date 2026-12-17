@@ -10779,3 +10779,18 @@ Validation: commits confirmed on main; Go tests, formatting, vet, and independen
 5. Run focused tests, go test ./..., go vet ./..., and browser/WPT comparisons when execution infrastructure is available.
 
 L43 remains open; no global SVG conformance percentage is claimed.
+## L808 implementation update (2026-12-17)
+
+Expanded embedded SVG intrinsic sizing regression coverage for CSS-wide keywords, author-origin rollback, cascade layers, specificity/importance, and cyclic custom-property fallback. Added an end-to-end `<image>` test that checks computed intrinsic bounds and rendered output. Audit found the existing shared cascade/variable resolver already supplies the intended values, so no production-code change was needed. Details: `docs/SVG_PROTOCOL_COVERAGE.md`.
+
+Validation: commits are confirmed on main; tests, gofmt, go vet, and browser/WPT comparison remain unverified.
+
+## Next implementation plan — L809
+
+1. Audit SVG image element width/height geometry-property semantics independently from the embedded resource's intrinsic metadata, especially `auto`, percentages, zero, negative values, and CSS-wide keywords.
+2. Verify `preserveAspectRatio` fitting uses the embedded SVG's intrinsic viewport bounds rather than any extra painted overflow; add meet/slice/none cases with CSS-derived intrinsic dimensions.
+3. Check embedded SVG root `min-width`/`max-width`/`min-height`/`max-height` effects on intrinsic sizing versus the replaced image's concrete object size; do not conflate root viewport constraints with `<image>` geometry constraints.
+4. Cover absent intrinsic ratio and default object size (300×150), plus single-axis intrinsic dimensions, with end-to-end bounds and pixel assertions.
+5. Keep regression cases grouped in `image_element_test.go`; run focused tests, go test ./..., go vet ./..., and browser/WPT comparison when execution infrastructure is available.
+
+L43 remains open; no global SVG conformance percentage is claimed.
