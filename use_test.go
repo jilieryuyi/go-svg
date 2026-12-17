@@ -5243,3 +5243,50 @@ func TestThreeLevelUseChainNonZeroNestedViewBoxOriginsRestoreForSibling(t *testi
 		t.Fatal("percentage positions/dimensions with non-zero nested viewBox origins or sibling viewport restoration differ from explicit coordinates")
 	}
 }
+
+
+// L786: nested-origin percentage resolution remains stable when the complete
+// three-level Use chain is composed with non-uniform scale, rotation, and skew.
+func TestThreeLevelUseChainNonZeroOriginsUnderAffineTransforms(t *testing.T) {
+	render := func(nestedViewport, nestedUse, siblingUse string) *image.RGBA {
+		src := `<svg xmlns="http://www.w3.org/2000/svg" width="220" height="120">
+			<defs>
+				<svg id="affine-origin-inner" viewBox="100 200 80 40" overflow="hidden">
+					<rect x="100" y="200" width="80" height="40" fill="red"/>
+				</svg>
+				<svg id="affine-origin-middle" viewBox="20 30 100 50" overflow="hidden">
+					<svg ` + nestedViewport + ` viewBox="100 200 80 40" preserveAspectRatio="none">
+						<use href="#affine-origin-inner" ` + nestedUse + `/>
+					</svg>
+					<use href="#affine-origin-inner" ` + siblingUse + `/>
+				</svg>
+				<svg id="affine-origin-outer" viewBox="0 0 100 50" overflow="hidden">
+					<use href="#affine-origin-middle" width="100%" height="100%"/>
+				</svg>
+			</defs>
+			<g transform="translate(7 3) rotate(7 100 50) scale(1.2 0.8) skewX(5)">
+				<use href="#affine-origin-outer" x="10" y="10" width="40" height="20"/>
+				<use href="#affine-origin-outer" x="100" y="10" width="100" height="50"/>
+			</g>
+		</svg>`
+		img, err := Render([]byte(src), Options{Width: 220, Height: 120})
+		if err != nil {
+			t.Fatalf("Render(affine nested-origin Use chain): %v", err)
+		}
+		return img
+	}
+
+	got := render(
+		`x="30%" y="20%" width="80%" height="80%"`,
+		`x="50%" y="25%" width="50%" height="50%"`,
+		`x="50%" y="20%" width="40%" height="60%"`,
+	)
+	want := render(
+		`x="50" y="40" width="80" height="40"`,
+		`x="140" y="210" width="40" height="20"`,
+		`x="70" y="40" width="40" height="30"`,
+	)
+	if !bytes.Equal(got.Pix, want.Pix) {
+		t.Fatal("non-zero-origin nested viewport percentages differ from explicit coordinates under composed non-uniform scale, rotation, and skew")
+	}
+}
