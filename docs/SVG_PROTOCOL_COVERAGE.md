@@ -6258,3 +6258,12 @@ Added `TestUseUserSpaceOnUseClipChildTransformMatchesResolvedGeometry` to the ex
 Status: **Authored — unverified**. No Go execution, gofmt, compilation, vet, or browser/WPT comparison is claimed. The exact transform/clip coordinate ordering still requires runtime and browser confirmation.
 
 Next L878: add a focused regression for the interaction of non-zero viewBox/user-space origin and clip child transforms, retaining the explicit-geometry parity approach in `use_test.go`.
+
+
+### L878 — userSpaceOnUse clip with non-zero viewBox origin (2026-12-17)
+
+Added `TestUseUserSpaceOnUseClipChildTransformWithNonZeroViewBoxOrigin` to `use_test.go`. The fixture uses a non-zero viewBox origin, a transformed userSpaceOnUse clip child, and a positioned/transformed `<use>` host. It compares the transformed child with explicitly resolved geometry across the full raster and checks that the fixture produces a non-empty, genuinely clipped result.
+
+Status: **Authored — unverified**. No Go execution, gofmt, compilation, vet, or browser/WPT comparison is claimed. The visible-pixel bound and exact coordinate mapping must be confirmed when the test can be run.
+
+Next L879: cover composition of a child-local clipPath with the clipPath applied to the `<use>` host, including non-zero viewBox origin where practical. Keep tests in `use_test.go` and compare composed output with a carefully constructed reference.
