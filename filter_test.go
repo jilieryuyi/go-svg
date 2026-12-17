@@ -20184,8 +20184,38 @@ func TestSVGFilterRejectsCorruptFeImagePayloadForEmptyRegion(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected corrupt feImage payload to fail validation for an empty filter region")
 	}
-	if budget.usedPixels != 0 {
-		t.Fatalf("temporary pixel budget = %d, want 0 after failed validation", budget.usedPixels)
+	if budget.usedPixels != 0 || budget.usedEmbeddedSVGBytes != 0 || budget.embeddedSVGDepth != 0 {
+		t.Fatalf("budget after corrupt raster payload: pixels=%d embeddedBytes=%d depth=%d, want all zero",
+			budget.usedPixels, budget.usedEmbeddedSVGBytes, budget.embeddedSVGDepth)
+	}
+}
+
+
+
+func TestSVGFilterValidRasterFeImagePayloadDecodesForEmptyRegion(t *testing.T) {
+	var encoded bytes.Buffer
+	if err := png.Encode(&encoded, image.NewRGBA(image.Rect(0, 0, 2, 1))); err != nil {
+		t.Fatal(err)
+	}
+	uri := "data:image/png;base64," + base64.StdEncoding.EncodeToString(encoded.Bytes())
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{"filterUnits": "userSpaceOnUse", "width": "0", "height": "0"},
+		children: []*svgNode{{name: "feImage", attrs: map[string]string{"href": uri}}},
+	}
+	budget := &temporarySurfaceBudget{}
+	err := applySVGFilter(
+		image.NewRGBA(image.Rect(0, 0, 2, 2)),
+		&svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2"}},
+		svgStyle{}, identity(), nil, nil, map[string]*svgNode{"filter": filter},
+		make(map[string]bool), make(map[string]bool), budget, "filter",
+	)
+	if err != nil {
+		t.Fatalf("applySVGFilter() with valid raster feImage and empty region: %v", err)
+	}
+	if budget.usedPixels != 0 || budget.usedEmbeddedSVGBytes != 0 || budget.embeddedSVGDepth != 0 {
+		t.Fatalf("budget after valid raster decode: pixels=%d embeddedBytes=%d depth=%d, want all zero",
+			budget.usedPixels, budget.usedEmbeddedSVGBytes, budget.embeddedSVGDepth)
 	}
 }
 
