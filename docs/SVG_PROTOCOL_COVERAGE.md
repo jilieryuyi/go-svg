@@ -6093,3 +6093,6 @@ L847 cascade follow-up: `TestNestedSVGViewportOverflowStylesheetCascade` now gro
 
 
 L847 non-zero viewBox follow-up: added `TestNestedSVGViewportClipWithNonZeroViewBoxOriginAndEffectRegions` to the shared viewport suite. It checks clipping with an offset viewBox and ancestor clipPath, mask, and bounded filter region. Status: **Authored — unverified**; Go execution and browser/WPT parity remain outstanding.
+
+
+L847 visible-overflow interaction: `TestNestedSVGOverflowVisibleChangesAncestorFilterInput` now checks that explicit `overflow="visible"` changes the input seen by an ancestor Gaussian filter compared with `overflow="hidden"`. Status: **Authored — unverified**; raster execution is pending.
