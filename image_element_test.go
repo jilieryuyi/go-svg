@@ -3238,7 +3238,7 @@ func TestSVGGeometryNegativeValueSemantics(t *testing.T) {
 func TestSVGNegativeGeometryValuesRenderWithPropertySpecificUsedValues(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10" viewBox="-10 -5 20 10">
 		<rect x="-8" y="-3" width="5" height="4" fill="red"/>
-		<circle cx="-4" cy="0" r="-3" fill="blue"/>
+		<circle cx="0" cy="0" r="-3" fill="blue"/>
 		<rect x="1" y="-3" style="width:-5px;height:4px" fill="green"/>
 		<ellipse cx="5" cy="0" rx="-2" ry="2" fill="lime"/>
 	</svg>`)
@@ -3253,7 +3253,7 @@ func TestSVGNegativeGeometryValuesRenderWithPropertySpecificUsedValues(t *testin
 		t.Errorf("negative-coordinate rect pixel = %#v, want opaque red", red)
 	}
 	for _, point := range []struct{x,y int; name string}{
-		{6, 2, "negative-radius circle"},
+		{10, 5, "negative-radius circle"},
 		{11, 2, "negative-width rectangle"},
 	} {
 		got := pixel(point.x, point.y)
