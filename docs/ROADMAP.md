@@ -12685,3 +12685,12 @@ Status: **Authored — unverified**. Next:
 1. Add the equivalent cleanup assertion for malformed embedded SVG input rejected during preflight.
 2. Inspect whether empty-region validation performs redundant full SVG rendering after the earlier structural validation, and retain strict decode behavior without unnecessary work.
 3. Continue auditing zero-area primitive regions separately from an empty overall filter region; they are not interchangeable.
+
+## L1061 — malformed embedded SVG feImage cleanup (2026-12-18)
+
+Added a focused malformed-markup regression to the existing `filter_test.go`. It checks decode failure does not retain a decoded image or release callback and restores temporary pixel, embedded source-byte, and nested-depth accounting. This covers the early decode-failure path alongside L1059's nested render failure and L1060's successful empty-region validation.
+
+Status: **Authored — unverified**. Next:
+1. Inspect and test zero-area `feImage` primitive regions separately from empty overall filter regions.
+2. Determine whether the empty-region SVG preflight currently performs redundant nested rendering, and optimize only if strict payload validation remains intact.
+3. Continue raster source-bounds and sampling-origin audits.
