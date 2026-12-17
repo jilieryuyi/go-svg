@@ -7130,3 +7130,16 @@ Fixed inline CSS `transform: initial` / `unset` on Pattern so these CSS-wide res
 ## L735 — Pattern transform cascade integration
 
 Pattern `transform` now uses the shared CSS property cascade rather than reading only the inline style attribute. Stylesheet declarations and `!important` participate, explicit `inherit` resolves against the parent computed transform, and CSS transform syntax is parsed separately from the SVG `patternTransform` attribute grammar. Tests were consolidated in the existing `pattern_test.go`. CSS-wide reset/rollback handling is implemented within the current renderer's modeled origins/layers; full invalid-declaration recovery across every stylesheet candidate remains incomplete. Runtime verification pending.
+
+
+## L736 — Mask CSS cascade completion slice (2026-12-17)
+
+The next bounded S4/S5 conformance slice validates the CSS cascade for the inherited `mask-type` property without expanding the test-file inventory.
+
+1. Keep all related cases in `mask_test.go`.
+2. Cover direct stylesheet declarations, ancestor inheritance through `defs`, `!important` versus inline normal declarations, and CSS-wide `initial` / `unset` behavior.
+3. Use rendered alpha assertions with opaque black mask content to distinguish alpha and luminance modes.
+4. If a case exposes a production defect, fix the shared computed-style/cascade path rather than adding Mask-only cascade logic.
+5. Acceptance requires focused Mask tests, `go test ./...`, `go vet ./...`, and independent-renderer comparison. Until those run, mark the slice authored / unverified.
+
+After L736, continue the resource-style audit on referenced SVG resources, prioritizing Use shadow-tree inheritance and stylesheet cascade boundaries. Keep SVG 1.1 and SVG 2 requirements separately identified; do not publish a global coverage percentage until the normative denominator is fixed.
