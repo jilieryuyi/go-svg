@@ -3333,6 +3333,70 @@ func TestSVGGeometryMinMaxConstraintsOnRectAndForeignObject(t *testing.T) {
 }
 
 
+// L827: CSS stylesheet cascade and inherited custom properties feed the
+// SVG geometry min/max used-value path, rather than only helper-level var() tests.
+func TestSVGGeometryMinMaxStylesheetCustomPropertyIntegration(t *testing.T) {
+	tests := []struct {
+		name, markup string
+		want float64
+	}{
+		{
+			name: "stylesheet custom property supplies geometry constraint",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg"><style>rect { --limit: 80px; min-width: var(--limit); }</style><rect width="20" height="10"/></svg>`,
+			want: 80,
+		},
+		{
+			name: "custom property inherits from ancestor inline style",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" style="--limit: 70px"><rect width="20" height="10" style="min-width:var(--limit)"/></svg>`,
+			want: 70,
+		},
+		{
+			name: "inline custom property overrides stylesheet custom property",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg"><style>rect { --limit: 40px; min-width: var(--limit); }</style><rect width="20" height="10" style="--limit: 65px"/></svg>`,
+			want: 65,
+		},
+		{
+			name: "important stylesheet custom property beats normal inline",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg"><style>rect { --limit: 85px !important; min-width: var(--limit); }</style><rect width="20" height="10" style="--limit: 55px"/></svg>`,
+			want: 85,
+		},
+		{
+			name: "important inline custom property beats important stylesheet",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg"><style>rect { --limit: 45px !important; min-width: var(--limit); }</style><rect width="20" height="10" style="--limit: 75px !important"/></svg>`,
+			want: 75,
+		},
+		{
+			name: "nested custom property fallback chain",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg"><style>rect { --outer: var(--missing, var(--inner)); --inner: 35px; min-width: var(--outer); }</style><rect width="20" height="10"/></svg>`,
+			want: 35,
+		},
+		{
+			name: "cyclic stylesheet custom property uses fallback",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg"><style>rect { --a: var(--b); --b: var(--a); min-width: var(--a, 95px); }</style><rect width="20" height="10"/></svg>`,
+			want: 95,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			root, err := parseSVG(strings.NewReader(tc.markup))
+			if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+			var target *svgNode
+			var walk func(*svgNode)
+			walk = func(n *svgNode) {
+				if n == nil { return }
+				if n.name == "rect" { target = n; return }
+				for _, child := range n.children { walk(child); if target != nil { return } }
+			}
+			walk(root)
+			if target == nil { t.Fatal("rect target not found") }
+			minimum, _, hasMinimum, _ := svgGeometrySizeConstraintValues(target, "width", 200, 16, 16)
+			if !hasMinimum || math.Abs(minimum-tc.want) > 1e-9 {
+				t.Fatalf("stylesheet min-width = (%g, %v), want (%g, true)", minimum, hasMinimum, tc.want)
+			}
+		})
+	}
+}
+
 // L819: min/max geometry constraints reject negative or unresolved computed
 // values while retaining supported absolute, percentage, and var()-resolved
 // lengths. Keep the matrix beside the existing geometry constraint tests.
