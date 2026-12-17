@@ -6105,3 +6105,11 @@ L847 combined filter/viewport failure path: `TestAncestorFilterFailureUnwindsNes
 
 
 L847 filtered nested SVG viewport parity: fixed `applySVGFilter` to recognize the resolved nested viewport even when one or both dimensions are omitted, and to use the shared computed-overflow helper instead of treating every non-literal-`visible` value as clipping. Added a grouped regression covering width-only viewport default clipping, `overflow:initial`, and CSS `overflow:auto`. Status: **Implemented — unverified**; no runtime test result or browser conformance claim is made.
+
+
+### L848 — CSS-transformed nested viewport clip before ancestor filter (2026-12-17)
+
+Added `TestNestedSVGViewportCSSViewBoxTransformClipPrecedesAncestorFilter` to the existing `engine_viewport_test.go` suite. It combines a non-zero nested `viewBox` origin, CSS `transform-box:view-box`, percentage `transform-origin`, rotation, an ancestor translation, and an ancestor Gaussian filter. The overflowing child is compared pixel-for-pixel with an equivalent child pre-clipped to the nested viewport. This checks that the viewport clip follows the CSS-resolved transform and is applied before the ancestor filter samples its input.
+
+Status: **Authored — unverified**. No Go test, formatting, compilation, vet, or browser/WPT comparison was run in this session. If the focused test fails, inspect the wrapper clip transform against the transform context used by descendant rendering before changing production code. Keep follow-up cases in `engine_viewport_test.go`.
+
