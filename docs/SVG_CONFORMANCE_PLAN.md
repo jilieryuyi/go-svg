@@ -9176,3 +9176,12 @@ Audit slice: apply the shared SVG geometry-property computed-value rules to nest
 Tests were added to the existing `engine_viewport_test.go`; no new test file was created.
 
 Status: **Authored — unverified**. No Go execution, formatting, vet, or reference-renderer comparison is claimed. Next audit the complete SVG 2 geometry-property host applicability matrix for all currently supported hosts and properties, explicitly distinguishing CSS geometry-property applicability from XML presentation-attribute applicability. Include positive and negative namespace/element controls and keep the tests consolidated.
+
+
+## L1024 — SVG 2 geometry-property host applicability matrix (2026-12-18)
+
+Audit slice: make the supported CSS geometry-property host matrix explicit for `svg`, `rect`, `circle`, `ellipse`, `image`, `foreignObject`, and `use`, while checking negative hosts such as `symbol`, `g`, `path`, and `text`. In the same table, compare the broader XML presentation-attribute applicability so XML-only `symbol` sizing/placement remains distinct from CSS geometry-property applicability. Foreign namespace controls must remain rejected.
+
+The matrix regression is grouped in the existing `engine_viewport_test.go`; no dedicated test file was added.
+
+Status: **Authored — unverified**. No Go execution or normative browser/WPT comparison is claimed. Next add Render-level coverage for CSS `rx`/`ry` on `rect` and `ellipse`, including percentage axis resolution, `auto` behavior, and equivalence with corresponding geometry attributes where the SVG 2 rules require it.
