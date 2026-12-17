@@ -4968,3 +4968,70 @@ func TestUseReferencedSVGFontRelativeDimensionsMatchGeometryBounds(t *testing.T)
 		})
 	}
 }
+
+
+// L781: nested Use percentage dimensions are resolved against each active
+// containing SVG viewport, not the root viewport or a previous instance.
+func TestNestedUsePercentageDimensionsFollowContainingViewport(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100">
+		<defs><svg id="nested-percentage-target" viewBox="0 0 100 50" overflow="hidden">
+			<rect width="100" height="50" fill="red"/>
+		</svg></defs>
+		<svg x="10" y="10" width="80" height="40" viewBox="0 0 80 40" preserveAspectRatio="none">
+			<use href="#nested-percentage-target" x="5" y="5" width="50%" height="50%"/>
+		</svg>
+		<use href="#nested-percentage-target" x="110" y="10" width="50%" height="50%"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(src))
+	if err != nil {
+		t.Fatalf("parseSVG(): %v", err)
+	}
+	target := root.children[1].children[0]
+	nestedUse := root.children[2].children[0]
+	rootUse := root.children[3]
+	ids := map[string]*svgNode{"nested-percentage-target": target}
+
+	for _, tc := range []struct {
+		name string
+		use *svgNode
+		viewportWidth, viewportHeight float64
+		minX, minY, maxX, maxY float64
+	}{
+		{name: "nested-viewport", use: nestedUse, viewportWidth: 80, viewportHeight: 40, minX: 5, minY: 5, maxX: 45, maxY: 25},
+		{name: "root-viewport", use: rootUse, viewportWidth: 200, viewportHeight: 100, minX: 110, minY: 10, maxX: 210, maxY: 60},
+	} {
+		t.Run(tc.name+"-bounds", func(t *testing.T) {
+			bounds, err := nodeGeometryBoundsForUseInstance(tc.use, ids, make(map[string]bool),
+				tc.viewportWidth, tc.viewportHeight, 16, 16)
+			if err != nil {
+				t.Fatalf("nodeGeometryBoundsForUseInstance(): %v", err)
+			}
+			if !bounds.valid || bounds.minX != tc.minX || bounds.minY != tc.minY ||
+				bounds.maxX != tc.maxX || bounds.maxY != tc.maxY {
+				t.Fatalf("use bounds = %#v, want [%g,%g]-[%g,%g]",
+					bounds, tc.minX, tc.minY, tc.maxX, tc.maxY)
+			}
+		})
+	}
+
+	got, err := Render([]byte(src), Options{Width: 200, Height: 100})
+	if err != nil {
+		t.Fatalf("Render(percentage dimensions): %v", err)
+	}
+	explicit := `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100">
+		<defs><svg id="nested-percentage-target" viewBox="0 0 100 50" overflow="hidden">
+			<rect width="100" height="50" fill="red"/>
+		</svg></defs>
+		<svg x="10" y="10" width="80" height="40" viewBox="0 0 80 40" preserveAspectRatio="none">
+			<use href="#nested-percentage-target" x="5" y="5" width="40" height="20"/>
+		</svg>
+		<use href="#nested-percentage-target" x="110" y="10" width="100" height="50"/>
+	</svg>`
+	want, err := Render([]byte(explicit), Options{Width: 200, Height: 100})
+	if err != nil {
+		t.Fatalf("Render(explicit dimensions): %v", err)
+	}
+	if !bytes.Equal(got.Pix, want.Pix) {
+		t.Fatal("nested and root Use percentage dimensions differ from their explicit containing-viewport equivalents")
+	}
+}
