@@ -39683,3 +39683,66 @@ func TestSVGFilterFeImageTransformedEmptyPrimitiveRegion(t *testing.T) {
 		t.Fatalf("clipped primitive region = %v, want empty", got)
 	}
 }
+
+
+// Empty-filter feImage validation fully decodes JPEG and GIF payloads. Valid
+// payloads are accepted and released; truncated payloads remain errors even
+// though no output pixels can be painted.
+func TestSVGFilterJPEGAndGIFPayloadValidationForEmptyRegion(t *testing.T) {
+	source := image.NewRGBA(image.Rect(0, 0, 3, 2))
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 3; x++ {
+			source.Set(x, y, color.NRGBA{R: uint8(40 + x*50), G: uint8(30 + y*80), B: 120, A: 255})
+		}
+	}
+	encoders := []struct {
+		name string
+		mime string
+		encode func(*bytes.Buffer) error
+	}{
+		{name: "jpeg", mime: "image/jpeg", encode: func(out *bytes.Buffer) error { return jpeg.Encode(out, source, nil) }},
+		{name: "gif", mime: "image/gif", encode: func(out *bytes.Buffer) error { return gif.Encode(out, source, nil) }},
+	}
+	for _, tc := range encoders {
+		t.Run(tc.name, func(t *testing.T) {
+			var encoded bytes.Buffer
+			if err := tc.encode(&encoded); err != nil {
+				t.Fatalf("encode fixture: %v", err)
+			}
+			for _, payload := range []struct {
+				name string
+				data []byte
+				wantErr bool
+			}{
+				{name: "valid", data: encoded.Bytes()},
+				{name: "truncated", data: encoded.Bytes()[:len(encoded.Bytes())/2], wantErr: true},
+			} {
+				t.Run(payload.name, func(t *testing.T) {
+					uri := "data:" + tc.mime + ";base64," + base64.StdEncoding.EncodeToString(payload.data)
+					filter := &svgNode{
+						name: "filter",
+						attrs: map[string]string{"filterUnits": "userSpaceOnUse", "width": "0", "height": "0"},
+						children: []*svgNode{{name: "feImage", attrs: map[string]string{"href": uri}}},
+					}
+					budget := &temporarySurfaceBudget{}
+					err := applySVGFilter(
+						image.NewRGBA(image.Rect(0, 0, 2, 2)),
+						&svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2"}},
+						svgStyle{}, identity(), nil, nil, map[string]*svgNode{"filter": filter},
+						make(map[string]bool), make(map[string]bool), budget, "filter",
+					)
+					if payload.wantErr && err == nil {
+						t.Fatal("truncated raster payload was accepted for an empty filter region")
+					}
+					if !payload.wantErr && err != nil {
+						t.Fatalf("valid raster payload rejected for an empty filter region: %v", err)
+					}
+					if budget.usedPixels != 0 || budget.usedEmbeddedSVGBytes != 0 || budget.embeddedSVGDepth != 0 {
+						t.Fatalf("budget after %s payload: pixels=%d embeddedBytes=%d depth=%d, want all zero",
+							payload.name, budget.usedPixels, budget.usedEmbeddedSVGBytes, budget.embeddedSVGDepth)
+					}
+				})
+			}
+		})
+	}
+}
