@@ -8897,3 +8897,59 @@ func TestDrawSVGImageAlignmentGridNestedTransformsPreserveObjectBoundingBoxClip(
 		}
 	}
 }
+
+
+// L1141 verifies that objectBoundingBox clips are resolved against each
+// clipped element's own local reference box, not a shared ancestor box.
+func TestDrawSVGImageAlignmentGridObjectBoundingBoxClipUsesEachElementsBounds(t *testing.T) {
+	href := embeddedAlignmentGridPNG(t)
+	cases := []struct {
+		name, element string
+		x, y, width, height float64
+	}{
+		{"raster-image", `<image x="%g" y="%g" width="%g" height="%g" preserveAspectRatio="none" href="%s"/>`, 1.25, 1, 4.5, 3},
+		{"vector-rectangle", `<rect x="%g" y="%g" width="%g" height="%g" fill="#20a040"/>`, 7, 1.25, 3.5, 4.5},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			element := fmt.Sprintf(tc.element, tc.x, tc.y, tc.width, tc.height, href)
+			if tc.name == "vector-rectangle" {
+				element = fmt.Sprintf(tc.element, tc.x, tc.y, tc.width, tc.height)
+			}
+			objectBoxSVG := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8">
+				<defs><clipPath id="element-box" clipPathUnits="objectBoundingBox">
+					<ellipse cx="0.5" cy="0.5" rx="0.4" ry="0.35"/>
+				</clipPath></defs>
+				<g clip-path="url(#element-box)">` + element + `</g>
+			</svg>`)
+
+			cx := tc.x + tc.width*0.5
+			cy := tc.y + tc.height*0.5
+			rx := tc.width * 0.4
+			ry := tc.height * 0.35
+			userSpaceSVG := []byte(fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8">
+				<defs><clipPath id="element-box" clipPathUnits="userSpaceOnUse">
+					<ellipse cx="%g" cy="%g" rx="%g" ry="%g"/>
+				</clipPath></defs>
+				<g clip-path="url(#element-box)">%s</g>
+			</svg>`, cx, cy, rx, ry, element))
+
+			got, err := Render(objectBoxSVG, Options{Width: 12, Height: 8})
+			if err != nil {
+				t.Fatalf("Render(objectBoundingBox clip): %v", err)
+			}
+			want, err := Render(userSpaceSVG, Options{Width: 12, Height: 8})
+			if err != nil {
+				t.Fatalf("Render(equivalent userSpaceOnUse clip): %v", err)
+			}
+			if !bytes.Equal(got.Pix, want.Pix) {
+				t.Fatal("objectBoundingBox clip does not match the equivalent element-local userSpaceOnUse ellipse")
+			}
+			center := color.NRGBAModel.Convert(got.At(int(cx), int(cy))).(color.NRGBA)
+			if center.A == 0 {
+				t.Fatalf("element-local clip center (%g,%g) is transparent", cx, cy)
+			}
+		})
+	}
+}
