@@ -7264,3 +7264,10 @@ The test remains authored but unexecuted. No protocol coverage percentage or ren
 The `applySVGFilter` fast path for an empty overall filter region now fully decodes raster `feImage` data URIs, rather than relying solely on `image.DecodeConfig`-style header inspection. The decoded image is immediately released, returning temporary pixel accounting to its prior value. Existing corrupt-PNG coverage now asserts pixel, embedded-byte, and nesting-depth counters are restored; a valid-PNG regression confirms valid raster data remains accepted.
 
 Tests are authored but not executed. This closes a validation-path gap; it does not change the measured SVG protocol coverage percentage or establish independent renderer conformance.
+
+
+## 2026-12-18 — empty same-document feImage primitive regions (L1065)
+
+The same-document fragment execution path now skips subtree rasterization when the computed feImage primitive region is empty, while still allocating a transparent result surface. Preflight continues to enforce fragment syntax, target existence, reference cycles, and combined reference-depth limits. Added grouped coverage in filter_test.go for a valid empty-region fragment, transparent output, pixel-budget cleanup, and rejection of a cyclic fragment.
+
+The tests are authored but unexecuted. This is a targeted empty-region execution optimization; it does not change the measured protocol coverage percentage or establish independent renderer conformance.
