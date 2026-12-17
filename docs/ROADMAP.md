@@ -12320,3 +12320,12 @@ Implementation/test order:
 4. **Boundary controls:** include empty clip intersections, zero-alpha masks, and a nested viewport touching each foreignObject edge. Use exact interior samples and explicit transparent controls rather than relying only on whole-buffer equality.
 
 Acceptance remains **Authored — unverified** until focused tests, `go test ./...`, `go vet ./...`, and a pinned independent browser comparison are actually run. Do not change GitHub Actions workflows to work around runner-allocation failures. Keep all L991 regressions together in `engine_viewport_test.go` as requested. This is still an incremental static-rendering slice; it does not establish a global SVG coverage percentage.
+
+
+### L991 implementation checkpoint — nested SVG clip/mask and custom-property scope
+
+Added two grouped public-Render regressions to `engine_viewport_test.go` (kept with the existing foreignObject/nested-SVG tests):
+- `TestForeignObjectNestedSVGIntersectsOuterClipPathAndMask` checks the intersection of the foreignObject host's clipPath and mask with the nested SVG viewport, including pixels excluded independently by each boundary.
+- `TestForeignObjectNestedSVGCustomPropertyScopeAndFallback` checks a custom property inherited from the foreignObject host, an override inside nested SVG content, a missing-variable fallback, and isolation from the XHTML background color.
+
+These are regression-authored only. The code path and pixel expectations have not been executed locally and have not been compared with a browser renderer. Next L991 work: add custom-property cycle/undefined-without-fallback cases, verify mask alpha-zero and empty clip intersections, then inject a post-staging nested-SVG failure and assert destination, pixel-budget, and reference-stack rollback. Keep all related tests in `engine_viewport_test.go`; do not split same-module cases into additional files. GitHub Actions workflows remain unchanged.
