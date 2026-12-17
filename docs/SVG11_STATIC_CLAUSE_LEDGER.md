@@ -458,3 +458,22 @@ Next L935:
 2. Verify SVG 1.1 properties that the renderer does not visually implement are parsed as valid CSS values but do not leak into unrelated rendering behavior; preserve explicit unsupported-feature reporting where applicable.
 3. Extend namespace-collision coverage to XML namespace attributes and namespaced style/class/id lookalikes where the XML parser exposes expanded names.
 4. Keep SVG 2-only properties and any-element mapping explicitly separate; keep all presentation-attribute tests in paint_test.go.
+
+
+## L935 — Complete SVG 1.1 Appendix M.2 property/element matrix (2026-12-17)
+
+Normative cross-check against the W3C SVG 1.1 Second Edition Appendix M.2 table confirms that its complete property-name column shares one common element set. The earlier L934 correction scoped only five legacy names; the broader SVG 1.1 properties were still falling through to the SVG 2 any-SVG-element whitelist. This was a conformance boundary defect: baseline properties such as fill, stroke, display, visibility, and marker properties could be accepted on SVG-namespace elements outside the Appendix M.2 set.
+
+Added svg11PresentationAttributeProperty as the complete Appendix M.2 property inventory and route those properties through the shared element-set predicate. Geometry attributes remain handled by their separate element-specific mapping; SVG 2-only properties such as paint-order remain on the extension path. The existing fill timing-attribute collision on animation elements is retained as an explicit exception pending a dedicated animation-attribute crosswalk.
+
+Added TestSVG11PresentationAttributePropertyAndElementMatrix to paint_test.go. It checks every Appendix M.2 property against every listed allowed element and representative excluded elements, and protects the separate SVG 2 paint-order extension. No new test file was created.
+
+Normative source: W3C SVG 1.1 Second Edition Appendix M.2: https://www.w3.org/TR/SVG11/attindex.html. SVG 2 §6.6 has a different, broader rule and remains a separate extension path: https://www.w3.org/TR/SVG2/styling.html#PresentationAttributes.
+
+Evidence state: Authored — unverified. No local Go execution, gofmt, compilation, vet, fuzzing, or independent renderer comparison has been performed. The property/element mapping is source-reviewed, not yet accepted.
+
+Next L936:
+1. Resolve animation-element attribute name collisions (`fill` timing versus fill presentation property) against SVG 1.1 animation attribute rules and add focused element-specific tests.
+2. Audit SVG 1.1 Appendix N property definitions against `styleFor` for initial values, inheritance, computed values, and unsupported properties; do not infer support from presentation-attribute recognition.
+3. Check CSS2/SVG1.1 cascade requirements against current stylesheet behavior, explicitly excluding later cascade layers/custom properties from the SVG 1.1 baseline.
+4. Continue the same-file test policy: extend paint_test.go and color_test.go rather than creating per-clause test files.
