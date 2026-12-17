@@ -7913,3 +7913,17 @@ Next L887:
 2. Compare against an explicitly expanded reference with equivalent transform composition.
 3. Probe the intersection, child-only region, host-only region, and exterior.
 4. Keep the test in `use_test.go`; avoid new test files and production changes without reproducible evidence.
+
+
+## L887 — Transformed referenced target with mixed-unit clipping
+
+Added `TestUseTransformedTargetPreservesMixedUnitChildAndHostClips` to `use_test.go`. The referenced target subtree applies translate/scale; its child has an objectBoundingBox clip and the positioned/transformed `<use>` host has a separate userSpaceOnUse clip. Full-raster parity is checked against an explicitly expanded reference, alongside probes for the intersection and excluded regions.
+
+Status: **Authored — unverified**. No local Go execution or browser/WPT comparison is claimed. Confirm transformed bounding-box resolution and target/instance transform ordering before treating this as conformance evidence.
+
+Next L888:
+1. Reuse one transformed target from multiple sibling `<use>` instances.
+2. Give each instance a different userSpaceOnUse host clip and placement/transform.
+3. Retain the shared objectBoundingBox child clip and non-origin geometry.
+4. Compare the combined output with independently expanded references and check cross-instance clip-state isolation.
+5. Keep tests consolidated in `use_test.go`; do not change production code without a reproducible mismatch.
