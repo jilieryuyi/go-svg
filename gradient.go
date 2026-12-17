@@ -31,6 +31,8 @@ type svgGradient struct {
 	colorInterpolation string
 	transform matrix
 	stops []gradientStop
+	stopNodes []*svgNode
+	stopSourceRoot *svgNode
 }
 
 // computedSVGColorInterpolation resolves the inherited SVG color-interpolation
@@ -286,15 +288,12 @@ func resolveCSSCustomPropertiesWithFallbacks(n *svgNode, inherited []cssCustomPr
 	}
 }
 
-func computedGradientStopRGBA(n *svgNode, currentColor [4]float64) ([4]float64, bool) {
+func computedGradientStopRGBA(n *svgNode, currentColor [4]float64, fallbacks []cssCustomPropertyScope) ([4]float64, bool) {
 	initial := [4]float64{0, 0, 0, 1}
 	if n == nil { return initial, true }
 	value, specified := styleProperty(n, "stop-color")
-	if !specified {
-		if n.parent == nil { return initial, true }
-		return computedGradientStopRGBA(n.parent, currentColor)
-	}
-	resolved, valid := resolveCSSCustomProperties(n, value, 0)
+	if !specified { return initial, true }
+	resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, fallbacks, value, 0)
 	if !valid {
 		// stop-color is non-inherited: invalid-at-computed-value behaves as unset,
 		// which computes to the initial opaque black.
@@ -319,14 +318,10 @@ func computedGradientStopRGBA(n *svgNode, currentColor [4]float64) ([4]float64, 
 	}
 }
 
-func computedGradientStopColor(n *svgNode, currentColor color.Color) color.Color {
+func computedGradientStopColor(n *svgNode, currentColor color.Color, fallbacks []cssCustomPropertyScope) color.Color {
 	if n == nil { return color.Black }
 	value, specified := styleProperty(n, "stop-color")
-	if !specified {
-		if n.parent == nil { return color.Black }
-		parentStyle := inheritedSVGStyleForNode(n.parent)
-		return computedGradientStopColor(n.parent, parentStyle.currentColor)
-	}
+	if !specified { return color.Black }
 	resolved, valid := resolveCSSCustomProperties(n, value, 0)
 	if !valid { return color.Black }
 	value = strings.TrimSpace(resolved)
@@ -347,7 +342,7 @@ func computedGradientStopColor(n *svgNode, currentColor color.Color) color.Color
 
 // computedGradientStopOpacity resolves the non-inherited stop-opacity
 // property, including explicit inheritance and CSS-wide initial/unset.
-func computedGradientStopOpacity(n *svgNode) float64 {
+func computedGradientStopOpacity(n *svgNode, fallbacks []cssCustomPropertyScope) float64 {
 	value, specified := styleProperty(n, "stop-opacity")
 	if !specified {
 		return 1
@@ -366,7 +361,7 @@ func computedGradientStopOpacity(n *svgNode) float64 {
 		if n.parent == nil {
 			return 1
 		}
-		return computedGradientStopOpacity(n.parent)
+		return computedGradientStopOpacity(n.parent, fallbacks)
 	default:
 		return parseOpacity(value, 1)
 	}
@@ -510,6 +505,8 @@ func parseGradientsWithViewportAndFallbackAndIDs(root *svgNode, viewportWidth, v
 			// only when they belong to the referencing gradient's own type.
 			g.units,g.spread,g.transform=parent.units,parent.spread,parent.transform
 			g.stops=append([]gradientStop(nil),parent.stops...)
+			g.stopNodes=append([]*svgNode(nil),parent.stopNodes...)
+			g.stopSourceRoot=parent.stopSourceRoot
 			g.coordinateValues = make(map[string]string, len(parent.coordinateValues))
 			if n.name=="linearGradient" && parent.kind=="linearGradient" {
 				g.x1,g.y1,g.x2,g.y2=parent.x1,parent.y1,parent.x2,parent.y2
@@ -547,40 +544,51 @@ func parseGradientsWithViewportAndFallbackAndIDs(root *svgNode, viewportWidth, v
 		for _,child:=range n.children {
 			switch child.name {
 			case "title", "desc", "metadata":
-				// SVG 2 descriptive children do not suppress template content.
+				// Descriptive children do not suppress template content.
 			case "stop":
 				hasOwnStops=true
 			default:
-				// A non-descriptive child makes this gradient's child content
-				// authoritative, even when it does not contribute a stop.
 				hasNonDescriptiveChild=true
 			}
 		}
 		if hasNonDescriptiveChild && !hasOwnStops {
 			g.stops=nil
+			g.stopNodes=nil
+			g.stopSourceRoot=nil
 		}
 		if hasOwnStops {
-			g.stops=nil
-			// A stop's currentColor is resolved from its computed color property,
-			// including the gradient definition's ancestor style and stop-local
-			// overrides. Resolve it once per definition tree, not per paint host.
-			gradientStyle := inheritedSVGStyleForNode(n)
+			g.stopNodes=nil
+			g.stopSourceRoot=n
 			for _,child:=range n.children {
-				if child.name!="stop" {continue}
+				if child.name=="stop" { g.stopNodes=append(g.stopNodes,child) }
+			}
+		}
+		if len(g.stopNodes)>0 {
+			// SVG 2 represents inherited paint-server children as a shadow tree
+			// hosted by the referencing gradient. Recompute stop styles in that
+			// host context instead of reusing colors computed on the template.
+			gradientStyle := inheritedSVGStyleForNode(n)
+			fallbacks := append([]cssCustomPropertyScope(nil), gradientStyle.customPropertyFallback...)
+			if g.stopSourceRoot != nil && g.stopSourceRoot != n {
+				fallbacks = append([]cssCustomPropertyScope{{host:n, targetRoot:g.stopSourceRoot}}, fallbacks...)
+				gradientStyle.customPropertyFallback = fallbacks
+			}
+			g.stops=nil
+			for _,child:=range g.stopNodes {
 				offset:=parseGradientOffset(child.attrs["offset"])
 				if len(g.stops)>0 && offset<g.stops[len(g.stops)-1].offset {offset=g.stops[len(g.stops)-1].offset}
 				stopStyle := styleFor(child, gradientStyle)
-				stopColor := computedGradientStopColor(child, stopStyle.currentColor)
+				stopColor := computedGradientStopColor(child, stopStyle.currentColor, fallbacks)
 				c := color.NRGBAModel.Convert(stopColor).(color.NRGBA)
-				opacity := computedGradientStopOpacity(child)
+				opacity := computedGradientStopOpacity(child, fallbacks)
 				opacity = math.Max(0, math.Min(1, opacity))
-				rgba := [4]float64{float64(c.R) / 255, float64(c.G) / 255, float64(c.B) / 255, float64(c.A) / 255}
-				currentRGBA, _ := gradientNodeColorRGBA(child, 0)
-				if precise, ok := computedGradientStopRGBA(child, currentRGBA); ok { rgba = precise }
+				rgba := [4]float64{float64(c.R)/255, float64(c.G)/255, float64(c.B)/255, float64(c.A)/255}
+				current := color.NRGBAModel.Convert(stopStyle.currentColor).(color.NRGBA)
+				currentRGBA := [4]float64{float64(current.R)/255, float64(current.G)/255, float64(current.B)/255, float64(current.A)/255}
+				if precise, ok := computedGradientStopRGBA(child, currentRGBA, fallbacks); ok { rgba = precise }
 				rgba[3] *= opacity
 				c.A = uint8(math.Round(rgba[3] * 255))
-				stop := gradientStop{offset: offset, col: c, rgba: rgba}
-				g.stops=append(g.stops,stop)
+				g.stops=append(g.stops,gradientStop{offset:offset,col:c,rgba:rgba})
 			}
 		}
 		resolved[id]=g
