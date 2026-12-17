@@ -5585,3 +5585,26 @@ Status: implementation and regression source committed on main; Go tests, gofmt,
 6. Run focused tests, go test ./..., go vet ./..., and deterministic browser comparisons when a Go/browser environment is available; label unexecuted checks as unverified.
 
 No global SVG conformance percentage is assigned.
+## L804 — Root SVG min/max sizing constraints (2026-12-17)
+
+Audited the existing root SVG constraint path against SVG 2 geometry sizing rules. The implementation already applies max constraints before min constraints (so min wins when the pair conflicts), resolves percentage constraints against the corresponding fallback viewport axis, and resolves CSS custom properties. This iteration strengthens regression coverage rather than duplicating that implementation.
+
+Added grouped cases to the existing svg2image_test.go:
+- max-width clamping and min-height expansion;
+- conflicting min-width/max-width, verifying minimum wins;
+- percentage min-width/max-height using separate width/height references;
+- custom-property min/max constraints and unresolved var() values;
+- end-to-end Render output dimension inference from the constrained viewport ratio.
+
+Status: tests committed on main; test execution, gofmt, go vet, and browser comparison remain unverified.
+
+### Next implementation plan — L805
+
+1. Compare root SVG intrinsic sizing and used sizing against the SVG 2 Default Sizing Algorithm, especially percentage/auto dimensions and the distinction between intrinsic dimensions and the intrinsic aspect ratio.
+2. Verify one absolute dimension plus viewBox ratio when the other dimension is percentage or auto, including CSS cascade overrides.
+3. Test root SVG with absent, malformed, zero-sized, and negative-sized viewBox values, confirming parser error policy and fallback behavior.
+4. Check whether root SVG sizing constraints should affect intrinsic aspect ratio or only the concrete used viewport; add specification-backed tests before changing behavior.
+5. Keep tests grouped in svg2image_test.go and image_element_test.go.
+6. Run focused tests, go test ./..., go vet ./..., and compare with a browser/WPT fixtures when execution infrastructure is available.
+
+No global SVG conformance percentage is assigned.
