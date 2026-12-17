@@ -979,6 +979,57 @@ func foreignNodeMetrics(node *foreignLayoutNode, parent foreignLayoutMetrics) (f
 	return m,nil
 }
 
+// foreignObjectInheritedTextMetrics transfers the supported inherited text
+// properties from the SVG host chain into the bounded XHTML layout context.
+// It intentionally excludes SVG paint/compositing properties; XHTML descendants
+// continue to resolve their own inline declarations in foreignNodeMetrics.
+func foreignObjectInheritedTextMetrics(root *svgNode, host svgStyle) (foreignLayoutMetrics, error) {
+	if root == nil || root.name != "foreignObject" || root.namespaceURI != svgNamespaceURI {
+		return foreignLayoutMetrics{}, errors.New("foreignObject text context requires an SVG foreignObject")
+	}
+	metrics := foreignLayoutMetrics{
+		fontSize: host.fontSize, lineHeight: host.fontSize * 1.2,
+		whiteSpace: "normal", style: map[string]string{"color": "black"},
+	}
+	if !finiteMatrixValue(metrics.fontSize) || metrics.fontSize <= 0 {
+		return foreignLayoutMetrics{}, errors.New("invalid inherited foreignObject font size")
+	}
+	chain := make([]*svgNode, 0, 8)
+	for node := root; node != nil; node = node.parent { chain = append(chain, node) }
+	properties := []string{"font-family", "font-style", "font-weight", "white-space", "color"}
+	for i := len(chain)-1; i >= 0; i-- {
+		node := chain[i]
+		for _, property := range properties {
+			raw, ok := styleProperty(node, property)
+			if !ok { continue }
+			if resolved, valid := resolveCSSCustomPropertiesWithFallbacks(node, host.customPropertyFallback, raw, 0); valid {
+				raw = strings.TrimSpace(resolved)
+			} else {
+				continue
+			}
+			switch strings.ToLower(raw) {
+			case "inherit", "unset":
+				continue
+			case "initial":
+				delete(metrics.style, property)
+				if property == "white-space" { metrics.whiteSpace = "normal" }
+				continue
+			}
+			if property == "color" && parseColor(raw) == nil {
+				return foreignLayoutMetrics{}, fmt.Errorf("unsupported inherited foreignObject text color %q", raw)
+			}
+			if property == "white-space" && raw != "normal" && raw != "nowrap" && raw != "pre" && raw != "pre-wrap" {
+				return foreignLayoutMetrics{}, fmt.Errorf("unsupported inherited foreignObject white-space %q", raw)
+			}
+			metrics.style[property] = raw
+			if property == "white-space" { metrics.whiteSpace = raw }
+		}
+	}
+	metrics.style["font-size"] = strconv.FormatFloat(metrics.fontSize, 'f', -1, 64) + "px"
+	return metrics, nil
+}
+
+
 
 type foreignLayoutClip struct {
 	x, y, width, height float64
