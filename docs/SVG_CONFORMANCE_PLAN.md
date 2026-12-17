@@ -8992,3 +8992,6 @@ Acceptance still requires: contextual pattern scope audit; a bounded alternating
 Add a direct regression for contextual Pattern tile construction when the caller already owns nearly the full shared SVG reference-depth budget. The test verifies rejection and cache/scope cleanliness in `engine_viewport_test.go`, keeping all reference-depth tests consolidated.
 
 Remaining acceptance work: create a bounded alternating reference document spanning use, clipPath, mask, filter and Pattern; verify deterministic `ErrDocumentTooComplex` behavior and complete unwind/retry; execute focused tests, full Go tests and vet; compare rendered pixels in a pinned browser. The present case remains Authored — unverified and does not establish full SVG conformance.
+
+
+L994 test-fixture clarification: the new mask, filter and contextual Pattern rejection cases seed the active depth at the configured maximum because the guard checks the current depth before entering a new reference scope. This corrects the boundary setup; it does not change verification status.
