@@ -6264,6 +6264,35 @@ func (p *svgCSSMathParser) primary() (svgCSSMathValue, bool) {
 			return v, true
 		}
 		if name != "min" && name != "max" && name != "clamp" { return svgCSSMathValue{}, false }
+		if name == "clamp" {
+			readBound := func() (svgCSSMathValue, bool, bool) {
+				p.spaces()
+				if strings.HasPrefix(p.raw[p.pos:], "none") {
+					end := p.pos + len("none")
+					if end == len(p.raw) || isSVGMathWhitespace(p.raw[end]) || p.raw[end] == ',' || p.raw[end] == ')' {
+						p.pos = end
+						return svgCSSMathValue{}, false, true
+					}
+				}
+				v, ok := p.expression()
+				return v, ok, false
+			}
+			lower, hasLower, ok := readBound()
+			if !ok || !p.consume(',') { return svgCSSMathValue{}, false }
+			middle, ok := p.expression()
+			if !ok || !p.consume(',') { return svgCSSMathValue{}, false }
+			upper, hasUpper, ok := readBound()
+			if !ok || !p.consume(')') { return svgCSSMathValue{}, false }
+			if hasLower && lower.length != middle.length || hasUpper && upper.length != middle.length {
+				return svgCSSMathValue{}, false
+			}
+			// clamp(MIN, VAL, MAX) = max(MIN, min(VAL, MAX));
+			// either endpoint may be the Level 4 keyword none.
+			result := middle
+			if hasUpper && result.value > upper.value { result = upper }
+			if hasLower && result.value < lower.value { result = lower }
+			return result, true
+		}
 		args := make([]svgCSSMathValue, 0, 3)
 		for {
 			v, ok := p.expression()
@@ -6272,22 +6301,12 @@ func (p *svgCSSMathParser) primary() (svgCSSMathValue, bool) {
 			p.spaces()
 			if p.consume(')') { break }
 			if !p.consume(',') { return svgCSSMathValue{}, false }
-			if len(args) > 3 { return svgCSSMathValue{}, false }
 		}
-		if name == "clamp" && len(args) != 3 || name != "clamp" && len(args) < 1 { return svgCSSMathValue{}, false }
 		for _, v := range args[1:] { if v.length != args[0].length { return svgCSSMathValue{}, false } }
-		if name == "min" || name == "max" {
-			result := args[0]
-			for _, v := range args[1:] {
-				if name == "min" && v.value < result.value || name == "max" && v.value > result.value { result = v }
-			}
-			return result, true
+		result := args[0]
+		for _, v := range args[1:] {
+			if name == "min" && v.value < result.value || name == "max" && v.value > result.value { result = v }
 		}
-		// clamp(MIN, VAL, MAX) is max(MIN, min(VAL, MAX)); this
-		// ordering also handles the specified case where MAX is below MIN.
-		result := args[1]
-		if result.value > args[2].value { result = args[2] }
-		if result.value < args[0].value { result = args[0] }
 		return result, true
 	}
 	p.pos = start
