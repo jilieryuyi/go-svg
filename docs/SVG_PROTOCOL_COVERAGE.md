@@ -6203,3 +6203,10 @@ Status: **Authored — unverified**. No Go tests, formatting, compilation, or br
 Added `TestUseReferencedSVGClipPathIntersectsNestedViewportOverflow` to `use_test.go`. The test compares direct nested-SVG rendering with referenced-SVG `<use>` rendering. A user-space clipPath extends beyond the nested SVG viewport; the viewport's `overflow:hidden` must still remove paint outside that viewport. Pixel parity is checked across the direct and instantiated regions, with explicit inside/outside boundary probes.
 
 Status: **Authored — unverified**. L857–L859 still require Go execution, gofmt, compilation, vet, and browser/WPT comparison. Source inspection confirms the intended L857 sample-coordinate relationships, but does not replace runtime validation. No global SVG coverage percentage is claimed.
+
+
+### L860 — Referenced-root and use-host clipPath scopes (2026-12-17)
+
+Added TestUseReferencedRootAndHostClipPathScopes to use_test.go. The test covers clip-path on a referenced group root and independently on the use host. Distinct colors and boundary pixels verify that each clip applies to its own instance scope.
+
+Status: **Authored — unverified**. Source inspection confirms the two processing paths, but runtime execution, formatting, compilation, and browser/WPT comparison are still required. No global coverage percentage is claimed.
