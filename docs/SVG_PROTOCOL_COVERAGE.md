@@ -4759,3 +4759,6 @@ L714 continuation — invalid preserveAspectRatio fallback and nested overflow c
 
 
 L714 continuation — CSS transform cascade integration (2026-12-17): render path transform resolution now uses `nodeTransform` for nested/root render transforms and nested viewport clipping, matching the geometry path's CSS cascade resolver. Added grouped bounds-plus-raster coverage for stylesheet, inline, important stylesheet, and presentation attribute precedence in `engine_viewport_test.go`. Status: implementation and regression authored; Go execution remains pending. `transform-origin` / `transform-box` remain unimplemented.
+
+
+L714 continuation — completed a targeted audit of remaining direct XML transform reads in `engine.go`: legacy recursive geometry, clipPath resources, and mask resources now use the shared `nodeTransform` CSS cascade resolver. Added `TestCSSCascadeTransformIsSharedByLegacyGeometryAndClipPathRendering` to the existing viewport test file, asserting legacy geometry bounds and CSS-transformed clip pixels. Status: authored / unverified pending Go execution. No transform-origin / transform-box support claim.
