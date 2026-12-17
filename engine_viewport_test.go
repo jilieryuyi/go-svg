@@ -11595,3 +11595,37 @@ func TestForeignObjectNestedSVGUseReferenceStackUnwindsAfterFailure(t *testing.T
 		t.Fatalf("retry pixel = %#v, want opaque red",pixel)
 	}
 }
+
+
+// L991: cross-kind SVG references share one complexity budget. Exercise the
+// accounting helper directly so use, clipPath, mask, filter and contextual
+// pattern scopes cannot silently be counted as independent per-kind limits.
+func TestActiveSVGReferenceDepthCombinesReferenceKinds(t *testing.T) {
+	tests := []struct {
+		name string
+		use, clip, mask, filter, pattern, active int
+		want int
+	}{
+		{name:"all reference kinds", use:2, clip:1, mask:1, filter:1, pattern:1, want:6},
+		{name:"active contextual scopes cover local maps", use:1, clip:1, mask:1, filter:0, pattern:0, active:7, want:7},
+		{name:"visible maps exceed contextual scope snapshot", use:2, clip:2, mask:1, filter:1, pattern:1, active:3, want:7},
+		{name:"empty reference state", want:0},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			makeStack := func(prefix string, count int) map[string]bool {
+				stack := make(map[string]bool, count)
+				for i:=0;i<count;i++ { stack[fmt.Sprintf("%s-%d",prefix,i)] = true }
+				return stack
+			}
+			budget := &temporarySurfaceBudget{
+				maskStack: makeStack("mask",tc.mask),
+				filterStack: makeStack("filter",tc.filter),
+				activeReferenceScopes: tc.active,
+				patternContexts: &patternContextCache{buildingDefinitions:makeStack("pattern",tc.pattern)},
+			}
+			got := activeSVGReferenceDepth(makeStack("use",tc.use),makeStack("clip",tc.clip),budget)
+			if got!=tc.want { t.Fatalf("activeSVGReferenceDepth() = %d, want %d",got,tc.want) }
+		})
+	}
+}
