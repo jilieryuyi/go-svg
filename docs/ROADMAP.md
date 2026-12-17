@@ -13348,3 +13348,8 @@ L1209 adds composed regression cases for `xMaxYMin meet` and `xMinYMax slice` wi
 ## Active SVG protocol coverage — computed viewport CSS
 
 L1210 adds focused computed-value coverage for preserveAspectRatio CSS cascade and fallback, including invalid winning declarations and CSS custom properties. Next connect those computed values to nested viewport pixel output and independently test overflow visible/hidden against child ClipPath clipping. Keep tests consolidated in `clip_test.go`; no unexecuted test is marked passing.
+
+
+## Active SVG protocol coverage — rendered computed viewport mapping
+
+L1211 adds pixel-level nested viewport ClipPath checks for stylesheet alignment, CSS custom properties, and invalid computed-value fallback. Next isolate nested SVG overflow visible/hidden from inner child ClipPath clipping under meet/slice, then broaden rendered cascade winners and sibling isolation. Tests remain consolidated in `clip_test.go`; no execution is claimed.
