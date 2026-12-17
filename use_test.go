@@ -9316,3 +9316,59 @@ func TestNestedUseFractionalViewportPlacementMatchesExplicitExpansion(t *testing
 		}
 	}
 }
+
+
+// L907: verify nested SVG viewport overflow defaults and CSS-wide overrides
+// through a <use> instance, without explicit clipPath geometry.
+func TestUseNestedSVGViewportOverflowDefaultAndCSSOverrides(t *testing.T) {
+	cases := []struct {
+		name       string
+		declaration string
+		clips      bool
+	}{
+		{name: "omitted defaults to nested viewport clipping", clips: true},
+		{name: "hidden attribute", declaration: `overflow="hidden"`, clips: true},
+		{name: "clip attribute", declaration: `overflow="clip"`, clips: true},
+		{name: "scroll attribute", declaration: `overflow="scroll"`, clips: true},
+		{name: "visible attribute", declaration: `overflow="visible"`, clips: false},
+		{name: "initial resets to visible", declaration: `overflow="initial"`, clips: false},
+		{name: "unset resets to visible", declaration: `overflow="unset"`, clips: false},
+		{name: "auto behaves as visible", declaration: `overflow="auto"`, clips: false},
+		{name: "visible CSS declaration", declaration: `style="overflow: visible"`, clips: false},
+		{name: "hidden CSS declaration", declaration: `style="overflow: hidden"`, clips: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			svg := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30">
+				<defs>
+					<svg id="overflow-target" x="4" y="4" width="10" height="10" %s>
+						<rect x="-4" y="2" width="18" height="6" fill="crimson"/>
+					</svg>
+				</defs>
+				<use href="#overflow-target" x="10" y="8"/>
+			</svg>`, tc.declaration)
+			img, err := Render([]byte(svg), Options{Width: 40, Height: 30})
+			if err != nil {
+				t.Fatalf("Render(nested SVG viewport overflow %s): %v", tc.name, err)
+			}
+			// The nested viewport occupies x=[14,24), y=[12,22). The
+			// oversized child rectangle crosses both horizontal boundaries.
+			for _, point := range [][2]int{{17, 15}, {20, 18}} {
+				x, y := point[0], point[1]
+				if got := img.RGBAAt(x, y); got.A == 0 {
+					t.Errorf("inside viewport sample (%d,%d) must paint, got %#v", x, y, got)
+				}
+			}
+			for _, point := range [][2]int{{12, 15}, {25, 15}} {
+				x, y := point[0], point[1]
+				got := img.RGBAAt(x, y)
+				if tc.clips && got.A != 0 {
+					t.Errorf("overflow clipping sample (%d,%d) must be transparent, got %#v", x, y, got)
+				}
+				if !tc.clips && got.A == 0 {
+					t.Errorf("visible overflow sample (%d,%d) must paint, got %#v", x, y, got)
+				}
+			}
+		})
+	}
+}
