@@ -133,3 +133,17 @@ The Chapter 6 declaration/cascade audit now has focused implementation evidence 
 Implementation path: `splitCSSDeclarations`, `splitCSSPropertyValue`, `decodeCSSPropertyName`, `stripCSSImportantDeclaration`, `cssDeclarationValue`, `collectCSSRules`, and `styleProperty` in `engine.go`.
 
 Evidence state: **Authored — unverified**. These cases have not been executed locally or compared against an independent browser/renderer. They do not close the broader CSS/SVG 1.1 styling rows. Presentation-hint versus author-origin precedence, shorthand/longhand coverage beyond marker, and the normative element-applicability crosswalk remain open.
+
+## L915 — Presentation hints and author cascade precedence (2026-12-17)
+
+Added the consolidated `TestSVGPresentationHintStylesheetAndInlineCascade` table to the existing `paint_test.go`. It covers six cascade cases: stylesheet over presentation attribute; inline normal style over normal stylesheet; stylesheet `!important` over normal inline style; class selector over type selector; ID selector over class selector; and later source order for equal-specificity rules.
+
+This complements the existing invalid-at-computed-value and inheritance regressions (`TestStrokeInvalidAtComputedValueUsesInheritedValue`, `TestColorCustomPropertyComputedValueCascade`) and the L914 declaration-token tests. The focused cases exercise rendering through `Render`, rather than only testing helper functions. No production code changed because the source audit did not isolate a normative implementation defect.
+
+Evidence state: **Authored — unverified**. The test file and documentation update are committed, but Go execution, formatting, compilation, vet, and independent renderer comparison have not been performed. This is not a closure of CSS cascade conformance: namespace-qualified selectors, selector grammar boundaries, element/property applicability, shorthand expansion beyond marker, and full normative origin/layer behavior remain open.
+
+Next L916:
+1. Audit selector tokenization and matching against the chosen SVG 1.1 embedded-CSS profile: type, universal, ID, class, attribute selectors, descendant/child combinators, grouping, escapes, and malformed-selector recovery.
+2. Explicitly test SVG namespace handling and avoid treating unsupported namespace syntax as a successful match.
+3. Keep modern selectors and cascade-layer extensions separately classified from the SVG 1.1 baseline.
+4. Extend existing `paint_test.go` selector tables only where a concrete gap is found; keep tests for the same selector module together.
