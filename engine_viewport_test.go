@@ -11128,3 +11128,43 @@ func TestForeignObjectNestedSVGLayoutPlansFixedViewportInMixedContent(t *testing
 		t.Fatalf("percentage nested SVG viewport error = %v, want ErrUnsupportedElement",err)
 	}
 }
+
+
+// L987: a fixed nested SVG viewport must remain inside the bounded XHTML
+// flow coordinate space before it can become a delegated paint operation.
+func TestForeignObjectNestedSVGLayoutRejectsFlowExtentOverflow(t *testing.T) {
+	root := &foreignLayoutNode{
+		kind: foreignLayoutBlock,
+		tag: "foreign-root",
+		children: []*foreignLayoutNode{
+			{
+				kind: foreignLayoutBlock,
+				tag: "div",
+					style: map[string]string{"height": "1000000px"},
+			},
+			{
+				kind: foreignLayoutNestedSVG,
+				source: &svgNode{
+					name: "svg",
+					namespaceURI: svgNamespaceURI,
+					attrs: map[string]string{"width": "10", "height": "10"},
+				},
+			},
+		},
+	}
+	if _, err := layoutForeignObject(root, 40, maxForeignObjectLayoutExtent); !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("nested SVG flow extent error = %v, want ErrDocumentTooComplex", err)
+	}
+}
+
+func TestForeignNestedSVGFixedViewportRejectsOversizedDimensions(t *testing.T) {
+	for _, attrs := range []map[string]string{
+		{"width": "1000001", "height": "10"},
+		{"width": "10", "height": "1000001"},
+	} {
+		node := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, attrs: attrs}
+		if _, _, err := foreignNestedSVGFixedViewport(node); !errors.Is(err, ErrUnsupportedElement) {
+			t.Errorf("oversized nested SVG viewport %v error = %v, want ErrUnsupportedElement", attrs, err)
+		}
+	}
+}
