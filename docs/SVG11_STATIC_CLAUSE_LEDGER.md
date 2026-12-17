@@ -237,3 +237,17 @@ Next L922:
 2. Probe malformed nested parentheses/brackets, dangling escapes, and empty selector-list members.
 3. Audit namespace rewriting and default namespace propagation through nested functional arguments.
 4. Check specificity accumulation boundaries and classify Level 4 behavior separately from SVG 1.1 baseline support.
+
+## L922 — Escaped and namespace-qualified functional selector arguments (2026-12-17)
+
+Added focused tests for escaped class identifiers inside `:is()`, `:where()`, and `:not()`, including a non-matching escaped identifier. Added a nested namespace-resolution assertion covering prefixed type selectors inside `:is()` and `:not()`. Added malformed functional-argument cases for unbalanced parentheses, unterminated quoted attribute values, and dangling identifier escapes; these must not match or produce a valid specificity.
+
+The audit confirms that namespace resolution recursively visits `:is()`, `:where()`, and `:not()` arguments, while the matcher decodes escaped identifiers through the shared CSS identifier parser. The tests do not establish complete namespace/default-namespace conformance or exhaustive malformed-input recovery.
+
+Evidence state: **Authored — unverified**. No local Go tests, gofmt, compilation, vet, or independent browser comparison are claimed.
+
+Next L923:
+1. Exercise default namespace propagation through nested functional arguments using stylesheet-level `@namespace` cases.
+2. Cover empty selector-list members under forgiving and strict functional pseudo-classes.
+3. Audit CSS nesting-depth limits and specificity accumulation overflow behavior.
+4. Separate Selectors Level 4 extension coverage from SVG 1.1 baseline accounting.
