@@ -6694,3 +6694,78 @@ func TestNestedUseObjectBoundingBoxClipVisibilityOverrideKeepsAncestorBounds(t *
 		}
 	}
 }
+
+
+// L1251: opacity on a referenced group suppresses its composited paint but
+// its geometry remains part of the compound subtree's object bounding box.
+func TestNestedUseObjectBoundingBoxClipIncludesZeroOpacityGroupGeometry(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="76" height="24"
+		viewBox="0 0 76 24" preserveAspectRatio="none">
+		<defs>
+			<clipPath id="compound-half" clipPathUnits="objectBoundingBox">
+				<rect width="0.5" height="1"/>
+			</clipPath>
+			<clipPath id="sibling-half" clipPathUnits="objectBoundingBox">
+				<rect width="0.5" height="1"/>
+			</clipPath>
+			<g id="opacity-compound">
+				<rect x="2" y="2" width="4" height="8" fill="red"/>
+				<g opacity="0">
+					<rect x="8" y="2" width="8" height="8" fill="yellow"/>
+				</g>
+				<rect x="12" y="2" width="4" height="8" fill="blue"/>
+				<rect x="20" y="2" width="4" height="8" fill="purple"/>
+			</g>
+			<g id="opacity-nested">
+				<use href="#opacity-compound"/>
+			</g>
+		</defs>
+		<use href="#opacity-nested" transform="translate(2 2)"
+			clip-path="url(#compound-half)"/>
+		<use href="#opacity-nested" transform="translate(34 2) scale(1.5 1)"
+			clip-path="url(#compound-half)"/>
+		<rect x="2" y="16" width="8" height="4" fill="orange"
+			clip-path="url(#sibling-half)"/>
+	</svg>`
+	img, err := Render([]byte(src), Options{Width: 76, Height: 24})
+	if err != nil {
+		t.Fatalf("Render() zero-opacity nested objectBoundingBox: %v", err)
+	}
+
+	cases := []struct {
+		name string
+		x, y int
+		want string
+	}{
+		{name: "first instance red before full-bounds midpoint", x: 5, y: 6, want: "red"},
+		{name: "zero-opacity group itself remains unpainted", x: 12, y: 6, want: "blue"},
+		{name: "later blue descendant clipped by midpoint expanded by zero-opacity geometry", x: 14, y: 6, want: "transparent"},
+		{name: "later purple descendant beyond midpoint", x: 22, y: 6, want: "transparent"},
+		{name: "scaled instance red", x: 39, y: 6, want: "red"},
+		{name: "scaled blue descendant within normalized half", x: 52, y: 6, want: "blue"},
+		{name: "scaled blue descendant beyond normalized half", x: 54, y: 6, want: "transparent"},
+		{name: "later independent sibling interior", x: 4, y: 17, want: "orange"},
+		{name: "later independent sibling exterior", x: 8, y: 17, want: "transparent"},
+	}
+	for _, tc := range cases {
+		got := color.NRGBAModel.Convert(img.At(tc.x, tc.y)).(color.NRGBA)
+		switch tc.want {
+		case "red":
+			if got.R < 180 || got.G > 80 || got.B > 80 || got.A < 240 {
+				t.Errorf("%s at (%d,%d) = %#v, want opaque red", tc.name, tc.x, tc.y, got)
+			}
+		case "blue":
+			if got.B < 180 || got.R > 80 || got.G > 80 || got.A < 240 {
+				t.Errorf("%s at (%d,%d) = %#v, want opaque blue", tc.name, tc.x, tc.y, got)
+			}
+		case "orange":
+			if got.R < 180 || got.G < 70 || got.B > 80 || got.A < 240 {
+				t.Errorf("%s at (%d,%d) = %#v, want opaque orange", tc.name, tc.x, tc.y, got)
+			}
+		case "transparent":
+			if got.A != 0 {
+				t.Errorf("%s at (%d,%d) = %#v, want transparent", tc.name, tc.x, tc.y, got)
+			}
+		}
+	}
+}
