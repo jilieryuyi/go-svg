@@ -13161,3 +13161,12 @@ Next L1109: extend non-origin/fractional viewport coverage to transformed nested
 - Checks partial-alpha edges and following-sibling isolation.
 - Status: authored but unverified; local Go tests and independent renderer comparison remain outstanding.
 - Next L1154: cover objectBoundingBox clip evaluation when the clipped element's object bounds come from non-rectangular visible geometry, while nested under a transformed user-space ancestor. Keep the tests in `image_element_test.go`.
+
+
+### ObjectBoundingBox clips on non-rectangular element bounds (L1154)
+
+- Added a non-rectangular closed path whose geometric bounds define the objectBoundingBox coordinate mapping.
+- Compares an independently transformed objectBoundingBox clip against an equivalent userSpaceOnUse clip mapped through the path bounds.
+- Runs beneath a separately transformed user-space ancestor clip and checks partial-alpha edges plus following-sibling isolation.
+- Status: authored but unverified; local Go tests and independent renderer comparison remain outstanding.
+- Next L1155: exercise true geometric extrema of cubic and quadratic path segments, ensuring objectBoundingBox mapping uses curve bounds rather than control-point bounds.
