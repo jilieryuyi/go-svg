@@ -5735,9 +5735,9 @@ func TestEmbeddedSVGBase64DecodedSizeAndPercentEncodedOctets(t *testing.T) {
 }
 
 
-// L1088: a valid raster payload at the exact decoded-source byte ceiling is
-// accepted by the complete embedded-image decode path, not only by the
-// allocation-free size classifier.
+// L1088/L1089: valid raster payloads at the exact decoded-source byte
+// ceiling are accepted by the complete embedded-image decode path for both
+// Base64 and URI percent-encoded RFC 2397 payloads.
 func TestDecodeEmbeddedRasterAcceptsValidPNGAtExactDecodedByteLimit(t *testing.T) {
 	var original bytes.Buffer
 	if err := png.Encode(&original, image.NewRGBA(image.Rect(0, 0, 1, 1))); err != nil {
@@ -5767,21 +5767,34 @@ func TestDecodeEmbeddedRasterAcceptsValidPNGAtExactDecodedByteLimit(t *testing.T
 		t.Fatalf("PNG payload size = %d, want exact limit %d", len(payload), limit)
 	}
 
-	uri := "data:image/png;base64," + base64.StdEncoding.EncodeToString(payload)
-	budget := &temporarySurfaceBudget{}
-	img, release, err := decodeEmbeddedSVGImage(uri, budget, 1, 1)
-	if err != nil {
-		t.Fatalf("decode exact-limit valid PNG: %v", err)
+	var escaped strings.Builder
+	escaped.Grow(len(payload) * 3)
+	for _, b := range payload {
+		fmt.Fprintf(&escaped, "%%%02X", b)
 	}
-	if img == nil || img.Bounds().Dx() != 1 || img.Bounds().Dy() != 1 {
-		t.Fatalf("decoded image = %#v, want 1x1 image", img)
-	}
-	if release == nil {
-		t.Fatal("successful decode returned no release callback")
-	}
-	release()
-	if budget.usedPixels != 0 || budget.usedEmbeddedSVGBytes != 0 {
-		t.Fatalf("budget after release = pixels:%d bytes:%d, want zero",
-			budget.usedPixels, budget.usedEmbeddedSVGBytes)
+	for _, tc := range []struct {
+		name, uri string
+	}{
+		{name: "base64", uri: "data:image/png;base64," + base64.StdEncoding.EncodeToString(payload)},
+		{name: "percent-encoded", uri: "data:image/png," + escaped.String()},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			budget := &temporarySurfaceBudget{}
+			img, release, err := decodeEmbeddedSVGImage(tc.uri, budget, 1, 1)
+			if err != nil {
+				t.Fatalf("decode exact-limit valid PNG: %v", err)
+			}
+			if img == nil || img.Bounds().Dx() != 1 || img.Bounds().Dy() != 1 {
+				t.Fatalf("decoded image = %#v, want 1x1 image", img)
+			}
+			if release == nil {
+				t.Fatal("successful decode returned no release callback")
+			}
+			release()
+			if budget.usedPixels != 0 || budget.usedEmbeddedSVGBytes != 0 {
+				t.Fatalf("budget after release = pixels:%d bytes:%d, want zero",
+					budget.usedPixels, budget.usedEmbeddedSVGBytes)
+			}
+		})
 	}
 }
