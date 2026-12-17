@@ -5791,3 +5791,16 @@ Aligned non-negative geometry constraint math results with CSS Values and Units 
 Grouped regression coverage in the existing `image_element_test.go` checks negative `calc()`, `min()`, `max()`, and `clamp()` results, negative literal rejection, intermediate negative comparison values, all `clamp()` none endpoint combinations, and actual geometry bounds for `rect` and `foreignObject`.
 
 Reference: https://www.w3.org/TR/css-values-4/#range-checking . This is not full CSS Values Level 4 math conformance. Go tests, gofmt, compilation, vet, and WPT have not been executed.
+
+
+### L823 — CSS math numeric tokens and custom-property edge cases (2026-12-17)
+
+Expanded the consolidated `image_element_test.go` CSS math matrix to cover scientific notation (including uppercase and signed exponents), leading/trailing decimal points, malformed exponent forms, repeated decimal points, cyclic custom properties with and without fallback, and scientific notation inside a fallback.
+
+The parser currently resolves percentages against the SVG viewport axis at the geometry constraint evaluation stage. It does not yet retain a deferred percentage component for computed-value contexts that lack an available basis. Full typed `<length-percentage>` preservation remains outstanding; no conformance claim is made for all CSS Values Level 4 math operations.
+
+Specification references: CSS Values Level 4 type checking and computed values:
+- https://www.w3.org/TR/css-values-4/#calc-type-checking
+- https://www.w3.org/TR/css-values-4/#calc-computed-value
+
+Go tests, gofmt, compilation, vet, and WPT have not been executed.
