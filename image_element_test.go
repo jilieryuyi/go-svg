@@ -2318,3 +2318,76 @@ func TestEmbeddedSVGImageAutoDimensionsUseIntrinsicViewBoxRatio(t *testing.T) {
 		t.Fatalf("embedded SVG intrinsic pixel = %#v, want opaque red", inside)
 	}
 }
+
+
+// L801: embedded SVG intrinsic aspect ratio follows absolute root dimensions
+// when both are present; otherwise a valid viewBox supplies the ratio.
+func TestEmbeddedSVGIntrinsicAspectRatioDimensionPrecedence(t *testing.T) {
+	tests := []struct {
+		name string
+		attrs map[string]string
+		want float64
+		wantOK bool
+	}{
+		{
+			name: "absolute dimensions take precedence over viewBox",
+			attrs: map[string]string{"width":"2in", "height":"1in", "viewBox":"0 0 8 2"},
+			want: 2, wantOK:true,
+		},
+		{
+			name: "viewBox supplies ratio when only one absolute dimension exists",
+			attrs: map[string]string{"width":"100px", "viewBox":"0 0 8 4"},
+			want: 2, wantOK:true,
+		},
+		{
+			name: "viewBox supplies ratio when root dimensions are percentages",
+			attrs: map[string]string{"width":"100%", "height":"50%", "viewBox":"0 0 3 2"},
+			want: 1.5, wantOK:true,
+		},
+		{
+			name: "viewBox supplies ratio when root dimensions are auto",
+			attrs: map[string]string{"width":"auto", "height":"auto", "viewBox":"0 0 5 4"},
+			want: 1.25, wantOK:true,
+		},
+		{
+			name: "viewBox supplies ratio when only one root dimension is absolute",
+			attrs: map[string]string{"height":"25px", "viewBox":"0 0 9 3"},
+			want: 3, wantOK:true,
+		},
+		{
+			name: "no intrinsic ratio without dimensions or viewBox",
+			attrs: map[string]string{"width":"100%", "height":"50%"},
+			want: 0, wantOK:false,
+		},
+		{
+			name: "invalid viewBox does not create an intrinsic ratio",
+			attrs: map[string]string{"width":"100px", "viewBox":"0 0 -1 4"},
+			want: 0, wantOK:false,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			root := &svgNode{name:"svg", attrs:tt.attrs}
+			got, ok := svgIntrinsicAspectRatio(root)
+			if ok != tt.wantOK {
+				t.Fatalf("svgIntrinsicAspectRatio() ok = %v, want %v (ratio %g)", ok, tt.wantOK, got)
+			}
+			if ok && math.Abs(got-tt.want) > 1e-9 {
+				t.Fatalf("svgIntrinsicAspectRatio() = %g, want %g", got, tt.want)
+			}
+		})
+	}
+}
+
+// L801: absolute physical root dimensions are converted to CSS pixels before
+// computing the intrinsic ratio, while percentage dimensions are not intrinsic.
+func TestEmbeddedSVGIntrinsicAspectRatioConvertsAbsoluteUnits(t *testing.T) {
+	root := &svgNode{name:"svg", attrs:map[string]string{
+		"width":"2.54cm", "height":"72pt", "viewBox":"0 0 1 1",
+	}}
+	got, ok := svgIntrinsicAspectRatio(root)
+	if !ok { t.Fatal("svgIntrinsicAspectRatio() reported no intrinsic ratio") }
+	if math.Abs(got-(96.0/96.0)) > 1e-9 {
+		t.Fatalf("physical-unit intrinsic ratio = %g, want 1", got)
+	}
+}
