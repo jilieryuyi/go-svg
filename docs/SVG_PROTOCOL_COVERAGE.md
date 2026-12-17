@@ -4651,3 +4651,5 @@ SVG image overflow computed-value and cascade coverage (L713, 2026-12-17): overf
 
 
 SVG image overflow parent cascade extension (L713, 2026-12-17): the explicit inherit render matrix now checks parent overflow from the root presentation attribute, inline style, and author stylesheet, in addition to the root initial value. This complements the child-side cascade matrix and checks that `overflow:inherit` resolves the parent's computed value rather than blindly applying the image UA default. Runtime remains unverified.
+
+SVG image overflow cascade keywords (L713, 2026-12-17): added rendered cases for inline `revert`, inline `revert-layer`, and stylesheet `revert`. These expose the lower cascade origin/UA stylesheet behavior (image UA default hidden), rather than treating CSS rollback keywords as the initial `auto` value. Referenced SVG root `overflow:visible` beyond the intrinsic image viewport remains unimplemented: the current raster target clips at the viewport and cannot yet express off-viewport source pixels while preserving intrinsic sizing.
