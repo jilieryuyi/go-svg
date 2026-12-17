@@ -4981,7 +4981,7 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 		bounds.addPoint(x2, y2)
 		return paintBounds(bounds)
 	}
-	if n.name != "g" && n.name != "svg" && n.name != "symbol" && n.name != "clipPath" {
+	if n.name != "g" && n.name != "svg" && n.name != "symbol" && n.name != "clipPath" && n.name != "mask" {
 		bounds, err := nodeGeometryBounds(n, ids, useStack, budget)
 		if err != nil {
 			return floatBounds{}, err
