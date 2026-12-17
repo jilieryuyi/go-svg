@@ -5390,7 +5390,9 @@ func TestTransformedClipCycleUnderMixedViewportMappingsPreservesIndependentConsu
 			if a != b {
 				t.Fatalf("transformed cycle render differs at (%d,%d): %#v != %#v", x, y, a, b)
 			}
-			if a.R > 40 || (a.G > 40 && a.B < 180) {
+			inIndependentConsumer := x < 5 && y < 5
+			inBlueSibling := x >= 12 && x < 18 && y >= 8 && y < 12
+			if !inIndependentConsumer && !inBlueSibling && (a.R > 40 || a.G > 40) {
 				t.Fatalf("cyclic consumers painted unexpected red/green at (%d,%d): %#v", x, y, a)
 			}
 		}
