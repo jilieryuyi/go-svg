@@ -7640,3 +7640,10 @@ Status: **Authored — unverified**. Focused/full Go tests, formatting, vet, and
 Added `TestDrawSVGImageFractionalNonZeroViewBoxMeetSliceClipEdges` to `image_element_test.go`. The `xMidYMid meet` and `slice` cases use fractional nested viewport placement/dimensions, a fractional non-zero viewBox origin, and a translated/scaled ancestor user-space clip. Assertions require partial-alpha edge coverage, opaque red image content, transparent excluded pixels, and following sibling isolation.
 
 Status: **Authored — unverified**. No Go test, formatting, vet, or independent renderer run is claimed.
+
+
+## 2026-12-18 — fractional preserveAspectRatio alignment matrix (L1121)
+
+Added `TestDrawSVGImageFractionalViewBoxAlignmentMeetSliceClip` to the existing image test group. Six table-driven cases combine `xMinYMin`, `xMidYMid`, and `xMaxYMax` with both `meet` and `slice`, using fractional non-zero viewBox coordinates, fractional nested viewport geometry, and a transformed ancestor clip. Assertions check fractional clip-edge coverage, opaque image content, excluded transparency, and sibling isolation.
+
+Status: **Authored — unverified**. No Go test, gofmt, vet, or independent renderer run is claimed.
