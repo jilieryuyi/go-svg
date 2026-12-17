@@ -301,10 +301,10 @@ func computedGradientStopRGBA(n *svgNode, currentColor [4]float64, fallbacks []c
 	}
 	value = strings.TrimSpace(resolved)
 	switch strings.ToLower(value) {
-	case "inherit", "unset":
+	case "inherit":
 		if n.parent == nil { return initial, true }
 		return computedGradientStopRGBA(n.parent, currentColor, fallbacks)
-	case "initial":
+	case "unset", "initial":
 		return initial, true
 	case "currentcolor":
 		return currentColor, true
@@ -326,11 +326,11 @@ func computedGradientStopColor(n *svgNode, currentColor color.Color, fallbacks [
 	if !valid { return color.Black }
 	value = strings.TrimSpace(resolved)
 	switch strings.ToLower(value) {
-	case "inherit", "unset":
+	case "inherit":
 		if n.parent == nil { return color.Black }
 		parentStyle := inheritedSVGStyleForNode(n.parent)
 		return computedGradientStopColor(n.parent, parentStyle.currentColor, fallbacks)
-	case "initial":
+	case "unset", "initial":
 		return color.Black
 	case "currentcolor":
 		return currentColor
