@@ -13274,3 +13274,12 @@ Next L1109: extend non-origin/fractional viewport coverage to transformed nested
 - Status: **Authored — unverified**; no local Go execution or independent renderer comparison is claimed.
 - Next L1198: cover CSS variable substitution and invalid-at-computed-value-time nested viewport geometry inside referenced clip subtrees.
 
+
+## 2026-12-18 — nested viewport custom properties and invalid computed values (L1198)
+
+- Added `TestNestedClipSubtreeViewportCustomPropertiesAndInvalidComputedValues` to the existing `clip_test.go`.
+- Covers inherited and locally declared custom properties in nested SVG x/width/height, plus missing and cyclic variables in viewport dimensions and position.
+- Checks resolved viewport bounds, initial-value fallback for invalid-at-computed-value-time values, following-sibling isolation, and temporary-surface release.
+- Status: **Authored — unverified**; no local Go execution or independent renderer comparison is claimed.
+- Next L1199: combine nested viewport clipping with inherited styles, overflow overrides, and transformed reused clip references.
+
