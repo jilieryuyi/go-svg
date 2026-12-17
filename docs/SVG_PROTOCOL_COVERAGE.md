@@ -8019,3 +8019,11 @@ Added `TestNestedClipSubtreePercentageViewportGeometryAndReuse` and `TestNestedC
 
 Status: **Authored — unverified**. The regressions are committed but have not been executed locally; no compile, gofmt, vet, or independent renderer result is claimed.
 
+
+
+## L1195 — mapped parent viewBox percentage resolution (2026-12-18)
+
+Added `TestNestedClipSubtreePercentageViewportWithMappedParentViewBox` to the existing `clip_test.go`. The containing SVG has a non-zero viewBox origin and non-uniform viewport mapping. The nested SVG uses percentage x/y/width/height and its own non-zero viewBox origin; its geometry is rendered inside a referenced ClipPath with an additional outer transform. The test probes all four viewport edges, an unclipped sibling, and temporary-surface cleanup.
+
+Status: **Authored — unverified**. The regression is committed but has not been executed locally or compared against an independent SVG renderer.
+
