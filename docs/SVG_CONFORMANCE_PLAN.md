@@ -6945,3 +6945,6 @@ L714 continuation (2026-12-17): added `TestNestedSVGSliceOverflowClippingCompose
 
 
 L714 continuation (2026-12-17): added regressions for `<use>` referencing an SVG element with percentage width/height, and for `<use width height>` overriding the referenced SVG viewport. Updated `nodeGeometryBoundsForUseInstance` to instantiate referenced `svg` elements through a cloned viewport node, preserving their own x/y and transform while applying valid use width/height overrides; symbol promotion retains its existing x/y removal behavior. Tests have not been executed.
+
+
+L714 continuation (2026-12-17): `svgUseGeometryAttribute` now resolves `<use>` x/y/width/height through `styleProperty` and CSS custom-property substitution instead of reading raw XML attributes only. Added `TestEmbeddedSVGOverflowViewBoxResolvesUseViewportGeometryThroughCSS`, covering inline CSS percentages on all four geometry properties while the referenced SVG has its own percentage viewport. The expected bounds account for the referenced SVG's default `xMidYMid meet` mapping. Tests have not been executed.
