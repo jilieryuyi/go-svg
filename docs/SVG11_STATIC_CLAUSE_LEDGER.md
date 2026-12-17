@@ -813,3 +813,6 @@ L983 update — the painter now consumes explicit-size ascent/descent/line-gap m
 
 
 L983 follow-up — line baseline metrics now follow the actual per-glyph fallback face selected by the supported glyph lookup, and unused fallback faces are excluded. Added tests for primary/fallback aggregation and unused-face isolation. Shaping/cluster fallback remains out of scope; ordinary SVG traversal is still disconnected.
+
+
+L984 progress — connected positive-size foreignObject traversal to bounded XHTML tree construction, inherited text metrics, layout and the clipped transactional painter. The x/y viewport translation is composed once with the active SVG transform; transformed viewport clipping is passed to the painter; group opacity is applied at the single staging commit. Grouped end-to-end tests were authored for Render traversal, viewport clipping and fail-closed font-provider absence. Tests are unverified. Nested SVG rendering and complete reference/compositing interaction coverage remain open.
