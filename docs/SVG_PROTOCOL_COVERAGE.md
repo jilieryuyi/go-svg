@@ -7997,3 +7997,10 @@ Status: **Authored — unverified**. The five-allocation sequence is derived fro
 Expanded `TestNestedClipSubtreeAllocationFailureUnwindsAllReferences` into table-driven subtests for five sequential one-pixel allocations: outer target layer, outer clip mask, nested SVG viewport surface, inner target layer, and inner clip mask. Each subtest leaves capacity for exactly the allocations before its named stage, expects `ErrTemporaryPixelLimit`, checks destination atomicity, exact restoration of caller pixel accounting, cleanup of both active ClipPath references, unchanged viewport context, and a successful retry of the same node tree.
 
 Status: **Authored — unverified**. The test encodes the renderer's expected allocation order; run focused Go tests to confirm the stage boundaries rather than treating the table labels as execution evidence.
+
+
+## L1192 — affine and fractional viewport composition in reused clip geometry (2026-12-18)
+
+Added `TestNestedClipSubtreeFractionalViewportAndAffineReuse` to `clip_test.go`. The referenced outer ClipPath has an affine transform; its geometry contains a nested SVG viewport with fractional x/y origin and a transformed child rectangle that references a second ClipPath. Two differently colored target rows reuse the same outer definition. The regression compares normalized alpha masks, checks target-specific colors, rejects an empty result, and verifies all temporary surfaces are released.
+
+Status: **Authored — unverified**. Pixel-edge behavior and the expected transform composition require execution and, ideally, comparison with an independent SVG implementation.
