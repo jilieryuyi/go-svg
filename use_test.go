@@ -5290,3 +5290,73 @@ func TestThreeLevelUseChainNonZeroOriginsUnderAffineTransforms(t *testing.T) {
 		t.Fatal("non-zero-origin nested viewport percentages differ from explicit coordinates under composed non-uniform scale, rotation, and skew")
 	}
 }
+
+
+// L790: variable-driven outer Use viewport dimensions must agree between
+// geometry-bound measurement and raster output, while percentage dimensions
+// in the referenced nested Use resolve against the referenced SVG viewBox.
+func TestVariableDrivenNestedUseViewportMatchesGeometryBoundsAndRaster(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="60">
+		<style>.instance { width:var(--instance-width); height:var(--instance-height); }</style>
+		<defs>
+			<svg id="variable-inner" viewBox="100 200 80 40" overflow="hidden">
+				<rect x="100" y="200" width="80" height="40" fill="red"/>
+			</svg>
+			<svg id="variable-outer" viewBox="0 0 100 50" overflow="hidden">
+				<use href="#variable-inner" x="10%" y="10%" width="50%" height="50%"/>
+			</svg>
+		</defs>
+		<use class="instance" href="#variable-outer" x="10" y="10"
+			style="--instance-width:40px; --instance-height:20px"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(src))
+	if err != nil {
+		t.Fatalf("parseSVG(): %v", err)
+	}
+	target := root.children[1].children[1]
+	use := root.children[2]
+	ids := map[string]*svgNode{
+		"variable-inner": root.children[1].children[0],
+		"variable-outer": target,
+	}
+	bounds, err := nodeGeometryBoundsForUseInstance(use, ids, make(map[string]bool), 120, 60, 16, 16, nil)
+	if err != nil {
+		t.Fatalf("nodeGeometryBoundsForUseInstance(): %v", err)
+	}
+	if !bounds.valid || bounds.minX != 10 || bounds.minY != 10 || bounds.maxX != 50 || bounds.maxY != 30 {
+		t.Fatalf("variable-driven outer Use bounds = %#v, want [10,10]-[50,30]", bounds)
+	}
+
+	got, err := Render([]byte(src), Options{Width: 120, Height: 60})
+	if err != nil {
+		t.Fatalf("Render(variable-driven nested Use): %v", err)
+	}
+	explicit := `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="60">
+		<defs>
+			<svg id="variable-inner" viewBox="100 200 80 40" overflow="hidden">
+				<rect x="100" y="200" width="80" height="40" fill="red"/>
+			</svg>
+			<svg id="variable-outer" viewBox="0 0 100 50" overflow="hidden">
+				<use href="#variable-inner" x="10%" y="10%" width="50%" height="50%"/>
+			</svg>
+		</defs>
+		<use href="#variable-outer" x="10" y="10" width="40" height="20"/>
+	</svg>`
+	want, err := Render([]byte(explicit), Options{Width: 120, Height: 60})
+	if err != nil {
+		t.Fatalf("Render(explicit nested Use): %v", err)
+	}
+	if !bytes.Equal(got.Pix, want.Pix) {
+		t.Fatal("variable-driven Use viewport raster differs from geometry-bound reference dimensions")
+	}
+	for _, point := range [][2]int{{14, 12}, {33, 27}} {
+		if got := got.RGBAAt(point[0], point[1]); got.R < 240 || got.A < 240 {
+			t.Errorf("nested referenced viewport pixel %v = %#v, want opaque red", point, got)
+		}
+	}
+	for _, point := range [][2]int{{9, 12}, {50, 12}, {33, 30}} {
+		if got := got.RGBAAt(point[0], point[1]); got.A != 0 {
+			t.Errorf("outside variable-driven Use viewport pixel %v = %#v, want transparent", point, got)
+		}
+	}
+}
