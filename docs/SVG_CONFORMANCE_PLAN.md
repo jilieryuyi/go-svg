@@ -9866,3 +9866,10 @@ Status: **Authored — unverified**. Next: image viewport/intrinsic sizing and `
 Added `TestDrawSVGImageMeetOverflowVisibleKeepsLetterboxTransparent` in the existing image test file. It verifies that `overflow="visible"` does not manufacture pixels in the letterbox bands of a `meet`-scaled raster, while the centered source content is painted. The test also checks the surrounding canvas remains transparent.
 
 Status: **Authored — unverified**. Next L1091: add a contrasting `preserveAspectRatio="none"` plus `overflow:visible` case to prove non-uniform scaling fills the complete positioning rectangle without leaking beyond it; then cover `meet` alignment variants and nested transforms.
+
+
+## L1091 — image none/overflow interaction (2026-12-18)
+
+Added `TestDrawSVGImageNoneOverflowVisibleFillsOnlyPositioningViewport`. It verifies that `preserveAspectRatio="none"` stretches a 2:1 source to the full square positioning rectangle and that `overflow="visible"` does not extend paint beyond that rectangle.
+
+Status: **Authored — unverified**. Next L1092: cover meet alignment and image element transforms together, asserting that the transformed image viewport and letterbox remain correctly bounded under translation and non-uniform scale. Continue using `image_element_test.go`.
