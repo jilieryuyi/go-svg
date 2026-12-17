@@ -8201,3 +8201,10 @@ Status: **Authored — unverified**. Local execution remains pending.
 Added `TestSharedClipPathNestedViewportOverflowIntersection` to `clip_test.go`. It combines nested SVG viewport overflow clipping with a descendant ClipPath, then reuses the composed clip on two targets and checks interior and exterior pixels.
 
 Status: **Authored — unverified**. Local execution remains pending.
+
+
+## L1222 — shared nested ClipPath under target transforms (2026-12-18)
+
+Added `TestSharedNestedViewportClipPathAcrossTargetTransforms` to `clip_test.go`. It reuses a nested-viewport user-space ClipPath under translated, scaled, and rotated consumers and checks interior/exterior pixels plus temporary-surface cleanup.
+
+Status: **Authored — unverified**. Local execution remains pending.
