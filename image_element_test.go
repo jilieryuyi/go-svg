@@ -2995,3 +2995,76 @@ func TestImageCSSGeometryCascadeAgainstPresentationAttributes(t *testing.T) {
 		})
 	}
 }
+
+
+// L815: CSS-wide geometry keywords and invalid var() substitutions are
+// computed before the image's used geometry; they must not revive lower
+// priority XML presentation attributes after a reset or computed-value error.
+func TestImageGeometryCSSWideAndInvalidComputedValues(t *testing.T) {
+	tests := []struct {
+		name, styles string
+		wantX, wantY, wantWidth, wantHeight string
+	}{
+		{
+			name:"inline initial and unset reset presentation hints",
+			styles:`style="x:initial;y:unset;width:initial;height:unset"`,
+		},
+		{
+			name:"inline revert resets author geometry without reviving hints",
+			styles:`style="x:revert;y:revert;width:revert;height:revert"`,
+		},
+		{
+			name:"stylesheet revert resets author geometry without reviving hints",
+			styles:`<style>image { x:revert; y:revert; width:revert; height:revert }</style>`,
+		},
+		{
+			name:"stylesheet revert-layer exposes lower named layer",
+			styles:`<style>@layer base { image { x:3px; y:4px; width:30px; height:20px } } @layer override { image { x:revert-layer; y:revert-layer; width:revert-layer; height:revert-layer } }</style>`,
+			wantX:"3px", wantY:"4px", wantWidth:"30px", wantHeight:"20px",
+		},
+		{
+			name:"inline revert-layer exposes named author layer",
+			styles:`<style>@layer base { image { x:5px; y:6px; width:35px; height:25px } }</style> style="x:revert-layer;y:revert-layer;width:revert-layer;height:revert-layer"`,
+			wantX:"5px", wantY:"6px", wantWidth:"35px", wantHeight:"25px",
+		},
+		{
+			name:"var fallback and cyclic fallback are substituted",
+			styles:`style="--cycle:var(--cycle);x:var(--missing, 7px);y:var(--cycle, 8px);width:var(--missing, 40px);height:var(--cycle, 20px)"`,
+			wantX:"7px", wantY:"8px", wantWidth:"40px", wantHeight:"20px",
+		},
+		{
+			name:"unresolved and cyclic variables use initial geometry",
+			styles:`style="--cycle:var(--cycle);x:var(--missing);y:var(--cycle);width:var(--missing);height:var(--cycle)"`,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			styleMarkup := tc.styles
+			var styleAttr string
+			if strings.HasPrefix(styleMarkup, "style=") {
+				styleAttr = styleMarkup
+				styleMarkup = ""
+			}
+			src := `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60">`+styleMarkup+`
+				<image x="11" y="12" width="70" height="40" `+styleAttr+` href="`+embeddedPNG(t)+`"/>
+			</svg>`
+			root, err := parseSVG(strings.NewReader(src))
+			if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+			var node *svgNode
+			for _, child := range root.children { if child.name == "image" { node = child; break } }
+			if node == nil { t.Fatal("image node not found") }
+			got := []string{
+				svgGeometryProperty(node, "x"),
+				svgGeometryProperty(node, "y"),
+				svgGeometryProperty(node, "width"),
+				svgGeometryProperty(node, "height"),
+			}
+			want := []string{tc.wantX, tc.wantY, tc.wantWidth, tc.wantHeight}
+			for i, property := range []string{"x", "y", "width", "height"} {
+				if got[i] != want[i] {
+					t.Errorf("svgGeometryProperty(%q) = %q, want %q", property, got[i], want[i])
+				}
+			}
+		})
+	}
+}
