@@ -690,3 +690,58 @@ func TestRootSVGPercentageMinMaxConstraintsUseFallbackViewport(t *testing.T) {
 		t.Fatalf("percentage constrained root size = (%g,%g), want (100,4)", gotW, gotH)
 	}
 }
+
+
+// L803: one absolute root SVG dimension combines with the viewBox intrinsic
+// ratio to derive the other dimension. CSS absolute units and var() use the
+// same 96-dpi conversion as the rest of the renderer.
+func TestRootSVGSingleIntrinsicDimensionUsesViewBoxRatio(t *testing.T) {
+	tests := []struct {
+		name, markup string
+		wantWidth, wantHeight float64
+	}{
+		{
+			name: "width in inches",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="2in" viewBox="0 0 8 4"/>`,
+			wantWidth: 192, wantHeight: 96,
+		},
+		{
+			name: "height in points",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" height="72pt" viewBox="0 0 8 4"/>`,
+			wantWidth: 192, wantHeight: 96,
+		},
+		{
+			name: "stylesheet physical unit",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 2"><style>svg { width: 2.54cm; }</style></svg>`,
+			wantWidth: 96, wantHeight: 48,
+		},
+		{
+			name: "custom property physical unit",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 2" style="--intrinsic-width: 1in; width:var(--intrinsic-width)"/>`,
+			wantWidth: 96, wantHeight: 48,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			root, err := parseSVG(strings.NewReader(tt.markup))
+			if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+			gotWidth, gotHeight := rootSVGIntrinsicSize(root, 300, 150)
+			if math.Abs(gotWidth-tt.wantWidth) > 1e-9 || math.Abs(gotHeight-tt.wantHeight) > 1e-9 {
+				t.Fatalf("rootSVGIntrinsicSize() = (%g,%g), want (%g,%g)",
+					gotWidth, gotHeight, tt.wantWidth, tt.wantHeight)
+			}
+		})
+	}
+}
+
+// A percentage root dimension is not an absolute intrinsic dimension; when
+// the other dimension is also non-intrinsic, the viewBox remains the ratio
+// source rather than the percentage token being mistaken for a pixel value.
+func TestRootSVGPercentageDimensionsDoNotOverrideViewBoxIntrinsicRatio(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="50%" viewBox="0 0 8 4"/>`))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	gotWidth, gotHeight := rootSVGIntrinsicSize(root, 300, 150)
+	if gotWidth/gotHeight != 2 {
+		t.Fatalf("percentage root dimensions produced ratio %g, want viewBox ratio 2 (size %gx%g)", gotWidth/gotHeight, gotWidth, gotHeight)
+	}
+}
