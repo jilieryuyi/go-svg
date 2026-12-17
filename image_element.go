@@ -227,6 +227,9 @@ func decodeEmbeddedSVGDocument(payload string, base64Encoded bool, budget *tempo
 		} else if strings.HasSuffix(payload, "=") {
 			decodedSize--
 		}
+		if decodedSize < 0 {
+			return nil, nil, errors.New("invalid embedded SVG data URI: invalid Base64 padding")
+		}
 		releaseBytes, err := budget.reserveEmbeddedSVGBytes(int64(decodedSize))
 		if err != nil {
 			return nil, nil, fmt.Errorf("embedded SVG source exceeds resource budget: %w", err)
