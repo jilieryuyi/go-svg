@@ -1090,3 +1090,11 @@ Added `TestUseReferencedSVGStylesheetDimensionsAndViewportClipping` to the exist
 This extends the CSS sizing regression coverage from symbol targets to ordinary SVG targets. Geometry-bounds consistency is not yet asserted directly in this increment; that remains a focused follow-up rather than being inferred from raster equality.
 
 Status: test authored / unverified. No Go test, vet, or browser comparison is claimed. No global SVG coverage percentage is claimed. Next L778: inspect and exercise the geometry-bounds path for referenced SVG instances with CSS-computed dimensions, including clipped overflow and zero-sized viewport cases.
+ 
+## L778 — Referenced SVG geometry bounds follow computed use dimensions (2026-12-17)
+
+Added `TestUseReferencedSVGStylesheetDimensionsMatchGeometryBounds` to the existing `use_test.go`. The test parses a stylesheet-driven `use` instance with `var()` dimensions and directly checks `nodeGeometryBoundsForUseInstance` against the expected translated 40×30 viewport bounds. The referenced SVG content deliberately overflows its viewBox while `overflow="hidden"`; raster assertions check that painting is clipped to the same viewport edges. A zero-width CSS override is also required to produce empty geometry bounds.
+
+This is a focused consistency regression between the geometry-bounds and rendering paths. It does not claim that the internal geometry-bounds helper represents every paint effect or full painted bounds.
+
+Status: test authored / unverified. No Go test, vet, or browser comparison is claimed. No global SVG coverage percentage is claimed. Next L779: verify computed-dimension bounds for percentage and font-relative units, and compare nested `<use>` instances where the parent viewport changes.
