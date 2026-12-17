@@ -6473,3 +6473,82 @@ func TestDrawSVGImageNestedObjectClipIntersectsAncestorClipAcrossViewportModes(t
 		})
 	}
 }
+
+
+// L1102: the nested SVG viewport clip is independent of the image-local
+// objectBoundingBox clip. Explicit overflow:visible exposes the clipped image
+// portion outside the nested viewport; hidden must remove it.
+func TestDrawSVGImageClipIntersectsNestedViewportOverflowAcrossModes(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 6, 3))
+	for y := 0; y < 3; y++ {
+		for x := 0; x < 6; x++ {
+			src.SetRGBA(x, y, color.RGBA{R: 220, G: 40, B: 20, A: 255})
+		}
+	}
+	var encoded bytes.Buffer
+	if err := png.Encode(&encoded, src); err != nil {
+		t.Fatalf("encode source PNG: %v", err)
+	}
+	href := "data:image/png;base64," + base64.StdEncoding.EncodeToString(encoded.Bytes())
+
+	modes := []struct {
+		name string
+		preserve string
+		outsideX int
+	}{
+		{name: "meet", preserve: "xMidYMid meet", outsideX: 2},
+		{name: "slice", preserve: "xMidYMid slice", outsideX: 0},
+		{name: "none", preserve: "none", outsideX: 0},
+	}
+	for _, mode := range modes {
+		for _, overflow := range []string{"hidden", "visible"} {
+			t.Run(mode.name+"/"+overflow, func(t *testing.T) {
+				const definitions = `<defs>
+					<clipPath id="image-object-clip" clipPathUnits="objectBoundingBox">
+						<rect x="0" y="0" width="0.5" height="1"/>
+					</clipPath>
+					<clipPath id="image-user-clip" clipPathUnits="userSpaceOnUse">
+						<rect x="9" y="20" width="3" height="3"/>
+					</clipPath>
+				</defs>`
+				prefix := `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="8">` +
+					definitions + `<svg x="2" y="1" width="8" height="4"
+					viewBox="10 20 4 3" preserveAspectRatio="` + mode.preserve +
+					`" overflow="` + overflow + `">`
+				imageStart := `<image x="9" y="20" width="6" height="3"
+					preserveAspectRatio="none" href="` + href
+				suffix := `</svg><rect x="12" y="0" width="1" height="1" fill="#0000ff"/></svg>`
+				objectSVG := []byte(prefix + imageStart + `" clip-path="url(#image-object-clip)"/>` + suffix)
+				userSVG := []byte(prefix + imageStart + `" clip-path="url(#image-user-clip)"/>` + suffix)
+
+				objectRendered, err := Render(objectSVG, Options{Width: 14, Height: 8})
+				if err != nil {
+					t.Fatalf("Render(objectBoundingBox clip, %s): %v", overflow, err)
+				}
+				userRendered, err := Render(userSVG, Options{Width: 14, Height: 8})
+				if err != nil {
+					t.Fatalf("Render(userSpaceOnUse clip, %s): %v", overflow, err)
+				}
+				if !bytes.Equal(objectRendered.Pix, userRendered.Pix) {
+					t.Fatalf("image clip units differ for nested viewport %s/%s", mode.name, overflow)
+				}
+
+				inside := color.NRGBAModel.Convert(objectRendered.At(4, 2)).(color.NRGBA)
+				if inside.R < 200 || inside.G > 60 || inside.B > 40 || inside.A < 240 {
+					t.Errorf("inside nested viewport for %s/%s = %#v, want opaque red", mode.name, overflow, inside)
+				}
+				outside := color.NRGBAModel.Convert(objectRendered.At(mode.outsideX, 2)).(color.NRGBA)
+				if overflow == "hidden" && outside.A != 0 {
+					t.Errorf("hidden nested viewport leaked image at x=%d for %s: %#v", mode.outsideX, mode.name, outside)
+				}
+				if overflow == "visible" && (outside.R < 200 || outside.G > 60 || outside.B > 40 || outside.A < 240) {
+					t.Errorf("visible nested viewport lost image overflow at x=%d for %s: %#v", mode.outsideX, mode.name, outside)
+				}
+				sibling := color.NRGBAModel.Convert(objectRendered.At(12, 0)).(color.NRGBA)
+				if sibling.B < 240 || sibling.R > 10 || sibling.A < 240 {
+					t.Errorf("following sibling after nested viewport for %s/%s = %#v, want opaque blue", mode.name, overflow, sibling)
+				}
+			})
+		}
+	}
+}
