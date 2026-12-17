@@ -870,3 +870,10 @@ Evidence: authored — unverified; no local Go execution or independent renderer
 Added `TestSVGFilterFeImageReferenceDepthIsBoundedForEmptyPrimitiveRegion`: a same-document feImage chain exceeding the configured reference depth remains rejected even though its terminal primitive has zero area. Empty raster output does not waive structural reference validation.
 
 Evidence: authored — unverified; no local Go execution or independent renderer comparison claimed.
+
+
+## 2026-12-18 — embedded raster exact decoded-byte boundary
+
+L1088 adds a valid PNG fixture with a CRC-correct ancillary text chunk sized so the complete decoded payload is exactly the configured embedded-resource byte ceiling. The regression exercises `decodeEmbeddedSVGImage`, verifies the 1×1 raster result, and checks that releasing it restores temporary pixel and embedded-source-byte accounting. Test is grouped in the existing `image_element_test.go`.
+
+Evidence: **Authored — unverified**. This does not establish execution, visual parity, or complete SVG 1.1 image conformance.
