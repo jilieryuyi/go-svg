@@ -4617,3 +4617,100 @@ func TestSharedNestedClipPathSecondConsumerAllocationFailuresAndRetry(t *testing
 		})
 	}
 }
+
+
+// L1227: three nested SVG viewports with independent preserveAspectRatio
+// mappings compose into one shared ClipPath. Reversing consumer paint order
+// must not change the complete alpha geometry, even when the consumers use
+// different transforms.
+func TestThreeLevelNestedClipPathPreserveAspectRatioSharedConsumers(t *testing.T) {
+	cases := []struct {
+		name, outer, middle, inner string
+	}{
+		{name: "meet-slice-none", outer: "xMidYMid meet", middle: "xMaxYMin slice", inner: "none"},
+		{name: "slice-meet-none", outer: "xMinYMax slice", middle: "xMidYMid meet", inner: "none"},
+		{name: "none-slice-meet", outer: "none", middle: "xMaxYMax slice", inner: "xMidYMid meet"},
+		{name: "meet-none-slice", outer: "xMidYMid meet", middle: "none", inner: "xMinYMin slice"},
+	}
+	render := func(tc struct {
+		name, outer, middle, inner string
+	}, reverse bool) *image.RGBA {
+		t.Helper()
+		first := `<g transform="translate(1 1)"><rect width="10" height="8" fill="red" clip-path="url(#shared)"/></g>`
+		second := `<g transform="translate(3 1) scale(0.9 1.1)"><rect width="10" height="8" fill="blue" clip-path="url(#shared)"/></g>`
+		if reverse {
+			first, second = second, first
+		}
+		src := `<svg xmlns="http://www.w3.org/2000/svg" width="48" height="32" viewBox="0 0 24 16">
+			<defs>
+				<clipPath id="shared" clipPathUnits="userSpaceOnUse">
+					<svg x="1" y="1" width="18" height="14" viewBox="0 0 9 7" preserveAspectRatio="` + tc.outer + `" overflow="hidden">
+						<svg x="0.5" y="0.5" width="8" height="6" viewBox="0 0 4 3" preserveAspectRatio="` + tc.middle + `" overflow="hidden">
+							<svg x="0" y="0" width="4" height="3" viewBox="0 0 8 6" preserveAspectRatio="` + tc.inner + `" overflow="hidden">
+								<rect x="-2" y="-1" width="12" height="8"/>
+							</svg>
+						</svg>
+					</svg>
+				</clipPath>
+			</defs>` + first + second + `</svg>`
+		root, err := parseSVG(strings.NewReader(src))
+		if err != nil {
+			t.Fatalf("parse three-level nested viewport fixture (%s): %v", tc.name, err)
+		}
+		dst := image.NewRGBA(image.Rect(0, 0, 48, 32))
+		budget := &temporarySurfaceBudget{}
+		if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
+			t.Fatalf("render three-level nested viewport fixture (%s, reverse=%t): %v", tc.name, reverse, err)
+		}
+		if budget.usedPixels != 0 {
+			t.Errorf("three-level shared ClipPath retained temporary pixels (%s): %d", tc.name, budget.usedPixels)
+		}
+		return dst
+	}
+	var previousMask []bool
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			normal, reversed := render(tc, false), render(tc, true)
+			mask := make([]bool, 0, 48*32)
+			painted := 0
+			for y := 0; y < 32; y++ {
+				for x := 0; x < 48; x++ {
+					a := color.NRGBAModel.Convert(normal.At(x, y)).(color.NRGBA).A
+					b := color.NRGBAModel.Convert(reversed.At(x, y)).(color.NRGBA).A
+					if a != b {
+						t.Fatalf("paint-order reversal changed three-level clip alpha at (%d,%d): %d != %d", x, y, a, b)
+					}
+					inside := a != 0
+					mask = append(mask, inside)
+					if inside {
+						painted++
+					}
+				}
+			}
+			if painted == 0 {
+				t.Fatal("three-level shared ClipPath produced an empty mask")
+			}
+			if painted >= 48*32 {
+				t.Fatalf("three-level viewport overflow did not constrain the mask: painted %d pixels", painted)
+			}
+			if previousMask != nil {
+				same := true
+				for i := range mask {
+					if mask[i] != previousMask[i] {
+						same = false
+						break
+					}
+				}
+				if same {
+					t.Errorf("preserveAspectRatio combination %q unexpectedly produced the same full mask as the preceding mapping", tc.name)
+				}
+			}
+			previousMask = mask
+			overlap := color.NRGBAModel.Convert(normal.At(12, 10)).(color.NRGBA)
+			reversedOverlap := color.NRGBAModel.Convert(reversed.At(12, 10)).(color.NRGBA)
+			if overlap.A != reversedOverlap.A {
+				t.Fatalf("shared consumer overlap alpha changed under paint-order reversal: %#v vs %#v", overlap, reversedOverlap)
+			}
+		})
+	}
+}
