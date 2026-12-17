@@ -8456,3 +8456,14 @@ The source audit confirms that stylesheet collection strips comments before call
 Status: **Regression-authored — unverified**. No Go tests, gofmt, compilation, vet, fuzzing, or independent renderer comparison has been run.
 
 Next L932: inspect CSS at-rule prelude and namespace/layer parsing after comment removal; test comments around `@namespace`, `@layer`, commas, and semicolons, including malformed at-rules followed by ordinary qualified rules. Keep tests consolidated in `engine_viewport_test.go`.
+
+
+## L932 — CSS namespace and layer at-rule comment boundaries (2026-12-17)
+
+Added `TestCSSAtRuleCommentPreludes` to `engine_viewport_test.go`. The focused cases verify that comment removal joins adjacent namespace tokens as CSS tokenization requires, preserves quoted namespace URI values, keeps malformed namespace declarations isolated at their terminating semicolon, and preserves comma-separated layer-name boundaries. A further case checks that a comment inside a layer identifier joins the surrounding identifier fragments.
+
+The implementation audit found that stylesheet collection strips comments before namespace-prelude parsing, while layer statement parsing also strips comments before splitting its comma-separated name list. No source change was justified by this audit; the added cases lock down those existing paths.
+
+Status: **Regression-authored — unverified**. No Go tests, gofmt, compilation, vet, fuzzing, or independent renderer comparison has been run.
+
+Next L933: inspect at-rule scanning and nested layer block recovery, especially semicolons/braces inside quoted or functional preludes, malformed layer blocks, and whether later qualified rules remain reachable. Continue consolidating tests in `engine_viewport_test.go`.
