@@ -5087,7 +5087,7 @@ func TestNestedUsePercentageViewportUsesReferencedSVGContext(t *testing.T) {
 // referenced nested SVG instances must not clip their content at the viewport.
 func TestUseReferencedSVGOverflowInitialAndUnsetRemainVisible(t *testing.T) {
 	for _, tc := range []struct {
-		name, overflow, rootOverflow, rootStyle, targetElement, targetStyle, stylesheet string
+		name, overflow, rootOverflow, rootStyle, targetElement, targetStyle, useStyle, stylesheet string
 		wantMaxX float64
 		outsideViewportVisible bool
 	}{
@@ -5120,6 +5120,9 @@ func TestUseReferencedSVGOverflowInitialAndUnsetRemainVisible(t *testing.T) {
 		{name: "inline revert-layer reveals anonymous layer winner", targetStyle: "overflow: revert-layer", stylesheet: "@layer { #tile { overflow: visible; } } @layer { #tile { overflow: hidden; } }", wantMaxX: 20},
 		{name: "nested revert-layer falls back to sibling sublayer", stylesheet: "@layer framework { @layer base { #tile { overflow: hidden; } } @layer theme { #tile { overflow: revert-layer; } } }", wantMaxX: 20},
 		{name: "nested important revert-layer falls back to later important sublayer", stylesheet: "@layer framework { @layer base { #tile { overflow: revert-layer !important; } } @layer theme { #tile { overflow: hidden !important; } } }", wantMaxX: 20},
+		{name: "use inherits custom property from use host", overflow: "var(--nested-overflow)", useStyle: "--nested-overflow: visible", wantMaxX: 24, outsideViewportVisible: true},
+		{name: "referenced viewport overrides inherited use custom property", overflow: "var(--nested-overflow)", targetStyle: "--nested-overflow: hidden", useStyle: "--nested-overflow: visible", wantMaxX: 20},
+		{name: "use custom property inherits through fallback chain", overflow: "var(--missing-overflow, var(--nested-overflow))", useStyle: "--nested-overflow: visible", wantMaxX: 24, outsideViewportVisible: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			overflowAttr := ""
@@ -5130,6 +5133,8 @@ func TestUseReferencedSVGOverflowInitialAndUnsetRemainVisible(t *testing.T) {
 			if tc.rootStyle != "" { rootStyleAttr = ` style="` + tc.rootStyle + `"` }
 			targetStyleAttr := ""
 			if tc.targetStyle != "" { targetStyleAttr = ` style="` + tc.targetStyle + `"` }
+			useStyleAttr := ""
+			if tc.useStyle != "" { useStyleAttr = ` style="` + tc.useStyle + `"` }
 			styleElement := ""
 			if tc.stylesheet != "" { styleElement = `<style>` + tc.stylesheet + `</style>` }
 			targetElement := tc.targetElement
@@ -5140,7 +5145,7 @@ func TestUseReferencedSVGOverflowInitialAndUnsetRemainVisible(t *testing.T) {
 						<rect x="8" y="0" width="6" height="10" fill="red"/>
 					</` + targetElement + `>
 				</defs>
-				<use href="#tile" x="10" y="0" width="10" height="10"/>
+				<use href="#tile" x="10" y="0" width="10" height="10" + useStyleAttr + />
 			</svg>`
 			root, err := parseSVG(strings.NewReader(markup))
 			if err != nil { t.Fatalf("parseSVG() error = %v", err) }
