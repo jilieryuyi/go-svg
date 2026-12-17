@@ -7790,18 +7790,18 @@ func TestDrawSVGImageVerticalBandsIdentifyMeetSliceAlignment(t *testing.T) {
 			viewportWidth, viewportHeight := 6, 4
 			sampleX := []int{3, 4}
 			expected := map[string][]int{
-				"XMin": {1, 2}, // green, blue
-				"XMid": {1, 1}, // green, green
-				"XMax": {0, 1}, // red, green
+				"xMin": {1, 2}, // green, blue
+				"xMid": {1, 1}, // green, green
+				"xMax": {0, 1}, // red, green
 			}
 			if mode == "slice" {
 				// A portrait viewport forces horizontal source cropping in slice mode.
 				viewportWidth, viewportHeight = 4, 6
 				sampleX = []int{2, 3, 4}
 				expected = map[string][]int{
-					"XMin": {0, 1, 1}, // red, green, green
-					"XMid": {1, 1, 2}, // green, green, blue
-					"XMax": {1, 2, 2}, // green, blue, blue
+					"xMin": {0, 1, 1}, // red, green, green
+					"xMid": {1, 1, 2}, // green, green, blue
+					"xMax": {1, 2, 2}, // green, blue, blue
 				}
 			}
 			samples := make(map[string][]int)
@@ -8030,17 +8030,17 @@ func TestDrawSVGImageAlignmentGridPreservesIndependentAxes(t *testing.T) {
 					viewportWidth, viewportHeight := 6, 4
 					sampleX, sampleY := []int{3, 4}, []int{4}
 					expected := map[string][]int{
-						"XMin": {1, 2},
-						"XMid": {1, 1},
-						"XMax": {0, 1},
+						"xMin": {1, 2},
+						"xMid": {1, 1},
+						"xMax": {0, 1},
 					}
 					if mode == "slice" {
 						viewportWidth, viewportHeight = 4, 6
 						sampleX = []int{2, 3, 4}
 						expected = map[string][]int{
-							"XMin": {0, 1, 1},
-							"XMid": {1, 1, 2},
-							"XMax": {1, 2, 2},
+							"xMin": {0, 1, 1},
+							"xMid": {1, 1, 2},
+							"xMax": {1, 2, 2},
 						}
 					}
 					if axis == "y" {
