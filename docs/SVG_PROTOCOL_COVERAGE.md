@@ -6635,3 +6635,10 @@ Added grouped pixel regressions to the existing `image_element_test.go` for inli
 Added grouped pixel regressions in the existing `nested_test.go` for Symbol instances promoted to nested SVG viewports by `use`. The cases exercise `clip:rect()` in Symbol viewBox user coordinates and `clip:auto` at the instance viewport, with non-zero use x/y, explicit use width/height, and a transformed use host. The Symbol instance uses the existing nested-SVG viewport compositor; this increment adds focused conformance evidence rather than a second clipping implementation.
 
 The Symbol's viewBox mapping and use placement are intentionally tested as separate coordinate stages. `refX`/`refY` are Marker attributes and are not part of Symbol placement. Evidence: **Authored — unverified**; no Go test execution, formatting, compilation, vet, or independent renderer comparison is claimed. foreignObject remains open.
+
+
+### L952 — zero-sized foreignObject viewport behavior
+
+The renderer now treats a `foreignObject` with a zero used width or height as non-rendering, so it contributes no content and does not abort otherwise valid SVG rendering. The used dimensions are resolved through the existing SVG geometry-property cascade and min/max sizing constraints. A positive-sized `foreignObject` still returns the explicit `ErrUnsupportedElement` result because this repository has no HTML fragment layout/raster backend; no HTML painting or foreignObject clip compositor is claimed.
+
+Added grouped regressions to the existing `engine_viewport_test.go` for zero width, zero height, CSS geometry width zero, and the explicit positive-size unsupported boundary. Evidence: **Authored — unverified**; Go tests, formatting, compilation, vet, and independent-renderer comparison have not been run. This increment addresses the zero-size geometry rule only; L953 is now planned as a separate HTML foreign-content architecture stage before positive-size foreignObject clipping can be implemented honestly.
