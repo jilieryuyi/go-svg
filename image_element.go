@@ -400,7 +400,7 @@ func svgImageOverflowClips(n *svgNode) bool {
 		// SVG 2 user-agent stylesheet: image { overflow: hidden }.
 		return true
 	}
-	return svgOverflowValueClipsValue(n, value, true)
+	return svgOverflowValueClipsValue(n, value)
 }
 
 // svgOverflowValueClips returns the parent's computed overflow behavior for
@@ -420,10 +420,10 @@ func svgOverflowValueClips(n *svgNode) bool {
 		}
 		return false
 	}
-	return svgOverflowValueClipsValue(n, value, false)
+	return svgOverflowValueClipsValue(n, value)
 }
 
-func svgOverflowValueClipsValue(n *svgNode, value string, imageElement bool) bool {
+func svgOverflowValueClipsValue(n *svgNode, value string) bool {
 	resolved, err := resolveCSSVariables(n, value)
 	if err != nil {
 		// An invalid-at-computed-value declaration on this non-inherited
