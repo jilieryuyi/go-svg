@@ -9816,6 +9816,6 @@ Status: **Authored — unverified**. This source-level matrix does not establish
 
 ## L1083 — RFC 2397 metadata parameter handling (2026-12-18)
 
-Added focused coverage to the existing image data-URI test group for case-insensitive media types and terminal Base64 markers, MIME parameters before the marker, quoted parameter values, and parameterized percent-encoded payloads. Tests exercise both the header parser and end-to-end raster decoding, and reject Base64 markers followed by additional parameters or supplied as an ordinary parameter value.
+Added focused coverage to the existing image data-URI test group for case-insensitive media types and terminal Base64 markers, MIME parameters before the marker, quoted parameter values, and parameterized percent-encoded payloads. Tests exercise both the header parser and end-to-end raster decoding, and reject Base64 markers followed by additional parameters, while distinguishing the ordinary MIME parameter form base64=1.
 
 Status: **Authored — unverified**. Continue with decoder failure cleanup and payload-size boundary interactions; do not infer runtime or full-protocol conformance from these tests.
