@@ -6515,3 +6515,52 @@ func TestUseEmptyClipPathClipsReferencedAndHostScopes(t *testing.T) {
 		}
 	}
 }
+
+
+// L871: an empty clip at either Use scope must remain effective when the
+// other scope contributes a non-empty clip. The two combinations also guard
+// against an implementation accidentally replacing rather than intersecting
+// the referenced-root and Use-host clip regions.
+func TestUseEmptyClipPathIntersectsNonEmptyClipAcrossScopes(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="16">
+		<defs>
+			<clipPath id="empty-root-scope"/>
+			<clipPath id="empty-host-scope"/>
+			<clipPath id="nonempty-root-scope">
+				<rect x="0" y="0" width="10" height="10"/>
+			</clipPath>
+			<clipPath id="nonempty-host-scope">
+				<rect x="0" y="0" width="10" height="10"/>
+			</clipPath>
+			<g id="empty-root-with-painted-child" clip-path="url(#empty-root-scope)">
+				<rect width="10" height="10" fill="red"/>
+			</g>
+			<g id="nonempty-root-with-painted-child" clip-path="url(#nonempty-root-scope)">
+				<rect width="10" height="10" fill="blue"/>
+			</g>
+		</defs>
+		<use href="#empty-root-with-painted-child" x="2" y="2"
+			clip-path="url(#nonempty-host-scope)"/>
+		<use href="#nonempty-root-with-painted-child" x="22" y="2"
+			clip-path="url(#empty-host-scope)"/>
+	</svg>`
+	img, err := Render([]byte(src), Options{Width: 40, Height: 16})
+	if err != nil {
+		t.Fatalf("Render(empty/non-empty clipPath combinations across Use scopes): %v", err)
+	}
+
+	for _, tc := range []struct {
+		name string
+		x int
+	}{
+		{name: "empty referenced-root clip with non-empty host clip", x: 6},
+		{name: "non-empty referenced-root clip with empty host clip", x: 26},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := img.RGBAAt(tc.x, 7)
+			if got.A != 0 {
+				t.Errorf("pixel (%d,7) = %#v, want transparent because the intersection includes an empty clip region", tc.x, got)
+			}
+		})
+	}
+}
