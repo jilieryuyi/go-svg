@@ -12307,3 +12307,16 @@ Evidence remains **Authored — unverified**: no Go test execution or browser co
 Added pixel/integration tests for an outer-document linearGradient referenced inside nested SVG content, inherited host `currentColor` without SVG paint leaking into XHTML backgrounds, and a cyclic nested `use` graph that must terminate without painting. Tests remain in `engine_viewport_test.go`.
 
 Evidence: **Authored — unverified**; no Go test execution or browser comparison has been performed. L991 targets nested clipPath/mask intersection, CSS custom-property scope, and temporary-pixel accounting on injected failures.
+
+
+## Foreign-content integration — L991 execution plan
+
+L990's cross-boundary Gradient, inherited `currentColor`, and cyclic-`use` regressions are authored but remain unexecuted. Continue the existing L991 slice in the consolidated `engine_viewport_test.go`; do not create a new test file for each combination.
+
+Implementation/test order:
+1. **Clip intersection:** render nested SVG content inside foreignObject with an outer SVG clipPath and an inner nested-SVG viewport clip. Sample the intersection, each clip's excluded region, and the surrounding foreignObject exterior. Add a second case combining clipPath with a mask; verify the mask is applied to the delegated SVG surface before the final foreignObject transaction is committed.
+2. **CSS custom-property scope:** test a custom property declared on the foreignObject host and consumed by nested SVG paint; test a nested SVG override; test an undefined variable with a valid fallback and an undefined variable without fallback. Keep XHTML background style resolution separate from SVG computed-style resolution so SVG variables do not leak into XHTML backgrounds.
+3. **Reference/resource rollback:** inject a nested SVG failure after staging pixels have been produced. Assert destination bytes are unchanged, temporary pixel reservations return to the pre-call value, and active use/clip/mask/reference stacks are empty. Include a subsequent valid render to detect stale state.
+4. **Boundary controls:** include empty clip intersections, zero-alpha masks, and a nested viewport touching each foreignObject edge. Use exact interior samples and explicit transparent controls rather than relying only on whole-buffer equality.
+
+Acceptance remains **Authored — unverified** until focused tests, `go test ./...`, `go vet ./...`, and a pinned independent browser comparison are actually run. Do not change GitHub Actions workflows to work around runner-allocation failures. Keep all L991 regressions together in `engine_viewport_test.go` as requested. This is still an incremental static-rendering slice; it does not establish a global SVG coverage percentage.
