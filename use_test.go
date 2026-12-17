@@ -6093,7 +6093,7 @@ func TestUseReferencedRootAndHostClipPathScopes(t *testing.T) {
 // L861: the referenced root and the use host both contribute clip paths.
 // Their result is the intersection of the two regions, not either clip alone.
 func TestUseReferencedRootAndHostClipPathsIntersect(t *testing.T) {
-	src := \`<svg xmlns="http://www.w3.org/2000/svg" width="70" height="16">
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="70" height="16">
 		<defs>
 			<clipPath id="root-window" clipPathUnits="userSpaceOnUse">
 				<rect x="0" y="0" width="6" height="10"/>
@@ -6107,7 +6107,7 @@ func TestUseReferencedRootAndHostClipPathsIntersect(t *testing.T) {
 		</defs>
 		<use href="#double-clipped" x="45" y="2"
 			clip-path="url(#host-window)"/>
-	</svg>\`
+	</svg>`
 	img, err := Render([]byte(src), Options{Width: 70, Height: 16})
 	if err != nil {
 		t.Fatalf("Render(intersecting referenced-root and use-host clip paths): %v", err)
