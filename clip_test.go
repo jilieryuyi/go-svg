@@ -4262,3 +4262,41 @@ func TestSharedUserSpaceClipPathResolvesInTargetUserSpace(t *testing.T) {
 		t.Errorf("translated user-space clip exterior = %#v, want transparent", got)
 	}
 }
+
+
+// L1221: nested viewport overflow and a descendant ClipPath intersect inside
+// a shared ClipPath must produce the same bounded region for each consumer.
+func TestSharedClipPathNestedViewportOverflowIntersection(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12" viewBox="0 0 20 12">
+		<defs>
+			<clipPath id="inner" clipPathUnits="userSpaceOnUse">
+				<rect x="4" y="1" width="4" height="8"/>
+			</clipPath>
+			<clipPath id="shared" clipPathUnits="userSpaceOnUse">
+				<svg x="2" y="1" width="8" height="8" viewBox="0 0 4 4" overflow="hidden">
+					<rect x="-2" y="0" width="8" height="4" clip-path="url(#inner)"/>
+				</svg>
+			</clipPath>
+		</defs>
+		<rect width="20" height="12" fill="red" clip-path="url(#shared)"/>
+		<rect width="20" height="12" fill="blue" clip-path="url(#shared)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 20, 12
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("render nested viewport/ClipPath intersection fixture: %v", err)
+	}
+	pixel := func(x, y int) color.NRGBA {
+		return color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+	}
+	inside := pixel(5, 5)
+	if inside.B < 200 || inside.A < 240 {
+		t.Errorf("reused nested intersection interior = %#v, want opaque blue", inside)
+	}
+	for _, point := range []struct{ x, y int }{{3, 5}, {9, 5}, {5, 10}, {15, 5}} {
+		if got := pixel(point.x, point.y); got.A != 0 {
+			t.Errorf("pixel outside nested viewport/clip intersection at (%d,%d) = %#v, want transparent", point.x, point.y, got)
+		}
+	}
+}
