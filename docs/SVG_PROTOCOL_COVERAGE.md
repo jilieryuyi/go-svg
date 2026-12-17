@@ -8336,3 +8336,12 @@ Added `TestEquivalentTargetTransformOrdersRemainStableAroundClipCycle` to `clip_
 Status: **Authored — unverified**. The focused Go test has not been run; confirm actual rasterized yellow coverage and blue sample coordinates.
 
 Next L1239: cover transform-list parsing and composition edge cases at the ClipPath boundary, including matrix(), skewX/skewY, centered rotation, and malformed/non-finite transform rejection without reference-state leakage.
+
+
+## L1239 — ClipPath affine transform function coverage (2026-12-18)
+
+Added two tests to `clip_test.go`: `TestClipPathMatrixSkewAndCenteredRotationTransforms` exercises `matrix()`, `skewX()`, `skewY()`, and centered `rotate(angle cx cy)` on independent ClipPaths while a separate mutual-reference cycle is present. It checks expected painted colors by region and verifies resource/viewport restoration. `TestInvalidClipPathTransformsDoNotLeakReferenceState` checks malformed arity, non-finite numeric input, and invalid transform-list separators; parser- or renderer-level rejection is accepted, and renderer-level rejection must restore caller state.
+
+Status: **Authored — unverified**. No Go test execution has been performed; confirm transformed pixel regions and the error path against the actual renderer.
+
+Next L1240: exercise transform failures after partial ClipPath traversal and after a sibling has already painted, ensuring destination atomicity, reference-stack cleanup, and successful subsequent rendering.
