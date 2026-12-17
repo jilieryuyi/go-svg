@@ -603,7 +603,7 @@ func layoutForeignObject(root *foreignLayoutNode, width, height float64) (*forei
 				if textMetrics.whiteSpace!="nowrap"&&textMetrics.whiteSpace!="pre"&&line.width>0&&line.width+advance>contentWidth {
 					if collapsesWhitespace && strings.HasSuffix(line.text," ") {
 						line.text=strings.TrimSuffix(line.text," ")
-						line.width-=spaceAdvance
+						line.width-=textMetrics.fontSize*0.5
 					}
 					if err:=flush(false);err!=nil{return err}
 				}
