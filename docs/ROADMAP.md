@@ -10285,3 +10285,10 @@ Status: authored / unverified. Next: unify Pattern transform cascade with the sh
 Replaced Pattern's inline-only `transform` parsing path with the shared computed-property cascade. Pattern now resolves stylesheet declarations, inline declarations, `!important`, and presentation-hint precedence through `styleProperty` / `stylesheetProperty`. Explicit `transform: inherit` follows the parent computed transform; `initial`, `unset`, `revert`, and `revert-layer` resolve to the currently modeled initial/rollback behavior. CSS transform syntax uses the CSS transform parser, while the SVG `patternTransform` presentation hint retains SVG transform-list parsing. Added grouped tests in `pattern_test.go` for stylesheet precedence, important stylesheet over normal inline, explicit inheritance, and retained invalid-CSS fallback.
 
 Status: authored / unverified. Known limitation: a syntactically invalid winning CSS transform currently falls back to the presentation hint rather than re-running the complete declaration cascade to expose the next valid stylesheet declaration. Next: close this invalid-at-computed-value-time cascade gap and audit CSS-wide values on Marker geometry properties.
+
+
+## L748 — CSS-wide resource values after custom-property substitution (2026-12-17)
+
+Implemented the first focused correction in the resource-style audit: `mask-type` now resolves `var()` before CSS-wide keyword handling. Substituted `initial` selects luminance; `inherit` and `unset` inherit the computed parent value; invalid substituted values behave as `unset`. Added a grouped raster regression in the existing `mask_test.go` for all three keywords, invalid tokens, and a fallback producing `initial`.
+
+Status: authored / unverified. Do not treat the implementation or tests as executed evidence until focused and full Go checks run. Next: L749 Marker reference CSS-wide values after custom-property substitution, using the existing `marker_test.go`; then continue Pattern/Gradient resource property audit. Keep tests grouped by module and do not add one-off test files.
