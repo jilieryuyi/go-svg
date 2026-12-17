@@ -7850,3 +7850,11 @@ Added `TestNestedClipTemporarySurfaceBudgetFailureRestoresState` to `clip_test.g
 
 Status: **Authored — unverified**. The test has not been executed locally; it is a targeted regression assertion, not a measured pass.
 
+
+
+## L1172 — extreme user coordinates in a bounded viewport (2026-12-18)
+
+Added `TestClipExtremeViewBoxCoordinatesStayWithinViewportSurface` to `clip_test.go`. It parses and renders a complete SVG document with a large positive viewBox origin (`1e150)) and finite extents into an 8×4 destination. Pixel assertions cover the included and excluded halves of the clipped target plus an unclipped sibling. It also checks that the temporary-surface budget returns to zero.
+
+Status: **Authored — unverified**. The fixture has not been executed locally; no pass or renderer-parity claim is made.
+
