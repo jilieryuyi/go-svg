@@ -4013,3 +4013,42 @@ func TestEmbeddedSVGOverflowViewBoxMapsSymbolPreserveAspectRatioSlice(t *testing
 	want := floatBounds{minX: 0, minY: 0, maxX: 18, maxY: 10, valid: true}
 	if expanded != want { t.Fatalf("expanded viewBox = %#v, want %#v", expanded, want) }
 }
+
+
+func TestNestedSVGViewportMatrixAllPreserveAspectRatioAlignments(t *testing.T) {
+	alignments := []struct {
+		name string
+		xFactor, yFactor float64
+	}{
+		{"xMinYMin", 0, 0}, {"xMidYMin", .5, 0}, {"xMaxYMin", 1, 0},
+		{"xMinYMid", 0, .5}, {"xMidYMid", .5, .5}, {"xMaxYMid", 1, .5},
+		{"xMinYMax", 0, 1}, {"xMidYMax", .5, 1}, {"xMaxYMax", 1, 1},
+	}
+	for _, mode := range []string{"meet", "slice"} {
+		for _, viewport := range []struct{ name string; width, height float64 }{
+			{"wide", 8, 4}, {"tall", 4, 8},
+		} {
+			for _, alignment := range alignments {
+				t.Run(mode+"/"+viewport.name+"/"+alignment.name, func(t *testing.T) {
+					node := &svgNode{name: "symbol", attrs: map[string]string{
+						"viewBox": "0 0 4 4", "width": "8", "height": "4",
+						"preserveAspectRatio": alignment.name + " " + mode,
+					}}
+					mapped, visible, err := nestedSVGViewportMatrix(node, identity(), viewport.width, viewport.height, 10, 10, 16, 16)
+					if err != nil { t.Fatalf("nestedSVGViewportMatrix() error = %v", err) }
+					if !visible { t.Fatal("viewport unexpectedly invisible") }
+					scale := math.Min(viewport.width/4, viewport.height/4)
+					if mode == "slice" { scale = math.Max(viewport.width/4, viewport.height/4) }
+					extraX, extraY := viewport.width-4*scale, viewport.height-4*scale
+					wantX, wantY := extraX*alignment.xFactor, extraY*alignment.yFactor
+					if math.Abs(mapped.e-wantX) > 1e-9 || math.Abs(mapped.f-wantY) > 1e-9 {
+						t.Fatalf("viewport translation = (%v,%v), want (%v,%v)", mapped.e, mapped.f, wantX, wantY)
+					}
+					if math.Abs(mapped.a-scale) > 1e-9 || math.Abs(mapped.d-scale) > 1e-9 {
+						t.Fatalf("viewport scale = (%v,%v), want (%v,%v)", mapped.a, mapped.d, scale, scale)
+					}
+				})
+			}
+		}
+	}
+}
