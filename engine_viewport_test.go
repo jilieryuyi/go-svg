@@ -6084,3 +6084,65 @@ func TestThreeLevelNestedSVGViewBoxPercentageScopesRestoreForSiblings(t *testing
 		t.Errorf("pixel beyond outer-scope sibling = %#v, want transparent", got)
 	}
 }
+
+
+// L769: leaving the deepest nested SVG restores the middle viewBox basis for
+// its following sibling; leaving the middle SVG then restores the outer basis
+// for the outer sibling. Compare each sibling against an isolated render so a
+// leaked descendant viewport cannot accidentally satisfy a local pixel check.
+func TestNestedSVGViewportScopesRestoreAtMiddleAndOuterSiblingBoundaries(t *testing.T) {
+	render := func(includeDeep, includeMiddle bool) *image.RGBA {
+		middleChild := ""
+		if includeDeep {
+			middleChild = `<svg x="110" y="207.5" width="50%" height="100%"
+				viewBox="300 400 10 15" preserveAspectRatio="none">
+				<rect x="300" y="400" width="100%" height="100%" fill="red"/>
+			</svg>`
+		}
+		middleSibling := `<rect x="100" y="200" width="25%" height="25%" fill="green"/>`
+		middle := ""
+		if includeMiddle {
+			middle = `<svg x="30" y="12.5" width="20" height="15"
+				viewBox="100 200 20 15" preserveAspectRatio="none">` +
+				middleChild + middleSibling + `</svg>`
+		}
+		outerSibling := `<rect x="10" y="5" width="25%" height="25%" fill="blue"/>`
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80">
+			<svg x="10" y="10" width="80" height="60"
+				viewBox="10 5 40 30" preserveAspectRatio="none">` +
+			middle + outerSibling + `</svg>
+		</svg>`)
+		img, err := Render(src, Options{Width: 120, Height: 80})
+		if err != nil {
+			t.Fatalf("Render(includeDeep=%t, includeMiddle=%t): %v", includeDeep, includeMiddle, err)
+		}
+		return img
+	}
+
+	combined := render(true, true)
+	withoutDeep := render(false, true)
+	withoutMiddle := render(false, false)
+
+	// The green middle-level sibling occupies root pixels [50,60) x [25,32.5).
+	for _, point := range [][2]int{{52, 27}, {58, 31}} {
+		got, want := combined.RGBAAt(point[0], point[1]), withoutDeep.RGBAAt(point[0], point[1])
+		if got != want || got != (color.RGBA{G: 128, A: 255}) && got != (color.RGBA{G: 255, A: 255}) {
+			t.Errorf("middle sibling at (%d,%d): combined=%#v isolated=%#v; want matching opaque green", point[0], point[1], got, want)
+		}
+	}
+
+	// The blue outer-level sibling occupies root pixels [10,30) x [10,25).
+	for _, point := range [][2]int{{12, 12}, {28, 23}} {
+		got, want := combined.RGBAAt(point[0], point[1]), withoutMiddle.RGBAAt(point[0], point[1])
+		if got != want || got != (color.RGBA{B: 255, A: 255}) {
+			t.Errorf("outer sibling at (%d,%d): combined=%#v isolated=%#v; want matching opaque blue", point[0], point[1], got, want)
+		}
+	}
+
+	// Deepest red viewport should not overwrite either sibling's region.
+	for _, point := range [][2]int{{52, 27}, {12, 12}} {
+		if got := combined.RGBAAt(point[0], point[1]); got.R == 255 {
+			t.Errorf("deep descendant leaked into sibling point (%d,%d): %#v", point[0], point[1], got)
+		}
+	}
+}
