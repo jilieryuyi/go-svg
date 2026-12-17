@@ -8069,3 +8069,10 @@ Status: **Authored — unverified**. The regression is committed but has not bee
 Added `TestNestedClipSubtreeInheritedFillAndOverflowAcrossViewportLevels` to the existing `clip_test.go`. The regression composes inherited fill, a nested ClipPath reference, and two nested SVG viewports. Its four-case overflow matrix checks independent `hidden`/`visible` behavior at each viewport boundary, excluded exterior pixels, following-sibling isolation, and temporary-surface release.
 
 Status: **Authored — unverified**. The regression is committed but has not been executed locally or compared against an independent SVG renderer.
+
+
+## L1202 — percentage geometry and non-zero viewBox composition (2026-12-18)
+
+Added `TestNestedClipSubtreePercentagesInheritedClipAndNonZeroViewBox` to the existing `clip_test.go`. It combines percentage nested viewport geometry, non-zero parent and child viewBox origins, inherited fill, a descendant `userSpaceOnUse` clip, and a fractional transform on the containing ClipPath. Pixel assertions cover the transformed intersection, inner-clip exclusion, viewport exterior, sibling isolation, and temporary-surface release.
+
+Status: **Authored — unverified**. The regression is committed but has not been executed locally or compared against an independent SVG renderer.
