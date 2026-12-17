@@ -13070,30 +13070,22 @@ func TestSVGGeometryCSSPropertyApplicabilityForUse(t *testing.T) {
 
 // L1018: CSS-wide keywords and invalid-at-computed-value handling for <use>
 // geometry share the common SVG geometry-property resolver.
-func TestUseGeometryPropertyComputedValueKeywordsAndInvalidVariables(t *testing.T) {
-	parent := &svgNode{
-		name: "rect", namespaceURI: svgNamespaceURI,
-		attrs: map[string]string{"style": "x:7px"},
-	}
+func TestUseGeometryPropertyCSSDeclarationsAreIgnoredButXMLAttributesRemain(t *testing.T) {
+	parent := &svgNode{name: "rect", namespaceURI: svgNamespaceURI, attrs: map[string]string{"style": "x:7px"}}
 	cases := []struct {
-		name, value, attrX, want string
+		name, style, attrX, want string
 	}{
-		{name: "inherit from applicable SVG geometry host", value: "inherit", want: "7px"},
-		{name: "initial", value: "initial", want: ""},
-		{name: "unset", value: "unset", want: ""},
-		{name: "revert", value: "revert", attrX: "13px", want: ""},
-		{name: "revert-layer restores presentation hint", value: "revert-layer", attrX: "13px", want: "13px"},
-		{name: "valid custom property fallback", value: "var(--missing-x, 9px)", want: "9px"},
-		{name: "invalid unresolved custom property", value: "var(--missing-x)", want: ""},
-		{name: "cyclic custom property with fallback", value: "var(--loop-x, 11px)", want: "11px"},
+		{name: "normal CSS declaration ignored", style: "x:9px", attrX: "13px", want: "13px"},
+		{name: "important CSS declaration ignored", style: "x:21px !important", attrX: "13px", want: "13px"},
+		{name: "inherit keyword ignored as CSS", style: "x:inherit", attrX: "13px", want: "13px"},
+		{name: "var fallback ignored as CSS", style: "x:var(--missing, 9px)", attrX: "13px", want: "13px"},
+		{name: "invalid variable ignored as CSS", style: "x:var(--missing)", attrX: "13px", want: "13px"},
+		{name: "no CSS and no XML attribute", style: "x:9px", want: ""},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			attrs := map[string]string{"style": "x:" + tc.value}
+			attrs := map[string]string{"style": tc.style}
 			if tc.attrX != "" { attrs["x"] = tc.attrX }
-			if tc.name == "cyclic custom property with fallback" {
-				attrs["style"] += ";--loop-x:var(--loop-x)"
-			}
 			use := &svgNode{name: "use", namespaceURI: svgNamespaceURI, parent: parent, attrs: attrs}
 			if got := svgGeometryProperty(use, "x"); got != tc.want {
 				t.Fatalf("svgGeometryProperty(<use>, x) = %q, want %q", got, tc.want)
@@ -13102,44 +13094,43 @@ func TestUseGeometryPropertyComputedValueKeywordsAndInvalidVariables(t *testing.
 	}
 }
 
-func TestUseInvalidComputedGeometryDoesNotFallBackToPresentationAttribute(t *testing.T) {
+func TestUseUnsupportedCSSGeometryDoesNotOverrideXMLPosition(t *testing.T) {
 	target := `<svg id="target" width="4" height="4" viewBox="0 0 4 4"><rect width="4" height="4" fill="#ff0000"/></svg>`
 	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8"><defs>` + target +
 		`</defs><use href="#target" x="6" style="x:var(--missing-x)"/></svg>`)
 	expected := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8"><defs>` + target +
-		`</defs><use href="#target"/></svg>`)
+		`</defs><use href="#target" x="6"/></svg>`)
 	got, err := Render(source, Options{Width: 16, Height: 8})
-	if err != nil { t.Fatalf("Render invalid computed use geometry: %v", err) }
+	if err != nil { t.Fatalf("Render use with unsupported CSS geometry: %v", err) }
 	want, err := Render(expected, Options{Width: 16, Height: 8})
-	if err != nil { t.Fatalf("Render initial-value use geometry: %v", err) }
+	if err != nil { t.Fatalf("Render use with XML geometry only: %v", err) }
 	if !bytes.Equal(got.Pix, want.Pix) {
-		t.Fatal("invalid-at-computed-value CSS geometry incorrectly fell back to the presentation attribute")
+		t.Fatal("unsupported CSS x declaration changed the use element's XML x position")
 	}
-	pixel := color.NRGBAModel.Convert(got.At(1, 1)).(color.NRGBA)
+	pixel := color.NRGBAModel.Convert(got.At(7, 1)).(color.NRGBA)
 	if pixel.R < 240 || pixel.G > 10 || pixel.B > 10 || pixel.A < 240 {
-		t.Fatalf("initial-value use geometry pixel = %#v, want opaque red at origin", pixel)
+		t.Fatalf("use XML position pixel = %#v, want opaque red at x=6", pixel)
 	}
 }
 
-
-// L1019: percentage geometry properties on <use> resolve against the
-// corresponding axis of the immediate containing SVG viewport.
-func TestUseGeometryPropertyPercentagesUseContainingViewportAxes(t *testing.T) {
+// L1019: CSS geometry declarations on <use> are ignored; its XML geometry
+// attributes remain available and continue to control instance placement.
+func TestUseGeometryPropertyCSSDeclarationsIgnored(t *testing.T) {
 	target := `<svg id="target" width="4" height="2" viewBox="0 0 4 2"><rect width="4" height="2" fill="#ff0000"/></svg>`
 	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"><defs>` + target +
 		`</defs><use href="#target" style="x:50%;y:50%;width:50%;height:50%"/></svg>`)
 	expected := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"><defs>` + target +
-		`</defs><use href="#target" x="10" y="5" width="10" height="5"/></svg>`)
+		`</defs><use href="#target"/></svg>`)
 	got, err := Render(source, Options{Width: 20, Height: 10})
-	if err != nil { t.Fatalf("Render percentage use geometry properties: %v", err) }
+	if err != nil { t.Fatalf("Render use with unsupported CSS geometry: %v", err) }
 	want, err := Render(expected, Options{Width: 20, Height: 10})
-	if err != nil { t.Fatalf("Render equivalent absolute use geometry: %v", err) }
+	if err != nil { t.Fatalf("Render use without CSS geometry: %v", err) }
 	if !bytes.Equal(got.Pix, want.Pix) {
-		t.Fatal("percentage use geometry properties differ from equivalent containing-viewport lengths")
+		t.Fatal("CSS x/y/width/height declarations unexpectedly affected <use>")
 	}
-	pixel := color.NRGBAModel.Convert(got.At(11, 6)).(color.NRGBA)
+	pixel := color.NRGBAModel.Convert(got.At(1, 1)).(color.NRGBA)
 	if pixel.R < 240 || pixel.G > 10 || pixel.B > 10 || pixel.A < 240 {
-		t.Fatalf("percentage-positioned use interior pixel = %#v, want opaque red", pixel)
+		t.Fatalf("default-positioned use pixel = %#v, want opaque red at origin", pixel)
 	}
 }
 
