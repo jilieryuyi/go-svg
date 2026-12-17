@@ -4944,3 +4944,48 @@ func TestEmbeddedSVGIntrinsicMetadataExcludesRootMinMaxConstraints(t *testing.T)
 		})
 	}
 }
+
+
+// L1055: intrinsic aspect-ratio derivation must distinguish representable
+// subnormal ratios from ratios that overflow or underflow to zero. In
+// particular, a valid viewBox must not manufacture an infinite ratio.
+func TestEmbeddedSVGIntrinsicAspectRatioExtremeViewBoxExtents(t *testing.T) {
+	tests := []struct {
+		name, markup string
+		wantRatio float64
+		want bool
+	}{
+		{
+			name: "smallest positive subnormal ratio remains available",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 5e-324 1"/>`,
+			wantRatio: math.SmallestNonzeroFloat64,
+			want: true,
+		},
+		{
+			name: "overflowing viewBox ratio is unavailable",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1e308 1e-308"/>`,
+		},
+		{
+			name: "underflowing viewBox ratio is unavailable",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1e-308 1e308"/>`,
+		},
+		{
+			name: "overflowing absolute dimension ratio falls back to viewBox",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="1e308" height="1e-308" viewBox="0 0 8 4"/>`,
+			wantRatio: 2,
+			want: true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			root, err := parseSVG(strings.NewReader(tt.markup))
+			if err != nil {
+				t.Fatalf("parseSVG() error = %v", err)
+			}
+			got, ok := svgIntrinsicAspectRatio(root)
+			if ok != tt.want || ok && got != tt.wantRatio {
+				t.Fatalf("svgIntrinsicAspectRatio() = (%g,%v), want (%g,%v)", got, ok, tt.wantRatio, tt.want)
+			}
+		})
+	}
+}
