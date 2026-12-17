@@ -3777,7 +3777,7 @@ func TestUseShadowTreeInheritsHostFillCascade(t *testing.T) {
 				</symbol></defs>
 				<use href="#use-style-target" x="2" width="8" height="8" ` + tc.useAttrs + `/>
 			</svg>`)
-			img, err := Render(src, Options{Width: 8, Height: 8})
+			img, err := Render(src, Options{Width: 12, Height: 8})
 			if err != nil {
 				t.Fatalf("Render(Use shadow-tree style): %v", err)
 			}
@@ -3785,8 +3785,8 @@ func TestUseShadowTreeInheritsHostFillCascade(t *testing.T) {
 			if got != tc.want {
 				t.Fatalf("Use interior pixel = %#v, want %#v", got, tc.want)
 			}
-			if outside := color.NRGBAModel.Convert(img.At(0, 0)).(color.NRGBA); outside != tc.want {
-				t.Fatalf("Use edge pixel = %#v, want %#v", outside, tc.want)
+			if outside := color.NRGBAModel.Convert(img.At(1, 4)).(color.NRGBA); outside.A != 0 {
+				t.Fatalf("pixel outside Use viewport = %#v, want transparent", outside)
 			}
 		})
 	}
