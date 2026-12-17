@@ -5657,3 +5657,14 @@ Extended the embedded intrinsic-sizing audit beyond ordinary stylesheet/inline d
 Added an end-to-end `<image>` regression proving that stylesheet-computed embedded root dimensions determine the image's auto-sized geometry and rendered pixels. All cases remain in the existing `image_element_test.go`; no new test file was added.
 
 Implementation audit outcome: the shared cascade and CSS-variable resolver already provide the expected values for these cases, so this pass adds regression coverage without changing production code. The Go test suite, gofmt, go vet, and browser/WPT comparisons have not been executed in this environment.
+## L809 — Separate SVG intrinsic sizing from the default object size (2026-12-17)
+
+Found and fixed a default-sizing error in embedded SVG images. Previously, when an SVG had no intrinsic aspect ratio, the implementation substituted the 300×150 default object size and then derived a synthetic 2:1 ratio from it. That incorrectly changed the missing axis when only one `<image>` dimension was specified.
+
+Embedded SVG raster metadata now keeps natural width, natural height, and natural aspect ratio as separate facts. The concrete-size resolver follows the CSS Images default sizing algorithm: a missing axis uses the intrinsic ratio when present, otherwise its natural dimension when present, otherwise the corresponding default-object dimension (300 width / 150 height). `preserveAspectRatio` fitting is skipped when the resource has no intrinsic ratio, so the image fills its positioning rectangle as required.
+
+Added grouped end-to-end cases in `image_element_test.go` for no intrinsic dimensions with width-only/height-only/both-auto sizing, a natural width without a ratio, and one explicit image dimension using the remaining natural dimension. Each case checks geometry bounds and a rendered pixel.
+
+Normative references: SVG 2 Geometry Properties §7.8 (image auto sizing); SVG 2 Embedded Content (no intrinsic ratio means fill positioning rectangle); CSS Images 3 §4.3.1 (default sizing algorithm distinguishes natural dimensions, natural ratio, and default object size).
+
+Validation: source and test changes are committed on main. Go tests, gofmt, go vet, and browser/WPT comparison have not been run in this environment.
