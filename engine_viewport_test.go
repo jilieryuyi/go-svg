@@ -6146,3 +6146,81 @@ func TestNestedSVGViewportScopesRestoreAtMiddleAndOuterSiblingBoundaries(t *test
 		}
 	}
 }
+
+
+// L770: a root-defined userSpaceOnUse gradient is sampled through a <use>
+// instance in a nested SVG viewport, then again by a root-level sibling.
+// Compare each region with an isolated render so a nested viewport cannot
+// leak its percentage basis into the following root-level instance.
+func TestNestedSVGUseGradientPercentageViewportScopeAndSiblingRestoration(t *testing.T) {
+	const defs = \`<defs>
+		<linearGradient id="viewportGradient" gradientUnits="userSpaceOnUse"
+			x1="0%" y1="0%" x2="100%" y2="0%">
+			<stop offset="0" stop-color="red"/>
+			<stop offset="1" stop-color="blue"/>
+		</linearGradient>
+		<rect id="gradientShape" x="0" y="0" width="40" height="20"
+			fill="url(#viewportGradient)"/>
+	</defs>\`
+
+	combinedSVG := \`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100">\` +
+		defs + \`
+		<svg x="10" y="10" width="80" height="40" viewBox="0 0 40 20">
+			<use href="#gradientShape"/>
+		</svg>
+		<use href="#gradientShape" x="110" y="10"/>
+	</svg>\`
+	nestedReferenceSVG := \`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40" viewBox="0 0 40 20">\` +
+		defs + \`<use href="#gradientShape"/></svg>\`
+	rootReferenceSVG := \`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100">\` +
+		defs + \`<use href="#gradientShape" x="110" y="10"/></svg>\`
+
+	combined, err := Render([]byte(combinedSVG), Options{Width: 200, Height: 100})
+	if err != nil {
+		t.Fatalf("Render(combined) error = %v", err)
+	}
+	nestedReference, err := Render([]byte(nestedReferenceSVG), Options{Width: 80, Height: 40})
+	if err != nil {
+		t.Fatalf("Render(nested reference) error = %v", err)
+	}
+	rootReference, err := Render([]byte(rootReferenceSVG), Options{Width: 200, Height: 100})
+	if err != nil {
+		t.Fatalf("Render(root reference) error = %v", err)
+	}
+
+	// The nested <use> region is scaled 2x by its 40x20 viewBox. Its
+	// gradient percentages must resolve in that nested viewport, not 200x100.
+	for _, point := range [][2]int{{0, 0}, {20, 10}, {79, 39}} {
+		combinedPoint := [2]int{point[0] + 10, point[1] + 10}
+		got := combined.RGBAAt(combinedPoint[0], combinedPoint[1])
+		want := nestedReference.RGBAAt(point[0], point[1])
+		if got != want {
+			t.Errorf("nested use/gradient pixel (%d,%d): combined=%#v isolated=%#v",
+				combinedPoint[0], combinedPoint[1], got, want)
+		}
+	}
+
+	// The root-level sibling follows the nested SVG. It must use the restored
+	// root viewport percentage basis, exactly as it does without the nested
+	// branch in the document.
+	for _, point := range [][2]int{{110, 10}, {130, 20}, {149, 29}} {
+		got := combined.RGBAAt(point[0], point[1])
+		want := rootReference.RGBAAt(point[0], point[1])
+		if got != want {
+			t.Errorf("root sibling use/gradient pixel (%d,%d): combined=%#v isolated=%#v",
+				point[0], point[1], got, want)
+		}
+	}
+
+	nestedStart := color.NRGBAModel.Convert(combined.At(11, 30)).(color.NRGBA)
+	nestedEnd := color.NRGBAModel.Convert(combined.At(88, 30)).(color.NRGBA)
+	if nestedStart.R <= nestedStart.B || nestedEnd.B <= nestedEnd.R {
+		t.Errorf("nested gradient endpoints = %#v -> %#v, want red-to-blue progression",
+			nestedStart, nestedEnd)
+	}
+	rootSiblingStart := color.NRGBAModel.Convert(combined.At(111, 20)).(color.NRGBA)
+	if rootSiblingStart.B <= rootSiblingStart.R {
+		t.Errorf("root sibling gradient start = %#v, want root-viewport percentage progression",
+			rootSiblingStart)
+	}
+}
