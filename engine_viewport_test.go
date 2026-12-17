@@ -7415,3 +7415,71 @@ func TestNestedSVGViewportClipSurfaceAndScopeUnwindAfterDescendantFailure(t *tes
 		t.Fatalf("viewport clip surface leaked after sibling retry: usedPixels=%d, want 0", budget.usedPixels)
 	}
 }
+
+
+// L847 follow-up: an ancestor filter failure while rendering a clipped nested
+// SVG must release both the filter's intermediate surfaces and the nested
+// viewport wrapper surface, and restore the caller's viewport before retry.
+func TestAncestorFilterFailureUnwindsNestedSVGViewportSurfaceAndScope(t *testing.T) {
+	style := svgStyle{
+		fill: color.Black, currentColor: color.Black, visibility: "visible",
+		strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4, fontSize: 16,
+	}
+	filter := &svgNode{name: "filter", attrs: map[string]string{"id": "ancestor-filter"},
+		children: []*svgNode{{name: "feGaussianBlur", attrs: map[string]string{"stdDeviation": "1"}}}}
+	nested := &svgNode{name: "svg", attrs: map[string]string{
+		"x": "5", "y": "6", "width": "30", "height": "20", "viewBox": "2 3 15 10",
+	}, children: []*svgNode{{name: "foreignObject"}}}
+	nested.children[0].parent = nested
+	target := &svgNode{name: "g", attrs: map[string]string{"filter": "url(#ancestor-filter)"},
+		children: []*svgNode{nested}}
+	nested.parent = target
+	budget := &temporarySurfaceBudget{
+		viewportWidth: 120, viewportHeight: 80,
+		viewportOriginX: 7, viewportOriginY: 9,
+	}
+	dst := image.NewRGBA(image.Rect(0, 0, 120, 80))
+	ids := map[string]*svgNode{"ancestor-filter": filter}
+	err := renderNode(dst, target, style, identity(), nil, nil, ids,
+		make(map[string]bool), make(map[string]bool), budget)
+	if !errors.Is(err, ErrUnsupportedElement) {
+		t.Fatalf("renderNode(ancestor filter with failing nested SVG): error = %v, want %v", err, ErrUnsupportedElement)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary surfaces leaked after ancestor-filter descendant failure: usedPixels=%d, want 0", budget.usedPixels)
+	}
+	if budget.viewportWidth != 120 || budget.viewportHeight != 80 ||
+		budget.viewportOriginX != 7 || budget.viewportOriginY != 9 {
+		t.Fatalf("viewport scope leaked after ancestor-filter descendant failure: got (%g, %g) origin (%g, %g), want (120, 80) origin (7, 9)",
+			budget.viewportWidth, budget.viewportHeight, budget.viewportOriginX, budget.viewportOriginY)
+	}
+
+	rect := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "100%", "height": "100%", "fill": "red",
+	}}
+	sibling := &svgNode{name: "svg", attrs: map[string]string{
+		"x": "10", "y": "10", "width": "30", "height": "20", "viewBox": "0 0 10 10",
+	}, children: []*svgNode{rect}}
+	rect.parent = sibling
+	retry := image.NewRGBA(image.Rect(0, 0, 120, 80))
+	if err := renderNode(retry, sibling, style, identity(), nil, nil, nil,
+		make(map[string]bool), make(map[string]bool), budget); err != nil {
+		t.Fatalf("render sibling after ancestor-filter failure: %v", err)
+	}
+	fresh := image.NewRGBA(image.Rect(0, 0, 120, 80))
+	freshBudget := &temporarySurfaceBudget{
+		viewportWidth: 120, viewportHeight: 80,
+		viewportOriginX: 7, viewportOriginY: 9,
+	}
+	if err := renderNode(fresh, sibling, style, identity(), nil, nil, nil,
+		make(map[string]bool), make(map[string]bool), freshBudget); err != nil {
+		t.Fatalf("render sibling with fresh budget: %v", err)
+	}
+	if !bytes.Equal(retry.Pix, fresh.Pix) {
+		t.Fatal("sibling raster changed after ancestor-filter failure and budget reuse")
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary surfaces leaked after retry: usedPixels=%d, want 0", budget.usedPixels)
+	}
+}
