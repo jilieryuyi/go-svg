@@ -8802,3 +8802,12 @@ Added a bounded single-run measurement routine over the resolved ordered face li
 This measurement path is not wired into XHTML layout or paint. It does not implement shaping, bidi, grapheme segmentation, vertical text, letter/word spacing, text-anchor, textLength, font metrics/ascent/descent, or actual glyph rasterization. The provider remains abstract and there is no production font backend. Positive-size foreignObject remains disabled and text paint remains fail-closed.
 
 Evidence: **Authored — unverified**. Next L976: inspect the renderer's existing compositing and paint interfaces, then implement a narrow, bounded glyph-mask compositing primitive with transform/clip/opacity semantics and isolated tests. In parallel, evaluate a permissively licensed font backend and document its dependency/license/Unicode trade-offs before adding it.
+
+
+## L976 progress — transformed glyph-mask compositing primitive (2026-12-17)
+
+Added a standalone glyph-mask compositor that consumes the bounded `foreignGlyphResult`, applies an affine glyph-to-device transform, samples the alpha mask at device-pixel centers, optionally clips in glyph-local coordinates, applies paint opacity, and blends into the destination using the renderer's existing coverage/compositing path. The transformed raster bounds are intersected with the destination before iteration; float bounds are clamped before integer conversion to avoid overflow on extreme transforms. Invalid transforms/opacities and malformed glyph masks are rejected; singular transforms and empty/zero-opacity glyphs are no-ops. Grouped tests cover translation, local clipping, fractional opacity, scaling, and invalid opacity.
+
+This is a low-level primitive only. It is not called by `paintForeignLayoutTree`, does not yet handle text paint/style resolution, text transforms/baselines from XHTML layout, group opacity isolation, clip-path stacks, stroke, color glyphs, hinting, or glyph rasterization. The abstract provider must supply masks. Text paint remains fail-closed and positive-size foreignObject remains disabled.
+
+Evidence: **Authored — unverified**. Next L977: evaluate a concrete permissively licensed Go font rasterizer and its Unicode coverage, add an optional adapter behind `foreignFontFace`, then wire placement origins and baseline offsets into a private offscreen text layer. Keep the feature disabled until end-to-end tests and dependency/license review are complete.
