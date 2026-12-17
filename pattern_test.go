@@ -17664,3 +17664,26 @@ func TestPatternContentInheritsFillFromDefs(t *testing.T) {
 		t.Fatalf("Pattern content inherited pixel = %#v, want opaque blue", got)
 	}
 }
+
+
+// L734: CSS-wide transform reset keywords override patternTransform as the
+// presentation-hint spelling of the same property.
+func TestPatternTransformCSSWideResetKeywords(t *testing.T) {
+	base := renderPatternFixture(t, "")
+	for _, keyword := range []string{"initial", "INITIAL", "unset", "UNSET"} {
+		t.Run(keyword, func(t *testing.T) {
+			got := renderPatternFixture(t, `patternTransform="translate(2 0)" style="transform: `+keyword+`"`)
+			if !bytes.Equal(got.Pix, base.Pix) {
+				t.Fatalf("transform:%s did not reset patternTransform to none", keyword)
+			}
+		})
+	}
+}
+
+func TestPatternInvalidCSSTransformFallsBackToPresentationAttribute(t *testing.T) {
+	want := renderPatternFixture(t, `patternTransform="translate(2 0)"`)
+	got := renderPatternFixture(t, `patternTransform="translate(2 0)" style="transform: not-a-transform"`)
+	if !bytes.Equal(got.Pix, want.Pix) {
+		t.Fatal("invalid inline transform should be discarded without masking patternTransform")
+	}
+}
