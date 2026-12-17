@@ -7426,3 +7426,10 @@ Status: **Authored — unverified**. The percent-encoded exact-limit case expand
 Added `TestDrawSVGImageMeetOverflowVisibleKeepsLetterboxTransparent` to the existing `image_element_test.go`. A 2:1 raster is placed in a square image viewport with `preserveAspectRatio="xMidYMid meet"` and `overflow="visible"`. The regression checks that the centered source pixels render while both letterbox bands and pixels outside the positioning viewport remain transparent. This complements the existing slice-overflow visibility matrix and distinguishes content overflow from the unused meet area.
 
 Status: **Authored — unverified**. No Go execution or renderer comparison is claimed.
+
+
+## 2026-12-18 — image none scaling with visible overflow (L1091)
+
+Added `TestDrawSVGImageNoneOverflowVisibleFillsOnlyPositioningViewport` to `image_element_test.go`. A 2:1 raster is non-uniformly scaled into a square image viewport with `preserveAspectRatio="none"` and `overflow="visible"`. Every pixel inside the positioning rectangle must contain the source color, while the entire surrounding canvas remains transparent. Together with L1090 and the existing slice tests, this separates meet letterboxing, none stretching, and slice overflow.
+
+Status: **Authored — unverified**. No Go execution or independent renderer comparison is claimed.
