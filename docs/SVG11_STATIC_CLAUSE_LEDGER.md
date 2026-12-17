@@ -930,3 +930,7 @@ L1102 — image clip versus nested SVG viewport overflow: added `TestDrawSVGImag
 
 L1103 — visible nested image overflow with ancestor clipPath: added `TestDrawSVGImageVisibleNestedOverflowIntersectsAncestorClip` to `image_element_test.go`. Meet, slice, and none cases apply an ancestor user-space clip to a nested SVG with overflow visible and compare image objectBoundingBox clipping against equivalent image-local userSpaceOnUse clipping. Assertions cover visible overflow retained inside the ancestor clip, excluded regions, and following-sibling isolation. Evidence: **Authored — unverified**; Go execution and independent renderer comparison remain required.
 
+
+
+L1104 — nested image viewport failure cleanup and retry: added `TestDrawSVGImageNestedViewportFailureReleasesSurfaceAndAllowsRetry` to the existing `image_element_test.go`. A malformed embedded image deterministically fails after the nested SVG viewport staging surface is allocated but before that surface is composited. The test asserts destination atomicity, zero outstanding temporary pixels, restoration of a caller-owned viewport context, and a successful retry with the same budget followed by sibling rendering. Evidence: **Authored — unverified**; local Go execution remains required.
+
