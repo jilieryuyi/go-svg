@@ -155,3 +155,10 @@ Toolchain note: `adapters/ximage` requires Go 1.26.0 to match `golang.org/x/imag
 The root package now exports `FontResource`, `Glyph`, `FontFace`, and `FontProvider`. Internal foreignObject glyph lookup can adapt the public interfaces without exposing internal implementation types. The optional x/image module implements the public contracts, copies explicitly registered trusted font sources, resolves exact normalized family/weight/style tuples, returns a new caller-owned face for each match, and clears its private snapshots when the provider is closed.
 
 This establishes an external adapter contract while preserving the core's dependency policy. It is not yet wired into `Render(Options)` or foreignObject text painting. Face ownership and lifecycle at render scope must be integrated before glyph paint can be enabled. Tests are authored but unverified.
+
+
+## Render-scoped provider lifecycle (L981, 2026-12-17)
+
+`Options.FontProvider` now exposes the public provider contract to a Render call. The internal bridge registers every resolved public face with the shared render budget; Render closes registered faces in reverse order on all exit paths and propagates close errors. The provider itself is not renderer-owned and is not closed. The cleanup boundary is idempotent and tested with close failures.
+
+Important: the foreignObject traversal has not yet been connected to provider resolution or glyph painting. Positive-size foreignObject remains unsupported. This increment must not be counted as completed text-layout/rendering coverage. Tests are authored but unverified.
