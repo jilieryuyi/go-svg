@@ -7286,3 +7286,10 @@ Added grouped tests in `filter_test.go` for valid and truncated JPEG and GIF dat
 ## 2026-12-18 — nested feImage depth guard for empty terminal regions (L1068)
 
 Added `TestSVGFilterFeImageReferenceDepthIsBoundedForEmptyPrimitiveRegion`. An over-depth same-document feImage chain ends in a zero-area primitive; validation must still return `ErrDocumentTooComplex`. This confirms empty raster output does not weaken structural reference-cycle/depth validation. Test authored but unexecuted; no global SVG coverage percentage change.
+
+
+## 2026-12-18 — exact feImage reference-depth boundary (L1069)
+
+Added `TestSVGFilterFeImageReferenceDepthAcceptsExactLimitForEmptyPrimitiveRegion` to the existing `filter_test.go`. The fixture builds a same-document feImage reference chain that reaches exactly `maxSVGReferenceDepth`; its final feImage has a zero-area primitive region. Validation must accept the inclusive boundary, complementing L1068's over-limit rejection case.
+
+Evidence: authored — unverified. Local Go execution, formatting, vet, and independent renderer comparison remain outstanding. No global SVG protocol coverage percentage or feImage acceptance claim changes.
