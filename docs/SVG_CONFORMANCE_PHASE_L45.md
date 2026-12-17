@@ -1042,3 +1042,11 @@ Added `TestNestedSVGSymbolUseGradientViewportScopesRestoreForSibling` to the exi
 The regression compares representative pixels for both instances and checks the nested Gradient's red-to-blue progression. No production-code change was needed for this coverage increment.
 
 Status: test authored / unverified. No Go test, vet, or independent renderer comparison is claimed. Next L772: add the complementary case where the symbol's own viewBox is absent and its nested SVG has percentage width/height, then compare explicit symbol width/height overrides with the containing viewport basis. Keep related cases in `engine_viewport_test.go` and `use_test.go`; do not create a per-case test file.
+
+## L772 — Symbol without viewBox and nested percentage viewport sizing (2026-12-17)
+
+Added `TestUseSymbolWithoutViewBoxResolvesNestedSVGPercentagesFromInstanceViewport` to the existing `use_test.go`. The referenced symbol has no `viewBox`; its child nested SVG uses 50% width and height and contains a 100%-sized rectangle. Three `<use>` instances exercise two-axis, width-only, and height-only viewport overrides. Pixel assertions check the expected percentage-derived painted extents and their transparent boundaries.
+
+This increment targets the SVG 2 `use` width/height viewport override behavior and nested SVG percentage sizing. It is a focused regression test; no production-code change was made.
+
+Status: test authored / unverified. No Go test, vet, or independent browser comparison is claimed. No global SVG coverage percentage is claimed. Next L773: compare no-override symbol sizing against explicit 100% width/height and add a nested sibling after the three instances to verify the host viewport is restored. Keep related cases in `use_test.go` and `engine_viewport_test.go`; do not add per-case files.
