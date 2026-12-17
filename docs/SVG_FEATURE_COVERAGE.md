@@ -1100,3 +1100,17 @@ Do not treat internal parity as proof of full SVG protocol conformance or adjust
 | Explicit `overflow:visible` override | Implemented — unverified | L845 visible outside-pixel assertion | Browser parity |
 
 Authored assertions do not establish global SVG protocol coverage.
+
+
+## L766 — Nested SVG overflow computed-value semantics
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Omitted nested SVG overflow uses UA hidden default | Implemented — unverified | L845 default-vs-hidden raster assertion | Browser/WPT parity |
+| Explicit overflow visible | Implemented — unverified | L845 outside-viewport paint assertion | Browser/WPT parity |
+| Explicit overflow hidden | Implemented — unverified | L845 outside-viewport clipping assertion | Browser/WPT parity |
+| overflow:auto in a renderer without scroll UI | Planned | L846 raster matrix | Implement and execute; must not clip |
+| overflow:clip and scroll fallback | Planned | L846 raster matrix | Browser/WPT behavior comparison |
+| CSS-wide, invalid computed values, var(), declaration precedence | Planned | L846 raster matrix | Cascade and computed-value validation |
+
+Authored tests do not establish executed conformance. Do not adjust any global SVG coverage percentage from this ledger entry.
