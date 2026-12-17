@@ -9969,3 +9969,6 @@ L713 recursive stroke-bounds traversal (2026-12-17): added an explicit opt-in `s
 
 
 L713 `<use>` stroke-bound traversal (2026-12-17): removed the temporary blanket rejection for `<use>` in opt-in ordinary-stroke bounds mode. The use element's computed style is now used as the referenced instance's inheritance context, and the referenced subtree is measured with the same explicit geometry/paint-bounds option. Target transforms and use x/y placement are applied after local stroke expansion. Added grouped tests for stroke declared directly on `<use>` and stroke inherited from its parent. This covers ordinary stroke only; context paints, non-scaling stroke, marker extents, and embedded-SVG raster integration remain outstanding. Tests have not been run.
+
+
+L713 regression expansion (2026-12-17): added grouped `<use>` stroke-bound cases for nested use references, referenced-target transforms combined with use x/y placement, and `stroke="none"` overriding an inherited ancestor stroke. These tests lock down style propagation and transform order for the currently supported ordinary-stroke subset. Go tests have not been executed.
