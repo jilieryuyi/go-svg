@@ -7888,3 +7888,10 @@ Next L885:
 3. Use non-origin target geometry to exercise bounding-box normalization.
 4. Compare against explicitly resolved reference geometry and probe both clipping levels.
 5. Keep related cases in `use_test.go`; avoid production changes without reproducible evidence.
+
+
+## L885 — Mixed-unit nested clip composition for referenced content (2026-12-17)
+
+Planned slice: apply an `objectBoundingBox` clipPath to a child geometry node inside a referenced target, while the `<use>` host applies a separate `userSpaceOnUse` clipPath. Use a non-origin child bounding box so normalized clip coordinates cannot accidentally pass as user-space coordinates. Compare the instantiated result against an explicitly expanded target with the same two clipping levels, and probe the intersection plus each excluded region.
+
+Keep the regression in `use_test.go`. This is a test-first coordinate-contract probe: do not modify production clipping code unless execution demonstrates a mismatch and an independent SVG renderer confirms the expected result. Status remains planned until the fixture is authored; authored tests remain unverified until Go execution and browser/WPT comparison.
