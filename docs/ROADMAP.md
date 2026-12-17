@@ -11927,3 +11927,10 @@ Expanded rendered regression coverage for inherited group fill/stroke, child inl
 ## SVG 1.1 conformance continuation — L933 (2026-12-17)
 
 Restored five SVG 1.1 Second Edition Appendix M.2 presentation-property names omitted from the renderer whitelist: `clip`, `color-profile`, `color-rendering`, `glyph-orientation-horizontal`, and `kerning`. Added a focused namespace/unknown-property regression in `paint_test.go`. This is property-name recognition, not a claim of full property value or rendering support. SVG 1.1 element applicability and SVG 2 extensions remain separately audited. Status: **Authored — unverified**. See `docs/SVG11_STATIC_CLAUSE_LEDGER.md` for source scope and L934 priorities.
+
+
+## SVG 1.1 conformance continuation — L934 (2026-12-17)
+
+Corrected the applicability boundary for five legacy SVG 1.1 presentation properties. They now use the SVG 1.1 Second Edition Appendix M.2 element set rather than inheriting the broader SVG 2 any-SVG-element rule. Added a consolidated applicability matrix and a namespaced-lookalike attribute regression to paint_test.go. This is source-authored evidence only; value parsing, rendering semantics, local execution, and independent comparison remain separate acceptance gates.
+
+See docs/SVG11_STATIC_CLAUSE_LEDGER.md for the normative crosswalk and L935 queue. Status: Authored — unverified.
