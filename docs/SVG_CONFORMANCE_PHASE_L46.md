@@ -173,3 +173,14 @@ Status: **Authored — unverified**. Pixel samples were adjusted to lie clearly 
 ### L1251 next slice
 
 Separate inherited visibility behavior from opacity compositing: cover a compound referenced subtree with a zero-opacity group and an overlapping/later painted descendant, verifying that group opacity suppresses the group's composited paint without changing the geometric object bounding box used by objectBoundingBox clipping.
+
+
+## L1251 implementation record (2026-12-18)
+
+Added `TestNestedUseObjectBoundingBoxClipIncludesZeroOpacityGroupGeometry` to `clip_test.go`. The referenced compound subtree contains ordinary painted geometry, a larger child rectangle inside a group with `opacity="0"`, and later painted descendants on both sides of the expected normalized half-width boundary. Assertions distinguish the zero-opacity group's suppressed paint from its continued geometric contribution to the subtree bounding box. A second scaled instance and a later independent clipped sibling exercise per-instance mapping and state isolation.
+
+Status: **Authored — unverified**. Pixel positions follow the fixture's local bounds and affine transforms; local Go execution, gofmt, vet, race, and independent renderer comparison have not been performed.
+
+### L1252 next slice
+
+Add a contrast for opacity applied to an individual descendant versus opacity applied to its ancestor group. Verify that neither paint suppression nor opacity inheritance changes the geometric objectBoundingBox, and keep compositing expectations distinct from clip-boundary expectations.
