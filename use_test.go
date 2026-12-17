@@ -4737,3 +4737,43 @@ func TestUseSymbolNegativeDimensionsAndCSSGeometryCascade(t *testing.T) {
 		t.Fatal("CSS width/height override produced the same output as the lower-priority XML attributes")
 	}
 }
+
+// L776: stylesheet geometry declarations, selector specificity, and custom
+// properties must resolve consistently for symbol instance dimensions.
+func TestUseSymbolStylesheetSpecificityAndCustomPropertyDimensions(t *testing.T) {
+	render := func(style, use string) *image.RGBA {
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60">
+			<style>` + style + `</style>
+			<defs><symbol id="stylesheet-symbol" viewBox="0 0 100 60">
+				<rect width="100" height="60" fill="red"/>
+			</symbol></defs>
+			` + use + `
+		</svg>`)
+		img, err := Render(src, Options{Width: 100, Height: 60})
+		if err != nil {
+			t.Fatalf("Render(style %q, use %q): %v", style, use, err)
+		}
+		return img
+	}
+
+	// Class selectors override XML presentation attributes, while the more
+	// specific ID selector wins over the class selector for width.
+	got := render(`
+		.sized { width: 40px; height: 30px; }
+		#target { width: 50px; }
+	`, `<use id="target" class="sized" href="#stylesheet-symbol" width="20" height="20"/>`)
+	want := render("", `<use href="#stylesheet-symbol" width="50" height="30"/>`)
+	if !bytes.Equal(got.Pix, want.Pix) {
+		t.Fatal("stylesheet cascade or selector specificity produced incorrect symbol instance dimensions")
+	}
+
+	// Custom properties declared on the use element are substituted in the
+	// stylesheet's winning geometry declarations at computed-value time.
+	withVars := render(`
+		.sized { width: var(--instance-width); height: var(--instance-height); }
+	`, `<use class="sized" href="#stylesheet-symbol" width="20" height="20" style="--instance-width:40px;--instance-height:30px"/>`)
+	varReference := render("", `<use href="#stylesheet-symbol" width="40" height="30"/>`)
+	if !bytes.Equal(withVars.Pix, varReference.Pix) {
+		t.Fatal("custom-property substitution did not resolve stylesheet use width/height")
+	}
+}
