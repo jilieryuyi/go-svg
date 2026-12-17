@@ -377,3 +377,17 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 1. L1207: inspect the actual preserveAspectRatio parser and add focused accepted/rejected `defer` grammar tests only for behavior supported by the implementation/spec.
 2. L1208: combine nested alignment with percentage viewport dimensions, non-zero viewBox origins, and transformed descendant clips.
 3. Run focused clip tests, `go test ./...`, and `go vet ./...` when local execution is available. Do not mark unexecuted tests as passing.
+
+
+## L1207 — preserveAspectRatio parser grammar inspection
+
+- Inspected the actual `parsePreserveAspectRatio` implementation in `engine.go`: it accepts zero/one alignment token plus optional `meet` or `slice`; `none` with either mode is accepted and the mode is ignored by the mapping path.
+- The current parser rejects a leading `defer` token because it is not part of the implemented grammar. This step records that limitation explicitly; it does not claim SVG `defer` support.
+- Added `TestNestedClipPreserveAspectRatioParserGrammar` to the existing `clip_test.go`, covering valid defaults, all relevant token shapes, whitespace, and rejected extra/unsupported/case-mismatched tokens including `defer`.
+- Evidence status: **Authored — unverified**; committed but not executed locally.
+
+## Next sequence
+
+1. L1208: implement and test SVG `defer` parsing only after confirming the target element-specific semantics; otherwise keep the limitation documented and prioritize nested mapping combinations.
+2. L1209: combine percentage viewport dimensions, non-zero viewBox origins, preserveAspectRatio alignment, and transformed descendant ClipPaths in one regression matrix.
+3. Run focused clip tests, `go test ./...`, and `go vet ./...` when local execution is available. Do not mark unexecuted tests as passing.
