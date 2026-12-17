@@ -6939,3 +6939,6 @@ L714 continuation (2026-12-17): added `TestNestedSVGViewportPreserveAspectRatioN
 
 
 L714 continuation (2026-12-17): added `TestNestedSVGSliceOverflowClipsAfterViewBoxMapping`. The fixture uses a wide physical viewport with a square viewBox, `xMaxYMid slice`, and geometry extending beyond the viewport vertically. It asserts that geometry is first mapped through the viewBox and then intersected with the physical viewport. Expected clipped bounds: (4,1)-(8,5). Runtime validation remains pending.
+
+
+L714 continuation (2026-12-17): added `TestNestedSVGSliceOverflowClippingComposesRotation` and corrected nested SVG overflow-bound clipping to remain in the nested element's local coordinate space. The enclosing traversal applies the element transform once to the completed clipped subtree; pre-transforming only the clip mixed coordinate spaces. The new rotated-slice regression exercises this ordering. Tests have not yet been executed.
