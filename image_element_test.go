@@ -7180,3 +7180,44 @@ func TestDrawSVGImagePercentagesUnderTransformedNestedViewportKeepSiblingIsolati
 		t.Errorf("sibling pixel = %#v, want opaque green after nested viewport", sibling)
 	}
 }
+
+// L1112: a transformed nested viewport clip intersects its ancestor clipPath
+// in the ancestor's user space, without leaking either clip to later siblings.
+func TestDrawSVGImageTransformedNestedViewportIntersectsAncestorClipPath(t *testing.T) {
+	href := embeddedPNG(t)
+	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="6" viewBox="0 0 8 6">
+		<defs>
+			<clipPath id="ancestorClip" clipPathUnits="userSpaceOnUse">
+				<rect x="1" y="1" width="2" height="1.5"/>
+			</clipPath>
+		</defs>
+		<g transform="translate(1 0)" clip-path="url(#ancestorClip)">
+			<svg x="0.5" y="0.5" width="4" height="3"
+				viewBox="0 0 4 3" preserveAspectRatio="none" overflow="hidden">
+				<image x="0%" y="0%" width="100%" height="100%"
+					preserveAspectRatio="none" href="` + href + `"/>
+			</svg>
+		</g>
+		<rect x="6" y="1" width="1" height="1" fill="#00cc00"/>
+	</svg>`)
+	img, err := Render(svg, Options{Width: 8, Height: 6})
+	if err != nil {
+		t.Fatalf("Render(transformed nested viewport and ancestor clip): %v", err)
+	}
+	for _, point := range [][2]int{{2, 1}, {2, 2}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.R < 200 || got.G > 60 || got.B > 70 || got.A < 240 {
+			t.Errorf("clip intersection pixel %v = %#v, want opaque red", point, got)
+		}
+	}
+	for _, point := range [][2]int{{1, 1}, {4, 1}, {2, 0}, {2, 3}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("outside clip intersection pixel %v = %#v, want transparent", point, got)
+		}
+	}
+	sibling := color.NRGBAModel.Convert(img.At(6, 1)).(color.NRGBA)
+	if sibling.G < 180 || sibling.R > 80 || sibling.B > 80 || sibling.A < 240 {
+		t.Errorf("sibling pixel = %#v, want opaque green after clipped nested viewport", sibling)
+	}
+}
