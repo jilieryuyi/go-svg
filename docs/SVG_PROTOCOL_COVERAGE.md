@@ -6827,3 +6827,8 @@ The foreignObject text painter now derives line metrics from the actual font fac
 ### L983 fallback vertical metrics refinement (authored, unverified)
 
 The painter's line metric aggregation now follows the actual per-glyph fallback face chosen by the bounded glyph lookup; unused family fallback faces do not affect ascent/descent/line-gap aggregation. Tests cover both behaviors and mixed fallback baselines. No shaping or cluster fallback is implied, and protocol coverage remains unchanged.
+
+
+### L984 SVG foreignObject traversal connection (authored, unverified)
+
+The positive-size foreignObject branch now calls the bounded XHTML tree builder, inherited SVG text metrics, layout, transformed viewport clipping, and staged painter. x/y translation is applied once, the transformed viewport quadrilateral clips output, and subtree opacity is applied at final staging composition. End-to-end Render tests cover translated XHTML background output, viewport clipping, and missing-provider rejection. These tests have not been executed. This does not claim full foreignObject conformance: nested SVG paint delegation and broader CSS/HTML remain outstanding.
