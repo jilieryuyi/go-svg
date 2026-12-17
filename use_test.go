@@ -3906,3 +3906,56 @@ func TestNestedUseShadowTreeStyleInheritance(t *testing.T) {
 		})
 	}
 }
+
+
+// L740: custom properties declared on the Use host (or inherited by it)
+// participate in var() substitution inside the referenced instance tree.
+func TestUseShadowTreeInheritsHostCustomProperties(t *testing.T) {
+	tests := []struct {
+		name       string
+		stylesheet string
+		parentAttr string
+		useAttrs   string
+		want       color.NRGBA
+	}{
+		{
+			name:     "inline custom property on Use host",
+			useAttrs: `style="--instance-paint: red"`,
+			want:     color.NRGBA{R: 255, A: 255},
+		},
+		{
+			name:       "stylesheet custom property on Use host",
+			stylesheet: `use { --instance-paint: lime }`,
+			want:       color.NRGBA{G: 255, A: 255},
+		},
+		{
+			name:       "custom property inherited by Use host",
+			parentAttr: `style="--instance-paint: blue"`,
+			want:       color.NRGBA{B: 255, A: 255},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8">
+				<style>` + tc.stylesheet + `</style>
+				<defs><symbol id="custom-property-target" viewBox="0 0 8 8">
+					<rect width="8" height="8" fill="var(--instance-paint)"/>
+				</symbol></defs>
+				<g ` + tc.parentAttr + `>
+					<use href="#custom-property-target" x="2" width="8" height="8" ` + tc.useAttrs + `/>
+				</g>
+			</svg>`)
+			img, err := Render(src, Options{Width: 12, Height: 8})
+			if err != nil {
+				t.Fatalf("Render(Use custom property inheritance): %v", err)
+			}
+			got := color.NRGBAModel.Convert(img.At(6, 4)).(color.NRGBA)
+			if got != tc.want {
+				t.Fatalf("Use custom-property pixel = %#v, want %#v", got, tc.want)
+			}
+			if outside := color.NRGBAModel.Convert(img.At(1, 4)).(color.NRGBA); outside.A != 0 {
+				t.Fatalf("pixel outside Use instance = %#v, want transparent", outside)
+			}
+		})
+	}
+}
