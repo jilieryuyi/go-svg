@@ -805,11 +805,16 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			}
 			href := filterImageHref(primitive.attrs)
 			if isSVGDataURI(href) {
+				// Header inspection during preflight is not sufficient for
+				// raster formats: force a full decode even when the filter
+				// has no drawable output, then immediately release its budget.
 				_, release, decodeErr := decodeFilterImageDataURI(href, budget)
 				if decodeErr != nil {
 					return decodeErr
 				}
-				release()
+				if release != nil {
+					release()
+				}
 			}
 		}
 		return nil
