@@ -12408,3 +12408,63 @@ func TestForeignObjectNestedSVGInvalidPaintReferencesDoNotPoisonSibling(t *testi
 		t.Fatalf("nested SVG reference painted outside foreignObject = %#v", got)
 	}
 }
+
+// L998: unresolved and wrong-type use references paint nothing, while a
+// subsequent valid use in the same nested SVG still renders its target.
+func TestForeignObjectNestedSVGUseMissingAndWrongTypeReferences(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="18" height="12">
+		<defs>
+			<linearGradient id="not-graphics"><stop offset="0" stop-color="#ff00ff"/></linearGradient>
+			<g id="valid-shape"><rect width="3" height="3" fill="#00ff00"/></g>
+		</defs>
+		<foreignObject x="1" y="1" width="14" height="9">
+			<div xmlns="http://www.w3.org/1999/xhtml" style="display:block;width:14px;height:9px">
+				<svg width="12" height="4" viewBox="0 0 12 4">
+					<use href="#missing-use" x="0"/>
+					<use href="#not-graphics" x="4"/>
+					<use href="#valid-shape" x="8"/>
+				</svg>
+			</div>
+		</foreignObject>
+	</svg>`)
+	img, err := Render(src, Options{Width:18, Height:12})
+	if err != nil { t.Fatalf("Render nested SVG missing/wrong-type use references: %v", err) }
+	for _, point := range [][2]int{{2,2},{6,2}} {
+		if got:=color.NRGBAModel.Convert(img.At(point[0],point[1])).(color.NRGBA);got.A!=0 {
+			t.Fatalf("invalid use reference painted pixel %v = %#v, want transparent",point,got)
+		}
+	}
+	if got:=color.NRGBAModel.Convert(img.At(10,2)).(color.NRGBA);got.G<240||got.R>10||got.B>10||got.A<240 {
+		t.Fatalf("valid sibling use pixel = %#v, want opaque green",got)
+	}
+}
+
+// L998: missing and wrong-type clip-path URLs behave as an absent clip
+// resource; they must not corrupt the following valid clipPath scope.
+func TestForeignObjectNestedSVGClipPathMissingAndWrongTypeReferences(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="18" height="12">
+		<defs>
+			<linearGradient id="not-a-clip"><stop offset="0" stop-color="#ff00ff"/></linearGradient>
+			<clipPath id="valid-clip" clipPathUnits="userSpaceOnUse"><rect x="0" y="0" width="2" height="4"/></clipPath>
+		</defs>
+		<foreignObject x="1" y="1" width="14" height="9">
+			<div xmlns="http://www.w3.org/1999/xhtml" style="display:block;width:14px;height:9px">
+				<svg width="12" height="4" viewBox="0 0 12 4">
+					<rect width="3" height="4" fill="#ff0000" clip-path="url(#missing-clip)"/>
+					<rect x="4" width="3" height="4" fill="#0000ff" clip-path="url(#not-a-clip)"/>
+					<rect x="8" width="3" height="4" fill="#00ff00" clip-path="url(#valid-clip)"/>
+				</svg>
+			</div>
+		</foreignObject>
+	</svg>`)
+	img, err := Render(src, Options{Width:18, Height:12})
+	if err != nil { t.Fatalf("Render nested SVG missing/wrong-type clipPath references: %v", err) }
+	assert := func(x,y int,want color.NRGBA) {
+		t.Helper(); got:=color.NRGBAModel.Convert(img.At(x,y)).(color.NRGBA)
+		if got.R!=want.R||got.G!=want.G||got.B!=want.B||got.A<240 { t.Fatalf("pixel (%d,%d) = %#v, want opaque %#v",x,y,got,want) }
+	}
+	assert(2,2,color.NRGBA{R:255,A:255})
+	assert(6,2,color.NRGBA{B:255,A:255})
+	assert(10,2,color.NRGBA{G:255,A:255})
+	if got:=color.NRGBAModel.Convert(img.At(12,2)).(color.NRGBA);got.A!=0 { t.Fatalf("valid clip leaked outside its geometry: %#v",got) }
+}
