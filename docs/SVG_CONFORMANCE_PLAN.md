@@ -8310,3 +8310,11 @@ The existing `paint_test.go` now contains `TestSVGStylesheetSelectorMatching`, a
 Status: **Authored — unverified**. The tests and ledger entry are committed, but no local Go execution, gofmt, compilation, vet, or independent renderer comparison is claimed. This is evidence for a bounded set of embedded-CSS selector cases, not a claim of complete CSS selector conformance.
 
 Next L917: audit pseudo-class and structural position matching, selector-list invalidation, and namespace edge cases (default, empty, wildcard, prefixed, and attribute namespaces). Add only concrete missing cases to the existing selector table in `paint_test.go`. Keep unsupported modern selector features separately classified and do not publish a global coverage percentage before the clause denominator and exclusions are stable.
+
+## L917 — Structural pseudo-class character-data semantics (2026-12-17)
+
+A concrete `:empty` mismatch was found during selector audit. Whitespace-only XML character data is still character data and therefore prevents an element from matching `:empty`; comments do not. The parser previously retained text only for `<style>`, and the selector predicate trimmed style text rather than tracking character-data presence. `svgNode.hasText` now records non-empty character-data tokens on all elements, and `:empty` checks for no element children and no character data. The existing `paint_test.go` contains `TestCSSStructuralPseudoClassEmptyCharacterData` with five cases covering empty, whitespace text, ordinary text, comments, and child elements.
+
+Status: **Authored — unverified**. This is a targeted implementation correction with regression cases, not a claim that the tests pass or that all structural pseudo-classes conform. No local Go execution, gofmt, compilation, vet, or independent renderer comparison is claimed.
+
+Next L918: add consolidated coverage for `:root`, first/last/only child, first/last-of-type, and `:nth-*`; audit `:nth-child(... of selector-list)` and malformed formulas; then verify `:not()`, `:is()`, and `:where()` matching and specificity. Keep SVG 1.1 baseline and later selector extensions separately classified, and keep related tests in `paint_test.go`.
