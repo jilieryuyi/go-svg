@@ -9836,7 +9836,7 @@ func TestForeignObjectClipPolygonIntersection(t *testing.T) {
 
 func TestForeignObjectClipPolygonIntersectionPreservesRotatedEdges(t *testing.T) {
 	subject:=[]foreignLayoutPoint{{0,0},{4,0},{4,4},{0,4}}
-	diamond:=[]foreignLayoutPoint{{2,-1},{5,2},{2,5},{-1,2}}
+	diamond:=[]foreignLayoutPoint{{2,0},{4,2},{2,4},{0,2}}
 	got,err:=intersectForeignLayoutPolygons(subject,diamond);if err!=nil{t.Fatalf("intersection: %v",err)}
 	if len(got)!=8{t.Fatalf("got %d vertices, want 8: %#v",len(got),got)}
 	for _,p:=range got{
