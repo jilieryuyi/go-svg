@@ -906,3 +906,7 @@ L1096 — direct image clipPath parity: added `TestDrawSVGImageDirectClipPathMat
 
 L1097 — image objectBoundingBox clipPath transform mapping: added `TestDrawSVGImageObjectBoundingBoxClipPathMatchesParentSpaceClip` to the existing `image_element_test.go` group. A fractional object-bounding-box clip on a non-square image is compared pixel-for-pixel with its equivalent parent-space clip after translation and non-uniform scaling. Interior and exterior pixels are asserted. Evidence: **Authored — unverified**; local Go execution and independent renderer comparison remain required.
 
+
+
+L1098 — fractional image object bounds under nested transforms: added `TestDrawSVGImageFractionalObjectBoundsClipPathWithNestedTransforms` to `image_element_test.go`. A non-zero-origin, fractional-size image is clipped in object-bounding-box units beneath nested affine transforms and compared pixel-for-pixel with the equivalent parent-space clip. Evidence: **Authored — unverified**; exact raster expectations require local Go execution and independent renderer comparison.
+
