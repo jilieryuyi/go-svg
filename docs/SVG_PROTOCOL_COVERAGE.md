@@ -6859,3 +6859,6 @@ L991 is still in progress. Its consolidated regression matrix belongs in `engine
 ### L991 incremental regression inventory (authored, unverified)
 
 The consolidated `engine_viewport_test.go` now includes public-Render cases for (1) nested SVG viewport clipping intersected with the outer foreignObject clipPath and mask, and (2) CSS custom-property inheritance from the foreignObject host, nested SVG override, missing-variable fallback, and XHTML background isolation. These tests are authored but not executed; no feature is promoted to Executed or Accepted. Remaining L991 items are cyclic/undefined custom-property handling, empty clip and zero-alpha mask controls, and transactional rollback/resource accounting after a nested delegate failure. Independent browser comparison is still required.
+
+
+L991 has additional authored (not executed) nested-SVG controls in `engine_viewport_test.go`: an outer clipPath with an empty intersection and a fully transparent alpha mask must both suppress all delegated nested SVG output. These complement the clipPath+mask intersection and CSS custom-property scope regressions. Acceptance remains pending actual Go test/vet execution and independent browser comparison.
