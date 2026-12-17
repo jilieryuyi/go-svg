@@ -4780,3 +4780,6 @@ L715 — symbol/reference overflow parity (2026-12-17): grouped `<use>` regressi
 
 
 L715 CSS overflow computed-value correction (2026-12-17): `overflow` is non-inherited; explicit `inherit` follows the parent, while `unset` and invalid-at-computed-value-time `var()` resolve to the initial visible value. Regression cases distinguish hidden-parent inheritance from invalid-variable fallback. Status remains Implemented — unverified.
+
+
+L715 — inline `revert-layer` cascade (2026-12-17): fixed rollback of inline unlayered author declarations to exclude unlayered stylesheet declarations too, then reveal the strongest remaining layered declaration. Added regression coverage for both layered and unlayered author rules in the existing viewport test file. Status: implemented — unverified.
