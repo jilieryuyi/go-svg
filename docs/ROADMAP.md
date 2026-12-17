@@ -11492,3 +11492,13 @@ Status: test source committed; **unverified**.
 
 Next L852: cover `<use href="#svg">` (referenced SVG element rather than symbol) with the same nested viewport/overflow invariant, including use width/height overrides and nested child SVG clipping. Compare direct and instantiated rendering; keep tests grouped in `use_test.go`.
 
+
+
+### SVG protocol increment — L852 referenced SVG `<use>` viewport overrides
+
+Added direct-versus-`<use>` raster parity for a referenced SVG with different intrinsic and instance dimensions, nested SVG viewports, fractional non-zero viewBox origins, overflow clipping, and transformed ancestors. Test remains grouped in `use_test.go`.
+
+Status: test source committed; **unverified**.
+
+Next L853: verify referenced SVG `<use>` viewport behavior when width/height are inherited from CSS custom properties and percentages, including invalid custom-property fallback and sibling viewport restoration. Compare computed-size instances with explicit dimensions.
+
