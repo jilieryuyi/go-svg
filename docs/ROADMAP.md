@@ -11290,3 +11290,23 @@ L833 is partial and unverified. Alignment extremes, transformed viewport clip bo
 6. Continue auditing SVG 2 geometry, coordinate-system, clipping, and CSS property applicability; record unsupported semantics separately.
 7. Keep related cases grouped in image_element_test.go; avoid unnecessary test-file creation.
 8. Run gofmt, focused tests, go test ./..., go vet ./..., and browser/WPT comparisons when an executable Go environment is available.
+
+
+## L834 implementation update (2026-12-17)
+
+Corrected L833's raster assertions: the prior test incorrectly treated the whole nested viewport as painted content even though meet introduces letterboxing and slice maps content only to its fitted region. The revised test samples painted content, letterboxing, and outside-viewport clipping separately.
+
+Added representative asymmetric-content checks for `xMinYMin`, `xMidYMid`, and `xMaxYMax` meet alignment in `image_element_test.go`. These test both horizontal and vertical alignment offsets without sampling antialiased edges.
+
+L834 remains partial and unverified. Other alignment combinations, transformed viewport clipping, non-zero viewBox origin with meet/slice, and overflow CSS keyword behavior remain open. Go tests, formatting, compilation, vet, and browser/WPT comparisons have not been run.
+
+## Next implementation plan — L835
+
+1. Complete all remaining preserveAspectRatio alignments, including mixed x/y extremes and slice mode, with asymmetric descendant geometry.
+2. Exercise nested SVG clipping under translate, scale, and rotate, checking each viewport edge and transform composition.
+3. Combine non-zero viewBox origins with meet/slice and xMin/xMax/yMin/yMax alignment.
+4. Cover overflow visible/hidden/clip and CSS-wide values on nested SVG, distinguishing viewport clipping from descendant clipping.
+5. Add image intrinsic width/height/aspect-ratio cases under simultaneous percentage min/max constraints and compare computed bounds with raster output.
+6. Cover percentage-bearing min/max geometry math through custom properties, named cascade layers, and important-order reversal.
+7. Audit SVG geometry-property applicability and percentage bases for remaining elements against SVG 2 normative tables; record unsupported semantics separately.
+8. Keep related tests in image_element_test.go and run focused/full Go tests, gofmt, vet, and browser/WPT comparisons when executable tooling is available.
