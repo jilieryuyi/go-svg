@@ -9199,3 +9199,78 @@ func TestDrawSVGImageAlignmentGridClipChildRotationScaleMatrixEquivalence(t *tes
 		})
 	}
 }
+
+
+// L1147 compares clip-child rotation around fractional, non-origin pivots with
+// the equivalent expanded affine matrix. Both clip coordinate systems are
+// covered with non-square reference geometry.
+func TestDrawSVGImageAlignmentGridClipChildRotationPivotMatrixEquivalence(t *testing.T) {
+	cases := []struct {
+		name, units, path string
+		x, y, width, height float64
+		pivotX, pivotY float64
+	}{
+		{
+			name: "object-bounding-box-wide-fractional-pivot", units: "objectBoundingBox",
+			path: "M0.12 0.18 L0.82 0.24 L0.7 0.84 L0.2 0.72 Z",
+			x: 1.25, y: 0.75, width: 6, height: 3, pivotX: 0.317, pivotY: 0.623,
+		},
+		{
+			name: "object-bounding-box-tall-fractional-pivot", units: "objectBoundingBox",
+			path: "M0.16 0.12 L0.78 0.2 L0.68 0.86 L0.22 0.76 Z",
+			x: 2.5, y: 0.5, width: 3, height: 6, pivotX: 0.673, pivotY: 0.287,
+		},
+		{
+			name: "user-space-wide-fractional-pivot", units: "userSpaceOnUse",
+			path: "M2.0 1.25 L6.4 1.55 L5.7 3.25 L2.5 2.9 Z",
+			x: 1.25, y: 0.75, width: 6, height: 3, pivotX: 3.173, pivotY: 2.413,
+		},
+		{
+			name: "user-space-tall-fractional-pivot", units: "userSpaceOnUse",
+			path: "M2.8 1.0 L4.7 1.4 L4.4 5.1 L3.0 4.7 Z",
+			x: 2.5, y: 0.5, width: 3, height: 6, pivotX: 3.713, pivotY: 3.287,
+		},
+	}
+
+	const angle = 37.0
+	radians := angle * math.Pi / 180
+	c, s := math.Cos(radians), math.Sin(radians)
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			// T(cx, cy) * R(angle) * T(-cx, -cy), expanded to SVG's
+			// six-component affine matrix representation.
+			tx := tc.pivotX - c*tc.pivotX + s*tc.pivotY
+			ty := tc.pivotY - s*tc.pivotX - c*tc.pivotY
+			matrixTransform := fmt.Sprintf("matrix(%.15g %.15g %.15g %.15g %.15g %.15g)",
+				c, s, -s, c, tx, ty)
+			rotationTransform := fmt.Sprintf("rotate(%.15g %.15g %.15g)",
+				angle, tc.pivotX, tc.pivotY)
+
+			element := fmt.Sprintf(
+				`<rect x="%g" y="%g" width="%g" height="%g" fill="#20a040" clip-path="url(#pivot-clip)"/>`,
+				tc.x, tc.y, tc.width, tc.height,
+			)
+			build := func(transform string) []byte {
+				return []byte(fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
+					<defs><clipPath id="pivot-clip" clipPathUnits="%s">
+						<path d="%s" transform="%s"/>
+					</clipPath></defs>
+					%s
+				</svg>`, tc.units, tc.path, transform, element))
+			}
+
+			got, err := Render(build(rotationTransform), Options{Width: 12, Height: 10})
+			if err != nil {
+				t.Fatalf("Render(rotation about fractional pivot): %v", err)
+			}
+			want, err := Render(build(matrixTransform), Options{Width: 12, Height: 10})
+			if err != nil {
+				t.Fatalf("Render(expanded pivot matrix): %v", err)
+			}
+			if !bytes.Equal(got.Pix, want.Pix) {
+				t.Fatal("clip-child rotation about a fractional pivot differs from its expanded affine matrix")
+			}
+		})
+	}
+}
