@@ -6839,3 +6839,10 @@ L713 stroke-bound follow-up (2026-12-17): added svgExpandFloatBoundsForStroke to
 - Added zero-area geometry expansion, inverted-bound rejection, and non-finite endpoint rejection. These cases protect the boundary between geometry collection and future raster allocation.
 - The helper remains a local arithmetic primitive. It is not yet connected to embedded-SVG root overflow expansion; transform-aware traversal, non-scaling strokes, markers, and paint effects remain out of scope until modeled conservatively.
 - Go tests and browser comparisons have not been executed in this workflow.
+
+### L713 correction — preserve empty geometry during stroke expansion (2026-12-17)
+
+- Fixed an ordering defect in `svgExpandFloatBoundsForStroke`: `floatBounds.finite()` intentionally returns false for an empty (`valid == false`) bounds value, so validating finiteness before checking emptiness rejected empty geometry contrary to the helper contract and existing regression.
+- The helper now validates padding first, preserves empty geometry as an empty successful result, then validates finite ordered bounds before performing expansion.
+- Corrected the function documentation placement so each helper has its own Go doc comment.
+- Existing grouped cases cover empty geometry, zero-area geometry, inverted bounds, non-finite endpoints, invalid padding, and overflow. Tests have not been executed; embedded root overflow rasterization remains open.
