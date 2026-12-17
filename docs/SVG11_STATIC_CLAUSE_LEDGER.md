@@ -295,3 +295,22 @@ Next L926:
 2. Add a documented stylesheet byte/token budget only if it can be enforced consistently at the document-input boundary; avoid isolated arbitrary selector caps.
 3. Verify specificity behavior against CSS Selectors Level 4 rules and SVG styling integration, including nested `:is()`, `:not()`, `:where()`, and `:nth-child(... of ...)`.
 4. Continue the SVG 1.1 clause crosswalk and keep newer selector syntax clearly labeled as an extension.
+
+
+## L926 — CSS over-depth block recovery (2026-12-17)
+
+The stylesheet parser previously stopped processing the remainder of a style element when `cssRuleBlockBounds` encountered a balanced brace block deeper than `maxCSSNestingDepth`. The bound check returned immediately without retaining the matching closing-brace position. This allowed one malformed, over-depth qualified rule or at-rule to suppress later independent rules.
+
+Updated the block scanner to continue bounded-state scanning to the matching close while recording that the block exceeded the supported nesting budget. The parser now discards that complete malformed block and resumes at the following rule. The same recovery path is used for skipped at-rules and nested layer blocks; genuinely unterminated blocks or malformed escapes still stop recovery when no safe boundary is available.
+
+Added `TestCSSOverDepthBalancedBlocksRecoverFollowingRules` to the existing `paint_test.go`. It places an over-depth qualified rule and an over-depth unknown at-rule before a valid rule, then checks the final rendered pixel to ensure the valid rule is not suppressed.
+
+This is parser error-recovery behavior, not support for nested CSS rule syntax. No arbitrary stylesheet-byte limit was introduced: a consistent document-level input budget remains a separate design task.
+
+Evidence state: **Authored — unverified**. No Go test, gofmt, compile, vet, fuzz, or independent browser/reference-renderer execution is claimed.
+
+Next L927:
+1. Review at-rule prelude scanning and CSS namespace prelude recovery for balanced-but-over-budget parentheses/brackets.
+2. Audit declaration splitting for mismatched delimiter and raw-newline recovery, retaining later declarations only where CSS tokenization permits it.
+3. Define a document-level CSS/style-text byte budget before introducing any per-selector or per-rule length caps.
+4. Continue the SVG 1.1 clause crosswalk; keep modern CSS parser extensions separate from the static SVG 1.1 baseline.
