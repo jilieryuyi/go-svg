@@ -5077,3 +5077,54 @@ func TestNestedUseChainPercentageDimensionsUseReferencedSVGViewport(t *testing.T
 		t.Fatal("nested Use percentage dimensions changed with the outer instance's physical viewport instead of its referenced SVG viewBox")
 	}
 }
+
+
+// L783: three-level Use chains retain each referenced SVG's percentage viewport,
+// and returning from a nested Use branch restores the outer referenced viewport
+// for a following sibling Use.
+func TestThreeLevelUseChainRestoresReferencedViewportForSibling(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100">
+		<defs>
+			<svg id="chain-inner" viewBox="0 0 100 50" overflow="hidden">
+				<rect width="100" height="50" fill="red"/>
+			</svg>
+			<svg id="chain-middle" viewBox="0 0 100 50" overflow="hidden">
+				<use href="#chain-inner" x="10" y="5" width="50%" height="50%"/>
+			</svg>
+			<svg id="chain-outer" viewBox="0 0 100 50" overflow="hidden">
+				<use href="#chain-middle" width="100%" height="100%"/>
+				<use href="#chain-inner" x="50" width="50%" height="100%"/>
+			</svg>
+		</defs>
+		<use href="#chain-outer" x="10" y="10" width="40" height="20"/>
+		<use href="#chain-outer" x="100" y="10" width="100" height="50"/>
+	</svg>`
+	got, err := Render([]byte(src), Options{Width: 200, Height: 100})
+	if err != nil {
+		t.Fatalf("Render(three-level Use chain): %v", err)
+	}
+
+	explicit := `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100">
+		<defs>
+			<svg id="chain-inner" viewBox="0 0 100 50" overflow="hidden">
+				<rect width="100" height="50" fill="red"/>
+			</svg>
+			<svg id="chain-middle" viewBox="0 0 100 50" overflow="hidden">
+				<use href="#chain-inner" x="10" y="5" width="50" height="25"/>
+			</svg>
+			<svg id="chain-outer" viewBox="0 0 100 50" overflow="hidden">
+				<use href="#chain-middle" width="100" height="50"/>
+				<use href="#chain-inner" x="50" width="50" height="50"/>
+			</svg>
+		</defs>
+		<use href="#chain-outer" x="10" y="10" width="40" height="20"/>
+		<use href="#chain-outer" x="100" y="10" width="100" height="50"/>
+	</svg>`
+	want, err := Render([]byte(explicit), Options{Width: 200, Height: 100})
+	if err != nil {
+		t.Fatalf("Render(explicit three-level Use dimensions): %v", err)
+	}
+	if !bytes.Equal(got.Pix, want.Pix) {
+		t.Fatal("three-level Use percentage dimensions or sibling viewport restoration differ from explicit referenced-viewBox dimensions")
+	}
+}
