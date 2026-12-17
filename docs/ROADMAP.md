@@ -13506,3 +13506,12 @@ Next: L1231 nested transform composition with percentage geometry and caller vie
 Added nested transform-composition coverage combining percentage geometry, non-zero viewBox origins, mixed preserveAspectRatio, and a transformed shared ClipPath. Success/repeat and forced-allocation-failure paths check caller viewport context restoration, resource cleanup, and destination atomicity. Status: **Authored — unverified**.
 
 Next: L1232 overflow inheritance/reset combined with nested percentage viewports and explicit pixel-edge expectations; L1233 viewport-origin restoration across nested ClipPath recursion and descendant errors. Keep tests grouped in `clip_test.go`.
+
+
+## 2026-12-18 — nested percentage viewport overflow inheritance/reset (L1232)
+
+- Added `TestNestedClipPathPercentageViewportOverflowInheritancePixelEdges` to `clip_test.go`.
+- Covers inherited, explicit hidden, and explicit visible inner overflow within an outer hidden percentage-sized viewport.
+- Pixel probes distinguish the inner viewport boundary from the outer clipping boundary; temporary-surface/reference-scope cleanup is asserted.
+- Status: **Authored — unverified**; local Go execution remains pending.
+- Next L1233: exercise viewport-origin and percentage-basis restoration after a nested ClipPath descendant error, including a following percentage-sized sibling.
