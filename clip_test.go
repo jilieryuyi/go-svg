@@ -5082,3 +5082,95 @@ func TestNestedClipPathPercentageViewportOverflowInheritancePixelEdges(t *testin
 		})
 	}
 }
+
+
+// L1233: a descendant allocation failure during nested ClipPath evaluation
+// must restore viewport state before a subsequent percentage-sized sibling
+// is rendered on a clean retry.
+func TestNestedClipPathDescendantFailureRestoresPercentageViewportBasis(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="30" height="20"
+		viewBox="10 20 15 10" preserveAspectRatio="none">
+		<defs><clipPath id="failing-nested-viewport" clipPathUnits="userSpaceOnUse">
+			<svg x="20%" y="10%" width="60%" height="80%" viewBox="100 200 12 8"
+				preserveAspectRatio="xMaxYMin meet" overflow="hidden">
+				<svg x="25%" y="25%" width="75%" height="75%" viewBox="-5 7 6 4"
+					preserveAspectRatio="none" overflow="hidden">
+					<rect x="-8" y="-8" width="24" height="20"/>
+				</svg>
+			</svg>
+		</clipPath></defs>
+		<rect x="10" y="20" width="15" height="10" fill="red"
+			clip-path="url(#failing-nested-viewport)"/>
+		<rect x="50%" y="10%" width="25%" height="30%" fill="blue"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(src))
+	if err != nil {
+		t.Fatalf("parse nested ClipPath failure fixture: %v", err)
+	}
+
+	render := func(budget *temporarySurfaceBudget) *image.RGBA {
+		t.Helper()
+		dst := image.NewRGBA(image.Rect(0, 0, 30, 20))
+		if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
+			t.Fatalf("render nested ClipPath retry: %v", err)
+		}
+		if budget.usedPixels != 0 || budget.activeReferenceScopes != 0 {
+			t.Fatalf("successful retry leaked resources: pixels=%d scopes=%d",
+				budget.usedPixels, budget.activeReferenceScopes)
+		}
+		if budget.viewportWidth != 0 || budget.viewportHeight != 0 ||
+			budget.viewportOriginX != 0 || budget.viewportOriginY != 0 {
+			t.Fatalf("successful retry did not restore zero caller viewport: width=%g height=%g origin=(%g,%g)",
+				budget.viewportWidth, budget.viewportHeight,
+				budget.viewportOriginX, budget.viewportOriginY)
+		}
+		return dst
+	}
+
+	baseline := render(&temporarySurfaceBudget{})
+	failedDst := image.NewRGBA(image.Rect(0, 0, 30, 20))
+	for i := range failedDst.Pix { failedDst.Pix[i] = 0x6b }
+	failedBudget := &temporarySurfaceBudget{
+		usedPixels: maxTemporarySurfacePixels - 1,
+		viewportWidth: 37, viewportHeight: 41,
+		viewportOriginX: 43, viewportOriginY: 47,
+	}
+	_, _, err = renderTreeWithBudget(root, failedDst, failedBudget)
+	if !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("nested descendant failure = %v, want %v", err, ErrTemporaryPixelLimit)
+	}
+	for i, value := range failedDst.Pix {
+		if value != 0x6b {
+			t.Fatalf("failed nested render modified destination byte %d: %#x", i, value)
+		}
+	}
+	if failedBudget.usedPixels != maxTemporarySurfacePixels-1 {
+		t.Fatalf("failed nested render changed caller pixel baseline: %d", failedBudget.usedPixels)
+	}
+	if failedBudget.activeReferenceScopes != 0 {
+		t.Fatalf("failed nested render retained reference scopes: %d", failedBudget.activeReferenceScopes)
+	}
+	if failedBudget.viewportWidth != 37 || failedBudget.viewportHeight != 41 ||
+		failedBudget.viewportOriginX != 43 || failedBudget.viewportOriginY != 47 {
+		t.Fatalf("failed nested render did not restore caller viewport: width=%g height=%g origin=(%g,%g)",
+			failedBudget.viewportWidth, failedBudget.viewportHeight,
+			failedBudget.viewportOriginX, failedBudget.viewportOriginY)
+	}
+
+	retried := render(&temporarySurfaceBudget{})
+	for y := 0; y < 20; y++ {
+		for x := 0; x < 30; x++ {
+			a := color.NRGBAModel.Convert(baseline.At(x, y)).(color.NRGBA)
+			b := color.NRGBAModel.Convert(retried.At(x, y)).(color.NRGBA)
+			if a != b {
+				t.Fatalf("retry differs from clean baseline at (%d,%d): %#v != %#v", x, y, a, b)
+			}
+		}
+	}
+	// The following percentage-sized blue sibling must paint after the
+	// failed attempt/retry, proving the root viewport basis is still intact.
+	sibling := color.NRGBAModel.Convert(retried.At(20, 4)).(color.NRGBA)
+	if sibling.B < 180 || sibling.R > 50 || sibling.A < 240 {
+		t.Fatalf("following percentage sibling pixel = %#v, want opaque blue", sibling)
+	}
+}
