@@ -1314,3 +1314,24 @@ Do not advance verified SVG protocol coverage from this authored, unexecuted reg
 | Negative calc/min/max/clamp results | Planned | L1028 plan | Confirm supported math grammar before adding cases |
 | Invalid-at-computed-value does not resurrect XML presentation attribute | Planned | L1028 plan | Add pixel-buffer reference cases |
 
+
+
+## L1028 — negative radius values after computed-value substitution
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Negative calc() rx/ry computes to initial auto behavior | Authored — unverified | L1028 Render equivalence with the other radius copied | Execute and compare with browser/WPT |
+| Negative var() custom-property substitution | Authored — unverified | L1028 negative custom property case | Execute and verify computed-value behavior |
+| Nested var() fallback resolving to negative radius | Authored — unverified | L1028 nested custom-property fallback case | Execute and compare with reference |
+| Positive calc/min/max/clamp radius expressions | Authored — unverified | L1028 equivalent explicit-length Render comparisons | Execute and verify supported math grammar |
+| Negative computed ellipse radius uses auto-copy behavior | Authored — unverified | L1028 ellipse Render comparison | Execute and compare with browser/WPT |
+
+These authored assertions do not increase verified SVG protocol coverage.
+
+## L1029 — circle r negative-value semantics (planned)
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Negative literal CSS r is rejected before cascade | Planned | L1029 plan | Add stylesheet/inline and XML fallback regressions |
+| Negative r after var()/math substitution uses initial value zero | Planned | L1029 plan | Add computed-value tests |
+| Circle does not paint when computed r is zero | Planned | L1029 plan | Add Render pixel and stroke/marker controls |
