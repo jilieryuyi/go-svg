@@ -9105,3 +9105,57 @@ func TestDrawSVGImageAlignmentGridObjectBoundingBoxClipChildTransform(t *testing
 		})
 	}
 }
+
+
+// L1145 checks transform-list composition on clip geometry in both clip
+// coordinate systems by comparing it with explicitly transformed geometry.
+func TestDrawSVGImageAlignmentGridClipChildTransformComposition(t *testing.T) {
+	cases := []struct {
+		name string
+		units string
+		x, y, width, height float64
+	}{
+		{"object-bounding-box", "objectBoundingBox", 1.25, 0.75, 6, 3},
+		{"user-space", "userSpaceOnUse", 1.25, 0.75, 6, 3},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			element := fmt.Sprintf(`<rect x="%g" y="%g" width="%g" height="%g" fill="#20a040" clip-path="url(#composed-clip)"/>`,
+				tc.x, tc.y, tc.width, tc.height)
+			var transformed, explicit string
+			if tc.units == "objectBoundingBox" {
+				transformed = `<ellipse cx="0.5" cy="0.5" rx="0.4" ry="0.3" transform="translate(0.1 0.05) scale(0.5 0.75)"/>`
+				explicit = `<ellipse cx="0.35" cy="0.425" rx="0.2" ry="0.225"/>`
+				// Convert the normalized clip geometry into the element's user space.
+				explicit = fmt.Sprintf(`<ellipse cx="%g" cy="%g" rx="%g" ry="%g"/>`,
+					tc.x+tc.width*0.35, tc.y+tc.height*0.425,
+					tc.width*0.2, tc.height*0.225)
+			} else {
+				transformed = `<ellipse cx="4.25" cy="2.25" rx="2.4" ry="0.9" transform="translate(0.6 0.3) scale(0.5 0.75)"/>`
+				explicit = `<ellipse cx="2.725" cy="1.9875" rx="1.2" ry="0.675"/>`
+			}
+			build := func(units, shape string) []byte {
+				return []byte(fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
+					<defs><clipPath id="composed-clip" clipPathUnits="%s">%s</clipPath></defs>
+					%s
+				</svg>`, units, shape, element))
+			}
+			got, err := Render(build(tc.units, transformed), Options{Width: 12, Height: 10})
+			if err != nil {
+				t.Fatalf("Render(transformed clip child): %v", err)
+			}
+			wantUnits := tc.units
+			if tc.units == "objectBoundingBox" {
+				wantUnits = "userSpaceOnUse"
+			}
+			want, err := Render(build(wantUnits, explicit), Options{Width: 12, Height: 10})
+			if err != nil {
+				t.Fatalf("Render(explicit transformed clip child): %v", err)
+			}
+			if !bytes.Equal(got.Pix, want.Pix) {
+				t.Fatal("composed clip child transform differs from explicitly transformed geometry")
+			}
+		})
+	}
+}
