@@ -922,3 +922,7 @@ L1100 — image clip unit parity across nested SVG viewport modes: added `TestDr
 
 L1101 — nested image clip and ancestor clip intersection: added `TestDrawSVGImageNestedObjectClipIntersectsAncestorClipAcrossViewportModes` to `image_element_test.go`. For meet, slice, and none, an image-level objectBoundingBox clip is intersected with a parent user-space clip and compared byte-for-byte with the equivalent image-local userSpaceOnUse clip. Assertions cover intersection boundaries and a later unclipped sibling. Evidence: **Authored — unverified**; Go execution and independent renderer comparison remain required.
 
+
+
+L1102 — image clip versus nested SVG viewport overflow: added `TestDrawSVGImageClipIntersectsNestedViewportOverflowAcrossModes` to `image_element_test.go`. Meet, slice, and none cases compare objectBoundingBox and equivalent userSpaceOnUse image clips under nested viewport overflow hidden/visible. Assertions distinguish clipped overflow from visible image paint outside the nested viewport and verify a following sibling remains unaffected. Evidence: **Authored — unverified**; Go execution and independent renderer comparison remain required.
+
