@@ -5804,3 +5804,18 @@ Specification references: CSS Values Level 4 type checking and computed values:
 - https://www.w3.org/TR/css-values-4/#calc-computed-value
 
 Go tests, gofmt, compilation, vet, and WPT have not been executed.
+
+
+### L824 — Deferred length-percentage components in CSS geometry math (2026-12-17)
+
+The CSS math value model now retains percentage and absolute-length components separately rather than resolving every percentage token immediately. Addition/subtraction combine corresponding components; multiplication/division by a unitless number scale both components; unary signs apply to both. The geometry constraint evaluation resolves the retained percentage against its axis-specific SVG viewport basis. Comparison functions use the same basis when selecting a result.
+
+Regression cases were added to the existing consolidated `image_element_test.go` matrix for percentage-only sums, mixed length-percentage sums and differences, scalar multiplication/division, negative percentage terms, unary signs, and mixed-dimension `min()`/`max()`/`clamp()` comparisons.
+
+This implementation covers the geometry used-value path where the percentage basis is known. It does not yet provide a general computed-value calculation tree or serialize unresolved percentages when no basis exists. Top-level vs nested range checking and more precise dimension distinctions remain planned.
+
+Specification references:
+- https://drafts.csswg.org/css-values/#mixed-percentages
+- https://drafts.csswg.org/css-values/#calc-computed-value
+
+Go tests, gofmt, compilation, vet, and WPT have not been executed.
