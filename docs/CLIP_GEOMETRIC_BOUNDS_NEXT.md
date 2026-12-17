@@ -362,3 +362,18 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 1. L1206: add all-nine alignment coverage for `slice`, including clipping at the viewport edges, then probe `defer` handling against the parser's actual supported grammar.
 2. L1207: combine nested preserveAspectRatio alignment with percentage viewport dimensions, non-zero viewBox origins, and transformed descendant clips.
 3. Run focused clip tests, `go test ./...`, and `go vet ./...` when local execution is available. CI infrastructure failures remain non-blocking; do not mark unexecuted tests as passing.
+
+
+## L1206 — all nine nested viewport slice alignments
+
+- Added `TestNestedClipViewportPreserveAspectRatioAllSliceAlignments` to the consolidated `clip_test.go`.
+- Covers all nine alignment values with `slice`, exercising vertical and horizontal crop axes independently.
+- Pixel probes distinguish the leading, centered, and trailing crop positions; every subtest also checks temporary-surface accounting.
+- The planned `defer` parser check is intentionally not claimed in this step: source-level parser support has not yet been inspected or verified.
+- Evidence status: **Authored — unverified**; committed but not executed locally.
+
+## Next sequence
+
+1. L1207: inspect the actual preserveAspectRatio parser and add focused accepted/rejected `defer` grammar tests only for behavior supported by the implementation/spec.
+2. L1208: combine nested alignment with percentage viewport dimensions, non-zero viewBox origins, and transformed descendant clips.
+3. Run focused clip tests, `go test ./...`, and `go vet ./...` when local execution is available. Do not mark unexecuted tests as passing.
