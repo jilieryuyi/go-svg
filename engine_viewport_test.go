@@ -14052,6 +14052,20 @@ func TestSVGDimensionNegativeCSSMathUsesAutoFallback(t *testing.T) {
 	if width != 100 || height != 5 {
 		t.Fatalf("nested SVG negative calculated dimension = (%g,%g), want auto fallback (100,5)", width, height)
 	}
+	positive, _ := nestedSVGViewportSizeInParent(
+		&svgNode{name: "svg", namespaceURI: svgNamespaceURI, parent: &svgNode{name: "g", namespaceURI: svgNamespaceURI},
+			attrs: map[string]string{"width": "calc(20px + 5px)", "height": "calc(10px + 5px)"}},
+		100, 80, 16, 16)
+	if positive != 25 {
+		t.Fatalf("nested SVG positive calculated width = %g, want 25", positive)
+	}
+	x, y := nestedSVGViewportOrigin(
+		&svgNode{name: "svg", namespaceURI: svgNamespaceURI, parent: &svgNode{name: "g", namespaceURI: svgNamespaceURI},
+			attrs: map[string]string{"x": "calc(4px + 6px)", "y": "calc(2px + 3px)"}},
+		100, 80, 16, 16)
+	if x != 10 || y != 5 {
+		t.Fatalf("nested SVG calculated origin = (%g,%g), want (10,5)", x, y)
+	}
 }
 
 func TestSVGImageNegativeCalculatedDimensionUsesIntrinsicAspectRatio(t *testing.T) {
