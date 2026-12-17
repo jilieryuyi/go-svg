@@ -5095,10 +5095,11 @@ func TestUseReferencedSVGOverflowInitialAndUnsetRemainVisible(t *testing.T) {
 		{name: "initial restores visible", overflow: "initial", wantMaxX: 24, outsideViewportVisible: true},
 		{name: "unset restores visible", overflow: "unset", wantMaxX: 24, outsideViewportVisible: true},
 		{name: "inherit uses visible parent", overflow: "inherit", rootOverflow: "visible", wantMaxX: 24, outsideViewportVisible: true},
+		{name: "inherit uses hidden parent", overflow: "inherit", rootOverflow: "hidden", wantMaxX: 20},
 		{name: "custom property resolves visible", overflow: "var(--nested-overflow)", rootStyle: "--nested-overflow: visible", wantMaxX: 24, outsideViewportVisible: true},
 		{name: "custom property resolves hidden", overflow: "var(--nested-overflow)", rootStyle: "--nested-overflow: hidden", wantMaxX: 20},
 		{name: "custom property fallback resolves visible", overflow: "var(--missing-overflow, visible)", wantMaxX: 24, outsideViewportVisible: true},
-		{name: "unresolved custom property inherits parent", overflow: "var(--missing-overflow)", rootOverflow: "visible", wantMaxX: 24, outsideViewportVisible: true},
+		{name: "unresolved custom property uses initial value", overflow: "var(--missing-overflow)", rootOverflow: "hidden", wantMaxX: 24, outsideViewportVisible: true},
 		{name: "symbol default nested viewport clips", targetElement: "symbol", overflow: "", wantMaxX: 20},
 		{name: "symbol visible overflow remains visible", targetElement: "symbol", overflow: "visible", wantMaxX: 24, outsideViewportVisible: true},
 	} {
