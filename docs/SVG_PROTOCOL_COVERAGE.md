@@ -7078,3 +7078,15 @@ Next L1011:
 1. Add selector-list specificity regression cases, including the maximum specificity behavior implemented by this selector parser.
 2. Cover CSS-wide keywords (inherit, initial, unset, revert, revert-layer) on viewport min/max constraints.
 3. Inspect and test nested named-layer ordering and repeated layer declarations before changing implementation.
+
+
+### L1011 — CSS-wide keywords on viewport constraints (2026-12-18)
+
+Added TestUseInstanceViewportCSSWideConstraintKeywords to the consolidated viewport test file. It verifies that initial and unset remove a non-inherited min-width constraint, and that revert-layer in a later named layer exposes the declaration from the earlier layer. Pixel comparisons use explicit nested SVG viewports as the expected result.
+
+Status: **Authored — unverified**. No local Go test or browser differential result is claimed.
+
+Next L1012:
+1. Add selector-list and functional-pseudo specificity cases supported by the CSS selector parser.
+2. Cover CSS-wide inherit/revert behavior only after verifying the relevant computed-value and origin semantics in this renderer.
+3. Add nested/repeated @layer registration cases and ensure ordering remains stable across multiple style elements.
