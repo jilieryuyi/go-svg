@@ -9996,3 +9996,8 @@ Status: **Authored — unverified**. Focused/full Go tests, gofmt, vet, and inde
 ## L1127 — two-dimensional raster-grid identity across meet/slice alignment (2026-12-18)
 
 Added `embeddedAlignmentGridPNG`, `classifyAlignmentGridCell`, and `TestDrawSVGImageAlignmentGridPreservesIndependentAxes` to the existing `image_element_test.go` image group. The 3×3 embedded raster uses nine distinct solid RGB cells. The full nine-keyword matrix is checked in both `meet` and `slice`, with horizontal and vertical viewport geometries tested separately so the letterboxed/cropped axis is explicit. Multiple interior samples assert expected cell columns or rows and verify that the orthogonal coordinate remains unchanged. Status: **Authored — unverified**. Focused/full Go tests, gofmt, vet, and independent renderer comparison remain outstanding.
+
+
+## L1128 — two-dimensional raster-grid identity under transformed clipping (planned)
+
+Plan: extend the existing embedded-image alignment coverage in `image_element_test.go` by placing the 3×3 uniquely colored raster grid inside a nested SVG viewport under a transformed ancestor clipPath. Keep the existing meet/slice alignment matrix focused and table-driven; choose stable interior samples on both sides of the effective clip boundary, verify the expected grid-cell identity for visible samples, transparent output outside the intersection, and following-sibling isolation. Use fractional translation and non-uniform scale only where sample coordinates remain unambiguous; do not encode renderer-specific antialiasing assumptions without independent comparison. Reuse the existing grid fixture/classifier and existing image test file. Status: **Planned**.
