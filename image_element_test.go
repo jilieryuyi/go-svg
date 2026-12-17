@@ -8028,7 +8028,7 @@ func TestDrawSVGImageAlignmentGridPreservesIndependentAxes(t *testing.T) {
 			for _, mode := range []string{"meet", "slice"} {
 				t.Run(mode, func(t *testing.T) {
 					viewportWidth, viewportHeight := 6, 4
-					sampleX, sampleY := []int{3, 4}, 4
+					sampleX, sampleY := []int{3, 4}, []int{4}
 					expected := map[string][]int{
 						"XMin": {1, 2},
 						"XMid": {1, 1},
@@ -8077,9 +8077,9 @@ func TestDrawSVGImageAlignmentGridPreservesIndependentAxes(t *testing.T) {
 							active, invariant := make([]int, 0), make([]int, 0)
 							if axis == "x" {
 								for _, x := range sampleX {
-									cell := classifyAlignmentGridCell(color.NRGBAModel.Convert(img.At(x, sampleY)).(color.NRGBA))
+									cell := classifyAlignmentGridCell(color.NRGBAModel.Convert(img.At(x, sampleY[0])).(color.NRGBA))
 									if cell < 0 {
-										t.Fatalf("sample at (%d,%d) classified as %d; want a solid grid cell", x, sampleY, cell)
+										t.Fatalf("sample at (%d,%d) classified as %d; want a solid grid cell", x, sampleY[0], cell)
 									}
 									active = append(active, cell%3)
 									invariant = append(invariant, cell/3)
