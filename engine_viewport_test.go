@@ -11551,3 +11551,47 @@ func TestForeignObjectNestedSVGViewportTouchesAllForeignObjectEdges(t *testing.T
 		if got.A != 0 { t.Errorf("pixel outside edge-aligned foreignObject at %v = %#v, want transparent", point, got) }
 	}
 }
+
+
+// L991: a delegated nested SVG can enter a use-reference scope and then fail
+// while rendering the referenced subtree. The reference stack and temporary
+// surface budget must both unwind so the same use instance can be retried.
+func TestForeignObjectNestedSVGUseReferenceStackUnwindsAfterFailure(t *testing.T) {
+	style := svgStyle{
+		fill: color.Black, currentColor: color.Black, visibility: "visible",
+		strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4, fontSize: 16,
+	}
+	target := &svgNode{name:"g", attrs:map[string]string{"id":"nested-target"},
+		children:[]*svgNode{{name:"foreignObject"}}}
+	target.children[0].parent = target
+	use := &svgNode{name:"use", attrs:map[string]string{"href":"#nested-target"}}
+	useStack := make(map[string]bool)
+	clipStack := make(map[string]bool)
+	budget := &temporarySurfaceBudget{viewportWidth:24, viewportHeight:18}
+	dst := image.NewRGBA(image.Rect(0,0,24,18))
+	ids := map[string]*svgNode{"nested-target":target}
+	err := renderNode(dst,use,style,identity(),nil,nil,ids,useStack,clipStack,budget)
+	if !errors.Is(err,ErrUnsupportedElement) {
+		t.Fatalf("render use with failing nested foreignObject: error = %v, want %v",err,ErrUnsupportedElement)
+	}
+	if len(useStack)!=0 { t.Fatalf("use reference stack leaked after failure: %#v",useStack) }
+	if len(clipStack)!=0 { t.Fatalf("clip reference stack changed after failure: %#v",clipStack) }
+	if budget.usedPixels!=0 { t.Fatalf("temporary surface budget leaked after failure: %d",budget.usedPixels) }
+
+	// Replace the failing subtree with a supported shape and retry with the
+	// exact same maps and budget, proving the reference scope is reusable.
+	rect := &svgNode{name:"rect",attrs:map[string]string{"width":"8","height":"6","fill":"#ff0000"}}
+	target.children=[]*svgNode{rect}
+	rect.parent=target
+	retry := image.NewRGBA(image.Rect(0,0,24,18))
+	if err:=renderNode(retry,use,style,identity(),nil,nil,ids,useStack,clipStack,budget);err!=nil {
+		t.Fatalf("retry use after nested failure: %v",err)
+	}
+	if len(useStack)!=0 { t.Fatalf("use reference stack not empty after retry: %#v",useStack) }
+	if budget.usedPixels!=0 { t.Fatalf("temporary surface budget leaked after retry: %d",budget.usedPixels) }
+	pixel:=color.NRGBAModel.Convert(retry.At(0,0)).(color.NRGBA)
+	if pixel.R<240||pixel.G>10||pixel.B>10||pixel.A<240 {
+		t.Fatalf("retry pixel = %#v, want opaque red",pixel)
+	}
+}
