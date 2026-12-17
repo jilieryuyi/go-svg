@@ -8812,8 +8812,8 @@ func nestedSVGViewportProperty(n *svgNode, key string) string {
 
 func nestedSVGViewportSizeInParent(n *svgNode, parentWidth, parentHeight, fontSize, rootFontSize float64) (float64, float64) {
 	rawWidth, rawHeight := nestedSVGViewportProperty(n, "width"), nestedSVGViewportProperty(n, "height")
-	width := nestedSVGLengthWithFont(rawWidth, parentWidth, parentWidth, fontSize, rootFontSize)
-	height := nestedSVGLengthWithFont(rawHeight, parentHeight, parentHeight, fontSize, rootFontSize)
+	width := svgViewportLength(rawWidth, parentWidth, parentWidth, fontSize, rootFontSize)
+	height := svgViewportLength(rawHeight, parentHeight, parentHeight, fontSize, rootFontSize)
 	// SVG width/height negative values compute to auto; SVG viewport auto
 	// resolves to 100% of the containing viewport.
 	if svgDimensionIsNegative(rawWidth, parentWidth, fontSize, rootFontSize) { width = parentWidth }
@@ -8828,7 +8828,7 @@ func nestedSVGViewportSizeInParent(n *svgNode, parentWidth, parentHeight, fontSi
 // SVG x/y percentages are resolved against the containing viewport, not this
 // nested SVG element's own width and height.
 func nestedSVGViewportOrigin(n *svgNode, parentViewportWidth, parentViewportHeight, fontSize, rootFontSize float64) (float64, float64) {
-	return nestedSVGLengthWithFont(nestedSVGViewportProperty(n, "x"), 0, parentViewportWidth, fontSize, rootFontSize), nestedSVGLengthWithFont(nestedSVGViewportProperty(n, "y"), 0, parentViewportHeight, fontSize, rootFontSize)
+	return svgViewportLength(nestedSVGViewportProperty(n, "x"), 0, parentViewportWidth, fontSize, rootFontSize), svgViewportLength(nestedSVGViewportProperty(n, "y"), 0, parentViewportHeight, fontSize, rootFontSize)
 }
 
 // nestedSVGViewportClipsOverflow applies the nested SVG viewport's
