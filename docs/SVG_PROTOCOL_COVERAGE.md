@@ -5364,3 +5364,25 @@ Status: regression authored / unverified; no production code change or conforman
 **Status:** Regression source committed; Go execution and independent browser comparison pending. No production code change or global SVG conformance percentage is claimed.
 
 **Next:** verify normative length grammar and browser behavior, test invalid overflow values/CSS-wide keywords, fractional viewport origins, and transforms directly on variable-driven Use instances.
+
+
+## L793 — Invalid overflow and transformed fractional Use instance (2026-12-17)
+
+**Regressions:**
+- `engine_viewport_test.go:TestNestedSVGCustomPropertyOverflowInvalidAndCSSWideKeywords`
+- `use_test.go:TestVariableDrivenNestedUseInstanceTransformWithFractionalViewportOrigin`
+
+**Coverage:**
+- Invalid custom-property overflow computes to the initial visible behavior.
+- CSS-wide `initial` and explicit `inherit` behavior, including inherited hidden clipping.
+- Pixel samples beyond nested viewport boundaries.
+- Transform directly on a variable-driven Use instance.
+- Use XML width/height attributes resolved from custom properties.
+- Fractional nested SVG x/y origins, non-zero viewBox origin, and percentage nested Use geometry.
+- Raster parity against explicit computed geometry.
+
+**Normative note:** SVG 2 distinguishes nested SVG/Use width and height XML attributes from CSS sizing properties, and defines x/y as length-percentage geometry properties. No production change or conformance percentage is claimed from this review.
+
+**Status:** Regression source committed; Go execution and independent browser comparison pending.
+
+**Next:** verify var() in XML geometry attributes, unitless and absolute dimensions, transformed Use bounds, and exact fractional overflow edges.
