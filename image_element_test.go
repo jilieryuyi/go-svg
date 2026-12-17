@@ -9583,3 +9583,93 @@ func TestDrawSVGImageAlignmentGridEllipseAncestorClipWithTransformedLocalClip(t 
 		})
 	}
 }
+
+
+// L1152 checks independently transformed non-rectangular ancestor/local clips,
+// comparing transform lists with equivalent affine matrices on fractional bounds.
+func TestDrawSVGImageAlignmentGridNestedTransformedNonRectangularClips(t *testing.T) {
+	cases := []struct {
+		name string
+		x, y, width, height float64
+	}{
+		{name: "fractional-wide", x: 1.37, y: 1.13, width: 7.31, height: 3.67},
+		{name: "fractional-tall", x: 3.17, y: 0.67, width: 3.67, height: 7.31},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			cx, cy := tc.x+tc.width*0.5, tc.y+tc.height*0.5
+
+			ancestorTranslate, err := makeTransform("translate", []float64{0.13, -0.07})
+			if err != nil { t.Fatal(err) }
+			ancestorRotate, err := makeTransform("rotate", []float64{23, 0.5, 0.5})
+			if err != nil { t.Fatal(err) }
+			ancestorScale, err := makeTransform("scale", []float64{0.91, 0.87})
+			if err != nil { t.Fatal(err) }
+			ancestorMatrix := ancestorTranslate.mul(ancestorRotate).mul(ancestorScale)
+			ancestorMatrixText := fmt.Sprintf("matrix(%.15g %.15g %.15g %.15g %.15g %.15g)",
+				ancestorMatrix.a, ancestorMatrix.b, ancestorMatrix.c, ancestorMatrix.d, ancestorMatrix.e, ancestorMatrix.f)
+
+			localTranslate, err := makeTransform("translate", []float64{0.19, 0.11})
+			if err != nil { t.Fatal(err) }
+			localRotate, err := makeTransform("rotate", []float64{-17, cx, cy})
+			if err != nil { t.Fatal(err) }
+			localScale, err := makeTransform("scale", []float64{0.94, 0.89})
+			if err != nil { t.Fatal(err) }
+			localMatrix := localTranslate.mul(localRotate).mul(localScale)
+			localMatrixText := fmt.Sprintf("matrix(%.15g %.15g %.15g %.15g %.15g %.15g)",
+				localMatrix.a, localMatrix.b, localMatrix.c, localMatrix.d, localMatrix.e, localMatrix.f)
+
+			ancestorList := "translate(0.13 -0.07) rotate(23 0.5 0.5) scale(0.91 0.87)"
+			localList := fmt.Sprintf("translate(0.19 0.11) rotate(-17 %.15g %.15g) scale(0.94 0.89)", cx, cy)
+			ancestorShape := `<ellipse cx="0.5" cy="0.5" rx="0.44" ry="0.36"/>`
+			localShape := fmt.Sprintf(
+				"M%g %g L%g %g L%g %g L%g %g Z",
+				tc.x+tc.width*0.16, tc.y+tc.height*0.2,
+				tc.x+tc.width*0.84, tc.y+tc.height*0.17,
+				tc.x+tc.width*0.78, tc.y+tc.height*0.83,
+				tc.x+tc.width*0.21, tc.y+tc.height*0.79,
+			)
+			element := fmt.Sprintf(
+				`<rect x="%g" y="%g" width="%g" height="%g" fill="#20a040" clip-path="url(#nested-local-clip)"/>`,
+				tc.x, tc.y, tc.width, tc.height,
+			)
+			build := func(ancestorTransform, localTransform string) []byte {
+				return []byte(fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+					<defs>
+						<clipPath id="nested-ancestor-clip" clipPathUnits="objectBoundingBox">
+							<g transform="%s">%s</g>
+						</clipPath>
+						<clipPath id="nested-local-clip" clipPathUnits="userSpaceOnUse">
+							<path d="%s" transform="%s"/>
+						</clipPath>
+					</defs>
+					<g transform="translate(0.37 0.21) scale(1.02 0.96) rotate(3)"
+					   clip-path="url(#nested-ancestor-clip)">
+						%s
+					</g>
+					<rect x="12.5" y="2" width="2" height="2" fill="#2040e0"/>
+				</svg>`, ancestorTransform, ancestorShape, localShape, localTransform, element))
+			}
+
+			got, err := Render(build(ancestorList, localList), Options{Width: 16, Height: 12})
+			if err != nil { t.Fatalf("Render(nested transformed clip lists): %v", err) }
+			want, err := Render(build(ancestorMatrixText, localMatrixText), Options{Width: 16, Height: 12})
+			if err != nil { t.Fatalf("Render(nested transformed clip matrices): %v", err) }
+			if !bytes.Equal(got.Pix, want.Pix) {
+				t.Fatal("independently transformed nested clip lists differ from equivalent affine matrices")
+			}
+			partialAlpha := false
+			for y := got.Bounds().Min.Y; y < got.Bounds().Max.Y; y++ {
+				for x := got.Bounds().Min.X; x < got.Bounds().Max.X; x++ {
+					alpha := color.NRGBAModel.Convert(got.At(x, y)).(color.NRGBA).A
+					if alpha > 0 && alpha < 255 { partialAlpha = true }
+				}
+			}
+			if !partialAlpha { t.Fatal("nested non-rectangular clips produced no partial-alpha edge coverage") }
+			sibling := color.NRGBAModel.Convert(got.At(13, 3)).(color.NRGBA)
+			if sibling.B < 150 || sibling.A < 200 {
+				t.Fatalf("nested clip state leaked into following sibling: %#v", sibling)
+			}
+		})
+	}
+}
