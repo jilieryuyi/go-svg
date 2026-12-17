@@ -9206,3 +9206,17 @@ Normative basis: SVG 2 geometry properties and basic shapes. A negative `rx` or 
 A grouped Render regression was added to `engine_viewport_test.go`. It compares negative CSS radius declarations against explicit `auto` declarations for rect and ellipse, covering each single-negative direction and the both-negative case. This is a behavior regression rather than a helper-only assertion.
 
 Status: **Authored — unverified**. The renderer already has the auto/negative mapping in `svgCornerRadii`; this slice adds end-to-end regression evidence, not a claimed implementation change. Next audit cascade fallbacks when an invalid negative CSS declaration competes with a valid presentation attribute, and confirm that CSS parser rejection, computed-value fallback, and used-value auto conversion remain distinct.
+
+
+## L1027 — invalid negative CSS radii and cascade fallback (2026-12-18)
+
+Normative basis: SVG 2 Geometry Properties §7.4–7.5 and Basic Shapes §10.2. Negative `rx`/`ry` values are invalid and must be ignored. This is distinct from a valid `auto` computed value: a simple negative CSS declaration is discarded during declaration parsing, so a valid lower-priority stylesheet declaration or XML presentation hint can still win. A negative value produced only after `var()`/math substitution is a computed-value issue and must not be conflated with parse-time rejection.
+
+Implementation correction:
+- `validSVGGeometryLengthValue` now rejects negative `r`, `rx`, and `ry` values for CSS declarations as well as XML presentation attributes.
+- `stylesheetPropertyExcludingLayers` now filters invalid SVG geometry declarations before choosing the cascade winner. Inline declarations already pass through the same validity check in `cssDeclarationValue`.
+- This preserves the cascade fallback instead of allowing a negative declaration to mask a valid presentation attribute or stylesheet rule.
+
+A grouped Render regression was added to `engine_viewport_test.go`: inline and stylesheet negative values, stylesheet and inline fallback interactions, important declarations, and ellipse coverage. No new test file was created.
+
+Status: **Authored — unverified**. The implementation and regression have been committed, but Go tests, vet, formatting, and browser/WPT execution have not been run. Next audit negative values produced by `var()`, `calc()`, `min()`, `max()`, and `clamp()` at computed-value time, separately from invalid literal declarations.
