@@ -3703,8 +3703,8 @@ func svg11PropertyAppliesTo(n *svgNode, key string) bool {
 		return svgGraphicsElement(n.name) || svgContainerElement(n.name)
 	case "lighting-color":
 		return n.name == "feDiffuseLighting" || n.name == "feSpecularLighting"
-	case "color-profile":
-		return n.name == "image"
+	case "clip", "overflow":
+		return n.name == "svg" || n.name == "pattern" || n.name == "marker"
 	case "color-interpolation-filters":
 		return svgFilterPrimitiveElement(n.name)
 	case "stop-color", "stop-opacity":
