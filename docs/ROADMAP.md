@@ -10700,3 +10700,18 @@ Status: regression source committed / unverified. Go execution and independent b
 5. Keep related tests in `engine_viewport_test.go` and `use_test.go`; run focused tests, `go test ./...`, and `go vet ./...` when local execution is available.
 
 L43 remains open.
+
+## SVG protocol coverage — L803 (2026-12-17)
+
+L802 completed the embedded-SVG intrinsic-dimension split: CSS intrinsic dimensions are now kept separate from the bounded backing raster, and viewBox-only resources use the CSS default object size with their intrinsic aspect ratio. The latest main commit also corrected the root-size expectation for a viewBox-only SVG. These changes are committed; execution and independent browser comparison remain unverified.
+
+### Next implementation plan — L803: root SVG intrinsic sizing
+
+1. Audit root SVG width/height sizing for one absolute dimension plus a viewBox ratio, both absolute dimensions, percentage/auto dimensions, and absent/invalid viewBox.
+2. Resolve CSS absolute length units consistently with the renderer's 96-dpi unit model; test px, in, cm, mm, Q, pt, and pc without treating percentages as intrinsic absolute dimensions.
+3. Verify stylesheet/inline/custom-property cascade precedence for root width/height, including invalid-at-computed-value fallback and CSS-wide keywords.
+4. Exercise root min-width/max-width/min-height/max-height transfer through intrinsic aspect ratio, percentage references, and conflicting constraints end-to-end.
+5. Keep all cases in svg2image_test.go and the existing intrinsic sizing tests in image_element_test.go; do not create per-case files.
+6. Run gofmt, focused sizing tests, go test ./..., go vet ./..., and compare deterministic fixtures with an independent SVG renderer when a Go environment is available. Report unexecuted checks as unverified.
+
+L43 remains open; no global SVG conformance percentage is claimed.
