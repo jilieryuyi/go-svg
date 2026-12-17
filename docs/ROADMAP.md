@@ -11111,3 +11111,26 @@ No Go execution environment was available. Tests, gofmt, compilation, vet, and W
 5. Verify width/height percentage reference selection for nested SVG viewports, `foreignObject`, `image`, and geometry properties without conflating x/y coordinate percentage bases.
 6. Continue the SVG 2/CSS Values inventory and keep unsupported semantics explicit.
 7. Run gofmt, focused tests, `go test ./...`, `go vet ./...`, and WPT/browser comparisons when an executable Go environment is available.
+
+
+## L825 implementation update (2026-12-17)
+
+Introduced `svgCSSMathDimension` with explicit `number`, `length`, `percentage`, and `length-percentage` variants. Addition/subtraction now computes the resulting dimension: number combines only with number; percentage plus percentage remains percentage; compatible length/percentage combinations become length-percentage. Comparison functions accept compatible length-like dimensions in the SVG geometry length context. Unitless zero is not promoted based on its numeric value.
+
+The consolidated `image_element_test.go` matrix now covers percentage-plus-length zero components, invalid number-plus-percentage and zero-number-plus-percentage combinations, a 20-term percentage sum, and a nested `min()` negative intermediate whose value must not be clamped before the outer calculation completes. Existing top-level negative-result range-clamping tests remain in place.
+
+L825 is partially complete. The numeric-token inventory, stylesheet/cascade integration matrix, and viewport-reference audit remain open. This implementation is still a targeted SVG geometry length evaluator, not a general-purpose CSS calculation tree.
+
+Normative references: CSS Values Level 4 §5.6.1 (percentage/dimension combination), §10.9 (type checking), §10.11 (computed value), and §10.12 (range checking): https://drafts.csswg.org/css-values/ .
+
+No Go execution environment was available. Tests, gofmt, compilation, vet, and WPT remain unexecuted.
+
+## Next implementation plan — L826
+
+1. Replace the duplicated `length` boolean with the explicit dimension as the single source of truth; audit every constructor and operator to prevent inconsistent state.
+2. Build a 20+ case CSS numeric-token boundary matrix covering signed numbers, exponent signs/digits, decimal forms, dimension-unit boundaries, escaped identifiers where applicable, and malformed token sequences.
+3. Extend CSS custom-property tests through stylesheet rules, inherited declarations, inline overrides, fallback chains, cycles, and invalid-at-computed-value substitution on actual SVG geometry.
+4. Trace percentage reference selection for width/height constraints across outermost/nested SVG, `foreignObject`, and `image`; test x/y and width/height bases independently.
+5. Add parsed-SVG rendered-bounds assertions for stylesheet-provided `calc()`, `min()`, `max()`, and `clamp()` values after cascade resolution.
+6. Continue the SVG 2/CSS Values inventory, recording unsupported constructs separately rather than treating the geometry subset as full CSS conformance.
+7. Run gofmt, focused tests, `go test ./...`, `go vet ./...`, and WPT/browser comparisons when an executable Go environment is available.
