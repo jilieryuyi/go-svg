@@ -6899,13 +6899,10 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 		return paintBounds(bounds)
 	}
 	if n.name == "line" {
-		x1 := svgViewportLength(svgGeometryProperty(n, "x1"), 0, viewportWidth, shapeStyle.fontSize, rootFontSize)
-		y1 := svgViewportLength(svgGeometryProperty(n, "y1"), 0, viewportHeight, shapeStyle.fontSize, rootFontSize)
-		x2 := svgViewportLength(svgGeometryProperty(n, "x2"), 0, viewportWidth, shapeStyle.fontSize, rootFontSize)
-		y2 := svgViewportLength(svgGeometryProperty(n, "y2"), 0, viewportHeight, shapeStyle.fontSize, rootFontSize)
+		endpoints := svgLineEndpoints(n, viewportWidth, viewportHeight, shapeStyle.fontSize, rootFontSize)
 		var bounds floatBounds
-		bounds.addPoint(x1, y1)
-		bounds.addPoint(x2, y2)
+		bounds.addPoint(endpoints[0].x, endpoints[0].y)
+		bounds.addPoint(endpoints[1].x, endpoints[1].y)
 		return paintBounds(bounds)
 	}
 	if n.name != "g" && n.name != "svg" && n.name != "symbol" && n.name != "clipPath" && n.name != "mask" {
@@ -7314,12 +7311,9 @@ func nodeGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string
 		}
 		computedStyle := svgComputedStyleForNode(n)
 		rootFontSize := rootComputedFontSize(n)
-		x1 := svgViewportLength(svgGeometryProperty(n, "x1"), 0, viewportWidth, computedStyle.fontSize, rootFontSize)
-		y1 := svgViewportLength(svgGeometryProperty(n, "y1"), 0, viewportHeight, computedStyle.fontSize, rootFontSize)
-		x2 := svgViewportLength(svgGeometryProperty(n, "x2"), 0, viewportWidth, computedStyle.fontSize, rootFontSize)
-		y2 := svgViewportLength(svgGeometryProperty(n, "y2"), 0, viewportHeight, computedStyle.fontSize, rootFontSize)
-		b.addPoint(x1, y1)
-		b.addPoint(x2, y2)
+		endpoints := svgLineEndpoints(n, viewportWidth, viewportHeight, computedStyle.fontSize, rootFontSize)
+		b.addPoint(endpoints[0].x, endpoints[0].y)
+		b.addPoint(endpoints[1].x, endpoints[1].y)
 	case "polygon","polyline":
 		for _,p:=range parseFloatPoints(n.attrs["points"]){b.addPoint(p.x,p.y)}
 	case "path":
@@ -8579,6 +8573,18 @@ func svgGeometryProperty(n *svgNode, key string) string {
 	return strings.TrimSpace(resolved)
 }
 
+
+ // svgLineEndpoints is the single used-value resolver for line geometry.
+ // Painting, analytical bounds, and marker placement must share these exact
+ // coordinates so CSS variables, font metrics, and viewport percentages cannot
+ // drift between consumers.
+ func svgLineEndpoints(n *svgNode, viewportWidth, viewportHeight, fontSize, rootFontSize float64) []pathPoint {
+	return []pathPoint{
+		{svgViewportLength(svgGeometryProperty(n, "x1"), 0, viewportWidth, fontSize, rootFontSize), svgViewportLength(svgGeometryProperty(n, "y1"), 0, viewportHeight, fontSize, rootFontSize)},
+		{svgViewportLength(svgGeometryProperty(n, "x2"), 0, viewportWidth, fontSize, rootFontSize), svgViewportLength(svgGeometryProperty(n, "y2"), 0, viewportHeight, fontSize, rootFontSize)},
+	}
+ }
+
 // svgRectCornerRadii resolves SVG 2 rx/ry geometry properties. Percentages
 // use the corresponding viewport axis; auto copies the other resolved radius.
 // The used radii are clamped so rounded corners cannot overlap.
@@ -9208,10 +9214,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			viewportWidth, viewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
 		}
 		rootFontSize := rootComputedFontSize(n)
-		local := []pathPoint{
-			{svgViewportLength(svgGeometryProperty(n, "x1"), 0, viewportWidth, s.fontSize, rootFontSize), svgViewportLength(svgGeometryProperty(n, "y1"), 0, viewportHeight, s.fontSize, rootFontSize)},
-			{svgViewportLength(svgGeometryProperty(n, "x2"), 0, viewportWidth, s.fontSize, rootFontSize), svgViewportLength(svgGeometryProperty(n, "y2"), 0, viewportHeight, s.fontSize, rootFontSize)},
-		}
+		local := svgLineEndpoints(n, viewportWidth, viewportHeight, s.fontSize, rootFontSize)
 		renderStrokePaint(dst,local,false,s,m,gradients,patterns)
 		if err:=renderMarkers(dst,n,[][]pathPoint{local},[]bool{false},nil,nil,s,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}
 	case "polygon","polyline":
