@@ -1746,15 +1746,17 @@ func TestDrawSVGImageSliceOverflowInheritance(t *testing.T) {
 	if err := png.Encode(&payload, pixels); err != nil { t.Fatalf("png.Encode() error = %v", err) }
 	href := "data:image/png;base64," + base64.StdEncoding.EncodeToString(payload.Bytes())
 	for _, tc := range []struct {
-		name, parentOverflow string
+		name, parentAttribute, parentStyle, stylesheet string
 		wantVisible bool
 	}{
-		{name: "inherits root visible", wantVisible: true},
-		{name: "inherits root hidden", parentOverflow: `overflow="hidden"`, wantVisible: false},
-		{name: "inherits root visible explicitly", parentOverflow: `overflow="visible"`, wantVisible: true},
+		{name: "inherits root initial auto", wantVisible: true},
+		{name: "inherits root hidden attribute", parentAttribute: `overflow="hidden"`, wantVisible: false},
+		{name: "inherits root visible attribute", parentAttribute: `overflow="visible"`, wantVisible: true},
+		{name: "inherits root hidden inline style", parentStyle: `style="overflow:hidden"`, wantVisible: false},
+		{name: "inherits root hidden stylesheet", stylesheet: `<style>svg { overflow:hidden; }</style>`, wantVisible: false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			svg := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="4" ` + tc.parentOverflow + `><image x="1" y="0" width="4" height="4" preserveAspectRatio="xMinYMid slice" overflow="inherit" href="` + href + `"/></svg>`
+			svg := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="4" ` + tc.parentAttribute + ` ` + tc.parentStyle + `>` + tc.stylesheet + `<image x="1" y="0" width="4" height="4" preserveAspectRatio="xMinYMid slice" overflow="inherit" href="` + href + `"/></svg>`
 			img, err := Render([]byte(svg), Options{Width: 10, Height: 4})
 			if err != nil { t.Fatalf("Render() error = %v", err) }
 			outside := color.NRGBAModel.Convert(img.At(6, 2)).(color.NRGBA)
