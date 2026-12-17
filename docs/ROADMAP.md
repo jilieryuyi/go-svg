@@ -11974,3 +11974,12 @@ Corrected the viewport applicability set for SVG 1.1 clip and overflow. In addit
 ## SVG 1.1 conformance continuation — L942 (2026-12-17)
 
 Audited runtime behavior separately from declaration applicability. Nested svg has a viewport clipping path and existing pixel coverage; image, foreignObject, symbol instances, pattern tiles, and marker viewports do not yet share a complete rectangular clipping scope. The legacy clip shape property is also not implemented. Added a focused computed-overflow matrix test to nested_test.go, including hidden/scroll/visible/auto/initial/unset/invalid and inline CSS precedence. Evidence remains Authored — unverified. Next: build a reusable transformed rectangular clip scope and integrate image/foreignObject first.
+
+
+## SVG 1.1 conformance continuation — L944 (2026-12-17)
+
+Completed a source-and-test audit of the Marker and Pattern viewport clipping paths. Marker rendering already isolates marker content on a temporary surface, maps the marker viewBox/reference rectangle through the marker placement transform, and composites through the transformed viewport rectangle for hidden/scroll overflow; visible/auto bypasses that viewport clip. Existing consolidated Marker tests cover default/explicit hidden, visible, auto/scroll, CSS cascade and CSS-wide values, affine transforms, viewBox alignment, Pattern-backed context-fill/context-stroke, and nested clip composition.
+
+Pattern content is rasterized into a tile-sized surface (including contextual tiles), so positive and negative child overflow is bounded before repeated sampling. Existing Pattern tests cover nested transforms, negative-side overflow, multiple children, rotation, skew, and Marker/Pattern composition. No duplicate tests or new files were added because the current suites already exercise these paths extensively.
+
+The audit did not find evidence to justify changing these two rendering paths in this slice. This does not mean all six SVG 1.1 viewport-establishing elements are complete: image and foreignObject still need independent runtime clipping coverage, and the legacy clip property remains unimplemented. Evidence: **Authored — unverified**; no Go execution or CI success is claimed. L945 will focus on SVG 1.1 clip shape parsing and coordinate semantics, while keeping image/foreignObject clipping as separate follow-up work. See `SVG11_STATIC_CLAUSE_LEDGER.md`.
