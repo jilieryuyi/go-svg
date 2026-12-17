@@ -8033,3 +8033,85 @@ func TestUseNonZeroRotationCentersKeepHostClipsInstanceLocal(t *testing.T) {
 		t.Fatalf("both independently clipped instances must paint: first=%d second=%d", firstPixels, secondPixels)
 	}
 }
+
+
+// L893: sibling instances combine non-zero rotation centers with different
+// transform-list orders and instance-specific userSpaceOnUse host clips.
+func TestUseRotationCentersAndTransformOrderKeepMixedUnitClipsAligned(t *testing.T) {
+	combinedSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="56" height="36">
+		<defs>
+			<clipPath id="rotation-order-shared-child-clip" clipPathUnits="objectBoundingBox">
+				<rect x="0.2" y="0.15" width="0.6" height="0.7"/>
+			</clipPath>
+			<clipPath id="rotation-order-first-host-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="3" y="2" width="6" height="6"/>
+			</clipPath>
+			<clipPath id="rotation-order-second-host-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="6" y="2" width="6" height="6"/>
+			</clipPath>
+			<g id="rotation-order-shared-target" transform="scale(1.1)">
+				<rect x="3" y="2" width="9" height="7" fill="saddlebrown"
+					clip-path="url(#rotation-order-shared-child-clip)"/>
+			</g>
+		</defs>
+		<use href="#rotation-order-shared-target"
+			transform="translate(6 8) rotate(22 8 6)"
+			clip-path="url(#rotation-order-first-host-clip)"/>
+		<use href="#rotation-order-shared-target"
+			transform="rotate(-17 8 6) translate(34 8)"
+			clip-path="url(#rotation-order-second-host-clip)"/>
+	</svg>`
+	referenceSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="56" height="36">
+		<defs>
+			<clipPath id="rotation-order-shared-child-clip" clipPathUnits="objectBoundingBox">
+				<rect x="0.2" y="0.15" width="0.6" height="0.7"/>
+			</clipPath>
+			<clipPath id="rotation-order-first-host-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="3" y="2" width="6" height="6"/>
+			</clipPath>
+			<clipPath id="rotation-order-second-host-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="6" y="2" width="6" height="6"/>
+			</clipPath>
+		</defs>
+		<g transform="translate(6 8) rotate(22 8 6)" clip-path="url(#rotation-order-first-host-clip)">
+			<g transform="scale(1.1)">
+				<rect x="3" y="2" width="9" height="7" fill="saddlebrown"
+					clip-path="url(#rotation-order-shared-child-clip)"/>
+			</g>
+		</g>
+		<g transform="rotate(-17 8 6) translate(34 8)" clip-path="url(#rotation-order-second-host-clip)">
+			<g transform="scale(1.1)">
+				<rect x="3" y="2" width="9" height="7" fill="saddlebrown"
+					clip-path="url(#rotation-order-shared-child-clip)"/>
+			</g>
+		</g>
+	</svg>`
+
+	combined, err := Render([]byte(combinedSVG), Options{Width: 56, Height: 36})
+	if err != nil {
+		t.Fatalf("Render(rotation centers and transform order with mixed clips): %v", err)
+	}
+	reference, err := Render([]byte(referenceSVG), Options{Width: 56, Height: 36})
+	if err != nil {
+		t.Fatalf("Render(explicit rotation center transform-order references): %v", err)
+	}
+	firstPixels, secondPixels := 0, 0
+	for y := 0; y < 36; y++ {
+		for x := 0; x < 56; x++ {
+			got, want := combined.RGBAAt(x, y), reference.RGBAAt(x, y)
+			if got != want {
+				t.Fatalf("rotation center/transform order clip result differs from reference at (%d,%d): got %#v, want %#v", x, y, got, want)
+			}
+			if got.A != 0 {
+				if x < 28 {
+					firstPixels++
+				} else {
+					secondPixels++
+				}
+			}
+		}
+	}
+	if firstPixels == 0 || secondPixels == 0 {
+		t.Fatalf("both transform-order instances must paint: first=%d second=%d", firstPixels, secondPixels)
+	}
+}
