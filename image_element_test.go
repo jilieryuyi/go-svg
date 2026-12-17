@@ -4417,3 +4417,27 @@ func TestImageAutoSizingUsesDefaultForUnavailableRasterIntrinsicAxis(t *testing.
 		})
 	}
 }
+
+
+// L1046: min/max constraints must not transfer between axes when an image
+// has no intrinsic aspect ratio. The 300x150 fallback size is not itself an
+// intrinsic ratio.
+func TestImageMinMaxWithoutIntrinsicRatioConstrainAxesIndependently(t *testing.T) {
+	tests := []struct { name, style string; wantWidth, wantHeight float64 }{
+		{name: "min width does not enlarge height", style: "min-width:400px", wantWidth:400, wantHeight:5},
+		{name: "max width does not shrink height", style: "max-width:200px", wantWidth:200, wantHeight:5},
+		{name: "min height does not enlarge width", style: "min-height:10px", wantWidth:300, wantHeight:10},
+		{name: "max height does not shrink width", style: "max-height:2px", wantWidth:300, wantHeight:2},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			doc := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\"><image style=\""+tt.style+"\"/></svg>")
+			root, err := parseSVG(bytes.NewReader(doc))
+			if err != nil { t.Fatalf("parseSVG(): %v", err) }
+			gotWidth, gotHeight := svgImageConstrainConcreteSize(root.children[0], "auto", "auto", 300, 5, 100, 100, 16, 16, false)
+			if gotWidth != tt.wantWidth || gotHeight != tt.wantHeight {
+				t.Fatalf("constrained size = %gx%g, want %gx%g", gotWidth, gotHeight, tt.wantWidth, tt.wantHeight)
+			}
+		})
+	}
+}
