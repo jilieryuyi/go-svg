@@ -3847,3 +3847,62 @@ func TestUseShadowTreeDoesNotInheritReferencedDOMAncestorStyle(t *testing.T) {
 		})
 	}
 }
+
+
+// L739: inherited presentation values must remain attached to each nested
+// Use instance, with declarations on the inner host and referenced child
+// retaining their normal override behavior.
+func TestNestedUseShadowTreeStyleInheritance(t *testing.T) {
+	tests := []struct {
+		name       string
+		outerAttrs string
+		innerAttrs string
+		childAttrs string
+		want       color.NRGBA
+	}{
+		{
+			name:       "outer Use inheritance reaches nested instance",
+			outerAttrs: `fill="red"`,
+			want:       color.NRGBA{R: 255, A: 255},
+		},
+		{
+			name:       "inner Use declaration overrides outer inheritance",
+			outerAttrs: `fill="red"`,
+			innerAttrs: `fill="blue"`,
+			want:       color.NRGBA{B: 255, A: 255},
+		},
+		{
+			name:       "referenced child declaration overrides both hosts",
+			outerAttrs: `fill="red"`,
+			innerAttrs: `fill="blue"`,
+			childAttrs: `fill="lime"`,
+			want:       color.NRGBA{G: 255, A: 255},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8">
+				<defs>
+					<symbol id="nested-use-leaf" viewBox="0 0 8 8">
+						<rect width="8" height="8" ` + tc.childAttrs + `/>
+					</symbol>
+					<symbol id="nested-use-root" viewBox="0 0 8 8">
+						<use href="#nested-use-leaf" width="8" height="8" ` + tc.innerAttrs + `/>
+					</symbol>
+				</defs>
+				<use href="#nested-use-root" x="2" width="8" height="8" ` + tc.outerAttrs + `/>
+			</svg>`)
+			img, err := Render(src, Options{Width: 12, Height: 8})
+			if err != nil {
+				t.Fatalf("Render(nested Use style inheritance): %v", err)
+			}
+			got := color.NRGBAModel.Convert(img.At(6, 4)).(color.NRGBA)
+			if got != tc.want {
+				t.Fatalf("nested Use pixel = %#v, want %#v", got, tc.want)
+			}
+			if outside := color.NRGBAModel.Convert(img.At(1, 4)).(color.NRGBA); outside.A != 0 {
+				t.Fatalf("pixel outside outer Use = %#v, want transparent", outside)
+			}
+		})
+	}
+}
