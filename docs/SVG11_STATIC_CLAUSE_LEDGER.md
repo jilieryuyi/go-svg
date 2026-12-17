@@ -1235,3 +1235,10 @@ Evidence remains **Authored — unverified**. This reconciliation narrows the cl
 | ID | SVG 1.1 / implementation robustness area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-DB-020 | Nested SVG viewport overflow clipping | Fractional-origin nested viewport intersects an oversized child and its user-space clip on all four edges; interior/exterior samples, sibling isolation, and temporary resource cleanup are checked | `clip_test.go`: `TestNestedViewportFractionalOriginClipsAllFourEdges` | Authored — unverified | Exercise allocation failure during nested viewport clipping |
+
+
+## L1186 — nested viewport clip allocation failure and retry
+
+| ID | SVG 1.1 / implementation robustness area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-021 | Nested SVG viewport state and temporary-surface resource limits | A nested viewport with active clip rejects an allocation over the shared pixel budget, preserves caller accounting and viewport context, and can be retried without stale state | `clip_test.go`: `TestNestedViewportClipAllocationFailureRestoresBudgetContext` | Authored — unverified | Confirm failure occurs at the intended nested clip allocation stage; extend to each intermediate surface |
