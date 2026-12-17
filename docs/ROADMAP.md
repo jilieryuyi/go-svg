@@ -12182,3 +12182,6 @@ L975 implementation update (2026-12-17): implemented bounded text-run measuremen
 
 
 L976 implementation update (2026-12-17): added a transformed glyph Alpha Mask compositor with optional glyph-local clip, opacity, and existing renderer blending. Raster bounds are transformed, clamped to the destination before integer conversion, and sampled through an affine inverse. Grouped regressions cover translation, clipping, opacity, scaling, and invalid opacity. This primitive is not wired into foreignObject paint and does not rasterize glyphs; it consumes masks supplied by an abstract face. Text paint remains fail-closed and positive-size foreignObject disabled. Evidence is **Authored — unverified**. Next L977: assess a permissively licensed Go rasterizer, implement an optional face adapter, then integrate glyph placements through an offscreen text layer after end-to-end tests.
+
+
+L976 hardening follow-up (2026-12-17): validated optional clip rectangles and moved glyph-local range checks ahead of float-to-int conversion; added NaN clip and extreme finite offscreen-transform regressions. This closes unsafe coordinate conversion paths in the standalone compositor. Evidence remains **Authored — unverified**.
