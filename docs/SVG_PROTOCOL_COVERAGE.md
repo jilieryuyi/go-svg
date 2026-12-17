@@ -6871,3 +6871,6 @@ L991 adds an authored resolver-level matrix in `engine_viewport_test.go` for CSS
 
 
 The L991 regression inventory now also includes an exact edge-aligned nested-SVG viewport case: all four viewport corners are sampled, along with pixels immediately outside each foreignObject edge. It is authored but unexecuted; the protocol coverage status remains unchanged pending Go test/vet execution and independent browser comparison.
+
+
+L991 now also has an authored regression for a failed `use` instance: after a referenced subtree returns an unsupported-element error, the use/clip reference maps and temporary surface budget must be restored, and the same instance must render successfully when retried with the same state objects. This remains **Authored — unverified** pending test execution and browser comparison.
