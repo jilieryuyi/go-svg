@@ -1979,3 +1979,41 @@ func TestClipMixedSignShearTransformPixelIntersection(t *testing.T) {
 		t.Fatalf("temporary pixels retained after sheared clip render: %d", budget.usedPixels)
 	}
 }
+
+
+// L1178: separate <use> instances of one clipped definition must not share
+// active clip-reference state or contaminate each other's rendered pixels.
+func TestUseInstancesReuseClippedDefinitionWithoutCrossContamination(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="6" height="1" viewBox="0 0 6 1">
+		<defs>
+			<clipPath id="left-half"><rect x="0" y="0" width="1" height="1"/></clipPath>
+			<g id="clipped-shape"><rect x="0" y="0" width="2" height="1" fill="blue" clip-path="url(#left-half)"/></g>
+		</defs>
+		<use href="#clipped-shape" x="0"/>
+		<use href="#clipped-shape" x="4"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(src))
+	if err != nil {
+		t.Fatalf("parse repeated clipped-use fixture: %v", err)
+	}
+	dst := image.NewRGBA(image.Rect(0, 0, 6, 1))
+	budget := &temporarySurfaceBudget{}
+	if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
+		t.Fatalf("render repeated clipped-use fixture: %v", err)
+	}
+	for _, x := range []int{0, 4} {
+		got := color.NRGBAModel.Convert(dst.At(x, 0)).(color.NRGBA)
+		if got.B < 200 || got.A < 200 {
+			t.Errorf("use instance at x=%d should paint its clipped interior blue: %#v", x, got)
+		}
+	}
+	for _, x := range []int{1, 2, 3, 5} {
+		got := color.NRGBAModel.Convert(dst.At(x, 0)).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("pixel x=%d should remain transparent outside both clipped instances: %#v", x, got)
+		}
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels retained after repeated clipped-use instances: %d", budget.usedPixels)
+	}
+}
