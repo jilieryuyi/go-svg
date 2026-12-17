@@ -7373,3 +7373,10 @@ The malformed Base64 padding regression now also includes non-empty prefixes (`A
 
 
 Embedded SVG sibling aggregate budget update (2026-12-18): `image_element_test.go` now covers simultaneous sibling raster reservations, independent/idempotent releases, successful reuse after release, and real decode-path rejection for aggregate source-byte and pixel-budget overflow. Runtime verification remains pending.
+
+
+## Embedded image data-URI matrix update (L1082, 2026-12-18)
+
+The existing `image_element_test.go` now contains a table-driven PNG/JPEG/GIF × Base64/percent-encoding decode matrix, plus malformed percent-escape and MIME/decoded-format mismatch rejection cases. These tests also assert that temporary pixel/source-byte reservations are not changed on preflight rejection and that successful raster decodes release their pixel reservation.
+
+Assessment remains **source-level / unverified** until focused and full Go tests execute. Independent renderer comparison remains outstanding for visual image sizing/sampling behavior. This is not a global SVG coverage percentage and does not close the broader SVG image requirement.
