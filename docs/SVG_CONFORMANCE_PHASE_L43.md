@@ -493,3 +493,23 @@ L43 remains open.
 5. Keep regressions in existing viewport and Use test files; run focused/full tests and vet when execution is available.
 
 L43 remains open.
+
+
+### L542 — Fractional variable-driven nested Use with non-zero origin (2026-12-17)
+
+- Added `TestVariableDrivenNestedUseNonZeroOriginFractionalViewportUnderTransform` to the existing `use_test.go`.
+- CSS custom properties supply fractional outer Use viewport dimensions (39.5 × 19.25 CSS px).
+- The referenced inner SVG has a non-zero viewBox origin; nested Use percentage geometry is resolved within the outer referenced SVG.
+- The instance is rendered under translation, rotation, and non-uniform scale.
+- The test checks the Use instance geometry bounds and compares the variable-driven raster pixel-for-pixel with an explicit-dimension reference.
+- Status: **Implemented — unverified**; Go execution and browser interoperability checks remain pending.
+
+## Next implementation plan — L543
+
+1. Verify nested SVG dimension attribute and presentation-property grammar for calc(), unitless values, and unsupported units before changing semantics.
+2. Cover invalid computed overflow values and CSS-wide keywords with exact clip-edge/sibling checks.
+3. Add fractional viewport origins to geometry/raster parity cases.
+4. Cover a transform directly on a variable-driven nested Use instance.
+5. Keep tests in existing viewport and Use files; run focused/full Go tests and vet when execution is available.
+
+L43 remains open.
