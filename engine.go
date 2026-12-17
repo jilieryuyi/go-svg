@@ -3273,18 +3273,50 @@ func collectCSSRules(root *svgNode) []cssStyleRule {
 				if imps[key] && !important { continue }
 				decls[key], imps[key], declOrder[key] = value, important, declarationIndex
 			}
-			for _, part := range splitCSSSelectorList(selector) {
+			// CSS 2.1 rule-set selectors are an unforgiving selector list:
+			// one invalid member invalidates the entire rule, not just that
+			// member. Validate every selector before publishing any of them.
+			type selectorEntry struct {
+				value string
+				ids, classes, types int
+			}
+			parts := splitCSSSelectorList(selector)
+			parsedSelectors := make([]selectorEntry, 0, len(parts))
+			validRule := len(parts) > 0
+			for _, part := range parts {
 				resolved, valid := resolveCSSNamespaceSelectors(part, namespaces)
-				if !valid { continue }
+				if !valid {
+					validRule = false
+					break
+				}
 				if defaultNamespace, exists := namespaces[""]; exists {
 					resolved, valid = applyCSSDefaultNamespace(resolved, defaultNamespace)
-					if !valid { continue }
+					if !valid {
+						validRule = false
+						break
+					}
 				}
 				ids, classes, types, ok := cssSpecificity(resolved)
-				if !ok { continue }
+				if !ok {
+					validRule = false
+					break
+				}
+				parsedSelectors = append(parsedSelectors, selectorEntry{
+					value: strings.TrimSpace(resolved), ids: ids, classes: classes, types: types,
+				})
+			}
+			if !validRule {
+				continue
+			}
+			for _, parsed := range parsedSelectors {
 				layerIndex := -1
-				if currentLayer != "" { layerIndex = ensureLayer(currentLayer) }
-				out = append(out, cssStyleRule{strings.TrimSpace(resolved), decls, imps, declOrder, namespaces, ids, classes, types, order, currentLayer, layerIndex})
+				if currentLayer != "" {
+					layerIndex = ensureLayer(currentLayer)
+				}
+				out = append(out, cssStyleRule{
+					parsed.value, decls, imps, declOrder, namespaces,
+					parsed.ids, parsed.classes, parsed.types, order, currentLayer, layerIndex,
+				})
 				order++
 			}
 		}
