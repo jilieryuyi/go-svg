@@ -7419,3 +7419,10 @@ Status: **Authored — unverified**. The large-boundary test has not been execut
 Extended the L1088 regression in the existing `image_element_test.go` so the same valid CRC-correct PNG, whose complete decoded bytes equal `maxEmbeddedSVGResourceBytes`, is decoded through both canonical Base64 and RFC 2397 percent-encoded payloads. Both production-path cases assert the 1×1 result and release temporary pixel/source-byte reservations.
 
 Status: **Authored — unverified**. The percent-encoded exact-limit case expands the input substantially and has not been executed. No runtime or global protocol-coverage claim is made.
+
+
+## 2026-12-18 — image meet letterboxing with overflow visible (L1090)
+
+Added `TestDrawSVGImageMeetOverflowVisibleKeepsLetterboxTransparent` to the existing `image_element_test.go`. A 2:1 raster is placed in a square image viewport with `preserveAspectRatio="xMidYMid meet"` and `overflow="visible"`. The regression checks that the centered source pixels render while both letterbox bands and pixels outside the positioning viewport remain transparent. This complements the existing slice-overflow visibility matrix and distinguishes content overflow from the unused meet area.
+
+Status: **Authored — unverified**. No Go execution or renderer comparison is claimed.
