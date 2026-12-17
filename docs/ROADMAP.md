@@ -9994,3 +9994,6 @@ L714 implementation progress (2026-12-17): added nested-SVG-in-symbol and chaine
 
 
 L714 follow-up: extended the existing viewport test file with nested `overflow="hidden"` geometry clipping and reviewed the symbol/use coordinate composition expectation. No new test file was created. Runtime test/vet verification remains pending.
+
+
+L714 continuation: added percentage width/height and percentage x/y nested SVG viewport composition coverage with `preserveAspectRatio` alignment in the existing `engine_viewport_test.go`. The expected mapping is asserted at the viewport-matrix boundary; Go tests and vet remain pending.
