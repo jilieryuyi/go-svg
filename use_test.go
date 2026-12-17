@@ -4477,3 +4477,47 @@ func TestUseExternalGradientHrefTransformUsesInnermostNestedViewport(t *testing.
 		}
 	}
 }
+
+
+// L762: sibling nested SVG viewports must rebuild external Gradient percentage
+// coordinates independently rather than leaking one sibling's viewport scope.
+func TestUseExternalGradientScopesAreIsolatedAcrossSiblingViewports(t *testing.T) {
+	render := func(external bool) *image.RGBA {
+		gradient := `<linearGradient id="sibling-gradient" gradientUnits="userSpaceOnUse" x1="0%" y1="0%" x2="100%" y2="0%">
+			<stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/>
+		</linearGradient>`
+		defs := ""
+		if external {
+			defs = "<defs>" + gradient + `<symbol id="sibling-symbol" viewBox="0 0 20 8">
+				<svg x="0" y="0" width="6" height="8" viewBox="0 0 6 8" preserveAspectRatio="none">
+					<rect width="6" height="8" fill="url(#sibling-gradient)"/>
+				</svg>
+				<svg x="8" y="0" width="12" height="8" viewBox="0 0 12 8" preserveAspectRatio="none">
+					<rect width="12" height="8" fill="url(#sibling-gradient)"/>
+				</svg>
+			</symbol></defs>`
+		} else {
+			defs = `<defs><symbol id="sibling-symbol" viewBox="0 0 20 8">
+				<svg x="0" y="0" width="6" height="8" viewBox="0 0 6 8" preserveAspectRatio="none">
+					<defs>` + gradient + `</defs><rect width="6" height="8" fill="url(#sibling-gradient)"/>
+				</svg>
+				<svg x="8" y="0" width="12" height="8" viewBox="0 0 12 8" preserveAspectRatio="none">
+					<defs>` + gradient + `</defs><rect width="12" height="8" fill="url(#sibling-gradient)"/>
+				</svg>
+			</symbol></defs>`
+		}
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="8">` +
+			defs + `<use href="#sibling-symbol" width="20" height="8"/></svg>`)
+		img, err := Render(src, Options{Width: 20, Height: 8})
+		if err != nil {
+			t.Fatalf("Render(sibling external Gradient=%t): %v", external, err)
+		}
+		return img
+	}
+
+	external := render(true)
+	local := render(false)
+	if !bytes.Equal(external.Pix, local.Pix) {
+		t.Fatal("external Gradient viewport scope leaked between sibling nested SVG elements")
+	}
+}
