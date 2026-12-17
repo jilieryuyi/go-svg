@@ -8160,3 +8160,10 @@ Status: **Authored — unverified**. Local execution and independent renderer co
 Added `TestNestedClipPreserveAspectRatioMalformedTokenBoundaries` to the existing `clip_test.go`. The parser boundary matrix covers duplicate alignment/mode tokens, extra tokens, malformed separators, invalid mode names, misplaced `defer`, and valid whitespace-separated forms. No unsupported grammar was enabled.
 
 Status: **Authored — unverified**. Local execution remains pending.
+
+
+## L1216 — nested SVG overflow inheritance and reset (2026-12-18)
+
+Added `TestNestedSVGViewportOverflowInheritanceAndReset` to `clip_test.go`. It characterizes explicit CSS `inherit` from hidden/visible ancestors, child-level visible/hidden overrides, and the default clipping behavior of an unset nested SVG viewport. It also checks the parsed parent relationship.
+
+Status: **Authored — unverified**. Local execution remains pending.
