@@ -5087,7 +5087,7 @@ func TestNestedUsePercentageViewportUsesReferencedSVGContext(t *testing.T) {
 // referenced nested SVG instances must not clip their content at the viewport.
 func TestUseReferencedSVGOverflowInitialAndUnsetRemainVisible(t *testing.T) {
 	for _, tc := range []struct {
-		name, overflow, rootOverflow string
+		name, overflow, rootOverflow, rootStyle string
 		wantMaxX float64
 		outsideViewportVisible bool
 	}{
@@ -5095,13 +5095,19 @@ func TestUseReferencedSVGOverflowInitialAndUnsetRemainVisible(t *testing.T) {
 		{name: "initial restores visible", overflow: "initial", wantMaxX: 24, outsideViewportVisible: true},
 		{name: "unset restores visible", overflow: "unset", wantMaxX: 24, outsideViewportVisible: true},
 		{name: "inherit uses visible parent", overflow: "inherit", rootOverflow: "visible", wantMaxX: 24, outsideViewportVisible: true},
+		{name: "custom property resolves visible", overflow: "var(--nested-overflow)", rootStyle: "--nested-overflow: visible", wantMaxX: 24, outsideViewportVisible: true},
+		{name: "custom property resolves hidden", overflow: "var(--nested-overflow)", rootStyle: "--nested-overflow: hidden", wantMaxX: 20},
+		{name: "custom property fallback resolves visible", overflow: "var(--missing-overflow, visible)", wantMaxX: 24, outsideViewportVisible: true},
+		{name: "unresolved custom property inherits parent", overflow: "var(--missing-overflow)", rootOverflow: "visible", wantMaxX: 24, outsideViewportVisible: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			overflowAttr := ""
 			if tc.overflow != "" { overflowAttr = ` overflow="` + tc.overflow + `"` }
 			rootOverflowAttr := ""
 			if tc.rootOverflow != "" { rootOverflowAttr = ` overflow="` + tc.rootOverflow + `"` }
-			markup := `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"` + rootOverflowAttr + `>
+			rootStyleAttr := ""
+			if tc.rootStyle != "" { rootStyleAttr = ` style="` + tc.rootStyle + `"` }
+			markup := `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"` + rootOverflowAttr + rootStyleAttr + `>
 				<defs>
 					<svg id="tile" width="10" height="10" viewBox="0 0 10 10"` + overflowAttr + `>
 						<rect x="8" y="0" width="6" height="10" fill="red"/>
