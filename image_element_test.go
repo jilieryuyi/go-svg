@@ -4218,3 +4218,61 @@ func TestEmbeddedSVGImageSingleAutoAxisIntrinsicMetadataMatrix(t *testing.T) {
 		})
 	}
 }
+
+
+// L1043: unusable root dimensions are treated as unavailable metadata; a
+// valid viewBox ratio remains eligible to size the missing intrinsic axis.
+func TestEmbeddedSVGIntrinsicSizingInvalidDimensionsFallBackToViewBox(t *testing.T) {
+	tests := []struct {
+		name string
+		attrs map[string]string
+		wantWidth, wantHeight float64
+		wantHasWidth, wantHasHeight, wantRatio bool
+	}{
+		{
+			name: "zero width with positive height and viewBox",
+			attrs: map[string]string{"width":"0", "height":"20", "viewBox":"0 0 4 2"},
+			wantWidth:40, wantHeight:20, wantHasWidth:true, wantHasHeight:true, wantRatio:true,
+		},
+		{
+			name: "negative width with positive height and viewBox",
+			attrs: map[string]string{"width":"-10", "height":"20", "viewBox":"0 0 4 2"},
+			wantWidth:40, wantHeight:20, wantHasWidth:true, wantHasHeight:true, wantRatio:true,
+		},
+		{
+			name: "zero height with positive width and viewBox",
+			attrs: map[string]string{"width":"20", "height":"0", "viewBox":"0 0 2 1"},
+			wantWidth:20, wantHeight:10, wantHasWidth:true, wantHasHeight:true, wantRatio:true,
+		},
+		{
+			name: "both dimensions zero with tall viewBox",
+			attrs: map[string]string{"width":"0", "height":"0", "viewBox":"0 0 1 4"},
+			wantWidth:37.5, wantHeight:150, wantRatio:true,
+		},
+		{
+			name: "negative dimensions without viewBox use default object size",
+			attrs: map[string]string{"width":"-1", "height":"-2"},
+			wantWidth:300, wantHeight:150,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			root := &svgNode{name:"svg", attrs:tt.attrs}
+			ratio, hasRatio := svgIntrinsicAspectRatio(root)
+			if hasRatio != tt.wantRatio {
+				t.Fatalf("intrinsic ratio availability = %v (ratio %g), want %v", hasRatio, ratio, tt.wantRatio)
+			}
+			if tt.wantRatio && ratio <= 0 {
+				t.Fatalf("intrinsic ratio = %g, want positive ratio", ratio)
+			}
+			width, height, hasWidth, hasHeight, hasIntrinsicRatio :=
+				svgEmbeddedIntrinsicSizing(root, ratio, hasRatio)
+			if math.Abs(width-tt.wantWidth)>1e-9 || math.Abs(height-tt.wantHeight)>1e-9 ||
+				hasWidth!=tt.wantHasWidth || hasHeight!=tt.wantHasHeight || hasIntrinsicRatio!=tt.wantRatio {
+				t.Fatalf("intrinsic sizing = (%g, %g, width=%v, height=%v, ratio=%v), want (%g, %g, width=%v, height=%v, ratio=%v)",
+					width,height,hasWidth,hasHeight,hasIntrinsicRatio,
+					tt.wantWidth,tt.wantHeight,tt.wantHasWidth,tt.wantHasHeight,tt.wantRatio)
+			}
+		})
+	}
+}
