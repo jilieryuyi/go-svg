@@ -3905,3 +3905,64 @@ func TestNestedSVGPreserveAspectRatioMeetAlignmentOffsets(t *testing.T) {
 		})
 	}
 }
+
+
+// L834: asymmetric descendant geometry makes preserveAspectRatio alignment
+// offsets observable for nested SVG meet and slice mappings.
+func TestNestedSVGPreserveAspectRatioAlignmentOffsets(t *testing.T) {
+	tests := []struct {
+		name, preserve string
+		markupRect string
+		probes [][3]int // x, y, expected alpha (0 transparent, 1 painted)
+	}{
+		{
+			name: "meet yMin", preserve: "xMidYMin meet",
+			markupRect: `<rect x="0" y="0" width="4" height="1" fill="#ff0000"/>`,
+			probes: [][3]int{{5, 1, 1}, {5, 2, 0}, {5, 3, 0}},
+		},
+		{
+			name: "meet yMid", preserve: "xMidYMid meet",
+			markupRect: `<rect x="0" y="0" width="4" height="1" fill="#ff0000"/>`,
+			probes: [][3]int{{5, 1, 0}, {5, 2, 1}, {5, 3, 0}},
+		},
+		{
+			name: "meet yMax", preserve: "xMidYMax meet",
+			markupRect: `<rect x="0" y="0" width="4" height="1" fill="#ff0000"/>`,
+			probes: [][3]int{{5, 2, 0}, {5, 3, 1}, {5, 4, 0}},
+		},
+		{
+			name: "slice xMin", preserve: "xMinYMid slice",
+			markupRect: `<rect x="0" y="0" width="2" height="2" fill="#ff0000"/>`,
+			probes: [][3]int{{3, 4, 1}, {5, 4, 1}, {7, 4, 1}},
+		},
+		{
+			name: "slice xMid", preserve: "xMidYMid slice",
+			markupRect: `<rect x="0" y="0" width="2" height="2" fill="#ff0000"/>`,
+			probes: [][3]int{{3, 4, 1}, {5, 4, 1}, {7, 4, 0}},
+		},
+		{
+			name: "slice xMax", preserve: "xMaxYMid slice",
+			markupRect: `<rect x="0" y="0" width="2" height="2" fill="#ff0000"/>`,
+			probes: [][3]int{{3, 4, 1}, {5, 4, 0}, {7, 4, 0}},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8">
+				<svg x="2" y="1" width="8" height="6" viewBox="0 0 4 2"
+					preserveAspectRatio="` + tc.preserve + `" overflow="hidden">` + tc.markupRect + `</svg>
+			</svg>`)
+			rendered, err := Render(src, Options{Width: 12, Height: 8})
+			if err != nil { t.Fatalf("Render() error = %v", err) }
+			for _, probe := range tc.probes {
+				got := color.NRGBAModel.Convert(rendered.At(probe[0], probe[1])).(color.NRGBA)
+				if probe[2] == 1 && (got.A < 240 || got.R < 220 || got.G > 40 || got.B > 40) {
+					t.Errorf("pixel (%d,%d) = %#v, want opaque red", probe[0], probe[1], got)
+				}
+				if probe[2] == 0 && got.A != 0 {
+					t.Errorf("pixel (%d,%d) = %#v, want transparent", probe[0], probe[1], got)
+				}
+			}
+		})
+	}
+}
