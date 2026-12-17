@@ -1,0 +1,27 @@
+# Optional x/image font adapter
+
+This is a separate Go module. It is intentionally excluded from the root module's
+standard-library-only dependency graph:
+
+```sh
+cd adapters/ximage
+go test ./...
+```
+
+The adapter uses `golang.org/x/image/font/opentype` v0.49.0 to parse trusted
+TTF/OTF data and rasterize individual glyphs. It copies the source bytes,
+serializes access to the non-concurrent-safe face, returns detached alpha masks,
+and enforces source, point-size, DPI, and glyph-raster limits.
+
+## Security boundary
+
+**Only call `OpenTrusted` with font bytes that your application already trusts.**
+The upstream SFNT/OpenType parser explicitly states that it is not hardened
+against malicious or corrupt font input. The size limits in this adapter bound
+ordinary resource use; they do not make hostile font parsing safe or sandbox it.
+Do not pass font bytes embedded in an SVG or supplied by an untrusted user.
+
+The adapter does not provide shaping, bidi, font discovery, variable-font
+selection, or complete color-glyph rendering. It is a backend prototype and is
+not yet wired into the root renderer's `foreignObject` paint path. The root
+module remains standard-library-only, and text painting remains fail-closed.
