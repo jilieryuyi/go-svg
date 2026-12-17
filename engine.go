@@ -2222,9 +2222,17 @@ func parseCSSAttribute(s string)(name,op,value string,ok bool){
 func cssNthMatches(position, a, b int) bool {
 	if position < 1 { return false }
 	if a == 0 { return position == b }
-	delta := position-b
-	if delta%a != 0 { return false }
-	return delta/a >= 0
+	// Compare using unsigned differences so extreme, but valid, parsed
+	// coefficients cannot overflow signed int subtraction or negation.
+	if a > 0 {
+		if b > position { return false }
+		delta := uint(position - b)
+		return delta%uint(a) == 0
+	}
+	if b < position { return false }
+	delta := uint(b - position)
+	magnitude := uint(-(a + 1)) + 1
+	return delta%magnitude == 0
 }
 func parseCSSNthExpression(raw string) (int,int,bool) {
 	raw = strings.TrimSpace(raw)
@@ -2272,7 +2280,7 @@ func cssNthPosition(n *svgNode, fromEnd, ofType bool) int {
 	for i,sibling:=range n.parent.children {
 		if ofType && (sibling.name != n.name || sibling.namespaceURI != n.namespaceURI) { continue }
 		position++
-		if sibling==n { if fromEnd { total:=0;for _,candidate:=range n.parent.children{if !ofType||candidate.name==n.name{total++}};return total-position+1 };return position }
+		if sibling==n { if fromEnd { total:=0;for _,candidate:=range n.parent.children{if !ofType || candidate.name == n.name && candidate.namespaceURI == n.namespaceURI { total++ }};return total-position+1 };return position }
 		_ = i
 	}
 	return 0
