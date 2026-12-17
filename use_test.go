@@ -5817,3 +5817,75 @@ func TestUseReferencedSVGOverflowCSSWideKeywordsMatchDirectNestedSVG(t *testing.
 		})
 	}
 }
+
+
+// L857: outer referenced SVG overflow and its nested child SVG overflow are
+// independent clip scopes; their order must match direct nested SVG rendering.
+func TestUseReferencedSVGNestedOverflowScopesComposeIndependently(t *testing.T) {
+	tests := []struct {
+		name, outerOverflow, innerOverflow string
+		wantOuterOverflow bool
+		wantInnerOverflow bool
+	}{
+		{name: "visible outer hidden inner", outerOverflow: "visible", innerOverflow: "hidden", wantOuterOverflow: true, wantInnerOverflow: false},
+		{name: "hidden outer visible inner", outerOverflow: "hidden", innerOverflow: "visible", wantOuterOverflow: false, wantInnerOverflow: true},
+		{name: "visible both scopes", outerOverflow: "visible", innerOverflow: "visible", wantOuterOverflow: true, wantInnerOverflow: true},
+		{name: "hidden both scopes", outerOverflow: "hidden", innerOverflow: "hidden", wantOuterOverflow: false, wantInnerOverflow: false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			src := `<svg xmlns="http://www.w3.org/2000/svg" width="90" height="36">
+				<defs><svg id="nested-overflow-target" width="20" height="20"
+					viewBox="0 0 20 20" preserveAspectRatio="none" overflow="` + tt.outerOverflow + `">
+					<svg x="15" y="4" width="10" height="10"
+						viewBox="0 0 10 10" preserveAspectRatio="none" overflow="` + tt.innerOverflow + `">
+						<rect x="-5" y="0" width="20" height="10" fill="red"/>
+					</svg>
+				</svg></defs>
+				<svg x="5" y="5" width="20" height="20" viewBox="0 0 20 20"
+					preserveAspectRatio="none" overflow="` + tt.outerOverflow + `">
+					<svg x="15" y="4" width="10" height="10"
+						viewBox="0 0 10 10" preserveAspectRatio="none" overflow="` + tt.innerOverflow + `">
+						<rect x="-5" y="0" width="20" height="10" fill="red"/>
+					</svg>
+				</svg>
+				<use href="#nested-overflow-target" x="45" y="5" width="20" height="20"/>
+			</svg>`
+			img, err := Render([]byte(src), Options{Width: 90, Height: 36})
+			if err != nil {
+				t.Fatalf("Render(nested referenced SVG overflow scopes): %v", err)
+			}
+			for y := 0; y < 36; y++ {
+				for x := 0; x < 35; x++ {
+					direct := img.RGBAAt(x, y)
+					instanced := img.RGBAAt(x+40, y)
+					if direct != instanced {
+						t.Fatalf("direct pixel (%d,%d) = %#v, use pixel (%d,%d) = %#v; nested overflow scopes differ",
+							x, y, direct, x+40, y, instanced)
+					}
+				}
+			}
+			// The inner viewport starts at x=20 and extends to x=30. Its
+			// content starts at x=15, so x=16 is outside the inner viewport
+			// while still inside the outer one.
+			innerOutside := img.RGBAAt(16, 12)
+			if tt.wantInnerOverflow {
+				if innerOutside.A == 0 {
+					t.Errorf("inner overflow-visible pixel = %#v, want painted content", innerOutside)
+				}
+			} else if innerOutside.A != 0 {
+				t.Errorf("inner overflow-hidden pixel = %#v, want transparent", innerOutside)
+			}
+			// The inner viewport extends past the outer viewport. x=26 is
+			// outside the outer viewport and tests the outer clip independently.
+			outerOutside := img.RGBAAt(26, 12)
+			if tt.wantOuterOverflow {
+				if outerOutside.A == 0 {
+					t.Errorf("outer overflow-visible pixel = %#v, want painted content", outerOutside)
+				}
+			} else if outerOutside.A != 0 {
+				t.Errorf("outer overflow-hidden pixel = %#v, want transparent", outerOutside)
+			}
+		})
+	}
+}
