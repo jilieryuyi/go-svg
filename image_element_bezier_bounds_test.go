@@ -179,3 +179,57 @@ func TestDrawSVGImageObjectClipUsesMixedBezierSegmentExtrema(t *testing.T) {
 		t.Fatalf("clip state leaked into following sibling: %#v", sibling)
 	}
 }
+
+
+// L1158: objectBoundingBox reference-box mapping is evaluated in the
+// clipped element's local user coordinate system; nested transforms and a
+// non-zero viewBox origin must then affect both equivalent clip forms alike.
+func TestDrawSVGImageObjectClipPreservesBoundsThroughNestedTransformsAndViewBox(t *testing.T) {
+	const x, y, width, height = 3.4, 2.6, 6.7, 4.9
+	p0 := [2]float64{x + width*0.09, y + height*0.17}
+	p1 := [2]float64{x + width*1.48, y + height*1.36}
+	p2 := [2]float64{x - width*0.63, y - height*0.74}
+	p3 := [2]float64{x + width*0.88, y + height*0.31}
+	minX, maxX := cubicCoordinateBounds(p0[0], p1[0], p2[0], p3[0])
+	minY, maxY := cubicCoordinateBounds(p0[1], p1[1], p2[1], p3[1])
+	boundsWidth, boundsHeight := maxX-minX, maxY-minY
+	if boundsWidth <= 0 || boundsHeight <= 0 {
+		t.Fatal("invalid cubic reference box")
+	}
+
+	shape := fmt.Sprintf("M%.15g %.15g C%.15g %.15g %.15g %.15g %.15g %.15g Z",
+		p0[0], p0[1], p1[0], p1[1], p2[0], p2[1], p3[0], p3[1])
+	normalizedClip := "M0.14 0.11 L0.86 0.19 L0.79 0.87 L0.18 0.76 Z"
+	userClip := fmt.Sprintf("M%.15g %.15g L%.15g %.15g L%.15g %.15g L%.15g %.15g Z",
+		minX+boundsWidth*0.14, minY+boundsHeight*0.11,
+		minX+boundsWidth*0.86, minY+boundsHeight*0.19,
+		minX+boundsWidth*0.79, minY+boundsHeight*0.87,
+		minX+boundsWidth*0.18, minY+boundsHeight*0.76)
+
+	build := func(units, clip string) []byte {
+		return []byte(fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="18" viewBox="-5 1 24 18">
+			<defs><clipPath id="clip" clipPathUnits="%s"><path d="%s"/></clipPath></defs>
+			<g transform="translate(1.7 -0.8)">
+				<g transform="rotate(13 5 4) scale(1.08 0.91)">
+					<path d="%s" fill="#20a040" clip-path="url(#clip)"/>
+				</g>
+			</g>
+			<rect x="15.2" y="3" width="2" height="2" fill="#2040e0"/>
+		</svg>`, units, clip, shape))
+	}
+	got, err := Render(build("objectBoundingBox", normalizedClip), Options{Width: 24, Height: 18})
+	if err != nil {
+		t.Fatalf("Render(objectBoundingBox nested-transform clip): %v", err)
+	}
+	want, err := Render(build("userSpaceOnUse", userClip), Options{Width: 24, Height: 18})
+	if err != nil {
+		t.Fatalf("Render(userSpaceOnUse nested-transform clip): %v", err)
+	}
+	if !bytes.Equal(got.Pix, want.Pix) {
+		t.Fatal("objectBoundingBox clip differs from equivalent user-space clip under nested transforms and non-zero viewBox origin")
+	}
+	sibling := color.NRGBAModel.Convert(got.At(21, 4)).(color.NRGBA)
+	if sibling.B < 150 || sibling.A < 200 {
+		t.Fatalf("nested clip state leaked into following sibling: %#v", sibling)
+	}
+}
