@@ -13006,3 +13006,15 @@ Next L1100: add an equivalent parent-space userSpaceOnUse clipping fixture for t
 
 Next L1101: cover nested SVG image clipping when the nested viewport itself is clipped by an ancestor clipPath. Verify the intersection of ancestor clip, nested viewport boundary, and image-local clip for meet/slice/none; ensure the image's object bounds are not replaced by the nested viewport bounds and that the clip stack is restored for following siblings. Keep the test matrix in `image_element_test.go`.
 
+
+
+## L1101 — nested image clip and ancestor clip intersection (2026-12-18)
+
+- Added `TestDrawSVGImageNestedObjectClipIntersectsAncestorClipAcrossViewportModes` to `image_element_test.go`.
+- Intersects image objectBoundingBox clipping with an ancestor user-space clip under meet, slice, and none.
+- Compares complete output against equivalent image-local userSpaceOnUse clipping.
+- Checks intersection boundaries and verifies a following sibling is unaffected by the nested clip scope.
+- Status: authored — unverified; local Go execution and independent renderer comparison remain outstanding.
+
+Next L1102: audit nested SVG viewport overflow clipping in the same image/clipPath path. Add cases where the image extends beyond the nested viewport under meet/slice/none and distinguish the image element's own overflow policy from the nested SVG viewport clip and explicit ancestor clipPath. Verify the combined intersection and following-sibling isolation; keep tests grouped in `image_element_test.go`.
+
