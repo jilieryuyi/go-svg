@@ -5563,3 +5563,25 @@ The L800 viewBox-only regression exposed a sizing-model defect: the embedded SVG
 **Status:** implementation and source tests committed; Go execution and independent browser comparison pending. No global SVG coverage percentage is claimed.
 
 **Next L803:** audit root SVG intrinsic single-dimension behavior, CSS absolute units and root CSS sizing interactions; validate the default object-size and min/max constraint matrix end-to-end, including one specified image dimension and both-auto cases.
+
+## L803 — Root SVG single-dimension intrinsic sizing (2026-12-17)
+
+Updated root SVG intrinsic-size resolution so one absolute width or height combines with a valid viewBox ratio to derive the missing intrinsic dimension. The path retains 96-dpi absolute-unit conversion and uses the computed root CSS value, including stylesheet and custom-property declarations.
+
+Grouped regressions were added to the existing svg2image_test.go:
+- width-only in inches and height-only in points;
+- stylesheet width in centimeters and custom-property width in inches;
+- percentage width/height remaining non-intrinsic while the viewBox supplies the ratio.
+
+Status: implementation and regression source committed on main; Go tests, gofmt, vet, and independent browser comparison have not been run. This is targeted sizing coverage, not a global SVG conformance claim.
+
+### Next implementation plan — L804
+
+1. Audit root SVG min/max constraints against the CSS default sizing algorithm when the intrinsic ratio transfers constraints between width and height.
+2. Cover min-width/max-width and min-height/max-height independently and in conflicting cross-axis combinations, including percentage constraints resolved from the supplied fallback viewport.
+3. Exercise one absolute dimension plus viewBox ratio under min/max constraints, and both-auto/viewBox-only cases with the 300×150 default object size where applicable.
+4. Verify CSS-wide keywords and invalid custom-property substitutions for root width/height and min/max properties; ensure invalid declarations do not revive lower-priority presentation attributes.
+5. Keep regressions in svg2image_test.go and image_element_test.go; do not create per-case files.
+6. Run focused tests, go test ./..., go vet ./..., and deterministic browser comparisons when a Go/browser environment is available; label unexecuted checks as unverified.
+
+No global SVG conformance percentage is assigned.
