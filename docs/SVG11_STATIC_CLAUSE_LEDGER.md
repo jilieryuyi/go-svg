@@ -352,3 +352,19 @@ Next L929:
 2. Verify declaration splitter recovery for mismatched nested delimiters and ensure a later declaration is preserved only at a valid top-level separator.
 3. Add rendered-output regression coverage for declaration recovery rather than relying only on tokenizer return values.
 4. Continue SVG 1.1 styling and presentation-attribute clause crosswalk; distinguish CSS extensions from normative SVG 1.1 requirements.
+
+
+## L929 — CSS declaration recovery and escaped line continuations (2026-12-17)
+
+Audited `splitCSSDeclarations` and `splitCSSPropertyValue` for delimiter mismatch recovery and quoted-string line continuations.
+
+The existing declaration splitter marks a declaration invalid when a closing parenthesis/bracket does not match the delimiter stack, clears the malformed nesting state, and resumes at the next top-level semicolon. The property/value scanner accepts escaped LF/CR/CRLF continuations inside quoted strings and rejects raw newlines. This pass adds regression coverage for those existing behaviors rather than changing parser semantics without evidence of a production defect.
+
+Added `TestCSSDeclarationRecoveryAndEscapedLineContinuation` to `paint_test.go`. It checks that a malformed nested color declaration is discarded while later declarations survive, verifies escaped CRLF acceptance and raw CRLF rejection, and renders an SVG whose later inline `fill: lime` declaration must remain effective.
+
+Evidence state: **Authored — unverified**. The test has been authored but Go tests, formatting, compilation, vet, fuzzing, and browser/reference rendering have not been executed.
+
+Next L930:
+1. Inspect whether delimiter mismatch recovery can accidentally reinterpret semicolons inside a malformed but still-open nested construct as top-level recovery points; add adversarial tests for balanced and unbalanced suffixes.
+2. Check escaped newline behavior for LF, CR, and FF separately, including CRLF consumption boundaries.
+3. Expand SVG 1.1 presentation-attribute and stylesheet cascade clause crosswalk, keeping Selectors Level 4 extensions explicitly separate from normative SVG 1.1 coverage.
