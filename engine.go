@@ -6431,13 +6431,30 @@ func nestedSVGViewportClipsOverflow(n *svgNode) bool {
 	if n == nil {
 		return false
 	}
-	raw := strings.ToLower(strings.TrimSpace(nodeProperty(n, "overflow")))
+	raw := strings.TrimSpace(nodeProperty(n, "overflow"))
+	if raw == "" {
+		// SVG elements that establish a nested viewport retain the SVG
+		// viewport's default clipping behavior. Other elements use the CSS
+		// initial value (visible) when an inheriting descendant asks for it.
+		return n.name == "svg"
+	}
+	// Presentation attributes and CSS declarations may contain var().
+	// Resolve it in the declaring element's custom-property environment
+	// before interpreting the computed overflow value.
+	resolved, err := resolveCSSVariables(n, raw)
+	if err != nil {
+		// An invalid-at-computed-value-time declaration behaves as unset.
+		// overflow is inherited, so continue with the parent's computed value.
+		if n.parent != nil {
+			return nestedSVGViewportClipsOverflow(n.parent)
+		}
+		return false
+	}
+	raw = strings.ToLower(strings.TrimSpace(resolved))
 	switch raw {
 	case "visible", "initial", "unset":
 		return false
 	case "inherit":
-		// CSS inherit uses the parent's computed value. Non-SVG ancestors
-		// without an overflow declaration use the property's initial value.
 		if n.parent == nil {
 			return false
 		}
@@ -6445,8 +6462,6 @@ func nestedSVGViewportClipsOverflow(n *svgNode) bool {
 	case "hidden", "scroll", "auto", "clip":
 		return true
 	case "":
-		// SVG's nested viewport default is hidden; other elements have the
-		// CSS initial value (visible), which matters for explicit inherit.
 		return n.name == "svg"
 	default:
 		// Invalid values compute to the property's initial value.
