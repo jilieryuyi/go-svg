@@ -620,6 +620,20 @@ func lookupForeignGlyph(face foreignFontFace, value rune) (foreignGlyphResult, b
 	return glyph, true, nil
 }
 
+// lookupForeignGlyphWithFallback searches already-resolved faces in family
+// order. It reports the winning face index so callers never kern across faces.
+func lookupForeignGlyphWithFallback(faces []foreignFontFace, value rune) (foreignGlyphResult, int, bool, error) {
+	if !validForeignUnicodeScalar(value) { return foreignGlyphResult{}, -1, false, errors.New("invalid Unicode scalar for foreignObject glyph lookup") }
+	if len(faces) == 0 || len(faces) > maxForeignFontFamilies { return foreignGlyphResult{}, -1, false, errors.New("invalid foreignObject fallback face sequence") }
+	for index, face := range faces {
+		if face == nil { continue }
+		glyph, found, err := lookupForeignGlyph(face, value)
+		if err != nil { return foreignGlyphResult{}, -1, false, fmt.Errorf("foreignObject fallback face %d: %w", index, err) }
+		if found { return glyph, index, true, nil }
+	}
+	return foreignGlyphResult{}, -1, false, nil
+}
+
 func foreignGlyphKerning(face foreignFontFace, left, right rune) (float64, error) {
 	if face == nil || !validForeignUnicodeScalar(left) || !validForeignUnicodeScalar(right) {
 		return 0, errors.New("invalid foreignObject kerning request")
