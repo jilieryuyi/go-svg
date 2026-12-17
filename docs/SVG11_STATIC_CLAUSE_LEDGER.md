@@ -926,3 +926,7 @@ L1101 — nested image clip and ancestor clip intersection: added `TestDrawSVGIm
 
 L1102 — image clip versus nested SVG viewport overflow: added `TestDrawSVGImageClipIntersectsNestedViewportOverflowAcrossModes` to `image_element_test.go`. Meet, slice, and none cases compare objectBoundingBox and equivalent userSpaceOnUse image clips under nested viewport overflow hidden/visible. Assertions distinguish clipped overflow from visible image paint outside the nested viewport and verify a following sibling remains unaffected. Evidence: **Authored — unverified**; Go execution and independent renderer comparison remain required.
 
+
+
+L1103 — visible nested image overflow with ancestor clipPath: added `TestDrawSVGImageVisibleNestedOverflowIntersectsAncestorClip` to `image_element_test.go`. Meet, slice, and none cases apply an ancestor user-space clip to a nested SVG with overflow visible and compare image objectBoundingBox clipping against equivalent image-local userSpaceOnUse clipping. Assertions cover visible overflow retained inside the ancestor clip, excluded regions, and following-sibling isolation. Evidence: **Authored — unverified**; Go execution and independent renderer comparison remain required.
+
