@@ -1150,3 +1150,15 @@ Do not update the global SVG protocol coverage percentage from authored, unexecu
 | Intersection of both stylesheet-driven clip scopes | Implemented — unverified | L867 inside/outside intersection probes | Confirm cascade and resource resolution |
 
 Do not update the global SVG coverage percentage from authored, unexecuted assertions.
+
+
+## L868 — CSS clip-path cascade precedence on Use scopes
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Stylesheet clip-path overrides presentation attribute on referenced root | Implemented — unverified | L868 conflicting root declarations and raster probes in `use_test.go` | Execute and compare with browser/WPT |
+| Stylesheet clip-path overrides presentation attribute on Use host | Implemented — unverified | L868 conflicting host declarations and raster probes | Execute and compare with browser/WPT |
+| Computed CSS clips intersect across both scopes | Implemented — unverified | L868 distinct CSS intersection region | Verify resource resolution and computed-value behavior |
+
+Do not update the global SVG protocol coverage percentage from authored, unexecuted assertions.
+
