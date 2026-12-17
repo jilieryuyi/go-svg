@@ -920,3 +920,52 @@ func TestRootSVGInitialAndUnsetSizingKeywordsUseViewBoxRatio(t *testing.T) {
 		})
 	}
 }
+
+
+// L1054: deriving one intrinsic root dimension from a viewBox must not lose
+// representable results to an overflowing/underflowing intermediate product.
+// If the final result itself is outside float64's positive finite range, keep
+// the known axis and use the corresponding fallback dimension.
+func TestRootSVGIntrinsicDimensionScalingIsFiniteAndStable(t *testing.T) {
+	tests := []struct {
+		name, markup string
+		wantWidth, wantHeight float64
+	}{
+		{
+			name: "large intermediate product with representable final height",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="1e200" viewBox="0 0 1e200 1e200"/>`,
+			wantWidth: 1e200, wantHeight: 1e200,
+		},
+		{
+			name: "tiny intermediate product with representable final height",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="1e-200" viewBox="0 0 1e-200 1e-200"/>`,
+			wantWidth: 1e-200, wantHeight: 1e-200,
+		},
+		{
+			name: "unrepresentable derived height uses fallback",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="2" viewBox="0 0 1e-308 1e308"/>`,
+			wantWidth: 2, wantHeight: 150,
+		},
+		{
+			name: "unrepresentable derived width uses fallback",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" height="2" viewBox="0 0 1e308 1e-308"/>`,
+			wantWidth: 300, wantHeight: 2,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			root, err := parseSVG(strings.NewReader(tt.markup))
+			if err != nil {
+				t.Fatalf("parseSVG() error = %v", err)
+			}
+			gotWidth, gotHeight := rootSVGIntrinsicSize(root, 300, 150)
+			if !finiteMatrixValue(gotWidth) || !finiteMatrixValue(gotHeight) ||
+				gotWidth <= 0 || gotHeight <= 0 ||
+				math.Abs(gotWidth-tt.wantWidth) > math.Max(1e-12, math.Abs(tt.wantWidth)*1e-12) ||
+				math.Abs(gotHeight-tt.wantHeight) > math.Max(1e-12, math.Abs(tt.wantHeight)*1e-12) {
+				t.Fatalf("rootSVGIntrinsicSize() = (%g,%g), want finite positive (%g,%g)",
+					gotWidth, gotHeight, tt.wantWidth, tt.wantHeight)
+			}
+		})
+	}
+}
