@@ -12973,3 +12973,14 @@ Next L1097: extend direct image clipPath coverage to `objectBoundingBox` units, 
 
 Next L1098: extend image clipping coverage to objectBoundingBox targets with fractional geometry bounds and nested transforms, including a non-zero image origin. Verify that normalization uses the exact pre-transform floating-point bounds (not rounded raster bounds), that the CTM is applied once, and that transparent pixels remain outside the resulting clip. Keep the cases in `image_element_test.go`.
 
+
+
+## L1098 — fractional image object bounds under nested transforms (2026-12-18)
+
+- Added `TestDrawSVGImageFractionalObjectBoundsClipPathWithNestedTransforms` to `image_element_test.go`.
+- Exercises non-zero image origin, fractional dimensions, objectBoundingBox clip normalization, and nested translation/non-uniform scale.
+- Compares the result against an equivalent parent-space clip and checks interior/exterior pixels.
+- Status: authored — unverified; local Go execution and independent renderer comparison remain outstanding.
+
+Next L1099: extend the image clip regression matrix to cover objectBoundingBox clipping with nested viewports and non-zero viewBox origins. Verify viewport changes do not alter the target's local object bounds, percentage/viewport transforms remain isolated, and parent clip state is restored after leaving the nested SVG. Keep tests grouped in `image_element_test.go`.
+
