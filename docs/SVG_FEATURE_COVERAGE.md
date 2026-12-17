@@ -1175,3 +1175,14 @@ Do not update the global SVG protocol coverage percentage from authored, unexecu
 
 Normative expectation: invalid URI references apply no clipping (CSS Masking Level 1 §5.1). This must not be conflated with a valid empty clipPath. Do not update the global SVG coverage percentage from authored, unexecuted assertions.
 
+
+
+## L870 — Valid empty clipPath on Use scopes
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Empty valid clipPath on referenced root | Implemented — unverified | L870 root-scope transparent pixel assertion | Execute and compare with browser/WPT |
+| Empty valid clipPath on Use host | Implemented — unverified | L870 host-scope transparent pixel assertion | Execute and compare with browser/WPT |
+
+Interpretation: valid empty clipPath clips all paint; invalid/unresolved references from L869 apply no clipping. These cases are authored but not executed, so do not increase any verified coverage percentage.
+
