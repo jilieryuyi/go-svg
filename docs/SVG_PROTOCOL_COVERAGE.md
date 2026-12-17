@@ -6569,4 +6569,10 @@ Normative basis: CSS 2.1 §4.1.7 requires the whole selector statement to be ign
 
 Evidence: **Authored — unverified**. No Go test, gofmt, compilation, vet, or independent-renderer comparison is claimed. Production code and a regression were committed together.
 
-Next L919: audit namespace-qualified selector lists and default-namespace resolution as part of the same all-or-nothing rule validation, including mixed valid/invalid prefixes. Preserve SVG XML namespace case-sensitivity and keep modern forgiving-selector behavior outside the SVG 1.1 baseline.
+### L919 — namespace-qualified selector-list validation (2026-12-17)
+
+Added `TestCSSNamespaceResolutionInvalidatesWholeSelectorList` to `color_test.go`. A declared SVG namespace selector is combined with a selector using an undeclared prefix; the rule must be discarded as a whole, leaving the earlier valid SVG rule in effect. This verifies that namespace resolution participates in the same all-or-nothing validation as selector parsing.
+
+Evidence: **Authored — unverified**. No Go test, gofmt, compilation, vet, or independent-renderer comparison is claimed. Namespace selector support is tracked as a CSS Namespaces behavior and is not automatically counted as an SVG 1.1 baseline requirement.
+
+Next L920: audit XML element-name case-sensitivity in type selectors and namespace/local-name matching. Cover uppercase/lowercase element names in SVG namespace and ensure CSS selector matching does not inherit HTML's ASCII case-insensitive rules.
