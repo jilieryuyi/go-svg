@@ -12286,3 +12286,10 @@ Evidence for the new L986 guards is **Authored — unverified**. No local Go tes
 L987 connects retained nested SVG descendants in the foreignObject paint plan to the ordinary SVG `renderNode` traversal. Delegation uses a budget-owned staging surface, the active document IDs/paint servers/reference stacks, inherited host SVG style, and the shared render budget. The nested result is intersected with the inherited XHTML clip mask before it enters the outer foreignObject transaction. The first end-to-end regression checks a fixed-size nested red rectangle at its flow position and confirms no paint escapes the foreignObject viewport.
 
 This is the first positive-size nested SVG paint path, but not full nested SVG conformance. Sizing remains fixed and explicit; non-zero viewBox origins, preserveAspectRatio variants, transformed viewport clipping, namespace cascade details, resource/reference interactions, rollback, and browser comparison remain L988 work. Evidence: **Authored — unverified**; no Go execution or independent browser comparison is claimed. Related tests remain grouped in `engine_viewport_test.go`.
+
+
+## Foreign-content integration — L988
+
+Added grouped pixel regression coverage for nested SVG viewBox mapping with a non-zero viewBox origin and all three preserveAspectRatio modes used in this increment: meet, slice, and none. The cases combine nested SVG x/y with the outer foreignObject translation and check that rendering is clipped to the nested viewport. The ordinary SVG traversal remains the single owner of viewBox/preserveAspectRatio mapping; the foreignObject adapter supplies only the XHTML flow transform and inherited clip.
+
+The new tests explicitly configure the font provider required by the bounded XHTML path and remain in `engine_viewport_test.go`. Evidence: **Authored — unverified**; no local Go test or independent browser comparison has been run. Next: L989 reference resolution, CSS inheritance boundaries, failure rollback, and temporary-surface accounting.
