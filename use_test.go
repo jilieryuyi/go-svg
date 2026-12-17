@@ -4269,3 +4269,28 @@ func TestUseExternalGradientReferencedWithPaintFallback(t *testing.T) {
 		if !sample.wantBlue && got.R <= got.B { t.Errorf("%s pixel = %#v, want red-dominant Gradient", sample.name, got) }
 	}
 }
+
+
+// L757: an external userSpaceOnUse Gradient referenced below a nested svg
+// must be rebuilt against that nested viewport, not the enclosing symbol.
+func TestUseExternalGradientPercentagesResolveInNestedSVGViewport(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8">
+		<defs>
+			<linearGradient id="nested-external" gradientUnits="userSpaceOnUse" x1="0%" y1="0%" x2="100%" y2="0%">
+				<stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/>
+			</linearGradient>
+			<symbol id="nested-symbol" viewBox="0 0 8 8">
+				<svg x="0" y="0" width="4" height="8">
+					<rect width="4" height="8" fill="url(#nested-external)"/>
+				</svg>
+			</symbol>
+		</defs>
+		<use href="#nested-symbol" width="16" height="8"/>
+	</svg>`)
+	img, err := Render(src, Options{Width:16, Height:8})
+	if err != nil { t.Fatalf("Render(external Gradient in nested svg viewport): %v", err) }
+	got := color.NRGBAModel.Convert(img.At(7,4)).(color.NRGBA)
+	if got.B <= got.R {
+		t.Fatalf("nested viewport endpoint pixel = %#v, want blue-dominant color at nested 100%% endpoint", got)
+	}
+}
