@@ -7010,3 +7010,17 @@ Next L1006:
 1. Add CSS cascade precedence tests for min/max constraints supplied by presentation attributes, stylesheet rules, and inline style.
 2. Cover CSS custom properties and invalid-at-computed-value-time values on use-instantiated viewport roots.
 3. Retain the existing consolidated viewport test file; adjust implementation only if a focused test demonstrates a mismatch.
+
+
+### L1006 — use viewport CSS cascade and computed values (2026-12-18)
+
+Added TestUseInstanceViewportMinMaxCascadeAndVariables in the existing engine_viewport_test.go. Cases cover stylesheet-provided min-width/min-height, inline declarations overriding normal stylesheet declarations, custom-property substitution, and a cyclic custom property invalidating the winning min-width at computed-value time. Each case compares the use-instantiated rendering against an explicit SVG viewport with the expected used dimensions.
+
+Standards clarification: min-width/min-height are CSS sizing properties, not SVG presentation attributes in the SVG presentation-attribute mapping. Consequently, a same-named XML attribute must not be treated as a presentation hint. The test matrix therefore focuses on the valid CSS cascade origins (stylesheet and inline) rather than asserting an unsupported XML presentation-attribute origin.
+
+Status: **Authored — unverified**. No local Go test, vet, race, or browser differential result is claimed. The tests remain consolidated in engine_viewport_test.go.
+
+Next L1007:
+1. Add a negative assertion that min-width/min-height XML attributes do not affect nested SVG used dimensions.
+2. Cover important declarations and CSS cascade layers for viewport min/max constraints on use instances.
+3. Expand width/height and min/max handling only where SVG/CSS specifications require it; retain consolidated tests.
