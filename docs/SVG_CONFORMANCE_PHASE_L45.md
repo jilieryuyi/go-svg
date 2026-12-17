@@ -1108,3 +1108,11 @@ Added `TestUseReferencedSVGPercentageDimensionsMatchGeometryBounds` to the exist
 This is a targeted implementation correction plus regression coverage. Font-relative units remain accepted by the same length resolver but receive separate explicit regression coverage in a later increment.
 
 Status: implementation and test authored / unverified. No Go test, vet, or browser comparison is claimed. Next L780: cover em/rem dimensions, then nested use instances with percentage dimensions under a changed parent viewport.
+
+## L780 — Font-relative referenced SVG dimensions (2026-12-17)
+
+Added `TestUseReferencedSVGFontRelativeDimensionsMatchGeometryBounds` to the existing `use_test.go`. The table-driven cases exercise mixed `em` and `rem` width/height overrides with deliberately distinct computed font size (20px) and root font size (10px), verifying that both unit bases produce the expected 40 × 30 instance viewport and translated geometry bounds.
+
+The tests call the geometry-bounds helper with explicit computed font metrics. They do not claim end-to-end CSS font-size cascade coverage or full rendering equivalence for these units.
+
+Status: test authored / unverified. No Go test, vet, or browser comparison is claimed. Next L781: exercise nested `<use>` percentage dimensions as the containing instance viewport changes, comparing computed bounds and raster output where supported.
