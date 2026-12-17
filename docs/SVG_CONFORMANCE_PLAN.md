@@ -7717,3 +7717,13 @@ Status: **Authored — unverified**. No Go execution or browser comparison is cl
 
 Next L871: add mixed root/host empty-versus-nonempty clip combinations, then evaluate cyclic and nested references against normative error processing. Keep cases in `use_test.go`.
 
+
+
+## L871 — Empty/non-empty clipPath intersection across Use scopes (2026-12-17)
+
+Added `TestUseEmptyClipPathIntersectsNonEmptyClipAcrossScopes` to `use_test.go`. It checks both directions: empty root clip plus non-empty Use-host clip, and non-empty root clip plus empty host clip. In each case the resulting clip intersection must remain empty.
+
+Status: **Authored — unverified**. No Go execution or browser comparison is claimed.
+
+Next L872: investigate cyclic clipPath references and nested clipPath behavior against SVG 2/CSS Masking error processing before encoding expected results. Keep cases in `use_test.go`.
+
