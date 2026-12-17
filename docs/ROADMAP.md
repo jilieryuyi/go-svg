@@ -13089,3 +13089,15 @@ Next L1107: cover nested image rendering when a successful decode itself approac
 
 Next L1108: extend the same boundary matrix to non-origin destination bounds and fractional nested viewport dimensions, ensuring budget accounting uses allocated raster pixels rather than SVG user-space area. Verify that the computed surface dimensions, clip output, and reservation cleanup remain consistent at exact and one-pixel-over boundaries. Keep the tests in `image_element_test.go`.
 
+
+
+## L1108 — fractional nested viewport budget with non-origin raster bounds (2026-12-18)
+
+- Added `TestDrawSVGImageFractionalNestedViewportBudgetWithNonOriginBounds` to `image_element_test.go`.
+- Uses non-origin destination bounds `(-3,5)-(5,11)` with an 8×6 allocated raster and a fractional 4.5×3.25 nested viewport.
+- Tests exact 52-pixel aggregate headroom and one-pixel-over rejection at 51 pixels, proving budget accounting follows allocated raster dimensions rather than user-space viewport area.
+- Verifies destination atomicity, caller-reservation preservation, viewport restoration, clip-stack cleanup, and successful retry.
+- Status: authored — unverified; local Go execution remains outstanding.
+
+Next L1109: extend non-origin/fractional viewport coverage to transformed nested SVGs (translation plus nonuniform scale), including negative fractional origins and partially out-of-bounds viewport clipping. Verify the raster allocation remains bounded by destination pixel dimensions, the clipped paint stays within destination bounds, and exact/one-pixel-over budget behavior remains deterministic.
+
