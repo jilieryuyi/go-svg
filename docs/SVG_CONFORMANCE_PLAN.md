@@ -10027,3 +10027,10 @@ Added `TestDrawSVGImageAlignmentGridNestedObjectBoundingBoxOuterClipIntersection
 ## L1133 — nested non-rectangular ellipse clip intersection (2026-12-18)
 
 Added `TestDrawSVGImageAlignmentGridNestedEllipseClipIntersectionMatchesSingleClip` to `image_element_test.go`. An outer `userSpaceOnUse` ellipse clip encloses an inner fractional `objectBoundingBox` ellipse clip on transformed raster content. The complete output is compared with a single equivalent ellipse clip; center grid identity, transparent exterior samples, and following-sibling isolation are checked. Status: **Authored — unverified**. Focused/full Go tests, gofmt, vet, and independent renderer comparison remain outstanding. Next L1134: reverse the non-rectangular clip coordinate-unit order, using an outer objectBoundingBox ellipse and inner userSpaceOnUse ellipse, and compare against the equivalent single ellipse intersection.
+
+
+## L1134 — reversed nested ellipse clip coordinate units
+
+The current clipping slice advances from the L1133 `userSpaceOnUse` outer / `objectBoundingBox` inner ellipse case to the reversed order. L1134 adds a regression in the existing `image_element_test.go`: an outer fractional `objectBoundingBox` ellipse and inner `userSpaceOnUse` ellipse are compared pixel-for-pixel with an equivalent single ellipse clip. The fixture also checks stable center-grid identity, transparent exterior pixels, and following-sibling isolation. Status: **Authored — unverified**; no local Go execution or independent renderer comparison is claimed.
+
+Next L1135 audits non-coincident nested ellipse centers and unequal radii under a transformed nested SVG viewport, using focused pixel assertions rather than assuming the intersection can be represented by one ellipse. Keep related cases grouped in `image_element_test.go`.
