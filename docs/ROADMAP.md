@@ -11896,3 +11896,10 @@ The detailed clause evidence and L928 tasks are tracked in [SVG11_STATIC_CLAUSE_
 Namespace URL tokenization now enforces the shared CSS nesting-depth budget and rejects raw newlines in quoted URL arguments. Regression cases cover quoted namespace URLs, malformed raw-newline strings, over-budget nesting, and escaped closing delimiters. No arbitrary URI or stylesheet byte cap was introduced.
 
 Detailed evidence and L929 priorities are tracked in [SVG11_STATIC_CLAUSE_LEDGER.md](SVG11_STATIC_CLAUSE_LEDGER.md). Status remains **Authored — unverified**; no test or CI success is implied.
+
+
+## Static SVG conformance continuation — L929 (2026-12-17)
+
+Added CSS declaration recovery and escaped-line-continuation regression coverage. The tests exercise malformed nested declaration discard, preservation of subsequent declarations, escaped CRLF acceptance, raw CRLF rejection, and SVG rendering where a later valid inline fill must win. No production parser change was made because the audited recovery behavior already follows the intended boundary.
+
+Detailed clause evidence and L930 priorities are tracked in [SVG11_STATIC_CLAUSE_LEDGER.md](SVG11_STATIC_CLAUSE_LEDGER.md). Status remains **Authored — unverified**; no test or CI success is implied.
