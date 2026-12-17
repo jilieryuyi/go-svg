@@ -11552,3 +11552,13 @@ Status: test source committed; **unverified**.
 
 Next L858: extend nested overflow scope tests to transformed viewBox mappings and non-zero fractional origins, then verify that an outer visible scope cannot bypass an inner clip and an inner visible scope cannot bypass an outer clip. Include sibling instances with different overflow policies.
 
+
+
+### SVG protocol increment — L858 transformed nested overflow scopes
+
+Added transformed direct-versus-`<use>` parity cases using fractional viewport dimensions and non-zero fractional viewBox origins. Added sibling-instance coverage with distinct overflow policies to probe clip-state isolation across transforms and placement changes.
+
+Status: test source committed; **unverified**. The sibling boundary sample coordinates must be checked by running the test before treating the assertions as confirmed.
+
+Next L859: inspect and validate the L857–L858 fixture geometry and sample points with local Go execution; correct any invalid expectations before adding further cases. Then add nested clip-path/overflow interaction only where the renderer's behavior or SVG specification identifies an uncovered boundary.
+
