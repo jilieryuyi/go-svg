@@ -2905,3 +2905,20 @@ func TestGradientTemplateStopsRecomputeInDerivedHostStyle(t *testing.T) {
 		})
 	}
 }
+
+
+// L753: stop-color is non-inherited. CSS unset therefore selects its initial
+// black value even when an ancestor gradient carries a stop-color declaration.
+func TestGradientStopColorUnsetUsesInitialInsteadOfGradientAncestor(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg">
+		<defs><linearGradient id="g" stop-color="red">
+			<stop offset="0" stop-color="unset"/>
+		</linearGradient></defs>
+	</svg>`))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	g := parseGradients(root)["g"]
+	if g == nil || len(g.stops) != 1 { t.Fatalf("gradient stops = %#v", g) }
+	if got := g.stops[0].col; got.R != 0 || got.G != 0 || got.B != 0 || got.A != 255 {
+		t.Fatalf("stop-color: unset = %#v, want opaque black initial value", got)
+	}
+}
