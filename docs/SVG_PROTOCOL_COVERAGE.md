@@ -6535,4 +6535,12 @@ The audit found an edition boundary that must remain visible: the implementation
 
 Added a source-level property matrix to `docs/SVG11_STATIC_CLAUSE_LEDGER.md` and two focused regressions to the existing `paint_test.go`: `TestSVGPresentationPropertiesInheritComputedValues` and `TestSVGPresentationPropertiesInitialValueMatrix`. The audit covers inherited paint, stroke geometry, fill/clip rules, opacity subproperties, visibility, font size, and filter interpolation, and distinguishes non-inherited opacity/vector-effect. SVG 2-only extensions remain outside the SVG 1.1 baseline.
 
-Evidence: **Authored — unverified**. No test execution, formatting, compilation, vet, or independent-renderer comparison is claimed. No production behavior changed. Next L914 audits declaration parsing and cascade recovery, with modern CSS extensions tracked separately.
+Evidence: **Authored — unverified**. No Go test, gofmt, compilation, vet, or independent-renderer comparison is claimed. This is a regression-coverage addition; no production behavior changed. The test remains in `paint_test.go` to avoid fragmenting the paint/style suite.
+
+### L914 — CSS declaration recovery and duplicate order (2026-12-17)
+
+Added `TestCSSDeclarationParsingRecoveryAndDuplicateOrder` to the existing `paint_test.go`. The focused matrix covers malformed declarations without a property/value separator, unknown properties, recovery of later valid declarations, and last-valid-declaration wins for both embedded stylesheet rules and inline style attributes. Pixel assertions verify the computed fill and stroke rather than parser internals.
+
+Evidence: **Authored — unverified**. No Go test, gofmt, compilation, vet, or independent-renderer comparison is claimed. No production behavior changed.
+
+Next L915: audit duplicate declarations involving `!important`, malformed importance suffixes, and shorthand/longhand ordering; compare supported declaration recovery against the selected CSS profile while keeping modern cascade layers and custom-property extensions separate from the SVG 1.1 denominator.
