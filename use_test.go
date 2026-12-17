@@ -5360,3 +5360,68 @@ func TestVariableDrivenNestedUseViewportMatchesGeometryBoundsAndRaster(t *testin
 		}
 	}
 }
+
+
+// L792: variable-driven nested viewport geometry keeps fractional bounds and
+// non-zero-origin nested Use percentages stable under a composed transform.
+func TestVariableDrivenNestedUseNonZeroOriginFractionalViewportUnderTransform(t *testing.T) {
+	variableSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="180" height="90">
+		<style>.fractional-instance { width:var(--instance-width); height:var(--instance-height); }</style>
+		<defs>
+			<svg id="fractional-inner" viewBox="100 200 80 40" overflow="hidden">
+				<rect x="100" y="200" width="80" height="40" fill="red"/>
+			</svg>
+			<svg id="fractional-outer" viewBox="0 0 100 50" overflow="hidden">
+				<use href="#fractional-inner" x="25%" y="25%" width="50%" height="50%"/>
+			</svg>
+		</defs>
+		<g transform="translate(7.25 3.5) rotate(4 80 40) scale(1.1 0.9)">
+			<use class="fractional-instance" href="#fractional-outer" x="10" y="10"
+				style="--instance-width:39.5px; --instance-height:19.25px"/>
+		</g>
+	</svg>`
+	explicitSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="180" height="90">
+		<defs>
+			<svg id="fractional-inner" viewBox="100 200 80 40" overflow="hidden">
+				<rect x="100" y="200" width="80" height="40" fill="red"/>
+			</svg>
+			<svg id="fractional-outer" viewBox="0 0 100 50" overflow="hidden">
+				<use href="#fractional-inner" x="25%" y="25%" width="50%" height="50%"/>
+			</svg>
+		</defs>
+		<g transform="translate(7.25 3.5) rotate(4 80 40) scale(1.1 0.9)">
+			<use href="#fractional-outer" x="10" y="10" width="39.5" height="19.25"/>
+		</g>
+	</svg>`
+
+	root, err := parseSVG(strings.NewReader(variableSVG))
+	if err != nil {
+		t.Fatalf("parseSVG(): %v", err)
+	}
+	target := root.children[1].children[1]
+	use := root.children[2].children[0]
+	ids := map[string]*svgNode{
+		"fractional-inner": root.children[1].children[0],
+		"fractional-outer": target,
+	}
+	bounds, err := nodeGeometryBoundsForUseInstance(use, ids, make(map[string]bool), 180, 90, 16, 16, nil)
+	if err != nil {
+		t.Fatalf("nodeGeometryBoundsForUseInstance(): %v", err)
+	}
+	if !bounds.valid || math.Abs(bounds.minX-10) > 1e-9 || math.Abs(bounds.minY-10) > 1e-9 ||
+		math.Abs(bounds.maxX-49.5) > 1e-9 || math.Abs(bounds.maxY-29.25) > 1e-9 {
+		t.Fatalf("fractional variable-driven Use bounds = %#v, want [10,10]-[49.5,29.25]", bounds)
+	}
+
+	got, err := Render([]byte(variableSVG), Options{Width: 180, Height: 90})
+	if err != nil {
+		t.Fatalf("Render(variable-driven fractional nested Use): %v", err)
+	}
+	want, err := Render([]byte(explicitSVG), Options{Width: 180, Height: 90})
+	if err != nil {
+		t.Fatalf("Render(explicit fractional nested Use): %v", err)
+	}
+	if !bytes.Equal(got.Pix, want.Pix) {
+		t.Fatal("variable-driven fractional nested Use viewport differs from explicit dimensions under composed transforms")
+	}
+}
