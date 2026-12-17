@@ -998,4 +998,8 @@ L1126 — explicit X-axis RGB expectations across all nine alignment keywords: s
 L1127 — two-dimensional raster-grid identity across meet/slice alignment: added `embeddedAlignmentGridPNG`, `classifyAlignmentGridCell`, and `TestDrawSVGImageAlignmentGridPreservesIndependentAxes` to `image_element_test.go`. The 3×3 raster has nine distinct RGB cells; all nine alignment keywords are exercised in both `meet` and `slice`, with separate horizontal and vertical viewport geometries. Multiple samples verify expected cell coordinates and orthogonal-axis invariance. Status: **Authored — unverified**.
 
 
-L1128 — planned two-dimensional raster-grid identity under transformed clipping: reuse the L1127 grid fixture in a nested SVG viewport under a translated/non-uniformly scaled ancestor clipPath. Check visible cell identities, excluded transparency, and sibling isolation while keeping antialiasing expectations renderer-independent. Keep coverage in `image_element_test.go`. Status: **Planned**.
+
+
+L1128 — two-dimensional raster-grid identity under transformed clipping: added `TestDrawSVGImageAlignmentGridUnderTransformedAncestorClip` to `image_element_test.go`. Reuses the nine-color grid in a nested SVG viewport under a translated/non-uniformly scaled ancestor group and `userSpaceOnUse` clipPath. Verifies multiple visible grid-cell identities, transparency outside the transformed intersection, and isolation of a following sibling. Status: **Authored — unverified**.
+
+L1129 — planned objectBoundingBox clipPath coverage with fractional geometry: compare a transformed ancestor clip using `clipPathUnits="objectBoundingBox"` against an equivalent parent-space `userSpaceOnUse` clip. Sample stable interior grid cells and transparent exterior points; keep all tests in `image_element_test.go`. Status: **Planned**.
