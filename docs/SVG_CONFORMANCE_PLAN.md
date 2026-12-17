@@ -8326,3 +8326,13 @@ Fixed `*-of-type` sibling indexing to compare expanded XML element names (namesp
 Status: **Authored — unverified**. The implementation and regression test are committed, but no local Go test, gofmt, compilation, vet, or independent renderer comparison is claimed.
 
 Next L919: broaden the structural pseudo-class matrix (root/child/type positions, odd/even and positive/negative An+B, nth-child `of selector-list` filtering), inspect invalid/overflowing An+B recovery, then audit `:not()`, `:is()`, `:where()` matching and cascade specificity. Keep related cases in `paint_test.go` and separate SVG 1.1 baseline from later selector extensions.
+
+## L919 — Filtered nth positions and overflow-safe arithmetic (2026-12-17)
+
+Completed a focused structural-selector pass. Corrected the reverse `*-of-type` sibling count to use the expanded XML element name (namespace URI plus local name), matching the forward count fixed in L918. Hardened `cssNthMatches` against signed integer overflow by using direction-aware unsigned differences and a minimum-integer-safe negative coefficient magnitude.
+
+Added consolidated tests in `paint_test.go`: `TestCSSNthChildFilteredPositionsAndArithmetic` exercises `nth-child`/`nth-last-child` with `of selector-list`, odd/even filtered positions, invalid formulas, and integer boundaries; `TestCSSBasicStructuralPseudoClassPositions` exercises root, child, and type-position pseudos.
+
+Status: **Authored — unverified**. Source and regression tests are committed, but no local Go test, gofmt, compilation, vet, or independent renderer comparison is claimed.
+
+Next L920: audit `:not()`, `:is()`, and `:where()` selector-list matching, invalid-branch recovery, and specificity. Add cascade tests proving zero specificity for `:where()` and maximum-argument specificity for `:is()`/`:not()`. Keep dynamic/state pseudo-classes separately classified from the static SVG/CSS baseline.
