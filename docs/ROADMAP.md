@@ -13328,3 +13328,8 @@ L1205 adds all nine `preserveAspectRatio` alignment positions for nested ClipPat
 ## Active SVG protocol coverage — nested viewport slice alignment
 
 L1206 adds all nine preserveAspectRatio alignments for nested ClipPath viewports using `slice`, with independent horizontal and vertical crop probes. Next inspect parser support and test `defer` grammar (L1207), then combine alignment with percentage geometry, non-zero viewBox origins, and transformed descendants (L1208). Keep the suite consolidated in `clip_test.go` and distinguish authored tests from executed results.
+
+
+## Active SVG protocol coverage — preserveAspectRatio grammar
+
+L1207 inspected the current parser and documented its supported alignment/mode grammar, including the current rejection of `defer`. Next decide and implement `defer` only with correct element-specific behavior; in parallel, combine nested alignment with percentage viewport geometry, non-zero viewBox origins, and transformed descendant clips (L1208–L1209). Tests remain consolidated in `clip_test.go`.
