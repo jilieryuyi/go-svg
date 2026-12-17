@@ -1438,3 +1438,15 @@ The L1050 source audit did not justify a production-code change. These rows reco
 | `objectBoundingBox` clipping preserves a large but representable span mapped through a large-origin `viewBox` | Covered (targeted; authored, unverified) | `clip_test.go` — `TestClipPathObjectBoundingBoxPreservesLargeRepresentableGeometrySpan` | Execute test; compare raster output with an independent SVG renderer |
 
 These rows describe two bounded edge cases only. They do not imply complete coverage of SVG 1.1 Chapter 14 clipping semantics or a protocol coverage percentage.
+
+
+## ClipPath normative-scope reconciliation — L1165
+
+The L1163–L1164 extreme-span cases map to SVG 1.1 Second Edition §14.3.2 (`clipPath` / `clipPathUnits`) and §7.7 (`viewBox`). The float64 overflow rejection and `ErrUnsupportedTransform` expectation are implementation robustness behavior, not normative SVG error semantics.
+
+| Bounded behavior | Status | Evidence | Not established |
+|---|---|---|---|
+| Object-bounding-box clip mapping with an unrepresentable finite-endpoint span is rejected safely | Authored — unverified | `clip_test.go` — `TestClipPathObjectBoundingBoxRejectsUnrepresentableGeometrySpan` | General transformed/stroked/reference bounds or normative error value |
+| Large representable object-bounds span maps through a large-origin root viewBox into a bounded viewport | Authored — unverified | `clip_test.go` — `TestClipPathObjectBoundingBoxPreservesLargeRepresentableGeometrySpan` | All viewBox alignments, nested viewports, degenerate bounds, or allocation limits |
+
+Do not infer chapter-wide clipping coverage or a numeric protocol coverage percentage from these cases.
