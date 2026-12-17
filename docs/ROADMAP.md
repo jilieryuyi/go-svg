@@ -13643,3 +13643,13 @@ Next: L1232 overflow inheritance/reset combined with nested percentage viewports
 - Retains a later independent clipped sibling as a state-isolation sentinel.
 - Status: **Authored — unverified**; no local Go tests, gofmt, vet, race, or independent renderer run is claimed.
 - Next L1248: test disjoint compound descendants and ensure unpainted/display-disabled geometry does not incorrectly expand the painted bounding box.
+
+
+## 2026-12-18 — exclude display:none descendants from nested-use objectBoundingBox (L1248)
+
+- Added `TestNestedUseObjectBoundingBoxClipExcludesDisplayNoneDescendant` to `clip_test.go`.
+- Uses two disjoint painted descendants and a much larger `display="none"` descendant; verifies the hidden geometry does not expand the referenced subtree's object bounding box.
+- Checks the normalized half-width clip on translated and scaled instances, plus an independent later sibling.
+- Deliberately does not equate `fill="none"` with `display="none"`; non-painted geometry may still contribute to SVG bounding boxes.
+- Status: **Authored — unverified**; local Go tests, gofmt, vet, race, and independent renderer checks have not been run.
+- Next L1249: investigate nested-use compound bounds with inherited visibility/opacity, grounding inclusion rules in SVG bounding-box semantics before asserting pixels.
