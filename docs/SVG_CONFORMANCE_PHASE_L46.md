@@ -136,3 +136,16 @@ Status: **Authored — unverified**. Pixel expectations are fixture-derived and 
 ### L1248 next slice
 
 Exercise compound subtree bounds when descendants have disjoint geometry and one descendant is unpainted or has display disabled. Verify that non-rendering descendants do not expand the painted object bounding box, and that the ClipPath boundary remains consistent across instances.
+
+
+## L1248 implementation record (2026-12-18)
+
+Added `TestNestedUseObjectBoundingBoxClipExcludesDisplayNoneDescendant` to `clip_test.go`. The referenced subtree contains two spatially disjoint painted rectangles plus a much larger rectangle marked `display="none"`. The two painted descendants jointly define the expected object bounding box; the hidden rectangle must not expand it. The same half-width ClipPath is checked on a translated instance and a differently scaled instance, with a later independent clipped sibling retained as a state-isolation sentinel.
+
+This slice deliberately tests `display:none`, not merely `fill="none"`: geometry with no paint can still participate in SVG bounding-box calculations, so treating all visually unpainted geometry as excluded would assert an unsupported rule.
+
+Status: **Authored — unverified**. Expected pixel positions are derived from the fixture; local Go execution, formatting, static analysis, race testing, and independent renderer comparison have not been performed.
+
+### L1249 next slice
+
+Cover nested-use objectBoundingBox behavior for referenced compound subtrees with inherited visibility/opacity and verify which descendants contribute to bounds independently of whether their paint is visually suppressed. Ground each assertion in the applicable SVG bounding-box rules before adding expected pixels.
