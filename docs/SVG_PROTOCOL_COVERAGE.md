@@ -5386,3 +5386,22 @@ Status: regression authored / unverified; no production code change or conforman
 **Status:** Regression source committed; Go execution and independent browser comparison pending.
 
 **Next:** verify var() in XML geometry attributes, unitless and absolute dimensions, transformed Use bounds, and exact fractional overflow edges.
+
+
+## L794 — XML geometry custom properties, absolute lengths, and fractional clipping (2026-12-17)
+
+**Regressions:**
+- `engine_viewport_test.go:TestNestedSVGViewportXMLGeometryCustomPropertiesAbsoluteAndUnitlessLengths`
+- `engine_viewport_test.go:TestNestedSVGViewportCustomPropertyFractionalOverflowEdges`
+- `use_test.go:TestUseXMLGeometryCustomPropertiesAbsoluteLengthsAndTransformedBounds`
+
+**Coverage:**
+- `var()` substitution in nested SVG XML x/y/width/height attributes.
+- CSS absolute length conversion (in, pt, cm) and unitless user-unit dimensions.
+- Exact fractional nested viewport clip edges, checked at interior and exterior pixel centers.
+- `var()` substitution in Use XML x/y/width/height attributes using absolute lengths.
+- Direct Use-instance geometry-bounds assertions and pixel parity under a transform on the Use element.
+
+**Status:** Regression source committed; local Go execution and independent browser/reference comparison remain pending. These cases add no production change and do not increase a global conformance percentage.
+
+**Next:** audit XML geometry attributes on image/foreignObject and referenced SVG/symbol instances for the same length grammar; test negative/zero/overflowing substituted lengths and invalid-at-computed-value behavior, then compare the exact fractional boundary behavior with an independent renderer.
