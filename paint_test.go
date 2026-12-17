@@ -889,3 +889,63 @@ func TestCSSDeclarationParsingRecoveryAndDuplicateOrder(t *testing.T) {
 		})
 	}
 }
+
+
+// L915: importance outranks later normal declarations, while source order
+// decides between declarations with equal importance. Invalid priority suffixes
+// must not be promoted to important declarations.
+func TestCSSImportantDeclarationPriorityAndSourceOrder(t *testing.T) {
+	tests := []struct {
+		name       string
+		stylesheet string
+		attributes string
+		wantFill   color.NRGBA
+		wantStroke color.NRGBA
+	}{
+		{
+			name:       "stylesheet important beats later normal declarations",
+			stylesheet: `rect { fill: red !important; fill: lime; stroke: blue !important; stroke: green; }`,
+			wantFill:   color.NRGBA{R: 255, A: 255},
+			wantStroke: color.NRGBA{B: 255, A: 255},
+		},
+		{
+			name:       "inline important beats later normal declarations",
+			attributes: `style="fill: red !important; fill: lime; stroke: blue !important; stroke: green"`,
+			wantFill:   color.NRGBA{R: 255, A: 255},
+			wantStroke: color.NRGBA{B: 255, A: 255},
+		},
+		{
+			name:       "later important declaration wins equal priority",
+			stylesheet: `rect { fill: red !important; fill: lime !important; stroke: blue !important; stroke: green !important; }`,
+			wantFill:   color.NRGBA{G: 255, A: 255},
+			wantStroke: color.NRGBA{G: 128, A: 255},
+		},
+		{
+			name:       "malformed importance suffix is not promoted",
+			attributes: `style="fill: red !important junk; fill: lime; stroke: blue !important junk; stroke: green"`,
+			wantFill:   color.NRGBA{G: 255, A: 255},
+			wantStroke: color.NRGBA{G: 128, A: 255},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12">
+				<style>` + tc.stylesheet + `</style>
+				<rect x="2" y="2" width="8" height="8" fill="black"
+					stroke="none" stroke-width="2" ` + tc.attributes + `/>
+			</svg>`)
+			img, err := Render(src, Options{Width: 12, Height: 12})
+			if err != nil {
+				t.Fatalf("Render(important declaration cascade): %v", err)
+			}
+			fill := color.NRGBAModel.Convert(img.At(6, 6)).(color.NRGBA)
+			if fill != tc.wantFill {
+				t.Errorf("computed fill = %#v, want %#v", fill, tc.wantFill)
+			}
+			stroke := color.NRGBAModel.Convert(img.At(6, 2)).(color.NRGBA)
+			if stroke != tc.wantStroke {
+				t.Errorf("computed stroke = %#v, want %#v", stroke, tc.wantStroke)
+			}
+		})
+	}
+}
