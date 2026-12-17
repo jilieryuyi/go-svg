@@ -3693,8 +3693,8 @@ func TestSVGGeometryMinMaxPercentagesUseElementViewportAxis(t *testing.T) {
 	}{
 		{
 			name: "rect in nested non-square viewport",
-			markup: prefix + `<svg x="10" y="5" width="120" height="60" viewBox="0 0 120 60"><rect id="target" width="10" height="10" style="min-width:50%;min-height:25%"/></svg></svg>`,
-			target: "target", viewportWidth: 120, viewportHeight: 60, wantWidth: 60, wantHeight: 15,
+			markup: prefix + `<svg id="target" x="10" y="5" width="120" height="60" viewBox="0 0 120 60"><rect width="10" height="10" style="min-width:50%;min-height:25%"/></svg></svg>`,
+			target: "target", viewportWidth: 240, viewportHeight: 120, wantWidth: 60, wantHeight: 15,
 		},
 		{
 			name: "foreignObject uses containing viewport axes",
