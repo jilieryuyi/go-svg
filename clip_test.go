@@ -4005,3 +4005,49 @@ func TestNestedClipPreserveAspectRatioMalformedTokenBoundaries(t *testing.T) {
 		})
 	}
 }
+
+
+// L1216: overflow is non-inherited; only an explicit CSS inherit keyword
+// carries the ancestor's computed value into a nested SVG viewport.
+func TestNestedSVGViewportOverflowInheritanceAndReset(t *testing.T) {
+	for _, tc := range []struct {
+		name, parentOverflow, childOverflow string
+		wantClip bool
+	}{
+		{name: "explicit inherit hidden", parentOverflow: "hidden", childOverflow: "inherit", wantClip: true},
+		{name: "explicit inherit visible", parentOverflow: "visible", childOverflow: "inherit", wantClip: false},
+		{name: "child visible resets hidden parent", parentOverflow: "hidden", childOverflow: "visible", wantClip: false},
+		{name: "child hidden overrides visible parent", parentOverflow: "visible", childOverflow: "hidden", wantClip: true},
+		{name: "unset child uses nested viewport default", parentOverflow: "hidden", childOverflow: "", wantClip: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20">
+				<svg id="parent" x="1" y="1" width="16" height="16" style="overflow:` + tc.parentOverflow + `">
+					<svg id="child" x="1" y="1" width="8" height="8" style="overflow:` + tc.childOverflow + `"/>
+				</svg>
+			</svg>`
+			root, err := parseSVG(strings.NewReader(src))
+			if err != nil {
+				t.Fatalf("parse nested overflow inheritance fixture: %v", err)
+			}
+			ids := map[string]*svgNode{}
+			var walk func(*svgNode)
+			walk = func(n *svgNode) {
+				if id := n.attrs["id"]; id != "" {
+					ids[id] = n
+				}
+				for _, child := range n.children {
+					walk(child)
+				}
+			}
+			walk(root)
+			child := ids["child"]
+			if child == nil || child.parent == nil || child.parent != ids["parent"] {
+				t.Fatal("nested SVG parent relationship was not preserved")
+			}
+			if got := nestedSVGViewportClipsOverflow(child); got != tc.wantClip {
+				t.Errorf("nestedSVGViewportClipsOverflow(child) = %v, want %v", got, tc.wantClip)
+			}
+		})
+	}
+}
