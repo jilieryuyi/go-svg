@@ -13674,3 +13674,13 @@ Next: L1232 overflow inheritance/reset combined with nested percentage viewports
 - Exercises a second scaled instance and a later independent clipped sibling.
 - Status: **Authored — unverified**; local Go tests, gofmt, vet, race, and independent renderer checks have not been run.
 - Next L1251: isolate zero-opacity group compositing from geometric objectBoundingBox participation.
+
+
+## 2026-12-18 — zero-opacity group geometry in nested-use objectBoundingBox (L1251)
+
+- Added `TestNestedUseObjectBoundingBoxClipIncludesZeroOpacityGroupGeometry` to `clip_test.go`.
+- Uses a larger child geometry under `opacity="0"` between ordinary painted descendants.
+- Checks that the zero-opacity group contributes to the compound subtree's geometric object bounding box while its own pixels remain unpainted.
+- Verifies the resulting normalized half clip on a second scaled instance and retains an independent later sibling.
+- Status: **Authored — unverified**; local Go tests, gofmt, vet, race, and independent renderer checks have not been run.
+- Next L1252: contrast opacity on an individual descendant with opacity on its ancestor group, separating compositing from geometric bounds.
