@@ -12984,3 +12984,14 @@ Next L1098: extend image clipping coverage to objectBoundingBox targets with fra
 
 Next L1099: extend the image clip regression matrix to cover objectBoundingBox clipping with nested viewports and non-zero viewBox origins. Verify viewport changes do not alter the target's local object bounds, percentage/viewport transforms remain isolated, and parent clip state is restored after leaving the nested SVG. Keep tests grouped in `image_element_test.go`.
 
+
+
+## L1099 — image objectBoundingBox clip inside nested SVG viewport (2026-12-18)
+
+- Added `TestDrawSVGImageObjectBoundingBoxClipInNestedSVGRestoresOuterViewport` to the existing `image_element_test.go`.
+- Covers a nested SVG with non-zero x/y and non-zero viewBox origin, plus an image-level objectBoundingBox clip.
+- Checks clip interior/exterior pixels and verifies a following percentage-sized sibling resolves against the restored outer viewport.
+- Status: authored — unverified; local Go execution and independent renderer comparison remain outstanding.
+
+Next L1100: add an equivalent parent-space userSpaceOnUse clipping fixture for the same nested image and compare complete raster output. Include preserveAspectRatio=meet and slice as well as none, and verify that clip geometry follows the image's local object bounds without being expanded to the nested viewport or transformed twice. Keep all cases in `image_element_test.go`.
+
