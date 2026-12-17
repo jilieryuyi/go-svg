@@ -17643,3 +17643,24 @@ func TestPatternDepthLimitedDependencyCanBeRetriedShallow(t *testing.T) {
 		t.Fatal("shallow consumer should remain usable after the earlier deep attempt failed")
 	}
 }
+
+
+// L733: Pattern tile content inherits presentation properties from defs ancestors.
+func TestPatternContentInheritsFillFromDefs(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 8 8">
+		<defs style="fill: blue">
+			<pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4">
+				<rect width="4" height="4"/>
+			</pattern>
+		</defs>
+		<rect width="8" height="8" fill="url(#p)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 8})
+	if err != nil {
+		t.Fatalf("Render(Pattern inherited fill): %v", err)
+	}
+	got := color.NRGBAModel.Convert(img.At(2, 2)).(color.NRGBA)
+	if got.B < 200 || got.R > 30 || got.G > 30 || got.A < 240 {
+		t.Fatalf("Pattern content inherited pixel = %#v, want opaque blue", got)
+	}
+}
