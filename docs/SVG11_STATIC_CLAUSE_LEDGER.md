@@ -692,3 +692,12 @@ Extended the XML node model with an ordered mixed-content sequence for descendan
 Grouped regressions in `engine_viewport_test.go` cover text/element interleaving, nested XHTML text, nested SVG namespace identity, and text-budget rejection. This is not an HTML parser or renderer: HTML error recovery, CSS cascade/layout, text shaping, painting, viewport compositing, and positive-size foreignObject support remain unimplemented.
 
 Evidence: **Authored — unverified**. No Go test execution, gofmt, compilation, vet, fuzzing, or independent renderer comparison is claimed. Next L954: add a namespace-filtered, bounded XHTML layout tree and initial block/inline formatting primitives without changing positive-size foreignObject's explicit unsupported result.
+
+
+## L954 — bounded XHTML layout-tree foundation (2026-12-17)
+
+Introduced `foreignLayoutNode` and `buildForeignLayoutTree` to convert ordered foreignObject mixed content into a bounded XHTML-oriented structure. The builder accepts XHTML namespace nodes, preserves text and child order, classifies a small block-tag set and inline tags, keeps a small inline-style allowlist, and retains nested SVG as an atomic item. Resource limits: 10,000 layout items, depth 128, 64 declarations per style attribute, and 16 KiB per style attribute. Active/embedding HTML elements and non-XHTML/non-SVG namespaces fail explicitly with `ErrUnsupportedElement`.
+
+This stage does not compute layout or render content. CSS cascade, inherited computed values, line breaking, text shaping, box geometry, SVG nested-content painting, and viewport compositing remain open. Positive-sized foreignObject still returns `ErrUnsupportedElement` from the renderer.
+
+Tests added to existing `engine_viewport_test.go` cover mixed content classification, inline style retention/filtering, resource budget, namespace rejection, and active-element rejection. Evidence: **Authored — unverified**. No Go test, gofmt, compilation, vet, fuzz, or browser-comparison result is claimed. Next L955: deterministic block/inline box construction and bounded text-run wrapping, with no renderer activation yet.
