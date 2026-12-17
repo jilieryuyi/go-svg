@@ -3486,7 +3486,8 @@ func TestImageGeometryBoundsRemainPositioningRectangleForVisibleSlice(t *testing
 	markup := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="4"><image x="1" y="0" width="4" height="4" preserveAspectRatio="xMinYMid slice" overflow="visible"/></svg>`
 	root, err := parseSVG(strings.NewReader(markup))
 	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
-	imageNode := root.children[0].children[0]
+	if len(root.children) != 1 || root.children[0].name != "image" { t.Fatalf("parsed root children = %#v, want one image child", root.children) }
+	imageNode := root.children[0]
 	bounds, err := nodeGeometryBoundsWithViewport(imageNode, nil, make(map[string]bool), 10, 4, 16, 16)
 	if err != nil { t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err) }
 	if !bounds.valid || bounds.minX != 1 || bounds.minY != 0 || bounds.maxX != 5 || bounds.maxY != 4 {
