@@ -750,3 +750,7 @@ Tests are grouped in engine_viewport_test.go. Evidence: **Authored — unverifie
 An effective axis-aligned layout clip can now be mapped through an affine matrix as a four-corner polygon. The helper preserves rotated/skewed geometry rather than widening it to an axis-aligned bounding rectangle and rejects invalid or overflowing inputs. It is not yet connected to the renderer or polygon clipping.
 
 Tests are grouped in engine_viewport_test.go. Evidence: **Authored — unverified**; no Go tests, formatting, compilation, vet, or browser comparison are claimed. Positive-sized foreignObject remains unsupported.
+
+## L967 plan — foreignObject paint operations and nested SVG surface boundary (2026-12-17)
+
+L966 completed device-space clip propagation and shared-budget intermediate-surface ownership. L967 now specifies the next end-to-end bridge: an ordered paint-operation representation for layout boxes, text runs, and nested SVG; explicit source-order preservation; finite local geometry; inherited clip metadata; and isolated nested-SVG rendering into a budget-owned intermediate surface. Unsupported operations must fail explicitly rather than disappear. Positive-size foreignObject remains unsupported until painting, nested SVG, clipping, opacity, and cleanup are integrated. Regressions remain in engine_viewport_test.go; no new test file is planned. Status: **Planned**; no code or test execution is claimed yet.
