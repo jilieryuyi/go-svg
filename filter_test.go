@@ -39654,3 +39654,32 @@ func TestSVGFilterFeImageEmptyPrimitiveRegionSkipsFragmentRasterization(t *testi
 		}
 	})
 }
+
+
+// Transformed primitive geometry is clipped against the device-space filter
+// region before feImage allocates or traverses its referenced content.
+func TestSVGFilterFeImageTransformedEmptyPrimitiveRegion(t *testing.T) {
+	viewport := image.Rect(0, 0, 8, 8)
+	filter := &svgNode{name: "filter", attrs: map[string]string{"primitiveUnits": "userSpaceOnUse"}}
+	target := &svgNode{name: "rect", attrs: map[string]string{"x": "0", "y": "0", "width": "4", "height": "4"}}
+	primitive := &svgNode{name: "feImage", attrs: map[string]string{"href": "#source", "x": "0", "y": "0", "width": "4", "height": "4"}}
+	translated := matrix{a: 1, d: 1, e: 20, f: 20}
+	got, err := svgFilterPrimitiveRegion(viewport, viewport, viewport, target, filter, primitive, translated, nil, 8, 8)
+	if err != nil {
+		t.Fatalf("svgFilterPrimitiveRegion(translated): %v", err)
+	}
+	if !got.Empty() {
+		t.Fatalf("translated primitive region = %v, want empty after viewport clipping", got)
+	}
+
+	// A non-empty transform combined with a hard-clipped primitive subregion
+	// must also become empty after intersection with the filter region.
+	primitive.attrs = map[string]string{"href": "#source", "x": "20", "y": "20", "width": "4", "height": "4"}
+	got, err = svgFilterPrimitiveRegion(viewport, viewport, viewport, target, filter, primitive, identity(), nil, 8, 8)
+	if err != nil {
+		t.Fatalf("svgFilterPrimitiveRegion(clipped): %v", err)
+	}
+	if !got.Empty() {
+		t.Fatalf("clipped primitive region = %v, want empty", got)
+	}
+}
