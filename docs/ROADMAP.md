@@ -12185,3 +12185,12 @@ L976 implementation update (2026-12-17): added a transformed glyph Alpha Mask co
 
 
 L976 hardening follow-up (2026-12-17): validated optional clip rectangles and moved glyph-local range checks ahead of float-to-int conversion; added NaN clip and extreme finite offscreen-transform regressions. This closes unsafe coordinate conversion paths in the standalone compositor. Evidence remains **Authored — unverified**.
+
+
+## L977 implementation update (2026-12-17)
+
+Hardened the existing deterministic font-family-list parser before introducing any font backend. The parser now rejects input over 4 KiB before rune conversion, rejects invalid UTF-8, and caps each normalized family name at 256 bytes; the existing 16-family cap remains. Added grouped regressions in `engine_viewport_test.go` for total input size, individual family-name size, and malformed UTF-8.
+
+Backend evaluation: `golang.org/x/image` is the strongest low-level Go candidate identified so far. Its BSD-3-Clause license is compatible with an optional adapter, and its `sfnt` / `opentype` packages cover TrueType/OpenType decoding and glyph rasterization. However, the SFNT documentation explicitly warns that it is not hardened against malicious or corrupt font input; the package also does not supply browser-grade shaping, bidi, system font discovery, or complete color-emoji behavior. Therefore no font parser dependency is added to the core module, and no production adapter is enabled in this increment. Any future adapter must be opt-in, isolate font bytes as caller-supplied trusted resources, enforce byte/glyph/pixel/CPU budgets, and document unsupported shaping and color-glyph cases.
+
+Text paint remains fail-closed; positive-size `foreignObject` remains unsupported. Evidence: **Authored — unverified**; no local Go test, gofmt, compilation, vet, or browser comparison is claimed. Next L978: define a caller-owned font-resource registration API and an explicit trusted-font boundary, then prototype a separately opt-in adapter without changing the root module's standard-library-only dependency policy.
