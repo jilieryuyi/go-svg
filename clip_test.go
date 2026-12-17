@@ -4509,3 +4509,111 @@ func TestSharedClipPathNestedViewportOverflowInheritanceMatrix(t *testing.T) {
 		})
 	}
 }
+
+
+// L1226: a shared nested ClipPath is consumed by two sibling targets. Fail
+// each allocation boundary in either consumer and verify that the already
+// committed sibling remains intact, reference scopes and viewport context
+// unwind, and a subsequent render can reuse the same definitions.
+func TestSharedNestedClipPathSecondConsumerAllocationFailuresAndRetry(t *testing.T) {
+	stages := []struct {
+		name string
+		allocation int64
+		firstConsumerCompleted bool
+	}{
+		{name: "first consumer target layer", allocation: 1},
+		{name: "first consumer descendant target layer", allocation: 2},
+		{name: "first consumer descendant mask", allocation: 3},
+		{name: "first consumer outer mask", allocation: 4},
+		{name: "first consumer nested viewport", allocation: 5},
+		{name: "second consumer target layer", allocation: 6, firstConsumerCompleted: true},
+		{name: "second consumer descendant target layer", allocation: 7, firstConsumerCompleted: true},
+		{name: "second consumer descendant mask", allocation: 8, firstConsumerCompleted: true},
+		{name: "second consumer outer mask", allocation: 9, firstConsumerCompleted: true},
+		{name: "second consumer nested viewport", allocation: 10, firstConsumerCompleted: true},
+	}
+	for _, stage := range stages {
+		t.Run(stage.name, func(t *testing.T) {
+			target := &svgNode{
+				name: "g",
+				children: []*svgNode{
+					{name: "rect", attrs: map[string]string{
+						"width": "1", "height": "1", "fill": "red",
+						"clip-path": "url(#outer)",
+					}},
+					{name: "rect", attrs: map[string]string{
+						"width": "1", "height": "1", "fill": "blue",
+						"clip-path": "url(#outer)",
+					}},
+				},
+			}
+			inner := &svgNode{
+				name: "clipPath",
+				children: []*svgNode{{name: "rect", attrs: map[string]string{
+					"width": "1", "height": "1",
+				}}},
+			}
+			outer := &svgNode{
+				name: "clipPath",
+				children: []*svgNode{{name: "svg", attrs: map[string]string{
+					"x": "0", "y": "0", "width": "1", "height": "1",
+					"viewBox": "0 0 1 1", "overflow": "hidden",
+				}, children: []*svgNode{{name: "rect", attrs: map[string]string{
+					"width": "1", "height": "1", "clip-path": "url(#inner)",
+				}}}}}},
+			}
+			ids := map[string]*svgNode{"outer": outer, "inner": inner}
+			clipStack := make(map[string]bool)
+			baseline := maxTemporarySurfacePixels - (stage.allocation - 1)
+			budget := &temporarySurfaceBudget{
+				usedPixels: baseline,
+				viewportWidth: 7, viewportHeight: 9,
+				viewportOriginX: 11, viewportOriginY: 13,
+			}
+			dst := image.NewRGBA(image.Rect(0, 0, 1, 1))
+
+			err := renderNode(dst, target, svgStyle{}, identity(), nil, nil, ids, nil, clipStack, budget)
+			if !errors.Is(err, ErrTemporaryPixelLimit) {
+				t.Fatalf("allocation error = %v, want ErrTemporaryPixelLimit", err)
+			}
+			if budget.usedPixels != baseline {
+				t.Fatalf("temporary pixels after failed consumer = %d, want baseline %d", budget.usedPixels, baseline)
+			}
+			if len(clipStack) != 0 || budget.activeReferenceScopes != 0 {
+				t.Fatalf("reference scopes leaked after failed consumer: clipStack=%#v active=%d", clipStack, budget.activeReferenceScopes)
+			}
+			if budget.viewportWidth != 7 || budget.viewportHeight != 9 ||
+				budget.viewportOriginX != 11 || budget.viewportOriginY != 13 {
+				t.Fatalf("caller viewport context changed after failure: %#v", budget)
+			}
+			got := color.NRGBAModel.Convert(dst.At(0, 0)).(color.NRGBA)
+			if stage.firstConsumerCompleted {
+				if got.R < 200 || got.B != 0 || got.A < 240 {
+					t.Fatalf("failed second consumer damaged first consumer's committed red pixel: %#v", got)
+				}
+			} else if got.A != 0 {
+				t.Fatalf("failed first consumer modified destination: %#v", got)
+			}
+
+			// Retry both siblings with only synthetic budget pressure removed.
+			budget.usedPixels = 0
+			if err := renderNode(dst, target, svgStyle{}, identity(), nil, nil, ids, nil, clipStack, budget); err != nil {
+				t.Fatalf("retry shared nested ClipPath after %s failure: %v", stage.name, err)
+			}
+			got = color.NRGBAModel.Convert(dst.At(0, 0)).(color.NRGBA)
+			if got.B < 200 || got.R != 0 || got.A < 240 {
+				t.Fatalf("second shared-clip consumer did not paint after retry: %#v", got)
+			}
+			if budget.usedPixels != 0 {
+				t.Fatalf("temporary pixels retained after successful retry: %d", budget.usedPixels)
+			}
+			if len(clipStack) != 0 || budget.activeReferenceScopes != 0 {
+				t.Fatalf("reference scopes leaked after retry: clipStack=%#v active=%d", clipStack, budget.activeReferenceScopes)
+			}
+			if budget.viewportWidth != 7 || budget.viewportHeight != 9 ||
+				budget.viewportOriginX != 11 || budget.viewportOriginY != 13 {
+				t.Fatalf("caller viewport context changed after retry: %#v", budget)
+			}
+		})
+	}
+}
