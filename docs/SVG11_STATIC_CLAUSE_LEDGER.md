@@ -886,3 +886,6 @@ L1090 — image `meet` plus `overflow:visible`: added a grouped raster render re
 
 
 L1091 — image `none` scaling with visible overflow: added an end-to-end regression confirming non-uniform scaling fills the positioning rectangle and paints nothing outside it. Grouped in `image_element_test.go`. Evidence: **Authored — unverified**.
+
+
+L1092 — transformed image meet geometry: added a render regression combining `xMidYMid meet`, element translation, and non-uniform scaling. It checks transformed source-color placement and transparent letterbox/outside pixels. Grouped in `image_element_test.go`. Evidence: **Authored — unverified**.
