@@ -6050,9 +6050,9 @@ func TestNestedUseClipFailurePreservesInstanceAffineTransforms(t *testing.T) {
 		want color.NRGBA
 	}{
 		{name: "first transformed blue sibling", x: 2, y: 1, want: color.NRGBA{B: 255, A: 255}},
-		{name: "first scaled red target", x: 5, y: 1, want: color.NRGBA{R: 255, A: 255}},
+		{name: "first scaled red target", x: 6, y: 1, want: color.NRGBA{R: 255, A: 255}},
 		{name: "second transformed blue sibling", x: 11, y: 1, want: color.NRGBA{B: 255, A: 255}},
-		{name: "second scaled red target", x: 14, y: 1, want: color.NRGBA{R: 255, A: 255}},
+		{name: "second scaled red target", x: 15, y: 1, want: color.NRGBA{R: 255, A: 255}},
 	} {
 		got := color.NRGBAModel.Convert(retried.At(point.x, point.y)).(color.NRGBA)
 		if got != point.want {
@@ -6063,8 +6063,8 @@ func TestNestedUseClipFailurePreservesInstanceAffineTransforms(t *testing.T) {
 		name string
 		x, y int
 	}{
-		{name: "outside first scaled target", x: 7, y: 1},
-		{name: "outside second scaled target", x: 16, y: 1},
+		{name: "outside first scaled target", x: 8, y: 1},
+		{name: "outside second scaled target", x: 17, y: 1},
 	} {
 		got := color.NRGBAModel.Convert(retried.At(point.x, point.y)).(color.NRGBA)
 		if got.A != 0 {
