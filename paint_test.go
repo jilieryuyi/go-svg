@@ -1645,3 +1645,48 @@ func TestCSSNamespaceURLTokenBoundaries(t *testing.T) {
 		t.Fatalf("escaped URL close delimiter = (%q, %d, %v)", token, next, ok)
 	}
 }
+
+
+// L930: escaped CSS string continuations consume LF, CR, FF, and CRLF
+// consistently, while presentation attributes remain below author CSS.
+func TestCSSLineContinuationFormsAndSVGPresentationCascade(t *testing.T) {
+	continuations := []struct {
+		name string
+		escape string
+	}{
+		{name: "LF", escape: "\\\n"},
+		{name: "CR", escape: "\\\r"},
+		{name: "FF", escape: "\\\f"},
+		{name: "CRLF", escape: "\\\r\\n"},
+	}
+	for _, tc := range continuations {
+		t.Run(tc.name, func(t *testing.T) {
+			declaration := "font-family: \"A" + tc.escape + "B\""
+			property, value, ok := splitCSSPropertyValue(declaration)
+			if !ok || strings.TrimSpace(property) != "font-family" || !strings.Contains(value, tc.escape) {
+				t.Fatalf("splitCSSPropertyValue(%q) = (%q, %q, %v)", declaration, property, value, ok)
+			}
+			if got, next, ok := consumeCSSStringEscape("x"+tc.escape+"y", 1); !ok || next != 1+len(tc.escape) {
+				t.Fatalf("consumeCSSStringEscape(%q) = (%d, %v), want end %d", tc.escape, got, ok, 1+len(tc.escape))
+			}
+		})
+	}
+
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="30" height="10">
+		<style>rect { fill: lime }</style>
+		<rect width="10" height="10" fill="red"/>
+		<rect x="10" width="10" height="10" fill="red" style="fill: blue"/>
+		<rect x="20" width="10" height="10" fill="red" style="fill: blue !important"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 30, Height: 10})
+	if err != nil {
+		t.Fatalf("Render presentation-attribute cascade: %v", err)
+	}
+	want := []color.NRGBA{{G: 255, A: 255}, {B: 255, A: 255}, {B: 255, A: 255}}
+	for i, x := range []int{5, 15, 25} {
+		got := color.NRGBAModel.Convert(img.At(x, 5)).(color.NRGBA)
+		if got != want[i] {
+			t.Errorf("cascade pixel at x=%d = %#v, want %#v", x, got, want[i])
+		}
+	}
+}
