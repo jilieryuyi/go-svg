@@ -6199,9 +6199,9 @@ func (p *svgCSSMathParser) expression() (svgCSSMathValue, bool) {
 		right, valid := p.term()
 		if !valid { return svgCSSMathValue{}, false }
 		if left.length != right.length {
-			if !left.length && left.value == 0 { left.length = true
-			} else if !right.length && right.value == 0 { right.length = true
-			} else { return svgCSSMathValue{}, false }
+			// A unitless zero remains a <number> in calc(); unlike a
+			// standalone CSS length token, it is not implicitly a length.
+			return svgCSSMathValue{}, false
 		}
 		if op == '+' { left.value += right.value } else { left.value -= right.value }
 		if !finiteMatrixValue(left.value) { return svgCSSMathValue{}, false }
