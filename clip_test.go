@@ -6769,3 +6769,94 @@ func TestNestedUseObjectBoundingBoxClipIncludesZeroOpacityGroupGeometry(t *testi
 		}
 	}
 }
+
+
+// L1252: opacity on an individual descendant and opacity on an ancestor
+// group are distinct compositing operations, but neither removes geometry
+// from the referenced subtree's objectBoundingBox.
+func TestNestedUseObjectBoundingBoxClipSeparatesDescendantAndGroupOpacity(t *testing.T) {
+	render := func(groupOpacity bool) *image.RGBA {
+		t.Helper()
+		invisible := `<rect x="8" y="2" width="8" height="8" fill="yellow" opacity="0"/>`
+		if groupOpacity {
+			invisible = `<g opacity="0"><rect x="8" y="2" width="8" height="8" fill="yellow"/></g>`
+		}
+		src := `<svg xmlns="http://www.w3.org/2000/svg" width="76" height="24"
+			viewBox="0 0 76 24" preserveAspectRatio="none">
+			<defs>
+				<clipPath id="compound-half" clipPathUnits="objectBoundingBox">
+					<rect width="0.5" height="1"/>
+				</clipPath>
+				<clipPath id="sibling-half" clipPathUnits="objectBoundingBox">
+					<rect width="0.5" height="1"/>
+				</clipPath>
+				<g id="opacity-compound">
+					<rect x="2" y="2" width="4" height="8" fill="red"/>
+					` + invisible + `
+					<rect x="12" y="2" width="4" height="8" fill="blue"/>
+					<rect x="20" y="2" width="4" height="8" fill="purple"/>
+				</g>
+				<g id="opacity-nested"><use href="#opacity-compound"/></g>
+			</defs>
+			<use href="#opacity-nested" transform="translate(2 2)"
+				clip-path="url(#compound-half)"/>
+			<use href="#opacity-nested" transform="translate(34 2) scale(1.5 1)"
+				clip-path="url(#compound-half)"/>
+			<rect x="2" y="16" width="8" height="4" fill="orange"
+				clip-path="url(#sibling-half)"/>
+		</svg>`
+		img, err := Render([]byte(src), Options{Width: 76, Height: 24})
+		if err != nil {
+			t.Fatalf("Render() nested objectBoundingBox groupOpacity=%v: %v", groupOpacity, err)
+		}
+		return img
+	}
+
+	individual := render(false)
+	group := render(true)
+	for y := 0; y < 24; y++ {
+		for x := 0; x < 76; x++ {
+			a := color.NRGBAModel.Convert(individual.At(x, y)).(color.NRGBA)
+			b := color.NRGBAModel.Convert(group.At(x, y)).(color.NRGBA)
+			if a != b {
+				t.Fatalf("individual descendant opacity and ancestor group opacity differ at (%d,%d): %#v != %#v", x, y, a, b)
+			}
+		}
+	}
+
+	cases := []struct {
+		name string
+		x, y int
+		want string
+	}{
+		{name: "first instance visible geometry", x: 5, y: 6, want: "red"},
+		{name: "first instance blue within bounds contributed by transparent descendant", x: 15, y: 6, want: "blue"},
+		{name: "first instance blue beyond normalized midpoint", x: 17, y: 6, want: "transparent"},
+		{name: "scaled instance visible geometry", x: 39, y: 6, want: "red"},
+		{name: "scaled instance blue within shared half", x: 55, y: 6, want: "blue"},
+		{name: "scaled instance blue beyond shared half", x: 58, y: 6, want: "transparent"},
+		{name: "later independent sibling interior", x: 4, y: 17, want: "orange"},
+		{name: "later independent sibling exterior", x: 8, y: 17, want: "transparent"},
+	}
+	for _, tc := range cases {
+		got := color.NRGBAModel.Convert(individual.At(tc.x, tc.y)).(color.NRGBA)
+		switch tc.want {
+		case "red":
+			if got.R < 180 || got.G > 80 || got.B > 80 || got.A < 240 {
+				t.Errorf("%s at (%d,%d) = %#v, want opaque red", tc.name, tc.x, tc.y, got)
+			}
+		case "blue":
+			if got.B < 180 || got.R > 80 || got.G > 80 || got.A < 240 {
+				t.Errorf("%s at (%d,%d) = %#v, want opaque blue", tc.name, tc.x, tc.y, got)
+			}
+		case "orange":
+			if got.R < 180 || got.G < 70 || got.B > 80 || got.A < 240 {
+				t.Errorf("%s at (%d,%d) = %#v, want opaque orange", tc.name, tc.x, tc.y, got)
+			}
+		case "transparent":
+			if got.A != 0 {
+				t.Errorf("%s at (%d,%d) = %#v, want transparent", tc.name, tc.x, tc.y, got)
+			}
+		}
+	}
+}
