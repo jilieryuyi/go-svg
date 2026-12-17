@@ -9680,7 +9680,7 @@ func TestForeignObjectLayoutPreservesPreWhitespaceAndTabAdvance(t *testing.T) {
 // L958: explicit pre newlines retain empty lines, including repeated and trailing breaks.
 func TestForeignObjectPrePreservesRepeatedAndTrailingNewlines(t *testing.T) {
 	root := &foreignLayoutNode{kind: foreignLayoutBlock, tag: "root", children: []*foreignLayoutNode{
-		{kind: foreignLayoutInline, tag: "pre", style: map[string]string{"white-space": "pre"}, children: []*foreignLayoutNode{{kind: foreignLayoutText, text: "a\\n\\n"}}},
+		{kind: foreignLayoutInline, tag: "pre", style: map[string]string{"white-space": "pre"}, children: []*foreignLayoutNode{{kind: foreignLayoutText, text: "a\n\n"}}},
 	}}
 	box, err := layoutForeignObject(root, 200, 100)
 	if err != nil { t.Fatalf("layoutForeignObject: %v", err) }
@@ -9708,7 +9708,7 @@ func TestForeignObjectNormalWhitespaceWrapDropsLineLeadingSpace(t *testing.T) {
 // L958: explicit blank lines count against the layout line budget.
 func TestForeignObjectExplicitNewlinesRespectLineBudget(t *testing.T) {
 	root := &foreignLayoutNode{kind: foreignLayoutBlock, tag: "root", children: []*foreignLayoutNode{
-		{kind: foreignLayoutInline, tag: "pre", style: map[string]string{"white-space": "pre"}, children: []*foreignLayoutNode{{kind: foreignLayoutText, text: strings.Repeat("\\n", maxForeignObjectLayoutLines+1)}}},
+		{kind: foreignLayoutInline, tag: "pre", style: map[string]string{"white-space": "pre"}, children: []*foreignLayoutNode{{kind: foreignLayoutText, text: strings.Repeat("\n", maxForeignObjectLayoutLines+1)}}},
 	}}
 	if _, err := layoutForeignObject(root, 200, 100); !errors.Is(err, ErrDocumentTooComplex) {
 		t.Fatalf("layoutForeignObject(newline budget) error = %v, want ErrDocumentTooComplex", err)
