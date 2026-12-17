@@ -7356,3 +7356,8 @@ Status: authored — unverified. No Go execution, formatting, vet, or independen
 Added `TestInspectFilterImageDataURIEnforcesExactDecodedByteLimit` to the existing `filter_test.go`. The fixture builds a valid PNG with a correctly checksummed `tEXt` chunk inserted before `IEND`, allowing the complete PNG byte stream to be exactly the 8 MiB raster payload ceiling or one byte larger. Both Base64 and percent-encoded data URI paths are exercised: the exact limit must be accepted and the one-byte-over payload rejected.
 
 Status: authored — unverified. The test has not been run locally; formatting, compilation, and runtime behavior remain to be checked.
+
+
+## Embedded SVG Data URI resource boundary update (2026-12-18)
+
+The embedded SVG source-byte ceiling is now explicitly tested at the inclusive boundary for Base64 and percent-encoded payloads. Base64 accounting subtracts terminal padding from the decoder's maximum decoded length before reserving source bytes. Exact-limit acceptance and one-byte-over rejection are source-level regressions in `image_element_test.go`; runtime verification remains pending. This does not change the separate raster pixel ceiling or claim complete SVG image conformance.
