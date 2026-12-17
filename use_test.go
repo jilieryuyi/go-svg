@@ -9650,3 +9650,89 @@ func TestUseGeometryBoundsRespectNestedNonZeroViewBoxAndViewportClip(t *testing.
 		}
 	}
 }
+
+
+// L786: geometry bounds for referenced SVG viewports must match the
+// explicitly expanded viewport tree for both meet and slice alignment.
+func TestUseGeometryBoundsMatchExpandedNonZeroOriginMeetAndSlice(t *testing.T) {
+	for _, tc := range []struct {
+		name, align string
+	}{
+		{name: "meet", align: "xMinYMin meet"},
+		{name: "slice", align: "xMaxYMax slice"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="180">
+				<defs>
+					<svg id="bounds-align-target" viewBox="-10 5 100 50">
+						<rect x="-10" y="5" width="100" height="50" fill="darkorange"/>
+					</svg>
+				</defs>
+				<use href="#bounds-align-target" x="20" y="10" width="120" height="80"
+					preserveAspectRatio="` + tc.align + `"/>
+				<rect id="bounds-align-root-sibling" x="90%" y="90%" width="10%" height="10%" fill="royalblue"/>
+			</svg>`
+			expanded := `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="180">
+				<svg x="20" y="10" width="120" height="80" viewBox="-10 5 100 50"
+					preserveAspectRatio="` + tc.align + `">
+					<rect x="-10" y="5" width="100" height="50" fill="darkorange"/>
+				</svg>
+				<rect id="bounds-align-root-sibling" x="90%" y="90%" width="10%" height="10%" fill="royalblue"/>
+			</svg>`
+
+			parseBounds := func(markup string) (floatBounds, *svgNode, error) {
+				root, err := parseSVG(strings.NewReader(markup))
+				if err != nil {
+					return floatBounds{}, nil, err
+				}
+				ids := make(map[string]*svgNode)
+				var index func(*svgNode)
+				index = func(n *svgNode) {
+					if id := n.attrs["id"]; id != "" {
+						ids[id] = n
+					}
+					for _, child := range n.children {
+						index(child)
+					}
+				}
+				index(root)
+				bounds, err := nodeGeometryBoundsWithViewport(root, ids, make(map[string]bool), 240, 180, 16, 16, nil)
+				return bounds, root, err
+			}
+			gotBounds, _, err := parseBounds(src)
+			if err != nil {
+				t.Fatalf("geometry bounds for Use instance: %v", err)
+			}
+			wantBounds, _, err := parseBounds(expanded)
+			if err != nil {
+				t.Fatalf("geometry bounds for explicit viewport expansion: %v", err)
+			}
+			if !gotBounds.valid || !wantBounds.valid ||
+				math.Abs(gotBounds.minX-wantBounds.minX) > 1e-9 ||
+				math.Abs(gotBounds.minY-wantBounds.minY) > 1e-9 ||
+				math.Abs(gotBounds.maxX-wantBounds.maxX) > 1e-9 ||
+				math.Abs(gotBounds.maxY-wantBounds.maxY) > 1e-9 {
+				t.Fatalf("Use geometry bounds = %#v, explicit expansion = %#v", gotBounds, wantBounds)
+			}
+
+			gotImage, err := Render([]byte(src), Options{Width: 240, Height: 180})
+			if err != nil {
+				t.Fatalf("Render(Use viewport): %v", err)
+			}
+			wantImage, err := Render([]byte(expanded), Options{Width: 240, Height: 180})
+			if err != nil {
+				t.Fatalf("Render(explicit viewport): %v", err)
+			}
+			for y := 0; y < 180; y++ {
+				for x := 0; x < 240; x++ {
+					if got, want := gotImage.RGBAAt(x, y), wantImage.RGBAAt(x, y); got != want {
+						t.Fatalf("Use and explicit viewport raster differ at (%d,%d): got %#v, want %#v", x, y, got, want)
+					}
+				}
+			}
+			if got := gotImage.RGBAAt(228, 170); got.B == 0 || got.A == 0 {
+				t.Errorf("root percentage sibling must retain the root viewport basis, got %#v", got)
+			}
+		})
+	}
+}
