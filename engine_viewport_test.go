@@ -13629,3 +13629,64 @@ func TestSVGCircleRadiusNegativeAndMathValues(t *testing.T) {
 		})
 	}
 }
+
+
+// L1030: circle percentages use the normalized diagonal of the current SVG
+// viewport; CSS math percentages and font-relative lengths share that basis.
+func TestSVGCircleRadiusPercentageAndRelativeUnitBases(t *testing.T) {
+	cases := []struct {
+		name, source, equivalent string
+	}{
+		{
+			name: "root viewport percentage uses normalized diagonal",
+			source: `<circle cx="40" cy="20" r="10%" fill="#ff0000"/>`,
+			equivalent: `<circle cx="40" cy="20" r="6.324555320336759px" fill="#ff0000"/>`,
+		},
+		{
+			name: "percentage terms in calc use normalized diagonal",
+			source: `<circle cx="40" cy="20" style="r:calc(5% + 5%)" fill="#ff0000"/>`,
+			equivalent: `<circle cx="40" cy="20" r="6.324555320336759px" fill="#ff0000"/>`,
+		},
+		{
+			name: "nested viewport percentage uses nested normalized diagonal",
+			source: `<svg x="10" y="10" width="40" height="20" viewBox="0 0 40 20"><circle cx="20" cy="10" r="10%" fill="#ff0000"/></svg>`,
+			equivalent: `<svg x="10" y="10" width="40" height="20" viewBox="0 0 40 20"><circle cx="20" cy="10" r="3.162277660168379px" fill="#ff0000"/></svg>`,
+		},
+		{
+			name: "em radius uses computed font size",
+			source: `<circle cx="40" cy="20" style="font-size:10px;r:1em" fill="#ff0000"/>`,
+			equivalent: `<circle cx="40" cy="20" r="10px" fill="#ff0000"/>`,
+		},
+		{
+			name: "ex radius uses half computed font size",
+			source: `<circle cx="40" cy="20" style="font-size:10px;r:2ex" fill="#ff0000"/>`,
+			equivalent: `<circle cx="40" cy="20" r="10px" fill="#ff0000"/>`,
+		},
+		{
+			name: "rem radius uses root font size",
+			source: `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40" style="font-size:12px"><circle cx="40" cy="20" style="font-size:8px;r:1rem" fill="#ff0000"/></svg>`,
+			equivalent: `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40"><circle cx="40" cy="20" r="12px" fill="#ff0000"/></svg>`,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			wrap := func(content string) []byte {
+				if strings.HasPrefix(content, "<svg xmlns=") {
+					return []byte(content)
+				}
+				return []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40">` + content + `</svg>`)
+			}
+			got, err := Render(wrap(tc.source), Options{Width: 80, Height: 40})
+			if err != nil {
+				t.Fatalf("Render(circle radius basis): %v", err)
+			}
+			want, err := Render(wrap(tc.equivalent), Options{Width: 80, Height: 40})
+			if err != nil {
+				t.Fatalf("Render(circle radius basis reference): %v", err)
+			}
+			if !bytes.Equal(got.Pix, want.Pix) {
+				t.Fatal("circle radius did not use the expected viewport or font-relative basis")
+			}
+		})
+	}
+}
