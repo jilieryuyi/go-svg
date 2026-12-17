@@ -2674,6 +2674,45 @@ func TestSVGFilterOnNestedSVGHonorsOverflowVisible(t *testing.T) {
 }
 
 
+// L847 follow-up: filters attached directly to a nested SVG must use the
+// same viewport-existence and computed overflow rules as ordinary rendering.
+func TestSVGFilterOnNestedSVGUsesComputedOverflowAndPartialViewportDimensions(t *testing.T) {
+	tests := []struct {
+		name, viewportAttrs string
+		wantOutsidePaint bool
+	}{
+		{name: "one explicit dimension still establishes hidden viewport", viewportAttrs: `x="8" y="0" width="16"`, wantOutsidePaint: false},
+		{name: "overflow initial computes to visible", viewportAttrs: `x="8" y="0" width="16" height="16" viewBox="0 0 16 16" overflow="initial"`, wantOutsidePaint: true},
+		{name: "overflow auto computes to visible", viewportAttrs: `x="8" y="0" width="16" height="16" viewBox="0 0 16 16" style="overflow:auto"`, wantOutsidePaint: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="16" viewBox="0 0 32 16">
+				<defs><filter id="f" filterUnits="userSpaceOnUse" x="-8" y="0" width="32" height="16">
+					<feFlood flood-color="red"/>
+				</filter></defs>
+				<svg ` + tt.viewportAttrs + ` filter="url(#f)">
+					<rect x="0" y="0" width="16" height="16" fill="blue"/>
+				</svg>
+			</svg>`)
+			opts := DefaultOptions()
+			opts.Width, opts.Height = 32, 16
+			img, err := Render(src, opts)
+			if err != nil {
+				t.Fatalf("Render(nested SVG filter): %v", err)
+			}
+			outside := img.RGBAAt(4, 8)
+			if tt.wantOutsidePaint {
+				if outside.R < 240 || outside.A < 240 {
+					t.Fatalf("outside nested viewport = %#v, want opaque filter output", outside)
+				}
+			} else if outside.A != 0 {
+				t.Fatalf("outside nested viewport = %#v, want transparent", outside)
+			}
+		})
+	}
+}
+
 func TestSVGFilterOnTransformedNestedSVGIsClippedInParentCoordinates(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="16" viewBox="0 0 40 16">
 		<svg x="8" y="0" width="16" height="16" viewBox="0 0 16 16"
