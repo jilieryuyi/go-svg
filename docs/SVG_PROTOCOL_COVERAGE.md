@@ -8027,3 +8027,10 @@ Added `TestNestedClipSubtreePercentageViewportWithMappedParentViewBox` to the ex
 
 Status: **Authored — unverified**. The regression is committed but has not been executed locally or compared against an independent SVG renderer.
 
+
+
+## L1196 — invalid and negative nested viewport dimensions (2026-12-18)
+
+Added `TestNestedClipSubtreeInvalidAndNegativeViewportDimensions` to the existing `clip_test.go`. It covers negative numeric width/height, negative `calc()`, invalid length tokens, and non-finite `NaN`/`Infinity` tokens in nested SVG viewport dimensions. Every case checks fallback viewport rendering through a referenced ClipPath, following-sibling isolation, and temporary-surface release.
+
+Status: **Authored — unverified**. The regression is committed but has not been executed locally or compared against an independent SVG renderer.
