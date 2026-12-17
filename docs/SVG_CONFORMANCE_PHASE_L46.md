@@ -46,3 +46,16 @@ This is renderer-level failure/lifecycle coverage around SVG 1.1 §14.3 ClipPath
 ## Next after L1240
 
 L1241 should audit cleanup when a failure occurs inside a nested `<use>` instance whose referenced subtree contains a ClipPath, including a successful later reuse of the same referenced definition. Keep those cases in `clip_test.go` unless the test module becomes genuinely unwieldy.
+
+
+## L1240 implementation record (2026-12-18)
+
+Added `TestClipPathTraversalFailureAfterPaintedSiblingCanRetry` to the existing `clip_test.go`.
+
+The fixture places a valid blue sibling before a ClipPath consumer with a non-finite transform and a green sibling after it. The regression checks that traversal reaches and paints the blue sibling before returning an error, that the failing target and later sibling remain unpainted, and that temporary-surface/reference-scope counters plus caller viewport state are restored. It also checks that public `Render` returns a nil image on error, then repairs the already-parsed ClipPath and retries with the same resource budget, requiring all expected colors and clean resource state.
+
+Status: **Authored — unverified**. No local Go execution, gofmt, vet, race run, or independent renderer comparison is claimed. GitHub CI failures remain intentionally non-blocking for this development pass.
+
+### L1241 next slice
+
+Audit cleanup when a failure occurs inside a nested `<use>` instance whose referenced subtree contains a ClipPath. The regression should include a second valid use of the same definition after the failed instance, proving reference state and per-instance transforms do not leak. Keep it in `clip_test.go`.
