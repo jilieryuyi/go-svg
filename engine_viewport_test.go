@@ -13070,3 +13070,54 @@ func TestSVGGeometryCSSPropertyApplicabilityForUse(t *testing.T) {
 		}
 	}
 }
+
+
+// L1018: CSS-wide keywords and invalid-at-computed-value handling for <use>
+// geometry share the common SVG geometry-property resolver.
+func TestUseGeometryPropertyComputedValueKeywordsAndInvalidVariables(t *testing.T) {
+	parent := &svgNode{
+		name: "rect", namespaceURI: svgNamespaceURI,
+		attrs: map[string]string{"style": "x:7px"},
+	}
+	cases := []struct {
+		name, value, want string
+	}{
+		{name: "inherit from applicable SVG geometry host", value: "inherit", want: "7px"},
+		{name: "initial", value: "initial", want: ""},
+		{name: "unset", value: "unset", want: ""},
+		{name: "valid custom property fallback", value: "var(--missing-x, 9px)", want: "9px"},
+		{name: "invalid unresolved custom property", value: "var(--missing-x)", want: ""},
+		{name: "cyclic custom property with fallback", value: "var(--loop-x, 11px)", want: "11px"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			attrs := map[string]string{"style": "x:" + tc.value}
+			if tc.name == "cyclic custom property with fallback" {
+				attrs["style"] += ";--loop-x:var(--loop-x)"
+			}
+			use := &svgNode{name: "use", namespaceURI: svgNamespaceURI, parent: parent, attrs: attrs}
+			if got := svgGeometryProperty(use, "x"); got != tc.want {
+				t.Fatalf("svgGeometryProperty(<use>, x) = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestUseInvalidComputedGeometryDoesNotFallBackToPresentationAttribute(t *testing.T) {
+	target := `<svg id="target" width="4" height="4" viewBox="0 0 4 4"><rect width="4" height="4" fill="#ff0000"/></svg>`
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8"><defs>` + target +
+		`</defs><use href="#target" x="6" style="x:var(--missing-x)"/></svg>`)
+	expected := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8"><defs>` + target +
+		`</defs><use href="#target"/></svg>`)
+	got, err := Render(source, Options{Width: 16, Height: 8})
+	if err != nil { t.Fatalf("Render invalid computed use geometry: %v", err) }
+	want, err := Render(expected, Options{Width: 16, Height: 8})
+	if err != nil { t.Fatalf("Render initial-value use geometry: %v", err) }
+	if !bytes.Equal(got.Pix, want.Pix) {
+		t.Fatal("invalid-at-computed-value CSS geometry incorrectly fell back to the presentation attribute")
+	}
+	pixel := color.NRGBAModel.Convert(got.At(1, 1)).(color.NRGBA)
+	if pixel.R < 240 || pixel.G > 10 || pixel.B > 10 || pixel.A < 240 {
+		t.Fatalf("initial-value use geometry pixel = %#v, want opaque red at origin", pixel)
+	}
+}
