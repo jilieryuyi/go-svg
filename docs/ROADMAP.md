@@ -12906,3 +12906,12 @@ Next: resume SVG `image` viewport sizing, intrinsic dimensions, `preserveAspectR
 - Status: authored — unverified; no local Go test or renderer comparison is claimed.
 
 Next L1091: add the complementary `preserveAspectRatio="none"` + visible-overflow boundary case, then continue meet alignment and nested-transform interactions. Keep tests grouped in `image_element_test.go`.
+
+
+## L1091 — image none scaling with visible overflow (2026-12-18)
+
+- Added an end-to-end regression in `image_element_test.go` for a 2:1 raster stretched into a square viewport with `preserveAspectRatio="none"` and `overflow="visible"`.
+- Checks every pixel inside the viewport is painted and every pixel outside remains transparent.
+- Status: authored — unverified; no local Go test or independent renderer comparison is claimed.
+
+Next L1092: combine meet alignment with translated/non-uniform image transforms and verify viewport/letterbox bounds. Keep cases in the existing image test file.
