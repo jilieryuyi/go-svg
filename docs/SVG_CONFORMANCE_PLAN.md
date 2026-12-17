@@ -9422,3 +9422,27 @@ Extend the matrix from property applicability into per-host computed/used values
 - verify bounds, clipping, and raster output use the same resolved values.
 
 Prefer shared geometry resolvers and the existing engine_viewport_test.go / geometry module tests. Status: **Planned**.
+
+
+## L1039 — nested viewport CSS math and negative dimension used values (2026-12-18)
+
+Continued the geometry used-value audit and found that nested SVG viewport coordinates were parsed with nestedSVGLengthWithFont, which handles simple numbers/units/percentages but not CSS math functions. The negative-dimension predicate used the same limited parser, allowing a negative calc() value to bypass the SVG auto fallback in image and viewport sizing.
+
+Implementation:
+- svgDimensionIsNegative now resolves through svgViewportLength, so calc()/min()/max()/clamp() values are evaluated before checking whether a non-negative dimension computes below zero.
+- nestedSVGViewportSizeInParent now resolves width/height through svgViewportLength, preserving the containing-viewport fallback while supporting CSS math.
+- nestedSVGViewportOrigin now resolves x/y through svgViewportLength, so computed CSS math coordinates are used consistently with percentages and absolute lengths.
+- Added grouped tests for negative and positive calculated nested viewport dimensions, calculated x/y origins, and an image with a negative calculated width falling back to intrinsic aspect-ratio sizing.
+
+Status: **Authored — unverified**. Go tests, vet, formatting, and browser/WPT comparisons have not been run.
+
+## L1040 — image/foreignObject and use/symbol viewport sizing edge cases (next)
+
+Audit default/auto sizing and min/max constraints by element:
+- image with both dimensions auto, one dimension auto, intrinsic ratio only, and invalid/missing intrinsic metadata;
+- foreignObject auto dimensions and zero-size rendering;
+- use/symbol width/height XML overrides for referenced svg/symbol viewports;
+- nested SVG negative, zero, and auto dimensions, including viewBox behavior;
+- verify geometry bounds and raster output agree for each case.
+
+Keep the cases grouped in existing geometry/viewport test files. Status: **Planned**.
