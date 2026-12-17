@@ -7099,3 +7099,10 @@ Next: test transformed mask regions with fractional edge coverage and verify nes
 Implemented the `mask-type: initial` resolution to `luminance` and added a grouped regression in `mask_test.go` proving that opaque black mask content remains fully transparent under both the implicit default and explicit initial value.
 
 Next: confirm the property's inheritance behavior and add correct `inherit` / `unset` handling only where required by CSS cascade semantics. Run focused Mask tests and compare with an independent SVG renderer before marking conformance.
+
+
+## L731 — Mask type inheritance
+
+Implemented computed `mask-type` handling in `styleFor` and applied the computed value when rendering referenced Mask content. The grouped regression covers implicit inheritance from `defs`, explicit `inherit`, `unset`, and `initial`. Since `mask-type` is inherited, `unset` resolves to the inherited value.
+
+Next: validate the same ancestor-style propagation model for other referenced SVG resources and add only missing cases to existing module test files. Run `go test ./...` when execution is available; this change is currently authored / unverified.
