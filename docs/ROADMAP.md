@@ -12647,3 +12647,19 @@ Next:
 1. Inspect embedded SVG viewport rectangles after clipping for empty/inverted bounds and ensure the downstream sampling path handles them safely.
 2. Trace <feImage> source decoding and clipping to confirm it uses the same hardened image resource path.
 3. Continue integer-boundary review for raster dimensions and image bounds without broadening unsupported SVG behavior.
+
+
+## L1058 — empty embedded SVG viewport semantics (2026-12-18)
+
+Audited the post-mapping viewport rectangle and the consumer path in `drawSVGImage`. Found a semantic fallback bug: `svgImageIntrinsicBounds` treated an empty `embeddedSVGRaster.viewportBounds` as if metadata were absent and substituted the full allocated raster bounds. That could expose overflow-painted pixels as the intrinsic replaced-image viewport when rounding or clipping produced an empty viewport. Embedded raster metadata is authoritative even when empty; ordinary non-embedded images continue to use their own Bounds.
+
+Updated the helper and extended the existing grouped regression `TestEmbeddedSVGRasterSeparatesIntrinsicViewportFromPaintedBounds` with an empty viewport case. The `drawSVGImage` consumer already exits when the resulting viewport dimensions are zero, so no additional paint-path workaround is needed.
+
+The feImage audit confirms it is a separate filter-primitive consumer with its own same-document fragment/data-resource handling; it does not use this replaced-image viewport helper. No feImage change was justified by this finding.
+
+Status: **Authored — unverified**. Tests, compilation, gofmt, vet, race, and independent renderer comparison remain unexecuted.
+
+Next:
+1. Audit feImage data-URI raster sizing and pixel-budget release on every success/error path.
+2. Check empty primitive subregions and zero-area filter inputs against feImage's short-circuit behavior.
+3. Continue reviewing raster bounds and image sampling for integer overflow and source-origin correctness.
