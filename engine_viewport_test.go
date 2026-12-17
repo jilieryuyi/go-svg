@@ -9480,11 +9480,11 @@ func TestForeignObjectFragmentPreservesOrderedMixedContent(t *testing.T) {
 	}
 	div := foreign.content[0].child
 	if div.namespaceURI != "http://www.w3.org/1999/xhtml" || len(div.content) != 5 {
-		t.Fatalf("XHTML div namespace/content = %q/%#v, want XHTML namespace and four ordered parts", div.namespaceURI, div.content)
+		t.Fatalf("XHTML div namespace/content = %q/%#v, want XHTML namespace and five ordered parts", div.namespaceURI, div.content)
 	}
 	if div.content[0].text != "before " || div.content[1].child == nil ||
 		div.content[2].text != " after" || div.content[3].child == nil || div.content[4].text != "end" {
-		t.Fatalf("mixed content order = %#v, want text/span/text/SVG sequence", div.content)
+		t.Fatalf("mixed content order = %#v, want text/span/text/SVG/text sequence", div.content)
 	}
 	span := div.content[1].child
 	if span.namespaceURI != "http://www.w3.org/1999/xhtml" || len(span.content) != 1 || span.content[0].text != "inside" {
