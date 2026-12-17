@@ -600,6 +600,102 @@ func transformForeignLayoutClip(clip foreignLayoutClip, transform matrix) (forei
 	return polygon, nil
 }
 
+
+const (
+	maxForeignLayoutClipPolygonVertices = 16
+	maxForeignLayoutIntersectionVertices = 32
+)
+
+func foreignLayoutCross(a, b, p foreignLayoutPoint) float64 {
+	return (b.x-a.x)*(p.y-a.y) - (b.y-a.y)*(p.x-a.x)
+}
+
+func foreignLayoutPolygonArea2(polygon []foreignLayoutPoint) float64 {
+	var area float64
+	for i, p := range polygon {
+		next := polygon[(i+1)%len(polygon)]
+		area += p.x*next.y - next.x*p.y
+	}
+	return area
+}
+
+func validateForeignLayoutConvexPolygon(polygon []foreignLayoutPoint) (float64, error) {
+	if len(polygon) < 3 || len(polygon) > maxForeignLayoutClipPolygonVertices {
+		return 0, fmt.Errorf("%w: invalid foreignObject clip polygon vertex count", ErrUnsupportedTransform)
+	}
+	for _, p := range polygon {
+		if !finiteMatrixValue(p.x) || !finiteMatrixValue(p.y) {
+			return 0, fmt.Errorf("%w: non-finite foreignObject clip vertex", ErrUnsupportedTransform)
+		}
+	}
+	area := foreignLayoutPolygonArea2(polygon)
+	if !finiteMatrixValue(area) {
+		return 0, fmt.Errorf("%w: foreignObject clip polygon area overflow", ErrUnsupportedTransform)
+	}
+	if math.Abs(area) <= 1e-12 { return 0, nil }
+	orientation := 1.0
+	if area < 0 { orientation = -1 }
+	sign := 0.0
+	for i, a := range polygon {
+		b, c := polygon[(i+1)%len(polygon)], polygon[(i+2)%len(polygon)]
+		cross := foreignLayoutCross(a,b,c)
+		if !finiteMatrixValue(cross) { return 0, fmt.Errorf("%w: foreignObject clip polygon cross-product overflow",ErrUnsupportedTransform) }
+		if math.Abs(cross) <= 1e-12 { continue }
+		if sign == 0 { sign = cross } else if sign*cross < 0 {
+			return 0, fmt.Errorf("%w: foreignObject clip polygon is not convex",ErrUnsupportedTransform)
+		}
+	}
+	return orientation,nil
+}
+
+func appendForeignLayoutClipPoint(points []foreignLayoutPoint, point foreignLayoutPoint) []foreignLayoutPoint {
+	if len(points)>0 {
+		last:=points[len(points)-1]
+		if math.Abs(last.x-point.x)<=1e-10 && math.Abs(last.y-point.y)<=1e-10 { return points }
+	}
+	return append(points,point)
+}
+
+// intersectForeignLayoutPolygons clips one convex polygon by another using
+// Sutherland-Hodgman, retaining transformed boundaries instead of AABBs.
+func intersectForeignLayoutPolygons(subject, clip []foreignLayoutPoint) ([]foreignLayoutPoint,error) {
+	_,err:=validateForeignLayoutConvexPolygon(subject); if err!=nil{return nil,err}
+	clipOrientation,err:=validateForeignLayoutConvexPolygon(clip); if err!=nil{return nil,err}
+	if math.Abs(foreignLayoutPolygonArea2(subject))<=1e-12 || clipOrientation==0{return nil,nil}
+	output:=append([]foreignLayoutPoint(nil),subject...)
+	for edgeIndex,edgeStart:=range clip {
+		edgeEnd:=clip[(edgeIndex+1)%len(clip)]
+		input:=output; output=nil
+		if len(input)==0{return nil,nil}
+		dx,dy:=edgeEnd.x-edgeStart.x,edgeEnd.y-edgeStart.y
+		tolerance:=1e-10*math.Max(1,math.Abs(dx)+math.Abs(dy))
+		previous:=input[len(input)-1]
+		previousDistance:=foreignLayoutCross(edgeStart,edgeEnd,previous)*clipOrientation
+		previousInside:=previousDistance>=-tolerance
+		for _,current:=range input {
+			currentDistance:=foreignLayoutCross(edgeStart,edgeEnd,current)*clipOrientation
+			currentInside:=currentDistance>=-tolerance
+			if currentInside!=previousInside {
+				denominator:=previousDistance-currentDistance
+				if denominator==0||!finiteMatrixValue(denominator){return nil,fmt.Errorf("%w: unstable foreignObject clip intersection",ErrUnsupportedTransform)}
+				t:=previousDistance/denominator
+				point:=foreignLayoutPoint{x:previous.x+t*(current.x-previous.x),y:previous.y+t*(current.y-previous.y)}
+				if !finiteMatrixValue(t)||!finiteMatrixValue(point.x)||!finiteMatrixValue(point.y){return nil,fmt.Errorf("%w: foreignObject clip intersection overflow",ErrUnsupportedTransform)}
+				output=appendForeignLayoutClipPoint(output,point)
+			}
+			if currentInside{output=appendForeignLayoutClipPoint(output,current)}
+			if len(output)>maxForeignLayoutIntersectionVertices{return nil,fmt.Errorf("%w: foreignObject clip intersection vertex budget exceeded",ErrDocumentTooComplex)}
+			previous,previousDistance,previousInside=current,currentDistance,currentInside
+		}
+		if len(output)>1 {
+			first,last:=output[0],output[len(output)-1]
+			if math.Abs(first.x-last.x)<=1e-10&&math.Abs(first.y-last.y)<=1e-10{output=output[:len(output)-1]}
+		}
+	}
+	if len(output)<3||math.Abs(foreignLayoutPolygonArea2(output))<=1e-12{return nil,nil}
+	return output,nil
+}
+
 func layoutForeignObject(root *foreignLayoutNode, width, height float64) (*foreignLayoutBox,error) {
 	if root==nil || !finiteMatrixValue(width)||!finiteMatrixValue(height)||width<=0||height<=0||width>maxForeignObjectLayoutExtent||height>maxForeignObjectLayoutExtent {
 		return nil,errors.New("invalid foreignObject layout viewport")

@@ -9815,3 +9815,45 @@ func TestForeignObjectClipTransformRejectsInvalidGeometry(t *testing.T) {
 		})
 	}
 }
+
+
+// L962: nested transformed overflow clips retain their convex intersection.
+func TestForeignObjectClipPolygonIntersection(t *testing.T) {
+	rect:=func(x1,y1,x2,y2 float64)[]foreignLayoutPoint{return []foreignLayoutPoint{{x1,y1},{x2,y1},{x2,y2},{x1,y2}}}
+	cases:=[]struct{name string;subject,clip,want []foreignLayoutPoint}{
+		{"overlap",rect(0,0,4,4),rect(2,1,6,3),rect(2,1,4,3)},
+		{"contained",rect(0,0,8,8),rect(2,2,4,4),rect(2,2,4,4)},
+		{"reversed winding",rect(0,0,4,4),[]foreignLayoutPoint{{2,1},{2,3},{6,3},{6,1}},rect(2,1,4,3)},
+		{"disjoint",rect(0,0,1,1),rect(2,2,3,3),nil},
+		{"edge touching",rect(0,0,1,1),rect(1,0,2,1),nil},
+	}
+	for _,tc:=range cases{t.Run(tc.name,func(t *testing.T){
+		got,err:=intersectForeignLayoutPolygons(tc.subject,tc.clip);if err!=nil{t.Fatalf("intersection: %v",err)}
+		if len(got)!=len(tc.want){t.Fatalf("got %#v, want %#v",got,tc.want)}
+		for i:=range got{if math.Abs(got[i].x-tc.want[i].x)>1e-9||math.Abs(got[i].y-tc.want[i].y)>1e-9{t.Fatalf("point %d = %+v, want %+v",i,got[i],tc.want[i])}}
+	})}
+}
+
+func TestForeignObjectClipPolygonIntersectionPreservesRotatedEdges(t *testing.T) {
+	subject:=[]foreignLayoutPoint{{0,0},{4,0},{4,4},{0,4}}
+	diamond:=[]foreignLayoutPoint{{2,-1},{5,2},{2,5},{-1,2}}
+	got,err:=intersectForeignLayoutPolygons(subject,diamond);if err!=nil{t.Fatalf("intersection: %v",err)}
+	if len(got)!=8{t.Fatalf("got %d vertices, want 8: %#v",len(got),got)}
+	for _,p:=range got{
+		if p.x < -1e-9||p.x>4+1e-9||p.y < -1e-9||p.y>4+1e-9||p.x+p.y<1-1e-9||p.x+p.y>7+1e-9||p.x-p.y < -3-1e-9||p.x-p.y>3+1e-9{
+			t.Fatalf("intersection point escaped an input polygon: %+v",p)
+		}
+	}
+}
+
+func TestForeignObjectClipPolygonIntersectionRejectsInvalidInput(t *testing.T) {
+	rect:=[]foreignLayoutPoint{{0,0},{4,0},{4,4},{0,4}}
+	tooMany:=make([]foreignLayoutPoint,maxForeignLayoutClipPolygonVertices+1)
+	for i:=range tooMany{tooMany[i]=foreignLayoutPoint{float64(i),float64(i%3)}}
+	nonConvex:=[]foreignLayoutPoint{{0,0},{4,0},{1,1},{4,4},{0,4}}
+	cases:=[]struct{name string;polygon []foreignLayoutPoint}{
+		{"non-finite",[]foreignLayoutPoint{{0,0},{1,0},{math.NaN(),1}}},
+		{"non-convex",nonConvex},{"vertex budget",tooMany},
+	}
+	for _,tc:=range cases{t.Run(tc.name,func(t *testing.T){if _,err:=intersectForeignLayoutPolygons(rect,tc.polygon);err==nil{t.Fatal("expected invalid polygon rejection")}})}
+}
