@@ -7125,3 +7125,8 @@ Next: check CSS-wide keywords and presentation-attribute versus inline-style cas
 ## L734 — Pattern transform CSS-wide keywords
 
 Fixed inline CSS `transform: initial` / `unset` on Pattern so these CSS-wide reset values resolve to `none` rather than being parsed as transform-list syntax and disabling the paint server. Invalid/empty inline declarations fall back to the lower-priority `patternTransform` presentation hint. Added grouped render-raster comparisons in `pattern_test.go` for case-insensitive reset keywords and invalid-declaration fallback. `revert` / `revert-layer` are currently approximated as `none`; shared stylesheet and layer cascade integration remains follow-up work. Runtime verification pending.
+
+
+## L735 — Pattern transform cascade integration
+
+Pattern `transform` now uses the shared CSS property cascade rather than reading only the inline style attribute. Stylesheet declarations and `!important` participate, explicit `inherit` resolves against the parent computed transform, and CSS transform syntax is parsed separately from the SVG `patternTransform` attribute grammar. Tests were consolidated in the existing `pattern_test.go`. CSS-wide reset/rollback handling is implemented within the current renderer's modeled origins/layers; full invalid-declaration recovery across every stylesheet candidate remains incomplete. Runtime verification pending.
