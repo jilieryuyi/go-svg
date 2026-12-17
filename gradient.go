@@ -372,6 +372,44 @@ func computedGradientStopOpacity(n *svgNode) float64 {
 	}
 }
 
+// computedGradientTransform resolves the SVG 2 transform property on a
+// gradient. On linearGradient/radialGradient, styleProperty maps that CSS
+// property to the gradientTransform presentation attribute. An absent local
+// declaration leaves href-template inheritance intact; a present declaration
+// is computed locally, with invalid-at-computed-value resolving to none.
+func computedGradientTransform(n *svgNode, depth int, fallbacks []cssCustomPropertyScope) (matrix, bool) {
+	if n == nil || depth > maxSVGReferenceDepth {
+		return identity(), true
+	}
+	value, found := styleProperty(n, "transform")
+	if !found {
+		return identity(), false
+	}
+	resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, fallbacks, value, 0)
+	if !valid {
+		return identity(), true
+	}
+	resolved = strings.TrimSpace(resolved)
+	switch strings.ToLower(resolved) {
+	case "", "none", "initial", "unset", "revert", "revert-layer":
+		return identity(), true
+	case "inherit":
+		if n.parent == nil {
+			return identity(), true
+		}
+		parent, _ := computedGradientTransform(n.parent, depth+1, fallbacks)
+		return parent, true
+	default:
+		transform, err := parseCSSPatternTransform(resolved)
+		if err != nil {
+			// transform is non-inherited; invalid winning declarations compute
+			// to unset, which is the identity transform.
+			return identity(), true
+		}
+		return transform, true
+	}
+}
+
 func parseGradients(root *svgNode) map[string]*svgGradient {
 	return parseGradientsWithViewport(root, 0, 0)
 }
@@ -461,8 +499,13 @@ func parseGradientsWithViewportAndFallbackAndIDs(root *svgNode, viewportWidth, v
 		if n.name=="linearGradient"||n.name=="radialGradient" { g.kind=n.name }
 		if v,ok:=n.attrs["gradientUnits"];ok { g.units=v }
 		if v,ok:=n.attrs["spreadMethod"];ok { g.spread=v }
-		if v,ok:=n.attrs["gradientTransform"];ok {
-			m,err:=parseTransformList(v);if err!=nil{return nil};g.transform=m
+		// The CSS transform property maps to gradientTransform on SVG
+		// gradient elements. Resolve it after href-template defaults have been
+		// copied so an absent local value inherits the template, while any
+		// winning local declaration (including invalid var()) overrides it.
+		gradientStyle := inheritedSVGStyleForNode(n)
+		if transform, specified := computedGradientTransform(n, 0, gradientStyle.customPropertyFallback); specified {
+			g.transform = transform
 		}
 		for key,target:=range map[string]*float64{"x1":&g.x1,"y1":&g.y1,"x2":&g.x2,"y2":&g.y2,"cx":&g.cx,"cy":&g.cy,"r":&g.r,"fx":&g.fx,"fy":&g.fy,"fr":&g.fr} {
 			if v,ok:=n.attrs[key];ok {
