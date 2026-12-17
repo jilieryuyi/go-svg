@@ -12270,3 +12270,12 @@ Next: implement nested SVG as an ordered replaced-content paint item with an exp
 Added the first nested SVG layout-planning slice: explicit positive fixed dimensions become an ordered replaced-content item in XHTML block flow, with source subtree retention and following-flow advancement. Percentage/intrinsic sizing is intentionally rejected. Actual nested SVG painting still fails closed pending a budget-owned intermediate layer and clipped transactional composite around ordinary `renderNode` traversal.
 
 Next: implement delegated paint with XHTML-position translation, nested viewport/viewBox mapping, inherited SVG context, shared IDs/reference stacks/resource budget, effective clip polygon, and atomic rollback. Only then enable nested SVG rendering and add end-to-end coverage.
+
+
+## Foreign-content integration — L986/L987
+
+L986 now records bounded fixed-size nested SVG viewports as ordered replaced-content items in XHTML flow. The layout stage retains the original SVG source subtree, advances subsequent flow by the viewport height, rejects percentage/intrinsic sizing, and now rejects non-finite, negative, oversized, or aggregate flow extents beyond the one-million-CSS-pixel bound. Regression cases are grouped in `engine_viewport_test.go`.
+
+Next L987 is transactional delegation to the existing SVG traversal. It must reuse the active IDs, paint servers, reference stacks, inherited SVG style, and render-scoped budget; preserve XHTML mixed-content order; apply nested viewport/viewBox mapping exactly once; intersect inherited clips; and stage delegated pixels before commit. Positive-size foreignObject currently supports the existing bounded XHTML subset, but nested SVG descendants remain explicitly unsupported until this transaction is complete.
+
+Evidence for the new L986 guards is **Authored — unverified**. No local Go test, compilation, gofmt, vet, or independent browser comparison is claimed. GitHub Actions infrastructure failures remain waived per the development policy above.
