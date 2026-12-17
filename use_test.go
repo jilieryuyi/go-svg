@@ -7174,3 +7174,73 @@ func TestUseTransformedSiblingInstancesKeepClipStateIsolated(t *testing.T) {
 		t.Fatalf("visible pixel count = %d, reference = %d", combinedPixels, referencePixels)
 	}
 }
+
+
+// L882: transforms nested inside the referenced target must compose with
+// each sibling <use> host transform without leaking per-instance clip state.
+// Explicit target clones provide the reference rendering for each instance.
+func TestUseNestedTargetAndHostTransformsPreserveClipIsolation(t *testing.T) {
+	combinedSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="44" height="30">
+		<defs>
+			<g id="nested-transform-target" transform="translate(1 1)">
+				<g transform="scale(1.25)">
+					<rect width="8" height="6" fill="indigo"/>
+				</g>
+			</g>
+			<clipPath id="nested-first-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="3" y="3" width="6" height="7"/>
+			</clipPath>
+			<clipPath id="nested-second-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="23" y="4" width="7" height="6"/>
+			</clipPath>
+		</defs>
+		<use href="#nested-transform-target" transform="translate(1 1)"
+			clip-path="url(#nested-first-clip)"/>
+		<use href="#nested-transform-target" transform="translate(20 2) rotate(6 2 2)"
+			clip-path="url(#nested-second-clip)"/>
+	</svg>`
+	referenceSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="44" height="30">
+		<defs>
+			<clipPath id="nested-first-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="3" y="3" width="6" height="7"/>
+			</clipPath>
+			<clipPath id="nested-second-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="23" y="4" width="7" height="6"/>
+			</clipPath>
+		</defs>
+		<g transform="translate(1 1)" clip-path="url(#nested-first-clip)">
+			<g transform="translate(1 1)">
+				<g transform="scale(1.25)"><rect width="8" height="6" fill="indigo"/></g>
+			</g>
+		</g>
+		<g transform="translate(20 2) rotate(6 2 2)" clip-path="url(#nested-second-clip)">
+			<g transform="translate(1 1)">
+				<g transform="scale(1.25)"><rect width="8" height="6" fill="indigo"/></g>
+			</g>
+		</g>
+	</svg>`
+	combined, err := Render([]byte(combinedSVG), Options{Width: 44, Height: 30})
+	if err != nil {
+		t.Fatalf("Render(nested target and host transforms): %v", err)
+	}
+	reference, err := Render([]byte(referenceSVG), Options{Width: 44, Height: 30})
+	if err != nil {
+		t.Fatalf("Render(explicit nested transform references): %v", err)
+	}
+
+	visiblePixels := 0
+	for y := 0; y < 30; y++ {
+		for x := 0; x < 44; x++ {
+			got, want := combined.RGBAAt(x, y), reference.RGBAAt(x, y)
+			if got != want {
+				t.Fatalf("nested target/host transform or clip context differs from explicit reference at (%d,%d): got %#v, want %#v", x, y, got, want)
+			}
+			if got.A != 0 {
+				visiblePixels++
+			}
+		}
+	}
+	if visiblePixels == 0 {
+		t.Fatal("nested transform clip fixture produced no visible pixels")
+	}
+}
