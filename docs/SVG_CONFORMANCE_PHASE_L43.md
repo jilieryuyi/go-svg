@@ -682,3 +682,17 @@ Next L873:
 
 
 L872 CI observation: push workflow run `50018055774` completed with conclusion **failure**. The job summary exposes no step details (`steps: null`) and no log URL. The failure is undiagnosed; L872 remains **Authored — unverified**.
+
+
+### L873 — clipPath content-model and nested clip-path property (2026-12-17)
+
+- Added `TestUseClipPathRejectsIndirectUseReferences`: a `<use>` inside `<clipPath>` points to a container that contains a rectangle. The CSS Masking content model says the `<use>` must directly reference a path, text, or basic shape; indirect references are an error and the entire clipPath must be ignored. Pixel probes expect the target's paint to remain unclipped.
+- Added `TestUseNestedClipPathPropertyIntersectsClipRegions`: a clipPath with its own `clip-path` property intersects its child silhouette with the referenced clip region. Pixel probes check inside, outside-inner, and outside-outer positions.
+- Normative source: https://www.w3.org/TR/css-masking/#the-clip-path
+- Status: **Authored — unverified**. No local Go execution, formatting, compilation, full test, vet, or browser/WPT result is claimed.
+
+Next L874:
+1. Cover clip-path on an individual child of clipPath and verify it is intersected before child silhouettes are OR-combined.
+2. Use two children where one is clipped and one is not, so the test detects accidental clipping of the entire clipPath or accidental union-before-intersection.
+3. Continue in `use_test.go`; do not increase verified coverage until executable results are available.
+
