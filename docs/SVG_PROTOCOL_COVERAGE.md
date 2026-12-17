@@ -6575,4 +6575,10 @@ Added `TestCSSNamespaceResolutionInvalidatesWholeSelectorList` to `color_test.go
 
 Evidence: **Authored — unverified**. No Go test, gofmt, compilation, vet, or independent-renderer comparison is claimed. Namespace selector support is tracked as a CSS Namespaces behavior and is not automatically counted as an SVG 1.1 baseline requirement.
 
-Next L920: audit XML element-name case-sensitivity in type selectors and namespace/local-name matching. Cover uppercase/lowercase element names in SVG namespace and ensure CSS selector matching does not inherit HTML's ASCII case-insensitive rules.
+### L920 — XML case-sensitive SVG type selectors (2026-12-17)
+
+Added `TestSVGTypeSelectorsRemainXMLCaseSensitive` to `color_test.go`. The fixture places a lowercase SVG `rect` under competing lowercase and uppercase type-selector rules; only the exact-case selector may match. This keeps XML name matching separate from HTML's case-insensitive element-name behavior.
+
+Evidence: **Authored — unverified**. No Go test, gofmt, compilation, vet, or independent-renderer comparison is claimed. No production behavior changed.
+
+Next L921: audit namespace-qualified local-name matching for exact case, wildcard namespace/local-name combinations, and empty namespace selectors. Keep XML namespace identity and local-name matching separate; record any CSS Namespaces behavior that is outside the SVG 1.1 baseline.
