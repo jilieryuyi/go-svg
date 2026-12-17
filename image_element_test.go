@@ -1706,6 +1706,10 @@ func TestDrawSVGImageSliceOverflowVisibility(t *testing.T) {
 		{name: "explicit auto uses visible behavior", attribute: `overflow="auto"`, visible: true},
 		{name: "inline style visible", style: `style="overflow: visible"`, visible: true},
 		{name: "stylesheet visible", stylesheet: `<style>image { overflow: visible; }</style>`, visible: true},
+		{name: "stylesheet overrides presentation hint", attribute: `overflow="visible"`, stylesheet: `<style>image { overflow: hidden; }</style>`, visible: false},
+		{name: "stylesheet overrides hidden presentation hint", attribute: `overflow="hidden"`, stylesheet: `<style>image { overflow: visible; }</style>`, visible: true},
+		{name: "inline declaration overrides stylesheet", style: `style="overflow: hidden"`, stylesheet: `<style>image { overflow: visible; }</style>`, visible: false},
+		{name: "important stylesheet overrides normal inline", style: `style="overflow: visible"`, stylesheet: `<style>image { overflow: hidden !important; }</style>`, visible: false},
 		{name: "initial resets to auto", style: `style="overflow: initial"`, visible: true},
 		{name: "unset resets non-inherited property to auto", style: `style="overflow: unset"`, visible: true},
 	} {
