@@ -770,3 +770,16 @@ L968 progress — added standalone XHTML box background painting for supported `
 L968 follow-up — ordered box-background paint traversal now dispatches box operations and nested block boxes in source order, applying accumulated device-space clipping. Rendering is transactional through a budget-owned staging surface; unimplemented text and unknown operations fail closed before destination composition. Tests cover nested backgrounds and rollback/resource release. No positive-size foreignObject rendering is enabled.
 
 L969 groundwork: additional regression cases cover transformed translucent box backgrounds and failure-before-commit for invalid accumulated clips. Text rendering is still unsupported; no new SVG 1.1 conformance claim is made.
+
+
+## L983 plan — reachable foreignObject text integration (2026-12-17)
+
+L982 provides an internal glyph-backed line painter and ordered font-family fallback, but the ordinary SVG traversal still rejects positive-size `foreignObject` before layout construction. L983 is therefore a planned integration phase, not completed rendering support.
+
+The implementation sequence is: (1) resolve x/y/width/height, active viewport, CSS/user-unit mapping, element transforms, and inherited/viewport clip intersection exactly once; (2) define deterministic inherited/computed XHTML values for the bounded properties consumed by layout and paint; (3) make font metrics and raster-mask units explicit through a backward-compatible optional metrics contract rather than guessing scale from glyph bounds; (4) connect layout and ordered paint operations transactionally through the budget-owned staging surface, preserving render-scoped font-face cleanup; and (5) keep nested SVG unsupported until its isolated rendering, ID/resource scope, transforms, clipping, opacity, and cleanup are integrated.
+
+Tests remain grouped in `engine_viewport_test.go`, with additions to common renderer tests only when needed. Required end-to-end cases include zero/positive dimensions, x/y and transforms, clipping, style inheritance, registered-font success, missing-font/fallback behavior, unsupported nested SVG, destination atomicity, provider cleanup, and budget boundaries. Acceptance requires focused/full Go tests, vet, race checks where supported, separate adapter-module tests, and independent-renderer comparison with the same explicit font.
+
+Non-goals: general HTML parsing, browser CSS, shaping, bidi, ligatures, textPath, vertical writing, external fonts, network/filesystem access, and arbitrary nested SVG rendering. Root runtime remains standard-library-only.
+
+**Status: Planned — authored only.** Positive-size foreignObject remains fail-closed; no user-visible rendering support or test pass is claimed.
