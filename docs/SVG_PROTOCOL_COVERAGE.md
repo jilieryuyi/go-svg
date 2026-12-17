@@ -7246,3 +7246,9 @@ Authored source-level coverage only; the test has not been executed. It does not
 Added `TestDecodeFilterImageDataURIMalformedEmbeddedSVGReleasesBudget` to the existing grouped `filter_test.go`. It passes malformed SVG markup through the feImage data-URI decoder and asserts no image/release callback escapes and all three accounting dimensions (temporary pixels, embedded SVG bytes, nested depth) return to baseline.
 
 Authored source-level coverage only. The test has not been executed; protocol coverage percentage and independent renderer conformance are unchanged.
+
+## 2026-12-18 — zero-width feImage primitive region (L1062)
+
+Updated `filter.go` so an embedded SVG feImage whose computed primitive region is empty is not rasterized a second time after the existing strict preflight. The preflight remains responsible for validating the complete SVG payload, including malformed documents. A transparent primitive surface is still produced so downstream filter result semantics remain intact. Added `TestSVGFilterZeroWidthFeImagePrimitiveSkipsRasterizationAfterValidation` with valid and malformed embedded SVG cases and resource-accounting assertions.
+
+The test is authored but not executed. This is a targeted execution-path optimization, not a claim of complete feImage or SVG protocol coverage; coverage percentages and independent renderer conformance remain unchanged.
