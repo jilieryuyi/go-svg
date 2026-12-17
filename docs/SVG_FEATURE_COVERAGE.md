@@ -1253,3 +1253,15 @@ Do not advance global SVG protocol coverage from this authored, unexecuted regre
 | Invalid computed CSS x does not fall back to XML x attribute | Authored — unverified | L1023 Render pixel-buffer equivalence and origin pixel | Execute and verify reference renderer behavior |
 
 These authored assertions do not increase verified SVG protocol coverage.
+
+
+## L1024 — SVG 2 geometry-property host applicability matrix
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| CSS geometry host matrix for viewport, shape, image, foreignObject, and use elements | Authored — unverified | L1024 table-driven test in `engine_viewport_test.go` | Execute and compare against SVG 2/WPT |
+| Negative CSS geometry hosts including symbol and generic graphics containers | Authored — unverified | L1024 negative host rows | Execute and verify all host/property pairs |
+| XML presentation-attribute matrix remains broader for symbol | Authored — unverified | L1024 separate XML/CSS expectation maps | Execute and verify XML parsing/rendering behavior |
+| Foreign namespace geometry host rejection | Authored — unverified | L1024 foreign-namespace controls | Execute and verify |
+
+Do not increase verified protocol coverage from this unexecuted host matrix.
