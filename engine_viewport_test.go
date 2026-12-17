@@ -3985,3 +3985,31 @@ func TestEmbeddedSVGOverflowViewBoxClipsNestedSVGHiddenOverflow(t *testing.T) {
 	want := floatBounds{minX: 0, minY: 0, maxX: 12, maxY: 10, valid: true}
 	if expanded != want { t.Fatalf("expanded viewBox = %#v, want %#v", expanded, want) }
 }
+
+
+func TestEmbeddedSVGOverflowViewBoxClipsTransformedNestedSVG(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10" overflow="visible"><svg x="2" y="0" width="4" height="4" viewBox="0 0 4 4" overflow="hidden" transform="translate(3 0)"><rect x="3" y="1" width="2" height="2" fill="red"/></svg></svg>`))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	_, expanded, ok := embeddedSVGOverflowViewBox(root)
+	if !ok { t.Fatal("transformed nested SVG clipping should produce supported bounds") }
+	want := floatBounds{minX: 0, minY: 0, maxX: 9, maxY: 10, valid: true}
+	if expanded != want { t.Fatalf("expanded viewBox = %#v, want %#v", expanded, want) }
+}
+
+func TestEmbeddedSVGOverflowViewBoxMapsSymbolPreserveAspectRatioNone(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10" overflow="visible"><defs><symbol id="icon" viewBox="0 0 4 4" preserveAspectRatio="none"><rect x="3" y="1" width="2" height="2" fill="red"/></symbol></defs><use href="#icon" x="8" y="0" width="8" height="4"/></svg>`))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	_, expanded, ok := embeddedSVGOverflowViewBox(root)
+	if !ok { t.Fatal("symbol preserveAspectRatio none should produce supported bounds") }
+	want := floatBounds{minX: 0, minY: 0, maxX: 18, maxY: 10, valid: true}
+	if expanded != want { t.Fatalf("expanded viewBox = %#v, want %#v", expanded, want) }
+}
+
+func TestEmbeddedSVGOverflowViewBoxMapsSymbolPreserveAspectRatioSlice(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10" overflow="visible"><defs><symbol id="icon" viewBox="0 0 4 4" preserveAspectRatio="xMaxYMax slice"><rect x="3" y="1" width="2" height="2" fill="red"/></symbol></defs><use href="#icon" x="8" y="0" width="8" height="4"/></svg>`))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	_, expanded, ok := embeddedSVGOverflowViewBox(root)
+	if !ok { t.Fatal("symbol preserveAspectRatio slice should produce supported bounds") }
+	want := floatBounds{minX: 0, minY: 0, maxX: 18, maxY: 10, valid: true}
+	if expanded != want { t.Fatalf("expanded viewBox = %#v, want %#v", expanded, want) }
+}
