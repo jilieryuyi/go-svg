@@ -608,3 +608,19 @@ Next L869:
 
 
 L868 CI observation: push workflow run `50017143114` completed with conclusion **failure**. The job summary exposes no step details (`steps: null`) and no log URL, so the failure cause cannot be diagnosed from the available result. L868 remains **Authored — unverified**; this is neither evidence of a source defect nor evidence of passing tests.
+
+
+### L869 — Invalid clip-path URL references on Use scopes (2026-12-17)
+
+- Added `TestUseInvalidClipPathReferencesDoNotApplyClipping` to the existing `use_test.go`.
+- The test covers unresolved local fragments and valid fragments that resolve to a non-`clipPath` element. Both invalid-reference forms are exercised on the referenced root and on the `<use>` host.
+- Expected behavior follows CSS Masking Level 1 §5.1: an invalid URI reference applies no clipping. This is deliberately distinct from a valid but empty `<clipPath>`, which clips away all content.
+- Normative reference: https://www.w3.org/TR/css-masking/#the-clip-path
+- Status: **Authored — unverified**. No local Go execution, gofmt, compilation, full tests, vet, or browser/WPT comparison is claimed.
+
+Next L870:
+1. Add a focused empty-but-valid clipPath regression on a referenced root and Use host, ensuring it clips all content rather than behaving like an invalid reference.
+2. Check circular clipPath references and nested clipPath references separately against SVG 2 error processing.
+3. Keep related cases in `use_test.go`; change renderer code only after a reproducible mismatch.
+4. Continue distinguishing normative expectations from tests that have actually executed.
+
