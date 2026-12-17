@@ -7370,3 +7370,6 @@ Embedded SVG parse/render cleanup update (2026-12-18): the existing `image_eleme
 
 
 The malformed Base64 padding regression now also includes non-empty prefixes (`A=`, `A==`, and `AA===`) to exercise padding arithmetic independently of empty payloads. Runtime verification remains pending.
+
+
+Embedded SVG sibling aggregate budget update (2026-12-18): `image_element_test.go` now covers simultaneous sibling raster reservations, independent/idempotent releases, successful reuse after release, and real decode-path rejection for aggregate source-byte and pixel-budget overflow. Runtime verification remains pending.
