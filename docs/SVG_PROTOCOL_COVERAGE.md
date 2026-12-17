@@ -4946,3 +4946,10 @@ Added shared cascade resolution for Pattern transforms, including stylesheet dec
 Added a grouped table-driven regression to the existing `mask_test.go` for `mask-type` author stylesheet behavior. It covers a direct stylesheet declaration, inheritance from `defs`, `!important` overriding a normal inline declaration, `initial` resetting an inherited value, and `unset` inheriting the ancestor value. The cases use opaque black mask content so alpha versus luminance produces an unambiguous raster oracle.
 
 Status: authored / unverified. The existing computed-style path already uses the shared property cascade; this slice adds protocol-level evidence rather than a production-code change. Run the focused Mask tests and compare representative cases with an independent SVG renderer before accepting the behavior. No global coverage percentage is claimed.
+
+
+## L737 — Use shadow-tree inherited fill cascade (2026-12-17)
+
+Added `TestUseShadowTreeInheritsHostFillCascade` to the existing `use_test.go`. The grouped rendered-pixel cases cover inherited fill from a Use presentation attribute, inline style, and author stylesheet; `!important` stylesheet precedence over normal inline style; and an explicit fill on referenced child geometry overriding the host's inherited value. The fixture also checks that pixels outside the Use viewport remain transparent.
+
+Status: authored / unverified. This is a targeted shadow-tree style regression, not complete Use conformance. Verify referenced-definition ancestor-style isolation separately where a normative fixture can distinguish it. Focused/full Go tests and independent renderer comparison remain required.
