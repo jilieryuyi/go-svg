@@ -6681,3 +6681,58 @@ func TestNestedSVGViewportCustomPropertyFractionalOverflowEdges(t *testing.T) {
 		}
 	}
 }
+
+
+// L796: verify the complete SVG 2 CSS geometry-property host matrix against
+// the normative applies-to list, including SVG namespace rejection.
+func TestSVGGeometryCSSPropertyCompleteHostMatrix(t *testing.T) {
+	const svgNS = "http://www.w3.org/2000/svg"
+	tests := []struct {
+		property, element string
+		root, want bool
+	}{
+		{"cx", "circle", false, true}, {"cx", "ellipse", false, true},
+		{"cy", "circle", false, true}, {"cy", "ellipse", false, true},
+		{"r", "circle", false, true},
+		{"rx", "rect", false, true}, {"rx", "ellipse", false, true},
+		{"ry", "rect", false, true}, {"ry", "ellipse", false, true},
+		{"x", "svg", true, true}, {"x", "svg", false, true},
+		{"x", "rect", false, true}, {"x", "image", false, true}, {"x", "foreignObject", false, true},
+		{"y", "svg", true, true}, {"y", "svg", false, true},
+		{"y", "rect", false, true}, {"y", "image", false, true}, {"y", "foreignObject", false, true},
+		{"width", "svg", true, true}, {"height", "svg", true, true},
+		{"width", "rect", false, true}, {"height", "rect", false, true},
+		{"width", "image", false, true}, {"height", "image", false, true},
+		{"width", "foreignObject", false, true}, {"height", "foreignObject", false, true},
+		{"cx", "rect", false, false}, {"r", "ellipse", false, false},
+		{"rx", "circle", false, false}, {"ry", "line", false, false},
+		{"x", "g", false, false}, {"y", "use", false, false}, {"x", "symbol", false, false},
+		{"width", "svg", false, false}, {"height", "svg", false, false},
+		{"width", "use", false, false}, {"height", "symbol", false, false},
+		{"width", "g", false, false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.property+"/"+tc.element, func(t *testing.T) {
+			n := &svgNode{name: tc.element, namespaceURI: svgNS, attrs: map[string]string{}}
+			if tc.element == "svg" && !tc.root {
+				n.parent = &svgNode{name: "g", namespaceURI: svgNS}
+			}
+			if got := svgGeometryCSSPropertyApplies(n, tc.property); got != tc.want {
+				t.Fatalf("CSS %s applicability on %s (root=%v) = %v, want %v",
+					tc.property, tc.element, tc.root, got, tc.want)
+			}
+		})
+	}
+
+	foreignNamespace := &svgNode{name: "rect", namespaceURI: "urn:example:foreign", attrs: map[string]string{
+		"style": "x:12px;width:30px",
+	}}
+	for _, property := range []string{"x", "width"} {
+		if svgGeometryCSSPropertyApplies(foreignNamespace, property) {
+			t.Errorf("CSS %s must not apply to a non-SVG namespace element", property)
+		}
+		if got := svgGeometryProperty(foreignNamespace, property); got != "" {
+			t.Errorf("foreign-namespace %s = %q, want ignored", property, got)
+		}
+	}
+}
