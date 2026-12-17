@@ -9457,3 +9457,51 @@ func TestForeignObjectPositiveViewportReportsUnsupportedHTMLIntegration(t *testi
 		t.Fatalf("Render(positive foreignObject) error = %v, want ErrUnsupportedElement", err)
 	}
 }
+
+
+// L953: foreignObject descendants need an ordered mixed-content representation
+// before an HTML fragment layout stage can preserve text/element order.
+func TestForeignObjectFragmentPreservesOrderedMixedContent(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20">
+		<foreignObject x="1" y="2" width="30" height="12">
+			<div xmlns="http://www.w3.org/1999/xhtml">before <span>inside</span> after
+				<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><rect width="4" height="4"/></svg>
+			</div>
+		</foreignObject>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(src))
+	if err != nil {
+		t.Fatalf("parseSVG(foreignObject fragment): %v", err)
+	}
+	if len(root.children) != 1 || root.children[0].name != "foreignObject" {
+		t.Fatalf("root children = %#v, want one foreignObject", root.children)
+	}
+	foreign := root.children[0]
+	if !foreign.preserveMixedContent || len(foreign.content) != 1 || foreign.content[0].child == nil {
+		t.Fatalf("foreignObject content = %#v, want ordered child reference", foreign.content)
+	}
+	div := foreign.content[0].child
+	if div.namespaceURI != "http://www.w3.org/1999/xhtml" || len(div.content) != 4 {
+		t.Fatalf("XHTML div namespace/content = %q/%#v, want XHTML namespace and four ordered parts", div.namespaceURI, div.content)
+	}
+	if div.content[0].text != "before " || div.content[1].child == nil ||
+		div.content[2].text != " after\n\t\t\t\t" || div.content[3].child == nil {
+		t.Fatalf("mixed content order = %#v, want text/span/text/SVG sequence", div.content)
+	}
+	span := div.content[1].child
+	if span.namespaceURI != "http://www.w3.org/1999/xhtml" || len(span.content) != 1 || span.content[0].text != "inside" {
+		t.Fatalf("span content = %#v, want XHTML text node", span)
+	}
+	nestedSVG := div.content[3].child
+	if nestedSVG.namespaceURI != "http://www.w3.org/2000/svg" || nestedSVG.name != "svg" {
+		t.Fatalf("nested SVG namespace/name = %q/%q", nestedSVG.namespaceURI, nestedSVG.name)
+	}
+}
+
+func TestForeignObjectFragmentTextBudgetIsBounded(t *testing.T) {
+	textContent := strings.Repeat("x", (1<<20)+1)
+	src := `<svg xmlns="http://www.w3.org/2000/svg"><foreignObject><div xmlns="http://www.w3.org/1999/xhtml">` + textContent + `</div></foreignObject></svg>`
+	if _, err := parseSVG(strings.NewReader(src)); !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("parseSVG(oversized foreignObject text) error = %v, want ErrDocumentTooComplex", err)
+	}
+}
