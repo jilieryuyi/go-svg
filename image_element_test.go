@@ -2843,3 +2843,33 @@ func TestEmbeddedSVGRootOverflowAndReferencingImageClipMatrix(t *testing.T) {
 		})
 	}
 }
+
+
+// L812: embedded root min/max constraints are resolved from the normal CSS
+// cascade, custom properties, and the supplied percentage reference. They
+// remain a used-size constraint and do not rewrite intrinsic metadata.
+func TestEmbeddedSVGRootMinMaxConstraintCascadeMatrix(t *testing.T) {
+	tests := []struct {
+		name, markup, axis string
+		used, reference, want float64
+	}{
+		{name:"stylesheet minimum", markup:`<svg xmlns="http://www.w3.org/2000/svg"><style>svg { min-width:80px; }</style></svg>`, axis:"width", used:60, reference:200, want:80},
+		{name:"inline overrides stylesheet", markup:`<svg xmlns="http://www.w3.org/2000/svg"><style>svg { min-width:80px; }</style><g/></svg>`, axis:"width", used:60, reference:200, want:80},
+		{name:"custom property minimum", markup:`<svg xmlns="http://www.w3.org/2000/svg" style="--minimum:110px; min-width:var(--minimum)"/>`, axis:"width", used:60, reference:200, want:110},
+		{name:"percentage minimum", markup:`<svg xmlns="http://www.w3.org/2000/svg" style="min-width:50%"/>`, axis:"width", used:60, reference:200, want:100},
+		{name:"percentage maximum", markup:`<svg xmlns="http://www.w3.org/2000/svg" style="max-width:50%"/>`, axis:"width", used:150, reference:200, want:100},
+		{name:"minimum wins conflicting maximum", markup:`<svg xmlns="http://www.w3.org/2000/svg" style="min-width:120px;max-width:80px"/>`, axis:"width", used:100, reference:200, want:120},
+		{name:"height percentage minimum", markup:`<svg xmlns="http://www.w3.org/2000/svg" style="min-height:25%"/>`, axis:"height", used:10, reference:160, want:40},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			root, err := parseSVG(strings.NewReader(tc.markup))
+			if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+			got := rootSVGConstrainDimension(root, tc.axis, tc.used, tc.reference)
+			if math.Abs(got-tc.want) > 1e-9 {
+				t.Fatalf("rootSVGConstrainDimension(%s, %g, %g) = %g, want %g",
+					tc.axis, tc.used, tc.reference, got, tc.want)
+			}
+		})
+	}
+}
