@@ -420,6 +420,7 @@ type svgNode struct {
 	namespaceURI string
 	attrs map[string]string
 	text string
+	hasText bool
 	parent *svgNode
 	children []*svgNode
 }
@@ -820,6 +821,9 @@ func parseSVG(r io.Reader) (*svgNode,error) {
 		case xml.CharData:
 			if !isValidXML10String(string(t)) {
 				return nil, errors.New("invalid XML character in character data")
+			}
+			if len(stack) > 0 {
+				stack[len(stack)-1].hasText = stack[len(stack)-1].hasText || len(t) > 0
 			}
 			if len(stack) > 0 && stack[len(stack)-1].name == "style" {
 				stack[len(stack)-1].text += string(t)
@@ -2342,7 +2346,7 @@ func cssPseudo(n *svgNode, name, argument string) bool {
 		return cssNthMatches(position,a,b)
 	case "first-of-type": return cssNthPosition(n,false,true)==1
 	case "last-of-type": return cssNthPosition(n,true,true)==1
-	case "empty": return len(n.children)==0 && strings.TrimSpace(n.text)==""
+	case "empty": return len(n.children)==0 && !n.hasText
 	case "lang": return cssLanguageMatches(n, argument)
 	case "dir": return cssDirectionMatches(n, argument)
 	default: return false
