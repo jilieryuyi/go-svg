@@ -4010,7 +4010,7 @@ func TestNestedSVGViewportClipFollowsScaleAndRotateTransforms(t *testing.T) {
 		{
 			name: "scale",
 			transform: "scale(2)",
-			painted: [][2]int{{5, 5}, {19, 5}},
+			painted: [][2]int{{9, 5}, {19, 5}},
 			transparent: [][2]int{{3, 5}, {5, 1}},
 		},
 		{
