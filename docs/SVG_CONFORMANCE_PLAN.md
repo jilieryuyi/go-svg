@@ -8860,3 +8860,5 @@ The SVG foreignObject traversal is not yet connected to this provider, so this i
 Added text-line painting to the foreignObject staging traversal. It resolves each run's explicit family and descriptors from the configured provider, uses the bounded glyph measurement path, applies supported text color, and composites glyph masks through the existing affine/clip code. Errors abort the staged paint without changing the destination. Tests are authored for painted output and failure atomicity.
 
 The SVG traversal still rejects positive-size foreignObject before it calls the layout or paint tree; the primitive is not yet end-to-end reachable. Font-size adaptation and complex shaping remain unsupported. Evidence: **Authored — unverified**.
+
+L982 follow-up: text-line painting now resolves the declared font-family list in order and supplies all available faces to per-glyph lookup, allowing missing glyphs to fall through to later registered families. The grouped paint test exercises an unavailable first family followed by a matching second family. Still authored and unverified; outer positive-size foreignObject traversal remains fail-closed.
