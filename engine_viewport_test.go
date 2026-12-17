@@ -11482,3 +11482,41 @@ func TestForeignObjectNestedSVGEmptyClipAndTransparentMask(t *testing.T) {
 		})
 	}
 }
+
+
+// L991: custom-property cycles and missing values follow var() fallback rules.
+// Keep this resolver-level matrix beside the foreignObject nested-SVG cases;
+// it isolates computed-value behavior from pixel-layout concerns.
+func TestForeignObjectNestedSVGCustomPropertyCyclesAndMissingValues(t *testing.T) {
+	root := &svgNode{name:"svg", namespaceURI:svgNamespaceURI, attrs:map[string]string{
+		"style":"--inherited-paint:#0000ff;--cycle-a:var(--cycle-b);--cycle-b:var(--cycle-a)",
+	}}
+	nested := &svgNode{name:"svg", namespaceURI:svgNamespaceURI, parent:root, attrs:map[string]string{
+		"style":"--nested-paint:var(--missing-paint, var(--inherited-paint))",
+	}}
+	tests := []struct {
+		name string
+		node *svgNode
+		raw string
+		want string
+		wantErr bool
+	}{
+		{name:"cycle without fallback", node:nested, raw:"var(--cycle-a)", wantErr:true},
+		{name:"cycle with fallback", node:nested, raw:"var(--cycle-a, #ff0000)", want:"#ff0000"},
+		{name:"missing without fallback", node:nested, raw:"var(--not-defined)", wantErr:true},
+		{name:"missing with nested fallback", node:nested, raw:"var(--nested-paint)", want:"#0000ff"},
+		{name:"inherited custom property", node:nested, raw:"var(--inherited-paint)", want:"#0000ff"},
+		{name:"quoted var text is not substituted", node:nested, raw:`"var(--not-defined)"`, want:`"var(--not-defined)"`},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := resolveCSSVariables(tc.node, tc.raw)
+			if tc.wantErr {
+				if err == nil { t.Fatalf("resolveCSSVariables(%q) = %q, want an error", tc.raw, got) }
+				return
+			}
+			if err != nil { t.Fatalf("resolveCSSVariables(%q): %v", tc.raw, err) }
+			if got != tc.want { t.Fatalf("resolveCSSVariables(%q) = %q, want %q", tc.raw, got, tc.want) }
+		})
+	}
+}
