@@ -5034,3 +5034,23 @@ Source audit: Mask rendering obtains `maskStyle` through `inheritedSVGStyleForNo
 `gradient_test.go` adds a base → middle → derived template Render regression for host-specific `currentColor`, nested `var()` fallback and `stop-opacity`, plus a CSS `stop-color: unset` initial-value regression.
 
 Status: authored / unverified. Dedicated nested Use host-boundary fixtures, focused/full Go test execution and independent-renderer comparison remain outstanding. SVG 2 paint-server template semantics are the target for this slice; this does not claim complete paint-server shadow-tree conformance or a global coverage percentage.
+
+
+## L754 — Gradient styles in nested Use shadow trees (2026-12-17)
+
+SVG 2 defines Use instances as shadow trees whose elements inherit from the Use host, while paint-server templates use a corresponding shadow tree hosted by the referencing paint server. A Gradient defined inside a referenced subtree therefore needs a computed style context per Use instance; a document-global precomputed Gradient map is insufficient when different instances supply different inherited values.
+
+Added svgStyleForUseInstanceNode and a style-aware Gradient parser path. When rendering a Use instance, the engine now builds an instance-local Gradient overlay from Gradient definitions in that referenced subtree, using the Use host's computed style and existing custom-property fallback scopes. Only external Gradient templates reachable through local href references are included as parser fallbacks, so unrelated document paint servers are not accidentally reparsed or rebound to the current Use host. The overlay is passed only into that instance's recursive render, preventing sibling instances from sharing host-dependent stop colors.
+
+Gradient stop explicit inherit now crosses the template-source boundary to the derived Gradient host for stop-color and stop-opacity. External paint servers remain in their original definition context and do not inherit from the element that references them.
+
+Added grouped Render regressions to use_test.go:
+- two instances of one symbol independently resolve currentColor;
+- each instance resolves its own custom property;
+- nested Use picks the nearest host's color/custom-property scope;
+- explicit stop-color/stop-opacity inherit resolves against the derived Gradient host;
+- a Gradient defined outside the referenced subtree does not inherit the Use host's color or custom properties.
+
+Status: production changes and regression cases authored / unverified. Focused/full Go tests, vet, and independent browser comparison remain acceptance requirements. This slice does not claim complete SVG 2 Use/paint-server shadow-tree conformance or a global coverage percentage.
+
+Next L755: audit Gradient definitions referenced from nested Use instances when the paint server itself is outside the referenced subtree, including definition-ancestor isolation, duplicate-ID resolution, nested viewport percentages, and per-instance fallback behavior. Keep related cases in gradient_test.go and use_test.go; avoid new test files.
