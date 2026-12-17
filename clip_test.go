@@ -2292,25 +2292,28 @@ func TestNestedViewportClipAllocationFailureRestoresBudgetContext(t *testing.T) 
 }
 
 
-// L1187: fail each allocation in the two-surface clip pipeline independently.
-// The first allocation holds the unclipped target; the second holds clip
-// geometry. A failure at either point must release every reservation made by
-// the current render and preserve the caller-owned budget context.
-func TestClipPathIntermediateAllocationFailuresRestoreBudgetAndRetry(t *testing.T) {
+// L1188: fail each allocation in the nested-viewport plus ClipPath pipeline.
+// The nested SVG viewport owns the outer surface; its child ClipPath then
+// allocates a target layer and a clip mask. Every failure boundary must unwind
+// all earlier reservations without committing partial pixels to the destination.
+func TestNestedViewportClipPathAllocationFailuresRestoreBudgetAndRetry(t *testing.T) {
 	src := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4" viewBox="0 0 4 4">
-		<defs><clipPath id="half"><rect width="2" height="4"/></clipPath></defs>
-		<rect width="4" height="4" fill="red" clip-path="url(#half)"/>
+		<svg x="0.25" y="0.25" width="3" height="3" viewBox="0 0 3 3" overflow="hidden">
+			<defs><clipPath id="local"><rect width="2" height="3"/></clipPath></defs>
+			<rect width="3" height="3" fill="red" clip-path="url(#local)"/>
+		</svg>
 	</svg>`
 	root, err := parseSVG(strings.NewReader(src))
 	if err != nil {
-		t.Fatalf("parse clip allocation fixture: %v", err)
+		t.Fatalf("parse nested viewport ClipPath allocation fixture: %v", err)
 	}
 	cases := []struct {
 		name string
 		used int64
 	}{
-		{name: "target layer allocation", used: maxTemporarySurfacePixels - 1},
-		{name: "clip mask allocation", used: maxTemporarySurfacePixels - 16},
+		{name: "nested viewport surface", used: maxTemporarySurfacePixels - 1},
+		{name: "ClipPath target surface", used: maxTemporarySurfacePixels - 16},
+		{name: "ClipPath mask surface", used: maxTemporarySurfacePixels - 32},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -2325,7 +2328,7 @@ func TestClipPathIntermediateAllocationFailuresRestoreBudgetAndRetry(t *testing.
 				t.Fatalf("render error = %v, want %v", err, ErrTemporaryPixelLimit)
 			}
 			if got := color.NRGBAModel.Convert(dst.At(1, 1)).(color.NRGBA); got.A != 0 {
-				t.Fatalf("failed clip render modified destination before commit: %#v", got)
+				t.Fatalf("failed nested viewport/clip render modified destination: %#v", got)
 			}
 			if budget.usedPixels != tc.used {
 				t.Fatalf("failed render changed caller pixel baseline: got %d, want %d", budget.usedPixels, tc.used)
@@ -2335,6 +2338,7 @@ func TestClipPathIntermediateAllocationFailuresRestoreBudgetAndRetry(t *testing.
 				t.Fatalf("caller viewport context leaked: width=%g height=%g origin=(%g,%g)",
 					budget.viewportWidth, budget.viewportHeight, budget.viewportOriginX, budget.viewportOriginY)
 			}
+
 			budget.usedPixels = 0
 			if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
 				t.Fatalf("retry after %s allocation failure: %v", tc.name, err)
@@ -2346,13 +2350,17 @@ func TestClipPathIntermediateAllocationFailuresRestoreBudgetAndRetry(t *testing.
 				budget.viewportOriginX != 23 || budget.viewportOriginY != 29 {
 				t.Fatalf("caller viewport context not restored after retry")
 			}
-			left := color.NRGBAModel.Convert(dst.At(0, 2)).(color.NRGBA)
-			right := color.NRGBAModel.Convert(dst.At(3, 2)).(color.NRGBA)
-			if left.R < 200 || left.A < 200 {
-				t.Fatalf("successful retry did not paint clipped interior: %#v", left)
+			inside := color.NRGBAModel.Convert(dst.At(1, 1)).(color.NRGBA)
+			outsideClip := color.NRGBAModel.Convert(dst.At(2, 1)).(color.NRGBA)
+			outsideViewport := color.NRGBAModel.Convert(dst.At(3, 1)).(color.NRGBA)
+			if inside.R < 200 || inside.A < 200 {
+				t.Fatalf("successful retry did not paint nested clipped interior: %#v", inside)
 			}
-			if right.A != 0 {
-				t.Fatalf("successful retry painted outside clip: %#v", right)
+			if outsideClip.A != 0 {
+				t.Fatalf("successful retry painted outside child ClipPath: %#v", outsideClip)
+			}
+			if outsideViewport.A != 0 {
+				t.Fatalf("successful retry painted outside nested viewport: %#v", outsideViewport)
 			}
 		})
 	}
