@@ -8520,3 +8520,12 @@ Positive-sized `foreignObject` is currently an explicit unsupported gap. The ren
 The next stage must establish a bounded XHTML fragment tree, a documented CSS/layout subset, transformed viewport clipping/compositing, legacy `clip:auto` and `clip:rect()` integration, and strict node/depth/text/style/image/surface budgets. The minimum test matrix must include block and inline content, nested SVG content, x/y/width/height geometry, CSS dimensions, transforms, clipping, opacity, malformed markup, and resource-limit rejection. Keep regressions in existing viewport/render test files. Full browser-equivalent HTML/CSS remains out of scope unless separately planned.
 
 Exit gate: deterministic positive-size XHTML content renders within the foreignObject viewport; zero-size viewports remain empty; malformed and oversized inputs fail safely; local Go tests/vet and independent browser comparisons are recorded. Until these gates pass, positive-sized foreignObject remains unsupported.
+
+
+## L953 progress — ordered foreignObject fragment capture
+
+The XML node model now retains ordered text and child-element parts under SVG foreignObject, preserving namespace identity for XHTML and nested SVG descendants. Aggregate fragment character data is limited to 1 MiB, in addition to the existing XML depth/count and input limits. Grouped tests cover interleaved text/elements, nested namespace identity, and budget rejection.
+
+This remains parser groundwork. No HTML error recovery, CSS layout, text shaping, paint, or positive-size foreignObject rendering is implemented. Evidence: **Authored — unverified**; tests and formatting/build checks have not run.
+
+Next L954: introduce a bounded XHTML-only layout tree and deterministic initial block/inline formatting model, retaining explicit unsupported behavior for positive-size foreignObject until raster output and viewport compositing are ready.
