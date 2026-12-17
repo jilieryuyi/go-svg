@@ -4432,7 +4432,7 @@ func TestUseExternalGradientTransformComposesWithNestedViewBox(t *testing.T) {
 func TestUseExternalGradientHrefTransformUsesInnermostNestedViewport(t *testing.T) {
 	render := func(external bool) *image.RGBA {
 		gradientDefs := `<linearGradient id="base-gradient" gradientUnits="userSpaceOnUse"
-			x1="0%" y1="0%" x2="100%" y2="0%" gradientTransform="translate(10% 0)">
+			x1="0%" y1="0%" x2="100%" y2="0%" gradientTransform="translate(2 0)">
 			<stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/>
 		</linearGradient>
 		<linearGradient id="middle-gradient" href="#base-gradient"/>
