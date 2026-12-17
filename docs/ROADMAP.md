@@ -13361,3 +13361,11 @@ L1211 adds pixel-level nested viewport ClipPath checks for stylesheet alignment,
 - The regression compares hidden/visible nested SVG overflow under meet and slice viewBox mapping while a descendant user-space ClipPath excludes a separate region. It checks overflow pixels, child-clip exclusion, sibling isolation, and temporary-surface release.
 - Status: **Authored — unverified**; local Go execution and independent renderer comparison remain pending. GitHub Actions runner allocation remains waived temporarily per user instruction.
 - Next L1213: render computed preserveAspectRatio mappings selected by inline style and `!important` cascade winners, checking following-sibling isolation. Keep related tests in `clip_test.go`; do not create per-case files.
+
+
+## 2026-12-18 — rendered preserveAspectRatio cascade winners (L1213)
+
+- Added `TestNestedClipPreserveAspectRatioRenderedInlineAndImportantCascade` to the existing `clip_test.go`.
+- Covers inline-style alignment and stylesheet `!important` precedence over a normal inline declaration, with pixel-level viewport-mask assertions, following-sibling isolation, and temporary-surface cleanup.
+- Status: **Authored — unverified**; no local Go execution or independent renderer comparison is claimed.
+- Next L1214: combine invalid winning preserveAspectRatio values with nested overflow and descendant ClipPath references; keep tests grouped in `clip_test.go`.
