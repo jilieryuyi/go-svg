@@ -10318,4 +10318,13 @@ Status: authored / unverified. The existing CSS transform parser supports a boun
 
 Added validation for gradientUnits and spreadMethod in gradient.go. Valid values override href templates; absent values retain template values; invalid local values resolve to their initial values (objectBoundingBox and pad). These are SVG resource attributes, not CSS properties, so no CSS cascade or var() behavior is claimed. Added grouped coverage to gradient_test.go for defaults, template inheritance, valid overrides, and invalid values.
 
-Status: authored / unverified. Next L753: audit gradient stop content/style inheritance using SVG 2 paint-server shadow-tree semantics, including nested use and custom-property fallback propagation.
+Status: authored / unverified. L753 adds source-preserving Gradient template stops and recomputes their styles in the derived paint-server host context; see the L753 entry below. Nested Use host-boundary fixtures remain open. Next L754: exercise Gradient templates inside nested Use shadow trees, including custom-property scope boundaries, stop-local overrides, and inherited currentColor. Keep cases grouped in gradient_test.go and use_test.go.
+
+
+## L753 — Gradient stop template shadow-tree style inheritance (2026-12-17)
+
+Updated gradient.go to retain the source stop nodes and their template root when Gradient child content is inherited through href. A derived Gradient now recomputes the inherited stop list in its own computed style context instead of copying colors that were already resolved on the template. This follows SVG 2's paint-server template model, where inherited child content behaves as a shadow tree hosted by the current paint server. The stop style context preserves the template stop's own declarations while redirecting ancestor custom-property lookup to the derived Gradient host and retaining any outer Use fallback scopes.
+
+The computed stop-color path now treats the property as non-inherited: an omitted declaration and CSS unset use the initial black value; explicit inherit remains a separate path. stop-color and stop-opacity resolve var() through the same template-host fallback chain. Added grouped cases to the existing gradient_test.go: a base → middle → derived template chain checks host-specific currentColor, nested custom-property fallback and stop-opacity; another regression checks that stop-color: unset does not read a declaration from the Gradient ancestor.
+
+Status: implementation and regressions authored / unverified. Go test execution and independent-renderer comparison are still required. Nested Use shadow-tree host-boundary behavior has not yet received a dedicated Render fixture and remains the next focused slice (L754). No overall SVG coverage percentage is claimed.
