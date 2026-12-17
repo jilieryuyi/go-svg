@@ -8194,3 +8194,49 @@ func TestCSSDeclarationEscapedAndQuotedDelimiterBoundaries(t *testing.T) {
 		t.Errorf("splitCSSPropertyValue() = (%q, %q, %v), want escaped colons preserved", property, value, ok)
 	}
 }
+
+
+// L936: property-name escapes and !important parsing preserve token boundaries.
+func TestCSSPropertyEscapesAndImportantPriority(t *testing.T) {
+	propertyCases := []struct {
+		raw  string
+		want string
+		ok   bool
+	}{
+		{raw: "FILL", want: "fill", ok: true},
+		{raw: "--ThemeColor", want: "--ThemeColor", ok: true},
+		{raw: "--theme\\43 olor", want: "--themeColor", ok: true},
+		{raw: "f\\69 ll", want: "fill", ok: true},
+		{raw: "1fill", ok: false},
+		{raw: "fill\\", ok: false},
+	}
+	for _, tc := range propertyCases {
+		got, ok := decodeCSSPropertyName(tc.raw)
+		if got != tc.want || ok != tc.ok {
+			t.Errorf("decodeCSSPropertyName(%q) = (%q, %v), want (%q, %v)", tc.raw, got, ok, tc.want, tc.ok)
+		}
+	}
+
+	priorityCases := []struct {
+		name      string
+		raw       string
+		wantValue string
+		important bool
+	}{
+		{name: "case insensitive keyword", raw: "red !IMPORTANT", wantValue: "red", important: true},
+		{name: "escaped keyword", raw: `red !impor\\74 ant`, wantValue: "red", important: true},
+		{name: "priority whitespace", raw: "red ! important", wantValue: "red", important: true},
+		{name: "bang inside string", raw: `"text !important"`, wantValue: `"text !important"`},
+		{name: "bang inside function", raw: "fn(!important)", wantValue: "fn(!important)"},
+		{name: "keyword is not trailing", raw: "red !important blue", wantValue: "red !important blue"},
+		{name: "escaped bang is not priority marker", raw: `red \\!important`, wantValue: `red \\!important`},
+	}
+	for _, tc := range priorityCases {
+		t.Run(tc.name, func(t *testing.T) {
+			got, important := stripCSSImportantDeclaration(tc.raw)
+			if got != tc.wantValue || important != tc.important {
+				t.Errorf("stripCSSImportantDeclaration(%q) = (%q, %v), want (%q, %v)", tc.raw, got, important, tc.wantValue, tc.important)
+			}
+		})
+	}
+}
