@@ -10574,3 +10574,32 @@ func TestRenderAcceptsOptionalFontProviderWithoutTakingProviderOwnership(t *test
 	}
 	if provider.face.closed{t.Fatal("renderer closed a provider-owned font face that it never resolved")}
 }
+
+func TestForeignLayoutTextLinePaintsRegisteredGlyph(t *testing.T) {
+	dst:=image.NewRGBA(image.Rect(0,0,8,8))
+	face:=&testPublicFontFace{}
+	budget:=&temporarySurfaceBudget{}
+	budget.fontProvider=foreignFontProviderAdapter{provider:testPublicFontProvider{face:face},budget:budget}
+	box:=&foreignLayoutBox{effectiveClip:true,effectiveClipX:0,effectiveClipY:0,effectiveClipWidth:8,effectiveClipHeight:8}
+	line:=foreignLayoutLine{x:1,y:2,text:"A",runs:[]foreignLayoutTextRun{{text:"A",style:map[string]string{"font-family":"Example Sans","color":"#ff0000"}}}}
+	if err:=paintForeignLayoutTextLine(dst,box,line,identity(),nil,budget);err!=nil{t.Fatal(err)}
+	got:=color.NRGBAModel.Convert(dst.At(1,2)).(color.NRGBA)
+	if got.R<250||got.G!=0||got.B!=0||got.A<250{t.Fatalf("glyph pixel=%#v",got)}
+	if !face.closed { t.Fatal("render-scoped font face was not registered for cleanup") }
+	if err:=budget.closeForeignFontFaces();err!=nil{t.Fatal(err)}
+	if !face.closed { t.Fatal("font face not closed") }
+}
+
+func TestForeignLayoutTextLineRejectsMissingProviderAndFontFamily(t *testing.T) {
+	dst:=image.NewRGBA(image.Rect(0,0,4,4))
+	box:=&foreignLayoutBox{effectiveClip:true,effectiveClipWidth:4,effectiveClipHeight:4}
+	line:=foreignLayoutLine{text:"A",runs:[]foreignLayoutTextRun{{text:"A",style:map[string]string{}}}}
+	if err:=paintForeignLayoutTextLine(dst,box,line,identity(),nil,&temporarySurfaceBudget{});!errors.Is(err,ErrUnsupportedElement){
+		t.Fatalf("missing provider error=%v",err)
+	}
+	budget:=&temporarySurfaceBudget{fontProvider:foreignFontProviderAdapter{provider:testPublicFontProvider{face:&testPublicFontFace{}}}}
+	if err:=paintForeignLayoutTextLine(dst,box,line,identity(),nil,budget);!errors.Is(err,ErrUnsupportedElement){
+		t.Fatalf("missing font-family error=%v",err)
+	}
+	if !reflect.DeepEqual(dst.Pix,make([]byte,len(dst.Pix))){t.Fatal("failed text paint modified destination")}
+}
