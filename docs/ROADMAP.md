@@ -12566,4 +12566,16 @@ L1051 source follow-up: normalized raw-string delimiters in the newly added test
 Fixed a numeric edge case in svgEmbeddedIntrinsicSizing: finite intrinsic ratios could still produce an infinite or zero derived dimension. The helper now accepts a derived dimension only when it is positive and finite; otherwise it preserves the known intrinsic axis and uses the default-object fallback for the missing axis. Added TestEmbeddedSVGIntrinsicSizingExtremeFiniteRatioDoesNotOverflow in the existing image_element_test.go.
 
 Status: Authored — unverified. Continue with intrinsic ratio parsing boundaries and resource-budget tests; no local Go test, gofmt, or vet result is claimed.
-false
+
+## L1052 — embedded SVG intrinsic metadata versus root min/max constraints (2026-12-18)
+
+Added `TestEmbeddedSVGIntrinsicMetadataExcludesRootMinMaxConstraints` to the existing `image_element_test.go`. The grouped matrix verifies that stylesheet min/max constraints do not rewrite absolute intrinsic width/height or the intrinsic ratio, that custom-property min/max constraints do not manufacture intrinsic dimensions when only a viewBox ratio exists, and that percentage root dimensions remain non-intrinsic even when min/max constraints are present.
+
+This preserves the distinction between the embedded document's intrinsic sizing inputs and its used root viewport size. No new test file was created.
+
+Status: **Authored — unverified**. No local Go test, compilation, gofmt, vet, race, or independent browser comparison is claimed. GitHub Actions runner allocation remains waived as requested.
+
+Next:
+1. Audit the complete embedded-root sizing pipeline for CSS-wide keywords and invalid-at-computed-value width/height values, especially whether a winning invalid declaration correctly suppresses lower-priority XML dimensions.
+2. Add a rendered `<image>` regression proving root min/max constraints affect child viewport rendering without changing the outer replaced element's intrinsic sizing.
+3. Reuse `image_element_test.go` and the existing overflow/clip matrix; do not add a separate test file unless a genuinely independent module requires it.
