@@ -1134,3 +1134,14 @@ Added `TestNestedUseChainPercentageDimensionsUseReferencedSVGViewport` to the ex
 This checks that the nested percentage basis comes from the referenced SVG's active viewBox user-space viewport rather than being incorrectly recomputed from each outer instance's physical raster size. Status: authored / unverified; Go tests, vet, and independent browser/reference-renderer comparison remain outstanding.
 
 Next L783: add a three-level Use chain with an intervening nested SVG viewport and verify percentage dimensions and sibling restoration across both reference and viewport boundaries. Keep related cases grouped in `use_test.go` and `engine_viewport_test.go`.
+
+
+## L783 — Three-level Use chains across nested percentage viewports (2026-12-17)
+
+Added `TestThreeLevelUseChainNestedViewportPercentagesAndSiblingRestoration` to the existing `use_test.go`. The fixture exercises an outer referenced SVG, an intervening nested SVG viewport with percentage dimensions, a second referenced SVG with its own viewBox, and a leaf shape instantiated by a third-level `<use>`. The two outer instances use different physical dimensions while retaining the same user-space viewBox, so the test checks percentage resolution at each active viewport rather than against the final raster dimensions.
+
+The combined reference-chain render is compared pixel-for-pixel with an explicitly expanded SVG tree. A later root-level sibling is checked after both instances to guard against viewport-scope leakage. Related cases remain grouped in `use_test.go`; no new test file was created.
+
+Status: regression authored and committed to `main`; it has not been executed in this environment. No Go test, vet, or independent browser comparison is claimed. No global SVG coverage percentage is claimed.
+
+Next L784: extend the three-level chain with non-zero nested viewBox origins and mixed `preserveAspectRatio` modes, then verify that a percentage-sized sibling after the referenced subtree resolves against the original parent viewport. Keep the cases in `use_test.go` and `engine_viewport_test.go`.
