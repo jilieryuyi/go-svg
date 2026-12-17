@@ -11382,3 +11382,17 @@ L837 is implemented but unverified. Dedicated raster tests for CSS transform-ori
 6. Expand image intrinsic sizing with percentage min/max constraints and raster/geometry cross-checks.
 7. Keep related tests consolidated in image_element_test.go and fix production behavior when a regression demonstrates a mismatch.
 8. Run gofmt, focused tests, go test ./..., go vet ./..., and browser/WPT comparisons when an executable Go environment is available.
+
+
+## L846 implementation plan — Nested SVG overflow computed-value semantics (2026-12-17)
+
+L845 established the omitted/hidden/visible raster baseline. L846 now closes the next narrow protocol gap using SVG 2's overflow rules and the renderer's no-scrollbar environment:
+
+1. Correct nested SVG `overflow:auto`: where no scrolling mechanism is exposed, SVG 2 requires child content to remain visible rather than clipping it. Keep `hidden` and the supported `scroll` fallback clipped; keep `visible` unclipped.
+2. Add grouped raster regressions for `auto`, `clip`, `scroll`, `initial`, `unset`, explicit `inherit`, invalid-at-computed-value-time values, and custom-property substitution. Distinguish inherited values from the non-inherited default.
+3. Exercise presentation-attribute versus CSS-property precedence and stylesheet/inline declarations without duplicating fixtures or creating another test file.
+4. Preserve the nested SVG user-agent default of hidden when overflow is omitted; do not apply that default to the root SVG.
+5. Update the SVG protocol ledger and conformance notes with normative references and precise implemented/unverified status; do not claim a global coverage percentage.
+6. Keep all related raster cases in `engine_viewport_test.go`. Run gofmt, focused tests, `go test ./...`, and `go vet ./...` when Go execution is available; CI runner failures remain non-blocking per the temporary waiver.
+
+Acceptance: raster assertions distinguish painted content outside the nested viewport for each computed overflow value, and the implementation matches SVG 2's no-scrollbar `auto` behavior. Browser/WPT comparison remains required before claiming conformance.
