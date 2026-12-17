@@ -9876,7 +9876,7 @@ func TestForeignObjectClipMaskRasterization(t *testing.T) {
 }
 
 func TestForeignObjectClipMaskTransformedPolygonAndBounds(t *testing.T) {
-	diamond:=[]foreignLayoutPoint{{2,-1},{5,2},{2,5},{-1,2}}
+	diamond:=[]foreignLayoutPoint{{2,0},{4,2},{2,4},{0,2}}
 	budget:=&temporarySurfaceBudget{}
 	mask,release,err:=rasterizeForeignLayoutClipMask(image.Rect(0,0,4,4),diamond,budget)
 	if err!=nil{t.Fatalf("rasterize rotated mask: %v",err)}
@@ -9907,4 +9907,33 @@ func TestForeignObjectClipMaskAppliesPremultipliedCoverage(t *testing.T) {
 	applyForeignLayoutClipMask(src,mask)
 	if got:=src.RGBAAt(0,0);got!=(color.RGBA{R:100,G:50,B:25,A:128}){t.Fatalf("inside pixel = %+v",got)}
 	if got:=src.RGBAAt(1,0);got!=(color.RGBA{}){t.Fatalf("outside pixel = %+v",got)}
+}
+
+
+// L964: fixed-grid supersampling gives deterministic fractional edge coverage.
+func TestForeignObjectClipMaskAntialiasCoverageAndWinding(t *testing.T) {
+	triangle:=[]foreignLayoutPoint{{0,0},{4,0},{0,4}}
+	reversed:=[]foreignLayoutPoint{{0,4},{4,0},{0,0}}
+	budgetA,budgetB:=&temporarySurfaceBudget{},&temporarySurfaceBudget{}
+	maskA,releaseA,err:=rasterizeForeignLayoutClipMask(image.Rect(0,0,4,4),triangle,budgetA)
+	if err!=nil{t.Fatalf("rasterize triangle: %v",err)}
+	defer releaseA()
+	maskB,releaseB,err:=rasterizeForeignLayoutClipMask(image.Rect(0,0,4,4),reversed,budgetB)
+	if err!=nil{t.Fatalf("rasterize reversed triangle: %v",err)}
+	defer releaseB()
+	if !bytes.Equal(maskA.Pix,maskB.Pix){t.Fatal("mask differs when polygon winding is reversed")}
+	edge:=maskA.Pix[maskA.PixOffset(2,1)]
+	if edge==0||edge==255{t.Fatalf("slanted edge coverage = %d, want fractional alpha",edge)}
+	if got:=maskA.Pix[maskA.PixOffset(0,0)];got!=255{t.Fatalf("interior coverage = %d, want 255",got)}
+	if got:=maskA.Pix[maskA.PixOffset(3,3)];got!=0{t.Fatalf("exterior coverage = %d, want 0",got)}
+}
+
+func TestForeignObjectClipMaskBudgetReleasedAfterAntialias(t *testing.T) {
+	polygon:=[]foreignLayoutPoint{{0,0},{4,0},{0,4}}
+	budget:=&temporarySurfaceBudget{}
+	_,release,err:=rasterizeForeignLayoutClipMask(image.Rect(0,0,4,4),polygon,budget)
+	if err!=nil{t.Fatalf("rasterize: %v",err)}
+	if budget.usedPixels==0{t.Fatal("mask allocation was not charged")}
+	release()
+	if budget.usedPixels!=0{t.Fatalf("budget after release = %d, want 0",budget.usedPixels)}
 }

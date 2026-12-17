@@ -725,8 +725,16 @@ func rasterizeForeignLayoutClipMask(bounds image.Rectangle, polygon []foreignLay
 	pixels:=int64(maskBounds.Dx())*int64(maskBounds.Dy())
 	release,err:=budget.reservePixels(pixels);if err!=nil{return nil,nil,err}
 	mask:=image.NewAlpha(maskBounds)
+	const samplesPerAxis=4
+	const sampleCount:=samplesPerAxis*samplesPerAxis
 	for y:=maskBounds.Min.Y;y<maskBounds.Max.Y;y++ { for x:=maskBounds.Min.X;x<maskBounds.Max.X;x++ {
-		if foreignLayoutPolygonContains(polygon,float64(x)+0.5,float64(y)+0.5,orientation) { mask.Pix[mask.PixOffset(x,y)]=255 }
+		covered:=0
+		for sy:=0;sy<samplesPerAxis;sy++ { for sx:=0;sx<samplesPerAxis;sx++ {
+			sampleX:=float64(x)+(float64(sx)+0.5)/samplesPerAxis
+			sampleY:=float64(y)+(float64(sy)+0.5)/samplesPerAxis
+			if foreignLayoutPolygonContains(polygon,sampleX,sampleY,orientation){covered++}
+		} }
+		mask.Pix[mask.PixOffset(x,y)]=uint8((covered*255+sampleCount/2)/sampleCount)
 	} }
 	return mask,release,nil
 }
