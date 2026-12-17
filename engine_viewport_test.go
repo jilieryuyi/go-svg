@@ -4716,3 +4716,56 @@ func TestNestedSVGInvalidPreserveAspectRatioUsesInitialMappingBeforeOverflowClip
 		})
 	}
 }
+
+
+func TestCSSTransformCascadeMatchesGeometryAndRasterRendering(t *testing.T) {
+	tests := []struct {
+		name, stylesheet, attrs string
+		wantX int
+	}{
+		{
+			name: "stylesheet transform",
+			stylesheet: "#shape { transform: translate(5px, 0); }",
+			wantX: 5,
+		},
+		{
+			name: "inline transform overrides normal stylesheet",
+			stylesheet: "#shape { transform: translate(5px, 0); }",
+			attrs: `style="transform: translate(8px, 0)"`,
+			wantX: 8,
+		},
+		{
+			name: "important stylesheet overrides normal inline",
+			stylesheet: "#shape { transform: translate(5px, 0) !important; }",
+			attrs: `style="transform: translate(8px, 0)"`,
+			wantX: 5,
+		},
+		{
+			name: "inline transform overrides presentation attribute",
+			attrs: `transform="translate(5 0)" style="transform: translate(8px, 0)"`,
+			wantX: 8,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			markup := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"><style>%s</style><rect id="shape" width="2" height="2" fill="red" %s/></svg>`, tt.stylesheet, tt.attrs)
+			root, err := parseSVG(strings.NewReader(markup))
+			if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+			bounds, err := nodeGeometryBoundsWithViewport(root, nil, make(map[string]bool), 20, 10, 16, 16, nil)
+			if err != nil { t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err) }
+			wantBounds := floatBounds{minX: float64(tt.wantX), minY: 0, maxX: float64(tt.wantX+2), maxY: 2, valid: true}
+			if bounds != wantBounds { t.Fatalf("geometry bounds = %#v, want %#v", bounds, wantBounds) }
+
+			img, err := Render([]byte(markup), Options{Width: 20, Height: 10})
+			if err != nil { t.Fatalf("Render() error = %v", err) }
+			if got := img.RGBAAt(tt.wantX, 0); got != (color.RGBA{R: 255, A: 255}) {
+				t.Errorf("translated pixel = %#v, want opaque red", got)
+			}
+			if tt.wantX > 0 {
+				if got := img.RGBAAt(0, 0); got != (color.RGBA{}) {
+					t.Errorf("untransformed origin pixel = %#v, want transparent", got)
+				}
+			}
+		})
+	}
+}
