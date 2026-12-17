@@ -11618,3 +11618,12 @@ Next L864: run L857–L863 in an executable Go environment, retrieve actionable 
 Added a focused regression in `use_test.go` for fractional target geometry, different sibling target widths, root/host objectBoundingBox clip intersection, and non-uniform use-host scaling. The case is authored but not executed; it does not establish protocol pass status or change the overall coverage percentage.
 
 Next: execute L865–L866 and compare with browser/WPT output before extending or changing implementation.
+
+
+### SVG protocol increment — L875 clipPath child union order independence
+
+Added `TestUseClipPathChildSilhouetteUnionIsOrderIndependent` to the existing `use_test.go`. The regression renders a clipped child and an overlapping unclipped sibling in both document orders, compares the complete rasters, and probes the clipped region, overlap, sibling extension, and exterior. This verifies the intended order-independent OR composition at the test-source level; it is not an executed conformance result.
+
+Status: **Authored — unverified**. Go execution, gofmt, compilation, vet, and browser/WPT comparison remain outstanding. Continue to ignore opaque CI failures as a development blocker without treating them as passing validation.
+
+Next L876: cover child-local clip transforms and `objectBoundingBox`/ `userSpaceOnUse` combinations with the existing consolidated `use_test.go` suite. Preserve the sibling-order and overlap invariants; avoid creating a separate test file.
