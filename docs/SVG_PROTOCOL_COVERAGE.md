@@ -5764,3 +5764,12 @@ Added `TestSVGGeometryMinMaxConstraintValueResolutionMatrix` to the existing `im
 The current source resolver supports numeric, absolute-length, percentage, and custom-property-resolved values, while CSS math functions (`calc()`, `min()`, `max()`, `clamp()`) are not evaluated by this path. They remain an explicit conformance gap for the next phase. No production code change was made.
 
 Validation: test source committed on `main`; Go tests, gofmt, compilation, vet, and browser/WPT have not been executed.
+
+
+### L820 — CSS math in SVG geometry min/max constraints (2026-12-17)
+
+Implemented a targeted CSS math evaluator in `engine.go` and wired it into the existing min/max geometry constraint resolver. Supports `calc()`, `min()`, `max()`, `clamp()`, nested functions, arithmetic, absolute and font-relative lengths, percentages, and custom-property substitution/fallback. The evaluator rejects incompatible dimensions, length multiplication, division by zero, unknown units/functions, negative final constraint values, and non-finite results. The clamp implementation follows max(MIN, min(VAL, MAX)).
+
+Added `TestSVGGeometryMinMaxCSSMathFunctionMatrix` in the existing `image_element_test.go` with grouped cases for valid arithmetic, mixed units, nesting, min/max/clamp, variables, invalid arithmetic, overflow, and inverted clamp bounds.
+
+This is a targeted length-constraint subset, not full CSS Values conformance. Binary operator whitespace/tokenization, comments/escapes, full typed dimensions, and additional math functions remain open. Tests, formatting, compilation, vet, and WPT have not been executed in this session.
