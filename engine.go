@@ -5018,8 +5018,7 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 			childViewportWidth, childViewportHeight = viewWidth, viewHeight
 		}
 		hasNestedViewport = true
-		overflow := strings.TrimSpace(nodeProperty(n, "overflow"))
-		clipNestedViewport = nestedPhysicalWidth > 0 && nestedPhysicalHeight > 0 && !strings.EqualFold(overflow, "visible")
+		clipNestedViewport = nestedPhysicalWidth > 0 && nestedPhysicalHeight > 0 && nestedSVGViewportClipsOverflow(n)
 		if clipNestedViewport {
 			// Keep the clip in the nested SVG's local coordinate system. The
 			// caller applies this SVG element's transform to the completed
@@ -5940,10 +5939,9 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		// coordinate system. viewBox describes its user coordinate system and
 		// must not replace the viewport dimensions when width/height are omitted.
 		viewportWidth, viewportHeight := nestedSVGViewportSizeInParent(n, parentViewportWidth, parentViewportHeight, groupStyle.fontSize, rootComputedFontSize(n))
-		overflow := strings.TrimSpace(nodeProperty(n,"overflow"))
 		// Every nested <svg> establishes a viewport, including the default
 		// 100%-by-100% viewport when width/height and viewBox are omitted.
-		clipViewport := n.name=="svg" && viewportWidth > 0 && viewportHeight > 0 && !strings.EqualFold(overflow,"visible")
+		clipViewport := n.name=="svg" && viewportWidth > 0 && viewportHeight > 0 && nestedSVGViewportClipsOverflow(n)
 		if opacity<1 || clipViewport {
 			layer,releaseLayer,allocErr:=budget.allocate(dst.Bounds());if allocErr!=nil{return allocErr};defer releaseLayer()
 			childParent:=parent;childParent.opacity=opacity
@@ -6424,6 +6422,21 @@ func nestedSVGViewportSizeInParent(n *svgNode, parentWidth, parentHeight, fontSi
 // nested SVG element's own width and height.
 func nestedSVGViewportOrigin(n *svgNode, parentViewportWidth, parentViewportHeight, fontSize, rootFontSize float64) (float64, float64) {
 	return nestedSVGLengthWithFont(nestedSVGViewportProperty(n, "x"), 0, parentViewportWidth, fontSize, rootFontSize), nestedSVGLengthWithFont(nestedSVGViewportProperty(n, "y"), 0, parentViewportHeight, fontSize, rootFontSize)
+}
+
+// nestedSVGViewportClipsOverflow applies the nested SVG viewport's
+// default clipping while respecting CSS-wide keywords that reset overflow
+// to its initial value. The initial value of overflow is visible.
+func nestedSVGViewportClipsOverflow(n *svgNode) bool {
+	raw := strings.TrimSpace(nodeProperty(n, "overflow"))
+	switch strings.ToLower(raw) {
+	case "visible", "initial", "unset":
+		return false
+	default:
+		// An omitted value on a nested SVG uses the SVG user-agent default
+		// (hidden); explicit clipping values also clip the viewport.
+		return true
+	}
 }
 
 func nestedSVGViewportMatrix(n *svgNode, parent matrix, viewportWidth, viewportHeight, parentViewportWidth, parentViewportHeight, fontSize, rootFontSize float64) (matrix, bool, error) {
