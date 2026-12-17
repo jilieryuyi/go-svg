@@ -9082,3 +9082,8 @@ Added `TestForeignNamespaceElementsAndAttributesAreIgnoredForSVGRendering` to th
 
 
 L996 real-renderer boundary pixel follow-up (2026-12-18): the boundary-adjacent accepted document is now checked for an opaque red interior pixel after a repeated over-depth rejection. This ensures the recovery test validates actual paint output, not only a nil error. Verification remains **Authored — unverified** until Go tests and vet execute.
+
+
+## L997 parser identity follow-up — 2026-12-18
+
+Add a single grouped parser regression in the existing `xml_test.go` to assert expanded namespace identity for foreign elements and attributes, URI-based identity independent of prefix spelling, no aliasing with unqualified SVG attributes, and the narrowly permitted XLink href normalization. Pair this with the existing Render regression in `engine_viewport_test.go`. Keep L997 unaccepted until focused/full Go tests, vet, and independent renderer comparison have actually run. No new test file is needed.

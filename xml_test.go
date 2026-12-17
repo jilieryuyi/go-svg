@@ -1474,3 +1474,48 @@ func TestParseSVGResetsDefaultNamespaceWithoutResettingXMLAttributeNamespace(t *
 		t.Fatal("xml:lang was incorrectly stored as an unqualified attribute")
 	}
 }
+
+// L997: expanded namespace identity must survive parsing for both elements and
+// attributes. Only the standard XLink href namespace is normalized to its
+// legacy lookup key; arbitrary foreign attributes remain disjoint from SVG
+// attributes even when they share a local name.
+func TestParseSVGPreservesForeignNamespaceIdentityForElementsAndAttributes(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg"
+		xmlns:a="urn:extension" xmlns:b="urn:extension"
+		xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ext="urn:other">
+		<rect id="target" fill="green" a:fill="red" ext:href="#not-xlink" xlink:href="#target"/>
+		<a:widget b:role="custom" a:href="#foreign"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(source))
+	if err != nil {
+		t.Fatalf("parseSVG() rejected foreign namespace identity fixture: %v", err)
+	}
+	if len(root.children) != 2 {
+		t.Fatalf("root has %d children, want 2", len(root.children))
+	}
+	rect, widget := root.children[0], root.children[1]
+	if rect.name != "{http://www.w3.org/2000/svg}rect" {
+		t.Fatalf("SVG rect expanded name = %q", rect.name)
+	}
+	if got := rect.attrs["fill"]; got != "green" {
+		t.Fatalf("unqualified fill = %q, want green", got)
+	}
+	if got := rect.attrs["{urn:extension}fill"]; got != "red" {
+		t.Fatalf("foreign fill attribute = %q, want red", got)
+	}
+	if got := rect.attrs["{urn:other}href"]; got != "#not-xlink" {
+		t.Fatalf("foreign href attribute = %q, want #not-xlink", got)
+	}
+	if got := rect.attrs["xlink:href"]; got != "#target" {
+		t.Fatalf("XLink href = %q, want #target", got)
+	}
+	if got := widget.name; got != "{urn:extension}widget" {
+		t.Fatalf("foreign element expanded name = %q", got)
+	}
+	if got := widget.attrs["{urn:extension}role"]; got != "custom" {
+		t.Fatalf("foreign element attribute expanded name value = %q, want custom", got)
+	}
+	if got := widget.attrs["{urn:extension}href"]; got != "#foreign" {
+		t.Fatalf("foreign href = %q, want #foreign", got)
+	}
+}

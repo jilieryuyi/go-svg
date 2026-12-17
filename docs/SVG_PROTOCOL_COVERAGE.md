@@ -6957,3 +6957,8 @@ The renderer now ignores parsed elements whose namespace URI is neither empty (l
 ### L996 real-renderer boundary pixel follow-up
 
 `TestAlternatingSVGReferenceChainRejectsImmediatelyBeyondBoundary` now verifies visible opaque-red output from the immediately accepted boundary-adjacent document after the over-limit case is rejected. This supplements adjacent depth transition and retry checks with a positive rendering assertion. Status remains **Authored — unverified** pending Go execution; no coverage percentage is advanced.
+
+
+### L997 parser identity regression (authored, unverified)
+
+`xml_test.go` now includes a consolidated parser test for expanded foreign element/attribute names, equivalent prefixes bound to the same namespace URI, unqualified-vs-foreign same-local-name isolation, and the standard XLink href exception. The existing `engine_viewport_test.go` Render test checks foreign subtree suppression and ordinary sibling paint. Execution remains outstanding; status stays authored/unverified and no coverage percentage is advanced.
