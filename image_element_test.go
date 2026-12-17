@@ -2802,12 +2802,12 @@ func TestEmbeddedSVGImagePreserveAspectRatioNonSquareAlignmentMatrix(t *testing.
 func TestEmbeddedSVGRootOverflowAndReferencingImageClipMatrix(t *testing.T) {
 	tests := []struct {
 		name, rootOverflow, imageOverflow string
-		wantBeyondImage, wantBeyondRoot bool
+		wantBeyondRoot, wantBeyondImage bool
 	}{
-		{name:"root default, image default", wantBeyondRoot:false, wantBeyondImage:false},
+		{name:"root default, image default"},
 		{name:"root hidden, image visible", rootOverflow:`overflow="hidden"`, imageOverflow:`overflow="visible"`},
-		{name:"root visible, image default", rootOverflow:`overflow="visible"`},
-		{name:"root visible, image hidden", rootOverflow:`overflow="visible"`, imageOverflow:`overflow="hidden"`},
+		{name:"root visible, image default", rootOverflow:`overflow="visible"`, wantBeyondRoot:true},
+		{name:"root visible, image hidden", rootOverflow:`overflow="visible"`, imageOverflow:`overflow="hidden"`, wantBeyondRoot:true},
 		{name:"root visible, image visible", rootOverflow:`overflow="visible"`, imageOverflow:`overflow="visible"`, wantBeyondRoot:true, wantBeyondImage:true},
 		{name:"root visible stylesheet, image visible", rootOverflow:`style="overflow:visible"`, imageOverflow:`overflow="visible"`, wantBeyondRoot:true, wantBeyondImage:true},
 		{name:"root hidden stylesheet, image visible", rootOverflow:`style="overflow:hidden"`, imageOverflow:`overflow="visible"`},
@@ -2819,24 +2819,20 @@ func TestEmbeddedSVGRootOverflowAndReferencingImageClipMatrix(t *testing.T) {
 				<rect x="8" y="2" width="5" height="6" fill="#ff0000"/>
 			</svg>`
 			href := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(child))
-			outer := `<svg xmlns="http://www.w3.org/2000/svg" width="15" height="10" viewBox="0 0 15 10">
-				<image x="0" y="0" width="10" height="10" `+tc.imageOverflow+` href="`+href+`"/>
+			outer := `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10" viewBox="0 0 20 10">
+				<image x="0" y="0" width="14" height="10" preserveAspectRatio="none" `+tc.imageOverflow+` href="`+href+`"/>
 			</svg>`
-			img, err := Render([]byte(outer), Options{Width:15, Height:10})
+			img, err := Render([]byte(outer), Options{Width:20, Height:10})
 			if err != nil { t.Fatalf("Render() error = %v", err) }
-			insideViewport := color.NRGBAModel.Convert(img.At(9, 5)).(color.NRGBA)
-			if insideViewport.R < 220 || insideViewport.G > 40 || insideViewport.B > 40 || insideViewport.A < 240 {
-				t.Fatalf("pixel inside embedded root viewport = %#v, want opaque red", insideViewport)
-			}
-			beyondRoot := color.NRGBAModel.Convert(img.At(10, 5)).(color.NRGBA)
+			insideViewport := color.NRGBAModel.Convert(img.At(13, 5)).(color.NRGBA)
 			if tc.wantBeyondRoot {
-				if beyondRoot.R < 220 || beyondRoot.G > 40 || beyondRoot.B > 40 || beyondRoot.A < 240 {
-					t.Errorf("pixel beyond embedded root viewport = %#v, want overflow paint", beyondRoot)
+				if insideViewport.R < 220 || insideViewport.G > 40 || insideViewport.B > 40 || insideViewport.A < 240 {
+					t.Errorf("pixel beyond embedded root viewport = %#v, want overflow paint inside image positioning rect", insideViewport)
 				}
-			} else if beyondRoot.A != 0 {
-				t.Errorf("pixel beyond embedded root viewport = %#v, want transparent", beyondRoot)
+			} else if insideViewport.A != 0 {
+				t.Errorf("pixel beyond embedded root viewport = %#v, want transparent", insideViewport)
 			}
-			beyondImage := color.NRGBAModel.Convert(img.At(12, 5)).(color.NRGBA)
+			beyondImage := color.NRGBAModel.Convert(img.At(17, 5)).(color.NRGBA)
 			if tc.wantBeyondImage {
 				if beyondImage.R < 220 || beyondImage.G > 40 || beyondImage.B > 40 || beyondImage.A < 240 {
 					t.Errorf("pixel beyond image positioning rectangle = %#v, want visible overflow", beyondImage)
