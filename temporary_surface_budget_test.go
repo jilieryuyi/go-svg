@@ -244,3 +244,54 @@ func TestRenderTreeWithBudgetIsolatesDocumentStateAndSharesAccounting(t *testing
 		t.Fatalf("rendered child document pixel = %#v, want opaque red", got)
 	}
 }
+
+
+// L1070: nested SVG document state must unwind even when descendant rendering
+// fails after the nested viewport has been installed.
+func TestRenderTreeWithBudgetRestoresNestedViewportAndCachesAfterError(t *testing.T) {
+	background := &backgroundContext{}
+	patterns := &patternContextCache{}
+	budget := &temporarySurfaceBudget{
+		usedEmbeddedSVGBytes: 29,
+		viewportWidth: 33, viewportHeight: 44,
+		viewportOriginX: 5, viewportOriginY: 6,
+		background: background,
+		patternContexts: patterns,
+		patternContextFailureGeneration: 7,
+	}
+	root := &svgNode{
+		name: "svg",
+		attrs: map[string]string{"viewBox": "0 0 10 10"},
+		children: []*svgNode{{
+			name: "svg",
+			attrs: map[string]string{"viewBox": "2 3 5 6"},
+			children: []*svgNode{{
+				name: "rect",
+				attrs: map[string]string{
+					"width": "5", "height": "6",
+					"transform": "matrix(1,0,0,1,NaN,0)",
+				},
+			}},
+		}},
+	}
+	dst := image.NewRGBA(image.Rect(0, 0, 10, 10))
+	if _, _, err := renderTreeWithBudget(root, dst, budget); err == nil {
+		t.Fatal("nested descendant with a non-finite transform unexpectedly rendered")
+	}
+	if budget.viewportWidth != 33 || budget.viewportHeight != 44 ||
+		budget.viewportOriginX != 5 || budget.viewportOriginY != 6 {
+		t.Fatalf("parent viewport after nested render error = (%v,%v,%v,%v), want (33,44,5,6)",
+			budget.viewportWidth, budget.viewportHeight, budget.viewportOriginX, budget.viewportOriginY)
+	}
+	if budget.background != background {
+		t.Fatal("parent background context was not restored after nested render error")
+	}
+	if budget.patternContexts != patterns || budget.patternContextFailureGeneration != 7 {
+		t.Fatal("parent pattern cache scope was not restored after nested render error")
+	}
+	if budget.usedEmbeddedSVGBytes != 29 || budget.usedPixels != 0 ||
+		budget.embeddedSVGDepth != 0 || len(budget.embeddedSVGStack) != 0 {
+		t.Fatalf("resource accounting after nested render error: bytes=%d pixels=%d depth=%d stack=%v",
+			budget.usedEmbeddedSVGBytes, budget.usedPixels, budget.embeddedSVGDepth, budget.embeddedSVGStack)
+	}
+}
