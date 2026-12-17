@@ -11699,3 +11699,12 @@ Added `TestUseTransformedInstancesComposeTargetLocalAndHostClips` to `use_test.g
 Status: **Authored — unverified**. Runtime and browser conformance are not claimed.
 
 Next L884: add targeted visibility probes for regions excluded by only the child-local clip or only the host clip, strengthening the nested clip composition assertion.
+
+
+### SVG protocol increment — L884 targeted nested clip probes
+
+Strengthened the L883 regression in `use_test.go` with explicit pixel probes for the child-local/host-clip intersection and the two exclusive regions. Adjusted the first host clip so both exclusive regions are represented while retaining explicit-reference raster comparison.
+
+Status: **Authored — unverified**. No runtime or browser conformance is claimed.
+
+Next L885: combine objectBoundingBox child-local clipping with userSpaceOnUse host clipping, using referenced content with a non-origin bounding box.
