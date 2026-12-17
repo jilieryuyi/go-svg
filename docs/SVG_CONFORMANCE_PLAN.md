@@ -9704,3 +9704,12 @@ When an embedded SVG is rendered with a shared resource budget, its document-loc
 Regression: `TestRenderTreeWithBudgetRestoresNestedViewportAndCachesAfterError` is grouped in `temporary_surface_budget_test.go`. It forces a descendant transform error after the nested viewBox has been installed and verifies caller state and accounting.
 
 Evidence: **Authored — unverified**. Run the focused test and full Go suite when a local Go environment is available. Next: exercise embedded-SVG source-byte and nesting-depth failures through the actual feImage decode path, then audit malformed and normalized URI/fragment handling.
+
+
+## L1071 — embedded SVG decode budget failure unwind (2026-12-18)
+
+Exercise resource failures through `decodeEmbeddedSVGImage`, not only through isolated budget helpers. The source-byte case starts at the cumulative byte limit and verifies rejection without changing the caller's reservation. The depth case preloads the maximum active embedded-SVG depth, allows the current payload's temporary byte reservation, then verifies that the failed reference entry releases those bytes and leaves pixel/reference accounting untouched.
+
+Regression: `TestDecodeEmbeddedSVGImageUnwindsBudgetOnByteAndDepthFailures` is grouped in `image_element_test.go`. Secure static mode still rejects nested image/feImage elements inside embedded SVG documents, so recursive nested-image traversal is not claimed as supported or tested.
+
+Evidence: **Authored — unverified**. Next: malformed and normalized URI/fragment handling for same-document feImage references and data-URI payloads, then audit the remaining SVG protocol ledger gaps.
