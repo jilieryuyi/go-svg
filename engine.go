@@ -2487,9 +2487,22 @@ func parseCSSPseudoAt(s string, start int) (name, argument string, next int, ok 
 	}
 	return name,argument,i,true
 }
+func addCSSSpecificity(current, increment int) (int, bool) {
+	maxInt := int(^uint(0) >> 1)
+	if increment < 0 || current > maxInt-increment {
+		return 0, false
+	}
+	return current + increment, true
+}
+
 func cssSpecificity(selector string)(ids,classes,types int,ok bool) {
 	parts,valid:=parseCSSSelector(strings.TrimSpace(selector));if !valid{return 0,0,0,false}
-	for _,part:=range parts { a,b,c,valid:=cssCompoundSpecificity(part.compound);if !valid{return 0,0,0,false};ids+=a;classes+=b;types+=c }
+	for _,part:=range parts {
+		a,b,c,valid:=cssCompoundSpecificity(part.compound);if !valid{return 0,0,0,false}
+		if ids,valid=addCSSSpecificity(ids,a);!valid{return 0,0,0,false}
+		if classes,valid=addCSSSpecificity(classes,b);!valid{return 0,0,0,false}
+		if types,valid=addCSSSpecificity(types,c);!valid{return 0,0,0,false}
+	}
 	return ids,classes,types,true
 }
 func cssMaxSpecificity(selector string)(ids,classes,types int,ok bool) {
@@ -2556,12 +2569,12 @@ func cssCompoundSpecificity(s string)(ids,classes,types int,ok bool){
 			case "where":
 				if _,_,_,valid:=cssMaxSpecificity(arg);!valid{return 0,0,0,false}
 			case "not":
-				a,b,c,valid:=cssMaxSpecificityStrict(arg);if !valid{return 0,0,0,false};ids+=a;classes+=b;types+=c
+				a,b,c,valid:=cssMaxSpecificityStrict(arg);if !valid{return 0,0,0,false};ids,valid=addCSSSpecificity(ids,a);if !valid{return 0,0,0,false};classes,valid=addCSSSpecificity(classes,b);if !valid{return 0,0,0,false};types,valid=addCSSSpecificity(types,c);if !valid{return 0,0,0,false}
 			case "is":
-				a,b,c,valid:=cssMaxSpecificity(arg);if !valid{return 0,0,0,false};ids+=a;classes+=b;types+=c
+				a,b,c,valid:=cssMaxSpecificity(arg);if !valid{return 0,0,0,false};ids,valid=addCSSSpecificity(ids,a);if !valid{return 0,0,0,false};classes,valid=addCSSSpecificity(classes,b);if !valid{return 0,0,0,false};types,valid=addCSSSpecificity(types,c);if !valid{return 0,0,0,false}
 			case "nth-child","nth-last-child":
 				formula,filter,hasOf,valid:=splitCSSNthOfClause(arg);if !valid{return 0,0,0,false};if _,_,valid:=parseCSSNthExpression(formula);!valid{return 0,0,0,false};classes++
-				if hasOf{a,b,c,valid:=cssMaxSpecificityStrict(filter);if !valid{return 0,0,0,false};ids+=a;classes+=b;types+=c}
+				if hasOf{a,b,c,valid:=cssMaxSpecificityStrict(filter);if !valid{return 0,0,0,false};ids,valid=addCSSSpecificity(ids,a);if !valid{return 0,0,0,false};classes,valid=addCSSSpecificity(classes,b);if !valid{return 0,0,0,false};types,valid=addCSSSpecificity(types,c);if !valid{return 0,0,0,false}}
 			case "nth-of-type","nth-last-of-type":
 				if _,_,hasOf,valid:=splitCSSNthOfClause(arg);!valid||hasOf{return 0,0,0,false};if _,_,valid:=parseCSSNthExpression(arg);!valid{return 0,0,0,false};classes++
 			default:classes++
