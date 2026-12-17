@@ -1834,3 +1834,35 @@ func TestSVGMaskTypeStylesheetCascade(t *testing.T) {
 		})
 	}
 }
+
+
+// L747: Mask content currentColor is resolved from the Mask resource's
+// computed color and custom-property ancestry, not the masked host element.
+func TestMaskCurrentColorUsesResourceCustomPropertyContext(t *testing.T) {
+	render := func(t *testing.T, defsAttrs, maskStyle, hostColor string) []byte {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+			<defs ` + defsAttrs + `>
+				<mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="8" height="4" mask-type="luminance" style="` + maskStyle + `">
+					<rect width="8" height="4" fill="currentColor"/>
+				</mask>
+			</defs>
+			<rect width="8" height="4" fill="red" color="` + hostColor + `" mask="url(#m)"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 8, Height: 4})
+		if err != nil { t.Fatalf("Render(Mask currentColor custom property): %v", err) }
+		return append([]byte(nil), img.Pix...)
+	}
+
+	inheritedVariable := render(t, `style="--mask-paint: green"`, `color: var(--mask-paint)`, "blue")
+	literalGreen := render(t, `color="green"`, `color: green`, "red")
+	if !bytes.Equal(inheritedVariable, literalGreen) {
+		t.Fatal("Mask currentColor did not resolve its inherited custom property independently of host color")
+	}
+
+	invalidVariable := render(t, `color="blue"`, `color: var(--missing-mask-paint)`, "green")
+	literalBlue := render(t, `color="blue"`, `color: blue`, "red")
+	if !bytes.Equal(invalidVariable, literalBlue) {
+		t.Fatal("invalid Mask color var() did not inherit resource ancestor color")
+	}
+}
