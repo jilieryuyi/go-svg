@@ -9560,3 +9560,36 @@ func TestForeignObjectLayoutRejectsActiveXHTMLElement(t *testing.T) {
 		t.Fatalf("buildForeignLayoutTree(script) error = %v, want ErrUnsupportedElement", err)
 	}
 }
+
+
+func TestForeignObjectLayoutBuildsBlockBoxesAndWrapsText(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg"><foreignObject><div xmlns="http://www.w3.org/1999/xhtml">alpha beta gamma<p>second block</p></div></foreignObject></svg>`
+	root,err:=parseSVG(strings.NewReader(src));if err!=nil{t.Fatalf("parseSVG: %v",err)}
+	tree,err:=buildForeignLayoutTree(root.children[0]);if err!=nil{t.Fatalf("build tree: %v",err)}
+	box,err:=layoutForeignObject(tree,64,200);if err!=nil{t.Fatalf("layoutForeignObject: %v",err)}
+	if len(box.children)!=1 {t.Fatalf("root boxes=%d, want one",len(box.children))}
+	div:=box.children[0]
+	if len(div.lines)<2 {t.Fatalf("div lines=%#v, want wrapped text",div.lines)}
+	if len(div.children)!=1 || div.children[0].tag!="p" {t.Fatalf("block children=%#v, want p",div.children)}
+	if div.children[0].y < div.y+div.height-div.children[0].height {
+		t.Fatalf("block child y=%v inconsistent with parent flow height=%v",div.children[0].y,div.height)
+	}
+}
+
+func TestForeignObjectLayoutWhitespaceAndLengthValidation(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg"><foreignObject><div xmlns="http://www.w3.org/1999/xhtml"> a   b </div></foreignObject></svg>`
+	root,err:=parseSVG(strings.NewReader(src));if err!=nil{t.Fatalf("parseSVG: %v",err)}
+	tree,err:=buildForeignLayoutTree(root.children[0]);if err!=nil{t.Fatalf("build tree: %v",err)}
+	box,err:=layoutForeignObject(tree,200,100);if err!=nil{t.Fatalf("layout: %v",err)}
+	line:=box.children[0].lines[0]
+	if line.text!="a b" {t.Fatalf("collapsed whitespace=%q, want %q",line.text,"a b")}
+	if _,ok:=parseForeignCSSLength("12em",false);ok {t.Fatal("em length unexpectedly accepted")}
+	if _,ok:=parseForeignCSSLength("-2px",false);ok {t.Fatal("negative length unexpectedly accepted")}
+	if _,ok:=parseForeignCSSLength("12pt",false);!ok {t.Fatal("absolute point length rejected")}
+}
+
+func TestForeignObjectLayoutRejectsInvalidViewportAndBounds(t *testing.T) {
+	root:=&foreignLayoutNode{kind:foreignLayoutBlock,tag:"root"}
+	if _,err:=layoutForeignObject(root,0,100);err==nil {t.Fatal("zero width viewport unexpectedly accepted")}
+	if _,err:=layoutForeignObject(root,maxForeignObjectLayoutExtent+1,100);err==nil {t.Fatal("oversized viewport unexpectedly accepted")}
+}
