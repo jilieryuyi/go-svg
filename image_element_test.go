@@ -4095,3 +4095,26 @@ func TestImageSVG11ClipAutoUsesPositioningViewport(t *testing.T) {
 		}
 	}
 }
+
+
+func TestImageSVG11ClipExplicitInheritUsesParentComputedValue(t *testing.T) {
+	const href = "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%228%22%20height%3D%228%22%3E%3Crect%20width%3D%228%22%20height%3D%228%22%20fill%3D%22green%22%2F%3E%3C%2Fsvg%3E"
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
+		<g clip="rect(0, 4, 8, 0)">
+			<image x="1" y="1" width="8" height="8" href="` + href + `"
+				preserveAspectRatio="none" style="clip: inherit"/>
+		</g>
+	</svg>`)
+	img, err := Render(src, Options{Width: 12, Height: 10})
+	if err != nil {
+		t.Fatalf("Render(image clip:inherit): %v", err)
+	}
+	inside := color.NRGBAModel.Convert(img.At(3, 4)).(color.NRGBA)
+	if inside.G < 100 || inside.A < 240 {
+		t.Fatalf("inherited image clip interior = %#v, want opaque green", inside)
+	}
+	outside := color.NRGBAModel.Convert(img.At(7, 4)).(color.NRGBA)
+	if outside.A != 0 {
+		t.Fatalf("inherited image clip exterior = %#v, want transparent", outside)
+	}
+}
