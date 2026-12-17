@@ -1207,3 +1207,18 @@ Next L788:
 2. Repeat the viewport under a transformed parent and verify that clipping occurs in the nested viewport coordinate space before the parent transform.
 3. Keep the focused overflow cases in `engine_viewport_test.go` and the related Use cases in `use_test.go`.
 4. Only change production clipping code if the new raster/bounds comparisons demonstrate a concrete mismatch with SVG viewport semantics.
+
+
+## L788 — Nested viewport overflow clipping under transformed ancestors (2026-12-17)
+
+Added `TestNestedSVGViewportOverflowRasterAndBoundsUnderTransformedParent` to the existing `engine_viewport_test.go`. The table compares omitted/default, `visible`, `hidden`, and `auto` overflow on a nested SVG viewport whose parent group applies a translation. Each case asserts exact geometry bounds and probes both an interior pixel and a pixel outside the transformed viewport but inside the unclipped child geometry. The test checks that viewport clipping and descendant geometry are transformed together, while visible overflow remains outside the viewport.
+
+All related viewport cases remain in `engine_viewport_test.go`; no new test file was added. No production change was made because this increment adds a regression guard around the existing shared viewport clip path.
+
+Status: regression authored and committed to `main`; it has not been executed in this environment. No Go test, vet, or independent browser/reference-renderer comparison is claimed. No global SVG coverage percentage is claimed.
+
+Next L789:
+1. Extend the transformed-parent viewport cases to rotation and non-uniform scale, including fractional viewport origins and dimensions.
+2. Compare geometry bounds with raster extents while accounting for pixel coverage/antialiasing at clip edges.
+3. Add a CSS `overflow` declaration case to confirm stylesheet cascade and presentation-attribute precedence feed the same clipping behavior.
+4. Keep these tests in `engine_viewport_test.go`; make implementation changes only for a reproducible SVG semantics mismatch.
