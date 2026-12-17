@@ -6797,3 +6797,10 @@ Continue L713 until embedded-SVG intrinsic sizing and preserveAspectRatio constr
 - Added a grouped table-driven regression in image_element_test.go for zero, negative, and positive raster origins. Kept the coverage in the existing image-element test file.
 - This is an enabling coordinate-mapping change only; it does not yet expand embedded SVG root overflow-visible content. The next implementation step is to compute conservative painted-content bounds, allocate an origin-aware expanded raster under the shared pixel budget, and render with the intrinsic viewport mapped to its original sub-rectangle.
 - The geometry-bounds helper does not yet cover every paint contribution (notably text and stroke expansion), so it must not be treated as a complete overflow extent oracle. Go tests and browser comparison remain not executed.
+
+
+### L713 progress — absolute-coordinate bilinear sampling correction (2026-12-17)
+
+- Corrected the image sampler's coordinate contract: `bilinearImageColor` now accepts absolute source-image coordinates and clamps against `Bounds().Min/Max`, sampling pixels directly in that coordinate space. This makes the previously added origin offset meaningful; the old sampler treated coordinates as bounds-relative and would have applied a non-zero origin twice.
+- Added a grouped regression covering negative, zero, and positive image bounds origins, verifying that the actual pixel at each bounds origin is sampled correctly.
+- This fixes the coordinate foundation for future expanded rasters, but does not itself compute overflow extents or render root overflow-visible content. Go tests and browser comparison remain unexecuted.

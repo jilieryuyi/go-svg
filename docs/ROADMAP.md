@@ -9926,3 +9926,6 @@ L713 embedded SVG preserveAspectRatio isolation (2026-12-17): grouped regression
 
 
 L713 origin-aware image sampling (2026-12-17): updated drawSVGImage sampling to translate normalized viewport coordinates by the source raster Bounds().Min. This is backward-compatible for current zero-origin rasters and enables later expanded rasters with non-zero origins. Added grouped tests in image_element_test.go. It does not yet implement root overflow-visible expansion; robust extent calculation must include text, strokes, transforms, and bounded allocation. Runtime/browser validation remains pending.
+
+
+L713 sampling-coordinate contract correction (2026-12-17): bilinearImageColor now consumes absolute source-image coordinates and clamps/samples using Bounds().Min/Max. Grouped tests cover negative, zero, and positive image origins. This corrects the prior relative-vs-absolute mismatch and prepares sampling for expanded rasters; it does not yet implement embedded SVG overflow-visible painting. Runtime/browser validation remains pending.

@@ -856,6 +856,22 @@ func TestSVGImageSampleCoordinatesPreserveExpandedRasterOrigin(t *testing.T) {
 	}
 }
 
+func TestBilinearImageColorUsesAbsoluteBoundsCoordinates(t *testing.T) {
+	for _, origin := range []image.Point{{X: 0, Y: 0}, {X: -8, Y: -3}, {X: 11, Y: 7}} {
+		bounds := image.Rect(origin.X, origin.Y, origin.X+2, origin.Y+2)
+		src := image.NewRGBA(bounds)
+		src.Set(bounds.Min.X, bounds.Min.Y, color.RGBA{R: 255, A: 255})
+		src.Set(bounds.Min.X+1, bounds.Min.Y, color.RGBA{G: 255, A: 255})
+		src.Set(bounds.Min.X, bounds.Min.Y+1, color.RGBA{B: 255, A: 255})
+		src.Set(bounds.Min.X+1, bounds.Min.Y+1, color.RGBA{R: 255, G: 255, B: 255, A: 255})
+		got := color.NRGBAModel.Convert(bilinearImageColor(src, float64(bounds.Min.X), float64(bounds.Min.Y))).(color.NRGBA)
+		if got.R != 255 || got.G != 0 || got.B != 0 || got.A != 255 {
+			t.Fatalf("origin %v sampled %#v, want opaque red", origin, got)
+		}
+	}
+}
+
+
 func TestEmbeddedSVGImageIgnoresDocumentPreserveAspectRatio(t *testing.T) {
 	markup := func(preserve string) string {
 		return `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10" viewBox="0 0 10 10" preserveAspectRatio="` + preserve + `"><rect width="10" height="10" fill="#00ff00"/></svg>`

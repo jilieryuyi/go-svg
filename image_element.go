@@ -370,39 +370,39 @@ func svgImageSampleCoordinates(bounds image.Rectangle, u, v float64) (float64, f
 	return u + float64(bounds.Min.X), v + float64(bounds.Min.Y)
 }
 
-func bilinearImageColor(src image.Image, x,y float64) color.Color {
-	b:=src.Bounds()
+func bilinearImageColor(src image.Image, x, y float64) color.Color {
+	b := src.Bounds()
 	if b.Empty() || math.IsNaN(x) || math.IsNaN(y) {
 		return color.RGBA{}
 	}
-	// Clamp in floating-point space before converting to int. Transformed SVG
-	// coordinates can be finite but far outside the machine integer range.
-	maxX, maxY := float64(b.Dx()-1), float64(b.Dy()-1)
-	if x < 0 { x = 0 } else if x > maxX { x = maxX }
-	if y < 0 { y = 0 } else if y > maxY { y = maxY }
-	x0,y0:=int(math.Floor(x)),int(math.Floor(y))
-	fx,fy:=x-float64(x0),y-float64(y0)
-	sample:=func(px,py int) [4]float64 {
-		if px>b.Dx()-1 {px=b.Dx()-1}; if py>b.Dy()-1 {py=b.Dy()-1}
-		r,g,bl,a:=src.At(px+b.Min.X,py+b.Min.Y).RGBA()
-		return [4]float64{float64(r),float64(g),float64(bl),float64(a)}
+	// Coordinates are expressed in the source image's absolute pixel space.
+	// Clamp before integer conversion so finite but extreme SVG coordinates
+	// cannot overflow machine integers.
+	minX, minY := float64(b.Min.X), float64(b.Min.Y)
+	maxX, maxY := float64(b.Max.X-1), float64(b.Max.Y-1)
+	if x < minX { x = minX } else if x > maxX { x = maxX }
+	if y < minY { y = minY } else if y > maxY { y = maxY }
+	x0, y0 := int(math.Floor(x)), int(math.Floor(y))
+	fx, fy := x-float64(x0), y-float64(y0)
+	sample := func(px, py int) [4]float64 {
+		if px < b.Min.X { px = b.Min.X }; if px >= b.Max.X { px = b.Max.X-1 }
+		if py < b.Min.Y { py = b.Min.Y }; if py >= b.Max.Y { py = b.Max.Y-1 }
+		r, g, bl, a := src.At(px, py).RGBA()
+		return [4]float64{float64(r), float64(g), float64(bl), float64(a)}
 	}
-	c00,c10:=sample(x0,y0),sample(x0+1,y0)
-	c01,c11:=sample(x0,y0+1),sample(x0+1,y0+1)
+	c00, c10 := sample(x0, y0), sample(x0+1, y0)
+	c01, c11 := sample(x0, y0+1), sample(x0+1, y0+1)
 	var out [4]uint8
-	for i:=0;i<4;i++ {
-		top:=c00[i]*(1-fx)+c10[i]*fx
-		bottom:=c01[i]*(1-fx)+c11[i]*fx
-		v:=(top*(1-fy)+bottom*fy)/257
-		if v<0 {v=0}; if v>255 {v=255}
-		out[i]=uint8(v+0.5)
+	for i := 0; i < 4; i++ {
+		top := c00[i]*(1-fx) + c10[i]*fx
+		bottom := c01[i]*(1-fx) + c11[i]*fx
+		v := (top*(1-fy) + bottom*fy) / 257
+		if v < 0 { v = 0 }; if v > 255 { v = 255 }
+		out[i] = uint8(v + 0.5)
 	}
-	return color.RGBA{R:out[0],G:out[1],B:out[2],A:out[3]}
+	return color.RGBA{R: out[0], G: out[1], B: out[2], A: out[3]}
 }
- 
-// svgImageOverflowClips applies the SVG image user-agent default and resolves
-// the CSS-wide keywords relevant to this non-inherited property. The CSS
-// initial value is auto; SVG 2 treats auto as visible for image elements.
+
 func svgImageOverflowClips(n *svgNode) bool {
 	value, specified := styleProperty(n, "overflow")
 	if !specified {

@@ -4664,3 +4664,6 @@ Embedded SVG document-level preserveAspectRatio isolation (L713, 2026-12-17): ad
 
 
 Origin-aware SVG image sampling (L713, 2026-12-17): image sample coordinates now include the source image Bounds().Min offset, preserving ordinary zero-origin sampling while enabling expanded embedded SVG rasters with negative or positive origins. Added a grouped regression for zero, negative, and positive bounds origins. Root overflow-visible expansion is still open; painted-content bounds must account for text, stroke extents, transforms, and resource limits before it can be enabled.
+
+
+Absolute-coordinate bilinear sampling (L713, 2026-12-17): corrected bilinearImageColor to accept absolute pixel coordinates, clamp against the source image's actual Bounds, and sample those coordinates directly. Added regression coverage for negative, zero, and positive bounds origins. This resolves the coordinate-contract mismatch in the origin-aware sampling groundwork; embedded root overflow-visible expansion remains outstanding.
