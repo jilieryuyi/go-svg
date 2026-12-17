@@ -7312,10 +7312,12 @@ func nodeGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string
 		if budget != nil {
 			viewportWidth, viewportHeight = budget.viewportWidth, budget.viewportHeight
 		}
-		x1 := svgViewportLength(svgGeometryProperty(n, "x1"), 0, viewportWidth, 16, 16)
-		y1 := svgViewportLength(svgGeometryProperty(n, "y1"), 0, viewportHeight, 16, 16)
-		x2 := svgViewportLength(svgGeometryProperty(n, "x2"), 0, viewportWidth, 16, 16)
-		y2 := svgViewportLength(svgGeometryProperty(n, "y2"), 0, viewportHeight, 16, 16)
+		computedStyle := svgComputedStyleForNode(n)
+		rootFontSize := rootComputedFontSize(n)
+		x1 := svgViewportLength(svgGeometryProperty(n, "x1"), 0, viewportWidth, computedStyle.fontSize, rootFontSize)
+		y1 := svgViewportLength(svgGeometryProperty(n, "y1"), 0, viewportHeight, computedStyle.fontSize, rootFontSize)
+		x2 := svgViewportLength(svgGeometryProperty(n, "x2"), 0, viewportWidth, computedStyle.fontSize, rootFontSize)
+		y2 := svgViewportLength(svgGeometryProperty(n, "y2"), 0, viewportHeight, computedStyle.fontSize, rootFontSize)
 		b.addPoint(x1, y1)
 		b.addPoint(x2, y2)
 	case "polygon","polyline":
@@ -8501,6 +8503,21 @@ func svgDimensionIsNegative(raw string, reference, fontSize, rootFontSize float6
 // host matrix for CSS declarations. It is intentionally separate from XML
 // presentation-attribute mapping: some viewport attributes remain meaningful
 // on elements that do not accept the corresponding CSS property.
+// svgComputedStyleForNode reconstructs the inherited style chain for
+// geometry-only consumers that do not run through the paint traversal.
+// Keep this aligned with the style context used by rendering so font-relative
+// geometry lengths have identical used values in bounds and painting.
+func svgComputedStyleForNode(n *svgNode) svgStyle {
+	if n == nil {
+		return svgStyle{fontSize: 16}
+	}
+	parent := svgStyle{fontSize: 16}
+	if n.parent != nil {
+		parent = svgComputedStyleForNode(n.parent)
+	}
+	return styleFor(n, parent)
+}
+
 func svgGeometryCSSPropertyApplies(n *svgNode, key string) bool {
 	if n == nil || n.namespaceURI != "http://www.w3.org/2000/svg" {
 		return false
