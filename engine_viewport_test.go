@@ -12644,3 +12644,43 @@ func TestForeignObjectNestedSVGInvalidViewportLengthsUseFallbacks(t *testing.T) 
 		})
 	}
 }
+
+
+// L1004: nested SVG viewport dimensions honor CSS min/max geometry constraints.
+func TestForeignObjectNestedSVGViewportMinMaxConstraints(t *testing.T) {
+	cases := []struct {
+		name, width, height, style, wantWidth, wantHeight string
+	}{
+		{name: "percentage constraints", width: "50%", height: "50%",
+			style: "min-width:75%;max-width:80%;min-height:50%;max-height:60%",
+			wantWidth: "9px", wantHeight: "4px"},
+		{name: "physical units and max below min", width: "2px", height: "2px",
+			style: "min-width:0.125in;max-width:8px;min-height:6pt;max-height:4pt",
+			wantWidth: "12px", wantHeight: "8px"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"14\">" +
+				"<foreignObject x=\"2\" y=\"2\" width=\"12\" height=\"8\">" +
+				"<div xmlns=\"http://www.w3.org/1999/xhtml\" style=\"display:block;width:12px;height:8px\">" +
+				"<svg x=\"25%\" y=\"25%\" width=\"" + tc.width + "\" height=\"" + tc.height +
+				"\" style=\"" + tc.style + "\" viewBox=\"0 0 12 8\" preserveAspectRatio=\"none\">" +
+				"<rect x=\"-2\" y=\"-2\" width=\"20\" height=\"14\" fill=\"#ff0000\"/>" +
+				"</svg></div></foreignObject></svg>")
+			want := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"14\">" +
+				"<foreignObject x=\"2\" y=\"2\" width=\"12\" height=\"8\">" +
+				"<div xmlns=\"http://www.w3.org/1999/xhtml\" style=\"display:block;width:12px;height:8px\">" +
+				"<svg x=\"3px\" y=\"2px\" width=\"" + tc.wantWidth + "\" height=\"" + tc.wantHeight +
+				"\" viewBox=\"0 0 12 8\" preserveAspectRatio=\"none\">" +
+				"<rect x=\"-2\" y=\"-2\" width=\"20\" height=\"14\" fill=\"#ff0000\"/>" +
+				"</svg></div></foreignObject></svg>")
+			gotImage, err := Render(src, Options{Width: 20, Height: 14})
+			if err != nil { t.Fatalf("Render constrained nested SVG: %v", err) }
+			wantImage, err := Render(want, Options{Width: 20, Height: 14})
+			if err != nil { t.Fatalf("Render explicit constrained viewport: %v", err) }
+			if !bytes.Equal(gotImage.Pix, wantImage.Pix) {
+				t.Fatal("nested SVG min/max constraints differ from explicit used viewport dimensions")
+			}
+		})
+	}
+}
