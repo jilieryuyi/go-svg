@@ -5499,12 +5499,11 @@ func compositeForeignGlyphMask(dst *image.RGBA, glyph foreignGlyphResult, transf
 		minX=math.Min(minX,x); maxX=math.Max(maxX,x)
 		minY=math.Min(minY,y); maxY=math.Max(maxY,y)
 	}
-	bounds:=image.Rect(
-		max(dst.Bounds().Min.X,int(math.Max(float64(dst.Bounds().Min.X),math.Floor(minX)))),
-		max(dst.Bounds().Min.Y,int(math.Max(float64(dst.Bounds().Min.Y),math.Floor(minY)))),
-		min(dst.Bounds().Max.X,int(math.Min(float64(dst.Bounds().Max.X),math.Ceil(maxX)))),
-		min(dst.Bounds().Max.Y,int(math.Min(float64(dst.Bounds().Max.Y),math.Ceil(maxY)))),
-	)
+	x0:=int(math.Max(float64(dst.Bounds().Min.X),math.Min(float64(dst.Bounds().Max.X),math.Floor(minX))))
+	y0:=int(math.Max(float64(dst.Bounds().Min.Y),math.Min(float64(dst.Bounds().Max.Y),math.Floor(minY))))
+	x1:=int(math.Max(float64(dst.Bounds().Min.X),math.Min(float64(dst.Bounds().Max.X),math.Ceil(maxX))))
+	y1:=int(math.Max(float64(dst.Bounds().Min.Y),math.Min(float64(dst.Bounds().Max.Y),math.Ceil(maxY))))
+	bounds:=image.Rect(x0,y0,x1,y1)
 	if bounds.Empty() { return nil }
 	paintColor:=color.NRGBAModel.Convert(paint).(color.NRGBA)
 	for y:=bounds.Min.Y;y<bounds.Max.Y;y++ {
