@@ -595,3 +595,10 @@ Next L943:
 2. Add equivalent viewport clipping for symbol use-instances, marker viewports, and pattern tiles, preserving each element's reference rectangle and viewBox transform order.
 3. Implement SVG 1.1 clip shape parsing (rect/auto and unitless user coordinates) and its intersection with overflow clipping.
 4. Add pixel-level regressions for each element class and for CSS override/initial-value behavior before marking runtime coverage implemented.
+
+
+## L943 — Symbol instance viewport overflow clipping (2026-12-17)
+
+Added `TestSymbolUseInstanceViewportOverflowClipping` to the existing `nested_test.go` suite. The regression instantiates one symbol through `use`, applies a transform to the instance, and distinguishes `overflow:hidden` from `overflow:visible` at the symbol viewport edge. This specifically verifies that the symbol-to-SVG instance promotion preserves the symbol's overflow value and that clipping follows the composed instance transform.
+
+This closes one focused source-level question raised in L942; it does not establish complete rectangular clipping for marker viewports, Pattern tiles, or foreignObject. The renderer still does not implement foreignObject HTML layout, and the legacy SVG 1.1 `clip` property remains unsupported at render time. Evidence: **Authored — unverified**. Go execution, formatting, compilation, vet, and independent renderer comparison remain pending. Next: audit marker viewport clipping and Pattern tile clipping with transformed bounds, then implement a shared rectangular clip scope where the existing per-element paths diverge.
