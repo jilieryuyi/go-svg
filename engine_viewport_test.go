@@ -4432,3 +4432,45 @@ func TestUseReferencedSVGPreserveAspectRatioViewportMapping(t *testing.T) {
 	}
 }
 
+func TestUseReferencedSVGPreserveAspectRatioCascade(t *testing.T) {
+	tests := []struct {
+		name, stylesheet, nestedAttrs string
+		want floatBounds
+	}{
+		{
+			name: "stylesheet overrides presentation attribute",
+			stylesheet: "#nested { preserveAspectRatio: xMinYMin meet; }",
+			nestedAttrs: `preserveAspectRatio="xMaxYMax meet"`,
+			want: floatBounds{minX: 5, minY: 7, maxX: 7, maxY: 9, valid: true},
+		},
+		{
+			name: "inline style overrides normal stylesheet",
+			stylesheet: "#nested { preserveAspectRatio: xMinYMin meet; }",
+			nestedAttrs: `style="preserveAspectRatio: xMaxYMax meet"`,
+			want: floatBounds{minX: 7, minY: 7, maxX: 9, maxY: 9, valid: true},
+		},
+		{
+			name: "important stylesheet overrides normal inline",
+			stylesheet: "#nested { preserveAspectRatio: xMinYMin meet !important; }",
+			nestedAttrs: `style="preserveAspectRatio: xMaxYMax meet"`,
+			want: floatBounds{minX: 5, minY: 7, maxX: 7, maxY: 9, valid: true},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			source := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg"><style>%s</style><defs><svg id="nested" width="4" height="2" viewBox="0 0 2 2" overflow="visible" %s><rect width="2" height="2"/></svg></defs><use href="#nested" x="5" y="7" width="4" height="2"/></svg>`, tt.stylesheet, tt.nestedAttrs)
+			root, err := parseSVG(strings.NewReader(source))
+			if err != nil {
+				t.Fatalf("parseSVG() error = %v", err)
+			}
+			got, err := nodeGeometryBoundsWithViewport(root, nil, make(map[string]bool), 100, 100, 16, 16, nil)
+			if err != nil {
+				t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err)
+			}
+			if got != tt.want {
+				t.Fatalf("cascade-resolved referenced viewport bounds = %#v, want %#v", got, tt.want)
+			}
+		})
+	}
+}
+
