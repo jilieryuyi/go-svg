@@ -4051,3 +4051,40 @@ func TestNestedSVGViewportOverflowInheritanceAndReset(t *testing.T) {
 		})
 	}
 }
+
+
+// L1217: reusing one nested-viewport ClipPath across targets must not leak
+// its overflow mask or temporary render state between consumers.
+func TestNestedViewportClipPathReuseAcrossTargets(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12" viewBox="0 0 20 12">
+		<defs>
+			<clipPath id="shared" clipPathUnits="userSpaceOnUse">
+				<svg x="2" y="1" width="8" height="8" viewBox="0 0 4 4" overflow="hidden">
+					<rect x="-2" y="0" width="8" height="4"/>
+				</svg>
+			</clipPath>
+		</defs>
+		<rect width="20" height="12" fill="red" clip-path="url(#shared)"/>
+		<rect width="20" height="12" fill="blue" clip-path="url(#shared)"/>
+	</svg>`)
+	root, err := parseSVG(strings.NewReader(string(src)))
+	if err != nil {
+		t.Fatalf("parse shared nested viewport ClipPath fixture: %v", err)
+	}
+	dst := image.NewRGBA(image.Rect(0, 0, 20, 12))
+	budget := &temporarySurfaceBudget{}
+	if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
+		t.Fatalf("render shared nested viewport ClipPath fixture: %v", err)
+	}
+	inside := color.NRGBAModel.Convert(dst.At(5, 5)).(color.NRGBA)
+	if inside.B < 200 || inside.A < 240 {
+		t.Errorf("shared clip interior = %#v, want opaque blue from second consumer", inside)
+	}
+	outside := color.NRGBAModel.Convert(dst.At(15, 5)).(color.NRGBA)
+	if outside.A != 0 {
+		t.Errorf("shared nested viewport clip leaked outside its mask: %#v", outside)
+	}
+	if budget.usedPixels != 0 {
+		t.Errorf("shared nested viewport ClipPath retained temporary pixels: %d", budget.usedPixels)
+	}
+}
