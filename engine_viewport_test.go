@@ -7708,7 +7708,7 @@ func TestCSSStylesheetSelectorTokenizationAndMalformedStringRecovery(t *testing.
 	}{
 		{
 			name: "escaped comma in identifier and quoted comma in attribute",
-			css:  `#a\\,b, [data-note="x,y"] { fill: red } .shape { fill: blue }`,
+			css:  `#a\,b, [data-note="x,y"] { fill: red } .shape { fill: blue }`,
 			id:   "a,b",
 			attr: `data-note="x,y"`,
 			want: color.RGBA{R: 255, A: 255},
