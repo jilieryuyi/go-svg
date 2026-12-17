@@ -12703,3 +12703,27 @@ func TestUseInstanceViewportMinMaxConstraints(t *testing.T) {
 		})
 	}
 }
+
+// L1006: CSS cascade and computed-value handling on use-instantiated viewport roots.
+func TestUseInstanceViewportMinMaxCascadeAndVariables(t *testing.T) {
+	cases := []struct { name, style, stylesheet, wantWidth, wantHeight string }{
+		{name: "stylesheet constraints", stylesheet: "#target { min-width: 12px; min-height: 7px }", wantWidth: "12", wantHeight: "7"},
+		{name: "inline overrides stylesheet", style: "min-width:12px;min-height:7px", stylesheet: "#target { min-width: 10px; min-height: 6px }", wantWidth: "12", wantHeight: "7"},
+		{name: "custom property", style: "--viewport-min:12px;--viewport-min-height:7px;min-width:var(--viewport-min);min-height:var(--viewport-min-height)", wantWidth: "12", wantHeight: "7"},
+		{name: "cyclic custom property falls back to auto constraints", style: "--viewport-min:var(--viewport-min);min-width:var(--viewport-min)", wantWidth: "6", wantHeight: "4"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			styleElement := ""
+			if tc.stylesheet != "" { styleElement = "<style>" + tc.stylesheet + "</style>" }
+			target := "<svg id=\"target\" width=\"6\" height=\"4\" viewBox=\"0 0 12 8\" style=\"" + tc.style + "\"><rect x=\"-2\" y=\"-2\" width=\"20\" height=\"14\" fill=\"#ff0000\"/></svg>"
+			source := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"14\">" + styleElement + "<defs>" + target + "</defs><use href=\"#target\" x=\"3\" y=\"2\" width=\"6\" height=\"4\"/></svg>")
+			expected := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"14\"><svg x=\"3\" y=\"2\" width=\"" + tc.wantWidth + "\" height=\"" + tc.wantHeight + "\" viewBox=\"0 0 12 8\"><rect x=\"-2\" y=\"-2\" width=\"20\" height=\"14\" fill=\"#ff0000\"/></svg></svg>")
+			got, err := Render(source, Options{Width: 20, Height: 14})
+			if err != nil { t.Fatalf("Render use instance with cascade: %v", err) }
+			want, err := Render(expected, Options{Width: 20, Height: 14})
+			if err != nil { t.Fatalf("Render explicit used viewport: %v", err) }
+			if !bytes.Equal(got.Pix, want.Pix) { t.Fatal("use-instantiated viewport did not use the expected CSS cascade/computed min constraints") }
+		})
+	}
+}
