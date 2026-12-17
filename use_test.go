@@ -4438,7 +4438,6 @@ func TestUseExternalGradientHrefTransformUsesInnermostNestedViewport(t *testing.
 		<linearGradient id="middle-gradient" href="#base-gradient"/>
 		<linearGradient id="derived-gradient" href="#middle-gradient"/>`
 		outerDefs := ""
-		innerDefs := ""
 		if external {
 			outerDefs = "<defs>" + gradientDefs + `<symbol id="deep-symbol" viewBox="0 0 24 12">
 				<svg x="1" y="1" width="10" height="10" viewBox="0 0 20 10" preserveAspectRatio="xMidYMid meet">
@@ -4457,7 +4456,6 @@ func TestUseExternalGradientHrefTransformUsesInnermostNestedViewport(t *testing.
 				</svg>
 			</symbol></defs>`
 		}
-		_ = innerDefs
 		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">` +
 			outerDefs + `<use href="#deep-symbol" x="1" y="0" width="14" height="12"/></svg>`)
 		img, err := Render(src, Options{Width: 16, Height: 12})
