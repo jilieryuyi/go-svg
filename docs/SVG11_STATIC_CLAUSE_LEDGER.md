@@ -1142,3 +1142,10 @@ Evidence remains **Authored — unverified**. This reconciliation narrows the cl
 | ID | SVG 1.1 / implementation robustness area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-DB-006 | Implementation resource-safety invariant during nested §14.3.2 clip composition | If the nested mask allocation fails after outer and inner temporary layers were reserved, deferred releases restore the prior budget baseline and clip reference stacks unwind; a retry can render successfully | `clip_test.go`: `TestNestedClipTemporarySurfaceBudgetFailureRestoresState` | Authored — unverified | Execute the forced-budget test and audit depth/cycle boundaries across mixed use/clip references |
+
+
+## L1172 — extreme user coordinates in a bounded viewport
+
+| ID | SVG 1.1 / implementation robustness area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-007 | Root viewBox mapping and §14.3 clip compositing under large finite user-space origins | A large positive user-space origin maps into a small destination viewport; clip inclusion/exclusion and unclipped sibling rendering remain correct without coordinate-sized temporary surfaces | `clip_test.go`: `TestClipExtremeViewBoxCoordinatesStayWithinViewportSurface` | Authored — unverified | Execute and add negative-origin / mixed-sign affine cases |
