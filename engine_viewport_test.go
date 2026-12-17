@@ -6219,3 +6219,72 @@ func TestNestedSVGUseGradientPercentageViewportScopeAndSiblingRestoration(t *tes
 			nestedStart, nestedEnd)
 	}
 }
+
+// L771: a symbol instantiated in a nested SVG contains another SVG viewport.
+// A root-defined percentage Gradient is consumed through a nested <use> chain;
+// a later root-level symbol instance must not inherit the descendant viewport.
+func TestNestedSVGSymbolUseGradientViewportScopesRestoreForSibling(t *testing.T) {
+	const defs = `<defs>
+		<linearGradient id="scopeGradient" gradientUnits="userSpaceOnUse"
+			x1="0%" y1="0%" x2="100%" y2="0%">
+			<stop offset="0" stop-color="red"/>
+			<stop offset="1" stop-color="blue"/>
+		</linearGradient>
+		<rect id="scopeShape" width="20" height="10" fill="url(#scopeGradient)"/>
+		<symbol id="viewportSymbol" viewBox="0 0 40 20">
+			<svg x="0" y="0" width="40" height="20" viewBox="0 0 20 10"
+				preserveAspectRatio="none">
+				<use href="#scopeShape"/>
+			</svg>
+		</symbol>
+	</defs>`
+
+	combinedSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100">` +
+		defs + `
+		<svg x="10" y="10" width="80" height="40" viewBox="0 0 40 20">
+			<use href="#viewportSymbol" width="40" height="20"/>
+		</svg>
+		<use href="#viewportSymbol" x="110" y="10" width="40" height="20"/>
+	</svg>`
+	nestedReferenceSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40" viewBox="0 0 40 20">` +
+		defs + `<use href="#viewportSymbol" width="40" height="20"/></svg>`
+	rootReferenceSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100">` +
+		defs + `<use href="#viewportSymbol" x="110" y="10" width="40" height="20"/></svg>`
+
+	combined, err := Render([]byte(combinedSVG), Options{Width: 200, Height: 100})
+	if err != nil {
+		t.Fatalf("Render(combined) error = %v", err)
+	}
+	nestedReference, err := Render([]byte(nestedReferenceSVG), Options{Width: 80, Height: 40})
+	if err != nil {
+		t.Fatalf("Render(nested reference) error = %v", err)
+	}
+	rootReference, err := Render([]byte(rootReferenceSVG), Options{Width: 200, Height: 100})
+	if err != nil {
+		t.Fatalf("Render(root reference) error = %v", err)
+	}
+
+	for _, point := range [][2]int{{1, 1}, {20, 10}, {78, 38}} {
+		got := combined.RGBAAt(point[0]+10, point[1]+10)
+		want := nestedReference.RGBAAt(point[0], point[1])
+		if got != want {
+			t.Errorf("nested symbol viewport pixel (%d,%d): combined=%#v isolated=%#v",
+				point[0]+10, point[1]+10, got, want)
+		}
+	}
+	for _, point := range [][2]int{{111, 11}, {130, 20}, {148, 28}} {
+		got := combined.RGBAAt(point[0], point[1])
+		want := rootReference.RGBAAt(point[0], point[1])
+		if got != want {
+			t.Errorf("root sibling symbol pixel (%d,%d): combined=%#v isolated=%#v",
+				point[0], point[1], got, want)
+		}
+	}
+
+	nestedStart := color.NRGBAModel.Convert(combined.At(11, 30)).(color.NRGBA)
+	nestedEnd := color.NRGBAModel.Convert(combined.At(88, 30)).(color.NRGBA)
+	if nestedStart.R <= nestedStart.B || nestedEnd.B <= nestedEnd.R {
+		t.Errorf("nested symbol gradient endpoints = %#v -> %#v, want red-to-blue progression",
+			nestedStart, nestedEnd)
+	}
+}
