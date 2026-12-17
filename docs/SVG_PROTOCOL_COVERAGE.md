@@ -8300,3 +8300,12 @@ Added `TestSharedNestedPercentageClipPathLaterConsumerFailureIsolation` to `clip
 Status: **Authored — unverified**. The allocation boundary is based on the nested render's expected allocation sequence and must be confirmed by running the focused test; adjust the boundary if runtime allocation behavior differs. No local Go test, vet, CI, or independent renderer result is claimed.
 
 Next L1235: cover recursive ClipPath reference-cycle handling when the cycle is reached beneath nested percentage viewports; verify deterministic termination, sibling/consumer isolation, and complete restoration of viewport and reference state. Keep tests grouped in `clip_test.go`.
+
+
+## L1235 — recursive ClipPath references beneath nested percentage viewports (2026-12-18)
+
+Added `TestNestedPercentageViewportClipReferenceCycleIsolatedFromSiblings` to `clip_test.go`. The outer and inner user-space ClipPaths reference each other, with the cycle reached through nested percentage-sized SVG viewports, non-zero viewBox origins, and overflow clipping. Two consumers exercise reuse of the cyclic outer definition; a later ordinary percentage-sized sibling verifies traversal continues. The test checks fail-closed pixels, deterministic repeated rendering, temporary/reference resource release, and restoration of caller viewport dimensions/origins.
+
+Status: **Authored — unverified**. Focused Go tests have not been run in this environment; pixel expectations and runtime behavior still require execution.
+
+Next L1236: exercise recursive reference cycles combined with transformed ClipPaths and mixed preserveAspectRatio mappings; verify that transform/viewport state is restored and a valid independent ClipPath consumer remains unaffected.
