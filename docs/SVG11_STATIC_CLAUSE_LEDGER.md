@@ -807,3 +807,6 @@ L983 update — added authored painter-level tests for explicit CSS font size, n
 
 
 L983 update — introduced an optional explicit-size vertical font metrics contract (ascent, descent, line gap) with bounded validation and consolidated tests. It is provider groundwork only; current line baseline is unchanged and the normal SVG traversal remains disconnected.
+
+
+L983 update — the painter now consumes explicit-size ascent/descent/line-gap metrics to calculate a shared baseline for mixed inline runs, and rejects insufficient line boxes before glyph painting. Consolidated tests cover aggregation, rejection and measured affine paint. Per-glyph fallback metrics remain unresolved; ordinary SVG traversal remains disconnected.
