@@ -5062,3 +5062,59 @@ func TestDecodeEmbeddedSVGImageUnwindsBudgetOnByteAndDepthFailures(t *testing.T)
 		}
 	})
 }
+
+
+// L1079: embedded SVG data URIs enforce the decoded source-byte ceiling
+// inclusively for both Base64 and percent-encoded RFC 2397 payloads.
+func TestDecodeEmbeddedSVGDocumentEnforcesExactDecodedByteLimit(t *testing.T) {
+	prefix := `<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>`
+	limit := int(maxEmbeddedSVGResourceBytes)
+	makeDocument := func(size int) string {
+		t.Helper()
+		if size < len(prefix) {
+			t.Fatalf("requested source size %d is smaller than SVG fixture prefix %d", size, len(prefix))
+		}
+		return prefix + strings.Repeat(" ", size-len(prefix))
+	}
+	for _, encoding := range []struct {
+		name string
+		encode func(string) string
+	}{
+		{name: "base64", encode: func(raw string) string {
+			return base64.StdEncoding.EncodeToString([]byte(raw))
+		}},
+		{name: "percent-encoded", encode: url.PathEscape},
+	} {
+		t.Run(encoding.name, func(t *testing.T) {
+			for _, boundary := range []struct {
+				name string
+				size int
+				wantErr bool
+			}{
+				{name: "exact limit accepted", size: limit},
+					{name: "one byte over rejected", size: limit + 1, wantErr: true},
+			} {
+				t.Run(boundary.name, func(t *testing.T) {
+					raw := makeDocument(boundary.size)
+					_, release, err := decodeEmbeddedSVGDocument(
+						encoding.encode(raw), encoding.name == "base64",
+						&temporarySurfaceBudget{}, 1, 1)
+					if boundary.wantErr {
+						if err == nil {
+							if release != nil { release() }
+							t.Fatal("embedded SVG source one byte over the limit was accepted")
+						}
+						return
+					}
+					if err != nil {
+						t.Fatalf("embedded SVG source exactly at the limit was rejected: %v", err)
+					}
+					if release == nil {
+						t.Fatal("accepted embedded SVG did not return a pixel-budget release function")
+					}
+					release()
+				})
+			}
+		})
+	}
+}
