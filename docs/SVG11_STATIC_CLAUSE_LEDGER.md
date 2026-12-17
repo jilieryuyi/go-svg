@@ -602,3 +602,24 @@ Next L943:
 Added `TestSymbolUseInstanceViewportOverflowClipping` to the existing `nested_test.go` suite. The regression instantiates one symbol through `use`, applies a transform to the instance, and distinguishes `overflow:hidden` from `overflow:visible` at the symbol viewport edge. This specifically verifies that the symbol-to-SVG instance promotion preserves the symbol's overflow value and that clipping follows the composed instance transform.
 
 This closes one focused source-level question raised in L942; it does not establish complete rectangular clipping for marker viewports, Pattern tiles, or foreignObject. The renderer still does not implement foreignObject HTML layout, and the legacy SVG 1.1 `clip` property remains unsupported at render time. Evidence: **Authored — unverified**. Go execution, formatting, compilation, vet, and independent renderer comparison remain pending. Next: audit marker viewport clipping and Pattern tile clipping with transformed bounds, then implement a shared rectangular clip scope where the existing per-element paths diverge.
+
+
+## L944 — Marker and Pattern viewport clipping audit (2026-12-17)
+
+Audited the existing Marker and Pattern runtime paths and their consolidated tests before making further changes.
+
+**Marker:** `renderMarkers` renders each marker into an isolated temporary surface. The marker definition is promoted to an SVG viewport for `nestedSVGViewportMatrix`; the viewBox transform and refX/refY offset are composed before descendants render. Hidden/scroll overflow composites through `compositeNestedSVGViewport` using the marker placement transform and markerWidth/markerHeight rectangle. Visible/auto bypasses that viewport clip. Existing `marker_test.go` coverage includes default hidden behavior, visible/auto/scroll, CSS cascade and CSS-wide keywords, transformed and viewBox-aligned bounds, context paint backed by Pattern tiles, and composition with ancestor nested-SVG clipping.
+
+**Pattern:** normal and contextual Pattern content is rasterized into a tile-sized surface before repeated sampling. The tile surface therefore bounds positive/negative content overflow independently of child transforms. Existing `pattern_test.go` cases cover nested group transforms, negative overflow, multiple children/group opacity, rotation, skew, and Pattern tile isolation. Cross-resource regressions in `marker_test.go` additionally exercise Pattern-backed context-fill/context-stroke through Marker viewport clipping, including transformed/href Pattern cases.
+
+No production change or duplicate regression was added: the audited paths already have focused runtime implementation and substantial pixel-level coverage in their existing module test files. This audit does **not** close the SVG 1.1 viewport inventory. Image viewport clipping and foreignObject layout/clipping remain unsupported, and SVG 1.1 `clip` shape parsing is not implemented. Pattern tile raster isolation is not treated as proof of every CSS overflow cascade edge case for Pattern.
+
+Normative references: SVG 1.1 Second Edition §6.17 and §14.3.3–§14.3.4, https://www.w3.org/TR/SVG11/masking.html and https://www.w3.org/TR/2002/PR-SVG11-20021115/styling.html.
+
+Evidence: **Authored — unverified**. Source and test suites were inspected; no Go test, gofmt, compilation, vet, fuzzing, or independent renderer comparison was run.
+
+Next L945:
+1. Define a bounded SVG 1.1 `clip` value parser for `auto` and `rect(top right bottom left)`, including unitless user-coordinate values and the specification's auto/reference-rectangle behavior.
+2. Resolve clip coordinates in the element's applicable user coordinate system and compose with the element/viewport transform without changing existing nested-SVG clipping.
+3. Add consolidated positive, negative, malformed-value, and transformed-pixel tests to the existing viewport/paint test suites.
+4. Keep image and foreignObject viewport implementation explicitly separate; do not claim full six-element coverage from Marker/Pattern results.
