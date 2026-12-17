@@ -951,3 +951,14 @@ L751 does not change a global SVG coverage percentage. Authored regression tests
 | Invalid local attribute values | Implemented — unverified | Invalid values use initial values | Compare invalid enum behavior across browsers |
 
 L752 does not change a global SVG coverage percentage. Authored regression tests are not executed conformance evidence.
+
+
+## L753 — Gradient stop template shadow-tree inheritance
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Recompute href-inherited stop content in the derived Gradient host context | Implemented — unverified | stopNodes/stopSourceRoot and per-host stop recomputation in gradient.go; base → middle → derived Render test | Execute focused/full tests and compare against browser rendering |
+| currentColor and custom-property fallback for cloned stop content | Implemented — unverified | styleFor with source-root-bounded fallback scopes; nested var() and opacity regression | Dedicated nested Use shadow-tree boundary fixture |
+| stop-color non-inherited initial/unset behavior | Implemented — unverified | computedGradientStopColor / computedGradientStopRGBA and ancestor declaration regression | Verify explicit inherit and invalid-at-computed-value edge matrix in browser |
+
+L753 does not change a global SVG coverage percentage. Authored regression tests are not executed conformance evidence.
