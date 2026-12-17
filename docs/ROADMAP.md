@@ -13394,3 +13394,11 @@ L1211 adds pixel-level nested viewport ClipPath checks for stylesheet alignment,
 - Covers inherited hidden/visible values, explicit child resets/overrides, unset nested viewport defaults, and parsed parent linkage.
 - Status: **Authored — unverified**; local execution remains pending.
 - Next L1217: render two targets that reuse one nested-SVG ClipPath and verify clipping-state isolation. Keep tests grouped in `clip_test.go`.
+
+
+## 2026-12-18 — shared nested-viewport ClipPath reuse (L1217)
+
+- Added `TestNestedViewportClipPathReuseAcrossTargets` to the consolidated `clip_test.go`.
+- Two separate targets reuse one user-space ClipPath containing a nested SVG viewport with overflow clipping. Pixel assertions cover the shared interior, outside-mask transparency, and temporary-surface cleanup.
+- Status: **Authored — unverified**; local Go execution and independent renderer comparison remain pending.
+- Next L1218: vary the first consumer's transform and opacity while retaining the shared clip reference; verify second-consumer isolation.
