@@ -7385,3 +7385,8 @@ Assessment remains **source-level / unverified** until focused and full Go tests
 ## RFC 2397 metadata parameter update (L1083, 2026-12-18)
 
 The existing image test group now covers case-insensitive image media types and terminal Base64 markers, MIME parameters before the marker, quoted parameter values, parameterized percent-encoded payloads, and invalid/non-terminal Base64 marker placements and the ordinary base64=1 MIME parameter form. Valid cases are checked through both the header parser and full raster decoding. Status: **source-level / unverified** pending Go test execution.
+
+
+## Raster decoder failure cleanup update (L1084, 2026-12-18)
+
+Added a truncated PNG data-URI test where DecodeConfig succeeds but full image decoding fails. It asserts that the post-header pixel reservation is released and caller-owned pre-existing pixel/source-byte counters remain unchanged. Status: **source-level / unverified**.
