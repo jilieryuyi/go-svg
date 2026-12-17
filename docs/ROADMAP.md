@@ -13030,3 +13030,15 @@ Next L1102: audit nested SVG viewport overflow clipping in the same image/clipPa
 
 Next L1103: add an ancestor clipPath around the nested SVG while its viewport overflow is visible, and verify the final paint is the intersection of image-local clipping, explicit ancestor clipping, and any enabled viewport clip. Include clip edges that cut through the image overflow region, and ensure clip stack and viewport state restore after both successful and failing nested renders. Keep cases grouped in `image_element_test.go`.
 
+
+
+## L1103 — visible nested image overflow with ancestor clipPath (2026-12-18)
+
+- Added `TestDrawSVGImageVisibleNestedOverflowIntersectsAncestorClip` to `image_element_test.go`.
+- Covers meet, slice, and none with nested SVG `overflow:visible` and an ancestor user-space clip.
+- Compares objectBoundingBox and equivalent userSpaceOnUse image clipping.
+- Checks retained visible overflow inside the ancestor clip, excluded pixels, and following-sibling isolation.
+- Status: authored — unverified; local Go execution and independent renderer comparison remain outstanding.
+
+Next L1104: add failure-path coverage for nested image clipping. Inject or construct deterministic failures after the image layer has been allocated but before clip compositing completes; assert destination pixels are unchanged, temporary surface reservations are released, and subsequent sibling rendering succeeds. Reuse existing budget/error-injection hooks and keep all image-specific cases in `image_element_test.go`.
+
