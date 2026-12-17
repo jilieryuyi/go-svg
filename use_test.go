@@ -3688,3 +3688,41 @@ func TestUseSymbolFiniteViewportOverrideRejectsDerivedMatrixOverflow(t *testing.
 		t.Fatalf("Render() error = %v, want ErrUnsupportedTransform", err)
 	}
 }
+
+// L534: an invalid computed width/height on use must not fall back to the
+// overridden presentation attributes, and geometry measurement must match
+// the viewport used by raster rendering.
+func TestUseSymbolInvalidCustomPropertyDimensionsMatchInitialViewport(t *testing.T) {
+	render := func(useAttributes string) *image.RGBA {
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40">
+			<defs><symbol id="invalid-size-symbol" viewBox="0 0 10 10" preserveAspectRatio="none"><rect width="100%" height="100%" fill="red"/></symbol></defs>` +
+			useAttributes +
+			`</svg>`)
+		img, err := Render(src, Options{Width: 80, Height: 40})
+		if err != nil { t.Fatalf("Render() error = %v", err) }
+		return img
+	}
+	baselineSource := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40">
+		<defs><symbol id="invalid-size-symbol" viewBox="0 0 10 10" preserveAspectRatio="none"><rect width="100%" height="100%" fill="red"/></symbol></defs>
+		<use href="#invalid-size-symbol" width="100%" height="100%"/>
+	</svg>`)
+	invalidUse := `<use href="` + "#invalid-size-symbol" + `" width="20" height="20" style="--cycle-a:var(--cycle-b); --cycle-b:var(--cycle-a); width:var(--missing-width); height:var(--cycle-a)"/>`
+	got := render(invalidUse)
+	want, err := Render(baselineSource, Options{Width: 80, Height: 40})
+	if err != nil { t.Fatalf("Render(baseline) error = %v", err) }
+	for y := 0; y < 40; y++ {
+		for x := 0; x < 80; x++ {
+			if expected, actual := want.RGBAAt(x, y), got.RGBAAt(x, y); expected != actual {
+				t.Fatalf("invalid custom-property viewport differs from initial-size baseline at (%d,%d): got %#v, want %#v", x, y, actual, expected)
+			}
+		}
+	}
+	root, err := parseSVG(strings.NewReader(string(baselineSource[:len(baselineSource)-len("\n\t</svg>")]) + invalidUse + `</svg>`))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	ids := map[string]*svgNode{"invalid-size-symbol": root.children[0].children[0]}
+	use := root.children[1]
+	bounds, err := nodeGeometryBoundsForUseInstance(use, ids, make(map[string]bool), 80, 40, 16, 16)
+	if err != nil { t.Fatalf("nodeGeometryBoundsForUseInstance() error = %v", err) }
+	wantBounds := floatBounds{minX: 0, minY: 0, maxX: 80, maxY: 40, valid: true}
+	if bounds != wantBounds { t.Fatalf("invalid custom-property geometry bounds = %#v, want %#v", bounds, wantBounds) }
+}
