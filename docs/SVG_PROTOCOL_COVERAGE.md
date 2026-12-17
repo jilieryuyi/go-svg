@@ -5291,3 +5291,21 @@ Status: regression authored / unverified; no production code change or conforman
 **Status:** Implementation and regression source committed; test execution and independent renderer comparison pending. This does not establish complete SVG conformance or a global coverage percentage.
 
 **Next:** percentage/unitless values, nested fallback and cycle cases, geometry/raster parity, and affine clip boundaries.
+
+
+## L789 — Percentage custom properties and fallback chains in nested SVG viewports (2026-12-17)
+
+**Area:** nested SVG viewport percentage geometry, custom-property inheritance and overrides, and CSS variable fallback semantics.
+
+**Regression:** `engine_viewport_test.go:TestNestedSVGViewportCustomPropertyPercentagesOverridesAndFallbacks`.
+
+**Covered source-level behavior:**
+- Root-inherited percentage custom properties resolved against the containing viewport.
+- Nested SVG local overrides of inherited width/height custom properties.
+- Nested `var()` fallback expressions.
+- Cyclic custom-property references recovered through a valid fallback.
+- Pixel-for-pixel comparison with explicit numeric viewport geometry.
+
+**Status:** Regression source committed; execution and independent browser comparison pending. No production code change was needed in this slice, and no global SVG conformance percentage is claimed.
+
+**Next:** geometry-bounds/raster parity, variable-driven nested Use instances, transformed overflow clip boundaries, and property-specific invalid computed values.
