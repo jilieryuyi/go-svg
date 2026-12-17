@@ -6746,3 +6746,66 @@ func TestUseClipPathChildClippingPrecedesSilhouetteUnion(t *testing.T) {
 		})
 	}
 }
+
+
+// L875: clipPath child silhouettes are OR-combined independently of document
+// order. The overlapping area must remain part of the union, not be removed
+// or attenuated by whichever child is processed second.
+func TestUseClipPathChildSilhouetteUnionIsOrderIndependent(t *testing.T) {
+	base := `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="14">
+		<defs>
+			<clipPath id="left-child-clip">
+				<rect x="0" y="0" width="6" height="10"/>
+			</clipPath>
+			<clipPath id="union-clip">
+				%s
+			</clipPath>
+			<g id="union-target"><rect width="22" height="10" fill="purple"/></g>
+		</defs>
+		<use href="#union-target" x="1" y="2" clip-path="url(#union-clip)"/>
+	</svg>`
+	firstOrder := `<rect x="0" y="0" width="10" height="10" clip-path="url(#left-child-clip)"/>
+				<rect x="4" y="0" width="10" height="10"/>`
+		reversedOrder := `<rect x="4" y="0" width="10" height="10"/>
+				<rect x="0" y="0" width="10" height="10" clip-path="url(#left-child-clip)"/>`
+
+	first, err := Render([]byte(fmt.Sprintf(base, firstOrder)), Options{Width: 24, Height: 14})
+	if err != nil {
+		t.Fatalf("Render(first clipPath child order): %v", err)
+	}
+	reversed, err := Render([]byte(fmt.Sprintf(base, reversedOrder)), Options{Width: 24, Height: 14})
+	if err != nil {
+		t.Fatalf("Render(reversed clipPath child order): %v", err)
+	}
+
+	for y := 0; y < 14; y++ {
+		for x := 0; x < 24; x++ {
+			if got, want := reversed.RGBAAt(x, y), first.RGBAAt(x, y); got != want {
+				t.Fatalf("child order changed pixel (%d,%d): got %#v, want %#v", x, y, got, want)
+			}
+		}
+	}
+
+	// The first child's clip restricts it to [0,6); the second child spans
+	// [4,14). Their union is [0,14), including the overlap [4,6).
+	for _, tc := range []struct {
+		name string
+		x int
+		visible bool
+	}{
+		{name: "clipped first-child area", x: 2, visible: true},
+		{name: "overlap belongs to union", x: 5, visible: true},
+		{name: "unclipped sibling extension", x: 12, visible: true},
+		{name: "outside union", x: 16, visible: false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := first.RGBAAt(tc.x, 7)
+			if tc.visible && (got.A < 240 || got.R < 100 || got.B < 100) {
+				t.Errorf("pixel (%d,7) = %#v, want opaque purple in child silhouette union", tc.x, got)
+			}
+			if !tc.visible && got.A != 0 {
+				t.Errorf("pixel (%d,7) = %#v, want transparent outside child silhouette union", tc.x, got)
+			}
+		})
+	}
+}
