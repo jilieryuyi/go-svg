@@ -11654,3 +11654,12 @@ Added `TestUseUserSpaceOnUseClipChildTransformWithNonZeroViewBoxOrigin` to `use_
 Status: **Authored — unverified**. No local Go run or browser/WPT comparison is claimed.
 
 Next L879: test intersection/composition of child-local clipping and the clipPath on the `<use>` host. Keep related coverage in `use_test.go`; do not modify production behavior without a reproducible failure and normative confirmation.
+
+
+### SVG protocol increment — L879 nested clip composition
+
+Added `TestUseChildLocalAndHostClipPathsComposeByIntersection` to `use_test.go`. It checks intersection of a child-local clipPath on referenced content and a separate clipPath on the `<use>` host, comparing against an explicit pre-intersected reference shape.
+
+Status: **Authored — unverified**. No local Go run or browser/WPT comparison is claimed.
+
+Next L880: verify clip-state isolation between sibling `<use>` instances that reference the same target but use different host clipPaths. Keep related coverage in `use_test.go`; do not change production behavior without a reproducible discrepancy.
