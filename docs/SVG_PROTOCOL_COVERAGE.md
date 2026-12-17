@@ -7739,3 +7739,10 @@ Evidence status: **Authored — unverified**. No local Go execution or independe
 Added `TestDrawSVGImageAlignmentGridPivotClipUnitsMatchUnderAncestorClip` to the existing `image_element_test.go` group. Wide and tall non-square targets compare a fractional-pivot objectBoundingBox clip with explicitly rotated userSpaceOnUse geometry. Both render beneath a translated, scaled, and rotated ancestor with its own user-space clip; a sibling assertion checks local clip isolation.
 
 Evidence status: **Authored — unverified**. No local Go execution or independent renderer comparison is claimed.
+
+
+## 2026-12-18 — reversed nested clip coordinate-unit order (L1150)
+
+Added `TestDrawSVGImageAlignmentGridObjectAncestorClipIntersectsUserSpaceLocalClip` to the existing `image_element_test.go` group. Wide and tall non-origin targets combine an objectBoundingBox ancestor clip with a userSpaceOnUse local clip. The full raster is compared against an equivalent mapped user-space ancestor clip under a transformed group; a sibling outside the group checks scope isolation.
+
+Evidence status: **Authored — unverified**. No local Go execution or independent renderer comparison is claimed.
