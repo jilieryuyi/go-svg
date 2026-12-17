@@ -3547,13 +3547,16 @@ func styleProperty(n *svgNode,key string)(string,bool){
    // Revert at the inline author origin exposes no modeled lower origin.
    return "",false
   case "revert-layer":
-   // Inline declarations are in the unlayered author layer. Roll back that
-   // layer, then allow the last applicable layered declaration to win.
-   layered,ok,_,_,_,_,_,_:=stylesheetProperty(n,key)
+   // Inline declarations are in the unlayered author layer. Roll back the
+   // entire unlayered layer (including unlayered stylesheet declarations),
+   // then allow the highest-priority remaining author layer to win.
+   layered,ok,_,_,_,_,_,_:=stylesheetPropertyExcludingLayers(n,key,map[string]bool{"":true})
    if ok {
     if strings.EqualFold(strings.TrimSpace(layered),"revert") { return "",false }
     return layered,true
    }
+   // With no remaining author stylesheet declaration, presentation hints
+   // remain the lower-priority fallback.
    return value,found
   default:
    return inlineValue,true
