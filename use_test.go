@@ -5658,3 +5658,33 @@ func TestUseReferencedSVGCSSVariablePercentageDimensionsMatchDirectSiblingViewpo
 		t.Fatal("CSS custom-property percentage dimensions on referenced SVG use instances differ from explicit sibling viewports")
 	}
 }
+
+
+// L854: invalid/cyclic CSS custom-property dimensions on a referenced SVG
+// use instance must fall back to the referenced SVG's intrinsic viewport and
+// must not contaminate the next sibling instance's viewport.
+func TestUseReferencedSVGInvalidCustomPropertyDimensionsRestoreSiblingViewport(t *testing.T) {
+	render := func(firstUse string) *image.RGBA {
+		t.Helper()
+		src := `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80">
+			<defs><svg id="intrinsic-viewport" width="90" height="70"
+				viewBox="0 0 30 20" preserveAspectRatio="none" overflow="hidden">
+				<rect x="-10" y="-10" width="60" height="40" fill="red"/>
+			</svg></defs>
+			` + firstUse + `
+			<use href="#intrinsic-viewport" x="95" y="15" width="20" height="15"/>
+		</svg>`
+		img, err := Render([]byte(src), Options{Width: 120, Height: 80})
+		if err != nil {
+			t.Fatalf("Render(invalid referenced SVG use dimensions): %v", err)
+		}
+		return img
+	}
+	baseline := render(`<use href="#intrinsic-viewport" x="5" y="5"/>`)
+	invalid := render(`<use href="#intrinsic-viewport" x="5" y="5" width="20" height="20"
+		style="--cycle-a:var(--cycle-b);--cycle-b:var(--cycle-a);
+			width:var(--missing-width);height:var(--cycle-a)"/>`)
+	if !bytes.Equal(baseline.Pix, invalid.Pix) {
+		t.Fatal("invalid custom-property dimensions did not fall back to referenced SVG intrinsic viewport or changed following sibling rendering")
+	}
+}
