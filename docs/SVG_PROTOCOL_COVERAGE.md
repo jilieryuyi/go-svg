@@ -6744,3 +6744,10 @@ Added a separate nested Go module, `adapters/ximage`, pinned to `golang.org/x/im
 This adapter is not wired into the root renderer; the root module remains standard-library-only. Because upstream SFNT/OpenType parsing is not hardened against malicious input, only application-trusted font bytes are accepted. SVG-provided or otherwise untrusted font bytes must not be passed to it. No text paint or positive-size foreignObject support is claimed.
 
 Compatibility: `adapters/ximage` requires Go 1.26.0 because its pinned upstream module does; the root renderer remains Go 1.23.0.
+
+
+### L980 — public font adapter bridge (authored, unverified)
+
+Added exported `FontResource`, `Glyph`, `FontFace`, and `FontProvider` contracts to the root package, plus an internal adapter to the existing foreignObject font abstractions. The isolated x/image adapter now implements the public interfaces and offers deterministic exact descriptor resolution over snapshotted caller-supplied resources, returning a fresh caller-owned face per match.
+
+Bridge and provider lifecycle regressions are grouped in existing tests. This is API groundwork only: `Render(Options)` does not yet accept a provider, the adapter is not connected to the paint traversal, and positive-size foreignObject text remains unsupported. Evidence: authored — unverified.
