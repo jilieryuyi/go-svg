@@ -10678,3 +10678,22 @@ func TestPaintForeignLayoutTreeClipsToOuterViewportTransactionally(t *testing.T)
  for i:=range dst.Pix {if dst.Pix[i]!=before.Pix[i] {t.Fatalf("invalid outer clip modified destination at byte %d",i)}}
  if budget.usedPixels!=0 {t.Fatalf("temporary pixels after rejected clip=%d",budget.usedPixels)}
 }
+
+func TestForeignObjectInheritedTextMetricsResolveSVGHostChain(t *testing.T) {
+ root:=&svgNode{name:"svg",namespaceURI:svgNamespaceURI,attrs:map[string]string{"font-family":"'Noto Sans', serif","font-weight":"bold","white-space":"pre-wrap"}}
+ group:=&svgNode{name:"g",namespaceURI:svgNamespaceURI,attrs:map[string]string{"font-style":"italic"},parent:root}
+ foreign:=&svgNode{name:"foreignObject",namespaceURI:svgNamespaceURI,attrs:map[string]string{"color":"#123456"},parent:group}
+ host:=styleFor(foreign,styleFor(group,styleFor(root,svgStyle{fontSize:16,currentColor:color.Black})))
+ got,err:=foreignObjectInheritedTextMetrics(foreign,host)
+ if err!=nil {t.Fatalf("inherited text context: %v",err)}
+ if got.fontSize!=16 || got.lineHeight!=19.2 || got.whiteSpace!="pre-wrap" {t.Fatalf("metrics=%#v",got)}
+ want:=map[string]string{"font-family":"'Noto Sans', serif","font-weight":"bold","font-style":"italic","white-space":"pre-wrap","color":"#123456","font-size":"16px"}
+ for key,value:=range want {if got.style[key]!=value {t.Errorf("%s=%q, want %q",key,got.style[key],value)}}
+ if _,ok:=got.style["fill"];ok {t.Fatal("SVG fill paint property leaked into XHTML text style")}
+}
+
+func TestForeignObjectInheritedTextMetricsRejectUnsupportedHostValue(t *testing.T) {
+ root:=&svgNode{name:"foreignObject",namespaceURI:svgNamespaceURI,attrs:map[string]string{"white-space":"break-spaces"}}
+ host:=styleFor(root,svgStyle{fontSize:14,currentColor:color.Black})
+ if _,err:=foreignObjectInheritedTextMetrics(root,host);err==nil {t.Fatal("unsupported inherited white-space must fail closed")}
+}
