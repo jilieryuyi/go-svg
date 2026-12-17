@@ -7732,3 +7732,10 @@ Evidence status: **Authored — unverified**. This is source-level regression in
 Added `TestDrawSVGImageAlignmentGridClipChildPivotTransformComposition` to the existing `image_element_test.go` group. It combines fractional-pivot rotation, translation, and non-uniform scale, compares the transform list with its combined affine matrix, and checks nested-ancestor behavior plus following-sibling isolation.
 
 Evidence status: **Authored — unverified**. No local Go execution or independent renderer comparison is claimed.
+
+
+## 2026-12-18 — pivot clip coordinate-unit parity under ancestor clipping (L1149)
+
+Added `TestDrawSVGImageAlignmentGridPivotClipUnitsMatchUnderAncestorClip` to the existing `image_element_test.go` group. Wide and tall non-square targets compare a fractional-pivot objectBoundingBox clip with explicitly rotated userSpaceOnUse geometry. Both render beneath a translated, scaled, and rotated ancestor with its own user-space clip; a sibling assertion checks local clip isolation.
+
+Evidence status: **Authored — unverified**. No local Go execution or independent renderer comparison is claimed.
