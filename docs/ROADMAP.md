@@ -10179,3 +10179,16 @@ The cases exercise the existing mask and clipPath rendering paths without splitt
 Added two grouped raster regressions to `engine_viewport_test.go`: `TestMaskTransformMapsContentWithinTransformedTargetRegion` covers mask-content transform independence from the mask region and composition with a transformed target; `TestNestedClipPathReferencesIntersectAndRejectCycles` covers nested clip intersections and cyclic-reference fail-closed behavior. Existing renderer paths provide the composition behavior; this milestone adds protocol-level regression evidence without creating new test files. Status remains authored / unverified: Go tests and independent SVG renderer comparison have not been run.
 
 Next: continue the S4 coordinate/composition audit with transformed clipPath targets, nested clipPath transforms, mask region/content unit combinations under rotation and shear, and reference-depth/resource-budget failure paths. Keep related cases in `engine_viewport_test.go`; only introduce source changes when a focused regression demonstrates a semantic defect.
+
+
+## L722 — transformed clipPath target and nested transform audit (2026-12-17)
+
+Scope: continue S4 coordinate/composition verification without adding test files. Keep all related raster cases in `engine_viewport_test.go`.
+
+1. Verify `clipPathUnits="objectBoundingBox"` mapping under a composed target translation and non-uniform scale. Confirm the target-local bounding box is mapped exactly once and that transformed clip pixels do not drift or widen.
+2. Verify that a transform on a nested clipPath is composed with the outer clip geometry before intersection; retain deterministic cycle handling and the shared SVG reference-depth limit.
+3. Extend the mask/clip interaction matrix with rotation and shear only where expected sample points can be derived unambiguously; test region coverage separately from mask content mapping.
+4. Audit transformed clip and mask resources for temporary-surface allocation/release on both success and descendant errors. Add failure-path tests only for demonstrated gaps.
+5. Acceptance requires focused Go execution, full `go test ./...`, `go vet ./...`, and independent renderer/WPT comparison. Until those are run, report the cases as authored/unverified and do not increase a global protocol percentage.
+
+L722 initial progress (2026-12-17): added two grouped raster regressions to the existing `engine_viewport_test.go`: `TestObjectBoundingBoxClipPathComposesTargetTranslationAndScale` checks a transformed target's object-bounding-box clip mapping; `TestNestedClipPathTransformComposesBeforeIntersection` checks a transformed nested clipPath and the resulting intersection. These are authored but unverified in this workflow. Continue the same audit with transformed mask region/content combinations and resource-budget cleanup only when concrete gaps are identified.

@@ -4850,3 +4850,13 @@ Added grouped raster regressions to the existing `engine_viewport_test.go`:
 - `TestNestedClipPathReferencesIntersectAndRejectCycles` checks that a clip-path on geometry inside an outer clipPath intersects with the outer clip, and that a cyclic clip reference deterministically fails closed.
 
 The current renderer already composes the mask transform into the mask-content matrix and recursively renders clip-paths on clip geometry; this slice adds end-to-end evidence for those paths rather than claiming a new source-level behavior change. Status: Implemented — unverified. Tests have been authored but not executed; independent renderer comparison remains outstanding. This does not complete mask/clipPath conformance or establish a global SVG coverage percentage.
+
+
+## L722 — transformed clipPath composition (2026-12-17)
+
+Added two grouped raster regressions to the existing `engine_viewport_test.go`:
+
+- `TestObjectBoundingBoxClipPathComposesTargetTranslationAndScale` checks objectBoundingBox clip mapping on a target with composed translation and non-uniform scale. The sample points distinguish the transformed clip interior from all four sides outside the expected region.
+- `TestNestedClipPathTransformComposesBeforeIntersection` checks that a transform on a nested clipPath is included before intersecting the nested and outer clip regions.
+
+Status: authored / unverified. No local Go test execution or independent SVG renderer comparison is available in this workflow. These cases add targeted evidence only; they do not establish complete clipPath conformance or justify a global SVG protocol coverage percentage. Next audit: transformed mask region/content pairings under rotation/shear and temporary-surface cleanup on reference failure paths, retaining tests in the existing owning files.

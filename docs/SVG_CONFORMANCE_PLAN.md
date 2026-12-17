@@ -7031,3 +7031,13 @@ Next bounded coordinate/composition slice within S1/S4. Extend the existing rast
 4. Keep clipPath and mask reference-depth / temporary-surface limits intact; add failure-path coverage only where a concrete regression is identified.
 
 Acceptance remains evidence-gated: render assertions must distinguish visible and transparent pixels, tests must execute locally, and canonical fixtures must be compared with an independent SVG renderer before the slice is marked accepted. The current implementation appears to apply mask transforms to the content mapping and recursively resolve clip paths on clip geometry; treat that as a hypothesis to validate, not as conformance evidence. Do not publish a global coverage percentage while S0's normative denominator is still open.
+
+
+## L722 — transformed clipPath composition (2026-12-17)
+
+The next bounded conformance slice extends S4 coordinate-system interactions in the existing viewport test suite. Added:
+
+1. `TestObjectBoundingBoxClipPathComposesTargetTranslationAndScale`: verifies objectBoundingBox clip mapping with a translated, non-uniformly scaled target and checks visible/transparent raster samples.
+2. `TestNestedClipPathTransformComposesBeforeIntersection`: verifies that the inner clipPath transform participates in nested clip intersection.
+
+Both fixtures are grouped in `engine_viewport_test.go`; no test file was added. Runtime validation and independent renderer comparison remain pending. Follow-up work is to cover mask region/content mappings under affine target transforms, then audit resource-depth and temporary-surface failure cleanup. Do not mark this slice accepted until the focused tests and broader suite execute and representative fixtures are compared against an independent SVG renderer.

@@ -5653,3 +5653,54 @@ func TestNestedClipPathReferencesIntersectAndRejectCycles(t *testing.T) {
 		}
 	})
 }
+
+
+// L722: clipPath object-bounding-box mapping must remain in target-local space
+// when the target has a composed affine transform.
+func TestObjectBoundingBoxClipPathComposesTargetTranslationAndScale(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="60" height="30">
+		<defs><clipPath id="first-half" clipPathUnits="objectBoundingBox"><rect width="0.5" height="1"/></clipPath></defs>
+		<rect x="10" y="5" width="20" height="10" fill="red"
+			transform="translate(5 3) scale(1.5 1)" clip-path="url(#first-half)"/>
+	</svg>`
+	img, err := Render([]byte(src), Options{Width: 60, Height: 30})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	if got := img.RGBAAt(25, 12); got != (color.RGBA{R: 255, A: 255}) {
+		t.Fatalf("inside transformed object-bounding-box clip = %#v, want opaque red", got)
+	}
+	for _, point := range [][2]int{{17, 12}, {42, 12}, {25, 20}} {
+		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{}) {
+			t.Errorf("outside transformed object-bounding-box clip at (%d,%d) = %#v, want transparent", point[0], point[1], got)
+		}
+	}
+}
+
+// A nested clipPath's own transform participates in the inner clip before
+// intersecting it with the outer clip geometry.
+func TestNestedClipPathTransformComposesBeforeIntersection(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30">
+		<defs>
+			<clipPath id="inner" clipPathUnits="userSpaceOnUse" transform="translate(5 0)">
+				<rect x="10" y="5" width="10" height="10"/>
+			</clipPath>
+			<clipPath id="outer" clipPathUnits="userSpaceOnUse">
+				<rect x="5" y="5" width="20" height="10" clip-path="url(#inner)"/>
+			</clipPath>
+		</defs>
+		<rect width="40" height="30" fill="blue" clip-path="url(#outer)"/>
+	</svg>`
+	img, err := Render([]byte(src), Options{Width: 40, Height: 30})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	if got := img.RGBAAt(17, 10); got != (color.RGBA{B: 255, A: 255}) {
+		t.Fatalf("nested transformed clip intersection = %#v, want opaque blue", got)
+	}
+	for _, point := range [][2]int{{12, 10}, {27, 10}, {17, 20}} {
+		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{}) {
+			t.Errorf("outside nested transformed clip at (%d,%d) = %#v, want transparent", point[0], point[1], got)
+		}
+	}
+}
