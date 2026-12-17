@@ -52,6 +52,9 @@ func TestSVGStrokeBoundsExpansion(t *testing.T) {
 	}{
 		{name: "no stroke", node: &svgNode{name: "rect"}, parent: base, want: 0, ok: true},
 		{name: "ordinary stroke", node: &svgNode{name: "rect", attrs: map[string]string{"stroke": "black", "stroke-width": "6", "stroke-linejoin": "round"}}, parent: base, want: 3, ok: true},
+		{name: "square cap conservative extent", node: &svgNode{name: "line", attrs: map[string]string{"stroke": "black", "stroke-width": "4", "stroke-linecap": "square"}}, parent: base, want: 2 * math.Sqrt2, ok: true},
+		{name: "invalid line cap rejected", node: &svgNode{name: "line", attrs: map[string]string{"stroke": "black", "stroke-linecap": "unknown"}}, parent: base, ok: false},
+		{name: "invalid line join rejected", node: &svgNode{name: "path", attrs: map[string]string{"stroke": "black", "stroke-linejoin": "unknown"}}, parent: base, ok: false},
 		{name: "miter limit", node: &svgNode{name: "path", attrs: map[string]string{"stroke": "black", "stroke-width": "2", "stroke-linejoin": "miter", "stroke-miterlimit": "5"}}, parent: base, want: 5, ok: true},
 		{name: "inherited stroke", node: &svgNode{name: "rect"}, parent: svgStyle{stroke: color.Black, strokeWidth: 4, lineJoin: "bevel", miterLimit: 4}, want: 2, ok: true},
 		{name: "non scaling stroke", node: &svgNode{name: "path", attrs: map[string]string{"stroke": "black", "vector-effect": "non-scaling-stroke"}}, parent: base, ok: false},
