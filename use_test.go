@@ -5613,3 +5613,53 @@ func TestUseReferencedSVGNestedViewportClipMatchesDirectSVGWithDimensionOverride
 		t.Fatal("use width/height overrides changed referenced SVG viewport clipping or nested child viewport clipping")
 	}
 }
+
+
+// L853: CSS custom-property and percentage dimensions on referenced SVG use
+// instances must match explicit dimensions and must not leak viewport state
+// between sibling instances.
+func TestUseReferencedSVGCSSVariablePercentageDimensionsMatchDirectSiblingViewports(t *testing.T) {
+	direct := `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80">
+		<g transform="translate(5.25 3.5) rotate(4 55 35)">
+			<svg x="10" y="8" width="48" height="32"
+				viewBox="-2.5 1.25 24 16" preserveAspectRatio="none" overflow="hidden">
+				<rect x="-20" y="-20" width="70" height="55" fill="crimson"/>
+			</svg>
+			<svg x="70" y="20" width="30" height="20"
+				viewBox="-2.5 1.25 24 16" preserveAspectRatio="none" overflow="hidden">
+				<rect x="-20" y="-20" width="70" height="55" fill="navy"/>
+			</svg>
+		</g>
+	</svg>`
+	instanced := `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80">
+		<style>.instance { width: var(--instance-width); height: var(--instance-height); }</style>
+		<defs><svg id="css-sized-viewport" width="90" height="70"
+			viewBox="-2.5 1.25 24 16" preserveAspectRatio="none" overflow="hidden">
+			<rect x="-20" y="-20" width="70" height="55" fill="crimson"/>
+		</svg></defs>
+		<g transform="translate(5.25 3.5) rotate(4 55 35)">
+			<use class="instance" href="#css-sized-viewport" x="10" y="8"
+				style="--instance-width:40%;--instance-height:40%"/>
+			<use class="instance" href="#css-sized-viewport" x="70" y="20"
+				style="--instance-width:25%;--instance-height:25%;fill:navy"/>
+		</g>
+	</svg>`
+	// The second use paints navy through the host's inherited fill; keep the
+	// direct equivalent on the same paint path rather than changing the target.
+	direct = strings.Replace(direct,
+		`<svg x="70" y="20" width="30" height="20"`,
+		`<svg x="70" y="20" width="30" height="20" fill="navy"`, 1)
+	render := func(markup string) *image.RGBA {
+		t.Helper()
+		img, err := Render([]byte(markup), Options{Width: 120, Height: 80})
+		if err != nil {
+			t.Fatalf("Render(CSS-sized referenced SVG siblings): %v", err)
+		}
+		return img
+	}
+	directImage := render(direct)
+	useImage := render(instanced)
+	if !bytes.Equal(directImage.Pix, useImage.Pix) {
+		t.Fatal("CSS custom-property percentage dimensions on referenced SVG use instances differ from explicit sibling viewports")
+	}
+}
