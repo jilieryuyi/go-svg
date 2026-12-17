@@ -8067,3 +8067,16 @@ Next L898:
 3. Vary outer transform-list order while retaining repeated/distinct host clips.
 4. Compare complete rasters with explicitly expanded references and require visible output in each branch.
 5. Keep tests consolidated in `use_test.go`; production changes require reproducible, independently confirmed defects.
+
+
+## L898 — Nested `<use>` non-zero-center transform composition
+
+Planned regression in the existing `use_test.go` suite. Extend L897's three-branch nested-`<use>` fixture by applying a non-zero-center transform to the inner referenced `<use>` target and non-zero-center rotations to all three outer instances. Deliberately vary the outer transform-list order across branches while retaining the repeated first/third outer host clip, the distinct middle host clip, the inner userSpaceOnUse clip, and the objectBoundingBox leaf clip.
+
+Acceptance for this slice:
+1. Compare the complete raster against an explicitly expanded reference that preserves each transform-list order and clip scope.
+2. Require visible pixels in all three branch regions and transparent separation outside the clips.
+3. Keep the regression in `use_test.go`; do not add a new test file.
+4. Do not change production code unless execution or independent renderer comparison exposes a reproducible normative mismatch.
+
+Status: **Planned**. The prior L897 fixture is authored but unverified; no runtime, browser/WPT, or reference-renderer conformance is implied. After adding this case, record it as authored-unverified until Go execution and independent comparison are available.
