@@ -12858,3 +12858,10 @@ Status: **Authored — unverified**. Next continue with decoder failure cleanup 
 Added a truncated PNG regression to image_element_test.go. The fixture must pass DecodeConfig but fail image.Decode; the renderer path must then return an error without an image or release callback and restore the pixel reservation to the caller's original count. Existing source-byte accounting is also checked for preservation.
 
 Status: **Authored — unverified**. Next test equivalent decoder-failure cleanup for JPEG/GIF and exercise encoded-payload size boundaries. CI runner issues remain waived; no execution is claimed.
+
+
+## L1085 — JPEG/GIF decoder failure cleanup parity (2026-12-18)
+
+Added JPEG and GIF cases to image_element_test.go, generating fixtures and locating truncation points that pass DecodeConfig but fail image.Decode. The data-URI path must return an error without an image/release callback and must preserve pre-existing pixel and embedded-SVG byte counters.
+
+Status: **Authored — unverified**. Next cover Base64 payload length/padding boundaries and percent-decoded size limits. No Go test execution is claimed.
