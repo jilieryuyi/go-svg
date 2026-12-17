@@ -1602,3 +1602,67 @@ func TestClipAffineInverseExtremeTranslatedDeviceCoordinates(t *testing.T) {
 		})
 	}
 }
+
+
+// L1171: nested clip allocation failure must unwind every already allocated
+// intermediate surface and every active clip reference before a retry.
+func TestNestedClipTemporarySurfaceBudgetFailureRestoresState(t *testing.T) {
+	dst := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{
+			"width": "1", "height": "1", "fill": "red",
+			"clip-path": "url(#outer)",
+		},
+	}
+	inner := &svgNode{
+		name: "clipPath",
+		children: []*svgNode{{
+			name: "rect",
+			attrs: map[string]string{"width": "1", "height": "1"},
+		}},
+	}
+	outer := &svgNode{
+		name: "clipPath",
+		children: []*svgNode{{
+			name: "rect",
+			attrs: map[string]string{
+				"width": "1", "height": "1",
+				"clip-path": "url(#inner)",
+			},
+		}},
+	}
+	ids := map[string]*svgNode{"outer": outer, "inner": inner}
+	clipStack := make(map[string]bool)
+	budget := &temporarySurfaceBudget{
+		usedPixels: maxTemporarySurfacePixels - 2,
+	}
+
+	err := renderNode(dst, target, svgStyle{}, identity(), nil, nil, ids, nil, clipStack, budget)
+	if !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("nested clip render error = %v, want ErrTemporaryPixelLimit", err)
+	}
+	if budget.usedPixels != maxTemporarySurfacePixels-2 {
+		t.Fatalf("temporary pixels after failed nested allocation = %d, want baseline %d",
+			budget.usedPixels, maxTemporarySurfacePixels-2)
+	}
+	if clipStack["outer"] || clipStack["inner"] {
+		t.Fatalf("clip reference state leaked after allocation failure: %#v", clipStack)
+	}
+
+	// Remove the synthetic pressure and retry with the exact same tree and
+	// recursion state. The render must not inherit stale reservations/markers.
+	budget.usedPixels = 0
+	if err := renderNode(dst, target, svgStyle{}, identity(), nil, nil, ids, nil, clipStack, budget); err != nil {
+		t.Fatalf("nested clip retry after allocation failure: %v", err)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels retained after successful retry: %d", budget.usedPixels)
+	}
+	if clipStack["outer"] || clipStack["inner"] {
+		t.Fatalf("clip reference state leaked after successful retry: %#v", clipStack)
+	}
+	if got := dst.RGBAAt(0, 0).A; got == 0 {
+		t.Fatal("successful retry did not composite the clipped target")
+	}
+}
