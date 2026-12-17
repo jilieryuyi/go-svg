@@ -7904,3 +7904,17 @@ Added `TestUseInstancesReuseClippedDefinitionWithoutCrossContamination` to `clip
 
 Status: **Authored — unverified**. The test has not been executed; nested-use instance chains remain follow-up coverage.
 
+
+
+## L1179 — nested use inside independently clipped instance groups (2026-12-18)
+
+Added `TestNestedUseInsideClippedInstancesKeepsIndependentTransforms` to `clip_test.go`. Two referenced groups each contain a nested use of one shared shape and apply a clip path; separate outer use instances are placed at distinct offsets. The test checks clipped interior pixels, transparent exterior pixels, and temporary-surface cleanup.
+
+Status: **Authored — unverified**. The test has not been executed.
+
+## L1180 — rotated clip geometry and fractional translation (2026-12-18)
+
+Added `TestRotatedClipWithFractionalTranslationPixelEdges` to `clip_test.go`. A 45-degree clipPath transform with fractional translation is checked on an 8×8 viewport using interior, exterior, and sibling pixels, plus temporary-surface accounting.
+
+Status: **Authored — unverified**. The test has not been executed.
+
