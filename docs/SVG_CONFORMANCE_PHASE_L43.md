@@ -332,3 +332,19 @@ L43 remains open.
 5. Run focused use/viewport tests, `go test ./...`, and `go vet ./...` when a compatible local Go environment is available; compare representative fixtures with an independent browser renderer.
 
 L43 remains open.
+### L533 — Finite use viewport values with overflowing derived transforms (2026-12-17)
+
+- Added `TestUseSymbolFiniteViewportOverrideRejectsDerivedMatrixOverflow` to the existing `use_test.go` suite. It supplies finite `1e308` viewport overrides against a `1e-308` symbol viewBox, forcing the derived scale to overflow.
+- The regression requires both `nodeGeometryBoundsForUseInstance` and `Render` to return `ErrUnsupportedTransform`, preventing geometry measurement and raster rendering from disagreeing about a non-finite instance matrix.
+- No new test file was created. This is a source-level regression; Go execution and independent renderer comparison remain pending.
+- Status: **Implemented — unverified**. No claim of full viewport-overflow acceptance is made; broader finite-extreme and allocation-budget boundaries remain open.
+
+## Next implementation plan — L534
+
+1. Add finite-extreme viewport cases whose derived transforms remain representable, checking clipping to the destination and bounded raster work.
+2. Extend malformed/non-finite/negative override parity checks across both geometry measurement and raster rendering, including custom-property computed values.
+3. Cover stylesheet-computed `overflow` on symbol and referenced SVG instances under translation, rotation, and skew, with non-zero `viewBox` origins.
+4. Begin the clause-to-test evidence table for SVG 2 `<use>` and symbol viewport sizing, transform order, overflow, and percentage resolution.
+5. Run the focused use/viewport tests, full Go tests, vet, and representative independent-renderer comparisons when execution environments are available.
+
+L43 remains open.
