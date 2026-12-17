@@ -7983,3 +7983,10 @@ Status: **Authored — unverified**. The allocation order is derived from the cu
 Added `TestClipSubtreeNestedViewportAndDescendantClipReuse` to the existing `clip_test.go`. The outer `clipPath` geometry contains a nested `svg` viewport with `overflow="hidden"`; a descendant rectangle inside that viewport references a second `clipPath`. Two separately painted targets reuse the same outer clip, checking exact red/blue interior pixels, transparent pixels outside the descendant clip, and complete temporary-surface release after rendering.
 
 Status: **Authored — unverified**. The test exercises nested clip references during clip-mask geometry rendering; local Go execution is required to confirm the raster samples and reference-stack behavior.
+
+
+## L1190 — descendant ClipPath allocation rollback under active outer references (2026-12-18)
+
+Added `TestNestedClipSubtreeAllocationFailureUnwindsAllReferences` to `clip_test.go`. The fixture nests an overflow-clipped SVG viewport inside an outer ClipPath; a descendant rectangle references a second ClipPath. A synthetic budget allows the outer target surface, outer mask, nested viewport surface, and inner target surface, then rejects the inner mask allocation. The test checks that the destination remains unchanged, both clip-reference markers are removed, the caller's pixel accounting and viewport context are restored, and the same tree succeeds after removing synthetic pressure.
+
+Status: **Authored — unverified**. The five-allocation sequence is derived from the current renderer path; execution is still required to confirm the exact failure point and retry pixels.
