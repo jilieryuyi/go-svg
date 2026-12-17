@@ -6866,3 +6866,62 @@ func TestUseObjectBoundingBoxClipChildTransformMatchesResolvedGeometry(t *testin
 		})
 	}
 }
+
+
+// L877: userSpaceOnUse clipPath children retain their own transform in the
+// referencing element's user coordinate system. The transformed child must
+// match an explicitly resolved rectangle even when the <use> host has both
+// x/y placement and a transform of its own.
+func TestUseUserSpaceOnUseClipChildTransformMatchesResolvedGeometry(t *testing.T) {
+	base := `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="20">
+		<defs>
+			<clipPath id="transformed-user-space" clipPathUnits="userSpaceOnUse">
+				<rect x="2" y="0" width="8" height="10" transform="translate(2 0)"/>
+			</clipPath>
+			<clipPath id="resolved-user-space" clipPathUnits="userSpaceOnUse">
+				<rect x="4" y="0" width="8" height="10"/>
+			</clipPath>
+			<g id="user-space-transform-target">
+				<rect width="16" height="10" fill="teal"/>
+			</g>
+		</defs>
+		<use href="#user-space-transform-target" x="3" y="3"
+			transform="translate(2 1)" clip-path="url(#%s)"/>
+	</svg>`
+	transformed, err := Render([]byte(fmt.Sprintf(base, "transformed-user-space")), Options{Width: 32, Height: 20})
+	if err != nil {
+		t.Fatalf("Render(transformed userSpaceOnUse clip child): %v", err)
+	}
+	resolved, err := Render([]byte(fmt.Sprintf(base, "resolved-user-space")), Options{Width: 32, Height: 20})
+	if err != nil {
+		t.Fatalf("Render(resolved userSpaceOnUse clip child): %v", err)
+	}
+
+	for y := 0; y < 20; y++ {
+		for x := 0; x < 32; x++ {
+			if got, want := transformed.RGBAAt(x, y), resolved.RGBAAt(x, y); got != want {
+				t.Fatalf("transformed userSpaceOnUse child differs from resolved geometry at (%d,%d): got %#v, want %#v", x, y, got, want)
+			}
+		}
+	}
+	for _, tc := range []struct {
+		name string
+		x, y int
+		visible bool
+	}{
+		{name: "inside transformed user-space clip", x: 12, y: 8, visible: true},
+		{name: "before transformed clip", x: 8, y: 8, visible: false},
+		{name: "after transformed clip", x: 19, y: 8, visible: false},
+		{name: "outside target vertical extent", x: 12, y: 16, visible: false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := transformed.RGBAAt(tc.x, tc.y)
+			if tc.visible && got.A < 240 {
+				t.Errorf("pixel (%d,%d) = %#v, want visible paint", tc.x, tc.y, got)
+			}
+			if !tc.visible && got.A != 0 {
+				t.Errorf("pixel (%d,%d) = %#v, want transparent paint", tc.x, tc.y, got)
+			}
+		})
+	}
+}
