@@ -810,3 +810,6 @@ L983 update — introduced an optional explicit-size vertical font metrics contr
 
 
 L983 update — the painter now consumes explicit-size ascent/descent/line-gap metrics to calculate a shared baseline for mixed inline runs, and rejects insufficient line boxes before glyph painting. Consolidated tests cover aggregation, rejection and measured affine paint. Per-glyph fallback metrics remain unresolved; ordinary SVG traversal remains disconnected.
+
+
+L983 follow-up — line baseline metrics now follow the actual per-glyph fallback face selected by the supported glyph lookup, and unused fallback faces are excluded. Added tests for primary/fallback aggregation and unused-face isolation. Shaping/cluster fallback remains out of scope; ordinary SVG traversal is still disconnected.
