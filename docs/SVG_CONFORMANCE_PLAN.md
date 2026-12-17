@@ -9031,3 +9031,9 @@ L995 added a parsed alternating reference graph and independent-render recovery 
 6. Revisit the L995 parsed alternating-chain fixture after local execution: verify it reaches each intended renderer entry point and that its positive control paints the expected pixels, not merely that it returns no error.
 
 Exit criteria: same-budget unwind/retry assertions pass; the alternating integration fixture proves positive rendering and deterministic over-depth rejection; focused tests, `go test ./...`, `go vet ./...`, and browser comparison are recorded when an appropriate environment is available. Until then, evidence remains **Authored — unverified**. This is a bounded reference-safety increment, not a global SVG protocol coverage percentage claim.
+
+## L996 implementation progress — same-budget reference unwind regression (2026-12-18)
+
+Added `TestSVGReferenceScopesUnwindAfterNestedFailureAndRetrySameBudget` to the existing `engine_viewport_test.go` module group. The regression nests the real shared-stack wrapper across use, clipPath, mask, and filter, injects an error at the deepest callback, and checks that the original error is preserved, every stack key is removed, the render-wide active-scope count and aggregate depth return to zero, and temporary-pixel accounting remains unchanged. It then retries through the same maps and budget to prove a fresh reference scope can enter and leave.
+
+The test is **Authored — unverified**. A local Go 1.23.2 toolchain is present, but this execution environment cannot resolve github.com, so the updated repository could not be cloned and no focused Go test, full test suite, vet, or browser comparison was run. Do not advance verification status or claim a coverage percentage from this authored regression. L995's parsed alternating-chain pixel-positive-control review also remains outstanding.
