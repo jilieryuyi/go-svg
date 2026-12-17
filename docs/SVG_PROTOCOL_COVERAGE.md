@@ -7565,3 +7565,8 @@ Added `TestDrawSVGImageFractionalNestedViewportBudgetWithNonOriginBounds` to `im
 
 Status: **Authored — unverified**. No local Go test execution or independent renderer comparison is claimed.
 
+## 2026-12-18 — percentage image geometry in fractional nested viewport (L1109)
+
+Added `TestDrawSVGImagePercentagesUseFractionalNestedViewport` to `image_element_test.go`. The fixture uses a fractional nested SVG viewport and viewBox, then positions and sizes an embedded raster image with percentage x/y/width/height. Interior and exterior pixel checks distinguish the nested user-space percentage basis from the outer viewport basis.
+
+Status: **Authored — unverified**. No local Go execution or independent renderer comparison is claimed.
