@@ -148,3 +148,10 @@ A separate nested module, `adapters/ximage`, now prototypes TTF/OTF glyph raster
 The package is deliberately not imported by the root module and is not yet wired to `foreignFontProvider`. The upstream parser explicitly is not hardened for malicious/corrupt font data, so this API must only receive application-trusted bytes. It does not solve shaping, bidi, variable fonts, font discovery, or color glyphs. The next increment must bridge the adapter to the renderer with render-scoped cleanup and failure-atomic text compositing before any text-paint feature is enabled.
 
 Toolchain note: `adapters/ximage` requires Go 1.26.0 to match `golang.org/x/image v0.49.0`; the root renderer remains at Go 1.23.0. Run adapter tests from its own module directory.
+
+
+## Public font provider bridge (L980, 2026-12-17)
+
+The root package now exports `FontResource`, `Glyph`, `FontFace`, and `FontProvider`. Internal foreignObject glyph lookup can adapt the public interfaces without exposing internal implementation types. The optional x/image module implements the public contracts, copies explicitly registered trusted font sources, resolves exact normalized family/weight/style tuples, returns a new caller-owned face for each match, and clears its private snapshots when the provider is closed.
+
+This establishes an external adapter contract while preserving the core's dependency policy. It is not yet wired into `Render(Options)` or foreignObject text painting. Face ownership and lifecycle at render scope must be integrated before glyph paint can be enabled. Tests are authored but unverified.
