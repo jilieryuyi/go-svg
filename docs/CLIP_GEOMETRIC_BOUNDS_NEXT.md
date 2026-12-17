@@ -170,8 +170,23 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 - Both paths verify temporary surface accounting returns to zero; the accepted path also verifies visible output.
 - Evidence status: authored and committed; not executed locally.
 
+## L1177 — mixed-sign affine shear pixel intersection
+
+- Added `TestClipMixedSignShearTransformPixelIntersection` to `clip_test.go`.
+- The fixture applies a non-axis-aligned affine matrix with positive and negative off-diagonal terms to a target and its clip geometry, then checks a known interior pixel, an excluded pixel, and an unclipped sibling on an 8×8 destination.
+- It also verifies temporary clip-surface accounting returns to zero.
+- Evidence status: authored and committed; not executed locally.
+
+## L1178 — reuse of clipped definitions across independent use instances
+
+- Added `TestUseInstancesReuseClippedDefinitionWithoutCrossContamination` to `clip_test.go`.
+- Two separate `<use>` instances reference one shared clipped definition at different x offsets.
+- The test checks the expected blue interior pixels, transparent excluded pixels between and outside instances, and complete temporary-surface release.
+- This checks sibling instance isolation at the render output level; deeper cases involving nested use inside the referenced subtree remain open.
+- Evidence status: authored and committed; not executed locally.
+
 ## Next sequence
 
-1. L1177: add mixed-sign rotation/shear cases with a bounded destination and explicit pixel assertions.
-2. L1178: audit clip references inside `<use>` targets where the referenced subtree itself has a clip, including reuse across separate instances.
+1. L1179: test nested `<use>` inside a clipped referenced subtree, with each instance carrying a distinct transform and clip chain.
+2. L1180: add rotated clip geometry with a bounded viewport and pixel-edge assertions, including non-integer translations.
 3. Execute focused clip tests and full Go verification when a suitable runner is available; compare normative visual cases against an independent SVG renderer. Keep infrastructure/CI issues non-blocking as requested, but do not record unexecuted tests as passing.
