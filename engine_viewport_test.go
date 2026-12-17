@@ -5800,3 +5800,40 @@ func TestMaskUnitsAndContentUnitsUseIndependentCoordinateSystems(t *testing.T) {
 		})
 	}
 }
+
+
+// L724: temporary mask surfaces must be released when mask descendants fail.
+// Exercise renderNodeContent with a deliberately unsupported descendant and
+// inspect the render-scoped pixel budget after the deferred cleanup runs.
+func TestMaskTemporarySurfacesReleasedWhenDescendantRenderingFails(t *testing.T) {
+	dst := image.NewRGBA(image.Rect(0, 0, 20, 20))
+	budget := &temporarySurfaceBudget{viewportWidth: 20, viewportHeight: 20}
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{
+			"x": "2", "y": "2", "width": "12", "height": "12",
+			"fill": "red", "mask": "url(#broken-mask)",
+		},
+	}
+	mask := &svgNode{
+		name: "mask",
+		attrs: map[string]string{
+			"maskUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "20", "height": "20",
+			"mask-type": "alpha",
+		},
+		children: []*svgNode{{name: "foreignObject"}},
+	}
+	err := renderNodeContent(dst, target, svgStyle{
+		fill: color.Black, currentColor: color.Black, visibility: "visible",
+		strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4, fontSize: 16,
+	}, identity(), nil, nil, map[string]*svgNode{"broken-mask": mask},
+		make(map[string]bool), make(map[string]bool), budget)
+	if !errors.Is(err, ErrUnsupportedElement) {
+		t.Fatalf("renderNodeContent() error = %v, want %v", err, ErrUnsupportedElement)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary surface pixel budget leaked after mask descendant failure: usedPixels=%d, want 0", budget.usedPixels)
+	}
+}

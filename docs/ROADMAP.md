@@ -10201,3 +10201,10 @@ Acceptance remains pending until focused tests and the full Go suite execute. Ne
 
 
 L723 follow-up (2026-12-17): added `TestMaskUnitsAndContentUnitsUseIndependentCoordinateSystems` in the same viewport test file. Its two cases cross `maskUnits=userSpaceOnUse` with `maskContentUnits=objectBoundingBox`, and the inverse pairing, ensuring region geometry and mask paint content are resolved in their independently specified coordinate systems. All L723 cases remain authored / unverified pending execution and renderer comparison.
+
+
+## L724 — mask temporary-surface failure cleanup (2026-12-17)
+
+Added `TestMaskTemporarySurfacesReleasedWhenDescendantRenderingFails` to `engine_viewport_test.go`. It invokes the existing mask render path with a deliberately unsupported mask descendant, expects the renderer's unsupported-element error, and asserts the render-scoped temporary pixel budget returns to zero after deferred cleanup. This is a targeted resource-lifecycle regression, not a claim that every allocation/error path is covered.
+
+Next: exercise mask + filter SourceGraphic behavior around the mask region and check reference-stack unwinding under nested mask errors. Keep all cases in existing owning test files. Tests remain unverified until Go execution is available.

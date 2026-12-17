@@ -7050,3 +7050,10 @@ Do not accept this slice until focused and full Go tests execute and representat
 
 
 L723 follow-up: `TestMaskUnitsAndContentUnitsUseIndependentCoordinateSystems` now covers both mixed-unit pairings of mask region and mask content. It remains grouped in `engine_viewport_test.go`. Execution and independent renderer comparison are still required before acceptance.
+
+
+## L724 — mask temporary-surface failure cleanup (2026-12-17)
+
+Added `TestMaskTemporarySurfacesReleasedWhenDescendantRenderingFails` in `engine_viewport_test.go`. It forces a mask descendant render error and asserts the temporary pixel budget is fully restored, validating the mask path's deferred surface release. Keep this test alongside related mask raster cases. Focused Go execution and full-suite validation remain required before acceptance.
+
+Next: test mask/filter SourceGraphic ordering and nested mask reference stack cleanup on errors.
