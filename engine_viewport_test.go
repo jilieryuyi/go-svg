@@ -10812,6 +10812,19 @@ func TestForeignLayoutTextLineRejectsLegacyFontFaceWithoutPartialPaint(t *testin
 type legacyOnlyTestFontProvider struct { face FontFace }
 func (p legacyOnlyTestFontProvider) Resolve(string,string,string)(FontFace,bool,error) { return p.face,true,nil }
 
+func TestForeignTextLineBaselineCombinesMixedRunMetrics(t *testing.T) {
+	metrics:=[]FontMetrics{{Ascent:18,Descent:4,LineGap:2},{Ascent:12,Descent:3,LineGap:1}}
+	baseline,err:=foreignTextLineBaseline(10,30,metrics)
+	if err!=nil {t.Fatalf("mixed run baseline: %v",err)}
+	if baseline!=31 {t.Fatalf("baseline=%v, want 31",baseline)}
+	if _,err:=foreignTextLineBaseline(10,20,metrics);!errors.Is(err,ErrUnsupportedElement) {
+		t.Fatalf("undersized line box error=%v, want ErrUnsupportedElement",err)
+	}
+	if _,err:=foreignTextLineBaseline(math.NaN(),30,metrics);err==nil {
+		t.Fatal("non-finite line top accepted")
+	}
+}
+
 func TestForeignFontMetricsAtSizeContractAndValidation(t *testing.T) {
  face:=&testPublicFontFace{}
  adapter:=foreignFontFaceAdapter{face:face}
