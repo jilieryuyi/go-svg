@@ -8524,18 +8524,20 @@ func svgGeometryCSSPropertyApplies(n *svgNode, key string) bool {
 	case "rx", "ry":
 		return n.name == "rect" || n.name == "ellipse"
 	case "x", "y":
+		// SVG 2 Geometry Properties §7.6–7.7: use/symbol retain XML
+		// positioning attributes, but do not accept x/y as CSS properties.
 		switch n.name {
-		case "svg", "rect", "image", "foreignObject", "use":
+		case "svg", "rect", "image", "foreignObject":
 			return true
 		}
 	case "width", "height":
 		switch n.name {
-		case "rect", "image", "foreignObject", "use":
+		case "rect", "image", "foreignObject":
 			return true
 		case "svg":
-			// SVG 2 geometry properties apply to nested SVG viewports as well
-			// as the outermost SVG element.
-			return true
+			// CSS width/height size only the outermost SVG element.
+			// Nested SVG viewports still accept the XML attributes.
+			return n.parent == nil
 		}
 	}
 	return false
@@ -8546,11 +8548,28 @@ func svgGeometryCSSPropertyApplies(n *svgNode, key string) bool {
 // measurement and painting use the same winning, computed declaration.
 func svgGeometryProperty(n *svgNode, key string) string {
 	if n == nil { return "" }
+	geometryProperty := false
 	switch key {
 	case "cx", "cy", "r", "rx", "ry", "x", "y", "width", "height":
-		if !svgGeometryCSSPropertyApplies(n, key) { return "" }
+		geometryProperty = true
 	}
-	value, ok := styleProperty(n, key)
+	var value string
+	var ok bool
+	if geometryProperty && !svgGeometryCSSPropertyApplies(n, key) {
+		// CSS geometry-property applicability is narrower than the SVG XML
+		// presentation-attribute map (notably <use>, <symbol>, and nested
+		// <svg> sizing). Ignore CSS declarations on these hosts but preserve
+		// their explicitly supported XML geometry attributes.
+		if !svgGeometryPresentationAttributeApplies(n, key) {
+			return ""
+		}
+		value, ok = n.attrs[key]
+		if ok && !validSVGGeometryLengthValue(key, value, true) {
+			return ""
+		}
+	} else {
+		value, ok = styleProperty(n, key)
+	}
 	if !ok { return "" }
 	value = strings.TrimSpace(value)
 	// Geometry properties are non-inherited by default, but the CSS-wide
