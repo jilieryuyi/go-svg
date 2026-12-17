@@ -12414,3 +12414,5 @@ Next: add a real parsed SVG integration fixture with an alternating cross-kind r
 ### L995 — Real mixed-reference fixture authored
 
 Added an integration fixture exercising an alternating use/clipPath/mask/filter/contextual-Pattern chain through `Render`, with a below-limit positive control and an over-limit rejection assertion. The case remains Authored — unverified until focused Go execution is available. CI runner-allocation errors remain intentionally out of scope.
+
+L995 follow-up: added a post-rejection positive render to detect cross-call state contamination. Direct same-budget stack/cache unwind assertions are still required; this public API retry only proves that a later independent render remains usable. Test execution remains pending.
