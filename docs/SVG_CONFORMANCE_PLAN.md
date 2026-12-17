@@ -9436,18 +9436,6 @@ Implementation:
 
 Status: **Authored — unverified**. Go tests, vet, formatting, and browser/WPT comparisons have not been run.
 
-## L1040 — image/foreignObject and use/symbol viewport sizing edge cases (next)
-
-Audit default/auto sizing and min/max constraints by element:
-- image with both dimensions auto, one dimension auto, intrinsic ratio only, and invalid/missing intrinsic metadata;
-- foreignObject auto dimensions and zero-size rendering;
-- use/symbol width/height XML overrides for referenced svg/symbol viewports;
-- nested SVG negative, zero, and auto dimensions, including viewBox behavior;
-- verify geometry bounds and raster output agree for each case.
-
-Keep the cases grouped in existing geometry/viewport test files. Status: **Planned**.
-
-
 ## L1040 — image/foreignObject and use/symbol viewport sizing edge cases (2026-12-18)
 
 Continued the used-value audit with the referenced viewport override path. It previously validated <use> width/height using the simple SVG length parser, so valid CSS math functions were rejected even though other SVG geometry dimensions already accepted them.
