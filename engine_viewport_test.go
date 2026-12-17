@@ -9464,9 +9464,7 @@ func TestForeignObjectPositiveViewportReportsUnsupportedHTMLIntegration(t *testi
 func TestForeignObjectFragmentPreservesOrderedMixedContent(t *testing.T) {
 	src := `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20">
 		<foreignObject x="1" y="2" width="30" height="12">
-			<div xmlns="http://www.w3.org/1999/xhtml">before <span>inside</span> after
-				<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><rect width="4" height="4"/></svg>
-			</div>
+			<div xmlns="http://www.w3.org/1999/xhtml">before <span>inside</span> after<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><rect width="4" height="4"/></svg>end</div>
 		</foreignObject>
 	</svg>`
 	root, err := parseSVG(strings.NewReader(src))
@@ -9481,11 +9479,11 @@ func TestForeignObjectFragmentPreservesOrderedMixedContent(t *testing.T) {
 		t.Fatalf("foreignObject content = %#v, want ordered child reference", foreign.content)
 	}
 	div := foreign.content[0].child
-	if div.namespaceURI != "http://www.w3.org/1999/xhtml" || len(div.content) != 4 {
+	if div.namespaceURI != "http://www.w3.org/1999/xhtml" || len(div.content) != 5 {
 		t.Fatalf("XHTML div namespace/content = %q/%#v, want XHTML namespace and four ordered parts", div.namespaceURI, div.content)
 	}
 	if div.content[0].text != "before " || div.content[1].child == nil ||
-		div.content[2].text != " after\n\t\t\t\t" || div.content[3].child == nil {
+		div.content[2].text != " after" || div.content[3].child == nil || div.content[4].text != "end" {
 		t.Fatalf("mixed content order = %#v, want text/span/text/SVG sequence", div.content)
 	}
 	span := div.content[1].child
