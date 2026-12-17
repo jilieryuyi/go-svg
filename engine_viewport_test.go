@@ -4906,3 +4906,19 @@ func TestClipPathTransformOriginUsesClipGeometry(t *testing.T) {
 		t.Errorf("outside transformed clip pixel = %#v, want transparent", got)
 	}
 }
+
+
+// L715: the legacy geometry entry point must use the same reference-box
+// resolver as viewport-aware traversal for transformed descendants.
+func TestLegacyGeometryBoundsUsesTransformOriginContext(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="60">
+		<rect x="10" y="10" width="20" height="10" fill="red"
+			transform="rotate(90)" style="transform-origin: 50% 50%; transform-box: fill-box"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(markup))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	bounds, err := nodeGeometryBounds(root, nil, make(map[string]bool), nil)
+	if err != nil { t.Fatalf("nodeGeometryBounds() error = %v", err) }
+	want := floatBounds{minX:15,minY:5,maxX:25,maxY:25,valid:true}
+	if bounds != want { t.Fatalf("legacy geometry bounds = %#v, want %#v", bounds, want) }
+}
