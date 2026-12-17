@@ -46,9 +46,9 @@ func cubicCoordinateBounds(p0, p1, p2, p3 float64) (float64, float64) {
 func TestDrawSVGImageObjectClipUsesAsymmetricBezierExtrema(t *testing.T) {
 	const x, y, width, height = 2.17, 1.23, 6.31, 4.27
 	p0 := [2]float64{x + width*0.08, y + height*0.19}
-	p1 := [2]float64{x + width*1.24, y + height*1.41}
-	p2 := [2]float64{x - width*0.31, y + height*0.77}
-	p3 := [2]float64{x + width*0.91, y + height*0.34}
+	p1 := [2]float64{x + width*1.70, y + height*1.55}
+	p2 := [2]float64{x - width*1.20, y - height*0.85}
+	p3 := p0
 
 	minX, maxX := cubicCoordinateBounds(p0[0], p1[0], p2[0], p3[0])
 	minY, maxY := cubicCoordinateBounds(p0[1], p1[1], p2[1], p3[1])
