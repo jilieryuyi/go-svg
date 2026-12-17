@@ -754,3 +754,9 @@ Tests are grouped in engine_viewport_test.go. Evidence: **Authored — unverifie
 ## L967 plan — foreignObject paint operations and nested SVG surface boundary (2026-12-17)
 
 L966 completed device-space clip propagation and shared-budget intermediate-surface ownership. L967 now specifies the next end-to-end bridge: an ordered paint-operation representation for layout boxes, text runs, and nested SVG; explicit source-order preservation; finite local geometry; inherited clip metadata; and isolated nested-SVG rendering into a budget-owned intermediate surface. Unsupported operations must fail explicitly rather than disappear. Positive-size foreignObject remains unsupported until painting, nested SVG, clipping, opacity, and cleanup are integrated. Regressions remain in engine_viewport_test.go; no new test file is planned. Status: **Planned**; no code or test execution is claimed yet.
+
+## L967 progress — preserve source nodes for foreignObject paint planning (2026-12-17)
+
+Extended foreignLayoutNode with a reference to its originating svgNode. XHTML layout nodes and nested-SVG atomic items now retain the exact source node; nested SVG therefore keeps its original descendants and attributes available for a later isolated render operation. Added a grouped regression in engine_viewport_test.go covering XHTML namespace identity, nested SVG identity, and retained nested SVG child content. This does not yet create paint operations or render HTML/SVG content. Positive-size foreignObject remains explicitly unsupported.
+
+Evidence: **Authored — unverified**. Go tests, gofmt, compilation, vet, fuzzing, and independent browser comparison have not been run. Next L967 increment: define the ordered paint-operation representation and validate layout/source-tree correspondence before adding raster painting.
