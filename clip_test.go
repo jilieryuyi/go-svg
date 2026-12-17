@@ -3838,3 +3838,61 @@ func TestNestedClipViewportOverflowIndependentOfDescendantClip(t *testing.T) {
 		}
 	}
 }
+
+
+// L1213: inline and !important preserveAspectRatio winners must drive the
+// rendered viewport mask without leaking into following siblings.
+func TestNestedClipPreserveAspectRatioRenderedInlineAndImportantCascade(t *testing.T) {
+	for _, tc := range []struct {
+		name, id, stylesheet, inline string
+		insideX, outsideX int
+	}{
+		{name: "inline winner", id: "inline", stylesheet: "", inline: "preserveAspectRatio: xMaxYMin meet", insideX: 13, outsideX: 3},
+		{name: "important stylesheet winner", id: "important", stylesheet: "#important { preserveAspectRatio: xMinYMin meet !important; }", inline: "preserveAspectRatio: xMaxYMin meet", insideX: 3, outsideX: 13},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12" viewBox="0 0 10 6">
+				<style>` + tc.stylesheet + `</style>
+				<defs>
+					<clipPath id="viewport-clip">
+						<svg id="` + tc.id + `" x="1" y="1" width="6" height="4"
+							viewBox="0 0 4 4" preserveAspectRatio="xMinYMin meet"
+							style="` + tc.inline + `">
+							<rect width="4" height="4"/>
+						</svg>
+					</clipPath>
+				</defs>
+				<rect width="10" height="6" fill="red" clip-path="url(#viewport-clip)"/>
+				<rect x="9" y="0" width="1" height="6" fill="green"/>
+			</svg>`
+			root, err := parseSVG(strings.NewReader(src))
+			if err != nil {
+				t.Fatalf("parse %s rendered cascade fixture: %v", tc.name, err)
+			}
+			dst := image.NewRGBA(image.Rect(0, 0, 20, 12))
+			budget := &temporarySurfaceBudget{}
+			if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
+				t.Fatalf("render %s cascade fixture: %v", tc.name, err)
+			}
+			assertRed := func(x int, want bool) {
+				t.Helper()
+				got := color.NRGBAModel.Convert(dst.At(x, 5)).(color.NRGBA)
+				if want && (got.R < 200 || got.G > 40 || got.A < 240) {
+					t.Errorf("pixel (%d,5) = %#v, want opaque red", x, got)
+				}
+				if !want && got.A != 0 {
+					t.Errorf("pixel (%d,5) = %#v, want transparent", x, got)
+				}
+			}
+			assertRed(tc.insideX, true)
+			assertRed(tc.outsideX, false)
+			green := color.NRGBAModel.Convert(dst.At(19, 2)).(color.NRGBA)
+			if green.G < 180 || green.R > 40 || green.A < 240 {
+				t.Errorf("computed viewport clip changed following sibling: %#v", green)
+			}
+			if budget.usedPixels != 0 {
+				t.Errorf("computed viewport clip retained temporary pixels: %d", budget.usedPixels)
+			}
+		})
+	}
+}
