@@ -6561,4 +6561,12 @@ Added `TestCSSStylesheetRecoversAfterUnsupportedAtRuleAndInvalidSelector` to the
 
 Evidence: **Authored — unverified**. No Go test, gofmt, compilation, vet, or independent-renderer comparison is claimed. No production behavior changed. Selector-list error semantics and malformed/unclosed rule-block recovery remain separate questions.
 
-Next L918: audit selector-list error handling against the selected CSS 2.1/SVG 1.1 profile, including whether one invalid selector invalidates the entire selector list or only its member. Add tests only after the normative recovery rule is established; keep unsupported modern selector syntax outside the SVG 1.1 denominator.
+### L918 — CSS 2.1 invalid selector-list semantics (2026-12-17)
+
+Corrected `collectCSSRules` in `engine.go`: selector members are now validated as one rule-set selector list before any member is published. If namespace resolution, default-namespace application, or selector parsing fails for any member, the entire rule is discarded. Added `TestCSSInvalidSelectorInvalidatesWholeSelectorList` to `color_test.go`, where a valid `rect` selector is paired with an invalid selector and must not override an earlier valid rule.
+
+Normative basis: CSS 2.1 §4.1.7 requires the whole selector statement to be ignored when any selector in the list is invalid. This is not the forgiving-list behavior of modern `:is()` / `:where()` constructs.
+
+Evidence: **Authored — unverified**. No Go test, gofmt, compilation, vet, or independent-renderer comparison is claimed. Production code and a regression were committed together.
+
+Next L919: audit namespace-qualified selector lists and default-namespace resolution as part of the same all-or-nothing rule validation, including mixed valid/invalid prefixes. Preserve SVG XML namespace case-sensitivity and keep modern forgiving-selector behavior outside the SVG 1.1 baseline.
