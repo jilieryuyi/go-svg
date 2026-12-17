@@ -3280,3 +3280,63 @@ func TestNestedClipSubtreePercentagesInheritedClipAndNonZeroViewBox(t *testing.T
 		t.Fatalf("temporary pixels retained after nested percentage/non-zero viewBox clip: %d", budget.usedPixels)
 	}
 }
+
+
+// L1204: nested viewport preserveAspectRatio alignment changes the mapped
+// clip geometry, while the viewport's overflow boundary remains independent.
+func TestNestedClipViewportPreserveAspectRatioMapping(t *testing.T) {
+	for _, tc := range []struct {
+		name, preserve string
+		wantAtThree bool
+	}{
+		{name: "meet centered letterbox", preserve: "xMidYMid meet"},
+		{name: "none non-uniform", preserve: "none", wantAtThree: true},
+		{name: "slice centered crop", preserve: "xMidYMid slice", wantAtThree: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8">
+				<defs>
+					<clipPath id="aspect-clip">
+						<svg x="2" y="1" width="8" height="4"
+							viewBox="0 0 4 4" preserveAspectRatio="` + tc.preserve + `"
+							overflow="hidden">
+							<rect x="0" y="0" width="2" height="4"/>
+						</svg>
+					</clipPath>
+				</defs>
+				<rect width="12" height="8" fill="red" clip-path="url(#aspect-clip)"/>
+				<rect x="10" y="0" width="2" height="8" fill="green"/>
+			</svg>`
+			root, err := parseSVG(strings.NewReader(src))
+			if err != nil {
+				t.Fatalf("parse preserveAspectRatio clip fixture: %v", err)
+			}
+			dst := image.NewRGBA(image.Rect(0, 0, 12, 8))
+			budget := &temporarySurfaceBudget{}
+			if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
+				t.Fatalf("render preserveAspectRatio clip fixture: %v", err)
+			}
+			assertRed := func(x, y int, want bool) {
+				t.Helper()
+				got := color.NRGBAModel.Convert(dst.At(x, y)).(color.NRGBA)
+				if want && (got.R < 200 || got.G > 40 || got.B > 40 || got.A < 240) {
+					t.Errorf("pixel (%d,%d) = %#v, want opaque red", x, y, got)
+				}
+				if !want && got.A != 0 {
+					t.Errorf("pixel (%d,%d) = %#v, want transparent", x, y, got)
+				}
+			}
+			assertRed(3, 2, tc.wantAtThree)
+			assertRed(5, 2, true)
+			assertRed(7, 2, false)
+			assertRed(5, 6, false)
+			green := color.NRGBAModel.Convert(dst.At(11, 2)).(color.NRGBA)
+			if green.G < 180 || green.R > 40 || green.B > 40 || green.A < 240 {
+				t.Errorf("following sibling changed by nested aspect-ratio clip: %#v", green)
+			}
+			if budget.usedPixels != 0 {
+				t.Errorf("preserveAspectRatio clip retained temporary pixels: %d", budget.usedPixels)
+			}
+		})
+	}
+}
