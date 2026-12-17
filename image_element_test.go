@@ -4359,3 +4359,61 @@ func TestSVGImageIntrinsicSizingRasterAndEmbeddedMetadataParity(t *testing.T) {
 		})
 	}
 }
+
+
+// L1045: a raster source with one empty axis has only one usable natural
+// dimension. Auto sizing preserves that axis and falls back on the default
+// object size for the unavailable axis instead of rejecting the resource.
+func TestImageAutoSizingUsesDefaultForUnavailableRasterIntrinsicAxis(t *testing.T) {
+	tests := []struct {
+		name, rawWidth, rawHeight string
+		intrinsicWidth, intrinsicHeight float64
+		hasWidth, hasHeight, hasRatio bool
+		wantWidth, wantHeight float64
+	}{
+		{
+			name: "both auto preserve intrinsic height",
+			rawWidth: "auto", rawHeight: "auto",
+			intrinsicWidth: 0, intrinsicHeight: 5,
+			hasHeight: true, wantWidth: 300, wantHeight: 5,
+		},
+		{
+			name: "both auto preserve intrinsic width",
+			rawWidth: "auto", rawHeight: "auto",
+			intrinsicWidth: 7, intrinsicHeight: 0,
+			hasWidth: true, wantWidth: 7, wantHeight: 150,
+		},
+		{
+			name: "explicit width with auto height",
+			rawWidth: "20", rawHeight: "auto",
+			intrinsicWidth: 0, intrinsicHeight: 5,
+			hasHeight: true, wantWidth: 20, wantHeight: 5,
+		},
+		{
+			name: "auto width with explicit height",
+			rawWidth: "auto", rawHeight: "7",
+			intrinsicWidth: 7, intrinsicHeight: 0,
+			hasWidth: true, wantWidth: 7, wantHeight: 7,
+		},
+		{
+			name: "neither axis available uses default object size",
+			rawWidth: "auto", rawHeight: "auto",
+			wantWidth: 300, wantHeight: 150,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			width, height, err := svgImageConcreteSize(
+				tt.rawWidth, tt.rawHeight, 100, 80, 16, 16,
+				tt.intrinsicWidth, tt.intrinsicHeight,
+				tt.hasWidth, tt.hasHeight, tt.hasRatio,
+			)
+			if err != nil {
+				t.Fatalf("svgImageConcreteSize() error = %v", err)
+			}
+			if width != tt.wantWidth || height != tt.wantHeight {
+				t.Fatalf("concrete size = %gx%g, want %gx%g", width, height, tt.wantWidth, tt.wantHeight)
+			}
+		})
+	}
+}
