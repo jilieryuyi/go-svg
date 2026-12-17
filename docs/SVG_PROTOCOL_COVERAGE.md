@@ -7198,3 +7198,8 @@ Added TestEmbeddedSVGIntrinsicSizingExtremeFiniteRatioDoesNotOverflow to image_e
 Added a grouped regression in `image_element_test.go` separating embedded SVG intrinsic metadata from root viewport min/max constraints. The matrix covers stylesheet min/max constraints on absolute intrinsic dimensions, custom-property min/max constraints when only a viewBox ratio exists, and percentage root dimensions combined with min/max declarations.
 
 This is source-level regression coverage only. It has not been executed and does not advance the protocol coverage assessment. Raster image support remains **Partial**; local Go execution and independent renderer comparison are still required.
+## 2026-12-18 — embedded SVG CSS-wide sizing values (L1053)
+
+Extended the existing `TestEmbeddedSVGIntrinsicSizingStylesheetAndInvalidVariables` matrix in `image_element_test.go` with four cases: `initial`/`unset`, inline and stylesheet `revert`, and negative CSS dimensions. The cases distinguish CSS-wide initial sizing from presentation-attribute fallback and verify that invalid negative dimensions do not become intrinsic sizes.
+
+This is authored source coverage only. Tests have not been executed; it does not establish conformance or change the SVG protocol coverage percentage. Embedded raster image support remains **Partial**.
