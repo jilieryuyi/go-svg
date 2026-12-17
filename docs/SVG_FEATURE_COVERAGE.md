@@ -1068,3 +1068,14 @@ Authored coverage is not executed conformance evidence. Do not increase the glob
 | X alignment with no horizontal overflow | Implemented — unverified | L842 XMin/XMid/XMax equivalence | Additional viewport chains |
 
 Do not count authored tests as executed protocol conformance or adjust global coverage percentages.
+
+
+## L763 — Nested SVG meet alignment with fractional origins
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Meet alignment with negative fractional ViewBox origin | Implemented — unverified | L843 | Runtime execution and browser parity |
+| YMin/YMid/YMax placement in meet slack | Implemented — unverified | L843 raster distinction assertions | Exact pixel comparison |
+| X alignment without horizontal meet slack | Implemented — unverified | L843 XMin/XMid/XMax equivalence | Nested viewport chains |
+
+Do not increase global SVG coverage percentages from authored, unexecuted tests.
