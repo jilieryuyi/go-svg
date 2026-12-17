@@ -538,7 +538,7 @@ func appendForeignTextRun(line *foreignLayoutLine, text string, metrics foreignL
 		}
 	}
 	if runCount == nil || *runCount >= maxForeignObjectTextRuns { return ErrDocumentTooComplex }
-	*runCount++
+	(*runCount)++
 	line.runs = append(line.runs, foreignLayoutTextRun{
 		text:text, fontSize:metrics.fontSize, lineHeight:metrics.lineHeight,
 		whiteSpace:metrics.whiteSpace, style:cloneForeignTextStyle(metrics.style),
