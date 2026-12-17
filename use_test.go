@@ -6564,3 +6564,58 @@ func TestUseEmptyClipPathIntersectsNonEmptyClipAcrossScopes(t *testing.T) {
 		})
 	}
 }
+
+
+// L872: SVG URL references that directly or indirectly reference themselves
+// are invalid circular references. The invalid clip-path edge must not recurse
+// forever or turn the otherwise valid clip geometry into an empty clip.
+func TestUseCircularClipPathReferencesAreIgnored(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="16">
+		<defs>
+			<clipPath id="self-cycle" clip-path="url(#self-cycle)">
+				<rect x="0" y="0" width="10" height="10"/>
+			</clipPath>
+			<clipPath id="cycle-a" clip-path="url(#cycle-b)">
+				<rect x="0" y="0" width="8" height="10"/>
+			</clipPath>
+			<clipPath id="cycle-b" clip-path="url(#cycle-a)">
+				<rect x="0" y="0" width="4" height="10"/>
+			</clipPath>
+			<g id="self-cycle-target">
+				<rect width="20" height="10" fill="red"/>
+			</g>
+			<g id="mutual-cycle-target">
+				<rect width="20" height="10" fill="blue"/>
+			</g>
+		</defs>
+		<use href="#self-cycle-target" x="2" y="2"
+			clip-path="url(#self-cycle)"/>
+		<use href="#mutual-cycle-target" x="22" y="2"
+			clip-path="url(#cycle-a)"/>
+	</svg>`
+	img, err := Render([]byte(src), Options{Width: 40, Height: 16})
+	if err != nil {
+		t.Fatalf("Render(circular clipPath references): %v", err)
+	}
+
+	for _, tc := range []struct {
+		name string
+		x int
+		wantVisible bool
+	}{
+		{name: "self-cycle geometry remains usable", x: 7, wantVisible: true},
+		{name: "self-cycle does not expand beyond own geometry", x: 15, wantVisible: false},
+		{name: "mutual-cycle geometry remains usable", x: 25, wantVisible: true},
+		{name: "mutual-cycle does not expand beyond first clip geometry", x: 32, wantVisible: false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := img.RGBAAt(tc.x, 7)
+			if tc.wantVisible && got.A < 240 {
+				t.Errorf("pixel (%d,7) = %#v, want visible paint", tc.x, got)
+			}
+			if !tc.wantVisible && got.A != 0 {
+				t.Errorf("pixel (%d,7) = %#v, want transparent outside the clip geometry", tc.x, got)
+			}
+		})
+	}
+}
