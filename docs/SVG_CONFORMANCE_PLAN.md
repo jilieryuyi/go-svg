@@ -9573,3 +9573,23 @@ Status: **Authored — unverified**. Go tests, vet, formatting, and browser/WPT 
 Extend the audit from the core CSS 2.1 table to SVG 2 image geometry properties and cascade interactions. Cover CSS-wide keywords, presentation attributes versus stylesheet declarations, custom properties, and invalid/negative min/max values for images with and without intrinsic ratios. Verify the computed concrete dimensions through both geometry bounds and raster output, reusing existing cascade fixtures and keeping tests in `image_element_test.go`. Consult SVG 2/CSS sizing definitions before changing behavior; record any unsupported or intentionally limited cases.
 
 Status: **Planned**.
+
+
+## L1050 — image min/max constraint cascade and SVG 2 interoperability (2026-12-18)
+
+Completed the source audit and added consolidated regression coverage in image_element_test.go. SVG 2 §7.8 identifies image as a host for CSS width/height geometry properties and allows min/max constraints to constrain the used dimensions. CSS 2.1 §10.4 defines the replaced-element intrinsic-ratio constraint table and min/max conflict normalization.
+
+The current implementation already provides the required cascade and computed-value behavior for the audited cases, so no production change was justified. Added tests cover stylesheet declarations overriding XML presentation attributes, inline declarations overriding stylesheet rules, inherited custom properties, CSS-wide keywords on constraints, invalid-at-computed-value geometry values, negative/invalid min/max constraints, and valid variable fallbacks. The rendering case compares geometry bounds and raster pixels.
+
+Status: Authored — unverified. Local Go tests, vet, formatting, and independent browser/WPT comparisons remain outstanding.
+
+## L1051 — nested transformed viewport image sizing and intrinsic metadata (next)
+
+Extend the image sizing audit across coordinate systems and embedded SVG intrinsic metadata:
+1. Render an image inside a nested SVG viewport with a non-zero viewBox origin, non-uniform viewBox scaling, and a transformed ancestor. Compare computed width/height, analytical bounds, and raster coverage.
+2. Exercise preserveAspectRatio meet/slice/none under min/max constraints, including clipping and image overflow behavior.
+3. Audit embedded SVG intrinsic width/height and ratio when root dimensions are percentages, auto, CSS-wide keywords, or overridden by stylesheet/inline CSS; verify that viewBox contributes ratio but not intrinsic user-unit dimensions.
+4. Cover zero/negative/invalid computed dimensions and extreme finite values without introducing unbounded allocations.
+5. Keep all related tests in image_element_test.go; only split a file if a distinct module genuinely requires it.
+
+Status: Planned.

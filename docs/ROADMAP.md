@@ -12524,3 +12524,18 @@ Status: **Authored — unverified**. No local Go execution, vet, gofmt, or indep
 Corrected the remaining stale host-matrix assertion: CSS height on a nested SVG is expected to apply, matching the existing SVG 2 geometry host implementation and the width behavior. No production code changed in this step.
 
 Status: **Authored — unverified**. Next add/verify Render-level nested SVG sizing and percentage behavior under transformed parent viewports.
+
+
+## L1050 — SVG 2 image sizing cascade and min/max interoperability (2026-12-18)
+
+Audited the existing image sizing path against SVG 2 Geometry Properties §7.8 and CSS 2.1 §10.4. No production-code change was justified: the existing resolver already distinguishes XML presentation hints from CSS declarations, applies stylesheet and inline cascade, resolves inherited custom properties and CSS-wide keywords, and treats invalid/negative min/max declarations as absent constraints.
+
+Added consolidated regressions in the existing image_element_test.go:
+- stylesheet sizing properties override XML width/height attributes, with min/max constraints checked against both geometry bounds and actual raster pixels;
+- inline declarations override stylesheet declarations; ancestor custom properties and explicit inherit, initial, and unset constraints are covered;
+- invalid computed geometry values do not fall back to XML presentation attributes;
+- negative/unresolved constraints are ignored and valid custom-property fallbacks are applied, with and without an intrinsic ratio.
+
+Status: Authored — unverified. No local Go test, compilation, vet, gofmt, or independent renderer comparison is claimed. GitHub Actions runner allocation remains temporarily waived as requested.
+
+Next: L1051 nested transformed viewport image sizing and SVG intrinsic-sizing metadata audit. Keep tests in image_element_test.go; do not create a new test file for this module.

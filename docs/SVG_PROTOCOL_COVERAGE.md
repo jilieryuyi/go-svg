@@ -7144,3 +7144,21 @@ Next L1016:
 1. Verify nested viewport percentages with viewBox scaling, preserveAspectRatio variants, and omitted dimensions.
 2. Exercise inherited custom properties through multiple ancestor levels and shadowed declarations.
 3. Expand invalid CSS math tokenization, including malformed functions, incompatible dimensions, and comments around operators.
+
+
+### L1050 — SVG 2 image sizing cascade and min/max interoperability (2026-12-18)
+
+Audited image width/height and min/max sizing against SVG 2 Geometry Properties §7.8 and CSS 2.1 §10.4. The existing geometry-property resolver already applies presentation-hint/XML-attribute fallback ordering, stylesheet/inline cascade, custom-property substitution, and CSS-wide keyword handling. The replaced-element constraint resolver already treats min/max as non-inherited by default, honors explicit inherit, and rejects invalid/negative values at computed-value resolution.
+
+Added grouped coverage to image_element_test.go:
+- stylesheet width/height override XML presentation attributes and min/max constraints affect both analytical bounds and rendered pixels;
+- inline declarations override stylesheet rules, custom properties inherit through an ancestor, and inherit / initial / unset resolve on min/max constraints;
+- invalid-at-computed-value geometry declarations do not fall back to lower-priority XML attributes;
+- negative and unresolved min/max declarations are ignored, while a valid var() fallback remains effective, for both ratio and no-ratio replaced images.
+
+No production change was justified by this audit. Tests are authored but unverified; do not count them as executed or reference-compared.
+
+Next L1051:
+1. Add a nested transformed-viewport Render fixture combining CSS image sizing constraints with viewBox scaling and preserveAspectRatio.
+2. Audit image sizing for SVG 2 intrinsic sizing inputs when root width/height are percentages, auto, or CSS-wide keywords, keeping intrinsic ratio separate from default object size.
+3. Check invalid/negative width and height math at computed-value time against SVG 2 and CSS sizing rules; keep geometry bounds and raster paint in parity.

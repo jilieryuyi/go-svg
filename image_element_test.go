@@ -4544,3 +4544,66 @@ func TestImageIntrinsicRatioMinMaxConstraintCornerCases(t *testing.T) {
 		})
 	}
 }
+
+
+// L1050: SVG 2 image geometry sizing honors CSS cascade and min/max constraints.
+func TestImageSizingCascadeAndConstraintRendering(t *testing.T) {
+	href := embeddedPNG(t)
+	src := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"16\"><style>image { width: 6px; height: 4px; min-width: 8px; max-height: 3px; }</style><image x=\"2\" y=\"2\" width=\"2\" height=\"2\" preserveAspectRatio=\"none\" href=\"" + href + "\"/></svg>")
+	root, err := parseSVG(bytes.NewReader(src))
+	if err != nil { t.Fatalf("parseSVG(): %v", err) }
+	node := root.children[0]
+	if got := svgGeometryProperty(node, "width"); got != "6px" { t.Fatalf("stylesheet width = %q, want 6px", got) }
+	if got := svgGeometryProperty(node, "height"); got != "4px" { t.Fatalf("stylesheet height = %q, want 4px", got) }
+	width, height, err := svgImageConcreteSize(svgGeometryProperty(node, "width"), svgGeometryProperty(node, "height"), 24, 16, 16, 16, 0, 0, false, false, false)
+	if err != nil { t.Fatalf("svgImageConcreteSize(): %v", err) }
+	width, height = svgImageConstrainConcreteSize(node, svgGeometryProperty(node, "width"), svgGeometryProperty(node, "height"), width, height, 24, 16, 16, 16, true)
+	if width != 8 || height != 3 { t.Fatalf("constrained size = %gx%g, want 8x3", width, height) }
+	bounds, err := nodeGeometryBoundsWithViewport(node, nil, nil, 24, 16, 16, 16, nil)
+	if err != nil { t.Fatalf("nodeGeometryBoundsWithViewport(): %v", err) }
+	if !bounds.valid || bounds.minX != 2 || bounds.minY != 2 || bounds.maxX != 10 || bounds.maxY != 5 { t.Fatalf("image bounds = %#v, want [2,2]-[10,5]", bounds) }
+	rendered, err := Render(src, Options{Width:24, Height:16})
+	if err != nil { t.Fatalf("Render(): %v", err) }
+	for _, point := range [][2]int{{3,3},{9,4}} {
+		pixel := color.NRGBAModel.Convert(rendered.At(point[0], point[1])).(color.NRGBA)
+		if pixel.A < 240 { t.Errorf("interior %v = %#v, want opaque", point, pixel) }
+	}
+	for _, point := range [][2]int{{10,3},{9,5},{1,3}} {
+		pixel := color.NRGBAModel.Convert(rendered.At(point[0], point[1])).(color.NRGBA)
+		if pixel.A != 0 { t.Errorf("exterior %v = %#v, want transparent", point, pixel) }
+	}
+}
+
+func TestImageInlineCascadeInheritedConstraintsAndVariables(t *testing.T) {
+	doc := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"30\" height=\"20\"><style>image { width:3px; height:3px; min-width:1px; max-width:20px; }</style><g style=\"--image-width:9px; min-width:10px\"><image width=\"2\" height=\"2\" style=\"width:var(--image-width);height:6px;min-width:inherit;max-width:initial;min-height:unset;max-height:4px\"/></g></svg>")
+	root, err := parseSVG(bytes.NewReader(doc))
+	if err != nil { t.Fatalf("parseSVG(): %v", err) }
+	node := root.children[0].children[0]
+	if got := svgGeometryProperty(node, "width"); got != "9px" { t.Fatalf("inline variable width = %q, want 9px", got) }
+	if got := svgGeometryProperty(node, "height"); got != "6px" { t.Fatalf("inline height = %q, want 6px", got) }
+	width, height, err := svgImageConcreteSize(svgGeometryProperty(node, "width"), svgGeometryProperty(node, "height"), 30, 20, 16, 16, 0, 0, false, false, false)
+	if err != nil { t.Fatalf("svgImageConcreteSize(): %v", err) }
+	width, height = svgImageConstrainConcreteSize(node, svgGeometryProperty(node, "width"), svgGeometryProperty(node, "height"), width, height, 30, 20, 16, 16, false)
+	if width != 10 || height != 4 { t.Fatalf("constrained size = %gx%g, want 10x4", width, height) }
+	invalid := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\"><image width=\"7\" style=\"width:var(--missing)\"/></svg>")
+	invalidRoot, err := parseSVG(bytes.NewReader(invalid))
+	if err != nil { t.Fatalf("parseSVG(invalid variable): %v", err) }
+	if got := svgGeometryProperty(invalidRoot.children[0], "width"); got != "" { t.Fatalf("invalid computed width = %q, want initial value, not XML fallback", got) }
+}
+
+func TestImageInvalidAndNegativeMinMaxConstraints(t *testing.T) {
+	tests := []struct { name, style string; hasRatio bool; wantWidth, wantHeight float64 }{
+		{name:"invalid constraints without ratio", style:"min-width:-1px;max-width:-2px;min-height:var(--missing);max-height:var(--missing, 7px)", wantWidth:10, wantHeight:5},
+		{name:"invalid constraints with ratio", style:"min-width:-1px;max-width:-2px;min-height:var(--missing);max-height:var(--missing, 7px)", hasRatio:true, wantWidth:10, wantHeight:5},
+		{name:"valid fallback constrains ratio pair", style:"max-height:var(--missing, 4px)", hasRatio:true, wantWidth:8, wantHeight:4},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			doc := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\"><image style=\"" + tt.style + "\"/></svg>")
+			root, err := parseSVG(bytes.NewReader(doc))
+			if err != nil { t.Fatalf("parseSVG(): %v", err) }
+			gotWidth, gotHeight := svgImageConstrainConcreteSize(root.children[0], "auto", "auto", 10, 5, 100, 80, 16, 16, tt.hasRatio)
+			if gotWidth != tt.wantWidth || gotHeight != tt.wantHeight { t.Fatalf("constrained size = %gx%g, want %gx%g", gotWidth, gotHeight, tt.wantWidth, tt.wantHeight) }
+		})
+	}
+}
