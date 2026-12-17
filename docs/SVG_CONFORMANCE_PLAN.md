@@ -7707,3 +7707,13 @@ Status: **Authored — unverified**. No Go execution or browser comparison is cl
 
 Next L870: cover a valid empty clipPath on both Use scopes, then inspect circular and nested clipPath references with SVG 2 error-processing guidance. Keep tests in `use_test.go`.
 
+
+
+## L870 — Valid empty clipPath on Use scopes (2026-12-17)
+
+Added `TestUseEmptyClipPathClipsReferencedAndHostScopes` to `use_test.go`. A valid empty clipPath is attached separately to the referenced root and the Use host; both must suppress paint. This complements L869, which verifies that unresolved and wrong-type URL references do not apply clipping.
+
+Status: **Authored — unverified**. No Go execution or browser comparison is claimed.
+
+Next L871: add mixed root/host empty-versus-nonempty clip combinations, then evaluate cyclic and nested references against normative error processing. Keep cases in `use_test.go`.
+
