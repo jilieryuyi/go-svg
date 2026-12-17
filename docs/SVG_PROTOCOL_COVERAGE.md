@@ -7328,3 +7328,10 @@ Evidence: authored — unverified. No global SVG protocol coverage percentage or
 Added `TestValidateFilterImageDataURIEmptyPayloadAndParameterOrdering` to the existing `filter_test.go`. It verifies that multiple MIME parameters may appear in different orders before the terminal case-insensitive `;base64` marker, while empty PNG/SVG payloads and a `;base64` marker placed before a later MIME parameter are rejected. Validation goes through the production `validateFilterImageDataURI` path.
 
 Evidence: authored — unverified. No global SVG protocol coverage percentage or independent-renderer conformance claim changes.
+
+
+## 2026-12-18 — feImage MIME parameter grammar (L1075)
+
+Added `TestValidateFilterImageDataURIMIMEParameterGrammar` to the existing `filter_test.go`. The grouped cases cover a quoted MIME parameter containing a semicolon, duplicate parameter names (including case-insensitive duplicates), a parameter without a value, and an empty parameter name. The tests exercise the production feImage validator and keep all data-URI contract tests together.
+
+Evidence: authored — unverified. No Go execution, formatting, vet, or independent-renderer comparison is claimed. No global SVG protocol coverage percentage is inferred.
