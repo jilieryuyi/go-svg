@@ -7675,3 +7675,10 @@ Status: **Authored — unverified**. No local Go test, gofmt, vet, or independen
 Added `equalBandSequence` and strengthened `TestDrawSVGImageHorizontalBandsIdentifyVerticalAlignment`. Instead of merely requiring three sampled sequences to differ, the test now checks explicit red/green/blue band classifications for the selected stable sample rows in both `meet` and `slice`. It exercises all nine combinations of `xMin`, `xMid`, `xMax` with `YMin`, `YMid`, and `YMax`; expected sequences are selected by the Y component, making the vertical-alignment expectation invariant across horizontal keywords.
 
 Status: **Authored — unverified**. No local Go test, gofmt, vet, or independent renderer run is claimed.
+
+
+## 2026-12-18 — X-axis expected RGB sequences and full keyword cross-product (L1126)
+
+Strengthened `TestDrawSVGImageVerticalBandsIdentifyMeetSliceAlignment` with the shared tolerant `classifyAlignmentBand` helper and explicit expected color-band sequences for both `meet` and `slice`. The test now exercises all nine alignment keyword combinations and indexes expected sequences by the X component, asserting that all three Y variants preserve the same horizontal raster signature. The `meet` sample points are inside the common overlap of the three image placements; `slice` samples are inside the common visible crop region.
+
+Status: **Authored — unverified**. No local Go test, gofmt, vet, or independent renderer run is claimed.
