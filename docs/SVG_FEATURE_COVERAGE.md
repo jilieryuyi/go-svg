@@ -975,3 +975,15 @@ L753 does not change a global SVG coverage percentage. Authored regression tests
 | External Gradient definition isolation | Implemented — unverified | Use host does not leak into external Gradient regression | Duplicate IDs and nested viewport percentages |
 
 L754 does not change a global SVG coverage percentage. Authored regression tests are not executed conformance evidence.
+
+
+## L755 — External Gradient resources in Use viewports
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| External Gradient referenced directly by fill/stroke in a Use subtree | Implemented — unverified | External paint-server collection in gradientTemplateFallbackNodes | Stylesheet-only URL references and complex CSS cascade cases |
+| External resource definition-ancestor style isolation | Implemented — unverified | External nodes outside styleRoot use their original computed style ancestry; L754 regression retained | More custom-property and inherited-style combinations |
+| userSpaceOnUse percentage coordinates in symbol/svg viewBox | Implemented — unverified | Instance overlay rebuilt using referenced viewBox dimensions; use_test.go Render regression | Nested svg viewport chains and viewBox edge cases |
+| External Gradient href fallback chain in a Use instance | Partially covered — unverified | External href templates are collected recursively | Duplicate IDs and multiple Use instances with divergent chains |
+
+L755 does not change a global SVG coverage percentage. Authored regression tests are not executed conformance evidence.
