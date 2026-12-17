@@ -6809,3 +6809,60 @@ func TestUseClipPathChildSilhouetteUnionIsOrderIndependent(t *testing.T) {
 		})
 	}
 }
+
+
+// L876: transforms on objectBoundingBox clipPath children must be resolved
+// in the clip's normalized coordinate space before the target instance is
+// painted. Compare a transformed child with its explicitly transformed
+// equivalent, both through the same <use> instance.
+func TestUseObjectBoundingBoxClipChildTransformMatchesResolvedGeometry(t *testing.T) {
+	base := `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="16">
+		<defs>
+			<clipPath id="transformed-child" clipPathUnits="objectBoundingBox">
+				<rect x=".25" y="0" width=".5" height="1" transform="translate(.125 0)"/>
+			</clipPath>
+			<clipPath id="resolved-child" clipPathUnits="objectBoundingBox">
+				<rect x=".375" y="0" width=".5" height="1"/>
+			</clipPath>
+			<g id="bbox-transform-target">
+				<rect width="16" height="10" fill="orange"/>
+			</g>
+		</defs>
+		<use href="#bbox-transform-target" x="3" y="3" clip-path="url(#%s)"/>
+	</svg>`
+	transformed, err := Render([]byte(fmt.Sprintf(base, "transformed-child")), Options{Width: 28, Height: 16})
+	if err != nil {
+		t.Fatalf("Render(objectBoundingBox child transform): %v", err)
+	}
+	resolved, err := Render([]byte(fmt.Sprintf(base, "resolved-child")), Options{Width: 28, Height: 16})
+	if err != nil {
+		t.Fatalf("Render(explicitly resolved objectBoundingBox child): %v", err)
+	}
+
+	for y := 0; y < 16; y++ {
+		for x := 0; x < 28; x++ {
+			if got, want := transformed.RGBAAt(x, y), resolved.RGBAAt(x, y); got != want {
+				t.Fatalf("transformed clip child differs from resolved geometry at (%d,%d): got %#v, want %#v", x, y, got, want)
+			}
+		}
+	}
+	for _, tc := range []struct {
+		name string
+		x int
+		visible bool
+	}{
+		{name: "inside transformed normalized clip", x: 11, visible: true},
+		{name: "before transformed clip", x: 8, visible: false},
+		{name: "after transformed clip", x: 18, visible: false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := transformed.RGBAAt(tc.x, 8)
+			if tc.visible && got.A < 240 {
+				t.Errorf("pixel (%d,8) = %#v, want visible paint", tc.x, got)
+			}
+			if !tc.visible && got.A != 0 {
+				t.Errorf("pixel (%d,8) = %#v, want transparent paint", tc.x, got)
+			}
+		})
+	}
+}
