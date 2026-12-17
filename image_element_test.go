@@ -7759,3 +7759,72 @@ func TestDrawSVGImageColoredBandsExposeViewBoxAlignmentOffsets(t *testing.T) {
 		})
 	}
 }
+
+
+// L1123: broad vertical bands provide stable, interpretable source colors.
+// Samples are taken well inside the nested viewport, away from antialiased edges.
+func embeddedVerticalBandsPNG(t *testing.T) string {
+	t.Helper()
+	img := image.NewNRGBA(image.Rect(0, 0, 24, 8))
+	bands := []color.NRGBA{
+		{R: 230, G: 35, B: 35, A: 255},
+		{R: 35, G: 210, B: 55, A: 255},
+		{R: 35, G: 65, B: 225, A: 255},
+	}
+	for y := 0; y < 8; y++ {
+		for x := 0; x < 24; x++ {
+			img.SetNRGBA(x, y, bands[x/8])
+		}
+	}
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, img); err != nil {
+		t.Fatal(err)
+	}
+	return "data:image/png;base64," + base64.StdEncoding.EncodeToString(buf.Bytes())
+}
+
+func TestDrawSVGImageVerticalBandsIdentifyMeetSliceAlignment(t *testing.T) {
+	href := embeddedVerticalBandsPNG(t)
+	for _, mode := range []string{"meet", "slice"} {
+		t.Run(mode, func(t *testing.T) {
+			samples := make(map[string][]color.NRGBA)
+			for _, align := range []string{"xMinYMin", "xMidYMid", "xMaxYMax"} {
+				t.Run(align, func(t *testing.T) {
+					svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="6" viewBox="0 0 10 6">
+						<svg x="1" y="1" width="6" height="4"
+							viewBox="10 20 4 4" preserveAspectRatio="` + align + ` ` + mode + `" overflow="hidden">
+							<image x="10" y="20" width="4" height="4"
+								preserveAspectRatio="none" href="` + href + `"/>
+						</svg>
+					</svg>`)
+					img, err := Render(svg, Options{Width: 10, Height: 6})
+					if err != nil {
+						t.Fatalf("Render(vertical bands %s %s): %v", align, mode, err)
+					}
+					row := make([]color.NRGBA, 0, 3)
+					for _, x := range []int{2, 4, 6} {
+						got := color.NRGBAModel.Convert(img.At(x, 3)).(color.NRGBA)
+						if got.A < 240 {
+							t.Errorf("sample at (%d,3) = %#v, want opaque raster band", x, got)
+						}
+						row = append(row, got)
+					}
+					samples[align] = row
+				})
+			}
+			equal := func(a, b []color.NRGBA) bool {
+				if len(a) != len(b) { return false }
+				for i := range a {
+					if a[i] != b[i] { return false }
+				}
+				return true
+			}
+			if equal(samples["xMinYMin"], samples["xMidYMid"]) ||
+				equal(samples["xMidYMid"], samples["xMaxYMax"]) ||
+				equal(samples["xMinYMin"], samples["xMaxYMax"]) {
+				t.Errorf("%s vertical-band samples do not distinguish all alignments: min=%#v mid=%#v max=%#v",
+					mode, samples["xMinYMin"], samples["xMidYMid"], samples["xMaxYMax"])
+			}
+		})
+	}
+}
