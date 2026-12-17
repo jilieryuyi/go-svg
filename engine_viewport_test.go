@@ -64,6 +64,41 @@ func TestNodeGeometryBoundsWithViewportKeepsGeometryOnlyByDefault(t *testing.T) 
 	}
 }
 
+
+func TestNodeGeometryBoundsWithViewportIncludesUseInstanceStroke(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"id": "shape", "width": "10", "height": "4",
+	}}
+	use := &svgNode{name: "use", attrs: map[string]string{
+		"href": "#shape", "x": "5", "y": "7", "stroke": "black", "stroke-width": "2",
+	}}
+	parent := svgStyle{fill: color.Black, visibility: "visible", strokeWidth: 1, lineCap: "butt", lineJoin: "round", miterLimit: 4, fontSize: 16}
+	got, err := nodeGeometryBoundsWithViewport(use, map[string]*svgNode{"shape": target}, nil, 100, 100, 16, 16, nil,
+		svgBoundsOptions{parentStyle: parent, includeStroke: true})
+	if err != nil {
+		t.Fatalf("nodeGeometryBoundsWithViewport(use) error = %v", err)
+	}
+	want := floatBounds{minX: 4, minY: 6, maxX: 16, maxY: 12, valid: true}
+	if got != want {
+		t.Fatalf("use painted bounds = %+v, want %+v", got, want)
+	}
+}
+
+func TestNodeGeometryBoundsWithViewportUseInheritsStrokeFromParent(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{"id": "shape", "width": "10", "height": "4"}}
+	use := &svgNode{name: "use", attrs: map[string]string{"href": "#shape", "x": "3"}}
+	parent := svgStyle{fill: color.Black, visibility: "visible", stroke: color.Black, strokeWidth: 4, lineCap: "butt", lineJoin: "round", miterLimit: 4, fontSize: 16}
+	got, err := nodeGeometryBoundsWithViewport(use, map[string]*svgNode{"shape": target}, nil, 100, 100, 16, 16, nil,
+		svgBoundsOptions{parentStyle: parent, includeStroke: true})
+	if err != nil {
+		t.Fatalf("nodeGeometryBoundsWithViewport(use inherited stroke) error = %v", err)
+	}
+	want := floatBounds{minX: 1, minY: -2, maxX: 15, maxY: 6, valid: true}
+	if got != want {
+		t.Fatalf("use painted bounds = %+v, want %+v", got, want)
+	}
+}
+
 func TestNodeGeometryBoundsWithViewportIncludesInheritedStroke(t *testing.T) {
 	parent := svgStyle{fill: color.Black, visibility: "visible", stroke: color.Black, strokeWidth: 4, lineCap: "butt", lineJoin: "round", miterLimit: 4, fontSize: 16}
 	node := &svgNode{name: "g", children: []*svgNode{
