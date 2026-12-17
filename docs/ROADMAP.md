@@ -13353,3 +13353,11 @@ L1210 adds focused computed-value coverage for preserveAspectRatio CSS cascade a
 ## Active SVG protocol coverage — rendered computed viewport mapping
 
 L1211 adds pixel-level nested viewport ClipPath checks for stylesheet alignment, CSS custom properties, and invalid computed-value fallback. Next isolate nested SVG overflow visible/hidden from inner child ClipPath clipping under meet/slice, then broaden rendered cascade winners and sibling isolation. Tests remain consolidated in `clip_test.go`; no execution is claimed.
+
+
+## 2026-12-18 — nested viewport overflow and child ClipPath independence (L1212)
+
+- Added `TestNestedClipViewportOverflowIndependentOfDescendantClip` to the consolidated `clip_test.go` suite.
+- The regression compares hidden/visible nested SVG overflow under meet and slice viewBox mapping while a descendant user-space ClipPath excludes a separate region. It checks overflow pixels, child-clip exclusion, sibling isolation, and temporary-surface release.
+- Status: **Authored — unverified**; local Go execution and independent renderer comparison remain pending. GitHub Actions runner allocation remains waived temporarily per user instruction.
+- Next L1213: render computed preserveAspectRatio mappings selected by inline style and `!important` cascade winners, checking following-sibling isolation. Keep related tests in `clip_test.go`; do not create per-case files.
