@@ -13170,3 +13170,12 @@ Next L1109: extend non-origin/fractional viewport coverage to transformed nested
 - Runs beneath a separately transformed user-space ancestor clip and checks partial-alpha edges plus following-sibling isolation.
 - Status: authored but unverified; local Go tests and independent renderer comparison remain outstanding.
 - Next L1155: exercise true geometric extrema of cubic and quadratic path segments, ensuring objectBoundingBox mapping uses curve bounds rather than control-point bounds.
+
+
+### Bézier geometric extrema in objectBoundingBox mapping (L1155)
+
+- Added a combined cubic/quadratic path whose control-point hull differs from its true geometric bounds.
+- Compares objectBoundingBox clip mapping with analytically mapped userSpaceOnUse geometry.
+- Includes independent local and ancestor transforms, partial-alpha edge coverage, and following-sibling isolation.
+- Status: authored but unverified; local Go tests and independent renderer comparison remain outstanding.
+- Next L1156: exercise asymmetric interior x/y extrema at non-midpoint Bézier parameters, checking both horizontal and vertical geometric-bound calculations.
