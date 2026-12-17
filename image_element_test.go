@@ -5681,3 +5681,55 @@ func TestEmbeddedRasterDataURIPayloadSizeAndBase64PaddingBoundaries(t *testing.T
 		}
 	}
 }
+
+
+// L1087: image and feImage embedded resources share exact Base64 decoded-size
+// accounting and preserve arbitrary percent-decoded octets without bypasses.
+func TestEmbeddedSVGBase64DecodedSizeAndPercentEncodedOctets(t *testing.T) {
+	for _, tc := range []struct {
+		encoded string
+		want int64
+		wantErr bool
+	}{
+		{encoded: "", want: 0},
+		{encoded: "YQ==", want: 1},
+		{encoded: "YWI=", want: 2},
+		{encoded: "YWJj", want: 3},
+		{encoded: "YQ===", wantErr: true},
+		{encoded: "YQ=A", wantErr: true},
+		{encoded: "Y", wantErr: true},
+		{encoded: "YQ-$", wantErr: true},
+	} {
+		got, err := embeddedSVGBase64DecodedSize(tc.encoded)
+		if tc.wantErr {
+			if err == nil { t.Errorf("size(%q) = %d, want invalid encoding", tc.encoded, got) }
+			continue
+		}
+		if err != nil || got != tc.want {
+			t.Errorf("size(%q) = %d, %v; want %d, nil", tc.encoded, got, err, tc.want)
+		}
+	}
+
+	for _, rawSize := range []int{int(maxEmbeddedSVGResourceBytes), int(maxEmbeddedSVGResourceBytes)+1} {
+		payload := base64.StdEncoding.EncodeToString(make([]byte, rawSize))
+		got, err := embeddedSVGBase64DecodedSize(payload)
+		if err != nil { t.Fatalf("size for %d-byte payload: %v", rawSize, err) }
+		if got != int64(rawSize) { t.Fatalf("decoded size = %d, want %d", got, rawSize) }
+		if (got > maxEmbeddedSVGResourceBytes) != (rawSize > int(maxEmbeddedSVGResourceBytes)) {
+			t.Fatalf("resource-limit classification mismatch for %d-byte payload: %d", rawSize, got)
+		}
+	}
+
+	validURI := embeddedPNG(t)
+	payload := strings.TrimPrefix(validURI, "data:image/png;base64,")
+	raw, err := base64.StdEncoding.DecodeString(payload)
+	if err != nil { t.Fatalf("decode PNG fixture: %v", err) }
+	for _, suffix := range [][]byte{{0}, {0xc3, 0xa9}} {
+		encoded := append(append([]byte(nil), raw...), suffix...)
+		uri := "data:image/png," + url.PathEscape(string(encoded))
+		_, _, decodeErr := decodeEmbeddedSVGImage(uri, &temporarySurfaceBudget{}, 1, 1)
+		if decodeErr == nil {
+			t.Errorf("percent-encoded PNG with suffix %x unexpectedly decoded", suffix)
+		}
+	}
+}
