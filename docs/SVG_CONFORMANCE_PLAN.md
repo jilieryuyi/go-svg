@@ -6886,3 +6886,11 @@ L713 stroke-bound follow-up (2026-12-17): added svgExpandFloatBoundsForStroke to
 - `<use>` explicitly fails closed in this mode until instance-specific inherited styles and reference transforms can be resolved safely.
 - Grouped tests cover inherited stroke on a descendant, stroke expansion before child transform, and unchanged geometry-only default behavior.
 - Still outstanding: integrate this mode only at the correct embedded-SVG overflow-visible painted-bounds call site; support use instances, non-scaling stroke, markers, and paint effects; validate actual raster allocation. Tests have not been run.
+
+
+### L713 progress — ordinary stroke bounds through `<use>` (2026-12-17)
+
+- Opt-in stroke bounds traversal now resolves `<use>` references instead of rejecting every instance.
+- The computed `<use>` style becomes the referenced subtree's inherited parent style; descendant ordinary strokes are expanded in their local coordinates before referenced-target transforms and `<use>` x/y placement are applied.
+- Grouped tests cover explicit stroke on `<use>` and stroke inherited from an ancestor.
+- This does not yet model context-fill/context-stroke paint-server frames, markers, non-scaling stroke, filters, or other effects. The opt-in mode is still not wired to embedded SVG raster allocation. Tests have not been run.
