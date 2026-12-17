@@ -3049,3 +3049,55 @@ func TestNestedClipSubtreeViewportCustomPropertiesAndInvalidComputedValues(t *te
 		})
 	}
 }
+
+
+// L1199: nested viewport overflow policy and an affine transform on the
+// referenced ClipPath must remain stable when the same definition is reused.
+func TestNestedClipSubtreeOverflowOverrideAndTransformedReuse(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+		<defs>
+			<clipPath id="hidden-viewport" transform="translate(1 0)">
+				<svg x="0" y="0" width="2" height="2" viewBox="0 0 2 2" overflow="hidden">
+					<rect width="4" height="2"/>
+				</svg>
+			</clipPath>
+			<clipPath id="visible-viewport" transform="translate(1 0)">
+				<svg x="0" y="0" width="2" height="2" viewBox="0 0 2 2" overflow="visible">
+					<rect width="4" height="2"/>
+				</svg>
+			</clipPath>
+		</defs>
+		<rect y="0" width="8" height="2" fill="red" clip-path="url(#hidden-viewport)"/>
+		<rect y="2" width="8" height="2" fill="blue" clip-path="url(#visible-viewport)"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(src))
+	if err != nil {
+		t.Fatalf("parse nested viewport overflow fixture: %v", err)
+	}
+	dst := image.NewRGBA(image.Rect(0, 0, 8, 4))
+	budget := &temporarySurfaceBudget{}
+	if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
+		t.Fatalf("render nested viewport overflow fixture: %v", err)
+	}
+	for _, tc := range []struct {
+		point image.Point
+		want  color.NRGBA
+	}{
+		{image.Pt(1, 0), color.NRGBA{R: 255, A: 255}},
+		{image.Pt(2, 0), color.NRGBA{R: 255, A: 255}},
+		{image.Pt(3, 0), color.NRGBA{}},
+		{image.Pt(1, 2), color.NRGBA{B: 255, A: 255}},
+		{image.Pt(2, 2), color.NRGBA{B: 255, A: 255}},
+		{image.Pt(3, 2), color.NRGBA{B: 255, A: 255}},
+		{image.Pt(4, 2), color.NRGBA{B: 255, A: 255}},
+		{image.Pt(5, 2), color.NRGBA{}},
+	} {
+		got := color.NRGBAModel.Convert(dst.At(tc.point.X, tc.point.Y)).(color.NRGBA)
+		if got != tc.want {
+			t.Errorf("overflow/transformed clip pixel %v = %#v, want %#v", tc.point, got, tc.want)
+		}
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels retained after transformed overflow clips: %d", budget.usedPixels)
+	}
+}
