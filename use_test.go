@@ -8211,3 +8211,93 @@ func TestUseThreeSiblingRotationTransformsIsolateRepeatedHostClip(t *testing.T) 
 		}
 	}
 }
+
+
+// L895: nested use instances retain inner and outer mixed-unit clip
+// intersections independently across sibling branches.
+func TestNestedUseKeepsInnerOuterMixedUnitClipsIsolated(t *testing.T) {
+	combinedSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="40">
+		<defs>
+			<clipPath id="nested-use-child-clip" clipPathUnits="objectBoundingBox">
+				<rect x="0.15" y="0.2" width="0.7" height="0.6"/>
+			</clipPath>
+			<clipPath id="nested-use-inner-host-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="2" y="2" width="8" height="7"/>
+			</clipPath>
+			<clipPath id="nested-use-first-outer-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="1" y="1" width="15" height="13"/>
+			</clipPath>
+			<clipPath id="nested-use-second-outer-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="4" y="1" width="15" height="13"/>
+			</clipPath>
+			<g id="nested-use-leaf-target">
+				<rect x="2" y="2" width="10" height="9" fill="darkslateblue"
+					clip-path="url(#nested-use-child-clip)"/>
+			</g>
+			<g id="nested-use-middle-target">
+				<use href="#nested-use-leaf-target" transform="translate(1 1)"
+					clip-path="url(#nested-use-inner-host-clip)"/>
+			</g>
+		</defs>
+		<use href="#nested-use-middle-target" transform="translate(5 8)"
+			clip-path="url(#nested-use-first-outer-clip)"/>
+		<use href="#nested-use-middle-target" transform="translate(35 8)"
+			clip-path="url(#nested-use-second-outer-clip)"/>
+	</svg>`
+	referenceSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="40">
+		<defs>
+			<clipPath id="nested-use-child-clip" clipPathUnits="objectBoundingBox">
+				<rect x="0.15" y="0.2" width="0.7" height="0.6"/>
+			</clipPath>
+			<clipPath id="nested-use-inner-host-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="2" y="2" width="8" height="7"/>
+			</clipPath>
+			<clipPath id="nested-use-first-outer-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="1" y="1" width="15" height="13"/>
+			</clipPath>
+			<clipPath id="nested-use-second-outer-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="4" y="1" width="15" height="13"/>
+			</clipPath>
+		</defs>
+		<g transform="translate(5 8)" clip-path="url(#nested-use-first-outer-clip)">
+			<g transform="translate(1 1)" clip-path="url(#nested-use-inner-host-clip)">
+				<rect x="2" y="2" width="10" height="9" fill="darkslateblue"
+					clip-path="url(#nested-use-child-clip)"/>
+			</g>
+		</g>
+		<g transform="translate(35 8)" clip-path="url(#nested-use-second-outer-clip)">
+			<g transform="translate(1 1)" clip-path="url(#nested-use-inner-host-clip)">
+				<rect x="2" y="2" width="10" height="9" fill="darkslateblue"
+					clip-path="url(#nested-use-child-clip)"/>
+			</g>
+		</g>
+	</svg>`
+
+	combined, err := Render([]byte(combinedSVG), Options{Width: 64, Height: 40})
+	if err != nil {
+		t.Fatalf("Render(nested use with inner and outer mixed-unit clips): %v", err)
+	}
+	reference, err := Render([]byte(referenceSVG), Options{Width: 64, Height: 40})
+	if err != nil {
+		t.Fatalf("Render(explicit nested-use clip intersections): %v", err)
+	}
+	branchPixels := [2]int{}
+	for y := 0; y < 40; y++ {
+		for x := 0; x < 64; x++ {
+			got, want := combined.RGBAAt(x, y), reference.RGBAAt(x, y)
+			if got != want {
+				t.Fatalf("nested-use clip intersection differs from expanded reference at (%d,%d): got %#v, want %#v", x, y, got, want)
+			}
+			if got.A != 0 {
+				if x < 32 {
+					branchPixels[0]++
+				} else {
+					branchPixels[1]++
+				}
+			}
+		}
+	}
+	if branchPixels[0] == 0 || branchPixels[1] == 0 {
+		t.Fatalf("both nested-use branches must paint independently: first=%d second=%d", branchPixels[0], branchPixels[1])
+	}
+}
