@@ -1887,6 +1887,14 @@ func TestSVG11PresentationAttributePropertyAndElementMatrix(t *testing.T) {
 		}
 		for _, element := range allowed {
 			node := &svgNode{name: element, namespaceURI: "http://www.w3.org/2000/svg"}
+			// SVG animation elements use fill as an animation timing attribute;
+			// it is not the CSS fill presentation attribute on those elements.
+			if property == "fill" && (element == "animate" || element == "animateColor") {
+				if svgPresentationAttributeApplies(node, property) {
+					t.Errorf("fill timing attribute on %q was treated as a presentation attribute", element)
+				}
+				continue
+			}
 			if !svgPresentationAttributeApplies(node, property) {
 				t.Errorf("SVG 1.1 property %q rejected on Appendix M.2 element %q", property, element)
 			}
