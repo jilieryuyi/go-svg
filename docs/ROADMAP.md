@@ -10950,3 +10950,21 @@ Validation remains source-level only: the Go test has not been executed, and no 
 4. Check CSS `min-width`/`max-width` and `min-height`/`max-height` constraints against the geometry-property host matrix, including non-applicable SVG hosts.
 5. Continue static-rendering clause inventory and record unresolved behaviors explicitly; do not publish a conformance percentage without a complete clause denominator.
 6. Run gofmt, focused tests, `go test ./...`, `go vet ./...`, and browser/WPT comparisons when an executable Go environment is available.
+
+
+## L817 implementation update (2026-12-17)
+
+Added `TestSVGGeometryNegativeValueSemantics` to the existing `image_element_test.go` suite. It distinguishes signed position coordinates (`cx`, `cy`, `x`, `y`) from dimensions and radii; checks negative CSS values for `r`, `rx`, `ry`, `width`, and `height`; verifies that negative XML presentation values for non-negative dimensions/radii are rejected; and covers CSS variables that substitute to negative values plus a negative CSS declaration overriding a positive presentation hint.
+
+Used-value helper assertions verify that a negative circle radius disables the circle and that negative `rx`/`ry` behave as the missing/auto counterpart when the other radius is specified. The source paths for rect/image sizing already map negative used width/height to auto/zero behavior. This pass adds regression tests only; no production change was justified by source inspection.
+
+Validation remains source-level only. The Go tests have not been run, and gofmt, compilation, `go test ./...`, `go vet ./...`, and browser/WPT comparison remain unverified.
+
+## Next implementation plan — L818
+
+1. Exercise negative geometry through full parsed SVG rendering, not only property and helper-level checks: signed `x`/`y` placement, zero-used-size rects, disabled circles, and radius auto-counterpart behavior.
+2. Cover percentage and viewport-relative negative values where they resolve negative, including nested SVG viewports and non-zero viewBox origins.
+3. Audit `min-width`/`max-width` and `min-height`/`max-height` on `rect`, `image`, and `foreignObject`, including `auto`, CSS-wide keywords, unresolved variables, and max-below-min normalization.
+4. Compare image intrinsic sizing with min/max constraints for all four CSS replaced-element constraint cases and add grouped regression coverage.
+5. Continue SVG 2 Geometry Properties clause inventory and document any gaps; keep conformance percentages unpublished until the full clause denominator is auditable.
+6. Run gofmt, focused tests, `go test ./...`, `go vet ./...`, and browser/WPT comparisons when a Go execution environment is available.
