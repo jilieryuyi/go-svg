@@ -11449,3 +11449,6 @@ L847 cleanup follow-up: added `TestNestedSVGViewportClipSurfaceAndScopeUnwindAft
 
 
 L847 ancestor-filter cleanup follow-up: added `TestAncestorFilterFailureUnwindsNestedSVGViewportSurfaceAndScope` in the shared viewport suite. It forces an unsupported descendant while an ancestor Gaussian filter renders a clipped nested SVG, then checks temporary-pixel accounting, caller viewport restoration, and sibling retry parity with a fresh budget. Status: **Authored — unverified**; the focused Go test has not been run.
+
+
+L847 implementation follow-up — filtered nested SVG viewport parity: inspection found that `applySVGFilter` used a narrower viewport test than ordinary `renderNode`: it required both explicit width and height (or a viewBox), and treated every overflow value except literal `visible` as clipping. This diverged for omitted dimensions and CSS-wide/`auto` computed overflow values. Added `TestSVGFilterOnNestedSVGUsesComputedOverflowAndPartialViewportDimensions` and aligned the filter path with `nestedSVGViewportClipsOverflow`. Status: **Implementation + regression authored — unverified**; focused Go execution and browser/WPT comparison remain pending.
