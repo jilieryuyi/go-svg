@@ -7774,3 +7774,10 @@ Evidence status: **Authored — unverified**. Local Go execution and independent
 Added `TestDrawSVGImageAlignmentGridObjectClipUsesNonRectangularElementBounds` to the existing `image_element_test.go` group. A non-rectangular closed path defines the clipped element's exact geometric bounds. Its independently transformed objectBoundingBox clip is compared against an equivalent userSpaceOnUse clip mapped through those bounds, beneath a separately transformed user-space ancestor clip. Partial-alpha edge coverage and following-sibling isolation are asserted.
 
 Evidence status: **Authored — unverified**. No local Go execution or independent renderer comparison is claimed.
+
+
+## 2026-12-18 — Bézier geometric extrema in objectBoundingBox mapping (L1155)
+
+Added `TestDrawSVGImageAlignmentGridObjectClipUsesBezierGeometricBounds` to `image_element_test.go`. The clipped path combines a cubic arch and quadratic return whose control-point hull extends beyond the true curve bounds. The transformed objectBoundingBox clip is compared with analytically mapped userSpaceOnUse geometry beneath an independently transformed ancestor clip. Partial-alpha edge coverage and following-sibling isolation are asserted.
+
+Evidence status: **Authored — unverified**. No local Go execution or independent renderer comparison is claimed.
