@@ -12399,3 +12399,6 @@ Status remains **Authored — unverified**. No Go test execution is claimed. Rem
 Added `TestContextualPatternRejectsSharedDepthAndPreservesScopes` beside the use, clipPath, mask and filter boundary tests in `engine_viewport_test.go`. The test drives `activeReferenceScopes` to the rejection boundary and verifies no tile is published, no definition scope leaks, the caller's scope count is unchanged, and the pattern failure-generation signal advances.
 
 Status remains **Authored — unverified**. The direct contextual Pattern boundary is now represented, but a real alternating SVG reference document and complete cross-kind unwind/retry are still required. Go tests and vet have not been executed.
+
+
+L994 fixture correction: mask, filter and contextual Pattern boundary fixtures now begin at the full configured active depth (not one slot below), matching the production `>= maxSVGReferenceDepth` guard. Tests remain unverified.
