@@ -9009,3 +9009,10 @@ Implementation sequence:
 5. Execute focused tests, `go test ./...`, `go vet ./...`, and browser pixel comparison before changing verification status.
 
 Keep all related tests in `engine_viewport_test.go`. This stage is still an incremental structural-limit task and does not claim complete SVG protocol coverage.
+
+
+## L995 — Alternating cross-kind reference integration fixture (2026-12-18)
+
+Added `buildAlternatingSVGReferenceChain` and `TestAlternatingSVGReferenceChainUsesSharedDepthLimit` to the existing `engine_viewport_test.go` module group. The fixture is a parsed SVG document that traverses use, clipPath, mask, filter, contextual Pattern, and nested use references in alternating layers. It asserts a single-layer positive control and `ErrDocumentTooComplex` for a chain sized to exceed the shared depth limit.
+
+Acceptance still requires executing the focused test and full `go test ./...` / `go vet ./...`, then inspecting any failure and verifying cleanup/retry behavior. Status remains **Authored — unverified**; no protocol coverage percentage is advanced. Keep GitHub Actions runner-allocation errors out of scope as requested.
