@@ -1270,3 +1270,10 @@ Evidence remains **Authored — unverified**. This reconciliation narrows the cl
 | ID | SVG 1.1 / implementation robustness area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-DB-025 | Temporary-surface exhaustion at the innermost descendant ClipPath while an outer ClipPath and nested SVG viewport are active | Fails the fifth one-pixel surface allocation after outer target, outer mask, nested viewport, and inner target allocations; verifies destination atomicity, full pixel-budget rollback, outer/inner reference-stack cleanup, viewport-context preservation, and successful retry of the identical tree | `clip_test.go`: `TestNestedClipSubtreeAllocationFailureUnwindsAllReferences` | Authored — unverified | Confirm the injected failure reaches the inner mask allocation; run focused/full tests and consider failures at each earlier stage |
+
+
+## L1191 — failure injection across every nested clip-subtree allocation stage
+
+| ID | SVG 1.1 / implementation robustness area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-026 | Outer ClipPath target/mask, nested SVG viewport, and inner ClipPath target/mask allocation rollback | Table-driven one-pixel budget pressure rejects each of the five sequential allocations independently; each case checks destination atomicity, baseline accounting, both clip reference markers, viewport context, and successful retry of the same tree | `clip_test.go`: `TestNestedClipSubtreeAllocationFailureUnwindsAllReferences` | Authored — unverified | Execute focused tests to confirm each synthetic budget boundary reaches the intended allocation stage |
