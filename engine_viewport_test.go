@@ -5114,6 +5114,10 @@ func TestUseReferencedSVGOverflowInitialAndUnsetRemainVisible(t *testing.T) {
 		{name: "layer order statement precedes block encounter order", stylesheet: "@layer first, second; @layer second { #tile { overflow: hidden; } } @layer first { #tile { overflow: visible; } }", wantMaxX: 20},
 		{name: "important layer order statement reverses precedence", stylesheet: "@layer first, second; @layer second { #tile { overflow: hidden !important; } } @layer first { #tile { overflow: visible !important; } }", wantMaxX: 24, outsideViewportVisible: true},
 		{name: "named layer order is shared across style elements", stylesheet: "@layer first { #tile { overflow: hidden; } } </style><style>@layer second { #tile { overflow: hidden; } }</style><style>@layer first { #tile { overflow: visible; } }", wantMaxX: 20},
+		{name: "later anonymous layer wins normal cascade", stylesheet: "@layer { #tile { overflow: hidden; } } @layer { #tile { overflow: visible; } }", wantMaxX: 24, outsideViewportVisible: true},
+		{name: "earlier anonymous layer wins important cascade", stylesheet: "@layer { #tile { overflow: visible !important; } } @layer { #tile { overflow: hidden !important; } }", wantMaxX: 24, outsideViewportVisible: true},
+		{name: "anonymous sublayers keep independent nested order", stylesheet: "@layer framework { @layer { #tile { overflow: hidden; } } @layer { #tile { overflow: visible; } } }", wantMaxX: 24, outsideViewportVisible: true},
+		{name: "inline revert-layer reveals anonymous layer winner", targetStyle: "overflow: revert-layer", stylesheet: "@layer { #tile { overflow: visible; } } @layer { #tile { overflow: hidden; } }", wantMaxX: 20},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			overflowAttr := ""
