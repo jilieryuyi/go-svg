@@ -209,3 +209,12 @@ Added `foreignObjectViewportDeviceClip`: it resolves the bounded local viewport 
 This remains a preparatory primitive, not ordinary SVG rendering support: the helper is not yet called by `renderNodeContent`, and positive-size foreignObject still fails closed. Next increment: define the safe traversal/compositing boundary and connect XHTML layout and paint only after inherited clipping and failure atomicity are preserved.
 
 Evidence: **Authored — unverified**. No gofmt, compile, Go tests, vet, race tests, or independent renderer comparison are claimed.
+
+
+## L983 progress — outer viewport clip at paint boundary (2026-12-17)
+
+Refactored the foreign layout painter through `paintForeignLayoutTreeClipped`. The existing API remains as a compatibility wrapper; the new entry point accepts the already-transformed outer foreignObject viewport polygon and intersects it with each XHTML box's transformed geometry and inherited overflow clip before painting into the existing budget-owned staging layer. Invalid/non-convex viewport clips are rejected before allocation or destination mutation. Tests in `engine_viewport_test.go` verify pixels outside the outer viewport remain untouched, inside pixels render, invalid clips fail atomically, and temporary pixel accounting returns to zero.
+
+This establishes the paint-boundary contract but is not yet called from ordinary SVG traversal. SVG ancestor clip-path/mask/filter composition, style inheritance, and the font-size/device-metric contract remain pending; positive-size foreignObject stays fail-closed.
+
+Evidence: **Authored — unverified**. No gofmt, compile, Go tests, vet, race tests, or independent renderer comparison are claimed. Next: implement explicit inherited XHTML computed-style context from the SVG foreignObject element without leaking unsupported SVG paint properties into XHTML.
