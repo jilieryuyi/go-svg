@@ -388,3 +388,20 @@ Next L931:
 2. Verify stylesheet-vs-presentation precedence for inherited properties and group-level declarations with rendered tests.
 3. Continue adversarial declaration recovery tests where mismatched delimiters are followed by additional open delimiters and semicolons.
 4. Keep CSS Selectors Level 4 support and other post-SVG-1.1 CSS extensions separately tagged in the clause ledger.
+
+
+## L931 — inherited presentation attributes and descendant cascade (2026-12-17)
+
+Reviewed the boundary between XML presentation-attribute mapping and CSS property inheritance. The renderer's SVG presentation-attribute lookup supplies a low-priority presentation hint; inherited values are then available to descendants, while declarations on the descendant participate in that element's own cascade and override the inherited computed value.
+
+Added `TestSVGPresentationAttributeInheritanceAndAuthorOverride` to `paint_test.go`. A parent `g` supplies `fill="red"`; the first child inherits red, a child matched by an author stylesheet rule computes lime, and a child with an inline style computes blue. Pixel assertions exercise the rendered result for all three cases.
+
+Scope note: the mapping helper is documented against SVG 2 §6.6 and contains modern host-language mappings. This test establishes inheritance/cascade behavior only; it does not claim that the entire mapping whitelist is normative SVG 1.1. SVG 1.1 presentation-attribute clauses and SVG 2 mapping extensions remain separately tracked.
+
+Evidence state: **Authored — unverified**. No Go test, gofmt, compilation, vet, fuzz, or independent renderer comparison has been executed.
+
+Next L932:
+1. Build a clause-by-clause SVG 1.1 presentation-attribute inventory from the SVG 1.1 styling chapter and property definitions; tag SVG 2-only mappings separately.
+2. Add focused rendering checks for group inheritance and element-local overrides for fill, stroke, visibility, and opacity where supported.
+3. Audit namespace-qualified and case-sensitive XML attributes to ensure only valid unqualified presentation attributes enter the CSS cascade.
+4. Continue declaration-recovery adversarial cases and maintain the shared document-level CSS budget as a separate architecture task.
