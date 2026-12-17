@@ -4762,3 +4762,6 @@ L714 continuation — CSS transform cascade integration (2026-12-17): render pat
 
 
 L714 continuation — completed a targeted audit of remaining direct XML transform reads in `engine.go`: legacy recursive geometry, clipPath resources, and mask resources now use the shared `nodeTransform` CSS cascade resolver. Added `TestCSSCascadeTransformIsSharedByLegacyGeometryAndClipPathRendering` to the existing viewport test file, asserting legacy geometry bounds and CSS-transformed clip pixels. Status: authored / unverified pending Go execution. No transform-origin / transform-box support claim.
+
+
+L714 follow-up design (2026-12-17): reference-box-aware transforms are now explicitly staged. Current nodeTransform(node) lacks viewport/font/reference-box context, while geometry traversal calls nodeTransform recursively; therefore computing container bounds from inside nodeTransform would recurse. The implementation must introduce an explicit transform context and non-recursive local-bounds traversal before enabling transform-origin/transform-box. Planned semantics: fill-box/stroke-box/view-box resolution, percentage/keyword origin resolution, checked origin sandwich composition, then shared integration across rendering, geometry, clipPath, mask, use, and nested SVG. Recognition is not implementation; neither property is counted as covered yet.
