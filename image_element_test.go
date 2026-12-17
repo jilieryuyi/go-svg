@@ -7143,3 +7143,40 @@ func TestDrawSVGImagePercentagesFollowNestedViewBoxMeetSliceMapping(t *testing.T
 		})
 	}
 }
+
+// L1111: ancestor transforms must map a fractional nested viewport and its
+// percentage-sized image together, while viewport clipping stays local and
+// later siblings render normally.
+func TestDrawSVGImagePercentagesUnderTransformedNestedViewportKeepSiblingIsolation(t *testing.T) {
+	href := embeddedPNG(t)
+	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="6" viewBox="0 0 8 6">
+		<g transform="translate(1 0) scale(1.25 0.8)">
+			<svg x="0.25" y="0.5" width="4.5" height="3.25"
+				viewBox="0 0 3 3" preserveAspectRatio="xMidYMid meet" overflow="hidden">
+				<image x="10%" y="20%" width="50%" height="40%"
+					preserveAspectRatio="none" href="` + href + `"/>
+			</svg>
+		</g>
+		<rect x="6" y="1" width="1" height="1" fill="#00cc00"/>
+	</svg>`)
+	img, err := Render(svg, Options{Width: 8, Height: 6})
+	if err != nil {
+		t.Fatalf("Render(transformed fractional nested viewport): %v", err)
+	}
+	for _, point := range [][2]int{{3, 1}, {3, 2}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.R < 200 || got.G > 60 || got.B > 70 || got.A < 240 {
+			t.Errorf("transformed image pixel %v = %#v, want opaque red", point, got)
+		}
+	}
+	for _, point := range [][2]int{{0, 1}, {5, 1}, {3, 0}, {3, 3}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("outside transformed nested image pixel %v = %#v, want transparent", point, got)
+		}
+	}
+	sibling := color.NRGBAModel.Convert(img.At(6, 1)).(color.NRGBA)
+	if sibling.G < 180 || sibling.R > 80 || sibling.B > 80 || sibling.A < 240 {
+		t.Errorf("sibling pixel = %#v, want opaque green after nested viewport", sibling)
+	}
+}
