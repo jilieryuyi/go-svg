@@ -11443,3 +11443,6 @@ L847 follow-up: added `TestNestedSVGViewportClipWithNonZeroViewBoxOriginAndEffec
 
 
 L847 follow-up: added `TestNestedSVGOverflowVisibleChangesAncestorFilterInput` to distinguish `overflow:visible` from the nested SVG hidden default when an ancestor Gaussian filter consumes the subtree. The test asserts the two final rasters differ, proving the visible case contributes the out-of-viewport child geometry to the filter input. Status: **Authored — unverified**.
+
+
+L847 cleanup follow-up: added `TestNestedSVGViewportClipSurfaceAndScopeUnwindAfterDescendantFailure` to exercise the `renderNode` wrapper path where the viewport-clip layer is allocated before a nested descendant fails. It checks temporary-pixel accounting, viewport dimensions/origin restoration, and sibling raster parity after retry. Status: **Authored — unverified**; no production change is justified until the test executes.
