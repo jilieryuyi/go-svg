@@ -5982,3 +5982,53 @@ func TestDrawSVGImageMeetRotatedViewportDoesNotPaintBoundingBoxCorners(t *testin
 		}
 	}
 }
+
+
+// L1094: an ancestor clipPath intersects the rotated image paint; it must
+// neither expand to the image bounds nor be transformed with the image.
+func TestDrawSVGImageRotatedViewportIntersectsAncestorClipPath(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 4, 2))
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 4; x++ {
+			if x < 2 {
+				src.SetRGBA(x, y, color.RGBA{R: 255, A: 255})
+			} else {
+				src.SetRGBA(x, y, color.RGBA{B: 255, A: 255})
+			}
+		}
+	}
+	var encoded bytes.Buffer
+	if err := png.Encode(&encoded, src); err != nil {
+		t.Fatalf("encode source PNG: %v", err)
+	}
+	href := "data:image/png;base64," + base64.StdEncoding.EncodeToString(encoded.Bytes())
+	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="8">
+		<defs>
+			<clipPath id="ancestor-clip">
+				<rect x="4" y="0" width="1" height="8"/>
+			</clipPath>
+		</defs>
+		<g clip-path="url(#ancestor-clip)">
+			<image x="1" y="1" width="4" height="4"
+				preserveAspectRatio="xMidYMid meet"
+				transform="translate(8 0) rotate(90)" href="` + href + `"/>
+		</g>
+	</svg>`)
+	img, err := Render(svg, Options{Width: 10, Height: 8})
+	if err != nil {
+		t.Fatalf("Render(rotated image with ancestor clipPath): %v", err)
+	}
+
+	for _, point := range [][2]int{{4, 2}, {4, 4}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.A < 240 {
+			t.Errorf("clipped image interior %v = %#v, want opaque source pixel", point, got)
+		}
+	}
+	for _, point := range [][2]int{{5, 2}, {5, 4}, {4, 6}, {3, 2}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("clip/image intersection exterior %v = %#v, want transparent", point, got)
+		}
+	}
+}
