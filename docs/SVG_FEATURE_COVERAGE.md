@@ -1231,3 +1231,14 @@ These authored cases do not count as verified coverage. CSS Masking Level 1 §5 
 
 These authored assertions are not verified coverage and do not increase the verified coverage percentage.
 
+
+
+## L1022 — nested SVG CSS geometry percentages under transformed parents
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| CSS x/y/width/height percentages resolve on the immediate parent viewport axes | Authored — unverified | Consolidated Render comparison in `engine_viewport_test.go` | Execute focused test and compare against browser/WPT |
+| Inline CSS geometry overrides stylesheet declarations | Authored — unverified | Conflicting class rule and inline declarations in L1022 fixture | Verify full cascade permutations and !important |
+| Nested SVG CSS geometry matches equivalent explicit attributes under a transformed ancestor | Authored — unverified | Pixel-buffer equality plus non-empty red-pixel assertion | Execute and verify transformed viewport reference behavior |
+
+Do not advance global SVG protocol coverage from this authored, unexecuted regression.
