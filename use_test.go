@@ -710,7 +710,7 @@ func TestUseXLinkHrefFallbackWithAlternatePrefix(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Render() error = %v", err)
 	}
-	got := color.RGBAModel.Convert(img.At(0, 0)).(color.RGBA)
+	got := color.RGBAModel.Convert(img.At(1, 4)).(color.RGBA)
 	if want := (color.RGBA{B: 255, A: 255}); got != want {
 		t.Fatalf("rendered pixel = %#v, want %#v", got, want)
 	}
@@ -2026,7 +2026,7 @@ func TestPatternHrefCycleTerminatesWithoutPainting(t *testing.T) {
 		<pattern id="a" href="#b"/>
 		<pattern id="b" href="#a"/>
 	</defs><rect width="8" height="8" fill="url(#a)"/></svg>`)
-	img, err := Render(src, Options{Width: 8, Height: 8})
+	img, err := Render(src, Options{Width: 12, Height: 8})
 	if err != nil {
 		t.Fatalf("Render(cyclic Pattern href): %v", err)
 	}
@@ -3770,18 +3770,18 @@ func TestUseShadowTreeInheritsHostFillCascade(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8">
 				<style>` + tc.stylesheet + `</style>
 				<defs><symbol id="use-style-target" viewBox="0 0 8 8">
 					<rect width="8" height="8" ` + tc.childAttrs + `/>
 				</symbol></defs>
-				<use href="#use-style-target" width="8" height="8" ` + tc.useAttrs + `/>
+				<use href="#use-style-target" x="2" width="8" height="8" ` + tc.useAttrs + `/>
 			</svg>`)
 			img, err := Render(src, Options{Width: 8, Height: 8})
 			if err != nil {
 				t.Fatalf("Render(Use shadow-tree style): %v", err)
 			}
-			got := color.NRGBAModel.Convert(img.At(4, 4)).(color.NRGBA)
+			got := color.NRGBAModel.Convert(img.At(6, 4)).(color.NRGBA)
 			if got != tc.want {
 				t.Fatalf("Use interior pixel = %#v, want %#v", got, tc.want)
 			}
