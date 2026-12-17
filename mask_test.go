@@ -1872,9 +1872,9 @@ func TestMaskCurrentColorUsesResourceCustomPropertyContext(t *testing.T) {
 func TestSVGMaskTypeCSSWideKeywordsAfterCustomPropertySubstitution(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="8">
 		<defs style="mask-type: alpha">
-			<mask id="initial" style="--mode: initial; mask-type: var(--mode)"><rect width="8" height="8" fill="#808080"/></mask>
-			<mask id="inherit" style="--mode: inherit; mask-type: var(--mode)"><rect width="8" height="8" fill="#808080"/></mask>
-			<mask id="unset" style="--mode: unset; mask-type: var(--mode)"><rect width="8" height="8" fill="#808080"/></mask>
+			<mask id="initial" style="mask-type: var(--missing-initial, initial)"><rect width="8" height="8" fill="#808080"/></mask>
+			<mask id="inherit" style="mask-type: var(--missing-inherit, inherit)"><rect width="8" height="8" fill="#808080"/></mask>
+			<mask id="unset" style="mask-type: var(--missing-unset, unset)"><rect width="8" height="8" fill="#808080"/></mask>
 			<mask id="invalid" style="--mode: not-a-mask-mode; mask-type: var(--mode)"><rect width="8" height="8" fill="#808080"/></mask>
 			<mask id="fallback" style="mask-type: var(--missing, initial)"><rect width="8" height="8" fill="#808080"/></mask>
 		</defs>
