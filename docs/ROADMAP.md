@@ -11868,3 +11868,10 @@ The detailed staged plan and acceptance criteria are maintained in [SVG_ANIMATIO
 
 Initial exclusions are JavaScript execution, event-triggered animation, user interaction, external resource loading, and browser layout. GIF is an output encoder, not the animation engine. Preserve the existing static conversion API and behavior; introduce animation through a separate API or explicitly justified options extension. Keep animation tests grouped by subsystem, verify encoded GIFs by decoding and inspecting frames, and report only checks actually executed.
 
+
+
+## Static SVG conformance continuation — L925 (2026-12-17)
+
+The CSS selector audit now includes checked specificity accumulation. L925 replaces unchecked signed-integer tuple additions with overflow-checked additions and adds grouped regression coverage in `paint_test.go` for integer boundaries, long representable selectors, and lexicographic specificity ordering. The audit deliberately does not impose an isolated selector-length cap until a consistent document-level CSS input budget is specified.
+
+Detailed evidence and the next L926 tasks are tracked in [SVG11_STATIC_CLAUSE_LEDGER.md](SVG11_STATIC_CLAUSE_LEDGER.md). Current evidence remains **Authored — unverified**; no local test or CI success is implied.
