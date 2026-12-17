@@ -1125,3 +1125,12 @@ Added `TestNestedUsePercentageDimensionsFollowContainingViewport` to the existin
 This isolates the percentage reference basis at two nesting depths and checks that resolving one instance does not contaminate the other. The test is authored but unverified; focused/full Go tests, vet, and independent browser/reference-renderer comparison remain outstanding. No global SVG coverage percentage is claimed.
 
 Next L782: cover nested Use chains where a referenced SVG contains another Use with percentage dimensions, ensuring the inner percentage basis follows the referenced SVG's viewBox viewport and remains isolated from the outer/root viewport. Keep the regression in `use_test.go`.
+
+
+## L782 — Nested Use chains resolve percentages in the referenced SVG viewport (2026-12-17)
+
+Added `TestNestedUseChainPercentageDimensionsUseReferencedSVGViewport` to the existing `use_test.go`. An outer referenced SVG contains an inner Use with 50% × 50% dimensions. The outer SVG is instantiated at two different physical sizes (40 × 20 and 100 × 50), while its viewBox remains 100 × 50. The nested Use is compared against an explicit 50 × 25 instance in both outer instances.
+
+This checks that the nested percentage basis comes from the referenced SVG's active viewBox user-space viewport rather than being incorrectly recomputed from each outer instance's physical raster size. Status: authored / unverified; Go tests, vet, and independent browser/reference-renderer comparison remain outstanding.
+
+Next L783: add a three-level Use chain with an intervening nested SVG viewport and verify percentage dimensions and sibling restoration across both reference and viewport boundaries. Keep related cases grouped in `use_test.go` and `engine_viewport_test.go`.
