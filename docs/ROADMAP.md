@@ -10479,3 +10479,8 @@ Status: test authored / unverified. No Go test, vet, or independent browser comp
 ## SVG protocol coverage — L770 (2026-12-17)
 
 Added one grouped integration regression in `engine_viewport_test.go` combining nested SVG viewport percentage scopes, a local `<use>` reference, and a root-defined `userSpaceOnUse` linear gradient. The nested instance and the later root-level sibling are each compared with isolated reference renders to check active viewport selection and restoration. The case is authored but unverified; Go execution and independent-renderer comparison remain outstanding. Next: cover referenced symbol/nested-SVG viewport mapping composed with percentage paint-server coordinates, retaining tests in existing module files.
+
+
+## SVG protocol coverage — L781 (2026-12-17)
+
+Added one grouped `use_test.go` regression for the same referenced SVG instantiated under two containing viewports. The nested 80 × 40 viewBox resolves 50% dimensions to 40 × 20; the root 200 × 100 viewport resolves them to 100 × 50. Geometry bounds and complete raster output are checked against explicit-dimension equivalents. The test is authored but unverified; local Go execution, vet, and independent renderer comparison remain required. Next: cover nested Use-to-Use percentage dimensions against the referenced SVG's own viewport.
