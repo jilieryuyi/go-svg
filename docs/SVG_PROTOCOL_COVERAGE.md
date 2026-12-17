@@ -7218,3 +7218,8 @@ Added `TestEmbeddedSVGIntrinsicAspectRatioExtremeViewBoxExtents` in the existing
 Hardened expanded embedded-SVG raster aspect-ratio calculation with a new exponent-scaled multi-factor helper, avoiding intermediate overflow/underflow when the final ratio is representable. Embedded SVG intrinsic missing-axis calculations now use the shared safe dimension helper as well.
 
 Added `TestRootSVGScaledProductRatioExtremeIntermediates` to `svg2image_test.go`, covering finite results despite extreme intermediate factors and rejection of unrepresentable final results. Source-level coverage only; tests have not been executed.
+## 2026-12-18 — embedded SVG viewport pixel mapping bounds (L1057)
+
+Hardened embedded SVG expanded-viewBox viewport mapping: coordinates are validated, safely normalized, clamped to raster edges, and rounded only after bounds enforcement. Invalid mapping releases its reserved temporary pixel budget and returns an error.
+
+Added `TestEmbeddedSVGViewBoxPixelCoordinateBoundsAndExtremes` in `image_element_test.go`, covering edge clamping, extreme finite extents, subnormal offsets, and invalid inputs. Status: authored but not executed.
