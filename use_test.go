@@ -8115,3 +8115,99 @@ func TestUseRotationCentersAndTransformOrderKeepMixedUnitClipsAligned(t *testing
 		t.Fatalf("both transform-order instances must paint: first=%d second=%d", firstPixels, secondPixels)
 	}
 }
+
+
+// L894: three instances reuse one transformed target; the outer instances
+// share a host clip while the middle instance has its own clip and matrix.
+func TestUseThreeSiblingRotationTransformsIsolateRepeatedHostClip(t *testing.T) {
+	combinedSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="60" height="36">
+		<defs>
+			<clipPath id="three-rotation-shared-child-clip" clipPathUnits="objectBoundingBox">
+				<rect x="0.2" y="0.15" width="0.6" height="0.7"/>
+			</clipPath>
+			<clipPath id="three-rotation-reused-host-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="3" y="2" width="6" height="6"/>
+			</clipPath>
+			<clipPath id="three-rotation-middle-host-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="6" y="2" width="6" height="6"/>
+			</clipPath>
+			<g id="three-rotation-shared-target" transform="scale(1.1)">
+				<rect x="3" y="2" width="9" height="7" fill="indigo"
+					clip-path="url(#three-rotation-shared-child-clip)"/>
+			</g>
+		</defs>
+		<use href="#three-rotation-shared-target"
+			transform="translate(3 8) rotate(15 8 6)"
+			clip-path="url(#three-rotation-reused-host-clip)"/>
+		<use href="#three-rotation-shared-target"
+			transform="rotate(-12 8 6) translate(22 8)"
+			clip-path="url(#three-rotation-middle-host-clip)"/>
+		<use href="#three-rotation-shared-target"
+			transform="translate(41 8) rotate(18 8 6)"
+			clip-path="url(#three-rotation-reused-host-clip)"/>
+	</svg>`
+	referenceSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="60" height="36">
+		<defs>
+			<clipPath id="three-rotation-shared-child-clip" clipPathUnits="objectBoundingBox">
+				<rect x="0.2" y="0.15" width="0.6" height="0.7"/>
+			</clipPath>
+			<clipPath id="three-rotation-reused-host-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="3" y="2" width="6" height="6"/>
+			</clipPath>
+			<clipPath id="three-rotation-middle-host-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="6" y="2" width="6" height="6"/>
+			</clipPath>
+		</defs>
+		<g transform="translate(3 8) rotate(15 8 6)" clip-path="url(#three-rotation-reused-host-clip)">
+			<g transform="scale(1.1)">
+				<rect x="3" y="2" width="9" height="7" fill="indigo"
+					clip-path="url(#three-rotation-shared-child-clip)"/>
+			</g>
+		</g>
+		<g transform="rotate(-12 8 6) translate(22 8)" clip-path="url(#three-rotation-middle-host-clip)">
+			<g transform="scale(1.1)">
+				<rect x="3" y="2" width="9" height="7" fill="indigo"
+					clip-path="url(#three-rotation-shared-child-clip)"/>
+			</g>
+		</g>
+		<g transform="translate(41 8) rotate(18 8 6)" clip-path="url(#three-rotation-reused-host-clip)">
+			<g transform="scale(1.1)">
+				<rect x="3" y="2" width="9" height="7" fill="indigo"
+					clip-path="url(#three-rotation-shared-child-clip)"/>
+			</g>
+		</g>
+	</svg>`
+
+	combined, err := Render([]byte(combinedSVG), Options{Width: 60, Height: 36})
+	if err != nil {
+		t.Fatalf("Render(three sibling instances with repeated rotated host clip): %v", err)
+	}
+	reference, err := Render([]byte(referenceSVG), Options{Width: 60, Height: 36})
+	if err != nil {
+		t.Fatalf("Render(explicit three-instance rotated clip references): %v", err)
+	}
+	instancePixels := [3]int{}
+	for y := 0; y < 36; y++ {
+		for x := 0; x < 60; x++ {
+			got, want := combined.RGBAAt(x, y), reference.RGBAAt(x, y)
+			if got != want {
+				t.Fatalf("three-instance rotation/clip isolation differs from reference at (%d,%d): got %#v, want %#v", x, y, got, want)
+			}
+			if got.A != 0 {
+				switch {
+				case x < 20:
+					instancePixels[0]++
+				case x < 40:
+					instancePixels[1]++
+				default:
+					instancePixels[2]++
+				}
+			}
+		}
+	}
+	for i, count := range instancePixels {
+		if count == 0 {
+			t.Errorf("instance %d produced no visible pixels", i+1)
+		}
+	}
+}
