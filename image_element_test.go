@@ -1925,3 +1925,16 @@ func TestDrawEmbeddedSVGOverflowVisibleIncludesTransformedUse(t *testing.T) {
 		t.Fatalf("transformed use overflow pixel = %#v, want opaque red", inside)
 	}
 }
+
+
+func TestDrawEmbeddedSVGOverflowVisibleMapsSymbolUseViewport(t *testing.T) {
+	child := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10" overflow="visible"><defs><symbol id="icon" viewBox="0 0 4 4"><rect x="3" y="1" width="2" height="2" fill="#ff0000"/></symbol></defs><use href="#icon" x="8" y="0" width="8" height="8"/></svg>`
+	href := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(child))
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="10" viewBox="0 0 18 10"><image x="0" y="0" width="10" height="10" overflow="visible" href="` + href + `"/></svg>`
+	img, err := Render([]byte(svg), Options{Width: 18, Height: 10})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	inside := color.NRGBAModel.Convert(img.At(15, 4)).(color.NRGBA)
+	if inside.R < 220 || inside.G > 40 || inside.B > 40 || inside.A < 240 {
+		t.Fatalf("symbol use overflow pixel = %#v, want opaque red", inside)
+	}
+}
