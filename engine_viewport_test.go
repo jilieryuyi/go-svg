@@ -4863,7 +4863,13 @@ func TestUseInstanceTransformOriginMatchesGeometryAndRaster(t *testing.T) {
 	root, err := parseSVG(strings.NewReader(markup))
 	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
 	ids := make(map[string]*svgNode)
-	collectIDs(root, ids)
+	var collect func(*svgNode)
+	collect = func(n *svgNode) {
+		if n == nil { return }
+		if id := n.attrs["id"]; id != "" { ids[id] = n }
+		for _, child := range n.children { collect(child) }
+	}
+	collect(root)
 	bounds, err := nodeGeometryBoundsWithViewport(root, ids, make(map[string]bool), 80, 50, 16, 16, nil)
 	if err != nil { t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err) }
 	want := floatBounds{minX: 35, minY: 5, maxX: 45, maxY: 25, valid: true}
