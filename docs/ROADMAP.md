@@ -10130,3 +10130,6 @@ L715 CSS cascade follow-up (2026-12-17): inline `overflow: revert-layer` now exc
 
 
 L715 important-layer cascade follow-up (2026-12-17): inline declarations no longer unconditionally outrank important stylesheet declarations. Normal unlayered inline declarations retain their expected precedence, while named important cascade layers outrank unlayered inline important declarations; inline specificity wins against unlayered stylesheet important declarations. Added both directions as viewport clipping regression cases. Tests remain authored / unverified.
+
+
+L715 custom-property cascade follow-up (2026-12-17): corrected inline custom-property candidates to participate in the unlayered author layer rather than a synthetic layer. Normal inline declarations retain unlayered precedence; important declarations now respect reversed layer order, and inline important only wins same-layer unlayered ties. Inline `revert-layer` consequently rolls back unlayered stylesheet custom properties together with the style attribute. Added grouped viewport regressions for layered important, unlayered important, and custom-property `revert-layer`. Tests remain unexecuted.
