@@ -180,3 +180,19 @@ Next L918:
 2. Audit `:nth-child(... of selector-list)` filtering and malformed formula recovery against the supported selector baseline.
 3. Verify `:not()`, `:is()`, and `:where()` matching and specificity behavior, distinguishing legacy SVG 1.1 baseline from later selector extensions.
 4. Keep the tests consolidated in `paint_test.go` and document unsupported selector features explicitly.
+
+## L918 — Namespace-aware structural type positions (2026-12-17)
+
+The structural selector audit found that `cssNthPosition(..., ofType=true)` compared sibling elements by local name only. XML element type identity includes both namespace URI and local name, so a foreign-namespace `<foreign:rect>` must not affect the `:first-of-type`, `:last-of-type`, or `:nth-of-type()` positions of SVG `<rect>` siblings (and vice versa).
+
+Production fix in `engine.go`: type-position filtering now compares both `svgNode.name` and `svgNode.namespaceURI`.
+
+Added `TestCSSOfTypePseudoClassesRespectNamespaces` to the existing `paint_test.go`. It parses an SVG group containing two SVG-namespace `rect` elements separated by a foreign-namespace `rect`, then checks first/last-of-type and nth-of-type positions for both expanded names.
+
+Evidence state: **Authored — unverified**. No local Go tests, gofmt, compilation, vet, or browser/reference comparison are claimed. Other structural pseudo-class and nth-filter semantics remain to be validated.
+
+Next L919:
+1. Add a consolidated structural-pseudo test matrix for root/first/last/only-child and first/last-of-type across mixed namespaces.
+2. Exercise nth-child and nth-last-child with odd/even, positive and negative An+B, and `of selector-list` filtering.
+3. Audit overflow and malformed An+B parsing; invalid expressions must not accidentally match.
+4. Verify `:not()`, `:is()`, and `:where()` matching, forgiving selector-list behavior, and specificity in cascade tests.
