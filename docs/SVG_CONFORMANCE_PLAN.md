@@ -9370,3 +9370,21 @@ Status: **Authored — unverified**.
 ## L1037 — line endpoint integration and SVG geometry-property audit (next)
 
 Review line endpoint used values in marker orientation, stroke expansion, clipping and objectBoundingBox consumers; audit the remaining SVG geometry-property matrix for missing element/property applicability and inconsistent CSS math/font contexts. Prefer fixing shared resolvers and adding focused cases to existing engine_viewport_test.go or the closest existing module test file. Status: **Planned**.
+
+
+## L1037 — line endpoint integration and shared used-value resolution (2026-12-18)
+
+Implementation audit found three independent line endpoint resolution sites: local geometry bounds, paint bounds, and raster painting/marker placement. Although they used the same underlying CSS resolver, duplicated coordinate construction risked future drift in viewport dimensions or font context.
+
+Implementation:
+- Added svgLineEndpoints as the shared used-value resolver for x1/y1/x2/y2.
+- Routed local geometry bounds, paint bounds, and raster line painting through that helper. Marker placement receives the exact same endpoint slice used for stroke painting.
+- Preserved each consumer's active viewport and computed font-size inputs.
+
+Added grouped Render equivalence cases in engine_viewport_test.go for inherited em endpoints with start/end markers and viewport-percentage endpoints with stroke and endpoint markers. The prior transform, clipping, and marker orientation cases remain in the same test module.
+
+Status: **Authored — unverified**. Tests, vet, formatting, and browser/WPT comparison have not been run.
+
+## L1038 — remaining geometry-property applicability and used-value audit (next)
+
+Audit SVG 2 geometry properties by element/property pair, especially geometry properties on image, foreignObject, use, nested svg, rect, circle, ellipse, and text-adjacent elements. Check whether CSS geometry declarations are consistently recognized by styleProperty, whether presentation attributes follow the correct SVG mapping, and whether invalid/negative/auto values use property-specific initial/used values. Fix shared property applicability/resolution rather than adding element-specific exceptions. Keep relevant tests in existing geometry/viewport test files. Status: **Planned**.
