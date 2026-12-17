@@ -9713,3 +9713,12 @@ Exercise resource failures through `decodeEmbeddedSVGImage`, not only through is
 Regression: `TestDecodeEmbeddedSVGImageUnwindsBudgetOnByteAndDepthFailures` is grouped in `image_element_test.go`. Secure static mode still rejects nested image/feImage elements inside embedded SVG documents, so recursive nested-image traversal is not claimed as supported or tested.
 
 Evidence: **Authored — unverified**. Next: malformed and normalized URI/fragment handling for same-document feImage references and data-URI payloads, then audit the remaining SVG protocol ledger gaps.
+
+
+## L1072 — feImage URI fragment decoding and rejection (2026-12-18)
+
+Same-document feImage references must decode URI fragment octets as UTF-8 without applying form semantics: literal `+` remains a plus sign. Percent-encoded ASCII, multibyte UTF-8, slash, and percent data should resolve against the decoded XML ID. Malformed percent escapes, invalid UTF-8 (including overlong encodings), empty fragments, and external absolute or relative document references remain rejected by this static renderer; no external fetch is introduced.
+
+Regression: `TestSVGFilterFeImageFragmentURIDecodingAndRejection` is grouped in `filter_test.go` and exercises the filter validation/render entry point even with a zero-area primitive region.
+
+Evidence: **Authored — unverified**. Next: verify href/xlink:href precedence and data-URI header/percent-decoding edge cases (including malformed escapes and MIME parameters) through feImage, then continue the SVG protocol ledger audit.
