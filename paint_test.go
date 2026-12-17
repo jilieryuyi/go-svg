@@ -1715,3 +1715,56 @@ func TestSVGPresentationAttributeInheritanceAndAuthorOverride(t *testing.T) {
 		}
 	}
 }
+
+
+// L932: SVG 1.1 inherited paint and visibility properties are inherited,
+// while group opacity is a compositing operation rather than an inherited
+// child property.
+func TestSVG11InheritedPaintVisibilityAndGroupOpacity(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20">
+		<g fill="red" stroke="blue" stroke-width="2">
+			<rect x="0" y="0" width="10" height="10"/>
+			<rect x="10" y="0" width="10" height="10" style="fill: lime"/>
+		</g>
+		<g visibility="hidden">
+			<rect x="20" y="0" width="10" height="10"/>
+			<rect x="30" y="0" width="10" height="10" visibility="visible"/>
+		</g>
+	</svg>`)
+	img, err := Render(src, Options{Width: 40, Height: 20})
+	if err != nil {
+		t.Fatalf("Render inherited paint and visibility: %v", err)
+	}
+	assertPixel := func(x, y int, want color.NRGBA) {
+		t.Helper()
+		got := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+		if got != want {
+			t.Errorf("pixel (%d,%d) = %#v, want %#v", x, y, got, want)
+		}
+	}
+	assertPixel(5, 5, color.NRGBA{R: 255, A: 255})
+	assertPixel(1, 5, color.NRGBA{B: 255, A: 255})
+	assertPixel(15, 5, color.NRGBA{G: 255, A: 255})
+	assertPixel(25, 5, color.NRGBA{})
+	assertPixel(35, 5, color.NRGBA{A: 255})
+}
+
+// XML attribute names are case-sensitive: an uppercase FILL attribute is
+// not the SVG 1.1 lowercase fill presentation attribute.
+func TestSVGPresentationAttributeXMLNameCaseSensitivity(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10">
+		<rect x="0" width="10" height="10" FILL="lime"/>
+		<rect x="10" width="10" height="10" fill="red"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 20, Height: 10})
+	if err != nil {
+		t.Fatalf("Render case-sensitive presentation attributes: %v", err)
+	}
+	want := []color.NRGBA{{R: 0, G: 0, B: 0, A: 255}, {R: 255, A: 255}}
+	for i, x := range []int{5, 15} {
+		got := color.NRGBAModel.Convert(img.At(x, 5)).(color.NRGBA)
+		if got != want[i] {
+			t.Errorf("case-sensitive presentation attribute pixel at x=%d = %#v, want %#v", x, got, want[i])
+		}
+	}
+}
