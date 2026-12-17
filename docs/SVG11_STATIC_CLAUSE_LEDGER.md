@@ -209,3 +209,17 @@ Next L920:
 1. Audit `:not()`, `:is()`, and `:where()` selector-list matching, invalid-branch handling, and specificity.
 2. Add focused cascade tests proving `:where()` contributes zero specificity and `:is()`/`:not()` use the maximum valid argument specificity.
 3. Verify malformed selector-list behavior against the intended static CSS baseline; keep unsupported dynamic/state pseudo-classes explicitly classified.
+
+## L920 — Functional selector-list matching and specificity (2026-12-17)
+
+Audited the existing `:not()`, `:is()`, and `:where()` implementation. The selector matcher evaluates each argument selector against the candidate element; invalid branches naturally fail matching. Specificity handling distinguishes forgiving lists (`:is()` and `:where()`) from the unforgiving `:not()` list. `:is()` contributes the maximum valid argument specificity, `:not()` contributes the maximum argument specificity only when its complete list is valid, and `:where()` contributes zero while still validating that at least one valid argument exists.
+
+Added five cascade regression cases to `TestSVGStylesheetSelectorMatching` in `paint_test.go`: zero specificity for `:where()`, maximum argument specificity for `:is()` and `:not()`, invalid-branch recovery for `:is()`, and rejection of an unforgiving invalid `:not()` list. These exercise computed paint rather than only helper return values.
+
+Evidence state: **Authored — unverified**. No local Go tests, gofmt, compilation, vet, or independent browser comparison are claimed. The test cases document the intended selector behavior; runtime conformance remains to be established.
+
+Next L921:
+1. Review nested functional pseudo-classes and selector-list splitting with commas inside attributes, strings, and nested functions.
+2. Test escaped identifiers and namespace-qualified selectors inside `:is()`/`:not()`/`:where()`.
+3. Audit specificity overflow/accumulation and malformed nested selector recovery.
+4. Separate SVG 1.1 baseline selector requirements from Selectors Level 4 functional extensions in the conformance classification.
