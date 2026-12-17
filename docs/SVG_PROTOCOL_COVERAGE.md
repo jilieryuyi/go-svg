@@ -6703,3 +6703,7 @@ Add a bridge from foreignLayoutBox effective overflow clips to device-space conv
 ### L966 — layout clip propagation and surface ownership (authored, unverified)
 
 Added a layout-to-compositor helper that transforms a foreignLayoutBox effective overflow clip into a device-space quadrilateral and intersects it with an inherited convex polygon. Transformed edges are preserved; empty and disjoint clips short-circuit. Added a budget-owned intermediate RGBA allocation helper with an idempotent release callback. Grouped tests cover transformed/inherited clips, empty and invalid cases, and surface budget release. XHTML painting and nested SVG rendering remain unimplemented; positive-size foreignObject rendering remains unsupported.
+
+### L967 — foreignObject paint-operation contract (planned, 2026-12-17)
+
+L966's transformed clip propagation and budget-owned surface allocation are complete at source level. The next slice defines an ordered paint-operation model for XHTML box backgrounds, text runs, and isolated nested-SVG surfaces. It will preserve layout order, CSS-pixel geometry, inherited metrics, effective clip polygons, and explicit failure for operations not yet supported. Nested SVG must render into a budget-owned intermediate surface before clip/opacity composition. Positive-size foreignObject remains explicitly unsupported until the full pipeline is connected. Tests stay grouped in engine_viewport_test.go. No implementation or execution evidence is claimed for L967 yet.
