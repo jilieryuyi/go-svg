@@ -10603,3 +10603,27 @@ func TestForeignLayoutTextLineRejectsMissingProviderAndFontFamily(t *testing.T) 
 	}
 	if !reflect.DeepEqual(dst.Pix,make([]byte,len(dst.Pix))){t.Fatal("failed text paint modified destination")}
 }
+
+func TestForeignObjectViewportGeometryResolvesLengthsAndZeroSize(t *testing.T) {
+ node := &svgNode{name:"foreignObject",namespaceURI:svgNamespaceURI,attrs:map[string]string{
+  "x":"10%","y":"2em","width":"50%","height":"0",
+ }}
+ got,err:=foreignObjectViewportGeometry(node,200,100,10,16)
+ if err!=nil { t.Fatal(err) }
+ if got.x!=20 || got.y!=20 || got.width!=100 || got.height!=0 {
+  t.Fatalf("resolved foreignObject geometry=%#v",got)
+ }
+}
+
+func TestForeignObjectViewportGeometryRejectsInvalidContextAndNode(t *testing.T) {
+ valid:=&svgNode{name:"foreignObject",namespaceURI:svgNamespaceURI,attrs:map[string]string{"width":"10","height":"10"}}
+ if _,err:=foreignObjectViewportGeometry(valid,math.NaN(),100,16,16);err==nil {
+  t.Fatal("non-finite viewport must be rejected")
+ }
+ if _,err:=foreignObjectViewportGeometry(&svgNode{name:"rect",namespaceURI:svgNamespaceURI},100,100,16,16);err==nil {
+  t.Fatal("non-foreignObject node must be rejected")
+ }
+ if _,err:=foreignObjectViewportGeometry(valid,100,100,16,16);err!=nil {
+  t.Fatalf("valid geometry rejected: %v",err)
+ }
+}
