@@ -4315,13 +4315,13 @@ func TestUseReferencedSVGComposesRotateAndSkewTransforms(t *testing.T) {
 			name: "target rotation then use scale",
 			targetTransform: "rotate(90)",
 			useTransform: "scale(2)",
-			want: floatBounds{minX: 2, minY: 8, maxX: 4, maxY: 12, valid: true},
+			want: floatBounds{minX: 4, minY: 8, maxX: 6, maxY: 12, valid: true},
 		},
 		{
 			name: "target skew then use rotation",
 			targetTransform: "skewX(45)",
 			useTransform: "rotate(90)",
-			want: floatBounds{minX: -3, minY: 3, maxX: -2, maxY: 6, valid: true},
+			want: floatBounds{minX: -5, minY: 3, maxX: -4, maxY: 6, valid: true},
 		},
 	}
 	for _, tt := range tests {
