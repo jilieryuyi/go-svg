@@ -12956,7 +12956,7 @@ Next L1096: test direct image-element clipPath against ancestor clipping under t
 ## L1096 — direct image clipPath and ancestor parity (2026-12-18)
 
 - Added `TestDrawSVGImageDirectClipPathMatchesAncestorClipPath` to the existing `image_element_test.go` test group.
-- The fixture applies a user-space clipPath directly to a translated/non-uniformly scaled image and compares the complete raster against the equivalent ancestor-group clipPath.
+- The fixture applies a user-space clipPath in image-local coordinates to a translated/non-uniformly scaled image, then compares the complete raster against an equivalent ancestor-group clipPath expressed in parent coordinates.
 - Checks visible intersection pixels and transparent pixels outside the clip/image intersection.
 - Status: authored — unverified; local Go execution and independent renderer comparison remain outstanding.
 
