@@ -7483,3 +7483,47 @@ func TestAncestorFilterFailureUnwindsNestedSVGViewportSurfaceAndScope(t *testing
 		t.Fatalf("temporary surfaces leaked after retry: usedPixels=%d, want 0", budget.usedPixels)
 	}
 }
+
+
+// L848: CSS transform-origin/transform-box must move the nested viewport clip
+// together with its content before an ancestor filter consumes the subtree.
+// The overflowing child and its already-clipped equivalent must therefore
+// produce identical filtered output, including for a non-zero viewBox origin.
+func TestNestedSVGViewportCSSViewBoxTransformClipPrecedesAncestorFilter(t *testing.T) {
+	const document = `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="70">
+		<defs>
+			<filter id="ancestor-filter" filterUnits="userSpaceOnUse"
+				x="0" y="0" width="100" height="70">
+				<feGaussianBlur stdDeviation="1.25"/>
+			</filter>
+		</defs>
+		<style>
+			.nested {
+				transform-box: view-box;
+				transform-origin: 50% 50%;
+				transform: rotate(17deg);
+			}
+		</style>
+		<g transform="translate(3 2)" filter="url(#ancestor-filter)">
+			<svg class="nested" x="20" y="10" width="30" height="20"
+				viewBox="-10 5 30 20" preserveAspectRatio="none"
+				overflow="hidden">
+				<rect x="%s" y="10" width="%s" height="10" fill="red"/>
+			</svg>
+		</g>
+	</svg>`
+	render := func(x, width string) *image.RGBA {
+		t.Helper()
+		markup := fmt.Sprintf(document, x, width)
+		img, err := Render([]byte(markup), Options{Width: 100, Height: 70})
+		if err != nil {
+			t.Fatalf("Render(CSS-transformed nested viewport with ancestor filter): %v", err)
+		}
+		return img
+	}
+	overflowing := render("-20", "50")
+	preClipped := render("-10", "30")
+	if !bytes.Equal(overflowing.Pix, preClipped.Pix) {
+		t.Fatal("CSS transform-box/view-box clip was not applied to nested SVG content before ancestor filter input")
+	}
+}
