@@ -7484,3 +7484,19 @@ Next L842:
 2. Correct any demonstrated implementation defects before adding further test permutations.
 3. Add slice cases with vertical overflow and meet/slice cases with both negative and fractional origins.
 4. Compare reference pixels with a browser; keep tests grouped in `engine_viewport_test.go`.
+
+
+## L842 — Nested SVG slice vertical alignment (2026-12-17)
+
+Added one test to `engine_viewport_test.go` using a tall ViewBox with a negative fractional origin:
+- The viewport/ViewBox ratio creates vertical slice overflow.
+- YMin/YMid/YMax must produce distinct vertical placements.
+- XMin/XMid/XMax must remain equivalent because there is no horizontal overflow.
+
+L841 covers the complementary horizontal-overflow case. Both remain **unverified** until focused Go tests and browser/WPT comparisons can be run.
+
+Next L843:
+1. Obtain and run the focused L838–L842 test set.
+2. If execution remains unavailable, inspect existing CI workflow artifacts and statuses for actionable diagnostics.
+3. Add meet alignment cases with negative/fractional origins only after checking current mapping behavior.
+4. Keep all nested viewport regressions grouped in `engine_viewport_test.go`; fix demonstrated renderer defects before expanding the matrix.
