@@ -6397,3 +6397,54 @@ func TestNestedSVGViewportInvalidCustomPropertyUsesInitialValues(t *testing.T) {
 		t.Fatal("invalid-at-computed-value custom properties did not use nested SVG initial geometry and overflow behavior")
 	}
 }
+
+
+// L789: nested viewport dimensions accept percentage custom-property values,
+// inherited tokens, local overrides, and recursively evaluated var() fallbacks.
+// A cyclic variable with a valid fallback must recover at computed-value time.
+func TestNestedSVGViewportCustomPropertyPercentagesOverridesAndFallbacks(t *testing.T) {
+	variableSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100"
+		style="--shared-x:10%; --shared-width:50%; --shared-height:50%; --cycle-a:var(--cycle-b); --cycle-b:var(--cycle-a)">
+		<svg x="var(--missing-x, var(--shared-x, 5%))" y="0"
+			width="var(--shared-width)" height="var(--shared-height)" viewBox="0 0 100 100"
+			preserveAspectRatio="none">
+			<rect width="100" height="100" fill="red"/>
+		</svg>
+		<svg x="110" y="0" width="var(--shared-width)" height="var(--shared-height)"
+			style="--shared-width:25%; --shared-height:40%" viewBox="0 0 100 100"
+			preserveAspectRatio="none">
+			<rect width="100" height="100" fill="blue"/>
+		</svg>
+		<svg x="var(--cycle-a, var(--shared-x, 5%))" y="60"
+			width="var(--missing-width, var(--shared-width, 25%))" height="30"
+			viewBox="0 0 100 30" preserveAspectRatio="none">
+			<rect width="100" height="30" fill="green"/>
+		</svg>
+	</svg>`
+	explicitSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100">
+		<svg x="20" y="0" width="100" height="50" viewBox="0 0 100 100"
+			preserveAspectRatio="none">
+			<rect width="100" height="100" fill="red"/>
+		</svg>
+		<svg x="110" y="0" width="50" height="40" viewBox="0 0 100 100"
+			preserveAspectRatio="none">
+			<rect width="100" height="100" fill="blue"/>
+		</svg>
+		<svg x="20" y="60" width="50" height="30" viewBox="0 0 100 30"
+			preserveAspectRatio="none">
+			<rect width="100" height="30" fill="green"/>
+		</svg>
+	</svg>`
+
+	got, err := Render([]byte(variableSVG), Options{Width: 200, Height: 100})
+	if err != nil {
+		t.Fatalf("Render(custom-property percentage viewports): %v", err)
+	}
+	want, err := Render([]byte(explicitSVG), Options{Width: 200, Height: 100})
+	if err != nil {
+		t.Fatalf("Render(explicit percentage viewport references): %v", err)
+	}
+	if !bytes.Equal(got.Pix, want.Pix) {
+		t.Fatal("inherited/local percentage custom properties or nested/cyclic var() fallbacks differ from explicit viewport geometry")
+	}
+}
