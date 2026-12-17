@@ -4707,3 +4707,6 @@ L713 recursive stroke-bounds groundwork (2026-12-17): `nodeGeometryBoundsWithVie
 
 
 L713 ordinary stroke bounds through `<use>` (2026-12-17): opt-in recursive painted-bounds traversal now propagates computed `<use>` style into referenced subtrees and applies local stroke expansion before target transforms and use placement. Added grouped tests for direct and inherited stroke. Context paint, markers, non-scaling stroke, and end-to-end embedded SVG overflow allocation remain pending. Tests not executed.
+
+
+L713 `<use>` ordinary-stroke regression coverage expanded (2026-12-17): nested references, target transform plus use placement ordering, and `stroke="none"` override are now represented in the existing viewport test file. Non-scaling stroke and marker extents remain explicitly unsupported by the painted-bounds path; end-to-end embedded SVG raster expansion remains pending. Go tests not executed.
