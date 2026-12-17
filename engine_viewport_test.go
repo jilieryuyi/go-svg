@@ -4099,3 +4099,26 @@ func TestNestedSVGViewportHiddenOverflowClipsGeometryBounds(t *testing.T) {
 		t.Fatalf("nested hidden-overflow bounds = %#v, want %#v", got, want)
 	}
 }
+
+
+func TestNestedSVGViewportPercentageDimensionsComposeWithPreserveAspectRatio(t *testing.T) {
+	node := &svgNode{name: "svg", attrs: map[string]string{
+		"x": "10%", "y": "6.25%", "width": "50%", "height": "25%",
+		"viewBox": "0 0 10 10", "preserveAspectRatio": "xMaxYMid meet",
+	}}
+	width, height := nestedSVGViewportSizeInParent(node, 100, 80, 16, 16)
+	if width != 50 || height != 20 {
+		t.Fatalf("nested viewport size = (%v,%v), want (50,20)", width, height)
+	}
+	mapped, visible, err := nestedSVGViewportMatrix(node, identity(), width, height, 100, 80, 16, 16)
+	if err != nil {
+		t.Fatalf("nestedSVGViewportMatrix() error = %v", err)
+	}
+	if !visible {
+		t.Fatal("percentage-sized nested viewport unexpectedly invisible")
+	}
+	// x=10, y=5; meet scale=2 leaves 30 horizontal units, aligned to xMax.
+	if mapped.a != 2 || mapped.d != 2 || mapped.e != 40 || mapped.f != 5 {
+		t.Fatalf("nested viewport mapping = %#v, want scale (2,2) and translation (40,5)", mapped)
+	}
+}
