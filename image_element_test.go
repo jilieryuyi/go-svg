@@ -5393,3 +5393,69 @@ func TestEmbeddedImageDataURIRejectsMalformedEscapesAndMIMEMismatch(t *testing.T
 		})
 	}
 }
+
+func embeddedPNGPercentEncoded(t *testing.T) string {
+	t.Helper()
+	dataURI := embeddedPNG(t)
+	payload := strings.TrimPrefix(dataURI, "data:image/png;base64,")
+	raw, err := base64.StdEncoding.DecodeString(payload)
+	if err != nil {
+		t.Fatalf("decode PNG fixture: %v", err)
+	}
+	return "data:image/png," + url.PathEscape(string(raw))
+}
+
+
+// L1083: RFC 2397 media-type parameters are metadata, not part of the image
+// payload; MIME type and the terminal Base64 marker are case-insensitive.
+func TestEmbeddedImageDataURIMediaTypeParameterMatrix(t *testing.T) {
+	validPNG := embeddedPNG(t)
+	payload := strings.TrimPrefix(validPNG, "data:image/png;base64,")
+	percentPayload := strings.TrimPrefix(embeddedPNGPercentEncoded(t), "data:image/png,")
+	tests := []struct {
+		name, uri, wantMediaType, wantPayload string
+		wantBase64 bool
+	}{
+		{name: "uppercase media type and base64 marker", uri: "data:IMAGE/PNG;BASE64," + payload, wantMediaType: "image/png", wantPayload: payload, wantBase64: true},
+		{name: "charset before base64 marker", uri: "data:image/png;charset=binary;BASE64," + payload, wantMediaType: "image/png", wantPayload: payload, wantBase64: true},
+		{name: "quoted parameter before base64 marker", uri: `data:IMAGE/PNG;name="embedded fixture";charset=binary;base64,` + payload, wantMediaType: "image/png", wantPayload: payload, wantBase64: true},
+		{name: "parameterized percent encoded payload", uri: "data:IMAGE/PNG;charset=binary;name=fixture," + percentPayload, wantMediaType: "image/png", wantPayload: percentPayload, wantBase64: false},
+	}
+	for _, tt := range tests {
+		tt := tt
+		t.Run(tt.name, func(t *testing.T) {
+			mediaType, gotPayload, base64Encoded, err := parseSVGDataURIHeader(tt.uri)
+			if err != nil { t.Fatalf("parseSVGDataURIHeader(): %v", err) }
+			if mediaType != tt.wantMediaType || gotPayload != tt.wantPayload || base64Encoded != tt.wantBase64 {
+				t.Fatalf("parse result = (%q, payload length %d, base64 %v), want (%q, payload length %d, base64 %v)",
+					mediaType, len(gotPayload), base64Encoded, tt.wantMediaType, len(tt.wantPayload), tt.wantBase64)
+			}
+			budget := &temporarySurfaceBudget{}
+			decoded, release, err := decodeEmbeddedSVGImage(tt.uri, budget, 2, 2)
+			if err != nil { t.Fatalf("decode parameterized image data URI: %v", err) }
+			if decoded == nil || decoded.Bounds().Dx() != 2 || decoded.Bounds().Dy() != 2 {
+				t.Fatalf("decoded image bounds = %v, want 2x2", decoded)
+			}
+			if release == nil { t.Fatal("successful decode returned no release callback") }
+			release()
+			if budget.usedPixels != 0 { t.Fatalf("pixel budget after release = %d, want 0", budget.usedPixels) }
+		})
+	}
+}
+
+func TestParseSVGDataURIHeaderRejectsMisplacedBase64Marker(t *testing.T) {
+	invalid := []string{
+		"data:image/png;base64;charset=binary,AAAA",
+		"data:image/png;name=fixture;base64;version=1,AAAA",
+		"data:image/png;base64=1,AAAA",
+	}
+	for _, uri := range invalid {
+		if _, _, _, err := parseSVGDataURIHeader(uri); err == nil {
+			t.Errorf("parseSVGDataURIHeader(%q) unexpectedly succeeded", uri)
+		}
+	}
+	// Ordinary MIME parameters followed by the terminal marker are valid.
+	if _, _, encoded, err := parseSVGDataURIHeader("data:image/png;name=fixture;base64,AAAA"); err != nil || !encoded {
+		t.Errorf("terminal Base64 marker after MIME parameters: encoded=%v err=%v", encoded, err)
+	}
+}
