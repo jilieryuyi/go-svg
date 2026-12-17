@@ -6765,3 +6765,5 @@ This does not yet enable positive-size foreignObject: the render traversal still
 The staging-tree painter can now resolve explicitly registered fonts per text run, measure glyph placements, parse supported text color, and composite masks at the CSS line baseline using the affine/clip primitive. Failures remain confined to the staging layer. Grouped tests cover pixel output and fail-closed behavior.
 
 The outer SVG `foreignObject` branch still rejects positive-size integration before layout construction, so this painter is not yet reachable from ordinary SVG input. This is not a claim of foreignObject conformance. Font-size scaling/shaping/bidi are not implemented.
+
+L982 follow-up: text-line painting now resolves the declared font-family list in order and supplies all available faces to per-glyph lookup, allowing missing glyphs to fall through to later registered families. The grouped paint test exercises an unavailable first family followed by a matching second family. Still authored and unverified; outer positive-size foreignObject traversal remains fail-closed.
