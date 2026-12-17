@@ -6280,3 +6280,63 @@ func TestNestedUseClipAffineCompositionCanBeSplitAcrossInstances(t *testing.T) {
 		t.Fatalf("later independent clipped sibling = %#v, want opaque green", green)
 	}
 }
+
+
+// L1245: objectBoundingBox ClipPaths on referenced geometry must be
+// instantiated against each nested-use instance, not shared across instances.
+func TestNestedUseObjectBoundingBoxClipUsesEachInstanceBounds(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="44" height="24"
+		viewBox="0 0 44 24" preserveAspectRatio="none">
+		<defs>
+			<clipPath id="instance-half" clipPathUnits="objectBoundingBox">
+				<rect width="0.5" height="1"/>
+			</clipPath>
+			<clipPath id="sibling-half" clipPathUnits="objectBoundingBox">
+				<rect width="0.5" height="1"/>
+			</clipPath>
+			<rect id="instance-shape" width="8" height="6" fill="red"
+				clip-path="url(#instance-half)"/>
+			<g id="nested-instance">
+				<use href="#instance-shape"/>
+			</g>
+		</defs>
+		<use href="#nested-instance" x="2" y="2"/>
+		<use href="#nested-instance" x="20" y="2" transform="scale(2)"/>
+		<rect x="32" y="16" width="8" height="4" fill="green"
+			clip-path="url(#sibling-half)"/>
+	</svg>`
+	img, err := Render([]byte(src), Options{Width: 44, Height: 24})
+	if err != nil {
+		t.Fatalf("Render() nested objectBoundingBox instances: %v", err)
+	}
+
+	cases := []struct {
+		name string
+		x, y int
+		want string
+	}{
+		{name: "first instance clipped interior", x: 4, y: 4, want: "red"},
+		{name: "first instance clipped exterior", x: 8, y: 4, want: "transparent"},
+		{name: "scaled instance clipped interior", x: 24, y: 8, want: "red"},
+		{name: "scaled instance clipped exterior", x: 30, y: 8, want: "transparent"},
+		{name: "later sibling clipped interior", x: 34, y: 17, want: "green"},
+		{name: "later sibling clipped exterior", x: 38, y: 17, want: "transparent"},
+	}
+	for _, tc := range cases {
+		got := color.NRGBAModel.Convert(img.At(tc.x, tc.y)).(color.NRGBA)
+		switch tc.want {
+		case "red":
+			if got.R < 180 || got.G > 80 || got.B > 80 || got.A < 240 {
+				t.Errorf("%s at (%d,%d) = %#v, want opaque red", tc.name, tc.x, tc.y, got)
+			}
+		case "green":
+			if got.G < 120 || got.R > 80 || got.B > 80 || got.A < 240 {
+				t.Errorf("%s at (%d,%d) = %#v, want opaque green", tc.name, tc.x, tc.y, got)
+			}
+		case "transparent":
+			if got.A != 0 {
+				t.Errorf("%s at (%d,%d) = %#v, want transparent", tc.name, tc.x, tc.y, got)
+			}
+		}
+	}
+}
