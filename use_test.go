@@ -4388,3 +4388,40 @@ func TestUseExternalGradientDiscoveryHonorsFinalDuplicateIDTarget(t *testing.T) 
 		t.Fatalf("duplicate-ID paint fallback pixel = %#v, want lime %#v", got, want)
 	}
 }
+
+
+// L759: gradientTransform is applied in Gradient coordinates before the
+// nested SVG viewport CTM. Compare it with the equivalent translated
+// userSpaceOnUse endpoints across all preserveAspectRatio mapping modes.
+func TestUseExternalGradientTransformComposesWithNestedViewBox(t *testing.T) {
+	for _, preserve := range []string{"xMidYMid meet", "xMidYMid slice", "none"} {
+		t.Run(preserve, func(t *testing.T) {
+			render := func(gradientAttrs string) *image.RGBA {
+				src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+					<defs>
+						<linearGradient id="external" gradientUnits="userSpaceOnUse" ` + gradientAttrs + `>
+							<stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/>
+						</linearGradient>
+						<symbol id="nested-symbol" viewBox="0 0 16 8">
+							<svg width="8" height="8" viewBox="0 0 16 8" preserveAspectRatio="` + preserve + `">
+								<rect width="16" height="8" fill="url(#external)"/>
+							</svg>
+						</symbol>
+					</defs>
+					<use href="#nested-symbol" width="8" height="8"/>
+				</svg>`)
+				img, err := Render(src, Options{Width: 8, Height: 8})
+				if err != nil {
+					t.Fatalf("Render(nested Gradient transform %q): %v", gradientAttrs, err)
+				}
+				return img
+			}
+
+			transformed := render(`x1="0" y1="0" x2="16" y2="0" gradientTransform="translate(4 0)"`)
+			translatedEndpoints := render(`x1="4" y1="0" x2="20" y2="0"`)
+			if !bytes.Equal(transformed.Pix, translatedEndpoints.Pix) {
+				t.Fatalf("gradientTransform translation differs from equivalent translated endpoints")
+			}
+		})
+	}
+}
