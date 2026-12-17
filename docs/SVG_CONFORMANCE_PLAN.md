@@ -8258,3 +8258,18 @@ Next L912:
 2. Map each property family to computed-style functions and existing consolidated tests; mark unsupported CSS features explicitly.
 3. Resolve SVG 1.1 versus SVG 2 differences in the existing viewport/path/basic-shape slice.
 4. Select a bounded normative gap only after the source/test map is reviewed; keep related tests in existing module files.
+
+
+## L912 — Chapter 6 styling/presentation source audit (2026-12-17)
+
+Extended [docs/SVG11_STATIC_CLAUSE_LEDGER.md](SVG11_STATIC_CLAUSE_LEDGER.md) with an initial Chapter 6 map for presentation attributes, inline style, embedded stylesheet rules, cascade/specificity, inheritance, display/visibility, paint/currentColor, and group opacity. The audit also separates CSS custom properties/var() and cascade layers/revert-layer into modern extension rows rather than silently including them in the SVG 1.1 denominator.
+
+Important edition finding: `svgPresentationAttributeApplies` is explicitly described in source as the SVG 2 §6.6 whitelist. It cannot be used as proof of SVG 1.1 presentation-attribute applicability without a distinct edition-specific crosswalk. External stylesheets remain intentionally unsupported in the static resource profile.
+
+No behavior change was made: the mapped implementation is broad and no concrete SVG 1.1 defect has yet been isolated. All listed test evidence remains **Authored — unverified**.
+
+Next L913:
+1. Build the per-property inheritance/initial-value matrix for the currently computed properties in `styleFor`.
+2. Audit CSS declaration parsing and cascade against the selected SVG 1.1/CSS profile, separating modern CSS extensions.
+3. Resolve the SVG 1.1 versus SVG 2 presentation-attribute applicability matrix.
+4. Only then select a narrow behavior gap and add regressions to existing style/paint test files.
