@@ -7425,3 +7425,78 @@ func TestUseObjectBoundingBoxChildClipIntersectsUserSpaceHostClip(t *testing.T) 
 		})
 	}
 }
+
+
+// L886: mixed objectBoundingBox child clipping and userSpaceOnUse host
+// clipping must remain aligned when the <use> instance has both x/y placement
+// and a transform. The explicit reference flattens those placements.
+func TestUsePositionedTransformedMixedUnitChildAndHostClips(t *testing.T) {
+	combinedSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="22" height="14">
+		<defs>
+			<clipPath id="positioned-normalized-child-clip" clipPathUnits="objectBoundingBox">
+				<rect x="0.25" y="0.2" width="0.5" height="0.6"/>
+			</clipPath>
+			<clipPath id="positioned-user-space-host-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="7" y="4" width="5" height="5"/>
+			</clipPath>
+			<g id="positioned-non-origin-target">
+				<rect x="4" y="3" width="8" height="6" fill="royalblue"
+					clip-path="url(#positioned-normalized-child-clip)"/>
+			</g>
+		</defs>
+		<use href="#positioned-non-origin-target" x="2" y="1"
+			transform="translate(1 1)"
+			clip-path="url(#positioned-user-space-host-clip)"/>
+	</svg>`
+	referenceSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="22" height="14">
+		<defs>
+			<clipPath id="positioned-normalized-child-clip" clipPathUnits="objectBoundingBox">
+				<rect x="0.25" y="0.2" width="0.5" height="0.6"/>
+			</clipPath>
+			<clipPath id="positioned-user-space-host-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="7" y="4" width="5" height="5"/>
+			</clipPath>
+		</defs>
+		<g transform="translate(3 2)" clip-path="url(#positioned-user-space-host-clip)">
+			<rect x="4" y="3" width="8" height="6" fill="royalblue"
+				clip-path="url(#positioned-normalized-child-clip)"/>
+		</g>
+	</svg>`
+
+	combined, err := Render([]byte(combinedSVG), Options{Width: 22, Height: 14})
+	if err != nil {
+		t.Fatalf("Render(positioned transformed mixed-unit use clips): %v", err)
+	}
+	reference, err := Render([]byte(referenceSVG), Options{Width: 22, Height: 14})
+	if err != nil {
+		t.Fatalf("Render(explicit positioned mixed-unit clip reference): %v", err)
+	}
+	for y := 0; y < 14; y++ {
+		for x := 0; x < 22; x++ {
+			got, want := combined.RGBAAt(x, y), reference.RGBAAt(x, y)
+			if got != want {
+				t.Fatalf("positioned/transformed mixed-unit clip differs from explicit reference at (%d,%d): got %#v, want %#v", x, y, got, want)
+			}
+		}
+	}
+	for _, tc := range []struct {
+		name string
+		x, y int
+		visible bool
+	}{
+		{name: "inside transformed intersection", x: 11, y: 7, visible: true},
+		{name: "inside transformed child clip only", x: 9, y: 7},
+		{name: "inside transformed host clip only", x: 13, y: 7},
+		{name: "outside transformed intersection", x: 15, y: 7},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := combined.RGBAAt(tc.x, tc.y)
+			if tc.visible && got.A < 240 {
+				t.Errorf("pixel (%d,%d) = %#v, want visible paint in transformed intersection", tc.x, tc.y, got)
+			}
+			if !tc.visible && got.A != 0 {
+				t.Errorf("pixel (%d,%d) = %#v, want transparent paint outside transformed intersection", tc.x, tc.y, got)
+			}
+		})
+	}
+}
