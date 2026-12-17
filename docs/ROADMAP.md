@@ -12539,3 +12539,10 @@ Added consolidated regressions in the existing image_element_test.go:
 Status: Authored — unverified. No local Go test, compilation, vet, gofmt, or independent renderer comparison is claimed. GitHub Actions runner allocation remains temporarily waived as requested.
 
 Next: L1051 nested transformed viewport image sizing and SVG intrinsic-sizing metadata audit. Keep tests in image_element_test.go; do not create a new test file for this module.
+
+
+## L1051 progress — nested transformed viewport image sizing (2026-12-18)
+
+Added a consolidated image regression in image_element_test.go. It compares an auto-sized embedded raster image constrained by min-width/max-height against an equivalent explicit-size image inside a nested SVG viewport with a non-zero viewBox origin, non-uniform viewport mapping, and a translated/rotated/skewed ancestor. The comparison covers nested meet, slice, and none preserveAspectRatio modes and checks analytical image bounds.
+
+Status: Authored — unverified. No local Go execution, compilation, gofmt, vet, or independent browser comparison is claimed. Continue L1051 with overflow/clipping and intrinsic metadata cases; keep tests grouped in image_element_test.go.
