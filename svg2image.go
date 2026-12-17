@@ -146,7 +146,19 @@ func rootSVGIntrinsicSize(root *svgNode, fallbackWidth, fallbackHeight float64) 
 	} else {
 		_, _, viewBoxWidth, viewBoxHeight, hasViewBox, _ := parseViewBox(root.attrs["viewBox"])
 		if hasViewBox && viewBoxWidth > 0 && viewBoxHeight > 0 {
-			resolvedWidth, resolvedHeight = viewBoxWidth, viewBoxHeight
+			// A single absolute intrinsic dimension combines with the viewBox
+			// ratio to determine the other intrinsic dimension. Percentages and
+			// auto remain non-intrinsic and therefore do not enter this branch.
+			switch {
+			case width > 0 && finiteMatrixValue(width):
+				resolvedWidth = width
+				resolvedHeight = width * viewBoxHeight / viewBoxWidth
+			case height > 0 && finiteMatrixValue(height):
+				resolvedHeight = height
+				resolvedWidth = height * viewBoxWidth / viewBoxHeight
+			default:
+				resolvedWidth, resolvedHeight = viewBoxWidth, viewBoxHeight
+			}
 		} else {
 			// Negative dimensions are invalid CSS sizes and are ignored. Zero
 			// dimensions disable painting, but must not become a negative/zero
