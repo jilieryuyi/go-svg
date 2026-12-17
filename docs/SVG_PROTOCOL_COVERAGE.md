@@ -7390,3 +7390,8 @@ The existing image test group now covers case-insensitive image media types and 
 ## Raster decoder failure cleanup update (L1084, 2026-12-18)
 
 Added a truncated PNG data-URI test where DecodeConfig succeeds but full image decoding fails. It asserts that the post-header pixel reservation is released and caller-owned pre-existing pixel/source-byte counters remain unchanged. Status: **source-level / unverified**.
+
+
+## JPEG/GIF decoder failure cleanup parity (L1085, 2026-12-18)
+
+Added JPEG and GIF truncated-payload regressions. Each requires a readable image header but a failing full decode, and asserts that failed data-URI decoding does not leak pixel reservations or modify existing caller budget counters. Status: **source-level / unverified**.
