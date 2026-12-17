@@ -1102,6 +1102,17 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 		} else {
 			p.transform = m
 		}
+	} else if styledTransform {
+		// Empty inline declarations are invalid and therefore do not mask
+		// the presentation-attribute value.
+		transformRaw = strings.TrimSpace(node.attrs["patternTransform"])
+		if transformRaw != "" {
+			m, err := parseTransformList(transformRaw)
+			if err != nil {
+				return nil, nil
+			}
+			p.transform = m
+		}
 	}
 	if contextual {
 		return p, nil
