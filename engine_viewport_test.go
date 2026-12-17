@@ -11420,3 +11420,51 @@ func TestForeignObjectNestedSVGCustomPropertyScopeAndFallback(t *testing.T) {
 	// SVG custom properties must not change the separately resolved XHTML background.
 	assertColor(12, 8, color.NRGBA{G: 255, A: 255})
 }
+
+
+// L991: an empty host clip intersection and an alpha-zero mask must suppress
+// delegated nested SVG pixels without allowing paint outside foreignObject.
+func TestForeignObjectNestedSVGEmptyClipAndTransparentMask(t *testing.T) {
+	tests := []struct {
+		name string
+		defs string
+		attrs string
+	}{
+		{
+			name: "empty clip intersection",
+			defs: `<clipPath id="empty-clip" clipPathUnits="userSpaceOnUse"><rect x="30" y="30" width="2" height="2"/></clipPath>`,
+			attrs: `clip-path="url(#empty-clip)"`,
+		},
+		{
+			name: "zero alpha mask",
+			defs: `<mask id="zero-mask" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="1" y="1" width="14" height="9" mask-type="alpha"><rect x="1" y="1" width="14" height="9" fill="black"/></mask>`,
+			attrs: `mask="url(#zero-mask)"`,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="18" height="12">
+				<defs>` + tc.defs + `</defs>
+				<foreignObject x="1" y="1" width="14" height="9" ` + tc.attrs + `>
+					<div xmlns="http://www.w3.org/1999/xhtml" style="display:block;width:14px;height:9px">
+						<svg width="8" height="6" viewBox="0 0 8 6"><rect width="8" height="6" fill="#ff0000"/></svg>
+					</div>
+				</foreignObject>
+			</svg>`)
+			opts := DefaultOptions()
+			opts.Width, opts.Height = 18, 12
+			opts.FontProvider = testPublicFontProvider{face: &testPublicFontFace{}}
+			img, err := Render(src, opts)
+			if err != nil {
+				t.Fatalf("Render nested SVG with %s: %v", tc.name, err)
+			}
+			for y := 0; y < 12; y++ {
+				for x := 0; x < 18; x++ {
+					if got := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA); got.A != 0 {
+						t.Fatalf("%s unexpectedly painted pixel (%d,%d) = %#v; want fully transparent output", tc.name, x, y, got)
+					}
+				}
+			}
+		})
+	}
+}
