@@ -6099,3 +6099,6 @@ L847 visible-overflow interaction: `TestNestedSVGOverflowVisibleChangesAncestorF
 
 
 L847 resource-cleanup follow-up: `TestNestedSVGViewportClipSurfaceAndScopeUnwindAfterDescendantFailure` covers the nested SVG wrapper allocation path, descendant error propagation, temporary surface release, viewport-scope restoration, and a subsequent sibling render using the same budget. Status: **Authored — unverified**; execution and browser/WPT checks remain pending.
+
+
+L847 combined filter/viewport failure path: `TestAncestorFilterFailureUnwindsNestedSVGViewportSurfaceAndScope` exercises nested viewport clipping inside an ancestor Gaussian-filter render, with a descendant error after intermediate surfaces are allocated. It asserts all temporary pixels are released, viewport width/height/origin are restored, and a later sibling matches fresh-budget rendering. Status: **Authored — unverified**; runtime and browser/WPT validation remain pending.
