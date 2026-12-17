@@ -9556,8 +9556,20 @@ The intrinsic-ratio transfer path was not changed. Existing ratio-transfer and n
 
 Status: **Authored — unverified**. Go tests, vet, formatting, and browser/WPT comparisons have not been run.
 
-## L1049 — intrinsic-ratio min/max corner cases and rendered sizing parity (next)
+## L1049 — intrinsic-ratio min/max corner cases and rendered sizing parity (2026-12-18)
 
-Audit the replaced-element constraint table for genuine intrinsic ratios, especially simultaneous width/height violations and mixed `tooNarrow && tooTall` / `tooWide && tooShort` cases. Verify the resulting concrete dimensions preserve the ratio where the applicable CSS constraint algorithm requires it; add table-driven helper tests and at least one end-to-end raster fixture comparing geometry and painted extents. Consult the normative replaced-element sizing algorithm before changing production logic; do not infer expected results from the current implementation.
+Audited the both-auto replaced-element min/max constraint table against CSS 2.1 §10.4. The two mixed-violation rows are explicit exceptions to ratio preservation: `(w < min-width) and (h > max-height)` resolves to `(min-width, max-height)`, while `(w > max-width) and (h < min-height)` resolves to `(max-width, min-height)`. Therefore the existing `tooNarrow && tooTall` and `tooWide && tooShort` assignments are normative and must not be changed to force the intrinsic ratio. Same-direction simultaneous violations continue to select the limiting bound and preserve the ratio.
+
+Added `TestImageIntrinsicRatioMinMaxConstraintCornerCases` to `image_element_test.go`, covering all four simultaneous-violation classes with a 2:1 intrinsic ratio. The test asserts ratio preservation for both-max and both-min cases, and asserts the specification-defined mixed corners for min-width/max-height and max-width/min-height.
+
+No production change was justified. Existing end-to-end tests already compare geometry bounds and rendered pixels for ratio-constrained image sizing; this increment focuses on the previously under-explicit mixed corner cases.
+
+Normative reference: CSS 2.1 §10.4, “Minimum and maximum widths” — https://www.w3.org/TR/CSS2/#min-max-widths.
+
+Status: **Authored — unverified**. Go tests, vet, formatting, and browser/WPT comparisons have not been run.
+
+## L1050 — image min/max constraint cascade and SVG 2 interoperability (next)
+
+Extend the audit from the core CSS 2.1 table to SVG 2 image geometry properties and cascade interactions. Cover CSS-wide keywords, presentation attributes versus stylesheet declarations, custom properties, and invalid/negative min/max values for images with and without intrinsic ratios. Verify the computed concrete dimensions through both geometry bounds and raster output, reusing existing cascade fixtures and keeping tests in `image_element_test.go`. Consult SVG 2/CSS sizing definitions before changing behavior; record any unsupported or intentionally limited cases.
 
 Status: **Planned**.
