@@ -1017,3 +1017,11 @@ Added `TestThreeLevelNestedSVGViewBoxPercentageScopesRestoreForSiblings` to the 
 The test checks representative pixels inside and outside the deepest nested viewport and the outer-scope sibling. No production code change was made in this increment.
 
 Status: test authored / unverified. No Go test, vet, or independent browser comparison is claimed. No global SVG coverage percentage is claimed. Next L769: strengthen three-level scope coverage with sibling transitions at both the middle and outer levels, and compare the resulting render against isolated reference fixtures to catch viewport leakage across multiple return boundaries. Keep related cases grouped in `engine_viewport_test.go`.
+
+## L769 — Nested viewport restoration at middle and outer sibling boundaries (2026-12-17)
+
+Added `TestNestedSVGViewportScopesRestoreAtMiddleAndOuterSiblingBoundaries` to `engine_viewport_test.go`. The test creates a three-level nested SVG hierarchy with non-zero viewBox origins and percentage geometry. It checks a middle-level sibling after the deepest SVG returns, then an outer-level sibling after the middle SVG returns. Each sibling is compared at representative pixels against an isolated render with the preceding nested branch removed, guarding against viewport-basis leakage across both return boundaries.
+
+No production code change was made in this increment.
+
+Status: test authored / unverified. No Go test, vet, or independent browser comparison is claimed. No global SVG coverage percentage is claimed. Next L770: add integration regressions combining nested SVG viewport scopes with `use` references and gradient coordinate systems, ensuring referenced content resolves percentages and gradient units against the correct active viewport. Keep related regression cases grouped in existing test files.
