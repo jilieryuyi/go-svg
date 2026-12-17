@@ -4919,3 +4919,8 @@ The renderer now maps an explicit `mask-type: initial` declaration to the proper
 ## L731 — computed Mask type inheritance
 
 The computed style now carries `mask-type` through ancestors and resolves `inherit` / `unset` to the parent value and `initial` to `luminance`. Mask compositing reads the computed value rather than a raw attribute. A consolidated regression covers inherited, inherit, unset, and initial behavior. Status: authored / unverified; no coverage percentage change claimed.
+
+
+## L732 — ClipPath inherited resource style
+
+ClipPath rendering now resolves its initial computed style through the resource node's DOM ancestor chain. Added a Render-level regression for inherited `clip-rule: evenodd` from `defs`, asserting both painted ring and transparent hole pixels. Status: authored / unverified; no protocol coverage percentage change claimed.
