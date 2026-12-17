@@ -6312,3 +6312,12 @@ Added `TestUseTransformedInstancesComposeTargetLocalAndHostClips` to `use_test.g
 Status: **Authored — unverified**. No Go execution, compilation, formatting, or browser/WPT comparison is claimed.
 
 Next L884: add targeted probes for the child-local-only and host-only regions in this nested transformed fixture, ensuring the test detects missing either clipping level rather than relying only on raster parity.
+
+
+### L884 — Targeted nested clip intersection probes (2026-12-17)
+
+Strengthened `TestUseTransformedInstancesComposeTargetLocalAndHostClips` in `use_test.go`. The first host clip now deliberately extends beyond the transformed child-local clip in one direction and excludes part of the child-local region in the other. Added pixel probes for the intersection, child-local-only area, host-only area, and exterior. The explicit expanded-reference raster comparison remains in place.
+
+Status: **Authored — unverified**. No Go execution, compilation, formatting, or browser/WPT comparison is claimed. Probe coordinates and renderer coordinate-space behavior require runtime confirmation.
+
+Next L885: exercise the same nested clip intersection with objectBoundingBox clipPathUnits on the referenced child and userSpaceOnUse on the <use> host, including a non-origin target bounding box.
