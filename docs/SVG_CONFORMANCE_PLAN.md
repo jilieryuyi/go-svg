@@ -7370,3 +7370,12 @@ Audit outcome: the existing `svgGeometryProperty` path already resolves custom p
 Status: tests and coverage documentation committed; execution and independent browser comparison pending. No global SVG coverage percentage is claimed.
 
 Next L796: perform a property-host matrix audit across rect/circle/ellipse/line/image/foreignObject/nested svg/use. Focus on CSS-wide keywords, invalid custom-property substitution, negative/zero values, percentage reference bases (axis versus normalized diagonal), and consistency between geometry bounds and rendered pixels. Keep tests in existing geometry, image, and Use test files; avoid one-off files.
+
+
+## L796 — SVG geometry host matrix and percentage reference bases (2026-12-17)
+
+Audit outcome: cross-checked the implementation's CSS geometry-property host applicability against SVG 2 Geometry Properties §7.1–§7.8. Added a complete host-matrix regression, including non-SVG namespace rejection and outermost/nested SVG distinctions. Added image and foreignObject percentage geometry tests to cover width/height axis-specific percentage bases; image bounds and raster output are compared with explicit numeric lengths. No production change was justified by this audit.
+
+Status: tests and coverage documentation committed; Go execution and independent browser comparison pending. No global SVG coverage percentage is claimed.
+
+Next L797: audit image/foreignObject percentage geometry with CSS custom properties and min/max constraints, plus zero/negative dimension handling and computed auto behavior. Validate with an independent browser SVG renderer and keep regressions in the existing image/viewport test files.
