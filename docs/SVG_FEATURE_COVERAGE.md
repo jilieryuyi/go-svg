@@ -1428,3 +1428,13 @@ The L1050 source audit did not justify a production-code change. These rows reco
 | Finite ratio producing underflow-to-zero while deriving missing height | Authored — unverified | image_element_test.go — TestEmbeddedSVGIntrinsicSizingExtremeFiniteRatioDoesNotOverflow | Execute and verify fallback behavior |
 | Finite ratio producing overflow/underflow while deriving missing width | Authored — unverified | image_element_test.go — TestEmbeddedSVGIntrinsicSizingExtremeFiniteRatioDoesNotOverflow | Execute and verify fallback behavior |
 | Representable extreme derived dimensions remain intact | Authored — unverified | image_element_test.go — TestEmbeddedSVGIntrinsicSizingExtremeFiniteRatioDoesNotOverflow | Execute and compare with reference implementation |
+
+
+## Clipping paths — geometric bounds at extreme finite magnitudes (L1163–L1164)
+
+| Area | Status | Current evidence | Remaining work |
+|---|---|---|---|
+| `objectBoundingBox` clipping rejects a finite-endpoint geometry whose derived span overflows float64 | Covered (targeted; authored, unverified) | `clip_test.go` — `TestClipPathObjectBoundingBoxRejectsUnrepresentableGeometrySpan` | Execute focused test; audit related transformed/stroked/reference geometry paths |
+| `objectBoundingBox` clipping preserves a large but representable span mapped through a large-origin `viewBox` | Covered (targeted; authored, unverified) | `clip_test.go` — `TestClipPathObjectBoundingBoxPreservesLargeRepresentableGeometrySpan` | Execute test; compare raster output with an independent SVG renderer |
+
+These rows describe two bounded edge cases only. They do not imply complete coverage of SVG 1.1 Chapter 14 clipping semantics or a protocol coverage percentage.
