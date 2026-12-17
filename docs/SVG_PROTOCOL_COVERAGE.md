@@ -6934,3 +6934,5 @@ Status: **Authored — unverified**. The execution environment cannot resolve gi
 Strengthened TestSVGReferenceScopesUnwindAfterNestedFailureAndRetrySameBudget: the initial state now includes a caller-owned use key and a nonzero activeReferenceScopes baseline. The injected nested failure must remove only the four scopes acquired by the nested traversal, preserving the caller key and baseline. The retry uses the same maps and budget and verifies depth accounting includes the preserved caller scope.
 
 Status remains **Authored — unverified**. No global protocol coverage percentage or acceptance upgrade is claimed.
+
+L996 boundary matrix: TestSVGReferenceScopesUnwindAtEveryFailureDepth now exercises injected failures at each nesting depth (1–4), checks preservation of caller-owned scope state and aggregate depth, and verifies same-budget retry. This remains **Authored — unverified**; no protocol coverage percentage is advanced.
