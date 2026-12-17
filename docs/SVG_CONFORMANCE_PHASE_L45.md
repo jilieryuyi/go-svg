@@ -1335,3 +1335,15 @@ Next L797:
 1. Combine distinct outer and inner viewBox aspect ratios, including non-zero origins and `meet`/`slice` alignment.
 2. Place percentage geometry at multiple positions in the inner coordinate system and compare against an equivalent expanded tree.
 3. Keep the tests grouped in `engine_viewport_test.go`; modify production code only after isolating a reproducible mismatch.
+
+
+## L797 — Percentage geometry across nested viewBox aspect ratios (2026-12-17)
+
+Added `TestNestedViewportPercentageGeometryAcrossAspectRatios` to the existing `engine_viewport_test.go`. The two cases reverse the outer and inner viewport alignment combinations: outer `meet` with inner `slice`, and outer `slice` with inner `meet`. Both viewBoxes have non-zero origins and different aspect ratios. Percentage-valued rectangle coordinates and dimensions plus a percentage-valued circle center and radius are evaluated in the inner viewport. The nested tree is compared with an equivalent explicitly expanded tree for geometry bounds and every raster pixel.
+
+Status: regression authored and committed to `main`; it has not been executed in this environment. No Go test, vet, or independent browser/reference-renderer comparison is claimed. No global SVG coverage percentage is claimed.
+
+Next L798:
+1. Extend nested percentage geometry cases to include `preserveAspectRatio="none"` at either viewport level.
+2. Exercise nested viewport overflow clipping while the inner and outer viewBox aspect ratios differ.
+3. Retain exact geometry comparisons and full-image differential checks; do not assume antialiased edge pixels independently.
