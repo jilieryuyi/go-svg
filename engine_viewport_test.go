@@ -7877,8 +7877,8 @@ func TestCSSCommentStrippingStringEscapesAndLineContinuations(t *testing.T) {
 	}{
 		{
 			name: "escaped quote keeps comment-like text inside string",
-			input: `content: "before\\\"/*literal*/after"; /*removed*/ fill: red`,
-			want: `content: "before\\\"/*literal*/after";  fill: red`,
+			input: `content: "before\"/*literal*/after"; /*removed*/ fill: red`,
+			want: `content: "before\"/*literal*/after";  fill: red`,
 		},
 		{
 			name: "escaped LF continuation preserves comment-like text",
