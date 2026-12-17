@@ -5135,7 +5135,6 @@ func svgPresentationAttributeApplies(n *svgNode, key string) bool {
 	}
 	switch key {
 	case "rx", "ry":
-	case "rx", "ry":
 		return n.name == "rect" || n.name == "ellipse"
 	case "d":
 		return n.name == "path"
