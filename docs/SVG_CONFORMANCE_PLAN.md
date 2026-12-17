@@ -8141,3 +8141,17 @@ Next L904:
 3. Probe each visible edge and the fully clipped side to detect off-by-one and transform-order errors.
 4. Compare behavior with a browser or independent SVG renderer before changing production code.
 5. Keep the regression in `use_test.go`.
+
+
+## L904 — Negative nested viewport placement and partial visibility
+
+Added `TestNestedUseNegativeViewportPlacementPartialVisibilityAndClipIntersection` to `use_test.go`. Two referenced nested SVG viewports use negative x/y placement, distinct non-zero viewBox coordinates, and non-uniform viewport scaling. Their geometry is intersected with inner clipPaths and translated host clipPaths; each instance is partially positioned outside its host clip. The test compares complete rasters against explicit nested-SVG expansions, requires visible output from both instances, and probes outside host-clip boundaries.
+
+Status: **Authored — unverified**. No local Go execution, gofmt, compilation, vet, browser/WPT, or independent-renderer result is claimed. The explicit expansion uses the same renderer and is a regression oracle only. The fixture does not establish independent conformance for implicit viewport clipping.
+
+Next L905:
+1. Add controls that isolate implicit viewport clipping from inner and host clipPaths, avoiding geometry whose explicit clip alone produces the same boundary.
+2. Cover negative viewport placement on each individual axis and in both axes, with a fully clipped control instance.
+3. Add edge-adjacent pixel probes based on independently verified viewport geometry.
+4. Compare the cases with a browser or independent SVG renderer before any production change.
+5. Keep the tests in `use_test.go`.
