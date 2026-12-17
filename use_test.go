@@ -8522,11 +8522,11 @@ func TestNestedUseNonZeroCenterTransformsPreserveThreeBranchClipIsolation(t *tes
 					clip-path="url(#nested-four-inner-clip)"/>
 			</g>
 		</defs>
-		<use href="#nested-four-middle" transform="rotate(13 8 7) translate(5 9)"
+		<use href="#nested-four-middle" transform="translate(5 9) rotate(13 8 7)"
 			clip-path="url(#nested-four-reused-outer-clip)"/>
 		<use href="#nested-four-middle" transform="translate(32 9) rotate(-16 8 7)"
 			clip-path="url(#nested-four-middle-outer-clip)"/>
-		<use href="#nested-four-middle" transform="rotate(21 8 7) translate(59 9)"
+		<use href="#nested-four-middle" transform="translate(59 9) rotate(21 8 7)"
 			clip-path="url(#nested-four-reused-outer-clip)"/>
 	</svg>`
 	referenceSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="84" height="44">
@@ -8544,7 +8544,7 @@ func TestNestedUseNonZeroCenterTransformsPreserveThreeBranchClipIsolation(t *tes
 				<rect x="4" y="1" width="17" height="15"/>
 			</clipPath>
 		</defs>
-		<g transform="rotate(13 8 7) translate(5 9)" clip-path="url(#nested-four-reused-outer-clip)">
+		<g transform="translate(5 9) rotate(13 8 7)" clip-path="url(#nested-four-reused-outer-clip)">
 			<g transform="rotate(-9 6 5) translate(1 1)" clip-path="url(#nested-four-inner-clip)">
 				<rect x="2" y="2" width="11" height="10" fill="darkorange"
 					clip-path="url(#nested-four-child-clip)"/>
@@ -8556,7 +8556,7 @@ func TestNestedUseNonZeroCenterTransformsPreserveThreeBranchClipIsolation(t *tes
 					clip-path="url(#nested-four-child-clip)"/>
 			</g>
 		</g>
-		<g transform="rotate(21 8 7) translate(59 9)" clip-path="url(#nested-four-reused-outer-clip)">
+		<g transform="translate(59 9) rotate(21 8 7)" clip-path="url(#nested-four-reused-outer-clip)">
 			<g transform="rotate(-9 6 5) translate(1 1)" clip-path="url(#nested-four-inner-clip)">
 				<rect x="2" y="2" width="11" height="10" fill="darkorange"
 					clip-path="url(#nested-four-child-clip)"/>
