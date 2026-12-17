@@ -3947,3 +3947,22 @@ func TestEmbeddedSVGOverflowViewBoxMapsSymbolUseViewport(t *testing.T) {
 	want := floatBounds{minX: 0, minY: 0, maxX: 14, maxY: 10, valid: true}
 	if expanded != want { t.Fatalf("expanded viewBox = %#v, want %#v", expanded, want) }
 }
+
+
+func TestEmbeddedSVGOverflowViewBoxMapsSymbolPreserveAspectRatio(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10" overflow="visible"><defs><symbol id="icon" viewBox="0 0 4 4" preserveAspectRatio="xMinYMin"><rect x="3" y="1" width="2" height="2" fill="red"/></symbol></defs><use href="#icon" x="8" y="0" width="8" height="4"/></svg>`))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	_, expanded, ok := embeddedSVGOverflowViewBox(root)
+	if !ok { t.Fatal("symbol preserveAspectRatio should produce supported overflow bounds") }
+	want := floatBounds{minX: 0, minY: 0, maxX: 13, maxY: 10, valid: true}
+	if expanded != want { t.Fatalf("expanded viewBox = %#v, want %#v", expanded, want) }
+}
+
+func TestEmbeddedSVGOverflowViewBoxResolvesSymbolUsePercentageViewport(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10" overflow="visible"><defs><symbol id="icon" viewBox="0 0 4 4"><rect x="3" y="1" width="2" height="2" fill="red"/></symbol></defs><use href="#icon" x="8" y="0" width="80%" height="40%"/></svg>`))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	_, expanded, ok := embeddedSVGOverflowViewBox(root)
+	if !ok { t.Fatal("percentage symbol viewport dimensions should produce supported overflow bounds") }
+	want := floatBounds{minX: 0, minY: 0, maxX: 15, maxY: 10, valid: true}
+	if expanded != want { t.Fatalf("expanded viewBox = %#v, want %#v", expanded, want) }
+}
