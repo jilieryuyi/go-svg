@@ -7300,3 +7300,10 @@ Evidence: authored — unverified. Local Go execution, formatting, vet, and inde
 Added `TestRenderTreeWithBudgetRestoresNestedViewportAndCachesAfterError` to the existing `temporary_surface_budget_test.go`. A nested SVG installs a distinct viewBox viewport and then encounters a descendant non-finite transform. The regression checks restoration of the caller's viewport, background context, pattern-cache scope and failure generation, plus preservation of pre-existing embedded-byte accounting and release of temporary pixel/reference accounting.
 
 Evidence: authored — unverified. This is a resource/state-unwind regression; it does not change the measured SVG protocol coverage percentage or establish independent renderer conformance.
+
+
+## 2026-12-18 — embedded SVG decode budget failure unwind (L1071)
+
+Added `TestDecodeEmbeddedSVGImageUnwindsBudgetOnByteAndDepthFailures` to the existing `image_element_test.go`. Both cases enter through `decodeEmbeddedSVGImage`, the data-URI decode path used by image elements: one exhausts the cumulative source-byte budget before decode; the other reaches the nesting-depth guard after a successful temporary byte reservation. Assertions verify that byte reservations unwind and that pixel/reference accounting remains unchanged. Nested image traversal remains intentionally disabled by secure static mode; this test covers the reachable entry guard, not recursive nested-image rendering.
+
+Evidence: authored — unverified. No global SVG protocol coverage percentage or independent-renderer conformance claim changes.
