@@ -7435,3 +7435,12 @@ Added grouped intrinsic-dimension and end-to-end Render regressions in the exist
 Status: implementation and regressions committed; Go execution and independent browser comparison pending.
 
 Next L803: audit one-dimension-only intrinsic sizing, absolute units, CSS root sizing interactions, and min/max constraints end-to-end.
+
+
+## L804 — CSS transform context for nested SVG viewport clipping (2026-12-17)
+
+Added a raster regression for CSS `transform-origin` and `transform-box:view-box` on a nested SVG whose children overflow its viewport. The test checks pixels inside the transformed viewport and outside its original axis-aligned rectangle, ensuring the clip surface follows the same context-aware transform as descendant rendering.
+
+Status: implementation and regression authored; **unverified**. The L837 production fix and L838 regression are tracked in `docs/SVG_PROTOCOL_COVERAGE.md`. No Go tests, gofmt, compilation, vet, or browser/WPT comparisons have been run.
+
+Next L805: add stylesheet-driven transform declarations and alternate transform-box reference boxes (fill-box/stroke-box), then exercise non-zero viewBox origins with meet/slice and all alignment offsets. Keep tests in the existing viewport test file.
