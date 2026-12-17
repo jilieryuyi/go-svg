@@ -2423,3 +2423,43 @@ func TestNestedSVGViewportTransformDoesNotAffectSibling(t *testing.T) {
 		t.Fatalf("pixel outside sibling and nested viewport = %#v, want unchanged background", got)
 	}
 }
+
+
+func TestNestedSVGViewportOverflowComputedClippingValues(t *testing.T) {
+	svgNS := "http://www.w3.org/2000/svg"
+	tests := []struct {
+		name string
+		value string
+		want bool
+	}{
+		{"missing nested svg value uses viewport clipping default", "", true},
+		{"hidden clips", "hidden", true},
+		{"scroll clips without a scrolling UI", "scroll", true},
+		{"visible does not clip", "visible", false},
+		{"auto is visible without scrolling support", "auto", false},
+		{"initial uses visible initial value", "initial", false},
+		{"unset uses visible initial value", "unset", false},
+		{"invalid value uses visible initial value", "not-a-value", false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			attrs := map[string]string{}
+			if tc.value != "" {
+				attrs["overflow"] = tc.value
+			}
+			node := &svgNode{name: "svg", namespaceURI: svgNS, attrs: attrs}
+			if got := nestedSVGViewportClipsOverflow(node); got != tc.want {
+				t.Fatalf("nestedSVGViewportClipsOverflow(%q) = %v, want %v", tc.value, got, tc.want)
+			}
+		})
+	}
+
+	t.Run("CSS declaration overrides presentation attribute", func(t *testing.T) {
+		node := &svgNode{name: "svg", namespaceURI: svgNS, attrs: map[string]string{
+			"overflow": "hidden", "style": "overflow: visible",
+		}}
+		if got := nestedSVGViewportClipsOverflow(node); got {
+			t.Fatal("CSS overflow: visible did not override presentation attribute")
+		}
+	})
+}
