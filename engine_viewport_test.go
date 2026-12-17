@@ -8823,3 +8823,87 @@ func TestUsePercentageViewportInsideNestedSVGRestoresRootBasis(t *testing.T) {
 		})
 	}
 }
+
+
+// L795: percentage viewport state must remain local to nested SVG traversal
+// and must not depend on whether percentage siblings precede or follow Use.
+func TestNestedPercentageViewportTraversalOrderAroundUse(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="150">
+		<defs>
+			<svg id="traversal-order-target" viewBox="-5 10 30 20"
+				preserveAspectRatio="xMidYMid meet">
+				<rect x="-10" y="5" width="40" height="30" fill="darkorange"/>
+			</svg>
+		</defs>
+		<rect x="2%" y="2%" width="6%" height="6%" fill="crimson"/>
+		<svg x="10%" y="12%" width="70%" height="65%" viewBox="-20 5 140 90">
+			<rect x="5%" y="8%" width="12%" height="15%" fill="seagreen"/>
+			<use href="#traversal-order-target" x="22%" y="18%" width="38%" height="42%"/>
+			<rect x="72%" y="68%" width="18%" height="20%" fill="purple"/>
+		</svg>
+		<rect x="90%" y="90%" width="8%" height="8%" fill="royalblue"/>
+	</svg>`
+	expanded := `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="150">
+		<rect x="2%" y="2%" width="6%" height="6%" fill="crimson"/>
+		<svg x="10%" y="12%" width="70%" height="65%" viewBox="-20 5 140 90">
+			<rect x="5%" y="8%" width="12%" height="15%" fill="seagreen"/>
+			<svg x="22%" y="18%" width="38%" height="42%"
+				viewBox="-5 10 30 20" preserveAspectRatio="xMidYMid meet">
+				<rect x="-10" y="5" width="40" height="30" fill="darkorange"/>
+			</svg>
+			<rect x="72%" y="68%" width="18%" height="20%" fill="purple"/>
+		</svg>
+		<rect x="90%" y="90%" width="8%" height="8%" fill="royalblue"/>
+	</svg>`
+
+	parseBounds := func(markup string) (floatBounds, error) {
+		root, err := parseSVG(strings.NewReader(markup))
+		if err != nil {
+			return floatBounds{}, err
+		}
+		return nodeGeometryBoundsWithViewport(root, map[string]*svgNode{}, make(map[string]bool), 200, 150, 16, 16, nil)
+	}
+	gotBounds, err := parseBounds(src)
+	if err != nil {
+		t.Fatalf("geometry bounds for nested Use: %v", err)
+	}
+	wantBounds, err := parseBounds(expanded)
+	if err != nil {
+		t.Fatalf("geometry bounds for explicit nested viewport: %v", err)
+	}
+	if !gotBounds.valid || !wantBounds.valid ||
+		math.Abs(gotBounds.minX-wantBounds.minX) > 1e-8 ||
+		math.Abs(gotBounds.minY-wantBounds.minY) > 1e-8 ||
+		math.Abs(gotBounds.maxX-wantBounds.maxX) > 1e-8 ||
+		math.Abs(gotBounds.maxY-wantBounds.maxY) > 1e-8 {
+		t.Fatalf("nested Use bounds = %#v, explicit expansion = %#v", gotBounds, wantBounds)
+	}
+
+	gotImage, err := Render([]byte(src), Options{Width: 200, Height: 150})
+	if err != nil {
+		t.Fatalf("Render(nested Use): %v", err)
+	}
+	wantImage, err := Render([]byte(expanded), Options{Width: 200, Height: 150})
+	if err != nil {
+		t.Fatalf("Render(explicit nested viewport): %v", err)
+	}
+	for y := 0; y < 150; y++ {
+		for x := 0; x < 200; x++ {
+			if got, want := gotImage.RGBAAt(x, y), wantImage.RGBAAt(x, y); got != want {
+				t.Fatalf("nested Use and explicit expansion differ at (%d,%d): got %#v, want %#v", x, y, got, want)
+			}
+		}
+	}
+	for _, point := range []struct {
+		x, y int
+		name string
+	}{
+		{x: 5, y: 5, name: "root percentage sibling before nested viewport"},
+		{x: 190, y: 140, name: "root percentage sibling after nested viewport"},
+	} {
+		pixel := gotImage.RGBAAt(point.x, point.y)
+		if pixel.A == 0 {
+			t.Errorf("%s did not paint at root viewport coordinates: %#v", point.name, pixel)
+		}
+	}
+}
