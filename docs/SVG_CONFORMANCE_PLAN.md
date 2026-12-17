@@ -9194,3 +9194,6 @@ Audit slice: verify CSS `rx`/`ry` geometry declarations on `rect` and `ellipse`,
 The consolidated Render regression is in the existing `engine_viewport_test.go`; no new test file was created.
 
 Status: **Authored — unverified**. Focused/full Go tests, vet, formatting, and browser/WPT comparison have not been run. Next audit invalid/negative computed corner radii and CSS-wide keywords, ensuring the used-value behavior is consistent between rectangles and ellipses.
+
+
+L1024 implementation correction (2026-12-18): the host-matrix audit exposed a duplicated `case "rx", "ry"` clause in `svgPresentationAttributeApplies`. Removed the duplicate clause while retaining the intended rect/ellipse applicability. This is a source-level correction only; focused/full Go tests and vet have not run, so the L1024 matrix remains **Authored — unverified**.
