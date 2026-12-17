@@ -10826,7 +10826,7 @@ func TestForeignFontMetricsAtSizeContractAndValidation(t *testing.T) {
   t.Fatalf("legacy metrics error=%v, want ErrUnsupportedElement",err)
  }
  invalid:=invalidVerticalMetricsTestFace{}
- if _,err:=lookupForeignFontMetricsAtSize(foreignFontFaceAdapter{face:invalid},16);err==nil {
+ if _,err:=lookupForeignFontMetricsAtSize(foreignFontFaceAdapter{face:&invalid},16);err==nil {
   t.Fatal("negative descent accepted")
  }
 }
