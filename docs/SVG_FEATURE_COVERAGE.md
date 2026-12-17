@@ -1242,3 +1242,14 @@ These authored assertions are not verified coverage and do not increase the veri
 | Nested SVG CSS geometry matches equivalent explicit attributes under a transformed ancestor | Authored — unverified | Pixel-buffer equality plus non-empty red-pixel assertion | Execute and verify transformed viewport reference behavior |
 
 Do not advance global SVG protocol coverage from this authored, unexecuted regression.
+
+
+## L1023 — nested SVG geometry computed-value semantics
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Nested SVG CSS geometry CSS-wide keywords | Authored — unverified | L1023 grouped resolver matrix in `engine_viewport_test.go` | Execute focused test and verify cascade behavior |
+| Valid, unresolved, and cyclic custom-property substitution | Authored — unverified | L1023 `var()` fallback cases | Execute and compare with browser/WPT |
+| Invalid computed CSS x does not fall back to XML x attribute | Authored — unverified | L1023 Render pixel-buffer equivalence and origin pixel | Execute and verify reference renderer behavior |
+
+These authored assertions do not increase verified SVG protocol coverage.
