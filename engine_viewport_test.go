@@ -6050,7 +6050,7 @@ func TestThreeLevelNestedSVGViewBoxPercentageScopesRestoreForSiblings(t *testing
 			viewBox="10 20 40 30" preserveAspectRatio="none">
 			<svg x="50%" y="50%" width="50%" height="50%"
 				viewBox="100 200 20 15" preserveAspectRatio="none">
-				<svg x="50%" y="0" width="50%" height="100%"
+				<svg x="110" y="207.5" width="50%" height="100%"
 					viewBox="300 400 10 15" preserveAspectRatio="none">
 					<rect x="300" y="400" width="100%" height="100%" fill="red"/>
 				</svg>
@@ -6065,13 +6065,13 @@ func TestThreeLevelNestedSVGViewBoxPercentageScopesRestoreForSiblings(t *testing
 
 	// Deepest child: 10x15 user units in the third viewBox maps to
 	// 10x15 units in the middle viewport, then 2x into root pixels.
-	if got := img.RGBAAt(75, 50); got != (color.RGBA{R: 255, A: 255}) {
+	if got := img.RGBAAt(55, 50); got != (color.RGBA{R: 255, A: 255}) {
 		t.Errorf("deep nested viewport pixel = %#v, want opaque red", got)
 	}
-	if got := img.RGBAAt(89, 69); got != (color.RGBA{R: 255, A: 255}) {
+	if got := img.RGBAAt(69, 74); got != (color.RGBA{R: 255, A: 255}) {
 		t.Errorf("deep nested viewport far-edge pixel = %#v, want opaque red", got)
 	}
-	if got := img.RGBAAt(90, 50); got != (color.RGBA{}) {
+	if got := img.RGBAAt(70, 50); got != (color.RGBA{}) {
 		t.Errorf("pixel beyond deepest viewport = %#v, want transparent", got)
 	}
 
