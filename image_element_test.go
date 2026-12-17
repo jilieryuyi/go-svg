@@ -3766,3 +3766,44 @@ func TestSVGGeometryMaxPercentagesAndCSSMathRenderedBounds(t *testing.T) {
 		})
 	}
 }
+
+
+// L831: nested viewport traversal must resolve max constraints and coordinate
+// percentages in the inner SVG coordinate system, independently per axis.
+func TestSVGNestedViewportMaxConstraintsAndXYPercentageBases(t *testing.T) {
+	t.Run("nested max constraints use inner viewport", func(t *testing.T) {
+		markup := `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="120">
+			<svg id="target" x="10" y="5" width="120" height="60" viewBox="0 0 120 60">
+				<rect width="100" height="50" style="max-width:50%;max-height:25%"/>
+			</svg>
+		</svg>`
+		root, err := parseSVG(strings.NewReader(markup))
+		if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+		nested := root.children[0]
+		bounds, err := nodeGeometryBoundsWithViewport(nested, nil, nil, 240, 120, 16, 16, nil)
+		if err != nil { t.Fatalf("nested SVG geometry error = %v", err) }
+		if !bounds.valid { t.Fatal("nested SVG geometry bounds are invalid") }
+		gotWidth, gotHeight := bounds.maxX-bounds.minX, bounds.maxY-bounds.minY
+		if math.Abs(gotWidth-60) > 1e-9 || math.Abs(gotHeight-15) > 1e-9 {
+			t.Fatalf("nested geometry size = %gx%g, want 60x15", gotWidth, gotHeight)
+		}
+	})
+
+	t.Run("nested x and y percentages use independent outer and inner axes", func(t *testing.T) {
+		markup := `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="120">
+			<svg id="target" x="10%" y="20%" width="120" height="60" viewBox="0 0 120 60">
+				<rect x="10%" y="20%" width="10" height="10"/>
+			</svg>
+		</svg>`
+		root, err := parseSVG(strings.NewReader(markup))
+		if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+		nested := root.children[0]
+		bounds, err := nodeGeometryBoundsWithViewport(nested, nil, nil, 240, 120, 16, 16, nil)
+		if err != nil { t.Fatalf("nested SVG geometry error = %v", err) }
+		if !bounds.valid { t.Fatal("nested SVG geometry bounds are invalid") }
+		if math.Abs(bounds.minX-36) > 1e-9 || math.Abs(bounds.minY-36) > 1e-9 ||
+			math.Abs(bounds.maxX-46) > 1e-9 || math.Abs(bounds.maxY-46) > 1e-9 {
+			t.Fatalf("nested geometry bounds = %#v, want [36,36]-[46,46]", bounds)
+		}
+	})
+}
