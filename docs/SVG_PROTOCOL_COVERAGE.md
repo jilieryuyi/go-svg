@@ -8309,3 +8309,12 @@ Added `TestNestedPercentageViewportClipReferenceCycleIsolatedFromSiblings` to `c
 Status: **Authored — unverified**. Focused Go tests have not been run in this environment; pixel expectations and runtime behavior still require execution.
 
 Next L1236: exercise recursive reference cycles combined with transformed ClipPaths and mixed preserveAspectRatio mappings; verify that transform/viewport state is restored and a valid independent ClipPath consumer remains unaffected.
+
+
+## L1236 — transformed recursive ClipPath cycles with mixed viewport mappings (2026-12-18)
+
+Added `TestTransformedClipCycleUnderMixedViewportMappingsPreservesIndependentConsumer` to `clip_test.go`. The mutual outer/inner ClipPath cycle now combines ClipPath transforms (translation, rotation, scale) with nested percentage SVG viewports using different `preserveAspectRatio` modes (`meet`, `slice`, and differing alignments). A separate transformed valid ClipPath consumer and a following percentage-sized blue sibling check that the cycle does not poison unrelated rendering. The test also checks deterministic output, temporary/reference resource cleanup, and restoration of caller viewport dimensions/origins.
+
+Status: **Authored — unverified**. Focused Go tests have not been run; transformed pixel bounds and the independent consumer's sample pixel require runtime confirmation.
+
+Next L1237: broaden transformed cycle coverage across target-level transforms and transform ordering (translate/rotate/scale combinations), then verify clip geometry remains stable across consumer paint order and repeated rendering.
