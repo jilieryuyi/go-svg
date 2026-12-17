@@ -11859,8 +11859,16 @@ func TestAlternatingSVGReferenceChainUsesSharedDepthLimit(t *testing.T) {
 
 	// One complete cross-kind layer is a positive control: all five reference
 	// mechanisms must be traversable when comfortably below the global limit.
-	if _, err := Render(buildAlternatingSVGReferenceChain(1), opts); err != nil {
+	positive, err := Render(buildAlternatingSVGReferenceChain(1), opts)
+	if err != nil {
 		t.Fatalf("Render() for one alternating reference layer returned error: %v", err)
+	}
+	// A nil error alone could hide a traversal that silently paints nothing.
+	// The terminal referenced group paints red through the full use/clip/mask/
+	// filter/Pattern chain, so assert a pixel from that positive control.
+	got := color.NRGBAModel.Convert(positive.At(1, 1)).(color.NRGBA)
+	if got.R < 200 || got.G > 30 || got.B > 30 || got.A < 240 {
+		t.Fatalf("one-layer alternating reference pixel = %#v, want opaque red", got)
 	}
 
 	// Every layer consumes several shared reference scopes. This chain is
