@@ -3714,3 +3714,54 @@ func TestNestedClipPreserveAspectRatioComputedCSSCascadeAndFallback(t *testing.T
 		})
 	}
 }
+
+
+// L1211: computed CSS viewport mapping must affect the actual clip pixels.
+func TestNestedClipPreserveAspectRatioComputedCSSChangesRenderedViewportMask(t *testing.T) {
+	for _, tc := range []struct {
+		name, style, attribute string
+		insideX, outsideX int
+	}{
+		{name: "stylesheet alignment", style: "#nested { preserveAspectRatio: xMaxYMin meet; }", attribute: "xMinYMin meet", insideX: 13, outsideX: 3},
+		{name: "custom property alignment", style: "#nested { --map: xMaxYMin meet; preserveAspectRatio: var(--map); }", attribute: "xMinYMin meet", insideX: 13, outsideX: 3},
+		{name: "invalid winner uses initial alignment", style: "#nested { preserveAspectRatio: xMaxYMin stretch; }", attribute: "xMinYMin meet", insideX: 5, outsideX: 13},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12" viewBox="0 0 10 6">
+				<style>` + tc.style + `</style>
+				<defs>
+					<clipPath id="viewport-clip">
+						<svg id="nested" x="1" y="1" width="6" height="4"
+							viewBox="0 0 4 4" preserveAspectRatio="` + tc.attribute + `">
+							<rect width="4" height="4"/>
+						</svg>
+					</clipPath>
+				</defs>
+				<rect width="10" height="6" fill="red" clip-path="url(#viewport-clip)"/>
+			</svg>`
+			root, err := parseSVG(strings.NewReader(src))
+			if err != nil { t.Fatalf("parse rendered computed-value fixture: %v", err) }
+			dst := image.NewRGBA(image.Rect(0, 0, 20, 12))
+			budget := &temporarySurfaceBudget{}
+			if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
+				t.Fatalf("render computed-value clip fixture: %v", err)
+			}
+			assertAlpha := func(x, y int, want bool) {
+				t.Helper()
+				got := color.NRGBAModel.Convert(dst.At(x, y)).(color.NRGBA)
+				if want && (got.R < 200 || got.A < 240) {
+					t.Errorf("pixel (%d,%d) = %#v, want opaque clipped red", x, y, got)
+				}
+				if !want && got.A != 0 {
+					t.Errorf("pixel (%d,%d) = %#v, want transparent outside computed viewport mask", x, y, got)
+				}
+			}
+			assertAlpha(tc.insideX, 5, true)
+			assertAlpha(tc.outsideX, 5, false)
+			assertAlpha(3, 1, false)
+			if budget.usedPixels != 0 {
+				t.Errorf("computed-value clip retained temporary pixels: %d", budget.usedPixels)
+			}
+		})
+	}
+}
