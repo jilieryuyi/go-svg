@@ -4578,3 +4578,58 @@ func TestUseSymbolWithoutViewBoxResolvesNestedSVGPercentagesFromInstanceViewport
 		t.Errorf("height-only override bottom boundary = %#v, want transparent", got)
 	}
 }
+
+// L773: omitted symbol viewport dimensions and explicit 100% dimensions are
+// equivalent. A following nested SVG must still resolve percentages against
+// the root viewport after the use instance has finished rendering.
+func TestUseSymbolDefaultViewportMatchesExplicitPercentAndRestoresSibling(t *testing.T) {
+	render := func(useDimensions string) *image.RGBA {
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100">
+			<defs>
+				<symbol id="default-viewport-symbol">
+					<svg x="0" y="0" width="50%" height="50%" preserveAspectRatio="none">
+						<rect width="100%" height="100%" fill="red"/>
+					</svg>
+				</symbol>
+			</defs>
+			<use href="#default-viewport-symbol" x="0" y="0" ` + useDimensions + `/>
+			<svg x="150" y="70" width="25%" height="20%" viewBox="0 0 50 20" preserveAspectRatio="none">
+				<rect width="100%" height="100%" fill="lime"/>
+			</svg>
+		</svg>`)
+		img, err := Render(src, Options{Width: 200, Height: 100})
+		if err != nil {
+			t.Fatalf("Render(use dimensions %q): %v", useDimensions, err)
+		}
+		return img
+	}
+
+	implicit := render("")
+	explicit := render(`width="100%" height="100%"`)
+	if !bytes.Equal(implicit.Pix, explicit.Pix) {
+		t.Fatal("symbol with omitted use width/height differs from explicit 100% viewport dimensions")
+	}
+
+	// The symbol's nested 50%-by-50% SVG is based on a 200x100 instance
+	// viewport and therefore paints 100x50 pixels.
+	for _, point := range [][2]int{{0, 0}, {99, 49}} {
+		if got := color.NRGBAModel.Convert(implicit.At(point[0], point[1])).(color.NRGBA); got != (color.NRGBA{R: 255, A: 255}) {
+			t.Errorf("symbol default viewport pixel (%d,%d) = %#v, want opaque red", point[0], point[1], got)
+		}
+	}
+	if got := implicit.RGBAAt(100, 49); got != (color.RGBA{}) {
+		t.Errorf("symbol default viewport right boundary = %#v, want transparent", got)
+	}
+
+	// The later sibling's 25% x 20% viewport remains rooted at 200x100,
+	// despite the symbol instance and its nested SVG establishing their own
+	// viewport scopes.
+	for _, point := range [][2]int{{150, 70}, {199, 89}} {
+		if got := color.NRGBAModel.Convert(implicit.At(point[0], point[1])).(color.NRGBA); got != (color.NRGBA{R: 0, G: 255, A: 255}) {
+			t.Errorf("sibling root viewport pixel (%d,%d) = %#v, want opaque lime", point[0], point[1], got)
+		}
+	}
+	if got := implicit.RGBAAt(150, 90); got != (color.RGBA{}) {
+		t.Errorf("sibling root viewport bottom boundary = %#v, want transparent", got)
+	}
+}
