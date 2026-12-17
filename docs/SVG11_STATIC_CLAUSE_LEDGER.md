@@ -1215,3 +1215,16 @@ Evidence remains **Authored — unverified**. This reconciliation narrows the cl
 | ID | SVG 1.1 / implementation robustness area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-DB-017 | §14.3 clip geometry boundary sampling | Fractional user-space clip bounds coincide with destination pixel centers; lower edges are inclusive and upper edges exclusive, while the viewport sibling and temporary resource state remain correct | `clip_test.go`: `TestFractionalClipBoundsAtPixelCenterEdges` | Authored — unverified | Test subpixel offsets around each edge and nested viewport intersection |
+
+
+## L1183 — subpixel clip-edge movement across pixel centers
+
+| ID | SVG 1.1 / implementation robustness area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-018 | §14.3 clip geometry and destination sampling | Lower and upper clip edges are moved by ±0.01 user units around a destination pixel center; geometric inclusion is asserted independently of antialiasing | `clip_test.go`: `TestClipEdgesStraddlingPixelCentersBySubpixelOffsets` | Authored — unverified | Extend edge offsets to y and all viewport sides |
+
+## L1184 — nested fractional viewport and transformed clip intersection
+
+| ID | SVG 1.1 / implementation robustness area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-019 | Nested SVG viewport overflow clipping composed with user-space clip paths | Fractional nested viewport origin, viewBox mapping, translated content, and clip path intersect in device space without leaking outside the viewport or disturbing siblings/resources | `clip_test.go`: `TestNestedFractionalViewportIntersectsTransformedClip` | Authored — unverified | Test all four viewport edges and allocation failure cleanup |
