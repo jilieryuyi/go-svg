@@ -4276,3 +4276,86 @@ func TestEmbeddedSVGIntrinsicSizingInvalidDimensionsFallBackToViewBox(t *testing
 		})
 	}
 }
+
+
+// L1044: raster Bounds dimensions and embedded-SVG document metadata are
+// distinct intrinsic-size sources; working raster resolution must not leak
+// into replaced-element sizing.
+func TestSVGImageIntrinsicSizingRasterAndEmbeddedMetadataParity(t *testing.T) {
+	tests := []struct {
+		name string
+		src image.Image
+		wantWidth, wantHeight float64
+		wantHasWidth, wantHasHeight, wantRatio bool
+		wantBounds image.Rectangle
+	}{
+		{
+			name: "ordinary raster with nonzero bounds origin",
+			src: image.NewRGBA(image.Rect(5, 7, 11, 10)),
+			wantWidth: 6, wantHeight: 3,
+			wantHasWidth: true, wantHasHeight: true, wantRatio: true,
+			wantBounds: image.Rect(5, 7, 11, 10),
+		},
+		{
+			name: "zero raster width preserves available height only",
+			src: image.NewRGBA(image.Rect(4, 8, 4, 13)),
+			wantWidth: 0, wantHeight: 5,
+			wantHasHeight: true,
+			wantBounds: image.Rect(4, 8, 4, 13),
+		},
+		{
+			name: "zero raster height preserves available width only",
+			src: image.NewRGBA(image.Rect(2, 3, 9, 3)),
+			wantWidth: 7, wantHeight: 0,
+			wantHasWidth: true,
+			wantBounds: image.Rect(2, 3, 9, 3),
+		},
+		{
+			name: "embedded SVG uses document metadata not working raster",
+			src: &embeddedSVGRaster{
+				Image: image.NewRGBA(image.Rect(0, 0, 120, 60)),
+				viewportBounds: image.Rect(0, 0, 12, 6),
+				intrinsicWidth: 12, intrinsicHeight: 6,
+				hasIntrinsicWidth: true, hasIntrinsicHeight: true, hasIntrinsicRatio: true,
+			},
+			wantWidth: 12, wantHeight: 6,
+			wantHasWidth: true, wantHasHeight: true, wantRatio: true,
+			wantBounds: image.Rect(0, 0, 12, 6),
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			width, height, hasWidth, hasHeight, hasRatio := svgImageIntrinsicSizing(tt.src)
+			if width != tt.wantWidth || height != tt.wantHeight ||
+				hasWidth != tt.wantHasWidth || hasHeight != tt.wantHasHeight || hasRatio != tt.wantRatio {
+				t.Fatalf("intrinsic sizing = (%g, %g, width=%v, height=%v, ratio=%v), want (%g, %g, width=%v, height=%v, ratio=%v)",
+					width, height, hasWidth, hasHeight, hasRatio,
+					tt.wantWidth, tt.wantHeight, tt.wantHasWidth, tt.wantHasHeight, tt.wantRatio)
+			}
+			if got := svgImageIntrinsicBounds(tt.src); got != tt.wantBounds {
+				t.Fatalf("intrinsic bounds = %v, want %v", got, tt.wantBounds)
+			}
+		})
+	}
+
+	// The embedded resource's 120x60 working raster must still size as 12x6.
+	src := tests[3].src
+	width, height, hasWidth, hasHeight, hasRatio := svgImageIntrinsicSizing(src)
+	for _, tc := range []struct {
+		name, rawWidth, rawHeight string
+		wantWidth, wantHeight float64
+	}{
+		{name: "both auto", rawWidth: "auto", rawHeight: "auto", wantWidth: 12, wantHeight: 6},
+		{name: "explicit width transfers ratio", rawWidth: "24", rawHeight: "auto", wantWidth: 24, wantHeight: 12},
+		{name: "explicit height transfers ratio", rawWidth: "auto", rawHeight: "3", wantWidth: 6, wantHeight: 3},
+	} {
+		t.Run("embedded metadata concrete size/"+tc.name, func(t *testing.T) {
+			gotWidth, gotHeight, err := svgImageConcreteSize(tc.rawWidth, tc.rawHeight, 100, 100, 16, 16,
+				width, height, hasWidth, hasHeight, hasRatio)
+			if err != nil { t.Fatalf("svgImageConcreteSize(): %v", err) }
+			if gotWidth != tc.wantWidth || gotHeight != tc.wantHeight {
+				t.Fatalf("concrete size = %gx%g, want %gx%g", gotWidth, gotHeight, tc.wantWidth, tc.wantHeight)
+			}
+		})
+	}
+}
