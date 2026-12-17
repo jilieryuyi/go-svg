@@ -6179,3 +6179,49 @@ func TestTransformedUseReferencedRootAndHostClipPathsIntersect(t *testing.T) {
 		}
 	}
 }
+
+
+// L863: scaling the use host must scale both independent user-space
+// clip regions and preserve their intersection after the use x/y offset.
+func TestScaledUseReferencedRootAndHostClipPathsIntersect(t *testing.T) {
+	src := \`<svg xmlns="http://www.w3.org/2000/svg" width="130" height="32">
+		<defs>
+			<clipPath id="scaled-root-window" clipPathUnits="userSpaceOnUse">
+				<rect x="0" y="0" width="6" height="10"/>
+			</clipPath>
+			<clipPath id="scaled-host-window" clipPathUnits="userSpaceOnUse">
+				<rect x="3" y="0" width="5" height="10"/>
+			</clipPath>
+			<g id="scaled-double-clipped" clip-path="url(#scaled-root-window)">
+				<rect width="10" height="10" fill="orange"/>
+			</g>
+		</defs>
+		<use href="#scaled-double-clipped" x="45" y="2"
+			transform="translate(5 0) scale(2)" clip-path="url(#scaled-host-window)"/>
+	</svg>\`
+	img, err := Render([]byte(src), Options{Width: 130, Height: 32})
+	if err != nil {
+		t.Fatalf("Render(scaled intersecting referenced-root and use-host clip paths): %v", err)
+	}
+
+	// translate(5 0) scale(2) maps the use offset x=45 to x=95.
+	// Root [0,6) maps to [95,107); host [3,8) maps to [101,117).
+	// Their intersection is [101,107); y=2 is scaled to y=4.
+	for _, tc := range []struct {
+		x int
+		visible bool
+	}{
+		{x: 98, visible: false},  // outside root clip
+		{x: 103, visible: true}, // inside both clips
+		{x: 110, visible: false}, // outside root clip, inside host clip
+	} {
+		got := img.RGBAAt(tc.x, 10)
+		if tc.visible {
+			if got.A < 240 || got.R < 200 || got.G < 70 || got.B > 30 {
+				t.Errorf("pixel (%d,10) = %#v, want opaque orange in scaled clip intersection", tc.x, got)
+			}
+		} else if got.A != 0 {
+			t.Errorf("pixel (%d,10) = %#v, want transparent outside scaled clip intersection", tc.x, got)
+		}
+	}
+}
