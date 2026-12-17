@@ -227,8 +227,15 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 - The test checks an intersection interior, a pixel beyond the nested viewport, an outer sibling, and temporary-surface cleanup.
 - Evidence status: authored and committed; not executed locally.
 
+## L1185 — nested viewport clipping on all four sides
+
+- Added `TestNestedViewportFractionalOriginClipsAllFourEdges` to `clip_test.go`.
+- The nested viewport has a fractional origin; both child geometry and its user-space clip extend beyond the viewport.
+- Four interior edge samples, four exterior samples, an outer sibling, and temporary-surface cleanup are asserted.
+- Evidence status: authored and committed; not executed locally.
+
 ## Next sequence
 
-1. L1185: exercise nested viewport and clip boundaries at subpixel offsets on all four sides, including a shape that extends beyond the viewport but remains within its clip path.
-2. L1186: verify clip surface allocation failures and overflow rejection while nested viewport clipping is active, including complete state restoration.
+1. L1186: force temporary-surface allocation failure while rendering nested SVG viewport content with an active clip; verify budget accounting and recursion/viewport state are restored before retry.
+2. L1187: exercise overflow-hidden and overflow-visible nested viewport behavior with transformed clip geometry, including negative and oversized viewport dimensions as rejected inputs where applicable.
 3. Execute focused clip tests and full Go verification when a suitable runner is available; compare normative visual cases against an independent SVG renderer. Keep infrastructure/CI issues non-blocking as requested, but do not record unexecuted tests as passing.
