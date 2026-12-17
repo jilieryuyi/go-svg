@@ -9137,3 +9137,10 @@ Status: **Implemented and authored — unverified**. Focused/full Go tests, vet,
 The L1017 shared resolver is now covered for explicit `inherit`, `initial`, and `unset`, plus valid `var()` fallback, unresolved custom properties, and cyclic custom properties with fallback. The inheritance case uses an applicable SVG geometry parent. A Render integration regression additionally verifies that an invalid-at-computed-value CSS `x` declaration uses the initial position rather than falling back to the lower-priority XML presentation attribute. Tests remain grouped in `engine_viewport_test.go`.
 
 Status: **Authored — unverified**. The tests and implementation have not been executed in this environment; no conformance percentage is advanced. Next verify the computed-value semantics for `revert`/`revert-layer` against the cascade implementation and exercise percentage `x`/`y` plus `width`/`height` against the correct instance containing viewport.
+
+
+## L1019 — `<use>` percentage geometry and containing viewport axes (2026-12-18)
+
+Added a grouped Render regression for CSS percentage `x`, `y`, `width`, and `height` on `<use>`. The 50% values are compared against equivalent absolute values derived independently from the containing SVG viewport's width and height; a painted interior pixel is also asserted. This checks that horizontal and vertical properties use their corresponding viewport axes rather than a shared or nested target reference.
+
+Status: **Authored — unverified**. No Go execution or independent renderer comparison is claimed. The next audit should cover nested transformed containing viewports and `<symbol>` versus referenced `<svg>` sizing behavior; keep SVG 2 geometry work distinct from SVG 1.1 clause acceptance.
