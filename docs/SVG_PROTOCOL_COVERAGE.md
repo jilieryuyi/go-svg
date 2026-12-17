@@ -7818,3 +7818,11 @@ Added `TestClipPathObjectBoundingBoxStrokeDoesNotExpandReferenceBounds` to the e
 
 Status: **Authored — unverified**. Sample positions, runtime output, and independent renderer parity remain outstanding. This test targets the distinction between geometric object bounds and stroke-painted bounds; it does not claim coverage of every geometry family or vector-effect behavior.
 
+
+
+## L1168 — nested group and use objectBoundingBox targets (2026-12-18)
+
+Added `TestClipPathObjectBoundingBoxNestedGroupAndUseBounds` to `clip_test.go`. The test covers a translated group whose reference box spans multiple children, a referenced rectangle painted through a positioned `use` instance, half-width objectBoundingBox clips, and an independent document sibling. It checks visible interiors, excluded exterior pixels, and sibling isolation.
+
+Status: **Authored — unverified**. No local test execution or renderer parity is claimed. Temporary-surface budget exhaustion/release behavior remains the next targeted area.
+
