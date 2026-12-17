@@ -1276,3 +1276,6 @@ Do not increase verified protocol coverage from this unexecuted host matrix.
 | Rect rx:auto copies the specified ry value | Authored — unverified | L1025 CSS auto case compared with explicit equal radii | Execute and verify invalid/negative and CSS-wide keyword behavior |
 
 Do not advance verified SVG protocol coverage from these unexecuted assertions.
+
+
+L1024 implementation correction (2026-12-18): the host-matrix audit exposed a duplicated `case "rx", "ry"` clause in `svgPresentationAttributeApplies`. Removed the duplicate clause while retaining the intended rect/ellipse applicability. This is a source-level correction only; focused/full Go tests and vet have not run, so the L1024 matrix remains **Authored — unverified**.
