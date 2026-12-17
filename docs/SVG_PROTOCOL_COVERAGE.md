@@ -4909,3 +4909,8 @@ Status: authored / unverified.
 ## L729 — luminance channel-weight regression (2026-12-17)
 
 Added `TestLuminanceMaskUsesLinearRGBChannelWeights` in the existing `mask_test.go`. The fixture checks red/green/blue luminance alpha against linear-light Rec. 709 weights. This supplements the existing mid-gray and mask-alpha composition cases; it is authored but unverified and does not change the module's acceptance status.
+
+
+## L730 — mask-type initial keyword
+
+The renderer now maps an explicit `mask-type: initial` declaration to the property's initial value, `luminance`. Added `TestSVGMaskTypeInitialUsesLuminance` alongside existing Mask type cascade tests. Status: authored / unverified; this is a narrow CSS-wide-keyword case and does not establish full CSS cascade coverage for Mask properties.
