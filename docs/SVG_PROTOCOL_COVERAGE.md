@@ -6475,3 +6475,43 @@ An independent browser/reference-renderer comparison of L905–L908 could not be
 No independent renderer output, pixel diff, Go test result, formatting result, compilation result, or vet result is claimed. L905–L908 remain **Authored — unverified**. The same-renderer explicit expansion remains only a regression oracle.
 
 L909 status: **Blocked — environment/tooling**. Next: begin S0 clause-level protocol inventory, explicitly define denominator/exclusions/evidence states, map clauses to implementation and tests, then select a bounded high-impact gap. Do not publish an overall coverage percentage before that inventory is defined.
+
+
+## S0 — Coverage denominator and evidence policy (2026-12-17)
+
+This inventory adopts a **static-rendering, SVG 1.1 Second Edition** baseline for any future percentage. SVG 2 additions are tracked separately and must never be mixed into the SVG 1.1 denominator. The denominator is not the number of elements, parser branches, tests, or rows in the high-level module table. It is the count of atomic, applicable normative requirements after clause-level decomposition.
+
+### Inclusion and exclusion rules
+
+- Include normative SVG 1.1 requirements that affect parsing, static visual output, supported resource composition, error handling, or bounded processing of a static document.
+- Split a specification paragraph into separate requirements when it defines independently observable behaviors (for example, defaulting, coordinate mapping, clipping, and invalid-value handling).
+- Exclude animation timelines, scripting, event dispatch, DOM interaction, and browser layout/runtime behavior because this library is a static renderer; list them as out of scope, not as implemented.
+- Exclude external document/network loading and external filesystem access from the supported profile; track them as intentionally unsupported.
+- Exclude non-normative examples, authoring advice, and implementation suggestions from the denominator.
+- Track SVG 2-only behavior in a separate ledger with its own denominator; do not use it to inflate or reduce SVG 1.1 coverage.
+- Record partial support at the atomic-requirement level. A parser acceptance test alone is not visual-rendering evidence.
+
+### Evidence states
+
+Each atomic requirement must have exactly one current state:
+- **Unassessed** — not yet mapped to implementation/tests.
+- **Unsupported (intentional)** — explicitly outside the documented static profile.
+- **Unsupported (gap)** — applicable requirement not implemented.
+- **Implemented — source only** — implementation path identified, but no adequate regression evidence.
+- **Authored — unverified** — regression exists but has not been executed.
+- **Executed — local** — focused tests executed successfully in a recorded environment.
+- **Compared — independent** — executed output compared with a named independent implementation and recorded tolerance/differences.
+- **Accepted** — normative behavior, implementation, focused regression, failure/boundary behavior, and required validation evidence are all recorded.
+
+A requirement may advance only when its evidence is attached. Same-renderer explicit expansion is useful regression evidence but never satisfies the independent-comparison state. A failed or unavailable test run does not advance evidence state.
+
+### Percentage rule
+
+Do not publish a numeric percentage yet. Once the clause ledger is complete, publish separate figures for (1) accepted requirements, (2) partially evidenced requirements, and (3) unsupported applicable requirements, each divided by the fixed applicable SVG 1.1 static-rendering denominator. Report intentional exclusions separately. Never count unassessed requirements as supported.
+
+### S0 next actions
+
+1. Create the atomic clause ledger with specification section, requirement ID, applicability, implementation symbols/files, regression locations, evidence state, and open gaps.
+2. Audit each major SVG module against the chosen SVG 1.1 Second Edition sections and record exclusions explicitly.
+3. Resolve ambiguous applicability before counting requirements; preserve a change log when the denominator changes.
+4. Select the first bounded clause cluster only after its source/test mapping is complete.
