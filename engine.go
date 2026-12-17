@@ -2226,7 +2226,7 @@ func cssNthMatches(position, a, b int) bool {
 	// coefficients cannot overflow signed int subtraction or negation.
 	if a > 0 {
 		if b > position { return false }
-		delta := uint(position - b)
+		delta := uint(position) - uint(b)
 		return delta%uint(a) == 0
 	}
 	if b < position { return false }
