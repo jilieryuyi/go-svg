@@ -9079,3 +9079,6 @@ This is a narrow SVG 1.1 extensibility clause audit, not full foreign-content HT
 Implemented the SVG 1.1 §23.1 rendering boundary in `renderNode`: a node with a non-empty namespace URI other than the SVG namespace is ignored before SVG style resolution, transforms, reference processing, or descendant traversal. The parser continues to retain expanded namespace identity and namespaced attributes; the `foreignObject` XHTML path is separate and unchanged.
 
 Added `TestForeignNamespaceElementsAndAttributesAreIgnoredForSVGRendering` to the existing `engine_viewport_test.go`. It verifies that a foreign `ext:rect` and its nested SVG child are not painted, a foreign `ext:fill` does not override unqualified `fill`, and regular SVG siblings still render. The regression is **Authored — unverified**. No Go execution, vet, gofmt, or independent renderer comparison is claimed; keep L997 unaccepted and do not advance a coverage percentage. L996 cross-kind reference depth/unwind remains open.
+
+
+L996 real-renderer boundary pixel follow-up (2026-12-18): the boundary-adjacent accepted document is now checked for an opaque red interior pixel after a repeated over-depth rejection. This ensures the recovery test validates actual paint output, not only a nil error. Verification remains **Authored — unverified** until Go tests and vet execute.

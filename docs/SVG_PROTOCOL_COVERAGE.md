@@ -6952,3 +6952,8 @@ Keep the rendered regression matrix in `engine_viewport_test.go` and parser-leve
 ### L997 implementation evidence — foreign namespace rendering boundary (authored, unverified)
 
 The renderer now ignores parsed elements whose namespace URI is neither empty (legacy no-namespace SVG) nor the SVG namespace, returning before style, transform, reference, and child traversal. The dedicated `foreignObject` XHTML pipeline is unaffected. `engine_viewport_test.go` adds one Render-level regression covering ignored foreign `ext:rect` plus nested SVG child, non-colliding `ext:fill`, and visible SVG siblings. Evidence remains **Authored — unverified**; execution and independent-renderer comparison are outstanding. This clause is not counted as accepted coverage.
+
+
+### L996 real-renderer boundary pixel follow-up
+
+`TestAlternatingSVGReferenceChainRejectsImmediatelyBeyondBoundary` now verifies visible opaque-red output from the immediately accepted boundary-adjacent document after the over-limit case is rejected. This supplements adjacent depth transition and retry checks with a positive rendering assertion. Status remains **Authored — unverified** pending Go execution; no coverage percentage is advanced.
