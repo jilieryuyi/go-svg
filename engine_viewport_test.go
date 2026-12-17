@@ -9857,3 +9857,54 @@ func TestForeignObjectClipPolygonIntersectionRejectsInvalidInput(t *testing.T) {
 	}
 	for _,tc:=range cases{t.Run(tc.name,func(t *testing.T){if _,err:=intersectForeignLayoutPolygons(rect,tc.polygon);err==nil{t.Fatal("expected invalid polygon rejection")}})}
 }
+
+
+// L963: pixel-center clip masks are bounds-clamped and budget-accounted.
+func TestForeignObjectClipMaskRasterization(t *testing.T) {
+	polygon:=[]foreignLayoutPoint{{1,1},{5,1},{5,5},{1,5}}
+	budget:=&temporarySurfaceBudget{}
+	mask,release,err:=rasterizeForeignLayoutClipMask(image.Rect(0,0,8,8),polygon,budget)
+	if err!=nil{t.Fatalf("rasterize mask: %v",err)}
+	defer release()
+	if mask.Bounds()!=image.Rect(1,1,5,5){t.Fatalf("mask bounds = %v",mask.Bounds())}
+	if budget.usedPixels!=16{t.Fatalf("budget used = %d, want 16",budget.usedPixels)}
+	for y:=0;y<8;y++{for x:=0;x<8;x++{
+		want:=uint8(0);if x>=1&&x<5&&y>=1&&y<5{want=255}
+		got:=uint8(0);if mask.Bounds().In(image.Pt(x,y)){got=mask.Pix[mask.PixOffset(x,y)]}
+		if got!=want{t.Fatalf("mask(%d,%d) = %d, want %d",x,y,got,want)}
+	}}
+}
+
+func TestForeignObjectClipMaskTransformedPolygonAndBounds(t *testing.T) {
+	diamond:=[]foreignLayoutPoint{{2,-1},{5,2},{2,5},{-1,2}}
+	budget:=&temporarySurfaceBudget{}
+	mask,release,err:=rasterizeForeignLayoutClipMask(image.Rect(0,0,4,4),diamond,budget)
+	if err!=nil{t.Fatalf("rasterize rotated mask: %v",err)}
+	defer release()
+	if mask.Bounds()!=image.Rect(0,0,4,4){t.Fatalf("clamped bounds = %v",mask.Bounds())}
+	if got:=mask.Pix[mask.PixOffset(1,1)];got!=255{t.Fatalf("interior pixel = %d, want 255",got)}
+	if got:=mask.Pix[mask.PixOffset(0,0)];got!=0{t.Fatalf("outside pixel = %d, want 0",got)}
+}
+
+func TestForeignObjectClipMaskBudgetAndEmptyIntersection(t *testing.T) {
+	polygon:=[]foreignLayoutPoint{{0,0},{10,0},{10,10},{0,10}}
+	budget:=&temporarySurfaceBudget{usedPixels:maxTemporarySurfacePixels}
+	if _,_,err:=rasterizeForeignLayoutClipMask(image.Rect(0,0,10,10),polygon,budget);!errors.Is(err,ErrTemporaryPixelLimit){t.Fatalf("budget error = %v",err)}
+	budget=&temporarySurfaceBudget{}
+	mask,release,err:=rasterizeForeignLayoutClipMask(image.Rect(20,20,30,30),polygon,budget)
+	if err!=nil{t.Fatalf("empty mask: %v",err)}
+	defer release()
+	if !mask.Bounds().Empty(){t.Fatalf("empty mask bounds = %v",mask.Bounds())}
+	if budget.usedPixels!=0{t.Fatalf("empty mask consumed %d pixels",budget.usedPixels)}
+}
+
+func TestForeignObjectClipMaskAppliesPremultipliedCoverage(t *testing.T) {
+	src:=image.NewRGBA(image.Rect(0,0,2,1))
+	src.SetRGBA(0,0,color.RGBA{R:100,G:50,B:25,A:128})
+	src.SetRGBA(1,0,color.RGBA{R:100,G:50,B:25,A:128})
+	mask:=image.NewAlpha(image.Rect(0,0,2,1))
+	mask.Pix[mask.PixOffset(0,0)]=255
+	applyForeignLayoutClipMask(src,mask)
+	if got:=src.RGBAAt(0,0);got!=(color.RGBA{R:100,G:50,B:25,A:128}){t.Fatalf("inside pixel = %+v",got)}
+	if got:=src.RGBAAt(1,0);got!=(color.RGBA{}){t.Fatalf("outside pixel = %+v",got)}
+}

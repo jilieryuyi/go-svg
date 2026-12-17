@@ -696,6 +696,53 @@ func intersectForeignLayoutPolygons(subject, clip []foreignLayoutPoint) ([]forei
 	return output,nil
 }
 
+func foreignLayoutPolygonContains(polygon []foreignLayoutPoint, x, y, orientation float64) bool {
+	point:=foreignLayoutPoint{x:x,y:y}
+	for i,a:=range polygon {
+		b:=polygon[(i+1)%len(polygon)]
+		distance:=foreignLayoutCross(a,b,point)*orientation
+		tolerance:=1e-10*math.Max(1,math.Abs(b.x-a.x)+math.Abs(b.y-a.y))
+		if distance < -tolerance { return false }
+	}
+	return true
+}
+
+// rasterizeForeignLayoutClipMask creates a bounded pixel-center alpha mask.
+// Its allocation is charged to the render-scoped temporary surface budget.
+func rasterizeForeignLayoutClipMask(bounds image.Rectangle, polygon []foreignLayoutPoint, budget *temporarySurfaceBudget) (*image.Alpha,func(),error) {
+	orientation,err:=validateForeignLayoutConvexPolygon(polygon)
+	if err!=nil{return nil,nil,err}
+	if orientation==0{return image.NewAlpha(image.Rectangle{}),func(){},nil}
+	if budget==nil{return nil,nil,ErrTemporaryPixelLimit}
+	if bounds.Empty(){return image.NewAlpha(image.Rectangle{}),func(){},nil}
+	minX,minY,maxX,maxY:=polygon[0].x,polygon[0].y,polygon[0].x,polygon[0].y
+	for _,p:=range polygon[1:] { minX=math.Min(minX,p.x);minY=math.Min(minY,p.y);maxX=math.Max(maxX,p.x);maxY=math.Max(maxY,p.y) }
+	minX=math.Max(minX,float64(bounds.Min.X));minY=math.Max(minY,float64(bounds.Min.Y))
+	maxX=math.Min(maxX,float64(bounds.Max.X));maxY=math.Min(maxY,float64(bounds.Max.Y))
+	if maxX<=minX||maxY<=minY{return image.NewAlpha(image.Rectangle{}),func(){},nil}
+	maskBounds:=image.Rect(int(math.Floor(minX)),int(math.Floor(minY)),int(math.Ceil(maxX)),int(math.Ceil(maxY))).Intersect(bounds)
+	if maskBounds.Empty(){return image.NewAlpha(image.Rectangle{}),func(){},nil}
+	pixels:=int64(maskBounds.Dx())*int64(maskBounds.Dy())
+	release,err:=budget.reservePixels(pixels);if err!=nil{return nil,nil,err}
+	mask:=image.NewAlpha(maskBounds)
+	for y:=maskBounds.Min.Y;y<maskBounds.Max.Y;y++ { for x:=maskBounds.Min.X;x<maskBounds.Max.X;x++ {
+		if foreignLayoutPolygonContains(polygon,float64(x)+0.5,float64(y)+0.5,orientation) { mask.Pix[mask.PixOffset(x,y)]=255 }
+	} }
+	return mask,release,nil
+}
+
+// applyForeignLayoutClipMask multiplies premultiplied RGBA channels by mask
+// coverage in-place, preserving the premultiplied-alpha invariant.
+func applyForeignLayoutClipMask(src *image.RGBA, mask *image.Alpha) {
+	if src==nil||mask==nil{return}
+	bounds:=src.Bounds().Intersect(mask.Bounds())
+	for y:=bounds.Min.Y;y<bounds.Max.Y;y++ { for x:=bounds.Min.X;x<bounds.Max.X;x++ {
+		coverage:=uint32(mask.Pix[mask.PixOffset(x,y)])
+		offset:=src.PixOffset(x,y)
+		for channel:=0;channel<4;channel++ { src.Pix[offset+channel]=uint8(uint32(src.Pix[offset+channel])*coverage/255) }
+	} }
+}
+
 func layoutForeignObject(root *foreignLayoutNode, width, height float64) (*foreignLayoutBox,error) {
 	if root==nil || !finiteMatrixValue(width)||!finiteMatrixValue(height)||width<=0||height<=0||width>maxForeignObjectLayoutExtent||height>maxForeignObjectLayoutExtent {
 		return nil,errors.New("invalid foreignObject layout viewport")
