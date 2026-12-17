@@ -13059,7 +13059,7 @@ Next L1105: add failure-path coverage where nested image decoding succeeds but a
 ## L1105 — nested image transform failure recovery (2026-12-18)
 
 - Added `TestDrawSVGImageNestedTransformFailureRestoresClipStackAndAllowsRetry` to `image_element_test.go`.
-- Triggers a non-finite nested SVG transform after ancestor clip and nested viewport staging surfaces are allocated.
+- Uses a finite, very large image transform so paint bounds overflow only after successful embedded PNG decoding.
 - Verifies destination atomicity, temporary-pixel reservation cleanup, caller viewport restoration, and clip-reference-stack cleanup.
 - Corrects the transform and retries using the same node graph, stack, and budget; verifies image paint and following-sibling rendering.
 - Status: authored — unverified; local Go execution remains outstanding.
