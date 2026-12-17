@@ -7500,3 +7500,20 @@ Next L843:
 2. If execution remains unavailable, inspect existing CI workflow artifacts and statuses for actionable diagnostics.
 3. Add meet alignment cases with negative/fractional origins only after checking current mapping behavior.
 4. Keep all nested viewport regressions grouped in `engine_viewport_test.go`; fix demonstrated renderer defects before expanding the matrix.
+
+
+## L843 — Nested SVG meet alignment with fractional origins (2026-12-17)
+
+Added one grouped regression in `engine_viewport_test.go`:
+- Negative fractional ViewBox origin `-3.5 2.25`.
+- Meet mode with vertical alignment slack.
+- YMin/YMid/YMax must yield distinct placements.
+- XMin/XMid/XMax must remain equivalent when horizontal slack is zero.
+
+The latest CI job was inspected: GitHub reports the `test` job failed, but its step listing is empty and downloading the job log returns a 404 BlobNotFound response. There are no artifacts on the queried runs. This does not identify a code or test failure. Local Go execution is still unavailable, so L838–L843 remain **unverified**.
+
+Next L844:
+1. Inspect the SVG viewport mapping implementation and existing test expectations for obvious inconsistencies.
+2. Avoid adding more alignment permutations until the current test set can be executed or a concrete implementation defect is identified.
+3. Continue investigating why the CI job has no retrievable step/log payload.
+4. Keep related viewport tests in `engine_viewport_test.go`.
