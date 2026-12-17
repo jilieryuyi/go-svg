@@ -5109,6 +5109,11 @@ func TestUseReferencedSVGOverflowInitialAndUnsetRemainVisible(t *testing.T) {
 		{name: "layered custom property important beats inline important", overflow: "var(--nested-overflow)", targetStyle: "--nested-overflow: hidden !important", stylesheet: "@layer base { #tile { --nested-overflow: visible !important; } }", wantMaxX: 24, outsideViewportVisible: true},
 		{name: "inline custom property important beats unlayered important", overflow: "var(--nested-overflow)", targetStyle: "--nested-overflow: visible !important", stylesheet: "#tile { --nested-overflow: hidden !important; }", wantMaxX: 24, outsideViewportVisible: true},
 		{name: "custom property revert-layer rolls back unlayered layer", overflow: "var(--nested-overflow)", targetStyle: "--nested-overflow: revert-layer", stylesheet: "@layer base { #tile { --nested-overflow: visible; } } #tile { --nested-overflow: hidden; }", wantMaxX: 24, outsideViewportVisible: true},
+		{name: "nested normal sublayer order uses later child", stylesheet: "@layer framework { @layer base { #tile { overflow: hidden; } } @layer theme { #tile { overflow: visible; } } }", wantMaxX: 24, outsideViewportVisible: true},
+		{name: "nested important sublayer order is reversed", stylesheet: "@layer framework { @layer base { #tile { overflow: visible !important; } } @layer theme { #tile { overflow: hidden !important; } } }", wantMaxX: 24, outsideViewportVisible: true},
+		{name: "layer order statement precedes block encounter order", stylesheet: "@layer first, second; @layer second { #tile { overflow: hidden; } } @layer first { #tile { overflow: visible; } }", wantMaxX: 20},
+		{name: "important layer order statement reverses precedence", stylesheet: "@layer first, second; @layer second { #tile { overflow: hidden !important; } } @layer first { #tile { overflow: visible !important; } }", wantMaxX: 24, outsideViewportVisible: true},
+		{name: "named layer order is shared across style elements", stylesheet: "@layer first { #tile { overflow: hidden; } } </style><style>@layer second { #tile { overflow: hidden; } }</style><style>@layer first { #tile { overflow: visible; } }", wantMaxX: 20},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			overflowAttr := ""
