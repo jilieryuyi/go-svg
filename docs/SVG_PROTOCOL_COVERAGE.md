@@ -8327,3 +8327,12 @@ Added `TestTargetTransformsWithCyclicClipArePaintOrderIndependent` to `clip_test
 Status: **Authored — unverified**. The test has not been run; confirm parser/render support for the transform fixture and validate the yellow/blue sample coordinates with the focused Go test.
 
 Next L1238: extend the transform-cycle matrix to target transform order variants (translate→rotate→scale versus scale→rotate→translate) and verify equivalent expected geometry where transforms are mathematically equivalent, alongside non-equivalent control cases.
+
+
+## L1238 — equivalent target transform-order coverage around ClipPath cycles (2026-12-18)
+
+Added `TestEquivalentTargetTransformOrdersRemainStableAroundClipCycle` to `clip_test.go`. It compares two transform lists whose composed matrices are mathematically equal (`translate(2 1) scale(2)` and `scale(2) translate(1 0.5)`), checks that a deliberately different ordering produces a distinct matrix and rendered output, and performs the comparison while a mutual ClipPath reference cycle is present. An independent valid clipped target and a later percentage-sized blue sibling check that the cycle does not poison subsequent rendering. Resource cleanup and caller viewport restoration are asserted.
+
+Status: **Authored — unverified**. The focused Go test has not been run; confirm actual rasterized yellow coverage and blue sample coordinates.
+
+Next L1239: cover transform-list parsing and composition edge cases at the ClipPath boundary, including matrix(), skewX/skewY, centered rotation, and malformed/non-finite transform rejection without reference-state leakage.
