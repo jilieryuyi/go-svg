@@ -2724,18 +2724,25 @@ func cssReadNamespaceToken(raw string, i int) (string, int, bool) {
 	}
 	if i+4 <= len(raw) && strings.EqualFold(raw[i:i+4], "url(") {
 		depth, quote := 1, byte(0)
+		if depth > maxCSSNestingDepth { return "", i, false }
 		i += 4
 		for i < len(raw) {
 			ch := raw[i]
 			if quote != 0 {
 				if ch == '\\' { next, ok := consumeCSSStringEscape(raw, i); if !ok { return "", i, false }; i = next; continue }
-				if ch == quote { quote = 0 }
+				if ch == quote { quote = 0
+				} else if ch == '\n' || ch == '\r' || ch == '\f' {
+					return "", i, false
+				}
 				i++
 				continue
 			}
 			if ch == '"' || ch == '\'' { quote = ch; i++; continue }
 			if ch == '\\' { next, ok := consumeCSSIdentifierEscape(raw, i); if !ok { return "", i, false }; i = next; continue }
-			if ch == '(' { depth++ }
+			if ch == '(' {
+				depth++
+				if depth > maxCSSNestingDepth { return "", i, false }
+			}
 			if ch == ')' { depth--; if depth == 0 { return raw[start:i+1], i+1, true } }
 			i++
 		}
