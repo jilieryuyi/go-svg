@@ -1964,3 +1964,20 @@ func TestDrawEmbeddedSVGOverflowVisibleMapsPercentageSymbolUseViewport(t *testin
 		t.Fatalf("percentage symbol viewport pixel = %#v, want opaque red", inside)
 	}
 }
+
+
+func TestDrawEmbeddedSVGOverflowVisibleClipsTransformedNestedSVG(t *testing.T) {
+	child := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10" overflow="visible"><svg x="2" y="0" width="4" height="4" viewBox="0 0 4 4" overflow="hidden" transform="translate(3 0)"><rect x="3" y="1" width="2" height="2" fill="#ff0000"/></svg></svg>`
+	href := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(child))
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10" viewBox="0 0 12 10"><image x="0" y="0" width="10" height="10" overflow="visible" href="` + href + `"/></svg>`
+	img, err := Render([]byte(svg), Options{Width: 12, Height: 10})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	inside := color.NRGBAModel.Convert(img.At(8, 2)).(color.NRGBA)
+	if inside.R < 220 || inside.G > 40 || inside.B > 40 || inside.A < 240 {
+		t.Fatalf("transformed nested SVG visible pixel = %#v, want opaque red", inside)
+	}
+	outside := color.NRGBAModel.Convert(img.At(9, 2)).(color.NRGBA)
+	if outside.A != 0 {
+		t.Fatalf("pixel outside transformed nested SVG clip = %#v, want transparent", outside)
+	}
+}
