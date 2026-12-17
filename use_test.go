@@ -7244,3 +7244,86 @@ func TestUseNestedTargetAndHostTransformsPreserveClipIsolation(t *testing.T) {
 		t.Fatal("nested transform clip fixture produced no visible pixels")
 	}
 }
+
+
+// L883: a clipPath on referenced child content and a separate host clipPath
+// must compose for each transformed <use> instance. The reference explicitly
+// expands the target tree while retaining the same child and host clips.
+func TestUseTransformedInstancesComposeTargetLocalAndHostClips(t *testing.T) {
+	combinedSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="48" height="32">
+		<defs>
+			<clipPath id="target-local-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="1" y="1" width="7" height="5"/>
+			</clipPath>
+			<clipPath id="first-host-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="3" y="3" width="6" height="6"/>
+			</clipPath>
+			<clipPath id="second-host-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="24" y="5" width="7" height="6"/>
+			</clipPath>
+			<g id="locally-clipped-transformed-target" transform="translate(1 1)">
+				<g transform="scale(1.25)">
+					<rect width="9" height="7" fill="darkorange"
+						clip-path="url(#target-local-clip)"/>
+				</g>
+			</g>
+		</defs>
+		<use href="#locally-clipped-transformed-target" transform="translate(1 1)"
+			clip-path="url(#first-host-clip)"/>
+		<use href="#locally-clipped-transformed-target" transform="translate(21 3) rotate(5 2 2)"
+			clip-path="url(#second-host-clip)"/>
+	</svg>`
+	referenceSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="48" height="32">
+		<defs>
+			<clipPath id="target-local-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="1" y="1" width="7" height="5"/>
+			</clipPath>
+			<clipPath id="first-host-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="3" y="3" width="6" height="6"/>
+			</clipPath>
+			<clipPath id="second-host-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="24" y="5" width="7" height="6"/>
+			</clipPath>
+		</defs>
+		<g transform="translate(1 1)" clip-path="url(#first-host-clip)">
+			<g transform="translate(1 1)">
+				<g transform="scale(1.25)">
+					<rect width="9" height="7" fill="darkorange"
+						clip-path="url(#target-local-clip)"/>
+				</g>
+			</g>
+		</g>
+		<g transform="translate(21 3) rotate(5 2 2)" clip-path="url(#second-host-clip)">
+			<g transform="translate(1 1)">
+				<g transform="scale(1.25)">
+					<rect width="9" height="7" fill="darkorange"
+						clip-path="url(#target-local-clip)"/>
+				</g>
+			</g>
+		</g>
+	</svg>`
+	combined, err := Render([]byte(combinedSVG), Options{Width: 48, Height: 32})
+	if err != nil {
+		t.Fatalf("Render(transformed use with target-local and host clips): %v", err)
+	}
+	reference, err := Render([]byte(referenceSVG), Options{Width: 48, Height: 32})
+	if err != nil {
+		t.Fatalf("Render(explicit target expansion with nested clips): %v", err)
+	}
+
+	visiblePixels := 0
+	for y := 0; y < 32; y++ {
+		for x := 0; x < 48; x++ {
+			got, want := combined.RGBAAt(x, y), reference.RGBAAt(x, y)
+			if got != want {
+				t.Fatalf("use target-local and host clip composition differs from explicit expansion at (%d,%d): got %#v, want %#v", x, y, got, want)
+			}
+			if got.A != 0 {
+				visiblePixels++
+			}
+		}
+	}
+	if visiblePixels == 0 {
+		t.Fatal("nested target-local and host clip fixture produced no visible pixels")
+	}
+}
