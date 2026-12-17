@@ -10424,3 +10424,22 @@ func TestCompositeForeignGlyphMaskSupportsScaleAndRejectsInvalidOpacity(t *testi
 		t.Fatal("opacity above one must be rejected")
 	}
 }
+
+
+func TestCompositeForeignGlyphMaskRejectsInvalidClipAndBoundsExtremeTransform(t *testing.T) {
+	dst:=image.NewRGBA(image.Rect(0,0,4,4))
+	mask:=image.NewAlpha(image.Rect(0,0,1,1))
+	mask.SetAlpha(0,0,color.Alpha{A:255})
+	glyph:=foreignGlyphResult{mask:mask,bounds:mask.Bounds(),advance:1}
+	invalidClip:=floatBounds{minX:0,minY:0,maxX:math.NaN(),maxY:1,valid:true}
+	if err:=compositeForeignGlyphMask(dst,glyph,identity(),invalidClip,color.Black,1);err==nil {
+		t.Fatal("non-finite clip bounds must be rejected")
+	}
+	extreme:=matrix{a:1,d:1,e:1e300,f:-1e300}
+	if err:=compositeForeignGlyphMask(dst,glyph,extreme,floatBounds{},color.Black,1);err!=nil {
+		t.Fatalf("finite offscreen transform should clip safely: %v",err)
+	}
+	for _,pixel:=range dst.Pix {
+		if pixel!=0 { t.Fatal("offscreen glyph unexpectedly modified destination") }
+	}
+}
