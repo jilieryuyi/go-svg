@@ -13962,3 +13962,61 @@ func TestSVGLineEndpointCascadeAndComputedValues(t *testing.T) {
 		})
 	}
 }
+
+
+// L1036: CSS-wide keywords and non-finite line endpoint tokens must resolve
+// to the initial coordinate or be discarded at declaration parsing.
+func TestSVGLineEndpointCSSWideKeywordsAndInvalidNumbers(t *testing.T) {
+	cases := []struct {
+		name, source, equivalent string
+	}{
+		{
+			name: "initial resets endpoint to zero",
+			source: `<line x1="25" y1="10" x2="60" y2="10" style="x1:initial" stroke="red" stroke-width="2"/>`,
+			equivalent: `<line x1="0" y1="10" x2="60" y2="10" stroke="red" stroke-width="2"/>`,
+		},
+		{
+			name: "unset resets non-inherited endpoint to initial",
+			source: `<line x1="25" y1="10" x2="60" y2="10" style="x1:unset" stroke="blue" stroke-width="2"/>`,
+			equivalent: `<line x1="0" y1="10" x2="60" y2="10" stroke="blue" stroke-width="2"/>`,
+		},
+		{
+			name: "revert with no modeled lower origin resolves initial",
+			source: `<line x1="25" y1="10" x2="60" y2="10" style="x1:revert" stroke="green" stroke-width="2"/>`,
+			equivalent: `<line x1="0" y1="10" x2="60" y2="10" stroke="green" stroke-width="2"/>`,
+		},
+		{
+			name: "revert-layer rolls back unlayered inline declaration",
+			source: `<line x1="25" y1="10" x2="60" y2="10" style="x1:revert-layer" stroke="black" stroke-width="2"/>`,
+			equivalent: `<line x1="0" y1="10" x2="60" y2="10" stroke="black" stroke-width="2"/>`,
+		},
+		{
+			name: "non-finite CSS numbers are discarded before cascade",
+			source: `<style>line { x1:NaN; y1:Infinity; x2:1e999; y2:10px }</style><line x1="5" y1="5" x2="30" y2="5" stroke="red" stroke-width="2"/>`,
+			equivalent: `<line x1="5" y1="5" x2="30" y2="10px" stroke="red" stroke-width="2"/>`,
+		},
+		{
+			name: "non-finite presentation attribute uses initial coordinate",
+			source: `<line x1="NaN" y1="10" x2="30" y2="10" stroke="blue" stroke-width="2"/>`,
+			equivalent: `<line x1="0" y1="10" x2="30" y2="10" stroke="blue" stroke-width="2"/>`,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			wrap := func(content string) []byte {
+				return []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40">` + content + `</svg>`)
+			}
+			got, err := Render(wrap(tc.source), Options{Width: 80, Height: 40})
+			if err != nil {
+				t.Fatalf("Render(line CSS-wide/invalid number case): %v", err)
+			}
+			want, err := Render(wrap(tc.equivalent), Options{Width: 80, Height: 40})
+			if err != nil {
+				t.Fatalf("Render(line CSS-wide/invalid number reference): %v", err)
+			}
+			if !bytes.Equal(got.Pix, want.Pix) {
+				t.Fatal("line endpoint CSS-wide or invalid numeric value differs from expected used coordinate")
+			}
+		})
+	}
+}
