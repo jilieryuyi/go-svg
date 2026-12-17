@@ -9046,3 +9046,84 @@ func TestNestedViewportPercentageGeometryAcrossAspectRatios(t *testing.T) {
 		})
 	}
 }
+
+
+// L798: percentage geometry and viewport clipping remain equivalent when
+// either nested viewport uses non-uniform viewBox scaling.
+func TestNestedViewportPercentageGeometryNoneAndOverflowClipping(t *testing.T) {
+	for _, tc := range []struct {
+		name, outerPAR, innerPAR, overflow string
+	}{
+		{name: "outer none inner meet clipped", outerPAR: "none", innerPAR: "xMidYMid meet", overflow: "hidden"},
+		{name: "outer meet inner none visible", outerPAR: "xMidYMid meet", innerPAR: "none", overflow: "visible"},
+		{name: "outer slice inner none clipped", outerPAR: "xMaxYMin slice", innerPAR: "none", overflow: "hidden"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			overflowAttr := ""
+			if tc.overflow != "" {
+				overflowAttr = ` overflow="` + tc.overflow + `"`
+			}
+			src := `<svg xmlns="http://www.w3.org/2000/svg" width="230" height="170">
+				<svg x="16" y="11" width="180" height="130" viewBox="-35 8 110 75"
+					preserveAspectRatio="` + tc.outerPAR + `">
+					<svg x="12%" y="9%" width="68%" height="72%"
+						viewBox="18 -22 28 84" preserveAspectRatio="` + tc.innerPAR + `"` + overflowAttr + `>
+						<rect x="-12%" y="-8%" width="125%" height="118%" fill="darkcyan"/>
+						<circle cx="55%" cy="48%" r="12%" fill="orange"/>
+					</svg>
+				</svg>
+			</svg>`
+			expanded := `<svg xmlns="http://www.w3.org/2000/svg" width="230" height="170">
+				<g transform="translate(16 11)">
+					<svg width="180" height="130" viewBox="-35 8 110 75"
+						preserveAspectRatio="` + tc.outerPAR + `">
+						<svg x="12%" y="9%" width="68%" height="72%"
+							viewBox="18 -22 28 84" preserveAspectRatio="` + tc.innerPAR + `"` + overflowAttr + `>
+							<rect x="-12%" y="-8%" width="125%" height="118%" fill="darkcyan"/>
+							<circle cx="55%" cy="48%" r="12%" fill="orange"/>
+						</svg>
+					</svg>
+				</g>
+			</svg>`
+
+			parseBounds := func(markup string) (floatBounds, error) {
+				root, err := parseSVG(strings.NewReader(markup))
+				if err != nil {
+					return floatBounds{}, err
+				}
+				return nodeGeometryBoundsWithViewport(root, map[string]*svgNode{}, make(map[string]bool), 230, 170, 16, 16, nil)
+			}
+			gotBounds, err := parseBounds(src)
+			if err != nil {
+				t.Fatalf("geometry bounds for nested percentage clipping: %v", err)
+			}
+			wantBounds, err := parseBounds(expanded)
+			if err != nil {
+				t.Fatalf("geometry bounds for expanded percentage clipping: %v", err)
+			}
+			if !gotBounds.valid || !wantBounds.valid ||
+				math.Abs(gotBounds.minX-wantBounds.minX) > 1e-8 ||
+				math.Abs(gotBounds.minY-wantBounds.minY) > 1e-8 ||
+				math.Abs(gotBounds.maxX-wantBounds.maxX) > 1e-8 ||
+				math.Abs(gotBounds.maxY-wantBounds.maxY) > 1e-8 {
+				t.Fatalf("nested clipping bounds = %#v, expanded bounds = %#v", gotBounds, wantBounds)
+			}
+
+			gotImage, err := Render([]byte(src), Options{Width: 230, Height: 170})
+			if err != nil {
+				t.Fatalf("Render(nested percentage clipping): %v", err)
+			}
+			wantImage, err := Render([]byte(expanded), Options{Width: 230, Height: 170})
+			if err != nil {
+				t.Fatalf("Render(expanded percentage clipping): %v", err)
+			}
+			for y := 0; y < 170; y++ {
+				for x := 0; x < 230; x++ {
+					if got, want := gotImage.RGBAAt(x, y), wantImage.RGBAAt(x, y); got != want {
+						t.Fatalf("nested percentage clipping differs at (%d,%d): got %#v, want %#v", x, y, got, want)
+					}
+				}
+			}
+		})
+	}
+}
