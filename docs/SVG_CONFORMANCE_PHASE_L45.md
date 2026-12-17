@@ -1177,3 +1177,18 @@ Next L786:
 2. Verify that a root-level percentage sibling after the referenced subtree retains the original root viewport basis in both geometry-bound traversal and raster rendering.
 3. Keep all related cases in `use_test.go`; avoid additional test files.
 4. Make production changes only if the bounds/raster comparison or normative SVG behavior exposes a concrete mismatch.
+
+
+## L786 — Geometry bounds match explicit non-zero-origin viewport expansion (2026-12-17)
+
+Added `TestUseGeometryBoundsMatchExpandedNonZeroOriginMeetAndSlice` to the existing `use_test.go`. The table-driven regression runs both `xMinYMin meet` and `xMaxYMax slice` on a referenced SVG whose viewBox has a non-zero origin. For each mode, it compares the full-tree geometry bounds of the `<use>` document with an explicitly expanded nested-`<svg>` equivalent, then compares every output pixel. A root-level percentage-sized sibling after the referenced instance is checked to guard against viewport-basis leakage.
+
+The test deliberately puts `preserveAspectRatio` on the referenced SVG viewport, not on the `<use>` element, matching the viewport mapping semantics being exercised. All related tests remain in `use_test.go`; no new test file was added.
+
+Status: regression authored and committed to `main`; it has not been executed in this environment. No Go test, vet, or independent browser/reference-renderer comparison is claimed. No global SVG coverage percentage is claimed.
+
+Next L787:
+1. Audit nested SVG viewport clipping in geometry-bounds traversal when `overflow` is omitted, explicitly `visible`, `hidden`, or `auto`, and compare it with raster behavior.
+2. Cover referenced SVG viewports nested under a transformed parent, ensuring the clip is transformed with the viewport rather than applied in the wrong coordinate space.
+3. Keep the cases grouped in `use_test.go` and existing viewport tests; do not add a test file unless a genuinely separate module requires it.
+4. Change production code only when a reproducible discrepancy with SVG viewport/overflow semantics is identified.
