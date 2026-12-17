@@ -6490,7 +6490,17 @@ func nestedSVGViewportProperty(n *svgNode, key string) string {
 	// Nested SVG width/height are XML attributes, not CSS sizing properties.
 	// The outermost SVG viewport remains CSS-sizeable.
 	if n.name == "svg" && n.parent != nil && (key == "width" || key == "height") {
-		return strings.TrimSpace(n.attrs[key])
+		// Nested SVG width/height are XML geometry attributes rather than
+		// ordinary CSS sizing properties, but their CSS component values still
+		// undergo var() substitution at computed-value time.
+		value := strings.TrimSpace(n.attrs[key])
+		resolved, err := resolveCSSVariables(n, value)
+		if err != nil {
+			// Invalid-at-computed-value declarations use the initial auto
+			// fallback for nested viewport dimensions.
+			return ""
+		}
+		return strings.TrimSpace(resolved)
 	}
 	value, ok := styleProperty(n, key)
 	if !ok { return "" }
