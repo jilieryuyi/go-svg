@@ -164,11 +164,8 @@ func rootSVGScaledProductRatio(value, a, b, c, d float64) (float64, bool) {
 		if v <= 0 || !finiteMatrixValue(v) {
 			return 0, false
 		}
-		mantissas[i], exponent = math.Frexp(v)
-		if i == 0 {
-			exponent = 0
-		}
-		_, e := math.Frexp(v)
+		m, e := math.Frexp(v)
+		mantissas[i] = m
 		if i < 3 {
 			exponent += e
 		} else {
