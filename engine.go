@@ -434,6 +434,129 @@ type svgNode struct {
 	children []*svgNode
 }
 
+const (
+	maxForeignObjectLayoutNodes = 10000
+	maxForeignObjectLayoutDepth = 128
+	maxForeignObjectStyleDeclarations = 64
+	maxForeignObjectStyleBytes = 16 << 10
+)
+
+const xhtmlNamespaceURI = "http://www.w3.org/1999/xhtml"
+const svgNamespaceURI = "http://www.w3.org/2000/svg"
+
+type foreignLayoutKind uint8
+
+const (
+	foreignLayoutBlock foreignLayoutKind = iota
+	foreignLayoutInline
+	foreignLayoutText
+	foreignLayoutNestedSVG
+)
+
+type foreignLayoutNode struct {
+	kind foreignLayoutKind
+	tag string
+	text string
+	style map[string]string
+	children []*foreignLayoutNode
+}
+
+var foreignBlockElements = map[string]bool{
+	"address":true, "article":true, "aside":true, "blockquote":true,
+	"div":true, "dl":true, "fieldset":true, "figcaption":true,
+	"figure":true, "footer":true, "form":true, "h1":true, "h2":true,
+	"h3":true, "h4":true, "h5":true, "h6":true, "header":true,
+	"hr":true, "main":true, "nav":true, "ol":true, "p":true,
+	"pre":true, "section":true, "table":true, "ul":true,
+}
+
+var foreignAllowedStyleProperties = map[string]bool{
+	"background-color":true, "color":true, "display":true,
+	"font-size":true, "font-style":true, "font-weight":true,
+	"height":true, "margin":true, "margin-bottom":true,
+	"margin-left":true, "margin-right":true, "margin-top":true,
+	"padding":true, "padding-bottom":true, "padding-left":true,
+	"padding-right":true, "padding-top":true, "text-align":true,
+	"white-space":true, "width":true,
+}
+
+func parseForeignInlineStyle(raw string) (map[string]string, error) {
+	if len(raw) > maxForeignObjectStyleBytes {
+		return nil, ErrDocumentTooComplex
+	}
+	result := make(map[string]string)
+	if strings.TrimSpace(raw) == "" { return result, nil }
+	declarations := strings.Split(raw, ";")
+	if len(declarations) > maxForeignObjectStyleDeclarations {
+		return nil, ErrDocumentTooComplex
+	}
+	for _, declaration := range declarations {
+		declaration = strings.TrimSpace(declaration)
+		if declaration == "" { continue }
+		name, value, ok := strings.Cut(declaration, ":")
+		if !ok { return nil, fmt.Errorf("invalid foreignObject inline style declaration %q", declaration) }
+		name, value = strings.ToLower(strings.TrimSpace(name)), strings.TrimSpace(value)
+		if name == "" || value == "" { return nil, fmt.Errorf("invalid foreignObject inline style declaration %q", declaration) }
+		if !foreignAllowedStyleProperties[name] { continue }
+		if strings.ContainsAny(value, "{}") || strings.Contains(strings.ToLower(value), "url(") || strings.Contains(strings.ToLower(value), "expression(") {
+			return nil, fmt.Errorf("unsupported foreignObject inline style value for %q", name)
+		}
+		result[name] = value
+	}
+	return result, nil
+}
+
+func buildForeignLayoutTree(root *svgNode) (*foreignLayoutNode, error) {
+	if root == nil || root.name != "foreignObject" || root.namespaceURI != svgNamespaceURI {
+		return nil, errors.New("foreignObject layout requires an SVG foreignObject root")
+	}
+	count := 0
+	var build func(*svgNode, int) (*foreignLayoutNode, error)
+	build = func(node *svgNode, depth int) (*foreignLayoutNode, error) {
+		count++
+		if count > maxForeignObjectLayoutNodes || depth > maxForeignObjectLayoutDepth {
+			return nil, ErrDocumentTooComplex
+		}
+		if node.namespaceURI == svgNamespaceURI {
+			if node.name != "svg" { return nil, fmt.Errorf("%w: SVG %s inside foreignObject", ErrUnsupportedElement, node.name) }
+			return &foreignLayoutNode{kind:foreignLayoutNestedSVG, tag:"svg"}, nil
+		}
+		if node.namespaceURI != xhtmlNamespaceURI {
+			return nil, fmt.Errorf("%w: foreignObject namespace %q", ErrUnsupportedElement, node.namespaceURI)
+		}
+		if node.name == "" { return nil, errors.New("empty XHTML element name") }
+		style, err := parseForeignInlineStyle(node.attrs["style"])
+		if err != nil { return nil, err }
+		kind := foreignLayoutInline
+		if foreignBlockElements[strings.ToLower(node.name)] { kind = foreignLayoutBlock }
+		out := &foreignLayoutNode{kind:kind, tag:strings.ToLower(node.name), style:style}
+		for _, part := range node.content {
+			if part.child != nil {
+				child, err := build(part.child, depth+1)
+				if err != nil { return nil, err }
+				out.children = append(out.children, child)
+			} else if part.text != "" {
+				count++
+				if count > maxForeignObjectLayoutNodes { return nil, ErrDocumentTooComplex }
+				out.children = append(out.children, &foreignLayoutNode{kind:foreignLayoutText, text:part.text})
+			}
+		}
+		return out, nil
+	}
+	if len(root.content) == 0 { return &foreignLayoutNode{kind:foreignLayoutBlock,tag:"foreign-root"}, nil }
+	container := &foreignLayoutNode{kind:foreignLayoutBlock,tag:"foreign-root"}
+	for _, part := range root.content {
+		if part.child == nil {
+			if strings.TrimSpace(part.text) != "" { return nil, errors.New("non-whitespace text directly under foreignObject") }
+			continue
+		}
+		child, err := build(part.child, 1)
+		if err != nil { return nil, err }
+		container.children = append(container.children, child)
+	}
+	return container, nil
+}
+
 type svgStyle struct {
 	fill color.Color
 	fillRef string
