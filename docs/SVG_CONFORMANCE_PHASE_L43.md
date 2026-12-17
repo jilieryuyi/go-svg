@@ -696,3 +696,6 @@ Next L874:
 2. Use two children where one is clipped and one is not, so the test detects accidental clipping of the entire clipPath or accidental union-before-intersection.
 3. Continue in `use_test.go`; do not increase verified coverage until executable results are available.
 
+
+
+L873 CI observation: push workflow run `50018287206` completed with conclusion **failure**. Its job summary provides no step details (`steps: null`) and no log URL. The failure remains undiagnosed; L873 is **Authored — unverified**.
