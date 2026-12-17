@@ -7169,3 +7169,12 @@ Next L1051:
 Added TestImageNestedTransformedViewportMinMaxRasterParity to the existing image_element_test.go. The table covers nested SVG viewports with a non-zero viewBox origin, non-uniform viewport mapping, a translated/rotated/skewed ancestor, and nested preserveAspectRatio meet, slice, and none. For each mode, the auto-sized image constrained by min-width/max-height is compared pixel-for-pixel with an equivalent explicit 5×5 image; analytical local bounds are also asserted.
 
 Status: Authored — unverified. The test has not run locally and has no independent browser/WPT comparison. Next: extend the same fixture to mixed-axis min/max constraints and image overflow clipping, then audit intrinsic metadata when embedded SVG root dimensions are percentage/auto/CSS-wide values.
+
+
+### L1051 — embedded SVG intrinsic sizing metadata matrix (2026-12-18)
+
+Added two consolidated regressions to image_element_test.go:
+- TestEmbeddedSVGIntrinsicSizingCSSAndPercentageMetadataMatrix checks absolute presentation dimensions, absolute CSS overrides, one absolute axis plus viewBox ratio, percentage dimensions, auto dimensions, initial/unset, and absolute dimensions supplied through custom properties.
+- TestEmbeddedSVGImagePercentageRootDimensionsUseViewBoxRatioNotPercentages verifies end-to-end geometry and raster output: root percentages do not become intrinsic dimensions, while viewBox supplies the 4:1 ratio and the auto-sized image uses the 300×75 default object size.
+
+The matrix distinguishes intrinsic dimensions from intrinsic ratio and default object size. Tests are authored but unverified; no runtime or independent browser result is claimed.
