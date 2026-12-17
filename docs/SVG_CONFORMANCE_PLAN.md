@@ -7861,3 +7861,16 @@ Next L883:
 2. Apply a separate host clipPath to each transformed `<use>` instance.
 3. Verify the expected intersection and per-instance isolation against explicit reference geometry.
 4. Keep related cases in `use_test.go`; do not change production code without reproducible evidence.
+
+
+## L883 — Target-local and host clip composition under transforms (2026-12-17)
+
+Added `TestUseTransformedInstancesComposeTargetLocalAndHostClips` to `use_test.go`. The referenced target contains nested transforms and a child rectangle with a local userSpaceOnUse clipPath. Two sibling `<use>` hosts apply different transforms and distinct host clipPaths. The combined raster is compared with an explicitly expanded target tree retaining both clipping levels.
+
+Status: **Authored — unverified**. No Go execution or browser comparison is claimed; coordinate-space mapping and pixel parity require runtime validation.
+
+Next L884:
+1. Add explicit inside/outside pixel probes for child-local-only and host-only regions.
+2. Confirm pixels in the intersection remain visible and pixels excluded by either clipping level are transparent.
+3. Retain the expanded-reference comparison and verify both sibling instances independently.
+4. Keep related coverage in `use_test.go`; avoid production changes without reproducible evidence.
