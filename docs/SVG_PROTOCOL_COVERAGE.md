@@ -8229,3 +8229,12 @@ Status: **Authored — unverified**. Local execution and independent-renderer co
 Added `TestSharedClipPathNestedViewportOverflowInheritanceMatrix` to `clip_test.go`. The table covers inherited, explicit visible/hidden, and unset inner overflow under hidden, visible, and unset outer overflow. Each case renders two consumers of the same ClipPath and checks the complete horizontal mask plus temporary-surface cleanup.
 
 Status: **Authored — unverified**. Local execution remains pending.
+
+
+## L1226 — shared nested ClipPath allocation failure and retry (2026-12-18)
+
+Added `TestSharedNestedClipPathSecondConsumerAllocationFailuresAndRetry` to `clip_test.go`. Ten failure boundaries span the two consumers: the first consumer's nested clip pipeline and the second consumer's pipeline after the first has already committed. The test verifies destination atomicity for the failing target, preservation of the earlier sibling, reference-scope cleanup, viewport-context restoration, temporary-pixel baseline restoration, and successful reuse after retry.
+
+Implementation note: the current renderer has no independent ClipPath result cache. The regression therefore verifies the actual mutable state present in this path (clip reference scopes, active scope count, viewport context, and surface reservations) rather than asserting a nonexistent cache rollback.
+
+Status: **Authored — unverified**. Local execution remains pending.
