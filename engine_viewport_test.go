@@ -9127,3 +9127,85 @@ func TestNestedViewportPercentageGeometryNoneAndOverflowClipping(t *testing.T) {
 		})
 	}
 }
+
+
+// L799: nested viewports both using non-uniform viewBox scaling must retain
+// percentage geometry and overflow clipping under fractional ancestor transforms.
+func TestNestedViewportPercentageGeometryBothNoneUnderTransform(t *testing.T) {
+	for _, tc := range []struct {
+		name, overflow string
+	}{
+		{name: "hidden overflow", overflow: "hidden"},
+		{name: "visible overflow", overflow: "visible"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="175">
+				<g transform="translate(7.5 5.25) rotate(8 90 65) scale(1.08 0.93)">
+					<svg x="13.5" y="9.25" width="176.5" height="124.75"
+						viewBox="-32.5 7.25 105 72" preserveAspectRatio="none">
+						<svg x="11%" y="13%" width="71%" height="69%"
+							viewBox="19.5 -21.25 31 86" preserveAspectRatio="none"
+							overflow="` + tc.overflow + `">
+							<rect x="-15%" y="-9%" width="132%" height="121%" fill="teal"/>
+							<circle cx="53%" cy="47%" r="13%" fill="coral"/>
+						</svg>
+					</svg>
+				</g>
+			</svg>`
+			expanded := `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="175">
+				<g transform="translate(7.5 5.25) rotate(8 90 65) scale(1.08 0.93)">
+					<g transform="translate(13.5 9.25)">
+						<svg width="176.5" height="124.75"
+							viewBox="-32.5 7.25 105 72" preserveAspectRatio="none">
+							<svg x="11%" y="13%" width="71%" height="69%"
+								viewBox="19.5 -21.25 31 86" preserveAspectRatio="none"
+								overflow="` + tc.overflow + `">
+								<rect x="-15%" y="-9%" width="132%" height="121%" fill="teal"/>
+								<circle cx="53%" cy="47%" r="13%" fill="coral"/>
+							</svg>
+						</svg>
+					</g>
+				</g>
+			</svg>`
+
+			parseBounds := func(markup string) (floatBounds, error) {
+				root, err := parseSVG(strings.NewReader(markup))
+				if err != nil {
+					return floatBounds{}, err
+				}
+				return nodeGeometryBoundsWithViewport(root, map[string]*svgNode{}, make(map[string]bool), 240, 175, 16, 16, nil)
+			}
+			gotBounds, err := parseBounds(src)
+			if err != nil {
+				t.Fatalf("geometry bounds for nested none viewports: %v", err)
+			}
+			wantBounds, err := parseBounds(expanded)
+			if err != nil {
+				t.Fatalf("geometry bounds for expanded none viewports: %v", err)
+			}
+			if !gotBounds.valid || !wantBounds.valid ||
+				math.Abs(gotBounds.minX-wantBounds.minX) > 1e-8 ||
+				math.Abs(gotBounds.minY-wantBounds.minY) > 1e-8 ||
+				math.Abs(gotBounds.maxX-wantBounds.maxX) > 1e-8 ||
+				math.Abs(gotBounds.maxY-wantBounds.maxY) > 1e-8 {
+				t.Fatalf("nested none viewport bounds = %#v, expanded bounds = %#v", gotBounds, wantBounds)
+			}
+
+			gotImage, err := Render([]byte(src), Options{Width: 240, Height: 175})
+			if err != nil {
+				t.Fatalf("Render(nested none viewports): %v", err)
+			}
+			wantImage, err := Render([]byte(expanded), Options{Width: 240, Height: 175})
+			if err != nil {
+				t.Fatalf("Render(expanded none viewports): %v", err)
+			}
+			for y := 0; y < 175; y++ {
+				for x := 0; x < 240; x++ {
+					if got, want := gotImage.RGBAAt(x, y), wantImage.RGBAAt(x, y); got != want {
+						t.Fatalf("nested none viewports differ at (%d,%d): got %#v, want %#v", x, y, got, want)
+					}
+				}
+			}
+		})
+	}
+}
