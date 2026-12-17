@@ -7307,3 +7307,10 @@ Evidence: authored — unverified. This is a resource/state-unwind regression; i
 Added `TestDecodeEmbeddedSVGImageUnwindsBudgetOnByteAndDepthFailures` to the existing `image_element_test.go`. Both cases enter through `decodeEmbeddedSVGImage`, the data-URI decode path used by image elements: one exhausts the cumulative source-byte budget before decode; the other reaches the nesting-depth guard after a successful temporary byte reservation. Assertions verify that byte reservations unwind and that pixel/reference accounting remains unchanged. Nested image traversal remains intentionally disabled by secure static mode; this test covers the reachable entry guard, not recursive nested-image rendering.
 
 Evidence: authored — unverified. No global SVG protocol coverage percentage or independent-renderer conformance claim changes.
+
+
+## 2026-12-18 — feImage URI fragment decoding and rejection (L1072)
+
+Added `TestSVGFilterFeImageFragmentURIDecodingAndRejection` to the existing `filter_test.go`. Through the filter validation/render entry point, it checks percent-encoded ASCII and UTF-8 IDs, literal plus preservation (URI path decoding rather than form/query decoding), encoded slash and percent characters, malformed escapes, invalid/overlong UTF-8, empty fragments, and absolute/relative external document references. The accepted cases must resolve to the decoded XML ID; invalid or unsupported references must be rejected. This does not add external-resource fetching or claim complete URI-reference normalization.
+
+Evidence: authored — unverified. No global SVG protocol coverage percentage or independent-renderer conformance claim changes.
