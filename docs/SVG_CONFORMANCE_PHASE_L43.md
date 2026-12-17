@@ -574,3 +574,6 @@ Next L867:
 2. Add CSS cascade and computed geometry cases for clipPathUnits only where the SVG spec or observed browser behavior requires them.
 3. Keep use/clipPath cases in `use_test.go`; do not create a new test file.
 4. Continue documenting unexecuted tests as unverified and do not claim a global coverage percentage.
+
+
+L866 GitHub Actions observation: workflow run `50016649617` for the L866 test commit completed with conclusion **failure**. Its only job (`test`) exposed no step summaries; the available job-log endpoint again returned `BlobNotFound`. The cause remains undiagnosed. Per project direction, this does not block continued protocol work, but L866 remains **Authored — unverified** and is not counted as passing.
