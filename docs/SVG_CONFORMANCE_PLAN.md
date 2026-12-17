@@ -10055,3 +10055,10 @@ Next L1137 tests nested viewport overflow under `preserveAspectRatio="none"` and
 Added `TestDrawSVGImageAlignmentGridViewBoxFittingModesRespectNestedViewportClip` to `image_element_test.go`. The test exercises both `preserveAspectRatio="none"` and `xMidYMid slice` with a square viewBox inside a differently proportioned nested viewport, transformed nested ellipse clips, and `overflow="hidden"`. It checks visible center raster content, transparent samples outside the viewport, and following-sibling isolation. Status: **Authored — unverified**; no local Go execution or independent renderer comparison is claimed.
 
 Next L1138 records the antialiasing behavior at nested viewport edges intersected with fractional ellipse clips, using inside/on/outside samples and avoiding unjustified binary-alpha assumptions.
+
+
+## L1138 — fractional viewport and ellipse clip alpha edges
+
+Added `TestDrawSVGImageAlignmentGridFractionalViewportEllipseClipAlphaEdges` to `image_element_test.go`. The fixture combines a fractional-origin/fractional-size nested SVG viewport (`overflow="hidden"`) with an offset fractional `userSpaceOnUse` ellipse clip. It checks substantial interior coverage, bounds edge-sample coverage against the interior without requiring fractional antialias alpha, verifies transparent exterior samples, and checks following-sibling isolation. Status: **Authored — unverified**; no local Go execution or renderer-specific antialiasing result is claimed.
+
+Next L1139 compares clip compositing order for viewport overflow and ellipse masks under fractional translations, including alpha bounds and exterior leakage.
