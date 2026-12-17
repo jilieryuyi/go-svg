@@ -5104,6 +5104,8 @@ func TestUseReferencedSVGOverflowInitialAndUnsetRemainVisible(t *testing.T) {
 		{name: "symbol visible overflow remains visible", targetElement: "symbol", overflow: "visible", wantMaxX: 24, outsideViewportVisible: true},
 		{name: "inline revert-layer exposes layered visible overflow", targetStyle: "overflow: revert-layer", stylesheet: "@layer base { #tile { overflow: visible; } }", wantMaxX: 24, outsideViewportVisible: true},
 		{name: "inline revert-layer rolls back unlayered stylesheet", targetStyle: "overflow: revert-layer", stylesheet: "#tile { overflow: visible; }", wantMaxX: 20},
+		{name: "layered important beats inline important", targetStyle: "overflow: hidden !important", stylesheet: "@layer base { #tile { overflow: visible !important; } }", wantMaxX: 24, outsideViewportVisible: true},
+		{name: "inline important beats unlayered stylesheet important", targetStyle: "overflow: visible !important", stylesheet: "#tile { overflow: hidden !important; }", wantMaxX: 24, outsideViewportVisible: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			overflowAttr := ""
