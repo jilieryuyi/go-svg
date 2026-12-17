@@ -5,6 +5,8 @@ import (
 	"image/color"
 	"testing"
 
+	svg2image "github.com/jilieryuyi/go-svg"
+
 	"golang.org/x/image/font/gofont/goregular"
 )
 
@@ -28,7 +30,7 @@ func TestOpenTrustedAndGlyphSnapshot(t *testing.T) {
 	if again.Mask.AlphaAt(again.Bounds.Min.X, again.Bounds.Min.Y) != original {
 		t.Fatal("returned glyph mask aliases rasterizer-owned storage")
 	}
-	if _, err := face.Kern('A','V'); err != nil { t.Fatal(err) }
+	if got := face.Kern('A','V'); got < -256 || got > 256 { t.Fatalf("invalid kerning adjustment: %v",got) }
 }
 
 
@@ -42,4 +44,35 @@ func TestOpenTrustedRejectsInvalidInputsAndClose(t *testing.T) {
 	if err := face.Close(); err != nil { t.Fatal(err) }
 	if _, _, err := face.Glyph('A'); !errors.Is(err, ErrClosed) { t.Fatalf("closed face error = %v", err) }
 	if err := face.Close(); err != nil { t.Fatal(err) }
+}
+
+func TestProviderSnapshotsResourcesAndReturnsOwnedFaces(t *testing.T) {
+	source:=append([]byte(nil),goregular.TTF...)
+	provider,err:=NewProvider([]svg2image.FontResource{{Family:"Example Sans",Data:source}},16,72)
+	if err!=nil{t.Fatal(err)}
+	source[0]^=0xff
+	first,found,err:=provider.Resolve("example sans","normal","normal")
+	if err!=nil||!found{t.Fatalf("resolve first: found=%v err=%v",found,err)}
+	second,found,err:=provider.Resolve("Example Sans","400","normal")
+	if err!=nil||found{t.Fatalf("non-normal descriptor unexpectedly matched: found=%v err=%v",found,err)}
+	second,found,err=provider.Resolve("Example Sans","normal","normal")
+	if err!=nil||!found{t.Fatalf("resolve second: found=%v err=%v",found,err)}
+	if first==second{t.Fatal("provider must return a fresh face for each resolution")}
+	if _,found,err:=first.Glyph('A');err!=nil||!found{t.Fatalf("glyph from snapshotted source: found=%v err=%v",found,err)}
+	if err:=first.Close();err!=nil{t.Fatal(err)}
+	if err:=second.Close();err!=nil{t.Fatal(err)}
+	if err:=provider.Close();err!=nil{t.Fatal(err)}
+	if _,_,err:=provider.Resolve("Example Sans","normal","normal");!errors.Is(err,ErrClosed){t.Fatalf("closed provider error=%v",err)}
+	if err:=provider.Close();err!=nil{t.Fatal(err)}
+}
+
+func TestProviderRejectsDuplicateAndOversizedResourceSets(t *testing.T) {
+	duplicate:=[]svg2image.FontResource{
+		{Family:"Example",Data:[]byte{1}},
+		{Family:"example",Weight:"normal",Style:"normal",Data:[]byte{2}},
+	}
+	if _,err:=NewProvider(duplicate,12,72);err==nil{t.Fatal("duplicate descriptor accepted")}
+	if _,err:=NewProvider([]svg2image.FontResource{{Family:"A",Data:make([]byte,MaxFontBytes+1)}},12,72);err==nil{
+		t.Fatal("oversized font accepted")
+	}
 }
