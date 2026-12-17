@@ -7626,3 +7626,10 @@ Status: **Authored — unverified**. No local Go execution or independent render
 Added `TestDrawSVGImageNonZeroViewBoxOriginNonePreservesAncestorClip` to `image_element_test.go`. The test uses a non-zero viewBox origin, anisotropic `preserveAspectRatio="none"` mapping, and a transformed ancestor clip around a nested SVG image. Pixel assertions cover the interior, excluded regions, and following sibling isolation.
 
 Status: **Authored — unverified**. No local Go execution or independent renderer comparison is claimed.
+
+
+## 2026-12-18 — non-zero viewBox origin with meet/slice alignment (L1119)
+
+Added `TestDrawSVGImageNonZeroViewBoxOriginMeetSliceRespectAncestorClip` to `image_element_test.go`. The table-driven cases exercise `xMidYMid meet` and `xMidYMid slice` over viewBox `10 20 2 4`, under the same transformed ancestor clip. Samples distinguish meet's letterboxed area from slice's cropped content, and check excluded regions and following sibling isolation.
+
+Status: **Authored — unverified**. Focused/full Go tests, formatting, vet, and independent renderer comparison have not been run.
