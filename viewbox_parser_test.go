@@ -52,7 +52,7 @@ func TestParsePreserveAspectRatioDefaults(t *testing.T) {
 func TestParsePreserveAspectRatioValidValues(t *testing.T) {
 	valid := []string{
 		"none", "none", "xMinYMin", "xMidYMid meet", "xMaxYMax slice",
-		"defer xMinYMid", "defer xMaxYMin slice",
+		
 	}
 	for _, input := range valid {
 		if _, _, err := parsePreserveAspectRatio(input); err != nil {
@@ -63,7 +63,7 @@ func TestParsePreserveAspectRatioValidValues(t *testing.T) {
 
 func TestParsePreserveAspectRatioRejectsMalformedValues(t *testing.T) {
 	invalid := []string{
-		"defer", "xmidYMid", "xMidYMidBogus", "xMidYMid meet extra",
+		"defer", "defer xMinYMid", "defer xMaxYMin slice", "xmidYMid", "xMidYMidBogus", "xMidYMid meet extra",
 		"xMidYMid stretch", "none meet", "xMinYMin slice meet",
 	}
 	for _, input := range invalid {

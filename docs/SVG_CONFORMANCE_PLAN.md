@@ -6773,3 +6773,11 @@ Continue L713 with the embedded-SVG intrinsic sizing and broader preserveAspectR
 - Added grouped tests in image_element_test.go and engine_viewport_test.go. Remaining L713 work: SVG documents embedded as images need intrinsic-dimension/ratio audit; expand preserveAspectRatio coverage beyond default meet and none (including slice/alignment/defer); decide whether foreignObject rendering can be safely exposed as an explicit unsupported-element result or needs a separate HTML layout integration. Nested viewport percentage bases and foreignObject positioning-rectangle bounds are now covered. Go tests, vet, and browser comparison remain **not executed**.
 
 Continue L713 until embedded-SVG intrinsic sizing and preserveAspectRatio constraints are audited; then prepare L714 around the remaining SVG sizing host/viewport gaps.
+
+
+### L713 audit — SVG 2 preserveAspectRatio grammar regression cleanup (2026-12-17)
+
+- Reconciled stale parser tests with the already-correct SVG 2 parser: the accepted grammar is `<align> <meetOrSlice>?`; the legacy SVG 1.1 `defer` prefix is rejected, including when followed by an otherwise valid alignment and mode.
+- Removed the obsolete image-rendering test that expected `defer` to be accepted, and moved those forms into the invalid-input matrix. Kept the parser and image cases in their existing test files; no new test file was added.
+- No production change was needed. This is a test/plan consistency correction, not a claim that the full L713 image-sizing phase is complete. Embedded referenced-SVG overflow beyond its intrinsic raster viewport remains open.
+- Go tests, `go test ./...`, `go vet ./...`, and independent browser comparison remain not executed.

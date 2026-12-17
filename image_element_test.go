@@ -108,7 +108,7 @@ func TestDrawSVGImageRejectsNonFiniteTransformedBounds(t *testing.T) {
 func TestDrawSVGImageRejectsInvalidPreserveAspectRatio(t *testing.T) {
 	for _, value := range []string{
 		"", "   ", "middle", "xMidYCenter", "xMidYMid stretch",
-		"xMidYMid meet slice", "defer", "defer none meet",
+		"xMidYMid meet slice", "defer", "defer none meet", "defer xMidYMid meet",
 	} {
 		t.Run(value, func(t *testing.T) {
 			dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
@@ -122,28 +122,6 @@ func TestDrawSVGImageRejectsInvalidPreserveAspectRatio(t *testing.T) {
 				t.Fatalf("drawSVGImage accepted invalid preserveAspectRatio %q", value)
 			}
 		})
-	}
-}
-
-func TestDrawSVGImageAcceptsDeferredPreserveAspectRatio(t *testing.T) {
-	render := func(value string) *image.RGBA {
-		t.Helper()
-		dst := image.NewRGBA(image.Rect(0, 0, 4, 2))
-		n := &svgNode{attrs: map[string]string{
-			"href": embeddedPNG(t),
-			"width": "4",
-			"height": "2",
-			"preserveAspectRatio": value,
-		}}
-		if err := drawSVGImage(dst, n, identity(), 1, &temporarySurfaceBudget{}); err != nil {
-			t.Fatalf("drawSVGImage(%q) error = %v", value, err)
-		}
-		return dst
-	}
-	want := render("xMidYMid meet")
-	got := render("defer xMidYMid meet")
-	if !bytes.Equal(got.Pix, want.Pix) {
-		t.Fatal("legacy defer must be ignored for raster image content without its own preserveAspectRatio metadata")
 	}
 }
 
