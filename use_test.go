@@ -4189,3 +4189,27 @@ func TestUseHostStyleDoesNotLeakIntoExternalGradientDefinition(t *testing.T) {
 		if got != sample.want { t.Errorf("%s pixel = %#v, want %#v", sample.name, got, sample.want) }
 	}
 }
+
+
+// L755: an external userSpaceOnUse Gradient referenced from a symbol must
+// resolve percentage coordinates in the symbol viewBox, not the outer SVG
+// viewport used when the document-level Gradient cache was first built.
+func TestUseExternalGradientPercentagesResolveInSymbolViewBox(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8">
+		<defs>
+			<linearGradient id="external" gradientUnits="userSpaceOnUse" x1="0%" y1="0%" x2="100%" y2="0%">
+				<stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/>
+			</linearGradient>
+			<symbol id="symbol" viewBox="0 0 8 8">
+				<rect width="8" height="8" fill="url(#external)"/>
+			</symbol>
+		</defs>
+		<use href="#symbol" width="16" height="8"/>
+	</svg>`)
+	img, err := Render(src, Options{Width:16, Height:8})
+	if err != nil { t.Fatalf("Render(external Gradient in symbol viewport): %v", err) }
+	got := color.NRGBAModel.Convert(img.At(15,4)).(color.NRGBA)
+	if got.B <= got.R {
+		t.Fatalf("rightmost symbol pixel = %#v, want blue-dominant color from 100%% viewBox gradient endpoint", got)
+	}
+}
