@@ -5878,7 +5878,9 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		contentMatrix,composeErr:=multiplyFiniteMatrices(m,targetTransform);if composeErr!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,composeErr)}
 		contentUnits:=maskNode.attrs["maskContentUnits"]; if contentUnits=="objectBoundingBox" {contentMatrix,composeErr=multiplyFiniteMatrices(contentMatrix,bbox);if composeErr!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,composeErr)}} else if contentUnits!="" && contentUnits!="userSpaceOnUse" {return fmt.Errorf("unsupported maskContentUnits %q",contentUnits)}
 		maskStyle:=svgStyle{fill:color.Black,currentColor:color.Black,visibility:"visible",strokeWidth:1,opacity:1,fillOpacity:1,strokeOpacity:1,lineCap:"butt",lineJoin:"miter",miterLimit:4}; maskStyle=styleFor(maskNode,maskStyle)
-		maskTransform, transformErr := nodeTransform(maskNode)
+		maskTransform, transformErr := nodeTransformWithContext(maskNode, ids, useStack,
+			parentViewportWidth, parentViewportHeight, maskStyle.fontSize, rootComputedFontSize(maskNode),
+			budget, maskStyle, floatBounds{}, false)
 		if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 		contentMatrix, transformErr = multiplyFiniteMatrices(contentMatrix, maskTransform)
 		if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
