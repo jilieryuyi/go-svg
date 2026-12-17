@@ -1295,3 +1295,15 @@ Next L794:
 1. Add percentage-valued `<use>` dimensions inside a nested SVG viewport, where the percentage basis differs from the root viewport.
 2. Compare the nested-instance result with an explicit expansion, including a root-level percentage sibling after the nested viewport.
 3. Keep related coverage in the existing viewport/reference-instance test files; change production behavior only when a reproducible mismatch is established.
+
+
+## L794 — Percentage-sized Use instances inside nested SVG viewports (2026-12-17)
+
+Added `TestUsePercentageViewportInsideNestedSVGRestoresRootBasis` to the existing `engine_viewport_test.go`. A referenced SVG instance uses percentage-valued `x`, `y`, `width`, and `height` inside a nested SVG viewport whose dimensions differ from the root viewport. The table covers `meet`, `slice`, and `none` with a non-zero referenced viewBox origin and a transformed parent group. Each case compares geometry bounds and every raster pixel against an explicit nested-`svg` expansion. A root-level percentage sibling after the nested viewport is also checked to ensure the root viewport basis is restored.
+
+Status: regression authored and committed to `main`; it has not been executed in this environment. No Go test, vet, or independent browser/reference-renderer comparison is claimed. No global SVG coverage percentage is claimed.
+
+Next L795:
+1. Exercise percentage-valued nested viewport dimensions and viewBox dimensions together, so percentage resolution is tested across multiple nested coordinate systems.
+2. Add a nested percentage-sized sibling before and after the referenced instance to detect traversal-order-dependent viewport state leakage.
+3. Compare each reference-instance tree with an explicit expansion for both geometry bounds and raster output; only change production code for a reproducible mismatch.
