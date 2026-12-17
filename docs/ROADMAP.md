@@ -10305,3 +10305,10 @@ Status: authored / unverified. Focused and full Go checks plus independent-rende
 Updated patternComputedTransformValue to substitute var() before CSS-wide keyword handling, preserving inherited Use fallback scopes. Substituted initial/unset resolve to none; inherit uses the parent computed transform; invalid substitutions resolve to none. Corrected invalid winning CSS behavior so it no longer exposes a lower-priority patternTransform presentation hint. Added grouped tests to pattern_test.go for valid variables, initial, unset, inherit, and invalid-value precedence.
 
 Status: authored / unverified. Focused/full Go checks and independent renderer comparison remain pending. Next L751: audit Gradient gradientTransform custom-property substitution and CSS-wide handling across href templates in gradient_test.go.
+
+
+## L751 — Gradient transform CSS computed values and href templates (2026-12-17)
+
+SVG 2 maps CSS transform on linearGradient / radialGradient to the gradientTransform presentation attribute. Added computedGradientTransform to use the shared cascade and custom-property resolver. Absent local values preserve href-template transform inheritance; local declarations are computed after var() substitution; initial/unset and invalid-at-computed-value declarations resolve to identity; explicit inherit uses the DOM parent. Added grouped tests in gradient_test.go covering the attribute, href template, variables, CSS-wide values, and invalid winning values.
+
+Status: authored / unverified. The existing CSS transform parser supports a bounded 2D subset; no claim is made for percentage/reference-box or 3D transforms. Next L752: audit gradientUnits / spreadMethod parsing and href inheritance, then nested Use custom-property propagation for gradient stops.
