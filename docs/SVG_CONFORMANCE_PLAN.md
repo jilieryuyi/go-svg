@@ -7770,3 +7770,16 @@ Next L876:
 2. Keep the cases in `use_test.go` and reuse shared fixture structure where practical.
 3. Retain the L875 order-permutation and overlap assertions as regression guards.
 4. Do not change production code or report conformance until a failing test or normative discrepancy is reproduced and independently checked.
+
+
+## L876 — Transformed objectBoundingBox clipPath children (2026-12-17)
+
+Added `TestUseObjectBoundingBoxClipChildTransformMatchesResolvedGeometry` to `use_test.go`. The test compares a normalized clipPath child with a translation transform against its explicitly translated equivalent, both applied to the same `<use>` instance. Full-raster equality and boundary probes are included.
+
+Status: **Authored — unverified**. No local Go execution or browser comparison is claimed; objectBoundingBox transform ordering remains to be confirmed.
+
+Next L877:
+1. Add a `userSpaceOnUse` transformed-child counterpart with non-zero placement and a transformed Use host.
+2. Compare the transformed child with explicitly resolved geometry rather than relying solely on hard-coded raster samples.
+3. Keep the case in `use_test.go` and retain L875/L876 as regression guards.
+4. Do not infer protocol coverage percentage or modify production code without executable evidence.
