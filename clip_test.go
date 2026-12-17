@@ -5248,3 +5248,78 @@ func TestSharedNestedPercentageClipPathLaterConsumerFailureIsolation(t *testing.
 		t.Fatalf("retry changed caller viewport: %#v", budget)
 	}
 }
+
+
+// L1235: a ClipPath reference cycle reached beneath nested percentage SVG
+// viewports must terminate fail-closed, release all reference/viewport state,
+// and leave later consumers and ordinary percentage siblings renderable.
+func TestNestedPercentageViewportClipReferenceCycleIsolatedFromSiblings(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="16"
+		viewBox="10 20 24 16" preserveAspectRatio="none">
+		<defs>
+			<clipPath id="outer" clipPathUnits="userSpaceOnUse">
+				<svg x="10%" y="10%" width="80%" height="80%" viewBox="100 200 12 8"
+					preserveAspectRatio="none" overflow="hidden">
+					<svg x="20%" y="25%" width="75%" height="75%" viewBox="-5 7 8 6"
+						preserveAspectRatio="none" overflow="hidden">
+						<rect x="-10" y="-10" width="30" height="30" clip-path="url(#inner)"/>
+					</svg>
+				</svg>
+			</clipPath>
+			<clipPath id="inner" clipPathUnits="userSpaceOnUse">
+				<svg x="15%" y="20%" width="70%" height="70%" viewBox="3 4 10 8"
+					preserveAspectRatio="none" overflow="hidden">
+					<rect x="-5" y="-5" width="30" height="30" clip-path="url(#outer)"/>
+				</svg>
+			</clipPath>
+		</defs>
+		<rect width="24" height="16" fill="red" clip-path="url(#outer)"/>
+		<rect width="24" height="16" fill="green" clip-path="url(#outer)"/>
+		<rect x="50%" y="50%" width="25%" height="25%" fill="blue"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(src))
+	if err != nil {
+		t.Fatalf("parse nested percentage cycle fixture: %v", err)
+	}
+
+	render := func() *image.RGBA {
+		t.Helper()
+		dst := image.NewRGBA(image.Rect(0, 0, 24, 16))
+		budget := &temporarySurfaceBudget{
+			viewportWidth: 31, viewportHeight: 29,
+			viewportOriginX: 17, viewportOriginY: 19,
+		}
+		if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
+			t.Fatalf("render nested percentage cycle fixture: %v", err)
+		}
+		if budget.usedPixels != 0 || budget.activeReferenceScopes != 0 {
+			t.Fatalf("cycle render leaked resources: pixels=%d scopes=%d",
+				budget.usedPixels, budget.activeReferenceScopes)
+		}
+		if budget.viewportWidth != 31 || budget.viewportHeight != 29 ||
+			budget.viewportOriginX != 17 || budget.viewportOriginY != 19 {
+			t.Fatalf("cycle render did not restore caller viewport: %#v", budget)
+		}
+		return dst
+	}
+
+	first, second := render(), render()
+	for y := 0; y < 16; y++ {
+		for x := 0; x < 24; x++ {
+			a := color.NRGBAModel.Convert(first.At(x, y)).(color.NRGBA)
+			b := color.NRGBAModel.Convert(second.At(x, y)).(color.NRGBA)
+			if a != b {
+				t.Fatalf("cycle render is nondeterministic at (%d,%d): %#v != %#v", x, y, a, b)
+			}
+			// Both clipped consumers must fail closed rather than paint red or
+			// green through a recursive reference.
+			if a.R > 40 || a.G > 40 {
+				t.Fatalf("cyclic ClipPath painted a clipped consumer at (%d,%d): %#v", x, y, a)
+			}
+		}
+	}
+	blue := color.NRGBAModel.Convert(first.At(15, 10)).(color.NRGBA)
+	if blue.B < 180 || blue.R > 50 || blue.G > 50 || blue.A < 240 {
+		t.Fatalf("ordinary percentage sibling after cyclic consumers = %#v, want opaque blue", blue)
+	}
+}
