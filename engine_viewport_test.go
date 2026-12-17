@@ -10122,3 +10122,29 @@ func TestPaintForeignLayoutTreeRejectsInvalidOperationsAndBudget(t *testing.T) {
 	root.paintItems=[]foreignLayoutPaintItem{{kind:foreignLayoutPaintKind(255)}}
 	if err:=paintForeignLayoutTree(dst,root,identity(),&temporarySurfaceBudget{});!errors.Is(err,ErrUnsupportedElement){t.Fatalf("unknown operation error = %v",err)}
 }
+
+
+// L969 groundwork: transformed and translucent box backgrounds must retain
+// the same bounded mask/compositing behavior as axis-aligned opaque boxes.
+func TestPaintForeignLayoutBoxBackgroundTransformedAndTranslucent(t *testing.T) {
+	dst:=image.NewRGBA(image.Rect(0,0,10,8))
+	box:=&foreignLayoutBox{x:1,y:1,width:3,height:2,style:map[string]string{"background-color":"#ff000080"}}
+	// Rotate 90 degrees around the origin, then translate into the target.
+	transform:=matrix{a:0,b:1,c:-1,d:0,e:8,f:0}
+	budget:=&temporarySurfaceBudget{}
+	if err:=paintForeignLayoutBoxBackground(dst,box,transform,nil,budget);err!=nil{t.Fatalf("transformed translucent background: %v",err)}
+	inside:=color.RGBAModel.Convert(dst.At(6,2)).(color.RGBA)
+	if inside.R<240||inside.G>8||inside.B>8||inside.A<120||inside.A>136{t.Fatalf("transformed translucent pixel = %#v",inside)}
+	outside:=color.RGBAModel.Convert(dst.At(2,2)).(color.RGBA)
+	if outside.A!=0{t.Fatalf("outside transformed box alpha = %d, want 0",outside.A)}
+	if budget.usedPixels!=0{t.Fatalf("temporary pixels after transformed paint = %d, want 0",budget.usedPixels)}
+}
+
+func TestPaintForeignLayoutTreeRejectsInvalidClipBeforeCommit(t *testing.T) {
+	dst:=image.NewRGBA(image.Rect(0,0,8,8))
+	before:=image.NewRGBA(dst.Bounds());copy(before.Pix,dst.Pix)
+	root:=&foreignLayoutBox{x:0,y:0,width:4,height:4,effectiveClip:true,effectiveClipWidth:math.NaN(),effectiveClipHeight:4,paintItems:[]foreignLayoutPaintItem{{kind:foreignPaintBox}}}
+	root.paintItems[0].box=root
+	if err:=paintForeignLayoutTree(dst,root,identity(),&temporarySurfaceBudget{});!errors.Is(err,ErrUnsupportedTransform){t.Fatalf("invalid clip error = %v",err)}
+	for i:=range dst.Pix{if dst.Pix[i]!=before.Pix[i]{t.Fatalf("destination mutated despite invalid clip at byte %d",i)}}
+}
