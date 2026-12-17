@@ -12482,3 +12482,10 @@ Added `TestForeignObjectRejectsForeignAndNonRootSVGDescendants` to the existing 
 ### L997 nested SVG namespace rendering boundary (2026-12-18)
 
 Added `TestForeignObjectNestedSVGIgnoresForeignNamespaceSubtree` beside the existing nested-SVG integration tests. It exercises the delegated SVG renderer from within XHTML and asserts that both a foreign-namespaced group (including an SVG child) and a foreign-namespaced shape remain unpainted, while a normal SVG sibling paints. This closes a specific integration-test gap, not the full L997 audit; authored/unverified pending execution.
+
+
+### L1016 — SVG 2 CSS geometry properties on use instances (2026-12-18)
+
+Added a consolidated regression in `engine_viewport_test.go` for CSS `x`, `y`, `width`, and `height` on `<use>`. It compares stylesheet declarations, inline cascade precedence, and custom-property substitution with equivalent SVG geometry attributes, and requires an opaque red pixel in the expected instance viewport. The source path already resolves use geometry through the computed style helper; this test records the end-to-end contract rather than introducing a parallel test file.
+
+Status: **Authored — unverified**. No focused/full Go tests, vet, gofmt, or independent renderer comparison are claimed. Next audit the geometry-property host applicability matrix and `use`-instantiated symbol/SVG viewport interactions, including invalid computed values and percentage references.
