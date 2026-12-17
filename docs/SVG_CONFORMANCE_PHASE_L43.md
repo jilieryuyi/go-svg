@@ -645,3 +645,18 @@ Next L871:
 
 
 L870 CI observation: push workflow run `50017580385` completed with conclusion **failure**. The job summary contains no step details (`steps: null`) and no log URL, so the failure cannot be diagnosed. L870 remains **Authored — unverified**; no conclusion is drawn about the cause.
+
+
+### L871 — Empty/non-empty clipPath intersection across Use scopes (2026-12-17)
+
+- Added `TestUseEmptyClipPathIntersectsNonEmptyClipAcrossScopes` to the existing `use_test.go`.
+- Case one applies a valid empty clipPath to the referenced root and a non-empty clipPath to the Use host. Case two reverses the scopes. Both expected intersections are empty, so both paint probes must be transparent.
+- This checks that an empty clip is retained in the root/host intersection and is not accidentally replaced by the other scope's non-empty clip.
+- Status: **Authored — unverified**. No local Go execution, gofmt, compilation, full tests, vet, or browser/WPT comparison is claimed.
+
+Next L872:
+1. Inspect cyclic clipPath references and define expected error handling from SVG 2/CSS Masking before writing assertions.
+2. Inspect nested clipPath usage and distinguish clipPath children from references made by clip-path properties.
+3. Keep related tests in `use_test.go`; only change production code after executable or normative evidence.
+4. Run the accumulated L869–L871 matrix when actionable Go diagnostics are available.
+
