@@ -10006,7 +10006,7 @@ Added `TestDrawSVGImageAlignmentGridUnderTransformedAncestorClip` to the existin
 
 ## L1129 — objectBoundingBox ancestor clip equivalence (2026-12-18)
 
-Added `TestDrawSVGImageAlignmentGridObjectBoundingBoxClipMatchesUserSpace` to `image_element_test.go`. It applies a fractional object-bounding-box clip rectangle to the transformed ancestor of the nested SVG grid and compares the complete raster against the equivalent `userSpaceOnUse` rectangle. Stable samples verify expected grid-cell identities, transparent exterior pixels, and an unaffected following sibling. Status: **Authored — unverified**. Focused/full Go tests, gofmt, vet, and independent renderer comparison remain outstanding. Next L1132: cover nested clip composition with the clip order reversed (inner userSpaceOnUse and outer objectBoundingBox), comparing the resulting raster with the same effective single clip.
+Added `TestDrawSVGImageAlignmentGridObjectBoundingBoxClipMatchesUserSpace` to `image_element_test.go`. It applies a fractional object-bounding-box clip rectangle to the transformed ancestor of the nested SVG grid and compares the complete raster against the equivalent `userSpaceOnUse` rectangle. Stable samples verify expected grid-cell identities, transparent exterior pixels, and an unaffected following sibling. Status: **Authored — unverified**. Focused/full Go tests, gofmt, vet, and independent renderer comparison remain outstanding. Next L1133: test nested clip intersections with non-rectangular geometry (ellipse/circle), preserving both coordinate-unit forms and stable interior/exterior samples.
 
 
 ## L1130 — objectBoundingBox clipping across nested transforms (2026-12-18)
@@ -10017,3 +10017,8 @@ Added `TestDrawSVGImageAlignmentGridObjectBoundingBoxClipWithNestedTransforms` t
 ## L1131 — nested ancestor clip intersection (2026-12-18)
 
 Added `TestDrawSVGImageAlignmentGridNestedClipIntersectionMatchesSingleClip` to `image_element_test.go`. The transformed raster is clipped by an outer `userSpaceOnUse` rectangle and an inner fractional `objectBoundingBox` rectangle. The full raster is compared with a single clip representing their expected intersection; stable center-cell samples, transparent exterior samples, and following-sibling isolation are checked. Status: **Authored — unverified**. Focused/full Go tests, gofmt, vet, and independent renderer comparison remain outstanding. Next L1132: cover nested clip composition with the clip order reversed (inner userSpaceOnUse and outer objectBoundingBox), comparing the resulting raster with the same effective single clip.
+
+
+## L1132 — reversed nested clip coordinate-system order (2026-12-18)
+
+Added `TestDrawSVGImageAlignmentGridNestedObjectBoundingBoxOuterClipIntersectionMatchesSingleClip` to `image_element_test.go`. The outer transformed ancestor uses a fractional `objectBoundingBox` clip and the inner ancestor uses a `userSpaceOnUse` clip. Their effective intersection is compared pixel-for-pixel with an equivalent single clip; stable grid-cell samples, transparent exterior samples, and following-sibling isolation are checked. Status: **Authored — unverified**. Focused/full Go tests, gofmt, vet, and independent renderer comparison remain outstanding. Next L1133: test nested clip intersections with non-rectangular geometry (ellipse/circle), preserving both coordinate-unit forms and stable interior/exterior samples.
