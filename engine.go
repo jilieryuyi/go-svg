@@ -475,10 +475,134 @@ var foreignUnsupportedElements = map[string]bool{
 	"meta":true, "object":true, "script":true, "style":true,
 }
 
+const (
+	maxForeignObjectLayoutLines = 4096
+	maxForeignObjectLayoutExtent = 1_000_000.0
+)
+
+type foreignLayoutBox struct {
+	tag string
+	x, y, width, height float64
+	lines []foreignLayoutLine
+	children []*foreignLayoutBox
+}
+
+type foreignLayoutLine struct {
+	text string
+	x, y, width, height float64
+}
+
+type foreignLayoutMetrics struct {
+	fontSize float64
+	lineHeight float64
+	whiteSpace string
+}
+
+func parseForeignCSSLength(raw string, allowAuto bool) (float64, bool) {
+	v := strings.TrimSpace(strings.ToLower(raw))
+	if allowAuto && v == "auto" { return 0, true }
+	if v == "" { return 0, false }
+	unit := 1.0
+	for _, candidate := range []struct{ suffix string; scale float64 }{
+		{"px",1}, {"in",96}, {"cm",96/2.54}, {"mm",96/25.4}, {"pt",96/72}, {"pc",16},
+	} {
+		if strings.HasSuffix(v, candidate.suffix) {
+			unit = candidate.scale
+			v = strings.TrimSpace(strings.TrimSuffix(v,candidate.suffix))
+			break
+		}
+	}
+	n, err := strconv.ParseFloat(v,64)
+	if err != nil || !finiteMatrixValue(n) || n < 0 { return 0,false }
+	n *= unit
+	if !finiteMatrixValue(n) || n > maxForeignObjectLayoutExtent { return 0,false }
+	return n,true
+}
+
+func foreignBoxEdges(style map[string]string, prefix string) ([4]float64, error) {
+	var edges [4]float64
+	if raw, ok := style[prefix]; ok {
+		parts := strings.Fields(raw)
+		if len(parts)<1 || len(parts)>4 { return edges, fmt.Errorf("invalid foreignObject %s shorthand",prefix) }
+		values:=make([]float64,len(parts))
+		for i,p:=range parts { v,ok:=parseForeignCSSLength(p,false);if !ok{return edges,fmt.Errorf("invalid foreignObject %s value %q",prefix,p)};values[i]=v }
+		switch len(values) {
+		case 1: edges=[4]float64{values[0],values[0],values[0],values[0]}
+		case 2: edges=[4]float64{values[0],values[1],values[0],values[1]}
+		case 3: edges=[4]float64{values[0],values[1],values[2],values[1]}
+		case 4: edges=[4]float64{values[0],values[1],values[2],values[3]}
+		}
+	}
+	keys:=[]string{prefix+"-top",prefix+"-right",prefix+"-bottom",prefix+"-left"}
+	for i,key:=range keys { if raw,ok:=style[key];ok { v,valid:=parseForeignCSSLength(raw,false);if !valid{return edges,fmt.Errorf("invalid foreignObject %s value %q",key,raw)};edges[i]=v } }
+	return edges,nil
+}
+
+func foreignNodeMetrics(node *foreignLayoutNode, parent foreignLayoutMetrics) (foreignLayoutMetrics,error) {
+	m:=parent
+	if raw,ok:=node.style["font-size"];ok { v,valid:=parseForeignCSSLength(raw,false);if !valid||v==0{return m,fmt.Errorf("unsupported foreignObject font-size %q",raw)};m.fontSize=v }
+	m.lineHeight=m.fontSize*1.2
+	if raw,ok:=node.style["line-height"];ok { v,valid:=parseForeignCSSLength(raw,false);if !valid||v==0{return m,fmt.Errorf("unsupported foreignObject line-height %q",raw)};m.lineHeight=v }
+	if raw,ok:=node.style["white-space"];ok { if raw!="normal"&&raw!="nowrap"&&raw!="pre"&&raw!="pre-wrap" {return m,fmt.Errorf("unsupported foreignObject white-space %q",raw)};m.whiteSpace=raw }
+	return m,nil
+}
+
+func layoutForeignObject(root *foreignLayoutNode, width, height float64) (*foreignLayoutBox,error) {
+	if root==nil || !finiteMatrixValue(width)||!finiteMatrixValue(height)||width<=0||height<=0||width>maxForeignObjectLayoutExtent||height>maxForeignObjectLayoutExtent {
+		return nil,errors.New("invalid foreignObject layout viewport")
+	}
+	lineCount:=0
+	var layout func(*foreignLayoutNode,float64,float64,float64,foreignLayoutMetrics)(*foreignLayoutBox,error)
+	layout=func(node *foreignLayoutNode,x,y,available float64,parent foreignLayoutMetrics)(*foreignLayoutBox,error){
+		metrics,err:=foreignNodeMetrics(node,parent);if err!=nil{return nil,err}
+		margin,err:=foreignBoxEdges(node.style,"margin");if err!=nil{return nil,err}
+		padding,err:=foreignBoxEdges(node.style,"padding");if err!=nil{return nil,err}
+		contentWidth:=available-margin[1]-margin[3]-padding[1]-padding[3]
+		if raw,ok:=node.style["width"];ok {v,valid:=parseForeignCSSLength(raw,true);if !valid{return nil,fmt.Errorf("unsupported foreignObject width %q",raw)};if raw!="auto" {contentWidth=v}}
+		if contentWidth<0||contentWidth>maxForeignObjectLayoutExtent{return nil,ErrDocumentTooComplex}
+		box:=&foreignLayoutBox{tag:node.tag,x:x+margin[3],y:y+margin[0],width:contentWidth+padding[1]+padding[3]}
+		cursorY:=box.y+padding[0]
+		line:=foreignLayoutLine{x:box.x+padding[3],y:cursorY+metrics.fontSize,width:0,height:metrics.lineHeight}
+		flush:=func(){if line.text!=""||len(box.lines)==0{lineCount++;box.lines=append(box.lines,line);cursorY+=metrics.lineHeight};line=foreignLayoutLine{x:box.x+padding[3],y:cursorY+metrics.fontSize,width:0,height:metrics.lineHeight}}
+		var appendText func(string) error
+		appendText=func(raw string)error{
+			if metrics.whiteSpace=="normal"||metrics.whiteSpace=="nowrap" {raw=strings.Join(strings.Fields(raw)," ")}
+			for _,r:=range raw {
+				if r=='\n'&&(metrics.whiteSpace=="pre"||metrics.whiteSpace=="pre-wrap"){flush();continue}
+				advance:=metrics.fontSize*0.5
+				if r=='\t'{advance*=4}
+				if metrics.whiteSpace!="nowrap"&&line.width>0&&line.width+advance>contentWidth {flush()}
+				line.text+=string(r);line.width+=advance
+				if lineCount>=maxForeignObjectLayoutLines{return ErrDocumentTooComplex}
+			}
+			return nil
+		}
+		for _,child:=range node.children {
+			switch child.kind {
+			case foreignLayoutText,foreignLayoutInline:
+				if child.kind==foreignLayoutText {if err:=appendText(child.text);err!=nil{return nil,err}} else {
+					for _,part:=range child.children {if part.kind==foreignLayoutText {if err:=appendText(part.text);err!=nil{return nil,err}}}
+				}
+			case foreignLayoutBlock:
+				if line.text!="" {flush()}
+				childBox,err:=layout(child,box.x+padding[3],cursorY,contentWidth,metrics);if err!=nil{return nil,err}
+				box.children=append(box.children,childBox);cursorY=childBox.y+childBox.height
+			case foreignLayoutNestedSVG:
+				return nil,fmt.Errorf("%w: nested SVG foreignObject layout integration",ErrUnsupportedElement)
+			}
+		}
+		if line.text!=""||len(box.lines)==0 {flush()}
+		box.height=cursorY-box.y+padding[2]
+		if box.height>maxForeignObjectLayoutExtent||box.y+box.height>height+maxForeignObjectLayoutExtent {return nil,ErrDocumentTooComplex}
+		return box,nil
+	}
+	return layout(root,0,0,width,foreignLayoutMetrics{fontSize:16,lineHeight:19.2,whiteSpace:"normal"})
+}
+
 var foreignAllowedStyleProperties = map[string]bool{
 	"background-color":true, "color":true, "display":true,
 	"font-size":true, "font-style":true, "font-weight":true,
-	"height":true, "margin":true, "margin-bottom":true,
+	"height":true, "line-height":true, "margin":true, "margin-bottom":true,
 	"margin-left":true, "margin-right":true, "margin-top":true,
 	"padding":true, "padding-bottom":true, "padding-left":true,
 	"padding-right":true, "padding-top":true, "text-align":true,
