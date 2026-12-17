@@ -6276,3 +6276,12 @@ Added `TestUseChildLocalAndHostClipPathsComposeByIntersection` to `use_test.go`.
 Status: **Authored — unverified**. No Go execution, gofmt, compilation, vet, or browser/WPT comparison is claimed. The fixture's actual renderer semantics and pixel assertions still require execution and independent browser confirmation.
 
 Next L880: test clip state isolation across multiple sibling `<use>` instances referencing the same target with different host clipPaths. Verify that each instance receives only its own clipping state and compare with independently rendered references.
+
+
+### L880 — Sibling <use> host clip-state isolation (2026-12-17)
+
+Added `TestUseSiblingInstancesKeepHostClipStateIsolated` to `use_test.go`. Two sibling `<use>` elements reference the same target but use distinct userSpaceOnUse host clipPaths. The combined raster is compared pixel-by-pixel with explicit independently clipped rectangles; probes check each instance's own clipped region, its unclipped remainder, and the gap.
+
+Status: **Authored — unverified**. No Go execution, compilation, gofmt, or browser/WPT comparison is claimed.
+
+Next L881: extend instance-isolation coverage to transformed and translated sibling `<use>` hosts, ensuring each clip remains associated with the correct instance coordinate system.
