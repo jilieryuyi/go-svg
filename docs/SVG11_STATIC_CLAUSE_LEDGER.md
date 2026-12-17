@@ -1128,3 +1128,10 @@ Evidence remains **Authored — unverified**. This reconciliation narrows the cl
 | ID | SVG 1.1 / implementation robustness area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-DB-004 | Implementation resource-safety invariant supporting §14.3.2 clip mask construction | Temporary pixel reservations are bounded; successful reservations release idempotently; oversized/negative reservations fail without corrupting accounting | `clip_test.go`: `TestClipTemporarySurfaceBudgetReservationLifecycle` | Authored — unverified | Add render-level error-path evidence proving deferred releases after nested clip rendering fails; this budget limit is implementation policy, not an SVG normative requirement |
+
+
+## L1170 — extreme translated device-coordinate inversion
+
+| ID | SVG 1.1 / implementation robustness area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-005 | Implementation numeric robustness supporting clip compositing coordinate mapping | Finite nonsingular affine transforms with very large positive/negative translation origins invert finite device probes accurately within float64 representational precision | `clip_test.go`: `TestClipAffineInverseExtremeTranslatedDeviceCoordinates` | Authored — unverified | Add render-level viewport-bounded fixtures; distinguish finite inverse math from raster allocation and SVG normative coordinate requirements |
