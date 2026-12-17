@@ -10125,3 +10125,10 @@ Next L1147 tests rotation around a non-origin pivot against an explicit affine m
 Added a focused pixel-edge regression for percentage-sized nested SVG viewports inside a user-space ClipPath. The test covers inner overflow inheritance, explicit hidden, and explicit visible beneath an outer hidden viewport. It verifies that explicit visible overflow escapes only the inner viewport, remains constrained by the outer viewport, and releases temporary/reference resources. Status: **Authored — unverified**.
 
 Next: L1233 error-path viewport-origin and percentage-basis restoration across nested ClipPath recursion, with a following percentage-sized sibling. Keep related tests grouped in `clip_test.go`; do not add a new test file.
+
+
+## Active SVG protocol coverage — L1233 update (2026-12-18)
+
+Added a nested ClipPath failure/retry regression to `clip_test.go`. It forces a temporary-surface allocation error while evaluating two nested SVG viewports, checks that destination pixels and caller resource/viewport state are restored, then retries and compares the full raster with a clean baseline. A following percentage-sized root sibling is checked explicitly. Status: **Authored — unverified**.
+
+Next: L1234 exercise a descendant reference-resolution/render error after nested viewport entry, checking isolation of a following percentage-sized sibling and a second ClipPath consumer. Keep tests in `clip_test.go`.
