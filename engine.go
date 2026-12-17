@@ -449,6 +449,7 @@ type svgStyle struct {
 	currentColor color.Color
 	visibility string
 	colorInterpolationFilters string
+	maskType string
 	stroke color.Color
 	strokeWidth float64
 	opacity float64
@@ -3936,6 +3937,20 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 	if s.fontSize <= 0 || !finiteMatrixValue(s.fontSize) { s.fontSize = 16 }
 	s.nonScalingStroke = false
 	property := func(key string) (string, bool) { return styleProperty(n,key) }
+	if s.maskType == "" { s.maskType = "luminance" }
+	if value, ok := property("mask-type"); ok {
+		switch strings.ToLower(strings.TrimSpace(value)) {
+		case "initial":
+			s.maskType = "luminance"
+		case "inherit", "unset":
+			s.maskType = parent.maskType
+			if s.maskType == "" { s.maskType = "luminance" }
+		case "alpha", "luminance":
+			s.maskType = strings.ToLower(strings.TrimSpace(value))
+		default:
+			s.maskType = strings.ToLower(strings.TrimSpace(value))
+		}
+	}
 	if value, ok := property("font-size"); ok { if strings.EqualFold(value,"initial") { s.fontSize=16 } else if !strings.EqualFold(value,"inherit") && !strings.EqualFold(value,"unset") { s.fontSize=computedFontSizeWithRoot(value,parent.fontSize,rootComputedFontSize(n)) } }
 	s.markerStart = computedMarkerProperty(n, "marker-start", parent.markerStart, parent.customPropertyFallback)
 	s.markerMid = computedMarkerProperty(n, "marker-mid", parent.markerMid, parent.customPropertyFallback)
@@ -5969,7 +5984,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		if e := renderNode(layer, &clone, parent, m, gradients, patterns, ids, useStack, clipStack, budget); e != nil { return e }
 		contentMatrix,composeErr:=multiplyFiniteMatrices(m,targetTransform);if composeErr!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,composeErr)}
 		contentUnits:=maskNode.attrs["maskContentUnits"]; if contentUnits=="objectBoundingBox" {contentMatrix,composeErr=multiplyFiniteMatrices(contentMatrix,bbox);if composeErr!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,composeErr)}} else if contentUnits!="" && contentUnits!="userSpaceOnUse" {return fmt.Errorf("unsupported maskContentUnits %q",contentUnits)}
-		maskStyle:=svgStyle{fill:color.Black,currentColor:color.Black,visibility:"visible",strokeWidth:1,opacity:1,fillOpacity:1,strokeOpacity:1,lineCap:"butt",lineJoin:"miter",miterLimit:4}; maskStyle=styleFor(maskNode,maskStyle)
+		maskStyle:=inheritedSVGStyleForNode(maskNode)
 		maskTransform, transformErr := nodeTransformWithContext(maskNode, ids, useStack,
 			parentViewportWidth, parentViewportHeight, maskStyle.fontSize, rootComputedFontSize(maskNode),
 			budget, maskStyle, floatBounds{}, false)
@@ -5977,7 +5992,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		contentMatrix, transformErr = multiplyFiniteMatrices(contentMatrix, maskTransform)
 		if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 		for _,child:=range maskNode.children {if e:=renderNode(maskLayer,child,maskStyle,contentMatrix,gradients,patterns,ids,useStack,clipStack,budget);e!=nil{return e}}
-		maskType:strings.ToLower(strings.TrimSpace(nodeProperty(maskNode,"mask-type"))); if maskType=="" || maskType=="initial" {maskType="luminance"}; if maskType!="alpha" && maskType!="luminance"{return fmt.Errorf("unsupported mask-type %q",maskType)}
+		maskType:=maskStyle.maskType; if maskType!="alpha" && maskType!="luminance"{return fmt.Errorf("unsupported mask-type %q",maskType)}
 		// Only pixels intersecting the transformed mask region can contribute to
 		// the final composite. Restrict coverage work to this clipped rectangle;
 		// mask content outside it is intentionally ignored rather than cleared.
