@@ -3372,3 +3372,46 @@ func TestSVGGeometryMinMaxConstraintValueResolutionMatrix(t *testing.T) {
 		})
 	}
 }
+
+
+// L820: CSS Values math functions are resolved in SVG min/max geometry
+// constraints; invalid dimensional arithmetic must not become a used value.
+func TestSVGGeometryMinMaxCSSMathFunctionMatrix(t *testing.T) {
+	tests := []struct {
+		name, style string
+		viewport float64
+		wantMin, wantMax float64
+		hasMin, hasMax bool
+	}{
+		{name: "calc addition", style: "min-width:calc(10px + 5px)", viewport: 100, wantMin: 15, hasMin: true},
+		{name: "calc subtraction", style: "min-width:calc(20px - 5px)", viewport: 100, wantMin: 15, hasMin: true},
+		{name: "calc multiplication and division", style: "min-width:calc(10px * 3 / 2)", viewport: 100, wantMin: 15, hasMin: true},
+		{name: "mixed percentage and absolute length", style: "min-width:calc(10% + 5px)", viewport: 200, wantMin: 25, hasMin: true},
+		{name: "nested calc", style: "min-width:calc(2 * calc(5px + 3px))", viewport: 100, wantMin: 16, hasMin: true},
+		{name: "min function", style: "min-width:min(30px, 20px, 25px)", viewport: 100, wantMin: 20, hasMin: true},
+		{name: "max function", style: "min-width:max(10px, 20px, 15px)", viewport: 100, wantMin: 20, hasMin: true},
+		{name: "clamp function", style: "min-width:clamp(10px, 30px, 20px)", viewport: 100, wantMin: 20, hasMin: true},
+		{name: "font relative unit", style: "min-width:calc(1em + 2rem)", viewport: 100, wantMin: 48, hasMin: true},
+		{name: "CSS variable inside calc", style: "--gap:7px;min-width:calc(var(--gap) + 5px)", viewport: 100, wantMin: 12, hasMin: true},
+		{name: "CSS variable fallback inside calc", style: "min-width:calc(var(--missing, 8px) + 4px)", viewport: 100, wantMin: 12, hasMin: true},
+		{name: "division by zero is invalid", style: "min-width:calc(10px / 0)", viewport: 100},
+		{name: "length multiplied by length is invalid", style: "min-width:calc(10px * 2px)", viewport: 100},
+		{name: "length plus nonzero number is invalid", style: "min-width:calc(10px + 2)", viewport: 100},
+		{name: "negative result is invalid", style: "min-width:calc(2px - 5px)", viewport: 100},
+		{name: "unresolved variable remains invalid", style: "min-width:calc(var(--missing) + 2px)", viewport: 100},
+		{name: "overflow is invalid", style: "min-width:calc(1e308px * 1e308)", viewport: 100},
+		{name: "max expression is evaluated", style: "max-width:max(40px, calc(20% + 5px))", viewport: 200, wantMax: 45, hasMax: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			n := &svgNode{name: "rect", namespaceURI: "http://www.w3.org/2000/svg", attrs: map[string]string{"style": tc.style}}
+			minimum, maximum, hasMinimum, hasMaximum := svgGeometrySizeConstraintValues(n, "width", tc.viewport, 16, 16)
+			if hasMinimum != tc.hasMin || hasMaximum != tc.hasMax {
+				t.Fatalf("constraint presence = (%v,%v), want (%v,%v); values=(%v,%v)",
+					hasMinimum, hasMaximum, tc.hasMin, tc.hasMax, minimum, maximum)
+			}
+			if tc.hasMin && math.Abs(minimum-tc.wantMin) > 1e-9 { t.Errorf("minimum = %v, want %v", minimum, tc.wantMin) }
+			if tc.hasMax && math.Abs(maximum-tc.wantMax) > 1e-9 { t.Errorf("maximum = %v, want %v", maximum, tc.wantMax) }
+		})
+	}
+}
