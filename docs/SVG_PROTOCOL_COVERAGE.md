@@ -6621,3 +6621,10 @@ Implemented SVG 1.1 `clip:auto` and `clip:rect()` for Marker instances in the Ma
 ### L949 — Pattern clipping
 
 Implemented Pattern tile masking for SVG 1.1 `clip:rect()` after content-coordinate mapping, including contextual tiles. Added regressions for repeated clipping and `clip:auto` tile bounds. This is Pattern-only coverage; Image, Symbol, and foreignObject are not covered. Evidence: Authored — unverified.
+
+
+### L950 — SVG 1.1/2 image viewport clipping
+
+Connected the legacy `clip` property to the image rendering path. The image element now resolves `clip:auto` to its local positioning viewport and resolves `clip:rect(top, right, bottom, left)` against that viewport before the image transform is applied. CSS custom-property substitution is performed before parsing; an invalid-at-computed-value declaration falls back to the initial `auto` behavior.
+
+Added grouped pixel regressions to the existing `image_element_test.go` for stylesheet/inline CSS property handling, a transformed `rect()` clip, and `clip:auto` with `overflow:visible`. The implementation remains **Authored — unverified**: Go tests, gofmt, compilation, vet, and independent-renderer comparison have not been run. This does not close the remaining Symbol instance or foreignObject work, and no global coverage percentage is claimed.
