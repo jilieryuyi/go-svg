@@ -531,3 +531,17 @@ L43 remains open.
 5. Keep tests in existing viewport and Use files; run focused/full tests and vet when execution is available.
 
 L43 remains open.
+
+
+### L864 — Execute referenced-SVG overflow and clip intersection regressions (2026-12-17)
+
+- Re-ran the failed GitHub Actions job for commit `85f891a7c18830474f0ba9b74b3d7752db5d74e8` after the raw-string delimiter correction in `use_test.go`.
+- The retry completed with **failure**. The workflow job endpoint returned no step summaries, and the job-log download endpoint returned `BlobNotFound`; therefore no failing test, compiler, formatter, or vet diagnostic can be attributed.
+- The failure is recorded but is not treated as a development blocker, per the project instruction. It is also not assumed to be unrelated to the source changes.
+- L857–L863 remain **Authored — unverified**. No local Go execution or browser/WPT comparison is claimed.
+
+Next L865:
+1. Continue source-level SVG protocol work without changing behavior based on an undiagnosed CI failure.
+2. Prioritize a focused clipPath conformance slice that complements the current userSpaceOnUse root/host intersection matrix, with objectBoundingBox units and transformed referenced instances.
+3. Keep related cases in `use_test.go`; do not create another test file.
+4. When an executable Go environment or actionable Actions logs become available, run L857–L865 together, then full tests, gofmt, vet, and browser/WPT comparisons.
