@@ -6161,3 +6161,11 @@ Added `TestUseReferencedSVGInvalidCustomPropertyDimensionsRestoreSiblingViewport
 
 Status: **Authored — unverified**. Go execution and browser/WPT comparison remain outstanding.
 
+
+
+### L855 — Referenced SVG overflow cascade and clipping parity (2026-12-17)
+
+Added `TestUseReferencedSVGOverflowCascadeMatchesDirectNestedSVG` to `use_test.go`. Table-driven cases compare direct nested SVG rendering with referenced SVG `<use>` rendering for stylesheet-over-presentation-attribute and inline-over-stylesheet precedence, covering both visible and hidden overflow. Pixel parity and pixels outside the viewport are checked.
+
+Status: **Authored — unverified**. No Go test, formatting, compilation, or browser/WPT comparison was run.
+
