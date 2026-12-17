@@ -9826,3 +9826,10 @@ Status: **Authored — unverified**. Continue with decoder failure cleanup and p
 Added a truncated-PNG regression in the existing image test group. The fixture is checked independently to ensure DecodeConfig accepts its intact signature/IHDR while full image.Decode rejects the truncated compressed stream. The end-to-end data-URI decode then verifies that a pixel reservation acquired after header inspection is released on decoder failure, preserving the caller's pre-existing pixel and source-byte counters.
 
 Status: **Authored — unverified** until Go test execution. Next extend the same failure-path checks across JPEG/GIF and exact encoded-payload size boundaries.
+
+
+## L1085 — JPEG/GIF decoder failure cleanup parity (2026-12-18)
+
+Extended the existing image test group with generated JPEG and GIF fixtures. Each fixture searches for a truncation that preserves a successful DecodeConfig result while forcing full image.Decode to fail, then exercises the data-URI path and verifies pixel reservation cleanup and preservation of pre-existing budget counters.
+
+Status: **Authored — unverified**. Next cover encoded payload length and padding boundaries around the configured resource limit.
