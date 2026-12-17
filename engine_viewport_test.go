@@ -13690,3 +13690,70 @@ func TestSVGCircleRadiusPercentageAndRelativeUnitBases(t *testing.T) {
 		})
 	}
 }
+
+
+// L1031: circle and ellipse center coordinates use the active viewport's
+// corresponding axis. CSS math and custom properties are resolved before
+// the used coordinate is passed to the shape renderer.
+func TestSVGCenterCoordinatesViewportPercentagesAndCSSMath(t *testing.T) {
+	cases := []struct {
+		name, source, equivalent string
+	}{
+		{
+			name: "cx and cy percentages use independent viewport axes",
+			source: `<circle cx="25%" cy="50%" r="5" fill="#ff0000"/>`,
+			equivalent: `<circle cx="20px" cy="20px" r="5" fill="#ff0000"/>`,
+		},
+		{
+			name: "cx calc and cy min resolve percentages on their axes",
+			source: `<circle style="cx:calc(25% + 5px);cy:min(50%, 15px)" r="5" fill="#ff0000"/>`,
+			equivalent: `<circle cx="25px" cy="15px" r="5" fill="#ff0000"/>`,
+		},
+		{
+			name: "cx max and cy clamp resolve percentage terms",
+			source: `<ellipse style="cx:max(10%, 12px);cy:clamp(5px, 25%, 15px)" rx="4" ry="3" fill="#0000ff"/>`,
+			equivalent: `<ellipse cx="12px" cy="10px" rx="4" ry="3" fill="#0000ff"/>`,
+		},
+		{
+			name: "custom properties are substituted before coordinate math",
+			source: `<circle style="--center-x:calc(20% + 9px);--center-y:var(--center-y-inner, 50%) ;cx:var(--center-x);cy:var(--center-y)" r="5" fill="#00aa00"/>`,
+			equivalent: `<circle cx="25px" cy="20px" r="5" fill="#00aa00"/>`,
+		},
+		{
+			name: "invalid computed custom property uses initial zero coordinate",
+			source: `<circle cx="30" cy="30" style="--bad-center:var(--missing);cx:var(--bad-center)" r="5" fill="#ff0000"/>`,
+			equivalent: `<circle cx="0" cy="30" r="5" fill="#ff0000"/>`,
+		},
+		{
+			name: "inline coordinate math overrides stylesheet and presentation hints",
+			source: `<style>.shape { cx:10%; cy:25% }</style><circle class="shape" cx="5" cy="5" style="cx:calc(25% + 5px);cy:calc(25% + 5px)" r="5" fill="#ff0000"/>`,
+			equivalent: `<circle cx="25px" cy="15px" r="5" fill="#ff0000"/>`,
+		},
+		{
+			name: "nested viewport resolves center percentages against nested axes",
+			source: `<svg x="10" y="5" width="40" height="20" viewBox="0 0 40 20"><ellipse cx="25%" cy="50%" rx="4" ry="3" fill="#0000ff"/></svg>`,
+			equivalent: `<svg x="10" y="5" width="40" height="20" viewBox="0 0 40 20"><ellipse cx="10px" cy="10px" rx="4" ry="3" fill="#0000ff"/></svg>`,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			wrap := func(content string) []byte {
+				if strings.HasPrefix(content, "<svg xmlns=") {
+					return []byte(content)
+				}
+				return []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40">` + content + `</svg>`)
+			}
+			got, err := Render(wrap(tc.source), Options{Width: 80, Height: 40})
+			if err != nil {
+				t.Fatalf("Render(center coordinate case): %v", err)
+			}
+			want, err := Render(wrap(tc.equivalent), Options{Width: 80, Height: 40})
+			if err != nil {
+				t.Fatalf("Render(center coordinate reference): %v", err)
+			}
+			if !bytes.Equal(got.Pix, want.Pix) {
+				t.Fatal("circle/ellipse center coordinates differ from their expected used values")
+			}
+		})
+	}
+}
