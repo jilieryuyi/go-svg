@@ -1493,3 +1493,44 @@ func TestCSSFunctionalSelectorNestingDepthBoundaryAndRecovery(t *testing.T) {
 		t.Fatalf("later valid rule after over-depth selector produced %#v, want opaque lime", got)
 	}
 }
+
+
+// L925: specificity counters reject arithmetic overflow instead of wrapping,
+// while long but representable selectors retain their exact tuple.
+func TestCSSSpecificityAccumulationBoundaries(t *testing.T) {
+	maxInt := int(^uint(0) >> 1)
+	if got, ok := addCSSSpecificity(maxInt-1, 1); !ok || got != maxInt {
+		t.Fatalf("maximum representable specificity addition = (%d, %v), want (%d, true)", got, ok, maxInt)
+	}
+	if _, ok := addCSSSpecificity(maxInt, 1); ok {
+		t.Fatal("specificity addition overflow was accepted")
+	}
+	if _, ok := addCSSSpecificity(0, -1); ok {
+		t.Fatal("negative specificity increment was accepted")
+	}
+
+	const classCount = 8192
+	selector := strings.Repeat(".x", classCount)
+	ids, classes, types, ok := cssSpecificity(selector)
+	if !ok {
+		t.Fatal("long representable class selector was rejected")
+	}
+	if ids != 0 || classes != classCount || types != 0 {
+		t.Fatalf("specificity = (%d, %d, %d), want (0, %d, 0)", ids, classes, types, classCount)
+	}
+
+	// Specificity is compared as a tuple, not as a packed or weighted scalar.
+	idHeavy := strings.Repeat(".x", 100) + "#target"
+	classHeavy := strings.Repeat(".x", 101)
+	a, b, c, ok := cssSpecificity(idHeavy)
+	if !ok {
+		t.Fatal("ID-heavy selector was rejected")
+	}
+	d, e, f, ok := cssSpecificity(classHeavy)
+	if !ok {
+		t.Fatal("class-heavy selector was rejected")
+	}
+	if !(a > d || a == d && (b > e || b == e && c > f)) {
+		t.Fatalf("specificity tuple (%d,%d,%d) should outrank (%d,%d,%d)", a, b, c, d, e, f)
+	}
+}
