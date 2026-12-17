@@ -6814,3 +6814,6 @@ Continue L713 until embedded-SVG intrinsic sizing and preserveAspectRatio constr
 
 
 L713 follow-up — expanded raster mapping (2026-12-17): factored the mapping from a source raster's full pixel bounds to the outer image rendering rectangle. The intrinsic viewport remains aligned with the image positioning rectangle; painted pixels outside it map beyond that rectangle. The draw loop now clips against the full mapped raster extent rather than unconditionally clipping to the intrinsic viewport, while the outer image element's computed overflow still controls clipping to its positioning rectangle. Added a pure geometry regression for negative/positive raster expansion. This is mapping groundwork only; no expanded bounds are yet discovered or allocated, and runtime tests remain unexecuted.
+
+
+L713 robustness follow-up (2026-12-17): hardened expanded-raster-to-viewport mapping against integer overflow when subtracting extreme rectangle origins. Endpoints are converted to float64 before subtraction, and non-finite positioning dimensions or derived mappings produce an empty mapped extent instead of propagating NaN/Inf into render-loop bounds. Added grouped extreme-origin and non-finite-input regressions in image_element_test.go. This is arithmetic hardening only; raster expansion and painted-content extent discovery remain outstanding.

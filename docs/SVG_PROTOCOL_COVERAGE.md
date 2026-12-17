@@ -4673,3 +4673,6 @@ Embedded SVG raster viewport metadata (L713, 2026-12-17): added an internal rast
 
 
 Embedded SVG expanded-raster coordinate mapping (L713, 2026-12-17): added a tested mapping from full raster bounds to user-space rendering bounds while preserving the intrinsic viewport's exact alignment with the image positioning rectangle. The draw loop is prepared to sample pixels beyond the intrinsic viewport; the outer image overflow property remains the independent positioning-rectangle clip. The decoder still emits unexpanded rasters, so root overflow-visible paint is not yet implemented.
+
+
+Expanded SVG raster mapping hardening (L713, 2026-12-17): coordinate differences are now computed after converting rectangle endpoints to float64, avoiding signed integer overflow for extreme negative/positive origins. Invalid or non-finite mapping inputs fail closed to an empty extent. Added grouped boundary regressions; actual embedded root overflow-visible raster allocation remains unimplemented.

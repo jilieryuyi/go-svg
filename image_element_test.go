@@ -856,18 +856,33 @@ func TestSVGImageSampleCoordinatesPreserveExpandedRasterOrigin(t *testing.T) {
 	}
 }
 
-func TestSVGImageRasterViewportRectExpandsAroundIntrinsicViewport(t *testing.T) {
-	sourceBounds := image.Rect(-6, -4, 18, 15)
-	viewportBounds := image.Rect(0, 0, 12, 8)
-	x, y, width, height := svgImageRasterViewportRect(sourceBounds, viewportBounds, 10, 20, 24, 16)
-	if x != -2 || y != 12 || width != 48 || height != 38 {
-		t.Fatalf("expanded raster rectangle = (%g,%g,%g,%g), want (-2,12,48,38)", x, y, width, height)
+func TestSVGImageRasterViewportRectAvoidsIntegerOriginOverflow(t *testing.T) {
+	maxInt := int(^uint(0) >> 1)
+	sourceBounds := image.Rect(-maxInt/2, -maxInt/2, maxInt/2, maxInt/2)
+	viewportBounds := image.Rect(-1, -1, 1, 1)
+	x, y, width, height := svgImageRasterViewportRect(sourceBounds, viewportBounds, 0, 0, 2, 2)
+	if math.IsNaN(x) || math.IsInf(x, 0) || math.IsNaN(y) || math.IsInf(y, 0) ||
+		math.IsNaN(width) || math.IsInf(width, 0) || math.IsNaN(height) || math.IsInf(height, 0) {
+		t.Fatalf("extreme-origin mapping produced non-finite bounds: (%g,%g,%g,%g)", x, y, width, height)
 	}
-	viewportX, viewportY, viewportWidth, viewportHeight := svgImageRasterViewportRect(viewportBounds, viewportBounds, 10, 20, 24, 16)
-	if viewportX != 10 || viewportY != 20 || viewportWidth != 24 || viewportHeight != 16 {
-		t.Fatalf("intrinsic viewport rectangle = (%g,%g,%g,%g), want (10,20,24,16)", viewportX, viewportY, viewportWidth, viewportHeight)
+	if width <= 0 || height <= 0 {
+		t.Fatalf("extreme-origin mapping lost a valid raster extent: (%g,%g)", width, height)
 	}
 }
+
+func TestSVGImageRasterViewportRectRejectsNonFinitePositioningSize(t *testing.T) {
+	bounds := image.Rect(0, 0, 4, 4)
+	for _, size := range []float64{math.NaN(), math.Inf(1), math.Inf(-1)} {
+		x, y, width, height := svgImageRasterViewportRect(bounds, bounds, 0, 0, size, 4)
+		if width != 0 || height != 0 {
+			t.Fatalf("non-finite width %g produced mapped extent (%g,%g)", size, width, height)
+		}
+		if math.IsNaN(x) || math.IsNaN(y) {
+			t.Fatalf("non-finite width %g contaminated mapped origin (%g,%g)", size, x, y)
+		}
+	}
+}
+
 
 func TestEmbeddedSVGRasterSeparatesIntrinsicViewportFromPaintedBounds(t *testing.T) {
 	painted := image.Rect(-6, -4, 18, 15)

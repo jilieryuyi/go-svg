@@ -394,15 +394,30 @@ func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget
 // positioning rectangle. Painted pixels outside the intrinsic viewport extend
 // the rendering rectangle rather than changing intrinsic image sizing.
 func svgImageRasterViewportRect(sourceBounds, viewportBounds image.Rectangle, x, y, width, height float64) (float64, float64, float64, float64) {
-	if sourceBounds.Empty() || viewportBounds.Empty() || width <= 0 || height <= 0 {
+	if sourceBounds.Empty() || viewportBounds.Empty() ||
+		!finiteMatrixValue(x) || !finiteMatrixValue(y) ||
+		!finiteMatrixValue(width) || !finiteMatrixValue(height) || width <= 0 || height <= 0 {
 		return x, y, 0, 0
 	}
-	scaleX := width / float64(viewportBounds.Dx())
-	scaleY := height / float64(viewportBounds.Dy())
-	return x + float64(sourceBounds.Min.X-viewportBounds.Min.X)*scaleX,
-		y + float64(sourceBounds.Min.Y-viewportBounds.Min.Y)*scaleY,
-		float64(sourceBounds.Dx()) * scaleX,
-		float64(sourceBounds.Dy()) * scaleY
+	// Convert each endpoint before subtracting. Subtracting integer rectangle
+	// coordinates first can overflow when an expanded raster straddles zero.
+	sourceWidth := float64(sourceBounds.Max.X) - float64(sourceBounds.Min.X)
+	sourceHeight := float64(sourceBounds.Max.Y) - float64(sourceBounds.Min.Y)
+	viewportWidth := float64(viewportBounds.Max.X) - float64(viewportBounds.Min.X)
+	viewportHeight := float64(viewportBounds.Max.Y) - float64(viewportBounds.Min.Y)
+	if sourceWidth <= 0 || sourceHeight <= 0 || viewportWidth <= 0 || viewportHeight <= 0 {
+		return x, y, 0, 0
+	}
+	scaleX, scaleY := width/viewportWidth, height/viewportHeight
+	renderX := x + (float64(sourceBounds.Min.X)-float64(viewportBounds.Min.X))*scaleX
+	renderY := y + (float64(sourceBounds.Min.Y)-float64(viewportBounds.Min.Y))*scaleY
+	renderWidth, renderHeight := sourceWidth*scaleX, sourceHeight*scaleY
+	if !finiteMatrixValue(scaleX) || !finiteMatrixValue(scaleY) ||
+		!finiteMatrixValue(renderX) || !finiteMatrixValue(renderY) ||
+		!finiteMatrixValue(renderWidth) || !finiteMatrixValue(renderHeight) {
+		return x, y, 0, 0
+	}
+	return renderX, renderY, renderWidth, renderHeight
 }
 
 // svgImageSampleCoordinates maps normalized image-viewport coordinates to

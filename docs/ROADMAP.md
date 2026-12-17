@@ -9935,3 +9935,6 @@ L713 intrinsic viewport/raster bounds separation (2026-12-17): embedded SVG rast
 
 
 L713 expanded-raster mapping refinement (2026-12-17): separated the mapped full-raster rendering rectangle from the intrinsic viewport rectangle. Sampling can now reach future overflow pixels outside the intrinsic viewport, while image sizing remains based on the intrinsic viewport and the outer image overflow property independently clips to the positioning rectangle. Added a grouped pure-geometry test. No actual root overflow expansion or runtime validation is claimed.
+
+
+L713 raster mapping hardening (2026-12-17): hardened the full-raster mapping helper against integer endpoint subtraction overflow and non-finite positioning dimensions/results. Added extreme-origin and invalid-input tests. This reduces the risk of malformed/extreme SVG geometry poisoning render bounds, but does not yet discover or allocate overflow-visible raster extents.
