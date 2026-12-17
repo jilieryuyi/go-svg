@@ -6062,3 +6062,10 @@ Status: **Implemented — unverified**. The test complements L841's horizontal-o
 Added `TestNestedSVGViewportMeetAlignmentWithFractionalNegativeViewBoxOrigin` to `engine_viewport_test.go`. The nested viewport leaves vertical meet slack while its ViewBox origin is negative and fractional. The test checks distinct YMin/YMid/YMax placement and equivalent X alignment where no horizontal slack exists.
 
 Status: **Implemented — unverified**. The assertion is authored but not executed; browser/WPT pixel comparison remains outstanding.
+
+
+### L844 — root/nested viewport raster parity (2026-12-17)
+
+Added `TestNestedSVGViewportMappingMatchesRootViewportRaster` to the grouped viewport test file. It renders the same negative/fractional ViewBox content through a root SVG and a nested SVG viewport of identical dimensions, then compares every pixel in the nested viewport crop. Cases cover non-uniform `none`, representative `meet` alignments, and representative `slice` alignments.
+
+Status: **Implemented — unverified**. This is a cross-path consistency regression, not an external browser conformance result.
