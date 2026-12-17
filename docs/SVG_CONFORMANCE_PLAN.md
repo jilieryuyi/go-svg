@@ -8185,3 +8185,17 @@ Next L907:
 3. If an independently reproduced mismatch is found, isolate whether it originates in viewport transform composition, clipping bounds, or raster rounding before changing production code.
 4. Keep all nested use viewport regressions in use_test.go; avoid creating another test file.
 5. Continue the clause-level SVG inventory and do not publish a global coverage percentage until S0 defines the denominator and exclusions.
+
+
+## L907 — Nested viewport overflow defaults and CSS overrides through use
+
+Added TestUseNestedSVGViewportOverflowDefaultAndCSSOverrides to the existing use_test.go. The table-driven regression covers omitted overflow on a referenced nested SVG viewport, hidden/clip/scroll, visible, initial, unset, auto, and CSS style declarations for visible/hidden. Oversized child geometry crosses both horizontal viewport edges; interior and exterior pixel samples distinguish clipping from visible overflow without relying on explicit clipPath geometry.
+
+Status: **Authored — unverified**. No Go execution, formatting, compilation, vet, browser/WPT, or independent-renderer comparison is claimed. This adds implementation-focused regression coverage but does not independently establish the normative default or fractional edge behavior. The L905/L906 cases still require comparison against a browser or independent SVG renderer.
+
+Next L908:
+1. Establish a reproducible browser or independent-renderer comparison harness for nested SVG overflow and viewport clipping; do not use same-renderer expanded SVG as independent evidence.
+2. Compare omitted overflow, visible, hidden, initial, unset, and auto using identical fixtures and dimensions.
+3. Compare L905 negative-axis and L906 fractional placement fixtures; record exact renderer/version and pixel differences.
+4. Only adjust edge expectations after independent evidence, and fix production code only for a normative mismatch.
+5. Keep all nested use viewport tests consolidated in use_test.go.
