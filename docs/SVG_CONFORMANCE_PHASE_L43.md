@@ -400,3 +400,21 @@ L43 remains open.
 5. Run focused Use/viewport tests, `go test ./...`, `go vet ./...`, and independent renderer comparisons when a compatible local Go environment is available.
 
 L43 remains open.
+
+
+### L537 — Stylesheet-computed overflow on nested Use viewports (2026-12-17)
+
+- Added `TestNestedUseViewportStylesheetOverflowClipsAndRestoresSibling` to the existing `engine_viewport_test.go`.
+- The fixture applies `overflow:hidden` through a class rule on a nested SVG viewport and an ID rule on a referenced SVG definition.
+- Pixel assertions cover the viewport interior, exterior, and a following sibling to detect clip leakage or failure to restore the parent scope.
+- No new test file was created. Status: **Implemented — unverified**; focused Go execution and independent browser comparison remain pending. Expected pixel boundaries must be confirmed by running the test.
+
+## Next implementation plan — L538
+
+1. Execute and validate the L537 pixel expectations; investigate actual failures before changing expected output.
+2. Cover CSS custom properties used by viewport width, height, and overflow, including inheritance and invalid computed values.
+3. Add transformed overflow clip-boundary assertions for the L536 non-zero-origin affine Use chain.
+4. Compare geometry-bound measurement with raster output for matching nested viewport cases.
+5. Keep cases grouped in `engine_viewport_test.go` and `use_test.go`; run focused/full Go tests and vet when local execution is available.
+
+L43 remains open.
