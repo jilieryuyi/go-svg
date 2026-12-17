@@ -7534,3 +7534,20 @@ Next L845:
 2. If parity fails, isolate whether root mapping, nested mapping, clipping, or compositing is responsible before changing production code.
 3. Inspect SVG viewport overflow defaults and CSS overflow interactions with browser references.
 4. Keep related cases in `engine_viewport_test.go`; avoid duplicating test files.
+
+
+## L845 — Nested SVG overflow defaults and override (2026-12-17)
+
+Added `TestNestedSVGViewportDefaultOverflowClipAndVisibleOverride` in the existing viewport test file. The test checks an asymmetric rectangle extending beyond the nested SVG's left viewport edge:
+- Omitted overflow clips the outside pixel.
+- Explicit `hidden` clips the same pixel.
+- Explicit `visible` paints that pixel.
+- A point inside the viewport remains painted in all cases.
+
+The implementation currently defaults nested SVG viewport clipping when the overflow property is absent and disables clipping for explicit `visible`. This test locks down that behavior but remains **unverified** pending Go execution and browser comparison.
+
+Next L846:
+1. Inspect the latest CI job payload and determine whether actionable logs are available.
+2. Run the focused L838–L845 tests if execution access is available.
+3. Compare default nested SVG overflow behavior with browser/SVG conformance references before changing the implementation.
+4. Continue only with concrete failures or independently specified behavior; keep tests grouped in `engine_viewport_test.go`.
