@@ -6868,3 +6868,6 @@ The existing injected nested-delegate failure regression has been extended to pe
 
 
 L991 adds an authored resolver-level matrix in `engine_viewport_test.go` for CSS custom-property cycles (with and without fallback), undefined variables (with and without fallback), nested fallback through an inherited custom property, and quoted-string preservation. This complements the public Render-level foreignObject inheritance/override/fallback checks. The matrix is **not executed** and does not yet count as accepted protocol coverage; reference-state rollback and edge-touching nested viewport cases remain open.
+
+
+The L991 regression inventory now also includes an exact edge-aligned nested-SVG viewport case: all four viewport corners are sampled, along with pixels immediately outside each foreignObject edge. It is authored but unexecuted; the protocol coverage status remains unchanged pending Go test/vet execution and independent browser comparison.
