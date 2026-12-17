@@ -9322,3 +9322,21 @@ Status: **Authored — unverified**. Tests, vet, formatting, and browser/WPT com
 ## L1034 — line endpoint font metrics and computed-value consistency (next)
 
 Unify or explicitly validate the font context used by line geometry bounds and raster painting. Cover em/ex/rem endpoint lengths, CSS custom-property substitution on x1/y1/x2/y2, stylesheet/inline/presentation cascade, invalid-at-computed-value fallback, and nested viewport transforms. Ensure bounds, stroke, and markers use identical computed endpoint values. Keep tests in engine_viewport_test.go and avoid creating a new test file. Status: **Planned**.
+
+
+## L1034 — line endpoint font metrics and computed-value consistency (2026-12-18)
+
+Geometry-bounds calculation previously resolved line endpoint lengths with a fixed 16px font context, while paint traversal used the computed inherited font size. This could make em/ex coordinates disagree between analytical bounds and rendered geometry.
+
+Implementation:
+- Added svgComputedStyleForNode to reconstruct the inherited style chain for geometry-only consumers.
+- Updated the line branch in nodeGeometryBounds to resolve em/ex endpoint lengths using the computed element font size and rem using the root computed font size.
+- The existing svgGeometryProperty path continues to perform CSS cascade and var() substitution before length evaluation.
+
+Added grouped Render regressions in engine_viewport_test.go for inherited em/ex, root rem, and font-relative values supplied through custom properties. These supplement the prior L1032/L1033 axis, math, nested viewport, transform, clipping, marker, and zero-length fixtures.
+
+Status: **Authored — unverified**. The font-context mismatch in the analytical bounds path is addressed in source, but tests, vet, formatting, and independent browser/WPT comparisons have not been run. The new tests compare rendered pixels and do not alone prove every internal bounds consumer.
+
+## L1035 — line endpoint computed-value edge cases (next)
+
+Continue with cascade and invalid-value conformance for x1/y1/x2/y2: stylesheet versus inline versus presentation attributes, !important, var() fallback and cyclic/unresolved substitutions, CSS-wide keywords, malformed lengths, and non-finite values. Verify geometry bounds, stroke, and markers remain consistent. Keep all line endpoint regressions in engine_viewport_test.go. Status: **Planned**.
