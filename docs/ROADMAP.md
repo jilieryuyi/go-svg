@@ -10118,3 +10118,6 @@ L715 implementation progress (2026-12-17, nested SVG overflow inheritance): exte
 
 
 L715 implementation progress (2026-12-17, nested SVG overflow custom properties): nested SVG viewport clipping now resolves CSS `var()` values before interpreting the computed `overflow` property. An invalid-at-computed-value-time custom-property declaration follows inherited overflow behavior; explicit fallback values are resolved in the declaring element's custom-property environment. Extended the existing `TestUseReferencedSVGOverflowInitialAndUnsetRemainVisible` table with visible/hidden custom-property values, a visible fallback, and unresolved-variable inheritance. No new test file was created. Local Go execution and independent renderer comparison remain outstanding; this does not close L715 or establish global SVG conformance.
+
+
+L715 implementation progress (2026-12-17, symbol viewport clipping parity): extended the existing referenced-SVG overflow regression table to instantiate both `<svg>` and `<symbol>` targets. It now checks the default viewport clip and explicit visible overflow for both reference forms, exercising the shared symbol-to-SVG instance path in geometry and raster rendering. Tests remain authored / unverified; no separate test file was added.
