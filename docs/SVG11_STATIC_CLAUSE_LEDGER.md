@@ -1169,3 +1169,10 @@ Evidence remains **Authored — unverified**. This reconciliation narrows the cl
 | ID | SVG 1.1 / implementation robustness area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-DB-010 | Combined SVG reference recursion complexity guard | 128 active use scopes plus 127 clip scopes allow one final clip reference at the maximum; an additional active scope causes deterministic `ErrDocumentTooComplex` without leaking clip state or temporary surfaces | `clip_test.go`: `TestClipCombinedReferenceDepthExactBoundary` | Authored — unverified | Repeat via actual nested use expansion and descendant clip references |
+
+
+## L1176 — actual nested use expansion plus descendant clip depth
+
+| ID | SVG 1.1 / implementation robustness area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-011 | Combined use/clip reference recursion limit through actual SVG instances | A real nested `<use>` chain of depth max−1 permits its terminal descendant clip reference; a chain of depth max rejects that clip with `ErrDocumentTooComplex`, with all temporary surfaces released | `clip_test.go`: `TestNestedUseExpansionReachesCombinedClipReferenceBoundary` | Authored — unverified | Audit clipped referenced roots and independent use-instance reuse |
