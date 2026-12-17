@@ -7120,3 +7120,8 @@ Next: inspect Marker and Pattern resource roots for equivalent inheritance gaps;
 Confirmed Marker resource content uses the Marker's own ancestor computed style and transfers only context paint across the reference boundary. Confirmed Pattern definitions collect inherited style while traversing the document tree and pass it into Pattern tile content. Added consolidated Render-level regressions for inherited `fill` from `defs` in `marker_test.go` and `pattern_test.go`; no production change was justified by this audit.
 
 Next: check CSS-wide keywords and presentation-attribute versus inline-style cascade on Marker/Pattern root properties, followed by Use shadow-tree inheritance. All new tests remain authored / unverified pending execution and renderer comparison.
+
+
+## L734 — Pattern transform CSS-wide keywords
+
+Fixed inline CSS `transform: initial` / `unset` on Pattern so these CSS-wide reset values resolve to `none` rather than being parsed as transform-list syntax and disabling the paint server. Invalid/empty inline declarations fall back to the lower-priority `patternTransform` presentation hint. Added grouped render-raster comparisons in `pattern_test.go` for case-insensitive reset keywords and invalid-declaration fallback. `revert` / `revert-layer` are currently approximated as `none`; shared stylesheet and layer cascade integration remains follow-up work. Runtime verification pending.
