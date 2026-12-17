@@ -7178,3 +7178,6 @@ Added two consolidated regressions to image_element_test.go:
 - TestEmbeddedSVGImagePercentageRootDimensionsUseViewBoxRatioNotPercentages verifies end-to-end geometry and raster output: root percentages do not become intrinsic dimensions, while viewBox supplies the 4:1 ratio and the auto-sized image uses the 300×75 default object size.
 
 The matrix distinguishes intrinsic dimensions from intrinsic ratio and default object size. Tests are authored but unverified; no runtime or independent browser result is claimed.
+
+
+L1051 follow-up: added TestEmbeddedSVGIntrinsicSizingStylesheetAndInvalidVariables in image_element_test.go. It covers stylesheet absolute dimensions overriding XML attributes, stylesheet percentage dimensions remaining non-intrinsic, and invalid winning var() declarations not reviving lower-priority XML dimensions. Existing TestEmbeddedSVGRootOverflowAndReferencingImageClipMatrix (L812) already exercises the independent overflow decisions at the referenced SVG root and the outer image positioning rectangle; L1051 will reuse and extend that grouped matrix only where a missing interaction is found.
