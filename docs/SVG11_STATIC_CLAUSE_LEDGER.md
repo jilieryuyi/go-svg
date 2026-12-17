@@ -987,3 +987,6 @@ L1123 — stable solid raster bands for alignment identity: added `embeddedVerti
 
 
 L1124 — RGB-classified bands and isolated vertical alignment: added `classifyAlignmentBand`, `embeddedHorizontalBandsPNG`, and `TestDrawSVGImageHorizontalBandsIdentifyVerticalAlignment` to `image_element_test.go`. The classifier uses tolerant RGB thresholds for red/green/blue and rejects transparent or ambiguous samples. The new `xMidYMin`, `xMidYMid`, and `xMidYMax` matrix separates vertical alignment from x alignment for both `meet` and `slice`; samples are restricted to the shared visible interior. Status: **Authored — unverified**.
+
+
+L1125 — explicit RGB band sequences and all nine alignment keywords: added `equalBandSequence` and strengthened `TestDrawSVGImageHorizontalBandsIdentifyVerticalAlignment`. The test now checks expected red/green/blue band IDs for `meet` and `slice`, and runs all nine `xMin|xMid|xMax` × `YMin|YMid|YMax` combinations. The expected vertical sequences are keyed by the Y component so each horizontal keyword is exercised without changing the vertical expectation. Status: **Authored — unverified**.
