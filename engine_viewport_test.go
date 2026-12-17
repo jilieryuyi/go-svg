@@ -12369,3 +12369,42 @@ func TestForeignObjectNestedSVGLocalIDShadowingDoesNotLeakToSibling(t *testing.T
 	assertPaint(2, 2, color.NRGBA{R:255, A:255}) // local nested definition wins
 	assertPaint(2, 5, color.NRGBA{G:255, A:255}) // sibling sees outer definition
 }
+
+// L997: unresolved and wrong-type paint-server references in nested SVGs
+// fail closed to transparency or their explicit SVG2 fallback, without
+// poisoning a later sibling that resolves a valid outer-document server.
+func TestForeignObjectNestedSVGInvalidPaintReferencesDoNotPoisonSibling(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="18" height="12">
+		<defs>
+			<rect id="not-a-gradient" width="2" height="2" fill="#ff00ff"/>
+			<linearGradient id="outer-valid"><stop offset="0" stop-color="#00ff00"/><stop offset="1" stop-color="#00ff00"/></linearGradient>
+		</defs>
+		<foreignObject x="1" y="1" width="14" height="9">
+			<div xmlns="http://www.w3.org/1999/xhtml" style="display:block;width:14px;height:9px">
+				<svg width="8" height="2" viewBox="0 0 8 2">
+					<rect width="8" height="2" fill="url(#missing-paint)"/>
+				</svg>
+				<svg width="8" height="2" viewBox="0 0 8 2">
+					<rect width="8" height="2" fill="url(#not-a-gradient) #0000ff"/>
+				</svg>
+				<svg width="8" height="2" viewBox="0 0 8 2">
+					<rect width="8" height="2" fill="url(#outer-valid)"/>
+				</svg>
+			</div>
+		</foreignObject>
+	</svg>`)
+	img, err := Render(src, Options{Width:18, Height:12})
+	if err != nil { t.Fatalf("Render nested SVG invalid paint references: %v", err) }
+	if got := color.NRGBAModel.Convert(img.At(2, 2)).(color.NRGBA); got.A != 0 {
+		t.Fatalf("missing paint server without fallback = %#v, want transparent", got)
+	}
+	if got := color.NRGBAModel.Convert(img.At(2, 4)).(color.NRGBA); got.B < 240 || got.R > 10 || got.G > 10 || got.A < 240 {
+		t.Fatalf("wrong-type paint server fallback = %#v, want opaque blue", got)
+	}
+	if got := color.NRGBAModel.Convert(img.At(2, 6)).(color.NRGBA); got.G < 240 || got.R > 10 || got.B > 10 || got.A < 240 {
+		t.Fatalf("valid outer paint server after failures = %#v, want opaque green", got)
+	}
+	if got := color.NRGBAModel.Convert(img.At(16, 6)).(color.NRGBA); got.A != 0 {
+		t.Fatalf("nested SVG reference painted outside foreignObject = %#v", got)
+	}
+}
