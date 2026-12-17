@@ -391,3 +391,17 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 1. L1208: implement and test SVG `defer` parsing only after confirming the target element-specific semantics; otherwise keep the limitation documented and prioritize nested mapping combinations.
 2. L1209: combine percentage viewport dimensions, non-zero viewBox origins, preserveAspectRatio alignment, and transformed descendant ClipPaths in one regression matrix.
 3. Run focused clip tests, `go test ./...`, and `go vet ./...` when local execution is available. Do not mark unexecuted tests as passing.
+
+
+## L1208 — composed percentage viewport and transformed descendant clips
+
+- Added `TestNestedClipViewportPercentagesViewBoxPreserveAspectRatioAndTransformedDescendant` to the existing `clip_test.go`.
+- Combines percentage x/y/width/height on a nested SVG viewport, a non-zero root viewBox origin, a non-zero nested viewBox origin, `preserveAspectRatio="none"`, a fractional descendant transform, and a referenced `userSpaceOnUse` ClipPath.
+- Pixel probes check the retained half-clip, the excluded half, viewport exterior, and an independently painted following sibling. Temporary-surface accounting must return to zero.
+- Evidence status: **Authored — unverified**; committed but not executed locally. Expected pixel boundaries still require confirmation by focused execution or an independent renderer.
+
+## Next sequence
+
+1. L1209: repeat the composed fixture with uniform `meet` and `slice` mappings, including an off-center alignment and explicit overflow behavior; verify edge inclusion and clipping.
+2. L1210: add nested percentage viewport geometry with CSS-resolved preserveAspectRatio values and invalid computed-value fallback, while checking sibling and temporary-surface isolation.
+3. Run focused clip tests, `go test ./...`, and `go vet ./...` when a suitable local Go environment is available. Do not mark unexecuted tests as passing.
