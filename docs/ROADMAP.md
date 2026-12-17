@@ -11088,3 +11088,26 @@ No Go execution environment was available: tests, gofmt, compilation, vet, and W
 5. Add geometry/render integration cases for stylesheet-provided math values and ensure the cascade chooses the correct winning declaration.
 6. Continue the SVG 2 geometry/CSS Values feature inventory and maintain explicit unsupported-feature notes.
 7. Run gofmt, focused tests, `go test ./...`, `go vet ./...`, and browser/WPT comparisons when a Go execution environment is available.
+
+
+## L824 implementation update (2026-12-17)
+
+Replaced the CSS geometry math evaluator's eager percentage-to-length conversion with an explicit deferred percentage component. `svgCSSMathValue` now retains an absolute-length/number component and a percentage component, with a length-percentage dimension marker. Addition/subtraction combine the components independently; multiplication/division by unitless numbers scale both; incompatible number/length operations remain rejected. Unary signs now apply to both components.
+
+The SVG geometry constraint entry point supplies the viewport-axis percentage basis. At that point, the expression is resolved to a scalar used value. `min()`, `max()`, and `clamp()` compare length-percentage arguments using that basis, while the expression tree retains the separate components until the comparison/resolution stage. This is a targeted used-value implementation, not a general computed-value serialization tree.
+
+Grouped cases in `image_element_test.go` cover percentage-only addition, mixed length-percentage addition/subtraction, multiplication/division by numbers, negative percentage terms, unary signs, deferred-basis min/max/clamp comparisons, and final range clamping.
+
+Specification references: https://drafts.csswg.org/css-values/#mixed-percentages and https://drafts.csswg.org/css-values/#calc-computed-value . CSS Values Level 4 explicitly preserves unresolved percentage components at computed-value time when the basis is unavailable; the current SVG geometry path has the basis at used-value evaluation and resolves there.
+
+No Go execution environment was available. Tests, gofmt, compilation, vet, and WPT remain unexecuted.
+
+## Next implementation plan — L825
+
+1. Expand the internal dimension model to distinguish pure number, pure length, pure percentage, and compatible length-percentage, including zero-valued components without collapsing incompatible types.
+2. Audit nested math functions so range checking/clamping occurs only at the top-level calculation, not within nested subexpressions; add contrasting nested-vs-top-level regression cases.
+3. Add CSS Syntax-compatible numeric token handling for sign/dot/exponent and unit boundaries, including at least 20 terms per expression.
+4. Add stylesheet cascade, inherited custom-property, inline override, cyclic variable and fallback integration tests on actual SVG geometry.
+5. Verify width/height percentage reference selection for nested SVG viewports, `foreignObject`, `image`, and geometry properties without conflating x/y coordinate percentage bases.
+6. Continue the SVG 2/CSS Values inventory and keep unsupported semantics explicit.
+7. Run gofmt, focused tests, `go test ./...`, `go vet ./...`, and WPT/browser comparisons when an executable Go environment is available.
