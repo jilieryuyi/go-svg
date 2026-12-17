@@ -4924,3 +4924,8 @@ The computed style now carries `mask-type` through ancestors and resolves `inher
 ## L732 — ClipPath inherited resource style
 
 ClipPath rendering now resolves its initial computed style through the resource node's DOM ancestor chain. Added a Render-level regression for inherited `clip-rule: evenodd` from `defs`, asserting both painted ring and transparent hole pixels. Status: authored / unverified; no protocol coverage percentage change claimed.
+
+
+## L733 — Marker and Pattern inherited resource style
+
+Added two end-to-end regressions: Marker child geometry inherits `fill: red` from its containing `defs`; Pattern tile geometry inherits `fill: blue` from its containing `defs`. Source audit confirmed the current implementations already propagate ancestor style through the resource boundary, so no redundant runtime modification was made. Status: authored / unverified; no coverage percentage change claimed.
