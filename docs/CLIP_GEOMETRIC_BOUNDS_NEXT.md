@@ -53,11 +53,18 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 - Existing path and geometry suites already cover token/point budgets, smooth-control reflection overflow, finite extreme Bézier bounds, and unrepresentable spans; the new cases extend command-family coverage rather than claiming those protections are newly implemented here.
 - Evidence status: tests authored and committed; not executed locally in this workflow.
 
+## L1162 — singular and near-singular ClipPath rendering
+
+- Added consolidated render-level regressions in `clip_test.go`.
+- A singular `scale(0 1)` on ClipPath descendant geometry must collapse the clip to an empty region; the target contributes no pixels, while a following sibling remains fully painted.
+- A highly anisotropic but invertible `scale(0.000001 1)` maps a large finite clip rectangle to a visible narrow-axis region; the test checks its interior, excluded exterior, and following sibling paint.
+- These cases exercise actual ClipPath mask construction and compositing, not only the affine inverse primitive. They do not yet establish cross-renderer parity for every singular-transform edge case.
+- Evidence status: tests authored and committed; not executed locally in this workflow.
+
 ## Next sequence
 
-1. L1162: exercise clipPath rendering under singular and near-singular transforms, including sibling paint isolation and consistent empty-result handling.
-2. L1163: add end-to-end clip geometry tests at extreme finite magnitudes and verify safe behavior when the geometric span is not representable.
-3. Reconcile each case with the applicable SVG 1.1 clipping and coordinate-system clauses; update the static clause ledger and protocol coverage inventory with evidence and explicit unsupported areas.
-4. Run the focused clip tests, `go test ./...`, and `go vet ./...`; compare supported behavior with an independent SVG renderer before marking acceptance complete.
+1. L1163: add end-to-end clip geometry tests at extreme finite magnitudes and verify safe behavior when the geometric span is not representable.
+2. Reconcile the singular/near-singular cases and extreme-span behavior with applicable SVG 1.1 clipping and coordinate-system clauses; update the static clause ledger and protocol coverage inventory with evidence and explicit unsupported areas.
+3. Run focused clip tests, `go test ./...`, and `go vet ./...`; compare supported behavior with an independent SVG renderer before marking acceptance complete.
 
 GitHub Actions runner allocation remains temporarily non-blocking as requested. This waiver is not a passing CI result. No protocol-coverage percentage is claimed from these focused regressions alone.
