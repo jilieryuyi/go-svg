@@ -1176,3 +1176,16 @@ Evidence remains **Authored — unverified**. This reconciliation narrows the cl
 | ID | SVG 1.1 / implementation robustness area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-DB-011 | Combined use/clip reference recursion limit through actual SVG instances | A real nested `<use>` chain of depth max−1 permits its terminal descendant clip reference; a chain of depth max rejects that clip with `ErrDocumentTooComplex`, with all temporary surfaces released | `clip_test.go`: `TestNestedUseExpansionReachesCombinedClipReferenceBoundary` | Authored — unverified | Audit clipped referenced roots and independent use-instance reuse |
+
+
+## L1177 — mixed-sign affine shear pixel intersection
+
+| ID | SVG 1.1 / implementation robustness area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-012 | §14.3 clip geometry under affine transforms | Mixed-sign affine shear terms transform the target and clip geometry consistently; known interior/exterior pixels and an unclipped sibling are verified within a bounded surface | `clip_test.go`: `TestClipMixedSignShearTransformPixelIntersection` | Authored — unverified | Add rotation and fractional translation edge cases |
+
+## L1178 — reuse of clipped definitions across independent use instances
+
+| ID | SVG 1.1 / implementation robustness area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-013 | `<use>` instance tree and clip reference state isolation | Two use instances share one clipped definition but retain independent x placement, clipped pixel regions, and transparent excluded regions without temporary-surface leaks | `clip_test.go`: `TestUseInstancesReuseClippedDefinitionWithoutCrossContamination` | Authored — unverified | Exercise nested use and per-instance transform/clip chains |
