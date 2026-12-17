@@ -9109,6 +9109,11 @@ Add a grouped test in `engine_viewport_test.go` proving that XHTML descendants c
 Add an integration regression in the existing viewport test file for a nested SVG delegated from `foreignObject`: foreign-namespaced group descendants and foreign-namespaced graphical elements must not paint, while a regular SVG sibling must paint. Keep the result authored/unverified until tests execute.
 
 
+## Intervening implementation log L998–L1015 (2026-12-18)
+
+The viewport regression group has continued beyond the earlier L997 namespace boundary. Existing authored cases now cover nested-SVG missing/wrong-type `use` and clipPath references, cyclic-use isolation across sibling foreignObject instances, percentage/zero/negative/physical/invalid nested viewport dimensions, min/max constraints on nested and use-instantiated SVG viewports, and CSS cascade/custom-property behavior including height-axis and mixed math. These additions remain **Authored — unverified** unless their individual records explicitly say otherwise. Keep tests grouped in `engine_viewport_test.go`; do not infer full feature acceptance from this accumulated matrix. L1016 separately begins the SVG 2 CSS geometry-on-use audit.
+
+
 ## L1016 — SVG 2 CSS geometry properties on use instances (2026-12-18)
 
 Audit slice: verify that the `use` element's SVG 2 geometry properties `x`, `y`, `width`, and `height` are resolved through the author cascade and computed custom properties, and that the resulting instance placement/viewport matches equivalent SVG geometry attributes.
