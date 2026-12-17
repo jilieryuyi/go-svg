@@ -12329,3 +12329,10 @@ Added two grouped public-Render regressions to `engine_viewport_test.go` (kept w
 - `TestForeignObjectNestedSVGCustomPropertyScopeAndFallback` checks a custom property inherited from the foreignObject host, an override inside nested SVG content, a missing-variable fallback, and isolation from the XHTML background color.
 
 These are regression-authored only. The code path and pixel expectations have not been executed locally and have not been compared with a browser renderer. Next L991 work: add custom-property cycle/undefined-without-fallback cases, verify mask alpha-zero and empty clip intersections, then inject a post-staging nested-SVG failure and assert destination, pixel-budget, and reference-stack rollback. Keep all related tests in `engine_viewport_test.go`; do not split same-module cases into additional files. GitHub Actions workflows remain unchanged.
+
+
+### L991 implementation checkpoint — empty clip and transparent mask
+
+Added `TestForeignObjectNestedSVGEmptyClipAndTransparentMask` to the existing `engine_viewport_test.go`. Its table-driven cases cover an outer clipPath with no intersection against the foreignObject surface and a mask whose alpha is zero, asserting that nested SVG content paints no pixels anywhere on the destination. The related cases remain consolidated in the same test file.
+
+Status remains **Authored — unverified**. Neither this new regression nor the earlier L991 additions have been executed in this environment. Next: exercise nested custom-property cycle and missing-variable behavior, then inject a delegated-render failure after staging and verify destination rollback, temporary-surface budget release, and reference-stack cleanup. Do not treat authored cases as verified SVG coverage.
