@@ -9045,3 +9045,9 @@ The L995 parsed alternating-reference fixture now asserts an opaque red pixel fr
 The L996 same-budget unwind regression is in engine_viewport_test.go. Pattern-specific same-budget failure/retry and cache cleanup are already covered by TestContextualPatternReferenceDepthFailureAllowsSameBudgetRetry and TestOuterContextualPatternDoesNotCacheFailedNestedPatternAndCanRetry in pattern_test.go; keep those tests in their existing Pattern module group rather than duplicating them.
 
 Verification remains **Authored — unverified**. The current environment cannot resolve github.com, so no focused/full Go test, vet, race check, or independent-browser comparison was run. The L996 stage remains open until these checks can execute and any failures are resolved.
+
+## L996 follow-up — preserve caller-owned scopes across nested failure (2026-12-18)
+
+Strengthened TestSVGReferenceScopesUnwindAfterNestedFailureAndRetrySameBudget in engine_viewport_test.go. The traversal now begins with a pre-existing caller-owned use-stack key and a matching activeReferenceScopes baseline. It enters four nested per-kind scopes, injects a deepest-level error, and requires the nested scopes to unwind while the caller's key and baseline remain intact. The same budget is then reused for a retry; the expected depth includes the preserved caller baseline plus the temporary retry scope.
+
+This closes a test gap around nested-context ownership, but remains **Authored — unverified** until focused and full Go checks execute. L996 is not accepted and no protocol coverage percentage is advanced.
