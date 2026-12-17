@@ -6619,3 +6619,81 @@ func TestUseCircularClipPathReferencesAreIgnored(t *testing.T) {
 		})
 	}
 }
+
+
+// L873: a <use> child of clipPath must directly reference a path, text, or
+// basic shape. Referencing a container which then contains a shape is an
+// indirect reference error, so the clipPath itself is ignored.
+func TestUseClipPathRejectsIndirectUseReferences(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="14">
+		<defs>
+			<g id="clip-container">
+				<rect width="5" height="10"/>
+			</g>
+			<clipPath id="indirect-use-clip">
+				<use href="#clip-container"/>
+			</clipPath>
+			<g id="paint-target">
+				<rect width="20" height="10" fill="red"/>
+			</g>
+		</defs>
+		<use href="#paint-target" x="2" y="2"
+			clip-path="url(#indirect-use-clip)"/>
+	</svg>`
+	img, err := Render([]byte(src), Options{Width: 24, Height: 14})
+	if err != nil {
+		t.Fatalf("Render(clipPath with indirect Use reference): %v", err)
+	}
+
+	for _, x := range []int{4, 10, 18} {
+		got := img.RGBAAt(x, 7)
+		if got.A < 240 {
+			t.Errorf("pixel (%d,7) = %#v, want visible paint because invalid clipPath must be ignored", x, got)
+		}
+	}
+}
+
+// L873: CSS Masking permits clip-path on a clipPath element itself. Its
+// resulting region is the intersection of the element's own child silhouettes
+// and the referenced clipPath region.
+func TestUseNestedClipPathPropertyIntersectsClipRegions(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="14">
+		<defs>
+			<clipPath id="nested-inner-clip">
+				<rect x="0" y="0" width="5" height="10"/>
+			</clipPath>
+			<clipPath id="nested-outer-clip" clip-path="url(#nested-inner-clip)">
+				<rect x="0" y="0" width="12" height="10"/>
+			</clipPath>
+			<g id="nested-clip-target">
+				<rect width="20" height="10" fill="blue"/>
+			</g>
+		</defs>
+		<use href="#nested-clip-target" x="2" y="2"
+			clip-path="url(#nested-outer-clip)"/>
+	</svg>`
+	img, err := Render([]byte(src), Options{Width: 24, Height: 14})
+	if err != nil {
+		t.Fatalf("Render(nested clipPath property): %v", err)
+	}
+
+	for _, tc := range []struct {
+		name string
+		x int
+		wantVisible bool
+	}{
+		{name: "inside nested intersection", x: 4, wantVisible: true},
+		{name: "outside inner clip but inside outer clip", x: 9, wantVisible: false},
+		{name: "outside outer clip", x: 17, wantVisible: false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := img.RGBAAt(tc.x, 7)
+			if tc.wantVisible && got.A < 240 {
+				t.Errorf("pixel (%d,7) = %#v, want visible paint inside intersection", tc.x, got)
+			}
+			if !tc.wantVisible && got.A != 0 {
+				t.Errorf("pixel (%d,7) = %#v, want transparent outside intersection", tc.x, got)
+			}
+		})
+	}
+}
