@@ -10627,3 +10627,34 @@ func TestForeignObjectViewportGeometryRejectsInvalidContextAndNode(t *testing.T)
   t.Fatalf("valid geometry rejected: %v",err)
  }
 }
+
+func TestForeignObjectViewportDeviceClipTransformsAndIntersectsSurface(t *testing.T) {
+ node:=&svgNode{name:"foreignObject",namespaceURI:svgNamespaceURI,attrs:map[string]string{
+  "x":"-5","y":"5","width":"20","height":"10",
+ }}
+ // Rotate the local viewport around the origin, then translate it into the
+ // destination surface. The resulting polygon must remain clipped, not AABB-expanded.
+ transform:=matrix{a:0,b:1,c:-1,d:0,e:15,f:0}
+ got,err:=foreignObjectViewportDeviceClip(node,100,100,16,16,transform,image.Rect(0,0,20,20))
+ if err!=nil {t.Fatal(err)}
+ if len(got)<3 {t.Fatalf("device clip has too few vertices: %#v",got)}
+ for _,p:=range got {
+  if p.x < -1e-9 || p.y < -1e-9 || p.x > 20+1e-9 || p.y > 20+1e-9 {
+   t.Fatalf("clip vertex outside destination bounds: %+v",p)
+  }
+ }
+}
+
+func TestForeignObjectViewportDeviceClipHandlesEmptyAndOffSurface(t *testing.T) {
+ node:=&svgNode{name:"foreignObject",namespaceURI:svgNamespaceURI,attrs:map[string]string{
+  "width":"0","height":"10",
+ }}
+ got,err:=foreignObjectViewportDeviceClip(node,100,100,16,16,identity(),image.Rect(0,0,10,10))
+ if err!=nil {t.Fatal(err)}
+ if len(got)!=0 {t.Fatalf("zero-width viewport clip=%#v, want empty",got)}
+ node.attrs["x"]="1000"
+ node.attrs["width"]="10"
+ got,err=foreignObjectViewportDeviceClip(node,100,100,16,16,identity(),image.Rect(0,0,10,10))
+ if err!=nil {t.Fatal(err)}
+ if len(got)!=0 {t.Fatalf("off-surface viewport clip=%#v, want empty",got)}
+}
