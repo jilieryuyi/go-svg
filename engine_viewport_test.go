@@ -54,7 +54,7 @@ func TestNodeGeometryBoundsWithViewportIncludesInheritedStroke(t *testing.T) {
 	node := &svgNode{name: "g", children: []*svgNode{
 		{name: "rect", attrs: map[string]string{"x": "2", "y": "3", "width": "10", "height": "8"}},
 	}}
-	got, err := nodeGeometryBoundsWithViewport(node, nil, nil, 100, 100, 16, 16, nil, parent)
+	got, err := nodeGeometryBoundsWithViewport(node, nil, nil, 100, 100, 16, 16, nil, svgBoundsOptions{parentStyle: parent, includeStroke: true})
 	if err != nil {
 		t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err)
 	}
