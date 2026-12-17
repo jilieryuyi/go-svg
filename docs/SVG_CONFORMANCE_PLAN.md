@@ -9121,3 +9121,12 @@ Audit slice: verify that the `use` element's SVG 2 geometry properties `x`, `y`,
 A consolidated regression in `engine_viewport_test.go` compares stylesheet declarations, inline declarations overriding stylesheet rules, and same-element custom-property substitution against explicit `use` geometry attributes. The fixture also checks a painted interior pixel so equality cannot pass on two empty outputs.
 
 Status: **Authored — unverified**. This is a focused CSS-geometry integration slice, not complete SVG 2 geometry-property conformance. Run the focused test, full Go suite, and vet when the repository is available in a compatible environment; retain the current evidence status until those checks actually execute. Next audit the host-element applicability matrix and the interaction of `use` geometry with symbol/SVG instance viewports, including invalid-at-computed-value and percentage containing-block behavior.
+
+
+## L1017 — SVG 2 geometry-property host applicability for use (2026-12-18)
+
+Audit finding and implementation: `svgGeometryCSSPropertyApplies` previously omitted `use` from the host matrix for `x`, `y`, `width`, and `height`, even though the dedicated use-instance viewport path consumed these properties. Add `use` for those four properties, keep circle/ellipse radius properties excluded, and route `svgUseGeometryAttribute` through `svgGeometryProperty` so applicability, CSS-wide keyword handling, and computed custom-property resolution share one implementation.
+
+Added `TestSVGGeometryCSSPropertyApplicabilityForUse` to the existing `engine_viewport_test.go`; it checks the four supported viewport properties, rejects `cx`/`cy`/`r`/`rx`/`ry`, and rejects foreign-namespace use and SVG `<g>` hosts. Existing L1016 Render comparisons continue to cover stylesheet, inline cascade, and custom properties.
+
+Status: **Implemented and authored — unverified**. Focused/full Go tests, vet, formatting, and independent renderer comparison have not been run. Next audit CSS-wide keywords and invalid-at-computed-value behavior on `<use>`, then verify percentages against the correct containing viewport. This is SVG 2 geometry-property work, not an SVG 1.1 clause completion.
