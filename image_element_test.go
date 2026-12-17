@@ -3680,3 +3680,56 @@ func TestSVGGeometryMinMaxCSSMathRangeClampingRenderedBounds(t *testing.T) {
 		})
 	}
 }
+
+
+// L829: percentage min/max geometry constraints use the active SVG viewport
+// axis for rect, image, and foreignObject, including nested SVG viewports.
+func TestSVGGeometryMinMaxPercentagesUseElementViewportAxis(t *testing.T) {
+	const prefix = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="120">`
+	tests := []struct {
+		name, markup, target string
+		viewportWidth, viewportHeight float64
+		wantWidth, wantHeight float64
+	}{
+		{
+			name: "rect in nested non-square viewport",
+			markup: prefix + `<svg x="10" y="5" width="120" height="60" viewBox="0 0 120 60"><rect id="target" width="10" height="10" style="min-width:50%;min-height:25%"/></svg></svg>`,
+			target: "target", viewportWidth: 120, viewportHeight: 60, wantWidth: 60, wantHeight: 15,
+		},
+		{
+			name: "foreignObject uses containing viewport axes",
+			markup: prefix + `<foreignObject id="target" width="10" height="10" style="min-width:50%;min-height:25%"/></svg>`,
+			target: "target", viewportWidth: 240, viewportHeight: 120, wantWidth: 120, wantHeight: 30,
+		},
+		{
+			name: "image uses containing viewport axes",
+			markup: prefix + `<image id="target" width="10" height="10" style="min-width:50%;min-height:25%"/></svg>`,
+			target: "target", viewportWidth: 240, viewportHeight: 120, wantWidth: 120, wantHeight: 30,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			root, err := parseSVG(strings.NewReader(tc.markup))
+			if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+			var target *svgNode
+			var walk func(*svgNode)
+			walk = func(n *svgNode) {
+				if n == nil || target != nil { return }
+				if n.attrs["id"] == tc.target { target = n; return }
+				for _, child := range n.children { walk(child) }
+			}
+			walk(root)
+			if target == nil { t.Fatal("target element not found") }
+			bounds, err := nodeGeometryBoundsWithViewport(target, nil, nil,
+				tc.viewportWidth, tc.viewportHeight, 16, 16, nil)
+			if err != nil { t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err) }
+			if !bounds.valid {
+				t.Fatalf("geometry bounds are invalid; want %gx%g", tc.wantWidth, tc.wantHeight)
+			}
+			if gotWidth, gotHeight := bounds.maxX-bounds.minX, bounds.maxY-bounds.minY;
+				math.Abs(gotWidth-tc.wantWidth) > 1e-9 || math.Abs(gotHeight-tc.wantHeight) > 1e-9 {
+				t.Fatalf("geometry size = %gx%g, want %gx%g", gotWidth, gotHeight, tc.wantWidth, tc.wantHeight)
+			}
+		})
+	}
+}
