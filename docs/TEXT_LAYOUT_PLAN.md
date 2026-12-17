@@ -425,3 +425,13 @@ Existing lower-level and public coverage already exercises zero viewBox extents,
 ### Next increment L1002
 
 Add public foreignObject integration coverage for physical-unit nested viewport width/height and x/y (inches, millimetres, centimetres, and points), comparing equivalent absolute lengths and percentage dimensions where useful. Verify fractional device-pixel boundaries and all four viewport edges; then audit invalid numeric dimension tokens and malformed computed values against the established initial-value behavior. Keep tests grouped in `engine_viewport_test.go` unless an existing module-specific file is clearly more appropriate.
+
+## L1002 progress — physical-unit nested SVG viewport lengths (2026-12-18)
+
+Added `TestForeignObjectNestedSVGPhysicalUnitViewportLengths` to `engine_viewport_test.go`. The public Render fixture combines inch-based x, millimetre-based y, centimetre-based width, and point-based height inside a fixed XHTML containing block. The chosen values convert to CSS-pixel viewport geometry with a fractional horizontal origin. Assertions probe all four inner edges, immediately adjacent outside pixels, and the foreignObject clipping boundary. The test ensures physical-unit conversion, XHTML flow offset composition, and nested viewport clipping work together rather than only validating the standalone length helper.
+
+Evidence is **Authored — unverified**; no gofmt, compile, focused/full tests, vet, race checks, or independent renderer comparison were run.
+
+### Next increment L1003
+
+Audit invalid physical-unit and numeric dimension tokens on nested SVG viewports through the public foreignObject path. Add a compact table covering unsupported units, non-finite values, malformed numeric suffixes, and CSS custom properties that become invalid at computed-value time. Compare output to the SVG initial/auto geometry behavior already established by the lower-level tests, and verify later sibling content remains unaffected. Keep tests grouped in `engine_viewport_test.go`.
