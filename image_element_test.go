@@ -2697,3 +2697,100 @@ func TestEmbeddedSVGAbsoluteRootDimensionsOverrideViewBoxRatio(t *testing.T) {
 	want := floatBounds{minX: 5, minY: 5, maxX: 45, maxY: 25, valid: true}
 	if bounds != want { t.Fatalf("absolute-dimension ratio bounds = %#v, want %#v", bounds, want) }
 }
+
+
+// L811: embedded SVG root min/max constraints affect its used viewport, but
+// must not be confused with the natural dimensions/ratio metadata consumed by
+// the referencing image's default sizing algorithm.
+func TestEmbeddedSVGIntrinsicSizingKeepsRootMinMaxSeparate(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg"
+		width="40" height="20" viewBox="0 0 4 2"
+		style="min-width:100px;max-width:30px;min-height:40px;max-height:10px"/>`))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	ratio, ok := svgIntrinsicAspectRatio(root)
+	if !ok || math.Abs(ratio-2) > 1e-12 {
+		t.Fatalf("intrinsic ratio = (%g,%v), want (2,true)", ratio, ok)
+	}
+	width, height, hasWidth, hasHeight, hasRatio := svgEmbeddedIntrinsicSizing(root, ratio, ok)
+	if !hasWidth || !hasHeight || !hasRatio || width != 40 || height != 20 {
+		t.Fatalf("intrinsic sizing = (%g,%g,%v,%v,%v), want (40,20,true,true,true)",
+			width, height, hasWidth, hasHeight, hasRatio)
+	}
+	if got := rootSVGConstrainDimension(root, "width", width, 300); got != 100 {
+		t.Fatalf("used root width after min/max = %g, want 100 (minimum wins)", got)
+	}
+	if got := rootSVGConstrainDimension(root, "height", height, 150); got != 40 {
+		t.Fatalf("used root height after min/max = %g, want 40 (minimum wins)", got)
+	}
+}
+
+// L811: the referencing image's min/max constraints are applied to its
+// concrete object dimensions independently of the embedded SVG's natural
+// dimensions and natural aspect ratio.
+func TestEmbeddedSVGImageMinMaxConstrainConcreteSizeIndependently(t *testing.T) {
+	child := `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20" viewBox="0 0 4 2"><rect width="4" height="2" fill="#ff0000"/></svg>`
+	href := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(child))
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50">
+		<image x="2" y="2" width="auto" height="auto"
+			style="min-width:60px;max-width:70px;min-height:8px;max-height:10px"
+			href="`+href+`"/>
+	</svg>`)
+	root, err := parseSVG(bytes.NewReader(src))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 100, 50, 16, 16)
+	if err != nil { t.Fatalf("image bounds error = %v", err) }
+	want := floatBounds{minX:2, minY:2, maxX:62, maxY:12, valid:true}
+	if bounds != want { t.Fatalf("constrained embedded SVG bounds = %#v, want %#v", bounds, want) }
+	rendered, err := Render(src, Options{Width:100, Height:50})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	pixel := color.NRGBAModel.Convert(rendered.At(30, 7)).(color.NRGBA)
+	if pixel.A < 240 || pixel.R < 200 || pixel.G > 60 || pixel.B > 70 {
+		t.Fatalf("constrained embedded SVG pixel = %#v, want opaque red", pixel)
+	}
+}
+
+// L811: non-square embedded SVG content exercises meet/slice/none and the
+// image element's alignment choices. The embedded root's own preserveAspectRatio
+// is deliberately different; only the referencing image controls the fit.
+func TestEmbeddedSVGImagePreserveAspectRatioNonSquareAlignmentMatrix(t *testing.T) {
+	child := `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 2"
+		preserveAspectRatio="xMaxYMax meet"><rect width="4" height="2" fill="#ff0000"/></svg>`
+	href := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(child))
+	tests := []struct {
+		name, par string
+		top, bottom int
+		fullViewport bool
+	}{
+		{name:"meet xMinYMin", par:"xMinYMin meet", top:2, bottom:6},
+		{name:"meet xMidYMid", par:"xMidYMid meet", top:4, bottom:8},
+		{name:"meet xMaxYMax", par:"xMaxYMax meet", top:6, bottom:10},
+		{name:"slice xMinYMin", par:"xMinYMin slice", top:2, bottom:10, fullViewport:true},
+		{name:"slice xMidYMid", par:"xMidYMid slice", top:2, bottom:10, fullViewport:true},
+		{name:"slice xMaxYMax", par:"xMaxYMax slice", top:2, bottom:10, fullViewport:true},
+		{name:"none", par:"none", top:2, bottom:10, fullViewport:true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12">
+				<image x="2" y="2" width="8" height="8" preserveAspectRatio="`+tt.par+`" href="`+href+`"/>
+			</svg>`)
+			rendered, err := Render(src, Options{Width:12, Height:12})
+			if err != nil { t.Fatalf("Render() error = %v", err) }
+			for y := 0; y < 12; y++ {
+				for x := 0; x < 12; x++ {
+					got := color.NRGBAModel.Convert(rendered.At(x, y)).(color.NRGBA)
+					inside := x >= 2 && x < 10 && y >= tt.top && y < tt.bottom
+					if tt.fullViewport {
+						inside = x >= 2 && x < 10 && y >= 2 && y < 10
+					}
+					if inside && got.A == 0 {
+						t.Errorf("pixel (%d,%d) transparent inside %s", x, y, tt.par)
+					}
+					if !inside && got.A != 0 {
+						t.Errorf("pixel (%d,%d) = %#v outside %s fit", x, y, got, tt.par)
+					}
+				}
+			}
+		})
+	}
+}
