@@ -12663,3 +12663,15 @@ Next:
 1. Audit feImage data-URI raster sizing and pixel-budget release on every success/error path.
 2. Check empty primitive subregions and zero-area filter inputs against feImage's short-circuit behavior.
 3. Continue reviewing raster bounds and image sampling for integer overflow and source-origin correctness.
+
+
+## L1059 — feImage embedded SVG render-failure resource cleanup (2026-12-18)
+
+Added a focused regression to the existing `filter_test.go` for the `feImage` embedded SVG data-URI path. The fixture uses a positive-size unsupported `foreignObject` to exercise the post-allocation nested-render failure path and verifies that the temporary raster pixel reservation, embedded source-byte reservation, and reference-depth accounting are all released. No new test file was created.
+
+Status: **Authored — unverified**. No local Go test, compilation, gofmt, vet, race, or independent renderer comparison is claimed. GitHub Actions remains non-blocking as requested.
+
+Next:
+1. Audit the corresponding embedded SVG decode and cleanup behavior for zero-area `feImage` primitive regions.
+2. Verify malformed and oversized embedded SVG data URIs fail before retaining pixel or byte reservations.
+3. Keep fragment-reference stack cleanup and mixed `use`/`feImage` depth checks grouped with the existing filter tests.
