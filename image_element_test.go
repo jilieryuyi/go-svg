@@ -7391,3 +7391,64 @@ func TestDrawSVGImageFractionalClipIntersectionWithNestedViewport(t *testing.T) 
 		t.Errorf("sibling pixel = %#v, want opaque green after nested clip intersection", sibling)
 	}
 }
+
+
+// L1117: nested image viewBox meet/slice mapping must remain inside the
+// transformed ancestor clip while preserving the expected letterbox/crop.
+func TestDrawSVGImageNestedViewBoxMeetSliceRespectAncestorClip(t *testing.T) {
+	href := embeddedPNG(t)
+	for _, tc := range []struct {
+		name          string
+		preserve      string
+		leftShouldRed bool
+	}{
+		{name: "meet", preserve: "xMidYMid meet", leftShouldRed: false},
+		{name: "slice", preserve: "xMidYMid slice", leftShouldRed: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="6" viewBox="0 0 10 6">
+				<defs>
+					<clipPath id="viewportClip" clipPathUnits="userSpaceOnUse">
+						<rect x="1" y="1" width="4" height="2"/>
+					</clipPath>
+				</defs>
+				<g transform="translate(0.5 0.25) scale(1.25 1)" clip-path="url(#viewportClip)">
+					<svg x="1" y="1" width="4" height="2" viewBox="0 0 4 3"
+						preserveAspectRatio="` + tc.preserve + `" overflow="hidden">
+						<image x="0" y="0" width="4" height="3"
+							preserveAspectRatio="none" href="` + href + `"/>
+					</svg>
+				</g>
+				<rect x="8" y="1" width="1" height="1" fill="#00cc00"/>
+			</svg>`)
+			img, err := Render(svg, Options{Width: 10, Height: 6})
+			if err != nil {
+				t.Fatalf("Render(nested image %s): %v", tc.preserve, err)
+			}
+
+			left := color.NRGBAModel.Convert(img.At(2, 2)).(color.NRGBA)
+			if tc.leftShouldRed {
+				if left.R < 200 || left.G > 60 || left.B > 70 || left.A < 240 {
+					t.Errorf("left viewport sample = %#v, want opaque red for slice", left)
+				}
+			} else if left.A != 0 {
+				t.Errorf("left viewport sample = %#v, want meet letterbox transparency", left)
+			}
+
+			center := color.NRGBAModel.Convert(img.At(4, 2)).(color.NRGBA)
+			if center.R < 200 || center.G > 60 || center.B > 70 || center.A < 240 {
+				t.Errorf("center viewport sample = %#v, want opaque red for %s", center, tc.preserve)
+			}
+
+			outside := color.NRGBAModel.Convert(img.At(7, 2)).(color.NRGBA)
+			if outside.A != 0 {
+				t.Errorf("outside ancestor clip = %#v, want transparent", outside)
+			}
+
+			sibling := color.NRGBAModel.Convert(img.At(8, 1)).(color.NRGBA)
+			if sibling.G < 180 || sibling.R > 80 || sibling.B > 80 || sibling.A < 240 {
+				t.Errorf("sibling pixel = %#v, want opaque green", sibling)
+			}
+		})
+	}
+}
