@@ -10,6 +10,42 @@ import (
 )
 
 // Consolidated from engine_viewport_test.go
+
+func TestAddBoundsCheckedIsAtomic(t *testing.T) {
+	base := floatBounds{minX: -2, minY: -3, maxX: 2, maxY: 3, valid: true}
+	source := floatBounds{minX: 1, minY: 2, maxX: 4, maxY: 6, valid: true}
+	rotated := matrix{a: 0, b: 1, c: -1, d: 0}
+	var got floatBounds
+	if err := got.addBoundsChecked(source, rotated); err != nil {
+		t.Fatalf("addBoundsChecked(rotation) error = %v", err)
+	}
+	want := floatBounds{minX: -6, minY: 1, maxX: -2, maxY: 4, valid: true}
+	if got != want {
+		t.Fatalf("rotated bounds = %+v, want %+v", got, want)
+	}
+
+	got = base
+	bad := matrix{a: math.MaxFloat64, d: 1}
+	if err := got.addBoundsChecked(source, bad); err == nil {
+		t.Fatal("addBoundsChecked(overflow) error = nil, want error")
+	}
+	if got != base {
+		t.Fatalf("receiver changed after failed transform: got %+v, want %+v", got, base)
+	}
+}
+
+func TestAddBoundsCheckedRejectsInvalidSourceBounds(t *testing.T) {
+	base := floatBounds{minX: 0, minY: 0, maxX: 1, maxY: 1, valid: true}
+	got := base
+	invalid := floatBounds{minX: 2, minY: 0, maxX: 1, maxY: 1, valid: true}
+	if err := got.addBoundsChecked(invalid, identity()); err == nil {
+		t.Fatal("addBoundsChecked(invalid source) error = nil, want error")
+	}
+	if got != base {
+		t.Fatalf("receiver changed for invalid source: got %+v, want %+v", got, base)
+	}
+}
+
 func TestSVGExpandFloatBoundsForStroke(t *testing.T) {
 	cases := []struct {
 		name string
