@@ -1680,3 +1680,41 @@ func TestDrawEmbeddedSVGImagePreserveAspectRatioViewportSemantics(t *testing.T) 
 		})
 	}
 }
+
+ 
+// SVG 2: image overflow:hidden clips slice to its positioning rectangle by
+// default; overflow:visible permits the image-rendering rectangle to extend.
+func TestDrawSVGImageSliceOverflowVisibility(t *testing.T) {
+	pixels := image.NewRGBA(image.Rect(0, 0, 4, 2))
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 4; x++ {
+			if x < 2 { pixels.SetRGBA(x, y, color.RGBA{R: 255, A: 255})
+			} else { pixels.SetRGBA(x, y, color.RGBA{B: 255, A: 255}) }
+		}
+	}
+	var payload bytes.Buffer
+	if err := png.Encode(&payload, pixels); err != nil { t.Fatalf("png.Encode() error = %v", err) }
+	href := "data:image/png;base64," + base64.StdEncoding.EncodeToString(payload.Bytes())
+	for _, tc := range []struct {
+		name, style string
+		visible bool
+	}{
+		{name: "user agent default clips", visible: false},
+		{name: "presentation attribute visible", style: `overflow="visible"`, visible: true},
+		{name: "inline style visible", style: `style="overflow: visible"`, visible: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			svg := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="4"><image x="1" y="0" width="4" height="4" preserveAspectRatio="xMinYMid slice" ` + tc.style + ` href="` + href + `"/></svg>`
+			img, err := Render([]byte(svg), Options{Width: 10, Height: 4})
+			if err != nil { t.Fatalf("Render() error = %v", err) }
+			inside := color.NRGBAModel.Convert(img.At(3, 2)).(color.NRGBA)
+			if inside.R < 220 || inside.A < 240 { t.Errorf("inside positioning rectangle pixel = %#v, want opaque red", inside) }
+			outside := color.NRGBAModel.Convert(img.At(6, 2)).(color.NRGBA)
+			if tc.visible {
+				if outside.B < 220 || outside.A < 240 { t.Errorf("overflow pixel = %#v, want opaque blue", outside) }
+			} else if outside.A != 0 {
+				t.Errorf("default overflow pixel = %#v, want transparent", outside)
+			}
+		})
+	}
+}
