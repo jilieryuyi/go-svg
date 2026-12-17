@@ -1401,3 +1401,14 @@ The L1050 source audit did not justify a production-code change. These rows reco
 |---|---|---|---|
 | Min/max-constrained auto image under nested non-zero-origin viewBox and non-uniform viewport mapping | Authored — unverified | image_element_test.go — TestImageNestedTransformedViewportMinMaxRasterParity | Execute; compare with browser/WPT |
 | Nested meet/slice/none mapping under translated, rotated, and skewed ancestor transforms | Authored — unverified | image_element_test.go — TestImageNestedTransformedViewportMinMaxRasterParity | Execute; add overflow/clipping and mixed min/max cases |
+
+
+## Image sizing — L1051 embedded SVG intrinsic metadata (authored, unverified)
+
+| Feature | Status | Evidence | Remaining work |
+|---|---|---|---|
+| Absolute root width/height define intrinsic dimensions and ratio | Authored — unverified | image_element_test.go — TestEmbeddedSVGIntrinsicSizingCSSAndPercentageMetadataMatrix | Execute; compare with browser/WPT |
+| CSS absolute sizing overrides XML presentation dimensions | Authored — unverified | image_element_test.go — TestEmbeddedSVGIntrinsicSizingCSSAndPercentageMetadataMatrix | Add stylesheet selector and cascade-priority permutations |
+| Percentage/auto/CSS-wide dimensions are excluded from intrinsic dimensions | Authored — unverified | image_element_test.go — TestEmbeddedSVGIntrinsicSizingCSSAndPercentageMetadataMatrix | Execute and verify invalid computed-value cases |
+| ViewBox ratio remains available when root dimensions are percentages | Authored — unverified | image_element_test.go — TestEmbeddedSVGImagePercentageRootDimensionsUseViewBoxRatioNotPercentages | Execute geometry/raster parity and browser comparison |
+| Custom-property absolute root dimensions contribute intrinsic metadata | Authored — unverified | image_element_test.go — TestEmbeddedSVGIntrinsicSizingCSSAndPercentageMetadataMatrix | Execute and test stylesheet custom-property cascade |
