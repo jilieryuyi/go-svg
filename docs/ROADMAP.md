@@ -11636,3 +11636,12 @@ Added `TestUseObjectBoundingBoxClipChildTransformMatchesResolvedGeometry` to `us
 Status: **Authored — unverified**. No local Go run or browser/WPT comparison is claimed.
 
 Next L877: add the corresponding `userSpaceOnUse` transformed-child case, including non-zero placement and a transformed Use host. Keep the test in `use_test.go`, compare against explicit resolved geometry, and avoid production changes until execution reveals a concrete discrepancy.
+
+
+### SVG protocol increment — L877 transformed userSpaceOnUse clipPath children
+
+Added `TestUseUserSpaceOnUseClipChildTransformMatchesResolvedGeometry` to `use_test.go`. It compares a transformed child rectangle against explicit resolved geometry under `userSpaceOnUse`, while the referencing `<use>` has x/y placement and a host transform. This remains source-level regression coverage only.
+
+Status: **Authored — unverified**. No local Go execution or browser/WPT comparison is claimed.
+
+Next L878: cover non-zero user-space/viewBox origins combined with transformed clip children. Keep tests in `use_test.go`, compare against explicit resolved geometry, and avoid production changes absent a reproducible discrepancy.
