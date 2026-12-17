@@ -10000,3 +10000,6 @@ L714 continuation: added percentage width/height and percentage x/y nested SVG v
 
 
 L714 continuation: extended `engine_viewport_test.go` with nested SVG `preserveAspectRatio="none"` and parent-transform composition coverage. The regression checks non-uniform scaling and accumulated translation; runtime validation remains pending.
+
+
+L714 continuation: expanded nested SVG viewport coverage to include `slice` mapping followed by physical viewport clipping. Test remains in `engine_viewport_test.go`; focused/full tests and pixel comparison are still pending.
