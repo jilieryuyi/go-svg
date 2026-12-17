@@ -7747,3 +7747,13 @@ Normative basis: CSS Masking Level 1 §5. Status: **Authored — unverified**; n
 
 Next L874: test clip-path on an individual clipPath child, ensuring clipping happens before that child's silhouette is OR-combined with other children.
 
+
+
+## L874 — per-child clip-path before silhouette union (2026-12-17)
+
+Added `TestUseClipPathChildClippingPrecedesSilhouetteUnion` to `use_test.go`. The fixture combines one child rectangle clipped by a nested clipPath with an independent unclipped sibling. Pixel probes distinguish per-child clipping followed by OR-combination from clipping the entire clipPath or unioning raw silhouettes.
+
+Status: **Authored — unverified**; no Go execution or browser comparison is claimed.
+
+Next L875: test sibling-order independence and overlapping child silhouettes under OR semantics.
+
