@@ -1335,3 +1335,26 @@ These authored assertions do not increase verified SVG protocol coverage.
 | Negative literal CSS r is rejected before cascade | Planned | L1029 plan | Add stylesheet/inline and XML fallback regressions |
 | Negative r after var()/math substitution uses initial value zero | Planned | L1029 plan | Add computed-value tests |
 | Circle does not paint when computed r is zero | Planned | L1029 plan | Add Render pixel and stroke/marker controls |
+
+
+## L1029 — circle r negative-value semantics
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Negative literal inline CSS r is discarded before cascade | Authored — unverified | L1029 Render comparison with positive presentation attribute | Execute and compare browser/WPT |
+| Negative stylesheet and important CSS r declarations are discarded | Authored — unverified | L1029 stylesheet cascade cases | Execute and verify origin/priority cases |
+| Negative calc()/var() computed r uses initial zero | Authored — unverified | L1029 Render comparison with omitted r | Execute and compare computed-value behavior |
+| Positive calc/min/max/clamp circle radius | Authored — unverified | L1029 explicit-radius pixel comparisons | Execute and compare browser/WPT |
+| Zero-radius circle emits no stroke or marker artwork | Authored — unverified | L1029 stroke and marker regression | Execute and verify paint behavior |
+
+These authored assertions do not increase verified SVG protocol coverage.
+
+## L1030 — circle radius percentage and relative-unit bases (planned)
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Circle r percentage uses normalized viewport diagonal | Planned | L1030 plan | Add root and nested viewport render cases |
+| Percentage terms in CSS math use the same normalized diagonal | Planned | L1030 plan | Add calc/min/max percentage tests |
+| Relative font units resolve consistently for circle r | Planned | L1030 plan | Audit em/rem/ex and computed font inheritance |
+| Nested SVG viewport changes r percentage reference | Planned | L1030 plan | Add nested viewport regression |
+
