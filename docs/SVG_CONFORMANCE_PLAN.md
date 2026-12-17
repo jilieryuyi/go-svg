@@ -8921,3 +8921,24 @@ The renderer's existing nested-SVG viewport machinery performs the viewBox mappi
 6. Keep all regression cases in `engine_viewport_test.go`.
 
 Exit criteria: pixel-verified reference/style behavior, deterministic rollback and resource accounting, Go tests executed, and browser comparison recorded. Do not claim complete SVG/foreignObject conformance until the broader SVG clause ledger is closed.
+
+
+## L989 implementation progress — nested gradient and transaction regressions (2026-12-17)
+
+Added two grouped integration/regression cases in `engine_viewport_test.go`:
+
+- A nested SVG defines and consumes its own `linearGradient` from within `foreignObject`, exercising the shared document ID/paint-server traversal path at the replaced-content flow position.
+- A direct painter transaction test paints an earlier XHTML box background into the staging layer, injects a nested SVG delegate failure, and asserts the caller destination's RGBA bytes remain unchanged. It also asserts the temporary pixel reservation returns to zero after rollback.
+
+These tests are **Authored — unverified**. They do not yet establish outer-document cross-boundary references, cyclic `use`, clipPath/mask interactions, CSS custom-property/currentColor behavior, or all renderer allocation-failure paths. No Go test or browser run has been performed in this environment.
+
+## L990 plan — cross-boundary references, inherited style, and resource accounting (2026-12-17)
+
+1. Test an outer-document gradient referenced from nested SVG and a nested-local reference used by a sibling where SVG ID scope rules permit it; record the actual shared-document behavior.
+2. Exercise cyclic `use` references and ensure recursion terminates without partial publication or leaked reference-stack state.
+3. Add clipPath and mask cases that intersect nested viewport clipping with inherited XHTML clipping; explicitly distinguish unsupported filter behavior from successful clipping.
+4. Test inherited `color`/ `currentColor` and supported custom-property substitution on nested SVG, with XHTML style scoping assertions.
+5. Exercise temporary surface budget restoration on allocation failure and delegated render/mask failure; retain byte-for-byte rollback assertions.
+6. Keep all tests grouped in `engine_viewport_test.go`.
+
+Exit criteria: cross-boundary reference semantics, reference-cycle termination, clipping/style inheritance, and allocation accounting are backed by deterministic tests; execute Go tests and record browser comparison before marking verified.
