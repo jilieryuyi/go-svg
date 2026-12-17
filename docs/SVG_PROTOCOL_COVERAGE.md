@@ -7094,7 +7094,7 @@ Next L1012:
 
 ### L1012 — selector-list specificity and nested layer ordering (2026-12-18)
 
-Added two focused tests in engine_viewport_test.go. Selector/layer cases cover selector-list specificity, :is() maximum argument specificity, nested sublayer ordering, and repeated layer declarations across separate style elements without changing the first registered order. CSS-wide keyword cases cover inherit from the parent SVG element and revert to the renderer's modeled lower-origin state (no author-origin constraint).
+Added two focused tests in engine_viewport_test.go. Selector/layer cases cover selector-list specificity, :is() maximum argument specificity, nested sublayer ordering, and repeated layer declarations across separate style elements without changing the first registered order. CSS-wide keyword cases cover inherit from the immediate defs parent element and revert to the renderer's modeled lower-origin state (no author-origin constraint).
 
 Status: **Authored — unverified**. These cases are specification-directed regression coverage; no local Go test or browser differential run is claimed.
 
