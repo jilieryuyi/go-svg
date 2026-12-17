@@ -5977,7 +5977,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		contentMatrix, transformErr = multiplyFiniteMatrices(contentMatrix, maskTransform)
 		if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 		for _,child:=range maskNode.children {if e:=renderNode(maskLayer,child,maskStyle,contentMatrix,gradients,patterns,ids,useStack,clipStack,budget);e!=nil{return e}}
-		maskType:strings.ToLower(strings.TrimSpace(nodeProperty(maskNode,"mask-type"))); if maskType==""{maskType="luminance"}; if maskType!="alpha" && maskType!="luminance"{return fmt.Errorf("unsupported mask-type %q",maskType)}
+		maskType:strings.ToLower(strings.TrimSpace(nodeProperty(maskNode,"mask-type"))); if maskType=="" || maskType=="initial" {maskType="luminance"}; if maskType!="alpha" && maskType!="luminance"{return fmt.Errorf("unsupported mask-type %q",maskType)}
 		// Only pixels intersecting the transformed mask region can contribute to
 		// the final composite. Restrict coverage work to this clipped rectangle;
 		// mask content outside it is intentionally ignored rather than cleared.
