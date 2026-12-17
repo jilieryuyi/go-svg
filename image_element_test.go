@@ -3733,3 +3733,36 @@ func TestSVGGeometryMinMaxPercentagesUseElementViewportAxis(t *testing.T) {
 		})
 	}
 }
+
+
+// L830: max constraints and percentage-bearing CSS math share the same
+// containing-viewport axis rules as min constraints for SVG geometry hosts.
+func TestSVGGeometryMaxPercentagesAndCSSMathRenderedBounds(t *testing.T) {
+	tests := []struct {
+		name, element, style string
+		viewportWidth, viewportHeight float64
+		width, height, wantWidth, wantHeight float64
+	}{
+		{name: "rect max percentages", element: "rect", style: "max-width:50%;max-height:25%", viewportWidth: 240, viewportHeight: 120, width: 200, height: 100, wantWidth: 120, wantHeight: 30},
+		{name: "image max percentages", element: "image", style: "max-width:50%;max-height:25%", viewportWidth: 240, viewportHeight: 120, width: 200, height: 100, wantWidth: 120, wantHeight: 30},
+		{name: "foreignObject max percentages", element: "foreignObject", style: "max-width:50%;max-height:25%", viewportWidth: 240, viewportHeight: 120, width: 200, height: 100, wantWidth: 120, wantHeight: 30},
+		{name: "rect CSS math percentages", element: "rect", style: "max-width:calc(50% - 10px);max-height:clamp(10px, 25%, 40px)", viewportWidth: 240, viewportHeight: 120, width: 200, height: 100, wantWidth: 110, wantHeight: 30},
+		{name: "nested rect max percentages", element: "rect", style: "max-width:50%;max-height:25%", viewportWidth: 120, viewportHeight: 60, width: 100, height: 50, wantWidth: 60, wantHeight: 15},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			markup := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="%g" height="%g"><%s width="%g" height="%g" style="%s"/></svg>`,
+				tc.viewportWidth, tc.viewportHeight, tc.element, tc.width, tc.height, tc.style)
+			root, err := parseSVG(strings.NewReader(markup))
+			if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+			bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, nil,
+				tc.viewportWidth, tc.viewportHeight, 16, 16, nil)
+			if err != nil { t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err) }
+			if !bounds.valid { t.Fatal("geometry bounds are invalid") }
+			gotWidth, gotHeight := bounds.maxX-bounds.minX, bounds.maxY-bounds.minY
+			if math.Abs(gotWidth-tc.wantWidth) > 1e-9 || math.Abs(gotHeight-tc.wantHeight) > 1e-9 {
+				t.Fatalf("geometry size = %gx%g, want %gx%g", gotWidth, gotHeight, tc.wantWidth, tc.wantHeight)
+			}
+		})
+	}
+}
