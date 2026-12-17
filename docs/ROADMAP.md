@@ -11396,3 +11396,19 @@ L845 established the omitted/hidden/visible raster baseline. L846 now closes the
 6. Keep all related raster cases in `engine_viewport_test.go`. Run gofmt, focused tests, `go test ./...`, and `go vet ./...` when Go execution is available; CI runner failures remain non-blocking per the temporary waiver.
 
 Acceptance: raster assertions distinguish painted content outside the nested viewport for each computed overflow value, and the implementation matches SVG 2's no-scrollbar `auto` behavior. Browser/WPT comparison remains required before claiming conformance.
+
+
+## L846 implementation update (2026-12-17)
+
+Updated `nestedSVGViewportClipsOverflow` so explicit `overflow:auto` no longer clips nested SVG content. This renderer has no scrolling UI; SVG 2 requires all child content to remain visible in that situation. Explicit `hidden`, `clip`, and the supported `scroll` fallback continue to clip. Added one consolidated raster matrix in `engine_viewport_test.go` covering auto, clip, scroll, initial, unset, explicit inherit from a hidden parent, invalid var() fallback, custom-property auto, and CSS-over-presentation-attribute precedence. The omitted nested-SVG value remains clipped by the UA default.
+
+Status: **Implemented — unverified**. No Go test, gofmt, compilation, vet, or browser/WPT comparison has been executed in this session. The matrix is authored regression coverage, not proof of conformance.
+
+## Next implementation plan — L847
+
+1. Audit nested SVG viewport overflow composition with ancestor transforms and the viewport clip surface, including clipPath, mask, and filter interactions.
+2. Add only specification-grounded end-to-end raster cases that distinguish the viewport clip from descendant clipping and effect-region clipping.
+3. Check CSS cascade and presentation-attribute precedence for overflow on nested SVG when combined with stylesheet layers and !important, without duplicating the L846 matrix.
+4. Keep all related regressions grouped in `engine_viewport_test.go`; avoid new test files.
+5. Continue broader SVG 2 protocol coverage only after recording the exact normative behavior and implementation gap; do not infer a global coverage percentage from authored tests.
+6. Run gofmt, focused tests, `go test ./...`, `go vet ./...`, and browser/WPT comparison when executable tooling is available. Keep the GitHub runner allocation issue non-blocking under the user's temporary waiver.
