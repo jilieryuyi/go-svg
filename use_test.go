@@ -9597,7 +9597,7 @@ func TestThreeLevelUseChainNonZeroOriginsPreserveAspectRatioAndSiblingBasis(t *t
 	if got := combined.RGBAAt(228, 170); got.B == 0 || got.A == 0 {
 		t.Errorf("root-level percentage sibling after both chains must use the 240x180 root viewport, got %#v", got)
 	}
-	if got := combined.RGBAAt(215, 150); got.B == 0 || got.A == 0 {
+	if got := combined.RGBAAt(220, 165); got.B == 0 || got.A == 0 {
 		t.Errorf("root percentage sibling interior must remain painted, got %#v", got)
 	}
 }
