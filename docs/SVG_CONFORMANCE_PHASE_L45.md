@@ -1034,3 +1034,11 @@ Added `TestNestedSVGUseGradientPercentageViewportScopeAndSiblingRestoration` to 
 No production code change was made in this increment. The test also checks the expected red-to-blue progression within the nested viewport and the distinct root-level gradient basis.
 
 Status: test authored / unverified. No Go test, vet, or independent browser comparison is claimed. No global SVG coverage percentage is claimed. Next L771: extend the same integration slice to nested viewport references whose target is a symbol or nested SVG, and verify that the referenced viewport's own viewBox mapping composes with the caller's percentage gradient basis without leaking across later siblings. Keep related cases in existing viewport/use test files.
+
+## L771 — Nested viewport, symbol-use, and Gradient scope integration (2026-12-17)
+
+Added `TestNestedSVGSymbolUseGradientViewportScopesRestoreForSibling` to the existing `engine_viewport_test.go`. A root-defined percentage `userSpaceOnUse` Gradient is consumed through a symbol instantiated inside a nested SVG viewport; the symbol itself contains another SVG viewport and a nested `<use>`. A later root-level symbol instance is compared with an isolated render to detect leaked viewport percentage bases.
+
+The regression compares representative pixels for both instances and checks the nested Gradient's red-to-blue progression. No production-code change was needed for this coverage increment.
+
+Status: test authored / unverified. No Go test, vet, or independent renderer comparison is claimed. Next L772: add the complementary case where the symbol's own viewBox is absent and its nested SVG has percentage width/height, then compare explicit symbol width/height overrides with the containing viewport basis. Keep related cases in `engine_viewport_test.go` and `use_test.go`; do not create a per-case test file.
