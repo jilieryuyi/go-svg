@@ -2873,3 +2873,51 @@ func TestEmbeddedSVGRootMinMaxConstraintCascadeMatrix(t *testing.T) {
 		})
 	}
 }
+
+
+// L813: exercise both alignment axes with wide and tall intrinsic ratios.
+// A single wide source cannot expose horizontal meet alignment or vertical
+// slice alignment, so the portrait cases are deliberately paired here.
+func TestEmbeddedSVGImagePreserveAspectRatioNineWayAlignment(t *testing.T) {
+	tests := []struct {
+		name, viewBox, par string
+		want image.Rectangle
+	}{
+		{name:"wide meet xMinYMin", viewBox:"0 0 4 2", par:"xMinYMin meet", want:image.Rect(2,2,10,6)},
+		{name:"wide meet xMidYMin", viewBox:"0 0 4 2", par:"xMidYMin meet", want:image.Rect(2,2,10,6)},
+		{name:"wide meet xMaxYMin", viewBox:"0 0 4 2", par:"xMaxYMin meet", want:image.Rect(2,2,10,6)},
+		{name:"wide meet xMinYMid", viewBox:"0 0 4 2", par:"xMinYMid meet", want:image.Rect(2,4,10,8)},
+		{name:"wide meet xMidYMid", viewBox:"0 0 4 2", par:"xMidYMid meet", want:image.Rect(2,4,10,8)},
+		{name:"wide meet xMaxYMid", viewBox:"0 0 4 2", par:"xMaxYMid meet", want:image.Rect(2,4,10,8)},
+		{name:"wide meet xMinYMax", viewBox:"0 0 4 2", par:"xMinYMax meet", want:image.Rect(2,6,10,10)},
+		{name:"wide meet xMidYMax", viewBox:"0 0 4 2", par:"xMidYMax meet", want:image.Rect(2,6,10,10)},
+		{name:"wide meet xMaxYMax", viewBox:"0 0 4 2", par:"xMaxYMax meet", want:image.Rect(2,6,10,10)},
+		{name:"wide slice xMinYMin", viewBox:"0 0 4 2", par:"xMinYMin slice", want:image.Rect(2,2,10,10)},
+		{name:"wide slice xMidYMid", viewBox:"0 0 4 2", par:"xMidYMid slice", want:image.Rect(2,2,10,10)},
+		{name:"wide slice xMaxYMax", viewBox:"0 0 4 2", par:"xMaxYMax slice", want:image.Rect(2,2,10,10)},
+		{name:"tall meet xMinYMin", viewBox:"0 0 2 4", par:"xMinYMin meet", want:image.Rect(2,2,6,10)},
+		{name:"tall meet xMidYMid", viewBox:"0 0 2 4", par:"xMidYMid meet", want:image.Rect(4,2,8,10)},
+		{name:"tall meet xMaxYMax", viewBox:"0 0 2 4", par:"xMaxYMax meet", want:image.Rect(6,2,10,10)},
+		{name:"tall slice xMinYMin", viewBox:"0 0 2 4", par:"xMinYMin slice", want:image.Rect(2,2,10,10)},
+		{name:"tall slice xMidYMid", viewBox:"0 0 2 4", par:"xMidYMid slice", want:image.Rect(2,2,10,10)},
+		{name:"tall slice xMaxYMax", viewBox:"0 0 2 4", par:"xMaxYMax slice", want:image.Rect(2,2,10,10)},
+		{name:"defer matches meet alignment", viewBox:"0 0 4 2", par:"defer xMinYMin meet", want:image.Rect(2,2,10,6)},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			child := `<svg xmlns="http://www.w3.org/2000/svg" viewBox="`+tc.viewBox+`"><rect x="0" y="0" width="20" height="20" fill="#ff0000"/></svg>`
+			href := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(child))
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12">
+				<image x="2" y="2" width="8" height="8" preserveAspectRatio="`+tc.par+`" href="`+href+`"/>
+			</svg>`)
+			rendered, err := Render(src, Options{Width:12, Height:12})
+			if err != nil { t.Fatalf("Render() error = %v", err) }
+			for y:=0; y<12; y++ { for x:=0; x<12; x++ {
+				got := color.NRGBAModel.Convert(rendered.At(x,y)).(color.NRGBA)
+				inside := x>=tc.want.Min.X && x<tc.want.Max.X && y>=tc.want.Min.Y && y<tc.want.Max.Y
+				if inside && got.A==0 { t.Errorf("pixel (%d,%d) transparent inside expected fit %v",x,y,tc.want) }
+				if !inside && got.A!=0 { t.Errorf("pixel (%d,%d)=%#v outside expected fit %v",x,y,got,tc.want) }
+			} }
+		})
+	}
+}
