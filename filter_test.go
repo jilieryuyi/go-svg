@@ -40052,3 +40052,30 @@ func TestValidateFilterImageDataURIPreservesPayloadReservedCharacters(t *testing
 		t.Fatalf("validateFilterImageDataURI() rejected valid reserved payload characters: %v", err)
 	}
 }
+
+
+// L1077: raster feImage payloads use URI percent-decoding exactly once.
+// A literal plus remains plus, %2C becomes a comma, and %252C becomes the
+// literal three-character escape %2C rather than being decoded recursively.
+func TestInspectFilterImageDataURIPercentDecodesRasterPayloadExactlyOnce(t *testing.T) {
+	var encoded bytes.Buffer
+	if err := png.Encode(&encoded, image.NewRGBA(image.Rect(0, 0, 1, 1))); err != nil {
+		t.Fatalf("encode PNG fixture: %v", err)
+	}
+	var payload strings.Builder
+	for _, b := range encoded.Bytes() {
+		fmt.Fprintf(&payload, "%%%02X", b)
+	}
+	payload.WriteString("+%2C%252C")
+	uri := "data:image/png," + payload.String()
+
+	got, _, err := inspectFilterImageDataURI(uri)
+	if err != nil {
+		t.Fatalf("inspectFilterImageDataURI() error = %v", err)
+	}
+	want := append(append([]byte(nil), encoded.Bytes()...), '+', ',', '%', '2', 'C')
+	if !bytes.Equal(got, want) {
+		t.Fatalf("decoded payload suffix = %q, want %q; decoded length %d, want %d",
+			got[len(got)-5:], want[len(want)-5:], len(got), len(want))
+	}
+}
