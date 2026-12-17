@@ -404,8 +404,7 @@ func svgIntrinsicAspectRatio(root *svgNode) (float64, bool) {
 		w := number(width, math.NaN())
 		h := number(height, math.NaN())
 		if w > 0 && h > 0 && finiteMatrixValue(w) && finiteMatrixValue(h) {
-			ratio := w / h
-			if ratio > 0 && finiteMatrixValue(ratio) {
+			if ratio, ok := rootSVGScaledDimension(w, 1, h); ok {
 				return ratio, true
 			}
 		}
@@ -414,8 +413,8 @@ func svgIntrinsicAspectRatio(root *svgNode) (float64, bool) {
 	if err != nil || !hasViewBox || viewWidth <= 0 || viewHeight <= 0 {
 		return 0, false
 	}
-	ratio := viewWidth / viewHeight
-	if ratio <= 0 || !finiteMatrixValue(ratio) {
+	ratio, ok := rootSVGScaledDimension(viewWidth, 1, viewHeight)
+	if !ok {
 		return 0, false
 	}
 	return ratio, true
