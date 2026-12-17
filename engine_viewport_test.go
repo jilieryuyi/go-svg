@@ -4532,7 +4532,6 @@ func TestParsePreserveAspectRatioRejectsMalformedValues(t *testing.T) {
 		{name: "unknown mode", value: "xMidYMid stretch"},
 		{name: "extra token", value: "xMidYMid meet slice"},
 		{name: "missing alignment", value: "meet"},
-		{name: "empty token sequence", value: "   "},
 		{name: "case-sensitive alignment", value: "xmidymid meet"},
 		{name: "case-sensitive mode", value: "xMidYMid Meet"},
 	}
@@ -4571,6 +4570,18 @@ func TestParsePreserveAspectRatioAcceptsEveryAlignment(t *testing.T) {
 					t.Fatalf("parsePreserveAspectRatio(%q) = (%q, %q), want (%q, %q)", value, gotAlign, gotMode, alignment, wantMode)
 				}
 			})
+		}
+	}
+}
+
+func TestParsePreserveAspectRatioEmptyValueUsesInitialMapping(t *testing.T) {
+	for _, value := range []string{"", "   "} {
+		align, mode, err := parsePreserveAspectRatio(value)
+		if err != nil {
+			t.Fatalf("parsePreserveAspectRatio(%q) error = %v", value, err)
+		}
+		if align != "xMidYMid" || mode != "meet" {
+			t.Fatalf("parsePreserveAspectRatio(%q) = (%q, %q), want (xMidYMid, meet)", value, align, mode)
 		}
 	}
 }
