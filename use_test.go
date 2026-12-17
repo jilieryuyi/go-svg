@@ -5621,11 +5621,11 @@ func TestUseReferencedSVGNestedViewportClipMatchesDirectSVGWithDimensionOverride
 func TestUseReferencedSVGCSSVariablePercentageDimensionsMatchDirectSiblingViewports(t *testing.T) {
 	direct := `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80">
 		<g transform="translate(5.25 3.5) rotate(4 55 35)">
-			<svg x="10" y="8" width="48" height="32"
+			<svg x="10" y="8" width="48" height="32" fill="crimson"
 				viewBox="-2.5 1.25 24 16" preserveAspectRatio="none" overflow="hidden">
-				<rect x="-20" y="-20" width="70" height="55" fill="crimson"/>
+				<rect x="-20" y="-20" width="70" height="55" fill="context-fill"/>
 			</svg>
-			<svg x="70" y="20" width="30" height="20"
+			<svg x="70" y="20" width="30" height="20" fill="navy"
 				viewBox="-2.5 1.25 24 16" preserveAspectRatio="none" overflow="hidden">
 				<rect x="-20" y="-20" width="70" height="55" fill="navy"/>
 			</svg>
@@ -5639,7 +5639,7 @@ func TestUseReferencedSVGCSSVariablePercentageDimensionsMatchDirectSiblingViewpo
 		</svg></defs>
 		<g transform="translate(5.25 3.5) rotate(4 55 35)">
 			<use class="instance" href="#css-sized-viewport" x="10" y="8"
-				style="--instance-width:40%;--instance-height:40%"/>
+				style="--instance-width:40%;--instance-height:40%;fill:crimson"/>
 			<use class="instance" href="#css-sized-viewport" x="70" y="20"
 				style="--instance-width:25%;--instance-height:25%;fill:navy"/>
 		</g>
