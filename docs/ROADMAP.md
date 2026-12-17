@@ -11817,3 +11817,12 @@ Attempted to establish an independent validation path for the nested viewport re
 No independent comparison was performed and no production code or pixel expectations were changed. L905–L908 remain **Authored — unverified**; same-renderer expanded references are not independent conformance evidence.
 
 L909 is **Blocked — environment/tooling**. Next L910: begin S0 clause-level SVG protocol inventory; define the denominator, exclusions, and evidence states; map protocol clauses to implementation and consolidated tests; identify one bounded high-impact gap. Keep global coverage percentages unpublished until S0 is defined.
+
+
+### S0 — SVG 1.1 static coverage denominator defined (2026-12-17)
+
+The coverage baseline is SVG 1.1 Second Edition static rendering. The denominator is atomic applicable normative requirements, not element count, parser branches, test count, or broad module rows. SVG 2 additions are tracked separately. Animation, scripting, events, DOM interaction, external document/network loading, non-normative examples, and authoring advice are documented exclusions for this static-renderer profile.
+
+Requirement evidence is tracked as Unassessed, Unsupported (intentional), Unsupported (gap), Implemented — source only, Authored — unverified, Executed — local, Compared — independent, or Accepted. Same-renderer expansion cannot count as independent evidence. A global percentage remains unpublished until the clause ledger is populated and the denominator is stable.
+
+Next L911: create the clause-level ledger for document structure, styling/presentation, coordinate systems, and basic geometry; map normative clauses to implementation and tests; then select one bounded gap for implementation. Keep SVG 2 coverage separate.
