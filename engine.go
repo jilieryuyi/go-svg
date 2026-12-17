@@ -6248,9 +6248,11 @@ func (p *svgCSSMathParser) primary() (svgCSSMathValue, bool) {
 			}
 			return result, true
 		}
+		// clamp(MIN, VAL, MAX) is max(MIN, min(VAL, MAX)); this
+		// ordering also handles the specified case where MAX is below MIN.
 		result := args[1]
-		if result.value < args[0].value { result = args[0] }
 		if result.value > args[2].value { result = args[2] }
+		if result.value < args[0].value { result = args[0] }
 		return result, true
 	}
 	p.pos = start
