@@ -448,3 +448,17 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 1. L1212: compare nested SVG `overflow: visible` and `hidden` under meet/slice while keeping an inner child ClipPath, proving viewport clipping and child clipping are independent.
 2. L1213: extend rendered CSS mapping checks to inline and important cascade winners and verify sibling isolation.
 3. Run focused and full Go tests when local execution is available.
+
+
+## L1212 — nested viewport overflow versus descendant ClipPath
+
+- Added `TestNestedClipViewportOverflowIndependentOfDescendantClip` to the existing `clip_test.go`; no new test file.
+- Compares `overflow="hidden"` and `overflow="visible"` under both `xMidYMid meet` and `xMidYMid slice` mappings.
+- The nested SVG paints geometry extending beyond its viewport while a descendant user-space ClipPath independently limits the same geometry. Pixel probes distinguish viewport overflow from child-clip exclusion, check following-sibling isolation, and require temporary-surface accounting to return to zero.
+- Evidence status: **Authored — unverified**; no local Go execution or independent renderer comparison is claimed.
+
+## Next sequence
+
+1. L1213: extend rendered preserveAspectRatio cascade coverage to inline-style and `!important` winners, and verify that computed mapping remains isolated from following siblings.
+2. L1214: combine invalid winning CSS values with nested overflow and descendant ClipPath references; assert initial-value fallback and cleanup.
+3. Run focused clip tests, `go test ./...`, and `go vet ./...` when local execution is available. Keep GitHub Actions infrastructure failures non-blocking as requested; do not mark unexecuted tests as passing.
