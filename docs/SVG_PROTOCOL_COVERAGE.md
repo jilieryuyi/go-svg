@@ -5253,3 +5253,20 @@ Status: regression authored / unverified; no production code change or conforman
 **Status:** Implemented in test source; execution and independent renderer comparison pending. This is not a claim of complete SVG 1.1/2.0 conformance or a global coverage percentage.
 
 **Next:** direct overflow clip-boundary assertions, stylesheet-computed viewport dimensions/overflow, and geometry-bounds versus raster parity under the same affine transforms.
+
+
+## L787 — Stylesheet overflow clipping for nested Use viewports (2026-12-17)
+
+**Area:** SVG viewport overflow, referenced SVG instance clipping, CSS computed presentation, and sibling scope restoration.
+
+**Regression:** `engine_viewport_test.go:TestNestedUseViewportStylesheetOverflowClipsAndRestoresSibling`.
+
+**Covered source-level behavior:**
+- Stylesheet class rule sets `overflow:hidden` on a nested SVG viewport.
+- Stylesheet ID rule sets `overflow:hidden` on a referenced SVG definition.
+- Pixel samples assert painted content within the nested viewport and transparency outside its clipping boundary.
+- A later sibling is asserted to remain painted in its own parent scope.
+
+**Status:** Test authored; raster expectations and CSS behavior are unverified until the focused Go test and independent renderer comparison run. No complete-conformance or global coverage percentage is claimed.
+
+**Next:** verify actual pixel boundaries; add custom-property viewport sizing/overflow, affine clip boundaries, and geometry-measurement/raster parity.
