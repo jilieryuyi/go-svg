@@ -969,3 +969,6 @@ L1117 — nested image viewBox meet/slice under transformed ancestor clipping: a
 
 
 L1118 — non-zero nested viewBox origin with preserveAspectRatio none under ancestor clipping: added `TestDrawSVGImageNonZeroViewBoxOriginNonePreservesAncestorClip` to `image_element_test.go`. The nested viewport maps viewBox `10 20 2 4` into a differently proportioned viewport using `preserveAspectRatio="none"`; an ancestor clip under translation and non-uniform scaling constrains the embedded image. Assertions sample an opaque interior, pixels outside the effective clip/viewport, and following sibling isolation. Evidence: **Authored — unverified**; local Go execution and independent renderer comparison remain required.
+
+
+L1119 — non-zero nested viewBox origin with meet/slice alignment under ancestor clipping: added `TestDrawSVGImageNonZeroViewBoxOriginMeetSliceRespectAncestorClip` to the existing image test group. Table-driven `xMidYMid meet` and `slice` cases share a non-zero-origin viewBox, anisotropic viewport, transformed user-space ancestor clip, and embedded image; assertions distinguish meet letterboxing from slice coverage and verify clip exterior and sibling isolation. Status: **Authored — unverified**.
