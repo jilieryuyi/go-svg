@@ -825,3 +825,6 @@ L985 follow-up — foreignObject `<use>` reference traversal has a new authored 
 
 
 L986: added a bounded fixed-size nested SVG layout paint item. The implementation retains the source subtree, places the nested viewport in mixed XHTML flow order, and advances flow by its explicit viewport height. Percentage/intrinsic sizing and actual delegated painting remain unsupported and fail closed. Regression authored, not executed.
+
+
+L986/L987 — foreignObject nested SVG: the XHTML layout tree retains SVG-namespaced descendants as ordered replaced-content items and accepts only explicit positive fixed width/height. L986 adds finite/non-negative flow-position checks and caps the aggregate flow end at the existing one-million-CSS-pixel layout extent. Grouped regression cases live in `engine_viewport_test.go`. Actual nested SVG delegation remains unsupported: `paintForeignLayoutTreeClippedOpacity` fails closed for `foreignPaintNestedSVG`. L987 plans a budget-owned delegated render transaction with ordinary `renderNode` traversal, shared document references/resources, viewport mapping, clip intersection, source-order preservation, and rollback tests. Evidence: **Authored — unverified**; no Go execution or independent renderer comparison is claimed.
