@@ -7976,3 +7976,10 @@ Status: **Authored — unverified**. The Go test has not been executed; the allo
 Expanded the existing `clip_test.go` allocation regression to combine a nested SVG viewport with `overflow="hidden"` and a child user-space ClipPath. The test independently exhausts capacity at three successive surfaces: the nested viewport layer, the ClipPath target layer, and the ClipPath mask layer. Each subtest verifies `ErrTemporaryPixelLimit`, no destination-pixel commit, restoration of the caller's temporary-pixel baseline and viewport context, and a successful retry that respects both the child clip and nested viewport boundaries.
 
 Status: **Authored — unverified**. The allocation order is derived from the current render pipeline; local Go execution is still required to confirm that each budget baseline fails at the intended surface.
+
+
+## L1189 — nested viewport and descendant ClipPath inside referenced clip geometry (2026-12-18)
+
+Added `TestClipSubtreeNestedViewportAndDescendantClipReuse` to the existing `clip_test.go`. The outer `clipPath` geometry contains a nested `svg` viewport with `overflow="hidden"`; a descendant rectangle inside that viewport references a second `clipPath`. Two separately painted targets reuse the same outer clip, checking exact red/blue interior pixels, transparent pixels outside the descendant clip, and complete temporary-surface release after rendering.
+
+Status: **Authored — unverified**. The test exercises nested clip references during clip-mask geometry rendering; local Go execution is required to confirm the raster samples and reference-stack behavior.
