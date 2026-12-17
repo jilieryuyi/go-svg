@@ -13343,3 +13343,8 @@ L1208 adds a single integration regression combining percentage nested viewport 
 ## Active SVG protocol coverage — meet/slice nested composition
 
 L1209 adds composed regression cases for `xMaxYMin meet` and `xMinYMax slice` with percentage viewport geometry, non-zero viewBox origins, a fractional descendant transform, and a nested user-space ClipPath. Next validate computed CSS/presentation-attribute cascade and invalid-value fallback, then test overflow boundary independence. Tests remain consolidated in `clip_test.go`; no execution is claimed.
+
+
+## Active SVG protocol coverage — computed viewport CSS
+
+L1210 adds focused computed-value coverage for preserveAspectRatio CSS cascade and fallback, including invalid winning declarations and CSS custom properties. Next connect those computed values to nested viewport pixel output and independently test overflow visible/hidden against child ClipPath clipping. Keep tests consolidated in `clip_test.go`; no unexecuted test is marked passing.
