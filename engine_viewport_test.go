@@ -7865,3 +7865,58 @@ func TestCSSCommentsAcrossSelectorsAttributesAndDeclarations(t *testing.T) {
 		})
 	}
 }
+
+
+// L930: comment stripping must respect escaped quotes and CSS string
+// continuations, including CRLF, and consume an unterminated comment to EOF.
+func TestCSSCommentStrippingStringEscapesAndLineContinuations(t *testing.T) {
+	cases := []struct {
+		name string
+		input string
+		want string
+	}{
+		{
+			name: "escaped quote keeps comment-like text inside string",
+			input: `content: "before\\\"/*literal*/after"; /*removed*/ fill: red`,
+			want: `content: "before\\\"/*literal*/after";  fill: red`,
+		},
+		{
+			name: "escaped LF continuation preserves comment-like text",
+			input: "content: \"before\\\n/*literal*/after\";/*removed*/fill:red",
+			want: "content: \"before\\\n/*literal*/after\";fill:red",
+		},
+		{
+			name: "escaped CRLF continuation preserves comment-like text",
+			input: "content: \"before\\\r\n/*literal*/after\";/*removed*/fill:red",
+			want: "content: \"before\\\r\n/*literal*/after\";fill:red",
+		},
+		{
+			name: "unterminated comment consumes remainder",
+			input: "fill:red;/* unterminated { }",
+			want: "fill:red;",
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := stripCSSComments(tc.input); got != tc.want {
+				t.Errorf("stripCSSComments() = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+// L930 also checks that inline style declarations use the same comment
+// preprocessing rules as declarations collected from style elements.
+func TestCSSInlineStyleCommentPreprocessing(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12">
+		<rect class="shape" style="fill: r/**/ed" x="1" y="1" width="10" height="10" fill="black"/>
+	</svg>`
+	img, err := Render([]byte(markup), Options{Width: 12, Height: 12})
+	if err != nil {
+		t.Fatalf("Render(inline style comment case): %v", err)
+	}
+	if got, want := img.RGBAAt(5, 5), (color.RGBA{R: 255, A: 255}); got != want {
+		t.Errorf("center pixel = %#v, want red from inline declaration %#v", got, want)
+	}
+}
