@@ -4160,3 +4160,21 @@ func TestNestedSVGSliceOverflowClipsAfterViewBoxMapping(t *testing.T) {
 		t.Fatalf("nested slice overflow bounds = %#v, want %#v", got, want)
 	}
 }
+
+
+func TestNestedSVGSliceOverflowClippingComposesRotation(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"><svg x="2" y="1" width="8" height="4" viewBox="0 0 4 4" preserveAspectRatio="xMaxYMid slice" overflow="hidden" transform="rotate(90)"><rect x="1" y="-1" width="2" height="4"/></svg></svg>`))
+	if err != nil {
+		t.Fatalf("parseSVG() error = %v", err)
+	}
+	got, err := nodeGeometryBoundsWithViewport(root, nil, make(map[string]bool), 20, 10, 16, 16, nil)
+	if err != nil {
+		t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err)
+	}
+	// The slice-mapped content is clipped in the nested viewport, then both
+	// the clipped bounds and viewport are transformed by the 90-degree rotation.
+	want := floatBounds{minX: -5, minY: 4, maxX: -1, maxY: 8, valid: true}
+	if got != want {
+		t.Fatalf("rotated nested slice overflow bounds = %#v, want %#v", got, want)
+	}
+}
