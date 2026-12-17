@@ -13664,3 +13664,13 @@ Next: L1232 overflow inheritance/reset combined with nested percentage viewports
 - Contrasts L1248 `display="none"`: display suppression excludes that descendant, while visibility/opacity suppression does not erase its geometry from the bounding box.
 - Status: **Authored — unverified**; local Go tests, gofmt, vet, race, and independent renderer checks have not been run.
 - Next L1250: cover inherited `visibility:hidden` overridden by descendant `visibility:visible`, while preserving the hidden ancestor's geometric contribution to bounds.
+
+
+## 2026-12-18 — visibility override with compound nested-use bounds (L1250)
+
+- Added `TestNestedUseObjectBoundingBoxClipVisibilityOverrideKeepsAncestorBounds` to `clip_test.go`.
+- Covers a `visibility:hidden` ancestor with a child explicitly restoring `visibility:visible`.
+- Checks that the restored child paints inside the normalized half clip, while hidden ancestor geometry still contributes to the compound object bounding box and constrains later painted geometry.
+- Exercises a second scaled instance and a later independent clipped sibling.
+- Status: **Authored — unverified**; local Go tests, gofmt, vet, race, and independent renderer checks have not been run.
+- Next L1251: isolate zero-opacity group compositing from geometric objectBoundingBox participation.
