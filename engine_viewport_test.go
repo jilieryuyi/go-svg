@@ -5087,7 +5087,7 @@ func TestNestedUsePercentageViewportUsesReferencedSVGContext(t *testing.T) {
 // referenced nested SVG instances must not clip their content at the viewport.
 func TestUseReferencedSVGOverflowInitialAndUnsetRemainVisible(t *testing.T) {
 	for _, tc := range []struct {
-		name, overflow, rootOverflow, rootStyle, targetElement string
+		name, overflow, rootOverflow, rootStyle, targetElement, targetStyle, stylesheet string
 		wantMaxX float64
 		outsideViewportVisible bool
 	}{
@@ -5102,6 +5102,8 @@ func TestUseReferencedSVGOverflowInitialAndUnsetRemainVisible(t *testing.T) {
 		{name: "unresolved custom property uses initial value", overflow: "var(--missing-overflow)", rootOverflow: "hidden", wantMaxX: 24, outsideViewportVisible: true},
 		{name: "symbol default nested viewport clips", targetElement: "symbol", overflow: "", wantMaxX: 20},
 		{name: "symbol visible overflow remains visible", targetElement: "symbol", overflow: "visible", wantMaxX: 24, outsideViewportVisible: true},
+		{name: "inline revert-layer exposes layered visible overflow", targetStyle: "overflow: revert-layer", stylesheet: "@layer base { #tile { overflow: visible; } }", wantMaxX: 24, outsideViewportVisible: true},
+		{name: "inline revert-layer rolls back unlayered stylesheet", targetStyle: "overflow: revert-layer", stylesheet: "#tile { overflow: visible; }", wantMaxX: 20},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			overflowAttr := ""
@@ -5110,11 +5112,15 @@ func TestUseReferencedSVGOverflowInitialAndUnsetRemainVisible(t *testing.T) {
 			if tc.rootOverflow != "" { rootOverflowAttr = ` overflow="` + tc.rootOverflow + `"` }
 			rootStyleAttr := ""
 			if tc.rootStyle != "" { rootStyleAttr = ` style="` + tc.rootStyle + `"` }
+			targetStyleAttr := ""
+			if tc.targetStyle != "" { targetStyleAttr = ` style="` + tc.targetStyle + `"` }
+			styleElement := ""
+			if tc.stylesheet != "" { styleElement = `<style>` + tc.stylesheet + `</style>` }
 			targetElement := tc.targetElement
 			if targetElement == "" { targetElement = "svg" }
-			markup := `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"` + rootOverflowAttr + rootStyleAttr + `>
+			markup := `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"` + rootOverflowAttr + rootStyleAttr + `>` + styleElement + `
 				<defs>
-					<` + targetElement + ` id="tile" width="10" height="10" viewBox="0 0 10 10"` + overflowAttr + `>
+					<` + targetElement + ` id="tile" width="10" height="10" viewBox="0 0 10 10"` + overflowAttr + targetStyleAttr + `>
 						<rect x="8" y="0" width="6" height="10" fill="red"/>
 					</` + targetElement + `>
 				</defs>
