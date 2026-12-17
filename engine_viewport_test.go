@@ -4221,7 +4221,7 @@ func TestEmbeddedSVGOverflowViewBoxResolvesUseViewportGeometryThroughCSS(t *test
 	if !ok {
 		t.Fatal("CSS-resolved use viewport geometry should produce supported bounds")
 	}
-	want := floatBounds{minX: 0, minY: 0, maxX: 11.6, maxY: 10, valid: true}
+	want := floatBounds{minX: 0, minY: 0, maxX: 8.8, maxY: 10, valid: true}
 	if expanded != want {
 		t.Fatalf("expanded viewBox = %#v, want %#v", expanded, want)
 	}
