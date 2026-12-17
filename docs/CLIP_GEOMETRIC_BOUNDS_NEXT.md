@@ -462,3 +462,17 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 1. L1213: extend rendered preserveAspectRatio cascade coverage to inline-style and `!important` winners, and verify that computed mapping remains isolated from following siblings.
 2. L1214: combine invalid winning CSS values with nested overflow and descendant ClipPath references; assert initial-value fallback and cleanup.
 3. Run focused clip tests, `go test ./...`, and `go vet ./...` when local execution is available. Keep GitHub Actions infrastructure failures non-blocking as requested; do not mark unexecuted tests as passing.
+
+
+## L1213 — rendered inline and important preserveAspectRatio cascade
+
+- Added `TestNestedClipPreserveAspectRatioRenderedInlineAndImportantCascade` to the existing `clip_test.go`.
+- Verifies that an inline style winner changes the nested viewport's rendered clip mask, while a stylesheet `!important` declaration correctly outranks a normal inline declaration.
+- Pixel probes check the selected alignment, the excluded alignment, following-sibling isolation, and temporary-surface release.
+- Evidence status: **Authored — unverified**; local execution and independent renderer comparison remain pending.
+
+## Next sequence
+
+1. L1214: combine invalid winning preserveAspectRatio declarations with nested overflow and descendant ClipPath references; verify initial-value fallback in rendered pixels.
+2. L1215: add malformed/duplicate preserveAspectRatio attribute and CSS-token boundary cases only where parser behavior is normative and observable.
+3. Run focused clip tests, `go test ./...`, and `go vet ./...` when local Go execution is available. Do not mark unexecuted tests as passing.
