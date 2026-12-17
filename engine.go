@@ -3584,21 +3584,23 @@ func svgPresentationAttributeApplies(n *svgNode, key string) bool {
 	if svgGeometryPresentationAttributeApplies(n, key) {
 		return true
 	}
-	switch key {
-	case "clip", "color-profile", "color-rendering", "glyph-orientation-horizontal", "kerning":
-		// These legacy SVG 1.1 properties are not part of the SVG 2
-		// presentation-property set. Keep their Appendix M.2 element scope.
+	if svg11PresentationAttributeProperty(key) {
+		// SVG 1.1 Appendix M.2 applies one shared element set to this entire
+		// property list. Do not widen it using SVG 2 any-element behavior.
+		if key == "fill" {
+			switch n.name {
+			case "animate", "animateMotion", "animateTransform", "set":
+				return false // The animation elements use fill as a timing attribute.
+			}
+		}
 		return svg11PresentationAttributeElementApplies(n)
+	}
+	switch key {
+	case "rx", "ry":
 	case "rx", "ry":
 		return n.name == "rect" || n.name == "ellipse"
 	case "d":
 		return n.name == "path"
-	case "fill":
-		switch n.name {
-		case "animate", "animateMotion", "animateTransform", "set":
-			return false // These elements use fill as an animation timing attribute.
-		}
-		return true
 	case "transform":
 		// The host-language presentation attribute is selected by element
 		// type below in styleProperty: these three elements use a distinct
@@ -3624,6 +3626,33 @@ func svgPresentationAttributeApplies(n *svgNode, key string) bool {
 		return true
 	}
 	return false
+}
+
+// svg11PresentationAttributeProperty is the complete property-name column
+// of SVG 1.1 Second Edition Appendix M.2. SVG 2-only properties deliberately
+// remain in the separate fallback whitelist below.
+func svg11PresentationAttributeProperty(key string) bool {
+	switch key {
+	case "alignment-baseline", "baseline-shift", "clip-path", "clip-rule",
+		"clip", "color-interpolation-filters", "color-interpolation",
+		"color-profile", "color-rendering", "color", "cursor", "direction",
+		"display", "dominant-baseline", "enable-background", "fill-opacity",
+		"fill-rule", "fill", "filter", "flood-color", "flood-opacity",
+		"font-family", "font-size-adjust", "font-size", "font-stretch",
+		"font-style", "font-variant", "font-weight",
+		"glyph-orientation-horizontal", "glyph-orientation-vertical",
+		"image-rendering", "kerning", "letter-spacing", "lighting-color",
+		"marker-end", "marker-mid", "marker-start", "mask", "opacity",
+		"overflow", "pointer-events", "shape-rendering", "stop-color",
+		"stop-opacity", "stroke-dasharray", "stroke-dashoffset",
+		"stroke-linecap", "stroke-linejoin", "stroke-miterlimit",
+		"stroke-opacity", "stroke-width", "stroke", "text-anchor",
+		"text-decoration", "text-rendering", "unicode-bidi", "visibility",
+		"word-spacing", "writing-mode":
+		return true
+	default:
+		return false
+	}
 }
 
 // svg11PresentationAttributeElementApplies implements the shared element
