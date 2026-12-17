@@ -9673,3 +9673,96 @@ func TestDrawSVGImageAlignmentGridNestedTransformedNonRectangularClips(t *testin
 		})
 	}
 }
+
+
+// L1153 reverses the nested clip units: a userSpaceOnUse ancestor clip
+// intersects an independently transformed objectBoundingBox local clip.
+func TestDrawSVGImageAlignmentGridUserAncestorObjectLocalClip(t *testing.T) {
+	cases := []struct {
+		name string
+		x, y, width, height float64
+	}{
+		{name: "fractional-wide", x: 1.29, y: 1.17, width: 7.23, height: 3.61},
+		{name: "fractional-tall", x: 3.11, y: 0.71, width: 3.61, height: 7.23},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			targetToUser := matrix{a: tc.width, d: tc.height, e: tc.x, f: tc.y}
+			userToTarget := matrix{
+				a: 1 / tc.width, d: 1 / tc.height,
+				e: -tc.x / tc.width, f: -tc.y / tc.height,
+			}
+			translate, err := makeTransform("translate", []float64{0.07, -0.04})
+			if err != nil { t.Fatal(err) }
+			rotate, err := makeTransform("rotate", []float64{14, 0.5, 0.5})
+			if err != nil { t.Fatal(err) }
+			scale, err := makeTransform("scale", []float64{0.9, 0.93})
+			if err != nil { t.Fatal(err) }
+			localTransform := translate.mul(rotate).mul(scale)
+			mappedTransform := targetToUser.mul(localTransform).mul(userToTarget)
+			mappedTransformText := fmt.Sprintf("matrix(%.15g %.15g %.15g %.15g %.15g %.15g)",
+				mappedTransform.a, mappedTransform.b, mappedTransform.c,
+				mappedTransform.d, mappedTransform.e, mappedTransform.f)
+
+			normalizedPath := "M0.12 0.18 L0.87 0.13 L0.82 0.84 L0.19 0.79 Z"
+			userPath := fmt.Sprintf(
+				"M%.15g %.15g L%.15g %.15g L%.15g %.15g L%.15g %.15g Z",
+				tc.x+tc.width*0.12, tc.y+tc.height*0.18,
+				tc.x+tc.width*0.87, tc.y+tc.height*0.13,
+				tc.x+tc.width*0.82, tc.y+tc.height*0.84,
+				tc.x+tc.width*0.19, tc.y+tc.height*0.79,
+			)
+			ancestorPath := fmt.Sprintf(
+				"M%g %g L%g %g L%g %g L%g %g Z",
+				tc.x-0.4, tc.y+tc.height*0.1,
+				tc.x+tc.width*0.91, tc.y-0.2,
+				tc.x+tc.width+0.35, tc.y+tc.height*0.88,
+				tc.x+tc.width*0.08, tc.y+tc.height+0.3,
+			)
+			element := fmt.Sprintf(
+				`<rect x="%g" y="%g" width="%g" height="%g" fill="#20a040" clip-path="url(#local-object-clip)"/>`,
+				tc.x, tc.y, tc.width, tc.height,
+			)
+			build := func(localUnits, path, transform string) []byte {
+				return []byte(fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+					<defs>
+						<clipPath id="user-ancestor-clip" clipPathUnits="userSpaceOnUse">
+							<path d="%s" transform="translate(0.21 0.13) rotate(4)"/>
+						</clipPath>
+						<clipPath id="local-object-clip" clipPathUnits="%s">
+							<path d="%s" transform="%s"/>
+						</clipPath>
+					</defs>
+					<g transform="translate(0.31 0.19) scale(1.01 0.97)"
+					   clip-path="url(#user-ancestor-clip)">
+						%s
+					</g>
+					<rect x="12.5" y="2" width="2" height="2" fill="#2040e0"/>
+				</svg>`, ancestorPath, localUnits, path, transform, element))
+			}
+
+			got, err := Render(build("objectBoundingBox", normalizedPath,
+				"translate(0.07 -0.04) rotate(14 0.5 0.5) scale(0.9 0.93)"),
+				Options{Width: 16, Height: 12})
+			if err != nil { t.Fatalf("Render(objectBoundingBox local clip): %v", err) }
+			want, err := Render(build("userSpaceOnUse", userPath, mappedTransformText),
+				Options{Width: 16, Height: 12})
+			if err != nil { t.Fatalf("Render(mapped userSpaceOnUse local clip): %v", err) }
+			if !bytes.Equal(got.Pix, want.Pix) {
+				t.Fatal("objectBoundingBox local clip differs from affine-mapped userSpaceOnUse clip beneath user-space ancestor clipping")
+			}
+			partialAlpha := false
+			for y := got.Bounds().Min.Y; y < got.Bounds().Max.Y; y++ {
+				for x := got.Bounds().Min.X; x < got.Bounds().Max.X; x++ {
+					alpha := color.NRGBAModel.Convert(got.At(x, y)).(color.NRGBA).A
+					if alpha > 0 && alpha < 255 { partialAlpha = true }
+				}
+			}
+			if !partialAlpha { t.Fatal("nested reversed-unit clips produced no partial-alpha edge coverage") }
+			sibling := color.NRGBAModel.Convert(got.At(13, 3)).(color.NRGBA)
+			if sibling.B < 150 || sibling.A < 200 {
+				t.Fatalf("nested clip state leaked into following sibling: %#v", sibling)
+			}
+		})
+	}
+}
