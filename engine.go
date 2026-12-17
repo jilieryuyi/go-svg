@@ -1549,7 +1549,13 @@ func paintForeignLayoutTree(dst *image.RGBA, root *foreignLayoutBox, transform m
 // the XHTML box/overflow clips. The viewport polygon is already in device
 // space, so transforms are applied only to local box geometry and never twice.
 func paintForeignLayoutTreeClipped(dst *image.RGBA, root *foreignLayoutBox, transform matrix, viewportClip []foreignLayoutPoint, budget *temporarySurfaceBudget) error {
+	return paintForeignLayoutTreeClippedOpacity(dst,root,transform,viewportClip,budget,1)
+}
+
+func paintForeignLayoutTreeClippedOpacity(dst *image.RGBA, root *foreignLayoutBox, transform matrix, viewportClip []foreignLayoutPoint, budget *temporarySurfaceBudget, opacity float64) error {
 	if dst == nil || root == nil { return errors.New("nil foreignObject paint target") }
+	if !finiteMatrixValue(opacity)||opacity<0||opacity>1{return errors.New("invalid foreignObject group opacity")}
+	if opacity==0{return nil}
 	if budget == nil { return ErrTemporaryPixelLimit }
 	if len(viewportClip) != 0 {
 		if _, err := validateForeignLayoutConvexPolygon(viewportClip); err != nil { return err }
@@ -1581,7 +1587,7 @@ func paintForeignLayoutTreeClipped(dst *image.RGBA, root *foreignLayoutBox, tran
 		return nil
 	}
 	if err := paintBox(root, viewportClip); err != nil { return err }
-	compositeSurfaceOver(dst, layer, 1)
+	compositeSurfaceOver(dst, layer, opacity)
 	return nil
 }
 
@@ -1593,9 +1599,17 @@ func allocateForeignLayoutSurface(budget *temporarySurfaceBudget,bounds image.Re
 }
 
 func layoutForeignObject(root *foreignLayoutNode, width, height float64) (*foreignLayoutBox,error) {
+	return layoutForeignObjectWithMetrics(root,width,height,foreignLayoutMetrics{fontSize:16,lineHeight:19.2,whiteSpace:"normal"})
+}
+
+func layoutForeignObjectWithMetrics(root *foreignLayoutNode, width, height float64, inherited foreignLayoutMetrics) (*foreignLayoutBox,error) {
 	if root==nil || !finiteMatrixValue(width)||!finiteMatrixValue(height)||width<=0||height<=0||width>maxForeignObjectLayoutExtent||height>maxForeignObjectLayoutExtent {
 		return nil,errors.New("invalid foreignObject layout viewport")
 	}
+	if !finiteMatrixValue(inherited.fontSize)||inherited.fontSize<=0||!finiteMatrixValue(inherited.lineHeight)||inherited.lineHeight<=0 {
+		return nil,errors.New("invalid inherited foreignObject layout metrics")
+	}
+	inherited.style=cloneForeignTextStyle(inherited.style)
 	lineCount:=0
 	paintItemCount:=0
 	runCount:=0
@@ -1736,7 +1750,7 @@ func layoutForeignObject(root *foreignLayoutNode, width, height float64) (*forei
 		if box.height>maxForeignObjectLayoutExtent||box.flowEndY>height+maxForeignObjectLayoutExtent {return nil,ErrDocumentTooComplex}
 		return box,nil
 	}
-	return layout(root,0,0,width,foreignLayoutMetrics{fontSize:16,lineHeight:19.2,whiteSpace:"normal"},foreignLayoutClip{x:0,y:0,width:width,height:height})
+	return layout(root,0,0,width,inherited,foreignLayoutClip{x:0,y:0,width:width,height:height})
 }
 
 var foreignAllowedStyleProperties = map[string]bool{
@@ -9222,19 +9236,25 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		if err := drawSVGImage(dst, n, m, s.opacity, budget, s.fontSize, rootComputedFontSize(n)); err != nil { return err }
 	case "foreignObject":
 		if !drawVisible { return nil }
-		// A zero-sized foreignObject establishes an empty viewport and cannot
-		// contribute rendered content. Positive-sized HTML integration remains
-		// unsupported until a foreign-content layout/compositing backend exists.
 		viewportWidth, viewportHeight := budget.viewportWidth, budget.viewportHeight
 		if viewportWidth <= 0 || viewportHeight <= 0 {
 			viewportWidth, viewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
 		}
-		width := svgViewportLength(svgGeometryProperty(n, "width"), 0, viewportWidth, s.fontSize, rootComputedFontSize(n))
-		height := svgViewportLength(svgGeometryProperty(n, "height"), 0, viewportHeight, s.fontSize, rootComputedFontSize(n))
-		width = svgConstrainGeometrySize(n, "width", width, viewportWidth, s.fontSize, rootComputedFontSize(n))
-		height = svgConstrainGeometrySize(n, "height", height, viewportHeight, s.fontSize, rootComputedFontSize(n))
-		if width <= 0 || height <= 0 { return nil }
-		return fmt.Errorf("%w: foreignObject HTML integration", ErrUnsupportedElement)
+		geometry, err := foreignObjectViewportGeometry(n,viewportWidth,viewportHeight,s.fontSize,rootFontSize)
+		if err != nil { return err }
+		if geometry.width <= 0 || geometry.height <= 0 { return nil }
+		tree, err := buildForeignLayoutTree(n)
+		if err != nil { return err }
+		inherited, err := foreignObjectInheritedTextMetrics(n,s)
+		if err != nil { return err }
+		layout, err := layoutForeignObjectWithMetrics(tree,geometry.width,geometry.height,inherited)
+		if err != nil { return err }
+		viewportClip, err := foreignObjectViewportDeviceClip(n,viewportWidth,viewportHeight,s.fontSize,rootFontSize,m,dst.Bounds())
+		if err != nil { return err }
+		if len(viewportClip)==0 { return nil }
+		offset, err := multiplyFiniteMatrices(m,matrix{a:1,d:1,e:geometry.x,f:geometry.y})
+		if err != nil { return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err) }
+		return paintForeignLayoutTreeClippedOpacity(dst,layout,offset,viewportClip,budget,s.opacity)
 	case "text","filter","mask","clipPath":
 		return fmt.Errorf("%w: %s",ErrUnsupportedElement,n.name)
 	default:
