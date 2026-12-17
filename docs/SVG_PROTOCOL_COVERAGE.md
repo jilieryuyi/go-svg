@@ -7447,3 +7447,10 @@ Status: **Authored — unverified**. Transform-list composition and exact raster
 Added `TestDrawSVGImageMeetRotatedViewportDoesNotPaintBoundingBoxCorners` to `image_element_test.go`. The test rotates a square image positioning viewport containing a 2:1 raster rendered with `xMidYMid meet`. It checks source-color samples after rotation and verifies that corners of the rotated viewport's axis-aligned bounding box remain transparent, guarding against filling the bounding box instead of inverse-mapping the actual transformed geometry.
 
 Status: **Authored — unverified**. Rotation composition and sample coordinates have not been validated by executing Go tests.
+
+
+## 2026-12-18 — rotated image and ancestor clipPath intersection (L1094)
+
+Added `TestDrawSVGImageRotatedViewportIntersectsAncestorClipPath` to the existing `image_element_test.go` group. It applies a user-space rectangular clip to a group containing a rotated, `meet`-scaled raster image. Pixel checks cover the visible intersection, image content outside the ancestor clip, and clip area outside the transformed image.
+
+Status: **Authored — unverified**. The transformed sample coordinates and clipPath compositing behavior require Go test execution.
