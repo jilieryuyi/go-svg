@@ -491,12 +491,32 @@ type foreignLayoutBox struct {
 	effectiveClipX, effectiveClipY, effectiveClipWidth, effectiveClipHeight float64
 	lines []foreignLayoutLine
 	children []*foreignLayoutBox
+	paintItems []foreignLayoutPaintItem
 }
 
 type foreignLayoutLine struct {
 	text string
 	x, y, width, height float64
 }
+
+type foreignLayoutPaintKind uint8
+
+const (
+	foreignPaintBox foreignLayoutPaintKind = iota
+	foreignPaintTextLine
+	foreignPaintChild
+)
+
+// foreignLayoutPaintItem preserves the order in which box backgrounds,
+// completed text lines, and block children enter the paint tree. It is a
+// planning representation only; it does not imply that any operation paints.
+type foreignLayoutPaintItem struct {
+	kind foreignLayoutPaintKind
+	box *foreignLayoutBox
+	line foreignLayoutLine
+}
+
+const maxForeignObjectPaintItems = maxForeignObjectLayoutNodes + maxForeignObjectLayoutLines
 
 type foreignLayoutMetrics struct {
 	fontSize float64
@@ -811,6 +831,7 @@ func layoutForeignObject(root *foreignLayoutNode, width, height float64) (*forei
 		if raw,ok:=node.style["width"];ok {v,valid:=parseForeignCSSLength(raw,true);if !valid{return nil,fmt.Errorf("unsupported foreignObject width %q",raw)};if raw!="auto" {contentWidth=v}}
 		if contentWidth<0||contentWidth>maxForeignObjectLayoutExtent{return nil,ErrDocumentTooComplex}
 		box:=&foreignLayoutBox{tag:node.tag,x:x+margin[3],y:y+margin[0],width:contentWidth+padding[1]+padding[3]}
+		box.paintItems=append(box.paintItems,foreignLayoutPaintItem{kind:foreignPaintBox,box:box})
 		cursorY:=box.y+padding[0]
 		line:=foreignLayoutLine{x:box.x+padding[3],y:cursorY+metrics.fontSize,width:0,height:metrics.lineHeight}
 		lineAfterExplicitBreak := false
@@ -819,6 +840,8 @@ func layoutForeignObject(root *foreignLayoutNode, width, height float64) (*forei
 				lineCount++
 				if lineCount>maxForeignObjectLayoutLines { return ErrDocumentTooComplex }
 				box.lines=append(box.lines,line)
+				if len(box.paintItems)>=maxForeignObjectPaintItems{return ErrDocumentTooComplex}
+				box.paintItems=append(box.paintItems,foreignLayoutPaintItem{kind:foreignPaintTextLine,line:line})
 				cursorY+=metrics.lineHeight
 			}
 			line=foreignLayoutLine{x:box.x+padding[3],y:cursorY+metrics.fontSize,width:0,height:metrics.lineHeight}
@@ -891,7 +914,10 @@ func layoutForeignObject(root *foreignLayoutNode, width, height float64) (*forei
 				pendingCollapsedSpace=false
 				if line.text!="" {if err:=flush(false);err!=nil{return nil,err}}
 				childBox,err:=layout(child,box.x+padding[3],cursorY,contentWidth,metrics,foreignLayoutClip{x:box.effectiveClipX,y:box.effectiveClipY,width:box.effectiveClipWidth,height:box.effectiveClipHeight});if err!=nil{return nil,err}
-				box.children=append(box.children,childBox);cursorY=childBox.flowEndY
+				box.children=append(box.children,childBox)
+				if len(box.paintItems)>=maxForeignObjectPaintItems{return nil,ErrDocumentTooComplex}
+				box.paintItems=append(box.paintItems,foreignLayoutPaintItem{kind:foreignPaintChild,box:childBox})
+				cursorY=childBox.flowEndY
 			case foreignLayoutNestedSVG:
 				return nil,fmt.Errorf("%w: nested SVG foreignObject layout integration",ErrUnsupportedElement)
 			}
