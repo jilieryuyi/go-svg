@@ -2782,3 +2782,68 @@ func TestNestedClipSubtreeOmittedAndZeroViewportDimensions(t *testing.T) {
 		})
 	}
 }
+
+
+// L1195: nested SVG viewport percentages are resolved in the containing
+// viewBox's user-space extent, then mapped through its non-zero origin and
+// non-uniform viewport transform. The nested SVG's own viewBox establishes
+// the descendant coordinate system independently.
+func TestNestedClipSubtreePercentageViewportWithMappedParentViewBox(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12"
+		viewBox="10 20 8 6" preserveAspectRatio="none">
+		<defs>
+			<clipPath id="mapped-percentage-viewport" transform="translate(1 0)">
+				<svg x="25%" y="25%" width="50%" height="50%"
+					viewBox="100 200 4 3" overflow="hidden">
+					<rect x="100" y="200" width="4" height="3"/>
+				</svg>
+			</clipPath>
+		</defs>
+		<rect x="10" y="20" width="8" height="6" fill="red"
+			clip-path="url(#mapped-percentage-viewport)"/>
+		<rect x="17.5" y="20" width=".5" height=".5" fill="green"/>
+	</svg>`)
+	root, err := parseSVG(strings.NewReader(string(src)))
+	if err != nil {
+		t.Fatalf("parse mapped percentage nested clip viewport: %v", err)
+	}
+	img := image.NewRGBA(image.Rect(0, 0, 16, 12))
+	budget := &temporarySurfaceBudget{}
+	if _, _, err := renderTreeWithBudget(root, img, budget); err != nil {
+		t.Fatalf("render mapped percentage nested clip viewport: %v", err)
+	}
+
+	assert := func(name string, point image.Point, want string) {
+		t.Helper()
+		got := color.NRGBAModel.Convert(img.At(point.X, point.Y)).(color.NRGBA)
+		switch want {
+		case "red":
+			if got.R < 200 || got.G > 40 || got.B > 40 || got.A < 240 {
+				t.Errorf("%s at %v = %#v, want opaque red", name, point, got)
+			}
+		case "green":
+			if got.G < 180 || got.R > 40 || got.B > 40 || got.A < 240 {
+				t.Errorf("%s at %v = %#v, want opaque green", name, point, got)
+			}
+		case "transparent":
+			if got.A != 0 {
+				t.Errorf("%s at %v = %#v, want transparent", name, point, got)
+			}
+		}
+	}
+
+	// Parent viewBox (10,20 8×6) maps non-uniformly to 16×12.
+	// Nested x/y are 25% of the parent extent => (12,21.5);
+	// nested size is 50% => 4×3 user units. Its own viewBox maps
+	// the full child rect to that viewport. The clip transform adds
+	// one parent user unit in x, yielding device bounds [6,14)×[3,9).
+	assert("nested viewport interior", image.Pt(8, 5), "red")
+	assert("left edge exterior", image.Pt(5, 5), "transparent")
+	assert("right edge exterior", image.Pt(14, 5), "transparent")
+	assert("top edge exterior", image.Pt(8, 2), "transparent")
+	assert("bottom edge exterior", image.Pt(8, 9), "transparent")
+	assert("unclipped sibling", image.Pt(15, 1), "green")
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels retained after mapped percentage nested clip: %d", budget.usedPixels)
+	}
+}
