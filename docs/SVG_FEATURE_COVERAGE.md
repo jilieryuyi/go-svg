@@ -1291,3 +1291,15 @@ L1024 implementation correction (2026-12-18): the host-matrix audit exposed a du
 | Both radii auto produce zero used radii | Authored — unverified | L1026 rect and ellipse both-negative cases | Execute and verify no fill/stroke/marker output |
 
 These assertions do not increase verified SVG protocol coverage.
+
+
+## L1027 — invalid negative CSS radii and cascade fallback
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Negative CSS rx/ry literal is rejected for inline declarations | Authored — unverified | L1027 Render fallback to positive presentation attributes | Execute focused test and compare browser/WPT |
+| Negative CSS rx/ry literal is rejected in stylesheets | Authored — unverified | L1027 stylesheet-to-presentation fallback | Execute focused test and compare browser/WPT |
+| Invalid inline declaration does not mask valid stylesheet declaration | Authored — unverified | L1027 normal and important cascade cases | Execute and verify specificity/layer permutations |
+| Invalid negative CSS value does not mask positive XML presentation hint | Authored — unverified | L1027 rect and ellipse pixel-buffer comparisons | Execute and verify reference rendering |
+
+Do not advance verified SVG protocol coverage from this authored, unexecuted regression.
