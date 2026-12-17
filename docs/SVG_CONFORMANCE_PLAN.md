@@ -8538,3 +8538,10 @@ A namespace-aware layout tree builder now consumes ordered foreignObject content
 No CSS cascade, box layout, line breaking, text shaping, painting, or positive-size foreignObject rendering is implemented. Evidence: **Authored — unverified**; tests and build checks have not run.
 
 Next L955: deterministic block/inline box construction and bounded text-run wrapping. Keep renderer activation gated until raster composition and transformed viewport clipping are implemented and tested.
+
+
+## L955 progress — deterministic foreignObject box layout
+
+A first layout pass now creates block boxes and text lines from the bounded XHTML tree, with ordinary whitespace collapsing, pre/pre-wrap line breaks, deterministic provisional text measurement, and line wrapping. A restricted absolute-length parser supports px/in/cm/mm/pt/pc and bounded margin/padding values. Layout lines and overall extents have hard limits.
+
+The text metric is provisional and is not font shaping. CSS cascade, full inline formatting, percentage/em/rem units, nested SVG painting, and pixel output remain unimplemented. Positive-size foreignObject remains explicitly unsupported. Tests have been added but not executed; evidence **Authored — unverified**.
