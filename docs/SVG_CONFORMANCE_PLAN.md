@@ -9756,3 +9756,10 @@ Immediate next slice: inspect escaped delimiter handling and payload/header sepa
 The next URI payload slice pins RFC 2397 data handling after the first metadata/payload comma: subsequent commas belong to payload data, percent escapes are decoded exactly once, and literal plus signs remain plus signs (not application/x-www-form-urlencoded spaces). Cover embedded SVG and raster binary payloads through the production feImage validation path. Retain strict MIME/decoded-format matching and bounded allocation. Add no new test file; keep related URI contract cases together in `filter_test.go`.
 
 Acceptance remains contingent on local Go execution and independent renderer comparison for visible semantics. Authored fixtures alone do not count as verified protocol coverage.
+
+
+## L40 — feImage single-pass percent decoding and size ceilings (2026-12-18)
+
+For non-Base64 RFC 2397 payloads, percent-decode exactly once using URI path semantics: literal plus remains plus, encoded octets decode once, and a second escape layer remains data. Exercise both embedded SVG and raster feImage paths. Next pin encoded-input and decoded-output size limits at exact accepted/rejected boundaries, including early rejection before large allocations. Maintain existing grouped test files and distinguish byte limits from decoded-pixel limits.
+
+Acceptance requires local Go execution, formatting, and independent renderer comparison for visible behavior. Authored tests remain unverified until executed.
