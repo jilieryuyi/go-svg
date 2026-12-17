@@ -11780,3 +11780,12 @@ Added `TestNestedUseImplicitViewportClipNegativeAxisPlacements` to `use_test.go`
 Status: **Authored — unverified**. Go execution, formatting, compilation, vet, browser/WPT, and independent-renderer checks have not been run or claimed.
 
 Next L906: add explicit expansion as a secondary regression oracle; validate default nested viewport overflow in a browser or independent renderer; add fractional placement/rounding probes; change production code only after an independently reproducible mismatch.
+
+
+### SVG protocol increment — L906 fractional nested viewport placement
+
+Added TestNestedUseFractionalViewportPlacementMatchesExplicitExpansion to the existing use_test.go. The fixture combines fractional use offsets, fractional referenced nested SVG viewport offsets and dimensions, non-zero fractional viewBox origins, and non-uniform scaling. Oversized child rectangles exercise implicit viewport clipping. Full-raster parity against an explicitly expanded nested-SVG tree, visible-pixel checks for both instances, and exterior boundary probes are authored.
+
+Status: **Authored — unverified**. No local Go execution, formatting, compilation, vet, browser/WPT, or independent-renderer result is claimed. The explicit expansion uses the same renderer and is not independent conformance evidence.
+
+Next L907: compare default nested SVG overflow and fractional implicit viewport clipping with a browser or independent SVG renderer; verify edge rounding before any production change. Keep regressions in use_test.go and avoid adding another test file.
