@@ -10229,3 +10229,10 @@ Status: authored / unverified. The fixture uses an explicit user-space filter re
 Added `TestSVGFilterGaussianBlurContributionCrossesMaskRegionBoundary` to `filter_test.go`. A source rectangle sits immediately outside a user-space mask region; Gaussian blur must sample the unmasked SourceGraphic and produce a partial blue contribution just inside the mask. Pixels outside the final mask region remain transparent. The filter region explicitly covers the viewport so the test isolates Filter/Mask ordering rather than default filter-region clipping.
 
 Status: authored / unverified. Validate expected raster alpha against the renderer implementation and an independent SVG renderer before treating this as conformance evidence.
+
+
+## L728 — Filter output with alpha and luminance Masks (2026-12-17)
+
+Added `TestSVGFilterOutputRespectsMaskTypeAlphaVersusLuminance` to `filter_test.go`. It applies the same opaque red `feFlood` output through a mid-gray Mask and checks that `mask-type="alpha"` uses the source alpha (~50%), while `mask-type="luminance"` uses linear-light relative luminance (substantially lower for #808080).
+
+Status: authored / unverified; test expectations require execution and comparison with an independent SVG implementation.

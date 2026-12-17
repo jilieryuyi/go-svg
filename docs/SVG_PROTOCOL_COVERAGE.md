@@ -4897,3 +4897,10 @@ Status: authored / unverified. This is a focused ordering fixture, not proof of 
 Added `TestSVGFilterGaussianBlurContributionCrossesMaskRegionBoundary` in `filter_test.go`. The test checks that blur energy from source pixels outside the mask region can contribute partially inside the region, while the final output remains clipped outside the mask region.
 
 Status: authored / unverified. One boundary configuration only; filter primitive subregions, mask luminance mode, and transformed coordinate systems still require separate coverage.
+
+
+## L728 — Mask type semantics after Filter (2026-12-17)
+
+Added `TestSVGFilterOutputRespectsMaskTypeAlphaVersusLuminance` in `filter_test.go`. The fixture distinguishes alpha coverage from luminance-derived coverage using identical mid-gray mask content and opaque Filter output. This adds an interaction check, not broad proof of all color spaces or mask compositing cases.
+
+Status: authored / unverified.

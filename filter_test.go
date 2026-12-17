@@ -39333,3 +39333,50 @@ func TestSVGFilterGaussianBlurContributionCrossesMaskRegionBoundary(t *testing.T
 		t.Fatalf("pixel beyond mask region = %#v, want transparent", got)
 	}
 }
+
+
+// L728: Filter output must be attenuated by the selected Mask interpretation.
+// The same mid-gray mask is ~50% coverage in alpha mode, but its linear-light
+// relative luminance is substantially lower in luminance mode.
+func TestSVGFilterOutputRespectsMaskTypeAlphaVersusLuminance(t *testing.T) {
+	cases := []struct {
+		name string
+		maskType string
+		minAlpha uint8
+		maxAlpha uint8
+	}{
+		{name: "alpha", maskType: "alpha", minAlpha: 120, maxAlpha: 136},
+		{name: "luminance", maskType: "luminance", minAlpha: 45, maxAlpha: 66},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+				<defs>
+					<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="8">
+						<feFlood flood-color="red"/>
+					</filter>
+					<mask id="m" mask-type="` + tc.maskType + `"
+						maskUnits="userSpaceOnUse" x="0" y="0" width="8" height="8">
+						<rect width="8" height="8" fill="#808080"/>
+					</mask>
+				</defs>
+				<rect x="2" y="2" width="4" height="4" fill="blue"
+					filter="url(#f)" mask="url(#m)"/>
+			</svg>`)
+			opts := DefaultOptions()
+			opts.Width, opts.Height = 8, 8
+			img, err := Render(src, opts)
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			got := img.RGBAAt(3, 3)
+			if got.R < 240 || got.B > 10 || got.A < tc.minAlpha || got.A > tc.maxAlpha {
+				t.Fatalf("filtered pixel = %#v, want red with alpha in [%d,%d]",
+					got, tc.minAlpha, tc.maxAlpha)
+			}
+			if outside := img.RGBAAt(1, 1); outside.A != 0 {
+				t.Fatalf("pixel outside target = %#v, want transparent", outside)
+			}
+		})
+	}
+}

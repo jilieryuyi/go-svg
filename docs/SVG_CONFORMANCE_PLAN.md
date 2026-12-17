@@ -7078,3 +7078,10 @@ Next: add blur-edge contribution across the mask-region boundary, then verify re
 Added a raster-level blur/mask boundary fixture in `filter_test.go`. The source is adjacent to, but outside, the mask region; a partial blur sample inside the mask distinguishes filtering the full SourceGraphic before applying the final mask. The filter region covers the viewport explicitly.
 
 Next: verify Filter + Mask ordering and coordinate-space behavior against a second SVG implementation, then add a nested Filter failure under Mask to assert both reference stacks and temporary-surface budgets unwind. Focused and full Go tests remain required.
+
+
+## L728 — Filter + Mask alpha/luminance semantics (2026-12-17)
+
+Added a paired alpha/luminance Mask fixture around an opaque `feFlood` result. The expected alpha ranges distinguish direct mask alpha from linear-light luminance conversion of #808080.
+
+Next: verify the luminance transfer function and color-interpolation interactions against an independent renderer; then extend transformed Mask-region and Filter primitive coordinate-space combinations. Run the focused test before treating this as conformance evidence.
