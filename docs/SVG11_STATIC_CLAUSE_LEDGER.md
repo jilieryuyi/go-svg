@@ -1228,3 +1228,10 @@ Evidence remains **Authored — unverified**. This reconciliation narrows the cl
 | ID | SVG 1.1 / implementation robustness area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-DB-019 | Nested SVG viewport overflow clipping composed with user-space clip paths | Fractional nested viewport origin, viewBox mapping, translated content, and clip path intersect in device space without leaking outside the viewport or disturbing siblings/resources | `clip_test.go`: `TestNestedFractionalViewportIntersectsTransformedClip` | Authored — unverified | Test all four viewport edges and allocation failure cleanup |
+
+
+## L1185 — nested viewport clipping on all four sides
+
+| ID | SVG 1.1 / implementation robustness area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-020 | Nested SVG viewport overflow clipping | Fractional-origin nested viewport intersects an oversized child and its user-space clip on all four edges; interior/exterior samples, sibling isolation, and temporary resource cleanup are checked | `clip_test.go`: `TestNestedViewportFractionalOriginClipsAllFourEdges` | Authored — unverified | Exercise allocation failure during nested viewport clipping |
