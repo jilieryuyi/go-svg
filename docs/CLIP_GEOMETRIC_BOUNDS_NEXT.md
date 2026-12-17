@@ -122,8 +122,16 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 - This directly exercises the inverse mapping used by clip compositing; it does not allocate large raster surfaces or claim full renderer conformance at extreme document coordinates.
 - Evidence status: authored and committed; not executed locally.
 
+## L1171 — nested clip allocation failure cleanup
+
+- Added `TestNestedClipTemporarySurfaceBudgetFailureRestoresState` to the existing `clip_test.go` clip group.
+- The test deliberately leaves exactly two pixels of temporary-surface budget: the outer and nested clip layers reserve those pixels, then the nested mask allocation must fail with `ErrTemporaryPixelLimit`.
+- It verifies both deferred layer releases restore the pre-existing budget baseline, both clip-reference markers are unwound, and a retry with the same SVG node tree succeeds after synthetic budget pressure is cleared.
+- This complements the existing descendant-render-error test by forcing the error specifically between nested layer and mask allocations.
+- Evidence status: authored and committed; not executed locally.
+
 ## Next sequence
 
-1. L1171: add render-level failure-path coverage for nested clip references and confirm deferred temporary layer releases under returned errors.
-2. L1172: add bounded render-level extreme-coordinate fixtures that combine transformed clip geometry with ordinary destination viewport dimensions.
+1. L1172: add bounded render-level extreme-coordinate fixtures that combine transformed clip geometry with ordinary destination viewport dimensions.
+2. L1173: audit nested clip/use reference depth and cycle termination at the boundary, including sibling reuse after rejected references.
 3. Execute focused clip tests and full Go verification when a suitable runner is available; compare normative visual cases against an independent SVG renderer. Keep infrastructure/CI issues non-blocking as requested, but do not record unexecuted tests as passing.
