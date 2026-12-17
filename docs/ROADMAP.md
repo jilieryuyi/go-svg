@@ -13283,3 +13283,12 @@ Next L1109: extend non-origin/fractional viewport coverage to transformed nested
 - Status: **Authored — unverified**; no local Go execution or independent renderer comparison is claimed.
 - Next L1199: combine nested viewport clipping with inherited styles, overflow overrides, and transformed reused clip references.
 
+
+## 2026-12-18 — nested viewport overflow with transformed clip references (L1199)
+
+- Added `TestNestedClipSubtreeOverflowOverrideAndTransformedReuse` to the existing `clip_test.go`.
+- Compares nested SVG `overflow="hidden"` and `overflow="visible"` under an affine transform on the referenced ClipPath.
+- Verifies viewport-edge clipping versus overflow painting, transformed placement, row isolation, and temporary-surface release.
+- Status: **Authored — unverified**; no local Go execution or independent renderer comparison is claimed.
+- Next L1200: probe fractional transformed viewport edges and percentage geometry after custom-property substitution.
+
