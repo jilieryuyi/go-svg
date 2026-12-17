@@ -341,8 +341,10 @@ func parseTransformOrigin(raw string, reference floatBounds, fontSize, rootFontS
 		first, second := parts[0], parts[1]
 		var xv, yv axisValue
 		var err error
-		if (first == "top" || first == "bottom") && (second == "left" || second == "right") {
-			xv, err = parseAxis(second, 0); if err == nil { yv, err = parseAxis(first, 1) }
+		if first == "top" || first == "bottom" {
+			// A vertical keyword may precede a horizontal keyword or a length/percentage.
+			xv, err = parseAxis(second, 0)
+			if err == nil { yv, err = parseAxis(first, 1) }
 		} else {
 			xv, err = parseAxis(first, 0)
 			if err == nil { yv, err = parseAxis(second, 1) }
