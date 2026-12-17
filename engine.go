@@ -4812,7 +4812,12 @@ func intersectFloatBounds(a, b floatBounds) floatBounds {
 	return result
 }
 
-func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStack map[string]bool, viewportWidth, viewportHeight, fontSize, rootFontSize float64, budget *temporarySurfaceBudget, inherited ...svgStyle) (floatBounds, error) {
+type svgBoundsOptions struct {
+	parentStyle svgStyle
+	includeStroke bool
+}
+
+func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStack map[string]bool, viewportWidth, viewportHeight, fontSize, rootFontSize float64, budget *temporarySurfaceBudget, options ...svgBoundsOptions) (floatBounds, error) {
 	if useStack == nil {
 		useStack = make(map[string]bool)
 	}
@@ -4823,11 +4828,16 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 		return nodeGeometryBoundsForUseInstance(n, ids, useStack, viewportWidth, viewportHeight, fontSize, rootFontSize, budget)
 	}
 	parentStyle := svgStyle{fontSize: fontSize}
-	if len(inherited) > 0 {
-		parentStyle = inherited[0]
+	includeStroke := false
+	if len(options) > 0 {
+		parentStyle = options[0].parentStyle
+		includeStroke = options[0].includeStroke
 	}
 	shapeStyle := styleFor(n, parentStyle)
 	paintBounds := func(bounds floatBounds) (floatBounds, error) {
+		if !includeStroke {
+			return bounds, nil
+		}
 		switch n.name {
 		case "rect", "circle", "ellipse", "line", "polygon", "polyline", "path":
 		default:
@@ -4986,7 +4996,7 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 		}
 	}
 	for _, child := range n.children {
-		childBounds, err := nodeGeometryBoundsWithViewport(child, ids, useStack, childViewportWidth, childViewportHeight, style.fontSize, rootFontSize, budget, style)
+		childBounds, err := nodeGeometryBoundsWithViewport(child, ids, useStack, childViewportWidth, childViewportHeight, style.fontSize, rootFontSize, budget, svgBoundsOptions{parentStyle: style, includeStroke: includeStroke})
 		if err != nil {
 			return bounds, err
 		}
