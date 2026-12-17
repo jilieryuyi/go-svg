@@ -545,3 +545,18 @@ Next L865:
 2. Prioritize a focused clipPath conformance slice that complements the current userSpaceOnUse root/host intersection matrix, with objectBoundingBox units and transformed referenced instances.
 3. Keep related cases in `use_test.go`; do not create another test file.
 4. When an executable Go environment or actionable Actions logs become available, run L857–L865 together, then full tests, gofmt, vet, and browser/WPT comparisons.
+
+
+### L865 — ObjectBoundingBox clip intersection on referenced Use instances (2026-12-17)
+
+- Added `TestUseObjectBoundingBoxRootAndHostClipPathsIntersectUnderTransform` to the existing `use_test.go`.
+- The referenced group root applies an `objectBoundingBox` clip to its left half; the `<use>` host applies a separate `objectBoundingBox` clip to the middle/right half.
+- A translated Use instance checks that the two independently scoped clips intersect at the expected global pixel range. Samples outside each individual clip and inside the overlap distinguish intersection from either clip replacing the other.
+- No new test file or production behavior change was introduced.
+- Status: **Authored — unverified**. Local Go execution, gofmt, compilation, full tests, vet, and browser/WPT comparison remain pending. The recent Actions retry did not expose logs, so this case is not represented as passing.
+
+Next L866:
+1. Extend the objectBoundingBox clip matrix to fractional target bounds and a non-uniformly transformed Use host, checking that the normalized clip region follows the correct pre-transform object bounds.
+2. Add sibling instances with different target bounds to detect accidental reuse of a prior instance's objectBoundingBox.
+3. Keep all related tests in `use_test.go`; avoid a new test file.
+4. Do not change production clip mapping without executable evidence or a normative mismatch.
