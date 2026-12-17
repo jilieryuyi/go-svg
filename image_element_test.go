@@ -2973,7 +2973,9 @@ func TestImageCSSGeometryCascadeAgainstPresentationAttributes(t *testing.T) {
 			</svg>`)
 			root, err := parseSVG(bytes.NewReader(src))
 			if err != nil { t.Fatalf("parseSVG() error = %v", err) }
-			node := root.children[len(root.children)-1]
+			var node *svgNode
+			for _, child := range root.children { if child.name == "image" { node = child; break } }
+			if node == nil { t.Fatal("image node not found") }
 			got, err := nodeGeometryBoundsWithViewport(node, nil, make(map[string]bool), 100, 60, 16, 16)
 			if err != nil { t.Fatalf("image geometry bounds error = %v", err) }
 			if got != tc.want { t.Fatalf("image CSS cascade bounds = %#v, want %#v", got, tc.want) }
