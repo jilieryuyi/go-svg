@@ -10292,3 +10292,9 @@ Status: authored / unverified. Known limitation: a syntactically invalid winning
 Implemented the first focused correction in the resource-style audit: `mask-type` now resolves `var()` before CSS-wide keyword handling. Substituted `initial` selects luminance; `inherit` and `unset` inherit the computed parent value; invalid substituted values behave as `unset`. Added a grouped raster regression in the existing `mask_test.go` for all three keywords, invalid tokens, and a fallback producing `initial`.
 
 Status: authored / unverified. Do not treat the implementation or tests as executed evidence until focused and full Go checks run. Next: L749 Marker reference CSS-wide values after custom-property substitution, using the existing `marker_test.go`; then continue Pattern/Gradient resource property audit. Keep tests grouped by module and do not add one-off test files.
+
+## L749 — Marker CSS-wide values after custom-property substitution (2026-12-17)
+
+Fixed computedMarkerProperty so CSS-wide keywords produced by var() fallback are interpreted after substitution. initial and the currently modeled revert resolve to none; inherit/unset and invalid-at-computed-value values retain the inherited computed Marker reference. Added grouped cases to the existing marker_test.go. Also corrected L748/L749 fixtures to use var() fallbacks for CSS-wide tokens rather than declaring a CSS-wide keyword as a custom-property value.
+
+Status: authored / unverified. Focused and full Go checks plus independent-renderer comparison remain pending. Next L750: Pattern transform / patternTransform custom-property and invalid-computed-value audit, including Use fallback scopes, followed by Gradient gradientTransform template inheritance. Keep tests grouped in pattern_test.go and gradient_test.go.
