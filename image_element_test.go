@@ -9356,3 +9356,86 @@ func TestDrawSVGImageAlignmentGridClipChildPivotTransformComposition(t *testing.
 		})
 	}
 }
+
+
+// L1149 compares pivot-composed objectBoundingBox clipping with explicitly
+// mapped userSpaceOnUse geometry under a transformed ancestor clip.
+func TestDrawSVGImageAlignmentGridPivotClipUnitsMatchUnderAncestorClip(t *testing.T) {
+	cases := []struct {
+		name string
+		x, y, width, height float64
+		pivotX, pivotY float64
+		points [][2]float64
+	}{
+		{
+			name: "wide-reference-box", x: 1.25, y: 1.0, width: 7, height: 3.5,
+			pivotX: 0.37, pivotY: 0.61,
+			points: [][2]float64{{0.12, 0.18}, {0.82, 0.24}, {0.7, 0.84}, {0.2, 0.72}},
+		},
+		{
+			name: "tall-reference-box", x: 3.0, y: 0.5, width: 3.5, height: 7,
+			pivotX: 0.63, pivotY: 0.29,
+			points: [][2]float64{{0.16, 0.12}, {0.78, 0.2}, {0.68, 0.86}, {0.22, 0.76}},
+		},
+	}
+
+	const angle = 33.0
+	radians := angle * math.Pi / 180
+	cosine, sine := math.Cos(radians), math.Sin(radians)
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			normalizedPath := strings.Builder{}
+			userPath := strings.Builder{}
+			for i, point := range tc.points {
+				dx, dy := point[0]-tc.pivotX, point[1]-tc.pivotY
+				rx := tc.pivotX + cosine*dx - sine*dy
+				ry := tc.pivotY + sine*dx + cosine*dy
+				command := "L"
+				if i == 0 { command = "M" }
+				fmt.Fprintf(&normalizedPath, "%s%.12g %.12g ", command, point[0], point[1])
+				fmt.Fprintf(&userPath, "%s%.12g %.12g ",
+					command, tc.x+rx*tc.width, tc.y+ry*tc.height)
+			}
+			normalizedPath.WriteString("Z")
+			userPath.WriteString("Z")
+
+			element := fmt.Sprintf(
+				`<rect x="%g" y="%g" width="%g" height="%g" fill="#20a040" clip-path="url(#local-pivot-clip)"/>`,
+				tc.x, tc.y, tc.width, tc.height,
+			)
+			build := func(units, path, transform string) []byte {
+				return []byte(fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+					<defs>
+						<clipPath id="local-pivot-clip" clipPathUnits="%s">
+							<path d="%s" transform="%s"/>
+						</clipPath>
+						<clipPath id="ancestor-clip" clipPathUnits="userSpaceOnUse">
+							<path d="M1.4 1.1 L11.8 0.8 L12.4 9.2 L2.1 10.1 Z"/>
+						</clipPath>
+					</defs>
+					<g transform="translate(0.7 0.35) scale(1.08 0.93) rotate(6)"
+					   clip-path="url(#ancestor-clip)">
+						%s
+						<rect x="12.5" y="2" width="2" height="2" fill="#2040e0"/>
+					</g>
+				</svg>`, units, path, transform, element))
+			}
+
+			objectBoxSVG := build("objectBoundingBox", normalizedPath.String(),
+				fmt.Sprintf("rotate(%.12g %.12g %.12g)", angle, tc.pivotX, tc.pivotY))
+			userSpaceSVG := build("userSpaceOnUse", userPath.String(), "")
+
+			got, err := Render(objectBoxSVG, Options{Width: 16, Height: 12})
+			if err != nil { t.Fatalf("Render(objectBoundingBox pivot clip): %v", err) }
+			want, err := Render(userSpaceSVG, Options{Width: 16, Height: 12})
+			if err != nil { t.Fatalf("Render(equivalent userSpaceOnUse clip): %v", err) }
+			if !bytes.Equal(got.Pix, want.Pix) {
+				t.Fatal("objectBoundingBox pivot clip differs from mapped userSpaceOnUse clip under transformed ancestor clipping")
+			}
+			if color.NRGBAModel.Convert(got.At(13, 3)).(color.NRGBA).B < 150 {
+				t.Fatal("following sibling was unexpectedly removed by the local clip")
+			}
+		})
+	}
+}
