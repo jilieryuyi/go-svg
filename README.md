@@ -1,8 +1,8 @@
 # go-svg
 
-> **实验性项目 / 开发测试阶段**
+> **Experimental Project — Under Active Development and Testing**
 >
-> 本项目目前仍处于积极开发和测试阶段，具有实验性质，尚未达到稳定版本。SVG 协议支持范围、渲染结果、API 和行为可能随版本变化；部分功能尚未实现或尚未完成充分验证。请勿将当前版本视为完整、稳定或生产就绪的 SVG 实现。用于重要场景前，请自行验证输出并做好风险评估。
+> This project is experimental and is still under active development and testing. It is not yet stable. SVG feature coverage, rendering output, APIs, and behavior may change between releases, and some features may be incomplete or insufficiently tested. Do not consider the current version a complete, stable, or production-ready SVG implementation. Please validate the output and assess the risks before using it in important applications.
 
 A self-contained, pure-Go SVG-to-raster converter. The renderer is implemented in this repository and uses only the Go standard library. It does not invoke browsers, Node.js, ImageMagick, Inkscape, CGO, or third-party SVG engines.
 
