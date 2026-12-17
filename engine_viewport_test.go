@@ -3429,10 +3429,9 @@ func TestSVGGeometrySizingPropertyHostApplicability(t *testing.T) {
 }
 
 
-// L707: SVG 2 §7 geometry-property host applicability. XML presentation
-// attributes are mapped only on hosts where the corresponding CSS geometry
-// property applies; non-CSS viewport attributes on use/symbol/nested svg
-// remain available to their dedicated XML-attribute layout paths.
+// L707: SVG 2 §6.6 XML presentation-attribute mapping is independent of the
+// CSS geometry-property host matrix. The use and symbol XML attributes remain
+// mapped even where a CSS geometry property is not accepted.
 func TestSVGGeometryPresentationAttributeHostMatrix(t *testing.T) {
 	const svgNS = "http://www.w3.org/2000/svg"
 	tests := []struct {
@@ -3506,7 +3505,7 @@ func TestSVGUseViewportAttributesRemainAvailableAlongsideCSSGeometryProperties(t
 
 
 // L708: CSS geometry properties have their own host matrix, independent of
-// XML presentation attributes and XML-only viewport attributes.
+// the XML presentation-attribute mapping.
 func TestSVGGeometryCSSPropertyHostApplicability(t *testing.T) {
 	const svgNS = "http://www.w3.org/2000/svg"
 	tests := []struct {
@@ -13080,13 +13079,13 @@ func TestUseGeometryPropertyComputedValueKeywordsAndInvalidVariables(t *testing.
 		attrs: map[string]string{"style": "x:7px"},
 	}
 	cases := []struct {
-		name, value, want string
+		name, value, attrX, want string
 	}{
 		{name: "inherit from applicable SVG geometry host", value: "inherit", want: "7px"},
 		{name: "initial", value: "initial", want: ""},
 		{name: "unset", value: "unset", want: ""},
-		{name: "revert", value: "revert", want: ""},
-		{name: "revert-layer", value: "revert-layer", want: ""},
+		{name: "revert", value: "revert", attrX: "13px", want: ""},
+		{name: "revert-layer restores presentation hint", value: "revert-layer", attrX: "13px", want: "13px"},
 		{name: "valid custom property fallback", value: "var(--missing-x, 9px)", want: "9px"},
 		{name: "invalid unresolved custom property", value: "var(--missing-x)", want: ""},
 		{name: "cyclic custom property with fallback", value: "var(--loop-x, 11px)", want: "11px"},
@@ -13094,6 +13093,7 @@ func TestUseGeometryPropertyComputedValueKeywordsAndInvalidVariables(t *testing.
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			attrs := map[string]string{"style": "x:" + tc.value}
+			if tc.attrX != "" { attrs["x"] = tc.attrX }
 			if tc.name == "cyclic custom property with fallback" {
 				attrs["style"] += ";--loop-x:var(--loop-x)"
 			}
