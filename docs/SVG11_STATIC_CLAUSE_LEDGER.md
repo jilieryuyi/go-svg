@@ -561,3 +561,20 @@ Next L941:
 3. Audit clip value parsing and its viewport coordinate interpretation.
 4. Trace marker-start/mid/end computed values through text, path, and use-instance rendering.
 5. Add resource-aware raster-image handling for color-profile only when decoded resource metadata is available.
+
+
+## L941 — Complete SVG 1.1 viewport-element applicability (2026-12-17)
+
+Refined the L940 element gate after checking SVG 1.1 §6.17's normative user-agent stylesheet and viewport discussion. The viewport-establishing element set includes svg, symbol, image, and foreignObject; §14.3.3 additionally applies clip and overflow to pattern and marker. Both properties now accept all six element names. This corrects the overly narrow L940 implementation, which had omitted symbol, image, and foreignObject. The rule remains SVG 1.1-specific: mask is not added to the clip set merely because later SVG/CSS specifications broaden related behavior.
+
+Extended TestSVG11ViewportPropertyApplicability in paint_test.go with positive cases for symbol, image, and foreignObject. This is an applicability correction only: it does not claim that all six elements' clipping rectangles are already implemented in rendering.
+
+Normative references: SVG 1.1 Styling §6.17 identifies svg, symbol, image, marker, pattern, and foreignObject as elements whose default overflow clipping is established https://www.w3.org/TR/2002/PR-SVG11-20021115/styling.html; SVG 1.1 Masking §14.3.3 defines the applies-to sets and clipping semantics for overflow and clip https://www.w3.org/TR/SVG11/masking.html.
+
+Evidence state: Authored — unverified. No local Go execution, gofmt, compilation, vet, fuzzing, or browser comparison has been performed.
+
+Next L942:
+1. Trace each of the six element types to its viewport/reference rectangle construction and determine where overflow hidden/scroll clipping is actually applied.
+2. Verify clip shape parsing and coordinate conversion against SVG 1.1 §14.3.3, including unitless user-coordinate values.
+3. Add rendered pixel tests for nested svg, image viewports, foreignObject bounds, symbol instances, pattern tiles, and marker viewports where renderer support exists.
+4. Continue tracing marker property inheritance and use-instance style computation without conflating definition-tree inheritance with instance-tree rendering.
