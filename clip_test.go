@@ -5740,7 +5740,7 @@ func TestClipPathTraversalFailureAfterPaintedSiblingCanRetry(t *testing.T) {
 		viewBox="0 0 12 8" preserveAspectRatio="none">
 		<defs>
 			<clipPath id="broken" clipPathUnits="userSpaceOnUse"
-				transform="matrix(1 0 0 1 0)">
+				transform="translate(NaN 0)">
 				<rect width="4" height="4"/>
 			</clipPath>
 		</defs>
