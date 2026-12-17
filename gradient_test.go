@@ -2721,3 +2721,22 @@ func TestCSSCustomPropertyIgnoresNonCSSXMLAttribute(t *testing.T) {
 		t.Fatalf("style attribute custom property = %q, %v; want CSS declaration", value, ok)
 	}
 }
+
+
+// L743: stop-color is non-inherited; an invalid winning var() declaration
+// computes to its initial black value rather than exposing a presentation hint.
+func TestGradientStopColorInvalidAtComputedValueUsesInitialValue(t *testing.T) {
+	got := renderGradientCurrentColorStop(t, `<stop offset="0" stop-color="red" style="stop-color: var(--missing-stop-color)"/>`)
+	want := renderGradientCurrentColorStop(t, `<stop offset="0" stop-color="black"/>`)
+	if !bytes.Equal(got, want) {
+		t.Fatal("invalid winning stop-color var() declaration exposed the presentation attribute instead of using initial black")
+	}
+}
+
+func TestGradientStopColorVarFallbackRemainsValid(t *testing.T) {
+	got := renderGradientCurrentColorStop(t, `<stop offset="0" stop-color="red" style="stop-color: var(--missing-stop-color, blue)"/>`)
+	want := renderGradientCurrentColorStop(t, `<stop offset="0" stop-color="blue"/>`)
+	if !bytes.Equal(got, want) {
+		t.Fatal("stop-color var() fallback did not resolve to blue")
+	}
+}
