@@ -5004,3 +5004,10 @@ Updated `gradient.go`: `computedGradientStopOpacity` now resolves `var()` before
 Added `TestMarkerPropertiesResolveCustomProperties` to the existing `marker_test.go`, covering inherited custom-property lookup, a valid `var()` fallback, and an invalid winning marker reference. Marker resolution already used the shared custom-property resolver; this increment adds focused evidence without a redundant runtime change.
 
 Runtime commit: `0d18b6d`; tests: `b5de4cd` (Gradient), `0c24de2` (Marker). Status: authored / unverified.
+
+
+## L745 — Gradient stop-color custom-property computed values (2026-12-17)
+
+Fixed `computedGradientStopColor` and its precision-preserving `computedGradientStopRGBA` path in `gradient.go` to perform custom-property substitution before interpreting `currentColor` and CSS-wide keywords. This closes a gap where `stop-color: var(--token)` resolving to `currentColor` was not handled by the precision path. Invalid winning substitutions now compute to the non-inherited initial opaque black instead of exposing a presentation attribute. Added `TestGradientStopColorCustomPropertyCurrentColorAndInvalidValue` to the existing `gradient_test.go`, covering direct custom-property resolution to currentColor, fallback to currentColor, and invalid-value initial behavior.
+
+Runtime commit: `ea2d23f`; test commit: `ee7a48a`. Status: authored / unverified; no local Go test execution or independent renderer comparison.
