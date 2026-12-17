@@ -161,3 +161,22 @@ Next L917:
 2. Check selector-list invalidation and unsupported pseudo behavior separately from syntactically invalid selectors.
 3. Verify namespace behavior for default, empty, wildcard, and prefixed namespaces, including attributes versus element names.
 4. Extend the existing `paint_test.go` selector suite only with verified gaps; keep selector cases consolidated.
+
+## L917 — Structural pseudo-class character-data semantics (2026-12-17)
+
+Auditing the existing structural pseudo-class implementation found a concrete `:empty` defect: it used `strings.TrimSpace(n.text) == ""`, which treats whitespace-only character data as absent. CSS `:empty` counts character data even when it consists entirely of whitespace; comments do not count. In addition, the XML parser previously retained character data only for `<style>` elements, so the selector engine lacked the information needed to implement this distinction.
+
+Production fix in `engine.go`:
+- Added `svgNode.hasText` to preserve the presence of character data independently of the style-text buffer.
+- Marked the flag for every non-empty XML character-data token while retaining the existing `<style>` text accumulation.
+- Changed `:empty` to require zero element children and no character-data token. XML comments remain ignored.
+
+Added `TestCSSStructuralPseudoClassEmptyCharacterData` to the existing `paint_test.go` with five parser-backed cases: empty element, whitespace-only character data, non-whitespace character data, comment-only content, and an element child.
+
+Evidence state: **Authored — unverified**. No local Go test, formatting, compile, vet, or reference-renderer execution is claimed. The fix is narrowly scoped to character-data presence; broader structural pseudo-class behavior remains to be audited.
+
+Next L918:
+1. Add table-driven structural pseudo-class coverage for `:root`, first/last/only child, first/last-of-type, and `:nth-*` positions.
+2. Audit `:nth-child(... of selector-list)` filtering and malformed formula recovery against the supported selector baseline.
+3. Verify `:not()`, `:is()`, and `:where()` matching and specificity behavior, distinguishing legacy SVG 1.1 baseline from later selector extensions.
+4. Keep the tests consolidated in `paint_test.go` and document unsupported selector features explicitly.
