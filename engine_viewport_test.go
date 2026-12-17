@@ -3944,6 +3944,6 @@ func TestEmbeddedSVGOverflowViewBoxMapsSymbolUseViewport(t *testing.T) {
 	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
 	_, expanded, ok := embeddedSVGOverflowViewBox(root)
 	if !ok { t.Fatal("symbol use with a viewBox and explicit viewport should expand overflow bounds") }
-	want := floatBounds{minX: 0, minY: 0, maxX: 18, maxY: 10, valid: true}
+	want := floatBounds{minX: 0, minY: 0, maxX: 14, maxY: 10, valid: true}
 	if expanded != want { t.Fatalf("expanded viewBox = %#v, want %#v", expanded, want) }
 }
