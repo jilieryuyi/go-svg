@@ -9057,3 +9057,18 @@ L996 boundary-matrix follow-up (2026-12-18): added TestSVGReferenceScopesUnwindA
 L996 reference-depth follow-up (2026-12-18): added TestActiveSVGReferenceDepthIncludesPatternBuildScopesWithoutDoubleCounting to the existing reference_test.go group. It verifies that active Pattern definition builds contribute to the combined depth, mirrored activeReferenceScopes do not double-count visible per-kind maps, and the shared counter preserves caller scopes when local maps are hidden by nested Pattern rendering. Status remains **Authored — unverified**; no coverage percentage is advanced.
 
 L996 real-renderer boundary addition (2026-12-18): added TestAlternatingSVGReferenceChainRejectsImmediatelyBeyondBoundary to exercise progressively deeper cross-kind SVG chains through Render, identify adjacent accepted/rejected layer counts, and repeat both boundary cases to check independent-render recovery. Status remains **Authored — unverified**; no coverage percentage is advanced.
+
+
+## L997 plan — SVG 1.1 foreign namespace rendering boundary (2026-12-18)
+
+Normative basis: SVG 1.1 Second Edition §23.1, “Foreign namespaces and private data.” Unknown foreign-namespaced elements are retained in the document model but ignored for SVG rendering; unknown foreign attributes are retained but otherwise ignored. `foreignObject` is the explicit embedding exception and must continue through its dedicated bounded XHTML pipeline.
+
+1. Add an early renderer namespace boundary for non-SVG namespaced nodes outside the foreignObject fragment-layout path. A foreign node's descendants must not be traversed or painted.
+2. Preserve the parser's expanded namespace identity and existing XLink normalization; do not collapse foreign names to local names.
+3. Add one consolidated Render regression in `engine_viewport_test.go`: an `ext:rect` containing an SVG-namespaced child paints neither, while a normal SVG sibling remains visible.
+4. In the same test, verify `ext:fill` cannot override an ordinary unqualified `fill` presentation attribute.
+5. Keep parser namespace tests in `xml_test.go`; do not create a dedicated file for this small clause.
+6. Retain all positive-size foreignObject XHTML/nested-SVG tests. This rule applies to foreign extension nodes outside the dedicated foreignObject renderer, not to its embedded content.
+7. Execute focused tests, `go test ./...`, `go vet ./...`, and an independent SVG renderer comparison when a compatible Go/browser environment is available. Do not upgrade the status from Authored — unverified until evidence exists.
+
+This is a narrow SVG 1.1 extensibility clause audit, not full foreign-content HTML conformance. L996's mixed-reference-depth/unwind stage remains open and must not be marked accepted by this plan.

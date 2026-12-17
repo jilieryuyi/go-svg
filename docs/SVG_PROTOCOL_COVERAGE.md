@@ -6940,3 +6940,10 @@ L996 boundary matrix: TestSVGReferenceScopesUnwindAtEveryFailureDepth now exerci
 L996 Pattern-depth accounting: TestActiveSVGReferenceDepthIncludesPatternBuildScopesWithoutDoubleCounting covers active Pattern definition builds, avoids double-counting when activeReferenceScopes mirrors visible maps, and verifies the shared counter when caller-local maps are not visible. Status remains **Authored — unverified** pending execution.
 
 L996 exact-boundary integration coverage: TestAlternatingSVGReferenceChainRejectsImmediatelyBeyondBoundary drives the actual Render path with increasing use/clipPath/mask/filter/Pattern nesting, requires an adjacent successful/rejected transition, then repeats both cases. Status remains **Authored — unverified** pending Go execution; no global percentage is claimed.
+
+
+### L997 — SVG 1.1 foreign namespace boundary (planned)
+
+SVG 1.1 §23.1 requires unknown foreign-namespaced elements to be retained for extensibility but ignored for SVG rendering, with unknown foreign attributes likewise ignored. This is distinct from the explicit `foreignObject` exception. Add a renderer namespace gate that prevents both a foreign element and its descendants from painting, while preserving normal SVG siblings and preventing namespaced attributes from colliding with unqualified presentation attributes.
+
+Keep the rendered regression matrix in `engine_viewport_test.go` and parser-level namespace assertions in the existing `xml_test.go`; do not add a new test file. Acceptance requires executed focused/full tests, vet, and a pinned independent-renderer comparison. No coverage percentage is advanced before those checks. L996 cross-kind reference accounting remains authored/unverified and is not declared complete.

@@ -12436,3 +12436,14 @@ L996 boundary-matrix addition: the consolidated viewport test group now checks n
 L996 reference-depth accounting addition: the existing reference_test.go group now checks Pattern build scopes in the global depth calculation, including mirrored counters and hidden caller-local maps. Keep the item **Authored — unverified** until Go checks execute; do not advance protocol coverage claims.
 
 L996 real-renderer depth-boundary addition: the consolidated viewport test group now probes progressively deeper alternating reference chains through Render, verifies the adjacent accepted/rejected transition, and retries both sides after rejection. Keep **Authored — unverified** until focused and full Go checks execute.
+
+
+### L997 — SVG 1.1 foreign namespace rendering boundary (planned, 2026-12-18)
+
+SVG 1.1 §23.1 permits foreign-namespaced elements and attributes for extensibility. Unknown foreign elements remain part of the parsed document model but are ignored for SVG rendering; their descendants must not leak into the SVG paint tree. Foreign attributes must not alias unqualified SVG attributes with the same local name. The explicit `foreignObject` embedding path is the exception and continues to use its bounded XHTML layout/render pipeline.
+
+Implementation: make the renderer return without painting when it reaches a non-SVG namespaced node outside the dedicated foreignObject fragment pipeline. Preserve XML parsing, namespace identity, and ordinary SVG sibling rendering. Do not reinterpret a foreign element by its local name.
+
+Grouped regression in `engine_viewport_test.go`: (1) a foreign `ext:rect` with a nested SVG-namespaced `rect` must paint neither element; (2) a foreign `ext:fill` attribute on an ordinary SVG rect must not override its unqualified `fill`; (3) a normal SVG sibling still renders. Keep the existing foreignObject nested-XHTML tests unchanged.
+
+Acceptance: focused namespace/render tests and the full Go suite plus vet execute successfully; independent SVG renderer comparison confirms the ignored foreign subtree and preserved sibling. Until executed, status remains **Authored — unverified** and no coverage percentage is advanced. L996 remains open pending its own cross-kind depth and unwind execution gates.
