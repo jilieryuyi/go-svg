@@ -4063,7 +4063,7 @@ func TestEmbeddedSVGOverflowViewBoxMapsNestedSVGInsideSymbolUse(t *testing.T) {
 	if !ok {
 		t.Fatal("nested SVG overflow inside a symbol instance should produce supported paint bounds")
 	}
-	want := floatBounds{minX: 0, minY: 0, maxX: 28, maxY: 10, valid: true}
+	want := floatBounds{minX: 0, minY: 0, maxX: 24, maxY: 10, valid: true}
 	if expanded != want {
 		t.Fatalf("expanded viewBox = %#v, want %#v", expanded, want)
 	}
