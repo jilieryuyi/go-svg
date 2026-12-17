@@ -6393,3 +6393,83 @@ func TestDrawSVGImageClipUnitsMatchInsideNestedSVGPreserveAspectRatioModes(t *te
 		})
 	}
 }
+
+
+// L1101: an ancestor user-space clip intersects the nested SVG viewport and
+// the image-local clip; the ancestor clip must not replace the image's
+// object bounds, and its reference scope must not affect a later sibling.
+func TestDrawSVGImageNestedObjectClipIntersectsAncestorClipAcrossViewportModes(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 4, 3))
+	for y := 0; y < 3; y++ {
+		for x := 0; x < 4; x++ {
+			src.SetRGBA(x, y, color.RGBA{R: 220, G: 40, B: 20, A: 255})
+		}
+	}
+	var encoded bytes.Buffer
+	if err := png.Encode(&encoded, src); err != nil {
+		t.Fatalf("encode source PNG: %v", err)
+	}
+	href := "data:image/png;base64," + base64.StdEncoding.EncodeToString(encoded.Bytes())
+
+	cases := []struct {
+		name string
+		preserve string
+	}{
+		{name: "meet", preserve: "xMidYMid meet"},
+		{name: "slice", preserve: "xMidYMid slice"},
+		{name: "none", preserve: "none"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			const definitions = `<defs>
+				<clipPath id="ancestor-clip" clipPathUnits="userSpaceOnUse">
+					<rect x="7" y="3" width="2" height="2"/>
+				</clipPath>
+				<clipPath id="image-object-clip" clipPathUnits="objectBoundingBox">
+					<rect x="0.25" y="0.25" width="0.5" height="0.5"/>
+				</clipPath>
+				<clipPath id="image-user-clip" clipPathUnits="userSpaceOnUse">
+					<rect x="11" y="20.75" width="2" height="1.5"/>
+				</clipPath>
+			</defs>`
+			const imageStart = `<image x="10" y="20" width="4" height="3"
+				preserveAspectRatio="none" href="`
+			prefix := `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12">` +
+				definitions + `<g clip-path="url(#ancestor-clip)">
+					<svg x="2" y="1" width="12" height="6" viewBox="10 20 4 3"
+						preserveAspectRatio="` + tc.preserve + `">`
+			suffix := `</svg></g><rect x="16" y="0" width="2" height="1" fill="#0000ff"/></svg>`
+			objectSVG := []byte(prefix + imageStart + href +
+				`" clip-path="url(#image-object-clip)"/>` + suffix)
+			userSVG := []byte(prefix + imageStart + href +
+				`" clip-path="url(#image-user-clip)"/>` + suffix)
+
+			objectRendered, err := Render(objectSVG, Options{Width: 20, Height: 12})
+			if err != nil {
+				t.Fatalf("Render(objectBoundingBox clip under ancestor clip, %s): %v", tc.name, err)
+			}
+			userRendered, err := Render(userSVG, Options{Width: 20, Height: 12})
+			if err != nil {
+				t.Fatalf("Render(userSpaceOnUse clip under ancestor clip, %s): %v", tc.name, err)
+			}
+			if !bytes.Equal(objectRendered.Pix, userRendered.Pix) {
+				t.Fatalf("image clip units differ after ancestor clip intersection for %s", tc.name)
+			}
+
+			inside := color.NRGBAModel.Convert(objectRendered.At(7, 3)).(color.NRGBA)
+			if inside.R < 200 || inside.G > 60 || inside.B > 40 || inside.A < 240 {
+				t.Errorf("ancestor/image clip intersection at (7,3) for %s = %#v, want opaque red", tc.name, inside)
+			}
+			for _, point := range [][2]int{{6, 3}, {9, 3}, {7, 5}} {
+				got := color.NRGBAModel.Convert(objectRendered.At(point[0], point[1])).(color.NRGBA)
+				if got.A != 0 {
+					t.Errorf("outside ancestor/image clip intersection at %v for %s = %#v, want transparent", point, tc.name, got)
+				}
+			}
+			sibling := color.NRGBAModel.Convert(objectRendered.At(16, 0)).(color.NRGBA)
+			if sibling.B < 240 || sibling.R > 10 || sibling.A < 240 {
+				t.Errorf("sibling after clipped nested SVG for %s = %#v, want opaque blue", tc.name, sibling)
+			}
+		})
+	}
+}
