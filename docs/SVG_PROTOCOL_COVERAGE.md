@@ -7525,3 +7525,11 @@ Added `TestDrawSVGImageVisibleNestedOverflowIntersectsAncestorClip` to the exist
 
 Status: **Authored — unverified**. No local Go execution or independent renderer comparison is claimed.
 
+
+
+## 2026-12-18 — nested image viewport failure cleanup and retry (L1104)
+
+Added `TestDrawSVGImageNestedViewportFailureReleasesSurfaceAndAllowsRetry` to the existing `image_element_test.go`. The test builds a nested SVG with viewport overflow clipping and an image whose malformed embedded PNG forces a deterministic decode failure after the nested viewport staging surface is allocated. It verifies that the destination raster is unchanged, temporary pixel accounting returns to zero, and the shared caller viewport dimensions/origin are restored. It then replaces the malformed data with a valid embedded PNG and retries with the same budget, verifying the image and a following sibling are rendered and all temporary reservations are released.
+
+Status: **Authored — unverified**. The Go test has not been executed locally; no passing result is claimed.
+
