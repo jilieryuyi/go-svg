@@ -569,7 +569,7 @@ func TestDecodeCSSPropertyNameConsumesCRLFTerminatorAsOneWhitespace(t *testing.T
 }
 
 func TestDecodeCSSPropertyNameRejectsEscapedNewline(t *testing.T) {
-	for _, raw := range []string{`f` + "\n" + "ill", `f` + "\r" + "ill", `f` + "\f" + "ill"} {
+	for _, raw := range []string{`f\` + "\n" + "ill", `f\` + "\r" + "ill", `f\` + "\f" + "ill"} {
 		if got, ok := decodeCSSPropertyName(raw); ok {
 			t.Errorf("decodeCSSPropertyName(%q) = %q, true; want rejection", raw, got)
 		}
