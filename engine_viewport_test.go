@@ -5081,3 +5081,58 @@ func TestNestedUsePercentageViewportUsesReferencedSVGContext(t *testing.T) {
 		}
 	}
 }
+
+
+// L715: CSS-wide reset keywords restore overflow's initial visible value;
+// referenced nested SVG instances must not clip their content at the viewport.
+func TestUseReferencedSVGOverflowInitialAndUnsetRemainVisible(t *testing.T) {
+	for _, tc := range []struct {
+		name, overflow string
+		wantMaxX float64
+		outsideViewportVisible bool
+	}{
+		{name: "default nested viewport clips", overflow: "", wantMaxX: 20},
+		{name: "initial restores visible", overflow: "initial", wantMaxX: 24, outsideViewportVisible: true},
+		{name: "unset restores visible", overflow: "unset", wantMaxX: 24, outsideViewportVisible: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			overflowAttr := ""
+			if tc.overflow != "" { overflowAttr = ` overflow="` + tc.overflow + `"` }
+			markup := `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20">
+				<defs>
+					<svg id="tile" width="10" height="10" viewBox="0 0 10 10"` + overflowAttr + `>
+						<rect x="8" y="0" width="6" height="10" fill="red"/>
+					</svg>
+				</defs>
+				<use href="#tile" x="10" y="0" width="10" height="10"/>
+			</svg>`
+			root, err := parseSVG(strings.NewReader(markup))
+			if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+			ids := make(map[string]*svgNode)
+			var collect func(*svgNode)
+			collect = func(n *svgNode) {
+				if n == nil { return }
+				if id := n.attrs["id"]; id != "" { ids[id] = n }
+				for _, child := range n.children { collect(child) }
+			}
+			collect(root)
+			bounds, err := nodeGeometryBoundsWithViewport(root, ids, make(map[string]bool), 40, 20, 16, 16, nil)
+			if err != nil { t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err) }
+			if !bounds.valid || bounds.minX != 18 || bounds.maxX != tc.wantMaxX || bounds.minY != 0 || bounds.maxY != 10 {
+				t.Fatalf("referenced SVG geometry bounds = %#v, want x=[18,%v] y=[0,10]", bounds, tc.wantMaxX)
+			}
+
+			img, err := Render([]byte(markup), Options{Width: 40, Height: 20})
+			if err != nil { t.Fatalf("Render() error = %v", err) }
+			if got := img.RGBAAt(19, 5); got != (color.RGBA{R: 255, A: 255}) {
+				t.Errorf("inside viewport pixel = %#v, want opaque red", got)
+			}
+			gotOutside := img.RGBAAt(22, 5)
+			if tc.outsideViewportVisible {
+				if gotOutside != (color.RGBA{R: 255, A: 255}) { t.Errorf("overflow-visible pixel = %#v, want opaque red", gotOutside) }
+			} else if gotOutside != (color.RGBA{}) {
+				t.Errorf("default clipped pixel = %#v, want transparent", gotOutside)
+			}
+		})
+	}
+}
