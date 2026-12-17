@@ -7576,3 +7576,9 @@ Status: **Authored — unverified**. No local Go execution or independent render
 Added table-driven `TestDrawSVGImagePercentagesFollowNestedViewBoxMeetSliceMapping` to `image_element_test.go`. It verifies that percentage image geometry is resolved in the nested viewBox coordinate system before the viewBox is mapped with centered meet or slice alignment into a fractional viewport. Pixel checks cover the expected image region and excluded regions.
 
 Status: **Authored — unverified**. No local Go execution or independent renderer comparison is claimed.
+
+## 2026-12-18 — transformed fractional nested viewport, clipping, and sibling isolation (L1111)
+
+Added `TestDrawSVGImagePercentagesUnderTransformedNestedViewportKeepSiblingIsolation` to `image_element_test.go`. It combines a translated/non-uniformly scaled ancestor, fractional nested viewport, centered meet mapping, and percentage-sized embedded image. Assertions cover image pixels, transparent exterior/clip regions, and a later sibling rectangle to detect leaked nested clipping state.
+
+Status: **Authored — unverified**. No local Go execution or independent renderer comparison is claimed.
