@@ -601,3 +601,70 @@ func TestTransformBoxIsRecognizedAsPresentationProperty(t *testing.T) {
 	n:=&svgNode{name:"rect",attrs:map[string]string{"transform-box":"stroke-box"}}
 	if got:=nodeProperty(n,"transform-box");got!="stroke-box"{t.Fatalf("transform-box property = %q, want stroke-box",got)}
 }
+
+
+// L1160: inverse mapping must reject singular affine transforms instead of
+// manufacturing coordinates for a collapsed two-dimensional basis.
+func TestAffineInverseRejectsSingularAndInvalidMatrices(t *testing.T) {
+	tests := []struct {
+		name string
+		matrix matrix
+	}{
+		{name: "zero-x-scale", matrix: matrix{a: 0, d: 1}},
+		{name: "zero-y-scale", matrix: matrix{a: 1, d: 0}},
+		{name: "collinear-columns", matrix: matrix{a: 1, b: 2, c: 2, d: 4}},
+		{name: "zero-matrix", matrix: matrix{}},
+		{name: "non-finite-component", matrix: matrix{a: 1, d: 1, e: math.NaN()}},
+		{name: "unrepresentable-reciprocal", matrix: matrix{a: 1e-320, d: 1}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if _, ok := newAffineInverse(tc.matrix); ok {
+				t.Fatalf("newAffineInverse(%#v) unexpectedly accepted a singular or invalid matrix", tc.matrix)
+			}
+		})
+	}
+}
+
+// L1160: a very ill-conditioned but invertible transform remains usable;
+// inverse point mapping must recover local coordinates without NaN/Inf.
+func TestAffineInverseRoundTripsNearSingularAndAnisotropicTransforms(t *testing.T) {
+	tests := []struct {
+		name string
+		matrix matrix
+		point [2]float64
+		tolerance float64
+	}{
+		{
+			name: "near-singular-shear",
+			matrix: matrix{a: 1, b: 0, c: 1, d: 1e-8, e: 17, f: -9},
+			point: [2]float64{2, 3},
+			tolerance: 1e-7,
+		},
+		{
+			name: "highly-anisotropic",
+			matrix: matrix{a: 1e150, d: 1e-150, e: 2, f: -3},
+			point: [2]float64{1e-150, 1e150},
+			tolerance: 1e-7,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			inverse, ok := newAffineInverse(tc.matrix)
+			if !ok {
+				t.Fatalf("newAffineInverse(%#v) rejected an invertible matrix", tc.matrix)
+			}
+			deviceX, deviceY := tc.matrix.point(tc.point[0], tc.point[1])
+			if !finiteMatrixValue(deviceX) || !finiteMatrixValue(deviceY) {
+				t.Fatalf("forward transform produced non-finite point (%g, %g)", deviceX, deviceY)
+			}
+			localX, localY, valid := inverse.point(tc.matrix, deviceX, deviceY)
+			if !valid {
+				t.Fatal("inverse point mapping rejected a finite transformed point")
+			}
+			if math.Abs(localX-tc.point[0]) > tc.tolerance || math.Abs(localY-tc.point[1]) > tc.tolerance {
+				t.Fatalf("round trip = (%g, %g), want (%g, %g)", localX, localY, tc.point[0], tc.point[1])
+			}
+		})
+	}
+}
