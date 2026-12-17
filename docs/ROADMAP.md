@@ -12378,3 +12378,10 @@ Status remains **Authored — unverified**. This is a helper-level guard regress
 Added `TestUseReferenceRejectsDepthConsumedByOtherReferenceKinds`. It seeds the active use stack one slot below the configured limit and an active mask scope in the shared budget, then attempts another use traversal. The expected complexity error must occur before destination mutation or temporary-surface reservation, and the pre-existing use/mask/clip state must remain unchanged. Together with the helper matrix, this covers both cross-kind arithmetic and enforcement at the use entry point.
 
 Status remains **Authored — unverified**. This is not yet a complete end-to-end document containing 256 alternating reference types; the corresponding clipPath/mask/filter/pattern entry boundaries and real mixed-reference chains still need targeted coverage. Tests and vet have not been executed.
+
+
+### L992 implementation checkpoint — clipPath cross-reference depth boundary
+
+Added `TestClipPathReferenceRejectsDepthConsumedByOtherReferenceKinds` to the consolidated `engine_viewport_test.go`. The test combines a clipPath stack at the boundary with one active mask scope and asserts early `ErrDocumentTooComplex`, unchanged destination pixels, unchanged reference stacks, and zero temporary-pixel reservation. The existing L991 use-boundary test remains adjacent in the same file.
+
+Status remains **Authored — unverified**; no local Go execution is claimed. Next cover the corresponding mask and filter entry boundaries, then contextual pattern recursion and a bounded end-to-end alternating chain. Keep all same-module regressions in `engine_viewport_test.go`; do not create separate files for each reference type. GitHub Actions runner failures remain out of scope.
