@@ -6240,3 +6240,12 @@ Added `TestUseClipPathChildSilhouetteUnionIsOrderIndependent` to the existing `u
 Status: **Authored — unverified**. No Go execution, formatting, compilation, vet, or browser/WPT comparison is claimed. The accumulated L869–L875 clipPath cases remain unverified until executable validation is available.
 
 Next L876: extend per-child clipping to transformed clipPath children and non-default `clipPathUnits`, while retaining order permutation and overlap checks in `use_test.go`. Prefer a compact table-driven matrix and change renderer code only after a reproducible mismatch.
+
+
+### L876 — Transformed objectBoundingBox clipPath children (2026-12-17)
+
+Added `TestUseObjectBoundingBoxClipChildTransformMatchesResolvedGeometry` to the existing `use_test.go`. The test compares a normalized clipPath child carrying a translation transform with an equivalent child whose geometry is explicitly translated. Both clips are applied to the same referenced target through `<use>`; full-raster parity and inside/outside samples check the result.
+
+Status: **Authored — unverified**. No Go execution, gofmt, compilation, vet, or browser/WPT comparison is claimed. In particular, the expected transform ordering in objectBoundingBox coordinates still needs runtime and browser confirmation.
+
+Next L877: add a compact userSpaceOnUse counterpart with a transformed clipPath child, non-zero target placement, and a transformed `<use>` host. Compare transformed geometry with an explicitly resolved equivalent and keep all cases in `use_test.go`.
