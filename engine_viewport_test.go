@@ -11,7 +11,6 @@ import (
 	"strings"
 	"testing"
 	"unicode/utf8"
-	"testing"
 )
 
 // Consolidated from engine_viewport_test.go
@@ -10345,5 +10344,52 @@ func TestForeignGlyphPerCharacterFallbackKeepsWinningFace(t *testing.T) {
 	}
 	if _,_,_,err:=lookupForeignGlyphWithFallback([]foreignFontFace{primary,fallback},rune(0xD800));err==nil {
 		t.Fatal("invalid scalar must fail before fallback iteration")
+	}
+}
+
+
+func TestForeignTextRunMeasurementPlacesGlyphsAndAppliesSameFaceKerning(t *testing.T) {
+	face:=&testForeignFontFace{
+		glyphs:map[rune]foreignGlyphResult{'A':{advance:5},'V':{advance:5},'界':{advance:8}},
+		kern:-0.25,
+	}
+	measured,err:=measureForeignTextRun("AV",[]foreignFontFace{face},12,false)
+	if err!=nil { t.Fatal(err) }
+	if measured.advance!=9.75 || len(measured.placements)!=2 {
+		t.Fatalf("measurement advance=%v placements=%#v",measured.advance,measured.placements)
+	}
+	if measured.placements[0].originX!=0 || measured.placements[1].originX!=4.75 || measured.placements[1].baseline!=12 {
+		t.Fatalf("glyph placements=%#v",measured.placements)
+	}
+}
+
+func TestForeignTextRunMeasurementDoesNotKernAcrossFallbackFaces(t *testing.T) {
+	primary:=&testForeignFontFace{glyphs:map[rune]foreignGlyphResult{'A':{advance:5}},kern:-1}
+	fallback:=&testForeignFontFace{glyphs:map[rune]foreignGlyphResult{'V':{advance:7}},kern:-2}
+	measured,err:=measureForeignTextRun("AV",[]foreignFontFace{primary,fallback},0,false)
+	if err!=nil { t.Fatal(err) }
+	if measured.advance!=12 || measured.placements[1].originX!=5 || measured.placements[1].faceIndex!=1 {
+		t.Fatalf("cross-face kerning occurred: %#v",measured)
+	}
+}
+
+func TestForeignTextRunMeasurementMissingGlyphAndInputLimits(t *testing.T) {
+	face:=&testForeignFontFace{glyphs:map[rune]foreignGlyphResult{'A':{advance:3}}}
+	if _,err:=measureForeignTextRun("AZ",[]foreignFontFace{face},0,false);err==nil {
+		t.Fatal("missing glyph must fail when omissions are disabled")
+	}
+	measured,err:=measureForeignTextRun("AZ",[]foreignFontFace{face},0,true)
+	if err!=nil || len(measured.missing)!=1 || measured.missing[0]!='Z' || measured.advance!=3 {
+		t.Fatalf("allowed missing glyph result=(%#v,%v)",measured,err)
+	}
+	for _,value:=range []string{string([]byte{0xff}),"A"} {
+		baseline:=0.0
+		if value=="A" { baseline=math.Inf(1) }
+		if _,err:=measureForeignTextRun(value,[]foreignFontFace{face},baseline,false);err==nil {
+			t.Errorf("invalid text/baseline accepted: %q baseline=%v",value,baseline)
+		}
+	}
+	if _,err:=measureForeignTextRun(strings.Repeat("A",maxForeignGlyphPlacements+1),[]foreignFontFace{face},0,false);!errors.Is(err,ErrDocumentTooComplex) {
+		t.Fatalf("placement budget error=%v",err)
 	}
 }
