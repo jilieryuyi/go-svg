@@ -402,3 +402,16 @@ The current direct tests already exercise the aggregate reference-depth rejectio
 ### Next increment L1000
 
 Begin the nested SVG viewport geometry subset while retaining the fixed-size replaced-content boundary: cover percentage width/height resolution against the XHTML containing block, explicit nested viewBox mapping, and zero/negative/invalid viewport dimensions. Verify clipping at all four edges and that invalid nested viewport geometry does not expose partial output or affect following foreignObject siblings. Keep related tests in `engine_viewport_test.go`; defer broader CSS layout and external-resource support.
+
+## L1000 progress — percentage and zero-sized nested SVG viewports (2026-12-18)
+
+Added two public-Render regressions to `engine_viewport_test.go`:
+
+- `TestForeignObjectNestedSVGPercentageViewportUsesContainingBlock`: a nested SVG uses percentage x/y and width/height inside a fixed XHTML containing block, with a non-zero viewBox origin and `preserveAspectRatio="none"`. Pixel assertions verify the expected offset, scale, and viewport edge clipping.
+- `TestForeignObjectNestedSVGZeroViewportDoesNotPoisonSibling`: a zero-width nested SVG paints nothing, while the immediately following valid nested SVG still paints.
+
+The existing renderer already resolves nested SVG percentage geometry through `nestedSVGViewportSizeInParent` and `nestedSVGViewportOrigin`; these tests make that behavior explicit at the public Render boundary. Negative dimensions and malformed dimension tokens remain for a follow-up focused increment after the percentage geometry tests are verified. Evidence is **Authored — unverified**; no gofmt, compile, focused/full tests, vet, race checks, or independent renderer comparison were run.
+
+### Next increment L1001
+
+Complete nested SVG viewport invalid-dimension behavior: negative width/height computing to auto, invalid/variable dimension fallback, zero viewBox extents, and malformed viewBox rejection. Add edge assertions for clipping on all four viewport boundaries and ensure malformed geometry fails transactionally without affecting later siblings. Keep the cases grouped in `engine_viewport_test.go`; then proceed to physical-unit viewport lengths.
