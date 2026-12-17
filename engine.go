@@ -7721,6 +7721,13 @@ func (b *temporarySurfaceBudget) allocate(bounds image.Rectangle) (*image.RGBA,f
 }
 
 func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients map[string]*svgGradient,patterns map[string]*svgPattern,ids map[string]*svgNode,useStack map[string]bool,clipStack map[string]bool,budget *temporarySurfaceBudget) error {
+	// SVG 1.1 §23.1: unknown foreign-namespaced elements are retained by
+	// the XML parser but ignored by the SVG renderer. Return before applying
+	// SVG styles, transforms, references, or traversing descendants. XHTML
+	// under foreignObject is handled by its dedicated bounded layout path.
+	if n.namespaceURI != "" && n.namespaceURI != svgNamespaceURI {
+		return nil
+	}
 	if !conditionalProcessingMatches(n, budget.preferredLanguages) { return nil }
 	if !m.finite() { return fmt.Errorf("%w: non-finite parent transform", ErrUnsupportedTransform) }
 	if strings.EqualFold(nodeProperty(n,"display"),"none") { return nil }

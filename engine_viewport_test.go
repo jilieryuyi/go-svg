@@ -12046,3 +12046,34 @@ func TestSVGReferenceScopesUnwindAfterNestedFailureAndRetrySameBudget(t *testing
 			useStack, clipStack, maskStack, filterStack, budget.activeReferenceScopes)
 	}
 }
+
+
+// L997: SVG 1.1 §23.1 foreign extension elements and attributes are retained
+// by parsing but must not participate in SVG rendering. The foreign element's
+// SVG-namespaced descendants are part of its ignored subtree, while ordinary
+// SVG siblings continue to paint.
+func TestForeignNamespaceElementsAndAttributesAreIgnoredForSVGRendering(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:ext="urn:example:extension" width="12" height="8">
+		<rect x="0" y="0" width="4" height="8" fill="#00ff00" ext:fill="#ff0000"/>
+		<ext:rect x="4" y="0" width="4" height="8" fill="#ff0000">
+			<rect x="4" y="0" width="4" height="8" fill="#0000ff"/>
+		</ext:rect>
+		<rect x="8" y="0" width="4" height="8" fill="#ffff00"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 12, 8
+	img, err := Render(source, opts)
+	if err != nil {
+		t.Fatalf("Render() with foreign extension content: %v", err)
+	}
+	assert := func(x, y int, want color.NRGBA) {
+		t.Helper()
+		got := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+		if got != want {
+			t.Errorf("pixel (%d,%d) = %#v, want %#v", x, y, got, want)
+		}
+	}
+	assert(2, 4, color.NRGBA{R: 0, G: 255, B: 0, A: 255})
+	assert(6, 4, color.NRGBA{})
+	assert(10, 4, color.NRGBA{R: 255, G: 255, B: 0, A: 255})
+}
