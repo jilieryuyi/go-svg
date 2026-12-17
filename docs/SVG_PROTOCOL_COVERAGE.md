@@ -4774,3 +4774,6 @@ L714 implementation status (2026-12-17): `transform-box` now has reference-box s
 
 
 L715 — nested SVG overflow custom-property resolution (2026-12-17): `overflow` values using CSS `var()` are now resolved at computed-value time before nested viewport clipping decisions. A missing/cyclic custom property without fallback follows inherited overflow behavior; a valid fallback is applied. Regression cases are grouped in `engine_viewport_test.go`. Status: Implemented — unverified; focused/full Go tests and reference-renderer comparison have not been run. Remaining L715 work includes CSS cascade rollback/layer edge cases, symbol/reference clipping parity, and nested viewport transform composition.
+
+
+L715 — symbol/reference overflow parity (2026-12-17): grouped `<use>` regressions now compare default clipping and explicit `overflow="visible"` for referenced `<svg>` and `<symbol>` instances. Geometry bounds and raster pixels are asserted by the same table in `engine_viewport_test.go`. Status: Implemented — unverified; Go execution and reference-renderer comparison remain outstanding.
