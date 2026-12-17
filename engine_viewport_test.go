@@ -2,6 +2,7 @@ package svg2image
 
 import (
 	"errors"
+	"fmt"
 	"image"
 	"image/color"
 	"math"
@@ -5240,5 +5241,77 @@ func TestNestedSVGDefaultTransformOriginUsesViewBoxOrigin(t *testing.T) {
 				t.Errorf("untransformed pixel = %#v, want transparent", got)
 			}
 		})
+	}
+}
+
+
+// L716: stroke-box resolves to fill-box when the element uses
+// vector-effect: non-scaling-stroke. The value is per-element and uses the
+// computed vector-effect, including presentation attributes and inheritance.
+func TestComputedSVGTransformBoxAccountsForNonScalingStroke(t *testing.T) {
+	for _, tc := range []struct {
+		name, transformBox, vectorEffect string
+		parent svgStyle
+		want string
+	}{
+		{name: "stroke box with non-scaling stroke attribute", transformBox: "stroke-box", vectorEffect: "non-scaling-stroke", want: "fill-box"},
+		{name: "border box with non-scaling stroke CSS", transformBox: "border-box", vectorEffect: "non-scaling-stroke", want: "fill-box"},
+		{name: "stroke box with scaling stroke", transformBox: "stroke-box", vectorEffect: "none", want: "stroke-box"},
+		{name: "stroke box without vector effect", transformBox: "stroke-box", want: "stroke-box"},
+		{name: "CSS vector effect overrides presentation attribute", transformBox: "stroke-box", vectorEffect: "non-scaling-stroke", want: "stroke-box"},
+		{name: "inherited non-scaling stroke", transformBox: "stroke-box", vectorEffect: "inherit", parent: svgStyle{nonScalingStroke: true}, want: "fill-box"},
+		{name: "initial transform box remains view box", transformBox: "initial", vectorEffect: "non-scaling-stroke", want: "view-box"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			attrs := map[string]string{"transform-box": tc.transformBox}
+			if tc.vectorEffect != "" {
+				if tc.name == "CSS vector effect overrides presentation attribute" {
+					attrs["vector-effect"] = "none"
+					attrs["style"] = "vector-effect: non-scaling-stroke"
+				} else {
+					attrs["vector-effect"] = tc.vectorEffect
+				}
+			}
+			n := &svgNode{name: "rect", attrs: attrs}
+			if got := computedSVGTransformBox(n, 0, tc.parent); got != tc.want {
+				t.Fatalf("computedSVGTransformBox() = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+// L716: with non-scaling-stroke, stroke-box and fill-box must select the same
+// transform reference geometry. Assert both geometry traversal and raster
+// output, keeping the regression beside the existing transform-box cases.
+func TestNonScalingStrokeUsesFillBoxForStrokeBoxTransform(t *testing.T) {
+	render := func(transformBox string) (floatBounds, *image.RGBA, error) {
+		markup := `<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50">
+			<rect x="10" y="10" width="20" height="10" fill="red"
+				stroke="black" stroke-width="4" transform="rotate(90)"
+				style="transform-origin: 0 0; transform-box: ` + transformBox + `; vector-effect: non-scaling-stroke"/>
+		</svg>`
+		root, err := parseSVG(strings.NewReader(markup))
+		if err != nil { return floatBounds{}, nil, err }
+		bounds, err := nodeGeometryBoundsWithViewport(root, nil, make(map[string]bool), 50, 50, 16, 16, nil)
+		if err != nil { return floatBounds{}, nil, err }
+		img, err := Render([]byte(markup), Options{Width: 50, Height: 50})
+		if err != nil { return floatBounds{}, nil, err }
+		rgba, ok := img.(*image.RGBA)
+		if !ok { return floatBounds{}, nil, fmt.Errorf("Render() returned %T, want *image.RGBA", img) }
+		return bounds, rgba, nil
+	}
+	fillBounds, fillImage, err := render("fill-box")
+	if err != nil { t.Fatalf("fill-box render: %v", err) }
+	strokeBounds, strokeImage, err := render("stroke-box")
+	if err != nil { t.Fatalf("stroke-box render: %v", err) }
+	if strokeBounds != fillBounds {
+		t.Fatalf("non-scaling stroke-box geometry = %#v, fill-box geometry = %#v", strokeBounds, fillBounds)
+	}
+	for y := 0; y < 50; y++ {
+		for x := 0; x < 50; x++ {
+			if got, want := strokeImage.RGBAAt(x, y), fillImage.RGBAAt(x, y); got != want {
+				t.Fatalf("non-scaling stroke-box pixel (%d,%d) = %#v, fill-box pixel = %#v", x, y, got, want)
+			}
+		}
 	}
 }
