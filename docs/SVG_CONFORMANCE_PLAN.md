@@ -9859,3 +9859,10 @@ Status: **Authored — unverified**. Next L1089: extend valid-fixture boundary p
 Extended the L1088 valid-PNG exact decoded-byte ceiling test to exercise both Base64 and percent-encoded RFC 2397 forms. Both cases pass through `decodeEmbeddedSVGImage`, verify the 1×1 raster, and require temporary pixel and embedded-source-byte counters to return to zero after release.
 
 Status: **Authored — unverified**. Next: image viewport/intrinsic sizing and `preserveAspectRatio`/overflow clipping integration. Keep related cases in `image_element_test.go`; no separate test file is needed.
+
+
+## L1090 — image meet/overflow interaction (2026-12-18)
+
+Added `TestDrawSVGImageMeetOverflowVisibleKeepsLetterboxTransparent` in the existing image test file. It verifies that `overflow="visible"` does not manufacture pixels in the letterbox bands of a `meet`-scaled raster, while the centered source content is painted. The test also checks the surrounding canvas remains transparent.
+
+Status: **Authored — unverified**. Next L1091: add a contrasting `preserveAspectRatio="none"` plus `overflow:visible` case to prove non-uniform scaling fills the complete positioning rectangle without leaking beyond it; then cover `meet` alignment variants and nested transforms.
