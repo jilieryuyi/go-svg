@@ -5875,3 +5875,35 @@ func TestNestedMaskReferenceStackUnwindsAfterDescendantFailure(t *testing.T) {
 		t.Fatalf("temporary surface budget leaked after nested mask failure: usedPixels=%d, want 0", budget.usedPixels)
 	}
 }
+
+
+// L763: a nested SVG that fails after entering its viewport scope must restore
+// the caller's viewport dimensions and origin before sibling traversal resumes.
+func TestNestedSVGViewportScopeRestoresAfterTransformFailure(t *testing.T) {
+	budget := &temporarySurfaceBudget{
+		viewportWidth: 120, viewportHeight: 80,
+		viewportOriginX: 7, viewportOriginY: 9,
+	}
+	dst := image.NewRGBA(image.Rect(0, 0, 120, 80))
+	bad := &svgNode{
+		name: "svg",
+		attrs: map[string]string{
+			"width": "30", "height": "20",
+			"viewBox": "2 3 15 10",
+			"transform": "translate(1 2",
+		},
+	}
+	err := renderNodeContent(dst, bad, svgStyle{
+		fill: color.Black, currentColor: color.Black, visibility: "visible",
+		strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4, fontSize: 16,
+	}, identity(), nil, nil, nil, make(map[string]bool), make(map[string]bool), budget)
+	if !errors.Is(err, ErrUnsupportedTransform) {
+		t.Fatalf("renderNodeContent() error = %v, want %v", err, ErrUnsupportedTransform)
+	}
+	if budget.viewportWidth != 120 || budget.viewportHeight != 80 ||
+		budget.viewportOriginX != 7 || budget.viewportOriginY != 9 {
+		t.Fatalf("viewport scope leaked after nested SVG transform failure: got (%g, %g) origin (%g, %g), want (120, 80) origin (7, 9)",
+			budget.viewportWidth, budget.viewportHeight, budget.viewportOriginX, budget.viewportOriginY)
+	}
+}
