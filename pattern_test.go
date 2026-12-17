@@ -17768,11 +17768,22 @@ func TestPatternCurrentColorUsesResourceCustomPropertyContext(t *testing.T) {
 		return img
 	}
 
+	assertEqual := func(got, want image.Image, label string) {
+		t.Helper()
+		if got.Bounds() != want.Bounds() { t.Fatalf("%s: bounds %v != %v", label, got.Bounds(), want.Bounds()) }
+		for y := got.Bounds().Min.Y; y < got.Bounds().Max.Y; y++ {
+			for x := got.Bounds().Min.X; x < got.Bounds().Max.X; x++ {
+				if a, b := color.NRGBAModel.Convert(got.At(x, y)).(color.NRGBA), color.NRGBAModel.Convert(want.At(x, y)).(color.NRGBA); a != b {
+					t.Fatalf("%s: pixel (%d,%d) = %#v, want %#v", label, x, y, a, b)
+				}
+			}
+		}
+	}
 	inheritedVariable := render(t, `style="--pattern-paint: green"`, `color: var(--pattern-paint)`)
 	literalGreen := render(t, `color="green"`, `color: green`)
-	assertPatternImagesEqual(t, inheritedVariable, literalGreen, "Pattern currentColor resolves inherited custom property")
+	assertEqual(inheritedVariable, literalGreen, "Pattern currentColor resolves inherited custom property")
 
 	invalidVariable := render(t, `color="blue"`, `color: var(--missing-pattern-paint)`)
 	literalBlue := render(t, `color="blue"`, `color: blue`)
-	assertPatternImagesEqual(t, invalidVariable, literalBlue, "invalid Pattern color var() inherits resource ancestor color")
+	assertEqual(invalidVariable, literalBlue, "invalid Pattern color var() inherits resource ancestor color")
 }
