@@ -12855,7 +12855,7 @@ func TestUseInstanceViewportSelectorListAndNestedLayerOrdering(t *testing.T) {
 // L1012: inherit and revert semantics for viewport min-size constraints.
 func TestUseInstanceViewportInheritAndRevertConstraintKeywords(t *testing.T) {
 	cases := []struct { name, stylesheet, style, wantWidth string }{
-		{name: "inherit uses parent computed minimum", stylesheet: "svg { min-width:12px }", style: "min-width:inherit", wantWidth: "12"},
+		{name: "inherit uses parent computed minimum", stylesheet: "defs { min-width:12px }", style: "min-width:inherit", wantWidth: "12"},
 		{name: "revert exposes no modeled lower-origin minimum", stylesheet: "#target { min-width:12px }", style: "min-width:revert", wantWidth: "6"},
 	}
 	for _, tc := range cases {
