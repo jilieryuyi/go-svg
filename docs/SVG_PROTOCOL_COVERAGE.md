@@ -5699,3 +5699,14 @@ Added grouped regressions to `image_element_test.go`:
 No production-code change was made in this pass; the inspected implementation already separates embedded root raster expansion from the outer image clipping rectangle. Tests remain grouped in the existing image-element test file.
 
 Status: committed source regressions only. Go execution, gofmt, go vet, and browser/WPT validation were not run and are not claimed. Normative focus: SVG 2 Embedded Content and Geometry Properties §7.8; CSS Overflow; CSS Cascading and Inheritance; CSS Values and Units.
+
+
+### L813 — preserveAspectRatio alignment and fractional geometry (2026-12-17)
+
+Added grouped tests to `image_element_test.go`:
+- `TestEmbeddedSVGImagePreserveAspectRatioNineWayAlignment` covers xMin/xMid/xMax and yMin/yMid/yMax using paired wide and tall intrinsic viewBox ratios. It tests `meet` and `slice` with localized painted markers so alignment changes are visible in raster assertions, and includes `defer` syntax.
+- `TestEmbeddedSVGImageFractionalPositioningBounds` checks fractional x/y/width/height geometry bounds and confirms interior/exterior raster behavior.
+
+These cases extend the earlier non-square meet/slice/none matrix. No production implementation change was justified in this test-focused pass.
+
+Validation: source authored and committed only; tests, gofmt, go vet, and browser/WPT were not executed. No pass claim is made.
