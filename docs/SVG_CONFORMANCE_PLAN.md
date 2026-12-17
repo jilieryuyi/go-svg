@@ -7941,3 +7941,17 @@ Next L889:
 3. Give each instance a distinct placement/transform and verify no clip state leaks or is overwritten during traversal.
 4. Compare the combined output with independently expanded references and probe each instance plus inter-instance gaps.
 5. Keep related tests in `use_test.go`; production changes require a reproducible mismatch.
+
+
+## L889 — Three-instance repeated/distinct host clip isolation
+
+Added `TestUseThreeSiblingInstancesPreserveRepeatedAndDistinctMixedUnitClips` to `use_test.go`. Three sibling instances share a transformed target and objectBoundingBox child clip. The first and third hosts reuse one userSpaceOnUse clip; the middle host uses a different clip. The raster is compared with independently expanded references and probes cover each instance and the inter-instance gaps.
+
+Status: **Authored — unverified**. No local Go execution or browser/WPT comparison is claimed. Validate coordinate mapping and traversal-order isolation before treating this as conformance evidence.
+
+Next L890:
+1. Retain three sibling instances sharing one transformed target and child objectBoundingBox clip.
+2. Add non-commuting rotation/translation transform lists to the hosts, with the first and third reusing a clip and the middle using a distinct clip.
+3. Build explicit references with equivalent transform composition.
+4. Probe each instance's visible intersection and transformed gaps; compare the complete raster.
+5. Keep tests in `use_test.go` and avoid production changes without reproducible, independently confirmed evidence.
