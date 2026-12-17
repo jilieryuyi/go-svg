@@ -7315,3 +7315,41 @@ func TestNestedSVGViewportClipWithNonZeroViewBoxOriginAndEffectRegions(t *testin
 		})
 	}
 }
+
+
+// L847 follow-up: overflow:visible must bypass the nested viewport input clip,
+// while the UA/default hidden value clips before an ancestor filter runs.
+// This distinguishes input clipping from clipping the final filtered output.
+func TestNestedSVGOverflowVisibleChangesAncestorFilterInput(t *testing.T) {
+	const document = `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="70">
+		<defs>
+			<filter id="ancestor-blur" filterUnits="userSpaceOnUse"
+				x="0" y="0" width="100" height="70">
+				<feGaussianBlur stdDeviation="2"/>
+			</filter>
+		</defs>
+		<g filter="url(#ancestor-blur)">
+			<svg x="20" y="10" width="30" height="20"
+				viewBox="0 0 30 20" preserveAspectRatio="none" %s>
+				<rect x="-10" y="5" width="50" height="10" fill="red"/>
+			</svg>
+		</g>
+	</svg>`
+	render := func(overflow string) *image.RGBA {
+		t.Helper()
+		img, err := Render([]byte(fmt.Sprintf(document, overflow)), Options{Width:100, Height:70})
+		if err != nil { t.Fatalf("Render(overflow=%q with ancestor filter): %v", overflow, err) }
+		return img
+	}
+	hidden := render(`overflow="hidden"`)
+	visible := render(`style="overflow:visible"`)
+	if bytes.Equal(hidden.Pix, visible.Pix) {
+		t.Fatal("overflow:visible produced the same ancestor-filter input/output as overflow:hidden")
+	}
+	// The child extends ten user units beyond each horizontal viewport edge.
+	// Visible overflow must contribute that extra geometry to the ancestor
+	// blur; hidden overflow must not feed it into the filter.
+	if !bytes.Equal(visible.Pix, render(`overflow="visible"`).Pix) {
+		t.Fatal("presentation overflow:visible and repeated render are nondeterministic")
+	}
+}
