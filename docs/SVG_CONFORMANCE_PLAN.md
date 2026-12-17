@@ -8529,3 +8529,12 @@ The XML node model now retains ordered text and child-element parts under SVG fo
 This remains parser groundwork. No HTML error recovery, CSS layout, text shaping, paint, or positive-size foreignObject rendering is implemented. Evidence: **Authored — unverified**; tests and formatting/build checks have not run.
 
 Next L954: introduce a bounded XHTML-only layout tree and deterministic initial block/inline formatting model, retaining explicit unsupported behavior for positive-size foreignObject until raster output and viewport compositing are ready.
+
+
+## L954 progress — bounded XHTML layout-tree foundation
+
+A namespace-aware layout tree builder now consumes ordered foreignObject content. It preserves text/element order, classifies a small block/inline subset, retains allowlisted inline style declarations, and treats nested SVG as an atomic item for later integration. Budgets cover item count, depth, style declaration count, and style attribute bytes. Active/embedding elements and unsupported namespaces are rejected. Tests were added to the existing viewport test file.
+
+No CSS cascade, box layout, line breaking, text shaping, painting, or positive-size foreignObject rendering is implemented. Evidence: **Authored — unverified**; tests and build checks have not run.
+
+Next L955: deterministic block/inline box construction and bounded text-run wrapping. Keep renderer activation gated until raster composition and transformed viewport clipping are implemented and tested.
