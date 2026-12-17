@@ -6031,3 +6031,13 @@ Status: **Implemented — unverified**. This adds authored regression coverage f
 References:
 - SVG 2 Coordinate Systems, Transformations and Units: https://www.w3.org/TR/SVG2/coords.html
 - SVG 2 Styling: https://www.w3.org/TR/SVG2/styling.html
+
+
+### L840 — stroke-box and non-zero viewBox alignment matrix (2026-12-17)
+
+Added `TestNestedSVGViewportClipStrokeBoxAndViewBoxAlignment` to the existing viewport test suite. It uses a non-zero viewBox origin, an asymmetric stroked shape, a rotated nested SVG, and a viewport whose aspect ratio differs from the viewBox. The regression compares fill-box/stroke-box, meet/slice, and all nine xMin/xMid/xMax × YMin/YMid/YMax meet alignments.
+
+Status: **Implemented — unverified**. This is a conformance-oriented raster regression, not proof of browser parity. Distinct-raster assertions are intended to expose ignored transform reference boxes or alignment values. Go tests, gofmt, compilation, vet, and independent browser/WPT comparison have not been executed.
+
+References:
+- SVG 2 Coordinate Systems, Transformations and Units: https://www.w3.org/TR/SVG2/coords.html
