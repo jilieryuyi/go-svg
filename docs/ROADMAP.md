@@ -11959,3 +11959,8 @@ Added a focused property-specific applicability gate for clip-rule, filter color
 ## SVG 1.1 conformance continuation — L939 (2026-12-17)
 
 Expanded property-specific applies-to enforcement for color-interpolation, filter, lighting-color, color-profile, and color-interpolation-filters. Added representative positive/negative element tests to paint_test.go. The change limits where declarations are accepted; it does not claim complete color management, raster profile handling, or filter color-space conversion. Evidence remains Authored — unverified. Next: audit viewport-only properties and trace computed color properties to rendering consumers.
+
+
+## SVG 1.1 conformance continuation — L940 (2026-12-17)
+
+Constrained SVG 1.1 clip and overflow to viewport-establishing svg elements, pattern, and marker. Corrected the prior color-profile element-only gate: SVG 1.1 requires the referenced image to be raster, which must be determined from resource metadata rather than the element name. Added focused positive/negative tests in paint_test.go. Evidence remains Authored — unverified. Next: trace actual viewport clipping and marker rendering consumers.
