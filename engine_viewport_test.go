@@ -11868,4 +11868,9 @@ func TestAlternatingSVGReferenceChainUsesSharedDepthLimit(t *testing.T) {
 	if _, err := Render(buildAlternatingSVGReferenceChain(maxSVGReferenceDepth), opts); !errors.Is(err, ErrDocumentTooComplex) {
 		t.Fatalf("Render() for over-depth alternating reference chain error = %v, want ErrDocumentTooComplex", err)
 	}
+
+	// A rejected document must not poison later independent render attempts.
+	if _, err := Render(buildAlternatingSVGReferenceChain(1), opts); err != nil {
+		t.Fatalf("Render() after over-depth rejection returned error: %v", err)
+	}
 }
