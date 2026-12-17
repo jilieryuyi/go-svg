@@ -2391,3 +2391,55 @@ func TestEmbeddedSVGIntrinsicAspectRatioConvertsAbsoluteUnits(t *testing.T) {
 		t.Fatalf("physical-unit intrinsic ratio = %g, want 1", got)
 	}
 }
+
+
+// L802: SVG image intrinsic dimensions come from document metadata, not the
+// implementation's bounded raster resolution.
+func TestEmbeddedSVGIntrinsicDimensionsUseDefaultObjectSize(t *testing.T) {
+	tests := []struct {
+		name string
+		attrs map[string]string
+		ratio float64
+		hasRatio bool
+		wantWidth, wantHeight float64
+	}{
+		{name:"viewBox ratio 2 fits default object size", attrs:map[string]string{"viewBox":"0 0 8 4"}, ratio:2, hasRatio:true, wantWidth:300, wantHeight:150},
+		{name:"square viewBox constrains default object size", attrs:map[string]string{"viewBox":"0 0 4 4"}, ratio:1, hasRatio:true, wantWidth:150, wantHeight:150},
+		{name:"wide viewBox constrains default object size", attrs:map[string]string{"viewBox":"0 0 8 1"}, ratio:8, hasRatio:true, wantWidth:300, wantHeight:37.5},
+		{name:"missing ratio uses default object size", attrs:map[string]string{}, wantWidth:300, wantHeight:150},
+		{name:"absolute dimensions override default object size", attrs:map[string]string{"width":"40", "height":"20"}, ratio:2, hasRatio:true, wantWidth:40, wantHeight:20},
+		{name:"one absolute dimension derives other from ratio", attrs:map[string]string{"width":"40", "viewBox":"0 0 4 2"}, ratio:2, hasRatio:true, wantWidth:40, wantHeight:20},
+		{name:"percentage dimensions are not intrinsic", attrs:map[string]string{"width":"100%", "height":"100%", "viewBox":"0 0 1 1"}, ratio:1, hasRatio:true, wantWidth:150, wantHeight:150},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			root := &svgNode{name:"svg", attrs:tt.attrs}
+			w, h := svgEmbeddedIntrinsicDimensions(root, tt.ratio, tt.hasRatio)
+			if math.Abs(w-tt.wantWidth)>1e-9 || math.Abs(h-tt.wantHeight)>1e-9 {
+				t.Fatalf("intrinsic dimensions = %gx%g, want %gx%g",w,h,tt.wantWidth,tt.wantHeight)
+			}
+		})
+	}
+}
+
+// L802: the rendered SVG image's auto geometry uses CSS intrinsic dimensions,
+// while the backing raster remains an internal high-resolution sampling surface.
+func TestEmbeddedSVGImageAutoDimensionsUseCSSIntrinsicDefaultObjectSize(t *testing.T) {
+	child := `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 4"><rect width="8" height="4" fill="#ff0000"/></svg>`
+	href := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(child))
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12">
+		<image x="1" y="1" width="auto" height="auto" href="`+href+`"/>
+	</svg>`)
+	root, err := parseSVG(bytes.NewReader(src))
+	if err != nil { t.Fatalf("parseSVG(): %v",err) }
+	bounds, err := nodeGeometryBoundsWithViewport(root.children[0],nil,make(map[string]bool),20,12,16,16)
+	if err != nil { t.Fatalf("image bounds: %v",err) }
+	want := floatBounds{minX:1,minY:1,maxX:301,maxY:151,valid:true}
+	if bounds != want { t.Fatalf("embedded SVG auto bounds = %#v, want %#v",bounds,want) }
+	rendered, err := Render(src,Options{Width:20,Height:12})
+	if err != nil { t.Fatalf("Render(): %v",err) }
+	inside := color.NRGBAModel.Convert(rendered.At(10,6)).(color.NRGBA)
+	if inside.A<240 || inside.R<200 || inside.G>60 || inside.B>70 {
+		t.Fatalf("embedded SVG rendered pixel = %#v, want opaque red",inside)
+	}
+}
