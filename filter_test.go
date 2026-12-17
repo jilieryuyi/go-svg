@@ -39773,3 +39773,31 @@ func TestSVGFilterFeImageReferenceDepthIsBoundedForEmptyPrimitiveRegion(t *testi
 		t.Fatalf("reference validation error = %v, want ErrDocumentTooComplex despite empty terminal primitive region", err)
 	}
 }
+
+
+// L1069: the shared feImage reference-depth limit is inclusive. A chain that
+// reaches exactly maxSVGReferenceDepth must remain valid even when its final
+// feImage has an empty primitive region; the next reference beyond the limit
+// is covered by TestSVGFilterFeImageReferenceDepthIsBoundedForEmptyPrimitiveRegion.
+func TestSVGFilterFeImageReferenceDepthAcceptsExactLimitForEmptyPrimitiveRegion(t *testing.T) {
+	ids := make(map[string]*svgNode, maxSVGReferenceDepth)
+	for i := 0; i < maxSVGReferenceDepth-1; i++ {
+		next := strconv.Itoa(i + 1)
+		attrs := map[string]string{"href": "#" + next}
+		if i == maxSVGReferenceDepth-2 {
+			attrs["width"], attrs["height"] = "0", "0"
+		}
+		ids[strconv.Itoa(i)] = &svgNode{name: "g", children: []*svgNode{{
+			name: "feImage", attrs: attrs,
+		}}}
+	}
+	ids[strconv.Itoa(maxSVGReferenceDepth-1)] = &svgNode{
+		name: "rect", attrs: map[string]string{"width": "1", "height": "1"},
+	}
+	filter := &svgNode{name: "filter", children: []*svgNode{{
+		name: "feImage", attrs: map[string]string{"href": "#0"},
+	}}}
+	if err := validateFilterImageReferenceCycles(filter, ids); err != nil {
+		t.Fatalf("reference validation at exactly maxSVGReferenceDepth = %v, want success", err)
+	}
+}
