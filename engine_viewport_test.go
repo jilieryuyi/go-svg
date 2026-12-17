@@ -12985,3 +12985,63 @@ func TestUseInstanceViewportNestedContainingViewportPercentages(t *testing.T) {
 	if err != nil { t.Fatalf("Render expected nested containing viewport: %v", err) }
 	if !bytes.Equal(got.Pix, want.Pix) { t.Fatal("nested viewport percentages did not resolve against the local containing viewport") }
 }
+
+
+// L1016: SVG 2 geometry properties on use participate in the CSS cascade.
+// The computed x/y placement and width/height viewport override must match
+// the equivalent SVG geometry attributes for the referenced SVG viewport.
+func TestUseInstanceViewportGeometryPropertiesFromCSSCascade(t *testing.T) {
+	cases := []struct {
+		name, stylesheet, inline, customProperties string
+		wantX, wantY, wantWidth, wantHeight string
+	}{
+		{
+			name: "stylesheet geometry properties",
+			stylesheet: "#instance { x:4px; y:3px; width:8px; height:6px }",
+			wantX: "4", wantY: "3", wantWidth: "8", wantHeight: "6",
+		},
+		{
+			name: "inline declarations override stylesheet",
+			stylesheet: "#instance { x:1px; y:1px; width:5px; height:4px }",
+			inline: "x:4px;y:3px;width:8px;height:6px",
+			wantX: "4", wantY: "3", wantWidth: "8", wantHeight: "6",
+		},
+		{
+			name: "custom properties resolve at computed value time",
+			stylesheet: "#instance { x:var(--use-x); y:var(--use-y); width:var(--use-width); height:var(--use-height) }",
+			inline: "--use-x:4px;--use-y:3px;--use-width:8px;--use-height:6px",
+			wantX: "4", wantY: "3", wantWidth: "8", wantHeight: "6",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			target := `<svg id="target" width="5" height="3" viewBox="0 0 5 3"><rect width="5" height="3" fill="#ff0000"/></svg>`
+			style := "<style>" + tc.stylesheet + "</style>"
+			if tc.customProperties != "" {
+				style = "<style>" + tc.stylesheet + "</style>"
+			}
+			source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">` +
+				style + "<defs>" + target + "</defs>" +
+				`<use id="instance" href="#target" style="` + tc.inline + `"/>` +
+				`</svg>`)
+			expected := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12"><defs>` +
+				target + `</defs><use href="#target" x="` + tc.wantX + `" y="` + tc.wantY +
+				`" width="` + tc.wantWidth + `" height="` + tc.wantHeight + `"/></svg>`)
+			got, err := Render(source, Options{Width: 16, Height: 12})
+			if err != nil {
+				t.Fatalf("Render CSS geometry properties on use: %v", err)
+			}
+			want, err := Render(expected, Options{Width: 16, Height: 12})
+			if err != nil {
+				t.Fatalf("Render equivalent SVG geometry attributes: %v", err)
+			}
+			if !bytes.Equal(got.Pix, want.Pix) {
+				t.Fatal("CSS geometry properties on use differ from equivalent SVG geometry attributes")
+			}
+			pixel := color.NRGBAModel.Convert(got.At(5, 4)).(color.NRGBA)
+			if pixel.R < 240 || pixel.G > 10 || pixel.B > 10 || pixel.A < 240 {
+				t.Fatalf("CSS-positioned use interior pixel = %#v, want opaque red", pixel)
+			}
+		})
+	}
+}
