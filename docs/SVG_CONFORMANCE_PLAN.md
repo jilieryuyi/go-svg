@@ -6831,3 +6831,11 @@ L713 stroke-bound groundwork (2026-12-17): introduced a conservative local-space
 
 
 L713 stroke-bound follow-up (2026-12-17): added svgExpandFloatBoundsForStroke to apply a validated local-space stroke padding to geometry bounds with finite-arithmetic checks. Grouped tests cover ordinary and zero padding, empty geometry, invalid padding, and overflow. This utility is not yet connected to the embedded-document raster allocation path; full painted-bounds traversal remains open.
+
+
+### L713 progress — stroke-bound input validation matrix (2026-12-17)
+
+- Extended the existing `TestSVGExpandFloatBoundsForStroke` table in `engine_viewport_test.go`; no new test file was created.
+- Added zero-area geometry expansion, inverted-bound rejection, and non-finite endpoint rejection. These cases protect the boundary between geometry collection and future raster allocation.
+- The helper remains a local arithmetic primitive. It is not yet connected to embedded-SVG root overflow expansion; transform-aware traversal, non-scaling strokes, markers, and paint effects remain out of scope until modeled conservatively.
+- Go tests and browser comparisons have not been executed in this workflow.
