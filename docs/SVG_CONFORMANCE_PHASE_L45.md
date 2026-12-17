@@ -1192,3 +1192,18 @@ Next L787:
 2. Cover referenced SVG viewports nested under a transformed parent, ensuring the clip is transformed with the viewport rather than applied in the wrong coordinate space.
 3. Keep the cases grouped in `use_test.go` and existing viewport tests; do not add a test file unless a genuinely separate module requires it.
 4. Change production code only when a reproducible discrepancy with SVG viewport/overflow semantics is identified.
+
+
+## L787 — Nested SVG viewport overflow clipping values (2026-12-17)
+
+Added `TestNestedSVGViewportOverflowClippingValues` to the existing `engine_viewport_test.go`. The table covers the nested SVG viewport default, non-viewport default, explicit `visible`, `initial`, `unset`, `hidden`, `scroll`, `clip`, and `auto`, invalid-value fallback, and `inherit` with both clipping and non-clipping parents. This locks down the shared overflow decision used by viewport clipping in rendering and geometry traversal without adding another test file.
+
+No production change was made: the existing `nestedSVGViewportClipsOverflow` implementation already encodes these branches. The test is a focused behavior guard, not a claim of full raster/geometry equivalence for every overflow mode.
+
+Status: regression authored and committed to `main`; it has not been executed in this environment. No Go test, vet, or independent browser/reference-renderer comparison is claimed. No global SVG coverage percentage is claimed.
+
+Next L788:
+1. Add raster and geometry-bounds comparisons for a child extending beyond a nested SVG viewport under omitted, `visible`, `hidden`, and `auto` overflow.
+2. Repeat the viewport under a transformed parent and verify that clipping occurs in the nested viewport coordinate space before the parent transform.
+3. Keep the focused overflow cases in `engine_viewport_test.go` and the related Use cases in `use_test.go`.
+4. Only change production clipping code if the new raster/bounds comparisons demonstrate a concrete mismatch with SVG viewport semantics.
