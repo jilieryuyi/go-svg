@@ -9745,3 +9745,14 @@ func TestForeignObjectNestedBlockFlowIncludesBottomMargin(t *testing.T) {
 		t.Fatalf("second block y = %v, want %v (including first block bottom margin)", got, want)
 	}
 }
+
+
+// L959: unsupported overflow modes are rejected instead of being treated as hidden.
+func TestForeignObjectRejectsUnsupportedOverflowMode(t *testing.T) {
+	for _, mode := range []string{"auto", "scroll", "clip"} {
+		root := &foreignLayoutNode{kind: foreignLayoutBlock, tag: "root", style: map[string]string{"overflow": mode}}
+		if _, err := layoutForeignObject(root, 100, 100); err == nil {
+			t.Errorf("overflow:%s unexpectedly accepted", mode)
+		}
+	}
+}
