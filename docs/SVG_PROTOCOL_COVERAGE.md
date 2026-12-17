@@ -4744,3 +4744,6 @@ L714 continuation: added a grouped regression covering nested SVG `preserveAspec
 
 
 L714 coverage update: nested `slice` + `overflow="hidden"` now has a rotated-transform regression. Bounds calculation was corrected so the physical viewport clip is intersected with viewBox-mapped child bounds in local coordinates, then the nested SVG transform is applied by its parent traversal exactly once. Runtime verification remains pending.
+
+
+L714 coverage update: `<use>` now has explicit bounds regressions for referenced `<svg>` targets with percentage viewport dimensions and for use-specified width/height overriding the target viewport. The bounds implementation now applies these overrides to both `symbol` and `svg` instance viewports. Runtime test status: not run.
