@@ -8439,3 +8439,58 @@ func TestNestedSVGViewportOverflowUsesCSSCascade(t *testing.T) {
 		})
 	}
 }
+
+
+// L790: stylesheet overflow cascade must drive geometry bounds as well as
+// the raster clip, independently of a conflicting presentation attribute.
+func TestNestedSVGViewportCSSOverflowCascadeGeometryBounds(t *testing.T) {
+	for _, tc := range []struct {
+		name, cssOverflow, attributeOverflow string
+		want floatBounds
+	}{
+		{name: "stylesheet hidden wins", cssOverflow: "hidden", attributeOverflow: "visible",
+			want: floatBounds{minX: 20, minY: 15, maxX: 50, maxY: 40, valid: true}},
+		{name: "stylesheet visible wins", cssOverflow: "visible", attributeOverflow: "hidden",
+			want: floatBounds{minX: 10, minY: 7, maxX: 60, maxY: 48, valid: true}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="60">
+				<style>.viewport { overflow: ` + tc.cssOverflow + `; }</style>
+				<svg class="viewport" x="20" y="15" width="30" height="25"
+					viewBox="0 0 30 25" overflow="` + tc.attributeOverflow + `">
+					<rect x="-10" y="-8" width="50" height="41" fill="crimson"/>
+				</svg>
+			</svg>`
+			root, err := parseSVG(strings.NewReader(src))
+			if err != nil {
+				t.Fatalf("parseSVG(): %v", err)
+			}
+			bounds, err := nodeGeometryBoundsWithViewport(root, map[string]*svgNode{}, make(map[string]bool), 80, 60, 16, 16, nil)
+			if err != nil {
+				t.Fatalf("nodeGeometryBoundsWithViewport(): %v", err)
+			}
+			if !bounds.valid || math.Abs(bounds.minX-tc.want.minX) > 1e-9 ||
+				math.Abs(bounds.minY-tc.want.minY) > 1e-9 ||
+				math.Abs(bounds.maxX-tc.want.maxX) > 1e-9 ||
+				math.Abs(bounds.maxY-tc.want.maxY) > 1e-9 {
+				t.Fatalf("geometry bounds = %#v, want %#v", bounds, tc.want)
+			}
+
+			img, err := Render([]byte(src), Options{Width: 80, Height: 60})
+			if err != nil {
+				t.Fatalf("Render(CSS overflow cascade): %v", err)
+			}
+			inside := color.NRGBAModel.Convert(img.At(35, 25)).(color.NRGBA)
+			if inside.R < 200 || inside.G > 80 || inside.B > 80 || inside.A < 240 {
+				t.Errorf("interior pixel = %#v, want opaque crimson", inside)
+			}
+			outside := color.NRGBAModel.Convert(img.At(15, 20)).(color.NRGBA)
+			if tc.cssOverflow == "hidden" && outside.A != 0 {
+				t.Errorf("hidden overflow exterior = %#v, want transparent", outside)
+			}
+			if tc.cssOverflow == "visible" && (outside.R < 200 || outside.G > 80 || outside.B > 80 || outside.A < 240) {
+				t.Errorf("visible overflow exterior = %#v, want opaque crimson", outside)
+			}
+		})
+	}
+}
