@@ -4698,3 +4698,6 @@ L713 affine bounds safety (2026-12-17): checked transformed-bounds accumulation 
 
 
 L713 transform-aware ordinary stroke bounds (2026-12-17): introduced a helper that pads local geometry bounds before applying the element affine transform. Added grouped coverage for rotation, shear, non-uniform scale, and overflow. This is conservative bounds infrastructure and is not yet wired to embedded SVG raster expansion; non-scaling stroke and marker extents remain separate work items.
+
+
+L713 node-aware stroke bounds (2026-12-17): added an adapter joining computed ordinary stroke style, element-local transform, and checked geometry bounds. Marker and non-scaling stroke cases explicitly fail closed. Grouped tests cover rotated stroke bounds and unsupported paint. End-to-end traversal/raster integration remains pending; no runtime tests were executed.
