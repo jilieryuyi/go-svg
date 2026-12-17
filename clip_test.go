@@ -4402,3 +4402,48 @@ func TestSharedClipPathTwoLevelViewportOverflowAndReuse(t *testing.T) {
 		t.Errorf("two-level viewport ClipPath retained temporary pixels: %d", budget.usedPixels)
 	}
 }
+
+
+// L1224: nested viewport and descendant ClipPath intersections must remain
+// target-local under distinct transforms; reversing paint order may change
+// colors but must not mutate the shared clipping geometry.
+func TestSharedNestedViewportClipIntersectionAcrossTransformsAndPaintOrder(t *testing.T) {
+	render := func(reverse bool) *image.RGBA {
+		t.Helper()
+		first := `<g transform="translate(2 1)">
+			<rect width="12" height="12" fill="red" clip-path="url(#shared)"/>
+		</g>`
+		second := `<g transform="translate(17 1) scale(1.2)">
+			<rect width="12" height="12" fill="blue" clip-path="url(#shared)"/>
+		</g>`
+		if reverse { first, second = second, first }
+		src := `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="18" viewBox="0 0 36 18">
+			<defs>
+				<clipPath id="inner" clipPathUnits="userSpaceOnUse"><rect x="4" y="1" width="2" height="6"/></clipPath>
+				<clipPath id="shared" clipPathUnits="userSpaceOnUse">
+					<svg x="2" y="1" width="8" height="8" viewBox="0 0 4 4" overflow="hidden">
+						<rect x="-2" y="0" width="8" height="4" clip-path="url(#inner)"/>
+					</svg>
+				</clipPath>
+			</defs>` + first + second + `</svg>`
+		root, err := parseSVG(strings.NewReader(src))
+		if err != nil { t.Fatalf("parse transformed shared viewport/ClipPath fixture: %v", err) }
+		dst := image.NewRGBA(image.Rect(0, 0, 36, 18))
+		budget := &temporarySurfaceBudget{}
+		if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil { t.Fatalf("render transformed shared viewport/ClipPath fixture: %v", err) }
+		if budget.usedPixels != 0 { t.Errorf("transformed shared viewport/ClipPath retained temporary pixels: %d", budget.usedPixels) }
+		return dst
+	}
+	normal, reversed := render(false), render(true)
+	leftPixels, rightPixels := 0, 0
+	for y := 0; y < 18; y++ {
+		for x := 0; x < 36; x++ {
+			a := color.NRGBAModel.Convert(normal.At(x, y)).(color.NRGBA).A
+			b := color.NRGBAModel.Convert(reversed.At(x, y)).(color.NRGBA).A
+			if a != b { t.Fatalf("paint-order reversal changed shared clip alpha at (%d,%d): %d != %d", x, y, a, b) }
+			if a != 0 && x < 14 { leftPixels++ }
+			if a != 0 && x >= 14 { rightPixels++ }
+		}
+	}
+	if leftPixels == 0 || rightPixels == 0 { t.Errorf("transformed consumers did not both paint through the shared intersection: left=%d right=%d", leftPixels, rightPixels) }
+}
