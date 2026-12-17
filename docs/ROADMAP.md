@@ -11762,3 +11762,12 @@ Added `TestNestedUseReferencedSVGViewportOverflowAndExplicitClipIntersection` to
 Status: **Authored — unverified**. No local Go execution, gofmt, compilation, vet, browser/WPT, or independent-renderer result is claimed. Renderer support and conformance for nested SVG overflow still require runtime and independent validation.
 
 Next L904: cover negative nested SVG viewport placement and partial visibility; intersect implicit viewport clipping with inner and translated host clipPaths; add edge probes. Keep cases consolidated in `use_test.go`.
+
+
+### SVG protocol increment — L904 negative nested viewport placement
+
+Added `TestNestedUseNegativeViewportPlacementPartialVisibilityAndClipIntersection` to `use_test.go`. Two referenced nested SVG viewports use negative x/y positions, distinct viewBox coordinates, non-uniform scaling, inner clipPaths, and translated host clipPaths. Both instances must remain partially visible; complete raster comparison uses an explicit nested-SVG expansion and outside-host boundary probes.
+
+Status: **Authored — unverified**. No local Go execution, gofmt, compilation, vet, browser/WPT, or independent-renderer conformance is claimed. The same-renderer expansion is only a regression oracle.
+
+Next L905: isolate implicit viewport clipping from explicit clipPath boundaries, test negative placement on each axis and in both axes, include a fully clipped control, and validate edge probes against an independent renderer. Keep regressions consolidated in `use_test.go`.
