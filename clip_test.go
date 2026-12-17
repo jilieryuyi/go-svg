@@ -1218,3 +1218,42 @@ func TestSVG11ClipValueParser(t *testing.T) {
 		})
 	}
 }
+
+
+func TestSVG11ClipValueParser(t *testing.T) {
+	tests := []struct {
+		name string
+		value string
+		wantAuto bool
+		wantValid bool
+		want [4]svg11ClipLength
+	}{
+		{name: "auto", value: " auto ", wantAuto: true, wantValid: true},
+		{name: "unitless coordinates", value: "rect(1, 20, 30, 4)", wantValid: true,
+			want: [4]svg11ClipLength{{value: 1}, {value: 20}, {value: 30}, {value: 4}}},
+		{name: "mixed auto and absolute units", value: "rect(auto, 2px, 3.5pt, auto)", wantValid: true,
+			want: [4]svg11ClipLength{{auto: true}, {value: 2, unit: "px"}, {value: 3.5, unit: "pt"}, {auto: true}}},
+		{name: "signed and exponent values", value: "rect(-1e1, +2.5, 3, -4)", wantValid: true,
+			want: [4]svg11ClipLength{{value: -10}, {value: 2.5}, {value: 3}, {value: -4}}},
+		{name: "reject percentages", value: "rect(0, 100%, 10, 0)"},
+		{name: "reject unsupported units", value: "rect(0, 1vw, 10, 0)"},
+		{name: "reject missing component", value: "rect(0, 10, 0)"},
+		{name: "reject extra component", value: "rect(0, 10, 10, 0, 1)"},
+		{name: "reject whitespace-only separators", value: "rect(0 10 10 0)"},
+		{name: "reject non-finite values", value: "rect(0, 1e999, 10, 0)"},
+		{name: "reject malformed function", value: "rect(0, 10, 10, 0"},
+		{name: "reject unrelated keyword", value: "inherit"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, auto, ok := parseSVG11ClipValue(tc.value)
+			if auto != tc.wantAuto || ok != tc.wantValid {
+				t.Fatalf("parseSVG11ClipValue(%q) = (auto=%v, ok=%v), want (auto=%v, ok=%v)",
+					tc.value, auto, ok, tc.wantAuto, tc.wantValid)
+			}
+			if ok && !auto && got != tc.want {
+				t.Fatalf("parseSVG11ClipValue(%q) = %#v, want %#v", tc.value, got, tc.want)
+			}
+		})
+	}
+}
