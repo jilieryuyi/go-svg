@@ -6812,3 +6812,8 @@ The consolidated painter tests now assert explicit-size glyph mask coverage unde
 ### L983 vertical font metrics contract (authored, unverified)
 
 An optional size-aware vertical metrics contract now describes ascent, descent and line gap in CSS pixels and validates provider output. It is not yet consumed by XHTML line layout, so text baseline behavior and protocol coverage remain unchanged. Tests were authored but not executed in this environment.
+
+
+### L983 measured line baseline integration (authored, unverified)
+
+The bounded XHTML painter now consumes size-aware vertical font metrics to calculate a common baseline across inline runs and rejects a line box that cannot contain the combined ascent, descent and line gap. Mixed-size and affine-paint tests were added but not executed here. Font fallback vertical metric reconciliation and ordinary SVG traversal integration remain outstanding; SVG protocol coverage is unchanged.
