@@ -12300,3 +12300,10 @@ The new tests explicitly configure the font provider required by the bounded XHT
 Added a nested-SVG local linearGradient pixel regression and a transaction rollback test. The rollback case paints an XHTML background into the foreignObject staging layer, injects a nested SVG delegate failure, and verifies the destination RGBA bytes are unchanged and the temporary pixel reservation is released. Tests remain in `engine_viewport_test.go`.
 
 Evidence remains **Authored — unverified**: no Go test execution or browser comparison has been performed. L990 focuses on cross-boundary references, cyclic use, clipPath/mask intersection, inherited color/currentColor/custom properties, and allocation-failure accounting.
+
+
+## Foreign-content integration — L990
+
+Added pixel/integration tests for an outer-document linearGradient referenced inside nested SVG content, inherited host `currentColor` without SVG paint leaking into XHTML backgrounds, and a cyclic nested `use` graph that must terminate without painting. Tests remain in `engine_viewport_test.go`.
+
+Evidence: **Authored — unverified**; no Go test execution or browser comparison has been performed. L991 targets nested clipPath/mask intersection, CSS custom-property scope, and temporary-pixel accounting on injected failures.
