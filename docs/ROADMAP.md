@@ -12462,3 +12462,8 @@ L996 real-renderer boundary pixel follow-up (2026-12-18): strengthened `TestAlte
 ### L997 parser identity regression (2026-12-18)
 
 Added `TestParseSVGPreservesForeignNamespaceIdentityForElementsAndAttributes` to the existing `xml_test.go`. It verifies expanded names survive parsing, two prefixes bound to the same namespace URI share the expanded-URI identity, arbitrary foreign attributes cannot alias unqualified SVG attributes, and only the standard XLink namespace receives the legacy `xlink:href` key. Together with the existing Render regression in `engine_viewport_test.go`, this covers parser retention and renderer exclusion as separate boundaries. Both tests remain **Authored — unverified** until executed; L997 is not accepted and coverage is not advanced.
+
+
+### L997 render-attribute isolation follow-up (2026-12-18)
+
+Expanded the existing `TestForeignNamespaceElementsAndAttributesAreIgnoredForSVGRendering` in `engine_viewport_test.go`: extension-namespaced `transform` and `style` must not alter ordinary SVG geometry/paint, and extension-namespaced `href` must not activate a `<use>` reference. Pixel assertions cover both ignored regions and unaffected SVG siblings. This remains **Authored — unverified** pending actual Go test execution; it does not close L997.

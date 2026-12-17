@@ -9087,3 +9087,8 @@ L996 real-renderer boundary pixel follow-up (2026-12-18): the boundary-adjacent 
 ## L997 parser identity follow-up — 2026-12-18
 
 Add a single grouped parser regression in the existing `xml_test.go` to assert expanded namespace identity for foreign elements and attributes, URI-based identity independent of prefix spelling, no aliasing with unqualified SVG attributes, and the narrowly permitted XLink href normalization. Pair this with the existing Render regression in `engine_viewport_test.go`. Keep L997 unaccepted until focused/full Go tests, vet, and independent renderer comparison have actually run. No new test file is needed.
+
+
+## L997 render-attribute isolation follow-up — 2026-12-18
+
+Extend the existing viewport integration test (do not add a new test file) to verify foreign-namespaced `transform`, `style`, and `href` cannot affect SVG geometry, paint, or `<use>` resolution. Assert exact pixels for the unaffected shape, the non-rendered use region, and a normal SVG sibling. Keep this as authored/unverified until tests run.

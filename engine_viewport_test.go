@@ -12053,15 +12053,18 @@ func TestSVGReferenceScopesUnwindAfterNestedFailureAndRetrySameBudget(t *testing
 // SVG-namespaced descendants are part of its ignored subtree, while ordinary
 // SVG siblings continue to paint.
 func TestForeignNamespaceElementsAndAttributesAreIgnoredForSVGRendering(t *testing.T) {
-	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:ext="urn:example:extension" width="12" height="8">
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:ext="urn:example:extension" width="20" height="8">
+		<defs><rect id="foreign-target" width="4" height="8" fill="#0000ff"/></defs>
 		<rect x="0" y="0" width="4" height="8" fill="#00ff00" ext:fill="#ff0000"/>
 		<ext:rect x="4" y="0" width="4" height="8" fill="#ff0000">
 			<rect x="4" y="0" width="4" height="8" fill="#0000ff"/>
 		</ext:rect>
-		<rect x="8" y="0" width="4" height="8" fill="#ffff00"/>
+		<rect x="8" y="0" width="4" height="8" fill="#00ff00" ext:transform="translate(8 0)" ext:style="fill:#ff0000"/>
+		<use x="12" y="0" ext:href="#foreign-target"/>
+		<rect x="16" y="0" width="4" height="8" fill="#ffff00"/>
 	</svg>`)
 	opts := DefaultOptions()
-	opts.Width, opts.Height = 12, 8
+	opts.Width, opts.Height = 20, 8
 	img, err := Render(source, opts)
 	if err != nil {
 		t.Fatalf("Render() with foreign extension content: %v", err)
@@ -12075,5 +12078,9 @@ func TestForeignNamespaceElementsAndAttributesAreIgnoredForSVGRendering(t *testi
 	}
 	assert(2, 4, color.NRGBA{R: 0, G: 255, B: 0, A: 255})
 	assert(6, 4, color.NRGBA{})
-	assert(10, 4, color.NRGBA{R: 255, G: 255, B: 0, A: 255})
+	// Foreign transform and style attributes must not alter SVG geometry or paint.
+	assert(10, 4, color.NRGBA{R: 0, G: 255, B: 0, A: 255})
+	// A foreign href is not a use reference and must not paint the referenced target.
+	assert(14, 4, color.NRGBA{})
+	assert(18, 4, color.NRGBA{R: 255, G: 255, B: 0, A: 255})
 }

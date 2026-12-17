@@ -6962,3 +6962,8 @@ The renderer now ignores parsed elements whose namespace URI is neither empty (l
 ### L997 parser identity regression (authored, unverified)
 
 `xml_test.go` now includes a consolidated parser test for expanded foreign element/attribute names, equivalent prefixes bound to the same namespace URI, unqualified-vs-foreign same-local-name isolation, and the standard XLink href exception. The existing `engine_viewport_test.go` Render test checks foreign subtree suppression and ordinary sibling paint. Execution remains outstanding; status stays authored/unverified and no coverage percentage is advanced.
+
+
+### L997 render-attribute isolation follow-up (authored, unverified)
+
+The consolidated Render regression now checks foreign `transform`, `style`, and `href` attributes in addition to `fill`. It asserts that foreign values neither move nor recolor an SVG shape nor activate `<use>`, while adjacent SVG content still paints. Execution remains outstanding; no coverage percentage or acceptance status is advanced.
