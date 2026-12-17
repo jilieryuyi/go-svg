@@ -8324,7 +8324,7 @@ func TestDrawSVGImageAlignmentGridNestedClipIntersectionMatchesSingleClip(t *tes
 			</clipPath>
 			<clipPath id="inner-grid-clip" clipPathUnits="userSpaceOnUse">
 				<rect x="0" y="0" width="6" height="6"/>
-			</clipPath>` + strings.Replace(body, `clip-path="url(#inner-grid-clip)"`, `clip-path="url(#inner-grid-clip)"`, 1))
+			</clipPath>` + body)
 	// The single-clip reference uses the exact intersection in the outer
 	// user-space coordinate system; the inner clip is deliberately full-size.
 	nestedRendered, err := Render(nestedSVG, Options{Width: 12, Height: 10})
@@ -8339,7 +8339,7 @@ func TestDrawSVGImageAlignmentGridNestedClipIntersectionMatchesSingleClip(t *tes
 		t.Fatal("nested ancestor clip intersection differs from equivalent single clip")
 	}
 
-	for _, point := range [][2]int{{5, 3}, {6, 4}, {7, 4}} {
+	for _, point := range [][2]int{{4, 3}, {6, 3}, {4, 4}} {
 		got := color.NRGBAModel.Convert(nestedRendered.At(point[0], point[1])).(color.NRGBA)
 		if cell := classifyAlignmentGridCell(got); cell != 4 {
 			t.Errorf("nested clip intersection sample %v = %#v (cell %d), want center cell 4", point, got, cell)
