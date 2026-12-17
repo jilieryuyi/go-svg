@@ -4988,3 +4988,10 @@ Status: authored / unverified. The test matrix is a focused scope check; CSS cus
 Added `TestCSSVariableInvalidAtComputedValueDoesNotRevealLowerCascade` to the existing `use_test.go`. The rendered-pixel matrix checks that a winning inline or stylesheet declaration that fails `var()` substitution computes as `unset` (inheritance for `fill`) rather than revealing a lower-priority presentation attribute or normal inline declaration. It also covers an invalid `!important` stylesheet declaration, initial inherited fill, a valid var() fallback, and a cyclic variable without fallback.
 
 Source audit: `styleProperty` selects the cascade winner before `styleFor` performs custom-property substitution; failed substitution is mapped to `unset` for `fill`. This is the intended invalid-at-computed-value behavior for this inherited property. Status: authored / unverified; runtime tests and independent renderer comparison remain outstanding.
+
+
+## L743 — Custom-property computed values across paint properties (2026-12-17)
+
+Extended the invalid-at-computed-value matrix across paint-related properties. `paint_test.go` now checks invalid `var()` declarations for inherited `stroke` and `color`, including stylesheet, inline, and important cascade winners; it also checks valid inherited custom-property and var() fallback values for `color`. `gradient_test.go` checks that invalid winning `stop-color` computes to its non-inherited initial black rather than exposing a lower-priority presentation attribute, and that a valid fallback resolves normally.
+
+A runtime gap was found and fixed in `engine.go`: `styleFor` now resolves CSS custom properties for `color` and maps failed substitution to `unset`, matching its inherited semantics and the existing shared paint-property path. Commits: `af369b4` (runtime), `1ee268c` (stroke tests), `71a39ef` (gradient tests), `915ee07` (color tests). Status: authored / unverified; Go execution and independent renderer comparison remain outstanding.
