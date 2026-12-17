@@ -679,3 +679,6 @@ Next L873:
 3. Keep these cases in `use_test.go`; avoid conflating prohibited indirect `<use>` content with valid nested clip-path property references.
 4. Compare with browser/WPT when executable diagnostics are available.
 
+
+
+L872 CI observation: push workflow run `50018055774` completed with conclusion **failure**. The job summary exposes no step details (`steps: null`) and no log URL. The failure is undiagnosed; L872 remains **Authored — unverified**.
