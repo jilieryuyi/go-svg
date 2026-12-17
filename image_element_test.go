@@ -8000,16 +8000,16 @@ func classifyAlignmentGridCell(c color.NRGBA) int {
 		{R: 120, G: 125, B: 130, A: 255},
 	}
 	for i, want := range palette {
-		if absAlignmentChannel(int(c.R)-int(want.R)) <= 24 &&
-			absAlignmentChannel(int(c.G)-int(want.G)) <= 24 &&
-			absAlignmentChannel(int(c.B)-int(want.B)) <= 24 {
+		if alignmentGridAbsChannel(int(c.R)-int(want.R)) <= 24 &&
+			alignmentGridAbsChannel(int(c.G)-int(want.G)) <= 24 &&
+			alignmentGridAbsChannel(int(c.B)-int(want.B)) <= 24 {
 			return i
 		}
 	}
 	return -2
 }
 
-func absAlignmentChannel(v int) int {
+func alignmentGridAbsChannel(v int) int {
 	if v < 0 {
 		return -v
 	}
