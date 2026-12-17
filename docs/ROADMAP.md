@@ -10250,3 +10250,10 @@ This is a focused formula regression only. It does not establish full mask color
 Resolved the CSS-wide `initial` keyword for `mask-type` to its initial value, `luminance`, rather than treating the keyword as an unsupported mask mode. Added `TestSVGMaskTypeInitialUsesLuminance` to the existing `mask_test.go`, comparing the implicit default with an explicit inline `mask-type: initial` declaration.
 
 Status: authored / unverified; focused Go tests and independent-renderer comparison remain pending. Follow-up: audit the remaining CSS-wide keywords for this property against its inheritance definition before implementing them.
+
+
+## L731 — inherited Mask type and CSS-wide keywords (2026-12-17)
+
+Added computed `mask-type` state to `svgStyle` and resolve it through the normal ancestor style chain. The Mask renderer now uses the computed value, so `mask-type` inherited from an ancestor is honored; `inherit` and inherited-property `unset` retain the parent value, while `initial` resets to `luminance`. Added one grouped regression to the existing `mask_test.go`.
+
+Status: authored / unverified. Focused Go tests and independent-renderer comparison remain pending. Next: audit CSS cascade invalid-value handling and ensure referenced-resource style inheritance is consistent across Mask, ClipPath, Marker, and Pattern.
