@@ -792,3 +792,6 @@ L983 progress — added a transformed device-space foreignObject viewport clip h
 
 
 L983 progress — the foreign layout painter now has a clipped entry point that intersects the outer transformed foreignObject viewport polygon with XHTML box/overflow clips before staging-layer commit. Invalid clips fail before destination mutation. Grouped pixel/rollback tests were added to engine_viewport_test.go. This helper is not yet wired into ordinary SVG traversal; no positive-size foreignObject support claim is made. Evidence: authored — unverified.
+
+
+L983 progress — added a bounded bridge for inherited SVG text properties (font size, family, style, weight, white-space, and color) into XHTML layout metrics. It excludes SVG fill/stroke paint properties and rejects unsupported values. Grouped tests cover inheritance and fail-closed behavior. The helper is not connected to normal SVG traversal; no foreignObject protocol support claim. Evidence: authored — unverified.
