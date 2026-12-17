@@ -9487,13 +9487,29 @@ Implementation review: the current helpers already reject non-positive root dime
 
 Status: **Authored — unverified**. Go tests, vet, formatting, and browser/WPT comparisons have not been run.
 
-## L1044 — image replaced-element sizing constraints and raster parity (next)
+## L1044 — image replaced-element sizing constraints and raster parity (2026-12-18)
 
-Continue with:
-- compare raster and embedded-SVG intrinsic metadata through the shared svgImageConcreteSize path;
-- exercise zero-sized and non-square raster sources, including unavailable/invalid bounds where constructible;
-- expand auto-axis tests for min-width/min-height and max-width/max-height conflicts, checking the SVG replaced-element ratio-transfer rules;
-- assert analytical bounds and rendered output agree after constraints;
-- keep regression cases grouped in image_element_test.go and avoid duplicating existing min/max coverage.
+Added grouped regression coverage for the distinction between ordinary raster Bounds and embedded SVG document intrinsic metadata.
+
+Coverage:
+- Ordinary raster dimensions use Bounds().Dx()/Dy() even when the bounds origin is non-zero.
+- A raster with one zero axis reports only the other axis as available and does not claim an intrinsic ratio.
+- Embedded SVG sizing uses document intrinsic dimensions (12×6 in the test), not the larger 120×60 working raster resolution.
+- The embedded SVG metadata is passed through the shared svgImageConcreteSize path for both-auto sizing and one-explicit-axis ratio transfer.
+- The same test verifies intrinsic viewport bounds remain distinct from the backing image bounds.
+- Tests remain grouped in image_element_test.go; no new test file was created.
+
+Existing tests already exercise image min/max transfer conflicts and geometry/rendered bounds. This increment focuses on missing source-metadata parity rather than duplicating those cases.
+
+Status: **Authored — unverified**. Go tests, vet, formatting, and browser/WPT comparisons have not been run.
+
+## L1045 — image intrinsic metadata fallback and constrained sizing edge matrix (next)
+
+Continue the image protocol audit:
+- define and test behavior for zero-axis raster resources under both-auto and one-auto sizing, including whether default object-size fallback is required rather than an error;
+- compare invalid/empty intrinsic viewport bounds with valid document dimensions;
+- exercise max-only and min-only constraints independently on both axes for raster and embedded SVG sources;
+- check negative, zero, and percentage min/max values against the correct viewport axis;
+- keep test cases consolidated in image_element_test.go and document any deliberate unsupported cases.
 
 Status: **Planned**.
