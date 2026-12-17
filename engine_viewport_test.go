@@ -10697,3 +10697,27 @@ func TestForeignObjectInheritedTextMetricsRejectUnsupportedHostValue(t *testing.
  host:=styleFor(root,svgStyle{fontSize:14,currentColor:color.Black})
  if _,err:=foreignObjectInheritedTextMetrics(root,host);err==nil {t.Fatal("unsupported inherited white-space must fail closed")}
 }
+
+func TestResolveForeignObjectDeviceFontMetricsAffineBasis(t *testing.T) {
+ tests:=[]struct{name string; transform matrix; size float64; x,y,min,max float64}{
+  {name:"identity",transform:identity(),size:16,x:16,y:16,min:16,max:16},
+  {name:"non-uniform",transform:matrix{a:2,d:3},size:10,x:20,y:30,min:20,max:30},
+  {name:"rotation",transform:matrix{a:0,b:1,c:-1,d:0},size:12,x:12,y:12,min:12,max:12},
+  {name:"shear",transform:matrix{a:1,b:0,c:1,d:1},size:10,x:10,y:math.Sqrt2*10,min:(math.Sqrt5-1)/2*10,max:(math.Sqrt5+1)/2*10},
+ }
+ for _,tt:=range tests {t.Run(tt.name,func(t *testing.T){
+  got,err:=resolveForeignObjectDeviceFontMetrics(tt.transform,tt.size);if err!=nil {t.Fatalf("metrics: %v",err)}
+  for name,pair:=range map[string][2]float64{"x-axis":{got.xAxis,tt.x},"y-axis":{got.yAxis,tt.y},"min-singular":{got.minScale,tt.min},"max-singular":{got.maxScale,tt.max}} {
+   if math.Abs(pair[0]-pair[1])>1e-9 {t.Errorf("%s=%g, want %g",name,pair[0],pair[1])}
+  }
+ })}
+}
+
+func TestResolveForeignObjectDeviceFontMetricsRejectsInvalidInputs(t *testing.T) {
+ for _,tt:=range []struct{name string; transform matrix; size float64}{
+  {name:"zero-font-size",transform:identity(),size:0},
+  {name:"nan-font-size",transform:identity(),size:math.NaN()},
+  {name:"singular",transform:matrix{a:1,d:0},size:12},
+  {name:"non-finite-transform",transform:matrix{a:math.Inf(1),d:1},size:12},
+ } {t.Run(tt.name,func(t *testing.T){if _,err:=resolveForeignObjectDeviceFontMetrics(tt.transform,tt.size);!errors.Is(err,ErrUnsupportedTransform){t.Fatalf("error=%v, want ErrUnsupportedTransform",err)}})}
+}
