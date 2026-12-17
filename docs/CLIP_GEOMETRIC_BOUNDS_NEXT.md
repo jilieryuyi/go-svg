@@ -332,3 +332,18 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 1. L1203: inject nested descendant ClipPath construction failures at multiple viewport depths and verify clip-reference stack, viewport dimensions/origins, and temporary-pixel reservations are restored before retry.
 2. L1204: cover nested percentage viewport geometry with preserveAspectRatio variants and transformed clip descendants, checking letterbox/pillarbox regions and edge inclusion.
 3. Run focused clip tests, `go test ./...`, and `go vet ./...` when a suitable local Go environment is available. GitHub Actions infrastructure failures remain non-blocking per instruction; unexecuted tests remain unverified.
+
+
+## L1204 — preserveAspectRatio mapping inside nested ClipPath viewports
+
+- Added `TestNestedClipViewportPreserveAspectRatioMapping` to the existing `clip_test.go`; no additional test file.
+- Exercises `xMidYMid meet`, `none`, and `xMidYMid slice` for a nested SVG viewport whose viewBox and viewport have different aspect ratios.
+- Pixel probes distinguish centered letterboxing, non-uniform scaling, slice cropping, viewport overflow clipping, and an unaffected following sibling.
+- Checks temporary-surface accounting after every variant.
+- Evidence status: **Authored — unverified**; committed but not executed locally.
+
+## Next sequence
+
+1. L1205: extend alignment coverage to `xMin/xMax` and `YMin/YMax`, plus `defer` parsing where applicable; verify the full nine alignment positions with meet/slice.
+2. L1206: test nested preserveAspectRatio combined with percentage viewport lengths, non-zero viewBox origins, and descendant transforms.
+3. Run focused clip tests, `go test ./...`, and `go vet ./...` when local execution is available. Keep CI infrastructure errors non-blocking without marking unexecuted tests as passing.
