@@ -8039,3 +8039,17 @@ Next L896:
 3. Preserve distinct inner and outer userSpaceOnUse clips plus the objectBoundingBox leaf clip.
 4. Compare complete rasters with references preserving the exact transform nesting; verify both branches paint.
 5. Keep tests in `use_test.go`; production changes require reproducible, independently confirmed defects.
+
+
+## L896 — Nested inner rotation with outer transform-list ordering
+
+Added `TestNestedUseInnerRotationAndOuterTransformOrderPreserveClips` to `use_test.go`. The inner `<use>` has a non-zero-center rotation and a userSpaceOnUse host clip. Two outer sibling instances use different transform-list orders and distinct host clips. The leaf retains an objectBoundingBox clip. Full-raster parity against explicitly nested expanded references is checked, with both branches required to paint.
+
+Status: **Authored — unverified**. No local Go execution or browser/WPT comparison is claimed. Validate nested transform composition and host-clip coordinate mapping with runtime and independent-renderer checks.
+
+Next L897:
+1. Add a third outer sibling branch reusing the first branch's outer host clip.
+2. Give it a distinct transform list and non-zero rotation center.
+3. Preserve the transformed inner `<use>`, inner host clip, and objectBoundingBox leaf clip.
+4. Compare complete rasters with explicit nested references and require visible pixels in all three branches.
+5. Keep tests in `use_test.go`; only change production code for reproducible, independently confirmed mismatches.
