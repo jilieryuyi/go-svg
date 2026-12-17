@@ -3791,3 +3791,59 @@ func TestUseShadowTreeInheritsHostFillCascade(t *testing.T) {
 		})
 	}
 }
+
+
+// L738: referenced content inherits from the <use> instance tree, not from
+// the referenced definition's original DOM ancestors.
+func TestUseShadowTreeDoesNotInheritReferencedDOMAncestorStyle(t *testing.T) {
+	tests := []struct {
+		name       string
+		defsAttrs  string
+		useParent  string
+		useAttrs   string
+		want       color.NRGBA
+	}{
+		{
+			name:      "definition ancestor fill does not leak",
+			defsAttrs: `fill="red"`,
+			want:      color.NRGBA{A: 255},
+		},
+		{
+			name:      "use host fill overrides definition ancestor",
+			defsAttrs: `fill="red"`,
+			useAttrs:  `fill="blue"`,
+			want:      color.NRGBA{B: 255, A: 255},
+		},
+		{
+			name:      "use host inherits its actual parent",
+			defsAttrs: `fill="red"`,
+			useParent: `fill="lime"`,
+			want:      color.NRGBA{G: 255, A: 255},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8">
+				<defs ` + tc.defsAttrs + `>
+					<symbol id="ancestor-style-target" viewBox="0 0 8 8">
+						<rect width="8" height="8"/>
+					</symbol>
+				</defs>
+				<g ` + tc.useParent + `>
+					<use href="#ancestor-style-target" x="2" width="8" height="8" ` + tc.useAttrs + `/>
+				</g>
+			</svg>`)
+			img, err := Render(src, Options{Width: 12, Height: 8})
+			if err != nil {
+				t.Fatalf("Render(Use definition ancestor isolation): %v", err)
+			}
+			got := color.NRGBAModel.Convert(img.At(6, 4)).(color.NRGBA)
+			if got != tc.want {
+				t.Fatalf("Use instance inherited pixel = %#v, want %#v", got, tc.want)
+			}
+			if outside := color.NRGBAModel.Convert(img.At(1, 4)).(color.NRGBA); outside.A != 0 {
+				t.Fatalf("pixel outside Use instance = %#v, want transparent", outside)
+			}
+		})
+	}
+}
