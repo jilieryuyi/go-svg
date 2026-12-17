@@ -729,3 +729,10 @@ Grouped coverage is in engine_viewport_test.go. Evidence: **Authored — unverif
 The layout primitive distinguishes explicit pre/pre-wrap breaks from soft wraps. Repeated and trailing explicit newlines retain empty line boxes; empty lines count toward maxForeignObjectLayoutLines and trigger ErrDocumentTooComplex when the cap is exceeded. Soft wraps at collapsible whitespace do not carry a leading separator to the next line. This remains provisional text layout, not full CSS Text conformance.
 
 Tests are grouped in engine_viewport_test.go. Evidence: **Authored — unverified**; no Go execution, formatting, compilation, vet, or browser comparison is claimed. Positive-sized foreignObject remains unsupported.
+
+
+## L959 — foreignObject bounded height and overflow geometry (2026-12-17)
+
+Explicit CSS height now bounds the layout box's content height; descendant line and block geometry remains available as overflow content. overflow:hidden records a padding-box clip rectangle, and overflow:visible leaves clipping disabled. Nested block flow includes bottom margins in the parent's next-child position. Clip rectangles are metadata only at this stage and are not yet applied by the raster renderer.
+
+Tests are grouped in engine_viewport_test.go. Evidence: **Authored — unverified**; no Go tests, formatting, compilation, vet, or browser comparison are claimed. Positive-sized foreignObject remains unsupported.

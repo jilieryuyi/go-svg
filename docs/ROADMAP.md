@@ -12096,3 +12096,8 @@ The bounded foreignObject inline formatter now handles collapsible whitespace ac
 ## Current conformance increment — L958
 
 Explicit pre/pre-wrap line breaks now preserve repeated and trailing empty lines, with every line charged against the layout line budget. Soft wrapping at collapsible whitespace avoids leading spaces on the next line. Next: bounded content-height and overflow clipping semantics, then nested SVG raster-surface integration. Related tests remain grouped in engine_viewport_test.go.
+
+
+## Current conformance increment — L959
+
+The foreignObject layout model now supports explicit content-height bounds, records padding-box clip geometry for overflow:hidden, rejects unsupported overflow modes, and includes nested block bottom margins in subsequent flow positions. The raster renderer does not yet consume clip metadata. Next: nested clip intersection and viewport clipping, then nested SVG raster-surface composition. Related tests remain in engine_viewport_test.go.

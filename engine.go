@@ -483,6 +483,9 @@ const (
 type foreignLayoutBox struct {
 	tag string
 	x, y, width, height float64
+	flowEndY float64
+	clip bool
+	clipX, clipY, clipWidth, clipHeight float64
 	lines []foreignLayoutLine
 	children []*foreignLayoutBox
 }
@@ -641,15 +644,35 @@ func layoutForeignObject(root *foreignLayoutNode, width, height float64) (*forei
 				pendingCollapsedSpace=false
 				if line.text!="" {if err:=flush(false);err!=nil{return nil,err}}
 				childBox,err:=layout(child,box.x+padding[3],cursorY,contentWidth,metrics);if err!=nil{return nil,err}
-				box.children=append(box.children,childBox);cursorY=childBox.y+childBox.height
+				box.children=append(box.children,childBox);cursorY=childBox.flowEndY
 			case foreignLayoutNestedSVG:
 				return nil,fmt.Errorf("%w: nested SVG foreignObject layout integration",ErrUnsupportedElement)
 			}
 		}
 		pendingCollapsedSpace=false
 		if line.text!=""||len(box.lines)==0||lineAfterExplicitBreak {if err:=flush(lineAfterExplicitBreak);err!=nil{return nil,err}}
-		box.height=cursorY-box.y+padding[2]
-		if box.height>maxForeignObjectLayoutExtent||box.y+box.height>height+maxForeignObjectLayoutExtent {return nil,ErrDocumentTooComplex}
+		contentHeight:=cursorY-(box.y+padding[0])
+		if contentHeight<0 {contentHeight=0}
+		if raw,ok:=node.style["height"];ok {
+			fixedHeight,valid:=parseForeignCSSLength(raw,true)
+			if !valid {return nil,fmt.Errorf("unsupported foreignObject height %q",raw)}
+			if raw!="auto" {contentHeight=fixedHeight}
+		}
+		box.height=contentHeight+padding[0]+padding[2]
+		if overflow,ok:=node.style["overflow"];ok {
+			switch strings.ToLower(strings.TrimSpace(overflow)) {
+			case "visible":
+			case "hidden":
+				box.clip=true
+			default:
+				return nil,fmt.Errorf("unsupported foreignObject overflow value %q",overflow)
+			}
+		}
+		if box.clip {
+			box.clipX,box.clipY,box.clipWidth,box.clipHeight=box.x,box.y,box.width,box.height
+		}
+		box.flowEndY=box.y+box.height+margin[2]
+		if box.height>maxForeignObjectLayoutExtent||box.flowEndY>height+maxForeignObjectLayoutExtent {return nil,ErrDocumentTooComplex}
 		return box,nil
 	}
 	return layout(root,0,0,width,foreignLayoutMetrics{fontSize:16,lineHeight:19.2,whiteSpace:"normal"})
@@ -658,7 +681,7 @@ func layoutForeignObject(root *foreignLayoutNode, width, height float64) (*forei
 var foreignAllowedStyleProperties = map[string]bool{
 	"background-color":true, "color":true, "display":true,
 	"font-size":true, "font-style":true, "font-weight":true,
-	"height":true, "line-height":true, "margin":true, "margin-bottom":true,
+	"height":true, "line-height":true, "overflow":true, "margin":true, "margin-bottom":true,
 	"margin-left":true, "margin-right":true, "margin-top":true,
 	"padding":true, "padding-bottom":true, "padding-left":true,
 	"padding-right":true, "padding-top":true, "text-align":true,

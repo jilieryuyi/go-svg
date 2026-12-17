@@ -9714,3 +9714,34 @@ func TestForeignObjectExplicitNewlinesRespectLineBudget(t *testing.T) {
 		t.Fatalf("layoutForeignObject(newline budget) error = %v, want ErrDocumentTooComplex", err)
 	}
 }
+
+
+// L959: fixed content height controls the box height and hidden overflow records a padding-box clip.
+func TestForeignObjectFixedHeightAndOverflowClipGeometry(t *testing.T) {
+	root := &foreignLayoutNode{kind: foreignLayoutBlock, tag: "root", style: map[string]string{
+		"height": "20px", "padding": "4px", "overflow": "hidden",
+	}, children: []*foreignLayoutNode{{kind: foreignLayoutText, text: strings.Repeat("line ", 20)}}}
+	box, err := layoutForeignObject(root, 100, 200)
+	if err != nil { t.Fatalf("layoutForeignObject: %v", err) }
+	if got, want := box.height, 28.0; got != want { t.Fatalf("box height = %v, want %v", got, want) }
+	if !box.clip { t.Fatal("overflow hidden did not enable clipping metadata") }
+	if box.clipX != box.x || box.clipY != box.y || box.clipWidth != box.width || box.clipHeight != box.height {
+		t.Fatalf("clip rect = (%v,%v %v×%v), want padding-box (%v,%v %v×%v)", box.clipX, box.clipY, box.clipWidth, box.clipHeight, box.x, box.y, box.width, box.height)
+	}
+	if len(box.lines) < 2 { t.Fatalf("expected overflowing content lines, got %#v", box.lines) }
+}
+
+// L959: nested block flow positions following siblings after the child's bottom margin.
+func TestForeignObjectNestedBlockFlowIncludesBottomMargin(t *testing.T) {
+	root := &foreignLayoutNode{kind: foreignLayoutBlock, tag: "root", children: []*foreignLayoutNode{
+		{kind: foreignLayoutBlock, tag: "section", style: map[string]string{"height": "10px", "margin-bottom": "7px"}},
+		{kind: foreignLayoutBlock, tag: "aside", style: map[string]string{"height": "5px"}},
+	}}
+	box, err := layoutForeignObject(root, 100, 200)
+	if err != nil { t.Fatalf("layoutForeignObject: %v", err) }
+	if len(box.children) != 2 { t.Fatalf("children = %#v, want two block children", box.children) }
+	first, second := box.children[0], box.children[1]
+	if got, want := second.y, first.y+first.height+7; got != want {
+		t.Fatalf("second block y = %v, want %v (including first block bottom margin)", got, want)
+	}
+}

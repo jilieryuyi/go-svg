@@ -8574,3 +8574,12 @@ The provisional foreignObject formatter now distinguishes forced pre/pre-wrap li
 Grouped regressions were added to engine_viewport_test.go for repeated/trailing pre newlines, soft-wrap whitespace, and explicit-newline budget exhaustion. Evidence: **Authored — unverified**. This is still a provisional text-flow model, not full CSS Text conformance; positive-sized foreignObject remains unsupported.
 
 Next L959: define bounded content-height/overflow clipping semantics and verify nested block flow height accounting before implementing nested SVG raster surfaces.
+
+
+## L959 — bounded box height and overflow clip geometry (2026-12-17)
+
+The bounded foreignObject layout model now distinguishes computed content height from an explicit CSS height. A fixed height controls the box's content height while descendants retain their intrinsic layout positions; overflow:hidden records a padding-box clip rectangle for a future compositor, while overflow:visible remains the default. Unsupported overflow modes fail closed. Nested block flow now advances the parent cursor to the child's flow end, including its bottom margin.
+
+Grouped regressions were added to engine_viewport_test.go for fixed-height clipping metadata and nested block bottom-margin flow. Important limitation: clip geometry is recorded but is not yet consumed by the SVG raster renderer, so this is not end-to-end overflow clipping support. Evidence: **Authored — unverified**. Positive-sized foreignObject remains unsupported.
+
+Next L960: add clip intersection for nested overflow-hidden boxes and viewport bounds, then connect those clip regions to nested SVG raster-surface compositing.
