@@ -7798,7 +7798,7 @@ func TestDrawSVGImageVerticalBandsIdentifyMeetSliceAlignment(t *testing.T) {
 			for _, align := range []string{"xMinYMin", "xMidYMid", "xMaxYMax"} {
 				t.Run(align, func(t *testing.T) {
 					svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="8" viewBox="0 0 10 8">
-						<svg x="1" y="1" width="` + strconv.Itoa(viewportWidth) + `" height="` + strconv.Itoa(viewportHeight) + `"
+						<svg x="1" y="1" width="` + fmt.Sprintf("%d", viewportWidth) + `" height="` + fmt.Sprintf("%d", viewportHeight) + `"
 							viewBox="10 20 4 4" preserveAspectRatio="` + align + ` ` + mode + `" overflow="hidden">
 							<image x="10" y="20" width="4" height="4"
 								preserveAspectRatio="none" href="` + href + `"/>
