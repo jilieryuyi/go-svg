@@ -12009,3 +12009,8 @@ This remains nested-`svg` coverage only; pattern/marker and other viewport-estab
 ## L948 — SVG 1.1 Marker clipping (2026-12-17)
 
 Implement the legacy SVG 1.1 `clip` property in the isolated Marker rendering path. The slice is deliberately limited to Marker instances: resolve `clip:auto` as the Marker viewport bounds and `clip:rect()` in Marker content user coordinates after viewBox and refX/refY mapping; preserve the existing overflow policy and intersect viewport clipping where required. Add pixel-level tests to the existing Marker test file. Do not claim coverage for Pattern, Image, Symbol, or foreignObject. Evidence must remain **Authored — unverified** until Go tests can be run.
+
+
+## L949 — SVG 1.1 Pattern clipping (2026-12-17)
+
+Implement the legacy `clip` property in Pattern tile rasterization. Resolve `clip:rect()` in Pattern content user coordinates after `patternContentUnits` or `viewBox` mapping, and apply the mask to both shared and target-contextual tiles. The repeated tile itself supplies the finite viewport boundary for `clip:auto`; verify this behavior with pixel regressions. Keep the scope limited to Pattern paint servers; Image, Symbol, and foreignObject remain separate work items. Evidence: **Authored — unverified** until Go tests execute.
