@@ -7718,3 +7718,10 @@ Added `TestDrawSVGImageAlignmentGridNestedObjectBoundingBoxOuterClipIntersection
 ## 2026-12-18 — nested non-rectangular ellipse clip intersection (L1133)
 
 Added `TestDrawSVGImageAlignmentGridNestedEllipseClipIntersectionMatchesSingleClip` to `image_element_test.go`. A `userSpaceOnUse` outer ellipse and fractional `objectBoundingBox` inner ellipse clip transformed nested raster content. The full raster is compared with an equivalent single ellipse clip, with center-cell identity, exterior transparency, and following-sibling isolation assertions. Status: **Authored — unverified**. No local Go test, gofmt, vet, or independent renderer run is claimed. Next: L1134 reverses the ellipse clip coordinate-unit order.
+
+
+## 2026-12-18 — clip-child rotation pivot regression (L1147)
+
+Added `TestDrawSVGImageAlignmentGridClipChildRotationPivotMatrixEquivalence` to the existing `image_element_test.go` group. The test covers fractional non-origin pivots in wide and tall non-square object bounding boxes, plus equivalent user-space clip geometry. SVG pivot rotation is compared pixel-for-pixel with its expanded affine matrix.
+
+Evidence status: **Authored — unverified**. This is source-level regression inventory only; no local test, formatting, vet, or independent renderer result is claimed.
