@@ -6699,7 +6699,7 @@ func TestSVGGeometryCSSPropertyCompleteHostMatrix(t *testing.T) {
 		{"width", "foreignObject", false, true}, {"height", "foreignObject", false, true},
 		{"cx", "rect", false, false}, {"r", "ellipse", false, false},
 		{"rx", "circle", false, false}, {"ry", "line", false, false},
-		{"x", "g", false, false}, {"y", "use", false, false}, {"x", "symbol", false, false},
+		{"x", "g", false, false}, {"x", "use", false, false}, {"y", "use", false, false}, {"x", "symbol", false, false},
 		{"y", "symbol", false, false},
 		{"width", "svg", false, false}, {"height", "svg", false, false},
 		{"width", "use", false, false}, {"height", "use", false, false},
@@ -14005,5 +14005,32 @@ func TestSVGLineEndpointSharedUsedValuesAcrossStrokeMarkersAndClip(t *testing.T)
 				t.Fatal("line stroke/marker output differs for equivalent resolved endpoints")
 			}
 		})
+	}
+}
+
+
+// L1038: nested SVG x/y remain CSS geometry properties, but width/height
+// remain XML-only attributes on nested SVG viewports.
+func TestNestedSVGGeometryCSSPositionButXMLOnlySizing(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="30" height="20">
+		<svg x="4" y="3" width="6" height="4" viewBox="0 0 6 4" style="x:10px;y:10px;width:20px;height:20px">
+			<rect width="6" height="4" fill="#ff0000"/>
+		</svg>
+	</svg>`)
+	expected := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="30" height="20">
+		<svg x="10px" y="10px" width="6" height="4" viewBox="0 0 6 4">
+			<rect width="6" height="4" fill="#ff0000"/>
+		</svg>
+	</svg>`)
+	got, err := Render(source, Options{Width: 30, Height: 20})
+	if err != nil { t.Fatalf("Render nested SVG geometry cascade: %v", err) }
+	want, err := Render(expected, Options{Width: 30, Height: 20})
+	if err != nil { t.Fatalf("Render nested SVG XML sizing reference: %v", err) }
+	if !bytes.Equal(got.Pix, want.Pix) {
+		t.Fatal("nested SVG CSS x/y should apply while CSS width/height remain ignored")
+	}
+	pixel := color.NRGBAModel.Convert(got.At(11, 11)).(color.NRGBA)
+	if pixel.R < 240 || pixel.G > 10 || pixel.B > 10 || pixel.A < 240 {
+		t.Fatalf("nested SVG positioned pixel = %#v, want opaque red at (10,10)", pixel)
 	}
 }
