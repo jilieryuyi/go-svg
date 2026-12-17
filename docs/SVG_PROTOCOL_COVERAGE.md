@@ -7461,3 +7461,11 @@ Status: **Authored — unverified**. The transformed sample coordinates and clip
 Added `TestDrawSVGImageTranslatedScaledNestedAncestorClipPaths` to `image_element_test.go`. Two nested user-space clipPaths constrain a translated and non-uniformly scaled raster image. The test checks pixels in the intersection and transparent pixels outside the inner clip, outside the image, and outside the outer clip.
 
 Status: **Authored — unverified**. Pixel coordinates and nested clip composition have not been validated by executing Go tests.
+
+
+## 2026-12-18 — direct image clipPath and ancestor parity (L1096)
+
+Added `TestDrawSVGImageDirectClipPathMatchesAncestorClipPath` to the existing `image_element_test.go`. A translated and non-uniformly scaled raster image receives a user-space clipPath directly on the image element. The test compares the complete output against the equivalent ancestor-group clipPath, then checks pixels inside the intersection and outside the clip/image bounds. This covers the distinction between element-local transforms and user-space clipping at the image integration boundary.
+
+Status: **Authored — unverified**. The new test has not been run locally, and no independent renderer comparison is claimed.
+
