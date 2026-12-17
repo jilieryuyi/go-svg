@@ -654,3 +654,18 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 1. L1227: three-level nested ClipPath composition with mixed `preserveAspectRatio` mappings, shared consumers, and per-level overflow clipping.
 2. L1228: invalid/degenerate viewport dimensions at inner and middle levels, including sibling isolation and no leaked temporary surfaces.
 3. Run focused clip tests, `go test ./...`, and `go vet ./...` when local Go execution is available. Keep related cases in `clip_test.go`; do not create per-case files.
+
+
+## L1227 — three-level nested viewport mapping and shared ClipPath
+
+- Added `TestThreeLevelNestedClipPathPreserveAspectRatioSharedConsumers` to `clip_test.go`.
+- Covers four mixed `preserveAspectRatio` combinations across three nested SVG viewports: meet, slice, and none with distinct alignment choices.
+- Reuses one ClipPath from two transformed paint consumers and compares the complete alpha mask with reversed paint order.
+- Verifies the nested overflow chain constrains the mask and temporary surface reservations are released.
+- Evidence status: **Authored — unverified**; local execution remains pending.
+
+## Next sequence
+
+1. L1228: zero, negative, and non-finite viewport dimensions at the middle and innermost levels; verify sibling isolation, destination stability, and resource cleanup.
+2. L1229: nested viewport overflow plus percentage-based geometry under preserveAspectRatio mapping, including viewport-origin restoration.
+3. Run focused clip tests, `go test ./...`, and `go vet ./...` when local Go execution is available. Keep related tests grouped in `clip_test.go`.
