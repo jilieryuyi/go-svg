@@ -4883,3 +4883,10 @@ Status: authored / unverified. It does not imply exhaustive resource lifecycle c
 Added `TestNestedMaskReferenceStackUnwindsAfterDescendantFailure` to `engine_viewport_test.go`. It exercises a self-referential nested mask followed by a deliberately unsupported mask descendant, then asserts that the mask reference stack and temporary-surface pixel budget are both fully restored.
 
 Status: authored / unverified. This covers one nested error path only; it does not establish all cross-kind reference-depth or resource-cleanup cases.
+
+
+## L726 — Filter + Mask SourceGraphic ordering (2026-12-17)
+
+Added `TestSVGFilterSourceGraphicOutsideMaskRegionCanContributeInside` in `filter_test.go`. A source rectangle begins outside the mask region, then `feOffset` moves its SourceGraphic contribution into the region. The test checks that the moved pixel survives the mask, the original source position remains transparent, and output outside the mask region is clipped.
+
+Status: authored / unverified. This is a focused ordering fixture, not proof of all Filter/Mask interactions.

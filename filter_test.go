@@ -39267,3 +39267,36 @@ func TestBackgroundDependencyPrepassBoundsNestedUseReferences(t *testing.T) {
 		t.Fatal("over-depth Background dependency traversal returned false; expected conservative true")
 	}
 }
+
+
+// L726: Filter must process the complete SourceGraphic before the final mask
+// region is applied. The source rectangle is outside the mask region; its
+// offset result lands inside that region and must therefore remain visible.
+func TestSVGFilterSourceGraphicOutsideMaskRegionCanContributeInside(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+		<defs>
+			<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="16" height="12">
+				<feOffset dx="4" dy="0"/>
+			</filter>
+			<mask id="m" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse"
+				x="6" y="4" width="5" height="4" mask-type="alpha">
+				<rect x="6" y="4" width="5" height="4" fill="white"/>
+			</mask>
+		</defs>
+		<rect x="2" y="4" width="2" height="2" fill="red"
+			filter="url(#f)" mask="url(#m)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 16, 12
+	img, err := Render(src, opts)
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	if got := img.RGBAAt(6, 4); got.R < 240 || got.A < 240 {
+		t.Fatalf("filtered source contribution inside mask region = %#v, want opaque red", got)
+	}
+	if got := img.RGBAAt(2, 4); got.A != 0 {
+		t.Fatalf("unfiltered source outside mask region = %#v, want transparent", got)
+	}
+	if got := img.RGBAAt(10, 4); got.A != 0 {
+		t.Fatalf("pixel outside mask region = %#v, want transparent", got)
+	}
+}

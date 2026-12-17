@@ -7064,3 +7064,10 @@ Next: test mask/filter SourceGraphic ordering and nested mask reference stack cl
 Added `TestNestedMaskReferenceStackUnwindsAfterDescendantFailure` alongside the existing mask resource tests. It verifies fail-closed handling of an active self-reference and deferred cleanup of the outer reference and temporary surfaces after a later descendant error.
 
 Next: add a raster-level Filter + Mask ordering case. A useful fixture must distinguish filtering the complete SourceGraphic before mask-region clipping from clipping the source first (for example, a blur/offset whose source lies just outside the mask region but contributes inside it). Focused and full Go execution plus independent renderer comparison remain acceptance requirements.
+
+
+## L726 — Filter + Mask SourceGraphic ordering (2026-12-17)
+
+Added `TestSVGFilterSourceGraphicOutsideMaskRegionCanContributeInside` to the existing filter test suite. It distinguishes full-SourceGraphic filtering followed by mask-region clipping using an offset source whose original geometry is outside the mask region but whose filtered output lands inside. The filter region is explicitly user-space and covers the destination viewport.
+
+Next: add blur-edge contribution across the mask-region boundary, then verify reference-stack and temporary-surface cleanup when a Filter descendant fails while nested under a Mask. Acceptance still requires focused/full Go tests and independent renderer comparison.

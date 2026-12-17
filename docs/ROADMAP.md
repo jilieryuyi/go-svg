@@ -10215,3 +10215,10 @@ Next: exercise mask + filter SourceGraphic behavior around the mask region and c
 Added `TestNestedMaskReferenceStackUnwindsAfterDescendantFailure` to the existing `engine_viewport_test.go`. The mask content first attempts a self-referential nested mask (which must fail closed while the outer reference is active), then encounters an unsupported descendant. The test checks the propagated error, an empty `budget.maskStack`, and a zero temporary-pixel budget after deferred cleanup.
 
 Next: test filter input ordering when a filtered target is masked, especially pixels outside the mask region that can contribute through blur/offset. Treat filter/mask semantics as an independent conformance slice; do not infer correctness from current allocation strategy.
+
+
+## L726 — Filter SourceGraphic before final Mask-region clipping (2026-12-17)
+
+Added `TestSVGFilterSourceGraphicOutsideMaskRegionCanContributeInside` to the existing `filter_test.go`. The source rectangle lies outside a user-space mask region; `feOffset` moves its filtered output into that region. The raster assertions require the moved contribution to be visible while the original source location and pixels beyond the mask region remain transparent. This distinguishes filtering the complete SourceGraphic before applying the final mask-region clip from clipping the source first.
+
+Status: authored / unverified. The fixture uses an explicit user-space filter region to avoid the default object-bounding-box filter region truncating the offset output. Independent renderer comparison and Go execution remain required.
