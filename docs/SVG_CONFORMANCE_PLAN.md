@@ -6877,3 +6877,12 @@ L713 stroke-bound follow-up (2026-12-17): added svgExpandFloatBoundsForStroke to
 - Unsupported `vector-effect="non-scaling-stroke"` and marker references return an explicit unsupported-bounds error rather than silently underestimating paint.
 - Grouped tests cover a rotated stroked rectangle and fail-closed behavior for markers/non-scaling strokes.
 - Important limitation: this adapter is not yet integrated into `nodeGeometryBoundsWithViewport`; recursive inherited styles, nested viewport transforms, and the actual embedded SVG raster allocation still need end-to-end work. Tests have not been run.
+
+
+### L713 progress — opt-in recursive stroke bounds (2026-12-17)
+
+- Added `svgBoundsOptions` to distinguish geometry-only bounds from optional painted bounds. Existing callers remain geometry-only, preserving clipPath/mask/objectBoundingBox calculations.
+- With `includeStroke` enabled, inherited computed styles are propagated through nested groups and ordinary leaf geometry is expanded in its local coordinate system. The existing parent traversal then applies the child's transform, preserving stroke coordinate semantics.
+- `<use>` explicitly fails closed in this mode until instance-specific inherited styles and reference transforms can be resolved safely.
+- Grouped tests cover inherited stroke on a descendant, stroke expansion before child transform, and unchanged geometry-only default behavior.
+- Still outstanding: integrate this mode only at the correct embedded-SVG overflow-visible painted-bounds call site; support use instances, non-scaling stroke, markers, and paint effects; validate actual raster allocation. Tests have not been run.
