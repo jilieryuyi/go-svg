@@ -11826,3 +11826,12 @@ The coverage baseline is SVG 1.1 Second Edition static rendering. The denominato
 Requirement evidence is tracked as Unassessed, Unsupported (intentional), Unsupported (gap), Implemented — source only, Authored — unverified, Executed — local, Compared — independent, or Accepted. Same-renderer expansion cannot count as independent evidence. A global percentage remains unpublished until the clause ledger is populated and the denominator is stable.
 
 Next L911: create the clause-level ledger for document structure, styling/presentation, coordinate systems, and basic geometry; map normative clauses to implementation and tests; then select one bounded gap for implementation. Keep SVG 2 coverage separate.
+
+
+### L911 — Initial SVG 1.1 clause ledger created (2026-12-17)
+
+Added [docs/SVG11_STATIC_CLAUSE_LEDGER.md](SVG11_STATIC_CLAUSE_LEDGER.md), mapping the first partial set of atomic requirements to actual source functions and consolidated test files: XML/namespaces, root and nested viewport behavior, viewBox/preserveAspectRatio, transforms, path grammar, basic shapes, and absolute physical lengths.
+
+The ledger is deliberately partial; no denominator completion or coverage percentage is claimed. Existing test mappings are **Authored — unverified**, not executed evidence. An explicit edition audit item is recorded for negative viewBox extents, where current implementation comments reference SVG 2 and must be reconciled with the SVG 1.1 baseline.
+
+Next L912: audit Chapter 6 styling and presentation semantics from computed-style implementation through current tests; map cascade, inheritance, presentation attributes, CSS-wide keywords, custom properties, and unsupported CSS features. Keep SVG 1.1 and SVG 2 clauses separate.
