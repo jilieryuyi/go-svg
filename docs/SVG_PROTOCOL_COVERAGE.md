@@ -5845,3 +5845,16 @@ This remains a targeted numeric scanner, not a complete CSS Syntax tokenizer. Es
 Reference: CSS Syntax Level 3 §4.3.7: https://www.w3.org/TR/css-syntax-3/#consume-numeric-token .
 
 Go tests, gofmt, compilation, vet, and WPT have not been executed.
+
+
+### L827 — Stylesheet cascade and custom-property geometry integration (2026-12-17)
+
+Added parsed-SVG integration cases proving that stylesheet custom properties reach SVG min-width geometry constraints. Coverage includes stylesheet declarations, ancestor inline inheritance, inline override, important stylesheet versus normal inline, important inline versus important stylesheet, nested fallback chains, and cyclic stylesheet custom properties with fallback.
+
+Each case checks the used min-width and actual rectangle geometry bounds after SVG parsing. This exercises the stylesheet rule collector, cascade selection, inherited custom-property lookup, var() expansion, geometry constraint evaluation, and geometry bounds path together.
+
+The integration matrix does not establish full CSS cascade conformance. Nested ancestor stylesheet inheritance, invalid-at-computed-value behavior, and per-element percentage reference selection remain open.
+
+Reference: CSS Cascading and Inheritance Level 5 §§4, 6, and 7: https://drafts.csswg.org/css-cascade-5/ .
+
+Go tests, gofmt, compilation, vet, and WPT have not been executed.
