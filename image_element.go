@@ -248,7 +248,18 @@ func decodeEmbeddedSVGDocument(payload string, base64Encoded bool, budget *tempo
 	}
 	rasterRatio := ratio
 	if expanded {
-		rasterRatio = (expandedViewBox.maxX-expandedViewBox.minX) / (expandedViewBox.maxY-expandedViewBox.minY)
+		// Preserve the intrinsic viewport's pixel aspect ratio even when the
+		// expanded viewBox has a different aspect ratio. The full raster may
+		// therefore use non-square pixel density in viewBox coordinates; its
+		// viewportBounds still maps to the intrinsic width/height ratio.
+		expandedWidth := expandedViewBox.maxX - expandedViewBox.minX
+		expandedHeight := expandedViewBox.maxY - expandedViewBox.minY
+		viewportWidth := viewportViewBox.maxX - viewportViewBox.minX
+		viewportHeight := viewportViewBox.maxY - viewportViewBox.minY
+		rasterRatio = ratio * (expandedWidth / viewportWidth) / (expandedHeight / viewportHeight)
+		if rasterRatio <= 0 || !finiteMatrixValue(rasterRatio) {
+			return nil, nil, errors.New("embedded SVG overflow produced invalid raster aspect ratio")
+		}
 	}
 	// Rasterize at a bounded working resolution. Expanded content changes
 	// allocation dimensions, never the source's intrinsic sizing ratio.
