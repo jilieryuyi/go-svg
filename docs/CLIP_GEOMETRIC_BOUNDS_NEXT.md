@@ -504,3 +504,17 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 1. L1216: inspect nested SVG overflow inheritance/reset behavior and add a two-level referenced-ClipPath regression for inherited versus explicit `visible`/`hidden` values.
 2. L1217: verify the computed overflow behavior remains isolated when the same clip reference is reused by separate targets.
 3. Run focused clip tests, `go test ./...`, and `go vet ./...` when local execution is available. Keep related cases in `clip_test.go`.
+
+
+## L1216 — nested SVG overflow inheritance and explicit reset
+
+- Inspected `nestedSVGViewportClipsOverflow`: overflow is non-inherited; the explicit CSS-wide `inherit` keyword is the only path that adopts the ancestor's computed value. An unset nested SVG retains its viewport default clipping behavior.
+- Added `TestNestedSVGViewportOverflowInheritanceAndReset` to the existing `clip_test.go`.
+- Covers explicit inherit from hidden and visible ancestors, child visible/hidden overrides, and an unset child viewport default. The test also verifies the parsed parent relationship.
+- Evidence status: **Authored — unverified**; no local Go test execution is claimed.
+
+## Next sequence
+
+1. L1217: render two separate clip-path consumers that reference the same nested-SVG ClipPath; verify each consumer gets the same viewport overflow mask and no state leaks between targets.
+2. L1218: vary the first consumer's transform and opacity while keeping the shared reference; verify the second consumer remains geometrically and visually independent.
+3. Run focused clip tests, `go test ./...`, and `go vet ./...` when local execution is available. Keep related tests in `clip_test.go`.
