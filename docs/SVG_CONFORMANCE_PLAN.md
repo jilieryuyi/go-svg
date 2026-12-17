@@ -8784,3 +8784,12 @@ Added family-order resolution through the internal font-provider interface. A mi
 This is still a provider contract, not a production font backend: no system font discovery, font file parser, shaping, glyph rasterizer adapter, or foreignObject text painting is implemented. Fallback is family-level only; per-glyph fallback across multiple faces is not yet connected. Text paint remains fail-closed and positive-size foreignObject remains disabled.
 
 Evidence: **Authored — unverified**. Next L974: define per-glyph fallback behavior across resolved faces and a bounded text-run measurement result (advance plus glyph placements), including kerning only within a single face and explicit missing-glyph policy. Then evaluate an optional permissively licensed rasterizer adapter without changing the core package's dependency policy.
+
+
+## L974 progress — per-glyph fallback across resolved faces (2026-12-17)
+
+Added `lookupForeignGlyphWithFallback` for an already-resolved, ordered face list. It validates the Unicode scalar before any face call, skips nil faces and missing glyphs, returns the exact winning face index, aborts on provider/face errors, and caps the fallback list at the same 16-family limit. Returning the winning index is intentional: subsequent kerning must use that face only and must never cross face boundaries. Grouped tests cover primary-face hit, CJK glyph fallback, winning-face identity/kerning, total miss, and invalid scalar rejection.
+
+No real font provider or rasterizer is connected. The implementation still has no glyph placement pipeline, baseline/offset model, text-run advance calculation, bidi/shaping, or actual pixel painting. The current fallback contract is code-level groundwork, not a claim of multilingual rendering. Text paint remains fail-closed and positive-size foreignObject remains disabled.
+
+Evidence: **Authored — unverified**. Next: define a bounded glyph-placement/run-measurement structure (origin, advance, face index, mask bounds), check aggregate run advance and placement count, then evaluate and integrate a permissively licensed font rasterizer adapter with license and Unicode coverage documented.
