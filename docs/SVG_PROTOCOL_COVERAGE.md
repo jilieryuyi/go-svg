@@ -5523,3 +5523,22 @@ Status: regression authored / unverified; no production code change or conforman
 **Status:** regression source committed; Go execution and independent browser comparison pending. No global SVG coverage percentage is claimed.
 
 **Next L801:** audit embedded SVG intrinsic sizing when width/height attributes are independently present, absent, percentage, or auto; cover viewBox-only, width/height-only, and viewBox plus explicit dimensions. Verify missing intrinsic ratio fallback and min/max constraints against SVG 2/CSS replaced-element sizing rules.
+
+
+## L801 — Embedded SVG intrinsic aspect-ratio precedence (2026-12-17)
+
+**Regressions:**
+- `image_element_test.go:TestEmbeddedSVGIntrinsicAspectRatioDimensionPrecedence`
+- `image_element_test.go:TestEmbeddedSVGIntrinsicAspectRatioConvertsAbsoluteUnits`
+
+**Coverage:**
+- Both absolute root dimensions take precedence over a conflicting viewBox ratio.
+- A valid viewBox supplies intrinsic ratio when only one absolute dimension exists.
+- Percentage and auto root dimensions are not treated as absolute intrinsic dimensions.
+- Missing or invalid viewBox leaves the resource without an intrinsic ratio.
+- Absolute physical units (cm/pt) are normalized to CSS pixels before ratio calculation.
+- Tests grouped in existing `image_element_test.go`; no production change.
+
+**Status:** regression source committed; Go execution and independent browser comparison pending. No global SVG coverage percentage is claimed.
+
+**Next L802:** exercise the complete decode-and-layout path for embedded SVGs across absolute dimensions, viewBox-only, percentage/auto root dimensions, and no intrinsic ratio. Verify fallback to the referencing image's target rectangle and min/max constraints; add rendering comparisons where deterministic.
