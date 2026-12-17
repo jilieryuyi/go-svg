@@ -11573,3 +11573,14 @@ Added `TestUseReferencedSVGClipPathIntersectsNestedViewportOverflow` to the exis
 Status: **Authored — unverified**. Local Go execution, gofmt, compilation, vet, and browser/WPT comparison remain outstanding.
 
 Next L860: execute and correct L857–L859 before expanding the interaction matrix; then audit clipPath on the referenced SVG root versus the `<use>` host only where normative behavior or an observed mismatch justifies additional coverage. Keep the tests in `use_test.go`.
+
+
+### SVG protocol increment — L860 referenced-root and use-host clipPath scopes
+
+Added TestUseReferencedRootAndHostClipPathScopes to use_test.go. It checks a clip-path on a referenced group root and a separate clip-path on the use host. The test uses distinct instance paint colors and explicit inside/outside samples to detect missing clips, wrong clip scope, or leakage between adjacent instances.
+
+Source inspection confirms the host clip is applied before reference expansion and the referenced root is processed through the normal render wrapper. This is implementation-path inspection only, not a test result.
+
+Status: **Authored — unverified**. Go execution, gofmt, compilation, and browser/WPT comparison remain outstanding.
+
+Next L861: execute L857–L860 before expanding transformed clip composition; only add further cases for a normative requirement or a reproduced mismatch. Keep all related tests in use_test.go.
