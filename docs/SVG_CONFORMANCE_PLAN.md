@@ -7415,3 +7415,12 @@ Added tests for both one-explicit/one-auto image dimension permutations with per
 Status: source and coverage record committed; Go execution and independent browser comparison remain pending.
 
 Next L801: broaden embedded SVG intrinsic sizing across explicit/absent/percentage/auto root dimensions, viewBox-only and explicit-dimension combinations, missing-ratio fallback, and min/max constraints.
+
+
+## L801 — Embedded SVG intrinsic ratio precedence
+
+Added focused tests for SVG root intrinsic ratio precedence: two absolute dimensions override viewBox; otherwise a valid viewBox supplies ratio; percentage/auto dimensions are not intrinsic; invalid/missing viewBox yields no intrinsic ratio. Physical absolute units are normalized before ratio calculation. Existing implementation already provides these semantics, so no speculative production change was made.
+
+Status: tests and coverage record committed; Go execution and independent browser comparison pending.
+
+Next L802: validate end-to-end embedded-SVG decode and image layout for all intrinsic-dimension combinations, missing-ratio target-rectangle fallback, and min/max constraints.
