@@ -5641,3 +5641,12 @@ Added grouped regressions in `svg2image_test.go` for stylesheet-over-attribute p
 Normative references: SVG 2 Geometry Properties §7.8 (outermost `svg` treats used `auto` width/height as 100%); SVG 2 Coordinate Systems §8.12 (auto and percentage values do not provide intrinsic dimensions); CSS Cascading and Inheritance §6.4 (SVG presentation attributes enter the author origin and are included in `revert`).
 
 Execution note: tests, gofmt, go vet, and independent browser/WPT comparisons were not run in this environment.
+## L807 — Embedded SVG computed intrinsic sizing (2026-12-17)
+
+Found a sizing coverage gap: `svgIntrinsicAspectRatio` and `svgEmbeddedIntrinsicDimensions` read only the embedded root's XML `width`/`height` attributes. SVG 2 §8.12 defines intrinsic dimensions and intrinsic aspect ratio from the root SVG sizing properties, so stylesheet, inline, and custom-property declarations must participate in the cascade.
+
+Updated both helpers to use the shared root sizing-property resolver. Added grouped tests in the existing `image_element_test.go` for stylesheet overrides, inline overrides, custom-property dimensions, one absolute CSS dimension plus viewBox ratio, and percentage dimensions remaining non-intrinsic.
+
+References: SVG 2 §8.12 intrinsic sizing (computed sizing properties; auto and percentages excluded from intrinsic dimensions); CSS Images 3 §4.3.1 default sizing algorithm (single specified dimension combines with natural aspect ratio; otherwise default object sizing applies).
+
+Validation status: GitHub source commits are confirmed; Go tests, gofmt, go vet, and browser/WPT comparison have not been run in this environment.
