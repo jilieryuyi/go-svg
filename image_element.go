@@ -339,12 +339,18 @@ func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget
 		y1 = int(math.Ceil(maxY))
 	}
 	if opacity < 0 { opacity=0 }; if opacity > 1 { opacity=1 }
+	// SVG 2's UA stylesheet gives image overflow:hidden. An author may
+	// override it with overflow:visible, in which case slice content can
+	// paint beyond the positioning rectangle while remaining inside the
+	// transformed image-rendering rectangle.
+	overflow := strings.TrimSpace(nodeProperty(n, "overflow"))
+	clipToPositioningRect := !strings.EqualFold(overflow, "visible")
 	for py:=y0; py<y1; py++ { for px:=x0; px<x1; px++ {
 		lx, ly, finite := inv.point(m, float64(px)+0.5, float64(py)+0.5)
 		if !finite {
 			continue
 		}
-		if lx<x || ly<y || lx>=x+w || ly>=y+h || lx<ax || ly<ay || lx>=ax+aw || ly>=ay+ah { continue }
+		if (clipToPositioningRect && (lx<x || ly<y || lx>=x+w || ly>=y+h)) || lx<ax || ly<ay || lx>=ax+aw || ly>=ay+ah { continue }
 		u:=(lx-ax)/aw*float64(sw)-0.5
 		v:=(ly-ay)/ah*float64(sh)-0.5
 		c:=bilinearImageColor(src,u,v)
