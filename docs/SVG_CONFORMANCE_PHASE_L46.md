@@ -103,3 +103,14 @@ Status: **Authored — unverified**. The renderer's actual transform composition
 ### L1245 next slice
 
 Add nested-use instances with distinct transform compositions and ClipPath objectBoundingBox geometry. Verify that the clip's object bounding box is based on the correct referenced instance geometry, and that a later sibling using a separate objectBoundingBox ClipPath remains independent.
+
+
+## L1245 implementation record (2026-12-18)
+
+Added `TestNestedUseObjectBoundingBoxClipUsesEachInstanceBounds` to `clip_test.go`. The fixture references the same clipped geometry through a nested `<use>` and renders two instances with different affine scale/translation compositions. It checks that the normalized half-width ClipPath is mapped to each instance's own bounds, rather than reusing another instance's dimensions or placement. A later independent target with its own objectBoundingBox ClipPath is checked for correct interior/exterior pixels.
+
+Status: **Authored — unverified**. The pixel expectations have not been confirmed by local Go execution or an independent SVG renderer.
+
+### L1246 next slice
+
+Extend nested-use objectBoundingBox coverage to non-uniform scale and translated inner-use geometry, including a target whose local bounding box has a non-zero origin. Check normalized clip mapping at both edges and retain a later independent sibling as a state-isolation sentinel.
