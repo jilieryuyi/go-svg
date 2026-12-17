@@ -9471,13 +9471,29 @@ Implementation and regression coverage:
 
 Status: **Authored — unverified**. Go tests, vet, formatting, and browser/WPT comparisons have not been run.
 
-## L1043 — image metadata validity and zero-dimension fallback (next)
+## L1043 — image metadata validity and zero-dimension fallback (2026-12-18)
 
-Continue the replaced-element sizing audit:
-- cover zero, negative, non-finite, and partially available intrinsic metadata without conflating dimension availability with ratio availability;
-- check how invalid root width/height values interact with a valid viewBox ratio;
-- verify raster image intrinsic metadata and embedded SVG metadata follow the same concrete-size rules where SVG requires it;
-- test both-auto and one-axis-auto sizing with CSS min/max constraints, especially minimum-wins conflicts and ratio transfer;
-- keep cases grouped in image_element_test.go and document any intentionally unsupported image metadata.
+Added a focused metadata matrix for embedded SVG resources whose root dimensions are zero or negative.
+
+Regression coverage:
+- A zero or negative width paired with a positive height does not suppress a valid viewBox intrinsic ratio; the missing intrinsic axis is derived from that ratio.
+- A zero height with a positive width follows the same ratio fallback.
+- Two zero dimensions plus a valid tall viewBox use ratio-only default-object sizing.
+- Negative dimensions without a valid ratio fall back to the 300×150 default object size.
+- The test checks both ratio availability and the separate intrinsic width/height availability flags returned by the sizing helper.
+- Cases are grouped in the existing image_element_test.go; no new test file was created.
+
+Implementation review: the current helpers already reject non-positive root dimensions as intrinsic dimensions and retain a valid viewBox ratio as fallback. No production-code change was justified by this audit.
+
+Status: **Authored — unverified**. Go tests, vet, formatting, and browser/WPT comparisons have not been run.
+
+## L1044 — image replaced-element sizing constraints and raster parity (next)
+
+Continue with:
+- compare raster and embedded-SVG intrinsic metadata through the shared svgImageConcreteSize path;
+- exercise zero-sized and non-square raster sources, including unavailable/invalid bounds where constructible;
+- expand auto-axis tests for min-width/min-height and max-width/max-height conflicts, checking the SVG replaced-element ratio-transfer rules;
+- assert analytical bounds and rendered output agree after constraints;
+- keep regression cases grouped in image_element_test.go and avoid duplicating existing min/max coverage.
 
 Status: **Planned**.
