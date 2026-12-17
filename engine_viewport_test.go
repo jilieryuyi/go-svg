@@ -4922,3 +4922,25 @@ func TestLegacyGeometryBoundsUsesTransformOriginContext(t *testing.T) {
 	want := floatBounds{minX:15,minY:5,maxX:25,maxY:25,valid:true}
 	if bounds != want { t.Fatalf("legacy geometry bounds = %#v, want %#v", bounds, want) }
 }
+
+
+// L715: mask transforms use the mask element's own content bounds as the
+// transform reference box before mask content is rasterized.
+func TestMaskTransformOriginUsesMaskContentGeometry(t *testing.T) {
+	markup := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12">
+		<defs>
+			<mask id="m" style="transform: rotate(90deg); transform-origin: 50% 50%; transform-box: fill-box">
+				<rect width="4" height="10" fill="white"/>
+			</mask>
+		</defs>
+		<rect width="10" height="10" fill="red" mask="url(#m)"/>
+	</svg>`)
+	img, err := Render(markup, Options{Width: 12, Height: 12})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	if got := img.RGBAAt(5, 5); got != (color.RGBA{R:255, A:255}) {
+		t.Errorf("inside transformed mask pixel = %#v, want opaque red", got)
+	}
+	if got := img.RGBAAt(1, 1); got != (color.RGBA{}) {
+		t.Errorf("outside transformed mask pixel = %#v, want transparent", got)
+	}
+}
