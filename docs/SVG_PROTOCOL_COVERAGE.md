@@ -6339,3 +6339,12 @@ Added `TestUsePositionedTransformedMixedUnitChildAndHostClips` to the existing `
 Status: **Authored — unverified**. No Go execution, gofmt, compilation, vet, or browser/WPT comparison is claimed. The interaction between x/y placement, transform, and host clip coordinate mapping requires runtime validation.
 
 Next L887: extend the same mixed-unit clip composition to a transformed target subtree (not only a transformed `<use>` host), retaining non-origin bounding-box normalization and explicit-reference comparison. Keep the test in `use_test.go`; only change production code after a reproducible, independently confirmed mismatch.
+
+
+### L887 — Transformed referenced target with mixed-unit clips (2026-12-17)
+
+Added `TestUseTransformedTargetPreservesMixedUnitChildAndHostClips` to `use_test.go`. The referenced target subtree has its own translate/scale transform; its child uses an objectBoundingBox clip and the positioned/transformed `<use>` host applies a separate userSpaceOnUse clip. The full raster is compared with an explicitly expanded reference preserving both transform levels, with probes for the intersection, child-only region, host-only region, and exterior.
+
+Status: **Authored — unverified**. No Go execution, gofmt, compilation, vet, or browser/WPT comparison is claimed. Bounding-box computation relative to the transformed target subtree and the order of target/instance transforms require runtime validation.
+
+Next L888: exercise mixed-unit clipping with multiple transformed sibling `<use>` instances sharing the same transformed target but carrying different host clips; assert instance isolation and compare against independently expanded references. Keep cases in `use_test.go`.
