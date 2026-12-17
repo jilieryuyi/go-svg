@@ -330,3 +330,18 @@ Evidence remains **Authored — unverified**. This remote GitHub edit did not ex
 ### Next increment L994
 
 Add failure-path coverage at the public Render boundary for nested SVG references and shared temporary-surface exhaustion. Verify an error leaves no partially committed foreignObject pixels and that all temporary-surface reservations are released. Keep the nested viewport fixed-size and preserve the existing fail-closed behavior for unsupported nested content.
+
+## L994 progress — nested SVG failure atomicity and shared surface budget (2026-12-18)
+
+Added two public-Render regressions to the existing `engine_viewport_test.go`:
+
+- `TestForeignObjectNestedSVGInvalidTransformAbortsRender` places valid painted siblings and an XHTML background before a nested SVG with an invalid transform. It requires the Render call to return `ErrUnsupportedTransform` and no image, guarding against exposing a partially committed foreignObject result.
+- `TestForeignObjectNestedSVGTemporarySurfaceBudgetExhaustion` uses a 3000×3000 output so the outer foreignObject staging surface fits the 16M-pixel temporary budget while the second, delegated nested-SVG surface cannot. It requires `ErrTemporaryPixelLimit` and a nil image, exercising shared budget enforcement at the nested delegation boundary.
+
+The tests deliberately reuse the existing viewport test file. They do not claim to observe internal release counters through the public API; direct allocation/release accounting remains covered by the lower-level painter and temporary-surface budget tests.
+
+Evidence: **Authored — unverified**. No gofmt, compilation, focused/full tests, vet, race checks, or independent renderer comparison were run during this remote edit.
+
+### Next increment L995
+
+Inspect and strengthen direct callback-level rollback tests so a nested delegate failure after it has painted into its private stage cannot mutate the parent staging surface, and verify temporary pixel reservations return to baseline after both delegate errors and successful retries. Then proceed to nested SVG reference-scope cases (outer-document IDs, shadowing, and cycle/depth limits) before expanding the fixed-size viewport subset.
