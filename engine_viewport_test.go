@@ -14034,3 +14034,32 @@ func TestNestedSVGGeometryCSSPositionButXMLOnlySizing(t *testing.T) {
 		t.Fatalf("nested SVG positioned pixel = %#v, want opaque red at (10,10)", pixel)
 	}
 }
+
+
+// L1039: CSS math expressions participate in negative-dimension detection,
+// so negative computed values use the property's auto sizing behavior.
+func TestSVGDimensionNegativeCSSMathUsesAutoFallback(t *testing.T) {
+	if !svgDimensionIsNegative("calc(5px - 10px)", 100, 16, 16) {
+		t.Fatal("negative calc() dimension was not recognized as negative")
+	}
+	if svgDimensionIsNegative("calc(10px - 5px)", 100, 16, 16) {
+		t.Fatal("positive calc() dimension was incorrectly recognized as negative")
+	}
+	width, height := nestedSVGViewportSizeInParent(
+		&svgNode{name: "svg", namespaceURI: svgNamespaceURI, parent: &svgNode{name: "g", namespaceURI: svgNamespaceURI},
+			attrs: map[string]string{"width": "calc(5px - 10px)", "height": "calc(10px - 5px)"}},
+		100, 80, 16, 16)
+	if width != 100 || height != 5 {
+		t.Fatalf("nested SVG negative calculated dimension = (%g,%g), want auto fallback (100,5)", width, height)
+	}
+}
+
+func TestSVGImageNegativeCalculatedDimensionUsesIntrinsicAspectRatio(t *testing.T) {
+	width, height, err := svgImageConcreteSize(
+		"calc(5px - 10px)", "10px", 100, 80, 16, 16,
+		20, 10, true, true, true)
+	if err != nil { t.Fatalf("svgImageConcreteSize(): %v", err) }
+	if width != 20 || height != 10 {
+		t.Fatalf("image negative calculated width resolved to (%g,%g), want intrinsic ratio size (20,10)", width, height)
+	}
+}
