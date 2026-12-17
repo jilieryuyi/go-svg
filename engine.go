@@ -532,6 +532,11 @@ type foreignFontFace interface {
 	Kern(left, right rune) float64
 }
 
+type foreignFontFaceAtSize interface {
+	GlyphAtSize(rune, float64) (foreignGlyphResult, bool, error)
+	KernAtSize(left, right rune, fontSize float64) float64
+}
+
 // foreignFontProvider resolves one requested family/style to a stable face.
 // The bool result distinguishes a missing family from a provider failure.
 type foreignFontProvider interface {
@@ -567,6 +572,27 @@ func (f foreignFontFaceAdapter) Glyph(value rune) (foreignGlyphResult, bool, err
 func (f foreignFontFaceAdapter) Kern(left, right rune) float64 {
 	if f.face == nil { return 0 }
 	return f.face.Kern(left, right)
+}
+
+func (f foreignFontFaceAdapter) GlyphAtSize(value rune, fontSize float64) (foreignGlyphResult, bool, error) {
+	if f.face == nil { return foreignGlyphResult{}, false, errors.New("nil public font face") }
+	if !finiteMatrixValue(fontSize) || fontSize <= 0 || fontSize > maxForeignObjectLayoutExtent {
+		return foreignGlyphResult{}, false, errors.New("invalid foreignObject CSS font size")
+	}
+	sized, ok := f.face.(FontFaceAtSize)
+	if !ok { return foreignGlyphResult{}, false, fmt.Errorf("%w: font face does not implement explicit-size metrics", ErrUnsupportedElement) }
+	glyph, found, err := sized.GlyphAtSize(value, fontSize)
+	if err != nil { return foreignGlyphResult{}, false, err }
+	result := foreignGlyphResult{mask:glyph.Mask,bounds:glyph.Bounds,advance:glyph.Advance}
+	if found { if err := validateForeignGlyphResult(result); err != nil { return foreignGlyphResult{}, false, err } }
+	return result, found, nil
+}
+
+func (f foreignFontFaceAdapter) KernAtSize(left, right rune, fontSize float64) float64 {
+	if f.face == nil { return math.NaN() }
+	sized, ok := f.face.(FontFaceAtSize)
+	if !ok { return math.NaN() }
+	return sized.KernAtSize(left, right, fontSize)
 }
 
 type foreignFontProviderAdapter struct { provider FontProvider; budget *temporarySurfaceBudget }
@@ -748,6 +774,77 @@ func lookupForeignGlyph(face foreignFontFace, value rune) (foreignGlyphResult, b
 	if !found { return foreignGlyphResult{}, false, nil }
 	if err := validateForeignGlyphResult(glyph); err != nil { return foreignGlyphResult{}, false, err }
 	return glyph, true, nil
+}
+
+func lookupForeignGlyphAtSize(face foreignFontFace, value rune, fontSize float64) (foreignGlyphResult, bool, error) {
+	if face == nil || !validForeignUnicodeScalar(value) || !finiteMatrixValue(fontSize) || fontSize <= 0 {
+		return foreignGlyphResult{}, false, errors.New("invalid sized foreignObject glyph lookup")
+	}
+	sized, ok := face.(foreignFontFaceAtSize)
+	if !ok { return foreignGlyphResult{}, false, fmt.Errorf("%w: font face has no explicit-size metrics", ErrUnsupportedElement) }
+	glyph, found, err := sized.GlyphAtSize(value, fontSize)
+	if err != nil { return foreignGlyphResult{}, false, err }
+	if !found { return foreignGlyphResult{}, false, nil }
+	if err := validateForeignGlyphResult(glyph); err != nil { return foreignGlyphResult{}, false, err }
+	return glyph, true, nil
+}
+
+func lookupForeignGlyphWithFallbackAtSize(faces []foreignFontFace, value rune, fontSize float64) (foreignGlyphResult, int, bool, error) {
+	if len(faces) == 0 || len(faces) > maxForeignFontFamilies { return foreignGlyphResult{}, -1, false, errors.New("invalid sized foreignObject fallback sequence") }
+	for index, face := range faces {
+		if face == nil { continue }
+		glyph, found, err := lookupForeignGlyphAtSize(face, value, fontSize)
+		if err != nil { return foreignGlyphResult{}, -1, false, fmt.Errorf("foreignObject sized fallback face %d: %w", index, err) }
+		if found { return glyph, index, true, nil }
+	}
+	return foreignGlyphResult{}, -1, false, nil
+}
+
+func foreignGlyphKerningAtSize(face foreignFontFace, left, right rune, fontSize float64) (float64, error) {
+	if face == nil || !validForeignUnicodeScalar(left) || !validForeignUnicodeScalar(right) || !finiteMatrixValue(fontSize) || fontSize <= 0 {
+		return 0, errors.New("invalid sized foreignObject kerning request")
+	}
+	sized, ok := face.(foreignFontFaceAtSize)
+	if !ok { return 0, fmt.Errorf("%w: font face has no explicit-size kerning", ErrUnsupportedElement) }
+	value := sized.KernAtSize(left, right, fontSize)
+	if !finiteMatrixValue(value) || math.Abs(value) > maxForeignObjectLayoutExtent {
+		return 0, errors.New("invalid sized foreignObject kerning adjustment")
+	}
+	return value, nil
+}
+
+func measureForeignTextRunAtSize(value string, faces []foreignFontFace, baseline, fontSize float64, allowMissing bool) (foreignTextMeasurement, error) {
+	var result foreignTextMeasurement
+	if !utf8.ValidString(value) || len(faces) == 0 || len(faces) > maxForeignFontFamilies ||
+		!finiteMatrixValue(baseline) || math.Abs(baseline) > maxForeignObjectLayoutExtent ||
+		!finiteMatrixValue(fontSize) || fontSize <= 0 || fontSize > maxForeignObjectLayoutExtent {
+		return result, errors.New("invalid sized foreignObject text run")
+	}
+	previousRune, previousFace := rune(0), -1
+	for _, current := range value {
+		if len(result.placements)+len(result.missing) >= maxForeignGlyphPlacements { return foreignTextMeasurement{}, ErrDocumentTooComplex }
+		glyph, faceIndex, found, err := lookupForeignGlyphWithFallbackAtSize(faces, current, fontSize)
+		if err != nil { return foreignTextMeasurement{}, err }
+		if !found {
+			if !allowMissing { return foreignTextMeasurement{}, fmt.Errorf("missing foreignObject glyph U+%04X", current) }
+			result.missing = append(result.missing, current); previousFace = -1; continue
+		}
+		if previousFace == faceIndex {
+			kern, err := foreignGlyphKerningAtSize(faces[faceIndex], previousRune, current, fontSize)
+			if err != nil { return foreignTextMeasurement{}, err }
+			result.advance += kern
+		}
+		if !finiteMatrixValue(result.advance) || result.advance < 0 || result.advance > maxForeignObjectLayoutExtent {
+			return foreignTextMeasurement{}, errors.New("sized foreignObject text advance exceeds limits")
+		}
+		result.placements = append(result.placements, foreignGlyphPlacement{value:current, faceIndex:faceIndex, originX:result.advance, baseline:baseline, glyph:glyph})
+		result.advance += glyph.advance
+		if !finiteMatrixValue(result.advance) || result.advance < 0 || result.advance > maxForeignObjectLayoutExtent {
+			return foreignTextMeasurement{}, errors.New("sized foreignObject text advance exceeds limits")
+		}
+		previousRune, previousFace = current, faceIndex
+	}
+	return result, nil
 }
 
 // lookupForeignGlyphWithFallback searches already-resolved faces in family
@@ -1326,7 +1423,7 @@ func paintForeignLayoutTextLine(dst *image.RGBA, box *foreignLayoutBox, line for
 			}
 		}
 		if len(faces)==0{return fmt.Errorf("%w: no registered font matches foreignObject family list",ErrUnsupportedElement)}
-		measurement,err:=measureForeignTextRun(run.text,faces,line.y,true)
+		measurement,err:=measureForeignTextRunAtSize(run.text,faces,line.y,run.fontSize,true)
 		if err!=nil{return err}
 		paint:=color.Color(color.Black)
 		if raw:=strings.TrimSpace(run.style["color"]);raw!="" {
