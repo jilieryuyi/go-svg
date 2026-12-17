@@ -11502,3 +11502,13 @@ Status: test source committed; **unverified**.
 
 Next L853: verify referenced SVG `<use>` viewport behavior when width/height are inherited from CSS custom properties and percentages, including invalid custom-property fallback and sibling viewport restoration. Compare computed-size instances with explicit dimensions.
 
+
+
+### SVG protocol increment — L853 CSS-sized referenced SVG sibling instances
+
+Added direct-versus-`<use>` raster parity for referenced SVG instances whose percentage width/height are supplied through CSS custom properties. The fixture includes two differently sized siblings, transformed ancestor coordinates, and host paint inheritance to expose viewport scope leakage.
+
+Status: test source committed; **unverified**.
+
+Next L854: add invalid/cyclic custom-property dimension fallback coverage for referenced SVG use instances and verify that an invalid winning declaration follows the computed-value initial/auto behavior rather than exposing XML dimensions or leaking the previous sibling's viewport. Keep the cases in `use_test.go`.
+
