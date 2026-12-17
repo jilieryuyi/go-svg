@@ -804,3 +804,6 @@ L983 update — introduced optional `FontFaceAtSize` with CSS-pixel glyph-mask, 
 
 
 L983 update — added authored painter-level tests for explicit CSS font size, non-uniform affine raster coverage, and fail-closed legacy-face rollback. These tests are not locally executed; ordinary SVG traversal remains unconnected and protocol support is unchanged.
+
+
+L983 update — introduced an optional explicit-size vertical font metrics contract (ascent, descent, line gap) with bounded validation and consolidated tests. It is provider groundwork only; current line baseline is unchanged and the normal SVG traversal remains disconnected.
