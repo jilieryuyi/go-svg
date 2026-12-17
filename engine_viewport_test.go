@@ -11189,3 +11189,41 @@ func TestForeignObjectNestedSVGDelegatesSVGRendering(t *testing.T) {
 	outside := color.NRGBAModel.Convert(img.At(1,1)).(color.NRGBA)
 	if outside.A != 0 { t.Fatalf("nested SVG escaped foreignObject viewport: %#v",outside) }
 }
+
+
+// L988: nested SVG viewport mapping owns its non-zero viewBox origin and
+// preserveAspectRatio behavior, while the XHTML flow offset and SVG x/y are
+// composed once and the nested viewport remains clipped.
+func TestForeignObjectNestedSVGViewBoxPreserveAspectRatioAndViewportClip(t *testing.T) {
+	cases := []struct {
+		name string
+		preserve string
+		inside [2]int
+		outside [2]int
+	}{
+		{name:"meet", preserve:"xMidYMid meet", inside:[2]int{6,3}, outside:[2]int{4,3}},
+		{name:"slice", preserve:"xMidYMid slice", inside:[2]int{4,3}, outside:[2]int{2,3}},
+		{name:"none", preserve:"none", inside:[2]int{4,3}, outside:[2]int{2,3}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name,func(t *testing.T) {
+			src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12">
+				<foreignObject x="1" y="1" width="14" height="9">
+					<div xmlns="http://www.w3.org/1999/xhtml" style="display:block;width:14px;height:9px">
+						<svg x="2" y="1" width="8" height="4" viewBox="10 20 4 4" preserveAspectRatio="`+tc.preserve+`">
+							<rect x="10" y="20" width="4" height="4" fill="#ff0000"/>
+						</svg>
+					</div>
+				</foreignObject>
+			</svg>`)
+			img,err:=Render(src,Options{Width:20,Height:12})
+			if err!=nil {t.Fatalf("Render nested SVG %s: %v",tc.name,err)}
+			inside:=color.NRGBAModel.Convert(img.At(tc.inside[0],tc.inside[1])).(color.NRGBA)
+			if inside.R<240||inside.G>10||inside.B>10||inside.A<240 {t.Fatalf("inside mapped viewport pixel at %v = %#v, want opaque red",tc.inside,inside)}
+			outside:=color.NRGBAModel.Convert(img.At(tc.outside[0],tc.outside[1])).(color.NRGBA)
+			if outside.A!=0 {t.Fatalf("outside mapped viewport pixel at %v = %#v, want transparent",tc.outside,outside)}
+			outer:=color.NRGBAModel.Convert(img.At(2,3)).(color.NRGBA)
+			if outer.A!=0 {t.Fatalf("nested SVG painted before its x/y viewport origin: %#v",outer)}
+		})
+	}
+}
