@@ -3172,3 +3172,60 @@ func TestSVGGeometryCSSPropertyApplicabilityMatrix(t *testing.T) {
 		}
 	}
 }
+
+
+// L817: negative geometry values have property-specific semantics. Position
+// coordinates remain signed; negative size/radius values are not rendered.
+func TestSVGGeometryNegativeValueSemantics(t *testing.T) {
+	const svgNS = "http://www.w3.org/2000/svg"
+	tests := []struct {
+		name, element, property, attribute, css string
+		wantCSS string
+		wantPresentation string
+	}{
+		{"negative cx remains valid", "circle", "cx", "-3", "", "-3", "-3"},
+		{"negative cy remains valid", "ellipse", "cy", "-4", "", "-4", "-4"},
+		{"negative x remains valid", "rect", "x", "-5", "", "-5", "-5"},
+		{"negative y remains valid", "image", "y", "-6", "", "-6", "-6"},
+		{"negative circle radius retained as CSS value", "circle", "r", "", "-7px", "-7px", ""},
+		{"negative rect rx retained as CSS value", "rect", "rx", "", "-8px", "-8px", ""},
+		{"negative ellipse ry retained as CSS value", "ellipse", "ry", "", "-9px", "-9px", ""},
+		{"negative CSS width computes but used size is auto", "rect", "width", "", "-10px", "-10px", ""},
+		{"negative CSS height computes but used size is auto", "rect", "height", "", "-11px", "-11px", ""},
+		{"negative presentation width is invalid", "rect", "width", "-12", "", "", ""},
+		{"negative presentation height is invalid", "image", "height", "-13", "", "", ""},
+		{"negative presentation radius is invalid", "circle", "r", "-14", "", "", ""},
+		{"negative presentation rx is invalid", "rect", "rx", "-15", "", "", ""},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			attrs := map[string]string{}
+			if tc.attribute != "" { attrs[tc.property] = tc.attribute }
+			if tc.css != "" { attrs["style"] = tc.property + ":" + tc.css }
+			node := &svgNode{name:tc.element, namespaceURI:svgNS, attrs:attrs}
+			if got := svgGeometryProperty(node, tc.property); got != tc.wantCSS {
+				t.Fatalf("svgGeometryProperty(%q) = %q, want %q", tc.property, got, tc.wantCSS)
+			}
+			if tc.wantPresentation != "" {
+				if got, ok := styleProperty(node, tc.property); !ok || got != tc.wantPresentation {
+					t.Errorf("presentation styleProperty(%q) = (%q,%v), want (%q,true)", tc.property, got, ok, tc.wantPresentation)
+				}
+			}
+			if tc.css != "" && (tc.property == "width" || tc.property == "height") {
+				if !svgDimensionIsNegative(svgGeometryProperty(node, tc.property), 100, 16, 16) {
+					t.Errorf("negative CSS %s was not recognized as negative used geometry", tc.property)
+				}
+			}
+		})
+	}
+
+	if got := svgCircleRadius("-7px", 100, 100, 16, 16); got != 0 {
+		t.Errorf("negative circle radius used value = %v, want 0", got)
+	}
+	if rx, ry := svgRectCornerRadii("-8px", "4px", 100, 100, 40, 30, 16, 16); rx != 4 || ry != 4 {
+		t.Errorf("rect corner radii with negative rx = (%v,%v), want (4,4) via auto counterpart", rx, ry)
+	}
+	if rx, ry := svgEllipseRadii("3px", "-9px", 100, 100, 16, 16); rx != 3 || ry != 3 {
+		t.Errorf("ellipse radii with negative ry = (%v,%v), want (3,3) via auto counterpart", rx, ry)
+	}
+}
