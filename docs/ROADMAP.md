@@ -12489,3 +12489,10 @@ Added `TestForeignObjectNestedSVGIgnoresForeignNamespaceSubtree` beside the exis
 Added a consolidated regression in `engine_viewport_test.go` for CSS `x`, `y`, `width`, and `height` on `<use>`. It compares stylesheet declarations, inline cascade precedence, and custom-property substitution with equivalent SVG geometry attributes, and requires an opaque red pixel in the expected instance viewport. The source path already resolves use geometry through the computed style helper; this test records the end-to-end contract rather than introducing a parallel test file.
 
 Status: **Authored — unverified**. No focused/full Go tests, vet, gofmt, or independent renderer comparison are claimed. Next audit the geometry-property host applicability matrix and `use`-instantiated symbol/SVG viewport interactions, including invalid computed values and percentage references.
+
+
+### L1017 — SVG 2 geometry-property host applicability for use (2026-12-18)
+
+Fixed a host-matrix gap: `use` now accepts CSS geometry properties `x`, `y`, `width`, and `height` in `svgGeometryCSSPropertyApplies`. The use-instance helper now delegates to `svgGeometryProperty`, sharing the same applicability checks, CSS-wide keyword semantics, and computed custom-property substitution as other SVG geometry consumers. Added a compact host-matrix regression to `engine_viewport_test.go`; no new test file was created.
+
+Status: **Implemented and authored — unverified**. L1016 Render comparisons remain alongside the new host-matrix test. No Go tests, vet, gofmt, or independent renderer comparison are claimed. Next: audit CSS-wide keywords, invalid-at-computed-value fallback, and percentage containing-block behavior for `<use>`.
