@@ -227,3 +227,12 @@ Added `foreignObjectInheritedTextMetrics` to transfer the supported inherited te
 This helper is not yet consumed by ordinary SVG traversal. The current font-size to CSS-pixel/device metric conversion and full text painting contract remain unconnected; positive-size foreignObject remains unsupported.
 
 Evidence: **Authored — unverified**. No gofmt, compile, Go tests, vet, race tests, or independent renderer comparison are claimed. Next: define and test the CSS-pixel to SVG user-unit conversion using the complete affine transform and font metrics contract before connecting layout and painting.
+
+
+## L983 progress — affine device font metrics (2026-12-17)
+
+Added `resolveForeignObjectDeviceFontMetrics`, which reports transformed CSS-em axis lengths plus the minimum and maximum singular-value scales for the complete affine linear transform. It preserves anisotropic scale and shear information instead of guessing one scalar from glyph bounds. Tests cover identity, non-uniform scale, rotation, shear, zero font size, singular transforms, and non-finite inputs.
+
+Important boundary: this helper defines geometry/validation only. It is not consumed by the font provider or glyph painter. The current `FontFace.Glyph(rune)` contract has no requested-size parameter, so a correct font-size-to-glyph-raster contract still requires an explicit API decision; no size scaling is inferred here. Ordinary SVG traversal remains unconnected and positive-size foreignObject remains unsupported.
+
+Evidence: **Authored — unverified**. No gofmt, compile, Go tests, vet, race tests, or renderer comparison are claimed. Next: inspect and evolve the public FontFace/FontProvider sizing contract (including compatibility strategy), then test glyph masks and advances against that contract before renderer integration.
