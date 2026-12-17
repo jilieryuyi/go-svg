@@ -1702,6 +1702,7 @@ func TestDrawSVGImageSliceOverflowVisibility(t *testing.T) {
 		{name: "user agent default clips", visible: false},
 		{name: "explicit hidden clips", attribute: `overflow="hidden"`, visible: false},
 		{name: "explicit scroll clips", attribute: `overflow="scroll"`, visible: false},
+		{name: "explicit clip clips", attribute: `overflow="clip"`, visible: false},
 		{name: "presentation attribute visible", attribute: `overflow="visible"`, visible: true},
 		{name: "explicit auto uses visible behavior", attribute: `overflow="auto"`, visible: true},
 		{name: "inline style visible", style: `style="overflow: visible"`, visible: true},
@@ -1712,6 +1713,9 @@ func TestDrawSVGImageSliceOverflowVisibility(t *testing.T) {
 		{name: "important stylesheet overrides normal inline", style: `style="overflow: visible"`, stylesheet: `<style>image { overflow: hidden !important; }</style>`, visible: false},
 		{name: "initial resets to auto", style: `style="overflow: initial"`, visible: true},
 		{name: "unset resets non-inherited property to auto", style: `style="overflow: unset"`, visible: true},
+		{name: "custom property supplies visible", style: `style="--image-overflow: visible; overflow: var(--image-overflow)"`, visible: true},
+		{name: "unresolved custom property falls back to initial auto", style: `style="overflow: var(--missing-overflow)"`, visible: true},
+		{name: "invalid computed value falls back to initial auto", attribute: `overflow="not-a-value"`, visible: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			svg := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="4">` + tc.stylesheet + `<image x="1" y="0" width="4" height="4" preserveAspectRatio="xMinYMid slice" ` + tc.attribute + ` ` + tc.style + ` href="` + href + `"/></svg>`
