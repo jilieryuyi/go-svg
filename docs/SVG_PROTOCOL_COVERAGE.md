@@ -7725,3 +7725,10 @@ Added `TestDrawSVGImageAlignmentGridNestedEllipseClipIntersectionMatchesSingleCl
 Added `TestDrawSVGImageAlignmentGridClipChildRotationPivotMatrixEquivalence` to the existing `image_element_test.go` group. The test covers fractional non-origin pivots in wide and tall non-square object bounding boxes, plus equivalent user-space clip geometry. SVG pivot rotation is compared pixel-for-pixel with its expanded affine matrix.
 
 Evidence status: **Authored — unverified**. This is source-level regression inventory only; no local test, formatting, vet, or independent renderer result is claimed.
+
+
+## 2026-12-18 — composed clip-child pivot transforms (L1148)
+
+Added `TestDrawSVGImageAlignmentGridClipChildPivotTransformComposition` to the existing `image_element_test.go` group. It combines fractional-pivot rotation, translation, and non-uniform scale, compares the transform list with its combined affine matrix, and checks nested-ancestor behavior plus following-sibling isolation.
+
+Evidence status: **Authored — unverified**. No local Go execution or independent renderer comparison is claimed.
