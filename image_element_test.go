@@ -9010,3 +9010,52 @@ func TestDrawSVGImageAlignmentGridTransformedObjectBoundingBoxClipUsesEachElemen
 		})
 	}
 }
+
+
+// L1143 checks objectBoundingBox clip normalization for zero-origin and
+// negative-origin geometry, and confirms stroke width does not enlarge the
+// reference box used by the clip.
+func TestDrawSVGImageAlignmentGridObjectBoundingBoxClipReferenceBoxEdgeCases(t *testing.T) {
+	cases := []struct {
+		name string
+		x, y, width, height float64
+		stroke string
+	}{
+		{"zero-origin", 0, 0, 5, 4, ""},
+		{"negative-origin", -1.5, -0.75, 7, 5, ""},
+		{"stroke-excluded-from-reference-box", 1, 1, 5, 4, ` stroke="#2020ff" stroke-width="2"`},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			element := fmt.Sprintf(`<rect x="%g" y="%g" width="%g" height="%g" fill="#20a040"%s/>`,
+				tc.x, tc.y, tc.width, tc.height, tc.stroke)
+			cx, cy := tc.x+tc.width*0.5, tc.y+tc.height*0.5
+			rx, ry := tc.width*0.4, tc.height*0.35
+			objectBoxSVG := []byte(fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="8">
+				<defs><clipPath id="edge-box" clipPathUnits="objectBoundingBox">
+					<ellipse cx="0.5" cy="0.5" rx="0.4" ry="0.35"/>
+				</clipPath></defs>
+				%s
+			</svg>`, strings.Replace(element, "/>", ` clip-path="url(#edge-box)"/>`, 1)))
+			userSpaceSVG := []byte(fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="8">
+				<defs><clipPath id="edge-box" clipPathUnits="userSpaceOnUse">
+					<ellipse cx="%g" cy="%g" rx="%g" ry="%g"/>
+				</clipPath></defs>
+				%s
+			</svg>`, cx, cy, rx, ry, strings.Replace(element, "/>", ` clip-path="url(#edge-box)"/>`, 1)))
+
+			got, err := Render(objectBoxSVG, Options{Width: 10, Height: 8})
+			if err != nil {
+				t.Fatalf("Render(objectBoundingBox edge case): %v", err)
+			}
+			want, err := Render(userSpaceSVG, Options{Width: 10, Height: 8})
+			if err != nil {
+				t.Fatalf("Render(userSpaceOnUse edge case): %v", err)
+			}
+			if !bytes.Equal(got.Pix, want.Pix) {
+				t.Fatal("objectBoundingBox clip differs from geometry-normalized userSpaceOnUse equivalent")
+			}
+		})
+	}
+}
