@@ -7477,3 +7477,11 @@ Added `TestDrawSVGImageObjectBoundingBoxClipPathMatchesParentSpaceClip` to the e
 
 Status: **Authored — unverified**. No local Go execution or independent renderer comparison is claimed.
 
+
+
+## 2026-12-18 — fractional image object bounds under nested transforms (L1098)
+
+Added `TestDrawSVGImageFractionalObjectBoundsClipPathWithNestedTransforms` to the existing `image_element_test.go`. The image has a non-zero origin and fractional width/height, is nested beneath translation and non-uniform scaling, and receives an `objectBoundingBox` clip. Its complete raster is compared with an equivalent `userSpaceOnUse` clip expressed in parent coordinates. Pixel checks cover interior and exterior edges, guarding against normalization from rounded device bounds or applying the CTM more than once.
+
+Status: **Authored — unverified**. No local Go execution or independent renderer comparison is claimed.
+
