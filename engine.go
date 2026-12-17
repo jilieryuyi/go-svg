@@ -6139,6 +6139,15 @@ func compositeOpacity(dst, layer *image.RGBA, opacity float64) {
 
 // nestedSVGViewportMatrix applies a nested SVG element's x/y origin and viewBox mapping.
 
+type svgCSSMathDimension uint8
+
+const (
+	svgCSSMathNumber svgCSSMathDimension = iota
+	svgCSSMathLength
+	svgCSSMathPercentage
+	svgCSSMathLengthPercentage
+)
+
 type svgCSSMathValue struct {
 	// value stores a unitless number or the absolute-length component.
 	// percentage stores the unresolved percentage component so mixed
@@ -6146,6 +6155,20 @@ type svgCSSMathValue struct {
 	value float64
 	percentage float64
 	length bool
+	dimension svgCSSMathDimension
+}
+
+func svgCSSMathAddDimension(a, b svgCSSMathDimension) (svgCSSMathDimension, bool) {
+	if a == svgCSSMathNumber || b == svgCSSMathNumber {
+		return svgCSSMathNumber, a == svgCSSMathNumber && b == svgCSSMathNumber
+	}
+	if a == b { return a, true }
+	return svgCSSMathLengthPercentage, true
+}
+
+func svgCSSMathCompatible(a, b svgCSSMathDimension) bool {
+	if a == svgCSSMathNumber || b == svgCSSMathNumber { return a == b }
+	return true
 }
 
 func (v svgCSSMathValue) resolved(reference float64) float64 {
@@ -6206,11 +6229,13 @@ func (p *svgCSSMathParser) expression() (svgCSSMathValue, bool) {
 		p.spaces()
 		right, valid := p.term()
 		if !valid { return svgCSSMathValue{}, false }
-		if left.length != right.length {
-			// A unitless zero remains a <number> in calc(); unlike a
-			// standalone CSS length token, it is not implicitly a length.
+		dimension, compatible := svgCSSMathAddDimension(left.dimension, right.dimension)
+		if !compatible {
+			// A unitless zero remains a <number> in calc(); it is not
+			// implicitly promoted to a length or percentage.
 			return svgCSSMathValue{}, false
 		}
+		left.dimension = dimension
 		if op == '+' {
 			left.value += right.value
 			left.percentage += right.percentage
@@ -6238,7 +6263,7 @@ func (p *svgCSSMathParser) term() (svgCSSMathValue, bool) {
 				left.percentage *= right.value
 			} else if right.length {
 				number := left.value
-				left = svgCSSMathValue{value: right.value * number, percentage: right.percentage * number, length: true}
+				left = svgCSSMathValue{value: right.value * number, percentage: right.percentage * number, length: true, dimension: right.dimension}
 			} else {
 				left.value *= right.value
 			}
@@ -6305,7 +6330,8 @@ func (p *svgCSSMathParser) primary() (svgCSSMathValue, bool) {
 			if !ok || !p.consume(',') { return svgCSSMathValue{}, false }
 			upper, hasUpper, ok := readBound()
 			if !ok || !p.consume(')') { return svgCSSMathValue{}, false }
-			if hasLower && lower.length != middle.length || hasUpper && upper.length != middle.length {
+			if hasLower && !svgCSSMathCompatible(lower.dimension, middle.dimension) ||
+				hasUpper && !svgCSSMathCompatible(upper.dimension, middle.dimension) {
 				return svgCSSMathValue{}, false
 			}
 			// clamp(MIN, VAL, MAX) = max(MIN, min(VAL, MAX));
@@ -6324,7 +6350,7 @@ func (p *svgCSSMathParser) primary() (svgCSSMathValue, bool) {
 			if p.consume(')') { break }
 			if !p.consume(',') { return svgCSSMathValue{}, false }
 		}
-		for _, v := range args[1:] { if v.length != args[0].length { return svgCSSMathValue{}, false } }
+		for _, v := range args[1:] { if !svgCSSMathCompatible(v.dimension, args[0].dimension) { return svgCSSMathValue{}, false } }
 		result := args[0]
 		for _, v := range args[1:] {
 			if name == "min" && v.resolved(p.reference) < result.resolved(p.reference) ||
@@ -6348,11 +6374,11 @@ func (p *svgCSSMathParser) primary() (svgCSSMathValue, bool) {
 	unitStart := p.pos
 	for p.pos < len(p.raw) && ((p.raw[p.pos] >= 'a' && p.raw[p.pos] <= 'z') || p.raw[p.pos] == '%') { p.pos++ }
 	unit := p.raw[unitStart:p.pos]
-	if unit == "" { return svgCSSMathValue{value:n}, true }
+	if unit == "" { return svgCSSMathValue{value:n, dimension:svgCSSMathNumber}, true }
 	var scale float64
 	switch unit {
 	case "%":
-		return svgCSSMathValue{percentage: n, length: true}, true
+		return svgCSSMathValue{percentage: n, length: true, dimension:svgCSSMathPercentage}, true
 	case "px": scale = 1
 	case "in": scale = 96
 	case "cm": scale = 96 / 2.54
@@ -6367,7 +6393,7 @@ func (p *svgCSSMathParser) primary() (svgCSSMathValue, bool) {
 	}
 	value := n * scale
 	if !finiteMatrixValue(value) { return svgCSSMathValue{}, false }
-	return svgCSSMathValue{value:value, length:true}, true
+	return svgCSSMathValue{value:value, length:true, dimension:svgCSSMathLength}, true
 }
 
 // svgCSSMathLength evaluates CSS Values math functions for a length-valued
@@ -6383,7 +6409,7 @@ func svgCSSMathLength(raw string, reference, fontSize, rootFontSize float64) (fl
 	p := svgCSSMathParser{raw:raw, reference:reference, fontSize:fontSize, rootFontSize:rootFontSize}
 	v, ok := p.expression()
 	p.spaces()
-	if !ok || p.pos != len(p.raw) || (!v.length && v.value != 0) || !finiteMatrixValue(v.value) {
+	if !ok || p.pos != len(p.raw) || v.dimension == svgCSSMathNumber || !finiteMatrixValue(v.value) {
 		return 0, false
 	}
 	// CSS Values range-checks math functions at computed/used-value time:
