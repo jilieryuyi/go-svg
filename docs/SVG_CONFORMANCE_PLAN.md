@@ -8273,3 +8273,12 @@ Next L913:
 2. Audit CSS declaration parsing and cascade against the selected SVG 1.1/CSS profile, separating modern CSS extensions.
 3. Resolve the SVG 1.1 versus SVG 2 presentation-attribute applicability matrix.
 4. Only then select a narrow behavior gap and add regressions to existing style/paint test files.
+
+
+## L913 — Presentation inheritance/initial-value audit (2026-12-17)
+
+Audited the current `styleFor` computed-style path and its initial style seed. Added a consolidated inheritance matrix and explicit-`initial` regression pair to `paint_test.go`: `TestSVGPresentationPropertiesInheritComputedValues` and `TestSVGPresentationPropertiesInitialValueMatrix`. The matrix distinguishes inherited paint/geometry/visibility/font/filter properties from non-inherited group opacity and vector-effect. SVG 2-only `mask-type` and `vector-effect` remain separately classified.
+
+Status: **Authored — unverified**. No local Go execution, gofmt, compilation, vet, browser/WPT, or independent-renderer comparison is claimed. No production code changed because no normative defect was isolated by the source audit.
+
+Next L914: audit declaration parsing and cascade recovery: duplicate declarations, malformed declarations, !important ordering, shorthand/longhand interactions, and selector eligibility. Separate SVG 1.1 baseline behavior from modern CSS cascade layers, revert-layer, and custom-property extensions. Keep related tests in existing `paint_test.go` and `color_test.go`.
