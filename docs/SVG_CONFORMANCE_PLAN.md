@@ -8302,3 +8302,11 @@ Next L915:
 3. Review selector matching and namespace behavior against the selected SVG 1.1/CSS baseline, keeping modern CSS extensions in the separate extension ledger.
 4. Add only concrete missing regressions to `paint_test.go`, `color_test.go`, or `marker_test.go`; do not split tests into new files for the same module.
 5. Keep the global coverage percentage unpublished until the complete atomic clause denominator and exclusions are stable.
+
+## L916 — Embedded stylesheet selector matching (2026-12-17)
+
+The existing `paint_test.go` now contains `TestSVGStylesheetSelectorMatching`, a consolidated 13-case rendering regression table for type/universal selectors, ID/class compounds, attribute exact/token/prefix matching, descendant/child/adjacent/general-sibling combinators, escaped class identifiers, selector-list grouping, and SVG namespace-qualified type matching. Related selector tests remain in the existing paint test file; no selector-specific test files were created.
+
+Status: **Authored — unverified**. The tests and ledger entry are committed, but no local Go execution, gofmt, compilation, vet, or independent renderer comparison is claimed. This is evidence for a bounded set of embedded-CSS selector cases, not a claim of complete CSS selector conformance.
+
+Next L917: audit pseudo-class and structural position matching, selector-list invalidation, and namespace edge cases (default, empty, wildcard, prefixed, and attribute namespaces). Add only concrete missing cases to the existing selector table in `paint_test.go`. Keep unsupported modern selector features separately classified and do not publish a global coverage percentage before the clause denominator and exclusions are stable.
