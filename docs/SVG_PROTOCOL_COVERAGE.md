@@ -7826,3 +7826,11 @@ Added `TestClipPathObjectBoundingBoxNestedGroupAndUseBounds` to `clip_test.go`. 
 
 Status: **Authored — unverified**. No local test execution or renderer parity is claimed. Temporary-surface budget exhaustion/release behavior remains the next targeted area.
 
+
+
+## L1169 — temporary clip surface budget lifecycle (2026-12-18)
+
+Added `TestClipTemporarySurfaceBudgetReservationLifecycle` to `clip_test.go`. It verifies successful reservations, idempotent release, allocation bounds with a non-zero rectangle origin, release after allocation, over-budget rejection, and negative reservation rejection. The test targets implementation resource accounting shared by clip masks and other intermediate surfaces; it is not an SVG 1.1 conformance clause.
+
+Status: **Authored — unverified**. Full render traversal failure injection and local test execution remain outstanding.
+
