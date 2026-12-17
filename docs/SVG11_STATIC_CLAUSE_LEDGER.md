@@ -251,3 +251,15 @@ Next L923:
 2. Cover empty selector-list members under forgiving and strict functional pseudo-classes.
 3. Audit CSS nesting-depth limits and specificity accumulation overflow behavior.
 4. Separate Selectors Level 4 extension coverage from SVG 1.1 baseline accounting.
+
+## L923 — Empty functional-list members and nested default namespaces (2026-12-17)
+
+Added tests distinguishing forgiving `:is()`/`:where()` lists from unforgiving `:not()` lists when leading or trailing empty members are present. The matcher previously evaluated only members that happened to match and could therefore accept a malformed `:not()` list; it now validates every `:not()` member with the selector specificity parser before matching. Added a direct assertion that the default SVG namespace is propagated recursively through nested `:is()` and `:not()` arguments.
+
+The `:not()` matcher correction is an implementation change. The tests and documentation are **Authored — unverified**; no local Go tests, gofmt, compilation, vet, or independent browser comparison are claimed.
+
+Next L924:
+1. Test the configured CSS nesting-depth boundary at and beyond the limit.
+2. Probe specificity accumulation boundaries and pathological selector lengths.
+3. Verify malformed list behavior through stylesheet parsing and namespace resolution, not only helper-level tests.
+4. Continue separating SVG 1.1 baseline clauses from Selectors Level 4 extensions.
