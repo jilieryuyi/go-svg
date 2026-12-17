@@ -4768,3 +4768,6 @@ L714 follow-up design (2026-12-17): reference-box-aware transforms are now expli
 
 
 L714 implementation status: `transform.go` now contains reference-box-relative `transform-origin` parsing (center/edge keywords, percentages, CSS lengths) and checked origin sandwich composition. Unit tests cover keyword order, percentages, lengths, invalid boxes, and pivot invariance. These helpers are not yet wired into rendering; `transform-origin` and `transform-box` are therefore still incomplete. Tests pending execution.
+
+
+L714 implementation status (2026-12-17): `transform-box` now has reference-box selection for fill-box, stroke-box, and view-box, plus CSS content-box/border-box aliases. A non-recursive local-bounds adapter computes fill and ordinary-stroke boxes without applying the current node's transform; the transform resolver consumes these precomputed bounds. `transform-box` is admitted by the CSS property whitelist. This is infrastructure only: transform-origin/transform-box are not yet wired into raster rendering or all geometry/resource traversal paths. Tests are source-level and have not been executed.
