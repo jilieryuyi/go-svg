@@ -9587,6 +9587,8 @@ The SVG 2 intrinsic sizing algorithm is kept explicit: two absolute root sizing 
 
 Status: **Authored — unverified**. Local Go tests, vet, formatting, and independent browser/WPT comparisons remain outstanding.
 
+Additional coverage added: TestEmbeddedSVGIntrinsicSizingStylesheetAndInvalidVariables verifies stylesheet absolute/percentage dimensions and invalid winning var() declarations. The existing L812 TestEmbeddedSVGRootOverflowAndReferencingImageClipMatrix already covers the two independent overflow/clipping decisions; reuse it and add only genuinely missing combinations.
+
 Remaining L1051 work:
 1. Extend image overflow/clipping cases to distinguish clipping at the referencing image positioning rectangle from overflow inside the referenced SVG viewport.
 2. Cover CSS stylesheet declarations and CSS-wide/custom-property root dimensions in the end-to-end decoder path, including invalid computed values.
