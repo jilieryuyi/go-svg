@@ -10498,3 +10498,49 @@ func TestCompositeForeignGlyphMaskRejectsInvalidClipAndBoundsExtremeTransform(t 
 		if pixel!=0 { t.Fatal("offscreen glyph unexpectedly modified destination") }
 	}
 }
+
+type testPublicFontFace struct {
+	closed bool
+}
+
+func (f *testPublicFontFace) Glyph(value rune) (Glyph,bool,error) {
+	if f.closed { return Glyph{},false,errors.New("closed") }
+	mask:=image.NewAlpha(image.Rect(0,0,1,1))
+	mask.SetAlpha(0,0,color.Alpha{A:255})
+	return Glyph{Mask:mask,Bounds:mask.Bounds(),Advance:1},value=='A',nil
+}
+func (f *testPublicFontFace) Kern(left,right rune) float64 { return -0.25 }
+func (f *testPublicFontFace) Close() error { f.closed=true;return nil }
+
+type testPublicFontProvider struct { face *testPublicFontFace }
+func (p testPublicFontProvider) Resolve(family,weight,style string)(FontFace,bool,error) {
+	if family!="Example Sans" { return nil,false,nil }
+	return p.face,true,nil
+}
+
+func TestPublicFontProviderBridgePreservesGlyphContract(t *testing.T) {
+	publicFace:=&testPublicFontFace{}
+	provider:=foreignFontProviderAdapter{provider:testPublicFontProvider{face:publicFace}}
+	face,found,err:=provider.Resolve("Example Sans","normal","normal")
+	if err!=nil||!found { t.Fatalf("resolve public face: found=%v err=%v",found,err) }
+	glyph,found,err:=lookupForeignGlyph(face,'A')
+	if err!=nil||!found { t.Fatalf("lookup public glyph: found=%v err=%v",found,err) }
+	if glyph.bounds!=image.Rect(0,0,1,1)||glyph.advance!=1||glyph.mask.AlphaAt(0,0).A!=255 {
+		t.Fatalf("adapted glyph mismatch: %#v",glyph)
+	}
+	if got:=face.Kern('A','V');got!=-0.25 { t.Fatalf("kerning=%v",got) }
+	publicFace.Close()
+	if _,found,err:=provider.Resolve("Missing","normal","normal");err!=nil||found {
+		t.Fatalf("missing family result: found=%v err=%v",found,err)
+	}
+}
+
+func TestPublicFontProviderBridgePropagatesErrorsAndRejectsNilFace(t *testing.T) {
+	provider:=foreignFontProviderAdapter{provider:testPublicFontProvider{face:nil}}
+	if _,found,err:=provider.Resolve("Example Sans","normal","normal");err==nil||!found {
+		t.Fatalf("nil face must be rejected: found=%v err=%v",found,err)
+	}
+	if _,found,err:=(foreignFontProviderAdapter{}).Resolve("Example Sans","normal","normal");err==nil||found {
+		t.Fatalf("nil provider must be rejected: found=%v err=%v",found,err)
+	}
+}
