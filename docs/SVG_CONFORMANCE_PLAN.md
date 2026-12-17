@@ -7361,3 +7361,12 @@ Added grouped Render regressions to the existing `use_test.go`:
 Status: regression cases authored / unverified. No production change was made in this increment because the source audit shows the nested SVG transform is composed into the rendering matrix, Gradient percentages are parsed against the nested viewBox dimensions, href fallback nodes are resolved through the final document ID map, and the paint fallback is retained by the existing SVG paint parser. Go tests, vet, and browser pixel comparisons remain outstanding. Duplicate-ID behavior is deterministic compatibility handling for malformed documents, not a claim that duplicate IDs are valid SVG.
 
 Next L759: run focused Gradient/Use tests when a local Go execution environment is available, fix any failures, then extend nested viewport coverage to transformed Gradient coordinate systems (gradientTransform combined with viewBox/preserveAspectRatio) and multi-level nested SVG viewport chains. Keep related tests in `use_test.go` and `gradient_test.go`; avoid one-off files.
+
+
+## L795 — Image and foreignObject geometry length parity (2026-12-17)
+
+Audit outcome: the existing `svgGeometryProperty` path already resolves custom properties for SVG2 geometry properties accepted by image and foreignObject. Added grouped regressions in `image_element_test.go` for absolute CSS lengths, image geometry/raster parity, invalid-at-computed-value cyclic variables falling back to auto intrinsic sizing, and foreignObject geometry bounds. No production change was justified by this source audit.
+
+Status: tests and coverage documentation committed; execution and independent browser comparison pending. No global SVG coverage percentage is claimed.
+
+Next L796: perform a property-host matrix audit across rect/circle/ellipse/line/image/foreignObject/nested svg/use. Focus on CSS-wide keywords, invalid custom-property substitution, negative/zero values, percentage reference bases (axis versus normalized diagonal), and consistency between geometry bounds and rendered pixels. Keep tests in existing geometry, image, and Use test files; avoid one-off files.
