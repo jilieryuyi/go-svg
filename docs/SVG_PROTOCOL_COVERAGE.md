@@ -8245,3 +8245,10 @@ Status: **Authored — unverified**. Local execution remains pending.
 Added `TestThreeLevelNestedClipPathPreserveAspectRatioSharedConsumers` to `clip_test.go`. Four mapping combinations exercise meet, slice, and none across three nested SVG viewport levels. Two transformed consumers reuse the same ClipPath; the test compares the full alpha mask after reversing paint order, confirms that the nested overflow chain constrains the result, and checks temporary-surface cleanup.
 
 Status: **Authored — unverified**. Local execution remains pending.
+
+
+## L1228 — three-level degenerate viewport isolation (2026-12-18)
+
+Added `TestThreeLevelNestedClipPathDegenerateViewportIsolation` to `clip_test.go`. The table covers zero width/height at the middle and innermost viewport levels, plus negative and non-finite dimensions at both levels. Zero-sized viewports must suppress the clipped subtree; invalid dimensions are checked against the renderer's existing fallback behavior. Each case uses two shared ClipPath consumers followed by an unclipped sibling, and verifies temporary-resource/reference-scope cleanup.
+
+Status: **Authored — unverified**. Local execution remains pending.
