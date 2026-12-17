@@ -9550,3 +9550,13 @@ func TestForeignObjectInlineStyleBudgetAndFiltering(t *testing.T) {
 		t.Fatalf("oversized style error = %v, want ErrDocumentTooComplex", err)
 	}
 }
+
+
+func TestForeignObjectLayoutRejectsActiveXHTMLElement(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg"><foreignObject><div xmlns="http://www.w3.org/1999/xhtml"><script>not executed</script></div></foreignObject></svg>`
+	root, err := parseSVG(strings.NewReader(src))
+	if err != nil { t.Fatalf("parseSVG: %v", err) }
+	if _, err := buildForeignLayoutTree(root.children[0]); !errors.Is(err, ErrUnsupportedElement) {
+		t.Fatalf("buildForeignLayoutTree(script) error = %v, want ErrUnsupportedElement", err)
+	}
+}
