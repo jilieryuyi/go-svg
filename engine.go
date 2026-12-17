@@ -8694,10 +8694,25 @@ func svgImageConcreteSize(rawWidth, rawHeight string, viewportWidth, viewportHei
 		}
 		switch {
 		case widthAuto && heightAuto:
-			if intrinsicWidth <= 0 || intrinsicHeight <= 0 {
-				return 0, 0, errors.New("SVG image has invalid default object size")
+			// A replaced image may expose only one usable intrinsic dimension.
+			// Preserve that dimension and use the default object size for the
+			// unavailable axis instead of rejecting an otherwise valid source.
+			// When a ratio exists, the intrinsic metadata helper has already
+			// supplied the ratio-constrained default object dimensions.
+			if hasIntrinsicRatio && intrinsicWidth > 0 && intrinsicHeight > 0 {
+				width, height = intrinsicWidth, intrinsicHeight
+			} else {
+				switch {
+				case hasIntrinsicWidth && intrinsicWidth > 0 && hasIntrinsicHeight && intrinsicHeight > 0:
+					width, height = intrinsicWidth, intrinsicHeight
+				case hasIntrinsicWidth && intrinsicWidth > 0:
+					width, height = intrinsicWidth, 150
+				case hasIntrinsicHeight && intrinsicHeight > 0:
+					width, height = 300, intrinsicHeight
+				default:
+					width, height = 300, 150
+				}
 			}
-			width, height = intrinsicWidth, intrinsicHeight
 		case widthAuto && ratio > 0:
 			width = height * ratio
 		case widthAuto && hasIntrinsicWidth:
