@@ -551,12 +551,13 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		viewportWidth, viewportHeight = physicalWidth, physicalHeight
 		clipWidth, clipHeight = physicalWidth, physicalHeight
 		clipX, clipY = nestedSVGViewportOrigin(n, parentWidth, parentHeight)
-		_, hasWidth := n.attrs["width"]
-		_, hasHeight := n.attrs["height"]
-		_, _, _, _, hasViewBox, viewBoxErr := parseViewBox(n.attrs["viewBox"])
+		_, _, _, _, _, viewBoxErr := parseViewBox(n.attrs["viewBox"])
 		if viewBoxErr != nil { return viewBoxErr }
-		overflow := strings.TrimSpace(nodeProperty(n, "overflow"))
-		nestedViewportClip = (hasWidth && hasHeight || hasViewBox) && physicalWidth > 0 && physicalHeight > 0 && !strings.EqualFold(overflow, "visible")
+		// A nested SVG establishes a viewport even when only one (or neither)
+		// dimension is explicit. Keep the filter-specialized path aligned with
+		// ordinary rendering's computed overflow semantics: initial, unset,
+		// auto, and invalid values resolve to visible rather than clipping.
+		nestedViewportClip = physicalWidth > 0 && physicalHeight > 0 && nestedSVGViewportClipsOverflow(n)
 		_, _, viewBoxWidth, viewBoxHeight, hasViewBox, viewBoxErr := parseViewBox(n.attrs["viewBox"])
 		if viewBoxErr != nil { return viewBoxErr }
 		if hasViewBox {
