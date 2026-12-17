@@ -12256,3 +12256,10 @@ Next L985: exercise opacity, clip-path, mask, filter, use/reference scopes and n
 Added grouped Render-level tests for clip-path, mask, and opacity on positive-size foreignObject content. These checks exercise the existing SVG `renderNode` wrappers around the foreignObject leaf renderer, with clipping/masking applied to the complete XHTML result and opacity applied once by the staged painter's final composite. The new tests are authored but unverified; no test execution or CI success is claimed.
 
 Code inspection confirmed that SVG `<svg>` descendants are recognized during foreign-content tree construction but deliberately rejected by the XHTML layout flow. Next L986: add a bounded nested-SVG paint item preserving mixed-content order and viewport mapping, delegate to the normal SVG renderer while retaining document IDs, reference-cycle stacks and shared resource budgets, and test rollback on nested rendering failures. Keep unsupported cases fail-closed until that transaction is complete.
+
+
+## L985 follow-up — `<use>` reference coverage; L986 guard (2026-12-17)
+
+Added a Render-level regression for a foreignObject defined under `defs` and instantiated through SVG `<use>`, asserting that XHTML background output appears at the use x/y position and not at the definition origin. Added an L986 guard regression that verifies mixed-content nested SVG order and original SVG subtree retention, while ensuring layout rejects the nested SVG until the delegated painter is transactional. Both tests are authored but unverified.
+
+Next: implement nested SVG as an ordered replaced-content paint item with an explicit viewport mapping and delegate to ordinary SVG traversal using the active ID map, reference-cycle stacks, inherited style, viewport context, and shared temporary-surface budget. The XHTML staging surface remains the only commit boundary; retain fail-closed behavior until failure rollback is covered.
