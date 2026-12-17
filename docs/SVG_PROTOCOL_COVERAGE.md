@@ -4841,3 +4841,12 @@ Added two raster-level regressions to `engine_viewport_test.go`:
 - `TestClipPathAndMaskCoordinateSystemsIntersect` applies a user-space clipPath and an object-bounding-box mask region to the same target, with user-space mask content. It verifies that the final visible pixels are the intersection of both effects.
 
 The cases exercise the existing mask and clipPath rendering paths without splitting tests into new files. They are committed but not executed; no Go test pass or browser/WPT parity is claimed. Remaining L720 work includes transformed targets, mask transform interactions, and nested clipPath references.
+
+## L721 — transformed mask content and nested clipPath references (2026-12-17)
+
+Added grouped raster regressions to the existing `engine_viewport_test.go`:
+
+- `TestMaskTransformMapsContentWithinTransformedTargetRegion` checks that a mask transform moves mask content independently of its user-space region, both with and without a transform on the masked target. Visible and transparent pixel assertions guard against accidentally moving or widening the mask region.
+- `TestNestedClipPathReferencesIntersectAndRejectCycles` checks that a clip-path on geometry inside an outer clipPath intersects with the outer clip, and that a cyclic clip reference deterministically fails closed.
+
+The current renderer already composes the mask transform into the mask-content matrix and recursively renders clip-paths on clip geometry; this slice adds end-to-end evidence for those paths rather than claiming a new source-level behavior change. Status: Implemented — unverified. Tests have been authored but not executed; independent renderer comparison remains outstanding. This does not complete mask/clipPath conformance or establish a global SVG coverage percentage.
