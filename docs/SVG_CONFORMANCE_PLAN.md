@@ -7737,3 +7737,13 @@ Normative basis: SVG 2 Linking classifies direct/indirect self-references as inv
 
 Next L873: test the clipPath content-model rule for indirect `<use>` references, separately from valid nested clip-path properties on clipPath children. Keep related tests in `use_test.go`.
 
+
+
+## L873 — clipPath content-model and nested clip-path property (2026-12-17)
+
+Added two tests to `use_test.go`: `TestUseClipPathRejectsIndirectUseReferences` checks that an indirect `<use>` reference inside clipPath causes the clipPath to be ignored; `TestUseNestedClipPathPropertyIntersectsClipRegions` checks that a valid clip-path property on a clipPath element intersects with its child geometry.
+
+Normative basis: CSS Masking Level 1 §5. Status: **Authored — unverified**; no Go execution or browser comparison is claimed.
+
+Next L874: test clip-path on an individual clipPath child, ensuring clipping happens before that child's silhouette is OR-combined with other children.
+
