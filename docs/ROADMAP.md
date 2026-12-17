@@ -12879,3 +12879,12 @@ Status: **Authored — unverified**. Next add valid-image exact-boundary coverag
 Replaced raster data-URI encoded-length slack with exact Base64 decoded-size validation and reused the validator for embedded SVG documents, aligning image and feImage source-size enforcement. Added malformed Base64 shape/padding cases, exact decoded-size limit classification, and percent-encoded NUL/non-ASCII octet regressions.
 
 Status: **Authored — unverified**. Next build valid image fixtures at the exact byte ceiling and test shared image/feImage budget behavior. No Go test execution is claimed.
+
+
+## L1088 — valid embedded raster at exact decoded-byte limit (2026-12-18)
+
+- Added a production-path regression in the existing `image_element_test.go` using a valid 1×1 PNG with a CRC-correct ancillary chunk sized to the exact decoded-source byte ceiling.
+- The test verifies successful decode, dimensions, and release of temporary pixel/source-byte reservations.
+- Status: authored — unverified; no local Go execution, formatting, or vet is claimed.
+
+Next L1089: cover the equivalent valid exact-limit percent-encoded raster path, then continue SVG `image` intrinsic sizing, viewport mapping, `preserveAspectRatio`, and clipping interactions in the same existing image test group. GitHub Actions runner-allocation failures remain waived as requested; do not weaken the workflow.
