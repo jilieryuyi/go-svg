@@ -419,7 +419,9 @@ func svgImageIntrinsicDimensions(src image.Image) (float64, float64) {
 // replaced image's intrinsic dimensions and preserveAspectRatio fitting. The
 // full image Bounds may later include painted pixels outside this rectangle.
 func svgImageIntrinsicBounds(src image.Image) image.Rectangle {
-	if raster, ok := src.(*embeddedSVGRaster); ok && !raster.viewportBounds.Empty() {
+	if raster, ok := src.(*embeddedSVGRaster); ok {
+		// An empty intrinsic viewport is meaningful: the allocated raster may
+		// contain painted overflow, but none of it belongs to the source viewport.
 		return raster.viewportBounds
 	}
 	if src == nil {
