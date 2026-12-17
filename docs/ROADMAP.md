@@ -11611,3 +11611,10 @@ Added TestScaledUseReferencedRootAndHostClipPathsIntersect to use_test.go. It ex
 The Go workflow associated with the preceding L862 commit completed with failure, but no job-step details or diagnostic artifacts were available. This does not identify the cause and is not treated as a blocker under the current project instruction. Local Go execution remains unavailable; L863 is **Authored — unverified**.
 
 Next L864: run L857–L863 in an executable Go environment, retrieve actionable diagnostics, and compare the transformed clip result against a browser before changing renderer code.
+
+
+### L866 — Fractional objectBoundingBox clip bounds per referenced instance
+
+Added a focused regression in `use_test.go` for fractional target geometry, different sibling target widths, root/host objectBoundingBox clip intersection, and non-uniform use-host scaling. The case is authored but not executed; it does not establish protocol pass status or change the overall coverage percentage.
+
+Next: execute L865–L866 and compare with browser/WPT output before extending or changing implementation.
