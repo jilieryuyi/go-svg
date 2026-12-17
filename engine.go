@@ -609,7 +609,6 @@ func cloneForeignFontResources(resources []foreignFontResource) ([]foreignFontRe
 
 const (
 	maxForeignFontFamilyListBytes = 4096
-	maxForeignFontFamilyListBytes = 4096
 	maxForeignFontFamilyNameBytes = 256
 )
 
