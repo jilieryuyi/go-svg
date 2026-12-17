@@ -4860,3 +4860,9 @@ Added two grouped raster regressions to the existing `engine_viewport_test.go`:
 - `TestNestedClipPathTransformComposesBeforeIntersection` checks that a transform on a nested clipPath is included before intersecting the nested and outer clip regions.
 
 Status: authored / unverified. No local Go test execution or independent SVG renderer comparison is available in this workflow. These cases add targeted evidence only; they do not establish complete clipPath conformance or justify a global SVG protocol coverage percentage. Next audit: transformed mask region/content pairings under rotation/shear and temporary-surface cleanup on reference failure paths, retaining tests in the existing owning files.
+
+## L723 — affine mask-region coverage (2026-12-17)
+
+Added `TestMaskRegionDoesNotWidenUnderRotatedOrShearedTarget` to the existing `engine_viewport_test.go`. Its table-driven fixtures exercise a rotated target and a skewed target, checking visible mask content and transparent samples outside the transformed mask region. This specifically guards against using an axis-aligned raster bound as the effective mask clip.
+
+Status: authored / unverified. The tests have not been executed in this workflow and do not establish full mask conformance. Follow-up: independently vary `maskUnits` and `maskContentUnits` with objectBoundingBox, then inspect temporary-surface cleanup on descendant errors.

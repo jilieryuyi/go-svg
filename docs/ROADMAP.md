@@ -10192,3 +10192,9 @@ Scope: continue S4 coordinate/composition verification without adding test files
 5. Acceptance requires focused Go execution, full `go test ./...`, `go vet ./...`, and independent renderer/WPT comparison. Until those are run, report the cases as authored/unverified and do not increase a global protocol percentage.
 
 L722 initial progress (2026-12-17): added two grouped raster regressions to the existing `engine_viewport_test.go`: `TestObjectBoundingBoxClipPathComposesTargetTranslationAndScale` checks a transformed target's object-bounding-box clip mapping; `TestNestedClipPathTransformComposesBeforeIntersection` checks a transformed nested clipPath and the resulting intersection. These are authored but unverified in this workflow. Continue the same audit with transformed mask region/content combinations and resource-budget cleanup only when concrete gaps are identified.
+
+## L723 — affine mask-region coverage (2026-12-17)
+
+Continue L722 in the existing viewport test file. Add a table-driven regression for mask regions on rotated and skewed targets, checking both a known visible content sample and pixels outside the transformed mask quadrilateral. The region's axis-aligned bounds are permitted only as a raster iteration bound; they must not widen actual coverage.
+
+Acceptance remains pending until focused tests and the full Go suite execute. Next: exercise objectBoundingBox maskContentUnits independently from maskUnits under affine transforms, then cover temporary-surface release when mask descendants fail. Keep tests grouped in `engine_viewport_test.go`; no new test file is planned.

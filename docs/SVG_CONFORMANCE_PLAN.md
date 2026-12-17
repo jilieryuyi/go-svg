@@ -7041,3 +7041,9 @@ The next bounded conformance slice extends S4 coordinate-system interactions in 
 2. `TestNestedClipPathTransformComposesBeforeIntersection`: verifies that the inner clipPath transform participates in nested clip intersection.
 
 Both fixtures are grouped in `engine_viewport_test.go`; no test file was added. Runtime validation and independent renderer comparison remain pending. Follow-up work is to cover mask region/content mappings under affine target transforms, then audit resource-depth and temporary-surface failure cleanup. Do not mark this slice accepted until the focused tests and broader suite execute and representative fixtures are compared against an independent SVG renderer.
+
+## L723 — affine mask-region coverage (2026-12-17)
+
+The next bounded S4 slice adds `TestMaskRegionDoesNotWidenUnderRotatedOrShearedTarget` to `engine_viewport_test.go`. A table-driven fixture covers rotation and skew, validating that transformed mask-region coverage remains quadrilateral and is not widened to its axis-aligned raster bounds.
+
+Do not accept this slice until focused and full Go tests execute and representative outputs are compared with an independent renderer. Next cover objectBoundingBox `maskContentUnits` independently of `maskUnits`, followed by temporary-surface cleanup on mask descendant failures. Preserve the existing test-file grouping.

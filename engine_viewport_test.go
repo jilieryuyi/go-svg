@@ -5704,3 +5704,54 @@ func TestNestedClipPathTransformComposesBeforeIntersection(t *testing.T) {
 		}
 	}
 }
+
+
+// L722: transformed mask regions must remain quadrilaterals rather than
+// expanding to their axis-aligned raster bounds under rotation or shear.
+func TestMaskRegionDoesNotWidenUnderRotatedOrShearedTarget(t *testing.T) {
+	tests := []struct {
+		name, transform string
+		visible, transparent [][2]int
+	}{
+		{
+			name: "rotated target",
+			transform: "rotate(30 15 10)",
+			visible: [][2]int{{17, 11}},
+			transparent: [][2]int{{8, 11}, {25, 11}},
+		},
+		{
+			name: "sheared target",
+			transform: "skewX(30)",
+			visible: [][2]int{{23, 10}},
+			transparent: [][2]int{{7, 10}, {35, 10}},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			src := `<svg xmlns="http://www.w3.org/2000/svg" width="60" height="35">
+				<defs>
+					<mask id="m" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse"
+						x="5" y="5" width="20" height="10" mask-type="alpha"
+						transform="translate(5 0)">
+						<rect x="5" y="5" width="10" height="10" fill="white"/>
+					</mask>
+				</defs>
+				<rect x="5" y="5" width="20" height="10" fill="red" transform="` + tt.transform + `" mask="url(#m)"/>
+			</svg>`
+			img, err := Render([]byte(src), Options{Width: 60, Height: 35})
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			for _, point := range tt.visible {
+				if got := img.RGBAAt(point[0], point[1]); got.R != 255 || got.A < 240 {
+					t.Errorf("visible transformed mask pixel (%d,%d) = %#v, want nearly opaque red", point[0], point[1], got)
+				}
+			}
+			for _, point := range tt.transparent {
+				if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{}) {
+					t.Errorf("outside transformed mask region/content at (%d,%d) = %#v, want transparent", point[0], point[1], got)
+				}
+			}
+		})
+	}
+}
