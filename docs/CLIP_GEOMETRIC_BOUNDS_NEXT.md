@@ -130,8 +130,17 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 - This complements the existing descendant-render-error test by forcing the error specifically between nested layer and mask allocations.
 - Evidence status: authored and committed; not executed locally.
 
+## L1172 — extreme user coordinates in a bounded viewport
+
+- Added `TestClipExtremeViewBoxCoordinatesStayWithinViewportSurface` to the existing `clip_test.go` clip group.
+- The fixture renders a full SVG document with a very large positive viewBox origin and finite extents into an ordinary 8×4 destination.
+- It verifies the left half of a clipped target remains painted, the excluded half stays transparent, and an unclipped sibling remains visible within the same viewport.
+- It also checks that all temporary clip surfaces are released after the complete render.
+- This exercises the root viewport mapping, clip geometry mapping, and final compositing together without allocating a surface proportional to the user-space coordinate magnitude.
+- Evidence status: authored and committed; not executed locally.
+
 ## Next sequence
 
-1. L1172: add bounded render-level extreme-coordinate fixtures that combine transformed clip geometry with ordinary destination viewport dimensions.
-2. L1173: audit nested clip/use reference depth and cycle termination at the boundary, including sibling reuse after rejected references.
+1. L1173: audit nested clip/use reference depth and cycle termination at the boundary, including sibling reuse after rejected references.
+2. L1174: add bounded negative-origin and mixed-sign affine clip fixtures, including transformed target and clip geometry.
 3. Execute focused clip tests and full Go verification when a suitable runner is available; compare normative visual cases against an independent SVG renderer. Keep infrastructure/CI issues non-blocking as requested, but do not record unexecuted tests as passing.
