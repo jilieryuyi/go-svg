@@ -1924,3 +1924,24 @@ func TestCSSNamespaceResolutionInvalidatesWholeSelectorList(t *testing.T) {
 		t.Fatalf("mixed valid/undeclared namespace selector list was partially applied: %#v; want earlier lime rule", got)
 	}
 }
+
+
+// L920: SVG element type selectors are case-sensitive because SVG is an XML
+// vocabulary; an uppercase selector must not match a lowercase SVG element.
+func TestSVGTypeSelectorsRemainXMLCaseSensitive(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
+		<style>
+			rect { fill: lime; }
+			RECT { fill: red; }
+		</style>
+		<rect width="10" height="10" fill="black"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 10, Height: 10})
+	if err != nil {
+		t.Fatalf("Render(XML case-sensitive SVG type selector): %v", err)
+	}
+	got := color.NRGBAModel.Convert(img.At(5, 5)).(color.NRGBA)
+	if got.G < 240 || got.R > 15 || got.B > 15 || got.A < 240 {
+		t.Fatalf("uppercase RECT selector matched lowercase SVG rect: %#v; want lime", got)
+	}
+}
