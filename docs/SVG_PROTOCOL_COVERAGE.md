@@ -7834,3 +7834,11 @@ Added `TestClipTemporarySurfaceBudgetReservationLifecycle` to `clip_test.go`. It
 
 Status: **Authored — unverified**. Full render traversal failure injection and local test execution remain outstanding.
 
+
+
+## L1170 — extreme translated device-coordinate inversion (2026-12-18)
+
+Added `TestClipAffineInverseExtremeTranslatedDeviceCoordinates` to `clip_test.go`. It exercises inverse mapping for finite affine transforms with large positive/negative origins, including rotation with anisotropic scaling and shear. Expected local coordinates are checked using a tolerance appropriate to float64 spacing at those magnitudes.
+
+Status: **Authored — unverified**. This is a numeric robustness test of the clip compositing inverse transform, not a claim of SVG 1.1 conformance or large-raster support. No local execution is claimed.
+
