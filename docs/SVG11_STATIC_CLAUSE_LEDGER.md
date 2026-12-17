@@ -1006,4 +1006,9 @@ L1129 — planned objectBoundingBox clipPath coverage with fractional geometry: 
 
 L1129 — objectBoundingBox ancestor clip equivalence: added `TestDrawSVGImageAlignmentGridObjectBoundingBoxClipMatchesUserSpace` to `image_element_test.go`. The fractional object-bounding-box rectangle is compared pixel-for-pixel with an equivalent `userSpaceOnUse` rectangle on the transformed ancestor. Stable samples check grid-cell identity, transparent exterior pixels, and following-sibling isolation. Status: **Authored — unverified**.
 
-L1130 — planned nested-transform clip coordinate equivalence: extend the comparison to nested transformed ancestors and a non-square object bounding box; keep sample points away from fractional clip edges and reuse the existing 3×3 grid fixture in `image_element_test.go`. Status: **Planned**.
+
+
+
+L1130 — objectBoundingBox clipping across nested transforms: added `TestDrawSVGImageAlignmentGridObjectBoundingBoxClipWithNestedTransforms` to `image_element_test.go`. A fractional object-bounding-box clip on a doubly transformed ancestor is compared pixel-for-pixel with the equivalent `userSpaceOnUse` rectangle. Center-cell identity, transparent exterior samples, and following-sibling isolation are checked. Status: **Authored — unverified**.
+
+L1131 — planned nested ancestor clip intersection: exercise two nested clipPaths on the transformed raster, compare the effective intersection against a single equivalent clip, and retain objectBoundingBox/userSpaceOnUse coordinate coverage. Reuse the 3×3 grid and existing `image_element_test.go`. Status: **Planned**.
