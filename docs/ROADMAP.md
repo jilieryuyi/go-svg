@@ -13308,3 +13308,8 @@ Next L1109: extend non-origin/fractional viewport coverage to transformed nested
 The current focused workstream is the nested SVG viewport behavior inside ClipPath content. L1194–L1200 cover percentage geometry, mapped parent viewBox coordinates, custom-property fallback, overflow overrides, transformed reuse, and caller-state restoration. L1201 adds inherited presentation properties plus nested ClipPath references across two viewport levels with independent overflow controls.
 
 Next: extend the same consolidated `clip_test.go` group with percentage/non-zero-origin viewport composition and failure rollback at multiple nested levels. Keep related cases together; do not create one test file per case. Tests authored in this workflow remain unverified until local execution is available. GitHub Actions runner allocation remains waived temporarily per the user's instruction; do not weaken workflows.
+
+
+## Active SVG protocol coverage — nested viewport coordinate composition
+
+L1202 extends the consolidated ClipPath viewport suite with percentage geometry, inherited paint, nested user-space clipping, non-zero viewBox origins at two levels, and fractional ClipPath transformation. Continue on `main` with L1203 failure-unwind/retry coverage, then L1204 preserveAspectRatio mapping variants. Keep tests in the existing `clip_test.go` module group. The current evidence remains authored/unverified until execution and independent renderer comparison are available.
