@@ -191,3 +191,12 @@ L982 completed only an internal staging-tree glyph painter. The ordinary SVG tra
 No general HTML parser/error recovery, browser CSS engine, shaping, bidi, ligatures, textPath, vertical writing, external fonts, network/filesystem access, or arbitrary nested SVG rendering. Keep the renderer standard-library-only; the optional adapter remains isolated.
 
 **Status: Planned.** L982's glyph painter and ordered family fallback are internal primitives only. Positive-size `foreignObject` remains fail-closed until steps 1–5 are implemented and end-to-end regressions exist.
+
+
+## L983 progress — resolve local SVG viewport geometry (2026-12-17)
+
+Added a bounded geometry resolver for an SVG-namespace `foreignObject`. It resolves x/y/width/height against the active viewport and computed font context, applies the existing SVG geometry-size constraint logic, preserves zero-sized geometry, and rejects invalid node identity, non-finite context/results, negative extents, and excessive coordinates/extents. Regressions are grouped in `engine_viewport_test.go` for percentage/em resolution, zero height, invalid viewport context, wrong element, and ordinary valid geometry.
+
+This is the first geometry primitive only. It is not yet called by the main render traversal; positive-size foreignObject remains fail-closed. Transform application, clipping, XHTML style integration, and font metric units remain pending.
+
+Evidence: **Authored — unverified**. No gofmt, compile, Go tests, vet, race tests, or independent renderer comparison are claimed. Next increment: use the resolved rectangle to construct and validate the transformed foreignObject viewport clip, including the destination/device bounds and inherited SVG clip compositing boundary.
