@@ -13196,3 +13196,11 @@ Next L1109: extend non-origin/fractional viewport coverage to transformed nested
 - Checks destination atomicity, caller pixel accounting, viewport context restoration, retry success, and both viewport/ClipPath clipping boundaries.
 - Status: authored — unverified; local Go execution and confirmation of each injected allocation stage remain outstanding.
 - Next L1189: audit clip-path resource rollback when the referenced clip subtree itself contains nested SVG viewports and a second descendant clip reference; keep the regression in `clip_test.go`.
+
+
+## 2026-12-18 — nested clip geometry reference reuse (L1189)
+
+- Added a regression in the existing `clip_test.go` where referenced ClipPath geometry contains a nested SVG viewport with `overflow="hidden"` and a descendant rectangle that references a second ClipPath.
+- Two independent target elements reuse the same outer clip definition; assertions cover exact interior colors, transparent exterior pixels, and zero retained temporary pixels.
+- Status: authored — unverified; local Go execution and independent renderer comparison remain outstanding.
+- Next L1190: inject temporary-surface budget exhaustion while the outer clip target/mask surfaces are active and the descendant ClipPath begins allocating; assert full rollback of all active reference markers and pixel reservations, then retry the same render.
