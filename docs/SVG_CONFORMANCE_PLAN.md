@@ -9749,3 +9749,10 @@ Continue S6 with the feImage data-URI contract after the L1073–L1075 metadata/
 Acceptance requires grouped positive/negative tests in the existing `filter_test.go` and embedded-image resource test files, successful local Go execution, and independent renderer comparison for observable rendering semantics. Do not count authored-but-unexecuted fixtures as accepted coverage or publish a global percentage before S0 establishes the normative denominator.
 
 Immediate next slice: inspect escaped delimiter handling and payload/header separation for concrete parser discrepancies; make a production change only when a normative mismatch is demonstrated. Keep related feImage tests together and avoid creating another file for this slice.
+
+
+## L39 — feImage payload reserved-character semantics (2026-12-18)
+
+The next URI payload slice pins RFC 2397 data handling after the first metadata/payload comma: subsequent commas belong to payload data, percent escapes are decoded exactly once, and literal plus signs remain plus signs (not application/x-www-form-urlencoded spaces). Cover embedded SVG and raster binary payloads through the production feImage validation path. Retain strict MIME/decoded-format matching and bounded allocation. Add no new test file; keep related URI contract cases together in `filter_test.go`.
+
+Acceptance remains contingent on local Go execution and independent renderer comparison for visible semantics. Authored fixtures alone do not count as verified protocol coverage.
