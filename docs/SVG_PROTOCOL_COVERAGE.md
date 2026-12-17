@@ -5668,3 +5668,12 @@ Added grouped end-to-end cases in `image_element_test.go` for no intrinsic dimen
 Normative references: SVG 2 Geometry Properties §7.8 (image auto sizing); SVG 2 Embedded Content (no intrinsic ratio means fill positioning rectangle); CSS Images 3 §4.3.1 (default sizing algorithm distinguishes natural dimensions, natural ratio, and default object size).
 
 Validation: source and test changes are committed on main. Go tests, gofmt, go vet, and browser/WPT comparison have not been run in this environment.
+## L810 — ViewBox-only intrinsic ratio and absolute-dimension precedence (2026-12-17)
+
+Added a grouped end-to-end matrix in `image_element_test.go` for embedded SVGs whose only intrinsic sizing signal is `viewBox`. The default 300×150 object size is contain-fitted to wide (4:1), square (1:1), and tall (1:4) ratios, producing 300×75, 150×150, and 37.5×150 respectively. Each case checks `<image>` geometry bounds and an interior rendered pixel.
+
+Added a precedence regression where the embedded root has absolute width=40 and height=20 but a square viewBox. SVG 2 intrinsic ratio precedence uses the absolute root dimensions (2:1), while the viewBox continues to define child-coordinate mapping. The referencing `<image>` therefore has 40×20 intrinsic dimensions.
+
+Specification basis: SVG 2 §8.12 computes the intrinsic ratio from two absolute root dimensions first, and otherwise from a valid viewBox. SVG 2 Embedded Content states that an image without intrinsic ratio ignores the referencing preserveAspectRatio and fills its positioning rectangle.
+
+Validation: test additions are committed on main; no Go test, gofmt, go vet, or browser/WPT execution was available in this pass.
