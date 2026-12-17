@@ -7293,3 +7293,10 @@ Added `TestSVGFilterFeImageReferenceDepthIsBoundedForEmptyPrimitiveRegion`. An o
 Added `TestSVGFilterFeImageReferenceDepthAcceptsExactLimitForEmptyPrimitiveRegion` to the existing `filter_test.go`. The fixture builds a same-document feImage reference chain that reaches exactly `maxSVGReferenceDepth`; its final feImage has a zero-area primitive region. Validation must accept the inclusive boundary, complementing L1068's over-limit rejection case.
 
 Evidence: authored — unverified. Local Go execution, formatting, vet, and independent renderer comparison remain outstanding. No global SVG protocol coverage percentage or feImage acceptance claim changes.
+
+
+## 2026-12-18 — nested SVG state restoration after render errors (L1070)
+
+Added `TestRenderTreeWithBudgetRestoresNestedViewportAndCachesAfterError` to the existing `temporary_surface_budget_test.go`. A nested SVG installs a distinct viewBox viewport and then encounters a descendant non-finite transform. The regression checks restoration of the caller's viewport, background context, pattern-cache scope and failure generation, plus preservation of pre-existing embedded-byte accounting and release of temporary pixel/reference accounting.
+
+Evidence: authored — unverified. This is a resource/state-unwind regression; it does not change the measured SVG protocol coverage percentage or establish independent renderer conformance.
