@@ -987,3 +987,10 @@ Status: test authored / unverified. No Go test, vet, or independent renderer com
 Extended the existing `engine_viewport_test.go` group with a recovery regression. The test first renders a nested SVG whose transform is malformed and expects `ErrUnsupportedTransform`; it then renders a valid sibling nested SVG using the same destination and resource budget. The sibling's complete pixel buffer is compared with an otherwise identical render using a fresh budget. This verifies not only restoration of viewport width/height/origin but also that the restored context is usable by subsequent sibling traversal.
 
 Status: test authored / unverified. No Go test, vet, or independent renderer comparison is claimed. Next L765: cover malformed viewBox parsing before viewport entry and assert that it leaves the active viewport untouched; then audit zero-sized viewBox sibling behavior. Keep these cases in `engine_viewport_test.go`.
+
+
+## L765 — Malformed nested viewBox preserves the caller viewport (2026-12-17)
+
+Added a focused case to `engine_viewport_test.go` for a nested SVG whose viewBox has an invalid component count. The renderer returns the parse error before pushing the nested viewport frame; the regression asserts that the caller's viewport width, height, and origin remain unchanged. Together with L763–L764 this covers both early parse failure and failure after viewport entry, plus successful sibling recovery.
+
+Status: test authored / unverified. No Go test, vet, or independent renderer comparison is claimed. Next L766: verify that a zero-extent viewBox suppresses only its own nested SVG and that a following sibling still renders using the original viewport context. Keep the cases grouped in `engine_viewport_test.go`.
