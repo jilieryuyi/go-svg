@@ -12385,3 +12385,10 @@ Status remains **Authored — unverified**. This is not yet a complete end-to-en
 Added `TestClipPathReferenceRejectsDepthConsumedByOtherReferenceKinds` to the consolidated `engine_viewport_test.go`. The test combines a clipPath stack at the boundary with one active mask scope and asserts early `ErrDocumentTooComplex`, unchanged destination pixels, unchanged reference stacks, and zero temporary-pixel reservation. The existing L991 use-boundary test remains adjacent in the same file.
 
 Status remains **Authored — unverified**; no local Go execution is claimed. Next cover the corresponding mask and filter entry boundaries, then contextual pattern recursion and a bounded end-to-end alternating chain. Keep all same-module regressions in `engine_viewport_test.go`; do not create separate files for each reference type. GitHub Actions runner failures remain out of scope.
+
+
+### L993 implementation checkpoint — mask and filter reference boundaries
+
+Added mask and filter boundary regressions beside the L991/L992 use and clipPath cases in `engine_viewport_test.go`. The mask test enters `renderNode` with the active mask stack one slot below the aggregate limit. The filter test invokes `applySVGFilter` with the filter stack at the same boundary. Both assert the complexity error and unchanged pre-existing state, destination pixels, and temporary-pixel budget.
+
+Status remains **Authored — unverified**. No Go test execution is claimed. Remaining work: inspect contextual pattern recursion and its scope accounting, then add a bounded alternating document and unwind/retry assertions. Keep this module's tests together in the existing test file. GitHub Actions runner-allocation errors remain non-blocking.
