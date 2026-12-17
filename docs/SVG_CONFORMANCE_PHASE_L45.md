@@ -1359,3 +1359,15 @@ Next L799:
 1. Cover percentage geometry and overflow when both nested viewport levels use `preserveAspectRatio="none"`.
 2. Add outer transforms and non-zero fractional viewport positions to the clipping cases.
 3. Continue using explicit nested-SVG differential references before changing production behavior.
+
+
+## L799 — Nested `none` viewports under fractional ancestor transforms (2026-12-17)
+
+Added `TestNestedViewportPercentageGeometryBothNoneUnderTransform` to `engine_viewport_test.go`. Both nested viewport levels use `preserveAspectRatio="none"`, with distinct non-zero-origin viewBoxes and percentage-valued inner geometry. The cases exercise both hidden and visible inner overflow. A fractional translation, rotation, and non-uniform ancestor scale are applied outside the nested viewports. Each case compares geometry bounds and every rendered pixel against an equivalent explicit nested-SVG expansion.
+
+Status: regression authored and committed to `main`; it has not been executed in this environment. No Go test, vet, or independent browser/reference-renderer comparison is claimed. No global SVG coverage percentage is claimed.
+
+Next L800:
+1. Exercise nested viewport clipping under non-commuting transform lists and transformed overflow edges.
+2. Add percentage siblings before and after the nested viewport to verify root viewport basis restoration.
+3. Continue differential bounds and raster checks; change production code only when a reproducible discrepancy is isolated.
