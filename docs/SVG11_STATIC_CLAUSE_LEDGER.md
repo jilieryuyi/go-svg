@@ -883,3 +883,6 @@ L1089 — extended the valid exact-limit embedded PNG regression to cover both B
 
 
 L1090 — image `meet` plus `overflow:visible`: added a grouped raster render regression confirming the intrinsic image is centered and its unused letterbox bands remain transparent. Existing `slice` overflow cases continue to cover actual source overflow. Test is in `image_element_test.go`. Evidence: **Authored — unverified**.
+
+
+L1091 — image `none` scaling with visible overflow: added an end-to-end regression confirming non-uniform scaling fills the positioning rectangle and paints nothing outside it. Grouped in `image_element_test.go`. Evidence: **Authored — unverified**.
