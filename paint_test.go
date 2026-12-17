@@ -1026,3 +1026,111 @@ func TestSVGPresentationHintStylesheetAndInlineCascade(t *testing.T) {
 		})
 	}
 }
+
+
+// L916: exercise the supported embedded-CSS selector grammar through actual
+// style resolution. Keep selector cases together so future grammar changes can
+// extend one table rather than proliferating test files.
+func TestSVGStylesheetSelectorMatching(t *testing.T) {
+	tests := []struct {
+		name       string
+		stylesheet string
+		target     string
+		want       color.NRGBA
+	}{
+		{
+			name:       "type selector",
+			stylesheet: `rect { fill: blue }`,
+			target:     `<rect id="target" x="2" y="2" width="8" height="8"/>`,
+			want:       color.NRGBA{B: 255, A: 255},
+		},
+		{
+			name:       "universal selector",
+			stylesheet: `* { fill: blue }`,
+			target:     `<rect id="target" x="2" y="2" width="8" height="8"/>`,
+			want:       color.NRGBA{B: 255, A: 255},
+		},
+		{
+			name:       "id and class compound",
+			stylesheet: `#target.hot { fill: blue }`,
+			target:     `<rect id="target" class="hot cold" x="2" y="2" width="8" height="8"/>`,
+			want:       color.NRGBA{B: 255, A: 255},
+		},
+		{
+			name:       "attribute exact match",
+			stylesheet: `[data-kind="hot"] { fill: blue }`,
+			target:     `<rect id="target" data-kind="hot" x="2" y="2" width="8" height="8"/>`,
+			want:       color.NRGBA{B: 255, A: 255},
+		},
+		{
+			name:       "attribute token match",
+			stylesheet: `[data-kind~="hot"] { fill: blue }`,
+			target:     `<rect id="target" data-kind="warm hot cold" x="2" y="2" width="8" height="8"/>`,
+			want:       color.NRGBA{B: 255, A: 255},
+		},
+		{
+			name:       "attribute prefix match",
+			stylesheet: `[data-kind^="ho"] { fill: blue }`,
+			target:     `<rect id="target" data-kind="hot" x="2" y="2" width="8" height="8"/>`,
+			want:       color.NRGBA{B: 255, A: 255},
+		},
+		{
+			name:       "descendant combinator",
+			stylesheet: `svg g rect { fill: blue }`,
+			target:     `<g><rect id="target" x="2" y="2" width="8" height="8"/></g>`,
+			want:       color.NRGBA{B: 255, A: 255},
+		},
+		{
+			name:       "child combinator",
+			stylesheet: `g > rect { fill: blue }`,
+			target:     `<g><rect id="target" x="2" y="2" width="8" height="8"/></g>`,
+			want:       color.NRGBA{B: 255, A: 255},
+		},
+		{
+			name:       "adjacent sibling combinator",
+			stylesheet: `circle + rect { fill: blue }`,
+			target:     `<g><circle cx="1" cy="1" r="1"/><rect id="target" x="2" y="2" width="8" height="8"/></g>`,
+			want:       color.NRGBA{B: 255, A: 255},
+		},
+		{
+			name:       "general sibling combinator",
+			stylesheet: `circle ~ rect { fill: blue }`,
+			target:     `<g><circle cx="1" cy="1" r="1"/><rect id="target" x="2" y="2" width="8" height="8"/></g>`,
+			want:       color.NRGBA{B: 255, A: 255},
+		},
+		{
+			name:       "escaped class identifier",
+			stylesheet: `.ta\72 get { fill: blue }`,
+			target:     `<rect id="target" class="target" x="2" y="2" width="8" height="8"/>`,
+			want:       color.NRGBA{B: 255, A: 255},
+		},
+		{
+			name:       "selector group",
+			stylesheet: `.not-present, rect { fill: blue }`,
+			target:     `<rect id="target" x="2" y="2" width="8" height="8"/>`,
+			want:       color.NRGBA{B: 255, A: 255},
+		},
+		{
+			name:       "namespace-qualified SVG type",
+			stylesheet: `@namespace svg "http://www.w3.org/2000/svg"; svg|rect { fill: blue }`,
+			target:     `<rect id="target" x="2" y="2" width="8" height="8"/>`,
+			want:       color.NRGBA{B: 255, A: 255},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12">
+				<style>` + tc.stylesheet + `</style>
+				` + tc.target + `
+			</svg>`)
+			img, err := Render(src, Options{Width: 12, Height: 12})
+			if err != nil {
+				t.Fatalf("Render(selector matching): %v", err)
+			}
+			got := color.NRGBAModel.Convert(img.At(6, 6)).(color.NRGBA)
+			if got != tc.want {
+				t.Errorf("computed fill = %#v, want %#v", got, tc.want)
+			}
+		})
+	}
+}
