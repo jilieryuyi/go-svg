@@ -4688,3 +4688,5 @@ L713 stroke extent follow-up (2026-12-17): added a checked float-bounds expansio
 
 
 L713 checked stroke-bound input matrix (2026-12-17): grouped tests now cover zero-area geometry expansion and fail-closed rejection of inverted bounds and non-finite endpoints, alongside ordinary/zero/empty expansion, invalid padding, and overflow. This validates the local bounds utility only; it does not claim SVG stroke paint extents or root overflow-visible raster expansion are implemented.
+
+L713 empty-geometry stroke-bound correction (2026-12-17): fixed the helper to preserve empty geometry before applying the finite-bounds check. This resolves a contract mismatch where `floatBounds.finite()` necessarily returns false for `valid == false`. The existing grouped tests now include empty and zero-area geometry plus malformed bounds. This remains arithmetic groundwork, not end-to-end SVG stroke-paint coverage.
