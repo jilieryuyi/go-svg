@@ -5819,3 +5819,16 @@ Specification references:
 - https://drafts.csswg.org/css-values/#calc-computed-value
 
 Go tests, gofmt, compilation, vet, and WPT have not been executed.
+
+
+### L825 — Explicit CSS math dimensions and nested calculation coverage (2026-12-17)
+
+Added the explicit `svgCSSMathDimension` model with four variants: number, length, percentage, and length-percentage. Addition/subtraction now applies dimension compatibility rather than relying only on a length boolean. Pure percentage sums remain percentage; compatible length/percentage sums become length-percentage; number-plus-percentage remains invalid, including unitless zero. Length-like comparison functions retain compatibility in the SVG geometry length context.
+
+Expanded the existing consolidated `image_element_test.go` matrix with zero-percentage plus length, incompatible number/percentage expressions, a 20-term percentage sum, and nested `min()` evaluation proving negative intermediate results are not clamped before the outer calculation finishes. Existing top-level range-clamping cases remain the regression baseline.
+
+L825 remains partially complete: numeric-token conformance inventory, stylesheet/cascade custom-property integration, and percentage-basis audit remain outstanding. This is not full CSS Values Level 4 math conformance.
+
+Normative reference: CSS Values Level 4 §§5.6.1, 10.9, 10.11, and 10.12: https://drafts.csswg.org/css-values/ .
+
+Go tests, gofmt, compilation, vet, and WPT have not been executed.
