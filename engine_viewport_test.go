@@ -5432,3 +5432,31 @@ func TestUseReferencedViewportRasterMappingParity(t *testing.T) {
 		})
 	}
 }
+
+
+// L719: clipPath transform is evaluated in the clipPath's declared
+// coordinate system after the target's objectBoundingBox mapping.
+func TestClipPathObjectBoundingBoxTransformRasterMapping(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80">
+		<defs>
+			<clipPath id="clip" clipPathUnits="objectBoundingBox" transform="translate(0.25 0)">
+				<rect x="0" y="0" width="0.5" height="1"/>
+			</clipPath>
+		</defs>
+		<rect x="20" y="20" width="40" height="20" fill="red" clip-path="url(#clip)"/>
+	</svg>`
+	img, err := Render([]byte(src), Options{Width: 100, Height: 80})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for _, point := range [][2]int{{31, 25}, {49, 35}} {
+		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{R: 255, A: 255}) {
+			t.Errorf("clipped pixel (%d,%d) = %#v, want opaque red", point[0], point[1], got)
+		}
+	}
+	for _, point := range [][2]int{{25, 25}, {55, 25}, {31, 19}} {
+		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{}) {
+			t.Errorf("outside clip pixel (%d,%d) = %#v, want transparent", point[0], point[1], got)
+		}
+	}
+}
