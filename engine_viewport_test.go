@@ -5037,3 +5037,47 @@ func TestUseReferencedSVGViewportDimensionOverrides(t *testing.T) {
 		}
 	}
 }
+
+
+// L715: nested use instances resolve percentage x/y/width/height against the
+// referenced SVG's active viewBox viewport, then map through the outer use.
+func TestNestedUsePercentageViewportUsesReferencedSVGContext(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80">
+		<defs>
+			<symbol id="inner" viewBox="0 0 10 10">
+				<rect width="10" height="10" fill="red"/>
+			</symbol>
+			<svg id="outer" width="20" height="20" viewBox="0 0 20 20" preserveAspectRatio="none">
+				<use href="#inner" x="50%" y="50%" width="50%" height="50%"/>
+			</svg>
+		</defs>
+		<use href="#outer" x="10" y="10" width="40" height="40"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(markup))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	ids := make(map[string]*svgNode)
+	var collect func(*svgNode)
+	collect = func(n *svgNode) {
+		if n == nil { return }
+		if id := n.attrs["id"]; id != "" { ids[id] = n }
+		for _, child := range n.children { collect(child) }
+	}
+	collect(root)
+	bounds, err := nodeGeometryBoundsWithViewport(root, ids, make(map[string]bool), 100, 80, 16, 16, nil)
+	if err != nil { t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err) }
+	want := floatBounds{minX: 30, minY: 30, maxX: 50, maxY: 50, valid: true}
+	if bounds != want { t.Fatalf("nested use geometry bounds = %#v, want %#v", bounds, want) }
+
+	img, err := Render([]byte(markup), Options{Width: 100, Height: 80})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	for _, point := range [][2]int{{31, 31}, {40, 40}, {49, 49}} {
+		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{R: 255, A: 255}) {
+			t.Errorf("nested use pixel (%d,%d) = %#v, want opaque red", point[0], point[1], got)
+		}
+	}
+	for _, point := range [][2]int{{29, 30}, {50, 40}, {40, 50}} {
+		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{}) {
+			t.Errorf("outside nested use pixel (%d,%d) = %#v, want transparent", point[0], point[1], got)
+		}
+	}
+}
