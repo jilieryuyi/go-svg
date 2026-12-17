@@ -6807,3 +6807,8 @@ Added an optional public size-aware font-face interface and changed the internal
 ### L983 sized glyph affine raster tests (authored, unverified)
 
 The consolidated painter tests now assert explicit-size glyph mask coverage under non-uniform affine scaling and transactional rejection for legacy-only faces. No test execution or ordinary SVG traversal integration is claimed; protocol coverage is unchanged.
+
+
+### L983 vertical font metrics contract (authored, unverified)
+
+An optional size-aware vertical metrics contract now describes ascent, descent and line gap in CSS pixels and validates provider output. It is not yet consumed by XHTML line layout, so text baseline behavior and protocol coverage remain unchanged. Tests were authored but not executed in this environment.
