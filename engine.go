@@ -5070,11 +5070,25 @@ func svgStrokeBoundsExpansion(n *svgNode, parent svgStyle) (float64, bool) {
 		return 0, true
 	}
 	expansion := width / 2
-	if strings.EqualFold(style.lineJoin, "miter") {
+	// A square line cap projects farther than half the stroke width on an
+	// axis-aligned bounding box for diagonal segments. sqrt(2) is a safe
+	// orientation-independent bound; butt and round caps stay within half.
+	switch strings.ToLower(strings.TrimSpace(style.lineCap)) {
+	case "", "butt", "round":
+	case "square":
+		expansion *= math.Sqrt2
+	default:
+		return 0, false
+	}
+	switch strings.ToLower(strings.TrimSpace(style.lineJoin)) {
+	case "", "round", "bevel":
+	case "miter":
 		if !finiteMatrixValue(style.miterLimit) || style.miterLimit < 1 {
 			return 0, false
 		}
 		expansion *= style.miterLimit
+	default:
+		return 0, false
 	}
 	if !finiteMatrixValue(expansion) {
 		return 0, false
