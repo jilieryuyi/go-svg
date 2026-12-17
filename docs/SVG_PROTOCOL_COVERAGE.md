@@ -7181,3 +7181,6 @@ The matrix distinguishes intrinsic dimensions from intrinsic ratio and default o
 
 
 L1051 follow-up: added TestEmbeddedSVGIntrinsicSizingStylesheetAndInvalidVariables in image_element_test.go. It covers stylesheet absolute dimensions overriding XML attributes, stylesheet percentage dimensions remaining non-intrinsic, and invalid winning var() declarations not reviving lower-priority XML dimensions. Existing TestEmbeddedSVGRootOverflowAndReferencingImageClipMatrix (L812) already exercises the independent overflow decisions at the referenced SVG root and the outer image positioning rectangle; L1051 will reuse and extend that grouped matrix only where a missing interaction is found.
+
+
+L1051 syntax follow-up: the newly appended Go raw-string fixtures were normalized to literal Go backtick delimiters in commit 538bf7400008e6b60c3f760381cd320b03b3da6d. The source was re-fetched and confirmed to contain no escaped-backtick sequences. This is a source inspection only, not a gofmt or compilation result.
