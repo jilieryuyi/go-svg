@@ -1393,3 +1393,11 @@ These authored assertions do not increase verified SVG protocol coverage.
 | Intrinsic-ratio versus no-ratio min/max constraint behavior | Authored — unverified | image_element_test.go — TestImageInvalidAndNegativeMinMaxConstraints; existing L1046–L1049 sizing matrix | Complete nested viewport, preserveAspectRatio, and embedded-SVG metadata audit (L1051) |
 
 The L1050 source audit did not justify a production-code change. These rows record authored regression coverage only; they are not executed or reference-compared evidence.
+
+
+## Image sizing — L1051 transformed viewport (authored, unverified)
+
+| Feature | Status | Evidence | Remaining work |
+|---|---|---|---|
+| Min/max-constrained auto image under nested non-zero-origin viewBox and non-uniform viewport mapping | Authored — unverified | image_element_test.go — TestImageNestedTransformedViewportMinMaxRasterParity | Execute; compare with browser/WPT |
+| Nested meet/slice/none mapping under translated, rotated, and skewed ancestor transforms | Authored — unverified | image_element_test.go — TestImageNestedTransformedViewportMinMaxRasterParity | Execute; add overflow/clipping and mixed min/max cases |
