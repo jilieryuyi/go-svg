@@ -1584,3 +1584,32 @@ func TestCSSAtRuleAndNamespacePreludeDelimiterValidation(t *testing.T) {
 		t.Fatalf("namespace prelude recovery lost following qualified rule: %q", rest)
 	}
 }
+
+
+// L928: namespace URL tokens share the CSS nesting budget and string rules.
+func TestCSSNamespaceURLTokenBoundaries(t *testing.T) {
+	valid := `url("urn:example:shapes")`
+	token, next, ok := cssReadNamespaceToken(valid, 0)
+	if !ok || next != len(valid) || token != valid {
+		t.Fatalf("cssReadNamespaceToken(%q) = (%q, %d, %v)", valid, token, next, ok)
+	}
+	if uri, ok := parseCSSNamespaceURI(token); !ok || uri != "urn:example:shapes" {
+		t.Fatalf("parseCSSNamespaceURI(%q) = (%q, %v)", token, uri, ok)
+	}
+
+	rawNewline := "url(\"urn:example:\nshapes\")"
+	if token, _, ok := cssReadNamespaceToken(rawNewline, 0); ok {
+		t.Fatalf("cssReadNamespaceToken accepted raw newline in URL string: %q", token)
+	}
+
+	overNested := "url(" + strings.Repeat("(", maxCSSNestingDepth) +
+		"urn:example" + strings.Repeat(")", maxCSSNestingDepth+1) + ")"
+	if token, _, ok := cssReadNamespaceToken(overNested, 0); ok {
+		t.Fatalf("cssReadNamespaceToken accepted URL nesting beyond %d: %q", maxCSSNestingDepth, token)
+	}
+
+	escapedClose := `url(urn:example\)shapes)`
+	if token, next, ok := cssReadNamespaceToken(escapedClose, 0); !ok || next != len(escapedClose) || token != escapedClose {
+		t.Fatalf("escaped URL close delimiter = (%q, %d, %v)", token, next, ok)
+	}
+}
