@@ -7351,3 +7351,77 @@ func TestUseTransformedInstancesComposeTargetLocalAndHostClips(t *testing.T) {
 		})
 	}
 }
+
+
+// L885: objectBoundingBox clipping on referenced child geometry must compose
+// with the userSpaceOnUse clip on its <use> host. The target rectangle has a
+// non-origin, non-square bounding box so normalized clip coordinates are
+// observably distinct from user-space coordinates.
+func TestUseObjectBoundingBoxChildClipIntersectsUserSpaceHostClip(t *testing.T) {
+	combinedSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="12">
+		<defs>
+			<clipPath id="normalized-child-clip" clipPathUnits="objectBoundingBox">
+				<rect x="0.25" y="0.2" width="0.5" height="0.6"/>
+			</clipPath>
+			<clipPath id="user-space-host-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="7" y="4" width="4" height="4"/>
+			</clipPath>
+			<g id="non-origin-target">
+				<rect x="4" y="3" width="8" height="6" fill="crimson"
+					clip-path="url(#normalized-child-clip)"/>
+			</g>
+		</defs>
+		<use href="#non-origin-target" clip-path="url(#user-space-host-clip)"/>
+	</svg>`
+	referenceSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="12">
+		<defs>
+			<clipPath id="normalized-child-clip" clipPathUnits="objectBoundingBox">
+				<rect x="0.25" y="0.2" width="0.5" height="0.6"/>
+			</clipPath>
+			<clipPath id="user-space-host-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="7" y="4" width="4" height="4"/>
+			</clipPath>
+		</defs>
+		<g clip-path="url(#user-space-host-clip)">
+			<rect x="4" y="3" width="8" height="6" fill="crimson"
+				clip-path="url(#normalized-child-clip)"/>
+		</g>
+	</svg>`
+
+	combined, err := Render([]byte(combinedSVG), Options{Width: 18, Height: 12})
+	if err != nil {
+		t.Fatalf("Render(mixed-unit nested clip through use): %v", err)
+	}
+	reference, err := Render([]byte(referenceSVG), Options{Width: 18, Height: 12})
+	if err != nil {
+		t.Fatalf("Render(explicit mixed-unit nested clip reference): %v", err)
+	}
+	for y := 0; y < 12; y++ {
+		for x := 0; x < 18; x++ {
+			got, want := combined.RGBAAt(x, y), reference.RGBAAt(x, y)
+			if got != want {
+				t.Fatalf("mixed-unit child/host clip differs from explicit expansion at (%d,%d): got %#v, want %#v", x, y, got, want)
+			}
+		}
+	}
+	for _, tc := range []struct {
+		name string
+		x, y int
+		visible bool
+	}{
+		{name: "inside both clips", x: 8, y: 6, visible: true},
+		{name: "inside child objectBoundingBox clip only", x: 6, y: 6},
+		{name: "inside host userSpaceOnUse clip only", x: 10, y: 6},
+		{name: "outside both clips", x: 12, y: 6},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := combined.RGBAAt(tc.x, tc.y)
+			if tc.visible && got.A < 240 {
+				t.Errorf("pixel (%d,%d) = %#v, want visible paint in intersection", tc.x, tc.y, got)
+			}
+			if !tc.visible && got.A != 0 {
+				t.Errorf("pixel (%d,%d) = %#v, want transparent paint outside intersection", tc.x, tc.y, got)
+			}
+		})
+	}
+}
