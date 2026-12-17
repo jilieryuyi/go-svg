@@ -13042,3 +13042,31 @@ func TestUseInstanceViewportGeometryPropertiesFromCSSCascade(t *testing.T) {
 		})
 	}
 }
+
+
+// L1017: keep the SVG 2 geometry-property host matrix explicit for <use>.
+func TestSVGGeometryCSSPropertyApplicabilityForUse(t *testing.T) {
+	use := &svgNode{name: "use", namespaceURI: svgNamespaceURI}
+	for _, property := range []string{"x", "y", "width", "height"} {
+		if !svgGeometryCSSPropertyApplies(use, property) {
+			t.Errorf("SVG geometry property %q should apply to <use>", property)
+		}
+	}
+	for _, property := range []string{"cx", "cy", "r", "rx", "ry"} {
+		if svgGeometryCSSPropertyApplies(use, property) {
+			t.Errorf("SVG geometry property %q must not apply to <use>", property)
+		}
+	}
+	foreignUse := &svgNode{name: "use", namespaceURI: "urn:example:extension"}
+	for _, property := range []string{"x", "y", "width", "height"} {
+		if svgGeometryCSSPropertyApplies(foreignUse, property) {
+			t.Errorf("SVG geometry property %q must not apply to foreign-namespace <use>", property)
+		}
+	}
+	group := &svgNode{name: "g", namespaceURI: svgNamespaceURI}
+	for _, property := range []string{"x", "y", "width", "height"} {
+		if svgGeometryCSSPropertyApplies(group, property) {
+			t.Errorf("SVG geometry property %q must not apply to <g>", property)
+		}
+	}
+}
