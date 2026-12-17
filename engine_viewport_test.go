@@ -8907,3 +8907,66 @@ func TestNestedPercentageViewportTraversalOrderAroundUse(t *testing.T) {
 		}
 	}
 }
+
+
+// L796: percentage geometry in a nested viewport with a non-zero viewBox
+// origin must use that viewport's user coordinate system under outer transforms.
+func TestNestedViewportPercentageGeometryNonZeroViewBoxUnderTransform(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="220" height="160">
+		<svg x="18" y="14" width="150" height="100" viewBox="-30 12 120 50"
+			preserveAspectRatio="xMidYMid meet">
+			<g transform="translate(4.5 3.25) rotate(11)">
+				<rect x="10%" y="15%" width="35%" height="40%" fill="tomato"/>
+			</g>
+		</svg>
+	</svg>`
+	expanded := `<svg xmlns="http://www.w3.org/2000/svg" width="220" height="160">
+		<g transform="translate(18 14)">
+			<svg width="150" height="100" viewBox="-30 12 120 50"
+				preserveAspectRatio="xMidYMid meet">
+				<g transform="translate(4.5 3.25) rotate(11)">
+					<rect x="10%" y="15%" width="35%" height="40%" fill="tomato"/>
+				</g>
+			</svg>
+		</g>
+	</svg>`
+
+	parseBounds := func(markup string) (floatBounds, error) {
+		root, err := parseSVG(strings.NewReader(markup))
+		if err != nil {
+			return floatBounds{}, err
+		}
+		return nodeGeometryBoundsWithViewport(root, map[string]*svgNode{}, make(map[string]bool), 220, 160, 16, 16, nil)
+	}
+	gotBounds, err := parseBounds(src)
+	if err != nil {
+		t.Fatalf("geometry bounds for nested percentage viewport: %v", err)
+	}
+	wantBounds, err := parseBounds(expanded)
+	if err != nil {
+		t.Fatalf("geometry bounds for explicit transformed viewport: %v", err)
+	}
+	if !gotBounds.valid || !wantBounds.valid ||
+		math.Abs(gotBounds.minX-wantBounds.minX) > 1e-8 ||
+		math.Abs(gotBounds.minY-wantBounds.minY) > 1e-8 ||
+		math.Abs(gotBounds.maxX-wantBounds.maxX) > 1e-8 ||
+		math.Abs(gotBounds.maxY-wantBounds.maxY) > 1e-8 {
+		t.Fatalf("nested percentage bounds = %#v, explicit expansion = %#v", gotBounds, wantBounds)
+	}
+
+	gotImage, err := Render([]byte(src), Options{Width: 220, Height: 160})
+	if err != nil {
+		t.Fatalf("Render(nested percentage viewport): %v", err)
+	}
+	wantImage, err := Render([]byte(expanded), Options{Width: 220, Height: 160})
+	if err != nil {
+		t.Fatalf("Render(explicit transformed viewport): %v", err)
+	}
+	for y := 0; y < 160; y++ {
+		for x := 0; x < 220; x++ {
+			if got, want := gotImage.RGBAAt(x, y), wantImage.RGBAAt(x, y); got != want {
+				t.Fatalf("nested percentage viewport differs from explicit expansion at (%d,%d): got %#v, want %#v", x, y, got, want)
+			}
+		}
+	}
+}
