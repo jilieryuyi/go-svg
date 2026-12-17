@@ -12297,3 +12297,44 @@ func TestForeignObjectNestedSVGTemporarySurfaceBudgetExhaustion(t *testing.T) {
 		t.Fatalf("Render(nested SVG temporary surface exhaustion) returned a partially committed image with bounds %v", img.Bounds())
 	}
 }
+
+// L995: reservations owned by a nested-SVG delegate must be released when
+// the delegate fails, and the same shared budget must support a clean retry.
+func TestForeignObjectNestedSVGDelegateReleasesNestedSurfaceOnFailure(t *testing.T) {
+	bounds := image.Rect(0, 0, 8, 6)
+	dst := image.NewRGBA(bounds)
+	for i := range dst.Pix { dst.Pix[i] = byte((i*19 + 7) % 256) }
+	before := append([]byte(nil), dst.Pix...)
+	nested := &foreignLayoutBox{
+		tag: "svg",
+		source: &svgNode{name: "svg", namespaceURI: svgNamespaceURI, attrs: map[string]string{"width": "2", "height": "2"}},
+		x: 2, y: 1, width: 2, height: 2,
+	}
+	root := &foreignLayoutBox{tag: "div", style: map[string]string{"background-color": "#00ff00"}, x: 0, y: 0, width: 8, height: 6}
+	root.paintItems = []foreignLayoutPaintItem{{kind: foreignPaintBox, box: root}, {kind: foreignPaintNestedSVG, box: nested}}
+	budget := &temporarySurfaceBudget{}
+	delegateErr := errors.New("injected failure after nested surface allocation")
+	callback := func(fail bool) func(*image.RGBA, *foreignLayoutBox, matrix, []foreignLayoutPoint, *temporarySurfaceBudget) error {
+		return func(stage *image.RGBA, box *foreignLayoutBox, transform matrix, clip []foreignLayoutPoint, shared *temporarySurfaceBudget) error {
+			surface, release, err := shared.allocate(image.Rect(0, 0, 2, 2))
+			if err != nil { return err }
+			defer release()
+			blend(surface, 0, 0, color.NRGBA{R: 255, A: 255})
+			compositeSurfaceOver(stage, surface, 1)
+			if fail { return delegateErr }
+			return nil
+		}
+	}
+	err := paintForeignLayoutTreeClippedOpacityWithNestedSVG(dst, root, identity(), nil, budget, 1, callback(true))
+	if !errors.Is(err, delegateErr) { t.Fatalf("nested delegate error = %v, want injected failure", err) }
+	if !bytes.Equal(dst.Pix, before) { t.Fatal("destination changed after delegate failed with an allocated nested surface") }
+	if budget.usedPixels != 0 { t.Fatalf("temporary pixel budget after delegate failure = %d, want 0", budget.usedPixels) }
+
+	if err := paintForeignLayoutTreeClippedOpacityWithNestedSVG(dst, root, identity(), nil, budget, 1, callback(false)); err != nil {
+		t.Fatalf("successful nested delegate retry: %v", err)
+	}
+	if got := dst.RGBAAt(2, 1); got.R != 255 || got.G != 0 || got.B != 0 || got.A != 255 {
+		t.Fatalf("retry committed pixel = %#v, want opaque red", got)
+	}
+	if budget.usedPixels != 0 { t.Fatalf("temporary pixel budget after successful retry = %d, want 0", budget.usedPixels) }
+}
