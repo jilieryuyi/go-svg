@@ -10255,3 +10255,69 @@ func TestForeignFontFamilyListParsingAndUnicodeScalars(t *testing.T) {
 		if got:=validForeignUnicodeScalar(tc.value);got!=tc.valid { t.Errorf("validForeignUnicodeScalar(%U)=%v want %v",tc.value,got,tc.valid) }
 	}
 }
+
+
+type testForeignFontFace struct {
+	glyphs map[rune]foreignGlyphResult
+	missing map[rune]bool
+	kern float64
+	err error
+}
+
+func (f *testForeignFontFace) Glyph(value rune) (foreignGlyphResult,bool,error) {
+	if f.err!=nil { return foreignGlyphResult{},false,f.err }
+	if f.missing[value] { return foreignGlyphResult{},false,nil }
+	glyph,ok:=f.glyphs[value]
+	return glyph,ok,nil
+}
+func (f *testForeignFontFace) Kern(left,right rune) float64 { return f.kern }
+
+type testForeignFontProvider struct {
+	faces map[string]foreignFontFace
+	missing map[string]bool
+	order []string
+	errFamily string
+	err error
+}
+func (p *testForeignFontProvider) Resolve(family,weight,style string) (foreignFontFace,bool,error) {
+	p.order=append(p.order,family)
+	if family==p.errFamily && p.err!=nil { return nil,false,p.err }
+	if p.missing[family] { return nil,false,nil }
+	face,ok:=p.faces[family]
+	return face,ok,nil
+}
+
+func TestForeignFontResolutionFallbackOrderAndProviderErrors(t *testing.T) {
+	face:=&testForeignFontFace{}
+	provider:=&testForeignFontProvider{
+		faces:map[string]foreignFontFace{"Noto Sans":face},
+		missing:map[string]bool{"Missing":true},
+	}
+	got,name,err:=resolveForeignFontFace(provider,[]string{"Missing","Noto Sans","serif"},"400","normal")
+	if err!=nil || got!=face || name!="Noto Sans" { t.Fatalf("resolved face=%v family=%q err=%v",got,name,err) }
+	if !reflect.DeepEqual(provider.order,[]string{"Missing","Noto Sans"}) { t.Fatalf("resolution order=%v",provider.order) }
+
+	provider=&testForeignFontProvider{missing:map[string]bool{"first":true,"second":true}}
+	got,name,err=resolveForeignFontFace(provider,[]string{"first","second"},"400","normal")
+	if err!=nil || got!=nil || name!="" { t.Fatalf("missing families result=(%v,%q,%v)",got,name,err) }
+
+	provider=&testForeignFontProvider{errFamily:"broken",err:errors.New("font decode failed")}
+	if _,_,err:=resolveForeignFontFace(provider,[]string{"broken","fallback"},"400","normal");err==nil {
+		t.Fatal("provider error must not silently fall through to another family")
+	}
+	if _,_,err:=resolveForeignFontFace(nil,[]string{"sans-serif"},"400","normal");err==nil { t.Fatal("nil provider must fail") }
+}
+
+func TestForeignGlyphLookupAndKerningValidation(t *testing.T) {
+	face:=&testForeignFontFace{
+		glyphs:map[rune]foreignGlyphResult{'A':{mask:image.NewAlpha(image.Rect(0,0,2,3)),bounds:image.Rect(0,0,2,3),advance:2.5}},
+		kern:-0.25,
+	}
+	glyph,found,err:=lookupForeignGlyph(face,'A')
+	if err!=nil || !found || glyph.advance!=2.5 { t.Fatalf("glyph=(%#v,%v,%v)",glyph,found,err) }
+	if _,found,err:=lookupForeignGlyph(face,'Z');err!=nil || found { t.Fatalf("missing glyph=(%v,%v)",found,err) }
+	if _,_,err:=lookupForeignGlyph(face,rune(0xD800));err==nil { t.Fatal("surrogate lookup must fail") }
+	if kern,err:=foreignGlyphKerning(face,'A','V');err!=nil || kern!=-0.25 { t.Fatalf("kerning=(%v,%v)",kern,err) }
+	face.kern=math.Inf(1)
+	if _,err:=foreignGlyphKerning(face,'A','V');err==nil { t.Fatal("non-finite kerning must fail") }
+}
