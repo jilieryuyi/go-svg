@@ -6751,3 +6751,10 @@ Compatibility: `adapters/ximage` requires Go 1.26.0 because its pinned upstream 
 Added exported `FontResource`, `Glyph`, `FontFace`, and `FontProvider` contracts to the root package, plus an internal adapter to the existing foreignObject font abstractions. The isolated x/image adapter now implements the public interfaces and offers deterministic exact descriptor resolution over snapshotted caller-supplied resources, returning a fresh caller-owned face per match.
 
 Bridge and provider lifecycle regressions are grouped in existing tests. This is API groundwork only: `Render(Options)` does not yet accept a provider, the adapter is not connected to the paint traversal, and positive-size foreignObject text remains unsupported. Evidence: authored — unverified.
+
+
+### L981 — Render option and font-face lifetime (authored, unverified)
+
+The public `Options.FontProvider` field now carries an opt-in provider into the render-scoped budget. Resolved faces registered through the bridge are owned by that render and closed in reverse acquisition order, including on failure/panic; the provider itself remains caller-owned. Tests cover cleanup ordering/idempotence and ordinary render acceptance.
+
+This does not yet enable positive-size foreignObject: the render traversal still rejects HTML integration, and no face resolution or glyph paint is triggered from SVG content. Evidence: authored — unverified.
