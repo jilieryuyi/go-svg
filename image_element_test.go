@@ -2794,3 +2794,56 @@ func TestEmbeddedSVGImagePreserveAspectRatioNonSquareAlignmentMatrix(t *testing.
 		})
 	}
 }
+
+
+// L812: overflow on the embedded SVG document and overflow on the referencing
+// image are independent clipping decisions. The embedded root may expand its
+// painted raster, but the outer image still clips that paint by default.
+func TestEmbeddedSVGRootOverflowAndReferencingImageClipMatrix(t *testing.T) {
+	tests := []struct {
+		name, rootOverflow, imageOverflow string
+		wantBeyondImage, wantBeyondRoot bool
+	}{
+		{name:"root default, image default", wantBeyondRoot:false, wantBeyondImage:false},
+		{name:"root hidden, image visible", rootOverflow:`overflow="hidden"`, imageOverflow:`overflow="visible"`},
+		{name:"root visible, image default", rootOverflow:`overflow="visible"`},
+		{name:"root visible, image hidden", rootOverflow:`overflow="visible"`, imageOverflow:`overflow="hidden"`},
+		{name:"root visible, image visible", rootOverflow:`overflow="visible"`, imageOverflow:`overflow="visible"`, wantBeyondRoot:true, wantBeyondImage:true},
+		{name:"root visible stylesheet, image visible", rootOverflow:`style="overflow:visible"`, imageOverflow:`overflow="visible"`, wantBeyondRoot:true, wantBeyondImage:true},
+		{name:"root hidden stylesheet, image visible", rootOverflow:`style="overflow:hidden"`, imageOverflow:`overflow="visible"`},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			child := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"
+				viewBox="0 0 10 10" `+tc.rootOverflow+`>
+				<rect x="8" y="2" width="5" height="6" fill="#ff0000"/>
+			</svg>`
+			href := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(child))
+			outer := `<svg xmlns="http://www.w3.org/2000/svg" width="15" height="10" viewBox="0 0 15 10">
+				<image x="0" y="0" width="10" height="10" `+tc.imageOverflow+` href="`+href+`"/>
+			</svg>`
+			img, err := Render([]byte(outer), Options{Width:15, Height:10})
+			if err != nil { t.Fatalf("Render() error = %v", err) }
+			insideViewport := color.NRGBAModel.Convert(img.At(9, 5)).(color.NRGBA)
+			if insideViewport.R < 220 || insideViewport.G > 40 || insideViewport.B > 40 || insideViewport.A < 240 {
+				t.Fatalf("pixel inside embedded root viewport = %#v, want opaque red", insideViewport)
+			}
+			beyondRoot := color.NRGBAModel.Convert(img.At(10, 5)).(color.NRGBA)
+			if tc.wantBeyondRoot {
+				if beyondRoot.R < 220 || beyondRoot.G > 40 || beyondRoot.B > 40 || beyondRoot.A < 240 {
+					t.Errorf("pixel beyond embedded root viewport = %#v, want overflow paint", beyondRoot)
+				}
+			} else if beyondRoot.A != 0 {
+				t.Errorf("pixel beyond embedded root viewport = %#v, want transparent", beyondRoot)
+			}
+			beyondImage := color.NRGBAModel.Convert(img.At(12, 5)).(color.NRGBA)
+			if tc.wantBeyondImage {
+				if beyondImage.R < 220 || beyondImage.G > 40 || beyondImage.B > 40 || beyondImage.A < 240 {
+					t.Errorf("pixel beyond image positioning rectangle = %#v, want visible overflow", beyondImage)
+				}
+			} else if beyondImage.A != 0 {
+				t.Errorf("pixel beyond image positioning rectangle = %#v, want clipped/transparent", beyondImage)
+			}
+		})
+	}
+}
