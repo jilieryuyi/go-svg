@@ -7900,3 +7900,16 @@ Keep the regression in `use_test.go`. This is a test-first coordinate-contract p
 L885 progress: authored `TestUseObjectBoundingBoxChildClipIntersectsUserSpaceHostClip` in the existing `use_test.go`. It combines a non-origin target bounding box and an objectBoundingBox child clip with a separate userSpaceOnUse host clip, compares the complete raster with explicit target expansion, and probes both exclusive regions and the intersection. Status: **Authored — unverified**; no local Go execution or browser/WPT comparison is claimed.
 
 Next L886: extend this mixed-unit composition to a positioned/transformed `<use>` host and compare it with an equivalent explicitly transformed reference. Keep the test in `use_test.go`; production changes require a reproducible mismatch and independent renderer confirmation.
+
+
+## L886 — Positioned/transformed mixed-unit nested clipping
+
+Added `TestUsePositionedTransformedMixedUnitChildAndHostClips` to `use_test.go`. The test combines a non-origin objectBoundingBox child clip with a userSpaceOnUse host clip on a `<use>` instance that has x/y placement and a translate transform. It compares the full raster with an explicitly flattened reference and probes the intersection and both excluded regions.
+
+Status: **Authored — unverified**. No local Go execution or browser/WPT comparison is claimed. Validate the precise ordering of x/y placement, transform, and host clipping before treating the case as conformance evidence.
+
+Next L887:
+1. Put an additional transform on the referenced target subtree while retaining the mixed-unit child and host clips.
+2. Compare against an explicitly expanded reference with equivalent transform composition.
+3. Probe the intersection, child-only region, host-only region, and exterior.
+4. Keep the test in `use_test.go`; avoid new test files and production changes without reproducible evidence.
