@@ -5475,3 +5475,59 @@ func TestVariableDrivenNestedUseInstanceTransformWithFractionalViewportOrigin(t 
 		t.Fatal("variable-driven fractional nested viewport origin differs from explicit geometry with transform on the Use instance")
 	}
 }
+
+
+// L794: XML geometry attributes on a Use instance resolve custom-property
+// lengths with CSS absolute units, and the resulting viewport bounds agree
+// with the transformed raster instance.
+func TestUseXMLGeometryCustomPropertiesAbsoluteLengthsAndTransformedBounds(t *testing.T) {
+	variableSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="220" height="140">
+		<defs>
+			<svg id="absolute-use-target" viewBox="0 0 100 60" overflow="hidden">
+				<rect width="100" height="60" fill="red"/>
+			</svg>
+		</defs>
+		<use href="#absolute-use-target"
+			x="var(--use-x)" y="var(--use-y)"
+			width="var(--use-width)" height="var(--use-height)"
+			style="--use-x:0.5in; --use-y:12pt; --use-width:1.25in; --use-height:0.75in"
+			transform="translate(3.25 1.5) rotate(6 30 20)"/>
+	</svg>`
+	explicitSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="220" height="140">
+		<defs>
+			<svg id="absolute-use-target" viewBox="0 0 100 60" overflow="hidden">
+				<rect width="100" height="60" fill="red"/>
+			</svg>
+		</defs>
+		<use href="#absolute-use-target" x="48" y="16" width="120" height="72"
+			transform="translate(3.25 1.5) rotate(6 30 20)"/>
+	</svg>`
+
+	root, err := parseSVG(strings.NewReader(variableSVG))
+	if err != nil {
+		t.Fatalf("parseSVG(): %v", err)
+	}
+	target := root.children[1].children[0]
+	use := root.children[2]
+	ids := map[string]*svgNode{"absolute-use-target": target}
+	bounds, err := nodeGeometryBoundsForUseInstance(use, ids, make(map[string]bool), 220, 140, 16, 16, nil)
+	if err != nil {
+		t.Fatalf("nodeGeometryBoundsForUseInstance(): %v", err)
+	}
+	if !bounds.valid || math.Abs(bounds.minX-48) > 1e-9 || math.Abs(bounds.minY-16) > 1e-9 ||
+		math.Abs(bounds.maxX-168) > 1e-9 || math.Abs(bounds.maxY-88) > 1e-9 {
+		t.Fatalf("custom-property Use bounds = %#v, want [48,16]-[168,88]", bounds)
+	}
+
+	got, err := Render([]byte(variableSVG), Options{Width: 220, Height: 140})
+	if err != nil {
+		t.Fatalf("Render(custom-property transformed Use): %v", err)
+	}
+	want, err := Render([]byte(explicitSVG), Options{Width: 220, Height: 140})
+	if err != nil {
+		t.Fatalf("Render(explicit transformed Use): %v", err)
+	}
+	if !bytes.Equal(got.Pix, want.Pix) {
+		t.Fatal("absolute-length custom-property Use geometry differs from explicit dimensions under an instance transform")
+	}
+}
