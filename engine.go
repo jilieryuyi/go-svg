@@ -538,6 +538,63 @@ type foreignFontProvider interface {
 	Resolve(family, weight, style string) (foreignFontFace, bool, error)
 }
 
+const maxForeignFontFamilies = 16
+
+// parseForeignFontFamilyList supports a deliberately small CSS family-list
+// grammar: comma-separated bare names or single/double-quoted names. CSS
+// escapes and functions are rejected rather than interpreted inconsistently.
+func parseForeignFontFamilyList(raw string) ([]string, error) {
+	if strings.TrimSpace(raw) == "" { return nil, errors.New("empty foreignObject font-family list") }
+	var families []string
+	start := 0
+	var quote rune
+	value := []rune(raw)
+	for i, r := range value {
+		if quote != 0 {
+			if r == quote { quote = 0 }
+			continue
+		}
+		switch r {
+		case '\'', '"':
+			quote = r
+		case ',':
+			family, err := normalizeForeignFontFamily(string(value[start:i]))
+			if err != nil { return nil, err }
+			families = append(families, family)
+			if len(families) >= maxForeignFontFamilies { return nil, ErrDocumentTooComplex }
+			start = i+1
+		}
+	}
+	if quote != 0 { return nil, errors.New("unterminated foreignObject font-family quote") }
+	family, err := normalizeForeignFontFamily(string(value[start:]))
+	if err != nil { return nil, err }
+	families = append(families, family)
+	if len(families) > maxForeignFontFamilies { return nil, ErrDocumentTooComplex }
+	return families, nil
+}
+
+func normalizeForeignFontFamily(raw string) (string, error) {
+	value := strings.TrimSpace(raw)
+	if value == "" { return "", errors.New("empty foreignObject font-family entry") }
+	if strings.ContainsAny(value, "\\{}()") { return "", errors.New("unsupported foreignObject font-family syntax") }
+	if value[0] == '\'' || value[0] == '"' {
+		quote := value[0]
+		if len(value) < 2 || value[len(value)-1] != quote { return "", errors.New("invalid quoted foreignObject font-family") }
+		value = strings.TrimSpace(value[1:len(value)-1])
+		if value == "" || strings.ContainsRune(value, rune(quote)) { return "", errors.New("invalid quoted foreignObject font-family") }
+	} else if strings.ContainsAny(value, "'\"") {
+		return "", errors.New("mixed quoting in foreignObject font-family")
+	}
+	for _, r := range value {
+		if r < 0x20 || r == 0x7f { return "", errors.New("control character in foreignObject font-family") }
+	}
+	return value, nil
+}
+
+func validForeignUnicodeScalar(value rune) bool {
+	return value >= 0 && value <= utf8.MaxRune && !(value >= 0xD800 && value <= 0xDFFF)
+}
+
 func validateForeignGlyphResult(value foreignGlyphResult) error {
 	if !finiteMatrixValue(value.advance) || value.advance < 0 || value.advance > maxForeignObjectLayoutExtent {
 		return errors.New("invalid foreignObject glyph advance")
