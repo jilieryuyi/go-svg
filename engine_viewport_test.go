@@ -12254,3 +12254,46 @@ func TestForeignObjectNestedSVGRespectsAncestorTransformAndGroupOpacity(t *testi
 		t.Fatalf("nested SVG escaped transformed foreignObject viewport: %#v", outsideViewport)
 	}
 }
+
+// L994: an invalid transform in delegated nested SVG content aborts the
+// complete Render transaction instead of returning a partially painted image.
+func TestForeignObjectNestedSVGInvalidTransformAbortsRender(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="18" height="12">
+		<rect width="18" height="12" fill="#00ff00"/>
+		<foreignObject x="1" y="1" width="14" height="9">
+			<div xmlns="http://www.w3.org/1999/xhtml" style="display:block;width:14px;height:9px;background-color:#0000ff">
+				<svg width="8" height="6" viewBox="0 0 8 6" transform="rotate(not-a-number)">
+					<rect width="8" height="6" fill="#ff0000"/>
+				</svg>
+			</div>
+		</foreignObject>
+	</svg>`)
+	img, err := Render(src, Options{Width:18, Height:12})
+	if !errors.Is(err, ErrUnsupportedTransform) {
+		t.Fatalf("Render(invalid nested SVG transform) error = %v, want ErrUnsupportedTransform", err)
+	}
+	if img != nil {
+		t.Fatalf("Render(invalid nested SVG transform) returned a partially committed image with bounds %v", img.Bounds())
+	}
+}
+
+// L994: the outer XHTML staging surface and nested SVG delegate share one
+// temporary-pixel budget; exhaustion at the nested allocation fails closed.
+func TestForeignObjectNestedSVGTemporarySurfaceBudgetExhaustion(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="3000" height="3000">
+		<foreignObject x="0" y="0" width="3000" height="3000">
+			<div xmlns="http://www.w3.org/1999/xhtml" style="display:block;width:3000px;height:3000px;background-color:#0000ff">
+				<svg width="3000" height="3000" viewBox="0 0 3000 3000">
+					<rect width="3000" height="3000" fill="#ff0000"/>
+				</svg>
+			</div>
+		</foreignObject>
+	</svg>`)
+	img, err := Render(src, Options{Width:3000, Height:3000, MaxPixels:9_000_000})
+	if !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("Render(nested SVG temporary surface exhaustion) error = %v, want ErrTemporaryPixelLimit", err)
+	}
+	if img != nil {
+		t.Fatalf("Render(nested SVG temporary surface exhaustion) returned a partially committed image with bounds %v", img.Bounds())
+	}
+}
