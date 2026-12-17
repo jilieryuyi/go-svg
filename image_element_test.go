@@ -4989,3 +4989,32 @@ func TestEmbeddedSVGIntrinsicAspectRatioExtremeViewBoxExtents(t *testing.T) {
 		})
 	}
 }
+
+
+func TestEmbeddedSVGViewBoxPixelCoordinateBoundsAndExtremes(t *testing.T) {
+	tests := []struct {
+		name string
+		coordinate, minimum, extent float64
+		pixels int
+		want int
+		wantOK bool
+	}{
+		{name: "minimum edge", coordinate: -10, minimum: -10, extent: 20, pixels: 1024, want: 0, wantOK: true},
+		{name: "maximum edge", coordinate: 10, minimum: -10, extent: 20, pixels: 1024, want: 1024, wantOK: true},
+		{name: "outside maximum clamps", coordinate: 20, minimum: -10, extent: 20, pixels: 1024, want: 1024, wantOK: true},
+		{name: "outside minimum clamps", coordinate: -20, minimum: -10, extent: 20, pixels: 1024, want: 0, wantOK: true},
+		{name: "extreme finite span", coordinate: 0, minimum: -math.MaxFloat64, extent: math.MaxFloat64, pixels: 1024, want: 1024, wantOK: true},
+		{name: "subnormal offset rounds to zero", coordinate: math.SmallestNonzeroFloat64, minimum: 0, extent: 1, pixels: 1024, want: 0, wantOK: true},
+		{name: "non-finite coordinate rejected", coordinate: math.Inf(1), minimum: 0, extent: 1, pixels: 1024},
+		{name: "non-positive extent rejected", coordinate: 0, minimum: 0, extent: 0, pixels: 1024},
+		{name: "non-positive raster rejected", coordinate: 0, minimum: 0, extent: 1, pixels: 0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, ok := embeddedSVGViewBoxPixelCoordinate(tt.coordinate, tt.minimum, tt.extent, tt.pixels)
+			if ok != tt.wantOK || ok && (got != tt.want || got < 0 || got > tt.pixels) {
+				t.Fatalf("embeddedSVGViewBoxPixelCoordinate() = (%d,%v), want (%d,%v)", got, ok, tt.want, tt.wantOK)
+			}
+		})
+	}
+}
