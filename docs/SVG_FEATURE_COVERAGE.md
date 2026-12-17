@@ -962,3 +962,16 @@ L752 does not change a global SVG coverage percentage. Authored regression tests
 | stop-color non-inherited initial/unset behavior | Implemented — unverified | computedGradientStopColor / computedGradientStopRGBA and ancestor declaration regression | Verify explicit inherit and invalid-at-computed-value edge matrix in browser |
 
 L753 does not change a global SVG coverage percentage. Authored regression tests are not executed conformance evidence.
+
+
+## L754 — Gradient style inheritance in Use shadow trees
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Per-Use-instance Gradient computed-style overlay | Implemented — unverified | style-aware parser path and instance-local Gradient map in engine.go/gradient.go | Execute focused/full tests; verify viewport and resource lookup edge cases |
+| Host-specific currentColor and custom-property scopes | Implemented — unverified | Two-instance symbol Render matrix in use_test.go | Compare nested and cyclic Use cases against browser |
+| Nested Use nearest-host precedence | Implemented — unverified | Nested Use Gradient Render regression in use_test.go | Broader nested scope/fallback matrix |
+| stop-color / stop-opacity explicit inherit across template boundary | Implemented — unverified | Derived-host property inheritance Render regression | Verify CSS-wide keywords and invalid var() cases |
+| External Gradient definition isolation | Implemented — unverified | Use host does not leak into external Gradient regression | Duplicate IDs and nested viewport percentages |
+
+L754 does not change a global SVG coverage percentage. Authored regression tests are not executed conformance evidence.
