@@ -69,7 +69,7 @@ func TestNodeGeometryBoundsWithViewportIncludesLeafStrokeBeforeParentTransform(t
 	node := &svgNode{name: "g", children: []*svgNode{
 		{name: "rect", attrs: map[string]string{"width": "10", "height": "4", "stroke": "black", "stroke-width": "2", "transform": "rotate(90)"}},
 	}}
-	got, err := nodeGeometryBoundsWithViewport(node, nil, nil, 100, 100, 16, 16, nil, parent)
+	got, err := nodeGeometryBoundsWithViewport(node, nil, nil, 100, 100, 16, 16, nil, svgBoundsOptions{parentStyle: parent, includeStroke: true})
 	if err != nil {
 		t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err)
 	}
