@@ -8964,3 +8964,17 @@ These tests are **Authored — unverified**. They do not establish custom-proper
 6. Keep all regression cases grouped in `engine_viewport_test.go`.
 
 Exit criteria: deterministic pixel checks for clip and mask intersections, documented custom-property scope, and balanced temporary-pixel accounting on every tested path; run Go tests and browser comparisons before marking verified.
+
+
+## L992 — Cross-kind reference-depth enforcement (2026-12-18)
+
+Continue the L991 shared-reference-depth work without broadening the global coverage denominator prematurely. The current helper-level matrix and `use` entry test are supplemented by a `clipPath` entry-boundary regression in `engine_viewport_test.go`.
+
+Next implementation order:
+1. Add equivalent boundary tests for mask and filter entry, including preservation of pre-existing stacks, destination pixels, and temporary-surface reservations on rejection.
+2. Audit contextual pattern entry/recursion so its active scopes are counted exactly once when local use/clip maps are replaced.
+3. Build a bounded alternating cross-kind reference document that reaches the configured limit, then verify both rejection and complete unwind/retry behavior.
+4. Keep positive/negative controls and resource rollback in the existing `engine_viewport_test.go` module group.
+5. Execute focused Go tests, `go test ./...`, and `go vet ./...` when a compatible environment is available; only then advance evidence from Authored — unverified. Compare representative output with a pinned browser where pixels are affected.
+
+This is an incremental security/structural-limit slice, not a claim of full SVG protocol conformance. Continue to ignore GitHub Actions runner-allocation errors as requested; do not alter workflows to hide them.
