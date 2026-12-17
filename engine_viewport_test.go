@@ -3886,3 +3886,36 @@ func TestEmbeddedSVGOverflowViewBoxIgnoresHiddenOverflow(t *testing.T) {
 	}
 }
 
+
+func TestEmbeddedSVGOverflowViewBoxExpandsNegativePaintCoordinates(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10" overflow="visible"><rect x="-4" y="-2" width="6" height="5" fill="red"/></svg>`))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	viewport, expanded, ok := embeddedSVGOverflowViewBox(root)
+	if !ok { t.Fatal("negative painted coordinates should expand overflow-visible raster") }
+	if viewport.minX != 0 || viewport.minY != 0 || viewport.maxX != 10 || viewport.maxY != 10 {
+		t.Fatalf("intrinsic viewport = %#v", viewport)
+	}
+	want := floatBounds{minX: -4, minY: -2, maxX: 10, maxY: 10, valid: true}
+	if expanded != want { t.Fatalf("expanded viewBox = %#v, want %#v", expanded, want) }
+}
+
+func TestEmbeddedSVGOverflowViewBoxIncludesNestedGroupTransform(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10" overflow="visible"><g transform="translate(-5,-3)"><g transform="scale(2)"><rect x="0" y="0" width="2" height="2" fill="red"/></g></g></svg>`))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	_, expanded, ok := embeddedSVGOverflowViewBox(root)
+	if !ok { t.Fatal("nested transformed groups should contribute to overflow bounds") }
+	want := floatBounds{minX: -5, minY: -3, maxX: 10, maxY: 10, valid: true}
+	if expanded != want { t.Fatalf("expanded viewBox = %#v, want %#v", expanded, want) }
+}
+
+func TestEmbeddedSVGOverflowViewBoxAllowsIntrinsicRatioDifferentFromViewBox(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10" viewBox="0 0 10 10" overflow="visible"><rect x="8" y="1" width="4" height="4" fill="red"/></svg>`))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	viewport, expanded, ok := embeddedSVGOverflowViewBox(root)
+	if !ok { t.Fatal("independent intrinsic and viewBox ratios should still permit safe raster expansion") }
+	if viewport.maxX-viewport.minX != 10 || viewport.maxY-viewport.minY != 10 {
+		t.Fatalf("intrinsic viewport = %#v", viewport)
+	}
+	want := floatBounds{minX: 0, minY: 0, maxX: 12, maxY: 10, valid: true}
+	if expanded != want { t.Fatalf("expanded viewBox = %#v, want %#v", expanded, want) }
+}
