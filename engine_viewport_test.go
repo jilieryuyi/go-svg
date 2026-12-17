@@ -10870,3 +10870,89 @@ type invalidVerticalMetricsTestFace struct { testPublicFontFace }
 func (f invalidVerticalMetricsTestFace) MetricsAtSize(float64) (FontMetrics,error) {
  return FontMetrics{Ascent:12,Descent:-1,LineGap:0},nil
 }
+
+
+type fallbackMetricsTestFontFace struct {
+	supported map[rune]bool
+	metrics FontMetrics
+	metricCalls int
+}
+
+func (f *fallbackMetricsTestFontFace) Glyph(rune) (Glyph, bool, error) {
+	return Glyph{}, false, nil
+}
+func (f *fallbackMetricsTestFontFace) Kern(rune, rune) float64 { return 0 }
+func (f *fallbackMetricsTestFontFace) Close() error { return nil }
+func (f *fallbackMetricsTestFontFace) GlyphAtSize(value rune, size float64) (Glyph, bool, error) {
+	if !f.supported[value] {
+		return Glyph{}, false, nil
+	}
+	mask := image.NewAlpha(image.Rect(0, 0, 1, 1))
+	mask.SetAlpha(0, 0, color.Alpha{A: 255})
+	return Glyph{Mask: mask, Bounds: mask.Bounds(), Advance: size * 0.5}, true, nil
+}
+func (f *fallbackMetricsTestFontFace) KernAtSize(rune, rune, float64) float64 { return 0 }
+func (f *fallbackMetricsTestFontFace) MetricsAtSize(float64) (FontMetrics, error) {
+	f.metricCalls++
+	return f.metrics, nil
+}
+
+func TestForeignTextRunMetricsFollowPerGlyphFallbackFaces(t *testing.T) {
+	primary := &fallbackMetricsTestFontFace{
+		supported: map[rune]bool{'A': true},
+		metrics: FontMetrics{Ascent: 8, Descent: 2, LineGap: 1},
+	}
+	fallback := &fallbackMetricsTestFontFace{
+		supported: map[rune]bool{'B': true},
+		metrics: FontMetrics{Ascent: 15, Descent: 4, LineGap: 2},
+	}
+	unused := &fallbackMetricsTestFontFace{
+		metrics: FontMetrics{Ascent: 0, Descent: -1, LineGap: 0},
+	}
+	faces := []foreignFontFace{
+		foreignFontFaceAdapter{face: primary},
+		foreignFontFaceAdapter{face: fallback},
+		foreignFontFaceAdapter{face: unused},
+	}
+	metrics, err := foreignTextRunMetricsAtSize("AB", faces, 20)
+	if err != nil {
+		t.Fatalf("foreignTextRunMetricsAtSize: %v", err)
+	}
+	if len(metrics) != 2 {
+		t.Fatalf("metrics count=%d, want 2: %+v", len(metrics), metrics)
+	}
+	if metrics[0] != primary.metrics || metrics[1] != fallback.metrics {
+		t.Fatalf("metrics=%+v, want primary then glyph fallback metrics", metrics)
+	}
+	if primary.metricCalls != 1 || fallback.metricCalls != 1 || unused.metricCalls != 0 {
+		t.Fatalf("metric calls primary/fallback/unused=%d/%d/%d, want 1/1/0",
+			primary.metricCalls, fallback.metricCalls, unused.metricCalls)
+	}
+	baseline, err := foreignTextLineBaseline(10, 24, metrics)
+	if err != nil {
+		t.Fatalf("mixed fallback baseline: %v", err)
+	}
+	if baseline != 17.5 {
+		t.Fatalf("baseline=%v, want 17.5", baseline)
+	}
+}
+
+func TestForeignTextRunMetricsSkipUnusedFallbackFaces(t *testing.T) {
+	primary := &fallbackMetricsTestFontFace{
+		supported: map[rune]bool{'A': true},
+		metrics: FontMetrics{Ascent: 8, Descent: 2, LineGap: 1},
+	}
+	unused := &fallbackMetricsTestFontFace{
+		metrics: FontMetrics{Ascent: 0, Descent: -1, LineGap: 0},
+	}
+	metrics, err := foreignTextRunMetricsAtSize("A", []foreignFontFace{
+		foreignFontFaceAdapter{face: primary},
+		foreignFontFaceAdapter{face: unused},
+	}, 16)
+	if err != nil {
+		t.Fatalf("unused fallback face should not affect metrics: %v", err)
+	}
+	if len(metrics) != 1 || metrics[0] != primary.metrics || unused.metricCalls != 0 {
+		t.Fatalf("metrics=%+v unused metric calls=%d", metrics, unused.metricCalls)
+	}
+}
