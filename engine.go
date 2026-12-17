@@ -8077,3 +8077,59 @@ func parseSVG11ClipValue(raw string) (svg11ClipRect, bool, bool) {
 	}
 	return result, false, true
 }
+
+
+// svg11ClipLength is one component of the SVG 1.1 clip: rect() grammar.
+// Values remain in their authored CSS unit until the active viewport and
+// computed font context are available at render time.
+type svg11ClipLength struct {
+	value float64
+	unit  string
+	auto  bool
+}
+
+type svg11ClipRect struct {
+	values [4]svg11ClipLength // top, right, bottom, left
+}
+
+// parseSVG11ClipValue parses the bounded SVG 1.1 clip property value grammar.
+// It deliberately does not apply the clip: resolving units and intersecting
+// the rectangle with the element's transformed viewport is a render-time step.
+func parseSVG11ClipValue(raw string) (svg11ClipRect, bool, bool) {
+	var result svg11ClipRect
+	value := strings.TrimSpace(strings.ToLower(raw))
+	if value == "auto" {
+		return result, true, true
+	}
+	if !strings.HasPrefix(value, "rect(") || !strings.HasSuffix(value, ")") {
+		return result, false, false
+	}
+	body := strings.TrimSpace(value[len("rect("):len(value)-1])
+	parts := strings.Split(body, ",")
+	if len(parts) != 4 {
+		return result, false, false
+	}
+	for i, part := range parts {
+		token := strings.TrimSpace(part)
+		if token == "auto" {
+			result.values[i].auto = true
+			continue
+		}
+		match := cssGeometryLengthToken.FindStringSubmatch(token)
+		if len(match) != 3 || match[2] == "%" {
+			return svg11ClipRect{}, false, false
+		}
+		number, err := strconv.ParseFloat(match[1], 64)
+		if err != nil || !finiteMatrixValue(number) {
+			return svg11ClipRect{}, false, false
+		}
+		unit := match[2]
+		switch unit {
+		case "", "px", "cm", "mm", "in", "pt", "pc", "em", "ex":
+		default:
+			return svg11ClipRect{}, false, false
+		}
+		result.values[i] = svg11ClipLength{value: number, unit: unit}
+	}
+	return result, false, true
+}
