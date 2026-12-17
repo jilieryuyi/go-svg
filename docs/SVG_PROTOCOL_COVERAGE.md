@@ -8055,3 +8055,10 @@ Status: **Authored — unverified**. The regression is committed but has not bee
 Added `TestNestedClipSubtreeOverflowOverrideAndTransformedReuse` to the existing `clip_test.go`. It compares nested SVG `overflow="hidden"` and `overflow="visible"` under an affine transform on each referenced ClipPath, checking viewport-edge clipping versus overflow painting, transformed placement, target-row isolation, and temporary-surface release.
 
 Status: **Authored — unverified**. The regression is committed but has not been executed locally or compared against an independent SVG renderer.
+
+
+## L1200 — custom-property percentages under fractional viewport transforms (2026-12-18)
+
+Added `TestNestedClipSubtreeCustomPropertyPercentagesWithFractionalTransform` to the existing `clip_test.go`. It resolves nested SVG x/y/width/height percentages through inherited CSS custom properties, composes the viewport with a fractional ClipPath translation, and reuses the clip definition on red/blue targets while checking matching alpha masks, color isolation, an outside point, and temporary-surface release.
+
+Status: **Authored — unverified**. The regression is committed but has not been executed locally or compared against an independent SVG renderer.
