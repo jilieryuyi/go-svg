@@ -6861,3 +6861,11 @@ L713 stroke-bound follow-up (2026-12-17): added svgExpandFloatBoundsForStroke to
 - The four transformed corners are accumulated into a temporary rectangle and merged into the receiver only after the complete transform succeeds. This prevents a failed fourth-corner transform from leaving the receiver partially enlarged.
 - Added grouped regressions for quarter-turn rotation, numeric overflow with receiver-state preservation, and inverted source bounds.
 - The helper remains a general geometry utility. End-to-end integration with transformed stroke paint bounds and expanded embedded-SVG raster allocation remains outstanding. Runtime tests/browser comparison were not executed.
+
+
+### L713 progress — transform-aware ordinary stroke bounds (2026-12-17)
+
+- Added `svgTransformStrokeBounds`: expands local geometry using a validated ordinary-stroke padding, then transforms the padded rectangle through the element affine matrix.
+- This ordering keeps stroke width in local user units and conservatively covers rotation, shear, and non-uniform scale.
+- Grouped regressions cover quarter-turn rotation, shear, non-uniform scaling, and transform overflow.
+- Non-scaling strokes, markers, and effects remain explicitly unsupported by this helper; connecting these bounds to embedded SVG overflow-visible raster allocation remains outstanding. Tests have not been run.
