@@ -1121,7 +1121,7 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 		if err != nil && cssTransform {
 			// A winning CSS declaration that is invalid after substitution
 			// computes to unset (none); it must not reveal the presentation hint.
-			return nil, nil
+			m, err = identity(), nil
 		}
 		if err != nil {
 			return nil, nil
