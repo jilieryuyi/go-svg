@@ -6728,3 +6728,10 @@ L969 groundwork: grouped tests now exercise transformed translucent box backgrou
 The XHTML font-family parser now enforces a 4 KiB total byte limit before rune conversion, a 256-byte limit per normalized family name, valid UTF-8, and the existing maximum of 16 families. Grouped regressions in `engine_viewport_test.go` cover oversized input, oversized names, and invalid UTF-8.
 
 Evaluated `golang.org/x/image` as an optional Go backend candidate: BSD-3-Clause licensing and its SFNT/OpenType rasterization stack are suitable for a separately opt-in adapter, but the SFNT package warns it is not hardened against malicious/corrupt font inputs. It also does not provide browser-grade shaping, bidi, or system font discovery. No dependency or backend is added to the standard-library-only core. A future adapter must accept only explicitly supplied trusted font resources and enforce bounded bytes, glyph dimensions, pixels, and work. Text paint and positive-size foreignObject remain unsupported. Evidence: authored — unverified.
+
+
+### L978 — caller-owned font resource boundary (authored, unverified)
+
+Added an internal render-scoped font resource snapshot contract: maximum 16 resources, 8 MiB per font, 16 MiB aggregate, normalized family/weight/style descriptors, duplicate tuple rejection, and deep-copy ownership of source bytes. Grouped tests in `engine_viewport_test.go` cover mutation isolation, invalid descriptors, duplicates, and resource-count/per-resource/aggregate budgets.
+
+No font bytes are parsed and no filesystem, network, or host font discovery occurs. The public API and standard-library-only root module remain unchanged. Text paint and positive-size foreignObject remain unsupported. Evidence: authored — unverified.
