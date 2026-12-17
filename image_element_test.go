@@ -2118,3 +2118,74 @@ func TestForeignObjectCSSGeometryPercentagesUseViewportAxisBases(t *testing.T) {
 		t.Fatalf("foreignObject percentage bounds = %#v, want %#v", bounds, want)
 	}
 }
+
+
+// L798: intrinsic aspect-ratio transfer is exercised with both dimensions
+// auto and custom-property min/max constraints, including min > max conflict.
+func TestImageBothAutoDimensionsResolveCustomPropertyMinMaxConflicts(t *testing.T) {
+	tests := []struct {
+		name, style string
+		wantWidth, wantHeight float64
+	}{
+		{
+			name: "minimum wins when minimum exceeds maximum",
+			style: "--min:8px; --max:2px; min-width:var(--min); max-width:var(--max)",
+			wantWidth: 8, wantHeight: 4,
+		},
+		{
+			name: "minimum height transfers through intrinsic ratio",
+			style: "--min-height:6px; min-height:var(--min-height)",
+			wantWidth: 12, wantHeight: 6,
+		},
+		{
+			name: "maximum height transfers through intrinsic ratio",
+			style: "--max-height:1px; max-height:var(--max-height)",
+			wantWidth: 2, wantHeight: 1,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12">
+				<image x="1" y="1" width="auto" height="auto" style="`+tt.style+`"
+					href="`+embeddedPNGWithDimensions(t, 4, 2)+`"/>
+			</svg>`)
+			root, err := parseSVG(bytes.NewReader(src))
+			if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+			node := root.children[0]
+			bounds, err := nodeGeometryBoundsWithViewport(node, nil, make(map[string]bool), 20, 12, 16, 16)
+			if err != nil { t.Fatalf("image bounds error = %v", err) }
+			if !bounds.valid || bounds.minX != 1 || bounds.minY != 1 ||
+				bounds.maxX != 1+tt.wantWidth || bounds.maxY != 1+tt.wantHeight {
+				t.Fatalf("both-auto constrained bounds = %#v, want [1,1]-[%g,%g]",
+					bounds, 1+tt.wantWidth, 1+tt.wantHeight)
+			}
+			rendered, err := Render(src, Options{Width:20, Height:12})
+			if err != nil { t.Fatalf("Render() error = %v", err) }
+			inside := color.NRGBAModel.Convert(rendered.At(int(1+tt.wantWidth/2), int(1+tt.wantHeight/2))).(color.NRGBA)
+			if inside.A < 240 || inside.R < 200 || inside.G > 60 || inside.B > 70 {
+				t.Fatalf("constrained image interior = %#v, want opaque intrinsic image pixel", inside)
+			}
+			outsideX := int(math.Ceil(1 + tt.wantWidth))
+			if outsideX < 20 {
+				outside := color.NRGBAModel.Convert(rendered.At(outsideX, int(1+tt.wantHeight/2))).(color.NRGBA)
+				if outside.A != 0 { t.Fatalf("pixel outside constrained image = %#v, want transparent", outside) }
+			}
+		})
+	}
+}
+
+// L798: a CSS percentage min-height transferred to an auto width is resolved
+// against the active viewport height before applying the intrinsic ratio.
+func TestImageAutoWidthTransfersCustomPropertyPercentageMinHeight(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="40">
+		<image x="2" y="2" width="auto" height="auto"
+			style="--minimum:25%; min-height:var(--minimum)"
+			href="`+embeddedPNGWithDimensions(t, 4, 2)+`"/>
+	</svg>`)
+	root, err := parseSVG(bytes.NewReader(src))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 100, 40, 16, 16)
+	if err != nil { t.Fatalf("image bounds error = %v", err) }
+	want := floatBounds{minX:2, minY:2, maxX:22, maxY:12, valid:true}
+	if bounds != want { t.Fatalf("percentage min-height bounds = %#v, want %#v", bounds, want) }
+}
