@@ -8830,3 +8830,10 @@ Text painting remains unsupported; positive-size foreignObject remains disabled.
 Added an internal snapshot helper for explicitly supplied font resources. It limits the set to 16 entries, each source to 8 MiB and the aggregate to 16 MiB; normalizes family/weight/style descriptors; rejects duplicate descriptors; and copies byte slices to prevent caller mutation from changing a render-scoped resource. Grouped regressions cover bounds, descriptor errors, duplicates, and source-byte ownership.
 
 The helper intentionally does not parse font data or expose a public registration API. The candidate SFNT parser documents both the need for immutable backing bytes and that it is not hardened against malicious/corrupt input. Any future adapter must remain explicit opt-in, consume only the bounded snapshot, pin its parser version, and prove malformed-input failure atomicity before use. Text paint remains unsupported and positive-size foreignObject remains disabled. Evidence: **Authored — unverified**.
+
+
+## L979 progress — opt-in font rasterizer prototype (2026-12-17)
+
+Created the isolated `adapters/ximage` module using `golang.org/x/image v0.49.0`. The adapter's explicit `OpenTrusted` API owns an immutable source copy, serializes access to the rasterizer, returns detached glyph alpha masks, and checks font-source, point-size, DPI, and glyph-raster bounds. Grouped tests exercise the bundled Go Regular font, detached mask ownership, kerning, invalid inputs, and face closure.
+
+The upstream parser warns that it is not hardened against malicious/corrupt font input. This adapter is strictly for application-trusted bytes; its resource checks are not a security sandbox. The adapter remains separate from the root module and is not integrated with foreignObject rendering. Evidence: **Authored — unverified**.
