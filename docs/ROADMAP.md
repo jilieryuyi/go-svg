@@ -13499,3 +13499,10 @@ Next: L1230 per-level nested viewport overflow combinations with explicit two-di
 Added a three-level nested viewport overflow matrix covering all eight visible/hidden combinations. Each hidden case is checked as a strict, non-empty subset of the all-visible alpha mask with bounded two-dimensional geometry. Shared consumers and resource cleanup are included. Status: **Authored — unverified**.
 
 Next: L1231 nested transform composition with percentage geometry and caller viewport-origin restoration on success/failure; L1232 overflow inheritance/reset combined with percentage viewports and explicit pixel-edge expectations. Keep tests grouped in `clip_test.go`.
+
+
+## Active SVG protocol coverage — L1231 update (2026-12-18)
+
+Added nested transform-composition coverage combining percentage geometry, non-zero viewBox origins, mixed preserveAspectRatio, and a transformed shared ClipPath. Success/repeat and forced-allocation-failure paths check caller viewport context restoration, resource cleanup, and destination atomicity. Status: **Authored — unverified**.
+
+Next: L1232 overflow inheritance/reset combined with nested percentage viewports and explicit pixel-edge expectations; L1233 viewport-origin restoration across nested ClipPath recursion and descendant errors. Keep tests grouped in `clip_test.go`.
