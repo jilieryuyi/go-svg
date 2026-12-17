@@ -8489,3 +8489,14 @@ The source audit confirms that `splitCSSDeclarations` marks delimiter mismatches
 Status: **Regression-authored — unverified**. No Go tests, gofmt, compilation, vet, fuzzing, or independent renderer comparison has been run.
 
 Next L935: inspect declaration recovery with unterminated functions/strings and escaped delimiters, including whether escaped semicolons/colons and delimiters inside strings are kept within the correct token. Add focused scanner and render regressions in `engine_viewport_test.go`.
+
+
+## L935 — CSS declaration escaped-token boundaries (2026-12-17)
+
+Added `TestCSSDeclarationEscapedAndQuotedDelimiterBoundaries` to `engine_viewport_test.go`. The regression cases verify that escaped semicolons do not terminate declarations, escaped colons do not become property/value separators, and semicolons plus bracket/brace characters inside quoted strings remain string content. An escaped closing parenthesis inside a function is not treated as a structural close. Unterminated functions and strings are treated as consuming the remaining declaration input rather than allowing an unsafe split at an apparent semicolon.
+
+The source audit found the scanner's current escape, quote, and nesting state transitions consistent with these cases. No implementation change was made. The unterminated-token cases intentionally document conservative end-of-input behavior; they do not claim recovery of declarations hidden inside an unclosed component value.
+
+Status: **Regression-authored — unverified**. No Go tests, gofmt, compilation, vet, fuzzing, or independent renderer comparison has been run.
+
+Next L936: audit CSS declaration parsing around custom properties, escaped property names, and the `!important` priority flag. Focus on escaped identifiers, case-insensitive priority matching, and ensuring priority-like text inside strings/functions is not stripped. Keep the regression suite consolidated in `engine_viewport_test.go`.
