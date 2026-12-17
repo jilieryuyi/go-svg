@@ -7553,3 +7553,63 @@ func TestDrawSVGImageNonZeroViewBoxOriginMeetSliceRespectAncestorClip(t *testing
 		})
 	}
 }
+
+
+// L1120: fractional viewport placement and viewBox origins must preserve
+// antialiased clip intersections for both meet and slice mappings.
+func TestDrawSVGImageFractionalNonZeroViewBoxMeetSliceClipEdges(t *testing.T) {
+	href := embeddedPNG(t)
+	for _, preserve := range []string{"xMidYMid meet", "xMidYMid slice"} {
+		t.Run(preserve, func(t *testing.T) {
+			svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="0 0 12 8">
+				<defs>
+					<clipPath id="fractionalOriginClip" clipPathUnits="userSpaceOnUse">
+						<rect x="1.375" y="1.125" width="4.25" height="2.625"/>
+					</clipPath>
+				</defs>
+				<g transform="translate(0.375 0.25) scale(1.2 1.1)" clip-path="url(#fractionalOriginClip)">
+					<svg x="1.25" y="1.125" width="4.5" height="2.5"
+						viewBox="10.25 20.5 2.25 4.5" preserveAspectRatio="` + preserve + `" overflow="hidden">
+						<image x="10.25" y="20.5" width="2.25" height="4.5"
+							preserveAspectRatio="none" href="` + href + `"/>
+					</svg>
+				</g>
+				<rect x="9" y="1" width="1" height="1" fill="#00cc00"/>
+			</svg>`)
+			img, err := Render(svg, Options{Width: 12, Height: 8})
+			if err != nil {
+				t.Fatalf("Render(fractional non-zero viewBox %s): %v", preserve, err)
+			}
+
+			partial, opaqueRed, transparent := false, false, false
+			for y := 0; y < 8; y++ {
+				for x := 0; x < 12; x++ {
+					got := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+					if got.A > 0 && got.A < 255 {
+						partial = true
+					}
+					if got.R > 200 && got.G < 60 && got.B < 70 && got.A >= 240 {
+						opaqueRed = true
+					}
+					if got.A == 0 {
+						transparent = true
+					}
+				}
+			}
+			if !partial {
+				t.Errorf("%s mapping produced no partially covered clip-edge pixels", preserve)
+			}
+			if !opaqueRed {
+				t.Errorf("%s mapping produced no opaque red image interior", preserve)
+			}
+			if !transparent {
+				t.Errorf("%s mapping produced no transparent pixels outside effective clip", preserve)
+			}
+
+			sibling := color.NRGBAModel.Convert(img.At(9, 1)).(color.NRGBA)
+			if sibling.G < 180 || sibling.R > 80 || sibling.B > 80 || sibling.A < 240 {
+				t.Errorf("sibling pixel = %#v, want opaque green after fractional %s clip", sibling, preserve)
+			}
+		})
+	}
+}
