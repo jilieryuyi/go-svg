@@ -1069,23 +1069,39 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 	// therefore wins over the presentation attribute in the cascade.
 	transformRaw := node.attrs["patternTransform"]
 	parseTransform := parseTransformList
+	styledTransform := false
 	if styled, ok := cssDeclarations(node.attrs["style"])["transform"]; ok {
-		// cssDeclarations returns the declaration value, including a possible
-		// CSS priority annotation. Priority affects cascade selection, not the
-		// transform grammar; the inline declaration already outranks the
-		// presentation attribute in this bounded cascade.
-		transformRaw = strings.TrimSpace(styled)
-		transformRaw = stripCSSImportant(transformRaw)
+		// Inline CSS transform overrides the presentation-attribute spelling.
+		// CSS-wide reset keywords resolve to the property's initial value
+		// (none); they are not transform-list syntax.
+		transformRaw = strings.TrimSpace(stripCSSImportant(styled))
+		styledTransform = true
 		parseTransform = parseCSSPatternTransform
 	}
-	if strings.EqualFold(strings.TrimSpace(transformRaw), "none") {
+	keyword := strings.ToLower(strings.TrimSpace(transformRaw))
+	if keyword == "none" || (styledTransform && (keyword == "initial" || keyword == "unset" || keyword == "revert" || keyword == "revert-layer")) {
 		p.transform = identity()
 	} else if transformRaw != "" {
 		m, err := parseTransform(transformRaw)
-		if err != nil {
+		if err != nil && styledTransform {
+			// An invalid CSS declaration is discarded before the cascade. The
+			// lower-priority presentation hint remains available as fallback.
+			transformRaw = strings.TrimSpace(node.attrs["patternTransform"])
+			parseTransform = parseTransformList
+			if strings.EqualFold(transformRaw, "none") {
+				p.transform = identity()
+			} else if transformRaw != "" {
+				m, err = parseTransform(transformRaw)
+				if err != nil {
+					return nil, nil
+				}
+				p.transform = m
+			}
+		} else if err != nil {
 			return nil, nil
+		} else {
+			p.transform = m
 		}
-		p.transform = m
 	}
 	if contextual {
 		return p, nil
