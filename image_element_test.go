@@ -3999,3 +3999,48 @@ func TestNestedSVGViewportClipFollowsTranslateTransform(t *testing.T) {
 	assertTransparent(13, 5) // immediately beyond transformed right edge
 	assertTransparent(6, 3)  // meet letterbox inside transformed viewport
 }
+
+
+// L836: nested SVG viewport clipping follows scale and rotate transforms.
+func TestNestedSVGViewportClipFollowsScaleAndRotateTransforms(t *testing.T) {
+	tests := []struct {
+		name, transform string
+		painted, transparent [][2]int
+	}{
+		{
+			name: "scale",
+			transform: "scale(2)",
+			painted: [][2]int{{5, 5}, {19, 5}},
+			transparent: [][2]int{{3, 5}, {5, 1}},
+		},
+		{
+			name: "rotate around viewport center",
+			transform: "rotate(90 6 4)",
+			painted: [][2]int{{6, 4}, {6, 7}},
+			transparent: [][2]int{{2, 4}, {10, 4}},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="16">
+				<svg x="2" y="1" width="8" height="6" viewBox="0 0 4 2"
+					preserveAspectRatio="xMidYMid meet" overflow="hidden"
+					transform="` + tc.transform + `">
+					<rect width="4" height="2" fill="#ff0000"/>
+				</svg>
+			</svg>`)
+			rendered, err := Render(src, Options{Width: 24, Height: 16})
+			if err != nil { t.Fatalf("Render() error = %v", err) }
+			for _, point := range tc.painted {
+				got := color.NRGBAModel.Convert(rendered.At(point[0], point[1])).(color.NRGBA)
+				if got.A < 240 || got.R < 220 || got.G > 40 || got.B > 40 {
+					t.Errorf("pixel %v = %#v, want opaque red", point, got)
+				}
+			}
+			for _, point := range tc.transparent {
+				got := color.NRGBAModel.Convert(rendered.At(point[0], point[1])).(color.NRGBA)
+				if got.A != 0 { t.Errorf("pixel %v = %#v, want transparent", point, got) }
+			}
+		})
+	}
+}
