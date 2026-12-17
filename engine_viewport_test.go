@@ -9392,3 +9392,25 @@ func TestSVG11ClipRectIntersectsOverflowAfterTransform(t *testing.T) {
 		if got.A != 0 { t.Errorf("transformed clip exterior %v = %#v, want transparent", point, got) }
 	}
 }
+
+ 
+// SVG 1.1 clip:auto creates a viewport-bounds clipping path independently
+// from overflow; explicitly visible overflow does not disable this clip.
+func TestSVG11ClipAutoClipsNestedSVGViewportWithVisibleOverflow(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20">
+		<svg x="10" y="4" width="12" height="10" viewBox="0 0 12 10"
+			preserveAspectRatio="none" overflow="visible" clip="auto">
+			<rect x="-8" y="-4" width="32" height="18" fill="green"/>
+		</svg>
+	</svg>`)
+	img, err := Render(src, Options{Width: 40, Height: 20})
+	if err != nil { t.Fatalf("Render(clip:auto): %v", err) }
+	for _, point := range [][2]int{{10, 4}, {15, 8}, {21, 13}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.G < 150 || got.A < 240 { t.Errorf("clip:auto viewport interior %v = %#v, want opaque green", point, got) }
+	}
+	for _, point := range [][2]int{{8, 8}, {9, 8}, {22, 8}, {15, 3}, {15, 14}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 { t.Errorf("clip:auto viewport exterior %v = %#v, want transparent", point, got) }
+	}
+}
