@@ -8883,3 +8883,23 @@ The next increment connects the existing nested SVG paint item to the ordinary S
 7. Add grouped tests to `engine_viewport_test.go` for viewBox mapping, x/y placement in mixed content, inherited style, local IDs/gradients, clip intersection, use-reference cycles, and rollback after a delegated failure. Do not create a new test file.
 
 Exit criteria: nested SVG delegation is reachable from positive-size foreignObject rendering, its viewport mapping is applied once, mixed-content ordering is pixel-verified, and every failure leaves the caller destination unchanged. Evidence remains authored — unverified until local Go execution and independent browser comparison. No global SVG coverage percentage is claimed.
+
+
+## L987 implementation progress — staged nested SVG delegation (2026-12-17)
+
+The ordered foreignObject painter now accepts a narrow nested-SVG delegate callback while preserving its renderer-independent XHTML traversal. The SVG traversal supplies the callback, allocates a budget-owned intermediate surface, composes the XHTML flow offset with the foreignObject transform, and invokes the existing `renderNode` with the active document IDs, paint servers, reference stacks, inherited SVG style, and shared resource budget. The callback intersects the completed nested render with the inherited XHTML clip mask before publishing it to the foreignObject staging layer. Any delegated render, allocation, or mask error aborts the outer foreignObject transaction.
+
+A grouped end-to-end regression now checks a fixed-size nested SVG's red rectangle at its XHTML flow position and verifies that pixels outside the foreignObject remain untouched. Test remains in `engine_viewport_test.go`.
+
+Known limits: nested SVG layout is still a narrow fixed-width/fixed-height subset. Browser equivalence for nested viewport clipping, CSS cascade across the XHTML/SVG namespace boundary, and complex reference/resource interactions is not yet established. The current test is authored but unexecuted in this environment; evidence: **Authored — unverified**.
+
+## L988 plan — nested SVG viewport and reference conformance (2026-12-17)
+
+1. Add pixel regressions for nested SVG x/y positioning, non-zero viewBox origins, preserveAspectRatio meet/slice/none, and nested viewport clipping under translated, scaled, and skewed foreignObject transforms.
+2. Verify nested SVG inherits the supported SVG host presentation context while XHTML inline styles remain scoped to XHTML descendants; explicitly test CSS custom properties and currentColor where supported.
+3. Exercise local IDs and gradients declared inside nested SVG, outer-document references, `use` cycles, clip-path, mask, and filter failures. Keep all document references in the existing shared traversal maps and budget.
+4. Add rollback tests that force a nested SVG failure after earlier XHTML paint items and assert the caller destination remains byte-for-byte unchanged.
+5. Confirm every stage/mask allocation is released on success and failure, and that viewport/enable-background/font-provider scopes are restored.
+6. Keep tests grouped in `engine_viewport_test.go`; do not create a new test file.
+
+Exit criteria: pixel tests cover nested viewport mapping and clip semantics; mixed-content ordering is verified with text on both sides of the nested SVG; failure rollback and resource accounting are verified; local Go tests and browser comparisons have been run. Do not claim full foreignObject or SVG protocol conformance before these checks.
