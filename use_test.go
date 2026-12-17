@@ -7576,3 +7576,95 @@ func TestUseTransformedTargetPreservesMixedUnitChildAndHostClips(t *testing.T) {
 		})
 	}
 }
+
+
+// L888: sibling <use> instances share one transformed target and its
+// objectBoundingBox child clip, but each host owns an independent
+// userSpaceOnUse clip and placement. Expanded references make clip-state
+// leakage between instances observable.
+func TestUseSiblingInstancesIsolateMixedUnitHostClips(t *testing.T) {
+	combinedSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="34" height="15">
+		<defs>
+			<clipPath id="shared-target-bbox-clip" clipPathUnits="objectBoundingBox">
+				<rect x="0.25" y="0.2" width="0.4" height="0.6"/>
+			</clipPath>
+			<clipPath id="first-sibling-host-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="9" y="6" width="8" height="5"/>
+			</clipPath>
+			<clipPath id="second-sibling-host-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="21" y="6" width="8" height="5"/>
+			</clipPath>
+			<g id="shared-transformed-bbox-target" transform="translate(1 0) scale(1.1)">
+				<rect x="4" y="3" width="8" height="6" fill="mediumvioletred"
+					clip-path="url(#shared-target-bbox-clip)"/>
+			</g>
+		</defs>
+		<use href="#shared-transformed-bbox-target" x="2" y="1"
+			transform="translate(1 1)" clip-path="url(#first-sibling-host-clip)"/>
+		<use href="#shared-transformed-bbox-target" x="14" y="1"
+			transform="translate(1 1)" clip-path="url(#second-sibling-host-clip)"/>
+	</svg>`
+	referenceSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="34" height="15">
+		<defs>
+			<clipPath id="shared-target-bbox-clip" clipPathUnits="objectBoundingBox">
+				<rect x="0.25" y="0.2" width="0.4" height="0.6"/>
+			</clipPath>
+			<clipPath id="first-sibling-host-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="9" y="6" width="8" height="5"/>
+			</clipPath>
+			<clipPath id="second-sibling-host-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="21" y="6" width="8" height="5"/>
+			</clipPath>
+		</defs>
+		<g transform="translate(3 2)" clip-path="url(#first-sibling-host-clip)">
+			<g transform="translate(1 0) scale(1.1)">
+				<rect x="4" y="3" width="8" height="6" fill="mediumvioletred"
+					clip-path="url(#shared-target-bbox-clip)"/>
+			</g>
+		</g>
+		<g transform="translate(15 2)" clip-path="url(#second-sibling-host-clip)">
+			<g transform="translate(1 0) scale(1.1)">
+				<rect x="4" y="3" width="8" height="6" fill="mediumvioletred"
+					clip-path="url(#shared-target-bbox-clip)"/>
+			</g>
+		</g>
+	</svg>`
+
+	combined, err := Render([]byte(combinedSVG), Options{Width: 34, Height: 15})
+	if err != nil {
+		t.Fatalf("Render(sibling use instances with isolated mixed-unit clips): %v", err)
+	}
+	reference, err := Render([]byte(referenceSVG), Options{Width: 34, Height: 15})
+	if err != nil {
+		t.Fatalf("Render(independently expanded sibling mixed-unit references): %v", err)
+	}
+	for y := 0; y < 15; y++ {
+		for x := 0; x < 34; x++ {
+			got, want := combined.RGBAAt(x, y), reference.RGBAAt(x, y)
+			if got != want {
+				t.Fatalf("sibling instance clip isolation differs from explicit references at (%d,%d): got %#v, want %#v", x, y, got, want)
+			}
+		}
+	}
+	for _, tc := range []struct {
+		name string
+		x, y int
+		visible bool
+	}{
+		{name: "first instance intersection", x: 12, y: 7, visible: true},
+		{name: "first instance host-only edge", x: 16, y: 7},
+		{name: "second instance intersection", x: 24, y: 7, visible: true},
+		{name: "second instance host-only edge", x: 28, y: 7},
+		{name: "gap between sibling host clips", x: 19, y: 7},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := combined.RGBAAt(tc.x, tc.y)
+			if tc.visible && got.A < 240 {
+				t.Errorf("pixel (%d,%d) = %#v, want visible paint in this instance's clip intersection", tc.x, tc.y, got)
+			}
+			if !tc.visible && got.A != 0 {
+				t.Errorf("pixel (%d,%d) = %#v, want transparent paint outside this instance's child/host intersection", tc.x, tc.y, got)
+			}
+		})
+	}
+}
