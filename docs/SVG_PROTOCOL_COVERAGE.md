@@ -8048,3 +8048,10 @@ Status: **Authored — unverified**. The regression is committed but has not bee
 Added `TestNestedClipSubtreeViewportCustomPropertiesAndInvalidComputedValues` to the existing `clip_test.go`. It covers inherited and local custom properties used by nested SVG x/width/height, missing and cyclic variables, the initial-value fallback for invalid-at-computed-value-time viewport values, sibling isolation, and temporary-surface release.
 
 Status: **Authored — unverified**. The regression is committed but has not been executed locally or compared against an independent SVG renderer.
+
+
+## L1199 — nested viewport overflow with transformed clip references (2026-12-18)
+
+Added `TestNestedClipSubtreeOverflowOverrideAndTransformedReuse` to the existing `clip_test.go`. It compares nested SVG `overflow="hidden"` and `overflow="visible"` under an affine transform on each referenced ClipPath, checking viewport-edge clipping versus overflow painting, transformed placement, target-row isolation, and temporary-surface release.
+
+Status: **Authored — unverified**. The regression is committed but has not been executed locally or compared against an independent SVG renderer.
