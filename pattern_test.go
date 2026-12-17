@@ -17787,3 +17787,40 @@ func TestPatternCurrentColorUsesResourceCustomPropertyContext(t *testing.T) {
 	literalBlue := render(t, `color="blue"`, `color: blue`)
 	assertEqual(invalidVariable, literalBlue, "invalid Pattern color var() inherits resource ancestor color")
 }
+
+
+// L750: Pattern transform resolves custom properties before CSS-wide keyword
+// handling and keeps invalid winning CSS declarations from revealing the
+// lower-priority patternTransform presentation hint.
+func TestPatternTransformCustomPropertyComputedValues(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg">
+		<defs style="transform: translate(3px, 0px)">
+			<pattern id="variable" style="--pattern-shift: translate(2px, 0px); transform: var(--pattern-shift)"/>
+			<pattern id="initial" style="transform: var(--missing-initial, initial)"/>
+			<pattern id="inherit" style="transform: var(--missing-inherit, inherit)"/>
+			<pattern id="invalid" patternTransform="translate(9 0)" style="transform: var(--missing-transform)"/>
+		</defs>
+	</svg>`))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	nodes := make(map[string]*svgNode)
+	var visit func(*svgNode)
+	visit = func(n *svgNode) {
+		if n == nil { return }
+		if id := n.attrs["id"]; id != "" { nodes[id] = n }
+		for _, child := range n.children { visit(child) }
+	}
+	visit(root)
+	for _, tc := range []struct { id, want string }{
+		{id: "variable", want: "translate(2px, 0px)"},
+		{id: "initial", want: "none"},
+		{id: "inherit", want: "translate(3px, 0px)"},
+		{id: "invalid", want: "none"},
+	} {
+		t.Run(tc.id, func(t *testing.T) {
+			got, isCSS, found := patternComputedTransformValue(nodes[tc.id], 0, nil)
+			if !found || !isCSS || got != tc.want {
+				t.Fatalf("pattern computed transform = (%q, css=%v, found=%v), want (%q, true, true)", got, isCSS, found, tc.want)
+			}
+		})
+	}
+}
