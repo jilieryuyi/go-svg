@@ -14020,3 +14020,41 @@ func TestSVGLineEndpointCSSWideKeywordsAndInvalidNumbers(t *testing.T) {
 		})
 	}
 }
+
+
+// L1037: line painting, marker placement, and viewport clipping all consume
+// the same computed endpoint pair, including inherited font-relative lengths.
+func TestSVGLineEndpointSharedUsedValuesAcrossStrokeMarkersAndClip(t *testing.T) {
+	cases := []struct {
+		name, source, equivalent string
+	}{
+		{
+			name: "inherited em endpoints with start and end markers",
+			source: `<g font-size="12"><line x1="1em" y1="1em" x2="5em" y2="1em" stroke="black" stroke-width="2" marker-start="url(#dot)" marker-end="url(#dot)"/></g>`,
+			equivalent: `<g font-size="12"><line x1="12px" y1="12px" x2="60px" y2="12px" stroke="black" stroke-width="2" marker-start="url(#dot)" marker-end="url(#dot)"/></g>`,
+		},
+		{
+			name: "viewport percentages with stroke and endpoint markers",
+			source: `<line x1="10%" y1="50%" x2="90%" y2="50%" stroke="blue" stroke-width="3" marker-start="url(#dot)" marker-end="url(#dot)"/>`,
+			equivalent: `<line x1="8px" y1="20px" x2="72px" y2="20px" stroke="blue" stroke-width="3" marker-start="url(#dot)" marker-end="url(#dot)"/>`,
+		},
+	}
+	wrap := func(content string) []byte {
+		return []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40" viewBox="0 0 80 40"><defs><marker id="dot" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto"><circle cx="3" cy="3" r="2" fill="red"/></marker></defs>` + content + `</svg>`)
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := Render(wrap(tc.source), Options{Width: 80, Height: 40})
+			if err != nil {
+				t.Fatalf("Render(line integration case): %v", err)
+			}
+			want, err := Render(wrap(tc.equivalent), Options{Width: 80, Height: 40})
+			if err != nil {
+				t.Fatalf("Render(line integration reference): %v", err)
+			}
+			if !bytes.Equal(got.Pix, want.Pix) {
+				t.Fatal("line stroke/marker output differs for equivalent resolved endpoints")
+			}
+		})
+	}
+}
