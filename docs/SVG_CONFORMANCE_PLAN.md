@@ -8478,3 +8478,14 @@ The source audit found that `skipCSSAtRule` tracks quoted strings, escapes, pare
 Status: **Regression-authored — unverified**. No Go tests, gofmt, compilation, vet, fuzzing, or independent renderer comparison has been run.
 
 Next L934: audit CSS declaration-block recovery for mismatched parentheses/brackets, overflow nesting, and malformed declarations adjacent to valid declarations; verify invalid declarations are discarded without corrupting later declarations or following rules. Keep tests consolidated in `engine_viewport_test.go`.
+
+
+## L934 — CSS declaration delimiter recovery (2026-12-17)
+
+Added `TestCSSDeclarationBlockMalformedDelimiterRecovery` to `engine_viewport_test.go`. Direct scanner cases cover mismatched parentheses/brackets, unmatched closing delimiters, and a balanced nesting sequence exceeding `maxCSSNestingDepth`. Each case verifies that the malformed declaration is discarded at its top-level semicolon while subsequent declarations remain available. An end-to-end SVG render case verifies that a malformed intervening declaration does not prevent a later valid `fill` declaration from taking effect.
+
+The source audit confirms that `splitCSSDeclarations` marks delimiter mismatches and nesting overflow invalid, suppresses the affected declaration, and resets its state at the next semicolon outside tracked nesting. `splitCSSPropertyValue` independently rejects unbalanced delimiters, invalid strings, and declarations without a top-level colon. No source change was justified by the reviewed cases.
+
+Status: **Regression-authored — unverified**. No Go tests, gofmt, compilation, vet, fuzzing, or independent renderer comparison has been run.
+
+Next L935: inspect declaration recovery with unterminated functions/strings and escaped delimiters, including whether escaped semicolons/colons and delimiters inside strings are kept within the correct token. Add focused scanner and render regressions in `engine_viewport_test.go`.
