@@ -1415,3 +1415,6 @@ The L1050 source audit did not justify a production-code change. These rows reco
 
 
 | Stylesheet absolute/percentage root dimensions and invalid winning var() | Authored — unverified | image_element_test.go — TestEmbeddedSVGIntrinsicSizingStylesheetAndInvalidVariables | Execute; verify full CSS cascade and computed-value behavior |
+
+
+| Stylesheet cascade and invalid winning custom-property metadata | Authored — unverified | image_element_test.go — TestEmbeddedSVGIntrinsicSizingStylesheetAndInvalidVariables | Execute; verify selector/cascade and invalid-at-computed-value handling |
