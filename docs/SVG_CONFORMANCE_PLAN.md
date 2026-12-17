@@ -8199,3 +8199,19 @@ Next L908:
 3. Compare L905 negative-axis and L906 fractional placement fixtures; record exact renderer/version and pixel differences.
 4. Only adjust edge expectations after independent evidence, and fix production code only for a normative mismatch.
 5. Keep all nested use viewport tests consolidated in use_test.go.
+
+
+## L908 — Computed overflow inheritance and CSS custom-property resolution
+
+Added TestUseNestedSVGViewportOverflowComputedValueResolution to the existing use_test.go. The cases cover explicit inherit from parent groups with visible and hidden overflow, custom-property substitution to hidden, var() fallback to visible, and unresolved var() falling back to the property's initial value. The fixture keeps the oversized child geometry crossing both viewport edges and checks interior/exterior pixels through a <use> instance.
+
+Status: **Authored — unverified**. No Go execution, gofmt, compilation, vet, browser/WPT, or independent-renderer comparison is claimed. This extends implementation regression coverage only; it does not establish the normative computed-value behavior independently. L905/L906 raster boundaries and L907/L908 overflow expectations still need a browser or independent renderer.
+
+Independent comparison was not performed in this increment. The repository search did not reveal an existing Playwright, chromedp, resvg, or librsvg harness; no new dependency or separate harness file was added without a runnable validation environment.
+
+Next L909:
+1. Run the consolidated L905–L908 fixtures against a named browser or independent SVG renderer, recording version, viewport size, and exact pixel differences.
+2. Verify default nested SVG overflow separately from explicit CSS overflow, including inherit and var() computed values.
+3. Compare fractional viewport edges using the independent renderer before changing exact pixel expectations.
+4. Fix production code only after a reproducible normative mismatch; retain tests in use_test.go.
+5. Keep the global coverage percentage unpublished until S0 defines the denominator and exclusions.
