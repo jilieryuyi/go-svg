@@ -579,3 +579,17 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 1. L1222: vary target transforms (translation, scale, and rotation) while sharing the same nested ClipPath; assert target-local clipping and no mask mutation.
 2. L1223: test nested SVG viewport overflow at two levels with mixed visible/hidden settings and repeated references.
 3. Run focused clip tests, `go test ./...`, and `go vet ./...` when local Go execution is available. Keep related tests grouped in `clip_test.go`.
+
+
+## L1222 — shared nested ClipPath across target transforms
+
+- Added `TestSharedNestedViewportClipPathAcrossTargetTransforms` to `clip_test.go`.
+- Reuses one user-space ClipPath containing a nested SVG viewport under three consumers: translation, translation plus nonuniform scale, and translation plus 90-degree rotation.
+- Pixel assertions check each transformed interior and an exterior point; temporary-surface accounting must return to zero.
+- Evidence status: **Authored — unverified**; local Go execution remains pending.
+
+## Next sequence
+
+1. L1223: test nested SVG viewport overflow at two levels with mixed visible/hidden settings and repeated shared references.
+2. L1224: exercise nested viewport plus ClipPath intersection under transformed consumers, including paint-order reversal.
+3. Run focused clip tests, `go test ./...`, and `go vet ./...` when local Go execution is available. Keep related tests grouped in `clip_test.go`.
