@@ -455,6 +455,7 @@ const (
 
 type foreignLayoutNode struct {
 	kind foreignLayoutKind
+	source *svgNode // Original XML node; retained for explicit nested-SVG paint planning.
 	tag string
 	text string
 	style map[string]string
@@ -980,7 +981,7 @@ func buildForeignLayoutTree(root *svgNode) (*foreignLayoutNode, error) {
 		}
 		if node.namespaceURI == svgNamespaceURI {
 			if node.name != "svg" { return nil, fmt.Errorf("%w: SVG %s inside foreignObject", ErrUnsupportedElement, node.name) }
-			return &foreignLayoutNode{kind:foreignLayoutNestedSVG, tag:"svg"}, nil
+			return &foreignLayoutNode{kind:foreignLayoutNestedSVG, source:node, tag:"svg"}, nil
 		}
 		if node.namespaceURI != xhtmlNamespaceURI {
 			return nil, fmt.Errorf("%w: foreignObject namespace %q", ErrUnsupportedElement, node.namespaceURI)
@@ -994,7 +995,7 @@ func buildForeignLayoutTree(root *svgNode) (*foreignLayoutNode, error) {
 		if err != nil { return nil, err }
 		kind := foreignLayoutInline
 		if foreignBlockElements[tag] { kind = foreignLayoutBlock }
-		out := &foreignLayoutNode{kind:kind, tag:tag, style:style}
+		out := &foreignLayoutNode{kind:kind, source:node, tag:tag, style:style}
 		for _, part := range node.content {
 			if part.child != nil {
 				child, err := build(part.child, depth+1)
