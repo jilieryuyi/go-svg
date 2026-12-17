@@ -8282,3 +8282,8 @@ Audited the current `styleFor` computed-style path and its initial style seed. A
 Status: **Authored — unverified**. No local Go execution, gofmt, compilation, vet, browser/WPT, or independent-renderer comparison is claimed. No production code changed because no normative defect was isolated by the source audit.
 
 Next L914: audit declaration parsing and cascade recovery: duplicate declarations, malformed declarations, !important ordering, shorthand/longhand interactions, and selector eligibility. Separate SVG 1.1 baseline behavior from modern CSS cascade layers, revert-layer, and custom-property extensions. Keep related tests in existing `paint_test.go` and `color_test.go`.
+
+
+## Animated SVG scope boundary
+
+The “100%” objective in this document applies only to the explicitly selected deterministic static-rendering profile. SMIL animation, CSS Animation / Transition, script-driven behavior, event-triggered interaction, and time-dependent frame output are not part of that static percentage and must not be marked covered by static parser or renderer tests. Dynamic behavior is tracked independently in [docs/SVG_ANIMATION_PLAN.md](SVG_ANIMATION_PLAN.md), with SVG-to-GIF as its first planned end-to-end output. Until that workstream is implemented and accepted, animated SVG and SVG-to-GIF remain unsupported.
