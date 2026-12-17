@@ -13684,3 +13684,13 @@ Next: L1232 overflow inheritance/reset combined with nested percentage viewports
 - Verifies the resulting normalized half clip on a second scaled instance and retains an independent later sibling.
 - Status: **Authored — unverified**; local Go tests, gofmt, vet, race, and independent renderer checks have not been run.
 - Next L1252: contrast opacity on an individual descendant with opacity on its ancestor group, separating compositing from geometric bounds.
+
+
+## 2026-12-18 — opacity placement and nested-use objectBoundingBox (L1252)
+
+- Added `TestNestedUseObjectBoundingBoxClipSeparatesDescendantAndGroupOpacity` to the existing `clip_test.go`.
+- Compares equivalent zero-opacity geometry expressed as an individual descendant (`opacity="0"`) and as an ancestor group (`<g opacity="0">`). The two full rasters must match, while the invisible geometry still expands the compound referenced subtree's objectBoundingBox.
+- Checks two nested-use instances with different scale, normalized clip inclusion/exclusion, and a later independent clipped sibling.
+- Keeps opacity compositing distinct from geometric bounds and retains the compact shared ClipPath test file.
+- Status: **Authored — unverified**; focused Go execution and independent renderer comparison remain outstanding.
+- Next L1253: contrast opacity on one descendant with opacity on a containing group that also contains visible overlapping siblings, validating group opacity is composited once without changing the compound geometry frame.
