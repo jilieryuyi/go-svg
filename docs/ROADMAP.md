@@ -13187,3 +13187,12 @@ Next L1109: extend non-origin/fractional viewport coverage to transformed nested
 - Both paths assert that failed rendering preserves the caller's temporary-pixel baseline and viewport context; a subsequent retry checks clipped interior/exterior pixels and zero retained temporary pixels.
 - Status: authored — unverified; local Go execution and independent renderer comparison remain outstanding.
 - Next: exercise allocation rollback when a ClipPath is nested inside a viewport with active overflow clipping, identifying each intermediate surface boundary without adding another test file.
+
+
+## 2026-12-18 — nested viewport and ClipPath allocation rollback (L1188)
+
+- Extended the existing `clip_test.go` allocation regression to compose a nested SVG viewport (`overflow="hidden"`) with a child ClipPath.
+- Independently injects budget exhaustion at the nested viewport surface, ClipPath target surface, and ClipPath mask surface.
+- Checks destination atomicity, caller pixel accounting, viewport context restoration, retry success, and both viewport/ClipPath clipping boundaries.
+- Status: authored — unverified; local Go execution and confirmation of each injected allocation stage remain outstanding.
+- Next L1189: audit clip-path resource rollback when the referenced clip subtree itself contains nested SVG viewports and a second descendant clip reference; keep the regression in `clip_test.go`.
