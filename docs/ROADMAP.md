@@ -12951,3 +12951,14 @@ Next L1095: test nested ancestor clip regions with a translated/scaled image and
 - Status: authored — unverified; no Go test execution or independent renderer comparison is claimed.
 
 Next L1096: test direct image-element clipPath against ancestor clipping under the same transform, including their intersection boundaries.
+
+
+## L1096 — direct image clipPath and ancestor parity (2026-12-18)
+
+- Added `TestDrawSVGImageDirectClipPathMatchesAncestorClipPath` to the existing `image_element_test.go` test group.
+- The fixture applies a user-space clipPath directly to a translated/non-uniformly scaled image and compares the complete raster against the equivalent ancestor-group clipPath.
+- Checks visible intersection pixels and transparent pixels outside the clip/image intersection.
+- Status: authored — unverified; local Go execution and independent renderer comparison remain outstanding.
+
+Next L1097: extend direct image clipPath coverage to `objectBoundingBox` units, including non-square image bounds and transformed targets. Verify that clip geometry is derived from the image's pre-transform object bounds, that the image CTM is applied exactly once, and that clipping does not leak into the transformed axis-aligned bounding box. Keep the regression cases in `image_element_test.go`.
+
