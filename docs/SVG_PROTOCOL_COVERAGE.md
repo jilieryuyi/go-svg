@@ -6121,3 +6121,11 @@ Added `TestNestedSVGViewportCSSNonCommutingTransformListClipPrecedesAncestorFilt
 
 Status: **Authored — unverified**. The CSS transform-list parser and wrapper clip path have not been exercised by Go tests in this session. No production change or browser conformance claim is made. Keep related cases in the consolidated viewport test file.
 
+
+
+### L850 — CSS length transform origin and all-edge viewport clipping (2026-12-17)
+
+Added `TestNestedSVGViewportCSSLengthOriginClipsAllViewBoxEdgesBeforeAncestorFilter` to the existing viewport test suite. The fixture uses a negative fractional viewBox origin, an absolute CSS transform origin, rotation, a transformed ancestor, and an ancestor Gaussian filter. A rectangle overflowing all four viewport edges and corners is compared with its exact viewBox intersection.
+
+Status: **Authored — unverified**. Go execution and browser/WPT comparison remain outstanding. The assertion is intentionally a clip-ordering invariant; it does not claim pixel-level browser conformance. Keep future viewport cases in `engine_viewport_test.go`.
+
