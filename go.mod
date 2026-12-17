@@ -1,3 +1,3 @@
-module github.com/jilieryuyi/svg2image
+module github.com/jilieryuyi/go-svg
 
 go 1.23.0
