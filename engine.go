@@ -6144,6 +6144,28 @@ type svgCSSMathValue struct {
 	length bool
 }
 
+func isSVGMathWhitespace(ch byte) bool {
+	return ch == ' ' || ch == '\\t' || ch == '\\n' || ch == '\\r' || ch == '\\f'
+}
+
+// CSS comments are whitespace in component values. Math expressions contain
+// no strings, so replacing comments before token parsing is unambiguous.
+func stripSVGMathComments(raw string) (string, bool) {
+	var out strings.Builder
+	for i := 0; i < len(raw); {
+		if i+1 < len(raw) && raw[i] == '/' && raw[i+1] == '*' {
+			end := strings.Index(raw[i+2:], "*/")
+			if end < 0 { return "", false }
+			out.WriteByte(' ')
+			i += end + 4
+			continue
+		}
+		out.WriteByte(raw[i])
+		i++
+	}
+	return out.String(), true
+}
+
 type svgCSSMathParser struct {
 	raw string
 	pos int
@@ -6166,7 +6188,13 @@ func (p *svgCSSMathParser) expression() (svgCSSMathValue, bool) {
 	for {
 		p.spaces()
 		if p.pos >= len(p.raw) || (p.raw[p.pos] != '+' && p.raw[p.pos] != '-') { return left, true }
+		// CSS calc-style sums require whitespace on both sides of binary
+		// plus/minus. Without it the token stream is not a valid sum.
+		if p.pos == 0 || !isSVGMathWhitespace(p.raw[p.pos-1]) || p.pos+1 >= len(p.raw) || !isSVGMathWhitespace(p.raw[p.pos+1]) {
+			return svgCSSMathValue{}, false
+		}
 		op := p.raw[p.pos]; p.pos++
+		p.spaces()
 		right, valid := p.term()
 		if !valid { return svgCSSMathValue{}, false }
 		if left.length != right.length {
@@ -6296,6 +6324,10 @@ func (p *svgCSSMathParser) primary() (svgCSSMathValue, bool) {
 // property. Percentages resolve against the containing SVG viewport axis.
 func svgCSSMathLength(raw string, reference, fontSize, rootFontSize float64) (float64, bool) {
 	raw = strings.ToLower(strings.TrimSpace(raw))
+	var commentsOK bool
+	raw, commentsOK = stripSVGMathComments(raw)
+	if !commentsOK { return 0, false }
+	raw = strings.TrimSpace(raw)
 	if !strings.HasPrefix(raw, "calc(") && !strings.HasPrefix(raw, "min(") &&
 		!strings.HasPrefix(raw, "max(") && !strings.HasPrefix(raw, "clamp(") { return 0, false }
 	p := svgCSSMathParser{raw:raw, reference:reference, fontSize:fontSize, rootFontSize:rootFontSize}
