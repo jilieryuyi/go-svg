@@ -4726,3 +4726,6 @@ L713 alignment matrix and transformed clipping (2026-12-17): added a table-drive
 
 
 L714 plan (2026-12-17): focus on nested <svg> viewport mapping inside referenced <symbol> instances and accumulated placement across chained local <use> references. Keep related cases grouped in engine_viewport_test.go; do not add a separate test file. Preserve conservative rejection for filters, masks, clip paths, markers, non-scaling strokes, external references, and cycles until their painted extents are modeled. Runtime validation is pending.
+
+
+L714 implementation progress (2026-12-17): added two grouped regressions to `engine_viewport_test.go`: nested visible-overflow `<svg>` inside a `<symbol>` instantiated by `<use>`, and accumulated placement through chained local `<use>` references. No new test file was added. Expected bounds are asserted; Go execution, `go vet ./...`, and independent pixel comparison have not been run.
