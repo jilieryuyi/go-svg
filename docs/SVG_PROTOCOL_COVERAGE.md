@@ -7184,3 +7184,10 @@ L1051 follow-up: added TestEmbeddedSVGIntrinsicSizingStylesheetAndInvalidVariabl
 
 
 L1051 syntax follow-up: the newly appended Go raw-string fixtures were normalized to literal Go backtick delimiters in commit 538bf7400008e6b60c3f760381cd320b03b3da6d. The source was re-fetched and confirmed to contain no escaped-backtick sequences. This is a source inspection only, not a gofmt or compilation result.
+
+
+### L1051 — extreme finite intrinsic-ratio arithmetic (2026-12-18)
+
+Audited the embedded SVG sizing helper for finite ratios whose derived missing dimension is nevertheless unrepresentable. A finite ratio can still produce +Inf or underflow to zero when multiplied/divided by a finite intrinsic axis. Updated svgEmbeddedIntrinsicSizing to validate the derived axis before returning a two-axis intrinsic size; when it cannot be represented as a positive finite float, it preserves the known intrinsic axis and falls back to the corresponding default-object dimension for the missing axis.
+
+Added TestEmbeddedSVGIntrinsicSizingExtremeFiniteRatioDoesNotOverflow to image_element_test.go. It covers both overflow directions, both underflow directions, and representable extreme results. The change is authored but unverified; no Go execution, formatting, vet, or browser comparison is claimed.
