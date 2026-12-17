@@ -5068,7 +5068,7 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 	}
 	leaveUseReference := enterSVGReferenceStackWithBudget(useStack, id, budget)
 	defer leaveUseReference()
-	targetBounds, err := nodeGeometryBoundsWithViewport(instance, ids, useStack, viewportWidth, viewportHeight, fontSize, rootFontSize, budget, styleFor(n, svgStyle{fontSize: fontSize}))
+	targetBounds, err := nodeGeometryBoundsWithViewport(instance, ids, useStack, viewportWidth, viewportHeight, fontSize, rootFontSize, budget, svgBoundsOptions{parentStyle: styleFor(n, svgStyle{fontSize: fontSize}), includeStroke: false})
 	if err != nil {
 		return bounds, err
 	}
