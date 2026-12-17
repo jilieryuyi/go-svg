@@ -6529,3 +6529,10 @@ This is not the full denominator and does not support a global percentage. Every
 [SVG11_STATIC_CLAUSE_LEDGER.md](SVG11_STATIC_CLAUSE_LEDGER.md) now includes an initial Chapter 6 source/test map for presentation attributes, inline style, embedded stylesheets, cascade, inheritance, display/visibility, paint/currentColor, and group opacity. CSS custom properties and cascade layers are explicitly separated as modern extensions rather than counted as SVG 1.1 baseline clauses.
 
 The audit found an edition boundary that must remain visible: the implementation's presentation-attribute eligibility helper documents itself as an SVG 2 §6.6 matrix. It needs a separate SVG 1.1 crosswalk before any baseline coverage state is assigned. No implementation change or test execution is claimed; all mapped regressions remain **Authored — unverified**.
+
+
+### L913 — Presentation inheritance and initial-value audit (2026-12-17)
+
+Added a source-level property matrix to `docs/SVG11_STATIC_CLAUSE_LEDGER.md` and two focused regressions to the existing `paint_test.go`: `TestSVGPresentationPropertiesInheritComputedValues` and `TestSVGPresentationPropertiesInitialValueMatrix`. The audit covers inherited paint, stroke geometry, fill/clip rules, opacity subproperties, visibility, font size, and filter interpolation, and distinguishes non-inherited opacity/vector-effect. SVG 2-only extensions remain outside the SVG 1.1 baseline.
+
+Evidence: **Authored — unverified**. No test execution, formatting, compilation, vet, or independent-renderer comparison is claimed. No production behavior changed. Next L914 audits declaration parsing and cascade recovery, with modern CSS extensions tracked separately.
