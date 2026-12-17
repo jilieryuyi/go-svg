@@ -10244,8 +10244,14 @@ func TestForeignFontFamilyListParsingAndUnicodeScalars(t *testing.T) {
 	for _,raw:=range []string{"", "serif,", "'unterminated", "serif, \"bad'"} {
 		if _,err:=parseForeignFontFamilyList(raw);err==nil { t.Errorf("expected invalid family list %q to fail",raw) }
 	}
-	if _,err:=parseForeignFontFamilyList(strings.Repeat("family,",maxForeignFontFamilies)+"last");!errors.Is(err,ErrDocumentTooComplex) {
-		t.Fatalf("family-list budget error=%v",err)
+	if _,err:=parseForeignFontFamilyList(strings.Repeat("x",maxForeignFontFamilyListBytes+1));!errors.Is(err,ErrDocumentTooComplex) {
+		t.Fatalf("family-list byte budget error=%v",err)
+	}
+	if _,err:=parseForeignFontFamilyList(strings.Repeat("x",maxForeignFontFamilyNameBytes+1));!errors.Is(err,ErrDocumentTooComplex) {
+		t.Fatalf("family-name byte budget error=%v",err)
+	}
+	if _,err:=parseForeignFontFamilyList(string([]byte{0xff}));err==nil {
+		t.Fatal("invalid UTF-8 family list must be rejected")
 	}
 	for _,tc:=range []struct{value rune; valid bool}{
 		{value:0,valid:true},{value:'A',valid:true},{value:0x1F642,valid:true},
