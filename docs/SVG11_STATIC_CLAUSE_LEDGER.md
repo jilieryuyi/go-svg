@@ -1202,3 +1202,16 @@ Evidence remains **Authored — unverified**. This reconciliation narrows the cl
 | ID | SVG 1.1 / implementation robustness area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-DB-015 | §14.3 clipPath transform and device-pixel sampling | A 45-degree clipPath transform with fractional translation yields the expected interior/exterior pixels within an 8×8 viewport and releases all temporary surfaces | `clip_test.go`: `TestRotatedClipWithFractionalTranslationPixelEdges` | Authored — unverified | Cover fractional viewport origins and boundary-aligned pixel centers |
+
+
+## L1181 — distinct affine transforms including reflection
+
+| ID | SVG 1.1 / implementation robustness area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-016 | Nested use instance transforms and local clip coordinate systems | Two nested-use instances share a shape but apply independent clip paths; one instance is reflected, and the expected pixels remain isolated | `clip_test.go`: `TestNestedClippedUseInstancesWithDistinctAffineTransforms` | Authored — unverified | Verify transform order and extend to nonuniform scale |
+
+## L1182 — fractional clip bounds at pixel-center edges
+
+| ID | SVG 1.1 / implementation robustness area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-017 | §14.3 clip geometry boundary sampling | Fractional user-space clip bounds coincide with destination pixel centers; lower edges are inclusive and upper edges exclusive, while the viewport sibling and temporary resource state remain correct | `clip_test.go`: `TestFractionalClipBoundsAtPixelCenterEdges` | Authored — unverified | Test subpixel offsets around each edge and nested viewport intersection |
