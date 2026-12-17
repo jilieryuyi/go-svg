@@ -331,6 +331,13 @@ func computedGradientStopOpacity(n *svgNode) float64 {
 	if !specified {
 		return 1
 	}
+	resolved, valid := resolveCSSCustomProperties(n, value, 0)
+	if !valid {
+		// stop-opacity is non-inherited. An invalid winning var() declaration
+		// therefore behaves as unset and computes to the initial value 1.
+		return 1
+	}
+	value = resolved
 	switch strings.ToLower(strings.TrimSpace(value)) {
 	case "initial", "unset":
 		return 1
