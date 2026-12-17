@@ -12293,3 +12293,10 @@ This is the first positive-size nested SVG paint path, but not full nested SVG c
 Added grouped pixel regression coverage for nested SVG viewBox mapping with a non-zero viewBox origin and all three preserveAspectRatio modes used in this increment: meet, slice, and none. The cases combine nested SVG x/y with the outer foreignObject translation and check that rendering is clipped to the nested viewport. The ordinary SVG traversal remains the single owner of viewBox/preserveAspectRatio mapping; the foreignObject adapter supplies only the XHTML flow transform and inherited clip.
 
 The new tests explicitly configure the font provider required by the bounded XHTML path and remain in `engine_viewport_test.go`. Evidence: **Authored — unverified**; no local Go test or independent browser comparison has been run. Next: L989 reference resolution, CSS inheritance boundaries, failure rollback, and temporary-surface accounting.
+
+
+## Foreign-content integration — L989
+
+Added a nested-SVG local linearGradient pixel regression and a transaction rollback test. The rollback case paints an XHTML background into the foreignObject staging layer, injects a nested SVG delegate failure, and verifies the destination RGBA bytes are unchanged and the temporary pixel reservation is released. Tests remain in `engine_viewport_test.go`.
+
+Evidence remains **Authored — unverified**: no Go test execution or browser comparison has been performed. L990 focuses on cross-boundary references, cyclic use, clipPath/mask intersection, inherited color/currentColor/custom properties, and allocation-failure accounting.
