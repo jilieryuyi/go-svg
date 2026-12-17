@@ -569,7 +569,7 @@ func TestDecodeCSSPropertyNameConsumesCRLFTerminatorAsOneWhitespace(t *testing.T
 }
 
 func TestDecodeCSSPropertyNameRejectsEscapedNewline(t *testing.T) {
-	for _, raw := range []string{`f\` + "\n" + "ill", `f\` + "\r" + "ill", `f\` + "\f" + "ill"} {
+	for _, raw := range []string{`f` + "\n" + "ill", `f` + "\r" + "ill", `f` + "\f" + "ill"} {
 		if got, ok := decodeCSSPropertyName(raw); ok {
 			t.Errorf("decodeCSSPropertyName(%q) = %q, true; want rejection", raw, got)
 		}
@@ -6153,7 +6153,7 @@ func TestNestedSVGViewportScopesRestoreAtMiddleAndOuterSiblingBoundaries(t *test
 // Compare each region with an isolated render so a nested viewport cannot
 // leak its percentage basis into the following root-level instance.
 func TestNestedSVGUseGradientPercentageViewportScopeAndSiblingRestoration(t *testing.T) {
-	const defs = \`<defs>
+	const defs = `<defs>
 		<linearGradient id="viewportGradient" gradientUnits="userSpaceOnUse"
 			x1="0%" y1="0%" x2="100%" y2="0%">
 			<stop offset="0" stop-color="red"/>
@@ -6161,19 +6161,19 @@ func TestNestedSVGUseGradientPercentageViewportScopeAndSiblingRestoration(t *tes
 		</linearGradient>
 		<rect id="gradientShape" x="0" y="0" width="40" height="20"
 			fill="url(#viewportGradient)"/>
-	</defs>\`
+	</defs>`
 
-	combinedSVG := \`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100">\` +
-		defs + \`
+	combinedSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100">` +
+		defs + `
 		<svg x="10" y="10" width="80" height="40" viewBox="0 0 40 20">
 			<use href="#gradientShape"/>
 		</svg>
 		<use href="#gradientShape" x="110" y="10"/>
-	</svg>\`
-	nestedReferenceSVG := \`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40" viewBox="0 0 40 20">\` +
-		defs + \`<use href="#gradientShape"/></svg>\`
-	rootReferenceSVG := \`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100">\` +
-		defs + \`<use href="#gradientShape" x="110" y="10"/></svg>\`
+	</svg>`
+	nestedReferenceSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40" viewBox="0 0 40 20">` +
+		defs + `<use href="#gradientShape"/></svg>`
+	rootReferenceSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100">` +
+		defs + `<use href="#gradientShape" x="110" y="10"/></svg>`
 
 	combined, err := Render([]byte(combinedSVG), Options{Width: 200, Height: 100})
 	if err != nil {
