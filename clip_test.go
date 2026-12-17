@@ -2365,3 +2365,59 @@ func TestNestedViewportClipPathAllocationFailuresRestoreBudgetAndRetry(t *testin
 		})
 	}
 }
+
+
+// L1189: a referenced clip subtree may establish its own nested SVG viewport
+// and invoke a second descendant clipPath. Both reference scopes must unwind
+// independently so another target can reuse the outer definition.
+func TestClipSubtreeNestedViewportAndDescendantClipReuse(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="6" height="2" viewBox="0 0 6 2">
+		<defs>
+			<clipPath id="inner">
+				<rect x="1" y="0" width="2" height="1"/>
+			</clipPath>
+			<clipPath id="outer">
+				<svg x="0" y="0" width="4" height="1" viewBox="0 0 4 1" overflow="hidden">
+					<rect x="-1" y="0" width="6" height="1" clip-path="url(#inner)"/>
+				</svg>
+			</clipPath>
+		</defs>
+		<rect x="0" y="0" width="6" height="1" fill="red" clip-path="url(#outer)"/>
+		<rect x="0" y="1" width="6" height="1" fill="blue" clip-path="url(#outer)"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(src))
+	if err != nil {
+		t.Fatalf("parse nested clip-subtree fixture: %v", err)
+	}
+	dst := image.NewRGBA(image.Rect(0, 0, 6, 2))
+	budget := &temporarySurfaceBudget{}
+	if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
+		t.Fatalf("render nested clip-subtree fixture: %v", err)
+	}
+	for _, tc := range []struct {
+		point image.Point
+		want  color.NRGBA
+	}{
+		{point: image.Pt(1, 0), want: color.NRGBA{R: 255, A: 255}},
+		{point: image.Pt(2, 0), want: color.NRGBA{R: 255, A: 255}},
+		{point: image.Pt(1, 1), want: color.NRGBA{B: 255, A: 255}},
+		{point: image.Pt(2, 1), want: color.NRGBA{B: 255, A: 255}},
+	} {
+		got := color.NRGBAModel.Convert(dst.At(tc.point.X, tc.point.Y)).(color.NRGBA)
+		if got != tc.want {
+			t.Errorf("nested viewport/descendant clip interior %v = %#v, want %#v", tc.point, got, tc.want)
+		}
+	}
+	for _, point := range []image.Point{
+		image.Pt(0, 0), image.Pt(3, 0), image.Pt(4, 0), image.Pt(5, 0),
+		image.Pt(0, 1), image.Pt(3, 1), image.Pt(4, 1), image.Pt(5, 1),
+	} {
+		got := color.NRGBAModel.Convert(dst.At(point.X, point.Y)).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("nested clip subtree leaked outside descendant clip at %v: %#v", point, got)
+		}
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels retained after nested clip subtree reuse: %d", budget.usedPixels)
+	}
+}
