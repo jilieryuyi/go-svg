@@ -9180,3 +9180,73 @@ func TestNestedUseNegativeViewportPlacementPartialVisibilityAndClipIntersection(
 		}
 	}
 }
+
+
+// L905: isolate the implicit clipping boundary of nested SVG viewports from
+// explicit clipPaths, covering negative placement on either axis and both.
+func TestNestedUseImplicitViewportClipNegativeAxisPlacements(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="72" height="48">
+		<defs>
+			<svg id="negative-x-only" x="-4" y="0" width="12" height="12"
+				viewBox="0 0 12 12" preserveAspectRatio="none">
+				<rect x="-8" y="-8" width="28" height="28" fill="darkorange"/>
+			</svg>
+			<svg id="negative-y-only" x="0" y="-4" width="12" height="12"
+				viewBox="0 0 12 12" preserveAspectRatio="none">
+				<rect x="-8" y="-8" width="28" height="28" fill="mediumseagreen"/>
+			</svg>
+			<svg id="negative-both" x="-4" y="-4" width="12" height="12"
+				viewBox="0 0 12 12" preserveAspectRatio="none">
+				<rect x="-8" y="-8" width="28" height="28" fill="royalblue"/>
+			</svg>
+			<svg id="fully-outside" x="-24" y="-24" width="8" height="8"
+				viewBox="0 0 8 8" preserveAspectRatio="none">
+				<rect x="-8" y="-8" width="24" height="24" fill="crimson"/>
+			</svg>
+		</defs>
+		<use href="#negative-x-only" x="8" y="8"/>
+		<use href="#negative-y-only" x="28" y="8"/>
+		<use href="#negative-both" x="48" y="28"/>
+		<use href="#fully-outside" x="60" y="40"/>
+	</svg>`
+	img, err := Render([]byte(svg), Options{Width: 72, Height: 48})
+	if err != nil {
+		t.Fatalf("Render(implicit nested viewport clipping): %v", err)
+	}
+	assertPainted := func(x, y int, name string) {
+		t.Helper()
+		if got := img.RGBAAt(x, y); got.A == 0 {
+			t.Errorf("%s interior probe (%d,%d) must be painted", name, x, y)
+		}
+	}
+	assertTransparent := func(x, y int, name string) {
+		t.Helper()
+		if got := img.RGBAAt(x, y); got.A != 0 {
+			t.Errorf("%s exterior probe (%d,%d) must be transparent, got %#v", name, x, y, got)
+		}
+	}
+
+	// The source rectangle overflows every side of each nested viewport.
+	// Only the implicit viewport should establish these boundaries.
+	assertTransparent(3, 13, "negative-x left edge")
+	assertPainted(4, 13, "negative-x left edge")
+	assertPainted(15, 13, "negative-x right interior")
+	assertTransparent(16, 13, "negative-x right edge")
+	assertTransparent(30, 3, "negative-y top edge")
+	assertPainted(30, 4, "negative-y top interior")
+	assertPainted(30, 15, "negative-y bottom interior")
+	assertTransparent(30, 16, "negative-y bottom edge")
+	assertTransparent(43, 23, "negative-both left edge")
+	assertPainted(44, 24, "negative-both interior")
+	assertPainted(55, 35, "negative-both far interior")
+	assertTransparent(56, 35, "negative-both right edge")
+
+	// This referenced viewport is entirely outside the output surface.
+	for y := 0; y < 48; y++ {
+		for x := 0; x < 72; x++ {
+			if got := img.RGBAAt(x, y); got.R > 0 && got.G == 0 && got.B == 0 && got.A != 0 {
+				t.Fatalf("fully outside viewport unexpectedly painted at (%d,%d): %#v", x, y, got)
+			}
+		}
+	}
+}
