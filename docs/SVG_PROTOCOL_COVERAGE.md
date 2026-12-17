@@ -6596,3 +6596,8 @@ This is authored source-level coverage only. The test has not been executed, and
 The existing Marker renderer uses an isolated surface and transformed viewport compositing for hidden/scroll overflow, with visible/auto bypassing the viewport clip. Existing Marker tests cover CSS cascade, CSS-wide values, affine transforms, viewBox mapping, and Pattern-backed context paint. Pattern content is rasterized into tile-bounded surfaces; existing Pattern tests cover transformed positive/negative overflow, rotation, skew, and tile isolation. No duplicate tests or production changes were warranted in this audit.
 
 This does not establish complete SVG 1.1 viewport coverage: image and foreignObject still need runtime support/coverage, and the legacy `clip` property remains unimplemented. Evidence remains **Authored — unverified**; tests have not been executed in this environment. Next: implement and test SVG 1.1 `clip:auto` and `clip:rect(...)` parsing/coordinate mapping, without conflating it with overflow clipping.
+
+
+### L945 — SVG 1.1 clip value parser groundwork
+
+Added a bounded parser and table-driven tests for `clip:auto` and `clip:rect(top, right, bottom, left)`, including per-side auto, unitless user coordinates, supported CSS length units, and malformed/non-finite rejection. This is parser-only groundwork and is **not yet connected to raster clipping**; do not count the legacy clip property as render-supported until coordinate resolution, transform composition, and pixel-level tests land. Evidence: Authored — unverified.
