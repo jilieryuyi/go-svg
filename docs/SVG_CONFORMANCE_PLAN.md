@@ -7727,3 +7727,13 @@ Status: **Authored — unverified**. No Go execution or browser comparison is cl
 
 Next L872: investigate cyclic clipPath references and nested clipPath behavior against SVG 2/CSS Masking error processing before encoding expected results. Keep cases in `use_test.go`.
 
+
+
+## L872 — Circular clipPath URL references (2026-12-17)
+
+Added `TestUseCircularClipPathReferencesAreIgnored` to `use_test.go`. It covers a self-referential clipPath and a two-node mutual reference cycle, both used to clip content rendered by `<use>`. Pixel assertions check that circular URL edges do not recurse indefinitely or collapse otherwise valid child geometry.
+
+Normative basis: SVG 2 Linking classifies direct/indirect self-references as invalid circular references; CSS Masking Level 1 §5.1 specifies no clipping for invalid URI references. Status: **Authored — unverified**; no local Go execution or browser comparison is claimed.
+
+Next L873: test the clipPath content-model rule for indirect `<use>` references, separately from valid nested clip-path properties on clipPath children. Keep related tests in `use_test.go`.
+
