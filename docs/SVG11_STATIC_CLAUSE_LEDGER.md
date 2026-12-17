@@ -263,3 +263,18 @@ Next L924:
 2. Probe specificity accumulation boundaries and pathological selector lengths.
 3. Verify malformed list behavior through stylesheet parsing and namespace resolution, not only helper-level tests.
 4. Continue separating SVG 1.1 baseline clauses from Selectors Level 4 extensions.
+
+
+## L924 — CSS functional-selector nesting boundary and recovery (2026-12-17)
+
+Added `TestCSSFunctionalSelectorNestingDepthBoundaryAndRecovery` to the existing `paint_test.go` suite. It verifies that a nested `:is()` selector at `maxCSSNestingDepth` remains matchable and has valid specificity, while a selector one level beyond the configured limit is rejected by both matching and specificity parsing. An end-to-end stylesheet case places an over-depth selector between two valid rules and checks that the later valid rule still determines the rendered pixel.
+
+This is a bounded parser/conformance regression; it does not claim complete Selectors Level 4 support or establish a global SVG coverage percentage. No production change was made because the inspected parser already enforces the nesting limit in `parseCSSPseudoAt`.
+
+Evidence state: **Authored — unverified**. No Go test, gofmt, compile, vet, fuzz, or independent browser/reference-renderer execution is claimed.
+
+Next L925:
+1. Audit specificity accumulation and selector-length handling against the input and structural budgets; add a bounded regression only where it exercises a distinct failure mode.
+2. Verify the stylesheet-level recovery fixture with executable Go tests and compare the functional-selector behavior with a current browser/WPT case when a runnable reference path is available.
+3. Crosswalk the current selector extensions against SVG 1.1's required selector baseline; keep Selectors Level 4 features separately classified.
+4. Continue the clause ledger across styling, coordinate systems, geometry, paint, clipping, masking, filters, markers, and embedded images before publishing any coverage percentage.
