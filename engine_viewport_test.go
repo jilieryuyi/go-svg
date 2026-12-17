@@ -6923,3 +6923,39 @@ func TestNestedSVGViewportClipStrokeBoxAndViewBoxAlignment(t *testing.T) {
 		}
 	}
 }
+
+
+// L841: slice alignment has horizontal overflow for this viewport/viewBox
+// ratio. X alignment must move the painted content; Y alignment has no slack
+// and must therefore leave the raster unchanged.
+func TestNestedSVGViewportSliceAlignmentWithFractionalNegativeViewBoxOrigin(t *testing.T) {
+	const base = `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80">
+		<svg x="15" y="10" width="60" height="50"
+			viewBox="-3.5 2.25 30 20" preserveAspectRatio="%s"
+			style="overflow:hidden">
+			<rect x="-2.5" y="3.25" width="8" height="8" fill="red"/>
+		</svg>
+	</svg>`
+	render := func(alignment string) *image.RGBA {
+		t.Helper()
+		img, err := Render([]byte(fmt.Sprintf(base, alignment)), Options{Width: 100, Height: 80})
+		if err != nil {
+			t.Fatalf("Render(preserveAspectRatio=%s): %v", alignment, err)
+		}
+		return img
+	}
+
+	xMin := render("xMinYMid slice")
+	xMid := render("xMidYMid slice")
+	xMax := render("xMaxYMid slice")
+	if bytes.Equal(xMin.Pix, xMid.Pix) || bytes.Equal(xMid.Pix, xMax.Pix) || bytes.Equal(xMin.Pix, xMax.Pix) {
+		t.Error("xMin/xMid/xMax slice alignments did not move content across horizontal overflow")
+	}
+
+	yMin := render("xMidYMin slice")
+	yMid := render("xMidYMid slice")
+	yMax := render("xMidYMax slice")
+	if !bytes.Equal(yMin.Pix, yMid.Pix) || !bytes.Equal(yMid.Pix, yMax.Pix) {
+		t.Error("Y alignment changed raster despite zero vertical slice overflow")
+	}
+}
