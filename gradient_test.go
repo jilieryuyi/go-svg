@@ -2740,3 +2740,20 @@ func TestGradientStopColorVarFallbackRemainsValid(t *testing.T) {
 		t.Fatal("stop-color var() fallback did not resolve to blue")
 	}
 }
+
+
+// L744: stop-opacity resolves custom properties before applying its
+// non-inherited computed-value and CSS-wide keyword semantics.
+func TestGradientStopOpacityCustomPropertyComputedValue(t *testing.T) {
+	gotInvalid := renderGradientCurrentColorStop(t, `<stop offset="0" stop-color="red" stop-opacity="0.25" style="stop-opacity: var(--missing-opacity)"/>`)
+	wantInitial := renderGradientCurrentColorStop(t, `<stop offset="0" stop-color="red" stop-opacity="1"/>`)
+	if !bytes.Equal(gotInvalid, wantInitial) {
+		t.Fatal("invalid stop-opacity var() did not compute to the initial opacity")
+	}
+
+	gotFallback := renderGradientCurrentColorStop(t, `<stop offset="0" stop-color="red" style="stop-opacity: var(--missing-opacity, 0.25)"/>`)
+	wantFallback := renderGradientCurrentColorStop(t, `<stop offset="0" stop-color="red" stop-opacity="0.25"/>`)
+	if !bytes.Equal(gotFallback, wantFallback) {
+		t.Fatal("stop-opacity var() fallback did not resolve to 0.25")
+	}
+}
