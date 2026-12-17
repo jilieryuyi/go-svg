@@ -8770,3 +8770,69 @@ func TestDrawSVGImageAlignmentGridFractionalViewportEllipseClipAlphaEdges(t *tes
 		}
 	}
 }
+
+
+// L1139 compares nested SVG overflow clipping with the equivalent explicit
+// rectangular clip before intersecting the same fractional ellipse mask.
+func TestDrawSVGImageAlignmentGridViewportOverflowMatchesExplicitClipIntersection(t *testing.T) {
+	const common = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
+		<defs>
+			<clipPath id="ellipse-mask" clipPathUnits="userSpaceOnUse">
+				<ellipse cx="4" cy="3.5" rx="3.2" ry="2.4"/>
+			</clipPath>
+		</defs>
+		<g clip-path="url(#ellipse-mask)">`
+	const end = `</g>
+		<rect x="9" y="2" width="1" height="2" fill="#ff2020"/>
+	</svg>`
+	viewportSVG := []byte(common + `
+		<svg x="1.25" y="1.25" width="5.5" height="4.5"
+			viewBox="0 0 5.5 4.5" preserveAspectRatio="none" overflow="hidden">
+			<rect x="-1" y="-1" width="8" height="7" fill="#20a040"/>
+		</svg>` + end)
+	explicitSVG := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
+		<defs>
+			<clipPath id="ellipse-mask" clipPathUnits="userSpaceOnUse">
+				<ellipse cx="4" cy="3.5" rx="3.2" ry="2.4"/>
+			</clipPath>
+			<clipPath id="viewport-mask" clipPathUnits="userSpaceOnUse">
+				<rect x="1.25" y="1.25" width="5.5" height="4.5"/>
+			</clipPath>
+		</defs>
+		<g clip-path="url(#ellipse-mask)">
+			<g clip-path="url(#viewport-mask)">
+				<rect x="0.25" y="0.25" width="7.5" height="6.5" fill="#20a040"/>
+			</g>
+		</g>
+		<rect x="9" y="2" width="1" height="2" fill="#ff2020"/>
+	</svg>`)
+
+	viewportRendered, err := Render(viewportSVG, Options{Width: 12, Height: 10})
+	if err != nil {
+		t.Fatalf("Render(nested SVG overflow clip): %v", err)
+	}
+	explicitRendered, err := Render(explicitSVG, Options{Width: 12, Height: 10})
+	if err != nil {
+		t.Fatalf("Render(explicit viewport rectangle clip): %v", err)
+	}
+	if !bytes.Equal(viewportRendered.Pix, explicitRendered.Pix) {
+		t.Fatal("nested SVG overflow clipping differs from equivalent explicit rectangular clip intersection")
+	}
+
+	interior := color.NRGBAModel.Convert(viewportRendered.At(4, 3)).(color.NRGBA)
+	if interior.G < 150 || interior.A < 200 {
+		t.Fatalf("viewport/ellipse intersection interior = %#v, want covered green", interior)
+	}
+	for _, point := range [][2]int{{0, 3}, {8, 3}, {4, 0}, {4, 7}} {
+		got := color.NRGBAModel.Convert(viewportRendered.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("viewport/ellipse intersection exterior %v = %#v, want transparent", point, got)
+		}
+	}
+	for _, point := range [][2]int{{9, 2}, {9, 3}} {
+		got := color.NRGBAModel.Convert(viewportRendered.At(point[0], point[1])).(color.NRGBA)
+		if got.R < 240 || got.G > 40 || got.B > 40 || got.A < 240 {
+			t.Errorf("viewport/ellipse following sibling at %v = %#v, want opaque red", point, got)
+		}
+	}
+}
