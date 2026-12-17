@@ -13535,3 +13535,12 @@ Next: L1232 overflow inheritance/reset combined with nested percentage viewports
 - Removes synthetic pressure and retries both consumers to verify reuse.
 - Status: **Authored — unverified**. Confirm the expected allocation boundary with the focused test before treating the case as passing.
 - Next L1235: recursive ClipPath reference-cycle handling under nested percentage viewports; verify termination and state cleanup.
+
+
+## 2026-12-18 — nested percentage viewport ClipPath cycle coverage (L1235)
+
+- Added `TestNestedPercentageViewportClipReferenceCycleIsolatedFromSiblings` to `clip_test.go`.
+- Creates a mutual outer/inner ClipPath reference cycle reached beneath nested percentage SVG viewports with non-zero viewBox origins and overflow clipping.
+- Verifies both cyclic consumers fail closed, rendering is deterministic, temporary/reference resources are released, caller viewport context is restored, and a later percentage-sized sibling still paints.
+- Status: **Authored — unverified**; focused Go tests have not been executed.
+- Next L1236: recursive cycles combined with transformed ClipPaths and mixed preserveAspectRatio mappings, including isolation of a valid independent consumer.
