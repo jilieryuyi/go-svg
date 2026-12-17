@@ -275,3 +275,8 @@ Corrected mixed-size line metric collection to follow the face that actually sup
 Grouped regressions in engine_viewport_test.go cover primary-plus-fallback glyph metrics, mixed-face baseline aggregation, and invalid vertical metrics on an unused family being ignored. This remains an internal painter improvement: ordinary SVG traversal is not connected, and positive-size foreignObject remains unsupported. Tests are authored but have not been executed; protocol coverage is unchanged.
 
 Next L984: define and implement the smallest transactional integration from a parsed SVG foreignObject node into bounded XHTML parsing, inherited SVG transform/clip context, layout, and the existing clipped staging painter. Preserve the current fail-closed behavior until the complete path can commit atomically; do not expose partial rendering.
+
+
+### L983 follow-up — per-glyph fallback vertical metrics (2026-12-17)
+
+Vertical metrics are now gathered from the actual fallback face selected for each glyph in a run, rather than assuming the first declared family supplies every glyph. Unused fallback faces do not contribute metrics. Tests cover primary/fallback metric aggregation, ignoring unused fallback faces, and the resulting common baseline. The prior fallback-metric reconciliation item is therefore closed for the currently supported glyph-selection path; shaping and cluster-level fallback remain outside scope. Tests remain unexecuted here and ordinary SVG traversal is still not connected.
