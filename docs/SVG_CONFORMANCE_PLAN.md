@@ -9852,3 +9852,10 @@ Introduced a shared, allocation-free Base64 shape/decoded-size validator used by
 Added `TestDecodeEmbeddedRasterAcceptsValidPNGAtExactDecodedByteLimit` to the existing `image_element_test.go`. The fixture is a valid PNG with a CRC-correct `tEXt` chunk and an exact complete-stream size of `maxEmbeddedSVGResourceBytes`. The test uses the production embedded raster decoder, checks the decoded 1×1 image, and verifies both pixel and source-byte reservations return to zero after release.
 
 Status: **Authored — unverified**. Next L1089: extend valid-fixture boundary parity to percent-encoded raster payloads, then test image viewport sizing, intrinsic dimensions, `preserveAspectRatio`, overflow clipping, and resource cleanup at the render integration boundary. Keep these cases in `image_element_test.go`; avoid a new test file.
+
+
+## L1089 — exact-limit embedded raster encoding parity (2026-12-18)
+
+Extended the L1088 valid-PNG exact decoded-byte ceiling test to exercise both Base64 and percent-encoded RFC 2397 forms. Both cases pass through `decodeEmbeddedSVGImage`, verify the 1×1 raster, and require temporary pixel and embedded-source-byte counters to return to zero after release.
+
+Status: **Authored — unverified**. Next: image viewport/intrinsic sizing and `preserveAspectRatio`/overflow clipping integration. Keep related cases in `image_element_test.go`; no separate test file is needed.
