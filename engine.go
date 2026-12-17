@@ -3536,11 +3536,13 @@ func styleProperty(n *svgNode,key string)(string,bool){
 		value = ""
 	}
  }
- sheet,sheetOK,sheetImportant,_,_,_,_,_:=stylesheetProperty(n,key)
+ sheet,sheetOK,sheetImportant,_,_,_,_,sheetLayerRank:=stylesheetProperty(n,key)
  inlineValue,inlineOK,inlineImportant:=cssDeclarationValue(n.attrs["style"],key)
- // Element-attached declarations outrank stylesheet rules at equal importance.
- // A normal inline declaration still loses to any important stylesheet rule.
- inlineWins:=inlineOK&&(inlineImportant||!sheetImportant)
+ // Inline declarations are in the unlayered author layer. For normal
+ // declarations that layer outranks named layers; for important declarations
+ // layer order reverses, so every named important layer outranks inline.
+ // Inline specificity wins only against an unlayered stylesheet declaration.
+ inlineWins:=inlineOK&&(!sheetImportant||inlineImportant&&sheetLayerRank<=-1)
  if inlineWins {
   switch strings.ToLower(strings.TrimSpace(inlineValue)) {
   case "revert":
