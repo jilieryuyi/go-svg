@@ -7694,3 +7694,46 @@ func TestCSSStylesheetSelectorListValidationAndCascade(t *testing.T) {
 		})
 	}
 }
+
+
+// L926: escaped commas and malformed string recovery must not split or swallow
+// neighboring stylesheet rules.
+func TestCSSStylesheetSelectorTokenizationAndMalformedStringRecovery(t *testing.T) {
+	cases := []struct {
+		name string
+		css  string
+		id   string
+		attr string
+		want color.RGBA
+	}{
+		{
+			name: "escaped comma in identifier and quoted comma in attribute",
+			css:  `#a\\,b, [data-note="x,y"] { fill: red } .shape { fill: blue }`,
+			id:   "a,b",
+			attr: `data-note="x,y"`,
+			want: color.RGBA{R: 255, A: 255},
+		},
+		{
+			name: "unterminated string does not swallow following valid rule",
+			css:  "#target, [data-note=\"broken\n { fill: red } .shape { fill: blue }",
+			id:   "target",
+			want: color.RGBA{B: 255, A: 255},
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			markup := `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12">
+				<style>` + tc.css + `</style>
+				<rect id="` + tc.id + `" class="shape" ` + tc.attr + ` x="1" y="1" width="10" height="10" fill="black"/>
+			</svg>`
+			img, err := Render([]byte(markup), Options{Width: 12, Height: 12})
+			if err != nil {
+				t.Fatalf("Render(stylesheet tokenization case): %v", err)
+			}
+			if got := img.RGBAAt(5, 5); got != tc.want {
+				t.Errorf("center pixel = %#v, want %#v", got, tc.want)
+			}
+		})
+	}
+}
