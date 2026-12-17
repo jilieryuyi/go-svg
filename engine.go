@@ -6369,7 +6369,17 @@ func svgGeometrySizeConstraintValues(n *svgNode, axis string, viewportSize, font
 		}
 		resolved, err := resolveCSSVariables(node, raw)
 		if err != nil { return 0, false }
-		value := nestedSVGLengthWithFont(strings.TrimSpace(resolved), math.NaN(), viewportSize, fontSize, rootFontSize)
+		resolved = strings.TrimSpace(resolved)
+		lower := strings.ToLower(resolved)
+		var value float64
+		if strings.HasPrefix(lower, "calc(") || strings.HasPrefix(lower, "min(") ||
+			strings.HasPrefix(lower, "max(") || strings.HasPrefix(lower, "clamp(") {
+			var valid bool
+			value, valid = svgCSSMathLength(resolved, viewportSize, fontSize, rootFontSize)
+			if !valid { return 0, false }
+		} else {
+			value = nestedSVGLengthWithFont(resolved, math.NaN(), viewportSize, fontSize, rootFontSize)
+		}
 		if !finiteMatrixValue(value) || value < 0 { return 0, false }
 		return value, true
 	}
