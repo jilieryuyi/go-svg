@@ -6735,3 +6735,10 @@ Evaluated `golang.org/x/image` as an optional Go backend candidate: BSD-3-Clause
 Added an internal render-scoped font resource snapshot contract: maximum 16 resources, 8 MiB per font, 16 MiB aggregate, normalized family/weight/style descriptors, duplicate tuple rejection, and deep-copy ownership of source bytes. Grouped tests in `engine_viewport_test.go` cover mutation isolation, invalid descriptors, duplicates, and resource-count/per-resource/aggregate budgets.
 
 No font bytes are parsed and no filesystem, network, or host font discovery occurs. The public API and standard-library-only root module remain unchanged. Text paint and positive-size foreignObject remain unsupported. Evidence: authored — unverified.
+
+
+### L979 — optional TTF/OTF rasterizer prototype (authored, unverified)
+
+Added a separate nested Go module, `adapters/ximage`, pinned to `golang.org/x/image v0.49.0`. Its explicit `OpenTrusted` API snapshots font bytes, serializes face access, rasterizes one glyph into an owned alpha mask, and enforces source/size/DPI/glyph limits. Tests cover a bundled Go font, glyph-mask detachment, kerning, invalid inputs, and lifecycle.
+
+This adapter is not wired into the root renderer; the root module remains standard-library-only. Because upstream SFNT/OpenType parsing is not hardened against malicious input, only application-trusted font bytes are accepted. SVG-provided or otherwise untrusted font bytes must not be passed to it. No text paint or positive-size foreignObject support is claimed.
