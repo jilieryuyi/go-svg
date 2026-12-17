@@ -961,3 +961,68 @@ func TestCSSImportantDeclarationPriorityAndSourceOrder(t *testing.T) {
 		})
 	}
 }
+
+
+// L915: author stylesheet declarations outrank SVG presentation hints;
+// inline declarations outrank normal stylesheet declarations, while !important
+// stylesheet declarations still outrank normal inline declarations.
+func TestSVGPresentationHintStylesheetAndInlineCascade(t *testing.T) {
+	tests := []struct {
+		name       string
+		stylesheet string
+		attributes string
+		want       color.NRGBA
+	}{
+		{
+			name:       "stylesheet overrides presentation hint",
+			stylesheet: `rect { fill: blue }`,
+			attributes: `fill="red"`,
+			want:       color.NRGBA{B: 255, A: 255},
+		},
+		{
+			name:       "inline style overrides normal stylesheet",
+			stylesheet: `rect { fill: blue }`,
+			attributes: `fill="red" style="fill: lime"`,
+			want:       color.NRGBA{G: 255, A: 255},
+		},
+		{
+			name:       "important stylesheet overrides normal inline style",
+			stylesheet: `rect { fill: blue !important }`,
+			attributes: `fill="red" style="fill: lime"`,
+			want:       color.NRGBA{B: 255, A: 255},
+		},
+		{
+			name:       "more specific class selector overrides type selector",
+			stylesheet: `rect { fill: red } .target { fill: blue }`,
+			attributes: `class="target"`,
+			want:       color.NRGBA{B: 255, A: 255},
+		},
+		{
+			name:       "more specific id selector overrides class selector",
+			stylesheet: `.target { fill: red } #chosen { fill: blue }`,
+			attributes: `id="chosen" class="target"`,
+			want:       color.NRGBA{B: 255, A: 255},
+		},
+		{
+			name:       "later equal-specificity rule wins",
+			stylesheet: `rect { fill: red } rect { fill: lime }`,
+			want:       color.NRGBA{G: 255, A: 255},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12">
+				<style>` + tc.stylesheet + `</style>
+				<rect x="2" y="2" width="8" height="8" fill="black" ` + tc.attributes + `/>
+			</svg>`)
+			img, err := Render(src, Options{Width: 12, Height: 12})
+			if err != nil {
+				t.Fatalf("Render(presentation hint and author cascade): %v", err)
+			}
+			got := color.NRGBAModel.Convert(img.At(6, 6)).(color.NRGBA)
+			if got != tc.want {
+				t.Errorf("computed fill = %#v, want %#v", got, tc.want)
+			}
+		})
+	}
+}
