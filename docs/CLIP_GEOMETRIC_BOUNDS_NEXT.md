@@ -99,8 +99,16 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 - The intended invariant is that stroke expansion affects painted pixels but does not expand the geometric reference box used for objectBoundingBox clip mapping.
 - Evidence status: authored and committed; not executed locally. The exact sample coordinates and expected antialiasing behavior still require runtime verification.
 
+## L1168 — nested group and use instance reference geometry
+
+- Added `TestClipPathObjectBoundingBoxNestedGroupAndUseBounds` to the existing `clip_test.go` clip group.
+- The group case clips a translated group whose object bounds are the union of its painted children; a second child outside the normalized first-half region must be excluded.
+- The use case applies the same objectBoundingBox clip to a referenced rectangle instance positioned with `x`/`y`, checking that the visible half follows the instance placement.
+- A separate document sibling verifies that clip state does not leak beyond either target.
+- Evidence status: authored and committed; not executed locally. Runtime behavior and exact pixel probes remain unverified.
+
 ## Next sequence
 
-1. L1168: exercise nested group/use reference geometry and temporary-surface budget accounting with transformed targets; verify cleanup and sibling isolation on success and allocation failure.
-2. L1169: add representable extreme-coordinate cases that stress transformed device-coordinate conversion without requiring unbounded raster allocation.
+1. L1169: test temporary-surface budget exhaustion and release behavior using existing budget test hooks; verify deterministic error propagation and no sibling/state leakage.
+2. L1170: add representable extreme-coordinate cases that stress transformed device-coordinate conversion without requiring unbounded raster allocation.
 3. Execute focused clip tests and full Go verification when a suitable runner is available; compare normative visual cases against an independent SVG renderer. Keep infrastructure/CI issues non-blocking as requested, but do not record unexecuted tests as passing.
