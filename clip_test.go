@@ -3101,3 +3101,60 @@ func TestNestedClipSubtreeOverflowOverrideAndTransformedReuse(t *testing.T) {
 		t.Fatalf("temporary pixels retained after transformed overflow clips: %d", budget.usedPixels)
 	}
 }
+
+
+// L1200: percentage viewport geometry supplied through custom properties is
+// resolved before the fractional ClipPath transform and remains reusable.
+func TestNestedClipSubtreeCustomPropertyPercentagesWithFractionalTransform(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"
+		style="--vp-x: 25%; --vp-y: 25%; --vp-width: 50%; --vp-height: 50%">
+		<defs>
+			<clipPath id="custom-percent" transform="translate(0.5 0.5)">
+				<svg x="var(--vp-x)" y="var(--vp-y)"
+					width="var(--vp-width)" height="var(--vp-height)"
+					viewBox="0 0 4 4" overflow="hidden">
+					<rect x="-2" y="-2" width="8" height="8"/>
+				</svg>
+			</clipPath>
+		</defs>
+		<rect width="8" height="4" fill="red" clip-path="url(#custom-percent)"/>
+		<rect y="4" width="8" height="4" fill="blue" clip-path="url(#custom-percent)"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(src))
+	if err != nil {
+		t.Fatalf("parse custom-property percentage viewport fixture: %v", err)
+	}
+	dst := image.NewRGBA(image.Rect(0, 0, 8, 8))
+	budget := &temporarySurfaceBudget{}
+	if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
+		t.Fatalf("render custom-property percentage viewport fixture: %v", err)
+	}
+	painted := 0
+	for y := 0; y < 4; y++ {
+		for x := 0; x < 8; x++ {
+			top := color.NRGBAModel.Convert(dst.At(x, y)).(color.NRGBA)
+			bottom := color.NRGBAModel.Convert(dst.At(x, y+4)).(color.NRGBA)
+			if top.A != bottom.A {
+				t.Errorf("reused percentage viewport alpha differs at (%d,%d): top=%d bottom=%d", x, y, top.A, bottom.A)
+			}
+			if top.A != 0 {
+				painted++
+				if top.R < 200 || top.B != 0 {
+					t.Errorf("first target has unexpected color at (%d,%d): %#v", x, y, top)
+				}
+				if bottom.B < 200 || bottom.R != 0 {
+					t.Errorf("second target has unexpected color at (%d,%d): %#v", x, y+4, bottom)
+				}
+			}
+		}
+	}
+	if painted == 0 {
+		t.Fatal("custom-property percentage viewport with fractional transform produced no visible pixels")
+	}
+	if got := color.NRGBAModel.Convert(dst.At(0, 0)).(color.NRGBA); got.A != 0 {
+		t.Errorf("pixel outside transformed percentage viewport unexpectedly painted: %#v", got)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels retained after custom-property percentage clip reuse: %d", budget.usedPixels)
+	}
+}
