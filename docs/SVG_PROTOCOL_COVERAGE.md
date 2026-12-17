@@ -5154,3 +5154,10 @@ Status: test authored / unverified. No Go test, vet, or independent renderer com
 Added a focused case to `engine_viewport_test.go` for a nested SVG whose viewBox has an invalid component count. The renderer returns the parse error before pushing the nested viewport frame; the regression asserts that the caller's viewport width, height, and origin remain unchanged. Together with L763–L764 this covers both early parse failure and failure after viewport entry, plus successful sibling recovery.
 
 Status: test authored / unverified. No Go test, vet, or independent renderer comparison is claimed. Next L766: verify that a zero-extent viewBox suppresses only its own nested SVG and that a following sibling still renders using the original viewport context. Keep the cases grouped in `engine_viewport_test.go`.
+
+
+## L766 — Zero-extent nested viewBox and following sibling (2026-12-17)
+
+Added a Render-level regression in `engine_viewport_test.go`. The first nested SVG has a zero-width viewBox and contains a red rectangle; it must produce no pixels. A second sibling nested SVG with a valid viewBox follows it and must still paint an opaque blue region. This verifies the zero-extent non-rendering rule and guards against accidental viewport/context contamination across siblings.
+
+Status: test authored / unverified. No Go test, vet, or independent renderer comparison is claimed. Next L767: add the negative-extent viewBox case (which is treated as absent rather than as zero extent) and verify the nested SVG's content uses the expected unviewBoxed viewport mapping. Keep cases grouped in `engine_viewport_test.go`.
