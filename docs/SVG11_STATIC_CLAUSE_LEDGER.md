@@ -658,7 +658,7 @@ Pattern tile rasterization now applies `clip:rect()` in content user coordinates
 
 ## L950 — SVG image viewport legacy clip property (2026-12-17)
 
-Implemented image viewport handling for the SVG legacy `clip` property. The image renderer now applies `clip:auto` as the image positioning viewport and applies `clip:rect()` in the image element's local coordinate system, so the clipping rectangle follows the image's affine transform. CSS custom properties are resolved before the value is parsed, and invalid computed values fall back to the initial `auto` value. Added pixel regressions in the existing `image_element_test.go`; no new test file was created.
+Implemented image viewport handling for the SVG legacy `clip` property. The image renderer now applies `clip:auto` as the image positioning viewport and applies `clip:rect()` in the image element's local coordinate system, so the clipping rectangle follows the image's affine transform. CSS custom properties are resolved before the value is parsed, explicit `inherit` uses the parent's computed clip value, and invalid computed values fall back to the initial `auto` value. Added pixel regressions in the existing `image_element_test.go`; no new test file was created.
 
 Normative scope: viewport clipping and the legacy `clip` property are specified by SVG 1.1 §14.3.3–§14.3.4; SVG 2 delegates relevant clipping behavior to CSS Masking. The image viewport implementation is a compatibility extension tracked alongside the SVG 1.1 baseline and SVG 2 profile, not a claim that every SVG 1.1 viewport/reference element is complete.
 
