@@ -5277,3 +5277,119 @@ func TestDecodeEmbeddedSVGDocumentSharesAggregatePixelBudgetAcrossSiblings(t *te
 		}
 	})
 }
+
+
+// L1082: raster image data URIs must decode identically across the supported
+// PNG/JPEG/GIF media types and Base64/percent-encoded RFC 2397 payload forms.
+func TestEmbeddedRasterImageDataURIMIMEAndEncodingMatrix(t *testing.T) {
+	src := image.NewNRGBA(image.Rect(0, 0, 2, 2))
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 2; x++ {
+			src.SetNRGBA(x, y, color.NRGBA{R: 210, G: 35, B: 45, A: 255})
+		}
+	}
+	formats := []struct {
+		name, mediaType string
+		encode func(*bytes.Buffer) error
+	}{
+		{name: "png", mediaType: "image/png", encode: func(dst *bytes.Buffer) error { return png.Encode(dst, src) }},
+		{name: "jpeg", mediaType: "image/jpeg", encode: func(dst *bytes.Buffer) error { return jpeg.Encode(dst, src, &jpeg.Options{Quality: 90}) }},
+		{name: "gif", mediaType: "image/gif", encode: func(dst *bytes.Buffer) error { return gif.Encode(dst, src, nil) }},
+	}
+	encodings := []struct {
+		name string
+		encode func([]byte) string
+	}{
+		{name: "base64", encode: func(raw []byte) string { return base64.StdEncoding.EncodeToString(raw) }},
+		{name: "percent", encode: func(raw []byte) string { return url.PathEscape(string(raw)) }},
+	}
+	for _, format := range formats {
+		format := format
+		var encoded bytes.Buffer
+		if err := format.encode(&encoded); err != nil {
+			t.Fatalf("encode %s fixture: %v", format.name, err)
+		}
+		for _, encoding := range encodings {
+			encoding := encoding
+			t.Run(format.name+"/"+encoding.name, func(t *testing.T) {
+				uri := "data:" + format.mediaType
+				if encoding.name == "base64" {
+					uri += ";base64"
+				}
+				uri += "," + encoding.encode(encoded.Bytes())
+				budget := &temporarySurfaceBudget{}
+				decoded, release, err := decodeEmbeddedSVGImage(uri, budget, 2, 2)
+				if err != nil {
+					t.Fatalf("decodeEmbeddedSVGImage(): %v", err)
+				}
+				if decoded == nil || decoded.Bounds().Dx() != 2 || decoded.Bounds().Dy() != 2 {
+					t.Fatalf("decoded image = %v, want 2x2", decoded)
+				}
+				if release == nil {
+					t.Fatal("successful decode returned no release callback")
+				}
+				release()
+				if budget.usedPixels != 0 || budget.usedEmbeddedSVGBytes != 0 {
+					t.Fatalf("budget after release = pixels:%d bytes:%d, want zero", budget.usedPixels, budget.usedEmbeddedSVGBytes)
+				}
+			})
+		}
+	}
+}
+
+// L1082: malformed percent escapes and MIME/decoder mismatches are rejected
+// before retaining raster or embedded-document resource reservations.
+func TestEmbeddedImageDataURIRejectsMalformedEscapesAndMIMEMismatch(t *testing.T) {
+	validPNG := embeddedPNG(t)
+	payload := strings.TrimPrefix(validPNG, "data:image/png;base64,")
+	tests := []struct {
+		name, uri string
+	}{
+		{name: "bare percent escape", uri: "data:image/png,%"},
+		{name: "short percent escape", uri: "data:image/png,%2"},
+		{name: "non-hex percent escape", uri: "data:image/png,%GG"},
+		{name: "invalid second escape after valid byte", uri: "data:image/png,%41%XZ"},
+		{name: "MIME does not match decoded format", uri: "data:image/jpeg;base64," + payload},
+	}
+	for _, tt := range tests {
+		tt := tt
+		t.Run(tt.name, func(t *testing.T) {
+			budget := &temporarySurfaceBudget{usedPixels: 7, usedEmbeddedSVGBytes: 11}
+			_, release, err := decodeEmbeddedSVGImage(tt.uri, budget, 2, 2)
+			if err == nil {
+				if release != nil {
+					release()
+				}
+				t.Fatal("invalid data URI was accepted")
+			}
+			if release != nil {
+				t.Fatal("rejected data URI returned a release callback")
+			}
+			if budget.usedPixels != 7 || budget.usedEmbeddedSVGBytes != 11 {
+				t.Fatalf("budget after rejection = pixels:%d bytes:%d, want pixels:7 bytes:11",
+					budget.usedPixels, budget.usedEmbeddedSVGBytes)
+			}
+		})
+	}
+
+	for _, malformed := range []string{"%", "%2", "%GG", "%41%XZ"} {
+		t.Run("embedded SVG/"+malformed, func(t *testing.T) {
+			budget := &temporarySurfaceBudget{usedPixels: 5, usedEmbeddedSVGBytes: 13}
+			_, release, err := decodeEmbeddedSVGDocument("<svg/>"+malformed, false, budget, 1, 1)
+			if err == nil {
+				if release != nil {
+					release()
+				}
+				t.Fatal("malformed embedded SVG percent encoding was accepted")
+			}
+			if release != nil {
+				t.Fatal("rejected embedded SVG returned a release callback")
+			}
+			if budget.usedPixels != 5 || budget.usedEmbeddedSVGBytes != 13 ||
+				budget.embeddedSVGDepth != 0 || len(budget.embeddedSVGStack) != 0 {
+				t.Fatalf("budget after malformed escape = pixels:%d bytes:%d depth:%d stack:%v",
+					budget.usedPixels, budget.usedEmbeddedSVGBytes, budget.embeddedSVGDepth, budget.embeddedSVGStack)
+			}
+		})
+	}
+}
