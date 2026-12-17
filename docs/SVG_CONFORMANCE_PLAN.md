@@ -9977,3 +9977,10 @@ Status: **Authored — unverified**. Focused/full Go tests, gofmt, vet, and inde
 Added `classifyAlignmentBand`, `embeddedHorizontalBandsPNG`, and `TestDrawSVGImageHorizontalBandsIdentifyVerticalAlignment`. The classifier recognizes red, green, and blue using tolerant channel thresholds and rejects transparent/ambiguous pixels. The new matrix uses `xMidYMin`, `xMidYMid`, and `xMidYMax` so the vertical alignment axis is tested independently. A portrait viewport creates vertical letterboxing for `meet`; a wide viewport creates vertical source cropping for `slice`. Samples are taken only from the shared visible interior and the resulting color-band sequences must distinguish all three alignments.
 
 Status: **Authored — unverified**. Focused/full Go tests, gofmt, vet, and independent renderer comparison remain outstanding. Next L1125: add exact expected band-sequence assertions for the x-axis and y-axis matrices, retain interpolation-tolerant classification, and add the remaining `xMinY*` / `xMaxY*` cross-axis combinations to verify alignment independence rather than only the midpoint axis.
+
+
+## L1125 — expected RGB sequences and complete alignment keyword cross-product (2026-12-18)
+
+Strengthened the horizontal-band fixture test with `equalBandSequence` and explicit expected band IDs for both `meet` and `slice`. The matrix now covers all nine alignment keywords (`xMinYMin`, `xMinYMid`, `xMinYMax`, `xMidYMin`, `xMidYMid`, `xMidYMax`, `xMaxYMin`, `xMaxYMid`, `xMaxYMax`). Expected sequences are indexed by the Y component, so all three X variants must preserve the same vertical-alignment result. Existing L1123 continues to exercise observable X-axis shifts with vertical raster bands.
+
+Status: **Authored — unverified**. Focused/full Go tests, gofmt, vet, and independent renderer comparison remain outstanding. Next L1126: add expected RGB sequences for the X-axis matrix, then use a two-dimensional color-grid fixture to verify the full X/Y cross-product produces the intended independent offsets under both `meet` and `slice`.
