@@ -9923,3 +9923,6 @@ L713 preserveAspectRatio grammar audit (2026-12-17): corrected stale tests to ma
 
 
 L713 embedded SVG preserveAspectRatio isolation (2026-12-17): grouped regression added to image_element_test.go. It verifies embedded document preserveAspectRatio is ignored as an inner viewport fit while intrinsic ratio and the referencing image's outer fit remain distinct. Root overflow-visible raster expansion remains open: implementation must preserve source-origin mapping and intrinsic ratio, not rely on a fixed overscan margin. Tests/browser comparison not executed.
+
+
+L713 origin-aware image sampling (2026-12-17): updated drawSVGImage sampling to translate normalized viewport coordinates by the source raster Bounds().Min. This is backward-compatible for current zero-origin rasters and enables later expanded rasters with non-zero origins. Added grouped tests in image_element_test.go. It does not yet implement root overflow-visible expansion; robust extent calculation must include text, strokes, transforms, and bounded allocation. Runtime/browser validation remains pending.

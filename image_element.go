@@ -352,6 +352,7 @@ func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget
 		if (clipToPositioningRect && (lx<x || ly<y || lx>=x+w || ly>=y+h)) || lx<ax || ly<ay || lx>=ax+aw || ly>=ay+ah { continue }
 		u:=(lx-ax)/aw*float64(sw)-0.5
 		v:=(ly-ay)/ah*float64(sh)-0.5
+		u,v=svgImageSampleCoordinates(src.Bounds(),u,v)
 		c:=bilinearImageColor(src,u,v)
 		if c == nil { continue }
 		nrgba:=color.NRGBAModel.Convert(c).(color.NRGBA)
@@ -359,6 +360,14 @@ func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget
 		blend(dst,px,py,nrgba)
 	} }
 	return nil
+}
+
+// svgImageSampleCoordinates maps normalized image-viewport coordinates to
+// the source image's actual pixel coordinate space. Embedded SVG overflow
+// rasters may have a non-zero (including negative) origin so that pixels
+// outside the intrinsic viewport can be retained without changing its size.
+func svgImageSampleCoordinates(bounds image.Rectangle, u, v float64) (float64, float64) {
+	return u + float64(bounds.Min.X), v + float64(bounds.Min.Y)
 }
 
 func bilinearImageColor(src image.Image, x,y float64) color.Color {

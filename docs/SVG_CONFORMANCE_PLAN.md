@@ -6789,3 +6789,11 @@ Continue L713 until embedded-SVG intrinsic sizing and preserveAspectRatio constr
 - The regression compares pixel output for document values `none`, `xMidYMid meet`, and `xMaxYMax slice`, and checks the far-side pixel to detect accidental internal letterboxing.
 - Root overflow-visible expansion remains open. A correct implementation needs an expanded source raster plus an explicit source-origin/viewport mapping so off-viewport pixels can be sampled without changing the SVG resource's intrinsic width, height, or aspect ratio. A fixed overscan margin is not conformant because visible descendants may extend arbitrarily far and would be silently clipped.
 - This is test coverage only; Go tests and browser comparison remain not executed.
+
+
+### L713 progress — origin-aware embedded image sampling (2026-12-17)
+
+- Updated the SVG image sampling path to translate normalized viewport samples into the source image's actual Bounds().Min coordinate space. This preserves current zero-origin raster behavior while allowing a future expanded embedded-SVG raster to carry negative or positive pixel origins.
+- Added a grouped table-driven regression in image_element_test.go for zero, negative, and positive raster origins. Kept the coverage in the existing image-element test file.
+- This is an enabling coordinate-mapping change only; it does not yet expand embedded SVG root overflow-visible content. The next implementation step is to compute conservative painted-content bounds, allocate an origin-aware expanded raster under the shared pixel budget, and render with the intrinsic viewport mapped to its original sub-rectangle.
+- The geometry-bounds helper does not yet cover every paint contribution (notably text and stroke expansion), so it must not be treated as a complete overflow extent oracle. Go tests and browser comparison remain not executed.

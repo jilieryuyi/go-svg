@@ -4661,3 +4661,6 @@ SVG image preserveAspectRatio grammar audit (L713, 2026-12-17): reconciled stale
 
 
 Embedded SVG document-level preserveAspectRatio isolation (L713, 2026-12-17): added grouped regression coverage in image_element_test.go for `none`, `xMidYMid meet`, and `xMaxYMax slice`. The embedded document's own preserveAspectRatio must not introduce an inner letterbox; intrinsic ratio controls the resource size and the outer image element controls positioning-rectangle fitting. The embedded root overflow-visible expansion remains open pending a bounded, origin-aware raster/sampling design; arbitrary fixed overscan is not sufficient.
+
+
+Origin-aware SVG image sampling (L713, 2026-12-17): image sample coordinates now include the source image Bounds().Min offset, preserving ordinary zero-origin sampling while enabling expanded embedded SVG rasters with negative or positive origins. Added a grouped regression for zero, negative, and positive bounds origins. Root overflow-visible expansion is still open; painted-content bounds must account for text, stroke extents, transforms, and resource limits before it can be enabled.

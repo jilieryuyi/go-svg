@@ -837,6 +837,25 @@ func TestDrawSVGImageRendersEmbeddedSVGDataURI(t *testing.T) {
 // SVG documents used as image resources have no independent preserveAspectRatio
 // viewport: their intrinsic aspect ratio controls image sizing, while the image
 // element's own preserveAspectRatio controls the outer positioning rectangle.
+func TestSVGImageSampleCoordinatesPreserveExpandedRasterOrigin(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		bounds image.Rectangle
+		wantX, wantY float64
+	}{
+		{name: "origin raster", bounds: image.Rect(0, 0, 20, 10), wantX: 4.5, wantY: 2.5},
+		{name: "negative expanded origin", bounds: image.Rect(-12, -7, 20, 10), wantX: -7.5, wantY: -4.5},
+		{name: "positive offset origin", bounds: image.Rect(8, 5, 40, 25), wantX: 12.5, wantY: 7.5},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			x, y := svgImageSampleCoordinates(tc.bounds, 4.5, 2.5)
+			if x != tc.wantX || y != tc.wantY {
+				t.Fatalf("sample coordinates = (%v, %v), want (%v, %v)", x, y, tc.wantX, tc.wantY)
+			}
+		})
+	}
+}
+
 func TestEmbeddedSVGImageIgnoresDocumentPreserveAspectRatio(t *testing.T) {
 	markup := func(preserve string) string {
 		return `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10" viewBox="0 0 10 10" preserveAspectRatio="` + preserve + `"><rect width="10" height="10" fill="#00ff00"/></svg>`
