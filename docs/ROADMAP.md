@@ -11205,3 +11205,35 @@ No Go execution environment was available. Tests, gofmt, compilation, vet, and W
 5. Review CSS cascade layer ordering for custom properties consumed by geometry, including named-layer important reversal and unlayered declarations.
 6. Continue SVG 2 geometry/CSS Values coverage inventory and document unsupported semantics explicitly.
 7. Run gofmt, focused tests, go test ./..., go vet ./..., and browser/WPT comparisons when an executable Go environment is available.
+
+
+## L829 implementation update (2026-12-17)
+
+Added percentage min-width/min-height geometry-bound cases for rect, image, and foreignObject, including a nested non-square SVG viewport with a viewBox. The nested case now invokes geometry traversal at the nested SVG container, ensuring the implementation derives the child viewport rather than receiving already-resolved inner dimensions. L829 remains partial: x/y basis independence, transformed nested viewports, image intrinsic sizing interactions, and cascade-layer/custom-property combinations remain open.
+
+## Next implementation plan — L830
+
+1. Extend the grouped geometry integration matrix from min constraints to max constraints for rect, image, and foreignObject; include percentage and mixed calc()/clamp() values.
+2. Add a nested SVG case where the inner viewport differs from the outer viewport and assert max-width/max-height are evaluated against the nested viewport axes through actual subtree traversal.
+3. Test x/y percentage coordinate bases independently from width/height constraint bases so a shared resolver cannot silently cross-wire axes.
+4. Expand image intrinsic-size/aspect-ratio tests where min/max constraints are simultaneously active on both axes, including percentage constraints.
+5. Add stylesheet/custom-property and named cascade-layer combinations for percentage-bearing geometry math.
+6. Keep related cases in image_element_test.go and update the SVG protocol coverage ledger; avoid one-test-per-file fragmentation.
+7. Run gofmt, focused tests, go test ./..., go vet ./..., and browser/WPT comparisons when an executable Go environment is available.
+
+## L830 implementation update (2026-12-17)
+
+Added grouped rendered-geometry tests for max-width/max-height percentages on rect, image, and foreignObject, plus mixed percentage CSS math using calc() and clamp(). The tests compare actual geometry bounds. A smaller viewport size case supplements the existing L829 nested-SVG traversal case; it does not yet replace the planned nested max-constraint case.
+
+L830 is implemented but unverified. Go execution, formatting, compilation, vet, and browser/WPT comparisons remain outstanding.
+
+## Next implementation plan — L831
+
+1. Add a true nested-SVG max-width/max-height percentage case that enters through the nested SVG node and lets the renderer derive its viewport from the outer context.
+2. Test x/y percentage coordinate resolution independently from width/height min/max constraint resolution, including nested viewBox origins and non-square viewports.
+3. Expand image intrinsic dimensions and aspect-ratio constraint cross-products with simultaneous min/max bounds on both axes.
+4. Exercise percentage-bearing min/max math through stylesheet custom properties, named cascade layers, and importance reversal.
+5. Audit other SVG geometry hosts and SVG 2 applicability rules for min/max sizing properties; distinguish unsupported hosts from missing implementations.
+6. Continue normative SVG 2, CSS Sizing, CSS Values, and CSS Cascade coverage inventory; track unsupported behavior separately from implemented behavior.
+7. Keep tests consolidated by module in image_element_test.go; avoid creating new files unless a distinct module genuinely requires isolation.
+8. Run gofmt, focused tests, go test ./..., go vet ./..., and browser/WPT comparisons when an executable Go environment is available.
