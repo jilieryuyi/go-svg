@@ -12249,3 +12249,10 @@ The SVG renderer's positive-size foreignObject case now resolves the active view
 Added grouped Render-level regressions for translated XHTML background output, clipping outside the foreignObject viewport, and fail-closed behavior when text has no explicit registered font provider. Authored but not executed; do not treat CI as a gate or claim passing tests. This is an initial supported subset, not complete SVG 1.1 foreignObject conformance. Nested SVG paint delegation and integration with all ancestor mask/filter/reference paths remain to be validated.
 
 Next L985: exercise opacity, clip-path, mask, filter, use/reference scopes and nested SVG children end-to-end; verify rollback and resource-budget behavior on failures; only then expand XHTML/CSS support.
+
+
+## L985 implementation update — foreignObject SVG compositing checks (2026-12-17)
+
+Added grouped Render-level tests for clip-path, mask, and opacity on positive-size foreignObject content. These checks exercise the existing SVG `renderNode` wrappers around the foreignObject leaf renderer, with clipping/masking applied to the complete XHTML result and opacity applied once by the staged painter's final composite. The new tests are authored but unverified; no test execution or CI success is claimed.
+
+Code inspection confirmed that SVG `<svg>` descendants are recognized during foreign-content tree construction but deliberately rejected by the XHTML layout flow. Next L986: add a bounded nested-SVG paint item preserving mixed-content order and viewport mapping, delegate to the normal SVG renderer while retaining document IDs, reference-cycle stacks and shared resource budgets, and test rollback on nested rendering failures. Keep unsupported cases fail-closed until that transaction is complete.
