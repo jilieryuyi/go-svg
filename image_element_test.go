@@ -6316,3 +6316,80 @@ func TestDrawSVGImageObjectBoundingBoxClipInNestedSVGRestoresOuterViewport(t *te
 		t.Errorf("nested viewBox viewport leaked into outer sibling percentages: %#v", leakedViewport)
 	}
 }
+
+
+// L1100: objectBoundingBox and equivalent userSpaceOnUse clips on an image
+// remain identical through nested SVG meet/slice/none viewport mapping.
+func TestDrawSVGImageClipUnitsMatchInsideNestedSVGPreserveAspectRatioModes(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 4, 3))
+	for y := 0; y < 3; y++ {
+		for x := 0; x < 4; x++ {
+			src.SetRGBA(x, y, color.RGBA{R: 220, G: 40, B: 20, A: 255})
+		}
+	}
+	var encoded bytes.Buffer
+	if err := png.Encode(&encoded, src); err != nil {
+		t.Fatalf("encode source PNG: %v", err)
+	}
+	href := "data:image/png;base64," + base64.StdEncoding.EncodeToString(encoded.Bytes())
+
+	cases := []struct {
+		name string
+		preserve string
+	}{
+		{name: "meet", preserve: "xMidYMid meet"},
+		{name: "slice", preserve: "xMidYMid slice"},
+		{name: "none", preserve: "none"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			const definitions = `<defs>
+				<clipPath id="image-object-clip" clipPathUnits="objectBoundingBox">
+					<rect x="0.25" y="0.25" width="0.5" height="0.5"/>
+				</clipPath>
+				<clipPath id="image-user-clip" clipPathUnits="userSpaceOnUse">
+					<rect x="11" y="20.75" width="2" height="1.5"/>
+				</clipPath>
+			</defs>`
+			const imageStart = `<image x="10" y="20" width="4" height="3"
+				preserveAspectRatio="none" href="`
+			prefix := `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12">` +
+				definitions + `<svg x="2" y="1" width="12" height="6"
+				viewBox="10 20 4 3" preserveAspectRatio="` + tc.preserve + `">`
+			objectSVG := []byte(prefix + imageStart + href +
+				`" clip-path="url(#image-object-clip)"/></svg></svg>`)
+			userSVG := []byte(prefix + imageStart + href +
+				`" clip-path="url(#image-user-clip)"/></svg></svg>`)
+
+			objectRendered, err := Render(objectSVG, Options{Width: 20, Height: 12})
+			if err != nil {
+				t.Fatalf("Render(objectBoundingBox clip, %s): %v", tc.name, err)
+			}
+			userRendered, err := Render(userSVG, Options{Width: 20, Height: 12})
+			if err != nil {
+				t.Fatalf("Render(userSpaceOnUse clip, %s): %v", tc.name, err)
+			}
+			if !bytes.Equal(objectRendered.Pix, userRendered.Pix) {
+				t.Fatalf("objectBoundingBox and userSpaceOnUse outputs differ for %s", tc.name)
+			}
+
+			painted, transparent := 0, 0
+			for y := 0; y < 12; y++ {
+				for x := 0; x < 20; x++ {
+					got := color.NRGBAModel.Convert(objectRendered.At(x, y)).(color.NRGBA)
+					if got.A == 0 {
+						transparent++
+						continue
+					}
+					painted++
+					if got.R < 200 || got.G > 60 || got.B > 40 || got.A < 240 {
+						t.Errorf("unexpected nested image color at (%d,%d) for %s: %#v", x, y, tc.name, got)
+					}
+				}
+			}
+			if painted == 0 || transparent == 0 {
+				t.Fatalf("nested image %s painted=%d transparent=%d; want both clipped content and transparent exterior", tc.name, painted, transparent)
+			}
+		})
+	}
+}
