@@ -10727,3 +10727,14 @@ Status: source and tests committed on main; tests and formatting remain unverifi
 Audit root SVG min/max constraint transfer through intrinsic aspect ratio, including one-absolute-dimension and viewBox-only sizing, percentage constraint bases, conflicting min/max pairs, CSS-wide keywords, and invalid custom-property values. Keep tests in existing svg2image_test.go and image_element_test.go. Run focused tests, go test ./..., go vet ./..., and independent browser comparisons when available. Do not claim unexecuted checks as passing.
 
 L43 remains open; no global SVG conformance percentage is claimed.
+## L804 implementation update (2026-12-17)
+
+Audited root SVG min/max sizing. Existing root sizing applies max before min (minimum wins a conflicting pair), resolves percentage constraints against the matching fallback viewport axis, and resolves CSS custom properties. Added regression coverage for max-width, min-height, conflicting constraints, percentage references, custom-property constraints, unresolved var(), and output-ratio inference. No implementation change was needed in this pass; see docs/SVG_PROTOCOL_COVERAGE.md.
+
+Status: regression tests and documentation committed on main; tests and formatting remain unverified.
+
+## Next implementation plan — L805
+
+Compare root SVG intrinsic dimensions and intrinsic aspect ratio with the SVG 2 Default Sizing Algorithm. Cover absolute/percentage/auto dimension combinations, viewBox validity and zero dimensions, CSS cascade overrides, and whether min/max constraints affect intrinsic ratio or only concrete used size. Make specification-backed changes only; keep tests in existing sizing test files. Run focused tests, go test ./..., go vet ./..., and browser/WPT comparisons when available.
+
+L43 remains open; no global SVG conformance percentage is claimed.
