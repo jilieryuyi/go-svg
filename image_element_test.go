@@ -4785,6 +4785,27 @@ func TestEmbeddedSVGIntrinsicSizingStylesheetAndInvalidVariables(t *testing.T) {
 			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20" viewBox="0 0 4 1" style="width:var(--missing);height:var(--missing)"/>`,
 			wantWidth:300, wantHeight:75, wantRatio:4, wantHasRatio:true,
 		},
+		{
+			name: "initial sizing keywords use viewBox ratio instead of XML dimensions",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20" viewBox="0 0 4 1" style="width:initial;height:unset"/>`,
+			wantWidth:300, wantHeight:75, wantRatio:4, wantHasRatio:true,
+		},
+		{
+			name: "inline revert does not resurrect presentation attributes",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20" viewBox="0 0 4 1" style="width:revert;height:revert"/>`,
+			wantWidth:300, wantHeight:75, wantRatio:4, wantHasRatio:true,
+		},
+		{
+			name: "stylesheet revert does not resurrect presentation attributes",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20" viewBox="0 0 4 1"><style>svg { width:revert; height:revert; }</style></svg>`,
+			wantWidth:300, wantHeight:75, wantRatio:4, wantHasRatio:true,
+		},
+		{
+			name: "negative CSS dimensions are discarded in favor of presentation attributes",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20" viewBox="0 0 4 1" style="width:-10px;height:-5px"/>`,
+			wantWidth:40, wantHeight:20, wantRatio:2,
+			wantHasWidth:true, wantHasHeight:true, wantHasRatio:true,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
