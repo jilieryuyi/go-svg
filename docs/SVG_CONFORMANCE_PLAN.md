@@ -7783,3 +7783,16 @@ Next L877:
 2. Compare the transformed child with explicitly resolved geometry rather than relying solely on hard-coded raster samples.
 3. Keep the case in `use_test.go` and retain L875/L876 as regression guards.
 4. Do not infer protocol coverage percentage or modify production code without executable evidence.
+
+
+## L877 — Transformed userSpaceOnUse clipPath children (2026-12-17)
+
+Added `TestUseUserSpaceOnUseClipChildTransformMatchesResolvedGeometry` to `use_test.go`. The fixture compares a translated child rectangle with its explicitly shifted equivalent under `clipPathUnits="userSpaceOnUse"`. The referencing `<use>` also has non-zero x/y placement and a host transform. Full-raster equality and targeted pixel probes are included.
+
+Status: **Authored — unverified**. No local Go execution or browser comparison is claimed; coordinate-space ordering remains to be verified.
+
+Next L878:
+1. Cover a non-zero viewBox/user-space origin together with a transformed userSpaceOnUse clip child.
+2. Compare transformed and explicitly resolved geometry on the same referenced target.
+3. Keep the regression in `use_test.go` and retain L875–L877 cases.
+4. Do not infer a conformance percentage or change production behavior without executable evidence.
