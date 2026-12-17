@@ -13471,3 +13471,10 @@ Next: L1226 allocation-failure atomicity and cache rollback for nested viewport 
 Added a ten-boundary allocation-failure/retry regression for two sibling targets reusing the same nested ClipPath. It checks per-target destination atomicity, preservation of a previously committed sibling, reference-scope cleanup, viewport-context restoration, and temporary-surface rollback. The renderer currently has no independent ClipPath result cache, so the test deliberately validates the actual reference and resource state instead of a nonexistent cache. Status: **Authored — unverified**.
 
 Next: L1227 three-level nested ClipPath composition with mixed `preserveAspectRatio` mappings and per-level overflow clipping; L1228 degenerate viewport dimensions and sibling isolation. Keep tests grouped in `clip_test.go`.
+
+
+## Active SVG protocol coverage — L1227 update (2026-12-18)
+
+Added a three-level nested viewport/ClipPath regression with four mixed `preserveAspectRatio` combinations and two transformed shared consumers. It compares complete alpha masks under reversed paint order, checks overflow constraining, and verifies temporary-surface cleanup. Status: **Authored — unverified**.
+
+Next: L1228 invalid/degenerate viewport dimensions at middle and inner levels; L1229 percentage geometry under nested preserveAspectRatio mappings. Keep related tests grouped in `clip_test.go`.
