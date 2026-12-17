@@ -7667,3 +7667,12 @@ Next L866:
 2. Add differently sized sibling instances to detect normalized clip-bound leakage.
 3. Keep cases in `use_test.go`; do not add a separate test file.
 4. Preserve production behavior until a reproducible failure or normative discrepancy is established.
+
+
+## L866 — Fractional per-instance objectBoundingBox clipping under non-uniform transforms (2026-12-17)
+
+Added `TestUseObjectBoundingBoxClipUsesFractionalPerInstanceBoundsUnderNonUniformTransform` to `use_test.go`. It compares two differently sized referenced targets with fractional origins. Each target combines a root objectBoundingBox half-clip and a host objectBoundingBox middle-clip under `scale(2 1)`; inside/outside pixel probes check each predicted intersection and guard against normalized-bounds leakage between sibling instances.
+
+Status: **Authored — unverified**. No Go execution or browser comparison is claimed.
+
+Next L867: execute L865–L866 and compare with a browser/WPT reference; then address only reproducible or normative clipPath computed-value gaps. Keep related tests in `use_test.go`.
