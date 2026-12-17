@@ -593,3 +593,17 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 1. L1223: test nested SVG viewport overflow at two levels with mixed visible/hidden settings and repeated shared references.
 2. L1224: exercise nested viewport plus ClipPath intersection under transformed consumers, including paint-order reversal.
 3. Run focused clip tests, `go test ./...`, and `go vet ./...` when local Go execution is available. Keep related tests grouped in `clip_test.go`.
+
+
+## L1223 — two-level nested viewport overflow
+
+- Added `TestSharedClipPathTwoLevelViewportOverflowAndReuse` to `clip_test.go`.
+- The shared clip nests an inner SVG viewport with explicit `overflow="visible"` inside an outer viewport with `overflow="hidden"`; the child geometry extends beyond both viewport rectangles.
+- Two targets reuse the composed clip. Pixel checks verify the outer boundary remains authoritative and temporary surfaces are released.
+- Evidence status: **Authored — unverified**; local Go execution remains pending.
+
+## Next sequence
+
+1. L1224: exercise nested viewport plus descendant ClipPath intersection under transformed consumers, including reversed paint order.
+2. L1225: cover nested viewport overflow with mixed inherited, explicit, and unset overflow declarations.
+3. Run focused clip tests, `go test ./...`, and `go vet ./...` when local Go execution is available. Keep related tests grouped in `clip_test.go`.
