@@ -219,6 +219,14 @@ func decodeEmbeddedSVGDocument(payload string, base64Encoded bool, budget *tempo
 			return nil, nil, ErrInputTooLarge
 		}
 		decodedSize := base64.StdEncoding.DecodedLen(len(payload))
+		// DecodedLen reports the maximum output size and does not account for
+		// the final Base64 padding bytes. Reserve the exact decoded source size
+		// so a payload exactly at the configured byte ceiling remains valid.
+		if strings.HasSuffix(payload, "==") {
+			decodedSize -= 2
+		} else if strings.HasSuffix(payload, "=") {
+			decodedSize--
+		}
 		releaseBytes, err := budget.reserveEmbeddedSVGBytes(int64(decodedSize))
 		if err != nil {
 			return nil, nil, fmt.Errorf("embedded SVG source exceeds resource budget: %w", err)
