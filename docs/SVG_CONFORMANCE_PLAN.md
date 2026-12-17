@@ -7248,3 +7248,12 @@ Corrected the L748 and L749 regression fixtures to generate CSS-wide keywords th
 Status: implementation and regression cases authored; Go execution and independent renderer comparison pending.
 
 Next L750: audit Pattern transform / patternTransform computed-value handling. The current patternComputedTransformValue reads the cascaded value and handles literal CSS-wide keywords, but the Pattern path needs explicit verification for var() substitution, invalid-at-computed-value behavior, and Use-instance custom-property fallback scopes. Add compact equivalence cases to the existing pattern_test.go. Then audit Gradient gradientTransform and inherited template values for equivalent CSS-variable handling. Keep tests grouped in existing files; do not add one-off files. Acceptance requires focused tests, go test ./..., go vet ./..., and independent renderer comparison.
+
+
+## L750 — Pattern transform custom-property computed values (2026-12-17)
+
+Updated patternComputedTransformValue to resolve custom properties using the Pattern's inherited Use fallback scopes before interpreting CSS-wide keywords. Substituted initial and unset compute to none; inherit recursively uses the parent's computed transform; unresolved/cyclic substitutions compute to none because transform is non-inherited. A winning invalid CSS transform no longer falls back to the lower-priority patternTransform presentation hint. Added grouped unit-level cases to the existing pattern_test.go for a valid custom property, initial, unset, inherit, and an invalid winning declaration shadowing a presentation hint.
+
+Status: implementation and regression cases authored; Go execution and independent renderer comparison pending.
+
+Next L751: audit Gradient gradientTransform custom-property substitution and CSS-wide keyword ordering, including href template inheritance and the distinction between an absent declaration and an invalid winning declaration. Reuse gradient_test.go. Also verify whether Gradient resource-root transform is correctly handled through the shared CSS transform cascade; avoid duplicating Pattern's logic if a shared computed-transform helper is warranted. Acceptance requires focused tests, go test ./..., go vet ./..., and independent renderer comparison.
