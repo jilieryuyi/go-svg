@@ -9731,3 +9731,12 @@ Validate RFC 2397 data-URI metadata and payloads through `validateFilterImageDat
 Regression: `TestValidateFilterImageDataURIHeaderAndPayloadBoundaries` is grouped in `filter_test.go` and calls the production feImage URI validator directly.
 
 Evidence: **Authored — unverified**. Next: audit remaining data-URI edge cases (including empty payloads and parameter ordering) and add end-to-end rendering assertions for accepted/rejected feImage references before moving to the next protocol ledger gaps.
+
+
+## L1074 — feImage empty data and MIME parameter ordering (2026-12-18)
+
+Exercise empty and reordered RFC 2397 data through the actual feImage validator. MIME parameters are accepted in differing orders when they precede the terminal `;base64` indicator. Empty PNG and SVG payloads are rejected, as is a misplaced `;base64` token followed by another MIME parameter (which is not the RFC 2397 terminal encoding marker).
+
+Regression: `TestValidateFilterImageDataURIEmptyPayloadAndParameterOrdering` is grouped in `filter_test.go` alongside the existing feImage data-URI boundary tests.
+
+Evidence: **Authored — unverified**. Next: add end-to-end feImage rendering coverage for accepted raster data URIs, verify invalid data URIs fail during filter preflight even when their primitive region is empty, then continue the protocol ledger audit.
