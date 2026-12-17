@@ -99,6 +99,62 @@ func TestNodeGeometryBoundsWithViewportUseInheritsStrokeFromParent(t *testing.T)
 	}
 }
 
+func TestNodeGeometryBoundsWithViewportIncludesNestedUseStroke(t *testing.T) {
+	shape := &svgNode{name: "rect", attrs: map[string]string{"id": "shape", "width": "10", "height": "4"}}
+	group := &svgNode{name: "g", attrs: map[string]string{"id": "group"}, children: []*svgNode{
+		{name: "use", attrs: map[string]string{"href": "#shape", "x": "2", "y": "3"}},
+	}}
+	outerUse := &svgNode{name: "use", attrs: map[string]string{
+		"href": "#group", "x": "10", "y": "20", "stroke": "black", "stroke-width": "2",
+	}}
+	parent := svgStyle{fill: color.Black, visibility: "visible", strokeWidth: 1, lineCap: "butt", lineJoin: "round", miterLimit: 4, fontSize: 16}
+	got, err := nodeGeometryBoundsWithViewport(outerUse, map[string]*svgNode{"shape": shape, "group": group}, nil, 100, 100, 16, 16, nil,
+		svgBoundsOptions{parentStyle: parent, includeStroke: true})
+	if err != nil {
+		t.Fatalf("nested use stroke bounds error = %v", err)
+	}
+	want := floatBounds{minX: 11, minY: 22, maxX: 23, maxY: 28, valid: true}
+	if got != want {
+		t.Fatalf("nested use painted bounds = %+v, want %+v", got, want)
+	}
+}
+
+func TestNodeGeometryBoundsWithViewportUseTargetTransformPrecedesUsePlacement(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"id": "shape", "width": "10", "height": "4", "transform": "translate(4 6)",
+	}}
+	use := &svgNode{name: "use", attrs: map[string]string{
+		"href": "#shape", "x": "5", "y": "7", "stroke": "black", "stroke-width": "2",
+	}}
+	parent := svgStyle{fill: color.Black, visibility: "visible", strokeWidth: 1, lineCap: "butt", lineJoin: "round", miterLimit: 4, fontSize: 16}
+	got, err := nodeGeometryBoundsWithViewport(use, map[string]*svgNode{"shape": target}, nil, 100, 100, 16, 16, nil,
+		svgBoundsOptions{parentStyle: parent, includeStroke: true})
+	if err != nil {
+		t.Fatalf("transformed use stroke bounds error = %v", err)
+	}
+	want := floatBounds{minX: 8, minY: 12, maxX: 20, maxY: 18, valid: true}
+	if got != want {
+		t.Fatalf("transformed use painted bounds = %+v, want %+v", got, want)
+	}
+}
+
+func TestNodeGeometryBoundsWithViewportUseStrokeNoneOverridesInheritedStroke(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"id": "shape", "width": "10", "height": "4",
+	}}
+	use := &svgNode{name: "use", attrs: map[string]string{"href": "#shape", "stroke": "none"}}
+	parent := svgStyle{fill: color.Black, visibility: "visible", stroke: color.Black, strokeWidth: 4, lineCap: "butt", lineJoin: "round", miterLimit: 4, fontSize: 16}
+	got, err := nodeGeometryBoundsWithViewport(use, map[string]*svgNode{"shape": target}, nil, 100, 100, 16, 16, nil,
+		svgBoundsOptions{parentStyle: parent, includeStroke: true})
+	if err != nil {
+		t.Fatalf("use stroke=none bounds error = %v", err)
+	}
+	want := floatBounds{minX: 0, minY: 0, maxX: 10, maxY: 4, valid: true}
+	if got != want {
+		t.Fatalf("use stroke=none bounds = %+v, want %+v", got, want)
+	}
+}
+
 func TestNodeGeometryBoundsWithViewportIncludesInheritedStroke(t *testing.T) {
 	parent := svgStyle{fill: color.Black, visibility: "visible", stroke: color.Black, strokeWidth: 4, lineCap: "butt", lineJoin: "round", miterLimit: 4, fontSize: 16}
 	node := &svgNode{name: "g", children: []*svgNode{
