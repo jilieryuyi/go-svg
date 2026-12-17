@@ -9722,3 +9722,12 @@ Same-document feImage references must decode URI fragment octets as UTF-8 withou
 Regression: `TestSVGFilterFeImageFragmentURIDecodingAndRejection` is grouped in `filter_test.go` and exercises the filter validation/render entry point even with a zero-area primitive region.
 
 Evidence: **Authored — unverified**. Next: verify href/xlink:href precedence and data-URI header/percent-decoding edge cases (including malformed escapes and MIME parameters) through feImage, then continue the SVG protocol ledger audit.
+
+
+## L1073 — feImage data URI metadata and payload boundaries (2026-12-18)
+
+Validate RFC 2397 data-URI metadata and payloads through `validateFilterImageDataURI`, the preflight validator used by feImage. The regression covers case-insensitive media types and the terminal `;base64` marker, MIME parameters, binary percent-encoding, malformed escapes, strict Base64 pad bits and line-break rejection, declared/decoded MIME mismatches, unsupported media types, and malformed MIME parameters. The existing `filterImageHref` unit tests already establish SVG2 `href`-over-`xlink:href` precedence, including present-but-empty and whitespace-only `href`; this stage reuses that coverage rather than duplicating it.
+
+Regression: `TestValidateFilterImageDataURIHeaderAndPayloadBoundaries` is grouped in `filter_test.go` and calls the production feImage URI validator directly.
+
+Evidence: **Authored — unverified**. Next: audit remaining data-URI edge cases (including empty payloads and parameter ordering) and add end-to-end rendering assertions for accepted/rejected feImage references before moving to the next protocol ledger gaps.
