@@ -12806,3 +12806,25 @@ func TestUseInstanceViewportSpecificitySourceOrderAndMaxConstraints(t *testing.T
 		})
 	}
 }
+
+
+// L1011: CSS-wide keywords restore the expected lower-priority constraint state.
+func TestUseInstanceViewportCSSWideConstraintKeywords(t *testing.T) {
+	cases := []struct { name, stylesheet string; style, wantWidth string }{
+		{name: "initial removes minimum constraint", stylesheet: "#target { min-width:12px }", style: "min-width:initial", wantWidth: "6"},
+		{name: "unset removes non-inherited minimum constraint", stylesheet: "#target { min-width:12px }", style: "min-width:unset", wantWidth: "6"},
+		{name: "revert-layer exposes earlier layer", stylesheet: "@layer base, override; @layer base { #target { min-width:12px } } @layer override { #target { min-width:revert-layer } }", wantWidth: "12"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			target := "<svg id=\"target\" width=\"6\" height=\"4\" viewBox=\"0 0 12 8\" style=\"" + tc.style + "\"><rect x=\"-2\" y=\"-2\" width=\"20\" height=\"14\" fill=\"#ff0000\"/></svg>"
+			source := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"14\"><style>" + tc.stylesheet + "</style><defs>" + target + "</defs><use href=\"#target\" x=\"3\" y=\"2\" width=\"6\" height=\"4\"/></svg>")
+			expected := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"14\"><svg x=\"3\" y=\"2\" width=\"" + tc.wantWidth + "\" height=\"4\" viewBox=\"0 0 12 8\"><rect x=\"-2\" y=\"-2\" width=\"20\" height=\"14\" fill=\"#ff0000\"/></svg></svg>")
+			got, err := Render(source, Options{Width: 20, Height: 14})
+			if err != nil { t.Fatalf("Render use viewport with CSS-wide keyword: %v", err) }
+			want, err := Render(expected, Options{Width: 20, Height: 14})
+			if err != nil { t.Fatalf("Render explicit CSS-wide viewport: %v", err) }
+			if !bytes.Equal(got.Pix, want.Pix) { t.Fatal("CSS-wide keyword produced an unexpected use viewport minimum") }
+		})
+	}
+}
