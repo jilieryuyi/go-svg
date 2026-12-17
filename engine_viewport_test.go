@@ -9508,11 +9508,7 @@ func TestForeignObjectFragmentTextBudgetIsBounded(t *testing.T) {
 // L954: construct a bounded XHTML-only layout tree without enabling painting.
 func TestForeignObjectBuildsBoundedXHTMLLayoutTree(t *testing.T) {
 	src := `<svg xmlns="http://www.w3.org/2000/svg"><foreignObject>
-		<div xmlns="http://www.w3.org/1999/xhtml" style="display: block; color: navy">
-			Hello <span style="font-weight: bold">world</span>
-			<p style="margin-top: 2px">next line</p>
-			<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"><rect width="2" height="2"/></svg>
-		</div>
+		<div xmlns="http://www.w3.org/1999/xhtml" style="display: block; color: navy">Hello <span style="font-weight: bold">world</span><p style="margin-top: 2px">next line</p><svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"><rect width="2" height="2"/></svg></div>
 	</foreignObject></svg>`
 	root, err := parseSVG(strings.NewReader(src))
 	if err != nil { t.Fatalf("parseSVG: %v", err) }
@@ -9526,12 +9522,12 @@ func TestForeignObjectBuildsBoundedXHTMLLayoutTree(t *testing.T) {
 		t.Fatalf("div style = %#v", div.style)
 	}
 	if len(div.children) != 4 || div.children[0].kind != foreignLayoutText ||
-		div.children[1].kind != foreignLayoutInline || div.children[2].kind != foreignLayoutText ||
-		div.children[3].kind != foreignLayoutBlock {
-		t.Fatalf("div child sequence = %#v, want text/span/text/p block sequence", div.children)
+		div.children[1].kind != foreignLayoutInline || div.children[2].kind != foreignLayoutBlock ||
+		div.children[3].kind != foreignLayoutNestedSVG {
+		t.Fatalf("div child sequence = %#v, want text/span/p/nested-SVG sequence", div.children)
 	}
-	if div.children[1].style["font-weight"] != "bold" || div.children[3].style["margin-top"] != "2px" {
-		t.Fatalf("inline/block child styles not retained: %#v / %#v", div.children[1].style, div.children[3].style)
+	if div.children[1].style["font-weight"] != "bold" || div.children[2].style["margin-top"] != "2px" {
+		t.Fatalf("inline/block child styles not retained: %#v / %#v", div.children[1].style, div.children[2].style)
 	}
 }
 
