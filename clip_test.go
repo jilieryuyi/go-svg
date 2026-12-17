@@ -2970,3 +2970,82 @@ func TestNestedClipSubtreeReuseRestoresCallerReferenceAndViewportState(t *testin
 		t.Errorf("nested clip leaked beyond viewport: %#v", got)
 	}
 }
+
+
+// L1198: nested viewport geometry attributes and CSS geometry properties
+// must resolve custom properties in the declaring element's environment;
+// invalid-at-computed-value-time values use the viewport initial fallback.
+func TestNestedClipSubtreeViewportCustomPropertiesAndInvalidComputedValues(t *testing.T) {
+	for _, tc := range []struct {
+		name, rootStyle, nestedStyle, x, width, height string
+		wantLeft, wantRight int
+	}{
+		{
+			name: "inherited custom properties",
+			rootStyle: "--nested-x: 2px; --nested-width: 4px; --nested-height: 4px",
+			x: "var(--nested-x)", width: "var(--nested-width)", height: "var(--nested-height)",
+			wantLeft: 2, wantRight: 6,
+		},
+		{
+			name: "local custom properties",
+			nestedStyle: "--nested-x: 1px; --nested-width: 3px; --nested-height: 4px",
+			x: "var(--nested-x)", width: "var(--nested-width)", height: "var(--nested-height)",
+			wantLeft: 1, wantRight: 4,
+		},
+		{
+			name: "missing width variable falls back to auto",
+			x: "0", width: "var(--missing-width)", height: "100%",
+			wantLeft: 0, wantRight: 8,
+		},
+		{
+			name: "cyclic width variable falls back to auto",
+			rootStyle: "--nested-a: var(--nested-b); --nested-b: var(--nested-a)",
+			x: "0", width: "var(--nested-a)", height: "100%",
+			wantLeft: 0, wantRight: 8,
+		},
+		{
+			name: "missing x variable falls back to zero",
+			x: "var(--missing-x)", width: "4px", height: "100%",
+			wantLeft: 0, wantRight: 4,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" style="` + tc.rootStyle + `">
+				<defs><clipPath id="custom-viewport">
+					<svg x="` + tc.x + `" y="0" width="` + tc.width + `" height="` + tc.height + `"
+						style="` + tc.nestedStyle + `" viewBox="0 0 8 4" overflow="hidden">
+						<rect width="8" height="4"/>
+					</svg>
+				</clipPath></defs>
+				<rect width="8" height="4" fill="red" clip-path="url(#custom-viewport)"/>
+				<rect x="7" y="3" width="1" height="1" fill="green"/>
+			</svg>`
+			root, err := parseSVG(strings.NewReader(src))
+			if err != nil {
+				t.Fatalf("parse %s: %v", tc.name, err)
+			}
+			dst := image.NewRGBA(image.Rect(0, 0, 8, 4))
+			budget := &temporarySurfaceBudget{}
+			if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
+				t.Fatalf("render %s: %v", tc.name, err)
+			}
+			for x := 0; x < 8; x++ {
+				got := color.NRGBAModel.Convert(dst.At(x, 1)).(color.NRGBA)
+				inside := x >= tc.wantLeft && x < tc.wantRight
+				if inside && (got.R < 200 || got.G > 40 || got.B > 40 || got.A < 240) {
+					t.Errorf("%s pixel x=%d = %#v, want opaque red", tc.name, x, got)
+				}
+				if !inside && got.A != 0 {
+					t.Errorf("%s pixel x=%d = %#v, want transparent outside viewport", tc.name, x, got)
+				}
+			}
+			sibling := color.NRGBAModel.Convert(dst.At(7, 3)).(color.NRGBA)
+			if sibling.G < 180 || sibling.R > 40 || sibling.B > 40 || sibling.A < 240 {
+				t.Errorf("%s changed following sibling: %#v", tc.name, sibling)
+			}
+			if budget.usedPixels != 0 {
+				t.Errorf("%s retained temporary pixels: %d", tc.name, budget.usedPixels)
+			}
+		})
+	}
+}
