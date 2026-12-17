@@ -538,6 +538,31 @@ type foreignFontProvider interface {
 	Resolve(family, weight, style string) (foreignFontFace, bool, error)
 }
 
+type foreignFontFaceAdapter struct { face FontFace }
+
+func (f foreignFontFaceAdapter) Glyph(value rune) (foreignGlyphResult, bool, error) {
+	if f.face == nil { return foreignGlyphResult{}, false, errors.New("nil public font face") }
+	glyph, found, err := f.face.Glyph(value)
+	if err != nil { return foreignGlyphResult{}, false, err }
+	return foreignGlyphResult{mask:glyph.Mask,bounds:glyph.Bounds,advance:glyph.Advance}, found, nil
+}
+
+func (f foreignFontFaceAdapter) Kern(left, right rune) float64 {
+	if f.face == nil { return 0 }
+	return f.face.Kern(left, right)
+}
+
+type foreignFontProviderAdapter struct { provider FontProvider }
+
+func (p foreignFontProviderAdapter) Resolve(family, weight, style string) (foreignFontFace, bool, error) {
+	if p.provider == nil { return nil, false, errors.New("nil public font provider") }
+	face, found, err := p.provider.Resolve(family, weight, style)
+	if err != nil { return nil, false, err }
+	if !found { return nil, false, nil }
+	if face == nil { return nil, true, errors.New("font provider returned a nil face") }
+	return foreignFontFaceAdapter{face:face}, true, nil
+}
+
 // foreignFontResource is an explicitly supplied font blob. The renderer never
 // discovers fonts from the host filesystem or network. Data is copied when a
 // render-scoped resource set is created, so later caller mutation cannot alter
