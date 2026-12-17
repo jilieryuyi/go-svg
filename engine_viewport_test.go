@@ -10321,3 +10321,29 @@ func TestForeignGlyphLookupAndKerningValidation(t *testing.T) {
 	face.kern=math.Inf(1)
 	if _,err:=foreignGlyphKerning(face,'A','V');err==nil { t.Fatal("non-finite kerning must fail") }
 }
+
+
+func TestForeignGlyphPerCharacterFallbackKeepsWinningFace(t *testing.T) {
+	primary:=&testForeignFontFace{
+		glyphs:map[rune]foreignGlyphResult{'A':{advance:5}},
+		missing:map[rune]bool{'界':true},
+		kern:0.5,
+	}
+	fallback:=&testForeignFontFace{
+		glyphs:map[rune]foreignGlyphResult{'界':{advance:9}},
+		kern:-0.25,
+	}
+	glyph,index,found,err:=lookupForeignGlyphWithFallback([]foreignFontFace{primary,fallback},'A')
+	if err!=nil || !found || index!=0 || glyph.advance!=5 { t.Fatalf("primary glyph=(%#v,%d,%v,%v)",glyph,index,found,err) }
+	glyph,index,found,err=lookupForeignGlyphWithFallback([]foreignFontFace{primary,fallback},'界')
+	if err!=nil || !found || index!=1 || glyph.advance!=9 { t.Fatalf("fallback glyph=(%#v,%d,%v,%v)",glyph,index,found,err) }
+	if kern,err:=foreignGlyphKerning([]foreignFontFace{primary,fallback}[index],'界','文');err!=nil || kern!=-0.25 {
+		t.Fatalf("fallback-face kerning=(%v,%v)",kern,err)
+	}
+	if _,index,found,err:=lookupForeignGlyphWithFallback([]foreignFontFace{primary,fallback},'Z');err!=nil || found || index!=-1 {
+		t.Fatalf("missing fallback result=(%d,%v,%v)",index,found,err)
+	}
+	if _,_,_,err:=lookupForeignGlyphWithFallback([]foreignFontFace{primary,fallback},rune(0xD800));err==nil {
+		t.Fatal("invalid scalar must fail before fallback iteration")
+	}
+}
