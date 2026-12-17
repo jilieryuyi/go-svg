@@ -6543,4 +6543,10 @@ Added `TestCSSDeclarationParsingRecoveryAndDuplicateOrder` to the existing `pain
 
 Evidence: **Authored — unverified**. No Go test, gofmt, compilation, vet, or independent-renderer comparison is claimed. No production behavior changed.
 
-Next L915: audit duplicate declarations involving `!important`, malformed importance suffixes, and shorthand/longhand ordering; compare supported declaration recovery against the selected CSS profile while keeping modern cascade layers and custom-property extensions separate from the SVG 1.1 denominator.
+### L915 — CSS importance and declaration source order (2026-12-17)
+
+Added `TestCSSImportantDeclarationPriorityAndSourceOrder` to `paint_test.go`. It covers stylesheet and inline `!important` precedence over later normal declarations, later-source-order wins among equally important declarations, and malformed priority suffixes that must not be treated as `!important`.
+
+Evidence: **Authored — unverified**. No Go test, gofmt, compilation, vet, or independent-renderer comparison is claimed. No production behavior changed; tests remain consolidated in `paint_test.go`.
+
+Next L916: map shorthand/longhand support to the actual supported property set before adding assertions. Verify whether any SVG 1.1-relevant shorthand is implemented; do not count unimplemented modern CSS shorthand behavior as SVG protocol support. Continue checking selector/declaration recovery boundaries in the existing `paint_test.go` and `color_test.go`.
