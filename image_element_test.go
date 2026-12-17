@@ -9439,3 +9439,67 @@ func TestDrawSVGImageAlignmentGridPivotClipUnitsMatchUnderAncestorClip(t *testin
 		})
 	}
 }
+
+
+// L1150 checks the reversed nested clip-unit order: an objectBoundingBox
+// ancestor clip intersects a userSpaceOnUse local clip on non-origin targets.
+func TestDrawSVGImageAlignmentGridObjectAncestorClipIntersectsUserSpaceLocalClip(t *testing.T) {
+	cases := []struct {
+		name string
+		x, y, width, height float64
+	}{
+		{name: "wide-target", x: 1.25, y: 1.5, width: 7, height: 3.5},
+		{name: "tall-target", x: 3.0, y: 0.75, width: 3.5, height: 7},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			ancestorObjectPath := "M0.12 0.18 L0.88 0.12 L0.82 0.86 L0.18 0.8 Z"
+			ancestorUserPath := fmt.Sprintf(
+				"M%g %g L%g %g L%g %g L%g %g Z",
+				tc.x+tc.width*0.12, tc.y+tc.height*0.18,
+				tc.x+tc.width*0.88, tc.y+tc.height*0.12,
+				tc.x+tc.width*0.82, tc.y+tc.height*0.86,
+				tc.x+tc.width*0.18, tc.y+tc.height*0.8,
+			)
+			localUserPath := fmt.Sprintf(
+				"M%g %g L%g %g L%g %g L%g %g Z",
+				tc.x+tc.width*0.25, tc.y+tc.height*0.2,
+				tc.x+tc.width*0.78, tc.y+tc.height*0.28,
+				tc.x+tc.width*0.7, tc.y+tc.height*0.78,
+				tc.x+tc.width*0.2, tc.y+tc.height*0.7,
+			)
+			element := fmt.Sprintf(
+				`<rect x="%g" y="%g" width="%g" height="%g" fill="#20a040" clip-path="url(#local-user-clip)"/>`,
+				tc.x, tc.y, tc.width, tc.height,
+			)
+			build := func(ancestorUnits, ancestorPath string) []byte {
+				return []byte(fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+					<defs>
+						<clipPath id="ancestor-object-clip" clipPathUnits="%s">
+							<path d="%s"/>
+						</clipPath>
+						<clipPath id="local-user-clip" clipPathUnits="userSpaceOnUse">
+							<path d="%s"/>
+						</clipPath>
+					</defs>
+					<g transform="translate(0.55 0.3) scale(1.04 0.94) rotate(5)"
+					   clip-path="url(#ancestor-object-clip)">
+						%s
+						<rect x="12.5" y="2" width="2" height="2" fill="#2040e0"/>
+					</g>
+				</svg>`, ancestorUnits, ancestorPath, localUserPath, element))
+			}
+			got, err := Render(build("objectBoundingBox", ancestorObjectPath), Options{Width: 16, Height: 12})
+			if err != nil { t.Fatalf("Render(objectBoundingBox ancestor clip): %v", err) }
+			want, err := Render(build("userSpaceOnUse", ancestorUserPath), Options{Width: 16, Height: 12})
+			if err != nil { t.Fatalf("Render(equivalent userSpaceOnUse ancestor clip): %v", err) }
+			if !bytes.Equal(got.Pix, want.Pix) {
+				t.Fatal("objectBoundingBox ancestor clip intersecting a userSpaceOnUse local clip differs from equivalent user-space ancestor geometry")
+			}
+			sibling := color.NRGBAModel.Convert(got.At(13, 3)).(color.NRGBA)
+			if sibling.B < 150 || sibling.A < 200 {
+				t.Fatalf("nested local clip leaked into following sibling: %#v", sibling)
+			}
+		})
+	}
+}
