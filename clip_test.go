@@ -4454,3 +4454,58 @@ func TestSharedNestedViewportClipIntersectionAcrossTransformsAndPaintOrder(t *te
 		t.Errorf("reversed paint order overlap = %#v, want opaque red on top", reversedOverlap)
 	}
 }
+
+
+// L1225: overflow inheritance is resolved independently at each nested SVG
+// viewport level, and the resulting clip remains stable when a ClipPath is
+// reused by multiple paint consumers.
+func TestSharedClipPathNestedViewportOverflowInheritanceMatrix(t *testing.T) {
+	for _, tc := range []struct {
+		name, outerOverflow, innerOverflow string
+		wantStart, wantEnd int
+	}{
+		{name: "hidden outer and inherited inner", outerOverflow: "hidden", innerOverflow: "inherit", wantStart: 2, wantEnd: 6},
+		{name: "visible outer and inherited inner", outerOverflow: "visible", innerOverflow: "inherit", wantStart: 0, wantEnd: 6},
+		{name: "hidden outer and unset inner", outerOverflow: "hidden", wantStart: 2, wantEnd: 6},
+		{name: "visible outer and unset inner", outerOverflow: "visible", wantStart: 0, wantEnd: 6},
+		{name: "unset outer and inherited inner", innerOverflow: "inherit", wantStart: 2, wantEnd: 6},
+		{name: "visible outer and explicit hidden inner", outerOverflow: "visible", innerOverflow: "hidden", wantStart: 0, wantEnd: 6},
+		{name: "hidden outer and explicit visible inner", outerOverflow: "hidden", innerOverflow: "visible", wantStart: 2, wantEnd: 6},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			outerStyle := ""
+			if tc.outerOverflow != "" { outerStyle = ` style="overflow:` + tc.outerOverflow + `"` }
+			innerStyle := ""
+			if tc.innerOverflow != "" { innerStyle = ` style="overflow:` + tc.innerOverflow + `"` }
+			src := `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8" viewBox="0 0 8 4">
+				<defs>
+					<clipPath id="shared" clipPathUnits="userSpaceOnUse">
+						<svg x="2" y="0" width="8" height="8" viewBox="0 0 4 4" ` + outerStyle + `>
+							<svg x="-2" y="0" width="8" height="4" viewBox="0 0 4 4" ` + innerStyle + `>
+								<rect x="-2" y="0" width="8" height="4"/>
+							</svg>
+						</svg>
+					</clipPath>
+				</defs>
+				<rect width="8" height="4" fill="red" clip-path="url(#shared)"/>
+				<rect width="8" height="4" fill="blue" clip-path="url(#shared)"/>
+			</svg>`
+			root, err := parseSVG(strings.NewReader(src))
+			if err != nil { t.Fatalf("parse nested overflow inheritance matrix: %v", err) }
+			dst := image.NewRGBA(image.Rect(0, 0, 16, 8))
+			budget := &temporarySurfaceBudget{}
+			if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil { t.Fatalf("render nested overflow inheritance matrix: %v", err) }
+			for x := 0; x < 16; x++ {
+				got := color.NRGBAModel.Convert(dst.At(x, 3)).(color.NRGBA)
+				inside := x >= tc.wantStart && x < tc.wantEnd
+				if inside && (got.B < 200 || got.R > 40 || got.A < 240) {
+					t.Errorf("pixel x=%d = %#v, want opaque blue inside [%d,%d)", x, got, tc.wantStart, tc.wantEnd)
+				}
+				if !inside && got.A != 0 {
+					t.Errorf("pixel x=%d = %#v, want transparent outside [%d,%d)", x, got, tc.wantStart, tc.wantEnd)
+				}
+			}
+			if budget.usedPixels != 0 { t.Errorf("nested overflow inheritance reuse retained temporary pixels: %d", budget.usedPixels) }
+		})
+	}
+}
