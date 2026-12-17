@@ -7668,3 +7668,10 @@ Status: **Authored — unverified**. No local Go test, gofmt, vet, or independen
 Added `classifyAlignmentBand`, `embeddedHorizontalBandsPNG`, and `TestDrawSVGImageHorizontalBandsIdentifyVerticalAlignment` to the existing image test group. RGB samples are classified using interpolation-tolerant thresholds into red/green/blue bands; transparent and unclassified samples fail. The test isolates vertical alignment with `xMidYMin`, `xMidYMid`, and `xMidYMax`, covering both `meet` (vertical letterboxing) and `slice` (vertical source cropping), and samples only the shared visible interior.
 
 Status: **Authored — unverified**. No local Go test, gofmt, vet, or independent renderer run is claimed.
+
+
+## 2026-12-18 — exact raster-band expectations and nine-keyword matrix (L1125)
+
+Added `equalBandSequence` and strengthened `TestDrawSVGImageHorizontalBandsIdentifyVerticalAlignment`. Instead of merely requiring three sampled sequences to differ, the test now checks explicit red/green/blue band classifications for the selected stable sample rows in both `meet` and `slice`. It exercises all nine combinations of `xMin`, `xMid`, `xMax` with `YMin`, `YMid`, and `YMax`; expected sequences are selected by the Y component, making the vertical-alignment expectation invariant across horizontal keywords.
+
+Status: **Authored — unverified**. No local Go test, gofmt, vet, or independent renderer run is claimed.
