@@ -9158,3 +9158,12 @@ Status: **Authored — unverified**. This reconciles contradictory assertions; i
 A second stale L708 assertion expected CSS height to be unsupported on nested SVG elements, while the current SVG 2 geometry-property implementation explicitly accepts width and height on nested SVG viewports. Updated the consolidated host-matrix test to expect applicability for nested SVG height as well. This is a test/expectation reconciliation, not a runtime implementation change.
 
 Status: **Authored — unverified**. Next verify with Render-level tests that nested SVG width/height declarations affect viewport sizing and percentages resolve against the immediate parent viewport, including transformed parents.
+
+
+## L1022 — nested SVG CSS geometry percentages under transformed parents (2026-12-18)
+
+Audit slice: verify that nested SVG CSS geometry properties resolve percentage x/width against the immediate parent viewport's width and y/height against its height, rather than the root viewport or the nested SVG's own viewBox. The regression compares stylesheet declarations with inline overrides against equivalent explicit geometry attributes, inside a transformed ancestor. It also requires non-empty painted output so two empty renderings cannot pass as equivalent.
+
+A consolidated Render regression was added to the existing `engine_viewport_test.go`; no new test file was created.
+
+Status: **Authored — unverified**. The test has not been executed in this environment; no implementation success or coverage percentage is claimed. Next audit the nested SVG geometry resolver's CSS-wide keyword and computed-value behavior (`inherit`, `initial`, `unset`, `revert`, `revert-layer`, valid/invalid `var()`) and ensure invalid-at-computed-value declarations do not incorrectly fall back to XML presentation attributes. Keep the host applicability distinction between SVG geometry properties and presentation attributes explicit.
