@@ -3782,7 +3782,7 @@ func TestNestedClipViewportOverflowIndependentOfDescendantClip(t *testing.T) {
 				src := `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12" viewBox="0 0 10 6">
 					<defs>
 						<clipPath id="inner" clipPathUnits="userSpaceOnUse">
-							<rect x="2" y="0" width="6" height="4"/>
+							<rect x="0" y="0" width="6" height="4"/>
 						</clipPath>
 						<clipPath id="outer">
 							<svg x="2" y="1" width="4" height="4" viewBox="0 0 8 4"
