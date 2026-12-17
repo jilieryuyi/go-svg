@@ -400,20 +400,7 @@ func svgImageOverflowClips(n *svgNode) bool {
 		// SVG 2 user-agent stylesheet: image { overflow: hidden }.
 		return true
 	}
-	value = strings.ToLower(strings.TrimSpace(value))
-	switch value {
-	case "inherit":
-		if n != nil && n.parent != nil {
-			return svgOverflowValueClips(n.parent)
-		}
-		return false
-	case "initial", "unset", "auto", "visible":
-		return false
-	case "hidden", "scroll":
-		return true
-	default:
-		return true
-	}
+	return svgOverflowValueClipsValue(n, value, true)
 }
 
 // svgOverflowValueClips returns the parent's computed overflow behavior for
@@ -433,15 +420,29 @@ func svgOverflowValueClips(n *svgNode) bool {
 		}
 		return false
 	}
-	value = strings.ToLower(strings.TrimSpace(value))
+	return svgOverflowValueClipsValue(n, value, false)
+}
+
+func svgOverflowValueClipsValue(n *svgNode, value string, imageElement bool) bool {
+	resolved, err := resolveCSSVariables(n, value)
+	if err != nil {
+		// An invalid-at-computed-value declaration on this non-inherited
+		// property behaves as unset, which resolves to the initial auto value.
+		return false
+	}
+	value = strings.ToLower(strings.TrimSpace(resolved))
 	switch value {
 	case "inherit":
-		return svgOverflowValueClips(n.parent)
+		if n != nil && n.parent != nil {
+			return svgOverflowValueClips(n.parent)
+		}
+		return false
 	case "initial", "unset", "auto", "visible":
 		return false
-	case "hidden", "scroll":
+	case "hidden", "scroll", "clip":
 		return true
 	default:
+		// Invalid computed values use the initial auto value.
 		return false
 	}
 }
