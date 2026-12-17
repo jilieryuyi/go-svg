@@ -60,7 +60,7 @@ defined in [docs/SVG_CONFORMANCE_PLAN.md](docs/SVG_CONFORMANCE_PLAN.md). The
 legacy `clip` property now has focused viewport handling for nested SVG, Marker,
 Pattern, and Image paths. Symbol instances have grouped regression coverage for
 `clip:auto` and `clip:rect()` through the existing `use` viewport compositor;
-foreignObject remains open.
+Zero-sized `foreignObject` viewports are non-rendering; positive-sized foreign HTML content remains unsupported pending the bounded integration stage in `docs/ROADMAP.md`.
 Pattern slice clipping follow-up coverage is tracked in [docs/PATTERN_SLICE_CLIPPING.md](docs/PATTERN_SLICE_CLIPPING.md). Pattern implementation and regression inventory are substantially complete,
 but formal acceptance remains pending the local and reference-renderer gates
 in [docs/PATTERN_ACCEPTANCE.md](docs/PATTERN_ACCEPTANCE.md). GitHub Actions
