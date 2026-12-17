@@ -11446,3 +11446,31 @@ func TestMarkerPropertiesResolveCustomProperties(t *testing.T) {
 		})
 	}
 }
+
+
+// L746: Marker resource children resolve currentColor from the Marker
+// resource's computed color and inherited custom-property environment.
+func TestMarkerCurrentColorUsesResourceCustomPropertyContext(t *testing.T) {
+	render := func(t *testing.T, defsStyle, markerStyle, hostColor string) image.Image {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="24">
+			<defs style="` + defsStyle + `">
+				<marker id="m" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" style="` + markerStyle + `">
+					<rect width="8" height="8" fill="currentColor"/>
+				</marker>
+			</defs>
+			<path d="M8 12 L24 12" fill="none" stroke="none" color="` + hostColor + `" marker-end="url(#m)"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 36, Height: 24})
+		if err != nil { t.Fatalf("Render(Marker custom color context): %v", err) }
+		return img
+	}
+
+	inheritedVariable := render(t, `--marker-paint: green`, `color: var(--marker-paint)`, "red")
+	literalGreen := render(t, "", `color: green`, "blue")
+	assertMarkerImagesEqual(t, inheritedVariable, literalGreen, "Marker color resolves inherited custom property and does not use host currentColor")
+
+	invalidVariable := render(t, `color: blue`, `color: var(--missing-marker-color)`, "red")
+	literalBlue := render(t, "", `color: blue`, "green")
+	assertMarkerImagesEqual(t, invalidVariable, literalBlue, "invalid Marker color var() inherits resource ancestor color")
+}
