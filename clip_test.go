@@ -3533,3 +3533,65 @@ func TestNestedClipPreserveAspectRatioParserGrammar(t *testing.T) {
 		})
 	}
 }
+
+
+// L1208: percentage viewport dimensions, non-zero viewBox origins,
+// preserveAspectRatio mapping, descendant transforms, and a referenced child
+// ClipPath must compose in the same nested clipping coordinate chain.
+func TestNestedClipViewportPercentagesViewBoxPreserveAspectRatioAndTransformedDescendant(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="16"
+		viewBox="-8 4 12 8">
+		<defs>
+			<clipPath id="inner-half" clipPathUnits="userSpaceOnUse">
+				<rect x="10" y="-5" width="2" height="3"/>
+			</clipPath>
+			<clipPath id="outer-composed">
+				<svg x="25%" y="25%" width="50%" height="50%"
+					viewBox="10 -5 4 3" preserveAspectRatio="none" overflow="hidden">
+					<g transform="translate(0.25 0.25)">
+						<rect x="10" y="-5" width="4" height="3"
+							clip-path="url(#inner-half)"/>
+					</g>
+				</svg>
+			</clipPath>
+		</defs>
+		<rect x="-8" y="4" width="12" height="8" fill="red"
+			clip-path="url(#outer-composed)"/>
+		<rect x="3" y="4" width="1" height="2" fill="green"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(src))
+	if err != nil {
+		t.Fatalf("parse composed percentage/viewBox/preserveAspectRatio clip fixture: %v", err)
+	}
+	dst := image.NewRGBA(image.Rect(0, 0, 24, 16))
+	budget := &temporarySurfaceBudget{}
+	if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
+		t.Fatalf("render composed percentage/viewBox/preserveAspectRatio clip fixture: %v", err)
+	}
+	assertRed := func(x, y int, want bool) {
+		t.Helper()
+		got := color.NRGBAModel.Convert(dst.At(x, y)).(color.NRGBA)
+		if want && (got.R < 200 || got.G > 40 || got.B > 40 || got.A < 240) {
+			t.Errorf("pixel (%d,%d) = %#v, want opaque red", x, y, got)
+		}
+		if !want && got.A != 0 {
+			t.Errorf("pixel (%d,%d) = %#v, want transparent", x, y, got)
+		}
+	}
+	// Root viewBox scaling is 2x. The nested viewport is positioned at
+	// (25%,25%) and sized to (50%,50%) of the root user-space viewport.
+	// Its non-zero viewBox is mapped non-uniformly by preserveAspectRatio=none;
+	// the child clip retains only its left half after the fractional transform.
+	assertRed(8, 6, true)
+	assertRed(11, 8, true)
+	assertRed(14, 8, false)
+	assertRed(8, 13, false)
+	assertRed(5, 6, false)
+	green := color.NRGBAModel.Convert(dst.At(23, 6)).(color.NRGBA)
+	if green.G < 180 || green.R > 40 || green.B > 40 || green.A < 240 {
+		t.Errorf("composed nested clip changed following sibling: %#v", green)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("composed nested clip retained temporary pixels: %d", budget.usedPixels)
+	}
+}
