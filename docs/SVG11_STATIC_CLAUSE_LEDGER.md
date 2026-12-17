@@ -934,3 +934,7 @@ L1103 — visible nested image overflow with ancestor clipPath: added `TestDrawS
 
 L1104 — nested image viewport failure cleanup and retry: added `TestDrawSVGImageNestedViewportFailureReleasesSurfaceAndAllowsRetry` to the existing `image_element_test.go`. A malformed embedded image deterministically fails after the nested SVG viewport staging surface is allocated but before that surface is composited. The test asserts destination atomicity, zero outstanding temporary pixels, restoration of a caller-owned viewport context, and a successful retry with the same budget followed by sibling rendering. Evidence: **Authored — unverified**; local Go execution remains required.
 
+
+
+L1105 — nested image transform failure recovery: added `TestDrawSVGImageNestedTransformFailureRestoresClipStackAndAllowsRetry` to the existing `image_element_test.go`. A non-finite nested SVG transform fails after nested viewport and ancestor clip staging surfaces are allocated. The test checks destination atomicity, temporary-pixel release, viewport-context restoration, clip-reference-stack cleanup, corrected-transform retry, and subsequent sibling rendering. Evidence: **Authored — unverified**; Go execution remains required.
+
