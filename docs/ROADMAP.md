@@ -11602,3 +11602,12 @@ Added TestTransformedUseReferencedRootAndHostClipPathsIntersect to use_test.go. 
 Status: **Authored — unverified**. Runtime execution, gofmt, compilation, and browser/WPT comparison remain outstanding.
 
 Next L863: execute L857–L862 and compare transformed clipping with browser behavior before making renderer changes.
+
+
+### SVG protocol increment — L863 scaled use-host clip intersection
+
+Added TestScaledUseReferencedRootAndHostClipPathsIntersect to use_test.go. It extends L862 from translation to combined translation and scaling, checking that the two userSpaceOnUse clip regions scale with the use instance and retain their intersection at global x=[101,107).
+
+The Go workflow associated with the preceding L862 commit completed with failure, but no job-step details or diagnostic artifacts were available. This does not identify the cause and is not treated as a blocker under the current project instruction. Local Go execution remains unavailable; L863 is **Authored — unverified**.
+
+Next L864: run L857–L863 in an executable Go environment, retrieve actionable diagnostics, and compare the transformed clip result against a browser before changing renderer code.
