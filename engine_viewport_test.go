@@ -10799,6 +10799,20 @@ func TestForeignLayoutTextLineRasterizesRequestedFontSizeThroughAffineTransform(
  if err:=budget.closeForeignFontFaces();err!=nil {t.Fatal(err)}
 }
 
+func TestForeignLayoutTextLineRejectsInsufficientVerticalMetricsBeforePaint(t *testing.T) {
+	dst:=image.NewRGBA(image.Rect(0,0,8,8))
+	face:=&testPublicFontFace{}
+	budget:=&temporarySurfaceBudget{}
+	budget.fontProvider=foreignFontProviderAdapter{provider:testPublicFontProvider{face:face},budget:budget}
+	box:=&foreignLayoutBox{effectiveClip:true,effectiveClipWidth:8,effectiveClipHeight:8}
+	line:=foreignLayoutLine{x:1,y:2,top:1,height:1,text:"A",runs:[]foreignLayoutTextRun{{text:"A",fontSize:2,style:map[string]string{"font-family":"Example Sans"}}}}
+	if err:=paintForeignLayoutTextLine(dst,box,line,identity(),nil,budget);!errors.Is(err,ErrUnsupportedElement) {
+		t.Fatalf("undersized line box error=%v, want ErrUnsupportedElement",err)
+	}
+	if !reflect.DeepEqual(dst.Pix,make([]byte,len(dst.Pix))) {t.Fatal("undersized line box partially painted destination")}
+	if err:=budget.closeForeignFontFaces();err!=nil {t.Fatal(err)}
+}
+
 func TestForeignLayoutTextLineRejectsLegacyFontFaceWithoutPartialPaint(t *testing.T) {
  dst:=image.NewRGBA(image.Rect(0,0,8,8))
  box:=&foreignLayoutBox{effectiveClip:true,effectiveClipWidth:8,effectiveClipHeight:8}
