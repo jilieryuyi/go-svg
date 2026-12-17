@@ -7065,3 +7065,32 @@ func TestDrawSVGImageFractionalNestedViewportBudgetWithNonOriginBounds(t *testin
 		})
 	}
 }
+
+// L1109: percentage geometry inside a fractional nested viewport resolves
+// against that viewport's user-space dimensions, not the containing viewport.
+func TestDrawSVGImagePercentagesUseFractionalNestedViewport(t *testing.T) {
+	href := embeddedPNG(t)
+	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="6" viewBox="0 0 8 6">
+		<svg x="0.25" y="0.5" width="4.5" height="3.25"
+			viewBox="0 0 4.5 3.25" preserveAspectRatio="none" overflow="hidden">
+			<image x="10%" y="20%" width="50%" height="40%"
+				preserveAspectRatio="none" href="` + href + `"/>
+		</svg>
+	</svg>`)
+	img, err := Render(svg, Options{Width: 8, Height: 6})
+	if err != nil {
+		t.Fatalf("Render(fractional nested image percentages): %v", err)
+	}
+	for _, point := range [][2]int{{1, 1}, {2, 1}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.R < 200 || got.G > 60 || got.B > 70 || got.A < 240 {
+			t.Errorf("image pixel %v = %#v, want opaque embedded red", point, got)
+		}
+	}
+	for _, point := range [][2]int{{0, 1}, {3, 1}, {1, 0}, {1, 2}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("outside percentage-sized image pixel %v = %#v, want transparent", point, got)
+		}
+	}
+}
