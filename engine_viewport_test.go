@@ -10,6 +10,33 @@ import (
 )
 
 // Consolidated from engine_viewport_test.go
+func TestSVGSubtreeHasGeometryOnlyPaintBounds(t *testing.T) {
+	base := svgStyle{fill: color.Black, visibility: "visible", opacity: 1, fillOpacity: 1, strokeOpacity: 1, strokeWidth: 1, lineCap: "butt", lineJoin: "miter", miterLimit: 4, fontSize: 16}
+	cases := []struct {
+		name string
+		node *svgNode
+		want bool
+	}{
+		{name: "filled primitives", node: &svgNode{name: "g", children: []*svgNode{
+			{name: "rect", attrs: map[string]string{"width": "10", "height": "8"}},
+			{name: "path", attrs: map[string]string{"d": "M0 0 L4 4"}},
+		}}, want: true},
+		{name: "stroke", node: &svgNode{name: "rect", attrs: map[string]string{"width": "10", "height": "8", "stroke": "black"}}, want: false},
+		{name: "marker", node: &svgNode{name: "path", attrs: map[string]string{"d": "M0 0 L4 4", "marker-end": "url(#arrow)"}}, want: false},
+		{name: "filter", node: &svgNode{name: "rect", attrs: map[string]string{"width": "10", "height": "8", "filter": "url(#blur)"}}, want: false},
+		{name: "text", node: &svgNode{name: "text", text: "label"}, want: false},
+		{name: "use", node: &svgNode{name: "use", attrs: map[string]string{"href": "#shape"}}, want: false},
+		{name: "display none subtree", node: &svgNode{name: "g", attrs: map[string]string{"display": "none"}, children: []*svgNode{{name: "text", text: "hidden"}}}, want: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := svgSubtreeHasGeometryOnlyPaintBounds(tc.node, base); got != tc.want {
+				t.Fatalf("svgSubtreeHasGeometryOnlyPaintBounds() = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestNestedSVGViewportIsRestoredWhenDescendantRenderingFails(t *testing.T) {
 	budget := &temporarySurfaceBudget{
 		viewportWidth:     80,

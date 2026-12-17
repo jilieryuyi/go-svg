@@ -9938,3 +9938,6 @@ L713 expanded-raster mapping refinement (2026-12-17): separated the mapped full-
 
 
 L713 raster mapping hardening (2026-12-17): hardened the full-raster mapping helper against integer endpoint subtraction overflow and non-finite positioning dimensions/results. Added extreme-origin and invalid-input tests. This reduces the risk of malformed/extreme SVG geometry poisoning render bounds, but does not yet discover or allocate overflow-visible raster extents.
+
+
+L713 conservative extent eligibility (2026-12-17): introduced a preflight classifier for subtrees whose extents may be derived from current basic geometry bounds (fill-only shapes and simple containers). It rejects paint effects and elements with unmodeled extents, including strokes, markers, filters, masks, clip paths, text, images, and use instances. Tests are grouped in engine_viewport_test.go. Actual root overflow-visible raster expansion remains pending.

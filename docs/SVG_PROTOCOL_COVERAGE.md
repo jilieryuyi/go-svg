@@ -4676,3 +4676,6 @@ Embedded SVG expanded-raster coordinate mapping (L713, 2026-12-17): added a test
 
 
 Expanded SVG raster mapping hardening (L713, 2026-12-17): coordinate differences are now computed after converting rectangle endpoints to float64, avoiding signed integer overflow for extreme negative/positive origins. Invalid or non-finite mapping inputs fail closed to an empty extent. Added grouped boundary regressions; actual embedded root overflow-visible raster allocation remains unimplemented.
+
+
+L713 painted-bounds preflight (2026-12-17): added a conservative subtree eligibility gate for fill-only basic geometry and simple containers. It explicitly excludes stroke/non-scaling stroke, markers, filters, masks, clip paths, text, images, use instances, and unsupported elements; display:none subtrees do not contribute. Grouped tests live in engine_viewport_test.go. This gate is preparatory only and is not yet wired to expanded-raster allocation.

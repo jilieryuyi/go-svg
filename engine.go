@@ -5014,6 +5014,42 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 	}
 	return bounds, nil
 }
+// svgSubtreeHasGeometryOnlyPaintBounds reports whether a subtree's painted
+// extent can be conservatively derived from the geometry bounds implementation.
+// It deliberately rejects paint effects whose extents need separate modeling;
+// callers must not treat nodeGeometryBounds as a complete painted-bounds oracle.
+func svgSubtreeHasGeometryOnlyPaintBounds(n *svgNode, parent svgStyle) bool {
+	if n == nil || strings.EqualFold(nodeProperty(n, "display"), "none") {
+		return true
+	}
+	switch n.name {
+	case "g", "svg":
+	case "rect", "circle", "ellipse", "line", "polygon", "polyline", "path":
+	default:
+		return false
+	}
+	style := styleFor(n, parent)
+	if style.stroke != nil || style.nonScalingStroke ||
+		strings.TrimSpace(style.markerStart) != "" ||
+		strings.TrimSpace(style.markerMid) != "" ||
+		strings.TrimSpace(style.markerEnd) != "" {
+		return false
+	}
+	for _, property := range []string{"filter", "mask", "clip-path"} {
+		value := strings.TrimSpace(nodeProperty(n, property))
+		if value != "" && !strings.EqualFold(value, "none") &&
+			!strings.EqualFold(value, "initial") && !strings.EqualFold(value, "unset") {
+			return false
+		}
+	}
+	for _, child := range n.children {
+		if !svgSubtreeHasGeometryOnlyPaintBounds(child, style) {
+			return false
+		}
+	}
+	return true
+}
+
 func nodeGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string]bool, budgets ...*temporarySurfaceBudget) (floatBounds,error) {
 	var b floatBounds
 	var budget *temporarySurfaceBudget
