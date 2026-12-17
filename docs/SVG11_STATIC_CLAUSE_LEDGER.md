@@ -819,3 +819,6 @@ L984 progress — connected positive-size foreignObject traversal to bounded XHT
 
 
 L985 update — added end-to-end authored tests for foreignObject clip-path, mask, and opacity composition. They verify that SVG effects wrap the complete XHTML surface rather than being independently applied to child boxes. The tests are unverified. Nested SVG content remains explicitly unsupported by the XHTML flow stage and is the next integration item; no complete foreignObject conformance claim is made.
+
+
+L985 follow-up — foreignObject `<use>` reference traversal has a new authored Render regression for x/y placement. L986 guard coverage confirms nested SVG node identity/subtree retention and explicit fail-closed layout rejection. These tests are unverified. Nested SVG painting, viewport mapping and rollback remain outstanding.
