@@ -91,8 +91,16 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 - The test requires graceful fail-closed rendering without non-finite transforms or unrelated sibling-state leakage. This is an implementation safety contract for undefined/degenerate reference-box mapping, not a claim that SVG 1.1 mandates a particular diagnostic.
 - Evidence status: authored and committed; not executed locally. No renderer parity is claimed.
 
+## L1167 — transformed stroked targets and geometric object bounds
+
+- Added `TestClipPathObjectBoundingBoxStrokeDoesNotExpandReferenceBounds` to the existing `clip_test.go` clip group.
+- The fixture applies nested translate/non-uniform-scale transforms to a filled and stroked rectangle, then clips it to the first half of its `objectBoundingBox`.
+- It probes the stroke-only region beyond the geometric left edge, the visible clipped interior, the excluded geometric right half, and an independent following sibling.
+- The intended invariant is that stroke expansion affects painted pixels but does not expand the geometric reference box used for objectBoundingBox clip mapping.
+- Evidence status: authored and committed; not executed locally. The exact sample coordinates and expected antialiasing behavior still require runtime verification.
+
 ## Next sequence
 
-1. L1167: cover transformed and stroked target bounds at extreme but representable magnitudes, distinguishing geometric object bounds from stroke extents and checking safe device-coordinate conversion.
-2. L1168: exercise nested group/use reference geometry and bounded temporary-surface behavior around the same extreme-coordinate cases.
+1. L1168: exercise nested group/use reference geometry and temporary-surface budget accounting with transformed targets; verify cleanup and sibling isolation on success and allocation failure.
+2. L1169: add representable extreme-coordinate cases that stress transformed device-coordinate conversion without requiring unbounded raster allocation.
 3. Execute focused clip tests and full Go verification when a suitable runner is available; compare normative visual cases against an independent SVG renderer. Keep infrastructure/CI issues non-blocking as requested, but do not record unexecuted tests as passing.
