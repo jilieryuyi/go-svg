@@ -8739,3 +8739,12 @@ L969 established transformed/translucent box-background regressions and transact
 7. Keep non-empty text paint operations unsupported in paintForeignLayoutTree, and keep positive-size foreignObject rendering disabled. L970 is a layout-data contract, not glyph rendering acceptance.
 
 Exit gate: no style information is lost between XHTML parsing and ordered paint operations; tests cover boundaries and budgets. Evidence remains Authored — unverified until local Go checks run. L971 will choose and document a deterministic glyph source/rasterization contract (including licensing, Unicode coverage, fallback, and unsupported-font behavior) before any glyph pixels are emitted. No global SVG coverage percentage is claimed.
+
+
+## L970 progress — bounded style-preserving XHTML text runs (2026-12-17)
+
+Added a bounded text-run representation to foreignObject layout lines. Adjacent text with identical resolved font-size, line-height, white-space mode, and retained style declarations is coalesced; nested inline style changes start a new run while preserving the concatenated line text and source order. Inherited declarations are snapshotted so later source-map mutation cannot alter already-created paint metadata. Trailing collapsed-space removal now updates both the line string and its final run. Aggregate style-run creation is capped at 16,384 across a layout pass and fails with ErrDocumentTooComplex when exhausted.
+
+Grouped tests were added to engine_viewport_test.go for inherited/overridden style, run coalescing and ordering, style snapshot isolation, trailing-space trimming, and run-budget rejection. This is layout metadata only: provisional character advances are not font shaping, paintForeignLayoutTree still rejects non-empty text operations, and positive-size foreignObject remains unsupported.
+
+Evidence: **Authored — unverified**. No gofmt, go test, compilation, vet, fuzzing, or independent browser comparison has run. Next L971: choose and document a deterministic glyph source/rasterizer contract, including licensing, Unicode coverage, fallback, and unsupported-font behavior, before implementing glyph rasterization.
