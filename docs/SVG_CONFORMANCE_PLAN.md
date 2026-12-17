@@ -8412,3 +8412,14 @@ The existing scanner already finds the qualified-rule block independently of sel
 Status: **Regression-authored — unverified**. No Go test, gofmt, compilation, vet, fuzzing, or independent renderer run is claimed.
 
 Next L928: audit selector parser recovery for escaped closing delimiters and comments around commas/braces; test whether comments and escaped punctuation preserve token boundaries without changing rule isolation. Keep all cases in `engine_viewport_test.go`.
+
+
+## L928 — CSS comment removal and escaped brace boundaries (2026-12-17)
+
+Added `TestCSSStylesheetCommentsAndEscapedBraceBoundaries` to the existing `engine_viewport_test.go` suite. The end-to-end cases cover comments between identifier fragments, braces and commas inside selector comments, and escaped opening/closing braces inside identifier tokens.
+
+The comment-between-fragments case exposed a tokenization mismatch in `stripCSSComments`: it replaced comments with a whitespace byte, although CSS comments are removed before tokenization and do not create a new token boundary. Updated the helper to discard the comment without injecting whitespace. The other cases guard the stylesheet rule-boundary scanner and selector parser against treating escaped braces as structural delimiters.
+
+Status: **Implemented and regression-authored — unverified**. Tests have not been executed; no gofmt, compilation, vet, fuzzing, or independent renderer comparison is claimed. The change is limited to CSS comment preprocessing and does not establish complete CSS Syntax conformance.
+
+Next L929: exercise comments and escapes inside attribute selectors, functional pseudo arguments, and declaration values; verify that strings retain comment-like text and escaped punctuation is not reinterpreted as a delimiter. Continue consolidating regressions in `engine_viewport_test.go`.
