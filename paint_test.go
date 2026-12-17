@@ -1360,3 +1360,57 @@ func TestCSSBasicStructuralPseudoClassPositions(t *testing.T) {
 		})
 	}
 }
+
+
+// L922: functional selector arguments retain CSS escapes and namespace semantics.
+func TestCSSFunctionalPseudoEscapesAndNamespaces(t *testing.T) {
+	root, err := parseSVG(bytes.NewBufferString(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:foo="urn:example:shapes"><g><rect id="target" class="target"/></g></svg>`))
+	if err != nil {
+		t.Fatalf("parseSVG: %v", err)
+	}
+	target := root.children[0].children[0]
+	for _, tc := range []struct {
+		name     string
+		selector string
+		want     bool
+	}{
+		{name: "escaped class in is", selector: `:is(.ta\\72 get)`, want: true},
+		{name: "escaped class in where", selector: `:where(.ta\\72 get)`, want: true},
+		{name: "escaped class in not", selector: `:not(.other\\2d class)`, want: true},
+		{name: "nonmatching escaped class in is", selector: `:is(.other\\2d class)`, want: false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := matchCSSSelector(target, tc.selector); got != tc.want {
+				t.Errorf("matchCSSSelector(%q) = %v, want %v", tc.selector, got, tc.want)
+			}
+		})
+	}
+
+	resolved, ok := resolveCSSNamespaceSelectors(`:is(foo|rect, :not(svg|circle))`, map[string]string{
+		"foo": "urn:example:shapes",
+		"svg": "http://www.w3.org/2000/svg",
+	})
+	if !ok {
+		t.Fatal("resolveCSSNamespaceSelectors rejected nested namespace selectors")
+	}
+	if want := `:is({urn:example:shapes}rect, :not({http://www.w3.org/2000/svg}circle))`; resolved != want {
+		t.Errorf("resolved selector = %q, want %q", resolved, want)
+	}
+}
+
+func TestCSSSelectorListRejectsMalformedFunctionalArguments(t *testing.T) {
+	for _, selector := range []string{
+		`:is(.valid, :not(.broken)`,
+		`:is([data-value="unterminated], .valid)`,
+		`:is(.valid, .dangling\\)`,
+	} {
+		t.Run(selector, func(t *testing.T) {
+			if matchCSSSelector(&svgNode{name: "rect", attrs: map[string]string{"class": "valid"}}, selector) {
+				t.Errorf("malformed selector %q unexpectedly matched", selector)
+			}
+			if _, _, _, ok := cssSpecificity(selector); ok {
+				t.Errorf("malformed selector %q unexpectedly had specificity", selector)
+			}
+		})
+	}
+}
