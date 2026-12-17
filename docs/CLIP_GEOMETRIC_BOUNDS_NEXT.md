@@ -246,3 +246,19 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 1. L1187: exercise overflow-hidden and overflow-visible nested viewport behavior with transformed clip geometry, including negative and oversized viewport dimensions as rejected inputs where applicable.
 2. L1188: verify malformed nested viewport lengths and non-finite transform inputs fail closed without leaving clip references, viewport context, or temporary surfaces active.
 3. Execute focused clip tests and full Go verification when a suitable runner is available; compare normative visual cases against an independent SVG renderer. Keep infrastructure/CI issues non-blocking as requested, but do not record unexecuted tests as passing.
+
+
+## L1194 — percentage nested viewport geometry under transformed clip reuse
+
+- Add one consolidated rendering regression to `clip_test.go`; do not create a new test file.
+- Use a nested SVG inside a referenced ClipPath with percentage `x`, `y`, `width`, and `height`, and an affine transform on the outer ClipPath.
+- Reuse the same ClipPath for disjoint red/blue targets so each target's clipped intersection and paint identity can be checked independently.
+- Assert the nested viewport's four edges, excluded exterior pixels, an unclipped sibling, and zero retained temporary-surface pixels.
+- Add omitted-dimension coverage (auto resolves to the containing viewport) and zero-width/zero-height coverage (non-rendering).
+- Evidence status: planned; tests must remain **Authored — unverified** until Go execution is available.
+
+## Next sequence
+
+1. L1195: exercise percentage nested viewport geometry under a containing SVG with non-zero viewBox origin and non-uniform viewBox mapping; distinguish parent-space x/y percentages from descendant percentages in nested user space.
+2. L1196: verify negative dimensions and invalid/non-finite percentage inputs follow the selected SVG geometry error-processing behavior without leaking viewport or clip state.
+3. Run focused clip tests and full Go verification when a suitable local Go environment is available; retain the explicit infrastructure waiver for GitHub Actions without recording unexecuted tests as passing.
