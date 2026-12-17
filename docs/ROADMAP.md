@@ -11446,3 +11446,6 @@ L847 follow-up: added `TestNestedSVGOverflowVisibleChangesAncestorFilterInput` t
 
 
 L847 cleanup follow-up: added `TestNestedSVGViewportClipSurfaceAndScopeUnwindAfterDescendantFailure` to exercise the `renderNode` wrapper path where the viewport-clip layer is allocated before a nested descendant fails. It checks temporary-pixel accounting, viewport dimensions/origin restoration, and sibling raster parity after retry. Status: **Authored — unverified**; no production change is justified until the test executes.
+
+
+L847 ancestor-filter cleanup follow-up: added `TestAncestorFilterFailureUnwindsNestedSVGViewportSurfaceAndScope` in the shared viewport suite. It forces an unsupported descendant while an ancestor Gaussian filter renders a clipped nested SVG, then checks temporary-pixel accounting, caller viewport restoration, and sibling retry parity with a fresh budget. Status: **Authored — unverified**; the focused Go test has not been run.
