@@ -569,11 +569,11 @@ func layoutForeignObject(root *foreignLayoutNode, width, height float64) (*forei
 		appendTextWithMetrics=func(raw string, textMetrics foreignLayoutMetrics)error{
 			collapsesWhitespace := textMetrics.whiteSpace=="normal"||textMetrics.whiteSpace=="nowrap"
 				for _,r:=range raw {
-					if collapsesWhitespace && strings.ContainsRune(" \\t\\r\\n\\f",r) {
+					if collapsesWhitespace && strings.ContainsRune(" \t\r\n\f",r) {
 						if line.text!="" { pendingCollapsedSpace=true }
 						continue
 					}
-					if r=='\\n'&&(textMetrics.whiteSpace=="pre"||textMetrics.whiteSpace=="pre-wrap") {
+					if r=='\n'&&(textMetrics.whiteSpace=="pre"||textMetrics.whiteSpace=="pre-wrap") {
 						pendingCollapsedSpace=false
 						flush()
 						continue
@@ -587,7 +587,7 @@ func layoutForeignObject(root *foreignLayoutNode, width, height float64) (*forei
 					pendingCollapsedSpace=false
 				}
 				advance:=textMetrics.fontSize*0.5
-				if r=='\\t' { advance*=4 }
+				if r=='\t' { advance*=4 }
 				if textMetrics.whiteSpace=="pre-wrap"&&line.width>0&&line.width+advance>contentWidth { flush() }
 				if textMetrics.whiteSpace!="nowrap"&&textMetrics.whiteSpace!="pre"&&line.width>0&&line.width+advance>contentWidth {
 					flush()
