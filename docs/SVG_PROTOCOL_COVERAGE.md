@@ -4818,3 +4818,8 @@ The transform resolver now treats `transform-box: stroke-box` (and its SVG `bord
 ## L717 — SVG element transform / viewBox ordering (2026-12-17)
 
 Added `TestSVGElementTransformIsOutsideViewBoxMapping` to the existing `engine_viewport_test.go`. The test asserts that `transform` on both outermost and nested `svg` is applied outside the viewBox mapping, using a non-zero viewBox origin and a 2x viewport scale. This follows SVG 2 Coordinate Systems §8.6, which states that transform on `svg` is applied as if the element had a parent carrying that transform, and that the viewBox establishes a second coordinate system for descendants. Source and fixture committed; no Go test or independent renderer result is claimed yet.
+
+
+## L718 — referenced SVG/symbol viewport raster parity (2026-12-17)
+
+Added `TestUseReferencedViewportRasterMappingParity` to the existing `engine_viewport_test.go`. It renders both a `<svg>` and a `<symbol>` target through `<use>`, with a non-zero viewBox origin and a 2:1 instance viewport, and checks actual pixels for `xMidYMid meet`, `none`, and `xMidYMid slice`. This complements existing geometry-bound coverage for referenced SVG transforms, viewport dimension overrides, and alignment. The fixture is authored but not executed; no Go test pass or browser/WPT parity is claimed. Normative basis: SVG 2 Document Structure §5.5 and §5.5.2, including viewport-only width/height overrides and the viewBox mapping rules.
