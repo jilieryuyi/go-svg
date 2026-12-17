@@ -6088,3 +6088,48 @@ func TestUseReferencedRootAndHostClipPathScopes(t *testing.T) {
 		})
 	}
 }
+
+
+// L861: the referenced root and the use host both contribute clip paths.
+// Their result is the intersection of the two regions, not either clip alone.
+func TestUseReferencedRootAndHostClipPathsIntersect(t *testing.T) {
+	src := \`<svg xmlns="http://www.w3.org/2000/svg" width="70" height="16">
+		<defs>
+			<clipPath id="root-window" clipPathUnits="userSpaceOnUse">
+				<rect x="0" y="0" width="6" height="10"/>
+			</clipPath>
+			<clipPath id="host-window" clipPathUnits="userSpaceOnUse">
+				<rect x="3" y="0" width="5" height="10"/>
+			</clipPath>
+			<g id="double-clipped" clip-path="url(#root-window)">
+				<rect width="10" height="10" fill="green"/>
+			</g>
+		</defs>
+		<use href="#double-clipped" x="45" y="2"
+			clip-path="url(#host-window)"/>
+	</svg>\`
+	img, err := Render([]byte(src), Options{Width: 70, Height: 16})
+	if err != nil {
+		t.Fatalf("Render(intersecting referenced-root and use-host clip paths): %v", err)
+	}
+
+	// Root clip in instance coordinates is [0,6); host clip is [3,8).
+	// After the use x offset, their intersection is [48,51).
+	for _, tc := range []struct {
+		x int
+		visible bool
+	}{
+		{x: 46, visible: false}, // outside host clip, inside root clip
+		{x: 49, visible: true},  // inside both clips
+		{x: 52, visible: false}, // inside host clip, outside root clip
+	} {
+		got := img.RGBAAt(tc.x, 6)
+		if tc.visible {
+			if got.A < 240 || got.G < 100 || got.R > 30 || got.B > 30 {
+				t.Errorf("pixel (%d,6) = %#v, want opaque green in clip intersection", tc.x, got)
+			}
+		} else if got.A != 0 {
+			t.Errorf("pixel (%d,6) = %#v, want transparent outside clip intersection", tc.x, got)
+		}
+	}
+}
