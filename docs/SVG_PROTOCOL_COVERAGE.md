@@ -5650,3 +5650,10 @@ Updated both helpers to use the shared root sizing-property resolver. Added grou
 References: SVG 2 §8.12 intrinsic sizing (computed sizing properties; auto and percentages excluded from intrinsic dimensions); CSS Images 3 §4.3.1 default sizing algorithm (single specified dimension combines with natural aspect ratio; otherwise default object sizing applies).
 
 Validation status: GitHub source commits are confirmed; Go tests, gofmt, go vet, and browser/WPT comparison have not been run in this environment.
+## L808 — Embedded SVG CSS cascade edge cases (2026-12-17)
+
+Extended the embedded intrinsic-sizing audit beyond ordinary stylesheet/inline declarations. Added grouped regressions for `initial` and `unset`, inline and stylesheet `revert`, stylesheet `revert-layer`, specificity plus `!important`, important named-layer precedence over inline important declarations, and cyclic custom properties with a `var()` fallback.
+
+Added an end-to-end `<image>` regression proving that stylesheet-computed embedded root dimensions determine the image's auto-sized geometry and rendered pixels. All cases remain in the existing `image_element_test.go`; no new test file was added.
+
+Implementation audit outcome: the shared cascade and CSS-variable resolver already provide the expected values for these cases, so this pass adds regression coverage without changing production code. The Go test suite, gofmt, go vet, and browser/WPT comparisons have not been executed in this environment.
