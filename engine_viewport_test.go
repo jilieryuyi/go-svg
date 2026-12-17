@@ -11883,6 +11883,64 @@ func TestAlternatingSVGReferenceChainUsesSharedDepthLimit(t *testing.T) {
 	}
 }
 
+
+// L996 boundary matrix: fail at each nesting level, not only at the deepest
+// callback, and preserve the caller-owned reference scope in every case.
+func TestSVGReferenceScopesUnwindAtEveryFailureDepth(t *testing.T) {
+	for failAt := 1; failAt <= 4; failAt++ {
+		t.Run(fmt.Sprintf("failure-depth-%d", failAt), func(t *testing.T) {
+			failure := fmt.Errorf("injected failure at reference depth %d", failAt)
+			useStack := map[string]bool{"caller-use": true}
+			clipStack := make(map[string]bool)
+			maskStack := make(map[string]bool)
+			filterStack := make(map[string]bool)
+			stacks := []map[string]bool{useStack, clipStack, maskStack, filterStack}
+			keys := []string{"nested-use", "nested-clip", "nested-mask", "nested-filter"}
+			budget := &temporarySurfaceBudget{
+				maskStack: maskStack, filterStack: filterStack,
+				activeReferenceScopes: 1,
+			}
+
+			var visit func(int) error
+			visit = func(level int) error {
+				return renderWithSVGReferenceStack(stacks[level], keys[level], func() error {
+					if level+1 == failAt {
+						return failure
+					}
+					return visit(level + 1)
+				}, budget)
+			}
+			if err := visit(0); !errors.Is(err, failure) {
+				t.Fatalf("nested traversal error = %v, want %v", err, failure)
+			}
+			if len(useStack) != 1 || !useStack["caller-use"] ||
+				len(clipStack) != 0 || len(maskStack) != 0 || len(filterStack) != 0 {
+				t.Fatalf("reference stacks after failure at depth %d: use=%v clip=%v mask=%v filter=%v",
+					failAt, useStack, clipStack, maskStack, filterStack)
+			}
+			if budget.activeReferenceScopes != 1 ||
+				activeSVGReferenceDepth(useStack, clipStack, budget) != 1 {
+				t.Fatalf("caller scope baseline not restored after failure at depth %d: active=%d depth=%d",
+					failAt, budget.activeReferenceScopes, activeSVGReferenceDepth(useStack, clipStack, budget))
+			}
+
+			if err := renderWithSVGReferenceStack(useStack, "retry-use", func() error {
+				if got := activeSVGReferenceDepth(useStack, clipStack, budget); got != 2 {
+					t.Fatalf("retry depth = %d, want caller baseline plus retry scope (2)", got)
+				}
+				return nil
+			}, budget); err != nil {
+				t.Fatalf("same-budget retry after failure at depth %d: %v", failAt, err)
+			}
+			if len(useStack) != 1 || !useStack["caller-use"] ||
+				len(clipStack) != 0 || len(maskStack) != 0 || len(filterStack) != 0 ||
+				budget.activeReferenceScopes != 1 {
+				t.Fatalf("retry leaked reference state after failure at depth %d", failAt)
+			}
+		})
+	}
+}
+
 // L996: all nested per-kind reference scopes must unwind on an error, and
 // the same render budget must remain usable for a subsequent traversal.
 func TestSVGReferenceScopesUnwindAfterNestedFailureAndRetrySameBudget(t *testing.T) {
