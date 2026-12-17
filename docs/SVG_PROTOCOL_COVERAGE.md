@@ -6817,3 +6817,8 @@ An optional size-aware vertical metrics contract now describes ascent, descent a
 ### L983 measured line baseline integration (authored, unverified)
 
 The bounded XHTML painter now consumes size-aware vertical font metrics to calculate a common baseline across inline runs and rejects a line box that cannot contain the combined ascent, descent and line gap. Mixed-size and affine-paint tests were added but not executed here. Font fallback vertical metric reconciliation and ordinary SVG traversal integration remain outstanding; SVG protocol coverage is unchanged.
+
+
+### L983 per-glyph fallback vertical metrics (authored, unverified)
+
+The foreignObject text painter now derives line metrics from the actual font faces selected for glyph placements, including later fallback families. Unused registered fallback faces do not contribute metrics. Grouped tests cover mixed-face metrics and baseline aggregation, but have not been executed. The outer SVG traversal remains disconnected; positive-size foreignObject is still unsupported and SVG protocol coverage is unchanged.
