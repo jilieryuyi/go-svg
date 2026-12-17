@@ -9778,4 +9778,4 @@ For embedded `image/svg+xml` data URIs, enforce the decoded source-byte ceiling 
 
 Regression: `TestDecodeEmbeddedSVGDocumentEnforcesExactDecodedByteLimit` in the existing `image_element_test.go`.
 
-Acceptance remains pending focused/full Go execution, gofmt, vet, and resource-cleanup checks. Authored source is not executed evidence.
+Malformed short-padding inputs that would otherwise produce a negative decoded-size estimate are explicitly rejected before reservation; grouped regressions verify byte and pixel budgets remain unchanged. Acceptance remains pending focused/full Go execution, gofmt, vet, and parse/render-failure cleanup checks. Authored source is not executed evidence.
