@@ -5035,3 +5035,45 @@ func TestNestedUsePercentageDimensionsFollowContainingViewport(t *testing.T) {
 		t.Fatal("nested and root Use percentage dimensions differ from their explicit containing-viewport equivalents")
 	}
 }
+
+
+// L782: percentage dimensions on a nested Use resolve against the referenced
+// SVG's viewBox viewport, consistently across differently sized outer instances.
+func TestNestedUseChainPercentageDimensionsUseReferencedSVGViewport(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100">
+		<defs>
+			<svg id="inner-chain-target" viewBox="0 0 100 50" overflow="hidden">
+				<rect width="100" height="50" fill="red"/>
+			</svg>
+			<svg id="outer-chain-target" viewBox="0 0 100 50" overflow="hidden">
+				<use href="#inner-chain-target" x="10" y="5" width="50%" height="50%"/>
+			</svg>
+		</defs>
+		<use href="#outer-chain-target" x="10" y="10" width="40" height="20"/>
+		<use href="#outer-chain-target" x="100" y="10" width="100" height="50"/>
+	</svg>`
+	got, err := Render([]byte(src), Options{Width: 200, Height: 100})
+	if err != nil {
+		t.Fatalf("Render(nested Use percentage dimensions): %v", err)
+	}
+
+	explicit := `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100">
+		<defs>
+			<svg id="inner-chain-target" viewBox="0 0 100 50" overflow="hidden">
+				<rect width="100" height="50" fill="red"/>
+			</svg>
+			<svg id="outer-chain-target" viewBox="0 0 100 50" overflow="hidden">
+				<use href="#inner-chain-target" x="10" y="5" width="50" height="25"/>
+			</svg>
+		</defs>
+		<use href="#outer-chain-target" x="10" y="10" width="40" height="20"/>
+		<use href="#outer-chain-target" x="100" y="10" width="100" height="50"/>
+	</svg>`
+	want, err := Render([]byte(explicit), Options{Width: 200, Height: 100})
+	if err != nil {
+		t.Fatalf("Render(explicit nested Use dimensions): %v", err)
+	}
+	if !bytes.Equal(got.Pix, want.Pix) {
+		t.Fatal("nested Use percentage dimensions changed with the outer instance's physical viewport instead of its referenced SVG viewBox")
+	}
+}
