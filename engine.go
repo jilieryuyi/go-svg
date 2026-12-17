@@ -4805,7 +4805,14 @@ func validSVGGeometryLengthValue(key, raw string, presentationAttribute bool) bo
 			return false
 		}
 	}
-	if presentationAttribute && (key == "width" || key == "height" || key == "r" || key == "rx" || key == "ry") {
+	// SVG 2 explicitly invalidates negative radius values for both CSS
+	// geometry declarations and XML presentation attributes. Invalid CSS
+	// declarations are discarded before the cascade, so lower-priority
+	// stylesheet rules or presentation hints remain eligible to win.
+	if key == "r" || key == "rx" || key == "ry" {
+		return numberValue >= 0
+	}
+	if presentationAttribute && (key == "width" || key == "height") {
 		return numberValue >= 0
 	}
 	return true
@@ -5079,7 +5086,7 @@ func stylesheetPropertyExcludingLayers(n *svgNode,key string, excludedLayers map
  root:=n;for root!=nil&&root.parent!=nil{root=root.parent};rules:=collectCSSRules(root);if excludedLayers==nil{excludedLayers=make(map[string]bool)}
  for {
   found,imp:=false,false;value:="";bi,bc,bt,bo:=-1,-1,-1,-1;bestLayerRank:=-1;bestLayer:=""
-  for _,r:=range rules{if excludedLayers[r.layer]||!matchCSSSelector(n,r.selector){continue};v,ok:=r.declarations[key];if !ok{continue};ri:=r.important[key];layerRank:=1<<30;if r.layer!=""{layerRank=r.layerOrder;if ri{layerRank=(1<<30)-r.layerOrder}}else if ri{layerRank=-1};better:=!found||ri&&!imp||ri==imp&&(layerRank>bestLayerRank||layerRank==bestLayerRank&&(r.ids>bi||r.ids==bi&&(r.classes>bc||r.classes==bc&&(r.types>bt||r.types==bt&&r.order>=bo))));if better{value,found,imp,bestLayerRank,bi,bc,bt,bo,bestLayer=v,true,ri,layerRank,r.ids,r.classes,r.types,r.order,r.layer}}
+  for _,r:=range rules{if excludedLayers[r.layer]||!matchCSSSelector(n,r.selector){continue};v,ok:=r.declarations[key];if !ok{continue};if isSVGGeometryLengthProperty(key) && !validSVGGeometryLengthValue(key, v, false) { continue };ri:=r.important[key];layerRank:=1<<30;if r.layer!=""{layerRank=r.layerOrder;if ri{layerRank=(1<<30)-r.layerOrder}}else if ri{layerRank=-1};better:=!found||ri&&!imp||ri==imp&&(layerRank>bestLayerRank||layerRank==bestLayerRank&&(r.ids>bi||r.ids==bi&&(r.classes>bc||r.classes==bc&&(r.types>bt||r.types==bt&&r.order>=bo))));if better{value,found,imp,bestLayerRank,bi,bc,bt,bo,bestLayer=v,true,ri,layerRank,r.ids,r.classes,r.types,r.order,r.layer}}
   if !found{return "",false,false,-1,-1,-1,-1,-1}
   keyword:=strings.ToLower(strings.TrimSpace(value))
   switch keyword{case "revert": return "revert",true,imp,bi,bc,bt,bo,bestLayerRank;case "revert-layer": if excludedLayers[bestLayer]{return "",false,false,-1,-1,-1,-1,-1};excludedLayers[bestLayer]=true;continue}
