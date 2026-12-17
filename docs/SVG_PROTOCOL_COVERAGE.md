@@ -6294,3 +6294,12 @@ Added `TestUseTransformedSiblingInstancesKeepClipStateIsolated` to `use_test.go`
 Status: **Authored — unverified**. No Go execution, compilation, formatting, or browser/WPT comparison is claimed.
 
 Next L882: cover nested transforms on both the referenced target and each `<use>` host while retaining distinct clip geometry; compare against explicitly flattened reference geometry.
+
+
+### L882 — Nested target and <use>-host transforms with clip isolation (2026-12-17)
+
+Added `TestUseNestedTargetAndHostTransformsPreserveClipIsolation` to `use_test.go`. The referenced target contains nested group transforms; two `<use>` instances apply distinct host transforms and distinct userSpaceOnUse clips. The combined raster is compared pixel-by-pixel with explicit target clones under equivalent host transforms and clips, and empty output is rejected.
+
+Status: **Authored — unverified**. No Go execution, compilation, formatting, or browser/WPT comparison is claimed.
+
+Next L883: exercise nested target/host transforms when the target contains its own child-local clipPath, so clip composition is tested across both instance and referenced-content coordinate contexts.
