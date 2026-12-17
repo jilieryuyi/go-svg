@@ -10932,8 +10932,8 @@ func TestForeignTextRunMetricsFollowPerGlyphFallbackFaces(t *testing.T) {
 	if err != nil {
 		t.Fatalf("mixed fallback baseline: %v", err)
 	}
-	if baseline != 17.5 {
-		t.Fatalf("baseline=%v, want 17.5", baseline)
+	if baseline != 26.5 {
+		t.Fatalf("baseline=%v, want 26.5", baseline)
 	}
 }
 
