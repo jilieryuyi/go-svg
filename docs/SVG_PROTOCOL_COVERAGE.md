@@ -8146,3 +8146,10 @@ Status: **Authored — unverified**. Tests have not been executed locally or com
 Added `TestNestedClipPreserveAspectRatioRenderedInlineAndImportantCascade` to the existing `clip_test.go`. It verifies that inline-style alignment affects nested viewport clip pixels and that a stylesheet `!important` declaration outranks a normal inline declaration. The regression also checks excluded pixels, following-sibling isolation, and temporary-surface cleanup.
 
 Status: **Authored — unverified**. Local execution and independent renderer comparison remain pending.
+
+
+## L1214 — invalid computed mapping with nested overflow and child clipping (2026-12-18)
+
+Added `TestNestedClipInvalidPreserveAspectRatioFallbackWithOverflowAndChildClip` to the existing `clip_test.go`. The test combines an invalid winning stylesheet declaration, a lower-priority presentation attribute, nested SVG overflow modes, and a descendant user-space ClipPath. Pixel probes verify fallback to the initial centered meet mapping, continued child clipping, sibling isolation, and temporary-surface cleanup.
+
+Status: **Authored — unverified**. Local execution and independent renderer comparison remain pending.
