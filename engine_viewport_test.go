@@ -3821,3 +3821,39 @@ func TestImageGeometryBoundsRemainPositioningRectangleForVisibleSlice(t *testing
 		t.Fatalf("image geometry bounds = %#v, want positioning rectangle [1,0]-[5,4]", bounds)
 	}
 }
+
+
+func TestSVGSubtreeHasSupportedPaintBoundsIncludesOrdinaryStrokeAndUse(t *testing.T) {
+	shape := &svgNode{name: "rect", attrs: map[string]string{"id": "shape", "width": "10", "height": "4", "stroke": "black", "stroke-width": "2"}}
+	use := &svgNode{name: "use", attrs: map[string]string{"href": "#shape"}}
+	parent := svgStyle{fill: color.Black, visibility: "visible", strokeWidth: 1, lineCap: "butt", lineJoin: "round", miterLimit: 4, fontSize: 16}
+	if !svgSubtreeHasSupportedPaintBounds(shape, parent, nil, nil) {
+		t.Fatal("ordinary stroked geometry should have supported painted bounds")
+	}
+	if !svgSubtreeHasSupportedPaintBounds(use, parent, map[string]*svgNode{"shape": shape}, nil) {
+		t.Fatal("resolvable use instance should have supported painted bounds")
+	}
+}
+
+func TestSVGSubtreeHasSupportedPaintBoundsRejectsUnmodeledEffectsAndReferences(t *testing.T) {
+	parent := svgStyle{fill: color.Black, visibility: "visible", strokeWidth: 1, lineCap: "butt", lineJoin: "round", miterLimit: 4, fontSize: 16}
+	tests := []struct {
+		name string
+		node *svgNode
+		ids map[string]*svgNode
+	}{
+		{name: "non-scaling stroke", node: &svgNode{name: "rect", attrs: map[string]string{"width": "10", "height": "4", "stroke": "black", "vector-effect": "non-scaling-stroke"}}},
+		{name: "marker", node: &svgNode{name: "path", attrs: map[string]string{"d": "M0 0L10 10", "marker-end": "url(#arrow)"}}},
+		{name: "filter", node: &svgNode{name: "rect", attrs: map[string]string{"width": "10", "height": "4", "filter": "url(#blur)"}}},
+		{name: "missing use target", node: &svgNode{name: "use", attrs: map[string]string{"href": "#missing"}}},
+		{name: "cyclic use", node: &svgNode{name: "use", attrs: map[string]string{"id": "loop", "href": "#loop"}}, ids: map[string]*svgNode{"loop": {name: "use", attrs: map[string]string{"href": "#loop"}}}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if svgSubtreeHasSupportedPaintBounds(tc.node, parent, tc.ids, nil) {
+				t.Fatal("unsupported painted bounds classified as supported")
+			}
+		})
+	}
+}
+
