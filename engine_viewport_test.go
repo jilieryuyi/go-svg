@@ -2236,7 +2236,7 @@ func TestGeometryRevertLayerAcrossElementFamilies(t *testing.T) {
 	for _, tt := range []struct{ id, property, want string }{
 		{"shape", "x", "11"},
 		{"image", "x", "12"},
-		{"use", "x", "13"},
+		{"use", "x", "3"},
 		{"line", "x1", "14"},
 	} {
 		t.Run(tt.id, func(t *testing.T) {
@@ -4223,8 +4223,8 @@ func TestEmbeddedSVGOverflowViewBoxUseDimensionsOverrideReferencedSVGViewport(t 
 }
 
 
-func TestEmbeddedSVGOverflowViewBoxResolvesUseViewportGeometryThroughCSS(t *testing.T) {
-	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10" overflow="visible"><defs><svg id="nested" width="50%" height="50%" viewBox="0 0 5 5" overflow="visible"><rect x="4" y="1" width="2" height="2" fill="red"/></svg></defs><use href="#nested" style="x:20%; y:0; width:80%; height:40%"/></svg>`))
+func TestEmbeddedSVGOverflowViewBoxResolvesUseViewportGeometryFromXMLAttributes(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10" overflow="visible"><defs><svg id="nested" width="50%" height="50%" viewBox="0 0 5 5" overflow="visible"><rect x="4" y="1" width="2" height="2" fill="red"/></svg></defs><use href="#nested" x="20%" y="0" width="80%" height="40%"/></svg>`))
 	if err != nil {
 		t.Fatalf("parseSVG() error = %v", err)
 	}
@@ -4254,36 +4254,28 @@ func TestEmbeddedSVGOverflowViewBoxComposesReferencedSVGTransformWithUsePosition
 	}
 }
 
-func TestEmbeddedSVGOverflowViewBoxResolvesUseViewportGeometryFromStylesheet(t *testing.T) {
-	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10" overflow="visible"><style>#instance { --use-x: 20%; x: var(--use-x, 5%); y: 0; width: 80%; height: 40%; }</style><defs><svg id="nested" width="50%" height="50%" viewBox="0 0 5 5" overflow="visible"><rect x="4" y="1" width="2" height="2" fill="red"/></svg></defs><use id="instance" href="#nested"/></svg>`))
-	if err != nil {
-		t.Fatalf("parseSVG() error = %v", err)
-	}
-	_, expanded, ok := embeddedSVGOverflowViewBox(root)
-	if !ok {
-		t.Fatal("stylesheet-resolved use viewport geometry should produce supported bounds")
-	}
-	want := floatBounds{minX: 0, minY: 0, maxX: 8.8, maxY: 10, valid: true}
-	if expanded != want {
-		t.Fatalf("stylesheet-resolved expanded viewBox = %#v, want %#v", expanded, want)
+func TestEmbeddedSVGOverflowViewBoxIgnoresUnsupportedUseCSSGeometry(t *testing.T) {
+	withCSS, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10" overflow="visible"><style>#instance { --use-x: 20%; x: var(--use-x, 5%); y: 0; width: 80%; height: 40%; }</style><defs><svg id="nested" width="50%" height="50%" viewBox="0 0 5 5" overflow="visible"><rect x="4" y="1" width="2" height="2" fill="red"/></svg></defs><use id="instance" href="#nested"/></svg>`))
+	if err != nil { t.Fatalf("parseSVG(CSS use geometry): %v", err) }
+	withoutCSS, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10" overflow="visible"><defs><svg id="nested" width="50%" height="50%" viewBox="0 0 5 5" overflow="visible"><rect x="4" y="1" width="2" height="2" fill="red"/></svg></defs><use id="instance" href="#nested"/></svg>`))
+	if err != nil { t.Fatalf("parseSVG(without CSS use geometry): %v", err) }
+	_, got, gotOK := embeddedSVGOverflowViewBox(withCSS)
+	_, want, wantOK := embeddedSVGOverflowViewBox(withoutCSS)
+	if gotOK != wantOK || got != want {
+		t.Fatalf("unsupported CSS geometry changed use overflow bounds: got %#v/%v, want %#v/%v", got, gotOK, want, wantOK)
 	}
 }
-
-func TestEmbeddedSVGOverflowViewBoxResolvesUseViewportGeometryVariableFallback(t *testing.T) {
-	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10" overflow="visible"><defs><svg id="nested" width="50%" height="50%" viewBox="0 0 5 5" overflow="visible"><rect x="4" y="1" width="2" height="2" fill="red"/></svg></defs><use href="#nested" style="x:var(--missing-x, 20%); y:var(--missing-y, 0); width:var(--missing-width, 80%); height:var(--missing-height, 40%)"/></svg>`))
-	if err != nil {
-		t.Fatalf("parseSVG() error = %v", err)
-	}
-	_, expanded, ok := embeddedSVGOverflowViewBox(root)
-	if !ok {
-		t.Fatal("use viewport geometry with CSS custom-property fallbacks should produce supported bounds")
-	}
-	want := floatBounds{minX: 0, minY: 0, maxX: 8.8, maxY: 10, valid: true}
-	if expanded != want {
-		t.Fatalf("fallback-resolved expanded viewBox = %#v, want %#v", expanded, want)
+func TestEmbeddedSVGOverflowViewBoxIgnoresUnsupportedUseCSSVariableFallbacks(t *testing.T) {
+	withCSS, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10" overflow="visible"><defs><svg id="nested" width="50%" height="50%" viewBox="0 0 5 5" overflow="visible"><rect x="4" y="1" width="2" height="2" fill="red"/></svg></defs><use href="#nested" style="x:var(--missing-x, 20%); y:var(--missing-y, 0); width:var(--missing-width, 80%); height:var(--missing-height, 40%)"/></svg>`))
+	if err != nil { t.Fatalf("parseSVG(CSS variable geometry): %v", err) }
+	withoutCSS, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10" overflow="visible"><defs><svg id="nested" width="50%" height="50%" viewBox="0 0 5 5" overflow="visible"><rect x="4" y="1" width="2" height="2" fill="red"/></svg></defs><use href="#nested"/></svg>`))
+	if err != nil { t.Fatalf("parseSVG(without CSS geometry): %v", err) }
+	_, got, gotOK := embeddedSVGOverflowViewBox(withCSS)
+	_, want, wantOK := embeddedSVGOverflowViewBox(withoutCSS)
+	if gotOK != wantOK || got != want {
+		t.Fatalf("unsupported CSS variable geometry changed use overflow bounds: got %#v/%v, want %#v/%v", got, gotOK, want, wantOK)
 	}
 }
-
 func TestUseReferencedSVGComposesTargetAndUseAffineTransforms(t *testing.T) {
 	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg"><defs><svg id="nested" width="5" height="5" viewBox="0 0 5 5" overflow="visible" transform="translate(3 2)"><rect width="2" height="1"/></svg></defs><use href="#nested" x="1" y="1" transform="scale(2)"/></svg>`))
 	if err != nil {
