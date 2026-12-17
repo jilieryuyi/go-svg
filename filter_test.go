@@ -20190,7 +20190,7 @@ func TestSVGFilterRejectsCorruptFeImagePayloadForEmptyRegion(t *testing.T) {
 }
 
 
-func TestSVGFilterZeroWidthFeImagePrimitiveSkipsRasterizationAfterValidation(t *testing.T) {
+func TestSVGFilterEmptyFeImagePrimitiveSkipsRasterizationAfterValidation(t *testing.T) {
 	tests := []struct {
 		name string
 		markup string
@@ -20247,7 +20247,7 @@ func TestSVGFilterZeroWidthFeImagePrimitiveSkipsRasterizationAfterValidation(t *
 				t.Fatalf("applySVGFilter() error = %v, wantErr %v", err, tc.wantErr)
 			}
 			if budget.usedPixels != 0 || budget.usedEmbeddedSVGBytes != 0 || budget.embeddedSVGDepth != 0 {
-				t.Errorf("budget after zero-width feImage: pixels=%d embeddedBytes=%d depth=%d, want all zero",
+				t.Errorf("budget after empty feImage primitive: pixels=%d embeddedBytes=%d depth=%d, want all zero",
 					budget.usedPixels, budget.usedEmbeddedSVGBytes, budget.embeddedSVGDepth)
 			}
 		})
