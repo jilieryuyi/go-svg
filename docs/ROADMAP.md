@@ -10749,3 +10749,18 @@ Status: regression tests and coverage documentation committed on main; Go execut
 Audit root SVG CSS width/height cascade and intrinsic sizing: presentation attributes vs stylesheet vs inline styles, custom-property substitution, CSS-wide keywords, auto/percentage/absolute combinations, and CSS Images 3 default object sizing when only an intrinsic aspect ratio is available. Keep tests in existing svg2image_test.go and image_element_test.go. Run focused tests, go test ./..., go vet ./..., and browser/WPT comparisons when available.
 
 L43 remains open; no global SVG conformance percentage is claimed.
+## L806 implementation update (2026-12-17)
+
+Audited root SVG width/height cascade behavior and fixed a `revert` fallback bug: a winning CSS `revert` must roll back the author origin, including SVG presentation hints, rather than allowing `rootSVGDimensionValue` to revive the XML width/height attribute. Added tests for stylesheet and inline cascade precedence, `!important`, inline/stylesheet `revert`, and root `initial`/`unset`/`inherit` behavior with a viewBox. See `docs/SVG_PROTOCOL_COVERAGE.md`.
+
+Validation status: changes committed directly on main; Go tests, gofmt, go vet, and browser/WPT comparison remain unverified.
+
+## Next implementation plan — L807
+
+1. Audit computed/used root SVG width and height semantics for `auto` and percentages: outermost SVG used `auto` is 100%, while auto and percentage values must not contribute intrinsic dimensions.
+2. Separate root SVG viewport sizing from intrinsic sizing used by embedded SVG images; document which containing-block fallback is represented by the public Render options.
+3. Verify one absolute dimension plus viewBox ratio when the other axis is auto/percentage, including min/max constraints and CSS custom properties.
+4. Add rendered-output cases for zero-sized used viewport and non-zero min constraints that override a zero specified dimension.
+5. Keep tests in existing `svg2image_test.go` and `image_element_test.go`; run focused tests and full Go validation when available.
+
+No global SVG conformance percentage is claimed.
