@@ -8153,3 +8153,10 @@ Status: **Authored — unverified**. Local execution and independent renderer co
 Added `TestNestedClipInvalidPreserveAspectRatioFallbackWithOverflowAndChildClip` to the existing `clip_test.go`. The test combines an invalid winning stylesheet declaration, a lower-priority presentation attribute, nested SVG overflow modes, and a descendant user-space ClipPath. Pixel probes verify fallback to the initial centered meet mapping, continued child clipping, sibling isolation, and temporary-surface cleanup.
 
 Status: **Authored — unverified**. Local execution and independent renderer comparison remain pending.
+
+
+## L1215 — preserveAspectRatio malformed token boundaries (2026-12-18)
+
+Added `TestNestedClipPreserveAspectRatioMalformedTokenBoundaries` to the existing `clip_test.go`. The parser boundary matrix covers duplicate alignment/mode tokens, extra tokens, malformed separators, invalid mode names, misplaced `defer`, and valid whitespace-separated forms. No unsupported grammar was enabled.
+
+Status: **Authored — unverified**. Local execution remains pending.
