@@ -7848,3 +7848,16 @@ Next L882:
 2. Keep per-instance clipPaths distinct to expose transform/clip context leakage.
 3. Compare with explicitly flattened reference geometry and targeted visible/transparent probes.
 4. Keep the regression in `use_test.go`; change production behavior only after reproducible runtime evidence.
+
+
+## L882 — Nested target and <use>-host transforms with clip isolation (2026-12-17)
+
+Added `TestUseNestedTargetAndHostTransformsPreserveClipIsolation` to `use_test.go`. The referenced target contains nested group transforms; sibling `<use>` hosts apply distinct transforms and userSpaceOnUse clipPaths. The combined raster is compared against explicit target clones with equivalent transforms and clips.
+
+Status: **Authored — unverified**. No Go execution or browser comparison is claimed; transform composition and clip coordinate behavior still require runtime validation.
+
+Next L883:
+1. Add a child-local clipPath inside the transformed referenced target.
+2. Apply a separate host clipPath to each transformed `<use>` instance.
+3. Verify the expected intersection and per-instance isolation against explicit reference geometry.
+4. Keep related cases in `use_test.go`; do not change production code without reproducible evidence.
