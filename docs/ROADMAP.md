@@ -11434,3 +11434,6 @@ Acceptance: for each supported ancestor effect, adding child paint wholly outsid
 Added `TestNestedSVGViewportClipComposesBeforeAncestorEffects` to `engine_viewport_test.go`. The regression compares overflowing nested-SVG child geometry with an equivalent pre-clipped rectangle under ancestor `clipPath`, mask, and Gaussian-filter effects. The ancestor group also applies translate/rotate transforms. This checks the ordering invariant that pixels outside an `overflow:hidden` nested viewport cannot become input to ancestor effects.
 
 Status: **Regression authored — unverified**. No production behavior was changed because no failing execution evidence is available. Go tests, gofmt, compilation, vet, and browser/WPT comparisons have not been run. Continue L847 by extending the invariant to non-zero viewBox origins and effect-region boundaries, then inspect error-path cleanup and fix only demonstrated defects.
+
+
+L847 follow-up: added `TestNestedSVGViewportOverflowStylesheetCascade` to the shared viewport suite. It covers stylesheet declarations overriding presentation attributes in both directions, stylesheet `!important` overriding inline normal declarations, inline important priority, and ID specificity. The cases are authored but remain unverified until Go execution and browser/WPT comparison.
