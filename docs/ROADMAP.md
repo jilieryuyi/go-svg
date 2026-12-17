@@ -10032,3 +10032,7 @@ L714 continuation (2026-12-17): added `TestUseTransformCascadePrecedenceAcrossAt
 
 Next slice: cover referenced nested-SVG viewport mapping with `preserveAspectRatio` `meet`, `slice`, and `none`, using a non-square viewBox/viewport so the mapping differences are observable. Pair clipping expectations with `overflow:hidden` and compare `overflow:visible` where applicable. Keep tests in `engine_viewport_test.go`; then investigate transform-origin/transform-box implementation boundaries.
 
+L714 continuation (2026-12-17): added `TestUseReferencedSVGPreserveAspectRatioViewportMapping` to `engine_viewport_test.go`. The table covers centered `meet`, `slice` with visible overflow, `slice` clipped by the referenced viewport, and non-uniform `none` scaling. It uses a deliberately non-square viewport and square viewBox so the mapping and clipping differences are observable. The expected bounds are derived from the preserveAspectRatio scale/offset mapping and use placement. Go tests have not been executed; these expectations still require runtime confirmation.
+
+Next: inspect the behavior of `computedPreserveAspectRatio` when declarations come from presentation attributes, inline style, and stylesheet; add cascade coverage if missing. Then test alignment variants (xMin/xMax and YMin/YMax) with a compact matrix. Audit transform-origin/transform-box support and document exact limitations. Keep all viewport/use tests in this existing file.
+
