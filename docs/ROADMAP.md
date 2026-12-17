@@ -12742,3 +12742,10 @@ Next:
 Added `TestSVGFilterFeImageTransformedEmptyPrimitiveRegion` to the existing `filter_test.go`. It checks that a positive-area primitive region translated wholly outside the device viewport becomes empty after the required transform and hard intersection, and that an explicitly positioned primitive subregion outside the filter region is also empty. This protects the L1065 no-rasterization branch against transformed geometry, not only raw out-of-range coordinates.
 
 Status: **Authored — unverified**. No local Go test, compilation, formatting, or independent-renderer run is claimed. Next: add JPEG and GIF valid/corrupt payload parity to the existing empty-filter raster validation tests, then inspect clip-path-induced empty regions and nested reference accounting.
+
+
+## L1067 — JPEG/GIF feImage validation for empty filters (2026-12-18)
+
+Added `TestSVGFilterJPEGAndGIFPayloadValidationForEmptyRegion` to the existing `filter_test.go`. Both JPEG and GIF now have valid and truncated data-URI cases through the empty-overall-filter execution path. Valid payloads must decode successfully and release temporary pixel reservations; truncated payloads must remain rejected, with pixel, embedded-SVG-byte, and nesting-depth counters restored.
+
+Status: **Authored — unverified**. No local Go test, compilation, formatting, vet, race, or independent-renderer run is claimed. Next inspect clip-path-induced empty primitive regions and reference-budget behavior; then expand malformed raster coverage beyond truncation where decoder behavior is deterministic.
