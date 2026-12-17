@@ -415,12 +415,19 @@ func (b *temporarySurfaceBudget) accumulateBackgroundSurface(layer *image.RGBA, 
 	frame.generation++
 }
 
+type svgContentPart struct {
+	text string
+	child *svgNode
+}
+
 type svgNode struct {
 	name string
 	namespaceURI string
 	attrs map[string]string
 	text string
 	hasText bool
+	preserveMixedContent bool
+	content []svgContentPart
 	parent *svgNode
 	children []*svgNode
 }
@@ -697,6 +704,7 @@ func parseSVG(r io.Reader) (*svgNode,error) {
 	namespaceScopes := make([]map[string]string, 0, 16)
 	rootUsesSVGNamespace := false
 	elementCount:=0
+	foreignObjectTextBytes := 0
 	seenXMLToken := false
 	for {
 		tok,err:=dec.RawToken()
@@ -781,6 +789,11 @@ func parseSVG(r io.Reader) (*svgNode,error) {
 				name = "{" + t.Name.Space + "}" + t.Name.Local
 			}
 			n:=&svgNode{name:name,namespaceURI:t.Name.Space,attrs:make(map[string]string,len(t.Attr))}
+			if name == "foreignObject" && t.Name.Space == "http://www.w3.org/2000/svg" {
+				n.preserveMixedContent = true
+			} else if len(stack) > 0 {
+				n.preserveMixedContent = stack[len(stack)-1].preserveMixedContent
+			}
 			for _, a := range t.Attr {
 				// Namespace declarations affect name resolution but are not
 				// ordinary SVG attributes and must not enter the render tree.
@@ -799,7 +812,14 @@ func parseSVG(r io.Reader) (*svgNode,error) {
 				}
 				n.attrs[key] = a.Value
 			}
-			if len(stack)>0 { p:=stack[len(stack)-1]; n.parent=p; p.children=append(p.children,n) } else if root==nil { root=n } else { return nil,errors.New("multiple root elements") }
+			if len(stack)>0 {
+				p:=stack[len(stack)-1]
+				n.parent=p
+				p.children=append(p.children,n)
+				if p.preserveMixedContent {
+					p.content = append(p.content, svgContentPart{child:n})
+				}
+			} else if root==nil { root=n } else { return nil,errors.New("multiple root elements") }
 			stack=append(stack,n)
 			elementNames = append(elementNames, rawElementName)
 		case xml.EndElement:
@@ -829,6 +849,14 @@ func parseSVG(r io.Reader) (*svgNode,error) {
 			if len(stack) > 0 && stack[len(stack)-1].name == "style" {
 				stack[len(stack)-1].text += string(t)
 				if len(stack[len(stack)-1].text) > 1<<20 { return nil, ErrDocumentTooComplex }
+			}
+			if len(stack) > 0 && stack[len(stack)-1].preserveMixedContent {
+				foreignObjectTextBytes += len(t)
+				if foreignObjectTextBytes > 1<<20 {
+					return nil, ErrDocumentTooComplex
+				}
+				current := stack[len(stack)-1]
+				current.content = append(current.content, svgContentPart{text:string(t)})
 			}
 			// XML permits whitespace around the document element, but any
 			// non-whitespace character data outside it makes the document
