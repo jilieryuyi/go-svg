@@ -8636,3 +8636,16 @@ Grouped regressions in `engine_viewport_test.go` cover rectangular mask pixels, 
 Evidence: **Authored — unverified**. Go tests, gofmt, compilation, vet, fuzzing, and browser comparison have not run.
 
 Next L964: add deterministic antialiased edge coverage (or a documented pixel-center policy if the renderer's raster contract requires binary clips), then wire inherited foreignObject clip polygons into the bounded surface compositor. Preserve allocation accounting and keep positive-size foreignObject rendering disabled until XHTML painting, nested SVG composition, and opacity are end-to-end validated.
+
+
+## L964 plan — antialiased convex foreignObject clip masks (2026-12-17)
+
+L963 established a bounded binary pixel-center mask primitive. L964 will improve edge fidelity with deterministic fixed-grid supersampling while preserving the existing allocation budget and destination-bound clipping.
+
+1. Use a fixed 4×4 subpixel grid per destination pixel and convert the covered-sample count to 8-bit alpha with deterministic rounding.
+2. Keep interior pixels fully covered, exterior pixels transparent, and edge pixels partially covered; support either polygon winding.
+3. Preserve strict finite/convex validation, surface-bound clamping, empty-region short-circuiting, and temporary-pixel budget accounting.
+4. Add grouped tests to engine_viewport_test.go for exact full/empty coverage, a slanted edge's fractional coverage, winding invariance, and budget/release behavior.
+5. Keep this as a raster primitive only. Do not activate positive-size foreignObject rendering until polygon propagation, nested SVG surface composition, XHTML painting, and opacity are connected end to end.
+
+Exit gate: deterministic antialiased masks with bounded allocations and no renderer-support overclaim. Evidence remains authored/unverified until Go tests, gofmt, compilation, vet, and browser comparison run. Next L965: integrate the mask with a narrowly scoped compositor boundary and trace inherited clip polygons through nested layout boxes.

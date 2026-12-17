@@ -12122,3 +12122,6 @@ L962 implementation update: added bounded convex-polygon intersection for transf
 
 
 L963 implementation update: added bounds-clamped pixel-center rasterization of convex foreignObject clip polygons into budget-accounted alpha masks, plus premultiplied RGBA mask application. Empty bounds short-circuit without allocation. Grouped tests were added to `engine_viewport_test.go`. This remains an unverified standalone raster primitive, not end-to-end foreignObject clipping; positive-size rendering remains gated. Next: define edge coverage policy and integrate inherited clip polygons into the bounded compositor.
+
+
+L964 plan: replace binary pixel-center clip edges with deterministic 4×4 subpixel coverage. Keep bounded mask allocation, destination clipping, polygon validation, and grouped tests in engine_viewport_test.go. This remains a raster primitive only; renderer activation remains gated.

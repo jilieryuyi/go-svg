@@ -6678,3 +6678,8 @@ Added bounded Sutherland–Hodgman intersection for convex device-space polygons
 ### L963 — foreignObject raster clip-mask groundwork (authored, unverified)
 
 Added a bounds-clamped convex-polygon rasterizer producing an `image.Alpha` mask using pixel-center inclusion. Temporary mask pixels are charged to the shared surface budget and released by a callback; empty intersections allocate no pixels. Added an in-place premultiplied-RGBA mask application helper. Grouped tests cover rectangular and rotated masks, surface bounds, budget rejection, empty masks, and alpha application. The primitive is not yet connected to foreignObject painting, has binary rather than antialiased edges, and does not enable positive-size foreignObject rendering. Runtime tests and browser comparison remain pending.
+
+
+### L964 — planned antialiased foreignObject clip masks
+
+Improve L963's binary pixel-center mask with deterministic 4×4 subpixel coverage. Preserve polygon validation, destination bounds, empty-region fast paths, and temporary-pixel accounting. Group edge-coverage, winding, and budget regressions in engine_viewport_test.go. This remains raster groundwork; positive-size foreignObject rendering stays disabled pending full nested SVG/XHTML composition and opacity integration.
