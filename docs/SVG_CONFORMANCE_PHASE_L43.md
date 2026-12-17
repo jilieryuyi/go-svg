@@ -418,3 +418,22 @@ L43 remains open.
 5. Keep cases grouped in `engine_viewport_test.go` and `use_test.go`; run focused/full Go tests and vet when local execution is available.
 
 L43 remains open.
+
+
+### L538 — CSS custom properties in nested SVG viewport geometry (2026-12-17)
+
+- Updated `nestedSVGViewportProperty` in `engine.go` to substitute CSS custom properties in nested SVG `width`/`height` XML geometry attributes at computed-value time.
+- Unresolved or cyclic variables invalidate the winning dimension and use the existing nested viewport auto/zero fallback.
+- Added `TestNestedSVGViewportCustomPropertiesResolveDimensionsAndOverflow` and `TestNestedSVGViewportInvalidCustomPropertyUsesInitialValues` to the existing `engine_viewport_test.go`.
+- Regressions compare variable-driven geometry and stylesheet overflow against explicit-value reference SVGs, including invalid-at-computed-value behavior.
+- No new test file was created. Status: **Implemented — unverified**; local focused Go execution and independent browser comparison remain pending.
+
+## Next implementation plan — L539
+
+1. Cover percentage and unitless nested viewport dimensions supplied by custom properties, including inheritance and local overrides.
+2. Exercise nested var() fallbacks and cycles across ancestor/descendant scopes.
+3. Compare geometry-bound measurement with raster output for identical variable-driven nested viewport fixtures.
+4. Add affine-transform and overflow boundary assertions to variable-driven viewports.
+5. Keep related tests in `engine_viewport_test.go` and `use_test.go`; execute focused/full tests and vet when local execution is available.
+
+L43 remains open.
