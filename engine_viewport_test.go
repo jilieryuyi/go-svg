@@ -11309,3 +11309,25 @@ func TestForeignObjectNestedSVGInheritsCurrentColorWithoutPaintingXHTML(t *testi
 	background:=color.NRGBAModel.Convert(img.At(11,8)).(color.NRGBA)
 	if background.G<240||background.R>10||background.B>10||background.A<240 {t.Fatalf("XHTML background pixel = %#v, want green without SVG paint leakage",background)}
 }
+
+
+// L990: a cyclic use graph inside nested SVG content terminates cleanly and
+// does not leak pixels outside the staged foreignObject viewport.
+func TestForeignObjectNestedSVGUseCycleTerminates(t *testing.T) {
+	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="18" height="12">
+		<foreignObject x="1" y="1" width="14" height="9">
+			<div xmlns="http://www.w3.org/1999/xhtml" style="display:block;width:14px;height:9px">
+				<svg width="8" height="6" viewBox="0 0 8 6">
+					<defs><g id="cycle-a"><use href="#cycle-b"/></g><g id="cycle-b"><use href="#cycle-a"/></g></defs>
+					<use href="#cycle-a"/>
+				</svg>
+			</div>
+		</foreignObject>
+	</svg>`)
+	opts:=DefaultOptions();opts.Width,opts.Height=18,12;opts.FontProvider=testPublicFontProvider{face:&testPublicFontFace{}}
+	img,err:=Render(src,opts)
+	if err!=nil {t.Fatalf("Render nested SVG cyclic use graph: %v",err)}
+	for y:=0;y<12;y++ { for x:=0;x<18;x++ {
+		if got:=img.RGBAAt(x,y);got.A!=0 {t.Fatalf("cyclic use unexpectedly painted pixel (%d,%d) = %#v",x,y,got)}
+	} }
+}
