@@ -4075,7 +4075,7 @@ func TestImageSVG11ClipRectMasksImageViewport(t *testing.T) {
 // clip:auto clips an image to its positioning viewport, independently of
 // whether the embedded SVG source itself paints beyond its intrinsic bounds.
 func TestImageSVG11ClipAutoUsesPositioningViewport(t *testing.T) {
-	const href = "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%228%22%20height%3D%228%22%3E%3Crect%20x%3D%22-2%22%20width%3D%2212%22%20height%3D%228%22%20fill%3D%22blue%22%2F%3E%3C%2Fsvg%3E"
+	const href = "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%228%22%20height%3D%228%22%20overflow%3D%22visible%22%3E%3Crect%20x%3D%22-2%22%20width%3D%2212%22%20height%3D%228%22%20fill%3D%22blue%22%2F%3E%3C%2Fsvg%3E"
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="14" height="10">
 		<image x="3" y="1" width="6" height="6" href="` + href + `"
 			preserveAspectRatio="none" clip="auto" overflow="visible"/>
