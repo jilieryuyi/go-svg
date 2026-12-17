@@ -11726,3 +11726,12 @@ Added `TestNestedUseReferencedSVGViewportPreservesViewBoxAndClips` to `use_test.
 Status: **Authored — unverified**. No local Go execution, gofmt, compilation, vet, browser/WPT, or independent-renderer comparison is claimed. The explicit reference uses the same renderer and is a regression oracle, not an independent conformance oracle.
 
 Next L900: cover `preserveAspectRatio="none"` with non-uniform viewport scaling, a second non-zero viewBox origin, differing sibling viewport dimensions, and explicit viewport/clip-boundary pixel probes. Keep tests consolidated in `use_test.go`; do not add another test file.
+
+
+### SVG protocol increment — L900 nested viewport non-uniform scaling
+
+Added `TestNestedUseViewportNoneNonUniformScaleAndBoundaryClips` to the existing `use_test.go`. Two referenced nested SVG viewports use different non-zero viewBox origins, aspect ratios, and viewport dimensions with `preserveAspectRatio="none"`. The nested `<use>` structure retains inner/outer userSpaceOnUse clips and objectBoundingBox leaf clips. The test compares full rasters with explicit nested-SVG expansions, requires both branches to paint, and probes transparent pixels outside viewport/clip boundaries.
+
+Status: **Authored — unverified**. No local Go execution, gofmt, compilation, vet, browser/WPT, or independent-renderer conformance is claimed. The explicit expansion uses the same renderer and is only a regression oracle.
+
+Next L901: cover `preserveAspectRatio` alignment variants (`xMinYMin`, `xMidYMid`, `xMaxYMax`) with a non-zero-origin viewBox; add probes at alignment/letterbox edges and nested clip intersections; isolate `<use>` x/y versus referenced SVG viewport x/y composition. Keep cases in `use_test.go`.
