@@ -4158,3 +4158,63 @@ func TestForeignObjectNegativeDimensionsUseZeroUsedValue(t *testing.T) {
 		})
 	}
 }
+
+
+// L1042: one-axis auto sizing distinguishes a real intrinsic ratio from a
+// lone intrinsic dimension and from the 300x150 default object-size fallback.
+func TestEmbeddedSVGImageSingleAutoAxisIntrinsicMetadataMatrix(t *testing.T) {
+	tests := []struct {
+		name, child, width, height string
+		wantWidth, wantHeight float64
+	}{
+		{
+			name: "ratio-only wide source derives auto height",
+			child: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 1"><rect width="100%" height="100%" fill="#ff0000"/></svg>`,
+			width: "80", height: "auto", wantWidth: 80, wantHeight: 20,
+		},
+		{
+			name: "ratio-only tall source derives auto width",
+			child: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 4"><rect width="100%" height="100%" fill="#ff0000"/></svg>`,
+			width: "auto", height: "40", wantWidth: 10, wantHeight: 40,
+		},
+		{
+			name: "only intrinsic width does not invent a ratio",
+			child: `<svg xmlns="http://www.w3.org/2000/svg" width="120"><rect width="100%" height="100%" fill="#ff0000"/></svg>`,
+			width: "auto", height: "40", wantWidth: 120, wantHeight: 40,
+		},
+		{
+			name: "missing intrinsic height uses default object height",
+			child: `<svg xmlns="http://www.w3.org/2000/svg" width="120"><rect width="100%" height="100%" fill="#ff0000"/></svg>`,
+			width: "80", height: "auto", wantWidth: 80, wantHeight: 150,
+		},
+		{
+			name: "no intrinsic metadata uses default object height",
+			child: `<svg xmlns="http://www.w3.org/2000/svg"><rect width="100%" height="100%" fill="#ff0000"/></svg>`,
+			width: "80", height: "auto", wantWidth: 80, wantHeight: 150,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			href := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(tt.child))
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="180">
+				<image x="3" y="4" width="`+tt.width+`" height="`+tt.height+`" href="`+href+`"/>
+			</svg>`)
+			root, err := parseSVG(bytes.NewReader(src))
+			if err != nil { t.Fatalf("parseSVG(): %v", err) }
+			bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, nil, 200, 180, 16, 16, nil)
+			if err != nil { t.Fatalf("image geometry bounds: %v", err) }
+			want := floatBounds{minX:3, minY:4, maxX:3+tt.wantWidth, maxY:4+tt.wantHeight, valid:true}
+			if !bounds.valid || math.Abs(bounds.minX-want.minX)>1e-9 ||
+				math.Abs(bounds.minY-want.minY)>1e-9 || math.Abs(bounds.maxX-want.maxX)>1e-9 ||
+				math.Abs(bounds.maxY-want.maxY)>1e-9 {
+				t.Fatalf("image bounds = %#v, want %#v", bounds, want)
+			}
+			rendered, err := Render(src, Options{Width:200, Height:180})
+			if err != nil { t.Fatalf("Render(): %v", err) }
+			pixel := color.NRGBAModel.Convert(rendered.At(int(3+tt.wantWidth/2), int(4+tt.wantHeight/2))).(color.NRGBA)
+			if pixel.A < 240 || pixel.R < 200 || pixel.G > 60 || pixel.B > 70 {
+				t.Fatalf("image interior pixel = %#v, want opaque red", pixel)
+			}
+		})
+	}
+}
