@@ -7237,7 +7237,7 @@ L748 — CSS-wide mask-type values after custom-property substitution (2026-12-1
 
 Status: production change and regression authored; Go execution and independent renderer comparison remain pending. No conformance percentage is increased.
 
-Next L749: continue the resource CSS-wide/custom-property audit at Marker reference properties (`marker-start`, `marker-mid`, `marker-end`). Interpret substituted `initial` as `none`, `inherit`/`unset` as the inherited computed marker reference, and invalid-at-computed-value declarations as `unset`; preserve host/Use custom-property fallback scopes. Add compact render regressions in the existing `marker_test.go`. Then audit Pattern and Gradient resource-root properties for the same post-substitution keyword ordering. Acceptance requires focused tests, `go test ./...`, `go vet ./...`, and independent renderer comparison.
+L749 completes the Marker reference portion of this audit; see the L749 entry below. Next L750: audit Pattern transform / patternTransform custom-property substitution, invalid-at-computed-value behavior, and Use-instance fallback scopes in the existing `pattern_test.go`; then audit Gradient gradientTransform and template inheritance in `gradient_test.go`. Acceptance requires focused tests, `go test ./...`, `go vet ./...`, and independent renderer comparison.
 
 ## L749 — Marker reference CSS-wide keywords after custom-property substitution (2026-12-17)
 
