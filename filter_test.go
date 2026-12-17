@@ -20228,6 +20228,32 @@ func TestSVGFilterEmptyRegionValidatesEmbeddedSVGAndReleasesBudget(t *testing.T)
 	}
 }
 
+func TestDecodeFilterImageDataURIMalformedEmbeddedSVGReleasesBudget(t *testing.T) {
+	malformed := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="3"><rect width="4"></svg>`
+	uri := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(malformed))
+	budget := &temporarySurfaceBudget{}
+
+	img, release, err := decodeFilterImageDataURI(uri, budget)
+	if err == nil {
+		if release != nil {
+			release()
+		}
+		t.Fatalf("decodeFilterImageDataURI() accepted malformed embedded SVG (image %T)", img)
+	}
+	if img != nil || release != nil {
+		t.Fatalf("failed decode retained image=%T release=%v", img, release != nil)
+	}
+	if budget.usedPixels != 0 {
+		t.Errorf("temporary pixel budget after malformed SVG = %d, want 0", budget.usedPixels)
+	}
+	if budget.usedEmbeddedSVGBytes != 0 {
+		t.Errorf("embedded SVG byte budget after malformed SVG = %d, want 0", budget.usedEmbeddedSVGBytes)
+	}
+	if budget.embeddedSVGDepth != 0 {
+		t.Errorf("embedded SVG depth after malformed SVG = %d, want 0", budget.embeddedSVGDepth)
+	}
+}
+
 func TestFeImageDataURIAcceptsMIMEParametersBeforeBase64Marker(t *testing.T) {
 	var encoded bytes.Buffer
 	if err := png.Encode(&encoded, image.NewRGBA(image.Rect(0, 0, 2, 1))); err != nil {
