@@ -607,3 +607,18 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 1. L1224: exercise nested viewport plus descendant ClipPath intersection under transformed consumers, including reversed paint order.
 2. L1225: cover nested viewport overflow with mixed inherited, explicit, and unset overflow declarations.
 3. Run focused clip tests, `go test ./...`, and `go vet ./...` when local Go execution is available. Keep related tests grouped in `clip_test.go`.
+
+
+## L1224 — transformed nested viewport and descendant ClipPath intersection
+
+- Added `TestSharedNestedViewportClipIntersectionAcrossTransformsAndPaintOrder` to `clip_test.go`.
+- Reuses one composed nested-viewport/descendant-ClipPath reference across translated and scaled consumers.
+- Compares every output alpha byte before and after reversing paint order. The mask must remain identical even though stacking order changes.
+- Confirms both transformed consumer regions contribute pixels and temporary-surface accounting returns to zero.
+- Evidence status: **Authored — unverified**; local Go execution and independent-renderer comparison remain pending.
+
+## Next sequence
+
+1. L1225: cover nested viewport overflow with mixed inherited, explicit, and unset overflow declarations across two levels, including shared-reference reuse.
+2. L1226: add failure-path coverage for nested viewport clip construction when the temporary-surface budget is exhausted; verify output atomicity, cache rollback, and reservation release.
+3. Run focused clip tests, `go test ./...`, and `go vet ./...` when local Go execution is available. Keep related cases in `clip_test.go`; do not create per-case files.
