@@ -280,3 +280,12 @@ Next L984: define and implement the smallest transactional integration from a pa
 ### L983 follow-up — per-glyph fallback vertical metrics (2026-12-17)
 
 Vertical metrics are now gathered from the actual fallback face selected for each glyph in a run, rather than assuming the first declared family supplies every glyph. Unused fallback faces do not contribute metrics. Tests cover primary/fallback metric aggregation, ignoring unused fallback faces, and the resulting common baseline. The prior fallback-metric reconciliation item is therefore closed for the currently supported glyph-selection path; shaping and cluster-level fallback remain outside scope. Tests remain unexecuted here and ordinary SVG traversal is still not connected.
+
+
+## L984 progress — SVG traversal integration (2026-12-17)
+
+Connected the positive-size SVG foreignObject branch to the existing bounded XHTML tree builder, inherited SVG text context, XHTML box layout, and clipped staging painter. The SVG viewport geometry is resolved in the active user viewport; the XHTML local origin is translated by foreignObject x/y exactly once; the viewport quadrilateral is transformed and intersected with the destination bounds; the existing ancestor clip-path wrapper remains in force. The staging painter now accepts a group-opacity value so the foreignObject subtree is composited as one unit. Layout accepts inherited text metrics rather than silently resetting every document to a hard-coded 16px default.
+
+Grouped end-to-end tests were added to engine_viewport_test.go for actual Render traversal, translated XHTML background painting, clipping outside the foreignObject viewport, and fail-closed text rendering without an explicitly configured font provider. Tests are authored but not executed in this environment. This is the first connected render path, not complete HTML/SVG foreignObject conformance: CSS remains deliberately restricted, text requires an explicit registered size-aware font, nested SVG paint is still not delegated, and integration behavior under every reference/compositing feature requires further tests.
+
+Next L985: validate traversal integration against SVG inherited opacity/clip/mask/filter/reference scopes and nested SVG content; add rollback and budget tests for failure after XHTML layout begins. Expand supported XHTML/CSS only after these integration invariants are verified.
