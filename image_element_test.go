@@ -3385,6 +3385,11 @@ func TestSVGGeometryMinMaxCSSMathFunctionMatrix(t *testing.T) {
 	}{
 		{name: "calc addition", style: "min-width:calc(10px + 5px)", viewport: 100, wantMin: 15, hasMin: true},
 		{name: "calc subtraction", style: "min-width:calc(20px - 5px)", viewport: 100, wantMin: 15, hasMin: true},
+		{name: "calc comment whitespace", style: "min-width:calc(10px /* gap */ + 5px)", viewport: 100, wantMin: 15, hasMin: true},
+		{name: "calc missing whitespace before plus is invalid", style: "min-width:calc(10px+ 5px)", viewport: 100},
+		{name: "calc missing whitespace after minus is invalid", style: "min-width:calc(10px -5px)", viewport: 100},
+		{name: "calc missing whitespace on both sides is invalid", style: "min-width:calc(10px+5px)", viewport: 100},
+		{name: "unterminated CSS comment is invalid", style: "min-width:calc(10px /* gap + 5px)", viewport: 100},
 		{name: "calc multiplication and division", style: "min-width:calc(10px * 3 / 2)", viewport: 100, wantMin: 15, hasMin: true},
 		{name: "mixed percentage and absolute length", style: "min-width:calc(10% + 5px)", viewport: 200, wantMin: 25, hasMin: true},
 		{name: "nested calc", style: "min-width:calc(2 * calc(5px + 3px))", viewport: 100, wantMin: 16, hasMin: true},
