@@ -7102,3 +7102,17 @@ Next L1013:
 1. Verify the new selector-list and functional-pseudo tests against actual selector matching, then fix any implementation discrepancy exposed.
 2. Expand viewport constraints to calc()/min()/max()/clamp() and invalid-at-computed-value cases.
 3. Exercise cascade rollback across nested layers and inline declarations, including revert-layer on an unlayered stylesheet rule.
+
+
+### L1013 — CSS math and computed-value rollback (2026-12-18)
+
+Added TestUseInstanceViewportCSSMathAndInvalidComputedConstraint for calc(), min(), max(), clamp(), and a missing custom-property reference that becomes invalid at computed-value time. Added TestUseInstanceViewportUnlayeredRevertLayer to verify that reverting an unlayered author declaration exposes the named author layer beneath it.
+
+The cases compare rendered pixels against explicit SVG viewport dimensions. The missing-variable case expects the invalid min-width declaration to behave as unset rather than retaining a partial constraint.
+
+Status: **Authored — unverified**. No local Go test or browser differential result is claimed.
+
+Next L1014:
+1. Expand CSS math tests to mixed units, percentages, nested functions, and arithmetic edge cases.
+2. Verify custom-property fallback, cyclic variables, and invalid substitution for min/max viewport constraints.
+3. Inspect computed-value inheritance and cascade rollback for min/max-height as well as width.
