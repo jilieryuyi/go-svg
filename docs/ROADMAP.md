@@ -13653,3 +13653,14 @@ Next: L1232 overflow inheritance/reset combined with nested percentage viewports
 - Deliberately does not equate `fill="none"` with `display="none"`; non-painted geometry may still contribute to SVG bounding boxes.
 - Status: **Authored — unverified**; local Go tests, gofmt, vet, race, and independent renderer checks have not been run.
 - Next L1249: investigate nested-use compound bounds with inherited visibility/opacity, grounding inclusion rules in SVG bounding-box semantics before asserting pixels.
+
+
+## 2026-12-18 — retain invisible geometry in nested-use objectBoundingBox (L1249)
+
+- Added `TestNestedUseObjectBoundingBoxClipRetainsInvisibleDescendantBounds` to `clip_test.go`.
+- Covers compound referenced geometry containing inherited `visibility="hidden"` and `opacity="0"` descendants.
+- Verifies a later painted descendant is clipped against the full geometric subtree bounds even though the intermediate geometry does not paint.
+- Checks a second transformed instance and a later independent clipped sibling.
+- Contrasts L1248 `display="none"`: display suppression excludes that descendant, while visibility/opacity suppression does not erase its geometry from the bounding box.
+- Status: **Authored — unverified**; local Go tests, gofmt, vet, race, and independent renderer checks have not been run.
+- Next L1250: cover inherited `visibility:hidden` overridden by descendant `visibility:visible`, while preserving the hidden ancestor's geometric contribution to bounds.
