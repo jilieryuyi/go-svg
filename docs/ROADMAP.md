@@ -12553,3 +12553,6 @@ Status: Authored — unverified. No local Go execution, compilation, gofmt, vet,
 Added two tests to the existing image_element_test.go: TestEmbeddedSVGIntrinsicSizingCSSAndPercentageMetadataMatrix and TestEmbeddedSVGImagePercentageRootDimensionsUseViewBoxRatioNotPercentages. The matrix covers absolute dimensions, CSS overrides, one absolute axis plus viewBox ratio, percentage and auto values, CSS-wide initial/unset, and custom-property absolute dimensions. The end-to-end test confirms percentage root dimensions do not become intrinsic dimensions, while the viewBox ratio still drives auto image sizing and rendered output.
 
 Status: Authored — unverified. No local Go execution, gofmt, vet, or independent browser comparison is claimed. Continue with image overflow/clipping interactions and computed-value edge cases; retain all related tests in image_element_test.go.
+
+
+L1051 follow-up: added TestEmbeddedSVGIntrinsicSizingStylesheetAndInvalidVariables to image_element_test.go. It checks stylesheet absolute/percentage root dimensions and invalid winning custom-property declarations against the intrinsic metadata algorithm. The existing L812 TestEmbeddedSVGRootOverflowAndReferencingImageClipMatrix already covers independent embedded-root and referencing-image overflow clipping; avoid duplicating that matrix without a concrete uncovered case.
