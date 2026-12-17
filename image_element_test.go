@@ -2950,3 +2950,46 @@ func TestEmbeddedSVGImageFractionalPositioningBounds(t *testing.T) {
 	outside := color.NRGBAModel.Convert(rendered.At(12,5)).(color.NRGBA)
 	if outside.A != 0 { t.Fatalf("pixel beyond fractional image bounds = %#v, want transparent", outside) }
 }
+
+
+// L814: image geometry properties use the CSS cascade over presentation
+// attributes consistently for geometry queries and raster placement.
+func TestImageCSSGeometryCascadeAgainstPresentationAttributes(t *testing.T) {
+	tests := []struct {
+		name, stylesheet, inline string
+		want floatBounds
+	}{
+		{name:"stylesheet overrides all presentation hints", stylesheet:`<style>image { x:10px; y:5px; width:40px; height:20px }</style>`, want:floatBounds{minX:10,minY:5,maxX:50,maxY:25,valid:true}},
+		{name:"more specific selector wins", stylesheet:`<style>image { width:30px } image#target { width:40px }</style>`, want:floatBounds{minX:0,minY:0,maxX:40,maxY:50,valid:true}},
+		{name:"later equal-specificity rule wins", stylesheet:`<style>image { width:30px } image { width:40px }</style>`, want:floatBounds{minX:0,minY:0,maxX:40,maxY:50,valid:true}},
+		{name:"inline style wins normal stylesheet", stylesheet:`<style>image { width:40px }</style>`, inline:`style="width:50px"`, want:floatBounds{minX:0,minY:0,maxX:50,maxY:50,valid:true}},
+		{name:"important stylesheet wins normal inline", stylesheet:`<style>image { width:35px !important }</style>`, inline:`style="width:50px"`, want:floatBounds{minX:0,minY:0,maxX:35,maxY:50,valid:true}},
+		{name:"important inline wins important stylesheet", stylesheet:`<style>image { width:35px !important }</style>`, inline:`style="width:45px !important"`, want:floatBounds{minX:0,minY:0,maxX:45,maxY:50,valid:true}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60">`+tc.stylesheet+`
+				<image id="target" x="0" y="0" width="80" height="50" `+tc.inline+` href="`+embeddedPNG(t)+`"/>
+			</svg>`)
+			root, err := parseSVG(bytes.NewReader(src))
+			if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+			node := root.children[len(root.children)-1]
+			got, err := nodeGeometryBoundsWithViewport(node, nil, make(map[string]bool), 100, 60, 16, 16)
+			if err != nil { t.Fatalf("image geometry bounds error = %v", err) }
+			if got != tc.want { t.Fatalf("image CSS cascade bounds = %#v, want %#v", got, tc.want) }
+			rendered, err := Render(src, Options{Width:100, Height:60})
+			if err != nil { t.Fatalf("Render() error = %v", err) }
+			insideX := int((tc.want.minX+tc.want.maxX)/2)
+			insideY := int((tc.want.minY+tc.want.maxY)/2)
+			inside := color.NRGBAModel.Convert(rendered.At(insideX,insideY)).(color.NRGBA)
+			if inside.A < 240 || inside.R < 200 || inside.G > 60 || inside.B > 70 {
+				t.Errorf("pixel inside cascaded image bounds = %#v, want opaque image color", inside)
+			}
+			outsideX := int(tc.want.maxX)
+			if outsideX < 100 {
+				outside := color.NRGBAModel.Convert(rendered.At(outsideX,insideY)).(color.NRGBA)
+				if outside.A != 0 { t.Errorf("pixel at right edge (%d,%d) = %#v, want transparent", outsideX,insideY,outside) }
+			}
+		})
+	}
+}
