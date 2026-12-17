@@ -10721,3 +10721,49 @@ func TestResolveForeignObjectDeviceFontMetricsRejectsInvalidInputs(t *testing.T)
   {name:"non-finite-transform",transform:matrix{a:math.Inf(1),d:1},size:12},
  } {t.Run(tt.name,func(t *testing.T){if _,err:=resolveForeignObjectDeviceFontMetrics(tt.transform,tt.size);!errors.Is(err,ErrUnsupportedTransform){t.Fatalf("error=%v, want ErrUnsupportedTransform",err)}})}
 }
+
+type explicitSizeTestFontFace struct { requested []float64 }
+
+func (f *explicitSizeTestFontFace) Glyph(r rune) (Glyph, bool, error) { return Glyph{}, false, nil }
+func (f *explicitSizeTestFontFace) Kern(left, right rune) float64 { return 0 }
+func (f *explicitSizeTestFontFace) Close() error { return nil }
+func (f *explicitSizeTestFontFace) GlyphAtSize(r rune, size float64) (Glyph, bool, error) {
+ f.requested=append(f.requested,size)
+ mask:=image.NewAlpha(image.Rect(0,0,2,3))
+ return Glyph{Mask:mask,Bounds:mask.Bounds(),Advance:size*0.5},true,nil
+}
+func (f *explicitSizeTestFontFace) KernAtSize(left,right rune,size float64) float64 {
+ f.requested=append(f.requested,size)
+ return -size*0.05
+}
+
+func TestForeignFontFaceAdapterExplicitSizeContract(t *testing.T) {
+ face:=&explicitSizeTestFontFace{}
+ adapter:=foreignFontFaceAdapter{face:face}
+ glyph,found,err:=adapter.GlyphAtSize('A',20)
+ if err!=nil||!found {t.Fatalf("GlyphAtSize = (%v,%v), want found without error",found,err)}
+ if glyph.advance!=10||glyph.bounds!=image.Rect(0,0,2,3) {t.Fatalf("sized glyph = %+v",glyph)}
+ if got:=adapter.KernAtSize('A','V',20);got!=-1 {t.Fatalf("KernAtSize=%g, want -1",got)}
+ if len(face.requested)!=2||face.requested[0]!=20||face.requested[1]!=20 {t.Fatalf("requested sizes = %v",face.requested)}
+}
+
+func TestForeignFontFaceAdapterRejectsLegacyFaceForSizedText(t *testing.T) {
+ adapter:=foreignFontFaceAdapter{face:legacyOnlyTestFontFace{}}
+ if _,_,err:=adapter.GlyphAtSize('A',16);!errors.Is(err,ErrUnsupportedElement) {t.Fatalf("GlyphAtSize error=%v, want ErrUnsupportedElement",err)}
+ if _,err:=foreignGlyphKerningAtSize(adapter,'A','V',16);!errors.Is(err,ErrUnsupportedElement) {t.Fatalf("KernAtSize error=%v, want ErrUnsupportedElement",err)}
+}
+
+func TestMeasureForeignTextRunAtSizeUsesOneMetricUnit(t *testing.T) {
+ face:=&explicitSizeTestFontFace{}
+ adapter:=foreignFontFaceAdapter{face:face}
+ got,err:=measureForeignTextRunAtSize("AV",[]foreignFontFace{adapter},18,24,false)
+ if err!=nil {t.Fatalf("measureForeignTextRunAtSize: %v",err)}
+ if got.advance!=22.8 {t.Fatalf("advance=%g, want 22.8",got.advance)}
+ if len(got.placements)!=2||got.placements[1].originX!=10.8 {t.Fatalf("placements=%+v",got.placements)}
+ for _,size:=range face.requested {if size!=24 {t.Fatalf("font size request=%g, want 24",size)}}
+}
+
+type legacyOnlyTestFontFace struct{}
+func (legacyOnlyTestFontFace) Glyph(r rune) (Glyph,bool,error) { return Glyph{},false,nil }
+func (legacyOnlyTestFontFace) Kern(left,right rune) float64 { return 0 }
+func (legacyOnlyTestFontFace) Close() error { return nil }
