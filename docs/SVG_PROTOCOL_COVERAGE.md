@@ -5630,3 +5630,14 @@ Implementation was not changed in this pass: the existing parseViewBox behavior 
 6. Run focused tests, go test ./..., go vet ./..., and compare output against browser/WPT references when execution infrastructure is available.
 
 No global SVG conformance percentage is assigned.
+## L806 — Root SVG sizing cascade and CSS-wide rollback (2026-12-17)
+
+Audited the root width/height path through SVG presentation attributes, stylesheet declarations, inline declarations, and CSS-wide keywords. SVG presentation attributes are author-origin presentation hints; CSS `revert` therefore rolls back that origin and must not fall through to the XML width/height attribute.
+
+Found and fixed a root-sizing fallback bug: `styleProperty` correctly reported a winning `revert` as no author-origin value, but `rootSVGDimensionValue` then directly read the XML attribute and resurrected the presentation hint. It now recognizes a winning inline or stylesheet `revert` and resolves the root dimension as `auto` rather than reviving the attribute.
+
+Added grouped regressions in `svg2image_test.go` for stylesheet-over-attribute precedence, inline-over-stylesheet precedence, `!important`, inline and stylesheet `revert`, and root `initial`/`unset`/`inherit` behavior with a viewBox.
+
+Normative references: SVG 2 Geometry Properties §7.8 (outermost `svg` treats used `auto` width/height as 100%); SVG 2 Coordinate Systems §8.12 (auto and percentage values do not provide intrinsic dimensions); CSS Cascading and Inheritance §6.4 (SVG presentation attributes enter the author origin and are included in `revert`).
+
+Execution note: tests, gofmt, go vet, and independent browser/WPT comparisons were not run in this environment.
