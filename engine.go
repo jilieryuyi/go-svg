@@ -8498,12 +8498,12 @@ func svgGeometryCSSPropertyApplies(n *svgNode, key string) bool {
 		return n.name == "rect" || n.name == "ellipse"
 	case "x", "y":
 		switch n.name {
-		case "svg", "rect", "image", "foreignObject":
+		case "svg", "rect", "image", "foreignObject", "use":
 			return true
 		}
 	case "width", "height":
 		switch n.name {
-		case "rect", "image", "foreignObject":
+		case "rect", "image", "foreignObject", "use":
 			return true
 		case "svg":
 			// SVG 2 geometry properties apply to nested SVG viewports as well
