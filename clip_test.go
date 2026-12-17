@@ -6080,3 +6080,104 @@ func TestNestedUseClipFailurePreservesInstanceAffineTransforms(t *testing.T) {
 		t.Fatalf("affine nested retry did not restore caller viewport: %#v", budget)
 	}
 }
+
+
+// L1243: equivalent affine transform lists on an outer use instance must
+// remain equivalent when composed with a separately transformed nested use
+// whose referenced subtree consumes a ClipPath.
+func TestNestedUseClipEquivalentTransformCompositionOrders(t *testing.T) {
+	render := func(outerTransform string) *image.RGBA {
+		t.Helper()
+		src := `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="24"
+			viewBox="0 0 40 24" preserveAspectRatio="none">
+			<defs>
+				<clipPath id="composition-clip" clipPathUnits="userSpaceOnUse">
+					<rect width="32" height="16"/>
+				</clipPath>
+				<g id="composition-shape">
+					<rect width="3" height="5" fill="red"
+						clip-path="url(#composition-clip)"/>
+				</g>
+				<g id="composition-group">
+					<rect width="2" height="3" fill="blue"/>
+					<use href="#composition-shape" x="3"
+						transform="translate(1 0) scale(1.5)"/>
+				</g>
+			</defs>
+			<use href="#composition-group" x="4" y="2"
+				transform="` + outerTransform + `"/>
+		</svg>`
+		root, err := parseSVG(strings.NewReader(src))
+		if err != nil {
+			t.Fatalf("parse nested-use transform composition (%s): %v", outerTransform, err)
+		}
+		dst := image.NewRGBA(image.Rect(0, 0, 40, 24))
+		budget := &temporarySurfaceBudget{
+			viewportWidth: 43, viewportHeight: 37,
+			viewportOriginX: 13, viewportOriginY: 17,
+		}
+		if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
+			t.Fatalf("render nested-use transform composition (%s): %v", outerTransform, err)
+		}
+		if budget.usedPixels != 0 || budget.activeReferenceScopes != 0 {
+			t.Fatalf("nested-use composition leaked resources: pixels=%d scopes=%d",
+				budget.usedPixels, budget.activeReferenceScopes)
+		}
+		if budget.viewportWidth != 43 || budget.viewportHeight != 37 ||
+			budget.viewportOriginX != 13 || budget.viewportOriginY != 17 {
+			t.Fatalf("nested-use composition changed caller viewport: %#v", budget)
+		}
+		return dst
+	}
+
+	equivalentA := "translate(2 1) scale(2)"
+	equivalentB := "scale(2) translate(1 0.5)"
+	nonEquivalent := "scale(2) translate(2 1)"
+	matrixA, err := parseTransformList(equivalentA)
+	if err != nil {
+		t.Fatalf("parse first equivalent outer transform: %v", err)
+	}
+	matrixB, err := parseTransformList(equivalentB)
+	if err != nil {
+		t.Fatalf("parse second equivalent outer transform: %v", err)
+	}
+	if matrixA != matrixB {
+		t.Fatalf("equivalent outer transforms differ: %#v != %#v", matrixA, matrixB)
+	}
+	matrixControl, err := parseTransformList(nonEquivalent)
+	if err != nil {
+		t.Fatalf("parse non-equivalent outer transform: %v", err)
+	}
+	if matrixA == matrixControl {
+		t.Fatalf("non-equivalent outer transform unexpectedly matches: %#v", matrixA)
+	}
+
+	imageA := render(equivalentA)
+	imageB := render(equivalentB)
+	control := render(nonEquivalent)
+	redPixels := 0
+	controlDiffers := false
+	for y := 0; y < 24; y++ {
+		for x := 0; x < 40; x++ {
+			a := color.NRGBAModel.Convert(imageA.At(x, y)).(color.NRGBA)
+			b := color.NRGBAModel.Convert(imageB.At(x, y)).(color.NRGBA)
+			c := color.NRGBAModel.Convert(control.At(x, y)).(color.NRGBA)
+			if a != b {
+				t.Fatalf("equivalent nested-use transform orders differ at (%d,%d): %#v != %#v",
+					x, y, a, b)
+			}
+			if a.R > 180 && a.G < 80 && a.B < 80 && a.A > 240 {
+				redPixels++
+			}
+			if a != c {
+				controlDiffers = true
+			}
+		}
+	}
+	if redPixels == 0 {
+		t.Fatal("nested ClipPath consumer painted no red pixels")
+	}
+	if !controlDiffers {
+		t.Fatal("non-equivalent outer transform order did not change nested clipped output")
+	}
+}
