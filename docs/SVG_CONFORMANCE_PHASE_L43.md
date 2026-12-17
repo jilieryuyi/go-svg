@@ -663,3 +663,19 @@ Next L872:
 
 
 L871 CI observation: push workflow run `50017788957` completed with conclusion **failure**. The job summary exposes no step details (`steps: null`) and no log URL. The cause is therefore undiagnosed; L871 remains **Authored — unverified**.
+
+
+### L872 — Circular clipPath URL references (2026-12-17)
+
+- Added `TestUseCircularClipPathReferencesAreIgnored` to `use_test.go`.
+- The fixture covers a clipPath with a direct self-reference and a pair of clipPaths referencing each other. Both are applied to content rendered through `<use>`.
+- Pixel probes assert that the invalid circular reference does not cause unbounded recursion or erase the valid child geometry: paint remains inside the defining clip geometry and remains absent outside it.
+- Normative basis: SVG 2 Linking defines direct and indirect self-references as invalid circular references; CSS Masking Level 1 §5.1 says an invalid URI reference applies no clipping. References: https://www.w3.org/TR/2026/CR-SVG2-20261006/linking.html and https://www.w3.org/TR/css-masking/#the-clip-path
+- Status: **Authored — unverified**. No local Go execution, gofmt, compilation, full tests, vet, or browser/WPT comparison is claimed. Exact cycle fallback behavior still requires executable conformance confirmation.
+
+Next L873:
+1. Cover a clipPath child that uses `<use>` to indirectly reference another element, checking the explicit direct-reference content-model restriction.
+2. Cover a clipPath child whose own `clip-path` references another clipPath, which CSS Masking permits and intersects before OR'ing child silhouettes.
+3. Keep these cases in `use_test.go`; avoid conflating prohibited indirect `<use>` content with valid nested clip-path property references.
+4. Compare with browser/WPT when executable diagnostics are available.
+
