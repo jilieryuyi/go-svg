@@ -10312,3 +10312,10 @@ Status: authored / unverified. Focused/full Go checks and independent renderer c
 SVG 2 maps CSS transform on linearGradient / radialGradient to the gradientTransform presentation attribute. Added computedGradientTransform to use the shared cascade and custom-property resolver. Absent local values preserve href-template transform inheritance; local declarations are computed after var() substitution; initial/unset and invalid-at-computed-value declarations resolve to identity; explicit inherit uses the DOM parent. Added grouped tests in gradient_test.go covering the attribute, href template, variables, CSS-wide values, and invalid winning values.
 
 Status: authored / unverified. The existing CSS transform parser supports a bounded 2D subset; no claim is made for percentage/reference-box or 3D transforms. Next L752: audit gradientUnits / spreadMethod parsing and href inheritance, then nested Use custom-property propagation for gradient stops.
+
+
+## L752 — Gradient resource attribute values and href inheritance (2026-12-17)
+
+Added validation for gradientUnits and spreadMethod in gradient.go. Valid values override href templates; absent values retain template values; invalid local values resolve to their initial values (objectBoundingBox and pad). These are SVG resource attributes, not CSS properties, so no CSS cascade or var() behavior is claimed. Added grouped coverage to gradient_test.go for defaults, template inheritance, valid overrides, and invalid values.
+
+Status: authored / unverified. Next L753: audit gradient stop content/style inheritance using SVG 2 paint-server shadow-tree semantics, including nested use and custom-property fallback propagation.
