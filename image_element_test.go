@@ -6097,7 +6097,10 @@ func TestDrawSVGImageDirectClipPathMatchesAncestorClipPath(t *testing.T) {
 	href := "data:image/png;base64," + base64.StdEncoding.EncodeToString(encoded.Bytes())
 
 	const definitions = `<defs>
-		<clipPath id="image-clip" clipPathUnits="userSpaceOnUse">
+		<clipPath id="image-local-clip" clipPathUnits="userSpaceOnUse">
+			<rect x="2" y="1" width="1.3333333333333333" height="3"/>
+		</clipPath>
+		<clipPath id="ancestor-clip" clipPathUnits="userSpaceOnUse">
 			<rect x="5" y="2" width="2" height="3"/>
 		</clipPath>
 	</defs>`
@@ -6105,9 +6108,9 @@ func TestDrawSVGImageDirectClipPathMatchesAncestorClipPath(t *testing.T) {
 		preserveAspectRatio="none" transform="translate(2 1) scale(1.5 1)"
 		href="`
 	directSVG := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8">` +
-		definitions + imageElement + href + `" clip-path="url(#image-clip)"/></svg>`)
+		definitions + imageElement + href + `" clip-path="url(#image-local-clip)"/></svg>`)
 	ancestorSVG := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8">` +
-		definitions + `<g clip-path="url(#image-clip)">` + imageElement + href + `"/></g></svg>`)
+		definitions + `<g clip-path="url(#ancestor-clip)">` + imageElement + href + `"/></g></svg>`)
 
 	direct, err := Render(directSVG, Options{Width: 12, Height: 8})
 	if err != nil {
