@@ -92,3 +92,14 @@ Status: **Authored — unverified**. Pixel-level behavior has not been confirmed
 ### L1244 next slice
 
 Extend nested-use transform-order coverage to compare equivalent compositions split across the outer and inner use elements (rather than changing only the outer list), and include a later independent clipped sibling to detect transform/context leakage.
+
+
+## L1244 implementation record (2026-12-18)
+
+Added `TestNestedUseClipAffineCompositionCanBeSplitAcrossInstances` to `clip_test.go`. It compares the same affine composition placed wholly on the outer use, wholly on the inner use, and split across both instances. It requires pixel-identical results for all three equivalent arrangements, visible nested ClipPath paint, and a stable later independent clipped sibling. A deliberately non-equivalent inner transform order must produce different output. Each rendering also checks temporary-resource/reference cleanup and restoration of caller viewport state.
+
+Status: **Authored — unverified**. The renderer's actual transform composition and pixel expectations have not been validated by local Go execution or an independent SVG implementation.
+
+### L1245 next slice
+
+Add nested-use instances with distinct transform compositions and ClipPath objectBoundingBox geometry. Verify that the clip's object bounding box is based on the correct referenced instance geometry, and that a later sibling using a separate objectBoundingBox ClipPath remains independent.
