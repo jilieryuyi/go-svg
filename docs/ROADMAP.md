@@ -11542,3 +11542,13 @@ Status: test source committed; **unverified**.
 
 Next L857: cover nested referenced SVGs where the outer instance resolves overflow independently from an inner child viewport, including visible outer overflow with hidden inner clipping and hidden outer clipping with visible inner overflow. Verify clipping order and sibling isolation.
 
+
+
+### SVG protocol increment — L857 nested referenced SVG overflow scopes
+
+Added a four-case direct-versus-`<use>` regression covering independent outer and inner overflow scopes (visible/hidden combinations). Pixel checks target both the inner viewport boundary and the outer referenced viewport boundary to detect incorrect clip ordering or leakage.
+
+Status: test source committed; **unverified**.
+
+Next L858: extend nested overflow scope tests to transformed viewBox mappings and non-zero fractional origins, then verify that an outer visible scope cannot bypass an inner clip and an inner visible scope cannot bypass an outer clip. Include sibling instances with different overflow policies.
+
