@@ -5846,3 +5846,41 @@ func TestDrawSVGImageMeetOverflowVisibleKeepsLetterboxTransparent(t *testing.T) 
 		}
 	}
 }
+
+
+// L1091: preserveAspectRatio=none fills the complete positioning viewport;
+// overflow:visible must not extend the paint outside that viewport.
+func TestDrawSVGImageNoneOverflowVisibleFillsOnlyPositioningViewport(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 4, 2))
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 4; x++ {
+			src.SetRGBA(x, y, color.RGBA{R: 40, G: 180, B: 90, A: 255})
+		}
+	}
+	var encoded bytes.Buffer
+	if err := png.Encode(&encoded, src); err != nil {
+		t.Fatalf("encode source PNG: %v", err)
+	}
+	href := "data:image/png;base64," + base64.StdEncoding.EncodeToString(encoded.Bytes())
+	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<image x="2" y="2" width="4" height="4" preserveAspectRatio="none"
+			overflow="visible" href="` + href + `"/>
+	</svg>`)
+	img, err := Render(svg, Options{Width: 8, Height: 8})
+	if err != nil {
+		t.Fatalf("Render(none with overflow:visible): %v", err)
+	}
+	for y := 0; y < 8; y++ {
+		for x := 0; x < 8; x++ {
+			got := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+			inside := x >= 2 && x < 6 && y >= 2 && y < 6
+			if inside {
+				if got.R < 35 || got.G < 170 || got.B < 80 || got.A < 240 {
+					t.Errorf("viewport pixel (%d,%d) = %#v, want opaque source color", x, y, got)
+				}
+			} else if got.A != 0 {
+				t.Errorf("outside pixel (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
