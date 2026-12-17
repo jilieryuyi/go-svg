@@ -13411,3 +13411,12 @@ L1211 adds pixel-level nested viewport ClipPath checks for stylesheet alignment,
 - Both tests remain in `clip_test.go`.
 - Status: **Authored — unverified**; no local Go execution is claimed.
 - Next L1220: test target-local unit-space resolution for shared references with differing transforms and ClipPath units.
+
+
+## 2026-12-18 — shared ClipPath unit-space resolution (L1220)
+
+- Added `TestSharedObjectBoundingBoxClipPathResolvesPerTarget`: one normalized clip is applied to targets with different dimensions, including a translated target.
+- Added `TestSharedUserSpaceClipPathResolvesInTargetUserSpace`: one user-space clip is reused by two translated groups and checked at interior/exterior pixels.
+- Tests remain consolidated in `clip_test.go`.
+- Status: **Authored — unverified**; local Go execution remains pending.
+- Next L1221: combine nested viewport overflow with nested ClipPath intersections and repeated references.
