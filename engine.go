@@ -470,6 +470,11 @@ var foreignBlockElements = map[string]bool{
 	"pre":true, "section":true, "table":true, "ul":true,
 }
 
+var foreignUnsupportedElements = map[string]bool{
+	"base":true, "embed":true, "iframe":true, "link":true,
+	"meta":true, "object":true, "script":true, "style":true,
+}
+
 var foreignAllowedStyleProperties = map[string]bool{
 	"background-color":true, "color":true, "display":true,
 	"font-size":true, "font-style":true, "font-weight":true,
@@ -525,11 +530,15 @@ func buildForeignLayoutTree(root *svgNode) (*foreignLayoutNode, error) {
 			return nil, fmt.Errorf("%w: foreignObject namespace %q", ErrUnsupportedElement, node.namespaceURI)
 		}
 		if node.name == "" { return nil, errors.New("empty XHTML element name") }
+		tag := strings.ToLower(node.name)
+		if foreignUnsupportedElements[tag] {
+			return nil, fmt.Errorf("%w: XHTML element %s inside foreignObject", ErrUnsupportedElement, tag)
+		}
 		style, err := parseForeignInlineStyle(node.attrs["style"])
 		if err != nil { return nil, err }
 		kind := foreignLayoutInline
-		if foreignBlockElements[strings.ToLower(node.name)] { kind = foreignLayoutBlock }
-		out := &foreignLayoutNode{kind:kind, tag:strings.ToLower(node.name), style:style}
+		if foreignBlockElements[tag] { kind = foreignLayoutBlock }
+		out := &foreignLayoutNode{kind:kind, tag:tag, style:style}
 		for _, part := range node.content {
 			if part.child != nil {
 				child, err := build(part.child, depth+1)
