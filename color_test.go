@@ -1880,3 +1880,24 @@ func TestCSSStylesheetRecoversAfterUnsupportedAtRuleAndInvalidSelector(t *testin
 		})
 	}
 }
+
+
+// L918: a normal CSS 2.1 selector list is unforgiving: if any member is
+// invalid, the entire rule is discarded, including otherwise valid members.
+func TestCSSInvalidSelectorInvalidatesWholeSelectorList(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
+		<style>
+			rect { fill: lime; }
+			rect, rect ??? { fill: red; }
+		</style>
+		<rect width="10" height="10" fill="black"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 10, Height: 10})
+	if err != nil {
+		t.Fatalf("Render(invalid selector list recovery): %v", err)
+	}
+	got := color.NRGBAModel.Convert(img.At(5, 5)).(color.NRGBA)
+	if got.G < 240 || got.R > 15 || got.B > 15 || got.A < 240 {
+		t.Fatalf("valid selector member from an invalid selector list was applied: %#v; want earlier lime rule", got)
+	}
+}
