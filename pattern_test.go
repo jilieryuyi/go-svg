@@ -17797,6 +17797,7 @@ func TestPatternTransformCustomPropertyComputedValues(t *testing.T) {
 		<defs style="transform: translate(3px, 0px)">
 			<pattern id="variable" style="--pattern-shift: translate(2px, 0px); transform: var(--pattern-shift)"/>
 			<pattern id="initial" style="transform: var(--missing-initial, initial)"/>
+			<pattern id="unset" style="transform: var(--missing-unset, unset)"/>
 			<pattern id="inherit" style="transform: var(--missing-inherit, inherit)"/>
 			<pattern id="invalid" patternTransform="translate(9 0)" style="transform: var(--missing-transform)"/>
 		</defs>
@@ -17813,6 +17814,7 @@ func TestPatternTransformCustomPropertyComputedValues(t *testing.T) {
 	for _, tc := range []struct { id, want string }{
 		{id: "variable", want: "translate(2px, 0px)"},
 		{id: "initial", want: "none"},
+		{id: "unset", want: "none"},
 		{id: "inherit", want: "translate(3px, 0px)"},
 		{id: "invalid", want: "none"},
 	} {
