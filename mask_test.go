@@ -1768,3 +1768,69 @@ func TestSVGMaskTypeInheritanceAndUnset(t *testing.T) {
 		t.Errorf("initial luminance mask alpha=%d, want 0 for opaque black", got)
 	}
 }
+
+
+// L736: mask-type participates in the author stylesheet cascade and inherits
+// through referenced Mask resource ancestors.
+func renderMaskTypeStylesheetCase(t *testing.T, stylesheet, defsAttrs, maskAttrs string) uint8 {
+	t.Helper()
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<style>`+stylesheet+`</style>
+		<defs `+defsAttrs+`>
+			<mask id="m" `+maskAttrs+`><rect width="8" height="8" fill="black"/></mask>
+		</defs>
+		<rect width="8" height="8" fill="red" mask="url(#m)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render(mask-type stylesheet cascade): %v", err)
+	}
+	return img.RGBAAt(4, 4).A
+}
+
+func TestSVGMaskTypeStylesheetCascade(t *testing.T) {
+	tests := []struct {
+		name       string
+		stylesheet string
+		defsAttrs  string
+		maskAttrs  string
+		wantAlpha  uint8
+	}{
+		{
+			name:       "direct stylesheet declaration",
+			stylesheet: `mask { mask-type: alpha }`,
+			wantAlpha:  255,
+		},
+		{
+			name:       "inherited stylesheet declaration",
+			stylesheet: `defs { mask-type: alpha }`,
+			wantAlpha:  255,
+		},
+		{
+			name:       "important stylesheet beats inline normal",
+			stylesheet: `mask { mask-type: alpha !important }`,
+			maskAttrs:  `style="mask-type: luminance"`,
+			wantAlpha:  255,
+		},
+		{
+			name:       "initial resets inherited stylesheet value",
+			stylesheet: `defs { mask-type: alpha } mask.reset { mask-type: initial }`,
+			maskAttrs:  `class="reset"`,
+			wantAlpha:  0,
+		},
+		{
+			name:       "unset inherits stylesheet value",
+			stylesheet: `defs { mask-type: alpha } mask { mask-type: unset }`,
+			wantAlpha:  255,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := renderMaskTypeStylesheetCase(t, tc.stylesheet, tc.defsAttrs, tc.maskAttrs); got != tc.wantAlpha {
+				t.Fatalf("mask output alpha = %d, want %d", got, tc.wantAlpha)
+			}
+		})
+	}
+}
