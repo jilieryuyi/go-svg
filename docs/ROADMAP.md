@@ -11462,3 +11462,13 @@ Status: test source committed; **unverified**. Local Go execution and independen
 
 Next L849: extend the same invariant to CSS transform lists with non-commuting translate/rotate/skew operations and nested viewport transforms; retain the single consolidated viewport test file. Only change production code after an executed regression or normative reference demonstrates a mismatch.
 
+
+
+### SVG protocol increment — L849 non-commuting CSS viewport transforms
+
+Added a grouped regression for a nested SVG with CSS `transform-box:view-box`, percentage transform origin, and a non-commuting translate/rotate/skew transform list. A transformed ancestor and ancestor filter verify that viewport clipping follows the same transform composition as descendant content.
+
+Status: test source committed; **unverified**. Go execution and independent browser/WPT comparison remain outstanding.
+
+Next L850: add transformed nested viewport coverage for CSS `transform-origin` lengths and edge/corner overflow, including negative fractional viewBox origins. Compare overflowed and pre-clipped renderings, retain tests in `engine_viewport_test.go`, and avoid production changes until a failure is reproducible.
+
