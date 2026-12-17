@@ -7028,3 +7028,42 @@ func TestNestedSVGViewportMeetAlignmentWithFractionalNegativeViewBoxOrigin(t *te
 		}
 	}
 }
+
+
+// L844: root and nested SVG viewports with identical dimensions and mapping
+// inputs must rasterize the same user-space content. This cross-checks the two
+// viewport-matrix paths without relying on hard-coded expected pixels.
+func TestNestedSVGViewportMappingMatchesRootViewportRaster(t *testing.T) {
+	const viewBox = "-3.5 2.25 30 20"
+	const content = `<rect x="-2.5" y="3.25" width="8" height="8" fill="red"/>
+		<circle cx="18" cy="15" r="3" fill="blue"/>`
+	const root = `<svg xmlns="http://www.w3.org/2000/svg" width="60" height="50"
+		viewBox="` + viewBox + `" preserveAspectRatio="%s">` + content + `</svg>`
+	const nested = `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80">
+		<svg x="15" y="10" width="60" height="50" viewBox="` + viewBox + `"
+			preserveAspectRatio="%s" style="overflow:hidden">` + content + `</svg>
+	</svg>`
+
+	for _, aspect := range []string{
+		"none", "xMinYMin meet", "xMidYMid meet", "xMaxYMax meet",
+		"xMinYMin slice", "xMidYMid slice", "xMaxYMax slice",
+	} {
+		t.Run(aspect, func(t *testing.T) {
+			rootImage, err := Render([]byte(fmt.Sprintf(root, aspect)), Options{Width: 60, Height: 50})
+			if err != nil {
+				t.Fatalf("Render(root viewport): %v", err)
+			}
+			nestedImage, err := Render([]byte(fmt.Sprintf(nested, aspect)), Options{Width: 100, Height: 80})
+			if err != nil {
+				t.Fatalf("Render(nested viewport): %v", err)
+			}
+			for y := 0; y < 50; y++ {
+				for x := 0; x < 60; x++ {
+					if got, want := nestedImage.RGBAAt(15+x, 10+y), rootImage.RGBAAt(x, y); got != want {
+						t.Fatalf("nested/root pixel mismatch at (%d,%d) for %q: got %#v, want %#v", x, y, aspect, got, want)
+					}
+				}
+			}
+		})
+	}
+}
