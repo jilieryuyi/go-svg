@@ -6366,3 +6366,12 @@ Added `TestUseThreeSiblingInstancesPreserveRepeatedAndDistinctMixedUnitClips` to
 Status: **Authored — unverified**. No Go execution, gofmt, compilation, vet, or browser/WPT comparison is claimed. Runtime validation is still required for host clip coordinate mapping and traversal-order isolation.
 
 Next L890: add non-commuting rotation/translation transforms to sibling instances while retaining the repeated/distinct host clip pattern; compare with references using the equivalent transform lists and keep targeted pixel probes.
+
+
+### L890 — Non-commuting transforms across sibling mixed-unit clip instances (2026-12-17)
+
+Added `TestUseSiblingMixedUnitClipsWithNonCommutingHostTransforms` to `use_test.go`. Three sibling instances share a transformed target and objectBoundingBox child clip. Their hosts use translation-plus-rotation transform lists; the first and third reuse one userSpaceOnUse clip while the middle uses a distinct clip. The combined raster is compared pixel-by-pixel with explicit expanded references, checks for non-empty output, and probes each instance and the gaps between them.
+
+Status: **Authored — unverified**. No Go execution, gofmt, compilation, vet, or browser/WPT comparison is claimed. Pixel probe locations and transform/clip coordinate mapping require runtime validation.
+
+Next L891: vary transform-list order on otherwise equivalent sibling instances and compare each result with a reference whose matrix composition is explicitly arranged to test SVG transform-list ordering. Keep mixed-unit child/host clipping and instance isolation in the fixture.
