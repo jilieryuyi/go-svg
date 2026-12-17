@@ -9805,3 +9805,10 @@ Extend `TestDecodeEmbeddedSVGDocumentRejectsBase64PaddingThatWouldUnderflowDecod
 - aggregate decoded-source byte overflow is rejected before raster allocation and preserves existing counters.
 
 Authored but not executed. Runtime acceptance requires focused/full Go tests, gofmt, and vet.
+
+
+## L1082 — embedded raster data-URI format and encoding parity (2026-12-18)
+
+The next embedded-image slice extends the existing image resource tests without adding another test file. A table-driven matrix now exercises PNG, JPEG, and GIF through both Base64 and percent-encoded RFC 2397 payloads. Rejection cases cover malformed percent escapes and a declared MIME type that does not match the decoded raster format. Each rejection asserts that pre-existing pixel/source-byte reservations remain unchanged; malformed embedded-SVG escapes also assert that reference depth and stack remain clear.
+
+Status: **Authored — unverified**. This source-level matrix does not establish local Go execution or independent-renderer parity. Next audit URI metadata parameter and payload boundary interactions across raster and embedded SVG paths, then verify exact resource-budget cleanup for decoder failures. Keep image data-URI cases grouped in `image_element_test.go`.
