@@ -6977,3 +6977,91 @@ func TestDrawSVGImageNestedViewportDecodeExactTemporaryPixelBoundary(t *testing.
 		})
 	}
 }
+
+
+// L1108: budget accounting is based on allocated raster dimensions, not
+// fractional SVG viewport area, and must work with non-origin destination bounds.
+func TestDrawSVGImageFractionalNestedViewportBudgetWithNonOriginBounds(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		headroom int64
+		wantErr bool
+	}{
+		{name: "exact-raster-boundary", headroom: 52},
+		{name: "one-pixel-over-raster-boundary", headroom: 51, wantErr: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			bounds := image.Rect(-3, 5, 5, 11)
+			dst := image.NewRGBA(bounds)
+			for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+				for x := bounds.Min.X; x < bounds.Max.X; x++ {
+					dst.SetRGBA(x, y, color.RGBA{G: 105, A: 255})
+				}
+			}
+			before := append([]byte(nil), dst.Pix...)
+			nestedImage := &svgNode{name: "image", attrs: map[string]string{
+				"x": "0", "y": "0", "width": "4.5", "height": "3.25",
+				"href": embeddedPNG(t),
+			}}
+			nested := &svgNode{name: "svg", attrs: map[string]string{
+				"x": "0.25", "y": "0.5", "width": "4.5", "height": "3.25",
+				"viewBox": "0 0 4.5 3.25", "overflow": "hidden",
+			}, children: []*svgNode{nestedImage}}
+			initialPixels := maxTemporarySurfacePixels - tc.headroom
+			budget := &temporarySurfaceBudget{
+				usedPixels: initialPixels,
+				viewportWidth: 8, viewportHeight: 6,
+				viewportOriginX: -3, viewportOriginY: 5,
+			}
+			clipStack := make(map[string]bool)
+			useStack := make(map[string]bool)
+			parent := svgStyle{fill: color.Black, currentColor: color.Black, visibility: "visible",
+				strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1,
+				lineCap: "butt", lineJoin: "miter", miterLimit: 4, fontSize: 16}
+
+			err := renderNode(dst, nested, parent, identity(), nil, nil, nil, useStack, clipStack, budget)
+			if tc.wantErr {
+				if !errors.Is(err, ErrTemporaryPixelLimit) {
+					t.Fatalf("fractional nested viewport decode error = %v, want ErrTemporaryPixelLimit", err)
+				}
+				if !bytes.Equal(dst.Pix, before) {
+					t.Fatal("destination pixels changed after fractional nested viewport budget failure")
+				}
+				if budget.usedPixels != initialPixels {
+					t.Fatalf("temporary pixel budget after failure = %d, want preserved reservation %d", budget.usedPixels, initialPixels)
+				}
+				if budget.viewportWidth != 8 || budget.viewportHeight != 6 ||
+					budget.viewportOriginX != -3 || budget.viewportOriginY != 5 {
+					t.Fatalf("viewport context after failure = (%g,%g @ %g,%g), want restored (8,6 @ -3,5)",
+						budget.viewportWidth, budget.viewportHeight, budget.viewportOriginX, budget.viewportOriginY)
+				}
+				budget.usedPixels = 0
+				if err := renderNode(dst, nested, parent, identity(), nil, nil, nil, useStack, clipStack, budget); err != nil {
+					t.Fatalf("fractional nested viewport retry: %v", err)
+				}
+			} else if err != nil {
+				t.Fatalf("fractional nested viewport exact-boundary render: %v", err)
+			}
+			wantReservation := int64(0)
+			if !tc.wantErr { wantReservation = initialPixels }
+			if budget.usedPixels != wantReservation {
+				t.Fatalf("temporary pixel budget after render = %d, want %d", budget.usedPixels, wantReservation)
+			}
+			if budget.viewportWidth != 8 || budget.viewportHeight != 6 ||
+				budget.viewportOriginX != -3 || budget.viewportOriginY != 5 {
+				t.Fatalf("viewport context after render = (%g,%g @ %g,%g), want restored (8,6 @ -3,5)",
+					budget.viewportWidth, budget.viewportHeight, budget.viewportOriginX, budget.viewportOriginY)
+			}
+			if len(clipStack) != 0 {
+				t.Fatalf("clip stack after render = %#v, want empty", clipStack)
+			}
+			pixel := color.NRGBAModel.Convert(dst.At(1, 6)).(color.NRGBA)
+			if pixel.R < 200 || pixel.G > 60 || pixel.A < 240 {
+				t.Errorf("fractional nested image pixel = %#v, want opaque red", pixel)
+			}
+			if tc.wantErr && budget.usedPixels != 0 {
+				t.Fatalf("temporary pixel budget after retry = %d, want 0", budget.usedPixels)
+			}
+		})
+	}
+}
