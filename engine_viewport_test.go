@@ -11666,3 +11666,52 @@ func TestUseReferenceRejectsDepthConsumedByOtherReferenceKinds(t *testing.T) {
 	if budget.usedPixels!=0 { t.Fatalf("temporary pixels reserved at rejected boundary: %d",budget.usedPixels) }
 	if !bytes.Equal(dst.Pix,before) { t.Fatal("destination changed although use reference depth was rejected") }
 }
+
+
+// L992: clipPath entry must account for references already active in other
+// mechanisms. Reject at the shared boundary before changing pixels or stacks.
+func TestClipPathReferenceRejectsDepthConsumedByOtherReferenceKinds(t *testing.T) {
+	style := svgStyle{
+		fill: color.Black, currentColor: color.Black, visibility: "visible",
+		strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4, fontSize: 16,
+	}
+	useStack := make(map[string]bool)
+	clipStack := make(map[string]bool, maxSVGReferenceDepth-1)
+	for i := 0; i < maxSVGReferenceDepth-1; i++ {
+		clipStack[fmt.Sprintf("active-clip-%d", i)] = true
+	}
+	budget := &temporarySurfaceBudget{
+		viewportWidth: 20, viewportHeight: 16,
+		maskStack: map[string]bool{"active-mask": true},
+	}
+	clip := &svgNode{name: "clipPath", attrs: map[string]string{
+		"id": "clip", "clipPathUnits": "userSpaceOnUse",
+	}}
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "5", "height": "5", "fill": "red", "clip-path": "url(#clip)",
+	}}
+	dst := image.NewRGBA(image.Rect(0, 0, 20, 16))
+	before := append([]byte(nil), dst.Pix...)
+
+	err := renderNode(dst, target, style, identity(), nil, nil,
+		map[string]*svgNode{"clip": clip}, useStack, clipStack, budget)
+	if !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("renderNode() error = %v, want %v", err, ErrDocumentTooComplex)
+	}
+	if len(useStack) != 0 {
+		t.Fatalf("use stack changed at rejected boundary: %#v", useStack)
+	}
+	if len(clipStack) != maxSVGReferenceDepth-1 {
+		t.Fatalf("clip stack changed at rejected boundary: len=%d", len(clipStack))
+	}
+	if len(budget.maskStack) != 1 || !budget.maskStack["active-mask"] {
+		t.Fatalf("mask stack changed at rejected boundary: %#v", budget.maskStack)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels reserved at rejected boundary: %d", budget.usedPixels)
+	}
+	if !bytes.Equal(dst.Pix, before) {
+		t.Fatal("destination changed although clipPath reference depth was rejected")
+	}
+}
