@@ -10264,3 +10264,10 @@ Status: authored / unverified. Focused Go tests and independent-renderer compari
 Changed ClipPath resource rendering to initialize its computed style from the complete ancestor chain, matching the Mask resource path introduced in L731. This preserves inherited properties declared on `defs` and higher ancestors, including `clip-rule`, before geometry descendants are rendered. Added `TestClipPathInheritsClipRuleFromDefs` to the existing `clip_test.go`, using an even-odd compound path whose hole makes the inherited rule observable.
 
 Status: authored / unverified. Focused Go tests and independent-renderer comparison remain pending. Next: audit Marker and Pattern referenced-resource style initialization for the same ancestor-chain omission.
+
+
+## L733 — Marker and Pattern ancestor-style audit (2026-12-17)
+
+Audited the referenced-resource style paths. Marker content already starts from `inheritedSVGStyleForNode(marker.parent)`, then explicitly transfers only context-fill/context-stroke from the referencing graphics element. Pattern indexing already walks the document tree with `styleFor` and stores each definition's inherited computed style for tile content. No redundant production change was made. Added Render-level regressions to existing `marker_test.go` and `pattern_test.go` proving that `fill` declared on the containing `defs` reaches unstyled Marker and Pattern geometry.
+
+Status: authored / unverified. Next: audit CSS-wide keywords and presentation-attribute/style cascade for Marker and Pattern resource-root properties; then inspect Use shadow-tree inheritance boundaries.
