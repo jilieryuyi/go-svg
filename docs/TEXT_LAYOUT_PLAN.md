@@ -162,3 +162,10 @@ This establishes an external adapter contract while preserving the core's depend
 `Options.FontProvider` now exposes the public provider contract to a Render call. The internal bridge registers every resolved public face with the shared render budget; Render closes registered faces in reverse order on all exit paths and propagates close errors. The provider itself is not renderer-owned and is not closed. The cleanup boundary is idempotent and tested with close failures.
 
 Important: the foreignObject traversal has not yet been connected to provider resolution or glyph painting. Positive-size foreignObject remains unsupported. This increment must not be counted as completed text-layout/rendering coverage. Tests are authored but unverified.
+
+
+## Glyph-backed line painter (L982, 2026-12-17)
+
+The foreignObject staging-tree painter now has a glyph-backed text-line operation. For each computed text run it resolves the explicitly declared font-family list and normalized weight/style from the render's provider, measures glyphs with existing bounded lookup/fallback/kerning validation, applies supported CSS text color, and composites glyph masks at the line baseline through the affine and clip path. Any failure aborts before staging is committed.
+
+This is not yet a user-visible SVG feature: the outer `foreignObject` traversal still returns unsupported for positive-size elements before building layout. Font-size scaling between CSS metrics and adapter face size, shaping, bidi, and broader CSS remain future work. Tests are authored but unverified.
