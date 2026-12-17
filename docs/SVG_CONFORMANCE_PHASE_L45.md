@@ -1307,3 +1307,17 @@ Next L795:
 1. Exercise percentage-valued nested viewport dimensions and viewBox dimensions together, so percentage resolution is tested across multiple nested coordinate systems.
 2. Add a nested percentage-sized sibling before and after the referenced instance to detect traversal-order-dependent viewport state leakage.
 3. Compare each reference-instance tree with an explicit expansion for both geometry bounds and raster output; only change production code for a reproducible mismatch.
+
+
+## L795 — Nested percentage viewport traversal order around Use (2026-12-17)
+
+Added `TestNestedPercentageViewportTraversalOrderAroundUse` to the existing `engine_viewport_test.go`. The test combines percentage-valued nested SVG position and dimensions, a non-default nested viewBox, percentage-sized siblings before and after a referenced SVG instance, and root-level percentage siblings on both sides of the nested viewport. It compares geometry bounds and every raster pixel against an explicit nested-`svg` expansion, then probes both root-level percentage siblings.
+
+This guards against viewport-basis state leaking across nested traversal or depending on whether percentage siblings are visited before or after a `<use>` instance.
+
+Status: regression authored and committed to `main`; it has not been executed in this environment. No Go test, vet, or independent browser/reference-renderer comparison is claimed. No global SVG coverage percentage is claimed.
+
+Next L796:
+1. Cover nested viewport percentage dimensions with a non-zero-origin viewBox and an outer transform, using an independently expanded reference tree.
+2. Add viewBox aspect-ratio changes between outer and inner viewports and check percentage geometry against the correct user coordinate system.
+3. Continue differential geometry/raster assertions in the existing viewport test file; do not alter production behavior without a reproducible discrepancy.
