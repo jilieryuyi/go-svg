@@ -11629,3 +11629,40 @@ func TestActiveSVGReferenceDepthCombinesReferenceKinds(t *testing.T) {
 		})
 	}
 }
+
+
+// L991: cross-kind references must consume the same depth allowance at the
+// actual use traversal boundary, not merely in the accounting helper.
+func TestUseReferenceRejectsDepthConsumedByOtherReferenceKinds(t *testing.T) {
+	style := svgStyle{
+		fill: color.Black, currentColor: color.Black, visibility: "visible",
+		strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4, fontSize: 16,
+	}
+	useStack := make(map[string]bool, maxSVGReferenceDepth-1)
+	for i:=0;i<maxSVGReferenceDepth-1;i++ {
+		useStack[fmt.Sprintf("active-use-%d",i)] = true
+	}
+	clipStack := make(map[string]bool)
+	budget := &temporarySurfaceBudget{
+		viewportWidth:20, viewportHeight:16,
+		maskStack:map[string]bool{"active-mask":true},
+	}
+	target := &svgNode{name:"rect",attrs:map[string]string{"width":"5","height":"5","fill":"red"}}
+	use := &svgNode{name:"use",attrs:map[string]string{"href":"#target"}}
+	dst := image.NewRGBA(image.Rect(0,0,20,16))
+	before := append([]byte(nil),dst.Pix...)
+	err := renderNode(dst,use,style,identity(),nil,nil,map[string]*svgNode{"target":target},useStack,clipStack,budget)
+	if !errors.Is(err,ErrDocumentTooComplex) {
+		t.Fatalf("renderNode() error = %v, want %v",err,ErrDocumentTooComplex)
+	}
+	if len(useStack)!=maxSVGReferenceDepth-1 {
+		t.Fatalf("use stack changed at rejected boundary: len=%d, want %d",len(useStack),maxSVGReferenceDepth-1)
+	}
+	if len(clipStack)!=0 { t.Fatalf("clip stack changed at rejected boundary: %#v",clipStack) }
+	if len(budget.maskStack)!=1 || !budget.maskStack["active-mask"] {
+		t.Fatalf("mask stack changed at rejected boundary: %#v",budget.maskStack)
+	}
+	if budget.usedPixels!=0 { t.Fatalf("temporary pixels reserved at rejected boundary: %d",budget.usedPixels) }
+	if !bytes.Equal(dst.Pix,before) { t.Fatal("destination changed although use reference depth was rejected") }
+}
