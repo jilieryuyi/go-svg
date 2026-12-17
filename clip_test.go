@@ -6401,3 +6401,73 @@ func TestNestedUseObjectBoundingBoxClipMapsNonZeroLocalBounds(t *testing.T) {
 		}
 	}
 }
+
+
+// L1247: objectBoundingBox on a use instance is computed from the complete
+// referenced subtree, then applied consistently to every painted descendant.
+func TestNestedUseObjectBoundingBoxClipUsesCompoundSubtreeBounds(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="72" height="24"
+		viewBox="0 0 72 24" preserveAspectRatio="none">
+		<defs>
+			<clipPath id="compound-half" clipPathUnits="objectBoundingBox">
+				<rect width="0.5" height="1"/>
+			</clipPath>
+			<clipPath id="sibling-half" clipPathUnits="objectBoundingBox">
+				<rect width="0.5" height="1"/>
+			</clipPath>
+			<g id="compound-shape">
+				<rect x="4" y="2" width="6" height="8" fill="red"/>
+				<rect x="10" y="2" width="10" height="8" fill="blue"/>
+			</g>
+			<g id="compound-nested">
+				<use href="#compound-shape"/>
+			</g>
+		</defs>
+		<use href="#compound-nested" transform="translate(2 2)"
+			clip-path="url(#compound-half)"/>
+		<use href="#compound-nested" transform="translate(34 2) scale(1.5 1)"
+			clip-path="url(#compound-half)"/>
+		<rect x="2" y="16" width="8" height="4" fill="green"
+			clip-path="url(#sibling-half)"/>
+	</svg>`
+	img, err := Render([]byte(src), Options{Width: 72, Height: 24})
+	if err != nil {
+		t.Fatalf("Render() compound nested objectBoundingBox: %v", err)
+	}
+
+	cases := []struct {
+		name string
+		x, y int
+		want string
+	}{
+		{name: "first instance first descendant", x: 8, y: 5, want: "red"},
+		{name: "first instance second descendant within shared clip", x: 13, y: 5, want: "blue"},
+		{name: "first instance second descendant outside shared clip", x: 16, y: 5, want: "transparent"},
+		{name: "scaled instance first descendant", x: 44, y: 5, want: "red"},
+		{name: "scaled instance second descendant within shared clip", x: 50, y: 5, want: "blue"},
+		{name: "scaled instance second descendant outside shared clip", x: 54, y: 5, want: "transparent"},
+		{name: "later independent sibling interior", x: 4, y: 17, want: "green"},
+		{name: "later independent sibling exterior", x: 8, y: 17, want: "transparent"},
+	}
+	for _, tc := range cases {
+		got := color.NRGBAModel.Convert(img.At(tc.x, tc.y)).(color.NRGBA)
+		switch tc.want {
+		case "red":
+			if got.R < 180 || got.G > 80 || got.B > 80 || got.A < 240 {
+				t.Errorf("%s at (%d,%d) = %#v, want opaque red", tc.name, tc.x, tc.y, got)
+			}
+		case "blue":
+			if got.B < 180 || got.R > 80 || got.G > 80 || got.A < 240 {
+				t.Errorf("%s at (%d,%d) = %#v, want opaque blue", tc.name, tc.x, tc.y, got)
+			}
+		case "green":
+			if got.G < 120 || got.R > 80 || got.B > 80 || got.A < 240 {
+				t.Errorf("%s at (%d,%d) = %#v, want opaque green", tc.name, tc.x, tc.y, got)
+			}
+		case "transparent":
+			if got.A != 0 {
+				t.Errorf("%s at (%d,%d) = %#v, want transparent", tc.name, tc.x, tc.y, got)
+			}
+		}
+	}
+}
