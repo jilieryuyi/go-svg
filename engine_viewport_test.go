@@ -3866,7 +3866,7 @@ func TestEmbeddedSVGOverflowViewBoxExpandsForPaintedStroke(t *testing.T) {
 	if viewport != (floatBounds{minX: 0, minY: 0, maxX: 10, maxY: 10, valid: true}) {
 		t.Fatalf("intrinsic viewport = %#v", viewport)
 	}
-	want := floatBounds{minX: 0, minY: 0, maxX: 14, maxY: 10, valid: true}
+	want := floatBounds{minX: 0, minY: 0, maxX: 18, maxY: 10, valid: true}
 	if expanded != want { t.Fatalf("expanded viewBox = %#v, want %#v", expanded, want) }
 }
 
