@@ -9634,3 +9634,9 @@ Status: **Authored — unverified**. Next inspect the zero-area primitive path i
 The `feImage` execution path now avoids a second embedded-SVG rasterization when its computed primitive region is empty. The earlier filter preflight still fully validates the SVG data URI; the renderer allocates the transparent primitive result surface but skips redundant decode/render and draw work. Non-empty regions retain the existing decode/draw path. Added `TestSVGFilterZeroWidthFeImagePrimitiveSkipsRasterizationAfterValidation`, covering both a valid SVG and malformed SVG that must still be rejected, with all temporary budget counters restored.
 
 Status: **Authored — unverified**. Follow up with zero-height and transformed-to-empty primitive regions, plus equivalent raster-image behavior.
+
+## L1063 — zero-height embedded SVG feImage primitive (2026-12-18)
+
+Extended the grouped empty-primitive regression to cover both zero-width and zero-height `feImage` regions. Each geometry is tested with a valid embedded SVG and malformed SVG markup; malformed documents must still fail during strict preflight even though the primitive has no drawable area. The test name and budget assertion wording now describe empty primitive regions generally rather than only zero-width cases.
+
+Status: **Authored — unverified**. Next inspect transformed-to-empty regions and verify raster data-URI payload decoding remains strict when the primitive region is empty.
