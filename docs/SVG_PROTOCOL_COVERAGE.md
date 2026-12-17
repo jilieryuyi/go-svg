@@ -5112,3 +5112,10 @@ Next L759: execute focused tests and address failures; then cover `gradientTrans
 Coverage increment: grouped Render equivalence test in `use_test.go` checks that a translated external `userSpaceOnUse` Gradient is pixel-identical to its endpoint-translated equivalent inside a nested SVG viewBox instantiated by `use`. The test covers `preserveAspectRatio` `meet`, `slice`, and `none` modes and compares the complete RGBA pixel buffers.
 
 Classification: implementation path already composes Gradient transform before the accumulated viewport CTM; this is a regression-coverage addition, not a newly implemented SVG feature. Test status is **authored / unverified**. Do not count this as independently accepted conformance until focused Go execution and browser/reference-renderer comparison pass.
+
+
+## L760 — External Gradient href chains in nested SVG viewports (2026-12-17)
+
+Added a grouped Render equivalence regression in `use_test.go` for an external base → middle → derived linearGradient href chain consumed inside a referenced symbol and two nested SVG viewports. The base template defines percentage `userSpaceOnUse` coordinates and `gradientTransform`; both attributes must survive multi-level href inheritance while the external Gradient scope is rebuilt against the innermost viewport. The test compares the complete RGBA output with an equivalent chain declared directly in that innermost viewport.
+
+Status: authored / unverified. No Go test, vet, or independent browser comparison is claimed. Next L761: cover a local transform override on the derived template under the same nested viewport chain and verify sibling viewport scopes do not leak. Keep cases in existing `use_test.go` and `gradient_test.go`; no new test file.
