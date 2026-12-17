@@ -1313,3 +1313,19 @@ func TestClipPathNearSingularAnisotropicTransformPreservesClipAndSibling(t *test
 		t.Fatalf("sibling paint should remain isolated and visible, got %#v", got)
 	}
 }
+
+
+// L1163: finite endpoints whose difference is not representable must not
+// be converted into a non-finite objectBoundingBox transform during clipping.
+func TestClipPathObjectBoundingBoxRejectsUnrepresentableGeometrySpan(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12" viewBox="0  0 20 12">
+		<defs>
+			<clipPath id="half" clipPathUnits="objectBoundingBox"><rect width="0.5" height="1"/></clipPath>
+		</defs>
+		<path d="M-1e308 0 L1e308 0 L1e308 10 L-1e308 10 Z" fill="red" clip-path="url(#half)"/>
+	</svg>`)
+	_, err := Render(src, Options{Width: 20, Height: 12})
+	if !errors.Is(err, ErrUnsupportedTransform) {
+		t.Fatalf("Render(unrepresentable objectBoundingBox span) error = %v, want ErrUnsupportedTransform", err)
+	}
+}
