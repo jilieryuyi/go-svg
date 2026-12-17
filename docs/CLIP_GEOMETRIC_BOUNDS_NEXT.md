@@ -20,10 +20,19 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 - Compares normalized object-bounding-box clipping with equivalent user-space clipping and checks sibling isolation.
 - Evidence status: test authored; not executed locally in this workflow.
 
+## L1158 — nested transforms and non-zero viewBox origin
+
+- Added an equivalent-geometry parity case for `objectBoundingBox` and `userSpaceOnUse` clipping.
+- The clipped Bézier element is nested under translation, rotation, and non-uniform scale groups.
+- The root SVG uses a non-zero, negative viewBox origin so viewport mapping is exercised in addition to the nested current transformation matrix.
+- The user-space clip is mapped from the element's local geometric bounds before the common ancestor transforms; the test does not incorrectly apply the same numeric transform to both coordinate-space definitions.
+- A following sibling rectangle checks that clipping remains scoped to the clipped element.
+- Evidence status: test authored and committed; not executed locally in this workflow.
+
 ## Next sequence
 
-1. L1158: verify clipPath objectBoundingBox reference-box parity when the clipped element is under nested affine transforms and a non-zero viewport/viewBox origin. Construct the equivalent user-space clip after composing transforms; do not compare untransformed coordinate values across spaces.
-2. L1159: add negative-coordinate and near-degenerate cubic/quadratic bounds, including finite-value and complexity-limit behavior.
+1. L1159: add negative-coordinate and near-degenerate cubic/quadratic bounds, including finite-value and complexity-limit behavior.
+2. L1160: cover singular and near-singular affine transforms, ensuring clip mapping is deterministic and invalid geometry is rejected or handled according to the implementation's documented contract.
 3. Reconcile each case with the applicable SVG 1.1 clipping and coordinate-system clauses; update the static clause ledger and protocol coverage inventory with evidence and explicit unsupported areas.
 4. Run the focused clip tests, `go test ./...`, and `go vet ./...`; compare supported behavior with an independent SVG renderer before marking acceptance complete.
 
