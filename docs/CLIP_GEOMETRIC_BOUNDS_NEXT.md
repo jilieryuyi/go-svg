@@ -147,8 +147,23 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 - Source audit confirms `renderNode` checks active clip references before descending, checks the combined use/clip depth before entering a new reference, and defers the clip marker and temporary-layer releases across all error exits.
 - Evidence status: authored and committed; not executed locally. This is a cycle/unwind case, not yet an exact maximum-depth boundary test.
 
+## L1174 — negative extreme origins and mixed-sign transforms
+
+- Added `TestClipNegativeExtremeViewBoxWithMixedSignTransforms` to the existing `clip_test.go` clip group.
+- The fixture maps a large negative viewBox origin into an ordinary 8×4 destination and applies opposite-sign translations to the target and clipPath.
+- It checks a pixel inside the transformed intersection, a pixel outside the clip, an unclipped sibling, and complete temporary-surface release.
+- Evidence status: authored and committed; not executed locally.
+
+## L1175 — exact combined use/clip reference-depth boundary
+
+- Added `TestClipCombinedReferenceDepthExactBoundary` to `clip_test.go`.
+- It seeds 128 active use references and 127 active clip references, then confirms one additional clip reference is accepted at the configured maximum depth.
+- Adding one more active clip scope must reject the next reference with `ErrDocumentTooComplex`; the test checks the combined depth, marker cleanup, and temporary-surface accounting.
+- This tests the shared cross-kind depth guard rather than separate per-kind limits.
+- Evidence status: authored and committed; not executed locally.
+
 ## Next sequence
 
-1. L1174: add bounded negative-origin and mixed-sign affine clip fixtures, including transformed target and clip geometry.
-2. L1175: add exact reference-depth boundary tests across nested `use` and clip references, verifying the limit and cleanup behavior.
+1. L1176: exercise the same exact depth boundary through actual nested `<use>` expansion plus descendant clip references, rather than pre-seeded active stacks.
+2. L1177: add mixed-sign rotation/shear cases with a bounded destination and explicit pixel assertions.
 3. Execute focused clip tests and full Go verification when a suitable runner is available; compare normative visual cases against an independent SVG renderer. Keep infrastructure/CI issues non-blocking as requested, but do not record unexecuted tests as passing.
