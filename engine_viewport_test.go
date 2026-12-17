@@ -13121,3 +13121,25 @@ func TestUseInvalidComputedGeometryDoesNotFallBackToPresentationAttribute(t *tes
 		t.Fatalf("initial-value use geometry pixel = %#v, want opaque red at origin", pixel)
 	}
 }
+
+
+// L1019: percentage geometry properties on <use> resolve against the
+// corresponding axis of the immediate containing SVG viewport.
+func TestUseGeometryPropertyPercentagesUseContainingViewportAxes(t *testing.T) {
+	target := `<svg id="target" width="4" height="2" viewBox="0 0 4 2"><rect width="4" height="2" fill="#ff0000"/></svg>`
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"><defs>` + target +
+		`</defs><use href="#target" style="x:50%;y:50%;width:50%;height:50%"/></svg>`)
+	expected := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"><defs>` + target +
+		`</defs><use href="#target" x="10" y="5" width="10" height="5"/></svg>`)
+	got, err := Render(source, Options{Width: 20, Height: 10})
+	if err != nil { t.Fatalf("Render percentage use geometry properties: %v", err) }
+	want, err := Render(expected, Options{Width: 20, Height: 10})
+	if err != nil { t.Fatalf("Render equivalent absolute use geometry: %v", err) }
+	if !bytes.Equal(got.Pix, want.Pix) {
+		t.Fatal("percentage use geometry properties differ from equivalent containing-viewport lengths")
+	}
+	pixel := color.NRGBAModel.Convert(got.At(11, 6)).(color.NRGBA)
+	if pixel.R < 240 || pixel.G > 10 || pixel.B > 10 || pixel.A < 240 {
+		t.Fatalf("percentage-positioned use interior pixel = %#v, want opaque red", pixel)
+	}
+}
