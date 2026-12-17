@@ -496,9 +496,66 @@ type foreignLayoutBox struct {
 	paintItems []foreignLayoutPaintItem
 }
 
+type foreignLayoutTextRun struct {
+	text string
+	fontSize, lineHeight float64
+	whiteSpace string
+	style map[string]string
+}
+
 type foreignLayoutLine struct {
 	text string
 	x, y, width, height float64
+	runs []foreignLayoutTextRun
+}
+
+const maxForeignObjectTextRuns = 16384
+
+func cloneForeignTextStyle(style map[string]string) map[string]string {
+	if len(style) == 0 { return nil }
+	clone := make(map[string]string, len(style))
+	for key, value := range style { clone[key] = value }
+	return clone
+}
+
+func equalForeignTextStyle(a, b map[string]string) bool {
+	if len(a) != len(b) { return false }
+	for key, value := range a { if b[key] != value { return false } }
+	return true
+}
+
+// appendForeignTextRun coalesces adjacent text with identical computed style.
+// The aggregate run counter bounds style fragmentation across the whole layout.
+func appendForeignTextRun(line *foreignLayoutLine, text string, metrics foreignLayoutMetrics, runCount *int) error {
+	if text == "" { return nil }
+	if len(line.runs) > 0 {
+		last := &line.runs[len(line.runs)-1]
+		if last.fontSize == metrics.fontSize && last.lineHeight == metrics.lineHeight &&
+			last.whiteSpace == metrics.whiteSpace && equalForeignTextStyle(last.style, metrics.style) {
+			last.text += text
+			line.text += text
+			return nil
+		}
+	}
+	if runCount == nil || *runCount >= maxForeignObjectTextRuns { return ErrDocumentTooComplex }
+	*runCount++
+	line.runs = append(line.runs, foreignLayoutTextRun{
+		text:text, fontSize:metrics.fontSize, lineHeight:metrics.lineHeight,
+		whiteSpace:metrics.whiteSpace, style:cloneForeignTextStyle(metrics.style),
+	})
+	line.text += text
+	return nil
+}
+
+func trimForeignLayoutLineSpace(line *foreignLayoutLine) {
+	if line == nil || !strings.HasSuffix(line.text, " ") { return }
+	line.text = strings.TrimSuffix(line.text, " ")
+	for len(line.runs) > 0 {
+		last := &line.runs[len(line.runs)-1]
+		last.text = strings.TrimSuffix(last.text, " ")
+		if last.text != "" { break }
+		line.runs = line.runs[:len(line.runs)-1]
+	}
 }
 
 type foreignLayoutPaintKind uint8
@@ -524,6 +581,7 @@ type foreignLayoutMetrics struct {
 	fontSize float64
 	lineHeight float64
 	whiteSpace string
+	style map[string]string
 }
 
 func parseForeignCSSLength(raw string, allowAuto bool) (float64, bool) {
@@ -568,6 +626,8 @@ func foreignBoxEdges(style map[string]string, prefix string) ([4]float64, error)
 
 func foreignNodeMetrics(node *foreignLayoutNode, parent foreignLayoutMetrics) (foreignLayoutMetrics,error) {
 	m:=parent
+	m.style=cloneForeignTextStyle(parent.style)
+	for key,value:=range node.style { if m.style==nil { m.style=make(map[string]string) };m.style[key]=value }
 	if raw,ok:=node.style["font-size"];ok { v,valid:=parseForeignCSSLength(raw,false);if !valid||v==0{return m,fmt.Errorf("unsupported foreignObject font-size %q",raw)};m.fontSize=v }
 	m.lineHeight=m.fontSize*1.2
 	if raw,ok:=node.style["line-height"];ok { v,valid:=parseForeignCSSLength(raw,false);if !valid||v==0{return m,fmt.Errorf("unsupported foreignObject line-height %q",raw)};m.lineHeight=v }
@@ -895,6 +955,7 @@ func layoutForeignObject(root *foreignLayoutNode, width, height float64) (*forei
 	}
 	lineCount:=0
 	paintItemCount:=0
+	runCount:=0
 	var layout func(*foreignLayoutNode,float64,float64,float64,foreignLayoutMetrics,foreignLayoutClip)(*foreignLayoutBox,error)
 	layout=func(node *foreignLayoutNode,x,y,available float64,parent foreignLayoutMetrics,inheritedClip foreignLayoutClip)(*foreignLayoutBox,error){
 		metrics,err:=foreignNodeMetrics(node,parent);if err!=nil{return nil,err}
@@ -941,7 +1002,7 @@ func layoutForeignObject(root *foreignLayoutNode, width, height float64) (*forei
 				if pendingCollapsedSpace {
 					spaceAdvance:=textMetrics.fontSize*0.5
 					if textMetrics.whiteSpace!="nowrap"&&line.width>0&&line.width+spaceAdvance>contentWidth { if err:=flush(false);err!=nil{return err} } else {
-						line.text+=" "
+						if err:=appendForeignTextRun(&line," ",textMetrics,&runCount);err!=nil{return err}
 						line.width+=spaceAdvance
 					}
 					pendingCollapsedSpace=false
@@ -951,12 +1012,12 @@ func layoutForeignObject(root *foreignLayoutNode, width, height float64) (*forei
 				if textMetrics.whiteSpace=="pre-wrap"&&line.width>0&&line.width+advance>contentWidth { if err:=flush(false);err!=nil{return err} }
 				if textMetrics.whiteSpace!="nowrap"&&textMetrics.whiteSpace!="pre"&&line.width>0&&line.width+advance>contentWidth {
 					if collapsesWhitespace && strings.HasSuffix(line.text," ") {
-						line.text=strings.TrimSuffix(line.text," ")
+						trimForeignLayoutLineSpace(&line)
 						line.width-=textMetrics.fontSize*0.5
 					}
 					if err:=flush(false);err!=nil{return err}
 				}
-				line.text+=string(r)
+				if err:=appendForeignTextRun(&line,string(r),textMetrics,&runCount);err!=nil{return err}
 				line.width+=advance
 				lineAfterExplicitBreak=false
 			}
