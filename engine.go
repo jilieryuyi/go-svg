@@ -415,6 +415,8 @@ func (b *temporarySurfaceBudget) accumulateBackgroundSurface(layer *image.RGBA, 
 	frame.generation++
 }
 
+const maxForeignObjectTextBytes = 1 << 20
+
 type svgContentPart struct {
 	text string
 	child *svgNode
@@ -852,7 +854,7 @@ func parseSVG(r io.Reader) (*svgNode,error) {
 			}
 			if len(stack) > 0 && stack[len(stack)-1].preserveMixedContent {
 				foreignObjectTextBytes += len(t)
-				if foreignObjectTextBytes > 1<<20 {
+				if foreignObjectTextBytes > maxForeignObjectTextBytes {
 					return nil, ErrDocumentTooComplex
 				}
 				current := stack[len(stack)-1]
