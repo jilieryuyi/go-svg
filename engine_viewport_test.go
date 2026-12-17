@@ -9503,3 +9503,54 @@ func TestForeignObjectFragmentTextBudgetIsBounded(t *testing.T) {
 		t.Fatalf("parseSVG(oversized foreignObject text) error = %v, want ErrDocumentTooComplex", err)
 	}
 }
+
+
+// L954: construct a bounded XHTML-only layout tree without enabling painting.
+func TestForeignObjectBuildsBoundedXHTMLLayoutTree(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg"><foreignObject>
+		<div xmlns="http://www.w3.org/1999/xhtml" style="display: block; color: navy">
+			Hello <span style="font-weight: bold">world</span>
+			<p style="margin-top: 2px">next line</p>
+			<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"><rect width="2" height="2"/></svg>
+		</div>
+	</foreignObject></svg>`
+	root, err := parseSVG(strings.NewReader(src))
+	if err != nil { t.Fatalf("parseSVG: %v", err) }
+	layout, err := buildForeignLayoutTree(root.children[0])
+	if err != nil { t.Fatalf("buildForeignLayoutTree: %v", err) }
+	if len(layout.children) != 1 || layout.children[0].kind != foreignLayoutBlock || layout.children[0].tag != "div" {
+		t.Fatalf("layout root children = %#v, want one block div", layout.children)
+	}
+	div := layout.children[0]
+	if div.style["display"] != "block" || div.style["color"] != "navy" {
+		t.Fatalf("div style = %#v", div.style)
+	}
+	if len(div.children) != 4 || div.children[0].kind != foreignLayoutText ||
+		div.children[1].kind != foreignLayoutInline || div.children[2].kind != foreignLayoutText ||
+		div.children[3].kind != foreignLayoutBlock {
+		t.Fatalf("div child sequence = %#v, want text/span/text/p block sequence", div.children)
+	}
+	if div.children[1].style["font-weight"] != "bold" || div.children[3].style["margin-top"] != "2px" {
+		t.Fatalf("inline/block child styles not retained: %#v / %#v", div.children[1].style, div.children[3].style)
+	}
+}
+
+func TestForeignObjectLayoutRejectsUnsupportedNamespace(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg"><foreignObject><widget xmlns="urn:unsupported">x</widget></foreignObject></svg>`
+	root, err := parseSVG(strings.NewReader(src))
+	if err != nil { t.Fatalf("parseSVG: %v", err) }
+	if _, err := buildForeignLayoutTree(root.children[0]); !errors.Is(err, ErrUnsupportedElement) {
+		t.Fatalf("buildForeignLayoutTree error = %v, want ErrUnsupportedElement", err)
+	}
+}
+
+func TestForeignObjectInlineStyleBudgetAndFiltering(t *testing.T) {
+	style, err := parseForeignInlineStyle("color: navy; unknown-prop: ignored; font-weight: bold")
+	if err != nil { t.Fatalf("parseForeignInlineStyle: %v", err) }
+	if style["color"] != "navy" || style["font-weight"] != "bold" {
+		t.Fatalf("filtered style = %#v", style)
+	}
+	if _, err := parseForeignInlineStyle(strings.Repeat("x", maxForeignObjectStyleBytes+1)); !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("oversized style error = %v, want ErrDocumentTooComplex", err)
+	}
+}
