@@ -11228,3 +11228,46 @@ func TestForeignObjectNestedSVGViewBoxPreserveAspectRatioAndViewportClip(t *test
 		})
 	}
 }
+
+
+// L989: nested SVG-local paint servers use the shared document reference maps
+// while remaining staged inside the foreignObject flow position.
+func TestForeignObjectNestedSVGResolvesLocalGradient(t *testing.T) {
+	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="18" height="12">
+		<foreignObject x="1" y="1" width="14" height="9">
+			<div xmlns="http://www.w3.org/1999/xhtml" style="display:block;width:14px;height:9px">
+				<svg width="8" height="6" viewBox="0 0 8 6">
+					<defs><linearGradient id="nested-paint"><stop offset="0" stop-color="#ff0000"/><stop offset="1" stop-color="#ff0000"/></linearGradient></defs>
+					<rect width="8" height="6" fill="url(#nested-paint)"/>
+				</svg>
+			</div>
+		</foreignObject>
+	</svg>`)
+	opts:=DefaultOptions();opts.Width,opts.Height=18,12;opts.FontProvider=testPublicFontProvider{face:&testPublicFontFace{}}
+	img,err:=Render(src,opts)
+	if err!=nil {t.Fatalf("Render nested SVG local gradient: %v",err)}
+	got:=color.NRGBAModel.Convert(img.At(3,3)).(color.NRGBA)
+	if got.R<240||got.G>10||got.B>10||got.A<240 {t.Fatalf("nested local gradient pixel = %#v, want opaque red",got)}
+}
+
+// L989: a delegated nested-SVG failure after an earlier XHTML background paint
+// must not publish any part of the foreignObject staging surface to the caller.
+func TestForeignObjectNestedSVGFailureRollsBackEarlierXHTMLPaint(t *testing.T) {
+	bounds:=image.Rect(0,0,8,6)
+	dst:=image.NewRGBA(bounds)
+	for i:=range dst.Pix {dst.Pix[i]=byte((i*37+11)%256)}
+	before:=append([]byte(nil),dst.Pix...)
+	nested:=&foreignLayoutBox{tag:"svg",source:&svgNode{name:"svg",namespaceURI:svgNamespaceURI,attrs:map[string]string{"width":"2","height":"2"}},x:2,y:1,width:2,height:2}
+	root:=&foreignLayoutBox{tag:"div",style:map[string]string{"background-color":"#00ff00"},x:0,y:0,width:8,height:6}
+	root.paintItems=[]foreignLayoutPaintItem{{kind:foreignPaintBox,box:root},{kind:foreignPaintNestedSVG,box:nested}}
+	budget:=&temporarySurfaceBudget{}
+	delegateErr:=errors.New("injected nested SVG paint failure")
+	err:=paintForeignLayoutTreeClippedOpacityWithNestedSVG(dst,root,identity(),nil,budget,1,
+		func(stage *image.RGBA, box *foreignLayoutBox, transform matrix, clip []foreignLayoutPoint, shared *temporarySurfaceBudget) error {
+			blend(stage,3,2,color.NRGBA{B:255,A:255})
+			return delegateErr
+		})
+	if !errors.Is(err,delegateErr) {t.Fatalf("nested delegate error = %v, want injected failure",err)}
+	if !bytes.Equal(dst.Pix,before) {t.Fatal("foreignObject destination changed after nested SVG failure; staged XHTML paint was partially committed")}
+	if budget.usedPixels!=0 {t.Fatalf("temporary pixel budget after rollback = %d, want 0",budget.usedPixels)}
+}
