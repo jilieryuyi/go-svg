@@ -918,3 +918,7 @@ L1099 — image objectBoundingBox clipping inside nested SVG viewport: added `Te
 
 L1100 — image clip unit parity across nested SVG viewport modes: added `TestDrawSVGImageClipUnitsMatchInsideNestedSVGPreserveAspectRatioModes` to `image_element_test.go`. Table-driven meet, slice, and none cases compare complete raster output for equivalent objectBoundingBox and userSpaceOnUse clips on the same nested image. Evidence: **Authored — unverified**; Go execution and independent renderer comparison remain required.
 
+
+
+L1101 — nested image clip and ancestor clip intersection: added `TestDrawSVGImageNestedObjectClipIntersectsAncestorClipAcrossViewportModes` to `image_element_test.go`. For meet, slice, and none, an image-level objectBoundingBox clip is intersected with a parent user-space clip and compared byte-for-byte with the equivalent image-local userSpaceOnUse clip. Assertions cover intersection boundaries and a later unclipped sibling. Evidence: **Authored — unverified**; Go execution and independent renderer comparison remain required.
+
