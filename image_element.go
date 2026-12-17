@@ -287,7 +287,9 @@ func decodeEmbeddedSVGDocument(payload string, base64Encoded bool, budget *tempo
 		y1 := int(math.Round((viewportViewBox.maxY-expandedViewBox.minY)/expandedHeight*float64(rasterHeight)))
 		viewportBounds = image.Rect(x0, y0, x1, y1).Intersect(raster.Bounds())
 	}
-	return &embeddedSVGRaster{Image: raster, viewportBounds: viewportBounds}, releasePixels, nil
+	intrinsicWidth, intrinsicHeight := svgEmbeddedIntrinsicDimensions(root, ratio, hasRatio)
+	return &embeddedSVGRaster{Image: raster, viewportBounds: viewportBounds,
+		intrinsicWidth: intrinsicWidth, intrinsicHeight: intrinsicHeight}, releasePixels, nil
 }
 
 // embeddedSVGRaster separates the referenced document's intrinsic viewport from
