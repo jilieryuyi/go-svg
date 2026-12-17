@@ -7388,3 +7388,12 @@ Added regression coverage for custom-property percentage substitution across ima
 Status: source and coverage record committed; Go test execution and independent browser comparison remain pending. No global SVG coverage percentage is claimed.
 
 Next L798: audit image auto sizing with intrinsic aspect ratio under min/max constraints, including one or both dimensions auto, percentage/custom-property constraints, and contradictory min/max values. Add focused browser-comparison fixtures in existing image/viewport test files.
+
+
+## L798 — Intrinsic image sizing under min/max constraints (2026-12-17)
+
+Added focused cases for both-auto image sizing with intrinsic aspect ratio, custom-property min/max conflict resolution, and percentage min-height transfer to auto width. Existing implementation paths already expose intrinsic ratio transfer; this stage adds regression checks for the boundary cases rather than speculative production changes.
+
+Status: source and coverage record committed; Go execution and independent browser comparison pending. No global SVG coverage percentage is claimed.
+
+Next L799: test one explicit image dimension plus one auto dimension under simultaneous constraints on both axes, constraint conflict ordering, nested viewport percentages, and supported CSS-wide/custom-property keywords. Verify geometry bounds and raster output against a browser renderer.
