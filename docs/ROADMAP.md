@@ -11964,3 +11964,8 @@ Expanded property-specific applies-to enforcement for color-interpolation, filte
 ## SVG 1.1 conformance continuation — L940 (2026-12-17)
 
 Constrained SVG 1.1 clip and overflow to viewport-establishing svg elements, pattern, and marker. Corrected the prior color-profile element-only gate: SVG 1.1 requires the referenced image to be raster, which must be determined from resource metadata rather than the element name. Added focused positive/negative tests in paint_test.go. Evidence remains Authored — unverified. Next: trace actual viewport clipping and marker rendering consumers.
+
+
+## SVG 1.1 conformance continuation — L941 (2026-12-17)
+
+Corrected the viewport applicability set for SVG 1.1 clip and overflow. In addition to pattern and marker, the viewport-establishing element set includes svg, symbol, image, and foreignObject. Expanded focused cases in paint_test.go. This remains an applicability fix, not proof of rendering-time clipping for every viewport type. Evidence: Authored — unverified. Next: trace actual viewport/reference-rectangle clipping and clip shape parsing.
