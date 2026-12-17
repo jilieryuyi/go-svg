@@ -5154,9 +5154,9 @@ func TestDecodeEmbeddedSVGDocumentUnwindsAccountingOnParseAndRenderFailures(t *t
 			wantError: "parse embedded SVG document",
 		},
 		{
-			name: "render validation failure releases source bytes pixels and reference entry",
-			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2" preserveAspectRatio="xMidYMid stretch"><rect width="2" height="2" fill="red"/></svg>`,
-			wantError: "preserveAspectRatio",
+			name: "render-node failure releases source bytes pixels and reference entry",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"><defs><clipPath id="c" clipPathUnits="invalid"><rect width="2" height="2"/></clipPath></defs><rect width="2" height="2" clip-path="url(#c)"/></svg>`,
+			wantError: "unsupported clipPathUnits",
 		},
 	}
 	for _, tt := range tests {
