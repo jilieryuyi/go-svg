@@ -10889,3 +10889,21 @@ Validation remains source-level only: no Go execution environment was used. The 
 6. Run gofmt, focused tests, `go test ./...`, `go vet ./...`, and browser/WPT comparisons when execution infrastructure is available.
 
 L43 remains open; no global SVG conformance percentage is claimed.
+
+
+## L814 implementation update (2026-12-17)
+
+Started the image CSS geometry cascade audit in the existing `image_element_test.go` suite. Added `TestImageCSSGeometryCascadeAgainstPresentationAttributes` with grouped cases for stylesheet declarations overriding SVG presentation hints, selector specificity, equal-specificity source order, inline normal declarations, stylesheet `!important` over normal inline style, and inline `!important` over stylesheet `!important`. Each case checks computed geometry bounds and a rendered interior/exterior pixel pair.
+
+Validation is still source-level only. The GitHub editing interface did not run Go code; these tests are not claimed as passing. No gofmt, focused test, `go test ./...`, `go vet ./...`, or browser/WPT run is claimed.
+
+## Next implementation plan — L815
+
+1. Extend image geometry cascade coverage to CSS-wide keywords: `initial`, `unset`, `revert`, and `revert-layer`, checking that presentation attributes are not incorrectly revived when CSS resets a geometry property.
+2. Cover invalid-at-computed-value image geometry declarations using unresolved and cyclic custom properties, with and without `var()` fallbacks; assert the correct auto/initial sizing behavior and ensure bounds match rasterization.
+3. Add shorthand-independent checks for all four geometry properties (`x`, `y`, `width`, `height`) under the cascade, retaining tests in `image_element_test.go`.
+4. Inspect whether style element placement affects selector/cascade collection for images; add regression coverage only for demonstrated implementation behavior.
+5. Continue clause-level SVG 2 static-rendering coverage inventory and keep unimplemented clauses explicit.
+6. Run gofmt, focused tests, `go test ./...`, `go vet ./...`, and browser/WPT comparison when execution infrastructure is available.
+
+L43 remains open; no global SVG conformance percentage is claimed.
