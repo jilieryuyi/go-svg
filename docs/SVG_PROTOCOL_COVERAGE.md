@@ -8125,3 +8125,10 @@ Status: **Authored — unverified**; the test has not been executed locally.
 Added `TestNestedClipPreserveAspectRatioComputedCSSCascadeAndFallback` to `clip_test.go`. It covers presentation attributes, stylesheet and inline cascade, important precedence, custom-property substitution, explicit inheritance, unset, and invalid winning declarations falling back to the initial mapping instead of revealing lower-priority presentation hints.
 
 Status: **Authored — unverified**. This is a computed-value unit test; pixel-level rendering integration is still outstanding.
+
+
+## L1211 — rendered computed preserveAspectRatio coverage
+
+Added `TestNestedClipPreserveAspectRatioComputedCSSChangesRenderedViewportMask` to `clip_test.go`. It verifies that stylesheet and custom-property computed alignments change actual nested viewport ClipPath pixels, and that an invalid winning CSS value uses the initial centered mapping rather than the presentation attribute. It also checks exterior transparency and temporary-surface cleanup.
+
+Status: **Authored — unverified**; execution remains pending.
