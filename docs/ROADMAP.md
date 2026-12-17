@@ -13447,3 +13447,13 @@ L1211 adds pixel-level nested viewport ClipPath checks for stylesheet alignment,
 - Pixel checks cover the outer viewport boundary and temporary-surface cleanup.
 - Status: **Authored — unverified**; local Go execution remains pending.
 - Next L1224: combine descendant ClipPath intersections with transformed consumers and reversed paint order.
+
+
+## Active SVG protocol coverage — L1224 update (2026-12-18)
+
+The active ClipPath workstream now includes a source-level regression for a shared nested-viewport/descendant-ClipPath intersection reused under translated and scaled targets. The regression compares the full alpha mask with reversed target paint order and checks temporary-surface release. It is **Authored — unverified**; no local test or CI success is implied.
+
+Next:
+- L1225: mixed inherited, explicit, and unset overflow values across two nested SVG viewport levels, with shared-reference reuse.
+- L1226: nested viewport clip allocation-failure atomicity, cache rollback, and temporary-surface reservation release.
+- Keep same-module tests grouped in `clip_test.go`. Continue static SVG protocol coverage before dynamic SVG/GIF work.
