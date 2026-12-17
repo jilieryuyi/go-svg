@@ -10166,3 +10166,12 @@ Added `TestTargetTransformsWithCyclicClipArePaintOrderIndependent` to `clip_test
 Status: **Authored — unverified**. Run the focused test to validate the fixture and pixel sample positions.
 
 Next: L1238 transform-order variants with mathematically equivalent and non-equivalent geometry cases.
+
+
+## Active SVG protocol coverage — L1238 update (2026-12-18)
+
+Added `TestEquivalentTargetTransformOrdersRemainStableAroundClipCycle` to `clip_test.go`. It verifies two mathematically equivalent target transform lists yield equal matrices and identical raster output, while a non-equivalent ordering remains distinguishable. The fixture also includes a mutual ClipPath cycle, an independent valid clipped consumer, and a later percentage-sized sibling; resource and viewport restoration are checked.
+
+Status: **Authored — unverified**. Run the focused Go test to validate the rendered yellow-pixel and blue-sibling assertions.
+
+Next: L1239 matrix(), skewX/skewY, centered rotation, and malformed/non-finite transform handling around ClipPath reference failures.
