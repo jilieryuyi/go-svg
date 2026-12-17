@@ -4757,3 +4757,50 @@ func TestEmbeddedSVGImagePercentageRootDimensionsUseViewBoxRatioNotPercentages(t
 	outside := color.NRGBAModel.Convert(rendered.At(310, 40)).(color.NRGBA)
 	if outside.A != 0 { t.Fatalf("pixel beyond intrinsic 300x75 object = %#v, want transparent", outside) }
 }
+
+
+// L1051: embedded SVG intrinsic metadata observes the complete root CSS
+// cascade. Stylesheet absolute values override XML dimensions, percentage
+// values stay non-intrinsic, and an invalid winning var() does not revive the
+// lower-priority XML presentation attribute.
+func TestEmbeddedSVGIntrinsicSizingStylesheetAndInvalidVariables(t *testing.T) {
+	tests := []struct {
+		name, markup string
+		wantWidth, wantHeight, wantRatio float64
+		wantHasWidth, wantHasHeight, wantHasRatio bool
+	}{
+		{
+			name: "stylesheet absolute dimensions override presentation attributes",
+			markup: \`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20" viewBox="0 0 4 1"><style>svg { width:96px; height:24px; }</style></svg>\`,
+			wantWidth:96, wantHeight:24, wantRatio:4,
+			wantHasWidth:true, wantHasHeight:true, wantHasRatio:true,
+		},
+		{
+			name: "stylesheet percentages override absolute attributes but remain non-intrinsic",
+			markup: \`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20" viewBox="0 0 4 1"><style>svg { width:80%; height:40%; }</style></svg>\`,
+			wantWidth:300, wantHeight:75, wantRatio:4, wantHasRatio:true,
+		},
+		{
+			name: "invalid winning custom property does not revive XML dimensions",
+			markup: \`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20" viewBox="0 0 4 1" style="width:var(--missing);height:var(--missing)"/>\`,
+			wantWidth:300, wantHeight:75, wantRatio:4, wantHasRatio:true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			root, err := parseSVG(strings.NewReader(tt.markup))
+			if err != nil { t.Fatalf("parseSVG(): %v", err) }
+			ratio, hasRatio := svgIntrinsicAspectRatio(root)
+			if hasRatio != tt.wantHasRatio || hasRatio && math.Abs(ratio-tt.wantRatio)>1e-9 {
+				t.Fatalf("intrinsic ratio = (%g,%v), want (%g,%v)",ratio,hasRatio,tt.wantRatio,tt.wantHasRatio)
+			}
+			width,height,hasWidth,hasHeight,gotRatio := svgEmbeddedIntrinsicSizing(root,ratio,hasRatio)
+			if math.Abs(width-tt.wantWidth)>1e-9 || math.Abs(height-tt.wantHeight)>1e-9 ||
+				hasWidth!=tt.wantHasWidth || hasHeight!=tt.wantHasHeight || gotRatio!=tt.wantHasRatio {
+				t.Fatalf("intrinsic metadata = (%g,%g,%v,%v,%v), want (%g,%g,%v,%v,%v)",
+					width,height,hasWidth,hasHeight,gotRatio,
+					tt.wantWidth,tt.wantHeight,tt.wantHasWidth,tt.wantHasHeight,tt.wantHasRatio)
+			}
+		})
+	}
+}
