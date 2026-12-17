@@ -2583,3 +2583,61 @@ func TestEmbeddedSVGImageUsesComputedCSSIntrinsicDimensionsEndToEnd(t *testing.T
 		t.Fatalf("computed CSS intrinsic rendered pixel = %#v, want opaque red", pixel)
 	}
 }
+
+
+// L809: the 300x150 default object size is a fallback, not an intrinsic
+// aspect ratio. With no natural ratio, a single specified image axis must use
+// the other natural dimension when present, otherwise the corresponding
+// default-object dimension.
+func TestEmbeddedSVGWithoutIntrinsicRatioUsesDefaultObjectSizing(t *testing.T) {
+	tests := []struct {
+		name, child, width, height string
+		wantWidth, wantHeight float64
+	}{
+		{
+			name: "no natural dimensions and width specified",
+			child: `<svg xmlns="http://www.w3.org/2000/svg"><rect width="100%" height="100%" fill="#ff0000"/></svg>`,
+			width: "100", height: "auto", wantWidth: 100, wantHeight: 150,
+		},
+		{
+			name: "no natural dimensions and height specified",
+			child: `<svg xmlns="http://www.w3.org/2000/svg"><rect width="100%" height="100%" fill="#ff0000"/></svg>`,
+			width: "auto", height: "100", wantWidth: 300, wantHeight: 100,
+		},
+		{
+			name: "both dimensions auto use default object size",
+			child: `<svg xmlns="http://www.w3.org/2000/svg"><rect width="100%" height="100%" fill="#ff0000"/></svg>`,
+			width: "auto", height: "auto", wantWidth: 300, wantHeight: 150,
+		},
+		{
+			name: "natural width only does not invent a ratio",
+			child: `<svg xmlns="http://www.w3.org/2000/svg" width="40"><rect width="100%" height="100%" fill="#ff0000"/></svg>`,
+			width: "auto", height: "auto", wantWidth: 40, wantHeight: 150,
+		},
+		{
+			name: "natural width supplies auto width without ratio",
+			child: `<svg xmlns="http://www.w3.org/2000/svg" width="40"><rect width="100%" height="100%" fill="#ff0000"/></svg>`,
+			width: "auto", height: "30", wantWidth: 40, wantHeight: 30,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			href := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(tt.child))
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="250" viewBox="0 0 400 250">
+				<image x="10" y="10" width="`+tt.width+`" height="`+tt.height+`" preserveAspectRatio="xMaxYMax meet" href="`+href+`"/>
+			</svg>`)
+			root, err := parseSVG(bytes.NewReader(src))
+			if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+			bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 400, 250, 16, 16)
+			if err != nil { t.Fatalf("image bounds error = %v", err) }
+			want := floatBounds{minX:10, minY:10, maxX:10+tt.wantWidth, maxY:10+tt.wantHeight, valid:true}
+			if bounds != want { t.Fatalf("image bounds = %#v, want %#v", bounds, want) }
+			rendered, err := Render(src, Options{Width:400, Height:250})
+			if err != nil { t.Fatalf("Render() error = %v", err) }
+			pixel := color.NRGBAModel.Convert(rendered.At(int(10+tt.wantWidth/2), int(10+tt.wantHeight/2))).(color.NRGBA)
+			if pixel.A < 240 || pixel.R < 200 || pixel.G > 60 || pixel.B > 70 {
+				t.Fatalf("interior pixel = %#v, want opaque red", pixel)
+			}
+		})
+	}
+}
