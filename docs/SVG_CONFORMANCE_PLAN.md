@@ -7349,3 +7349,15 @@ Added grouped Render regressions in use_test.go:
 Status: implementation and tests authored / unverified. Full Go tests, vet, and browser pixel comparisons remain outstanding. The tests do not establish complete nested viewport behavior for every viewBox/preserveAspectRatio combination, duplicate-ID selection, or complex multi-level href chains. No global SVG coverage percentage is claimed.
 
 Next L758: audit nested SVG viewBox transforms and preserveAspectRatio interactions with external Gradient coordinates; add duplicate-ID and multi-instance Gradient href chain regressions. Keep related cases in use_test.go and gradient_test.go.
+
+
+## L758 — Nested viewport transforms, duplicate IDs, and shared Gradient templates (2026-12-17)
+
+Added grouped Render regressions to the existing `use_test.go`:
+- `TestUseExternalGradientCoordinatesFollowNestedPreserveAspectRatio` checks external `userSpaceOnUse` Gradient coordinates through nested SVG `viewBox` mappings for `meet`, `slice`, and `none`. The expected samples distinguish full-width mapping from slice clipping.
+- `TestUseInstancesResolveExternalGradientHrefTemplateChain` verifies that two Use instances can resolve the same external derived → middle → base Gradient template chain and retain the inherited stops.
+- `TestUseExternalGradientDiscoveryHonorsFinalDuplicateIDTarget` verifies that a later non-Gradient element with the same ID shadows the earlier Gradient during external resource discovery, allowing the SVG2 fallback paint to be used.
+
+Status: regression cases authored / unverified. No production change was made in this increment because the source audit shows the nested SVG transform is composed into the rendering matrix, Gradient percentages are parsed against the nested viewBox dimensions, href fallback nodes are resolved through the final document ID map, and the paint fallback is retained by the existing SVG paint parser. Go tests, vet, and browser pixel comparisons remain outstanding. Duplicate-ID behavior is deterministic compatibility handling for malformed documents, not a claim that duplicate IDs are valid SVG.
+
+Next L759: run focused Gradient/Use tests when a local Go execution environment is available, fix any failures, then extend nested viewport coverage to transformed Gradient coordinate systems (gradientTransform combined with viewBox/preserveAspectRatio) and multi-level nested SVG viewport chains. Keep related tests in `use_test.go` and `gradient_test.go`; avoid one-off files.
