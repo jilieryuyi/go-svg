@@ -9245,3 +9245,74 @@ func TestNestedUseImplicitViewportClipNegativeAxisPlacements(t *testing.T) {
 	assertTransparent(0, 0, "fully outside viewport")
 	assertTransparent(1, 1, "fully outside viewport")
 }
+
+
+// L906: fractional nested viewport placement through <use> must preserve the
+// same viewport clip and raster bounds as an explicit translated SVG tree.
+func TestNestedUseFractionalViewportPlacementMatchesExplicitExpansion(t *testing.T) {
+	const combinedSVG = `<svg xmlns="http://www.w3.org/2000/svg" width="76" height="46">
+		<defs>
+			<svg id="fractional-source-a" x="0.5" y="-0.25" width="13.5" height="11.5"
+				viewBox="-2.5 1.25 9 7.5" preserveAspectRatio="none">
+				<rect x="-8" y="-6" width="24" height="22" fill="darkorange"/>
+			</svg>
+			<svg id="fractional-source-b" x="-0.375" y="0.625" width="12.25" height="10.75"
+				viewBox="3.5 -2.25 7.25 8.5" preserveAspectRatio="none">
+				<rect x="-5" y="-8" width="24" height="24" fill="mediumseagreen"/>
+			</svg>
+		</defs>
+		<use href="#fractional-source-a" x="8.25" y="7.5"/>
+		<use href="#fractional-source-b" x="39.625" y="22.25"/>
+	</svg>`
+	const referenceSVG = `<svg xmlns="http://www.w3.org/2000/svg" width="76" height="46">
+		<svg x="8.25" y="7.5">
+			<svg x="0.5" y="-0.25" width="13.5" height="11.5"
+				viewBox="-2.5 1.25 9 7.5" preserveAspectRatio="none">
+				<rect x="-8" y="-6" width="24" height="22" fill="darkorange"/>
+			</svg>
+		</svg>
+		<svg x="39.625" y="22.25">
+			<svg x="-0.375" y="0.625" width="12.25" height="10.75"
+				viewBox="3.5 -2.25 7.25 8.5" preserveAspectRatio="none">
+				<rect x="-5" y="-8" width="24" height="24" fill="mediumseagreen"/>
+			</svg>
+		</svg>
+	</svg>`
+
+	combined, err := Render([]byte(combinedSVG), Options{Width: 76, Height: 46})
+	if err != nil {
+		t.Fatalf("Render(fractional nested SVG viewports through use): %v", err)
+	}
+	reference, err := Render([]byte(referenceSVG), Options{Width: 76, Height: 46})
+	if err != nil {
+		t.Fatalf("Render(explicit fractional nested SVG viewport expansion): %v", err)
+	}
+	branchPixels := [2]int{}
+	for y := 0; y < 46; y++ {
+		for x := 0; x < 76; x++ {
+			got, want := combined.RGBAAt(x, y), reference.RGBAAt(x, y)
+			if got != want {
+				t.Fatalf("fractional nested viewport differs from explicit expansion at (%d,%d): got %#v, want %#v", x, y, got, want)
+			}
+			if got.A != 0 {
+				if x < 38 {
+					branchPixels[0]++
+				} else {
+					branchPixels[1]++
+				}
+			}
+		}
+	}
+	if branchPixels[0] == 0 || branchPixels[1] == 0 {
+		t.Fatalf("both fractional viewport instances must paint: first=%d second=%d", branchPixels[0], branchPixels[1])
+	}
+	// The viewport bounds are fractional in both document axes. These
+	// exterior probes guard against an expanded child leaking past either
+	// translated viewport; exact edge rasterization remains renderer-specific.
+	for _, point := range [][2]int{{7, 13}, {23, 13}, {40, 21}, {53, 21}, {8, 20}, {54, 35}} {
+		x, y := point[0], point[1]
+		if got := combined.RGBAAt(x, y); got.A != 0 {
+			t.Errorf("fractional viewport exterior probe (%d,%d) must be transparent, got %#v", x, y, got)
+		}
+	}
+}
