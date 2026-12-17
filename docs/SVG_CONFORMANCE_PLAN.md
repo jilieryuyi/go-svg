@@ -8978,3 +8978,10 @@ Next implementation order:
 5. Execute focused Go tests, `go test ./...`, and `go vet ./...` when a compatible environment is available; only then advance evidence from Authored — unverified. Compare representative output with a pinned browser where pixels are affected.
 
 This is an incremental security/structural-limit slice, not a claim of full SVG protocol conformance. Continue to ignore GitHub Actions runner-allocation errors as requested; do not alter workflows to hide them.
+
+
+## L993 — Mask and filter entry-boundary regressions (2026-12-18)
+
+Extended the L992 cross-kind depth plan with direct entry-point tests for mask and filter references. The tests live in the existing `engine_viewport_test.go` file alongside use and clipPath cases; no per-feature test files are introduced.
+
+Acceptance still requires: contextual pattern scope audit; a bounded alternating mixed-reference document; complete unwind and retry checks; focused tests plus `go test ./...` and `go vet ./...`; browser comparison for affected pixels. All newly authored cases remain unverified until executed. This incremental work does not imply 100% SVG protocol coverage.
