@@ -7643,3 +7643,14 @@ Next L864:
 2. Identify the failing CI test/vet output when diagnostics become available; do not assume it is unrelated or caused by the newest test.
 3. Compare transformed clip intersection with a browser reference.
 4. Keep related cases in use_test.go and avoid renderer changes until a reproducible discrepancy is established.
+
+
+## L864 — Retry execution of referenced-SVG clipping regressions (2026-12-17)
+
+The failed Go workflow for commit `85f891a7c18830474f0ba9b74b3d7752db5d74e8` was retried. The retry also concluded **failure**. GitHub returned no job-step summaries; downloading the job logs returned `BlobNotFound`. The cause remains unknown, so no source change is justified by this CI result. Local Go execution and browser comparison remain unavailable. L857–L863 are still **Authored — unverified**.
+
+Next L865:
+1. Continue protocol coverage with objectBoundingBox clipPath units on referenced roots and use hosts, including transformed instances.
+2. Add only a compact table-driven regression to the existing `use_test.go`, with direct/reference parity and boundary samples.
+3. Keep production behavior unchanged until execution or a normative mismatch provides evidence.
+4. Re-run L857–L865 and the full Go/vet/browser conformance gates when executable diagnostics are available.
