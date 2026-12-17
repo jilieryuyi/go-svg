@@ -12738,3 +12738,27 @@ func TestNestedSVGMinMaxXMLAttributesAreNotPresentationHints(t *testing.T) {
 	if err != nil { t.Fatalf("Render nested SVG without min/max attributes: %v", err) }
 	if !bytes.Equal(got.Pix, want.Pix) { t.Fatal("min-width/min-height XML attributes were incorrectly applied as SVG presentation hints") }
 }
+
+ 
+// L1008: important declarations and axis-specific percentage constraint bases.
+func TestUseInstanceViewportImportantMinMaxCascade(t *testing.T) {
+	cases := []struct { name, style, stylesheet, wantWidth, wantHeight string }{
+		{name: "stylesheet important beats inline normal", style: "min-width:8px;min-height:5px", stylesheet: "#target { min-width:12px !important; min-height:7px !important }", wantWidth: "12", wantHeight: "7"},
+		{name: "inline important beats stylesheet important", style: "min-width:12px !important;min-height:7px !important", stylesheet: "#target { min-width:8px !important; min-height:5px !important }", wantWidth: "12", wantHeight: "7"},
+		{name: "percentage constraints use each containing axis", style: "min-width:50%;min-height:50%", wantWidth: "10", wantHeight: "7"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			styleElement := ""
+			if tc.stylesheet != "" { styleElement = "<style>" + tc.stylesheet + "</style>" }
+			target := "<svg id=\"target\" width=\"6\" height=\"4\" viewBox=\"0 0 12 8\" style=\"" + tc.style + "\"><rect x=\"-2\" y=\"-2\" width=\"20\" height=\"14\" fill=\"#ff0000\"/></svg>"
+			source := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"14\">" + styleElement + "<defs>" + target + "</defs><use href=\"#target\" x=\"3\" y=\"2\" width=\"6\" height=\"4\"/></svg>")
+			expected := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"14\"><svg x=\"3\" y=\"2\" width=\"" + tc.wantWidth + "\" height=\"" + tc.wantHeight + "\" viewBox=\"0 0 12 8\"><rect x=\"-2\" y=\"-2\" width=\"20\" height=\"14\" fill=\"#ff0000\"/></svg></svg>")
+			got, err := Render(source, Options{Width: 20, Height: 14})
+			if err != nil { t.Fatalf("Render use viewport with important declarations: %v", err) }
+			want, err := Render(expected, Options{Width: 20, Height: 14})
+			if err != nil { t.Fatalf("Render explicit viewport: %v", err) }
+			if !bytes.Equal(got.Pix, want.Pix) { t.Fatal("use viewport min constraints differ from expected important cascade or axis-specific percentage result") }
+		})
+	}
+}
