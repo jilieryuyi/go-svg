@@ -654,6 +654,33 @@ func lookupForeignFontMetricsAtSize(face foreignFontFace, fontSize float64) (Fon
 	return metrics, nil
 }
 
+func foreignTextRunMetricsAtSize(value string, faces []foreignFontFace, fontSize float64) ([]FontMetrics, error) {
+	if len(faces) == 0 || len(faces) > maxForeignFontFamilies {
+		return nil, errors.New("invalid foreignObject vertical-metrics face sequence")
+	}
+	measurement, err := measureForeignTextRunAtSize(value, faces, 0, fontSize, true)
+	if err != nil {
+		return nil, err
+	}
+	used := make(map[int]bool, len(measurement.placements))
+	metrics := make([]FontMetrics, 0, len(faces))
+	for _, placement := range measurement.placements {
+		if placement.faceIndex < 0 || placement.faceIndex >= len(faces) {
+			return nil, errors.New("foreignObject glyph references an invalid fallback face")
+		}
+		if used[placement.faceIndex] {
+			continue
+		}
+		used[placement.faceIndex] = true
+		value, err := lookupForeignFontMetricsAtSize(faces[placement.faceIndex], fontSize)
+		if err != nil {
+			return nil, err
+		}
+		metrics = append(metrics, value)
+	}
+	return metrics, nil
+}
+
 type foreignFontProviderAdapter struct { provider FontProvider; budget *temporarySurfaceBudget }
 
 func (p foreignFontProviderAdapter) Resolve(family, weight, style string) (foreignFontFace, bool, error) {
@@ -1467,7 +1494,7 @@ func paintForeignLayoutTextLine(dst *image.RGBA, box *foreignLayoutBox, line for
 	if budget.fontProvider==nil { return fmt.Errorf("%w: foreignObject font provider is unavailable",ErrUnsupportedElement) }
 	if !box.effectiveClip { return errors.New("foreignObject text box has no resolved clip") }
 	localClip:=floatBounds{minX:box.effectiveClipX,minY:box.effectiveClipY,maxX:box.effectiveClipX+box.effectiveClipWidth,maxY:box.effectiveClipY+box.effectiveClipHeight,valid:true}
-	type resolvedRun struct { run foreignLayoutTextRun; faces []foreignFontFace; paint color.Color; metrics FontMetrics }
+	type resolvedRun struct { run foreignLayoutTextRun; faces []foreignFontFace; paint color.Color }
 	resolved:=make([]resolvedRun,0,len(line.runs))
 	vertical:=make([]FontMetrics,0,len(line.runs))
 	for _,run:=range line.runs {
@@ -1482,15 +1509,15 @@ func paintForeignLayoutTextLine(dst *image.RGBA, box *foreignLayoutBox, line for
 			if found { if face==nil{return errors.New("foreignObject font provider returned a nil face")};faces=append(faces,face) }
 		}
 		if len(faces)==0{return fmt.Errorf("%w: no registered font matches foreignObject family list",ErrUnsupportedElement)}
-		metrics,err:=lookupForeignFontMetricsAtSize(faces[0],run.fontSize)
+		metrics,err:=foreignTextRunMetricsAtSize(run.text,faces,run.fontSize)
 		if err!=nil{return err}
 		paint:=color.Color(color.Black)
 		if raw:=strings.TrimSpace(run.style["color"]);raw!="" { paint=parseColor(raw);if paint==nil{return fmt.Errorf("unsupported foreignObject text color %q",raw)} }
-		resolved=append(resolved,resolvedRun{run:run,faces:faces,paint:paint,metrics:metrics})
-		vertical=append(vertical,metrics)
+		resolved=append(resolved,resolvedRun{run:run,faces:faces,paint:paint})
+		vertical=append(vertical,metrics...)
 	}
 	baseline:=line.y
-	if line.height>0 {
+	if line.height>0 && len(vertical)>0 {
 		var err error
 		baseline,err=foreignTextLineBaseline(line.top,line.height,vertical)
 		if err!=nil{return err}
