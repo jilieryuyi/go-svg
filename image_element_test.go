@@ -5189,3 +5189,91 @@ func TestDecodeEmbeddedSVGDocumentUnwindsAccountingOnParseAndRenderFailures(t *t
 		})
 	}
 }
+
+
+// L1081: sibling embedded SVG image references share the render-scoped pixel
+// budget, while each completed/failed decode releases only its own resources.
+func TestDecodeEmbeddedSVGDocumentSharesAggregatePixelBudgetAcrossSiblings(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><rect width="1" height="1" fill="red"/></svg>`
+	payload := base64.StdEncoding.EncodeToString([]byte(markup))
+	const rasterPixels int64 = 1024 * 1024 // maxSide × maxSide for a square intrinsic ratio.
+
+	t.Run("simultaneous siblings accumulate and release pixels", func(t *testing.T) {
+		budget := &temporarySurfaceBudget{}
+		first, releaseFirst, err := decodeEmbeddedSVGDocument(payload, true, budget, 1, 1)
+		if err != nil {
+			t.Fatalf("decode first sibling: %v", err)
+		}
+		if first == nil || budget.usedPixels != rasterPixels {
+			t.Fatalf("after first sibling: image=%T pixels=%d, want non-nil and %d", first, budget.usedPixels, rasterPixels)
+		}
+		second, releaseSecond, err := decodeEmbeddedSVGDocument(payload, true, budget, 1, 1)
+		if err != nil {
+			releaseFirst()
+			t.Fatalf("decode second sibling: %v", err)
+		}
+		if second == nil || budget.usedPixels != 2*rasterPixels {
+			releaseSecond()
+			releaseFirst()
+			t.Fatalf("after second sibling: image=%T pixels=%d, want non-nil and %d", second, budget.usedPixels, 2*rasterPixels)
+		}
+		if budget.usedEmbeddedSVGBytes != 0 || budget.embeddedSVGDepth != 0 || len(budget.embeddedSVGStack) != 0 {
+			releaseSecond()
+			releaseFirst()
+			t.Fatalf("source/reference accounting after sibling decodes: bytes=%d depth=%d stack=%v",
+				budget.usedEmbeddedSVGBytes, budget.embeddedSVGDepth, budget.embeddedSVGStack)
+		}
+		releaseFirst()
+		if budget.usedPixels != rasterPixels {
+			releaseSecond()
+			t.Fatalf("releasing first sibling left %d pixels, want %d", budget.usedPixels, rasterPixels)
+		}
+		releaseSecond()
+		releaseSecond()
+		if budget.usedPixels != 0 {
+			t.Fatalf("releasing siblings left %d pixels, want 0", budget.usedPixels)
+		}
+		third, releaseThird, err := decodeEmbeddedSVGDocument(payload, true, budget, 1, 1)
+		if err != nil {
+			t.Fatalf("decode after sibling releases: %v", err)
+		}
+		if third == nil || budget.usedPixels != rasterPixels {
+			t.Fatalf("after post-release decode: image=%T pixels=%d, want non-nil and %d", third, budget.usedPixels, rasterPixels)
+		}
+		releaseThird()
+	})
+
+	t.Run("pixel aggregate overflow releases source bytes and reference", func(t *testing.T) {
+		budget := &temporarySurfaceBudget{usedPixels: maxTemporarySurfacePixels - rasterPixels + 1}
+		_, release, err := decodeEmbeddedSVGDocument(payload, true, budget, 1, 1)
+		if err == nil {
+			if release != nil { release() }
+			t.Fatal("embedded SVG decode unexpectedly exceeded the aggregate pixel budget")
+		}
+		if release != nil {
+			t.Fatal("failed pixel reservation returned a release callback")
+		}
+		if budget.usedPixels != maxTemporarySurfacePixels-rasterPixels+1 ||
+			budget.usedEmbeddedSVGBytes != 0 || budget.embeddedSVGDepth != 0 || len(budget.embeddedSVGStack) != 0 {
+			t.Fatalf("accounting after pixel overflow: pixels=%d bytes=%d depth=%d stack=%v",
+				budget.usedPixels, budget.usedEmbeddedSVGBytes, budget.embeddedSVGDepth, budget.embeddedSVGStack)
+		}
+	})
+
+	t.Run("aggregate source byte overflow rejects before raster allocation", func(t *testing.T) {
+		budget := &temporarySurfaceBudget{usedEmbeddedSVGBytes: maxEmbeddedSVGResourceBytes - int64(len(markup)) + 1}
+		_, release, err := decodeEmbeddedSVGDocument(payload, true, budget, 1, 1)
+		if err == nil {
+			if release != nil { release() }
+			t.Fatal("embedded SVG decode unexpectedly exceeded the aggregate source-byte budget")
+		}
+		if release != nil {
+			t.Fatal("failed source-byte reservation returned a release callback")
+		}
+		if budget.usedEmbeddedSVGBytes != maxEmbeddedSVGResourceBytes-int64(len(markup))+1 ||
+			budget.usedPixels != 0 || budget.embeddedSVGDepth != 0 || len(budget.embeddedSVGStack) != 0 {
+			t.Fatalf("accounting after source-byte overflow: bytes=%d pixels=%d depth=%d stack=%v",
+				budget.usedEmbeddedSVGBytes, budget.usedPixels, budget.embeddedSVGDepth, budget.embeddedSVGStack)
+		}
+	})
+}
