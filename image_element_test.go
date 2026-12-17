@@ -6196,3 +6196,64 @@ func TestDrawSVGImageObjectBoundingBoxClipPathMatchesParentSpaceClip(t *testing.
 		}
 	}
 }
+
+
+// L1098: objectBoundingBox clip normalization uses fractional image geometry
+// before nested group transforms. Compare against a parent-space clip so
+// rounded device bounds cannot accidentally define the clip rectangle.
+func TestDrawSVGImageFractionalObjectBoundsClipPathWithNestedTransforms(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 4, 2))
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 4; x++ {
+			src.SetRGBA(x, y, color.RGBA{G: 220, B: 80, A: 255})
+		}
+	}
+	var encoded bytes.Buffer
+	if err := png.Encode(&encoded, src); err != nil {
+		t.Fatalf("encode source PNG: %v", err)
+	}
+	href := "data:image/png;base64," + base64.StdEncoding.EncodeToString(encoded.Bytes())
+
+	const definitions = `<defs>
+		<clipPath id="fractional-object-clip" clipPathUnits="objectBoundingBox">
+			<rect x="0.25" y="0.2" width="0.5" height="0.6"/>
+		</clipPath>
+		<clipPath id="parent-space-clip" clipPathUnits="userSpaceOnUse">
+			<rect x="5.5625" y="3.5" width="3.375" height="1.875"/>
+		</clipPath>
+	</defs>`
+	const imageElement = `<image x="1.25" y="1.5" width="4.5" height="2.5"
+		preserveAspectRatio="none" href="`
+	objectSVG := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="14" height="9">` +
+		definitions + `<g transform="translate(2 1) scale(1.5 1.25)">` +
+		imageElement + href + `" clip-path="url(#fractional-object-clip)"/></g></svg>`)
+	parentSVG := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="14" height="9">` +
+		definitions + `<g clip-path="url(#parent-space-clip)">` +
+		`<g transform="translate(2 1) scale(1.5 1.25)">` +
+		imageElement + href + `"/></g></g></svg>`)
+
+	objectRendered, err := Render(objectSVG, Options{Width: 14, Height: 9})
+	if err != nil {
+		t.Fatalf("Render(fractional objectBoundingBox image clip): %v", err)
+	}
+	parentRendered, err := Render(parentSVG, Options{Width: 14, Height: 9})
+	if err != nil {
+		t.Fatalf("Render(equivalent nested parent-space clip): %v", err)
+	}
+	if !bytes.Equal(objectRendered.Pix, parentRendered.Pix) {
+		t.Fatal("fractional objectBoundingBox clip differs from equivalent nested parent-space clip")
+	}
+
+	for _, point := range [][2]int{{6, 4}, {7, 4}, {8, 4}, {6, 5}, {7, 5}, {8, 5}} {
+		got := color.NRGBAModel.Convert(objectRendered.At(point[0], point[1])).(color.NRGBA)
+		if got.A < 240 || got.G < 200 || got.B < 60 {
+			t.Errorf("fractional object clip interior %v = %#v, want opaque source color", point, got)
+		}
+	}
+	for _, point := range [][2]int{{5, 4}, {9, 4}, {6, 3}, {6, 6}, {10, 5}} {
+		got := color.NRGBAModel.Convert(objectRendered.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("fractional object clip exterior %v = %#v, want transparent", point, got)
+		}
+	}
+}
