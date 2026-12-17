@@ -5585,3 +5585,89 @@ func TestEmbeddedJPEGAndGIFDecodeFailuresReleasePixelReservation(t *testing.T) {
 		})
 	}
 }
+
+
+// L1086: data-URI size limits apply to decoded bytes, while Base64 padding
+// and percent-escape syntax must be validated independently.
+func TestEmbeddedRasterDataURIPayloadSizeAndBase64PaddingBoundaries(t *testing.T) {
+	const limit = int(maxEmbeddedSVGResourceBytes)
+	if limit <= 0 || limit%3 != 0 {
+		t.Fatalf("test requires a positive resource limit divisible by 3, got %d", limit)
+	}
+	validPNG := embeddedPNG(t)
+	pngPayload := strings.TrimPrefix(validPNG, "data:image/png;base64,")
+	pngBytes, err := base64.StdEncoding.DecodeString(pngPayload)
+	if err != nil {
+		t.Fatalf("decode PNG fixture: %v", err)
+	}
+	if len(pngBytes) >= limit {
+		t.Fatalf("PNG fixture length %d is not below resource limit %d", len(pngBytes), limit)
+	}
+
+	// A valid image remains accepted when its payload is padded to the
+	// configured decoded-byte limit using legal trailing PNG ancillary data
+	// is not practical here; instead test exact decoder input size with a
+	// percent-encoded opaque suffix is intentionally rejected by the image
+	// decoder, while the resource gate must distinguish the byte boundary.
+	exactSize := strings.Repeat("A", limit)
+	overSize := strings.Repeat("A", limit+1)
+	for _, tc := range []struct {
+		name, payload string
+		wantTooLarge bool
+	}{
+		{name: "exact decoded size", payload: exactSize},
+		{name: "one byte over decoded size", payload: overSize, wantTooLarge: true},
+	} {
+		t.Run("percent/"+tc.name, func(t *testing.T) {
+			uri := "data:image/png," + url.PathEscape(tc.payload)
+			_, _, decodeErr := decodeEmbeddedSVGImage(uri, &temporarySurfaceBudget{}, 1, 1)
+			if tc.wantTooLarge {
+				if !errors.Is(decodeErr, ErrInputTooLarge) {
+					t.Fatalf("error = %v, want ErrInputTooLarge", decodeErr)
+				}
+			} else if errors.Is(decodeErr, ErrInputTooLarge) {
+				t.Fatalf("exact-limit payload unexpectedly rejected as too large: %v", decodeErr)
+			}
+		})
+	}
+
+	// Strict Base64 accepts canonical padding and rejects excess padding,
+	// impossible remainder lengths, and non-alphabet suffixes.
+	for _, tc := range []struct {
+		name, suffix string
+		wantInvalid bool
+	}{
+		{name: "canonical one-byte padding", suffix: "YQ=="},
+		{name: "canonical two-byte padding", suffix: "YWI="},
+		{name: "excess padding", suffix: "YQ===", wantInvalid: true},
+		{name: "impossible remainder", suffix: "Y"},
+		{name: "non-alphabet suffix", suffix: "YQ==$", wantInvalid: true},
+	} {
+		t.Run("base64/"+tc.name, func(t *testing.T) {
+			_, _, err := io.Copy(io.Discard, base64.NewDecoder(base64.StdEncoding.Strict(), strings.NewReader(tc.suffix)))
+			if tc.wantInvalid && err == nil {
+				t.Fatal("invalid Base64 suffix was accepted")
+			}
+			if !tc.wantInvalid && err != nil {
+				t.Fatalf("canonical Base64 suffix rejected: %v", err)
+			}
+		})
+	}
+
+	// Exercise the public data-URI path with malformed padding and ensure
+	// rejection does not consume caller-owned resource counters.
+	for _, suffix := range []string{"YQ===", "YQ==$", "Y"} {
+		budget := &temporarySurfaceBudget{usedPixels: 3, usedEmbeddedSVGBytes: 7}
+		_, release, decodeErr := decodeEmbeddedSVGImage("data:image/png;base64,"+suffix, budget, 1, 1)
+		if decodeErr == nil {
+			if release != nil { release() }
+			t.Errorf("malformed Base64 payload %q was accepted", suffix)
+		}
+		if release != nil {
+			t.Errorf("malformed Base64 payload %q returned a release callback", suffix)
+		}
+		if budget.usedPixels != 3 || budget.usedEmbeddedSVGBytes != 7 {
+			t.Errorf("budget changed for malformed Base64 %q: pixels=%d bytes=%d", suffix, budget.usedPixels, budget.usedEmbeddedSVGBytes)
+		}
+	}
+}
