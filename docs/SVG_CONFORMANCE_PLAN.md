@@ -7379,3 +7379,12 @@ Audit outcome: cross-checked the implementation's CSS geometry-property host app
 Status: tests and coverage documentation committed; Go execution and independent browser comparison pending. No global SVG coverage percentage is claimed.
 
 Next L797: audit image/foreignObject percentage geometry with CSS custom properties and min/max constraints, plus zero/negative dimension handling and computed auto behavior. Validate with an independent browser SVG renderer and keep regressions in the existing image/viewport test files.
+
+
+## L797 — Percentage geometry constraints for image and foreignObject (2026-12-17)
+
+Added regression coverage for custom-property percentage substitution across image and foreignObject geometry and min/max sizing. The tests exercise horizontal versus vertical percentage bases, used bounds after constraints, and zero-size foreignObject behavior without content shrink-wrapping. Existing engine code already applies these constraints, so this stage adds focused regressions rather than speculative production changes.
+
+Status: source and coverage record committed; Go test execution and independent browser comparison remain pending. No global SVG coverage percentage is claimed.
+
+Next L798: audit image auto sizing with intrinsic aspect ratio under min/max constraints, including one or both dimensions auto, percentage/custom-property constraints, and contradictory min/max values. Add focused browser-comparison fixtures in existing image/viewport test files.
