@@ -8837,3 +8837,5 @@ The helper intentionally does not parse font data or expose a public registratio
 Created the isolated `adapters/ximage` module using `golang.org/x/image v0.49.0`. The adapter's explicit `OpenTrusted` API owns an immutable source copy, serializes access to the rasterizer, returns detached glyph alpha masks, and checks font-source, point-size, DPI, and glyph-raster bounds. Grouped tests exercise the bundled Go Regular font, detached mask ownership, kerning, invalid inputs, and face closure.
 
 The upstream parser warns that it is not hardened against malicious/corrupt font input. This adapter is strictly for application-trusted bytes; its resource checks are not a security sandbox. The adapter remains separate from the root module and is not integrated with foreignObject rendering. Evidence: **Authored — unverified**.
+
+Toolchain note: the optional adapter is pinned to an upstream release declaring Go 1.26.0; this is isolated to its nested module. The core module remains at Go 1.23.0.
