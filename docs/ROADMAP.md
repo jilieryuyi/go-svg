@@ -13438,3 +13438,12 @@ L1211 adds pixel-level nested viewport ClipPath checks for stylesheet alignment,
 - Pixel checks validate transformed clip interiors/exteriors and temporary-surface cleanup.
 - Status: **Authored — unverified**; local Go execution remains pending.
 - Next L1223: exercise two nested viewport overflow levels with mixed visible/hidden settings and shared references.
+
+
+## 2026-12-18 — two-level nested viewport overflow (L1223)
+
+- Added `TestSharedClipPathTwoLevelViewportOverflowAndReuse` to `clip_test.go`.
+- A shared ClipPath combines an outer hidden viewport with an inner explicitly visible viewport and is reused by two targets.
+- Pixel checks cover the outer viewport boundary and temporary-surface cleanup.
+- Status: **Authored — unverified**; local Go execution remains pending.
+- Next L1224: combine descendant ClipPath intersections with transformed consumers and reversed paint order.
