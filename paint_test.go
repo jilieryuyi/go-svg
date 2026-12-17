@@ -1586,6 +1586,38 @@ func TestCSSAtRuleAndNamespacePreludeDelimiterValidation(t *testing.T) {
 }
 
 
+// L929: malformed declarations are discarded at the next top-level separator,
+// while escaped CRLF string continuations remain valid CSS string content.
+func TestCSSDeclarationRecoveryAndEscapedLineContinuation(t *testing.T) {
+	declarations := splitCSSDeclarations("fill: rgb(1, 2, 3]; fill: lime; stroke: black")
+	if len(declarations) != 3 || strings.TrimSpace(declarations[0]) != "" ||
+		strings.TrimSpace(declarations[1]) != "fill: lime" ||
+		strings.TrimSpace(declarations[2]) != "stroke: black" {
+		t.Fatalf("declaration recovery = %#v, want invalid first declaration and two preserved declarations", declarations)
+	}
+
+	property, value, ok := splitCSSPropertyValue("font-family: \"A\\\r\nB\"")
+	if !ok || strings.TrimSpace(property) != "font-family" || !strings.Contains(value, "\\\r\n") {
+		t.Fatalf("escaped CRLF continuation was not retained: (%q, %q, %v)", property, value, ok)
+	}
+	if _, _, ok := splitCSSPropertyValue("font-family: \"A\r\nB\""); ok {
+		t.Fatal("raw CRLF inside a CSS string was accepted")
+	}
+
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12">
+		<rect width="12" height="12" style="fill: rgb(1, 2, 3]; fill: lime; stroke: black"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 12, Height: 12})
+	if err != nil {
+		t.Fatalf("Render after malformed inline declaration: %v", err)
+	}
+	got := color.NRGBAModel.Convert(img.At(6, 6)).(color.NRGBA)
+	if got.G < 240 || got.R > 15 || got.B > 15 || got.A < 240 {
+		t.Fatalf("valid declaration after malformed inline declaration produced %#v, want opaque lime", got)
+	}
+}
+
+
 // L928: namespace URL tokens share the CSS nesting budget and string rules.
 func TestCSSNamespaceURLTokenBoundaries(t *testing.T) {
 	valid := `url("urn:example:shapes")`
