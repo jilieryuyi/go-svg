@@ -7380,3 +7380,8 @@ Embedded SVG sibling aggregate budget update (2026-12-18): `image_element_test.g
 The existing `image_element_test.go` now contains a table-driven PNG/JPEG/GIF × Base64/percent-encoding decode matrix, plus malformed percent-escape and MIME/decoded-format mismatch rejection cases. These tests also assert that temporary pixel/source-byte reservations are not changed on preflight rejection and that successful raster decodes release their pixel reservation.
 
 Assessment remains **source-level / unverified** until focused and full Go tests execute. Independent renderer comparison remains outstanding for visual image sizing/sampling behavior. This is not a global SVG coverage percentage and does not close the broader SVG image requirement.
+
+
+## RFC 2397 metadata parameter update (L1083, 2026-12-18)
+
+The existing image test group now covers case-insensitive image media types and terminal Base64 markers, MIME parameters before the marker, quoted parameter values, parameterized percent-encoded payloads, and invalid/non-terminal Base64 marker placements. Valid cases are checked through both the header parser and full raster decoding. Status: **source-level / unverified** pending Go test execution.
