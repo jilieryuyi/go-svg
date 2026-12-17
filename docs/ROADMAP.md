@@ -12756,3 +12756,13 @@ Status: **Authored — unverified**. No local Go test, compilation, formatting, 
 Added `TestSVGFilterFeImageReferenceDepthIsBoundedForEmptyPrimitiveRegion` to `filter_test.go`. It builds a same-document feImage reference chain beyond `maxSVGReferenceDepth`, with the terminal feImage declaring a zero-width/zero-height primitive region. The static reference validator must still reject the document with `ErrDocumentTooComplex`; an empty raster region must not bypass structural reference-depth validation.
 
 Status: **Authored — unverified**. No local Go test, compilation, formatting, vet, race, or independent-renderer run is claimed. Next: inspect nested SVG viewport/resource-budget cleanup for empty feImage references, then audit malformed fragment and URI normalization parity.
+
+
+## L1075 — feImage MIME parameter grammar (2026-12-18)
+
+- Extend the existing `filter_test.go` data-URI matrix with quoted parameter values, duplicate parameter rejection (case-insensitive), and malformed parameter forms.
+- Reuse the production `validateFilterImageDataURI` path; do not create a new test file.
+- No production parser change was justified by this audit slice: MIME parsing is delegated to Go's `mime.ParseMediaType`, and this increment pins its expected accepted/rejected cases at the feImage boundary.
+- Status: authored — unverified. Runtime Go tests, formatting, vet, and independent-renderer validation remain pending.
+
+Next: audit the distinction between URI header parsing and payload decoding for escaped delimiters and percent-encoded binary data, then add only cases that expose an actual mismatch with the selected RFC 2397/static-SVG profile. Keep byte and pixel budget boundaries grouped with existing feImage resource tests.
