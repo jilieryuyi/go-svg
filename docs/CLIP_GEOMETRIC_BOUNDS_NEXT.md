@@ -490,3 +490,17 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 1. L1215: add parser/computed-value boundary coverage for duplicate or malformed preserveAspectRatio tokens, distinguishing XML attribute parsing from CSS invalid-at-computed-value-time fallback.
 2. L1216: verify inherited and explicitly reset overflow values across two nested viewport levels while reusing a referenced ClipPath.
 3. Run focused clip tests, `go test ./...`, and `go vet ./...` when local execution is available. Keep tests grouped in `clip_test.go`.
+
+
+## L1215 — preserveAspectRatio malformed token boundaries
+
+- Added `TestNestedClipPreserveAspectRatioMalformedTokenBoundaries` to the existing `clip_test.go`.
+- Covers duplicate alignment/mode tokens, extra mode tokens, comma/slash separators, invalid mode names, misplaced `defer`, and whitespace-separated valid forms.
+- This locks down the currently implemented strict token grammar without changing parser behavior or claiming unsupported grammar.
+- Evidence status: **Authored — unverified**; local Go execution remains pending.
+
+## Next sequence
+
+1. L1216: inspect nested SVG overflow inheritance/reset behavior and add a two-level referenced-ClipPath regression for inherited versus explicit `visible`/`hidden` values.
+2. L1217: verify the computed overflow behavior remains isolated when the same clip reference is reused by separate targets.
+3. Run focused clip tests, `go test ./...`, and `go vet ./...` when local execution is available. Keep related cases in `clip_test.go`.
