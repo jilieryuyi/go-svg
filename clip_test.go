@@ -1154,3 +1154,28 @@ func TestClipPathDescendantFailureReleasesScopeAndAllowsRetry(t *testing.T) {
 		t.Fatalf("successful ClipPath retry did not paint the target: %#v", got)
 	}
 }
+
+
+// L732: ClipPath geometry inherits clip-rule through its resource ancestors.
+func TestClipPathInheritsClipRuleFromDefs(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 30 30">
+		<defs style="clip-rule: evenodd">
+			<clipPath id="ring"><path d="M2 2H28V28H2Z M10 10H20V20H10Z"/></clipPath>
+		</defs>
+		<rect width="30" height="30" fill="green" clip-path="url(#ring)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 30, 30
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render(ClipPath inherited clip-rule): %v", err)
+	}
+	ring := color.NRGBAModel.Convert(img.At(5, 5)).(color.NRGBA)
+	hole := color.NRGBAModel.Convert(img.At(15, 15)).(color.NRGBA)
+	if ring.G < 100 || ring.A == 0 {
+		t.Fatalf("inherited evenodd ring should be painted: %#v", ring)
+	}
+	if hole.A != 0 {
+		t.Fatalf("inherited evenodd clip hole should be transparent: %#v", hole)
+	}
+}
