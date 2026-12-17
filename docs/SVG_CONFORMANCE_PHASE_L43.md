@@ -699,3 +699,17 @@ Next L874:
 
 
 L873 CI observation: push workflow run `50018287206` completed with conclusion **failure**. Its job summary provides no step details (`steps: null`) and no log URL. The failure remains undiagnosed; L873 is **Authored — unverified**.
+
+
+### L874 — per-child clip-path before clipPath silhouette union (2026-12-17)
+
+- Added `TestUseClipPathChildClippingPrecedesSilhouetteUnion` to `use_test.go`.
+- The first child rectangle is clipped by a smaller clipPath; a second sibling rectangle is intentionally unclipped. Pixel probes check the clipped portion, the excluded gap, the independent sibling, and the exterior.
+- The test distinguishes per-child clipping followed by OR-combination from applying the child clip to the whole clipPath or unioning unprocessed child silhouettes.
+- Status: **Authored — unverified**. No local Go execution, gofmt, compilation, full test, vet, or browser/WPT result is claimed.
+
+Next L875:
+1. Add a sibling-order permutation of the same mixed clipped/unclipped children to detect accidental order-dependent accumulation.
+2. Add overlapping child silhouettes to ensure OR semantics preserve the overlap and do not subtract one child from another.
+3. If CI remains opaque, inspect repository execution options and record a reproducible local validation path rather than inferring a pass.
+
