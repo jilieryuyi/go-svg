@@ -13525,3 +13525,13 @@ Next: L1232 overflow inheritance/reset combined with nested percentage viewports
 - Retries with a clean budget and compares the full raster against a clean baseline; explicitly probes the following percentage sibling.
 - Status: **Authored — unverified**; local Go execution remains pending.
 - Next L1234: test descendant reference/render errors after nested viewport entry and isolation of following percentage siblings plus a second ClipPath consumer.
+
+
+## 2026-12-18 — shared nested percentage ClipPath later-consumer failure isolation (L1234)
+
+- Added `TestSharedNestedPercentageClipPathLaterConsumerFailureIsolation` to `clip_test.go`.
+- Two sibling consumers share a ClipPath with two percentage-sized nested viewports and non-zero viewBox origins.
+- Synthetic budget pressure targets a later consumer after the first consumer commits; assertions cover pixel preservation, accounting, viewport restoration, recursion state, and reference scopes.
+- Removes synthetic pressure and retries both consumers to verify reuse.
+- Status: **Authored — unverified**. Confirm the expected allocation boundary with the focused test before treating the case as passing.
+- Next L1235: recursive ClipPath reference-cycle handling under nested percentage viewports; verify termination and state cleanup.
