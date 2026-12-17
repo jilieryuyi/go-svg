@@ -7645,3 +7645,52 @@ func TestCSSSelectorNestingDepthBoundaryAndSpecificityAccumulation(t *testing.T)
 		t.Fatalf("long-selector specificity = (%d,%d,%d,%v), want (%d,0,0,true)", ids, classes, types, ok, repeatedIDs)
 	}
 }
+
+
+// L925: stylesheet selector lists are unforgiving at the rule-set boundary;
+// forgiving :is() lists remain local to their functional pseudo-class.
+func TestCSSStylesheetSelectorListValidationAndCascade(t *testing.T) {
+	cases := []struct {
+		name string
+		css  string
+		want color.RGBA
+	}{
+		{
+			name: "invalid top-level member invalidates entire rule",
+			css:  `#target, :unsupported-pseudo { fill: red } .shape { fill: blue }`,
+			want: color.RGBA{B: 255, A: 255},
+		},
+		{
+			name: "strict not list rejects malformed member",
+			css:  `:not(#other, :unsupported-pseudo) { fill: red } .shape { fill: blue }`,
+			want: color.RGBA{B: 255, A: 255},
+		},
+		{
+			name: "forgiving is list discards invalid nested member",
+			css:  `:is(#target, :unsupported-pseudo) { fill: red } .shape { fill: blue }`,
+			want: color.RGBA{R: 255, A: 255},
+		},
+		{
+			name: "selector-list members retain independent specificity",
+			css:  `.shape, #target { fill: red } .shape { fill: blue }`,
+			want: color.RGBA{R: 255, A: 255},
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			markup := `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12">
+				<style>` + tc.css + `</style>
+				<rect id="target" class="shape" x="1" y="1" width="10" height="10" fill="black"/>
+			</svg>`
+			img, err := Render([]byte(markup), Options{Width: 12, Height: 12})
+			if err != nil {
+				t.Fatalf("Render(stylesheet selector-list case): %v", err)
+			}
+			got := img.RGBAAt(5, 5)
+			if got != tc.want {
+				t.Errorf("center pixel = %#v, want %#v", got, tc.want)
+			}
+		})
+	}
+}
