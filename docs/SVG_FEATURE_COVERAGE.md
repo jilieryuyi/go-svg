@@ -1380,3 +1380,16 @@ These authored assertions do not increase verified SVG protocol coverage.
 | cx/cy CSS math and var() computed values | Planned | L1031 plan | Audit parsing and add Render regressions |
 | CSS geometry properties override presentation attributes consistently | Planned | L1031 plan | Add cascade and invalid-computed-value tests |
 
+
+
+## Image sizing — L1050 (authored, unverified)
+
+| Feature | Status | Evidence | Remaining work |
+|---|---|---|---|
+| SVG 2 image CSS width/height cascade over XML presentation attributes | Authored — unverified | image_element_test.go — TestImageSizingCascadeAndConstraintRendering | Execute tests; compare with browser/WPT output |
+| Image min/max constraints with stylesheet and inline declarations | Authored — unverified | image_element_test.go — TestImageSizingCascadeAndConstraintRendering; TestImageInlineCascadeInheritedConstraintsAndVariables | Execute tests; add nested transformed viewport parity |
+| CSS-wide keywords and inherited custom-property sizing inputs | Authored — unverified | image_element_test.go — TestImageInlineCascadeInheritedConstraintsAndVariables | Verify full cascade/layer matrix and browser parity |
+| Invalid-at-computed-value geometry and negative min/max constraints | Authored — unverified | image_element_test.go — TestImageInlineCascadeInheritedConstraintsAndVariables; TestImageInvalidAndNegativeMinMaxConstraints | Execute tests; confirm invalid-value behavior against CSS sizing rules |
+| Intrinsic-ratio versus no-ratio min/max constraint behavior | Authored — unverified | image_element_test.go — TestImageInvalidAndNegativeMinMaxConstraints; existing L1046–L1049 sizing matrix | Complete nested viewport, preserveAspectRatio, and embedded-SVG metadata audit (L1051) |
+
+The L1050 source audit did not justify a production-code change. These rows record authored regression coverage only; they are not executed or reference-compared evidence.
