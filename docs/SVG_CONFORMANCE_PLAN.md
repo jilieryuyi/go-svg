@@ -8467,3 +8467,14 @@ The implementation audit found that stylesheet collection strips comments before
 Status: **Regression-authored — unverified**. No Go tests, gofmt, compilation, vet, fuzzing, or independent renderer comparison has been run.
 
 Next L933: inspect at-rule scanning and nested layer block recovery, especially semicolons/braces inside quoted or functional preludes, malformed layer blocks, and whether later qualified rules remain reachable. Continue consolidating tests in `engine_viewport_test.go`.
+
+
+## L933 — CSS at-rule scanning and nested layer boundaries (2026-12-17)
+
+Added `TestCSSAtRuleScannerAndNestedLayerRecovery` to `engine_viewport_test.go`. The cases cover block at-rules with semicolons and braces inside quoted functional preludes, statement at-rules with semicolons nested in strings/functions, and nested `@layer` blocks followed by an unlayered qualified rule. The render case asserts that the later unlayered rule remains in the cascade and wins over the layered declaration.
+
+The source audit found that `skipCSSAtRule` tracks quoted strings, escapes, parentheses, and brackets before treating a semicolon or block opener as an at-rule boundary. Layer block matching delegates brace matching to `cssRuleBlockBounds`, and recursive parsing is limited to the matched block. No source change was made because the inspected paths support the covered balanced cases. An unterminated/unbalanced block currently terminates parsing of the remaining stylesheet; recovery past an ambiguous unmatched opening brace is not asserted as supported behavior.
+
+Status: **Regression-authored — unverified**. No Go tests, gofmt, compilation, vet, fuzzing, or independent renderer comparison has been run.
+
+Next L934: audit CSS declaration-block recovery for mismatched parentheses/brackets, overflow nesting, and malformed declarations adjacent to valid declarations; verify invalid declarations are discarded without corrupting later declarations or following rules. Keep tests consolidated in `engine_viewport_test.go`.
