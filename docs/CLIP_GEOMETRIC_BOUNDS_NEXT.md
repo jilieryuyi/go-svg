@@ -257,6 +257,13 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 
 ## Next sequence
 
-1. L1195: exercise percentage nested viewport geometry under a containing SVG with non-zero viewBox origin and non-uniform viewBox mapping; distinguish parent-space x/y percentages from descendant percentages in nested user space.
-2. L1196: verify negative dimensions and invalid/non-finite percentage inputs follow the selected SVG geometry error-processing behavior without leaking viewport or clip state.
+1. L1196: verify negative dimensions and invalid/non-finite percentage inputs follow the selected SVG geometry error-processing behavior without leaking viewport or clip state.
+2. L1197: extend the viewport/clip state-restoration audit to nested reference reuse and allocation failure at each intermediate surface.
 3. Run focused clip tests and full Go verification when a suitable local Go environment is available; retain the explicit infrastructure waiver for GitHub Actions without recording unexecuted tests as passing.
+
+## L1195 — mapped parent viewBox percentage resolution
+
+- Added `TestNestedClipSubtreePercentageViewportWithMappedParentViewBox` to the existing `clip_test.go`.
+- Covers a non-zero containing viewBox origin, non-uniform viewBox-to-viewport mapping, percentage nested viewport x/y/width/height, and a second non-zero nested viewBox origin for descendant geometry.
+- Composes the nested viewport mapping with an outer ClipPath transform; probes all four viewport edges, an unclipped sibling, and temporary-surface release.
+- Evidence status: **Authored — unverified**; committed but not executed locally.
