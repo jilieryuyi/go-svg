@@ -11452,3 +11452,13 @@ L847 ancestor-filter cleanup follow-up: added `TestAncestorFilterFailureUnwindsN
 
 
 L847 implementation follow-up — filtered nested SVG viewport parity: inspection found that `applySVGFilter` used a narrower viewport test than ordinary `renderNode`: it required both explicit width and height (or a viewBox), and treated every overflow value except literal `visible` as clipping. This diverged for omitted dimensions and CSS-wide/`auto` computed overflow values. Added `TestSVGFilterOnNestedSVGUsesComputedOverflowAndPartialViewportDimensions` and aligned the filter path with `nestedSVGViewportClipsOverflow`. Status: **Implementation + regression authored — unverified**; focused Go execution and browser/WPT comparison remain pending.
+
+
+### SVG protocol increment — L848 CSS-transformed nested viewport clip ordering
+
+Added a grouped raster regression in `engine_viewport_test.go` for nested SVG viewport clipping under CSS `transform-box:view-box`, percentage `transform-origin`, rotation, a non-zero viewBox origin, and an ancestor Gaussian filter. The fixture compares overflowing content with its equivalent pre-clipped geometry to verify that viewport clipping occurs before ancestor effects.
+
+Status: test source committed; **unverified**. Local Go execution and independent browser/WPT comparison remain outstanding. No global SVG coverage percentage is claimed.
+
+Next L849: extend the same invariant to CSS transform lists with non-commuting translate/rotate/skew operations and nested viewport transforms; retain the single consolidated viewport test file. Only change production code after an executed regression or normative reference demonstrates a mismatch.
+
