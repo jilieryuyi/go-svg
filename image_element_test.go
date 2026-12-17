@@ -7953,3 +7953,162 @@ func TestDrawSVGImageHorizontalBandsIdentifyVerticalAlignment(t *testing.T) {
 		})
 	}
 }
+
+
+// L1127: a two-dimensional raster grid identifies the combined source cell,
+// while separate viewport geometries isolate horizontal and vertical alignment.
+func embeddedAlignmentGridPNG(t *testing.T) string {
+	t.Helper()
+	img := image.NewNRGBA(image.Rect(0, 0, 24, 24))
+	palette := []color.NRGBA{
+		{R: 230, G: 35, B: 35, A: 255},
+		{R: 35, G: 210, B: 55, A: 255},
+		{R: 35, G: 65, B: 225, A: 255},
+		{R: 225, G: 210, B: 35, A: 255},
+		{R: 220, G: 40, B: 210, A: 255},
+		{R: 35, G: 205, B: 215, A: 255},
+		{R: 230, G: 120, B: 30, A: 255},
+		{R: 115, G: 55, B: 210, A: 255},
+		{R: 120, G: 125, B: 130, A: 255},
+	}
+	for y := 0; y < 24; y++ {
+		for x := 0; x < 24; x++ {
+			cell := (y/8)*3 + x/8
+			img.SetNRGBA(x, y, palette[cell])
+		}
+	}
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, img); err != nil {
+		t.Fatal(err)
+	}
+	return "data:image/png;base64," + base64.StdEncoding.EncodeToString(buf.Bytes())
+}
+
+func classifyAlignmentGridCell(c color.NRGBA) int {
+	if c.A < 240 {
+		return -1
+	}
+	palette := [...]color.NRGBA{
+		{R: 230, G: 35, B: 35, A: 255},
+		{R: 35, G: 210, B: 55, A: 255},
+		{R: 35, G: 65, B: 225, A: 255},
+		{R: 225, G: 210, B: 35, A: 255},
+		{R: 220, G: 40, B: 210, A: 255},
+		{R: 35, G: 205, B: 215, A: 255},
+		{R: 230, G: 120, B: 30, A: 255},
+		{R: 115, G: 55, B: 210, A: 255},
+		{R: 120, G: 125, B: 130, A: 255},
+	}
+	for i, want := range palette {
+		if absAlignmentChannel(int(c.R)-int(want.R)) <= 24 &&
+			absAlignmentChannel(int(c.G)-int(want.G)) <= 24 &&
+			absAlignmentChannel(int(c.B)-int(want.B)) <= 24 {
+			return i
+		}
+	}
+	return -2
+}
+
+func absAlignmentChannel(v int) int {
+	if v < 0 {
+		return -v
+	}
+	return v
+}
+
+func TestDrawSVGImageAlignmentGridPreservesIndependentAxes(t *testing.T) {
+	href := embeddedAlignmentGridPNG(t)
+	alignments := []string{
+		"xMinYMin", "xMinYMid", "xMinYMax",
+		"xMidYMin", "xMidYMid", "xMidYMax",
+		"xMaxYMin", "xMaxYMid", "xMaxYMax",
+	}
+	for _, axis := range []string{"x", "y"} {
+		t.Run(axis, func(t *testing.T) {
+			for _, mode := range []string{"meet", "slice"} {
+				t.Run(mode, func(t *testing.T) {
+					viewportWidth, viewportHeight := 6, 4
+					sampleX, sampleY := []int{3, 4}, 4
+					expected := map[string][]int{
+						"XMin": {1, 2},
+						"XMid": {1, 1},
+						"XMax": {0, 1},
+					}
+					if mode == "slice" {
+						viewportWidth, viewportHeight = 4, 6
+						sampleX = []int{2, 3, 4}
+						expected = map[string][]int{
+							"XMin": {0, 1, 1},
+							"XMid": {1, 1, 2},
+							"XMax": {1, 2, 2},
+						}
+					}
+					if axis == "y" {
+						viewportWidth, viewportHeight = viewportHeight, viewportWidth
+						sampleX = []int{3}
+						sampleY = []int{4, 5}
+						expected = map[string][]int{
+							"YMin": {2, 2},
+							"YMid": {1, 2},
+							"YMax": {0, 1},
+						}
+						if mode == "slice" {
+							expected = map[string][]int{
+								"YMin": {1, 1},
+								"YMid": {1, 2},
+								"YMax": {2, 2},
+							}
+						}
+					}
+					var invariantAxis []int
+					for _, align := range alignments {
+						t.Run(align, func(t *testing.T) {
+							svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="8" viewBox="0 0 10 8">
+								<svg x="1" y="1" width="` + fmt.Sprintf("%d", viewportWidth) + `" height="` + fmt.Sprintf("%d", viewportHeight) + `"
+									viewBox="10 20 4 4" preserveAspectRatio="` + align + " " + mode + `" overflow="hidden">
+									<image x="10" y="20" width="4" height="4"
+										preserveAspectRatio="none" href="` + href + `"/>
+								</svg>
+							</svg>`)
+							img, err := Render(svg, Options{Width: 10, Height: 8})
+							if err != nil {
+								t.Fatalf("Render(alignment grid %s %s %s): %v", axis, align, mode, err)
+							}
+							active, invariant := make([]int, 0), make([]int, 0)
+							if axis == "x" {
+								for _, x := range sampleX {
+									cell := classifyAlignmentGridCell(color.NRGBAModel.Convert(img.At(x, sampleY)).(color.NRGBA))
+									if cell < 0 {
+										t.Fatalf("sample at (%d,%d) classified as %d; want a solid grid cell", x, sampleY, cell)
+									}
+									active = append(active, cell%3)
+									invariant = append(invariant, cell/3)
+								}
+								if want := expected[align[:4]]; !equalBandSequence(active, want) {
+									t.Errorf("%s %s horizontal grid columns = %v, want %v", mode, align, active, want)
+								}
+							} else {
+								for _, y := range sampleY {
+									cell := classifyAlignmentGridCell(color.NRGBAModel.Convert(img.At(sampleX[0], y)).(color.NRGBA))
+									if cell < 0 {
+										t.Fatalf("sample at (%d,%d) classified as %d; want a solid grid cell", sampleX[0], y, cell)
+									}
+									active = append(active, cell/3)
+									invariant = append(invariant, cell%3)
+								}
+								if want := expected[align[4:]]; !equalBandSequence(active, want) {
+									t.Errorf("%s %s vertical grid rows = %v, want %v", mode, align, active, want)
+								}
+							}
+							if invariantAxis == nil {
+								invariantAxis = append([]int(nil), invariant...)
+							} else if !equalBandSequence(invariant, invariantAxis) {
+								t.Errorf("%s %s changed the orthogonal grid coordinate: got %v, want %v", mode, align, invariant, invariantAxis)
+							}
+						})
+					}
+				})
+			}
+		})
+	}
+}
