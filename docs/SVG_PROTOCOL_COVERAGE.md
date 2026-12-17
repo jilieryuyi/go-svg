@@ -8184,3 +8184,13 @@ Added two cases to `clip_test.go`:
 - `TestNestedViewportClipPathReuseReversePaintOrder` verifies reversed stacking order does not mutate the shared clipping mask.
 
 Both are **Authored — unverified**; local execution remains pending.
+
+
+## L1220 — shared ClipPath target-local unit resolution (2026-12-18)
+
+Added two tests to `clip_test.go`:
+
+- `TestSharedObjectBoundingBoxClipPathResolvesPerTarget` checks normalized clip geometry against targets of different dimensions and a translated target.
+- `TestSharedUserSpaceClipPathResolvesInTargetUserSpace` checks the same user-space geometry reused inside translated groups.
+
+Status: **Authored — unverified**. Local execution remains pending.
