@@ -9740,3 +9740,12 @@ Exercise empty and reordered RFC 2397 data through the actual feImage validator.
 Regression: `TestValidateFilterImageDataURIEmptyPayloadAndParameterOrdering` is grouped in `filter_test.go` alongside the existing feImage data-URI boundary tests.
 
 Evidence: **Authored — unverified**. Next: add end-to-end feImage rendering coverage for accepted raster data URIs, verify invalid data URIs fail during filter preflight even when their primitive region is empty, then continue the protocol ledger audit.
+
+
+## L38 — feImage Data URI grammar and resource contract (2026-12-18)
+
+Continue S6 with the feImage data-URI contract after the L1073–L1075 metadata/payload regression sequence. Keep the supported static-rendering profile explicit: supported raster formats are PNG/JPEG/GIF, embedded SVG is separately bounded, and external document/resource loading remains excluded. Audit RFC 2397 metadata parsing, MIME parameter grammar, Base64 marker placement, percent-encoded binary payloads, MIME/decoded-format agreement, byte ceilings, decoded-pixel ceilings, and cleanup on every failure path.
+
+Acceptance requires grouped positive/negative tests in the existing `filter_test.go` and embedded-image resource test files, successful local Go execution, and independent renderer comparison for observable rendering semantics. Do not count authored-but-unexecuted fixtures as accepted coverage or publish a global percentage before S0 establishes the normative denominator.
+
+Immediate next slice: inspect escaped delimiter handling and payload/header separation for concrete parser discrepancies; make a production change only when a normative mismatch is demonstrated. Keep related feImage tests together and avoid creating another file for this slice.
