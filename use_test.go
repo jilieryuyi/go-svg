@@ -4430,13 +4430,17 @@ func TestUseExternalGradientTransformComposesWithNestedViewBox(t *testing.T) {
 // L760: an external multi-level Gradient href chain must be rebuilt against
 // the innermost nested SVG viewport, preserving inherited gradientTransform.
 func TestUseExternalGradientHrefTransformUsesInnermostNestedViewport(t *testing.T) {
-	render := func(external bool) *image.RGBA {
+	render := func(external, override bool) *image.RGBA {
+		derivedTransform := ""
+		if override {
+			derivedTransform = ` gradientTransform="scale(1.5)"`
+		}
 		gradientDefs := `<linearGradient id="base-gradient" gradientUnits="userSpaceOnUse"
 			x1="0%" y1="0%" x2="100%" y2="0%" gradientTransform="translate(2 0)">
 			<stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/>
 		</linearGradient>
 		<linearGradient id="middle-gradient" href="#base-gradient"/>
-		<linearGradient id="derived-gradient" href="#middle-gradient"/>`
+		<linearGradient id="derived-gradient" href="#middle-gradient"` + derivedTransform + `/>`
 		outerDefs := ""
 		if external {
 			outerDefs = "<defs>" + gradientDefs + `<symbol id="deep-symbol" viewBox="0 0 24 12">
@@ -4460,14 +4464,16 @@ func TestUseExternalGradientHrefTransformUsesInnermostNestedViewport(t *testing.
 			outerDefs + `<use href="#deep-symbol" x="1" y="0" width="14" height="12"/></svg>`)
 		img, err := Render(src, Options{Width: 16, Height: 12})
 		if err != nil {
-			t.Fatalf("Render(external Gradient=%t): %v", external, err)
+			t.Fatalf("Render(external Gradient=%t, override=%t): %v", external, override, err)
 		}
 		return img
 	}
 
-	external := render(true)
-	local := render(false)
-	if !bytes.Equal(external.Pix, local.Pix) {
-		t.Fatal("external multi-level Gradient href chain differs from equivalent innermost-viewport definition")
+	for _, override := range []bool{false, true} {
+		external := render(true, override)
+		local := render(false, override)
+		if !bytes.Equal(external.Pix, local.Pix) {
+			t.Fatalf("external multi-level Gradient href chain (override=%t) differs from equivalent innermost-viewport definition", override)
+		}
 	}
 }
