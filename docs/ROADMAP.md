@@ -11882,3 +11882,10 @@ Detailed evidence and the next L926 tasks are tracked in [SVG11_STATIC_CLAUSE_LE
 CSS stylesheet recovery now retains the matching close position for balanced blocks that exceed the configured nesting budget, allowing the parser to discard the malformed block and continue with subsequent independent rules. The existing `paint_test.go` suite includes a regression covering both a qualified rule and an unknown at-rule before a valid rule. A document-level CSS byte budget remains to be designed before adding isolated selector or rule length caps.
 
 Detailed evidence and the next L927 tasks are tracked in [SVG11_STATIC_CLAUSE_LEDGER.md](SVG11_STATIC_CLAUSE_LEDGER.md). Current evidence remains **Authored — unverified**; no local test or CI success is implied.
+
+
+## Static SVG conformance continuation — L927 (2026-12-17)
+
+CSS at-rule and namespace prelude scanning now uses a typed delimiter stack with the shared nesting-depth budget. Crossed parentheses/brackets are rejected, and malformed namespace declarations can be skipped without suppressing subsequent valid namespace declarations. Regression coverage was added to the existing `paint_test.go`.
+
+The detailed clause evidence and L928 tasks are tracked in [SVG11_STATIC_CLAUSE_LEDGER.md](SVG11_STATIC_CLAUSE_LEDGER.md). Current status is **Authored — unverified**; no local test or CI success is implied.
