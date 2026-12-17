@@ -81,3 +81,14 @@ Status: **Authored — unverified**. Expected pixel coordinates have not been co
 ### L1243 next slice
 
 Add a paired transform-order comparison for nested `<use>` instances around ClipPath references: mathematically equivalent outer/inner affine compositions must render identically, while a deliberately non-equivalent order must move the clipped target. Keep all cases in `clip_test.go`.
+
+
+## L1243 implementation record (2026-12-18)
+
+Added `TestNestedUseClipEquivalentTransformCompositionOrders` to `clip_test.go`. The fixture composes two equivalent outer-use transform lists with a distinct affine transform on a nested use instance, where the nested referenced shape consumes a user-space ClipPath. It compares every output pixel for the equivalent forms, requires a visible clipped red region, and verifies that a non-equivalent outer transform order changes the rendered result. Resource/reference accounting and caller viewport restoration are checked for every render.
+
+Status: **Authored — unverified**. Pixel-level behavior has not been confirmed by local execution or an independent renderer.
+
+### L1244 next slice
+
+Extend nested-use transform-order coverage to compare equivalent compositions split across the outer and inner use elements (rather than changing only the outer list), and include a later independent clipped sibling to detect transform/context leakage.
