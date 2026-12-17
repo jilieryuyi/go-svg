@@ -4122,3 +4122,25 @@ func TestNestedSVGViewportPercentageDimensionsComposeWithPreserveAspectRatio(t *
 		t.Fatalf("nested viewport mapping = %#v, want scale (2,2) and translation (40,5)", mapped)
 	}
 }
+
+
+func TestNestedSVGViewportPreserveAspectRatioNoneComposesParentTransform(t *testing.T) {
+	node := &svgNode{name: "svg", attrs: map[string]string{
+		"x": "10", "y": "5", "width": "50", "height": "20",
+		"viewBox": "10 20 10 10", "preserveAspectRatio": "none",
+	}}
+	parent := matrix{a: 2, d: 3, e: 7, f: 11}
+	mapped, visible, err := nestedSVGViewportMatrix(node, parent, 50, 20, 100, 80, 16, 16)
+	if err != nil {
+		t.Fatalf("nestedSVGViewportMatrix() error = %v", err)
+	}
+	if !visible {
+		t.Fatal("nested viewport unexpectedly invisible")
+	}
+	// Non-uniform viewBox mapping is (5,2), then the parent scale is applied.
+	// The nested x/y origin and viewBox minimum are included before parent translation.
+	want := matrix{a: 10, d: 6, e: -73, f: -94}
+	if mapped != want {
+		t.Fatalf("nested viewport mapping = %#v, want %#v", mapped, want)
+	}
+}
