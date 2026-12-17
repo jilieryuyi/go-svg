@@ -1050,3 +1050,11 @@ Added `TestUseSymbolWithoutViewBoxResolvesNestedSVGPercentagesFromInstanceViewpo
 This increment targets the SVG 2 `use` width/height viewport override behavior and nested SVG percentage sizing. It is a focused regression test; no production-code change was made.
 
 Status: test authored / unverified. No Go test, vet, or independent browser comparison is claimed. No global SVG coverage percentage is claimed. Next L773: compare no-override symbol sizing against explicit 100% width/height and add a nested sibling after the three instances to verify the host viewport is restored. Keep related cases in `use_test.go` and `engine_viewport_test.go`; do not add per-case files.
+
+## L773 — Default symbol viewport equivalence and sibling restoration (2026-12-17)
+
+Added `TestUseSymbolDefaultViewportMatchesExplicitPercentAndRestoresSibling` to the existing `use_test.go`. It compares a symbol instantiated with omitted `<use>` width/height against an otherwise identical instance with explicit `100%` dimensions. The symbol contains a nested SVG sized at 50% in each axis. A subsequent sibling nested SVG uses 25% width and 20% height; pixel checks ensure its dimensions still resolve against the root viewport after the symbol instance exits.
+
+The regression checks full-image equivalence between implicit and explicit viewport sizing, expected symbol paint bounds, and the later sibling's root-relative paint bounds.
+
+Status: test authored / unverified. No Go test, vet, or independent browser comparison is claimed. No global SVG coverage percentage is claimed. Next L774: cover explicit zero and negative use width/height handling for symbol references (non-rendering viewport dimensions), including one-axis zero cases and following-sibling recovery. Keep cases in `use_test.go`; no per-case test file.
