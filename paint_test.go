@@ -1718,9 +1718,8 @@ func TestSVGPresentationAttributeInheritanceAndAuthorOverride(t *testing.T) {
 
 
 // L932: SVG 1.1 inherited paint and visibility properties are inherited,
-// while group opacity is a compositing operation rather than an inherited
-// child property.
-func TestSVG11InheritedPaintVisibilityAndGroupOpacity(t *testing.T) {
+// while element-local CSS declarations override inherited values.
+func TestSVG11InheritedPaintAndVisibility(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20">
 		<g fill="red" stroke="blue" stroke-width="2">
 			<rect x="0" y="0" width="10" height="10"/>
