@@ -379,3 +379,16 @@ The test also checks that the final nested viewport does not paint outside the f
 ### Next increment L998
 
 Extend the nested SVG reference matrix beyond paint servers: verify missing and wrong-type references used by `<use>` and clip-path fail closed, unwind their reference stacks, and do not affect subsequent valid siblings. Keep cycle/depth behavior bounded and tests grouped in `engine_viewport_test.go`. Do not expand XHTML/CSS or nested viewport sizing until these reference interactions are covered.
+
+## L998 progress — nested SVG use and clipPath invalid-reference behavior (2026-12-18)
+
+Added two grouped Render regressions to `engine_viewport_test.go`:
+
+- `TestForeignObjectNestedSVGUseMissingAndWrongTypeReferences`: a missing `<use>` target and a target resolving to a non-graphics `linearGradient` must paint no pixels; a later sibling `<use>` of a valid graphics group must still paint.
+- `TestForeignObjectNestedSVGClipPathMissingAndWrongTypeReferences`: missing and wrong-type clipPath URLs behave as an absent clip resource (the target geometry remains visible, matching the renderer's current SVG invalid-resource handling); a subsequent valid clipPath still clips to its geometry.
+
+The distinction is intentional: unresolved `<use>` has no referenced instance to paint, while an invalid clip-path resource is treated as no clip rather than suppressing the target element. The valid sibling cases guard against reference-scope state leaking from either invalid reference. Evidence is **Authored — unverified**; no gofmt, compile, focused/full tests, vet, race checks, or independent renderer comparison were run.
+
+### Next increment L999
+
+Add explicit public-Render coverage for nested-SVG `<use>` reference cycles and the exact shared cross-kind depth boundary when the use is nested beneath clipPath/mask references. Existing tests cover a basic use cycle, use-stack cleanup after a delegate failure, and helper-level combined depth accounting; close the integration gaps without duplicating those tests. Then move to nested SVG viewport sizing and percentage/physical-unit geometry cases.
