@@ -11520,3 +11520,34 @@ func TestForeignObjectNestedSVGCustomPropertyCyclesAndMissingValues(t *testing.T
 		})
 	}
 }
+
+
+// L991: a fixed nested SVG viewport may touch all four foreignObject edges;
+// its boundary pixels are included while immediately adjacent pixels remain
+// excluded by the replaced-content viewport transaction.
+func TestForeignObjectNestedSVGViewportTouchesAllForeignObjectEdges(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="14" height="12">
+		<foreignObject x="3" y="2" width="8" height="6">
+			<div xmlns="http://www.w3.org/1999/xhtml" style="display:block;width:8px;height:6px">
+				<svg width="8" height="6" viewBox="0 0 8 6">
+					<rect width="8" height="6" fill="#ff0000"/>
+				</svg>
+			</div>
+		</foreignObject>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 14, 12
+	opts.FontProvider = testPublicFontProvider{face:&testPublicFontFace{}}
+	img, err := Render(src, opts)
+	if err != nil { t.Fatalf("Render edge-aligned nested SVG viewport: %v", err) }
+	for _, point := range [][2]int{{3,2},{10,2},{3,7},{10,7}} {
+		got := color.NRGBAModel.Convert(img.At(point[0],point[1])).(color.NRGBA)
+		if got.R < 240 || got.G > 10 || got.B > 10 || got.A < 240 {
+			t.Errorf("nested SVG edge pixel %v = %#v, want opaque red", point, got)
+		}
+	}
+	for _, point := range [][2]int{{2,4},{11,4},{6,1},{6,8}} {
+		got := color.NRGBAModel.Convert(img.At(point[0],point[1])).(color.NRGBA)
+		if got.A != 0 { t.Errorf("pixel outside edge-aligned foreignObject at %v = %#v, want transparent", point, got) }
+	}
+}
