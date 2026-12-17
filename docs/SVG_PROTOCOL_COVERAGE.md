@@ -7509,3 +7509,11 @@ Added `TestDrawSVGImageNestedObjectClipIntersectsAncestorClipAcrossViewportModes
 
 Status: **Authored — unverified**. No local Go execution or independent renderer comparison is claimed.
 
+
+
+## 2026-12-18 — image clip versus nested SVG viewport overflow (L1102)
+
+Added `TestDrawSVGImageClipIntersectsNestedViewportOverflowAcrossModes` to the existing `image_element_test.go`. The matrix covers nested SVG `meet`, `slice`, and `none` mappings with explicit `overflow:hidden` and `overflow:visible`. Each case compares complete raster output for equivalent image-level objectBoundingBox and userSpaceOnUse clips. Pixel checks distinguish image content outside the nested SVG viewport (discarded for hidden, retained for visible), verify content inside the viewport, and ensure a following outer sibling is not affected by the nested viewport compositing scope.
+
+Status: **Authored — unverified**. No local Go execution or independent renderer comparison is claimed.
+
