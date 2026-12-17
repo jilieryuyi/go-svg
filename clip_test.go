@@ -4359,3 +4359,46 @@ func TestSharedNestedViewportClipPathAcrossTargetTransforms(t *testing.T) {
 		t.Errorf("transformed shared nested viewport ClipPath retained temporary pixels: %d", budget.usedPixels)
 	}
 }
+
+
+// L1223: overflow on two nested SVG viewports is evaluated at each level;
+// explicit visible on the inner viewport must not disable the outer clip.
+func TestSharedClipPathTwoLevelViewportOverflowAndReuse(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="14" viewBox="0 0 24 14">
+		<defs>
+			<clipPath id="two-level" clipPathUnits="userSpaceOnUse">
+				<svg x="2" y="2" width="8" height="8" viewBox="0 0 4 4" overflow="hidden">
+					<svg x="-2" y="0" width="8" height="4" viewBox="0 0 4 4" overflow="visible">
+						<rect x="-2" y="0" width="8" height="4"/>
+					</svg>
+				</svg>
+			</clipPath>
+		</defs>
+		<rect width="24" height="14" fill="red" clip-path="url(#two-level)"/>
+		<rect width="24" height="14" fill="blue" clip-path="url(#two-level)"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(src))
+	if err != nil {
+		t.Fatalf("parse two-level viewport overflow fixture: %v", err)
+	}
+	dst := image.NewRGBA(image.Rect(0, 0, 24, 14))
+	budget := &temporarySurfaceBudget{}
+	if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
+		t.Fatalf("render two-level viewport overflow fixture: %v", err)
+	}
+	pixel := func(x, y int) color.NRGBA {
+		return color.NRGBAModel.Convert(dst.At(x, y)).(color.NRGBA)
+	}
+	inside := pixel(5, 5)
+	if inside.B < 200 || inside.A < 240 {
+		t.Errorf("two-level viewport intersection interior = %#v, want opaque blue", inside)
+	}
+	for _, point := range []struct{ x, y int }{{1, 5}, {10, 5}, {5, 1}, {5, 10}, {15, 5}} {
+		if got := pixel(point.x, point.y); got.A != 0 {
+			t.Errorf("two-level viewport overflow leaked at (%d,%d): %#v", point.x, point.y, got)
+		}
+	}
+	if budget.usedPixels != 0 {
+		t.Errorf("two-level viewport ClipPath retained temporary pixels: %d", budget.usedPixels)
+	}
+}
