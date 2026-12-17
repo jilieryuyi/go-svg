@@ -8282,3 +8282,12 @@ Added `TestNestedClipPathPercentageViewportOverflowInheritancePixelEdges` to the
 Status: **Authored — unverified**. The test has not been executed locally; no Go test, vet, CI, or independent renderer success is claimed.
 
 Next L1233: test viewport-origin and percentage-basis restoration when an error occurs inside nested ClipPath recursion, including a following percentage-sized sibling. Keep the regression in `clip_test.go`.
+
+
+## L1233 — nested ClipPath failure restores percentage viewport basis (2026-12-18)
+
+Added `TestNestedClipPathDescendantFailureRestoresPercentageViewportBasis` to the existing `clip_test.go`. The fixture combines two nested SVG viewports, non-zero viewBox origins, mixed `preserveAspectRatio`, a shared user-space ClipPath consumer, and a following percentage-sized root sibling. A forced temporary-pixel allocation failure verifies destination atomicity, preservation of caller pixel accounting, reference-scope cleanup, and restoration of caller viewport dimensions/origins. A clean retry is compared pixel-for-pixel with a clean baseline, and the following blue percentage sibling is probed explicitly.
+
+Status: **Authored — unverified**. No local Go execution, vet, CI, or independent renderer comparison is claimed.
+
+Next L1234: exercise descendant parse/reference-resolution or render errors that occur after at least one nested viewport scope has been entered, then verify a following percentage-sized sibling and a second independent ClipPath consumer remain isolated. Keep tests grouped in `clip_test.go`.
