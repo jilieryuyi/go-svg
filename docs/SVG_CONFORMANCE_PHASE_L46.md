@@ -149,3 +149,16 @@ Status: **Authored — unverified**. Expected pixel positions are derived from t
 ### L1249 next slice
 
 Cover nested-use objectBoundingBox behavior for referenced compound subtrees with inherited visibility/opacity and verify which descendants contribute to bounds independently of whether their paint is visually suppressed. Ground each assertion in the applicable SVG bounding-box rules before adding expected pixels.
+
+
+## L1249 implementation record (2026-12-18)
+
+Added `TestNestedUseObjectBoundingBoxClipRetainsInvisibleDescendantBounds` to `clip_test.go`. The referenced compound subtree includes ordinary painted geometry, a descendant hidden by inherited `visibility="hidden"`, and a larger descendant under `opacity="0"`. A later painted descendant straddles the normalized half-width boundary. The assertions check that the hidden/transparent geometry still contributes to the geometric object bounding box, while its own paint remains suppressed. A second transformed instance and an independent clipped sibling check per-instance mapping and state isolation.
+
+This test distinguishes geometric bounding-box participation from paint visibility: `visibility:hidden` and `opacity:0` do not erase the underlying geometry. The previous L1248 case separately covers `display:none`, which removes the descendant from rendering and from the relevant rendered subtree bounds.
+
+Status: **Authored — unverified**. Pixel expectations are derived from the fixture and SVG bounding-box semantics; no local Go execution, gofmt, vet, race, or independent renderer comparison has been performed.
+
+### L1250 next slice
+
+Add a focused contrast case for inherited `visibility:hidden` overridden by a descendant's `visibility:visible`, ensuring the visible descendant paints while the hidden ancestor's geometry continues to contribute to the compound object bounding box. Keep `opacity` inheritance separate because group opacity is composited rather than overridden by a child.
