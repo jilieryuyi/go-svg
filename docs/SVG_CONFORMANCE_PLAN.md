@@ -9151,3 +9151,10 @@ Status: **Authored — unverified**. No Go execution or independent renderer com
 Audit found legacy host-matrix assertions that still classified CSS x/width on use as unsupported, contradicting the L1017 SVG 2 applicability fix. Updated the consolidated legacy tests to expect the current host matrix, retained symbol as outside that CSS geometry host set, and changed the negative declaration case from use width to unsupported use cx. Expanded the L1018 keyword matrix to cover revert and revert-layer, including the latter restoring the lower-priority XML presentation hint. Updated stale test comments accordingly.
 
 Status: **Authored — unverified**. This reconciles contradictory assertions; it does not establish runtime success. Next verify nested viewport percentages under transforms and compare symbol/referenced-svg instance sizing with a reference renderer. SVG 2 geometry-property coverage remains separately tracked from SVG 1.1 conformance.
+
+
+## L1021 — nested SVG CSS height host-matrix expectation (2026-12-18)
+
+A second stale L708 assertion expected CSS height to be unsupported on nested SVG elements, while the current SVG 2 geometry-property implementation explicitly accepts width and height on nested SVG viewports. Updated the consolidated host-matrix test to expect applicability for nested SVG height as well. This is a test/expectation reconciliation, not a runtime implementation change.
+
+Status: **Authored — unverified**. Next verify with Render-level tests that nested SVG width/height declarations affect viewport sizing and percentages resolve against the immediate parent viewport, including transformed parents.
