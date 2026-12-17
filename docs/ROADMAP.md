@@ -12942,3 +12942,12 @@ Next L1094: cover rotated image and ancestor clipPath interaction with inside/ou
 - Status: authored — unverified; no Go test execution or renderer parity is claimed.
 
 Next L1095: test nested ancestor clip regions with a translated/scaled image and assert stable clip coordinates and intersection edges in `image_element_test.go`.
+
+
+## L1095 — nested clipPaths with transformed image geometry (2026-12-18)
+
+- Added a raster-image regression under two nested user-space ancestor clipPaths.
+- Combines translation and non-uniform scaling; checks intersection and transparent exterior pixels.
+- Status: authored — unverified; no Go test execution or independent renderer comparison is claimed.
+
+Next L1096: test direct image-element clipPath against ancestor clipping under the same transform, including their intersection boundaries.
