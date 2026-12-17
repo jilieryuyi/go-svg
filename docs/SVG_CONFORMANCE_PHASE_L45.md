@@ -1145,3 +1145,18 @@ The combined reference-chain render is compared pixel-for-pixel with an explicit
 Status: regression authored and committed to `main`; it has not been executed in this environment. No Go test, vet, or independent browser comparison is claimed. No global SVG coverage percentage is claimed.
 
 Next L784: extend the three-level chain with non-zero nested viewBox origins and mixed `preserveAspectRatio` modes, then verify that a percentage-sized sibling after the referenced subtree resolves against the original parent viewport. Keep the cases in `use_test.go` and `engine_viewport_test.go`.
+
+
+## L784 — Non-zero viewBox origins and preserveAspectRatio across three-level Use chains (2026-12-17)
+
+Added `TestThreeLevelUseChainNonZeroOriginsPreserveAspectRatioAndSiblingBasis` to the existing `use_test.go`. The fixture crosses an outer referenced SVG, a nested SVG viewport with a non-zero viewBox origin, a second referenced SVG with its own non-zero viewBox origin, and a leaf shape instantiated through a third-level `<use>`. Two independent chains exercise `xMinYMin meet` and `xMaxYMax slice` mappings.
+
+The combined reference-chain raster is compared pixel-for-pixel with an explicitly expanded SVG tree. A root-level sibling positioned and sized with percentages is checked after both chains to detect leakage of nested viewport dimensions or origins into the parent percentage basis. Related coverage remains in `use_test.go`; no new test file or production behavior change was introduced.
+
+Status: regression authored and committed to `main`; it has not been executed in this environment. No Go test, vet, or independent browser/reference-renderer comparison is claimed. No global SVG coverage percentage is claimed.
+
+Next L785:
+1. Audit `nodeGeometryBoundsForUseInstance` against the same three-level nested viewport chain, including non-zero viewBox origins and both `meet` and `slice` alignment.
+2. Add focused bounds assertions and verify that geometry bounds use the same computed viewport transforms as rendering, without including pixels outside nested viewport clips.
+3. Keep the related cases in `use_test.go`; do not create another test file.
+4. Preserve the explicit unverified status until local Go execution and independent renderer comparison are available.
