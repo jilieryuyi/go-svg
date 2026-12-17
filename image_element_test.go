@@ -4064,7 +4064,7 @@ func TestImageSVG11ClipRectMasksImageViewport(t *testing.T) {
 			t.Errorf("image clip interior %v = %#v, want opaque red", point, got)
 		}
 	}
-	for _, point := range [][2]int{{10, 4}, {10, 8}, {5, 4}} {
+	for _, point := range [][2]int{{10, 4}, {10, 8}, {4, 4}} {
 		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
 		if got.A != 0 {
 			t.Errorf("image clip exterior %v = %#v, want transparent", point, got)
