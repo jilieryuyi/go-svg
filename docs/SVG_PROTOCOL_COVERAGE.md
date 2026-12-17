@@ -6153,3 +6153,11 @@ Added `TestUseReferencedSVGCSSVariablePercentageDimensionsMatchDirectSiblingView
 
 Status: **Authored — unverified**. Go execution and browser/WPT comparison remain outstanding.
 
+
+
+### L854 — Invalid custom-property dimensions on referenced SVG instances (2026-12-17)
+
+Added `TestUseReferencedSVGInvalidCustomPropertyDimensionsRestoreSiblingViewport` to `use_test.go`. A referenced SVG with intrinsic dimensions is instantiated once with cyclic/missing custom-property width and height declarations and once as a following explicitly sized sibling. The invalid instance is compared with the no-override intrinsic-size baseline to verify computed-value fallback and sibling viewport isolation.
+
+Status: **Authored — unverified**. Go execution and browser/WPT comparison remain outstanding.
+
