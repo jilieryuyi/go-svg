@@ -8287,3 +8287,18 @@ Next L914: audit declaration parsing and cascade recovery: duplicate declaration
 ## Animated SVG scope boundary
 
 The “100%” objective in this document applies only to the explicitly selected deterministic static-rendering profile. SMIL animation, CSS Animation / Transition, script-driven behavior, event-triggered interaction, and time-dependent frame output are not part of that static percentage and must not be marked covered by static parser or renderer tests. Dynamic behavior is tracked independently in [docs/SVG_ANIMATION_PLAN.md](SVG_ANIMATION_PLAN.md), with SVG-to-GIF as its first planned end-to-end output. Until that workstream is implemented and accepted, animated SVG and SVG-to-GIF remain unsupported.
+
+## L914 — CSS declaration recovery and priority-token parsing (2026-12-17)
+
+Audited declaration parsing from `splitCSSDeclarations` / `splitCSSPropertyValue` through `stripCSSImportantDeclaration`, inline `cssDeclarationValue`, stylesheet rule collection, and winner selection. The existing consolidated `paint_test.go` regressions cover recovery after malformed declarations, ignoring unknown/empty properties without discarding later declarations, duplicate-property source order, important-over-normal priority, later declarations at equal priority, and malformed priority suffixes.
+
+Extended `TestCSSImportantDeclarationPriorityAndSourceOrder` with two syntax cases: whitespace between the priority delimiter and the `important` identifier, and a CSS-escaped `important` identifier (`!impor\\74 ant`). Both are tested through the inline style attribute and retain the expected important winner over a later normal declaration. No additional test file was created.
+
+Status: **Authored — unverified**. The tests and source audit are committed, but no local Go execution, gofmt, compilation, vet, browser/WPT, or independent-renderer comparison is claimed. This slice validates declaration-token handling and cascade recovery only; it does not establish complete CSS 2.1 or SVG 1.1 styling conformance.
+
+Next L915:
+1. Audit cascade precedence between SVG presentation hints, stylesheet declarations, and inline declarations, including invalid-at-computed-value declarations and inherited properties.
+2. Verify that shorthand expansion and longhand overrides occur before final computed-value selection; keep the already implemented SVG marker shorthand behavior distinct from unimplemented or partial text/font shorthand behavior.
+3. Review selector matching and namespace behavior against the selected SVG 1.1/CSS baseline, keeping modern CSS extensions in the separate extension ledger.
+4. Add only concrete missing regressions to `paint_test.go`, `color_test.go`, or `marker_test.go`; do not split tests into new files for the same module.
+5. Keep the global coverage percentage unpublished until the complete atomic clause denominator and exclusions are stable.
