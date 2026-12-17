@@ -13360,3 +13360,61 @@ func TestSVGGeometryCSSCornerRadiiPercentagesAndAuto(t *testing.T) {
 		t.Fatal("CSS corner-radius fixture did not paint expected rect and ellipse interiors")
 	}
 }
+
+
+// L1026: SVG 2 treats negative rx/ry as the property's initial auto value.
+// Verify the used-value mapping through the actual renderer, not only helpers.
+func TestSVGNegativeCornerRadiiRenderAsInitialAuto(t *testing.T) {
+	cases := []struct {
+		name, css, equivalent string
+	}{
+		{
+			name: "negative rx resolves from ry",
+			css: `<rect x="5" y="5" width="50" height="30" style="rx:-4px;ry:9px" fill="#ff0000"/>`,
+			equivalent: `<rect x="5" y="5" width="50" height="30" style="rx:auto;ry:9px" fill="#ff0000"/>`,
+		},
+		{
+			name: "negative ry resolves from rx",
+			css: `<rect x="5" y="5" width="50" height="30" style="rx:12px;ry:-4px" fill="#ff0000"/>`,
+			equivalent: `<rect x="5" y="5" width="50" height="30" style="rx:12px;ry:auto" fill="#ff0000"/>`,
+		},
+		{
+			name: "both negative radii resolve to square corners",
+			css: `<rect x="5" y="5" width="50" height="30" style="rx:-4px;ry:-8px" fill="#ff0000"/>`,
+			equivalent: `<rect x="5" y="5" width="50" height="30" style="rx:auto;ry:auto" fill="#ff0000"/>`,
+		},
+		{
+			name: "negative ellipse rx resolves from ry",
+			css: `<ellipse cx="35" cy="20" style="rx:-4px;ry:9px" fill="#0000ff"/>`,
+			equivalent: `<ellipse cx="35" cy="20" style="rx:auto;ry:9px" fill="#0000ff"/>`,
+		},
+		{
+			name: "negative ellipse ry resolves from rx",
+			css: `<ellipse cx="35" cy="20" style="rx:12px;ry:-4px" fill="#0000ff"/>`,
+			equivalent: `<ellipse cx="35" cy="20" style="rx:12px;ry:auto" fill="#0000ff"/>`,
+		},
+		{
+			name: "both negative ellipse radii disable painting",
+			css: `<ellipse cx="35" cy="20" style="rx:-4px;ry:-8px" fill="#0000ff"/>`,
+			equivalent: `<ellipse cx="35" cy="20" style="rx:auto;ry:auto" fill="#0000ff"/>`,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			wrap := func(shape string) []byte {
+				return []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="70" height="40">` + shape + `</svg>`)
+			}
+			got, err := Render(wrap(tc.css), Options{Width: 70, Height: 40})
+			if err != nil {
+				t.Fatalf("Render(negative radii): %v", err)
+			}
+			want, err := Render(wrap(tc.equivalent), Options{Width: 70, Height: 40})
+			if err != nil {
+				t.Fatalf("Render(initial auto radii): %v", err)
+			}
+			if !bytes.Equal(got.Pix, want.Pix) {
+				t.Fatal("negative SVG corner radius did not render like the initial auto value")
+			}
+		})
+	}
+}
