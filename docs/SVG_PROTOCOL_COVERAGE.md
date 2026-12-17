@@ -5236,3 +5236,20 @@ Status: regression authored / unverified; no production code change or conforman
 **Status:** Implemented in test source; execution and independent renderer comparison pending. This is not a claim of complete SVG 1.1/2.0 conformance or a global coverage percentage.
 
 **Next:** transformed nested-origin composition (non-uniform scale, rotation, skew), per-viewport overflow clipping, and stylesheet-computed viewport dimensions. Keep cases grouped in the existing Use and viewport test files.
+
+
+## L786 — Affine transforms over non-zero nested Use viewports (2026-12-17)
+
+**Area:** SVG 2 `<use>` instance transforms, nested SVG viewports, and percentage geometry.
+
+**Regression:** `use_test.go:TestThreeLevelUseChainNonZeroOriginsUnderAffineTransforms`.
+
+**Covered source-level behavior:**
+- Reuses non-zero origins on the middle and nested SVG viewBoxes.
+- Composes translation, rotation, non-uniform scale, and skew around the three-level Use chain.
+- Compares percentage-based nested SVG and inner/sibling Use geometry with explicit resolved coordinates.
+- Checks complete raster equality across two differently sized outer instances.
+
+**Status:** Implemented in test source; execution and independent renderer comparison pending. This is not a claim of complete SVG 1.1/2.0 conformance or a global coverage percentage.
+
+**Next:** direct overflow clip-boundary assertions, stylesheet-computed viewport dimensions/overflow, and geometry-bounds versus raster parity under the same affine transforms.
