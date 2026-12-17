@@ -5542,3 +5542,24 @@ Status: regression authored / unverified; no production code change or conforman
 **Status:** regression source committed; Go execution and independent browser comparison pending. No global SVG coverage percentage is claimed.
 
 **Next L802:** exercise the complete decode-and-layout path for embedded SVGs across absolute dimensions, viewBox-only, percentage/auto root dimensions, and no intrinsic ratio. Verify fallback to the referencing image's target rectangle and min/max constraints; add rendering comparisons where deterministic.
+
+
+## L802 — Embedded SVG CSS intrinsic dimensions vs raster resolution (2026-12-17)
+
+The L800 viewBox-only regression exposed a sizing-model defect: the embedded SVG's bounded working raster dimensions (for example, 1024×512) were being mistaken for CSS intrinsic dimensions. A viewBox contributes an intrinsic aspect ratio, not its user-unit width and height and not the renderer's raster allocation size.
+
+**Implementation:**
+- `embeddedSVGRaster` now carries CSS intrinsic width/height independently from its backing raster and viewport pixel bounds.
+- Absolute root width/height dimensions are retained; a single absolute dimension is combined with a valid intrinsic ratio.
+- When only an intrinsic ratio exists, natural dimensions are absent and auto/auto sizing uses the default 300×150 object-size rectangle with a contain fit.
+- With no intrinsic dimensions or ratio, the default 300×150 object size is used.
+- Image geometry sizing now reads CSS intrinsic dimensions rather than the internal raster resolution.
+
+**Regressions:**
+- `TestEmbeddedSVGIntrinsicDimensionsUseDefaultObjectSize`
+- `TestEmbeddedSVGImageAutoDimensionsUseCSSIntrinsicDefaultObjectSize`
+- Updated L800 `TestEmbeddedSVGImageAutoDimensionsUseIntrinsicViewBoxRatio` to expect the CSS default object size, not viewBox user units.
+
+**Status:** implementation and source tests committed; Go execution and independent browser comparison pending. No global SVG coverage percentage is claimed.
+
+**Next L803:** audit root SVG intrinsic single-dimension behavior, CSS absolute units and root CSS sizing interactions; validate the default object-size and min/max constraint matrix end-to-end, including one specified image dimension and both-auto cases.
