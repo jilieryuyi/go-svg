@@ -4847,3 +4847,34 @@ func TestTransformOriginAndBoxMatchViewportGeometryAndRaster(t *testing.T) {
 		})
 	}
 }
+
+
+// L715: transform-origin on a referenced graphics element is resolved in the
+// referenced element's own fill-box, identically for use-instance bounds and
+// raster output, before the use x/y translation is applied.
+func TestUseInstanceTransformOriginMatchesGeometryAndRaster(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="50">
+		<defs>
+			<rect id="rotated" x="10" y="10" width="20" height="10" fill="red"
+				transform="rotate(90)" style="transform-origin: 50% 50%; transform-box: fill-box"/>
+		</defs>
+		<use href="#rotated" x="20" y="0"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(markup))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	ids := make(map[string]*svgNode)
+	collectIDs(root, ids)
+	bounds, err := nodeGeometryBoundsWithViewport(root, ids, make(map[string]bool), 80, 50, 16, 16, nil)
+	if err != nil { t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err) }
+	want := floatBounds{minX: 35, minY: 5, maxX: 45, maxY: 25, valid: true}
+	if bounds != want { t.Fatalf("use instance bounds = %#v, want %#v", bounds, want) }
+
+	img, err := Render([]byte(markup), Options{Width: 80, Height: 50})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	if got := img.RGBAAt(40, 15); got != (color.RGBA{R: 255, A: 255}) {
+		t.Errorf("transformed use interior pixel = %#v, want opaque red", got)
+	}
+	if got := img.RGBAAt(30, 10); got != (color.RGBA{}) {
+		t.Errorf("untransformed use location pixel = %#v, want transparent", got)
+	}
+}
