@@ -895,3 +895,6 @@ L1093 — rotated image viewport: added a `meet`-mode render regression for a ro
 
 
 L1094 — ancestor clipPath/image transform intersection: added a rotated raster-image regression beneath a user-space ancestor clipPath. It checks visible intersection pixels and transparency on both sides of the intersection. Grouped in `image_element_test.go`. Evidence: **Authored — unverified**.
+
+
+L1095 — nested ancestor clipPaths: added a translated/scaled raster-image test under two nested user-space clipPaths. It checks intersection pixels and transparent pixels outside the nested clipping result. Grouped in `image_element_test.go`. Evidence: **Authored — unverified**.
