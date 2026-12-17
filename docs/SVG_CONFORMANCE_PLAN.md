@@ -9357,3 +9357,16 @@ Status: **Authored — unverified**. Go tests, vet, formatting, and browser/WPT 
 ## L1036 — line endpoint CSS-wide keywords and numeric limits (next)
 
 Verify inherit/initial/unset/revert/revert-layer behavior for line endpoint properties, malformed CSS tokens and non-finite numeric forms (NaN/Infinity/exponent overflow), and ensure zero initial coordinates are consistently used by bounds, stroke, and marker rendering. Check SVG presentation attributes versus CSS declaration invalidity separately. Keep tests grouped in engine_viewport_test.go. Status: **Planned**.
+
+
+## L1036 — line endpoint CSS-wide keywords and numeric limits (2026-12-18)
+
+Added grouped Render comparisons in engine_viewport_test.go for initial, unset, revert, and revert-layer endpoint declarations; non-finite CSS numeric tokens (NaN, Infinity, exponent overflow) discarded before cascade; and invalid non-finite presentation attributes resolving to the initial coordinate.
+
+These cases complement L1035's cascade/var() matrix. The fixtures are authored but not executed; in particular, revert-layer behavior and browser interoperability still require runtime and reference validation.
+
+Status: **Authored — unverified**.
+
+## L1037 — line endpoint integration and SVG geometry-property audit (next)
+
+Review line endpoint used values in marker orientation, stroke expansion, clipping and objectBoundingBox consumers; audit the remaining SVG geometry-property matrix for missing element/property applicability and inconsistent CSS math/font contexts. Prefer fixing shared resolvers and adding focused cases to existing engine_viewport_test.go or the closest existing module test file. Status: **Planned**.
