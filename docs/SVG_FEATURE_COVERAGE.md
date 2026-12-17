@@ -1186,3 +1186,14 @@ Normative expectation: invalid URI references apply no clipping (CSS Masking Lev
 
 Interpretation: valid empty clipPath clips all paint; invalid/unresolved references from L869 apply no clipping. These cases are authored but not executed, so do not increase any verified coverage percentage.
 
+
+
+## L871 — Empty/non-empty clipPath combinations across Use scopes
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Empty referenced-root clip intersected with non-empty host clip | Implemented — unverified | L871 root-empty case | Execute and compare with browser/WPT |
+| Non-empty referenced-root clip intersected with empty host clip | Implemented — unverified | L871 host-empty case | Execute and compare with browser/WPT |
+
+Both combinations should yield an empty intersection. These are authored assertions, not verified coverage; do not increase the verified SVG coverage percentage.
+
