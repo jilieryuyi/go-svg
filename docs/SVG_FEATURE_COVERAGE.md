@@ -987,3 +987,15 @@ L754 does not change a global SVG coverage percentage. Authored regression tests
 | External Gradient href fallback chain in a Use instance | Partially covered — unverified | External href templates are collected recursively | Duplicate IDs and multiple Use instances with divergent chains |
 
 L755 does not change a global SVG coverage percentage. Authored regression tests are not executed conformance evidence.
+
+
+## L756 — Stylesheet paint-server references in Use instances
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| External Gradient referenced only by a CSS stylesheet selector inside Use | Implemented — unverified | TestUseExternalGradientReferencedByStylesheet in use_test.go; existing styleProperty cascade is used by external-resource collection | Execute focused/full tests |
+| Stylesheet cascade source precedence for fill/stroke resource discovery | Existing implementation reused — unverified | styleProperty resolves stylesheet, inline declarations and presentation hints | CSS fallback paint syntax and !important edge cases |
+| Nested svg viewport-specific Gradient percentages | Not yet implemented | — | L757 |
+| CSS paint fallback tokens after url() | Not yet implemented | — | L757 |
+
+L756 adds regression evidence only; it does not change a global SVG coverage percentage. Authored tests are not executed conformance evidence.
