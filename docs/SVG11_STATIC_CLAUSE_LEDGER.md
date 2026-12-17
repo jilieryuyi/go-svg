@@ -1098,3 +1098,11 @@ The extreme-span regressions from L1163–L1164 map to the following SVG 1.1 Sec
 | Arithmetic overflow fails closed before clip rasterization | Implementation robustness; no direct SVG-mandated error value | L1163 expects `ErrUnsupportedTransform` | Must separately audit transformed, stroked, referenced, and integer-coordinate bounds |
 
 Evidence remains **Authored — unverified**. This reconciliation narrows the clause mapping; it does not promote either test to executed or accepted status.
+
+
+## L1166 — degenerate clip reference boxes
+
+| ID | SVG 1.1 Second Edition area | Atomic behavior under review | Implementation path | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|---|
+| CLIP-DB-001 | §14.3.2, in conjunction with §7.7 | Degenerate target geometry (zero width or height) must not produce non-finite objectBoundingBox clip transforms or leak unclipped paint | objectBoundingBox clip reference-box mapping and clip mask construction in `engine.go` | `clip_test.go`: `TestClipPathObjectBoundingBoxDegenerateTargetBoundsFailClosed` | Authored — unverified | Confirm zero-area handling for all geometry classes and reconcile any implementation fallback with SVG 1.1's undefined mapping behavior; test stroked-only geometry separately from fill geometry |
+
