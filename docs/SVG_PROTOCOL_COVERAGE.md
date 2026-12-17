@@ -6048,3 +6048,10 @@ References:
 Added `TestNestedSVGViewportSliceAlignmentWithFractionalNegativeViewBoxOrigin` to `engine_viewport_test.go`. The nested viewport uses `viewBox="-3.5 2.25 30 20"` and `preserveAspectRatio` slice. The test checks that xMin/xMid/xMax move content across horizontal overflow while YMin/YMid/YMax remain equivalent when there is no vertical overflow.
 
 Status: **Implemented — unverified**. This extends the authored alignment matrix but does not replace execution of L838–L841. Go tests and browser/WPT comparison remain outstanding.
+
+
+### L842 — slice vertical overflow and alignment (2026-12-17)
+
+Added `TestNestedSVGViewportSliceVerticalAlignmentWithFractionalViewBoxOrigin` to the grouped viewport test file. Its nested viewport is wider than the tall viewBox ratio, producing vertical slice overflow. It checks YMin/YMid/YMax movement and confirms XMin/XMid/XMax remain equivalent where there is no horizontal overflow. The fixture retains a negative fractional ViewBox origin.
+
+Status: **Implemented — unverified**. The test complements L841's horizontal-overflow case. Both are authored raster assertions; Go execution and browser/WPT parity remain outstanding.
