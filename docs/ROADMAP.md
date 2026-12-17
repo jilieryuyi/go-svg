@@ -11134,3 +11134,26 @@ No Go execution environment was available. Tests, gofmt, compilation, vet, and W
 5. Add parsed-SVG rendered-bounds assertions for stylesheet-provided `calc()`, `min()`, `max()`, and `clamp()` values after cascade resolution.
 6. Continue the SVG 2/CSS Values inventory, recording unsupported constructs separately rather than treating the geometry subset as full CSS conformance.
 7. Run gofmt, focused tests, `go test ./...`, `go vet ./...`, and WPT/browser comparisons when an executable Go environment is available.
+
+
+## L826 implementation update (2026-12-17)
+
+Completed the dimension-source-of-truth refactor: removed the duplicated length boolean from svgCSSMathValue. Arithmetic, multiplication/division compatibility, and final geometry-length acceptance now rely on the explicit svgCSSMathDimension value. This avoids contradictory states where a value's boolean and dimension enum could disagree.
+
+Expanded the existing numeric-token matrix in image_element_test.go with more than 20 additional valid/invalid cases: signed dimensions, integer and decimal forms, lower/upper-case exponents, explicit exponent signs, exponent mantissas, case-insensitive units, unknown or split units, whitespace between number and unit, unitless values in length context, incomplete exponents, bare decimal points, and malformed repeated exponent/decimal sequences.
+
+L826 remains partially complete. This parser still uses a deliberately narrow numeric scanner rather than the complete CSS Syntax tokenizer; escaped identifiers and the full would-start-number / would-start-identifier rules remain unimplemented. Stylesheet custom-property integration and percentage-reference audits are still open.
+
+Specification reference: CSS Syntax Level 3 §4.3.7 (Consume a numeric token) and CSS Values Level 4 §10.8 (Syntax): https://www.w3.org/TR/css-syntax-3/#consume-numeric-token .
+
+No Go execution environment was available. Tests, gofmt, compilation, vet, and WPT remain unexecuted.
+
+## Next implementation plan — L827
+
+1. Trace CSS math declarations from stylesheet parsing through cascade winner selection and custom-property substitution into SVG geometry min/max constraints.
+2. Add grouped end-to-end cases for stylesheet declarations, inherited custom properties, inline overrides, important declarations, fallback chains, cyclic variables, and invalid-at-computed-value substitutions.
+3. Audit percentage reference selection for width/height constraints on outermost/nested SVG, foreignObject, and image; keep x/y coordinate bases separate from width/height bases.
+4. Add rendered-bounds assertions proving the selected stylesheet math declaration affects actual geometry, not only a helper return value.
+5. Record CSS numeric token behaviors still unsupported by the narrow scanner and decide whether to introduce a reusable CSS tokenizer rather than incrementally extending ad hoc scanning.
+6. Continue the SVG 2/CSS Values protocol inventory with explicit unsupported-feature notes.
+7. Run gofmt, focused tests, go test ./..., go vet ./..., and WPT/browser comparisons when an executable Go environment is available.
