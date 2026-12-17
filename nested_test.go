@@ -2504,3 +2504,50 @@ func TestSymbolUseInstanceViewportOverflowClipping(t *testing.T) {
 		})
 	}
 }
+
+
+// L951: a symbol promoted to an SVG instance viewport must apply its legacy
+// clip property after use x/y, use transforms, and viewBox mapping are composed.
+func TestSymbolUseInstanceLegacyClipProperty(t *testing.T) {
+	tests := []struct {
+		name, clip string
+		points [][2]int
+		wantPaint []bool
+	}{
+		{
+			name: "rect clip is resolved in symbol viewBox coordinates",
+			clip: `clip="rect(0, 2, 4, 0)"`,
+			points: [][2]int{{5, 2}, {9, 2}, {3, 2}},
+			wantPaint: []bool{true, false, false},
+		},
+		{
+			name: "auto clip follows transformed symbol instance viewport",
+			clip: `clip="auto"`,
+			points: [][2]int{{5, 2}, {3, 2}, {12, 2}},
+			wantPaint: []bool{true, false, false},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8">
+				<defs>
+					<symbol id="clipped" viewBox="0 0 4 4" overflow="visible" ` + tc.clip + `>
+						<rect x="-1" y="0" width="6" height="4" fill="#ff0000"/>
+					</symbol>
+				</defs>
+				<use href="#clipped" x="3" y="1" width="8" height="4" transform="translate(1 0)"/>
+			</svg>`)
+			img, err := Render(src, Options{Width: 16, Height: 8})
+			if err != nil {
+				t.Fatalf("Render(symbol clip): %v", err)
+			}
+			for i, point := range tc.points {
+				got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+				painted := got.A >= 240 && got.R >= 220 && got.G <= 40 && got.B <= 40
+				if painted != tc.wantPaint[i] {
+					t.Errorf("pixel %v = %#v, painted=%v, want painted=%v", point, got, painted, tc.wantPaint[i])
+				}
+			}
+		})
+	}
+}
