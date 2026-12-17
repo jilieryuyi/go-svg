@@ -5677,3 +5677,14 @@ Added a precedence regression where the embedded root has absolute width=40 and 
 Specification basis: SVG 2 §8.12 computes the intrinsic ratio from two absolute root dimensions first, and otherwise from a valid viewBox. SVG 2 Embedded Content states that an image without intrinsic ratio ignores the referencing preserveAspectRatio and fills its positioning rectangle.
 
 Validation: test additions are committed on main; no Go test, gofmt, go vet, or browser/WPT execution was available in this pass.
+
+### L811 — embedded SVG root constraints and image fitting (2026-12-17)
+
+Added grouped cases to the existing `image_element_test.go`:
+- root min/max constraints are kept distinct from embedded SVG natural width/height and intrinsic ratio metadata; used root dimensions are checked independently;
+- min/max constraints on the referencing `<image>` constrain the concrete object dimensions independently, with geometry-bound and rendered-pixel assertions;
+- non-square embedded SVG content is checked under `meet`, `slice`, and `none`, including top/middle/bottom alignment and a deliberately conflicting embedded-root `preserveAspectRatio`.
+
+The matrix verifies the referencing `<image>` controls fitting. Existing L799/L800 coverage remains responsible for CSS `auto`, percentages, zero/negative values, CSS-wide values, custom properties, and nearest nested viewport percentage bases.
+
+Status: source-authored and committed on `main`; no Go test, gofmt, go vet, or browser/WPT execution is claimed. Normative references: SVG 2 Geometry Properties §7.8, Coordinate Systems §8.12, Embedded Content, and CSS Images 3 §4.3.1.
