@@ -8071,18 +8071,20 @@ Next L898:
 
 ## L898 — Nested `<use>` non-zero-center transform composition
 
-Planned regression in the existing `use_test.go` suite. Extend L897's three-branch nested-`<use>` fixture by applying a non-zero-center transform to the inner referenced `<use>` target and non-zero-center rotations to all three outer instances. Deliberately vary the outer transform-list order across branches while retaining the repeated first/third outer host clip, the distinct middle host clip, the inner userSpaceOnUse clip, and the objectBoundingBox leaf clip.
+Added `TestNestedUseNonZeroCenterTransformsPreserveThreeBranchClipIsolation` to the existing `use_test.go`. The inner `<use>` uses a non-zero-center rotation and a distinct transform-list order; all three outer branches use non-zero-center rotations with varying transform-list order. The first and third branches reuse one outer clip while the middle branch retains a distinct clip. Full-raster parity against explicitly expanded references and per-branch non-empty checks are authored.
 
-Acceptance for this slice:
-1. Compare the complete raster against an explicitly expanded reference that preserves each transform-list order and clip scope.
-2. Require visible pixels in all three branch regions and transparent separation outside the clips.
-3. Keep the regression in `use_test.go`; do not add a new test file.
-4. Do not change production code unless execution or independent renderer comparison exposes a reproducible normative mismatch.
+Status: **Authored — unverified**. No Go execution, browser/WPT comparison, or reference-renderer conformance is claimed.
 
-Status: **Authored — unverified**. Added `TestNestedUseNonZeroCenterTransformsPreserveThreeBranchClipIsolation` to the existing `use_test.go`. The inner `<use>` now has a non-zero-center rotation with a distinct transform-list order; all three outer branches use non-zero-center rotations, with the middle branch using the opposite transform-list order. The first and third branches reuse one outer clip while the middle branch retains a distinct clip. Full-raster parity against explicitly expanded references and per-branch non-empty checks are authored. No Go execution, browser/WPT comparison, or reference-renderer conformance is claimed.
+Next L899: add a referenced nested `<svg>` viewport with a non-zero `viewBox` origin, non-default `preserveAspectRatio`, nested `<use>` instances, and inner/outer clip scopes. Keep the regression in `use_test.go`.
 
-Next L899:
-1. Add a referenced nested `<svg>` viewport with a non-zero `viewBox` origin inside the existing nested-`<use>` composition.
-2. Exercise a non-default `preserveAspectRatio` alignment while retaining the inner and outer clip scopes.
-3. Compare the complete raster with an explicitly expanded reference and probe viewport/clip boundaries.
-4. Keep the case in `use_test.go`; production changes require a reproduced mismatch and normative confirmation.
+## L899 — Nested `<use>` referencing an aligned SVG viewport
+
+Added `TestNestedUseReferencedSVGViewportPreservesViewBoxAndClips` to the existing `use_test.go`. The nested referenced `<svg>` uses a non-zero `viewBox` origin and `preserveAspectRatio="xMaxYMid meet"`. Two outer `<use>` instances reference a shared middle group, which itself references the nested SVG viewport. The fixture retains an objectBoundingBox leaf clip, an inner userSpaceOnUse clip, and distinct outer host clips. Full-raster comparison with an explicit nested-SVG expansion and per-branch visible-pixel checks are authored.
+
+Status: **Authored — unverified**. The test has not been run locally; no Go, browser/WPT, or independent-renderer conformance result is claimed. The comparison is a regression oracle authored in the same renderer, not an independent SVG implementation.
+
+Next L900:
+1. Extend the referenced nested viewport fixture to cover `preserveAspectRatio="none"` with non-uniform viewport scaling.
+2. Add a second non-zero `viewBox` origin and vary viewport width/height across sibling instances.
+3. Probe pixels at the viewport boundary and clip intersection, not only full-raster parity.
+4. Keep all cases in `use_test.go`; change production code only after a reproducible, spec-supported mismatch.
