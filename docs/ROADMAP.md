@@ -11368,7 +11368,7 @@ L836 remains partial and unverified. CSS transform-origin/transform-box parity i
 
 ## L837 implementation update (2026-12-17)
 
-Fixed a transform-context mismatch in nested SVG viewport clipping. The compositing path had used context-free `nodeTransform`, whereas child rendering uses `nodeTransformWithContext`. It now resolves the clip's local transform with the same parent viewport dimensions, computed font context, and parsed viewBox bounds as the content path. This is intended to keep CSS transform-origin/transform-box behavior consistent between content and viewport clipping.
+Fixed a transform-context mismatch in nested SVG viewport clipping. The compositing path had used context-free `nodeTransform`, whereas child rendering uses `nodeTransformWithContext`. It now resolves the clip's local transform with the same parent viewport dimensions, computed font context, parsed viewBox bounds, and parent-style context as the content path. A follow-up correction ensures the resolver receives the traversal parent style rather than the nested SVG's own computed style. This is intended to keep CSS transform-origin/transform-box behavior consistent between content and viewport clipping.
 
 L837 is implemented but unverified. Dedicated raster tests for CSS transform-origin/transform-box are still required, as are rotated-corner edge cases, non-zero viewBox origin combinations, and overflow keyword semantics. No Go tests, gofmt, compilation, vet, or WPT/browser comparisons have been run.
 
