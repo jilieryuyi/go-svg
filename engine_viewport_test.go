@@ -13757,3 +13757,46 @@ func TestSVGCenterCoordinatesViewportPercentagesAndCSSMath(t *testing.T) {
 		})
 	}
 }
+
+
+// L1032: line endpoint coordinates resolve percentages and CSS length math
+// against their corresponding viewport axes, including nested SVG viewports.
+func TestSVGLineEndpointViewportPercentagesAndMath(t *testing.T) {
+	cases := []struct {
+		name, source, equivalent string
+	}{
+		{
+			name: "percentage endpoints use independent viewport axes",
+			source: `<line x1="25%" y1="50%" x2="75%" y2="50%" stroke="#ff0000" stroke-width="2"/>`,
+			equivalent: `<line x1="20px" y1="20px" x2="60px" y2="20px" stroke="#ff0000" stroke-width="2"/>`,
+		},
+		{
+			name: "length math in endpoint attributes resolves against axis",
+			source: `<line x1="calc(25% + 5px)" y1="calc(25% + 5px)" x2="calc(75% - 5px)" y2="calc(50% - 5px)" stroke="#0000ff" stroke-width="2"/>`,
+			equivalent: `<line x1="25px" y1="15px" x2="55px" y2="15px" stroke="#0000ff" stroke-width="2"/>`,
+		},
+		{
+			name: "nested viewport endpoint percentages use nested dimensions",
+			source: `<svg x="10" y="5" width="40" height="20" viewBox="0 0 40 20"><line x1="25%" y1="50%" x2="75%" y2="50%" stroke="#00aa00" stroke-width="2"/></svg>`,
+			equivalent: `<svg x="10" y="5" width="40" height="20" viewBox="0 0 40 20"><line x1="10px" y1="10px" x2="30px" y2="10px" stroke="#00aa00" stroke-width="2"/></svg>`,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			wrap := func(content string) []byte {
+				return []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40">` + content + `</svg>`)
+			}
+			got, err := Render(wrap(tc.source), Options{Width: 80, Height: 40})
+			if err != nil {
+				t.Fatalf("Render(line endpoint case): %v", err)
+			}
+			want, err := Render(wrap(tc.equivalent), Options{Width: 80, Height: 40})
+			if err != nil {
+				t.Fatalf("Render(line endpoint reference): %v", err)
+			}
+			if !bytes.Equal(got.Pix, want.Pix) {
+				t.Fatal("line endpoints differ from their expected viewport-axis used values")
+			}
+		})
+	}
+}
