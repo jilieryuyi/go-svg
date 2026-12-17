@@ -7349,3 +7349,10 @@ Status: authored — unverified. No Go execution, formatting, vet, or independen
 Added `TestInspectFilterImageDataURIPercentDecodesRasterPayloadExactlyOnce` to the existing `filter_test.go`. The test constructs a valid PNG whose bytes are percent-encoded, then appends a literal plus, `%2C`, and `%252C`. It checks the decoded byte suffix directly: plus remains plus, `%2C` becomes comma, and `%252C` becomes the literal bytes `%2C` after exactly one decoding pass.
 
 Status: authored — unverified. No Go execution, formatting, vet, or independent-renderer comparison is claimed.
+
+
+## 2026-12-18 — feImage raster decoded-byte ceiling (L1078)
+
+Added `TestInspectFilterImageDataURIEnforcesExactDecodedByteLimit` to the existing `filter_test.go`. The fixture builds a valid PNG with a correctly checksummed `tEXt` chunk inserted before `IEND`, allowing the complete PNG byte stream to be exactly the 8 MiB raster payload ceiling or one byte larger. Both Base64 and percent-encoded data URI paths are exercised: the exact limit must be accepted and the one-byte-over payload rejected.
+
+Status: authored — unverified. The test has not been run locally; formatting, compilation, and runtime behavior remain to be checked.
