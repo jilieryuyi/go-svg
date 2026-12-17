@@ -5957,3 +5957,19 @@ Status: **Implemented — unverified**. Remaining L834 work includes the other s
 References:
 - SVG 2 Coordinate Systems, Transformations and Units: https://www.w3.org/TR/SVG2/coords.html
 - SVG 2 Clipping, Masking and Compositing: https://www.w3.org/TR/SVG2/render.html
+
+
+### L834 — Nested SVG preserveAspectRatio alignment offsets (2026-12-17)
+
+Added `TestNestedSVGPreserveAspectRatioAlignmentOffsets` in the existing `image_element_test.go` suite. Asymmetric descendant rectangles make alignment offsets visible rather than merely painting the entire viewBox:
+
+- `meet`: verifies yMin, yMid, and yMax vertical alignment.
+- `slice`: verifies xMin, xMid, and xMax horizontal alignment while the nested viewport clips overflow.
+
+The test probes painted and transparent pixels at positions that distinguish the three alignments.
+
+Status: **Implemented — unverified**. The remaining L834 scope includes transformed nested viewport clip boundaries and non-zero viewBox origins combined with meet/slice. CSS overflow keyword combinations and image intrinsic sizing remain open. Go tests, gofmt, compilation, vet, and browser/WPT comparisons have not been executed.
+
+References:
+- SVG 2 Coordinate Systems, Transformations and Units: https://www.w3.org/TR/SVG2/coords.html
+- SVG 2 Clipping, Masking and Compositing: https://www.w3.org/TR/SVG2/render.html
