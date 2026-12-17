@@ -1418,3 +1418,13 @@ The L1050 source audit did not justify a production-code change. These rows reco
 
 
 | Stylesheet cascade and invalid winning custom-property metadata | Authored — unverified | image_element_test.go — TestEmbeddedSVGIntrinsicSizingStylesheetAndInvalidVariables | Execute; verify selector/cascade and invalid-at-computed-value handling |
+
+
+## Image sizing — L1051 extreme intrinsic ratio (authored, unverified)
+
+| Feature | Status | Evidence | Remaining work |
+|---|---|---|---|
+| Finite ratio producing overflow while deriving missing height | Authored — unverified | image_element_test.go — TestEmbeddedSVGIntrinsicSizingExtremeFiniteRatioDoesNotOverflow | Execute and verify fallback behavior |
+| Finite ratio producing underflow-to-zero while deriving missing height | Authored — unverified | image_element_test.go — TestEmbeddedSVGIntrinsicSizingExtremeFiniteRatioDoesNotOverflow | Execute and verify fallback behavior |
+| Finite ratio producing overflow/underflow while deriving missing width | Authored — unverified | image_element_test.go — TestEmbeddedSVGIntrinsicSizingExtremeFiniteRatioDoesNotOverflow | Execute and verify fallback behavior |
+| Representable extreme derived dimensions remain intact | Authored — unverified | image_element_test.go — TestEmbeddedSVGIntrinsicSizingExtremeFiniteRatioDoesNotOverflow | Execute and compare with reference implementation |
