@@ -6827,3 +6827,47 @@ func TestNestedSVGViewportClipFollowsCSSTransformOriginAndViewBox(t *testing.T) 
 		}
 	}
 }
+
+
+// L839: stylesheet declarations must resolve to the same nested viewport
+// transform as inline declarations. fill-box and view-box use different
+// reference rectangles for this asymmetric child geometry.
+func TestNestedSVGViewportClipStylesheetTransformBoxVariants(t *testing.T) {
+	const prefix = `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="50">
+		<svg class="nested" x="20" y="10" width="30" height="20"
+			viewBox="0 0 30 20" preserveAspectRatio="none">
+			<rect x="-5" y="-5" width="35" height="20" fill="red"/>
+		</svg>
+	</svg>`
+	render := func(markup string) *image.RGBA {
+		t.Helper()
+		img, err := Render([]byte(markup), Options{Width: 80, Height: 50})
+		if err != nil {
+			t.Fatalf("Render(nested SVG transform-box variant): %v", err)
+		}
+		rgba, ok := img.(*image.RGBA)
+		if !ok {
+			t.Fatalf("Render() image type = %T, want *image.RGBA", img)
+		}
+		return rgba
+	}
+	stylesheet := func(box string) string {
+		return strings.Replace(prefix, `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="50">`,
+			`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="50">
+			<style>.nested { overflow:hidden; transform:rotate(90deg);
+				transform-origin:50% 50%; transform-box:`+box+`; }</style>`, 1)
+	}
+	inline := strings.Replace(prefix, `<svg class="nested"`,
+		`<svg style="overflow:hidden; transform:rotate(90deg);
+			transform-origin:50% 50%; transform-box:view-box" class="nested"`, 1)
+
+	fromStylesheet := render(stylesheet("view-box"))
+	fromInline := render(inline)
+	if !bytes.Equal(fromStylesheet.Pix, fromInline.Pix) {
+		t.Fatal("stylesheet and inline view-box transforms rendered different pixels")
+	}
+	fillBox := render(stylesheet("fill-box"))
+	if bytes.Equal(fromStylesheet.Pix, fillBox.Pix) {
+		t.Fatal("fill-box and view-box transforms rendered identical pixels for asymmetric geometry")
+	}
+}
