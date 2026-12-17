@@ -7810,3 +7810,11 @@ Added a consolidated `clip_test.go` regression for zero-width and zero-height li
 
 Status: **Authored — unverified**. Focused/full Go tests, go vet, and independent renderer comparison remain outstanding. Next L1167: transformed and stroked target bounds at extreme but representable magnitudes, separating geometric reference bounds from stroke extents and device-coordinate conversion.
 
+
+
+## L1167 — transformed stroked objectBoundingBox target (2026-12-18)
+
+Added `TestClipPathObjectBoundingBoxStrokeDoesNotExpandReferenceBounds` to the existing `clip_test.go`. The render fixture combines a non-zero-origin rectangle, a thick stroke, nested translation and non-uniform scale, and a half-width objectBoundingBox clip. It checks that stroke-only paint outside the geometric left bound does not expand the clip reference box, that the clipped interior remains visible, that the geometric right half stays excluded, and that a following sibling remains independent.
+
+Status: **Authored — unverified**. Sample positions, runtime output, and independent renderer parity remain outstanding. This test targets the distinction between geometric object bounds and stroke-painted bounds; it does not claim coverage of every geometry family or vector-effect behavior.
+
