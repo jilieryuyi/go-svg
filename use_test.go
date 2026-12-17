@@ -8694,3 +8694,122 @@ func TestNestedUseReferencedSVGViewportPreservesViewBoxAndClips(t *testing.T) {
 		t.Fatalf("both referenced SVG viewport branches must paint: first=%d second=%d", branchPixels[0], branchPixels[1])
 	}
 }
+
+
+// L900: preserveAspectRatio="none" maps non-square viewBoxes non-uniformly
+// into differently sized referenced SVG viewports nested under <use>.
+func TestNestedUseViewportNoneNonUniformScaleAndBoundaryClips(t *testing.T) {
+	combinedSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="104" height="54">
+		<defs>
+			<clipPath id="nested-none-first-outer" clipPathUnits="userSpaceOnUse">
+				<rect x="0" y="0" width="31" height="25"/>
+			</clipPath>
+			<clipPath id="nested-none-second-outer" clipPathUnits="userSpaceOnUse">
+				<rect x="2" y="1" width="25" height="29"/>
+			</clipPath>
+			<clipPath id="nested-none-inner" clipPathUnits="userSpaceOnUse">
+				<rect x="1" y="1" width="28" height="27"/>
+			</clipPath>
+			<clipPath id="nested-none-first-leaf" clipPathUnits="objectBoundingBox">
+				<rect x="0.1" y="0.15" width="0.8" height="0.7"/>
+			</clipPath>
+			<clipPath id="nested-none-second-leaf" clipPathUnits="objectBoundingBox">
+				<rect x="0.2" y="0.1" width="0.6" height="0.8"/>
+			</clipPath>
+			<svg id="nested-none-first-source" x="0" y="0" width="24" height="18"
+				viewBox="10 20 12 8" preserveAspectRatio="none">
+				<rect x="10" y="20" width="12" height="8" fill="seagreen"
+					clip-path="url(#nested-none-first-leaf)"/>
+			</svg>
+			<svg id="nested-none-second-source" x="0" y="0" width="18" height="22"
+				viewBox="-7 5 6 14" preserveAspectRatio="none">
+				<rect x="-7" y="5" width="6" height="14" fill="darkslateblue"
+					clip-path="url(#nested-none-second-leaf)"/>
+			</svg>
+			<g id="nested-none-first-middle">
+				<use href="#nested-none-first-source" x="1" y="1"
+					clip-path="url(#nested-none-inner)"/>
+			</g>
+			<g id="nested-none-second-middle">
+				<use href="#nested-none-second-source" x="1" y="1"
+					clip-path="url(#nested-none-inner)"/>
+			</g>
+		</defs>
+		<use href="#nested-none-first-middle" x="5" y="7"
+			clip-path="url(#nested-none-first-outer)"/>
+		<use href="#nested-none-second-middle" x="57" y="7"
+			clip-path="url(#nested-none-second-outer)"/>
+	</svg>`
+	referenceSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="104" height="54">
+		<defs>
+			<clipPath id="nested-none-first-outer" clipPathUnits="userSpaceOnUse">
+				<rect x="0" y="0" width="31" height="25"/>
+			</clipPath>
+			<clipPath id="nested-none-second-outer" clipPathUnits="userSpaceOnUse">
+				<rect x="2" y="1" width="25" height="29"/>
+			</clipPath>
+			<clipPath id="nested-none-inner" clipPathUnits="userSpaceOnUse">
+				<rect x="1" y="1" width="28" height="27"/>
+			</clipPath>
+			<clipPath id="nested-none-first-leaf" clipPathUnits="objectBoundingBox">
+				<rect x="0.1" y="0.15" width="0.8" height="0.7"/>
+			</clipPath>
+			<clipPath id="nested-none-second-leaf" clipPathUnits="objectBoundingBox">
+				<rect x="0.2" y="0.1" width="0.6" height="0.8"/>
+			</clipPath>
+		</defs>
+		<g transform="translate(5 7)" clip-path="url(#nested-none-first-outer)">
+			<g transform="translate(1 1)" clip-path="url(#nested-none-inner)">
+				<svg x="0" y="0" width="24" height="18" viewBox="10 20 12 8"
+					preserveAspectRatio="none">
+					<rect x="10" y="20" width="12" height="8" fill="seagreen"
+						clip-path="url(#nested-none-first-leaf)"/>
+				</svg>
+			</g>
+		</g>
+		<g transform="translate(57 7)" clip-path="url(#nested-none-second-outer)">
+			<g transform="translate(1 1)" clip-path="url(#nested-none-inner)">
+				<svg x="0" y="0" width="18" height="22" viewBox="-7 5 6 14"
+					preserveAspectRatio="none">
+					<rect x="-7" y="5" width="6" height="14" fill="darkslateblue"
+						clip-path="url(#nested-none-second-leaf)"/>
+				</svg>
+			</g>
+		</g>
+	</svg>`
+
+	combined, err := Render([]byte(combinedSVG), Options{Width: 104, Height: 54})
+	if err != nil {
+		t.Fatalf("Render(nested use with non-uniform SVG viewport scaling): %v", err)
+	}
+	reference, err := Render([]byte(referenceSVG), Options{Width: 104, Height: 54})
+	if err != nil {
+		t.Fatalf("Render(explicit non-uniform nested viewport references): %v", err)
+	}
+	branchPixels := [2]int{}
+	for y := 0; y < 54; y++ {
+		for x := 0; x < 104; x++ {
+			got, want := combined.RGBAAt(x, y), reference.RGBAAt(x, y)
+			if got != want {
+				t.Fatalf("nested preserveAspectRatio=none result differs from explicit reference at (%d,%d): got %#v, want %#v", x, y, got, want)
+			}
+			if got.A != 0 {
+				if x < 52 {
+					branchPixels[0]++
+				} else {
+					branchPixels[1]++
+				}
+			}
+		}
+	}
+	if branchPixels[0] == 0 || branchPixels[1] == 0 {
+		t.Fatalf("both non-uniform viewport branches must paint: first=%d second=%d", branchPixels[0], branchPixels[1])
+	}
+	// Explicit boundary probes ensure the outer clip margins remain transparent.
+	for _, point := range [][2]int{{4, 7}, {36, 7}, {56, 7}, {84, 7}, {5, 34}, {57, 38}} {
+		x, y := point[0], point[1]
+		if got := combined.RGBAAt(x, y); got.A != 0 {
+			t.Errorf("viewport/clip boundary probe (%d,%d) must remain transparent, got %#v", x, y, got)
+		}
+	}
+}
