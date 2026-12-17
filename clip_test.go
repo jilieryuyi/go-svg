@@ -1706,3 +1706,75 @@ func TestClipExtremeViewBoxCoordinatesStayWithinViewportSurface(t *testing.T) {
 		t.Fatalf("temporary pixels retained after bounded render: %d", budget.usedPixels)
 	}
 }
+
+
+// L1173: cyclic nested clip references fail closed without poisoning a later
+// sibling that reuses the same outer clip definition.
+func TestNestedClipReferenceCycleDoesNotLeakIntoSiblingReuse(t *testing.T) {
+	dst := image.NewRGBA(image.Rect(0, 0, 4, 1))
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{
+			"width": "4", "height": "1", "fill": "blue",
+			"clip-path": "url(#outer)",
+		},
+	}
+	outer := &svgNode{
+		name: "clipPath",
+		children: []*svgNode{{
+			name: "rect",
+			attrs: map[string]string{
+				"width": "4", "height": "1",
+				"clip-path": "url(#inner)",
+			},
+		}},
+	}
+	cyclicInner := &svgNode{
+		name: "clipPath",
+		children: []*svgNode{{
+			name: "rect",
+			attrs: map[string]string{
+				"width": "4", "height": "1",
+				"clip-path": "url(#outer)",
+			},
+		}},
+	}
+	ids := map[string]*svgNode{"outer": outer, "inner": cyclicInner}
+	clipStack := make(map[string]bool)
+	budget := &temporarySurfaceBudget{}
+
+	if err := renderNode(dst, target, svgStyle{}, identity(), nil, nil, ids, nil, clipStack, budget); err != nil {
+		t.Fatalf("cyclic nested clip should fail closed without aborting traversal: %v", err)
+	}
+	if got := dst.RGBAAt(1, 0).A; got != 0 {
+		t.Fatalf("cyclic nested clip should not paint target pixels, alpha=%d", got)
+	}
+	if clipStack["outer"] || clipStack["inner"] {
+		t.Fatalf("cyclic clip reference markers leaked: %#v", clipStack)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels retained after cyclic clip: %d", budget.usedPixels)
+	}
+
+	// Repair only the inner definition and reuse the same outer reference on
+	// the same target, mirroring a later sibling in the same render traversal.
+	ids["inner"] = &svgNode{
+		name: "clipPath",
+		children: []*svgNode{{
+			name: "rect",
+			attrs: map[string]string{"width": "4", "height": "1"},
+		}},
+	}
+	if err := renderNode(dst, target, svgStyle{}, identity(), nil, nil, ids, nil, clipStack, budget); err != nil {
+		t.Fatalf("valid sibling reuse after cyclic reference: %v", err)
+	}
+	if got := dst.RGBAAt(1, 0).B; got < 200 {
+		t.Fatalf("valid sibling reuse should paint through repaired clip, blue=%d", got)
+	}
+	if clipStack["outer"] || clipStack["inner"] {
+		t.Fatalf("clip reference markers leaked after sibling reuse: %#v", clipStack)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels retained after sibling reuse: %d", budget.usedPixels)
+	}
+}
