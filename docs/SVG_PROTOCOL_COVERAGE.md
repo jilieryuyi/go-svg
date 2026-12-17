@@ -7342,3 +7342,10 @@ Evidence: authored — unverified. No Go execution, formatting, vet, or independ
 Added `TestValidateFilterImageDataURIPreservesPayloadReservedCharacters` to the existing `filter_test.go`. It asserts the shared header parser preserves the payload boundary and raw payload bytes, then validates an embedded SVG data URI containing a literal plus and a percent-encoded comma. This specifically guards against accidental form/query decoding (where plus becomes a space) and against splitting the payload at commas after the first separator.
 
 Status: authored — unverified. No Go execution, formatting, vet, or independent-renderer comparison is claimed.
+
+
+## 2026-12-18 — feImage raster percent-decoding semantics (L1077)
+
+Added `TestInspectFilterImageDataURIPercentDecodesRasterPayloadExactlyOnce` to the existing `filter_test.go`. The test constructs a valid PNG whose bytes are percent-encoded, then appends a literal plus, `%2C`, and `%252C`. It checks the decoded byte suffix directly: plus remains plus, `%2C` becomes comma, and `%252C` becomes the literal bytes `%2C` after exactly one decoding pass.
+
+Status: authored — unverified. No Go execution, formatting, vet, or independent-renderer comparison is claimed.
