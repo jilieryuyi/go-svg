@@ -3835,10 +3835,18 @@ func TestSVGNestedViewBoxOriginWithPercentageCoordinates(t *testing.T) {
 func TestNestedSVGPreserveAspectRatioMeetSliceAndViewportClip(t *testing.T) {
 	tests := []struct {
 		name, preserve string
-		top, bottom int
+		inside, letterbox, clipped [2]int
 	}{
-		{name: "meet letterboxes vertically", preserve: "xMidYMid meet", top: 2, bottom: 6},
-		{name: "slice fills and clips viewport", preserve: "xMidYMid slice", top: 1, bottom: 7},
+		{
+			name: "meet letterboxes vertically and horizontally",
+			preserve: "xMidYMid meet",
+			inside: [2]int{5, 3}, letterbox: [2]int{2, 3}, clipped: [2]int{5, 1},
+		},
+		{
+			name: "slice fills width and leaves vertical letterbox",
+			preserve: "xMidYMid slice",
+			inside: [2]int{5, 3}, letterbox: [2]int{5, 1}, clipped: [2]int{1, 3},
+		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -3850,17 +3858,49 @@ func TestNestedSVGPreserveAspectRatioMeetSliceAndViewportClip(t *testing.T) {
 			</svg>`)
 			rendered, err := Render(src, Options{Width: 12, Height: 8})
 			if err != nil { t.Fatalf("Render() error = %v", err) }
-			for y := 0; y < 8; y++ {
-				for x := 0; x < 12; x++ {
-					got := color.NRGBAModel.Convert(rendered.At(x, y)).(color.NRGBA)
-					inside := x >= 2 && x < 10 && y >= tc.top && y < tc.bottom
-					if inside && (got.A < 240 || got.R < 220 || got.G > 40 || got.B > 40) {
-						t.Errorf("pixel (%d,%d) = %#v, want opaque red inside %s", x, y, got, tc.preserve)
-					}
-					if !inside && got.A != 0 {
-						t.Errorf("pixel (%d,%d) = %#v, want transparent outside %s viewport fit", x, y, got, tc.preserve)
-					}
+			assertRed := func(point [2]int) {
+				t.Helper()
+				got := color.NRGBAModel.Convert(rendered.At(point[0], point[1])).(color.NRGBA)
+				if got.A < 240 || got.R < 220 || got.G > 40 || got.B > 40 {
+					t.Errorf("pixel %v = %#v, want opaque red", point, got)
 				}
+			}
+			assertTransparent := func(point [2]int) {
+				t.Helper()
+				got := color.NRGBAModel.Convert(rendered.At(point[0], point[1])).(color.NRGBA)
+				if got.A != 0 { t.Errorf("pixel %v = %#v, want transparent", point, got) }
+			}
+			assertRed(tc.inside)
+			assertTransparent(tc.letterbox)
+			assertTransparent(tc.clipped)
+		})
+	}
+}
+
+// L834: asymmetric content makes nested SVG meet alignment offsets observable
+// on both axes; samples avoid antialiased edges of the mapped rectangle.
+func TestNestedSVGPreserveAspectRatioMeetAlignmentOffsets(t *testing.T) {
+	tests := []struct {
+		name, preserve string
+		sample [2]int
+	}{
+		{name: "xMinYMin", preserve: "xMinYMin meet", sample: [2]int{2, 1}},
+		{name: "xMidYMid", preserve: "xMidYMid meet", sample: [2]int{3, 3}},
+		{name: "xMaxYMax", preserve: "xMaxYMax meet", sample: [2]int{4, 4}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8">
+				<svg x="2" y="1" width="8" height="6" viewBox="0 0 4 2"
+					preserveAspectRatio="` + tc.preserve + `" overflow="hidden">
+					<rect x="0.2" y="0.2" width="1" height="1" fill="#ff0000"/>
+				</svg>
+			</svg>`)
+			rendered, err := Render(src, Options{Width: 12, Height: 8})
+			if err != nil { t.Fatalf("Render() error = %v", err) }
+			got := color.NRGBAModel.Convert(rendered.At(tc.sample[0], tc.sample[1])).(color.NRGBA)
+			if got.A < 240 || got.R < 220 || got.G > 40 || got.B > 40 {
+				t.Fatalf("alignment sample pixel %v = %#v, want opaque red", tc.sample, got)
 			}
 		})
 	}
