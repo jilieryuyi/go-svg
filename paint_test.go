@@ -1134,3 +1134,37 @@ func TestSVGStylesheetSelectorMatching(t *testing.T) {
 		})
 	}
 }
+
+
+// L917: CSS :empty must count every character-data node, including whitespace,
+// while ignoring comments and requiring the absence of element children.
+func TestCSSStructuralPseudoClassEmptyCharacterData(t *testing.T) {
+	tests := []struct {
+		name string
+		body string
+		want bool
+	}{
+		{name: "empty element", body: "", want: true},
+		{name: "whitespace character data", body: " \n\t ", want: false},
+		{name: "non-whitespace character data", body: "content", want: false},
+		{name: "comment only", body: "<!-- comment -->", want: true},
+		{name: "element child", body: "<rect/>", want: false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			root, err := parseSVG(bytes.NewBufferString(
+				`<svg xmlns="http://www.w3.org/2000/svg"><g>` + tc.body + `</g></svg>`,
+			))
+			if err != nil {
+				t.Fatalf("parseSVG: %v", err)
+			}
+			if len(root.children) != 1 {
+				t.Fatalf("root children = %d, want 1", len(root.children))
+			}
+			got := cssPseudo(root.children[0], "empty", "")
+			if got != tc.want {
+				t.Errorf(":empty = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
