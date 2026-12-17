@@ -9901,3 +9901,7 @@ Status: **Authored — unverified**. Next L1095: extend ancestor clipping covera
 Added `TestDrawSVGImageTranslatedScaledNestedAncestorClipPaths` to the existing image test group. A translated and non-uniformly scaled raster image is nested beneath two user-space ancestor clipPaths. Assertions cover the effective intersection and transparent pixels outside the inner clip, outside the transformed image, and outside the outer clip.
 
 Status: **Authored — unverified**. Next L1096: cover a clipPath applied directly to the image element and compare it with ancestor clipping under the same transform, including boundary pixels. Keep related cases in `image_element_test.go`.
+
+## L1109 — percentage image geometry in fractional nested viewport (2026-12-18)
+
+Added `TestDrawSVGImagePercentagesUseFractionalNestedViewport` to the existing `image_element_test.go`. A nested SVG viewport has a fractional origin and a 4.5×3.25 user-space viewBox. Its embedded image uses percentage x/y/width/height. Pixel assertions prove those percentages resolve against the nested viewBox dimensions (10%, 20%, 50%, 40%), rather than the outer 8×6 viewport, and that the resulting image bounds remain exact. Status: **Authored — unverified**. Focused/full Go tests, gofmt, vet, and independent renderer comparison remain outstanding. Next: exercise percentage geometry together with nested viewBox alignment (meet/slice) and transformed fractional viewport coordinates, keeping the regressions grouped in `image_element_test.go`.
