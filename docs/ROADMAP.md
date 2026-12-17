@@ -12279,3 +12279,10 @@ L986 now records bounded fixed-size nested SVG viewports as ordered replaced-con
 Next L987 is transactional delegation to the existing SVG traversal. It must reuse the active IDs, paint servers, reference stacks, inherited SVG style, and render-scoped budget; preserve XHTML mixed-content order; apply nested viewport/viewBox mapping exactly once; intersect inherited clips; and stage delegated pixels before commit. Positive-size foreignObject currently supports the existing bounded XHTML subset, but nested SVG descendants remain explicitly unsupported until this transaction is complete.
 
 Evidence for the new L986 guards is **Authored — unverified**. No local Go test, compilation, gofmt, vet, or independent browser comparison is claimed. GitHub Actions infrastructure failures remain waived per the development policy above.
+
+
+## Foreign-content integration — L987/L988
+
+L987 connects retained nested SVG descendants in the foreignObject paint plan to the ordinary SVG `renderNode` traversal. Delegation uses a budget-owned staging surface, the active document IDs/paint servers/reference stacks, inherited host SVG style, and the shared render budget. The nested result is intersected with the inherited XHTML clip mask before it enters the outer foreignObject transaction. The first end-to-end regression checks a fixed-size nested red rectangle at its flow position and confirms no paint escapes the foreignObject viewport.
+
+This is the first positive-size nested SVG paint path, but not full nested SVG conformance. Sizing remains fixed and explicit; non-zero viewBox origins, preserveAspectRatio variants, transformed viewport clipping, namespace cascade details, resource/reference interactions, rollback, and browser comparison remain L988 work. Evidence: **Authored — unverified**; no Go execution or independent browser comparison is claimed. Related tests remain grouped in `engine_viewport_test.go`.
