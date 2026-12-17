@@ -896,3 +896,13 @@ L514 implementation update: `rem` now uses computed root font size for `font-siz
 | Invalid `markerUnits` | Implemented, unverified | fallback to `strokeWidth`; rendering comparison test | edge-case validation |
 | Marker viewport invalid dimensions | Audit planned | `nestedSVGLength` and viewport setup | confirm negative/zero/malformed SVG2 behavior |
 | Nested context paint | Audit planned | marker context setup and `styleFor` | deep `<use>`/nested marker regressions |
+
+
+## L748 — Mask CSS-wide keywords after `var()` substitution
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| `mask-type` custom-property substitution before CSS-wide keyword interpretation | Implemented — unverified | `styleFor` in `engine.go`; `TestSVGMaskTypeCSSWideKeywordsAfterCustomPropertySubstitution` in `mask_test.go` | Execute focused/full Go tests and compare with an independent SVG renderer |
+| `mask-type` invalid-at-computed-value handling | Implemented — unverified | Same implementation and grouped test; invalid values compute as `unset` for this inherited property | Verify reference behavior and ensure resource/Use fallback contexts remain correct |
+
+L748 does not change a global SVG coverage percentage. Authored regression tests are not executed conformance evidence.
