@@ -459,6 +459,7 @@ type svgStyle struct {
 	fillRule string
 	clipRule string
 	clipGeometry bool
+	clip string // non-inherited SVG 1.1 legacy clip property
 	lineCap string
 	lineJoin string
 	miterLimit float64
@@ -4203,8 +4204,25 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 	s.opacity = 1
 	if s.fontSize <= 0 || !finiteMatrixValue(s.fontSize) { s.fontSize = 16 }
 	s.nonScalingStroke = false
+	s.clip = "auto"
 	property := func(key string) (string, bool) { return styleProperty(n,key) }
 	if s.maskType == "" { s.maskType = "luminance" }
+	if value, ok := property("clip"); ok {
+		if resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, parent.customPropertyFallback, value, 0); valid {
+			value = resolved
+		} else {
+			value = "unset"
+		}
+		switch strings.ToLower(strings.TrimSpace(value)) {
+		case "inherit":
+			s.clip = parent.clip
+			if s.clip == "" { s.clip = "auto" }
+		case "initial", "unset":
+			s.clip = "auto"
+		default:
+			if _, _, valid := parseSVG11ClipValue(value); valid { s.clip = strings.TrimSpace(value) }
+		}
+	}
 	if value, ok := property("mask-type"); ok {
 		// CSS-wide keywords may be produced by var() substitution, so resolve
 		// custom properties before interpreting the computed keyword/value.
@@ -6306,15 +6324,16 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		// Every nested <svg> establishes a viewport, including the default
 		// 100%-by-100% viewport when width/height and viewBox are omitted.
 		clipViewport := n.name=="svg" && viewportWidth > 0 && viewportHeight > 0 && nestedSVGViewportClipsOverflow(n)
-		if opacity<1 || clipViewport {
+		clipRect, hasClipRect := svg11ClipBounds(groupStyle.clip, n, viewportWidth, viewportHeight, groupStyle.fontSize)
+		clipSurface := n.name == "svg" && viewportWidth > 0 && viewportHeight > 0 && (clipViewport || hasClipRect)
+		if opacity<1 || clipSurface {
 			layer,releaseLayer,allocErr:=budget.allocate(dst.Bounds());if allocErr!=nil{return allocErr};defer releaseLayer()
 			childParent:=parent;childParent.opacity=opacity
 
 			if err:=renderNodeContent(layer,n,childParent,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}
-			if clipViewport {
-				// The viewport surface must use the same context-sensitive transform
-				// as renderNodeContent. In particular, CSS transform-origin and
-				// transform-box can change the matrix relative to nodeTransform.
+			if clipSurface {
+				// Keep the physical viewport clip in the containing coordinate
+				// system, but resolve legacy clip:rect() in this SVG's user space.
 				var transformViewBox floatBounds
 				hasTransformViewBox := false
 				if n.name == "svg" {
@@ -6332,7 +6351,11 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 				clipTransform, transformErr := multiplyFiniteMatrices(m, localTransform)
 				if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 				viewportX, viewportY := nestedSVGViewportOrigin(n, parentViewportWidth, parentViewportHeight, groupStyle.fontSize, rootComputedFontSize(n))
-				if err:=compositeNestedSVGViewport(dst,layer,clipTransform,viewportX,viewportY,viewportWidth,viewportHeight,opacity);err!=nil{return err}
+				if hasClipRect {
+					userTransform, _, mapErr := nestedSVGViewportMatrix(n, clipTransform, viewportWidth, viewportHeight, parentViewportWidth, parentViewportHeight, groupStyle.fontSize, rootComputedFontSize(n))
+					if mapErr != nil { return mapErr }
+					if err := compositeNestedSVGClip(dst, layer, clipTransform, viewportX, viewportY, viewportWidth, viewportHeight, clipViewport, userTransform, clipRect, opacity); err != nil { return err }
+				} else if err:=compositeNestedSVGViewport(dst,layer,clipTransform,viewportX,viewportY,viewportWidth,viewportHeight,opacity);err!=nil{return err}
 			} else { compositeOpacity(dst,layer,opacity) }
 			return nil
 		}
@@ -8132,4 +8155,73 @@ func parseSVG11ClipValue(raw string) (svg11ClipRect, bool, bool) {
 		result.values[i] = svg11ClipLength{value: number, unit: unit}
 	}
 	return result, false, true
+}
+
+
+// svg11ClipBounds resolves the non-inherited SVG 1.1 clip property against
+// the nested SVG's current user-space viewport. Unitless and absolute CSS
+// lengths are expressed in that user coordinate system; em/ex use font size.
+func svg11ClipBounds(raw string, n *svgNode, viewportWidth, viewportHeight, fontSize float64) (floatBounds, bool) {
+	parsed, auto, ok := parseSVG11ClipValue(raw)
+	if !ok || auto { return floatBounds{}, false }
+	x, y, width, height := 0.0, 0.0, viewportWidth, viewportHeight
+	if n != nil {
+		if vx, vy, vw, vh, present, err := parseViewBox(n.attrs["viewBox"]); err == nil && present {
+			x, y, width, height = vx, vy, vw, vh
+		}
+	}
+	if fontSize <= 0 || !finiteMatrixValue(fontSize) { fontSize = 16 }
+	resolve := func(value svg11ClipLength, fallback float64) float64 {
+		if value.auto { return fallback }
+		switch value.unit {
+		case "", "px":
+			return value.value
+		case "em":
+			return value.value * fontSize
+		case "ex":
+			return value.value * fontSize * 0.5
+		default:
+			return parseCSSAbsoluteLength(strconv.FormatFloat(value.value, 'g', -1, 64)+value.unit, math.NaN())
+		}
+	}
+	top := resolve(parsed.values[0], y)
+	right := resolve(parsed.values[1], x+width)
+	bottom := resolve(parsed.values[2], y+height)
+	left := resolve(parsed.values[3], x)
+	if !finiteMatrixValue(top) || !finiteMatrixValue(right) || !finiteMatrixValue(bottom) || !finiteMatrixValue(left) || right <= left || bottom <= top {
+		return floatBounds{}, true
+	}
+	return floatBounds{minX:left, minY:top, maxX:right, maxY:bottom, valid:true}, true
+}
+
+// compositeNestedSVGClip intersects an optional physical viewport clip with a
+// clip:rect() in the nested SVG's mapped user coordinate system.
+func compositeNestedSVGClip(dst, layer *image.RGBA, viewportTransform matrix, x, y, width, height float64, applyViewport bool, userTransform matrix, clip floatBounds, opacity float64) error {
+	if opacity <= 0 { return nil }
+	var viewportInverse, userInverse affineInverse
+	var ok bool
+	if applyViewport {
+		viewportInverse, ok = newAffineInverse(viewportTransform)
+		if !ok { return nil }
+	}
+	userInverse, ok = newAffineInverse(userTransform)
+	if !ok { return nil }
+	bounds := dst.Bounds().Intersect(layer.Bounds())
+	for py := bounds.Min.Y; py < bounds.Max.Y; py++ {
+		for px := bounds.Min.X; px < bounds.Max.X; px++ {
+			pointX, pointY := float64(px)+0.5, float64(py)+0.5
+			if applyViewport {
+				vx, vy, valid := viewportInverse.point(viewportTransform, pointX, pointY)
+				if !valid || vx < x || vx >= x+width || vy < y || vy >= y+height { continue }
+			}
+			ux, uy, valid := userInverse.point(userTransform, pointX, pointY)
+			if !valid || !clip.valid || ux < clip.minX || ux >= clip.maxX || uy < clip.minY || uy >= clip.maxY { continue }
+			i := layer.PixOffset(px, py)
+			a := layer.Pix[i+3]
+			if a == 0 { continue }
+			c := color.NRGBA{R:uint8(min(255,uint32(layer.Pix[i])*255/uint32(a))), G:uint8(min(255,uint32(layer.Pix[i+1])*255/uint32(a))), B:uint8(min(255,uint32(layer.Pix[i+2])*255/uint32(a))), A:uint8(float64(a)*opacity+0.5)}
+			blend(dst, px, py, c)
+		}
+	}
+	return nil
 }
