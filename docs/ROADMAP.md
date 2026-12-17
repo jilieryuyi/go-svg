@@ -11922,3 +11922,8 @@ See [SVG11_STATIC_CLAUSE_LEDGER.md](SVG11_STATIC_CLAUSE_LEDGER.md) for clause sc
 ## SVG 1.1 conformance continuation — L932 (2026-12-17)
 
 Expanded rendered regression coverage for inherited group fill/stroke, child inline overrides, inherited visibility, child visibility override, and XML presentation-attribute name case sensitivity. The SVG 1.1 Appendix M.2 presentation-attribute matrix is being audited independently of the SVG 2 §6.6 mapping whitelist. Status: **Authored — unverified**; see `docs/SVG11_STATIC_CLAUSE_LEDGER.md` for normative scope and L933 priorities.
+
+
+## SVG 1.1 conformance continuation — L933 (2026-12-17)
+
+Restored five SVG 1.1 Second Edition Appendix M.2 presentation-property names omitted from the renderer whitelist: `clip`, `color-profile`, `color-rendering`, `glyph-orientation-horizontal`, and `kerning`. Added a focused namespace/unknown-property regression in `paint_test.go`. This is property-name recognition, not a claim of full property value or rendering support. SVG 1.1 element applicability and SVG 2 extensions remain separately audited. Status: **Authored — unverified**. See `docs/SVG11_STATIC_CLAUSE_LEDGER.md` for source scope and L934 priorities.
