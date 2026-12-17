@@ -7604,3 +7604,16 @@ Next L861:
 2. Add transformed and nested clip-path composition only if the runtime or browser comparison identifies a gap.
 3. Keep related use/clipPath tests in use_test.go; do not split the module into more files.
 4. Continue prioritizing SVG protocol semantics over unrelated CI failures.
+
+
+## L861 — Intersection of referenced-root and use-host clip paths (2026-12-17)
+
+Added TestUseReferencedRootAndHostClipPathsIntersect to use_test.go. A referenced group root clips its content to user-space x=[0,6), while the use host clips the instance to x=[3,8). With the use offset applied, the expected visible intersection is x=[48,51). Samples on either side distinguish intersection semantics from accidentally applying only one clip.
+
+The test is authored from the renderer's two separate clip-path entry paths. Runtime behavior is not yet verified. L857–L861 remain **Authored — unverified** pending local gofmt, focused tests, full tests, and browser/WPT comparison.
+
+Next L862:
+1. Execute L857–L861 and resolve any fixture or pixel-coordinate errors.
+2. Compare the combined clipping behavior with browser SVG implementations.
+3. Only then add transformed/nested clip combinations if a normative or reproduced gap remains.
+4. Keep all related cases in use_test.go.
