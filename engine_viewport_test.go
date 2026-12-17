@@ -8240,3 +8240,37 @@ func TestCSSPropertyEscapesAndImportantPriority(t *testing.T) {
 		})
 	}
 }
+
+
+// L787: nested SVG viewport overflow follows the SVG/CSS initial, inherited,
+// and explicit clipping values used by the geometry and raster traversals.
+func TestNestedSVGViewportOverflowClippingValues(t *testing.T) {
+	parent := &svgNode{name: "svg", attrs: map[string]string{"overflow": "hidden"}}
+	visibleParent := &svgNode{name: "svg", attrs: map[string]string{"overflow": "visible"}}
+	cases := []struct {
+		name string
+		node *svgNode
+		want bool
+	}{
+		{name: "nested svg default clips", node: &svgNode{name: "svg"}, want: true},
+		{name: "non viewport default is visible", node: &svgNode{name: "g"}, want: false},
+		{name: "explicit visible", node: &svgNode{name: "svg", attrs: map[string]string{"overflow": "visible"}}, want: false},
+		{name: "initial", node: &svgNode{name: "svg", attrs: map[string]string{"overflow": "initial"}}, want: false},
+		{name: "unset", node: &svgNode{name: "svg", attrs: map[string]string{"overflow": "unset"}}, want: false},
+		{name: "hidden", node: &svgNode{name: "svg", attrs: map[string]string{"overflow": "hidden"}}, want: true},
+		{name: "scroll", node: &svgNode{name: "svg", attrs: map[string]string{"overflow": "scroll"}}, want: true},
+		{name: "clip", node: &svgNode{name: "svg", attrs: map[string]string{"overflow": "clip"}}, want: true},
+		{name: "auto is visible without scrolling", node: &svgNode{name: "svg", attrs: map[string]string{"overflow": "auto"}}, want: false},
+		{name: "invalid value uses visible initial", node: &svgNode{name: "svg", attrs: map[string]string{"overflow": "sideways"}}, want: false},
+		{name: "inherit hidden", node: &svgNode{name: "svg", attrs: map[string]string{"overflow": "inherit"}, parent: parent}, want: true},
+		{name: "inherit visible", node: &svgNode{name: "svg", attrs: map[string]string{"overflow": "inherit"}, parent: visibleParent}, want: false},
+		{name: "inherit without parent", node: &svgNode{name: "svg", attrs: map[string]string{"overflow": "inherit"}}, want: false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := nestedSVGViewportClipsOverflow(tc.node); got != tc.want {
+				t.Errorf("nestedSVGViewportClipsOverflow() = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
