@@ -8232,3 +8232,16 @@ Next L910:
 3. Identify high-impact untested protocol clauses and select one bounded implementation/test increment.
 4. Keep tests grouped by existing module and do not add a separate test file for related cases.
 5. Preserve L905–L908 as unverified until independent runtime evidence is available.
+
+
+## S0 — Freeze the SVG 1.1 static-rendering coverage method (2026-12-17)
+
+Before claiming an overall SVG coverage percentage, define the denominator as atomic applicable normative requirements from SVG 1.1 Second Edition within the library's static-rendering profile. Keep SVG 2-only additions in a separate ledger. Exclude animation, scripting, events, DOM interaction, external network/document loading, non-normative examples, and authoring advice from the denominator; document intentional exclusions rather than counting them as support.
+
+Use requirement-level evidence states: Unassessed, Unsupported (intentional), Unsupported (gap), Implemented — source only, Authored — unverified, Executed — local, Compared — independent, and Accepted. Same-renderer expansion is not independent evidence. No percentage is published until the clause ledger is complete and the denominator is stable.
+
+Next L911:
+1. Build the atomic clause ledger beginning with document structure, styling/presentation, coordinate systems, and basic geometry.
+2. For each requirement, record the normative section, applicability, implementation path, regression location, evidence state, and remaining gap.
+3. Keep SVG 2 requirements in a separate ledger and record intentional exclusions explicitly.
+4. Select a bounded implementation gap only after the source/test audit; consolidate related tests in their existing module.
