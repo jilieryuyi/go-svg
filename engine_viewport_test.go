@@ -10213,6 +10213,55 @@ func TestForeignInlineStylePreservesFontFamilyForDeferredGlyphResolution(t *test
 }
 
 
+func TestForeignFontResourceSnapshotBoundsAndDeterministicDescriptors(t *testing.T) {
+	source := []byte{1, 2, 3, 4}
+	resources, err := cloneForeignFontResources([]foreignFontResource{{
+		family: " Example Sans ", weight: "400", style: "NORMAL", data: source,
+	}})
+	if err != nil { t.Fatal(err) }
+	if len(resources) != 1 || resources[0].family != "Example Sans" ||
+		resources[0].weight != "400" || resources[0].style != "normal" {
+		t.Fatalf("normalized font resource = %#v", resources)
+	}
+	source[0] = 99
+	if resources[0].data[0] != 1 {
+		t.Fatal("font resource snapshot aliases caller-owned bytes")
+	}
+	resources[0].data[1] = 88
+	if source[1] != 2 {
+		t.Fatal("font resource snapshot mutation leaked to caller")
+	}
+
+	for _, tc := range []struct {
+		name string
+		resources []foreignFontResource
+		want error
+	}{
+		{name: "empty bytes", resources: []foreignFontResource{{family:"A",data:nil}}},
+		{name: "oversized resource", resources: []foreignFontResource{{family:"A",data:make([]byte,maxForeignFontResourceBytes+1)}}},
+		{name: "invalid weight", resources: []foreignFontResource{{family:"A",weight:"450",data:[]byte{1}}}},
+		{name: "invalid style", resources: []foreignFontResource{{family:"A",style:"oblique 12deg",data:[]byte{1}}}},
+		{name: "duplicate descriptor", resources: []foreignFontResource{{family:"A",data:[]byte{1}},{family:"a",weight:"normal",style:"normal",data:[]byte{2}}}},
+	} {
+		t.Run(tc.name,func(t *testing.T) {
+			if _,err:=cloneForeignFontResources(tc.resources);err==nil {
+				t.Fatal("invalid font resource set accepted")
+			}
+		})
+	}
+	tooMany := make([]foreignFontResource,maxForeignFontResources+1)
+	for i := range tooMany { tooMany[i]=foreignFontResource{family:fmt.Sprintf("Font %d",i),data:[]byte{1}} }
+	if _,err:=cloneForeignFontResources(tooMany);!errors.Is(err,ErrDocumentTooComplex) {
+		t.Fatalf("resource-count budget error=%v",err)
+	}
+	if _,err:=cloneForeignFontResources([]foreignFontResource{{
+		family:"A",data:make([]byte,maxForeignFontResourceBytes),
+	},{family:"B",data:make([]byte,maxForeignFontResourceBytes),
+	},{family:"C",data:[]byte{1}}});!errors.Is(err,ErrInputTooLarge) {
+		t.Fatalf("aggregate resource budget error=%v",err)
+	}
+}
+
 func TestForeignGlyphResultValidationBoundsAndMaskContract(t *testing.T) {
 	valid := foreignGlyphResult{
 		mask:image.NewAlpha(image.Rect(0,0,3,5)),
