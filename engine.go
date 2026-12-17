@@ -6045,7 +6045,22 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 
 			if err:=renderNodeContent(layer,n,childParent,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}
 			if clipViewport {
-				localTransform, transformErr := nodeTransform(n)
+				// The viewport surface must use the same context-sensitive transform
+				// as renderNodeContent. In particular, CSS transform-origin and
+				// transform-box can change the matrix relative to nodeTransform.
+				var transformViewBox floatBounds
+				hasTransformViewBox := false
+				if n.name == "svg" {
+					viewBoxX, viewBoxY, viewBoxWidth, viewBoxHeight, hasTransformViewBox, viewBoxErr := parseViewBox(n.attrs["viewBox"])
+					if viewBoxErr != nil { return viewBoxErr }
+					if hasTransformViewBox {
+						transformViewBox = floatBounds{minX: viewBoxX, minY: viewBoxY,
+							maxX: viewBoxX + viewBoxWidth, maxY: viewBoxY + viewBoxHeight, valid: true}
+					}
+				}
+				localTransform, transformErr := nodeTransformWithContext(n, ids, useStack,
+					parentViewportWidth, parentViewportHeight, groupStyle.fontSize, rootComputedFontSize(n),
+					budget, groupStyle, transformViewBox, hasTransformViewBox)
 				if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 				clipTransform, transformErr := multiplyFiniteMatrices(m, localTransform)
 				if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
