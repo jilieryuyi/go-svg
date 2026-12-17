@@ -6007,3 +6007,34 @@ func TestZeroExtentNestedSVGViewBoxDoesNotAffectFollowingSibling(t *testing.T) {
 		t.Fatalf("following sibling pixel = %#v, want opaque blue", got)
 	}
 }
+
+
+// L767: a negative viewBox extent invalidates the viewBox rather than
+// disabling the nested SVG. Its descendants therefore use the physical
+// nested viewport coordinate system, just as when viewBox is omitted.
+func TestNegativeExtentNestedSVGViewBoxUsesViewportCoordinates(t *testing.T) {
+	for _, viewBox := range []string{"0 0 -10 10", "0 0 10 -10"} {
+		t.Run(viewBox, func(t *testing.T) {
+			render := func(attribute string) *image.RGBA {
+				src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20">
+					<svg x="10" y="0" width="20" height="20" ` + attribute + `>
+						<rect width="100%" height="100%" fill="red"/>
+					</svg>
+				</svg>`)
+				img, err := Render(src, Options{Width: 40, Height: 20})
+				if err != nil {
+					t.Fatalf("Render(viewBox=%q): %v", attribute, err)
+				}
+				return img
+			}
+			got := render(`viewBox="` + viewBox + `"`)
+			want := render("")
+			if !bytes.Equal(got.Pix, want.Pix) {
+				t.Fatalf("negative-extent viewBox %q differs from rendering with no viewBox", viewBox)
+			}
+			if pixel := got.RGBAAt(20, 10); pixel != (color.RGBA{R: 255, A: 255}) {
+				t.Fatalf("nested viewport center pixel = %#v, want opaque red", pixel)
+			}
+		})
+	}
+}
