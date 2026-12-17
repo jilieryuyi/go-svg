@@ -39746,3 +39746,30 @@ func TestSVGFilterJPEGAndGIFPayloadValidationForEmptyRegion(t *testing.T) {
 		})
 	}
 }
+
+
+// Reference-depth validation must run even when the terminal feImage has an
+// empty primitive subregion and therefore skips referenced subtree rastering.
+func TestSVGFilterFeImageReferenceDepthIsBoundedForEmptyPrimitiveRegion(t *testing.T) {
+	ids := make(map[string]*svgNode, maxSVGReferenceDepth+2)
+	for i := 0; i <= maxSVGReferenceDepth; i++ {
+		id := strconv.Itoa(i)
+		if i == maxSVGReferenceDepth {
+			ids[id] = &svgNode{name: "feImage", attrs: map[string]string{
+				"href": "#leaf", "x": "0", "y": "0", "width": "0", "height": "0",
+			}}
+			continue
+		}
+		next := strconv.Itoa(i + 1)
+		ids[id] = &svgNode{name: "g", children: []*svgNode{{
+			name: "feImage", attrs: map[string]string{"href": "#" + next},
+		}}}
+	}
+	ids["leaf"] = &svgNode{name: "rect", attrs: map[string]string{"width": "1", "height": "1"}}
+	filter := &svgNode{name: "filter", children: []*svgNode{{
+		name: "feImage", attrs: map[string]string{"href": "#0"},
+	}}}
+	if err := validateFilterImageReferenceCycles(filter, ids); !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("reference validation error = %v, want ErrDocumentTooComplex despite empty terminal primitive region", err)
+	}
+}
