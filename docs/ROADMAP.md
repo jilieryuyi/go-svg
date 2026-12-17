@@ -12776,3 +12776,12 @@ Next: audit the distinction between URI header parsing and payload decoding for 
 - Status: authored — unverified; no local Go test or formatting result is claimed.
 
 Next: audit percent-encoded raster binary payloads containing reserved octets, then verify malformed escapes and byte ceilings at exact boundary values. Keep cases in the existing feImage data-URI test group.
+
+
+## L1077 — feImage raster percent-decoding semantics (2026-12-18)
+
+- Added a direct decoded-byte regression to `filter_test.go` for literal plus, percent-encoded comma, and double-escaped percent sequences.
+- Confirms the raster path uses URI path decoding exactly once rather than form decoding or recursive decoding.
+- Status: authored — unverified; runtime tests and formatting remain pending.
+
+Next: test encoded and decoded size ceilings at their exact boundaries for raster and embedded-SVG data URIs. Prefer focused helper-level tests that avoid allocating multiple maximum-sized image surfaces; do not alter limits without a demonstrated mismatch.
