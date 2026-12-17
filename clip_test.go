@@ -2137,3 +2137,43 @@ func TestNestedClippedUseInstancesWithDistinctAffineTransforms(t *testing.T) {
 		t.Fatalf("temporary pixels retained after transformed clipped-use instances: %d", budget.usedPixels)
 	}
 }
+
+
+// L1182: fractional clip bounds that coincide with destination pixel centers
+// use the half-open geometry interval consistently.
+func TestFractionalClipBoundsAtPixelCenterEdges(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0.25 0.25 8 8">
+		<defs>
+			<clipPath id="fractional" clipPathUnits="userSpaceOnUse">
+				<rect x="2.5" y="2.5" width="1" height="1"/>
+			</clipPath>
+		</defs>
+		<rect x="0" y="0" width="8" height="8" fill="red" clip-path="url(#fractional)"/>
+		<rect x="7" y="7" width="1" height="1" fill="green"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(src))
+	if err != nil {
+		t.Fatalf("parse fractional clip-boundary fixture: %v", err)
+	}
+	dst := image.NewRGBA(image.Rect(0, 0, 8, 8))
+	budget := &temporarySurfaceBudget{}
+	if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
+		t.Fatalf("render fractional clip-boundary fixture: %v", err)
+	}
+	inside := color.NRGBAModel.Convert(dst.At(2, 2)).(color.NRGBA)
+	rightEdge := color.NRGBAModel.Convert(dst.At(3, 2)).(color.NRGBA)
+	bottomEdge := color.NRGBAModel.Convert(dst.At(2, 3)).(color.NRGBA)
+	sibling := color.NRGBAModel.Convert(dst.At(7, 7)).(color.NRGBA)
+	if inside.R < 200 || inside.A < 200 {
+		t.Fatalf("pixel center on inclusive fractional lower bounds should be red: %#v", inside)
+	}
+	if rightEdge.A != 0 || bottomEdge.A != 0 {
+		t.Fatalf("pixel centers on exclusive fractional upper bounds should be transparent: right=%#v bottom=%#v", rightEdge, bottomEdge)
+	}
+	if sibling.G < 100 || sibling.A < 200 {
+		t.Fatalf("unclipped sibling should remain visible: %#v", sibling)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels retained after fractional clip-boundary render: %d", budget.usedPixels)
+	}
+}
