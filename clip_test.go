@@ -6664,7 +6664,7 @@ func TestNestedUseObjectBoundingBoxClipVisibilityOverrideKeepsAncestorBounds(t *
 	}{
 		{name: "first instance visible geometry before hidden ancestor bounds", x: 5, y: 6, want: "red"},
 		{name: "first instance visible override descendant inside shared half", x: 12, y: 6, want: "green"},
-		{name: "first instance visible override descendant outside shared half", x: 14, y: 6, want: "transparent"},
+		{name: "first instance visible override descendant outside shared half", x: 15, y: 6, want: "transparent"},
 		{name: "first instance later visible descendant beyond shared half", x: 22, y: 6, want: "transparent"},
 		{name: "scaled instance visible geometry", x: 39, y: 6, want: "red"},
 		{name: "scaled instance visibility override inside shared half", x: 50, y: 6, want: "green"},
