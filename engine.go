@@ -5499,71 +5499,89 @@ func nodeTransform(n *svgNode) (matrix,error) {
 // precomputed local geometry. The same helper is used by raster traversal and
 // viewport-aware geometry accumulation so their affine matrices stay aligned.
 // Elements without either property retain the established transform path.
+func svgDefaultTransformOrigin(n *svgNode) string {
+	// SVG 2's user-agent stylesheet places ordinary SVG elements at the
+	// viewport origin. Root SVG viewports (and SVG children of foreignObject)
+	// retain the CSS initial center origin.
+	if n != nil && n.name == "svg" && (n.parent == nil || n.parent.name == "foreignObject") {
+		return "50% 50%"
+	}
+	return "0 0"
+}
+
+func computedSVGTransformOrigin(n *svgNode, depth int) string {
+	const initial = "50% 50%"
+	if n == nil || depth > maxCSSNestingDepth {
+		return initial
+	}
+	raw, ok := styleProperty(n, "transform-origin")
+	if !ok || strings.TrimSpace(raw) == "" {
+		return svgDefaultTransformOrigin(n)
+	}
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "initial", "unset":
+		return initial
+	case "revert", "revert-layer":
+		return svgDefaultTransformOrigin(n)
+	case "inherit":
+		if n.parent != nil {
+			return computedSVGTransformOrigin(n.parent, depth+1)
+		}
+		return initial
+	}
+	resolved, err := resolveCSSVariables(n, raw)
+	if err != nil {
+		// A declaration invalid at computed-value time behaves as unset.
+		return initial
+	}
+	return strings.TrimSpace(resolved)
+}
+
+func computedSVGTransformBox(n *svgNode, depth int) string {
+	const initial = "view-box"
+	if n == nil || depth > maxCSSNestingDepth {
+		return initial
+	}
+	raw, ok := styleProperty(n, "transform-box")
+	if !ok || strings.TrimSpace(raw) == "" {
+		return initial
+	}
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "initial", "unset", "revert", "revert-layer":
+		return initial
+	case "inherit":
+		if n.parent != nil {
+			return computedSVGTransformBox(n.parent, depth+1)
+		}
+		return initial
+	}
+	resolved, err := resolveCSSVariables(n, raw)
+	if err != nil {
+		return initial
+	}
+	resolved = strings.TrimSpace(resolved)
+	if _, err := parseSVGTransformBox(resolved); err != nil {
+		return initial
+	}
+	return resolved
+}
+
+// nodeTransformWithContext resolves SVG transform-origin/transform-box against
+// precomputed local geometry. The same helper is used by raster traversal and
+// viewport-aware geometry accumulation so their affine matrices stay aligned.
 func nodeTransformWithContext(n *svgNode, ids map[string]*svgNode, useStack map[string]bool,
 	viewportWidth, viewportHeight, fontSize, rootFontSize float64,
 	budget *temporarySurfaceBudget, parentStyle svgStyle,
 	viewBox floatBounds, hasViewBox bool) (matrix, error) {
-	rawOrigin, hasOrigin := styleProperty(n, "transform-origin")
-	rawBox, hasBox := styleProperty(n, "transform-box")
-	if !hasOrigin && !hasBox {
-		return nodeTransform(n)
+	rawTransform := strings.TrimSpace(nodeProperty(n, "transform"))
+	if rawTransform == "" {
+		return identity(), nil
 	}
-	defaultBox := "fill-box"
-	if n.name == "svg" || n.name == "symbol" {
-		defaultBox = "view-box"
-	}
-	if !hasBox || strings.TrimSpace(rawBox) == "" {
-		rawBox = defaultBox
-	} else {
-		rawBox = strings.TrimSpace(rawBox)
-		switch strings.ToLower(rawBox) {
-		case "initial", "unset", "revert", "revert-layer":
-			rawBox = defaultBox
-		case "inherit":
-			if n.parent != nil {
-				if inherited, ok := styleProperty(n.parent, "transform-box"); ok {
-					rawBox = inherited
-				} else {
-					rawBox = defaultBox
-				}
-			} else {
-				rawBox = defaultBox
-			}
-		}
-	}
-	if resolved, err := resolveCSSVariables(n, rawBox); err == nil {
-		rawBox = strings.TrimSpace(resolved)
-	} else {
-		rawBox = defaultBox
-	}
-	if !hasOrigin || strings.TrimSpace(rawOrigin) == "" {
-		rawOrigin = "0 0"
-	} else {
-		rawOrigin = strings.TrimSpace(rawOrigin)
-		switch strings.ToLower(rawOrigin) {
-		case "initial", "unset", "revert", "revert-layer":
-			rawOrigin = "0 0"
-		case "inherit":
-			if n.parent != nil {
-				if inherited, ok := styleProperty(n.parent, "transform-origin"); ok {
-					rawOrigin = inherited
-				} else {
-					rawOrigin = "0 0"
-				}
-			} else {
-				rawOrigin = "0 0"
-			}
-		}
-	}
-	if resolved, err := resolveCSSVariables(n, rawOrigin); err == nil {
-		rawOrigin = strings.TrimSpace(resolved)
-	} else {
-		rawOrigin = "0 0"
-	}
-	// For descendants of an SVG viewport, transform-box:view-box refers
-	// to the active viewport's user-space viewBox, not to the descendant
-	// element's own bounds. The render and geometry traversals both keep the
-	// active viewBox origin and extent in the viewport budget.
+	rawOrigin := computedSVGTransformOrigin(n, 0)
+	rawBox := computedSVGTransformBox(n, 0)
+	// For descendants of an SVG viewport, transform-box:view-box refers to
+	// the active viewport's user-space viewBox, not to the descendant
+	// element's own bounds. Both traversals maintain this scope.
 	if !hasViewBox && budget != nil && budget.viewportWidth > 0 && budget.viewportHeight > 0 {
 		viewBox = floatBounds{
 			minX: budget.viewportOriginX, minY: budget.viewportOriginY,
@@ -5579,8 +5597,21 @@ func nodeTransformWithContext(n *svgNode, ids map[string]*svgNode, useStack map[
 	if err != nil {
 		return matrix{}, err
 	}
-	return resolveSVGTransform(strings.TrimSpace(nodeProperty(n, "transform")),
-		rawOrigin, rawBox, context)
+	kind, err := parseSVGTransformBox(rawBox)
+	if err != nil {
+		rawBox = "view-box"
+		kind = svgTransformViewBox
+	}
+	box, err := svgTransformReferenceBox(kind, context)
+	if err != nil {
+		return matrix{}, err
+	}
+	if _, _, originErr := parseTransformOrigin(rawOrigin, box, fontSize, rootFontSize); originErr != nil {
+		// Invalid-at-computed-value transform-origin falls back to the CSS
+		// initial value rather than aborting the SVG document.
+		rawOrigin = "50% 50%"
+	}
+	return resolveSVGTransform(rawTransform, rawOrigin, rawBox, context)
 }
 
 const (
