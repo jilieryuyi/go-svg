@@ -9840,3 +9840,8 @@ Status: **Authored — unverified**. Next cover encoded payload length and paddi
 Added boundary checks for percent-decoded payloads at the configured resource limit and one byte above it, plus strict Base64 padding/remainder/alphabet cases. The public data-URI path also checks malformed Base64 rejection without changing caller-owned budget counters. Exact-limit payloads are distinguished from over-limit payloads before format decoding; this milestone does not claim the arbitrary exact-size bytes form a valid image.
 
 Status: **Authored — unverified**. Next refine exact-limit acceptance with valid raster fixtures and test Base64 encoded-length preflight at the same boundary.
+
+
+## L1087 — Exact Base64 decoded-size accounting (2026-12-18)
+
+Introduced a shared, allocation-free Base64 shape/decoded-size validator used by raster data URIs and embedded SVG documents. Both paths now reject decoded payloads above maxEmbeddedSVGResourceBytes based on exact decoded size rather than a permissive encoded-length allowance. Added unit coverage for canonical padding, malformed lengths/alphabet/padding, decoded-size boundary classification, and percent-encoded NUL/non-ASCII suffix bytes. Status: **Authored — unverified**. Next exercise valid raster fixtures at exact byte ceilings and compare image/feImage caller budget behavior.
