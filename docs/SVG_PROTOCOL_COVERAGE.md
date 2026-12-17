@@ -7557,3 +7557,11 @@ Added `TestDrawSVGImageNestedViewportDecodeExactTemporaryPixelBoundary` to `imag
 
 Status: **Authored — unverified**. No local Go test execution or independent renderer comparison is claimed.
 
+
+
+## 2026-12-18 — fractional nested viewport budget with non-origin raster bounds (L1108)
+
+Added `TestDrawSVGImageFractionalNestedViewportBudgetWithNonOriginBounds` to `image_element_test.go`. The destination raster has non-origin bounds `(-3,5)-(5,11)`, so its allocated size is 8×6 = 48 pixels. The nested SVG viewport uses fractional dimensions 4.5×3.25 and a fractional origin (0.25, 0.5). The test confirms that temporary-surface accounting follows the allocated raster size (48 pixels), not the fractional user-space viewport area. With four additional decoded PNG pixels, 52 pixels of headroom succeeds exactly while 51 returns `ErrTemporaryPixelLimit`. It checks unchanged destination pixels on failure, preservation of caller reservations, viewport restoration, empty clip stack, successful retry, and an interior image pixel.
+
+Status: **Authored — unverified**. No local Go test execution or independent renderer comparison is claimed.
+
