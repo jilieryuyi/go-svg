@@ -1,0 +1,48 @@
+# SVG Conformance Phase L46 — ClipPath traversal failure atomicity
+
+Date: 2026-12-18  
+Target branch: `main`  
+Primary objective: continue SVG 1.1 protocol coverage, with focused ClipPath reference/traversal behavior.
+
+## Context
+
+L1238 covered equivalent and non-equivalent target transform-list ordering around cyclic ClipPath references. L1239 added ClipPath-level `matrix()`, `skewX()`, `skewY()`, centered rotation, malformed transform arity, non-finite values, and invalid transform-list separators.
+
+Those regressions are authored but remain unverified. This phase does not promote them to accepted coverage.
+
+## L1240 — partial traversal failure after a painted sibling
+
+### Scope
+
+Add one focused regression to the existing `clip_test.go`; do not create a separate test file for this module.
+
+The fixture must contain, in document order:
+
+1. A valid first sibling that paints a known pixel.
+2. A target whose referenced ClipPath has an invalid transform, causing traversal to fail.
+3. A later valid sibling that must not be visited after the failure.
+
+### Required assertions
+
+- The failure occurs after the first sibling has visibly painted; this proves the error is not a parse-time or pre-traversal rejection.
+- The renderer returns an error for the invalid ClipPath.
+- Temporary surface accounting and active reference-scope accounting return to their entry values.
+- Caller-owned viewport dimensions and origins are restored after the failed traversal.
+- The later sibling remains unpainted because traversal stopped at the failing node.
+- The public `Render` API returns a nil image together with the error, so callers cannot mistake a partially rendered destination for a successful result.
+- Repair the invalid transform in the already parsed tree and retry with the same resource budget. The retry must render all three siblings correctly, with no stale ClipPath reference state.
+
+### Acceptance boundary
+
+This is renderer-level failure/lifecycle coverage around SVG 1.1 §14.3 ClipPath references. The exact error type for malformed transform syntax is an implementation contract, not an SVG-mandated error value. It does not claim that every ClipPath traversal failure is transactionally rolled back in an internal caller-provided destination; the public API's nil-image-on-error behavior is the externally observable atomicity contract.
+
+### Validation
+
+- Run the focused L1240 test and the existing ClipPath test group.
+- Run `gofmt`, `go test ./...`, `go vet ./...`, and race checks when the local environment is available.
+- Compare the relevant successful/failed fixtures with a pinned independent SVG renderer where the same malformed-transform behavior is defined.
+- Keep GitHub CI failures non-blocking for development as requested, but record them separately from local test results.
+
+## Next after L1240
+
+L1241 should audit cleanup when a failure occurs inside a nested `<use>` instance whose referenced subtree contains a ClipPath, including a successful later reuse of the same referenced definition. Keep those cases in `clip_test.go` unless the test module becomes genuinely unwieldy.
