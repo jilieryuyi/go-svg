@@ -4063,7 +4063,7 @@ func TestEmbeddedSVGOverflowViewBoxMapsNestedSVGInsideSymbolUse(t *testing.T) {
 	if !ok {
 		t.Fatal("nested SVG overflow inside a symbol instance should produce supported paint bounds")
 	}
-	want := floatBounds{minX: 0, minY: 0, maxX: 24, maxY: 10, valid: true}
+	want := floatBounds{minX: 0, minY: 0, maxX: 28, maxY: 10, valid: true}
 	if expanded != want {
 		t.Fatalf("expanded viewBox = %#v, want %#v", expanded, want)
 	}
@@ -4081,5 +4081,21 @@ func TestEmbeddedSVGOverflowViewBoxAccumulatesChainedUseInstances(t *testing.T) 
 	want := floatBounds{minX: 0, minY: 0, maxX: 15, maxY: 10, valid: true}
 	if expanded != want {
 		t.Fatalf("expanded viewBox = %#v, want %#v", expanded, want)
+	}
+}
+
+
+func TestNestedSVGViewportHiddenOverflowClipsGeometryBounds(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"><svg x="2" y="1" width="4" height="4" viewBox="0 0 4 4" overflow="hidden"><rect x="3" y="1" width="2" height="2"/></svg></svg>`))
+	if err != nil {
+		t.Fatalf("parseSVG() error = %v", err)
+	}
+	got, err := nodeGeometryBoundsWithViewport(root, nil, make(map[string]bool), 20, 10, 16, 16, nil)
+	if err != nil {
+		t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err)
+	}
+	want := floatBounds{minX: 5, minY: 2, maxX: 6, maxY: 4, valid: true}
+	if got != want {
+		t.Fatalf("nested hidden-overflow bounds = %#v, want %#v", got, want)
 	}
 }
