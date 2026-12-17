@@ -11584,3 +11584,12 @@ Source inspection confirms the host clip is applied before reference expansion a
 Status: **Authored — unverified**. Go execution, gofmt, compilation, and browser/WPT comparison remain outstanding.
 
 Next L861: execute L857–L860 before expanding transformed clip composition; only add further cases for a normative requirement or a reproduced mismatch. Keep all related tests in use_test.go.
+
+
+### SVG protocol increment — L861 intersection of referenced-root and use-host clip paths
+
+Added TestUseReferencedRootAndHostClipPathsIntersect to use_test.go. The referenced root clips to local x=[0,6); the use host clips to x=[3,8). The expected result is their intersection after applying the use offset, checked with samples outside each individual clip and inside their overlap.
+
+Status: **Authored — unverified**. The fixture has not been executed locally or compared against browser/WPT output.
+
+Next L862: execute L857–L861, then compare combined clipping with browser behavior before adding transformed or nested cases. Keep tests in use_test.go.
