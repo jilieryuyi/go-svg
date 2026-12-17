@@ -234,8 +234,15 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 - Four interior edge samples, four exterior samples, an outer sibling, and temporary-surface cleanup are asserted.
 - Evidence status: authored and committed; not executed locally.
 
+## L1186 — nested viewport clip allocation failure and retry
+
+- Added `TestNestedViewportClipAllocationFailureRestoresBudgetContext` to `clip_test.go`.
+- The fixture enters nested SVG viewport rendering with an active user-space clip while the shared temporary-pixel budget has only one pixel available.
+- It asserts allocation rejection, unchanged pixel accounting, restoration of the caller's viewport dimensions/origin, and a successful retry after releasing synthetic pressure.
+- Evidence status: authored and committed; not executed locally.
+
 ## Next sequence
 
-1. L1186: force temporary-surface allocation failure while rendering nested SVG viewport content with an active clip; verify budget accounting and recursion/viewport state are restored before retry.
-2. L1187: exercise overflow-hidden and overflow-visible nested viewport behavior with transformed clip geometry, including negative and oversized viewport dimensions as rejected inputs where applicable.
+1. L1187: exercise overflow-hidden and overflow-visible nested viewport behavior with transformed clip geometry, including negative and oversized viewport dimensions as rejected inputs where applicable.
+2. L1188: verify malformed nested viewport lengths and non-finite transform inputs fail closed without leaving clip references, viewport context, or temporary surfaces active.
 3. Execute focused clip tests and full Go verification when a suitable runner is available; compare normative visual cases against an independent SVG renderer. Keep infrastructure/CI issues non-blocking as requested, but do not record unexecuted tests as passing.
