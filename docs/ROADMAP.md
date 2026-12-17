@@ -13318,3 +13318,8 @@ L1202 extends the consolidated ClipPath viewport suite with percentage geometry,
 ## Active SVG protocol coverage — nested viewport preserveAspectRatio
 
 L1204 adds a consolidated pixel-level matrix for `xMidYMid meet`, `none`, and `xMidYMid slice` within ClipPath descendants. Next cover all alignment positions (L1205), then combine alignment with percentage geometry, non-zero viewBox origins, and descendant transforms (L1206). Keep tests grouped in `clip_test.go`; record tests as unverified until actually executed.
+
+
+## Active SVG protocol coverage — complete nested viewport alignment matrix
+
+L1205 adds all nine `preserveAspectRatio` alignment positions for nested ClipPath viewports using `meet`, with independent horizontal and vertical letterbox probes. Next extend the matrix to `slice` and confirm `defer` grammar support (L1206), then combine alignment with percentage geometry, non-zero viewBox origins, and transformed descendants (L1207). Keep related regression cases consolidated in `clip_test.go`.
