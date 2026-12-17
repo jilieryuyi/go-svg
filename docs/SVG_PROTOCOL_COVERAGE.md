@@ -4904,3 +4904,8 @@ Status: authored / unverified. One boundary configuration only; filter primitive
 Added `TestSVGFilterOutputRespectsMaskTypeAlphaVersusLuminance` in `filter_test.go`. The fixture distinguishes alpha coverage from luminance-derived coverage using identical mid-gray mask content and opaque Filter output. This adds an interaction check, not broad proof of all color spaces or mask compositing cases.
 
 Status: authored / unverified.
+
+
+## L729 — luminance channel-weight regression (2026-12-17)
+
+Added `TestLuminanceMaskUsesLinearRGBChannelWeights` in the existing `mask_test.go`. The fixture checks red/green/blue luminance alpha against linear-light Rec. 709 weights. This supplements the existing mid-gray and mask-alpha composition cases; it is authored but unverified and does not change the module's acceptance status.
