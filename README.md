@@ -1,4 +1,4 @@
-# svg2image
+# go-svg
 
 A self-contained, pure-Go SVG-to-raster converter. The renderer is implemented in this repository and uses only the Go standard library. It does not invoke browsers, Node.js, ImageMagick, Inkscape, CGO, or third-party SVG engines.
 
@@ -19,7 +19,7 @@ The module supports Go 1.23.0 and newer. The GitHub Actions workflow reads the m
 ## Install
 
 ```sh
-go get github.com/jilieryuyi/svg2image
+go get github.com/jilieryuyi/go-svg
 ```
 
 ## Quick start
