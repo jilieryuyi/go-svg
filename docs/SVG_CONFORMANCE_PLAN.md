@@ -8839,3 +8839,10 @@ Created the isolated `adapters/ximage` module using `golang.org/x/image v0.49.0`
 The upstream parser warns that it is not hardened against malicious/corrupt font input. This adapter is strictly for application-trusted bytes; its resource checks are not a security sandbox. The adapter remains separate from the root module and is not integrated with foreignObject rendering. Evidence: **Authored — unverified**.
 
 Toolchain note: the optional adapter is pinned to an upstream release declaring Go 1.26.0; this is isolated to its nested module. The core module remains at Go 1.23.0.
+
+
+## L980 progress — public font bridge (2026-12-17)
+
+Introduced public font resource/glyph/face/provider contracts and a narrow adapter from the public face interface to the existing internal glyph interface. The optional x/image module now implements those contracts, snapshots registered source bytes, performs deterministic exact descriptor lookup, returns fresh caller-owned faces, and releases provider snapshots on Close. Existing grouped tests cover bridge conversion, kerning, missing resources, nil face/provider handling, provider snapshot isolation, duplicate descriptors, and lifecycle.
+
+The bridge is not yet attached to Render options or foreignObject paint. No text-rendering conformance claim is made. Evidence: **Authored — unverified**.
