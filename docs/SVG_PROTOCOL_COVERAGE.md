@@ -8062,3 +8062,10 @@ Status: **Authored — unverified**. The regression is committed but has not bee
 Added `TestNestedClipSubtreeCustomPropertyPercentagesWithFractionalTransform` to the existing `clip_test.go`. It resolves nested SVG x/y/width/height percentages through inherited CSS custom properties, composes the viewport with a fractional ClipPath translation, and reuses the clip definition on red/blue targets while checking matching alpha masks, color isolation, an outside point, and temporary-surface release.
 
 Status: **Authored — unverified**. The regression is committed but has not been executed locally or compared against an independent SVG renderer.
+
+
+## L1201 — inherited clip geometry across nested viewport levels (2026-12-18)
+
+Added `TestNestedClipSubtreeInheritedFillAndOverflowAcrossViewportLevels` to the existing `clip_test.go`. The regression composes inherited fill, a nested ClipPath reference, and two nested SVG viewports. Its four-case overflow matrix checks independent `hidden`/`visible` behavior at each viewport boundary, excluded exterior pixels, following-sibling isolation, and temporary-surface release.
+
+Status: **Authored — unverified**. The regression is committed but has not been executed locally or compared against an independent SVG renderer.
