@@ -17,6 +17,8 @@ import (
 	"golang.org/x/image/font"
 	"golang.org/x/image/font/opentype"
 	"golang.org/x/image/math/fixed"
+
+	svg2image "github.com/jilieryuyi/go-svg"
 )
 
 const (
@@ -34,14 +36,8 @@ var (
 	ErrClosed = errors.New("ximage adapter: face is closed")
 )
 
-// Glyph is an owned alpha mask in glyph-local pixel coordinates. Bounds and
-// Mask have identical rectangles. A nil Mask with empty Bounds is a spacing
-// glyph; Advance remains meaningful.
-type Glyph struct {
-	Mask *image.Alpha
-	Bounds image.Rectangle
-	Advance float64
-}
+// Glyph is the public renderer contract's detached glyph result.
+type Glyph = svg2image.Glyph
 
 // Face owns an immutable copy of trusted font bytes and serializes access to
 // opentype.Face, which is not safe for concurrent use.
@@ -119,16 +115,15 @@ func (f *Face) Glyph(value rune) (_ Glyph, found bool, err error) {
 }
 
 // Kern returns the pair adjustment in device-independent pixels.
-func (f *Face) Kern(left, right rune) (advance float64, err error) {
-	if f == nil { return 0, errors.New("ximage adapter: nil face") }
+func (f *Face) Kern(left, right rune) (advance float64) {
+	if f == nil { return 0 }
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	if f.closed { return 0, ErrClosed }
-	if left < 0 || left > 0x10ffff || left >= 0xd800 && left <= 0xdfff ||
+	if f.closed || left < 0 || left > 0x10ffff || left >= 0xd800 && left <= 0xdfff ||
 		right < 0 || right > 0x10ffff || right >= 0xd800 && right <= 0xdfff {
-		return 0, errors.New("ximage adapter: invalid Unicode scalar")
+		return 0
 	}
-	return float64(f.face.Kern(left, right))/64, nil
+	return float64(f.face.Kern(left, right))/64
 }
 
 // Close releases the rasterizer and its retained font bytes. It is idempotent.
@@ -145,3 +140,8 @@ func (f *Face) Close() error {
 	f.source = nil
 	return nil
 }
+
+
+// Compile-time contract check: the optional adapter can be supplied directly
+// to the root renderer's public FontProvider API.
+var _ svg2image.FontFace = (*Face)(nil)
