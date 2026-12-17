@@ -4133,3 +4133,28 @@ func TestNestedUseInstancesRecomputeGradientStopsAtNearestHost(t *testing.T) {
 	want := color.NRGBA{B:255,A:255}
 	if got != want { t.Fatalf("nested Use Gradient pixel = %#v, want nearest-host blue %#v", got, want) }
 }
+
+
+// L754: explicit inherit on non-inherited stop properties crosses the
+// template boundary to the derived Gradient shadow host, not the source
+// template Gradient's original DOM parent.
+func TestUseGradientStopExplicitInheritUsesDerivedTemplateHost(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs>
+			<linearGradient id="template" stop-color="red" stop-opacity="0.25">
+				<stop offset="0" stop-color="inherit" stop-opacity="inherit"/>
+				<stop offset="1" stop-color="inherit" stop-opacity="inherit"/>
+			</linearGradient>
+			<symbol id="inherited-stop-symbol" viewBox="0 0 8 8">
+				<defs><linearGradient id="derived" href="#template" stop-color="blue" stop-opacity="0.5"/></defs>
+				<rect width="8" height="8" fill="url(#derived)"/>
+			</symbol>
+		</defs>
+		<use href="#inherited-stop-symbol" width="8" height="8"/>
+	</svg>`)
+	img, err := Render(src, Options{Width:8, Height:8})
+	if err != nil { t.Fatalf("Render(Use Gradient explicit inherit): %v", err) }
+	got := color.NRGBAModel.Convert(img.At(4,4)).(color.NRGBA)
+	want := color.NRGBA{B:255,A:128}
+	if got != want { t.Fatalf("inherited Gradient stop = %#v, want derived-host blue at 50%% opacity %#v", got, want) }
+}
