@@ -540,6 +540,23 @@ type foreignFontProvider interface {
 
 type foreignFontFaceAdapter struct { face FontFace }
 
+func (b *temporarySurfaceBudget) ownForeignFontFace(face FontFace) error {
+	if b == nil || face == nil || b.fontFacesClosed { return errors.New("invalid render-scoped font face ownership") }
+	b.ownedFontFaces = append(b.ownedFontFaces, face)
+	return nil
+}
+
+func (b *temporarySurfaceBudget) closeForeignFontFaces() error {
+	if b == nil || b.fontFacesClosed { return nil }
+	b.fontFacesClosed = true
+	var closeErrors []error
+	for i:=len(b.ownedFontFaces)-1;i>=0;i-- {
+		if err:=b.ownedFontFaces[i].Close();err!=nil { closeErrors=append(closeErrors,err) }
+	}
+	b.ownedFontFaces=nil
+	return errors.Join(closeErrors...)
+}
+
 func (f foreignFontFaceAdapter) Glyph(value rune) (foreignGlyphResult, bool, error) {
 	if f.face == nil { return foreignGlyphResult{}, false, errors.New("nil public font face") }
 	glyph, found, err := f.face.Glyph(value)
@@ -552,7 +569,7 @@ func (f foreignFontFaceAdapter) Kern(left, right rune) float64 {
 	return f.face.Kern(left, right)
 }
 
-type foreignFontProviderAdapter struct { provider FontProvider }
+type foreignFontProviderAdapter struct { provider FontProvider; budget *temporarySurfaceBudget }
 
 func (p foreignFontProviderAdapter) Resolve(family, weight, style string) (foreignFontFace, bool, error) {
 	if p.provider == nil { return nil, false, errors.New("nil public font provider") }
@@ -560,6 +577,9 @@ func (p foreignFontProviderAdapter) Resolve(family, weight, style string) (forei
 	if err != nil { return nil, false, err }
 	if !found { return nil, false, nil }
 	if face == nil { return nil, true, errors.New("font provider returned a nil face") }
+	if p.budget != nil {
+		if err:=p.budget.ownForeignFontFace(face);err!=nil { _ = face.Close(); return nil,false,err }
+	}
 	return foreignFontFaceAdapter{face:face}, true, nil
 }
 
@@ -7130,6 +7150,9 @@ const (
 )
 
 type temporarySurfaceBudget struct {
+	fontProvider foreignFontProvider
+	ownedFontFaces []FontFace
+	fontFacesClosed bool
 	// Embedded SVG subresources will share this render-scoped budget instead of
 	// recursively creating independent Render operations.
 	usedEmbeddedSVGBytes int64
