@@ -6301,7 +6301,7 @@ func TestNestedUseObjectBoundingBoxClipUsesEachInstanceBounds(t *testing.T) {
 			</g>
 		</defs>
 		<use href="#nested-instance" x="2" y="2"/>
-		<use href="#nested-instance" x="20" y="2" transform="scale(2)"/>
+		<use href="#nested-instance" transform="translate(20 2) scale(2)"/>
 		<rect x="32" y="16" width="8" height="4" fill="green"
 			clip-path="url(#sibling-half)"/>
 	</svg>`
