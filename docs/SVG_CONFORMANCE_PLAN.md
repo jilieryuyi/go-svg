@@ -6958,3 +6958,11 @@ L714 continuation: added `TestEmbeddedSVGOverflowViewBoxComposesReferencedSVGTra
 Added a grouped end-to-end regression in `engine_viewport_test.go` for a nested SVG whose `preserveAspectRatio` value is syntactically invalid while `overflow="hidden"`. The test verifies the computed-value fallback to the initial `xMidYMid meet` mapping, then checks that child geometry is clipped in the physical nested viewport after viewBox mapping. It asserts both geometry bounds and representative raster pixels.
 
 This closes a specific interaction gap between the invalid-at-computed-value fallback and nested viewport clipping. It does not complete L714: chained-reference/viewport acceptance still requires local Go execution and independent renderer comparison. `transform-origin` and `transform-box` remain deferred until a shared context-aware transform resolver is implemented for rendering and geometry.
+
+
+## L714 continuation — unify CSS transform cascade in rendering and geometry (2026-12-17)
+
+- Replaced direct XML `transform` attribute reads in the main render path, nested-viewport clip transform, and root-document transform setup with the shared `nodeTransform` resolver.
+- This makes presentation attributes, stylesheet rules, inline declarations, and `!important` precedence follow the same property resolution path already used by geometry bounds.
+- Added `TestCSSTransformCascadeMatchesGeometryAndRasterRendering` to the existing `engine_viewport_test.go`, covering stylesheet, inline, important stylesheet, and presentation-attribute precedence with both bounds and raster pixel assertions.
+- Runtime tests remain unexecuted; verify focused test and full suite before marking the interaction complete. This does not yet implement `transform-origin` or `transform-box`.
