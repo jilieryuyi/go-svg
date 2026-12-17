@@ -5309,3 +5309,21 @@ Status: regression authored / unverified; no production code change or conforman
 **Status:** Regression source committed; execution and independent browser comparison pending. No production code change was needed in this slice, and no global SVG conformance percentage is claimed.
 
 **Next:** geometry-bounds/raster parity, variable-driven nested Use instances, transformed overflow clip boundaries, and property-specific invalid computed values.
+
+
+## L790 — Variable-driven nested Use geometry and bounds parity (2026-12-17)
+
+**Area:** CSS custom properties on Use instances, nested referenced SVG viewports, percentage geometry, and geometry/raster consistency.
+
+**Regression:** `use_test.go:TestVariableDrivenNestedUseViewportMatchesGeometryBoundsAndRaster`.
+
+**Covered source-level behavior:**
+- CSS custom properties on a Use instance supply referenced viewport width/height through stylesheet declarations.
+- Nested Use percentage x/y/width/height are resolved against the referenced SVG viewBox.
+- The referenced inner SVG uses a non-zero viewBox origin.
+- Outer Use geometry bounds are asserted directly.
+- Variable-driven rendering is compared pixel-for-pixel with explicit viewport dimensions, with additional interior/exterior pixel checks.
+
+**Status:** Regression source committed; Go execution and independent renderer comparison pending. No production code change or global conformance percentage is claimed.
+
+**Next:** affine custom-property overflow clipping, property-specific invalid substituted dimensions, combined non-zero-origin nested Use cases, and fractional geometry/raster boundaries.
