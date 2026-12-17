@@ -7493,3 +7493,11 @@ Added `TestDrawSVGImageObjectBoundingBoxClipInNestedSVGRestoresOuterViewport` to
 
 Status: **Authored — unverified**. The test has not been executed locally; no browser-renderer comparison or conformance claim is made.
 
+
+
+## 2026-12-18 — image clip unit parity across nested SVG viewport modes (L1100)
+
+Added `TestDrawSVGImageClipUnitsMatchInsideNestedSVGPreserveAspectRatioModes` to the existing `image_element_test.go`. A table-driven matrix covers nested SVG `preserveAspectRatio` values `xMidYMid meet`, `xMidYMid slice`, and `none`. For each mode, the complete raster output from an image-level `objectBoundingBox` clip is compared byte-for-byte with the equivalent image-level `userSpaceOnUse` clip expressed in the image's local user coordinate system. The test also verifies that the result contains both painted image content and transparent clipped exterior.
+
+Status: **Authored — unverified**. No local Go execution or independent renderer comparison is claimed.
+
