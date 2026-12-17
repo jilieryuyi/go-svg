@@ -11482,9 +11482,9 @@ func TestMarkerCurrentColorUsesResourceCustomPropertyContext(t *testing.T) {
 func TestMarkerPropertiesResolveCSSWideKeywordsAfterCustomProperties(t *testing.T) {
 	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg">
 		<g style="marker-start: url(#parent)">
-			<path id="initial" style="--mode: initial; marker-start: var(--mode)"/>
-			<path id="inherit" style="--mode: inherit; marker-start: var(--mode)"/>
-			<path id="unset" style="--mode: unset; marker-start: var(--mode)"/>
+			<path id="initial" style="marker-start: var(--missing-initial, initial)"/>
+			<path id="inherit" style="marker-start: var(--missing-inherit, inherit)"/>
+			<path id="unset" style="marker-start: var(--missing-unset, unset)"/>
 			<path id="invalid" style="--mode: not-a-marker-value; marker-start: var(--mode)"/>
 			<path id="fallback" style="marker-start: var(--missing-mode, initial)"/>
 		</g>
