@@ -343,8 +343,7 @@ func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget
 	// override it with overflow:visible, in which case slice content can
 	// paint beyond the positioning rectangle while remaining inside the
 	// transformed image-rendering rectangle.
-	overflow := strings.TrimSpace(nodeProperty(n, "overflow"))
-	clipToPositioningRect := !strings.EqualFold(overflow, "visible") && !strings.EqualFold(overflow, "initial") && !strings.EqualFold(overflow, "unset")
+	clipToPositioningRect := svgImageOverflowClips(n)
 	for py:=y0; py<y1; py++ { for px:=x0; px<x1; px++ {
 		lx, ly, finite := inv.point(m, float64(px)+0.5, float64(py)+0.5)
 		if !finite {
@@ -390,4 +389,59 @@ func bilinearImageColor(src image.Image, x,y float64) color.Color {
 		out[i]=uint8(v+0.5)
 	}
 	return color.RGBA{R:out[0],G:out[1],B:out[2],A:out[3]}
+}
+ 
+// svgImageOverflowClips applies the SVG image user-agent default and resolves
+// the CSS-wide keywords relevant to this non-inherited property. The CSS
+// initial value is auto; SVG 2 treats auto as visible for image elements.
+func svgImageOverflowClips(n *svgNode) bool {
+	value, specified := styleProperty(n, "overflow")
+	if !specified {
+		// SVG 2 user-agent stylesheet: image { overflow: hidden }.
+		return true
+	}
+	value = strings.ToLower(strings.TrimSpace(value))
+	switch value {
+	case "inherit":
+		if n != nil && n.parent != nil {
+			return svgOverflowValueClips(n.parent)
+		}
+		return false
+	case "initial", "unset", "auto", "visible":
+		return false
+	case "hidden", "scroll":
+		return true
+	default:
+		return true
+	}
+}
+
+// svgOverflowValueClips returns the parent's computed overflow behavior for
+// the explicit inherit keyword. Ordinary SVG elements use their initial auto
+// value unless a modeled user-agent rule overrides it.
+func svgOverflowValueClips(n *svgNode) bool {
+	if n == nil {
+		return false
+	}
+	value, specified := styleProperty(n, "overflow")
+	if !specified {
+		if n.name == "image" {
+			return true
+		}
+		if n.name == "svg" && n.parent != nil {
+			return true
+		}
+		return false
+	}
+	value = strings.ToLower(strings.TrimSpace(value))
+	switch value {
+	case "inherit":
+		return svgOverflowValueClips(n.parent)
+	case "initial", "unset", "auto", "visible":
+		return false
+	case "hidden", "scroll":
+		return true
+	default:
+		return false
+	}
 }
