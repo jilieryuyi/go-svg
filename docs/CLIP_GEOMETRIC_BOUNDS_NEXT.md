@@ -434,3 +434,17 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 1. L1211: add rendered viewport/clip regression cases proving computed CSS mapping affects pixels for nested SVG viewports, including invalid-value fallback.
 2. L1212: test `overflow: visible` versus `hidden` independently of child ClipPath clipping under meet/slice.
 3. Run focused and full Go test suites when execution is available.
+
+
+## L1211 — computed CSS mapping in rendered clip pixels
+
+- Added `TestNestedClipPreserveAspectRatioComputedCSSChangesRenderedViewportMask` to `clip_test.go`.
+- Renders nested SVG viewports inside ClipPaths and probes the resulting alpha mask for stylesheet-driven alignment, CSS custom-property alignment, and invalid winning CSS falling back to the initial centered mapping.
+- Checks that pixels outside the computed viewport mask remain transparent and that temporary surfaces are released.
+- Evidence status: **Authored — unverified**; the Go test has not been run. Overflow visible/hidden independence remains a separate follow-up.
+
+## Next sequence
+
+1. L1212: compare nested SVG `overflow: visible` and `hidden` under meet/slice while keeping an inner child ClipPath, proving viewport clipping and child clipping are independent.
+2. L1213: extend rendered CSS mapping checks to inline and important cascade winners and verify sibling isolation.
+3. Run focused and full Go tests when local execution is available.
