@@ -8104,3 +8104,10 @@ Status: **Authored — unverified**. The test is committed but has not been exec
 Inspected `engine.go`'s `parsePreserveAspectRatio` implementation and added `TestNestedClipPreserveAspectRatioParserGrammar` to `clip_test.go`. The test covers defaults, align-only values, meet/slice, `none`, whitespace normalization, and invalid extra or unsupported tokens. It explicitly asserts that `defer` is currently rejected; no support is claimed.
 
 Status: **Authored — unverified**. The regression is committed but has not been executed locally.
+
+
+## L1208 — composed nested viewport and descendant ClipPath
+
+Added `TestNestedClipViewportPercentagesViewBoxPreserveAspectRatioAndTransformedDescendant` to the consolidated `clip_test.go`. The fixture composes percentage viewport geometry, non-zero root and nested viewBox origins, `preserveAspectRatio="none"`, a fractional descendant transform, and a nested user-space ClipPath. It checks retained/excluded regions, a following sibling, and temporary-surface release.
+
+Status: **Authored — unverified**. Pixel expectations have not been executed or cross-checked against an independent renderer.
