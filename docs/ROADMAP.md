@@ -12844,3 +12844,10 @@ Next:
 1. Audit URI metadata parameter handling and payload parsing boundaries across raster and embedded-SVG paths.
 2. Verify exact cleanup for decoder failures after successful header inspection.
 3. Continue SVG image viewport, intrinsic sizing, preserveAspectRatio, and clipping interactions in the existing image test group.
+
+
+## L1083 — RFC 2397 metadata parameter handling (2026-12-18)
+
+Extended the existing image_element_test.go group; no new test file was added. Added case-insensitive media-type and Base64 marker parsing, MIME parameters (including quoted values), parameterized percent-encoded payloads, end-to-end decode checks, and rejection of misplaced Base64 markers.
+
+Status: **Authored — unverified**. Next continue with decoder failure cleanup and payload-size boundary interactions. GitHub CI failures remain waived as requested; no test execution is claimed.
