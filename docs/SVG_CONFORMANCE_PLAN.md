@@ -7166,3 +7166,10 @@ L737 implementation progress (2026-12-17): added `TestUseShadowTreeInheritsHostF
 Added a grouped Render-level regression in `use_test.go` to ensure inherited presentation style is sourced from the Use instance tree rather than accidentally leaking from the referenced element's original `defs` ancestors. Cases distinguish definition-ancestor fill, Use-host fill, and actual Use-parent inheritance.
 
 Next: audit selector matching and nested Use instances across the shadow-tree boundary. Keep normative SVG 1.1 and SVG 2 behavior explicitly separated where the specifications differ. Acceptance requires focused Use tests, `go test ./...`, `go vet ./...`, and comparison with an independent SVG implementation. Current status: authored / unverified.
+
+
+## L739 — Nested Use shadow-tree inheritance
+
+Added grouped raster coverage for nested Use instances in `use_test.go`: outer-host inheritance, inner-host override, and referenced-child override. Keep these cases consolidated with the existing Use protocol tests.
+
+Next L740: investigate stylesheet selector matching across Use instance trees and distinguish selectors that match the source-tree element from selectors that should apply to the generated instance. Build fixtures only for behavior defined by the selected SVG 2/CSS scoping model; record SVG 1.1 differences separately. Acceptance requires focused Use tests, full Go tests, vet, and independent renderer comparison. Status remains authored / unverified.
