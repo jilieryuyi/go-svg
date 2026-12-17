@@ -595,6 +595,42 @@ func validForeignUnicodeScalar(value rune) bool {
 	return value >= 0 && value <= utf8.MaxRune && !(value >= 0xD800 && value <= 0xDFFF)
 }
 
+// resolveForeignFontFace tries requested families in declaration order.
+// A missing family advances to the next entry; provider errors abort resolution.
+func resolveForeignFontFace(provider foreignFontProvider, families []string, weight, style string) (foreignFontFace, string, error) {
+	if provider == nil { return nil, "", errors.New("foreignObject font provider is unavailable") }
+	if len(families) == 0 || len(families) > maxForeignFontFamilies { return nil, "", errors.New("invalid foreignObject font family sequence") }
+	for _, family := range families {
+		if strings.TrimSpace(family) == "" { return nil, "", errors.New("empty foreignObject font family") }
+		face, found, err := provider.Resolve(family, weight, style)
+		if err != nil { return nil, "", fmt.Errorf("resolve foreignObject font family %q: %w", family, err) }
+		if found && face != nil { return face, family, nil }
+		if found && face == nil { return nil, "", errors.New("foreignObject font provider returned a nil face") }
+	}
+	return nil, "", nil
+}
+
+func lookupForeignGlyph(face foreignFontFace, value rune) (foreignGlyphResult, bool, error) {
+	if face == nil { return foreignGlyphResult{}, false, errors.New("foreignObject font face is unavailable") }
+	if !validForeignUnicodeScalar(value) { return foreignGlyphResult{}, false, errors.New("invalid Unicode scalar for foreignObject glyph lookup") }
+	glyph, found, err := face.Glyph(value)
+	if err != nil { return foreignGlyphResult{}, false, err }
+	if !found { return foreignGlyphResult{}, false, nil }
+	if err := validateForeignGlyphResult(glyph); err != nil { return foreignGlyphResult{}, false, err }
+	return glyph, true, nil
+}
+
+func foreignGlyphKerning(face foreignFontFace, left, right rune) (float64, error) {
+	if face == nil || !validForeignUnicodeScalar(left) || !validForeignUnicodeScalar(right) {
+		return 0, errors.New("invalid foreignObject kerning request")
+	}
+	value := face.Kern(left, right)
+	if !finiteMatrixValue(value) || math.Abs(value) > maxForeignObjectLayoutExtent {
+		return 0, errors.New("invalid foreignObject kerning adjustment")
+	}
+	return value, nil
+}
+
 func validateForeignGlyphResult(value foreignGlyphResult) error {
 	if !finiteMatrixValue(value.advance) || value.advance < 0 || value.advance > maxForeignObjectLayoutExtent {
 		return errors.New("invalid foreignObject glyph advance")
