@@ -13220,3 +13220,11 @@ Next L1109: extend non-origin/fractional viewport coverage to transformed nested
 - Each case independently exhausts the shared one-pixel surface budget at its selected allocation and verifies destination atomicity, complete reservation rollback, outer/inner reference cleanup, viewport-context restoration, and retry success.
 - Status: authored — unverified; focused Go execution must confirm the five expected allocation boundaries.
 - Next L1192: audit nested clip geometry under combined transforms and fractional viewport origins, ensuring the clip subtree's viewport mapping and descendant clip coordinates remain consistent across repeated outer-reference reuse.
+
+
+## 2026-12-18 — transformed fractional nested clip reuse (L1192)
+
+- Added a regression combining outer ClipPath transform, fractional nested SVG viewport origin, child geometry transform, and descendant ClipPath reference.
+- Two differently colored target rows reuse the same outer definition; normalized alpha masks must match while paint colors remain target-specific.
+- Status: authored — unverified; focused Go execution and independent renderer edge comparison remain outstanding.
+- Next L1193: extend this composition audit to rotation and non-uniform scale, assert all four nested viewport edges and transformed clip bounds, and verify a neighboring unclipped sibling remains unaffected.
