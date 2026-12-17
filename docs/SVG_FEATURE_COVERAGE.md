@@ -1079,3 +1079,13 @@ Do not count authored tests as executed protocol conformance or adjust global co
 | X alignment without horizontal meet slack | Implemented — unverified | L843 XMin/XMid/XMax equivalence | Nested viewport chains |
 
 Do not increase global SVG coverage percentages from authored, unexecuted tests.
+
+
+## L764 — Root and nested viewport mapping parity
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Root/nested raster equivalence for matching viewport dimensions | Implemented — unverified | L844 per-pixel crop comparison | Execute Go test and compare with browser |
+| `none`, `meet`, and `slice` mapping parity | Implemented — unverified | L844 representative mapping modes | Broader WPT/reference coverage |
+
+Do not treat internal parity as proof of full SVG protocol conformance or adjust global coverage percentages.
