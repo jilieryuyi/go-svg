@@ -4996,3 +4996,44 @@ func TestNestedSVGDescendantTransformUsesActiveNonZeroViewBox(t *testing.T) {
 		t.Errorf("pixel outside nested viewport = %#v, want transparent", got)
 	}
 }
+
+
+// L715: use width/height override the viewport of a referenced svg element,
+// not only symbol instances; geometry and raster output must agree.
+func TestUseReferencedSVGViewportDimensionOverrides(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60">
+		<defs>
+			<svg id="tile" width="10" height="10" viewBox="0 0 10 10" preserveAspectRatio="none">
+				<rect width="10" height="10" fill="red"/>
+			</svg>
+		</defs>
+		<use href="#tile" x="10" y="10" width="40" height="20"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(markup))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	ids := make(map[string]*svgNode)
+	var collect func(*svgNode)
+	collect = func(n *svgNode) {
+		if n == nil { return }
+		if id := n.attrs["id"]; id != "" { ids[id] = n }
+		for _, child := range n.children { collect(child) }
+	}
+	collect(root)
+	bounds, err := nodeGeometryBoundsWithViewport(root, ids, make(map[string]bool), 100, 60, 16, 16, nil)
+	if err != nil { t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err) }
+	want := floatBounds{minX: 10, minY: 10, maxX: 50, maxY: 30, valid: true}
+	if bounds != want { t.Fatalf("referenced svg geometry bounds = %#v, want %#v", bounds, want) }
+
+	img, err := Render([]byte(markup), Options{Width: 100, Height: 60})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	for _, point := range [][2]int{{11, 11}, {30, 20}, {49, 29}} {
+		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{R: 255, A: 255}) {
+			t.Errorf("overridden referenced svg pixel (%d,%d) = %#v, want opaque red", point[0], point[1], got)
+		}
+	}
+	for _, point := range [][2]int{{9, 10}, {50, 20}, {30, 30}} {
+		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{}) {
+			t.Errorf("outside overridden referenced svg pixel (%d,%d) = %#v, want transparent", point[0], point[1], got)
+		}
+	}
+}
