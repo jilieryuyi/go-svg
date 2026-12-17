@@ -591,3 +591,17 @@ Next L868:
 2. Cover invalid and unresolved clip-path URL references and confirm failure/fallback behavior against SVG 2/browser behavior.
 3. Keep related tests in `use_test.go`; change production code only for a reproducible or normative mismatch.
 4. Continue recording execution and CI diagnostics without treating an undiagnosed failure as a pass or as proof of a source defect.
+
+
+### L868 — CSS clip-path cascade over presentation attributes (2026-12-17)
+
+- Added `TestUseStylesheetClipPathOverridesPresentationAttributesOnBothScopes` to `use_test.go`.
+- The referenced group root and `<use>` host each carry a presentation-attribute clip-path that conflicts with a stylesheet declaration. The stylesheet clips overlap in a distinct region; pixel probes detect either presentation hint incorrectly winning and verify the CSS-computed intersection.
+- Status: **Authored — unverified**. No Go test, gofmt, compile, vet, full suite, or browser/WPT comparison is claimed.
+
+Next L869:
+1. Add focused unresolved and malformed local clip-path URL cases, separating parse errors from resource-resolution fallback.
+2. Confirm behavior against SVG 2 and browser output before changing implementation.
+3. Keep Use/clipPath cases in `use_test.go`; avoid redundant test files.
+4. Preserve explicit unverified status until executable evidence is available.
+
