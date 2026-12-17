@@ -9861,15 +9861,15 @@ func TestDrawSVGImageAlignmentGridObjectClipUsesBezierGeometricBounds(t *testing
 		mappedTransform.a, mappedTransform.b, mappedTransform.c,
 		mappedTransform.d, mappedTransform.e, mappedTransform.f)
 
-	// In normalized coordinates the cubic arch runs from (0,.5) to (1,.5)
-	// with controls (0,2.5) and (1,2.5): its true maximum is 2, not 2.5.
-	// The quadratic return has control (.5,-.5), with true minimum 0.
-	// Thus the actual path bounds are exactly [0,1] × [0,2], while the
-	// control-point hull extends beyond both vertical bounds.
+	// In normalized coordinates the cubic arch runs from (0,.25) to (1,.25)
+	// with controls (0,1.25) and (1,1.25): its true maximum is 1.
+	// The quadratic return has control (.5,-.25), with true minimum 0.
+	// Thus the actual path bounds are exactly [0,1] × [0,1], while the
+	// control-point hull extends beyond the lower vertical bound.
 	shapePath := fmt.Sprintf(
 		"M%g %g C%g %g %g %g %g %g Q%g %g %g %g Z",
 		x, y+height*0.25,
-		x, y+height*1.5, x+width, y+height*1.5, x+width, y+height*0.25,
+		x, y+height*1.25, x+width, y+height*1.25, x+width, y+height*0.25,
 		x+width*0.5, y-height*0.25, x, y+height*0.25,
 	)
 	normalizedClip := "M0.12 0.14 L0.88 0.1 L0.81 0.86 L0.18 0.8 Z"
