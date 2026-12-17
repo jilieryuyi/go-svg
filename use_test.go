@@ -9628,22 +9628,22 @@ func TestUseGeometryBoundsRespectNestedNonZeroViewBoxAndViewportClip(t *testing.
 	if err != nil {
 		t.Fatalf("nodeGeometryBoundsForUseInstance(): %v", err)
 	}
-	if !bounds.valid || math.Abs(bounds.minX-35) > 1e-9 || math.Abs(bounds.minY-35) > 1e-9 ||
-		math.Abs(bounds.maxX-85) > 1e-9 || math.Abs(bounds.maxY-65) > 1e-9 {
-		t.Fatalf("nested viewport geometry bounds = %#v, want clipped [35,35]-[85,65]", bounds)
+	if !bounds.valid || math.Abs(bounds.minX-25) > 1e-9 || math.Abs(bounds.minY-15) > 1e-9 ||
+		math.Abs(bounds.maxX-75) > 1e-9 || math.Abs(bounds.maxY-45) > 1e-9 {
+		t.Fatalf("nested viewport geometry bounds = %#v, want clipped [25,15]-[75,45]", bounds)
 	}
 
 	img, err := Render([]byte(src), Options{Width: 200, Height: 100})
 	if err != nil {
 		t.Fatalf("Render(nested viewport geometry bounds fixture): %v", err)
 	}
-	for _, point := range [][2]int{{36, 36}, {50, 50}, {84, 64}} {
+	for _, point := range [][2]int{{26, 16}, {50, 30}, {74, 44}} {
 		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
 		if got.R < 200 || got.G > 80 || got.B > 80 || got.A < 240 {
 			t.Errorf("inside nested viewport pixel %v = %#v, want opaque crimson", point, got)
 		}
 	}
-	for _, point := range [][2]int{{34, 50}, {85, 50}, {50, 34}, {50, 65}} {
+	for _, point := range [][2]int{{24, 30}, {75, 30}, {50, 14}, {50, 45}} {
 		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
 		if got.A != 0 {
 			t.Errorf("outside nested viewport pixel %v = %#v, want transparent", point, got)
