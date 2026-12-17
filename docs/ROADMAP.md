@@ -12721,3 +12721,17 @@ Status: **Authored — unverified**. Next:
 1. Exercise primitive regions that become empty after clipping or transforms, separately from an empty overall filter region.
 2. Audit same-document fragment `feImage` references when their primitive region is empty, preserving fragment resolution, cycle detection, validation, and reference-depth accounting.
 3. Recheck PNG/JPEG/GIF decode-failure cleanup and budget restoration.
+
+
+## L1065 — empty same-document feImage primitive regions (2026-12-18)
+
+The same-document fragment path now mirrors the empty-region behavior already used for embedded SVG and raster data URIs: when the computed feImage primitive subregion is empty, allocate the required transparent primitive result surface but do not traverse or rasterize the referenced subtree. Fragment existence, malformed fragment syntax, cycle detection, and the combined reference-depth limit remain enforced by the preflight and execution guards.
+
+Added TestSVGFilterFeImageEmptyPrimitiveRegionSkipsFragmentRasterization to the existing filter_test.go. It covers a valid fragment with an empty primitive subregion, confirms the result remains transparent and temporary pixel accounting returns to zero, and verifies a cyclic fragment is still rejected even though its primitive region is empty.
+
+Status: **Authored — unverified**. No local Go execution, compilation, gofmt, vet, race check, or independent-renderer comparison is claimed. GitHub Actions runner-allocation failures remain waived as requested.
+
+Next:
+1. Audit primitive regions made empty by transforms and clipping, not only explicit out-of-filter coordinates.
+2. Add equivalent strict-decode and cleanup coverage for valid/corrupt JPEG and GIF payloads.
+3. Continue comparing empty-region handling across raster data URIs, embedded SVG data URIs, and same-document fragments without weakening reference validation.
