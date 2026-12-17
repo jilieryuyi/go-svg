@@ -7781,3 +7781,15 @@ Evidence status: **Authored — unverified**. No local Go execution or independe
 Added `TestDrawSVGImageAlignmentGridObjectClipUsesBezierGeometricBounds` to `image_element_test.go`. The clipped path combines a cubic arch and quadratic return whose control-point hull extends beyond the true curve bounds. The transformed objectBoundingBox clip is compared with analytically mapped userSpaceOnUse geometry beneath an independently transformed ancestor clip. Partial-alpha edge coverage and following-sibling isolation are asserted.
 
 Evidence status: **Authored — unverified**. No local Go execution or independent renderer comparison is claimed.
+
+
+## L1163–L1164 — extreme finite ClipPath geometry spans (2026-12-18)
+
+Added two consolidated render regressions to `clip_test.go`:
+
+- `TestClipPathObjectBoundingBoxRejectsUnrepresentableGeometrySpan`: finite endpoints with an unrepresentable difference must fail closed with `ErrUnsupportedTransform` while constructing the `objectBoundingBox` clip transform.
+- `TestClipPathObjectBoundingBoxPreservesLargeRepresentableGeometrySpan`: a representable span around a very large coordinate origin remains usable when a large-origin root `viewBox` maps it into a small raster viewport; the test checks both retained and clipped pixels.
+
+Normative context: SVG 1.1 Second Edition §14.3 (`clipPath` / `clipPathUnits`) and Chapter 7 coordinate-system / `viewBox` mapping rules. The implementation-specific overflow error is a safety boundary, not a normative SVG-mandated error value.
+
+Status: **Authored — unverified**. Tests have not been executed in this workflow. No independent renderer comparison or complete clipping-conformance claim is made. Remaining boundaries include transformed/stroked bounds, nested referenced geometry, and integer-coordinate edge behavior.
