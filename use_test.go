@@ -9734,3 +9734,33 @@ func TestUseGeometryBoundsMatchExpandedNonZeroOriginMeetAndSlice(t *testing.T) {
 		})
 	}
 }
+
+
+// L1040: use/symbol viewport dimension overrides share the SVG CSS math
+// length resolver and reject invalid or negative computed values.
+func TestUseViewportDimensionOverrideCSSMath(t *testing.T) {
+	tests := []struct {
+		name      string
+		raw       string
+		reference float64
+		want      bool
+	}{
+		{name: "calc percentage and px", raw: "calc(50% + 2px)", reference: 20, want: true},
+		{name: "min", raw: "min(75%, 12px)", reference: 20, want: true},
+		{name: "max", raw: "max(25%, 8px)", reference: 20, want: true},
+		{name: "clamp", raw: "clamp(2px, 50%, 12px)", reference: 20, want: true},
+		{name: "negative calc", raw: "calc(10% - 3px)", reference: 20, want: false},
+		{name: "negative percentage", raw: "-10%", reference: 20, want: false},
+		{name: "zero", raw: "0", reference: 20, want: true},
+		{name: "invalid math", raw: "calc(50% +)", reference: 20, want: false},
+		{name: "empty", raw: "", reference: 20, want: false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := validUseViewportDimensionOverride(tt.raw, tt.reference, 16, 16); got != tt.want {
+				t.Fatalf("validUseViewportDimensionOverride(%q, %g) = %v, want %v",
+					tt.raw, tt.reference, got, tt.want)
+			}
+		})
+	}
+}
