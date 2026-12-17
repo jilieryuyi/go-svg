@@ -1713,3 +1713,27 @@ func TestLuminanceMaskUsesLinearRGBChannelWeights(t *testing.T) {
 		})
 	}
 }
+
+
+// L730: the CSS initial value of mask-type is luminance.
+func TestSVGMaskTypeInitialUsesLuminance(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8">
+		<defs>
+			<mask id="default"><rect width="8" height="8" fill="black"/></mask>
+			<mask id="initial" style="mask-type: initial"><rect width="8" height="8" fill="black"/></mask>
+		</defs>
+		<rect width="8" height="8" fill="red" mask="url(#default)"/>
+		<rect x="8" width="8" height="8" fill="red" mask="url(#initial)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 16, 8
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render(mask-type: initial): %v", err)
+	}
+	for _, x := range []int{4, 12} {
+		if got := img.RGBAAt(x, 4).A; got != 0 {
+			t.Errorf("black luminance mask at x=%d alpha=%d, want 0", x, got)
+		}
+	}
+}
