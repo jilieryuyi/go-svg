@@ -17746,3 +17746,33 @@ func TestPatternTransformExplicitInheritUsesParentComputedValue(t *testing.T) {
 		t.Fatal("transform: inherit should use the parent computed transform")
 	}
 }
+
+
+// L746: Pattern content currentColor is based on the resource's computed
+// color, including inherited custom properties and invalid-var inheritance.
+func TestPatternCurrentColorUsesResourceCustomPropertyContext(t *testing.T) {
+	render := func(t *testing.T, ancestorAttrs, patternStyle string) image.Image {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+			<g ` + ancestorAttrs + `>
+				<defs>
+					<pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4" style="` + patternStyle + `">
+						<rect width="4" height="4" fill="currentColor"/>
+					</pattern>
+				</defs>
+				<rect width="8" height="4" fill="url(#p)"/>
+			</g>
+		</svg>`)
+		img, err := Render(src, Options{Width: 8, Height: 4})
+		if err != nil { t.Fatalf("Render(Pattern currentColor custom property): %v", err) }
+		return img
+	}
+
+	inheritedVariable := render(t, `style="--pattern-paint: green"`, `color: var(--pattern-paint)`)
+	literalGreen := render(t, `color="green"`, `color: green`)
+	assertPatternImagesEqual(t, inheritedVariable, literalGreen, "Pattern currentColor resolves inherited custom property")
+
+	invalidVariable := render(t, `color="blue"`, `color: var(--missing-pattern-paint)`)
+	literalBlue := render(t, `color="blue"`, `color: blue`)
+	assertPatternImagesEqual(t, invalidVariable, literalBlue, "invalid Pattern color var() inherits resource ancestor color")
+}
