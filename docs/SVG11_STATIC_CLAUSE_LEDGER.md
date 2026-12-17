@@ -1277,3 +1277,10 @@ Evidence remains **Authored — unverified**. This reconciliation narrows the cl
 | ID | SVG 1.1 / implementation robustness area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-DB-026 | Outer ClipPath target/mask, nested SVG viewport, and inner ClipPath target/mask allocation rollback | Table-driven one-pixel budget pressure rejects each of the five sequential allocations independently; each case checks destination atomicity, baseline accounting, both clip reference markers, viewport context, and successful retry of the same tree | `clip_test.go`: `TestNestedClipSubtreeAllocationFailureUnwindsAllReferences` | Authored — unverified | Execute focused tests to confirm each synthetic budget boundary reaches the intended allocation stage |
+
+
+## L1192 — affine composition with fractional nested viewport in reused clip geometry
+
+| ID | SVG 1.1 / implementation robustness area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-027 | Transform composition across a transformed outer ClipPath, fractional nested SVG viewport origin, transformed geometry, and descendant ClipPath | Reuses one outer clip definition on two separately colored target rows and compares normalized alpha masks, verifies each row retains its own paint color, requires non-empty output, and checks temporary-surface release | `clip_test.go`: `TestNestedClipSubtreeFractionalViewportAndAffineReuse` | Authored — unverified | Run focused tests and compare edge pixels against an independent SVG renderer; add explicit four-edge viewport assertions if raster behavior exposes gaps |
