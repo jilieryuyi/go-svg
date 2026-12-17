@@ -7654,3 +7654,16 @@ Next L865:
 2. Add only a compact table-driven regression to the existing `use_test.go`, with direct/reference parity and boundary samples.
 3. Keep production behavior unchanged until execution or a normative mismatch provides evidence.
 4. Re-run L857–L865 and the full Go/vet/browser conformance gates when executable diagnostics are available.
+
+
+## L865 — ObjectBoundingBox clip scopes on referenced Use instances (2026-12-17)
+
+Added `TestUseObjectBoundingBoxRootAndHostClipPathsIntersectUnderTransform` to `use_test.go`. It composes an `objectBoundingBox` clip on a referenced group root with a second `objectBoundingBox` clip on the `<use>` host, then translates the instance. Pixel probes outside each individual clip and inside their intersection check that both scopes are retained.
+
+Status: **Authored — unverified**. No local Go execution or browser comparison is claimed.
+
+Next L866:
+1. Cover fractional target bounds and non-uniform Use transforms with objectBoundingBox clips.
+2. Add differently sized sibling instances to detect normalized clip-bound leakage.
+3. Keep cases in `use_test.go`; do not add a separate test file.
+4. Preserve production behavior until a reproducible failure or normative discrepancy is established.
