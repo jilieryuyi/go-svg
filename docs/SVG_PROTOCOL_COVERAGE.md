@@ -6865,3 +6865,6 @@ L991 has additional authored (not executed) nested-SVG controls in `engine_viewp
 
 
 The existing injected nested-delegate failure regression has been extended to perform a successful render immediately afterward using the same destination, layout plan, and temporary-surface budget. It asserts successful pixel commit and zero remaining temporary-pixel reservations. This recovery case is authored but unexecuted; explicit reference-stack cleanup and CSS custom-property cycle/error coverage remain open L991 items.
+
+
+L991 adds an authored resolver-level matrix in `engine_viewport_test.go` for CSS custom-property cycles (with and without fallback), undefined variables (with and without fallback), nested fallback through an inherited custom property, and quoted-string preservation. This complements the public Render-level foreignObject inheritance/override/fallback checks. The matrix is **not executed** and does not yet count as accepted protocol coverage; reference-state rollback and edge-touching nested viewport cases remain open.
