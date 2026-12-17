@@ -11672,3 +11672,12 @@ Added `TestUseSiblingInstancesKeepHostClipStateIsolated` to `use_test.go`. Sibli
 Status: **Authored — unverified**. Runtime and browser conformance are not claimed.
 
 Next L881: exercise clip-state isolation with translated/transformed sibling hosts and coordinate-sensitive clip geometry. Keep related cases consolidated in `use_test.go`.
+
+
+### SVG protocol increment — L881 transformed sibling use clip isolation
+
+Added `TestUseTransformedSiblingInstancesKeepClipStateIsolated` to `use_test.go`. Sibling `<use>` elements share one target, apply distinct userSpaceOnUse clips, and use different host transforms; their combined output is checked against explicit transformed reference rectangles.
+
+Status: **Authored — unverified**. No runtime or browser conformance is claimed.
+
+Next L882: exercise nested transforms on referenced content and `<use>` hosts together with per-instance clip geometry.
