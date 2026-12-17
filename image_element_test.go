@@ -1866,3 +1866,21 @@ func TestDrawSVGImageSliceOverflowInheritance(t *testing.T) {
 		})
 	}
 }
+
+
+func TestDrawEmbeddedSVGImageOverflowVisibleRasterExpansion(t *testing.T) {
+	child := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10" overflow="visible"><rect x="8" y="2" width="5" height="6" fill="#ff0000"/></svg>`
+	href := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(child))
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="15" height="10" viewBox="0 0 15 10"><image x="0" y="0" width="10" height="10" overflow="visible" href="` + href + `"/></svg>`
+	img, err := Render([]byte(svg), Options{Width: 15, Height: 10})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	inside := color.NRGBAModel.Convert(img.At(12, 5)).(color.NRGBA)
+	if inside.R < 220 || inside.G > 40 || inside.B > 40 || inside.A < 240 {
+		t.Fatalf("embedded SVG overflow pixel = %#v, want opaque red beyond intrinsic viewport", inside)
+	}
+	outside := color.NRGBAModel.Convert(img.At(14, 5)).(color.NRGBA)
+	if outside.A != 0 {
+		t.Fatalf("pixel beyond expanded painted bounds = %#v, want transparent", outside)
+	}
+}
+
