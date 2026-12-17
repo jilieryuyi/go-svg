@@ -12814,3 +12814,13 @@ Next: verify byte/pixel reservations unwind after XML parse and embedded-documen
 - Status: authored, not locally executed. Focused and full Go tests, gofmt, and vet remain pending.
 
 Next: exercise nested embedded-SVG aggregate byte/pixel limits across multiple sibling references, then cover the remaining data-URI MIME/encoding rejection combinations. Keep related cases in the existing image and filter test files.
+
+
+## L1081 — sibling embedded SVG aggregate resource accounting (2026-12-18)
+
+- Added a grouped regression in `image_element_test.go` that decodes two sibling embedded SVG documents while both raster surfaces remain live, asserting the shared pixel counter reaches the sum of both allocations.
+- Releasing one sibling must subtract only its own allocation; repeated release is idempotent; after both releases another sibling decode must succeed.
+- Added real decode-path checks for aggregate pixel overflow and aggregate source-byte overflow. Both must leave enclosing counters unchanged and must not leak source-byte reservations or reference-stack entries.
+- Status: authored, not locally executed. Focused/full Go tests, gofmt, and vet remain pending.
+
+Next: exercise multiple embedded image MIME/encoding combinations and malformed percent escapes through the shared URI inspection path; retain module grouping in existing image/filter test files.
