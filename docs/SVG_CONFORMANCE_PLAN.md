@@ -7796,3 +7796,16 @@ Next L878:
 2. Compare transformed and explicitly resolved geometry on the same referenced target.
 3. Keep the regression in `use_test.go` and retain L875–L877 cases.
 4. Do not infer a conformance percentage or change production behavior without executable evidence.
+
+
+## L878 — userSpaceOnUse clip with non-zero viewBox origin (2026-12-17)
+
+Added `TestUseUserSpaceOnUseClipChildTransformWithNonZeroViewBoxOrigin` to `use_test.go`. The test uses a non-zero viewBox origin and transformed/positioned `<use>` host, comparing a transformed userSpaceOnUse clip child against explicit resolved geometry. It checks full-raster parity and verifies that the fixture yields visible but clipped output.
+
+Status: **Authored — unverified**. No Go execution or browser comparison is claimed; fixture bounds and coordinate mapping remain to be confirmed.
+
+Next L879:
+1. Cover the composition of child-local clipPath and the clipPath on the referencing `<use>`.
+2. Assert intersection semantics with inside/outside probes and compare equivalent reference geometry where feasible.
+3. Keep the regression in `use_test.go`; preserve L875–L878 cases.
+4. Do not claim conformance percentages or production correctness without executable and browser-backed evidence.
