@@ -52,7 +52,6 @@ func TestParsePreserveAspectRatioDefaults(t *testing.T) {
 func TestParsePreserveAspectRatioValidValues(t *testing.T) {
 	valid := []string{
 		"none", "none", "xMinYMin", "xMidYMid meet", "xMaxYMax slice",
-		
 	}
 	for _, input := range valid {
 		if _, _, err := parsePreserveAspectRatio(input); err != nil {
