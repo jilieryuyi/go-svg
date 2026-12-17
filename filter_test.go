@@ -20190,6 +20190,44 @@ func TestSVGFilterRejectsCorruptFeImagePayloadForEmptyRegion(t *testing.T) {
 }
 
 
+func TestSVGFilterEmptyRegionValidatesEmbeddedSVGAndReleasesBudget(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="1" viewBox="0 0 2 1"><rect width="2" height="1" fill="green"/></svg>`
+	uri := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(markup))
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"width":       "0",
+			"height":      "0",
+		},
+		children: []*svgNode{{
+			name:  "feImage",
+			attrs: map[string]string{"href": uri},
+		}},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2"}}
+	budget := &temporarySurfaceBudget{}
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+
+	err := applySVGFilter(
+		dst, target, svgStyle{}, identity(), nil, nil,
+		map[string]*svgNode{"filter": filter},
+		make(map[string]bool), make(map[string]bool), budget, "filter",
+	)
+	if err != nil {
+		t.Fatalf("applySVGFilter() with valid embedded SVG and empty region: %v", err)
+	}
+	if budget.usedPixels != 0 {
+		t.Errorf("temporary pixels after empty-region validation = %d, want 0", budget.usedPixels)
+	}
+	if budget.usedEmbeddedSVGBytes != 0 {
+		t.Errorf("embedded SVG bytes after empty-region validation = %d, want 0", budget.usedEmbeddedSVGBytes)
+	}
+	if budget.embeddedSVGDepth != 0 {
+		t.Errorf("embedded SVG depth after empty-region validation = %d, want 0", budget.embeddedSVGDepth)
+	}
+}
+
 func TestFeImageDataURIAcceptsMIMEParametersBeforeBase64Marker(t *testing.T) {
 	var encoded bytes.Buffer
 	if err := png.Encode(&encoded, image.NewRGBA(image.Rect(0, 0, 2, 1))); err != nil {
