@@ -332,6 +332,7 @@ L43 remains open.
 5. Run focused use/viewport tests, `go test ./...`, and `go vet ./...` when a compatible local Go environment is available; compare representative fixtures with an independent browser renderer.
 
 L43 remains open.
+
 ### L533 — Finite use viewport values with overflowing derived transforms (2026-12-17)
 
 - Added `TestUseSymbolFiniteViewportOverrideRejectsDerivedMatrixOverflow` to the existing `use_test.go` suite. It supplies finite `1e308` viewport overrides against a `1e-308` symbol viewBox, forcing the derived scale to overflow.
@@ -346,5 +347,21 @@ L43 remains open.
 3. Cover stylesheet-computed `overflow` on symbol and referenced SVG instances under translation, rotation, and skew, with non-zero `viewBox` origins.
 4. Begin the clause-to-test evidence table for SVG 2 `<use>` and symbol viewport sizing, transform order, overflow, and percentage resolution.
 5. Run the focused use/viewport tests, full Go tests, vet, and representative independent-renderer comparisons when execution environments are available.
+
+L43 remains open.
+### L534 — Invalid custom-property symbol viewport dimensions (2026-12-17)
+
+- Added `TestUseSymbolInvalidCustomPropertyDimensionsMatchInitialViewport` to `use_test.go`. Missing and cyclic custom-property values invalidate the winning CSS width/height declarations even when presentation attributes provide numeric fallback values.
+- The rendered instance is compared pixel-for-pixel with an explicit 100% viewport, and `nodeGeometryBoundsForUseInstance` is checked against the same 80px × 40px extent.
+- Kept the test with the existing `<use>` viewport matrix; no new test file was created.
+- Status: **Implemented — unverified**. Local Go execution and independent renderer comparison remain pending.
+
+## Next implementation plan — L535
+
+1. Add the SVG 2 `<use>`/symbol clause-to-test evidence table, with separate status fields for parser, computed style, geometry, raster output, and cross-feature composition.
+2. Extend overflow clipping coverage for stylesheet-computed `overflow` on symbol and referenced SVG instances under translation, rotation, and skew, including non-zero `viewBox` origins.
+3. Add finite-extreme but representable viewport dimensions and verify output clipping and bounded raster work.
+4. Review the remaining L43 cross-products for duplicate or overly granular tests; consolidate related cases into the existing use/viewport test files.
+5. Run focused use/viewport tests, `go test ./...`, and `go vet ./...` when the repository is available in a compatible local Go environment; compare representative cases with an independent renderer.
 
 L43 remains open.
