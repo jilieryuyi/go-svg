@@ -4633,3 +4633,53 @@ func TestUseSymbolDefaultViewportMatchesExplicitPercentAndRestoresSibling(t *tes
 		t.Errorf("sibling root viewport bottom boundary = %#v, want transparent", got)
 	}
 }
+
+// L774: a zero width or height on a symbol instance produces an empty
+// instance viewport. It must not suppress or contaminate later siblings.
+func TestUseSymbolZeroViewportDimensionDoesNotPaintAndRestoresSibling(t *testing.T) {
+	cases := []struct {
+		name       string
+		dimensions string
+	}{
+		{name: "zero-width", dimensions: `width="0" height="20"`},
+		{name: "zero-height", dimensions: `width="40" height="0"`},
+		{name: "both-zero", dimensions: `width="0" height="0"`},
+	}
+
+	render := func(use string) *image.RGBA {
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60">
+			<defs><symbol id="zero-viewport-symbol" viewBox="0 0 40 20">
+				<rect width="40" height="20" fill="red"/>
+			</symbol></defs>
+			` + use + `
+			<svg x="60" y="40" width="40%" height="33.333333%" viewBox="0 0 40 20" preserveAspectRatio="none">
+				<rect width="40" height="20" fill="lime"/>
+			</svg>
+		</svg>`)
+		img, err := Render(src, Options{Width: 100, Height: 60})
+		if err != nil {
+			t.Fatalf("Render(use %q): %v", use, err)
+		}
+		return img
+	}
+
+	baseline := render("")
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			img := render(`<use href="#zero-viewport-symbol" x="5" y="5" ` + tc.dimensions + `/>`)
+			if !bytes.Equal(img.Pix, baseline.Pix) {
+				t.Fatal("zero-sized symbol instance changed pixels; expected it to paint nothing and leave sibling output unchanged")
+			}
+			for _, point := range [][2]int{{5, 5}, {20, 15}, {59, 39}} {
+				if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{}) {
+					t.Errorf("zero-sized use pixel (%d,%d) = %#v, want transparent", point[0], point[1], got)
+				}
+			}
+			for _, point := range [][2]int{{60, 40}, {99, 59}} {
+				if got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA); got != (color.NRGBA{R: 0, G: 255, A: 255}) {
+					t.Errorf("following sibling pixel (%d,%d) = %#v, want opaque lime", point[0], point[1], got)
+				}
+			}
+		})
+	}
+}
