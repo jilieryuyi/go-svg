@@ -1702,6 +1702,47 @@ func (m matrix) point(x, y float64) (float64, float64) {
 	return math.FMA(m.a, x, math.FMA(m.c, y, m.e)),
 		math.FMA(m.b, x, math.FMA(m.d, y, m.f))
 }
+// foreignObjectDeviceFontMetrics describes the device-space image of a
+// CSS-pixel em square under the complete SVG affine transform. The two axis
+// lengths are retained separately and the singular values bound every
+// orientation; callers must not collapse non-uniform transforms to one
+// guessed glyph scale.
+type foreignObjectDeviceFontMetrics struct {
+	xAxis, yAxis float64
+	minScale, maxScale float64
+}
+
+func resolveForeignObjectDeviceFontMetrics(transform matrix, cssFontSize float64) (foreignObjectDeviceFontMetrics, error) {
+	if !transform.finite() || !finiteMatrixValue(cssFontSize) || cssFontSize <= 0 {
+		return foreignObjectDeviceFontMetrics{}, fmt.Errorf("%w: invalid foreignObject font transform or size", ErrUnsupportedTransform)
+	}
+	maxScale := matrixMaxScale(transform)
+	// The smallest singular value is computed from |det(A)| / sigmaMax.
+	// Normalize first to avoid overflowing the determinant for large matrices.
+	scale := math.Max(math.Max(math.Abs(transform.a), math.Abs(transform.b)), math.Max(math.Abs(transform.c), math.Abs(transform.d)))
+	if !finiteMatrixValue(maxScale) || !finiteMatrixValue(scale) || scale == 0 {
+		return foreignObjectDeviceFontMetrics{}, fmt.Errorf("%w: singular foreignObject font transform", ErrUnsupportedTransform)
+	}
+	a,b,c,d := transform.a/scale,transform.b/scale,transform.c/scale,transform.d/scale
+	determinant := math.Abs(math.FMA(a,d,-b*c))
+	if !finiteMatrixValue(determinant) || determinant == 0 {
+		return foreignObjectDeviceFontMetrics{}, fmt.Errorf("%w: singular foreignObject font transform", ErrUnsupportedTransform)
+	}
+	minScale := (determinant / (maxScale/scale)) * scale
+	result := foreignObjectDeviceFontMetrics{
+		xAxis: math.Hypot(transform.a,transform.b)*cssFontSize,
+		yAxis: math.Hypot(transform.c,transform.d)*cssFontSize,
+		minScale: minScale*cssFontSize,
+		maxScale: maxScale*cssFontSize,
+	}
+	if !finiteMatrixValue(result.xAxis) || !finiteMatrixValue(result.yAxis) ||
+		!finiteMatrixValue(result.minScale) || !finiteMatrixValue(result.maxScale) ||
+		result.minScale <= 0 || result.maxScale < result.minScale {
+		return foreignObjectDeviceFontMetrics{}, fmt.Errorf("%w: foreignObject font metric overflow", ErrUnsupportedTransform)
+	}
+	return result,nil
+}
+
 func matrixMaxScale(m matrix) float64 {
 	// For a 2x2 matrix, the largest singular value can be written as the
 	// average of two hypot terms. This avoids squaring the determinant and
