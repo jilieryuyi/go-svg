@@ -4967,3 +4967,10 @@ Status: authored / unverified. Confirm the expected behavior against the selecte
 Added `TestNestedUseShadowTreeStyleInheritance` to the existing `use_test.go`. The table-driven Render fixture covers inherited fill from an outer Use host into a nested Use instance, an inner Use declaration overriding the outer inherited value, and referenced leaf geometry overriding both hosts. It also checks that the outer instance does not paint outside its expected region.
 
 Status: authored / unverified. This targeted nested-instance cascade check does not establish complete nested Use behavior (cycles, event retargeting, selector matching, and all resource types remain separate coverage areas).
+
+
+## L740 — Use shadow-tree custom property inheritance (2026-12-17)
+
+Added `TestUseShadowTreeInheritsHostCustomProperties` to the existing `use_test.go`. The grouped raster matrix covers custom properties declared inline on the Use host, supplied by an author stylesheet matching the Use host, and inherited by the Use host from its actual parent. The referenced symbol child consumes the value through `fill: var(--instance-paint)`; assertions verify the resulting pixel and transparent area outside the instance.
+
+Status: authored / unverified. This does not claim complete CSS custom-property support (registration, cycles, invalid-at-computed-value handling, and all nested fallback scopes remain separate cases).
