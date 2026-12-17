@@ -1303,3 +1303,14 @@ These assertions do not increase verified SVG protocol coverage.
 | Invalid negative CSS value does not mask positive XML presentation hint | Authored — unverified | L1027 rect and ellipse pixel-buffer comparisons | Execute and verify reference rendering |
 
 Do not advance verified SVG protocol coverage from this authored, unexecuted regression.
+
+
+## L1028 — negative radius values after computed-value substitution (planned)
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Negative custom-property substitution into rx/ry | Planned | L1028 plan | Add Render regression and verify computed-value fallback |
+| Negative nested var() substitution and fallback branches | Planned | L1028 plan | Audit resolver behavior and add tests |
+| Negative calc/min/max/clamp results | Planned | L1028 plan | Confirm supported math grammar before adding cases |
+| Invalid-at-computed-value does not resurrect XML presentation attribute | Planned | L1028 plan | Add pixel-buffer reference cases |
+
