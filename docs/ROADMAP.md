@@ -13237,3 +13237,13 @@ Next L1109: extend non-origin/fractional viewport coverage to transformed nested
 - Added surrounding-pixel probes, an unclipped sibling assertion, and temporary-surface release verification.
 - Status: authored — unverified; focused Go execution and independent edge comparison remain outstanding.
 - Next L1194: audit nested viewport percentage dimensions and percentage x/y origins under transformed clip reuse, including zero/omitted dimensions and viewport-context restoration.
+
+
+## 2026-12-18 — nested viewport percentage geometry under transformed clip reuse (L1194)
+
+- Planned coverage in the existing `clip_test.go`: resolve nested SVG `x`/`y` percentages against the containing viewport and `width`/`height` percentages against the corresponding containing dimensions while the nested SVG is rendered as referenced ClipPath geometry.
+- Exercise an affine transform on the outer ClipPath, reuse the same definition across differently colored target regions, and verify the viewport's four boundaries, excluded pixels, an unclipped sibling, and temporary-surface cleanup.
+- Include omitted and zero viewport dimensions to distinguish the 100%-auto fallback from the SVG zero-size non-rendering rule.
+- Evidence status: planned; implementation and local execution are not yet claimed.
+- Next L1195: audit percentage viewport geometry when the containing SVG establishes a non-zero viewBox origin and non-uniform viewBox-to-viewport mapping; verify positional percentages use the parent viewport dimensions while descendant percentages use the nested viewBox extent and origin.
+
