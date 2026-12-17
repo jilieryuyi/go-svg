@@ -4735,3 +4735,6 @@ L714 follow-up: added nested SVG `overflow="hidden"` viewport clipping coverage 
 
 
 L714 continuation: `engine_viewport_test.go` now includes a regression for percentage-sized nested SVG viewports composed with `preserveAspectRatio="xMaxYMid meet"`, checking percentage x/y origin, resolved physical viewport size, scale, and alignment translation. No additional test file was created. Runtime validation remains pending.
+
+
+L714 continuation: added a grouped regression for nested SVG `preserveAspectRatio="none"` with non-uniform viewBox scaling, non-zero viewBox origin, nested viewport placement, and an outer transform. This complements the percentage-sized `meet` case without creating a new test file. Execution remains pending.
