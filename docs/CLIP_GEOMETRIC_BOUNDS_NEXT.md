@@ -531,3 +531,23 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 1. L1218: vary the first consumer's transform and opacity while retaining the shared clip reference; assert the second consumer remains independent.
 2. L1219: add a reverse-order target case to expose order-dependent mutation of cached clip geometry or masks.
 3. Run focused clip tests, `go test ./...`, and `go vet ./...` when local execution is available. Keep all cases in `clip_test.go`.
+
+
+## L1218 — transform and opacity isolation for shared ClipPath
+
+- Added `TestNestedViewportClipPathReuseTransformOpacityIsolation` to `clip_test.go`.
+- The first target applies a translation and 25% opacity while the second target reuses the same nested-viewport ClipPath without either modification.
+- Pixel checks distinguish the translucent transformed first target from the fully opaque blue second target, verify the shared mask boundary, and check temporary-surface cleanup.
+- Evidence status: **Authored — unverified**; local Go execution remains pending.
+
+## L1219 — reverse paint order for shared ClipPath
+
+- Added `TestNestedViewportClipPathReuseReversePaintOrder` to `clip_test.go`.
+- Renders both target orders against the same nested-viewport ClipPath and asserts that only topmost paint color changes; the interior mask and outside transparency remain stable.
+- Evidence status: **Authored — unverified**; local Go execution remains pending.
+
+## Next sequence
+
+1. L1220: exercise shared ClipPath references across targets with distinct transforms and objectBoundingBox/userSpaceOnUse units; verify unit-space resolution is target-local.
+2. L1221: combine nested viewport overflow with nested ClipPath intersections and verify the intersection remains stable across repeated references.
+3. Run focused clip tests, `go test ./...`, and `go vet ./...` when local Go execution is available. Keep related tests grouped in `clip_test.go`.
