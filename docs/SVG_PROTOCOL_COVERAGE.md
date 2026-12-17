@@ -4777,3 +4777,6 @@ L715 — nested SVG overflow custom-property resolution (2026-12-17): `overflow`
 
 
 L715 — symbol/reference overflow parity (2026-12-17): grouped `<use>` regressions now compare default clipping and explicit `overflow="visible"` for referenced `<svg>` and `<symbol>` instances. Geometry bounds and raster pixels are asserted by the same table in `engine_viewport_test.go`. Status: Implemented — unverified; Go execution and reference-renderer comparison remain outstanding.
+
+
+L715 CSS overflow computed-value correction (2026-12-17): `overflow` is non-inherited; explicit `inherit` follows the parent, while `unset` and invalid-at-computed-value-time `var()` resolve to the initial visible value. Regression cases distinguish hidden-parent inheritance from invalid-variable fallback. Status remains Implemented — unverified.
