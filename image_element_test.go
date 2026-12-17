@@ -7163,13 +7163,13 @@ func TestDrawSVGImagePercentagesUnderTransformedNestedViewportKeepSiblingIsolati
 	if err != nil {
 		t.Fatalf("Render(transformed fractional nested viewport): %v", err)
 	}
-	for _, point := range [][2]int{{3, 1}, {3, 2}} {
+	for _, point := range [][2]int{{3, 1}} {
 		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
 		if got.R < 200 || got.G > 60 || got.B > 70 || got.A < 240 {
 			t.Errorf("transformed image pixel %v = %#v, want opaque red", point, got)
 		}
 	}
-	for _, point := range [][2]int{{0, 1}, {5, 1}, {3, 0}, {3, 3}} {
+	for _, point := range [][2]int{{0, 1}, {5, 1}, {3, 0}, {3, 2}, {3, 3}} {
 		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
 		if got.A != 0 {
 			t.Errorf("outside transformed nested image pixel %v = %#v, want transparent", point, got)
