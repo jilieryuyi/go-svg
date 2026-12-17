@@ -13402,3 +13402,12 @@ L1211 adds pixel-level nested viewport ClipPath checks for stylesheet alignment,
 - Two separate targets reuse one user-space ClipPath containing a nested SVG viewport with overflow clipping. Pixel assertions cover the shared interior, outside-mask transparency, and temporary-surface cleanup.
 - Status: **Authored — unverified**; local Go execution and independent renderer comparison remain pending.
 - Next L1218: vary the first consumer's transform and opacity while retaining the shared clip reference; verify second-consumer isolation.
+
+
+## 2026-12-18 — shared nested viewport ClipPath state isolation (L1218–L1219)
+
+- Added `TestNestedViewportClipPathReuseTransformOpacityIsolation`: the first consumer uses translation and 25% opacity while the second reuses the same ClipPath unchanged. Pixel assertions distinguish both consumers and check mask boundaries/resource cleanup.
+- Added `TestNestedViewportClipPathReuseReversePaintOrder`: reverses the paint order of two consumers and verifies that stacking changes without changing the shared mask.
+- Both tests remain in `clip_test.go`.
+- Status: **Authored — unverified**; no local Go execution is claimed.
+- Next L1220: test target-local unit-space resolution for shared references with differing transforms and ClipPath units.
