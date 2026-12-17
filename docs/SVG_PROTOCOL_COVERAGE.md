@@ -7384,4 +7384,4 @@ Assessment remains **source-level / unverified** until focused and full Go tests
 
 ## RFC 2397 metadata parameter update (L1083, 2026-12-18)
 
-The existing image test group now covers case-insensitive image media types and terminal Base64 markers, MIME parameters before the marker, quoted parameter values, parameterized percent-encoded payloads, and invalid/non-terminal Base64 marker placements. Valid cases are checked through both the header parser and full raster decoding. Status: **source-level / unverified** pending Go test execution.
+The existing image test group now covers case-insensitive image media types and terminal Base64 markers, MIME parameters before the marker, quoted parameter values, parameterized percent-encoded payloads, and invalid/non-terminal Base64 marker placements and the ordinary base64=1 MIME parameter form. Valid cases are checked through both the header parser and full raster decoding. Status: **source-level / unverified** pending Go test execution.
