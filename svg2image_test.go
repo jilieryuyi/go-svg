@@ -969,3 +969,37 @@ func TestRootSVGIntrinsicDimensionScalingIsFiniteAndStable(t *testing.T) {
 		})
 	}
 }
+
+
+// L1056: multi-factor viewBox scaling must not overflow or underflow an
+// intermediate ratio when the final raster aspect ratio is representable.
+func TestRootSVGScaledProductRatioExtremeIntermediates(t *testing.T) {
+	tests := []struct {
+		name string
+		value, a, b, c, d float64
+		want float64
+		ok bool
+	}{
+		{
+			name: "opposing extreme factors retain finite result",
+			value: 1e200, a: 1e200, b: 1e-200, c: 1e-200, d: 1e200,
+			want: 1e200, ok: true,
+		},
+		{
+			name: "final overflow is rejected",
+			value: math.MaxFloat64, a: 1e200, b: 1, c: 1, d: 1,
+		},
+		{
+			name: "final underflow is rejected",
+			value: math.SmallestNonzeroFloat64, a: 1e-200, b: 1, c: 1, d: 1,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, ok := rootSVGScaledProductRatio(tt.value, tt.a, tt.b, tt.c, tt.d)
+			if ok != tt.ok || ok && (got != tt.want || !finiteMatrixValue(got) || got <= 0) {
+				t.Fatalf("rootSVGScaledProductRatio() = (%g,%v), want (%g,%v)", got, ok, tt.want, tt.ok)
+			}
+		})
+	}
+}
