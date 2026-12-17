@@ -12263,3 +12263,10 @@ Code inspection confirmed that SVG `<svg>` descendants are recognized during for
 Added a Render-level regression for a foreignObject defined under `defs` and instantiated through SVG `<use>`, asserting that XHTML background output appears at the use x/y position and not at the definition origin. Added an L986 guard regression that verifies mixed-content nested SVG order and original SVG subtree retention, while ensuring layout rejects the nested SVG until the delegated painter is transactional. Both tests are authored but unverified.
 
 Next: implement nested SVG as an ordered replaced-content paint item with an explicit viewport mapping and delegate to ordinary SVG traversal using the active ID map, reference-cycle stacks, inherited style, viewport context, and shared temporary-surface budget. The XHTML staging surface remains the only commit boundary; retain fail-closed behavior until failure rollback is covered.
+
+
+## L986 progress — nested SVG layout paint item (2026-12-17)
+
+Added the first nested SVG layout-planning slice: explicit positive fixed dimensions become an ordered replaced-content item in XHTML block flow, with source subtree retention and following-flow advancement. Percentage/intrinsic sizing is intentionally rejected. Actual nested SVG painting still fails closed pending a budget-owned intermediate layer and clipped transactional composite around ordinary `renderNode` traversal.
+
+Next: implement delegated paint with XHTML-position translation, nested viewport/viewBox mapping, inherited SVG context, shared IDs/reference stacks/resource budget, effective clip polygon, and atomic rollback. Only then enable nested SVG rendering and add end-to-end coverage.
