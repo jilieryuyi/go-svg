@@ -139,3 +139,10 @@ Decision: keep the root module standard-library-only and do not parse arbitrary 
 An internal render-scoped snapshot helper now defines the proposed resource boundary without exposing a public API or adding a dependency. It accepts at most 16 explicit font resources, with an 8 MiB per-resource and 16 MiB aggregate source limit. Family names and weight/style descriptors are normalized and validated; duplicate case-insensitive family/weight/style tuples are rejected; input bytes are deep-copied so caller mutation cannot alter an in-flight resource.
 
 The helper does not parse the font, load paths, access the network, or discover installed fonts. This is intentional: the candidate `sfnt` and `opentype` packages warn that they are not hardened against malicious input. The next step is a narrowly scoped opt-in adapter over the snapshot, with pinned parser version and malformed-font failure-atomicity tests. This work does not enable text painting.
+
+
+## Optional rasterizer prototype (L979, 2026-12-17)
+
+A separate nested module, `adapters/ximage`, now prototypes TTF/OTF glyph rasterization through `golang.org/x/image v0.49.0`. `OpenTrusted` copies the source bytes retained by SFNT, serializes calls to the non-concurrent-safe OpenType face, returns detached glyph-local alpha masks, and applies source, point-size, DPI, and glyph-raster limits. Tests use the bundled Go Regular font and cover glyphs, mask ownership, kerning, invalid inputs, and close lifecycle.
+
+The package is deliberately not imported by the root module and is not yet wired to `foreignFontProvider`. The upstream parser explicitly is not hardened for malicious/corrupt font data, so this API must only receive application-trusted bytes. It does not solve shaping, bidi, variable fonts, font discovery, or color glyphs. The next increment must bridge the adapter to the renderer with render-scoped cleanup and failure-atomic text compositing before any text-paint feature is enabled.
