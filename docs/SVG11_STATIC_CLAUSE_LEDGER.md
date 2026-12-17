@@ -87,3 +87,38 @@ Animation timelines, scripting, event handling, DOM interaction, external docume
 - The implementation includes a substantial modern CSS selector/cascade surface. This must be partitioned into baseline SVG 1.1 requirements versus later CSS/SVG extensions before coverage counting.
 - The existing style model copies parent state and then computes selected properties in `styleFor`; this is not sufficient evidence that every property has the correct inherited/initial behavior. A per-property table remains required.
 - All listed test evidence remains **Authored — unverified**. No local Go execution or independent renderer comparison is claimed.
+
+
+## L913 — Presentation-property inheritance and initial-value matrix (2026-12-17)
+
+Audited the supported computed-style paths in `styleFor` and the initial style seed in `inheritedSVGStyleForNode`. Added two consolidated regressions to the existing `paint_test.go`:
+
+- `TestSVGPresentationPropertiesInheritComputedValues` checks inherited fill/stroke/currentColor, stroke geometry, opacity subproperties, fill/clip rules, dash pattern, visibility, font size, and filter color interpolation. It also asserts that group opacity and vector-effect/non-scaling-stroke do not inherit.
+- `TestSVGPresentationPropertiesInitialValueMatrix` checks explicit `initial` for the same implemented property families.
+
+### Audited property matrix (source review; not a complete CSS property inventory)
+
+| Property | Inherited | Initial value represented by implementation | Source/evidence note |
+|---|---:|---|---|
+| fill | yes | black | `styleFor`; paint tests |
+| stroke | yes | none | `styleFor`; paint tests |
+| color | yes | black | `styleFor`; currentColor tests |
+| stroke-width | yes | 1 | `styleFor`; stroke tests |
+| fill-opacity / stroke-opacity | yes | 1 / 1 | `styleFor`; paint tests |
+| fill-rule / clip-rule | yes | nonzero / nonzero | `styleFor`; path/clip tests |
+| stroke-linecap / stroke-linejoin | yes | butt / miter | `styleFor`; stroke tests |
+| stroke-miterlimit | yes | 4 | `styleFor`; stroke tests |
+| stroke-dasharray / stroke-dashoffset | yes | none / 0 | `styleFor`; stroke tests |
+| visibility | yes | visible | `styleFor`; visibility tests |
+| font-size | yes | medium (renderer seed: 16 CSS px) | `styleFor`; text tests |
+| color-interpolation-filters | yes | linearRGB | `styleFor`; filter tests |
+| opacity | no | 1 | reset before per-node computation; group compositing |
+| vector-effect | no | none | reset before per-node computation; SVG 2 extension |
+| marker-start/mid/end | yes | none (empty reference) | computed marker helper; SVG 1.1 marker properties |
+| mask-type | yes | luminance | SVG 2 / Masking extension; not counted as SVG 1.1 baseline |
+
+The matrix records implementation behavior, not proof that every listed property is fully conformant. Shorthand expansion, malformed declaration recovery, unsupported property handling, percentage/unit bases, and CSS-wide keyword behavior still require clause-specific review. In particular, the repository supports modern CSS extensions; these must remain outside the SVG 1.1 denominator unless separately justified by the selected baseline.
+
+Status: **Authored — unverified**. The two new tests are committed but have not been executed, formatted, compiled, vetted, or compared with an independent renderer in this environment. No production behavior was changed because this audit has not yet demonstrated a normative mismatch.
+
+Next L914: audit declaration parsing and cascade recovery against the SVG 1.1/CSS profile. Trace duplicate declarations, malformed declarations, !important, shorthand/longhand interactions, and unsupported selectors from tokenization through winner selection; separate modern cascade layers/revert-layer and custom-property extensions. Add only the missing bounded regressions to existing `paint_test.go` / `color_test.go`.
