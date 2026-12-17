@@ -11089,13 +11089,7 @@ func TestForeignObjectUseReferenceRendersXHTMLAtUsePosition(t *testing.T) {
 func TestForeignObjectNestedSVGLayoutRemainsFailClosed(t *testing.T) {
 	src := `<svg xmlns="http://www.w3.org/2000/svg">
 		<foreignObject width="40" height="30">
-			<div xmlns="http://www.w3.org/1999/xhtml">
-				before
-				<svg width="8" height="6" viewBox="0 0 8 6">
-					<rect width="8" height="6" fill="red"/>
-				</svg>
-				after
-			</div>
+			<div xmlns="http://www.w3.org/1999/xhtml">before<svg width="8" height="6" viewBox="0 0 8 6"><rect width="8" height="6" fill="red"/></svg>after</div>
 		</foreignObject>
 	</svg>`
 	root, err := parseSVG(strings.NewReader(src))
