@@ -4929,3 +4929,8 @@ ClipPath rendering now resolves its initial computed style through the resource 
 ## L733 — Marker and Pattern inherited resource style
 
 Added two end-to-end regressions: Marker child geometry inherits `fill: red` from its containing `defs`; Pattern tile geometry inherits `fill: blue` from its containing `defs`. Source audit confirmed the current implementations already propagate ancestor style through the resource boundary, so no redundant runtime modification was made. Status: authored / unverified; no coverage percentage change claimed.
+
+
+## L734 — Pattern transform CSS-wide keyword handling
+
+Pattern inline `transform: initial` and `transform: unset` now reset the effective transform to `none`, overriding `patternTransform`. Invalid/empty inline transform declarations fall back to the presentation attribute. Added raster-equivalence coverage in the existing Pattern test suite. `revert` and `revert-layer` remain approximated as `none`; stylesheet-level transform cascade and explicit `inherit` are not claimed complete. Status: authored / unverified; no protocol coverage percentage change claimed.
