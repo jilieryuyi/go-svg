@@ -816,3 +816,6 @@ L983 follow-up — line baseline metrics now follow the actual per-glyph fallbac
 
 
 L984 progress — connected positive-size foreignObject traversal to bounded XHTML tree construction, inherited text metrics, layout and the clipped transactional painter. The x/y viewport translation is composed once with the active SVG transform; transformed viewport clipping is passed to the painter; group opacity is applied at the single staging commit. Grouped end-to-end tests were authored for Render traversal, viewport clipping and fail-closed font-provider absence. Tests are unverified. Nested SVG rendering and complete reference/compositing interaction coverage remain open.
+
+
+L985 update — added end-to-end authored tests for foreignObject clip-path, mask, and opacity composition. They verify that SVG effects wrap the complete XHTML surface rather than being independently applied to child boxes. The tests are unverified. Nested SVG content remains explicitly unsupported by the XHTML flow stage and is the next integration item; no complete foreignObject conformance claim is made.
