@@ -4607,3 +4607,47 @@ func TestImageInvalidAndNegativeMinMaxConstraints(t *testing.T) {
 		})
 	}
 }
+
+
+// L1051: min/max-constrained auto images retain identical geometry and paint
+// through nested non-zero-origin viewBoxes, non-uniform viewport mapping, and
+// an affine ancestor transform for each preserveAspectRatio mode.
+func TestImageNestedTransformedViewportMinMaxRasterParity(t *testing.T) {
+	href := embeddedPNG(t)
+	modes := []string{"xMidYMid meet", "xMaxYMax slice", "none"}
+	for _, mode := range modes {
+		t.Run(mode, func(t *testing.T) {
+			renderFixture := func(constrainedAuto bool) []byte {
+				var imageElement string
+				if constrainedAuto {
+					imageElement = "<image x=\"5\" y=\"7\" width=\"auto\" height=\"auto\" style=\"min-width:50%;max-height:50%\" preserveAspectRatio=\"none\" href=\"" + href + "\"/>"
+				} else {
+					imageElement = "<image x=\"5\" y=\"7\" width=\"5\" height=\"5\" preserveAspectRatio=\"none\" href=\"" + href + "\"/>"
+				}
+				return []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"48\"><g transform=\"translate(4 3) rotate(13) skewX(9)\"><svg x=\"12\" y=\"8\" width=\"20\" height=\"10\" viewBox=\"5 7 10 10\" preserveAspectRatio=\"" + mode + "\">" + imageElement + "</svg></g></svg>")
+			}
+			autoSource := renderFixture(true)
+			root, err := parseSVG(bytes.NewReader(autoSource))
+			if err != nil { t.Fatalf("parseSVG(auto): %v", err) }
+			imageNode := root.children[0].children[0].children[0]
+			bounds, err := nodeGeometryBoundsWithViewport(imageNode, nil, nil, 10, 10, 16, 16, nil)
+			if err != nil { t.Fatalf("nodeGeometryBoundsWithViewport(): %v", err) }
+			if !bounds.valid || bounds.minX != 5 || bounds.minY != 7 || bounds.maxX != 10 || bounds.maxY != 12 {
+				t.Fatalf("nested image bounds = %#v, want [5,7]-[10,12]", bounds)
+			}
+			actual, err := Render(autoSource, Options{Width:64, Height:48})
+			if err != nil { t.Fatalf("Render(auto): %v", err) }
+			expected, err := Render(renderFixture(false), Options{Width:64, Height:48})
+			if err != nil { t.Fatalf("Render(explicit sizing): %v", err) }
+			for y := 0; y < 48; y++ {
+				for x := 0; x < 64; x++ {
+					got := color.NRGBAModel.Convert(actual.At(x, y)).(color.NRGBA)
+					want := color.NRGBAModel.Convert(expected.At(x, y)).(color.NRGBA)
+					if got != want {
+						t.Fatalf("raster mismatch at (%d,%d) for preserveAspectRatio=%q: got %#v, want %#v", x, y, mode, got, want)
+					}
+				}
+			}
+		})
+	}
+}
