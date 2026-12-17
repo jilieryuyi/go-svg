@@ -315,3 +315,20 @@ L43 remains open.
 5. Add a traceable SVG 2 clause-to-test evidence table, separating implemented, partially supported, unsupported, and unverified behaviors.
 
 L43 remains open.
+
+### L532 — Root and use-instance font-relative viewport baselines (2026-12-17)
+
+- Audited the current computed-font path for root `rem`, inherited `em`, and `font-size` specified directly on the `<use>` element. The existing resolver already uses the initial 16 CSS px basis for a root `rem` declaration and the computed `<use>` font size for its viewport overrides; no production-code change was justified by this audit.
+- Added `TestUseSymbolFontRelativeViewportUsesRootAndUseComputedFonts` to the existing `use_test.go` module suite. It compares root-relative `rem`, inherited `em`, absolute `font-size` on `<use>`, and inherited-relative `font-size` on `<use>` against an equivalent 30px × 15px viewport.
+- Kept the regression in the existing use test file; no new test file was introduced.
+- Status: **Implemented — unverified**. The test source is committed, but focused/full Go execution and independent browser/reference-renderer comparison have not been run. The `ex` unit still uses the renderer's documented half-em approximation and is not claimed to match font metrics.
+
+## Next implementation plan — L533
+
+1. Add boundary coverage for extremely large but finite `<use>`/`<symbol>` viewport dimensions, including derived matrix overflow and output/resource-budget behavior.
+2. Verify malformed and non-finite override handling consistently in both geometry measurement and raster rendering.
+3. Exercise symbol and referenced-SVG overflow clipping with stylesheet-computed `overflow`, including transformed instances and non-zero `viewBox` origins.
+4. Consolidate the SVG 2 `<use>`/symbol viewport evidence into a clause-to-test table, explicitly separating implemented, partially supported, unsupported, and unverified behavior.
+5. Run focused use/viewport tests, `go test ./...`, and `go vet ./...` when a compatible local Go environment is available; compare representative fixtures with an independent browser renderer.
+
+L43 remains open.
