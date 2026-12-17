@@ -6936,3 +6936,6 @@ L714 continuation (2026-12-17): added `TestNestedSVGViewportPercentageDimensions
 
 
 L714 continuation (2026-12-17): added `TestNestedSVGViewportPreserveAspectRatioNoneComposesParentTransform`. It checks non-uniform viewBox scaling (`none`), non-zero viewBox minimum, nested x/y placement, and composition with a non-identity parent scale/translation. Expected composed matrix: scale (10,6), translation (-73,-94). Runtime validation remains pending.
+
+
+L714 continuation (2026-12-17): added `TestNestedSVGSliceOverflowClipsAfterViewBoxMapping`. The fixture uses a wide physical viewport with a square viewBox, `xMaxYMid slice`, and geometry extending beyond the viewport vertically. It asserts that geometry is first mapped through the viewBox and then intersected with the physical viewport. Expected clipped bounds: (4,1)-(8,5). Runtime validation remains pending.
