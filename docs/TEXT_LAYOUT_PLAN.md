@@ -435,3 +435,15 @@ Evidence is **Authored — unverified**; no gofmt, compile, focused/full tests, 
 ### Next increment L1003
 
 Audit invalid physical-unit and numeric dimension tokens on nested SVG viewports through the public foreignObject path. Add a compact table covering unsupported units, non-finite values, malformed numeric suffixes, and CSS custom properties that become invalid at computed-value time. Compare output to the SVG initial/auto geometry behavior already established by the lower-level tests, and verify later sibling content remains unaffected. Keep tests grouped in `engine_viewport_test.go`.
+
+## L1003 progress — invalid nested SVG viewport lengths (2026-12-18)
+
+Added `TestForeignObjectNestedSVGInvalidViewportLengthsUseFallbacks` to `engine_viewport_test.go`. The public foreignObject Render test compares malformed nested viewport geometry against an explicit zero-origin, auto-sized reference. Its table covers unsupported viewport units, malformed unit suffixes, non-finite numeric values, and custom properties whose substituted token streams are invalid for length properties. The image comparison checks the combined x/y and width/height fallback behavior without duplicating the lower-level parser tests.
+
+The implementation audit found the existing length resolver already rejects unsupported units and non-finite conversions by returning the supplied fallback; nested SVG width/height pass the containing viewport as fallback, while x/y pass zero. This increment adds integration evidence and does not change renderer behavior.
+
+Evidence is **Authored — unverified**; no gofmt, compile, focused/full tests, vet, race checks, or independent renderer comparison were run.
+
+### Next increment L1004
+
+Review nested SVG viewport sizing across font-relative units (`em`, `rem`, `ex`) and CSS custom-property inheritance. Confirm which font-size and root-font-size values are passed into nested viewport geometry after XHTML layout and ancestor CSS cascade. Add public Render coverage for relative-unit width/height and x/y, including nested inheritance and a following sibling to detect scope leakage. If the foreignObject-specific viewport path intentionally does not support a unit, document and test its defined fallback rather than silently broadening support.
