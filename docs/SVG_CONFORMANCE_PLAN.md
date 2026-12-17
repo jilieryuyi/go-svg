@@ -7113,3 +7113,10 @@ Next: validate the same ancestor-style propagation model for other referenced SV
 ClipPath now uses `inheritedSVGStyleForNode` rather than a hand-built resource-root style. A grouped regression in `clip_test.go` verifies that `clip-rule: evenodd` declared on the containing `defs` reaches ClipPath geometry and creates the expected hole.
 
 Next: inspect Marker and Pattern resource roots for equivalent inheritance gaps; retain shared computed-style logic and grouped module tests. Status remains authored / unverified pending Go execution and renderer comparison.
+
+
+## L733 — Marker and Pattern ancestor-style audit
+
+Confirmed Marker resource content uses the Marker's own ancestor computed style and transfers only context paint across the reference boundary. Confirmed Pattern definitions collect inherited style while traversing the document tree and pass it into Pattern tile content. Added consolidated Render-level regressions for inherited `fill` from `defs` in `marker_test.go` and `pattern_test.go`; no production change was justified by this audit.
+
+Next: check CSS-wide keywords and presentation-attribute versus inline-style cascade on Marker/Pattern root properties, followed by Use shadow-tree inheritance. All new tests remain authored / unverified pending execution and renderer comparison.
