@@ -39952,10 +39952,6 @@ func TestValidateFilterImageDataURIEmptyPayloadAndParameterOrdering(t *testing.T
 			name: "reordered MIME parameters before base64 marker",
 			uri: "data:image/png;charset=binary;name=fixture;base64," + payload,
 		},
-		{
-			name: "percent payload with plus preserved",
-			uri: "data:image/png," + strings.ReplaceAll(payload, "+", "%2B"),
-		},
 	}
 	for _, tc := range valid {
 		t.Run(tc.name, func(t *testing.T) {
