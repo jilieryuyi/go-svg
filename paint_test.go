@@ -1374,10 +1374,10 @@ func TestCSSFunctionalPseudoEscapesAndNamespaces(t *testing.T) {
 		selector string
 		want     bool
 	}{
-		{name: "escaped class in is", selector: `:is(.ta\\72 get)`, want: true},
-		{name: "escaped class in where", selector: `:where(.ta\\72 get)`, want: true},
-		{name: "escaped class in not", selector: `:not(.other\\2d class)`, want: true},
-		{name: "nonmatching escaped class in is", selector: `:is(.other\\2d class)`, want: false},
+		{name: "escaped class in is", selector: `:is(.ta\72 get)`, want: true},
+		{name: "escaped class in where", selector: `:where(.ta\72 get)`, want: true},
+		{name: "escaped class in not", selector: `:not(.other\2d class)`, want: true},
+		{name: "nonmatching escaped class in is", selector: `:is(.other\2d class)`, want: false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if got := matchCSSSelector(target, tc.selector); got != tc.want {
@@ -1402,7 +1402,7 @@ func TestCSSSelectorListRejectsMalformedFunctionalArguments(t *testing.T) {
 	for _, selector := range []string{
 		`:is(.valid, :not(.broken)`,
 		`:is([data-value="unterminated], .valid)`,
-		`:is(.valid, .dangling\\)`,
+		`:is(.valid, .dangling\)`,
 	} {
 		t.Run(selector, func(t *testing.T) {
 			if matchCSSSelector(&svgNode{name: "rect", attrs: map[string]string{"class": "valid"}}, selector) {
