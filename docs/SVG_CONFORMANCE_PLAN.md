@@ -6899,3 +6899,24 @@ L713 stroke-bound follow-up (2026-12-17): added svgExpandFloatBoundsForStroke to
 ### L713 regression cases — nested use and stroke override (2026-12-17)
 
 Added cases in the existing viewport test module for nested `<use>` references inheriting the outer instance's stroke, target-root transform followed by use placement, and `stroke="none"` overriding inherited stroke. The bounds implementation continues to reject non-scaling stroke and marker extents rather than underestimating them. Tests have not been run.
+
+
+### L714 plan — nested viewport composition and chained references (2026-12-17)
+
+**Goal:** close the remaining composition gaps in the conservative embedded-SVG overflow-visible painted-bounds path without broadening support for paint effects whose extents are not modeled.
+
+Scope:
+- Verify a nested <svg> viewport, its own viewBox mapping, and overflow behavior when the nested viewport is inside a referenced <symbol> instantiated by <use>.
+- Verify accumulated x/y placement and target transforms across chained local <use> references, including combinations with symbol viewports.
+- Add grouped bounds regressions to the existing engine_viewport_test.go; add no new test file for these related cases.
+- Add Render-level pixel checks only where the current renderer path can establish an unambiguous expected clip/paint result.
+- Keep filters, masks, clip paths, markers, non-scaling strokes, external references, and cyclic references fail-closed until their painted extents are explicitly modeled.
+
+Acceptance:
+- Bounds include nested visible overflow after symbol viewport scaling and use placement.
+- Chained <use> offsets and transforms compose in SVG order without losing or double-applying placement.
+- Hidden nested viewports continue clipping before outer transforms.
+- Unsupported effects continue to decline expansion rather than underestimating painted bounds.
+- Run focused Go tests, the full Go suite, and go vet ./... when an execution environment is available; compare representative raster output independently before declaring conformance.
+
+This phase is a targeted composition milestone, not a claim of 100% SVG protocol coverage. Runtime validation is pending.
