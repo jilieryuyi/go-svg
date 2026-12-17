@@ -6078,3 +6078,59 @@ func TestDrawSVGImageTranslatedScaledNestedAncestorClipPaths(t *testing.T) {
 		}
 	}
 }
+
+
+// L1096: a clipPath attached directly to an image element must produce the
+// same device-space intersection as the equivalent ancestor clipPath. The
+// image transform is independent of the clip's user-space coordinate system.
+func TestDrawSVGImageDirectClipPathMatchesAncestorClipPath(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 4, 2))
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 4; x++ {
+			src.SetRGBA(x, y, color.RGBA{G: 220, B: 80, A: 255})
+		}
+	}
+	var encoded bytes.Buffer
+	if err := png.Encode(&encoded, src); err != nil {
+		t.Fatalf("encode source PNG: %v", err)
+	}
+	href := "data:image/png;base64," + base64.StdEncoding.EncodeToString(encoded.Bytes())
+
+	const definitions = `<defs>
+		<clipPath id="image-clip" clipPathUnits="userSpaceOnUse">
+			<rect x="5" y="2" width="2" height="3"/>
+		</clipPath>
+	</defs>`
+	const imageElement = `<image x="1" y="1" width="4" height="2"
+		preserveAspectRatio="none" transform="translate(2 1) scale(1.5 1)"
+		href="`
+	directSVG := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8">` +
+		definitions + imageElement + href + `" clip-path="url(#image-clip)"/></svg>`)
+	ancestorSVG := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8">` +
+		definitions + `<g clip-path="url(#image-clip)">` + imageElement + href + `"/></g></svg>`)
+
+	direct, err := Render(directSVG, Options{Width: 12, Height: 8})
+	if err != nil {
+		t.Fatalf("Render(image with direct clipPath): %v", err)
+	}
+	ancestor, err := Render(ancestorSVG, Options{Width: 12, Height: 8})
+	if err != nil {
+		t.Fatalf("Render(image with ancestor clipPath): %v", err)
+	}
+	if !bytes.Equal(direct.Pix, ancestor.Pix) {
+		t.Fatal("direct image clipPath output differs from equivalent ancestor clipPath output")
+	}
+
+	for _, point := range [][2]int{{5, 2}, {6, 2}, {5, 3}, {6, 3}} {
+		got := color.NRGBAModel.Convert(direct.At(point[0], point[1])).(color.NRGBA)
+		if got.A < 240 || got.G < 200 || got.B < 60 {
+			t.Errorf("direct clip intersection %v = %#v, want opaque source color", point, got)
+		}
+	}
+	for _, point := range [][2]int{{4, 3}, {7, 3}, {5, 4}, {8, 3}, {5, 1}} {
+		got := color.NRGBAModel.Convert(direct.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("direct clip/image exterior %v = %#v, want transparent", point, got)
+		}
+	}
+}
