@@ -1082,3 +1082,11 @@ Added `TestUseSymbolStylesheetSpecificityAndCustomPropertyDimensions` to the exi
 The test exercises the same computed-style resolution path consumed by `svgUseGeometryAttribute` for symbol viewport overrides. This is regression coverage, not a claim of full browser conformance or a completed geometry-bounds audit.
 
 Status: test authored / unverified. No Go test, vet, or independent browser comparison is claimed. No global SVG coverage percentage is claimed. Next L777: add stylesheet cascade and custom-property cases for referenced SVG (not only symbol) instances, then test rendering/geometry-bounds consistency using clipping and viewport edge cases.
+
+## L777 — Referenced SVG stylesheet dimensions and clipping (2026-12-17)
+
+Added `TestUseReferencedSVGStylesheetDimensionsAndViewportClipping` to the existing `use_test.go`. The test instantiates an ordinary referenced `svg` element through `use`, resolves stylesheet width/height declarations using custom properties, compares the complete raster against explicit 40×30 dimensions, and checks the computed viewport's right and bottom clipping boundaries.
+
+This extends the CSS sizing regression coverage from symbol targets to ordinary SVG targets. Geometry-bounds consistency is not yet asserted directly in this increment; that remains a focused follow-up rather than being inferred from raster equality.
+
+Status: test authored / unverified. No Go test, vet, or browser comparison is claimed. No global SVG coverage percentage is claimed. Next L778: inspect and exercise the geometry-bounds path for referenced SVG instances with CSS-computed dimensions, including clipped overflow and zero-sized viewport cases.
