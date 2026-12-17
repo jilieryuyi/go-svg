@@ -6032,3 +6032,49 @@ func TestDrawSVGImageRotatedViewportIntersectsAncestorClipPath(t *testing.T) {
 		}
 	}
 }
+
+
+// L1095: nested ancestor clipPaths remain in user space while the image's
+// translated/scaled geometry is transformed independently.
+func TestDrawSVGImageTranslatedScaledNestedAncestorClipPaths(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 4, 2))
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 4; x++ {
+			src.SetRGBA(x, y, color.RGBA{G: 220, B: 80, A: 255})
+		}
+	}
+	var encoded bytes.Buffer
+	if err := png.Encode(&encoded, src); err != nil {
+		t.Fatalf("encode source PNG: %v", err)
+	}
+	href := "data:image/png;base64," + base64.StdEncoding.EncodeToString(encoded.Bytes())
+	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8">
+		<defs>
+			<clipPath id="outer-clip"><rect x="4" y="1" width="5" height="5"/></clipPath>
+			<clipPath id="inner-clip"><rect x="5" y="2" width="2" height="3"/></clipPath>
+		</defs>
+		<g clip-path="url(#outer-clip)">
+			<g clip-path="url(#inner-clip)">
+				<image x="1" y="1" width="4" height="2"
+					preserveAspectRatio="none"
+					transform="translate(2 1) scale(1.5 1)" href="` + href + `"/>
+			</g>
+		</g>
+	</svg>`)
+	img, err := Render(svg, Options{Width: 12, Height: 8})
+	if err != nil {
+		t.Fatalf("Render(transformed image with nested clipPaths): %v", err)
+	}
+	for _, point := range [][2]int{{5, 2}, {6, 2}, {5, 3}, {6, 3}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.A < 240 || got.G < 200 || got.B < 60 {
+			t.Errorf("nested clip intersection %v = %#v, want opaque source color", point, got)
+		}
+	}
+	for _, point := range [][2]int{{4, 3}, {7, 3}, {5, 4}, {8, 3}, {5, 1}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("nested clip/image exterior %v = %#v, want transparent", point, got)
+		}
+	}
+}
