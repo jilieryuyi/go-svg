@@ -12068,3 +12068,16 @@ Evidence: **Authored — unverified**. This is not yet a layout or paint engine;
 5. Enforce maximum line count, box count, and aggregate layout extent before raster allocation.
 6. Add unit tests for block stacking, inline runs, whitespace handling, and resource limits in existing test files.
 7. Keep positive-size foreignObject renderer behavior explicitly unsupported until the layout tree produces a tested bounded raster surface and viewport compositor.
+
+
+## L955 progress — deterministic foreignObject layout primitives
+
+The initial box-layout pass now builds block boxes, emits inline text lines, collapses ordinary whitespace, supports pre/pre-wrap line breaks, and wraps text with a provisional deterministic advance estimate. It parses a restricted set of absolute CSS lengths and margin/padding edges, with explicit line and layout-extent limits. This is not browser typography or a paint implementation; nested SVG integration remains unsupported and positive-size foreignObject rendering remains disabled.
+
+Remaining L955 work:
+- Improve inline descendants so nested inline spans retain inherited styles and produce a continuous inline formatting context.
+- Validate margin/padding and width interactions against the chosen bounded box model.
+- Add overflow/height clipping semantics and more adversarial layout-budget tests.
+- Decide and document the text metric contract before any raster integration; do not imply font shaping.
+- Implement nested SVG as a bounded raster item in a later stage, including viewport mapping and clipping.
+- Run gofmt, go test, and vet when execution is available; current evidence remains authored, unverified.
