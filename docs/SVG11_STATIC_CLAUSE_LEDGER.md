@@ -990,3 +990,6 @@ L1124 — RGB-classified bands and isolated vertical alignment: added `classifyA
 
 
 L1125 — explicit RGB band sequences and all nine alignment keywords: added `equalBandSequence` and strengthened `TestDrawSVGImageHorizontalBandsIdentifyVerticalAlignment`. The test now checks expected red/green/blue band IDs for `meet` and `slice`, and runs all nine `xMin|xMid|xMax` × `YMin|YMid|YMax` combinations. The expected vertical sequences are keyed by the Y component so each horizontal keyword is exercised without changing the vertical expectation. Status: **Authored — unverified**.
+
+
+L1126 — explicit X-axis RGB expectations across all nine alignment keywords: strengthened `TestDrawSVGImageVerticalBandsIdentifyMeetSliceAlignment` to classify the vertical-band fixture and assert expected band sequences for `meet` and `slice`. All nine `xMin|xMid|xMax` × `YMin|YMid|YMax` combinations are exercised; expected sequences are selected by the X component, verifying that changing Y alignment does not change the horizontal raster signature. The `meet` samples lie in the shared overlap of all three aligned image placements; `slice` samples cover the shared cropped viewport interior. Status: **Authored — unverified**.
