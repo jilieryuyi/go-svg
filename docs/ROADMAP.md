@@ -9991,3 +9991,6 @@ L714 planned (2026-12-17): next SVG conformance slice targets nested <svg> insid
 
 
 L714 implementation progress (2026-12-17): added nested-SVG-in-symbol and chained-local-use overflow-bounds regressions in the existing `engine_viewport_test.go`. The changes are committed but not runtime-verified; focused/full Go tests, `go vet ./...`, and independent renderer comparison remain pending.
+
+
+L714 follow-up: extended the existing viewport test file with nested `overflow="hidden"` geometry clipping and reviewed the symbol/use coordinate composition expectation. No new test file was created. Runtime test/vet verification remains pending.
