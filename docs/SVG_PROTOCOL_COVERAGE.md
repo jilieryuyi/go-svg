@@ -7533,3 +7533,11 @@ Added `TestDrawSVGImageNestedViewportFailureReleasesSurfaceAndAllowsRetry` to th
 
 Status: **Authored — unverified**. The Go test has not been executed locally; no passing result is claimed.
 
+
+
+## 2026-12-18 — nested image transform failure recovery (L1105)
+
+Added `TestDrawSVGImageNestedTransformFailureRestoresClipStackAndAllowsRetry` to `image_element_test.go`. The scenario renders an embedded image inside an overflow-clipped nested SVG, itself under a user-space clipPath. A non-finite nested transform triggers an unsupported-transform error after the ancestor clip staging surface and nested viewport surface have been allocated. Assertions cover unchanged destination pixels, zero outstanding temporary pixel reservations, restoration of the caller-owned viewport dimensions/origin, and an empty clip-reference stack. The transform is then corrected and the same node graph, stack, and budget are reused; the test checks the embedded image, a following sibling, and complete reservation cleanup.
+
+Status: **Authored — unverified**. No local Go test execution or independent renderer comparison is claimed.
+
