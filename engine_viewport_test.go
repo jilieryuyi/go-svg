@@ -4787,3 +4787,17 @@ func TestCSSCascadeTransformIsSharedByLegacyGeometryAndClipPathRendering(t *test
 		{name: "outside translated clip", x: 11, want: color.RGBA{}},
 	} { t.Run(tc.name, func(t *testing.T) { if got := img.RGBAAt(tc.x, 2); got != tc.want { t.Fatalf("pixel x=%d = %#v, want %#v", tc.x, got, tc.want) } }) }
 }
+
+
+func TestNodeTransformContextUsesUntransformedLocalReferenceBoxes(t *testing.T) {
+	n:=&svgNode{name:"rect",attrs:map[string]string{"x":"10","y":"20","width":"30","height":"40","stroke":"black","stroke-width":"4","transform":"translate(100 200)"}}
+	ctx,err:=nodeTransformContextForNode(n,nil,nil,200,200,16,16,nil,svgStyle{fontSize:16},floatBounds{},false)
+	if err!=nil{t.Fatalf("nodeTransformContextForNode() error = %v",err)}
+	wantFill:=floatBounds{minX:10,minY:20,maxX:40,maxY:60,valid:true}
+	if ctx.localFillBox!=wantFill{t.Fatalf("fill box=%+v want %+v",ctx.localFillBox,wantFill)}
+	if ctx.localStrokeBox.minX>=wantFill.minX||ctx.localStrokeBox.maxX<=wantFill.maxX{t.Fatalf("stroke box did not expand local geometry: %+v",ctx.localStrokeBox)}
+	m,err:=resolveSVGTransform("rotate(90)","center","fill-box",ctx)
+	if err!=nil{t.Fatalf("resolveSVGTransform() error = %v",err)}
+	x,y:=m.point(25,40)
+	if math.Abs(x-25)>1e-9||math.Abs(y-40)>1e-9{t.Fatalf("local pivot moved to (%g,%g)",x,y)}
+}
