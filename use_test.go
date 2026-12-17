@@ -5688,3 +5688,80 @@ func TestUseReferencedSVGInvalidCustomPropertyDimensionsRestoreSiblingViewport(t
 		t.Fatal("invalid custom-property dimensions did not fall back to referenced SVG intrinsic viewport or changed following sibling rendering")
 	}
 }
+
+
+// L855: overflow on a referenced SVG instance must use the same cascade and
+// viewport clipping behavior as an equivalent directly nested SVG.
+func TestUseReferencedSVGOverflowCascadeMatchesDirectNestedSVG(t *testing.T) {
+	tests := []struct {
+		name, stylesheet, directAttrs, referencedAttrs string
+		wantVisible bool
+	}{
+		{
+			name: "stylesheet overrides hidden presentation attribute",
+			stylesheet: `.viewport { overflow: visible; }`,
+			directAttrs: `overflow="hidden"`,
+			referencedAttrs: `overflow="hidden"`,
+			wantVisible: true,
+		},
+		{
+			name: "stylesheet hidden overrides visible presentation attribute",
+			stylesheet: `.viewport { overflow: hidden; }`,
+			directAttrs: `overflow="visible"`,
+			referencedAttrs: `overflow="visible"`,
+			wantVisible: false,
+		},
+		{
+			name: "inline hidden overrides visible stylesheet",
+			stylesheet: `.viewport { overflow: visible; }`,
+			directAttrs: `style="overflow: hidden"`,
+			referencedAttrs: `style="overflow: hidden"`,
+			wantVisible: false,
+		},
+		{
+			name: "inline visible overrides hidden stylesheet",
+			stylesheet: `.viewport { overflow: hidden; }`,
+			directAttrs: `style="overflow: visible"`,
+			referencedAttrs: `style="overflow: visible"`,
+			wantVisible: true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			src := `<svg xmlns="http://www.w3.org/2000/svg" width="90" height="30">
+				<style>` + tt.stylesheet + `</style>
+				<defs><svg id="overflow-target" class="viewport" width="20" height="20"
+					viewBox="0 0 10 10" preserveAspectRatio="none" ` + tt.referencedAttrs + `>
+					<rect x="-5" y="0" width="20" height="10" fill="red"/>
+				</svg></defs>
+				<svg class="viewport" x="5" y="5" width="20" height="20"
+					viewBox="0 0 10 10" preserveAspectRatio="none" ` + tt.directAttrs + `>
+					<rect x="-5" y="0" width="20" height="10" fill="red"/>
+				</svg>
+				<use href="#overflow-target" x="45" y="5" width="20" height="20"/>
+			</svg>`
+			img, err := Render([]byte(src), Options{Width: 90, Height: 30})
+			if err != nil {
+				t.Fatalf("Render(overflow cascade parity): %v", err)
+			}
+			for y := 0; y < 25; y++ {
+				for x := 0; x < 30; x++ {
+					direct := img.RGBAAt(x+0, y)
+					instanced := img.RGBAAt(x+40, y)
+					if direct != instanced {
+						t.Fatalf("direct pixel (%d,%d) = %#v, referenced SVG use pixel (%d,%d) = %#v; want cascade/clip parity",
+							x, y, direct, x+40, y, instanced)
+					}
+				}
+			}
+			outside := img.RGBAAt(42, 10)
+			if tt.wantVisible {
+				if outside.R < 240 || outside.A < 240 || outside.G > 10 || outside.B > 10 {
+					t.Errorf("overflow-visible pixel = %#v, want opaque red outside the viewport", outside)
+				}
+			} else if outside.A != 0 {
+				t.Errorf("overflow-hidden pixel = %#v, want transparent outside the viewport", outside)
+			}
+		})
+	}
+}
