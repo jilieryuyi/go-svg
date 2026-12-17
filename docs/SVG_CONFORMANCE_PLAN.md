@@ -8823,3 +8823,10 @@ The family-list parser now applies a 4 KiB total input bound before rune convers
 The current backend candidate is `golang.org/x/image`: its SFNT and OpenType packages expose TTF/OTF glyph data and rasterization under BSD-3-Clause licensing. This is not sufficient for browser text conformance: shaping, bidi, system font discovery, and color-glyph coverage are not supplied by this low-level path. More importantly, SFNT documentation warns that parsing is not hardened for malicious/corrupt font data. The dependency is therefore not added to the core, and no backend is enabled. Future integration requires a caller-owned trusted-font registration boundary and strict resource limits before an optional adapter can be accepted.
 
 Text painting remains unsupported; positive-size foreignObject remains disabled. Evidence: **Authored — unverified**. Next L978: specify and test the trusted font-resource boundary, including immutable font bytes, maximum source size, face lifetime/concurrency, and failure atomicity; only then prototype an opt-in adapter.
+
+
+## L978 progress — trusted font resource boundary (2026-12-17)
+
+Added an internal snapshot helper for explicitly supplied font resources. It limits the set to 16 entries, each source to 8 MiB and the aggregate to 16 MiB; normalizes family/weight/style descriptors; rejects duplicate descriptors; and copies byte slices to prevent caller mutation from changing a render-scoped resource. Grouped regressions cover bounds, descriptor errors, duplicates, and source-byte ownership.
+
+The helper intentionally does not parse font data or expose a public registration API. The candidate SFNT parser documents both the need for immutable backing bytes and that it is not hardened against malicious/corrupt input. Any future adapter must remain explicit opt-in, consume only the bounded snapshot, pin its parser version, and prove malformed-input failure atomicity before use. Text paint remains unsupported and positive-size foreignObject remains disabled. Evidence: **Authored — unverified**.
