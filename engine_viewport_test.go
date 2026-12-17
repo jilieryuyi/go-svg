@@ -11083,9 +11083,8 @@ func TestForeignObjectUseReferenceRendersXHTMLAtUsePosition(t *testing.T) {
 }
 
 
-// L986: nested SVG source nodes remain intact in the XHTML layout plan, but
-// layout must reject them until viewport mapping and delegated SVG painting
-// can be committed atomically with surrounding XHTML content.
+// L986: nested SVG source nodes and fixed viewport geometry enter the ordered
+// XHTML paint plan; delegated SVG painting remains fail-closed until transactional.
 func TestForeignObjectNestedSVGLayoutPlansFixedViewportInMixedContent(t *testing.T) {
 	src := `<svg xmlns="http://www.w3.org/2000/svg">
 		<foreignObject width="40" height="30">
@@ -11114,6 +11113,13 @@ func TestForeignObjectNestedSVGLayoutPlansFixedViewportInMixedContent(t *testing
 	}
 	if nestedItem == nil || nestedItem.box == nil {
 		t.Fatalf("nested SVG paint plan missing from ordered items: %#v",divBox.paintItems)
+	}
+	nestedIndex := -1
+	for i := range divBox.paintItems { if &divBox.paintItems[i] == nestedItem { nestedIndex=i; break } }
+	if nestedIndex < 1 || nestedIndex+1 >= len(divBox.paintItems) ||
+		divBox.paintItems[nestedIndex-1].kind != foreignPaintTextLine ||
+		divBox.paintItems[nestedIndex+1].kind != foreignPaintTextLine {
+		t.Fatalf("nested SVG paint order = %#v, want text line / SVG / text line",divBox.paintItems)
 	}
 	if nestedItem.box.width != 8 || nestedItem.box.height != 6 || nestedItem.box.y <= divBox.y {
 		t.Fatalf("nested SVG planned viewport = %#v, want 8x6 after preceding text",nestedItem.box)
