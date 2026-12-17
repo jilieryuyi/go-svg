@@ -7802,3 +7802,11 @@ Reconciled the L1163–L1164 regressions against SVG 1.1 Second Edition §14.3.2
 Important separation: SVG defines coordinate and clipping semantics, but does not require IEEE-754 float64 or a specific `ErrUnsupportedTransform` result. Overflow rejection, finite-matrix checks, integer-coordinate safety, and bounded temporary allocation are implementation robustness obligations. They are not added to the SVG normative denominator.
 
 Status remains **Authored — unverified**. Open coverage includes zero/degenerate object bounds, transformed and stroked geometry spans, nested referenced resources, all relevant `preserveAspectRatio` mappings, and integer-coordinate conversion limits. No independent renderer comparison is claimed.
+
+
+## L1166 — clipPath degenerate object bounds (2026-12-18)
+
+Added a consolidated `clip_test.go` regression for zero-width and zero-height line/rectangle targets using `clipPathUnits="objectBoundingBox"`. The test checks fail-closed output, absence of a render error caused by non-finite transforms, and isolation of a following sibling. This records an implementation robustness policy for degenerate reference boxes; it does not convert undefined normative behavior into a universal SVG conformance claim.
+
+Status: **Authored — unverified**. Focused/full Go tests, go vet, and independent renderer comparison remain outstanding. Next L1167: transformed and stroked target bounds at extreme but representable magnitudes, separating geometric reference bounds from stroke extents and device-coordinate conversion.
+
