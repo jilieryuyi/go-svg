@@ -10826,3 +10826,24 @@ Production sizing logic was reviewed against SVG 2 §8.12 and Embedded Content. 
 5. Keep related tests grouped in `image_element_test.go`; run focused tests, `go test ./...`, `go vet ./...`, and browser/WPT comparison when an execution environment is available.
 
 L43 remains open; no global SVG conformance percentage is claimed.
+
+## L811 implementation update (2026-12-17)
+
+Continued the embedded SVG sizing audit in the existing `image_element_test.go` module suite. Added a root min/max separation regression: intrinsic width/height and ratio remain derived from the root sizing properties, while the root's min/max constraints are asserted separately as used viewport constraints. Added an end-to-end embedded-SVG `<image>` case proving the referencing image's min/max constraints independently determine its concrete object bounds and rendered output.
+
+Added a non-square embedded-SVG `preserveAspectRatio` pixel matrix for `meet`, `slice`, and `none`, with top/middle/bottom alignment. The embedded document deliberately declares a conflicting root `preserveAspectRatio`, so the test exercises the SVG 2 rule that the embedded root's value is ignored and the referencing `<image>` controls fitting. Existing L799/L800 cases already cover CSS geometry `auto`, percentage constraints, zero/negative dimensions, CSS-wide keywords, custom properties, and nearest-viewport percentage references; this pass extends those cases to embedded SVG natural sizing.
+
+Validation status: tests and documentation are committed directly on `main`. No local Go toolchain was available through the GitHub editing workflow, so focused tests, `go test ./...`, `go vet ./...`, gofmt, and independent browser/WPT comparison have not been run. These are authored source regressions, not passing-test evidence.
+
+Specification basis: SVG 2 Geometry Properties §7.8 (used width/height and min/max constraints); SVG 2 Coordinate Systems §8.12 (intrinsic sizing metadata); SVG 2 Embedded Content (embedded-root `preserveAspectRatio` ignored and referencing-image fitting); CSS Images 3 §4.3.1 (default sizing algorithm).
+
+## Next implementation plan — L812
+
+1. Audit embedded SVG root overflow and the referencing image's clipping boundary together for `meet`, `slice`, and `none`; cover root `overflow:visible`, `hidden`, and default behavior without allowing expanded paint bounds to alter intrinsic sizing.
+2. Add a compact matrix for root min/max constraints supplied by stylesheet, inline style, custom properties, and percentages; distinguish intrinsic metadata from the embedded root's used viewport and the outer `<image>` concrete object size.
+3. Complete the `preserveAspectRatio` alignment grid for non-square natural ratios and non-matching positioning rectangles, including independent x/y alignment and fractional positioning bounds.
+4. Verify CSS geometry declarations on `<image>` win over presentation attributes according to specificity, `!important`, CSS-wide rollback, and invalid-at-computed-value substitution; keep tests in `image_element_test.go`.
+5. Continue the clause-level S0 static-rendering inventory. Keep SVG 1.1 and SVG 2 evidence distinct, and do not publish a global percentage until the denominator and exclusions are fixed.
+6. Run focused tests, `go test ./...`, `go vet ./...`, and independent browser/WPT comparisons when execution infrastructure is available. Do not treat source-authored cases as executed evidence.
+
+L43 remains open; no global SVG conformance percentage is claimed.
