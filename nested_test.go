@@ -2463,3 +2463,44 @@ func TestNestedSVGViewportOverflowComputedClippingValues(t *testing.T) {
 		}
 	})
 }
+
+
+// L943: a symbol instantiated through use must retain its own viewport
+// overflow clipping after the symbol is promoted to an SVG instance viewport.
+func TestSymbolUseInstanceViewportOverflowClipping(t *testing.T) {
+	tests := []struct {
+		name, overflow string
+		wantOverflowPaint bool
+	}{
+		{name: "symbol hidden clips at its instance viewport", overflow: "hidden", wantOverflowPaint: false},
+		{name: "symbol visible permits paint beyond its instance viewport", overflow: "visible", wantOverflowPaint: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="0 0 12 8">
+				<defs>
+					<symbol id="icon" viewBox="0 0 4 4" overflow="` + tc.overflow + `">
+						<rect x="3" y="1" width="3" height="2" fill="#ff0000"/>
+					</symbol>
+				</defs>
+				<use href="#icon" x="2" y="1" width="4" height="4" transform="translate(1 0)"/>
+			</svg>`)
+			img, err := Render(src, Options{Width: 12, Height: 8})
+			if err != nil {
+				t.Fatalf("Render(symbol use): %v", err)
+			}
+			inside := color.NRGBAModel.Convert(img.At(6, 2)).(color.NRGBA)
+			if inside.A < 240 || inside.R < 220 || inside.G > 40 || inside.B > 40 {
+				t.Fatalf("inside symbol viewport pixel = %#v, want opaque red", inside)
+			}
+			outside := color.NRGBAModel.Convert(img.At(7, 2)).(color.NRGBA)
+			if tc.wantOverflowPaint {
+				if outside.A < 240 || outside.R < 220 || outside.G > 40 || outside.B > 40 {
+					t.Fatalf("visible overflow pixel = %#v, want opaque red", outside)
+				}
+			} else if outside.A != 0 {
+				t.Fatalf("hidden overflow pixel = %#v, want transparent", outside)
+			}
+		})
+	}
+}
