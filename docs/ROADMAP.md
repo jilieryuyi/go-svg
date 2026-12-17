@@ -10929,3 +10929,6 @@ Validation remains source-level only. GitHub file editing does not execute Go; t
 6. Run gofmt, focused tests, `go test ./...`, `go vet ./...`, and browser/WPT comparison when a Go execution environment is available.
 
 L43 remains open; no global SVG conformance percentage is claimed.
+
+
+L815 follow-up maintenance: while reviewing the new bounds assertions against the current `nodeGeometryBoundsWithViewport` signature, found that 31 existing call sites in `image_element_test.go` omitted the explicit optional budget argument. Updated those test calls to pass `nil`, matching the current function signature. A source scan now finds no remaining seven-argument invocations in that file. This is a source consistency fix only; it is not evidence that the package compiles or tests pass.
