@@ -7064,3 +7064,17 @@ Next L1010:
 1. Cover selector specificity and source-order tie breaking for stylesheet min/max declarations on referenced SVG roots.
 2. Add max-width/max-height percentage and max-below-min tests on use instances.
 3. Inspect any failing behavior before changing the cascade implementation.
+
+
+### L1010 — selector cascade and max-size constraints (2026-12-18)
+
+Added TestUseInstanceViewportSpecificitySourceOrderAndMaxConstraints to engine_viewport_test.go. The cases cover ID-plus-type selector specificity over a later lower-specificity rule, later source order for equal specificity, independent percentage max-width/max-height resolution, and CSS normalization when max is smaller than min (the effective maximum is raised to the minimum).
+
+Implementation inspection confirmed svgGeometrySizeConstraintValues resolves each axis against its own containing viewport dimension and normalizes max < min before svgConstrainGeometrySize applies the used size.
+
+Status: **Authored — unverified**. No local Go test or browser differential result is claimed.
+
+Next L1011:
+1. Add selector-list specificity regression cases, including the maximum specificity behavior implemented by this selector parser.
+2. Cover CSS-wide keywords (inherit, initial, unset, revert, revert-layer) on viewport min/max constraints.
+3. Inspect and test nested named-layer ordering and repeated layer declarations before changing implementation.
