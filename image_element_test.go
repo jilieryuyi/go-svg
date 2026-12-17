@@ -3075,3 +3075,30 @@ func TestImageGeometryCSSWideAndInvalidComputedValues(t *testing.T) {
 		})
 	}
 }
+
+
+// L815: stylesheet rules apply regardless of whether their style element
+// appears before or after the target image; later style sheets still win
+// equal-specificity declarations by document order.
+func TestImageCSSGeometryStylesheetAfterTargetElement(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60">
+		<image id="target" x="1" y="2" width="70" height="40" href="`+embeddedPNG(t)+`"/>
+		<style>image { x:8px; y:9px; width:30px; height:20px }</style>
+		<style>image#target { x:12px; width:40px }</style>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(src))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	var node *svgNode
+	for _, child := range root.children { if child.name == "image" { node = child; break } }
+	if node == nil { t.Fatal("image node not found") }
+	want := []string{"12px", "9px", "40px", "20px"}
+	for i, property := range []string{"x", "y", "width", "height"} {
+		if got := svgGeometryProperty(node, property); got != want[i] {
+			t.Errorf("svgGeometryProperty(%q) = %q, want %q", property, got, want[i])
+		}
+	}
+	bounds, err := nodeGeometryBoundsWithViewport(node, nil, make(map[string]bool), 100, 60, 16, 16)
+	if err != nil { t.Fatalf("image geometry bounds error = %v", err) }
+	wantBounds := floatBounds{minX:12, minY:9, maxX:52, maxY:29, valid:true}
+	if bounds != wantBounds { t.Errorf("image geometry bounds = %#v, want %#v", bounds, wantBounds) }
+}
