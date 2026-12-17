@@ -6522,3 +6522,10 @@ Do not publish a numeric percentage yet. Once the clause ledger is complete, pub
 The first partial atomic ledger is now maintained in [SVG11_STATIC_CLAUSE_LEDGER.md](SVG11_STATIC_CLAUSE_LEDGER.md). It maps initial requirements for XML/document structure and namespaces, viewport/viewBox/preserveAspectRatio, transforms, path grammar, basic shapes, and absolute physical lengths to source functions and existing regression files.
 
 This is not the full denominator and does not support a global percentage. Every mapped row remains **Authored — unverified** until its test evidence is executed; independent visual comparison remains a separate state. The ledger explicitly calls out the need to reconcile SVG 1.1 normative behavior with SVG 2-specific implementation notes, including negative viewBox extents.
+
+
+## L912 — Styling/presentation mapping expanded (2026-12-17)
+
+[SVG11_STATIC_CLAUSE_LEDGER.md](SVG11_STATIC_CLAUSE_LEDGER.md) now includes an initial Chapter 6 source/test map for presentation attributes, inline style, embedded stylesheets, cascade, inheritance, display/visibility, paint/currentColor, and group opacity. CSS custom properties and cascade layers are explicitly separated as modern extensions rather than counted as SVG 1.1 baseline clauses.
+
+The audit found an edition boundary that must remain visible: the implementation's presentation-attribute eligibility helper documents itself as an SVG 2 §6.6 matrix. It needs a separate SVG 1.1 crosswalk before any baseline coverage state is assigned. No implementation change or test execution is claimed; all mapped regressions remain **Authored — unverified**.
