@@ -12371,3 +12371,10 @@ Status remains **Authored — unverified**. This exercises the existing referenc
 Added `TestActiveSVGReferenceDepthCombinesReferenceKinds` to the consolidated viewport test file. The table exercises simultaneous use, clipPath, mask, filter and contextual pattern scopes; verifies the contextual-scope snapshot is used when local traversal maps are narrower; and verifies visible local maps take precedence when their combined depth is greater. This directly tests the shared accounting helper used by the rendering and geometry paths.
 
 Status remains **Authored — unverified**. This is a helper-level guard regression, not a substitute for end-to-end mixed-reference documents. The next step is to construct a cross-kind document that approaches the configured limit, confirm the expected complexity error, and verify all participating stacks unwind. Tests and vet have not been executed.
+
+
+### L991 implementation checkpoint — cross-kind depth-limit enforcement
+
+Added `TestUseReferenceRejectsDepthConsumedByOtherReferenceKinds`. It seeds the active use stack one slot below the configured limit and an active mask scope in the shared budget, then attempts another use traversal. The expected complexity error must occur before destination mutation or temporary-surface reservation, and the pre-existing use/mask/clip state must remain unchanged. Together with the helper matrix, this covers both cross-kind arithmetic and enforcement at the use entry point.
+
+Status remains **Authored — unverified**. This is not yet a complete end-to-end document containing 256 alternating reference types; the corresponding clipPath/mask/filter/pattern entry boundaries and real mixed-reference chains still need targeted coverage. Tests and vet have not been executed.
