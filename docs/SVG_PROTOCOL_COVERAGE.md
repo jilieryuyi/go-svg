@@ -5270,3 +5270,24 @@ Status: regression authored / unverified; no production code change or conforman
 **Status:** Test authored; raster expectations and CSS behavior are unverified until the focused Go test and independent renderer comparison run. No complete-conformance or global coverage percentage is claimed.
 
 **Next:** verify actual pixel boundaries; add custom-property viewport sizing/overflow, affine clip boundaries, and geometry-measurement/raster parity.
+
+
+## L788 — CSS custom properties in nested SVG viewport geometry (2026-12-17)
+
+**Area:** nested SVG viewport geometry attributes, CSS custom properties, computed-value invalidation, and overflow.
+
+**Implementation:** `engine.go:nestedSVGViewportProperty` now resolves `var()` references in nested SVG `width` and `height` XML geometry attributes. Invalid or cyclic substitutions use the existing nested viewport auto/zero fallback.
+
+**Regressions:**
+- `engine_viewport_test.go:TestNestedSVGViewportCustomPropertiesResolveDimensionsAndOverflow`
+- `engine_viewport_test.go:TestNestedSVGViewportInvalidCustomPropertyUsesInitialValues`
+
+**Covered source-level behavior:**
+- Inherited custom properties in nested SVG `x`, `y`, `width`, and `height` attributes.
+- Stylesheet-computed `overflow:var(...)` on nested SVG viewports.
+- Invalid/unresolved custom property values and their initial-value fallback.
+- Pixel-for-pixel comparison with explicit-value reference SVGs.
+
+**Status:** Implementation and regression source committed; test execution and independent renderer comparison pending. This does not establish complete SVG conformance or a global coverage percentage.
+
+**Next:** percentage/unitless values, nested fallback and cycle cases, geometry/raster parity, and affine clip boundaries.
