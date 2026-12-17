@@ -4425,3 +4425,51 @@ func TestUseExternalGradientTransformComposesWithNestedViewBox(t *testing.T) {
 		})
 	}
 }
+
+
+// L760: an external multi-level Gradient href chain must be rebuilt against
+// the innermost nested SVG viewport, preserving inherited gradientTransform.
+func TestUseExternalGradientHrefTransformUsesInnermostNestedViewport(t *testing.T) {
+	render := func(external bool) *image.RGBA {
+		gradientDefs := `<linearGradient id="base-gradient" gradientUnits="userSpaceOnUse"
+			x1="0%" y1="0%" x2="100%" y2="0%" gradientTransform="translate(10% 0)">
+			<stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/>
+		</linearGradient>
+		<linearGradient id="middle-gradient" href="#base-gradient"/>
+		<linearGradient id="derived-gradient" href="#middle-gradient"/>`
+		outerDefs := ""
+		innerDefs := ""
+		if external {
+			outerDefs = "<defs>" + gradientDefs + `<symbol id="deep-symbol" viewBox="0 0 24 12">
+				<svg x="1" y="1" width="10" height="10" viewBox="0 0 20 10" preserveAspectRatio="xMidYMid meet">
+					<svg x="1" y="0" width="8" height="6" viewBox="0 0 16 12" preserveAspectRatio="xMaxYMax slice">
+						<rect width="16" height="12" fill="url(#derived-gradient)"/>
+					</svg>
+				</svg>
+			</symbol></defs>`
+		} else {
+			outerDefs = `<defs><symbol id="deep-symbol" viewBox="0 0 24 12">
+				<svg x="1" y="1" width="10" height="10" viewBox="0 0 20 10" preserveAspectRatio="xMidYMid meet">
+					<svg x="1" y="0" width="8" height="6" viewBox="0 0 16 12" preserveAspectRatio="xMaxYMax slice">
+						<defs>` + gradientDefs + `</defs>
+						<rect width="16" height="12" fill="url(#derived-gradient)"/>
+					</svg>
+				</svg>
+			</symbol></defs>`
+		}
+		_ = innerDefs
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">` +
+			outerDefs + `<use href="#deep-symbol" x="1" y="0" width="14" height="12"/></svg>`)
+		img, err := Render(src, Options{Width: 16, Height: 12})
+		if err != nil {
+			t.Fatalf("Render(external Gradient=%t): %v", external, err)
+		}
+		return img
+	}
+
+	external := render(true)
+	local := render(false)
+	if !bytes.Equal(external.Pix, local.Pix) {
+		t.Fatal("external multi-level Gradient href chain differs from equivalent innermost-viewport definition")
+	}
+}
