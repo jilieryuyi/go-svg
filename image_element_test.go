@@ -3331,3 +3331,44 @@ func TestSVGGeometryMinMaxConstraintsOnRectAndForeignObject(t *testing.T) {
 		})
 	}
 }
+
+
+// L819: min/max geometry constraints reject negative or unresolved computed
+// values while retaining supported absolute, percentage, and var()-resolved
+// lengths. Keep the matrix beside the existing geometry constraint tests.
+func TestSVGGeometryMinMaxConstraintValueResolutionMatrix(t *testing.T) {
+	const svgNS = "http://www.w3.org/2000/svg"
+	tests := []struct {
+		name, style string
+		viewport float64
+		wantMin, wantMax float64
+		hasMin, hasMax bool
+	}{
+		{name: "negative minimum is invalid", style: "min-width:-1px;max-width:40px", viewport: 100, wantMax: 40, hasMax: true},
+		{name: "negative maximum is invalid", style: "min-width:10px;max-width:-1px", viewport: 100, wantMin: 10, hasMin: true},
+		{name: "negative variable substitution is invalid", style: "--limit:-12px;min-width:var(--limit);max-width:60px", viewport: 100, wantMax: 60, hasMax: true},
+		{name: "positive variable substitution is accepted", style: "--limit:18px;min-width:var(--limit)", viewport: 100, wantMin: 18, hasMin: true},
+		{name: "variable fallback is accepted", style: "min-width:var(--missing, 22px)", viewport: 100, wantMin: 22, hasMin: true},
+		{name: "percentage uses the matching viewport axis", style: "min-width:25%;max-width:75%", viewport: 200, wantMin: 50, wantMax: 150, hasMin: true, hasMax: true},
+		{name: "min above max normalizes maximum to minimum", style: "min-width:80px;max-width:20px", viewport: 100, wantMin: 80, wantMax: 80, hasMin: true, hasMax: true},
+		{name: "CSS-wide initial removes both constraints", style: "min-width:initial;max-width:unset", viewport: 100},
+		{name: "auto and none do not create constraints", style: "min-width:auto;max-width:none", viewport: 100},
+		{name: "unresolved variable does not create a constraint", style: "min-width:var(--missing);max-width:var(--missing)", viewport: 100},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			n := &svgNode{name: "rect", namespaceURI: svgNS, attrs: map[string]string{"style": tc.style}}
+			minimum, maximum, hasMinimum, hasMaximum := svgGeometrySizeConstraintValues(n, "width", tc.viewport, 16, 16)
+			if hasMinimum != tc.hasMin || hasMaximum != tc.hasMax {
+				t.Fatalf("constraint presence = (%v,%v), want (%v,%v); values=(%v,%v)",
+					hasMinimum, hasMaximum, tc.hasMin, tc.hasMax, minimum, maximum)
+			}
+			if tc.hasMin && math.Abs(minimum-tc.wantMin) > 1e-9 {
+				t.Errorf("minimum = %v, want %v", minimum, tc.wantMin)
+			}
+			if tc.hasMax && math.Abs(maximum-tc.wantMax) > 1e-9 {
+				t.Errorf("maximum = %v, want %v", maximum, tc.wantMax)
+			}
+		})
+	}
+}
