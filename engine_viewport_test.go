@@ -4523,3 +4523,55 @@ func TestUseReferencedSVGPreserveAspectRatioNoneIgnoresMeetOrSlice(t *testing.T)
 	}
 }
 
+func TestParsePreserveAspectRatioRejectsMalformedValues(t *testing.T) {
+	tests := []struct {
+		name string
+		value string
+	}{
+		{name: "unknown alignment", value: "xCenterYMid meet"},
+		{name: "unknown mode", value: "xMidYMid stretch"},
+		{name: "extra token", value: "xMidYMid meet slice"},
+		{name: "missing alignment", value: "meet"},
+		{name: "empty token sequence", value: "   "},
+		{name: "case-sensitive alignment", value: "xmidymid meet"},
+		{name: "case-sensitive mode", value: "xMidYMid Meet"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if align, mode, err := parsePreserveAspectRatio(tt.value); err == nil {
+				t.Fatalf("parsePreserveAspectRatio(%q) = (%q, %q, nil), want error", tt.value, align, mode)
+			}
+		})
+	}
+}
+
+func TestParsePreserveAspectRatioAcceptsEveryAlignment(t *testing.T) {
+	alignments := []string{
+		"none",
+		"xMinYMin", "xMidYMin", "xMaxYMin",
+		"xMinYMid", "xMidYMid", "xMaxYMid",
+		"xMinYMax", "xMidYMax", "xMaxYMax",
+	}
+	for _, alignment := range alignments {
+		for _, mode := range []string{"", "meet", "slice"} {
+			value := alignment
+			if mode != "" {
+				value += " " + mode
+			}
+			t.Run(value, func(t *testing.T) {
+				gotAlign, gotMode, err := parsePreserveAspectRatio(value)
+				if err != nil {
+					t.Fatalf("parsePreserveAspectRatio(%q) error = %v", value, err)
+				}
+				wantMode := mode
+				if wantMode == "" {
+					wantMode = "meet"
+				}
+				if gotAlign != alignment || gotMode != wantMode {
+					t.Fatalf("parsePreserveAspectRatio(%q) = (%q, %q), want (%q, %q)", value, gotAlign, gotMode, alignment, wantMode)
+				}
+			})
+		}
+	}
+}
+
