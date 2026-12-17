@@ -7143,3 +7143,16 @@ The next bounded S4/S5 conformance slice validates the CSS cascade for the inher
 5. Acceptance requires focused Mask tests, `go test ./...`, `go vet ./...`, and independent-renderer comparison. Until those run, mark the slice authored / unverified.
 
 After L736, continue the resource-style audit on referenced SVG resources, prioritizing Use shadow-tree inheritance and stylesheet cascade boundaries. Keep SVG 1.1 and SVG 2 requirements separately identified; do not publish a global coverage percentage until the normative denominator is fixed.
+
+
+## L737 — Use shadow-tree inherited presentation style (2026-12-17)
+
+The next resource-boundary audit targets SVG `use` instance trees. Keep the regression matrix in the existing `use_test.go`.
+
+1. Verify inherited `fill` reaches referenced symbol/graphics content from the `use` instance when supplied by a presentation attribute, inline style, or author stylesheet.
+2. Verify stylesheet `!important` precedence against a normal inline declaration on the `use` host.
+3. Verify an explicit presentation value on referenced child geometry overrides the inherited host value.
+4. Assert actual raster colors at interior pixels and transparent/outside pixels; do not treat successful parsing or computed-style inspection as sufficient.
+5. Audit whether the shadow-tree root's style is resolved from the `use` host without accidentally leaking unrelated DOM-ancestor styles from the referenced definition location. Add a regression only if the current behavior can be distinguished with a normative expected result.
+
+If the existing render path already satisfies these cases, retain a test-only change; otherwise repair the shared computed-style propagation rather than adding a Use-specific cascade implementation. Acceptance requires focused Use tests, `go test ./...`, `go vet ./...`, and independent renderer comparison. Status remains planned until implementation evidence is committed.
