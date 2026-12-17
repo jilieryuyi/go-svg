@@ -9593,3 +9593,19 @@ func TestForeignObjectLayoutRejectsInvalidViewportAndBounds(t *testing.T) {
 	if _,err:=layoutForeignObject(root,0,100);err==nil {t.Fatal("zero width viewport unexpectedly accepted")}
 	if _,err:=layoutForeignObject(root,maxForeignObjectLayoutExtent+1,100);err==nil {t.Fatal("oversized viewport unexpectedly accepted")}
 }
+
+
+func TestForeignObjectLayoutLineBudgetIsBounded(t *testing.T) {
+	textNode:=&foreignLayoutNode{kind:foreignLayoutText,text:strings.Repeat("x",maxForeignObjectLayoutLines+2)}
+	root:=&foreignLayoutNode{kind:foreignLayoutBlock,tag:"root",children:[]*foreignLayoutNode{textNode}}
+	if _,err:=layoutForeignObject(root,1,100);!errors.Is(err,ErrDocumentTooComplex) {
+		t.Fatalf("layoutForeignObject(line budget) error=%v, want ErrDocumentTooComplex",err)
+	}
+}
+
+func TestForeignObjectLayoutKeepsNestedSVGExplicitlyUnsupported(t *testing.T) {
+	root:=&foreignLayoutNode{kind:foreignLayoutBlock,tag:"root",children:[]*foreignLayoutNode{{kind:foreignLayoutNestedSVG,tag:"svg"}}}
+	if _,err:=layoutForeignObject(root,100,100);!errors.Is(err,ErrUnsupportedElement) {
+		t.Fatalf("layoutForeignObject(nested SVG) error=%v, want ErrUnsupportedElement",err)
+	}
+}
