@@ -10009,3 +10009,6 @@ L714 continuation: added rotated nested-SVG `slice`/hidden-overflow coverage and
 
 
 L714 continuation: implemented `<use>` viewport sizing for referenced `<svg>` targets, including percentage dimensions and use width/height overrides, with regressions kept in `engine_viewport_test.go`. Next inspect nested referenced SVG transforms and CSS-resolved width/height precedence, then continue broader SVG protocol gaps. Go tests remain unexecuted.
+
+
+L714 continuation: implemented CSS-cascade-aware `<use>` geometry resolution for x/y/width/height and added a percentage-based regression. Next verify stylesheet rules, CSS custom-property fallback/invalid-at-computed-value behavior, and transform composition for referenced SVG instances. No Go tests have been run in this environment.
