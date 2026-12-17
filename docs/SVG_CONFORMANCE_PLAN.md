@@ -7057,3 +7057,10 @@ L723 follow-up: `TestMaskUnitsAndContentUnitsUseIndependentCoordinateSystems` no
 Added `TestMaskTemporarySurfacesReleasedWhenDescendantRenderingFails` in `engine_viewport_test.go`. It forces a mask descendant render error and asserts the temporary pixel budget is fully restored, validating the mask path's deferred surface release. Keep this test alongside related mask raster cases. Focused Go execution and full-suite validation remain required before acceptance.
 
 Next: test mask/filter SourceGraphic ordering and nested mask reference stack cleanup on errors.
+
+
+## L725 — nested mask reference-stack error unwinding (2026-12-17)
+
+Added `TestNestedMaskReferenceStackUnwindsAfterDescendantFailure` alongside the existing mask resource tests. It verifies fail-closed handling of an active self-reference and deferred cleanup of the outer reference and temporary surfaces after a later descendant error.
+
+Next: add a raster-level Filter + Mask ordering case. A useful fixture must distinguish filtering the complete SourceGraphic before mask-region clipping from clipping the source first (for example, a blur/offset whose source lies just outside the mask region but contributes inside it). Focused and full Go execution plus independent renderer comparison remain acceptance requirements.

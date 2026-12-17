@@ -10208,3 +10208,10 @@ L723 follow-up (2026-12-17): added `TestMaskUnitsAndContentUnitsUseIndependentCo
 Added `TestMaskTemporarySurfacesReleasedWhenDescendantRenderingFails` to `engine_viewport_test.go`. It invokes the existing mask render path with a deliberately unsupported mask descendant, expects the renderer's unsupported-element error, and asserts the render-scoped temporary pixel budget returns to zero after deferred cleanup. This is a targeted resource-lifecycle regression, not a claim that every allocation/error path is covered.
 
 Next: exercise mask + filter SourceGraphic behavior around the mask region and check reference-stack unwinding under nested mask errors. Keep all cases in existing owning test files. Tests remain unverified until Go execution is available.
+
+
+## L725 — nested mask reference-stack error unwinding (2026-12-17)
+
+Added `TestNestedMaskReferenceStackUnwindsAfterDescendantFailure` to the existing `engine_viewport_test.go`. The mask content first attempts a self-referential nested mask (which must fail closed while the outer reference is active), then encounters an unsupported descendant. The test checks the propagated error, an empty `budget.maskStack`, and a zero temporary-pixel budget after deferred cleanup.
+
+Next: test filter input ordering when a filtered target is masked, especially pixels outside the mask region that can contribute through blur/offset. Treat filter/mask semantics as an independent conformance slice; do not infer correctness from current allocation strategy.

@@ -4876,3 +4876,10 @@ L723 follow-up: added `TestMaskUnitsAndContentUnitsUseIndependentCoordinateSyste
 Added `TestMaskTemporarySurfacesReleasedWhenDescendantRenderingFails` to the existing `engine_viewport_test.go`. The test forces an unsupported element inside mask content, checks the expected error, then verifies `temporarySurfaceBudget.usedPixels` is zero. This directly guards deferred release of both temporary mask surfaces on descendant-render failure.
 
 Status: authored / unverified. It does not imply exhaustive resource lifecycle coverage; nested reference unwinding and filter/mask interactions remain to be tested.
+
+
+## L725 — nested mask reference-stack error unwinding (2026-12-17)
+
+Added `TestNestedMaskReferenceStackUnwindsAfterDescendantFailure` to `engine_viewport_test.go`. It exercises a self-referential nested mask followed by a deliberately unsupported mask descendant, then asserts that the mask reference stack and temporary-surface pixel budget are both fully restored.
+
+Status: authored / unverified. This covers one nested error path only; it does not establish all cross-kind reference-depth or resource-cleanup cases.

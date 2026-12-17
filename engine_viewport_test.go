@@ -5837,3 +5837,41 @@ func TestMaskTemporarySurfacesReleasedWhenDescendantRenderingFails(t *testing.T)
 		t.Fatalf("temporary surface pixel budget leaked after mask descendant failure: usedPixels=%d, want 0", budget.usedPixels)
 	}
 }
+
+
+// L725: nested mask references must unwind their shared reference stack when
+// a later mask descendant fails. The self-reference is rejected while active;
+// the following unsupported child then exercises the outer deferred unwind.
+func TestNestedMaskReferenceStackUnwindsAfterDescendantFailure(t *testing.T) {
+	dst := image.NewRGBA(image.Rect(0, 0, 20, 20))
+	budget := &temporarySurfaceBudget{viewportWidth: 20, viewportHeight: 20}
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "2", "y": "2", "width": "12", "height": "12",
+		"fill": "red", "mask": "url(#m)",
+	}}
+	mask := &svgNode{name: "mask", attrs: map[string]string{
+		"maskUnits": "userSpaceOnUse", "x": "0", "y": "0",
+		"width": "20", "height": "20", "mask-type": "alpha",
+	}, children: []*svgNode{
+		{name: "rect", attrs: map[string]string{
+			"x": "0", "y": "0", "width": "20", "height": "20",
+			"fill": "white", "mask": "url(#m)",
+		}},
+		{name: "foreignObject"},
+	}}
+	err := renderNodeContent(dst, target, svgStyle{
+		fill: color.Black, currentColor: color.Black, visibility: "visible",
+		strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4, fontSize: 16,
+	}, identity(), nil, nil, map[string]*svgNode{"m": mask},
+		make(map[string]bool), make(map[string]bool), budget)
+	if !errors.Is(err, ErrUnsupportedElement) {
+		t.Fatalf("renderNodeContent() error = %v, want %v", err, ErrUnsupportedElement)
+	}
+	if len(budget.maskStack) != 0 {
+		t.Fatalf("mask reference stack leaked after descendant failure: %#v", budget.maskStack)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary surface budget leaked after nested mask failure: usedPixels=%d, want 0", budget.usedPixels)
+	}
+}
