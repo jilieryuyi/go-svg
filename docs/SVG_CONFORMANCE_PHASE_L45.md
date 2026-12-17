@@ -1144,6 +1144,8 @@ The combined reference-chain render is compared pixel-for-pixel with an explicit
 
 Status: regression authored and committed to `main`; it has not been executed in this environment. No Go test, vet, or independent browser comparison is claimed. No global SVG coverage percentage is claimed.
 
+The explicit expansion fixture was corrected to retain the full geometry of its referenced basic-shape target: `width` and `height` on `<use>` do not create a viewport when the referenced target is a basic shape. This keeps the reference raster equivalent to the actual SVG instance semantics.
+
 Next L784: extend the three-level chain with non-zero nested viewBox origins and mixed `preserveAspectRatio` modes, then verify that a percentage-sized sibling after the referenced subtree resolves against the original parent viewport. Keep the cases in `use_test.go` and `engine_viewport_test.go`.
 
 
