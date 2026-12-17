@@ -6129,3 +6129,11 @@ Added `TestNestedSVGViewportCSSLengthOriginClipsAllViewBoxEdgesBeforeAncestorFil
 
 Status: **Authored — unverified**. Go execution and browser/WPT comparison remain outstanding. The assertion is intentionally a clip-ordering invariant; it does not claim pixel-level browser conformance. Keep future viewport cases in `engine_viewport_test.go`.
 
+
+
+### L851 — `<use>` symbol nested viewport clipping parity (2026-12-17)
+
+Added `TestUseSymbolNestedViewportClipMatchesDirectSVGUnderAncestorTransform` to the existing `use_test.go` suite. A symbol instantiated through `<use>` is compared pixel-for-pixel with an equivalent directly rendered nested `<svg>`. Both use a non-zero fractional viewBox origin, non-uniform viewport scaling, content overflowing every viewport edge, and a transformed ancestor.
+
+Status: **Authored — unverified**. No Go test, formatting, compilation, or browser/WPT comparison was run in this session. This test targets symbol viewport promotion and clip coordinate composition; it does not claim implementation correctness until executed.
+
