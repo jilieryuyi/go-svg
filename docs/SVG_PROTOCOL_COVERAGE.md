@@ -7549,3 +7549,11 @@ Added `TestDrawSVGImageNestedViewportAndAncestorClipBudgetFailuresRecover` to th
 
 Status: **Authored — unverified**. No local Go test execution or independent renderer comparison is claimed.
 
+
+
+## 2026-12-18 — nested image decode at the aggregate temporary pixel boundary (L1107)
+
+Added `TestDrawSVGImageNestedViewportDecodeExactTemporaryPixelBoundary` to `image_element_test.go`. The nested SVG's 8×6 viewport staging surface reserves 48 pixels, and its embedded 2×2 PNG decode reserves another four. The exact-boundary case begins with precisely 52 pixels of remaining budget and must render successfully. The one-pixel-over case begins with 51 pixels of headroom and must return `ErrTemporaryPixelLimit` from image decoding. Assertions verify unchanged destination pixels on failure, preservation of pre-existing caller reservations, restoration of viewport dimensions/origin, empty clip stack, and successful retry after releasing the caller reservation.
+
+Status: **Authored — unverified**. No local Go test execution or independent renderer comparison is claimed.
+
