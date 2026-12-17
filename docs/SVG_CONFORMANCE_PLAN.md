@@ -8862,3 +8862,24 @@ Added text-line painting to the foreignObject staging traversal. It resolves eac
 The SVG traversal still rejects positive-size foreignObject before it calls the layout or paint tree; the primitive is not yet end-to-end reachable. Font-size adaptation and complex shaping remain unsupported. Evidence: **Authored — unverified**.
 
 L982 follow-up: text-line painting now resolves the declared font-family list in order and supplies all available faces to per-glyph lookup, allowing missing glyphs to fall through to later registered families. The grouped paint test exercises an unavailable first family followed by a matching second family. Still authored and unverified; outer positive-size foreignObject traversal remains fail-closed.
+
+
+## L986 implementation progress — fixed-viewport flow bounds (2026-12-17)
+
+The nested SVG replaced-content item now validates its XHTML flow coordinates before it enters the paint plan. Its x/y position and computed flow end must be finite and non-negative, and the end of the fixed viewport must remain within the existing one-million-CSS-pixel layout extent. This prevents a bounded individual viewport from accumulating an unbounded downstream flow position. Oversized fixed dimensions and aggregate flow overflow have grouped regressions in `engine_viewport_test.go`.
+
+This is still a layout-safety increment only. The ordered painter deliberately rejects `foreignPaintNestedSVG`; no delegated SVG pixels are produced and no end-to-end nested SVG support is claimed. Evidence: **Authored — unverified**.
+
+## L987 plan — transactional nested SVG paint delegation (2026-12-17)
+
+The next increment connects the existing nested SVG paint item to the ordinary SVG traversal without bypassing foreignObject's transaction boundary.
+
+1. Extend the foreign layout painter with a narrowly scoped nested-SVG delegate callback; keep ordinary box/text traversal independent of SVG renderer internals.
+2. Delegate the original retained SVG source node through `renderNode`, reusing the active document ID map, gradients/patterns, use/clip reference stacks, inherited SVG style, and the same render-scoped temporary-surface budget.
+3. Compose the XHTML flow position with the foreignObject device transform exactly once. Let the ordinary nested-SVG viewport/viewBox code own its internal coordinate mapping; do not pre-apply a second viewBox transform.
+4. Render each nested SVG into a budget-owned intermediate layer, intersect its transformed viewport with the inherited XHTML/foreignObject clip, and composite into the foreignObject staging layer only after delegated traversal succeeds.
+5. Preserve mixed-content paint order: earlier text/boxes, nested SVG, and later text/boxes must remain in the original ordered item sequence.
+6. Reject unsupported nested SVG sizing, invalid transforms, unresolved resources, reference cycles, and allocation failures without committing partial foreignObject pixels. Release every temporary surface and preserve font-face cleanup.
+7. Add grouped tests to `engine_viewport_test.go` for viewBox mapping, x/y placement in mixed content, inherited style, local IDs/gradients, clip intersection, use-reference cycles, and rollback after a delegated failure. Do not create a new test file.
+
+Exit criteria: nested SVG delegation is reachable from positive-size foreignObject rendering, its viewport mapping is applied once, mixed-content ordering is pixel-verified, and every failure leaves the caller destination unchanged. Evidence remains authored — unverified until local Go execution and independent browser comparison. No global SVG coverage percentage is claimed.
