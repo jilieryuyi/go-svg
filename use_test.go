@@ -6483,3 +6483,35 @@ func TestUseInvalidClipPathReferencesDoNotApplyClipping(t *testing.T) {
 		})
 	}
 }
+
+
+// L870: a valid empty clipPath has an empty clipping region. Unlike an
+// unresolved or wrong-type URL (L869), it suppresses all referenced paint.
+func TestUseEmptyClipPathClipsReferencedAndHostScopes(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="16">
+		<defs>
+			<clipPath id="empty-root-clip"/>
+			<clipPath id="empty-host-clip"/>
+			<g id="empty-root-target" clip-path="url(#empty-root-clip)">
+				<rect width="10" height="10" fill="red"/>
+			</g>
+			<g id="plain-blue-target">
+				<rect width="10" height="10" fill="blue"/>
+			</g>
+		</defs>
+		<use href="#empty-root-target" x="2" y="2"/>
+		<use href="#plain-blue-target" x="22" y="2"
+			clip-path="url(#empty-host-clip)"/>
+	</svg>`
+	img, err := Render([]byte(src), Options{Width: 40, Height: 16})
+	if err != nil {
+		t.Fatalf("Render(valid empty clipPath on Use scopes): %v", err)
+	}
+
+	for _, x := range []int{6, 26} {
+		got := img.RGBAAt(x, 7)
+		if got.A != 0 {
+			t.Errorf("pixel (%d,7) = %#v, want transparent because a valid empty clipPath has an empty clipping region", x, got)
+		}
+	}
+}
