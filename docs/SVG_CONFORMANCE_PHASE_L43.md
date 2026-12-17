@@ -365,3 +365,20 @@ L43 remains open.
 5. Run focused use/viewport tests, `go test ./...`, and `go vet ./...` when the repository is available in a compatible local Go environment; compare representative cases with an independent renderer.
 
 L43 remains open.
+
+### L535 — Non-zero nested viewBox origins in three-level Use chains (2026-12-17)
+
+- Added `TestThreeLevelUseChainNonZeroNestedViewBoxOriginsRestoreForSibling` to the existing `use_test.go`.
+- The fixture uses non-zero origins in both the middle referenced SVG and its nested SVG viewport. Percentage-based nested viewport positions/dimensions and inner Use positions/dimensions are compared against explicit resolved coordinates.
+- A following sibling Use verifies that leaving the nested SVG restores the middle referenced SVG's viewBox origin and percentage basis. Two differently sized outer instances exercise the same source subtree.
+- No new test file was created. Status: **Implemented — unverified**; local Go execution and independent browser comparison remain pending.
+
+## Next implementation plan — L536
+
+1. Combine non-zero nested viewBox origins with non-uniform scale, rotation, and skew across the three-level Use chain.
+2. Verify nested SVG and referenced-SVG overflow clipping at transformed boundaries with inside/outside pixel assertions.
+3. Exercise stylesheet-computed percentage viewport dimensions and overflow values, and require geometry measurement and raster rendering to agree.
+4. Keep related cases grouped in `use_test.go` and `engine_viewport_test.go`; avoid one-off test files.
+5. Run focused Use/viewport tests, `go test ./...`, `go vet ./...`, and independent renderer comparisons when a compatible local Go environment is available.
+
+L43 remains open.
