@@ -11884,6 +11884,46 @@ func TestAlternatingSVGReferenceChainUsesSharedDepthLimit(t *testing.T) {
 }
 
 
+// L996: exercise the real renderer immediately below and above the shared
+// cross-kind reference-depth boundary, rather than only using a comfortably
+// shallow positive case and a much deeper rejection case.
+func TestAlternatingSVGReferenceChainRejectsImmediatelyBeyondBoundary(t *testing.T) {
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+
+	lastAccepted := 0
+	firstRejected := 0
+	for layers := 1; layers <= maxSVGReferenceDepth; layers++ {
+		_, err := Render(buildAlternatingSVGReferenceChain(layers), opts)
+		if errors.Is(err, ErrDocumentTooComplex) {
+			firstRejected = layers
+			break
+		}
+		if err != nil {
+			t.Fatalf("Render() for %d alternating layers returned unexpected error: %v", layers, err)
+		}
+		lastAccepted = layers
+	}
+	if lastAccepted == 0 || firstRejected == 0 {
+		t.Fatalf("failed to observe both sides of reference-depth boundary: last accepted=%d first rejected=%d (limit=%d)",
+			lastAccepted, firstRejected, maxSVGReferenceDepth)
+	}
+	if firstRejected != lastAccepted+1 {
+		t.Fatalf("reference-depth transition is not adjacent: last accepted=%d first rejected=%d",
+			lastAccepted, firstRejected)
+	}
+
+	// Re-run the exact boundary pair to ensure rejection does not leave shared
+	// state behind or make the immediately valid document fail on a fresh render.
+	if _, err := Render(buildAlternatingSVGReferenceChain(firstRejected), opts); !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("boundary rejection error = %v, want ErrDocumentTooComplex", err)
+	}
+	if _, err := Render(buildAlternatingSVGReferenceChain(lastAccepted), opts); err != nil {
+		t.Fatalf("boundary-adjacent accepted render after rejection: %v", err)
+	}
+}
+
+
 // L996 boundary matrix: fail at each nesting level, not only at the deepest
 // callback, and preserve the caller-owned reference scope in every case.
 func TestSVGReferenceScopesUnwindAtEveryFailureDepth(t *testing.T) {
