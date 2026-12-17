@@ -8167,3 +8167,68 @@ func TestDrawSVGImageAlignmentGridUnderTransformedAncestorClip(t *testing.T) {
 		}
 	}
 }
+
+
+// L1129: objectBoundingBox clipping on a transformed ancestor must match the
+// equivalent userSpaceOnUse rectangle, including fractional clip geometry.
+func TestDrawSVGImageAlignmentGridObjectBoundingBoxClipMatchesUserSpace(t *testing.T) {
+	href := embeddedAlignmentGridPNG(t)
+	const prefix = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
+		<defs>`
+	const suffix = `</defs>
+		<g transform="translate(1 1) scale(1.5 1)" clip-path="url(#grid-clip)">
+			<svg x="0" y="0" width="6" height="6" viewBox="0 0 6 6" overflow="hidden">
+				<image x="0" y="0" width="6" height="6"
+					preserveAspectRatio="none" href="` + href + `"/>
+			</svg>
+		</g>
+		<rect x="9" y="2" width="2" height="2" fill="#ff2020"/>
+	</svg>`
+	objectBoundingBoxSVG := []byte(prefix + `
+			<clipPath id="grid-clip" clipPathUnits="objectBoundingBox">
+				<rect x="0.3333333333333333" y="0.1666666666666667"
+					width="0.3333333333333333" height="0.5"/>
+			</clipPath>` + suffix)
+	userSpaceSVG := []byte(prefix + `
+			<clipPath id="grid-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="2" y="1" width="2" height="3"/>
+			</clipPath>` + suffix)
+
+	objectRendered, err := Render(objectBoundingBoxSVG, Options{Width: 12, Height: 10})
+	if err != nil {
+		t.Fatalf("Render(grid with objectBoundingBox ancestor clip): %v", err)
+	}
+	userSpaceRendered, err := Render(userSpaceSVG, Options{Width: 12, Height: 10})
+	if err != nil {
+		t.Fatalf("Render(grid with equivalent userSpaceOnUse ancestor clip): %v", err)
+	}
+	if !bytes.Equal(objectRendered.Pix, userSpaceRendered.Pix) {
+		t.Fatal("objectBoundingBox ancestor clip differs from equivalent fractional parent-space clip")
+	}
+
+	for _, sample := range []struct {
+		point [2]int
+		want  int
+	}{
+		{point: [2]int{5, 2}, want: 1},
+		{point: [2]int{5, 4}, want: 4},
+		{point: [2]int{5, 5}, want: 7},
+	} {
+		got := color.NRGBAModel.Convert(objectRendered.At(sample.point[0], sample.point[1])).(color.NRGBA)
+		if cell := classifyAlignmentGridCell(got); cell != sample.want {
+			t.Errorf("objectBoundingBox visible grid sample %v = %#v (cell %d), want cell %d", sample.point, got, cell, sample.want)
+		}
+	}
+	for _, point := range [][2]int{{3, 3}, {7, 3}, {5, 1}, {5, 7}, {8, 4}} {
+		got := color.NRGBAModel.Convert(objectRendered.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("objectBoundingBox clip exterior %v = %#v, want transparent", point, got)
+		}
+	}
+	for _, point := range [][2]int{{9, 2}, {10, 3}} {
+		got := color.NRGBAModel.Convert(objectRendered.At(point[0], point[1])).(color.NRGBA)
+		if got.R < 240 || got.G > 40 || got.B > 40 || got.A < 240 {
+			t.Errorf("following sibling at %v = %#v, want opaque red", point, got)
+		}
+	}
+}
