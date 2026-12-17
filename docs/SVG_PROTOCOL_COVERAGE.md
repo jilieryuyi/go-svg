@@ -4939,3 +4939,10 @@ Pattern inline `transform: initial` and `transform: unset` now reset the effecti
 ## L735 — Pattern transform stylesheet cascade
 
 Added shared cascade resolution for Pattern transforms, including stylesheet declarations, inline priority, explicit `inherit`, and the distinct CSS versus SVG transform grammars. Added grouped regressions for stylesheet override, important stylesheet precedence, and inherited transform. Invalid winning CSS values currently fall back to the presentation hint; complete lower-candidate re-selection is not claimed. Status: authored / unverified; no protocol coverage percentage change claimed.
+
+
+## L736 — Mask type stylesheet cascade (2026-12-17)
+
+Added a grouped table-driven regression to the existing `mask_test.go` for `mask-type` author stylesheet behavior. It covers a direct stylesheet declaration, inheritance from `defs`, `!important` overriding a normal inline declaration, `initial` resetting an inherited value, and `unset` inheriting the ancestor value. The cases use opaque black mask content so alpha versus luminance produces an unambiguous raster oracle.
+
+Status: authored / unverified. The existing computed-style path already uses the shared property cascade; this slice adds protocol-level evidence rather than a production-code change. Run the focused Mask tests and compare representative cases with an independent SVG renderer before accepting the behavior. No global coverage percentage is claimed.
