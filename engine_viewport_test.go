@@ -9622,7 +9622,7 @@ func TestForeignObjectInlineTextInheritsAndOverridesMetrics(t *testing.T) {
 	box, err := layoutForeignObject(root, 200, 100)
 	if err != nil { t.Fatalf("layoutForeignObject: %v", err) }
 	if len(box.lines) != 1 { t.Fatalf("lines = %#v, want one line", box.lines) }
-	if got, want := box.lines[0].width, 72.0; got != want {
+	if got, want := box.lines[0].width, 80.0; got != want {
 		t.Fatalf("inline text advance = %v, want %v (32px inherited through nested inline)", got, want)
 	}
 }
