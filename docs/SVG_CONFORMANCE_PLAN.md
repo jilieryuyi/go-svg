@@ -8401,3 +8401,14 @@ The end-to-end malformed-string case exposed a stylesheet-boundary recovery issu
 Status: **Implemented and regression-authored — unverified**. Go tests, formatting, compilation, vet, and independent renderer comparison have not been run. This is a focused CSS parser recovery fix, not a claim of complete CSS Syntax conformance.
 
 Next L927: test malformed escaped delimiters and unmatched closing brackets/parentheses through stylesheet recovery; verify that invalid selector rules are isolated and subsequent rules remain available. Keep cases in `engine_viewport_test.go`.
+
+
+## L927 — Recovery after unmatched selector delimiters (2026-12-17)
+
+Added `TestCSSStylesheetMalformedClosingDelimiterRecovery` to `engine_viewport_test.go`. The regression checks unmatched closing square brackets and parentheses in a top-level selector list. In both cases, the malformed rule must be rejected as a whole, while the following valid `.shape` rule still applies during rendering.
+
+The existing scanner already finds the qualified-rule block independently of selector validity; the shared selector parser rejects the unmatched delimiters, and `collectCSSRules` advances to the next rule. This phase adds end-to-end evidence for that recovery boundary and complements L926's malformed-string recovery fix.
+
+Status: **Regression-authored — unverified**. No Go test, gofmt, compilation, vet, fuzzing, or independent renderer run is claimed.
+
+Next L928: audit selector parser recovery for escaped closing delimiters and comments around commas/braces; test whether comments and escaped punctuation preserve token boundaries without changing rule isolation. Keep all cases in `engine_viewport_test.go`.
