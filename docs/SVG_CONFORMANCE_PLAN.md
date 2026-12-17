@@ -9291,3 +9291,21 @@ Status: **Authored — unverified**. The source and regression are committed to 
 ## L1032 — line endpoint coordinate semantics (next)
 
 Audit `line` `x1`, `y1`, `x2`, and `y2` used-value resolution. Verify axis-specific percentage references, nested SVG viewports, supported CSS math where the property model permits it, malformed/non-finite values, and consistency between geometry bounds, stroke painting, and marker placement. Keep the regression cases in the existing line/viewport test grouping; do not create a new file for a small related matrix. Status: **Planned**.
+
+
+## L1032 — line endpoint coordinate semantics (2026-12-18)
+
+The line renderer and geometry-bounds path both resolve x1/x2 against the active viewport width and y1/y2 against its height through the shared viewport-length resolver. With the L1031 math support in place, the endpoint path also accepts the supported CSS length math grammar while preserving axis-specific percentage bases.
+
+Added grouped Render regressions to the existing engine_viewport_test.go for:
+- root viewport percentage endpoints on independent axes;
+- calc() expressions in endpoint length attributes;
+- nested SVG viewport percentages.
+
+The pixel-equivalence fixtures also exercise agreement between rendered line placement and the used endpoint coordinates. Marker placement and malformed-value boundary cases remain follow-up coverage.
+
+Status: **Authored — unverified**. No Go test, vet, formatting, or independent browser/WPT comparison is claimed.
+
+## L1033 — line endpoint edge cases (next)
+
+Audit endpoint invalid/non-finite handling and cross-feature interactions: negative coordinates, zero-length lines, nested transforms, stroke bounds, and marker-start/mid/end placement. Confirm that analytical geometry bounds and raster output consume identical resolved endpoint values. Keep related regressions grouped in engine_viewport_test.go; avoid creating a dedicated test file for this slice. Status: **Planned**.
