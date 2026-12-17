@@ -4497,12 +4497,14 @@ func TestUseExternalGradientScopesAreIsolatedAcrossSiblingViewports(t *testing.T
 				</svg>
 			</symbol></defs>`
 		} else {
+			firstGradient := strings.Replace(gradient, "sibling-gradient", "first-gradient", 1)
+			secondGradient := strings.Replace(gradient, "sibling-gradient", "second-gradient", 1)
 			defs = `<defs><symbol id="sibling-symbol" viewBox="0 0 20 8">
 				<svg x="0" y="0" width="6" height="8" viewBox="0 0 6 8" preserveAspectRatio="none">
-					<defs>` + gradient + `</defs><rect width="6" height="8" fill="url(#sibling-gradient)"/>
+					<defs>` + firstGradient + `</defs><rect width="6" height="8" fill="url(#first-gradient)"/>
 				</svg>
 				<svg x="8" y="0" width="12" height="8" viewBox="0 0 12 8" preserveAspectRatio="none">
-					<defs>` + gradient + `</defs><rect width="12" height="8" fill="url(#sibling-gradient)"/>
+					<defs>` + secondGradient + `</defs><rect width="12" height="8" fill="url(#second-gradient)"/>
 				</svg>
 			</symbol></defs>`
 		}
