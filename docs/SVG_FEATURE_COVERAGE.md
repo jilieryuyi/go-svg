@@ -916,3 +916,14 @@ L748 does not change a global SVG coverage percentage. Authored regression tests
 | Invalid Marker reference after custom-property substitution | Implemented — unverified | Same implementation and grouped regression | Verify all cascade origins/layers and fallback scopes |
 
 L749 does not change a global SVG coverage percentage. Authored regression tests are not executed conformance evidence.
+
+
+## L750 — Pattern transform custom-property computed values
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Pattern transform valid custom-property substitution | Implemented — unverified | patternComputedTransformValue in pattern.go; TestPatternTransformCustomPropertyComputedValues in pattern_test.go | Execute focused/full Go tests and compare with an independent SVG renderer |
+| Pattern transform CSS-wide fallback values | Implemented — unverified | Same implementation and grouped test for initial, unset, and inherit | Verify resource ancestry and Use fallback scopes in render-level cases |
+| Invalid winning transform declaration | Implemented — unverified | Same implementation and grouped test; no fallback to patternTransform presentation hint | Verify complete cascade behavior for layers, revert, and invalid syntax |
+
+L750 does not change a global SVG coverage percentage. Authored regression tests are not executed conformance evidence.
