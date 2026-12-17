@@ -10136,3 +10136,6 @@ L715 custom-property cascade follow-up (2026-12-17): corrected inline custom-pro
 
 
 L715 cascade-layer ordering regressions (2026-12-17): expanded the existing nested-viewport matrix with nested sublayer normal/important ordering, explicit layer-order statements (including important-order reversal), and named-layer order shared across multiple SVG `<style>` elements. The cases deliberately reuse one test function and assert both geometry clipping and rendered pixels. Tests remain authored / unverified.
+
+
+L715 anonymous cascade-layer coverage (2026-12-17): expanded the grouped viewport regression matrix for independent anonymous layers, normal-order precedence, reversed important precedence, nested anonymous siblings, and inline `revert-layer` revealing the strongest anonymous-layer declaration. These cases specifically exercise the parser's per-occurrence anonymous identity. Tests remain authored / unverified.
