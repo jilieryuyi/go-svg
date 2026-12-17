@@ -533,3 +533,32 @@ func TestSVGTransformListRejectsCaseAndSeparatorViolations(t *testing.T) {
 		})
 	}
 }
+
+
+func TestParseTransformOriginResolvesKeywordsAndLengthsAgainstReferenceBox(t *testing.T) {
+	box := floatBounds{minX: 10, minY: 20, maxX: 110, maxY: 220, valid: true}
+	cases := []struct { name, input string; x, y float64 }{
+		{name:"center",input:"center",x:60,y:120},
+		{name:"percentage pair",input:"25% 75%",x:35,y:170},
+		{name:"reversed edge keywords",input:"top right",x:110,y:20},
+		{name:"length pair",input:"12px 3px",x:22,y:23},
+		{name:"vertical keyword alone",input:"bottom",x:60,y:220},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name,func(t *testing.T){
+			x,y,err:=parseTransformOrigin(tc.input,box,16,16)
+			if err!=nil { t.Fatalf("parseTransformOrigin(%q) error = %v",tc.input,err) }
+			if math.Abs(x-tc.x)>1e-9 || math.Abs(y-tc.y)>1e-9 { t.Fatalf("origin = (%g,%g), want (%g,%g)",x,y,tc.x,tc.y) }
+		})
+	}
+}
+
+func TestComposeTransformOriginPreservesPivot(t *testing.T) {
+	transform,err:=parseTransformList("rotate(90)")
+	if err!=nil { t.Fatal(err) }
+	got,err:=composeTransformOrigin(transform,12,7)
+	if err!=nil { t.Fatalf("composeTransformOrigin() error = %v",err) }
+	x,y:=got.point(12,7)
+	if math.Abs(x-12)>1e-9 || math.Abs(y-7)>1e-9 { t.Fatalf("pivot mapped to (%g,%g), want (12,7)",x,y) }
+	if _,_,err:=parseTransformOrigin("left top",floatBounds{},16,16);err==nil { t.Fatal("invalid reference bounds accepted") }
+}
