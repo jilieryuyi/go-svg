@@ -8970,3 +8970,79 @@ func TestNestedViewportPercentageGeometryNonZeroViewBoxUnderTransform(t *testing
 		}
 	}
 }
+
+
+// L797: percentage geometry must resolve in the innermost viewBox coordinate
+// system when outer and inner viewport aspect ratios differ.
+func TestNestedViewportPercentageGeometryAcrossAspectRatios(t *testing.T) {
+	for _, tc := range []struct {
+		name, outerPAR, innerPAR string
+	}{
+		{name: "outer meet inner slice", outerPAR: "xMidYMid meet", innerPAR: "xMaxYMin slice"},
+		{name: "outer slice inner meet", outerPAR: "xMinYMax slice", innerPAR: "xMidYMid meet"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="180">
+				<svg x="12" y="9" width="190" height="135" viewBox="-40 10 120 80"
+					preserveAspectRatio="` + tc.outerPAR + `">
+					<svg x="15%" y="12%" width="62%" height="58%"
+						viewBox="25 -15 30 90" preserveAspectRatio="` + tc.innerPAR + `">
+						<rect x="8%" y="12%" width="72%" height="65%" fill="mediumseagreen"/>
+						<circle cx="55%" cy="48%" r="9%" fill="goldenrod"/>
+					</svg>
+				</svg>
+			</svg>`
+			expanded := `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="180">
+				<g transform="translate(12 9)">
+					<svg width="190" height="135" viewBox="-40 10 120 80"
+						preserveAspectRatio="` + tc.outerPAR + `">
+						<svg x="15%" y="12%" width="62%" height="58%"
+							viewBox="25 -15 30 90" preserveAspectRatio="` + tc.innerPAR + `">
+							<rect x="8%" y="12%" width="72%" height="65%" fill="mediumseagreen"/>
+							<circle cx="55%" cy="48%" r="9%" fill="goldenrod"/>
+						</svg>
+					</svg>
+				</g>
+			</svg>`
+
+			parseBounds := func(markup string) (floatBounds, error) {
+				root, err := parseSVG(strings.NewReader(markup))
+				if err != nil {
+					return floatBounds{}, err
+				}
+				return nodeGeometryBoundsWithViewport(root, map[string]*svgNode{}, make(map[string]bool), 240, 180, 16, 16, nil)
+			}
+			gotBounds, err := parseBounds(src)
+			if err != nil {
+				t.Fatalf("geometry bounds for nested viewports: %v", err)
+			}
+			wantBounds, err := parseBounds(expanded)
+			if err != nil {
+				t.Fatalf("geometry bounds for expanded viewports: %v", err)
+			}
+			if !gotBounds.valid || !wantBounds.valid ||
+				math.Abs(gotBounds.minX-wantBounds.minX) > 1e-8 ||
+				math.Abs(gotBounds.minY-wantBounds.minY) > 1e-8 ||
+				math.Abs(gotBounds.maxX-wantBounds.maxX) > 1e-8 ||
+				math.Abs(gotBounds.maxY-wantBounds.maxY) > 1e-8 {
+				t.Fatalf("nested viewport bounds = %#v, expanded bounds = %#v", gotBounds, wantBounds)
+			}
+
+			gotImage, err := Render([]byte(src), Options{Width: 240, Height: 180})
+			if err != nil {
+				t.Fatalf("Render(nested viewports): %v", err)
+			}
+			wantImage, err := Render([]byte(expanded), Options{Width: 240, Height: 180})
+			if err != nil {
+				t.Fatalf("Render(expanded viewports): %v", err)
+			}
+			for y := 0; y < 180; y++ {
+				for x := 0; x < 240; x++ {
+					if got, want := gotImage.RGBAAt(x, y), wantImage.RGBAAt(x, y); got != want {
+						t.Fatalf("nested viewports differ from expansion at (%d,%d): got %#v, want %#v", x, y, got, want)
+					}
+				}
+			}
+		})
+	}
+}
