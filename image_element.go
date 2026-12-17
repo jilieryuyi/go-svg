@@ -256,7 +256,11 @@ func decodeEmbeddedSVGDocument(payload string, base64Encoded bool, budget *tempo
 		expandedHeight := expandedViewBox.maxY - expandedViewBox.minY
 		viewportWidth := viewportViewBox.maxX - viewportViewBox.minX
 		viewportHeight := viewportViewBox.maxY - viewportViewBox.minY
-		rasterRatio = ratio * (expandedWidth / viewportWidth) / (expandedHeight / viewportHeight)
+		// Compute ratio * expandedWidth * viewportHeight /
+		// (viewportWidth * expandedHeight) without overflowing an
+		// intermediate when the final ratio is representable.
+		rasterRatio, _ = rootSVGScaledProductRatio(
+			ratio, expandedWidth, viewportHeight, viewportWidth, expandedHeight)
 		if rasterRatio <= 0 || !finiteMatrixValue(rasterRatio) {
 			return nil, nil, errors.New("embedded SVG overflow produced invalid raster aspect ratio")
 		}
@@ -325,14 +329,14 @@ func svgEmbeddedIntrinsicSizing(root *svgNode, ratio float64, hasRatio bool) (wi
 	case wOK && hOK:
 		return w, h, true, true, true
 	case wOK && hasRatio && ratio > 0 && finiteMatrixValue(ratio):
-		derivedHeight := w / ratio
-		if derivedHeight > 0 && finiteMatrixValue(derivedHeight) {
+		derivedHeight, derivedOK := rootSVGScaledDimension(w, 1, ratio)
+		if derivedOK {
 			return w, derivedHeight, true, true, true
 		}
 		return w, 150, true, false, false
 	case hOK && hasRatio && ratio > 0 && finiteMatrixValue(ratio):
-		derivedWidth := h * ratio
-		if derivedWidth > 0 && finiteMatrixValue(derivedWidth) {
+		derivedWidth, derivedOK := rootSVGScaledDimension(h, ratio, 1)
+		if derivedOK {
 			return derivedWidth, h, true, true, true
 		}
 		return 300, h, false, true, false
@@ -341,8 +345,14 @@ func svgEmbeddedIntrinsicSizing(root *svgNode, ratio float64, hasRatio bool) (wi
 	case hOK:
 		return 300, h, false, true, false
 	case hasRatio && ratio > 0 && finiteMatrixValue(ratio):
-		if ratio >= 2 { return 300, 300 / ratio, false, false, true }
-		return 150 * ratio, 150, false, false, true
+		if ratio >= 2 {
+			height, ok := rootSVGScaledDimension(300, 1, ratio)
+			if !ok { height = 150 }
+			return 300, height, false, false, true
+		}
+		width, ok := rootSVGScaledDimension(150, ratio, 1)
+		if !ok { width = 150 }
+		return width, 150, false, false, true
 	default:
 		return 300, 150, false, false, false
 	}
