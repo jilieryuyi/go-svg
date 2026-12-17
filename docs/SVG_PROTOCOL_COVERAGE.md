@@ -4995,3 +4995,12 @@ Source audit: `styleProperty` selects the cascade winner before `styleFor` perfo
 Extended the invalid-at-computed-value matrix across paint-related properties. `paint_test.go` now checks invalid `var()` declarations for inherited `stroke` and `color`, including stylesheet, inline, and important cascade winners; it also checks valid inherited custom-property and var() fallback values for `color`. `gradient_test.go` checks that invalid winning `stop-color` computes to its non-inherited initial black rather than exposing a lower-priority presentation attribute, and that a valid fallback resolves normally.
 
 A runtime gap was found and fixed in `engine.go`: `styleFor` now resolves CSS custom properties for `color` and maps failed substitution to `unset`, matching its inherited semantics and the existing shared paint-property path. Commits: `af369b4` (runtime), `1ee268c` (stroke tests), `71a39ef` (gradient tests), `915ee07` (color tests). Status: authored / unverified; Go execution and independent renderer comparison remain outstanding.
+
+
+## L744 — Gradient stop-opacity and Marker custom-property resolution (2026-12-17)
+
+Updated `gradient.go`: `computedGradientStopOpacity` now resolves `var()` before interpreting CSS-wide keywords. A winning declaration invalid after substitution computes as `unset`, so non-inherited `stop-opacity` uses its initial value 1 rather than revealing a presentation attribute. Added grouped render comparisons in `gradient_test.go` for invalid values and valid fallbacks.
+
+Added `TestMarkerPropertiesResolveCustomProperties` to the existing `marker_test.go`, covering inherited custom-property lookup, a valid `var()` fallback, and an invalid winning marker reference. Marker resolution already used the shared custom-property resolver; this increment adds focused evidence without a redundant runtime change.
+
+Runtime commit: `0d18b6d`; tests: `b5de4cd` (Gradient), `0c24de2` (Marker). Status: authored / unverified.
