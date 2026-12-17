@@ -252,3 +252,10 @@ This remains an internal painter capability, not ordinary SVG traversal support.
 Extended the consolidated viewport/text tests with a deterministic size-aware fake face. The painter test now verifies that a 2 CSS-pixel glyph mask is transformed by a non-uniform SVG affine transform (2x horizontally, 3x vertically), and checks both the covered device-space region and an outside pixel. Added a transactional rejection test proving a legacy-only face cannot partially paint when the sized contract is required. Updated the existing registered-glyph painter fixture to request an explicit size.
 
 These are authored tests only; no local Go toolchain/test execution or renderer comparison is claimed. The painter is still not reachable from ordinary SVG traversal. Next: validate the font-size-to-line-box relationship (baseline, ascent/descent and line-height), then build a full parsed-SVG foreignObject integration test behind the existing fail-closed gate.
+
+
+## L983 progress — explicit-size vertical font metrics contract (2026-12-17)
+
+Added the optional public `FontMetrics` value and `FontFaceMetricsAtSize` extension. Ascent and descent are positive CSS-pixel distances from the baseline; lineGap is non-negative extra leading. The internal adapter validates finite, bounded values and rejects unsupported legacy faces. Consolidated tests cover a valid 20px metric set, invalid requested sizes, legacy rejection, and invalid negative descent.
+
+This defines the provider contract only. The current XHTML line-box baseline still uses the existing provisional font-size-derived placement; vertical metrics are not yet consumed to position lines. Do not claim improved baseline fidelity or ordinary SVG foreignObject support. Next work must define how mixed-size inline runs contribute ascent/descent/line-gap to a line box before connecting metrics to layout.
