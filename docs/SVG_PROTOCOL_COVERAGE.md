@@ -6429,3 +6429,12 @@ Added `TestNestedUseInnerRotationAndOuterTransformOrderPreserveClips` to `use_te
 Status: **Authored — unverified**. No Go execution, gofmt, compilation, vet, or browser/WPT comparison is claimed. Nested transform composition and host-clip coordinate mapping require runtime and independent-renderer validation.
 
 Next L897: add a third outer sibling branch that reuses the first branch's outer clip while retaining its own transform list and non-zero rotation center. Verify that the repeated clip does not inherit stale transforms or clip state from the middle branch; compare full rasters and per-branch painted regions.
+
+
+### L897 — Three nested branches with repeated outer host clip (2026-12-17)
+
+Added `TestNestedUseThreeOuterBranchesReuseHostClipWithoutStateLeak` to `use_test.go`. Three outer sibling instances share a middle target containing a transformed inner `<use>`; the leaf retains an objectBoundingBox clip and the inner instance retains its userSpaceOnUse clip. The first and third outer branches reuse one host clip, while the middle branch uses a distinct clip and a different transform-list order. The complete raster is compared against explicit nested references, and each branch must paint.
+
+Status: **Authored — unverified**. No Go execution, gofmt, compilation, vet, or browser/WPT comparison is claimed. Runtime and independent-renderer validation is required for nested transform composition, repeated clip reuse, and branch probes.
+
+Next L898: add a nested three-branch fixture where the inner `<use>` target itself has a non-zero-center transform and each outer branch also applies a non-zero-center rotation. Vary the outer transform-list order, retain repeated/distinct host clips, and compare the complete raster with explicitly expanded references.
