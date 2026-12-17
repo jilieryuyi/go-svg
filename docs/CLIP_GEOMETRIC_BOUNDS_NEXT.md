@@ -257,9 +257,16 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 
 ## Next sequence
 
-1. L1197: extend the viewport/clip state-restoration audit to nested reference reuse and allocation failure at each intermediate surface.
-2. L1198: cover CSS variable substitution and invalid-at-computed-value-time viewport geometry in referenced clip subtrees.
+1. L1198: cover CSS variable substitution and invalid-at-computed-value-time viewport geometry in referenced clip subtrees.
+2. L1199: test nested viewport clipping with inherited styles, overflow overrides, and transformed reused clip references.
 3. Run focused clip tests and full Go verification when a suitable local Go environment is available; retain the explicit infrastructure waiver for GitHub Actions without recording unexecuted tests as passing.
+
+## L1197 — nested clip reuse restores caller state
+
+- Added `TestNestedClipSubtreeReuseRestoresCallerReferenceAndViewportState` to the existing `clip_test.go`.
+- Reuses a nested-viewport outer ClipPath and descendant ClipPath across separate red/blue targets.
+- Verifies caller-owned clip-stack entries, viewport dimensions/origin, temporary pixel reservations, and target isolation after each use.
+- Evidence status: **Authored — unverified**; committed but not executed locally.
 
 ## L1196 — invalid and negative nested viewport dimensions
 
