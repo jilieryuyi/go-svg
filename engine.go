@@ -3704,7 +3704,10 @@ func svg11PropertyAppliesTo(n *svgNode, key string) bool {
 	case "lighting-color":
 		return n.name == "feDiffuseLighting" || n.name == "feSpecularLighting"
 	case "clip", "overflow":
-		return n.name == "svg" || n.name == "pattern" || n.name == "marker"
+		// SVG 1.1 §6.17 identifies svg, symbol, image, and foreignObject
+		// as viewport-establishing elements; §14.3.3 additionally names
+		// pattern and marker for both properties.
+		return n.name == "svg" || n.name == "symbol" || n.name == "image" || n.name == "foreignObject" || n.name == "pattern" || n.name == "marker"
 	case "color-interpolation-filters":
 		return svgFilterPrimitiveElement(n.name)
 	case "stop-color", "stop-opacity":
