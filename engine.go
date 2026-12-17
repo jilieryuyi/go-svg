@@ -6128,7 +6128,15 @@ func nestedSVGLength(raw string, fallback, reference float64) float64 {
 // allowing the referenced svg/symbol dimension to remain the used value.
 func svgUseGeometryAttribute(n *svgNode, key string) string {
 	if n == nil { return "" }
-	return strings.TrimSpace(n.attrs[key])
+	value, ok := styleProperty(n, key)
+	if !ok {
+		return ""
+	}
+	resolved, err := resolveCSSVariables(n, value)
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(resolved)
 }
 
 func validUseViewportDimensionOverride(raw string, fontSize, rootFontSize float64) bool {
