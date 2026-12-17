@@ -6133,3 +6133,49 @@ func TestUseReferencedRootAndHostClipPathsIntersect(t *testing.T) {
 		}
 	}
 }
+
+
+// L862: transform on the use host must move both its instance and its
+// userSpaceOnUse clip region while preserving intersection with the
+// referenced root's independent clip path.
+func TestTransformedUseReferencedRootAndHostClipPathsIntersect(t *testing.T) {
+	src := \`<svg xmlns="http://www.w3.org/2000/svg" width="70" height="16">
+		<defs>
+			<clipPath id="transformed-root-window" clipPathUnits="userSpaceOnUse">
+				<rect x="0" y="0" width="6" height="10"/>
+			</clipPath>
+			<clipPath id="transformed-host-window" clipPathUnits="userSpaceOnUse">
+				<rect x="3" y="0" width="5" height="10"/>
+			</clipPath>
+			<g id="transformed-double-clipped" clip-path="url(#transformed-root-window)">
+				<rect width="10" height="10" fill="purple"/>
+			</g>
+		</defs>
+		<use href="#transformed-double-clipped" x="45" y="2"
+			transform="translate(5 0)" clip-path="url(#transformed-host-window)"/>
+	</svg>\`
+	img, err := Render([]byte(src), Options{Width: 70, Height: 16})
+	if err != nil {
+		t.Fatalf("Render(transformed intersecting referenced-root and use-host clip paths): %v", err)
+	}
+
+	// The host transform and x offset place the instance at x=50.
+	// Root [0,6) and host [3,8) clips intersect at global x=[53,56).
+	for _, tc := range []struct {
+		x int
+		visible bool
+	}{
+		{x: 51, visible: false}, // root clip only
+		{x: 54, visible: true},  // intersection
+		{x: 57, visible: false}, // host clip only
+	} {
+		got := img.RGBAAt(tc.x, 6)
+		if tc.visible {
+			if got.A < 240 || got.R < 100 || got.B < 100 || got.G > 30 {
+				t.Errorf("pixel (%d,6) = %#v, want opaque purple in transformed clip intersection", tc.x, got)
+			}
+		} else if got.A != 0 {
+			t.Errorf("pixel (%d,6) = %#v, want transparent outside transformed clip intersection", tc.x, got)
+		}
+	}
+}
