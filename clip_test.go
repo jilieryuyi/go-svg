@@ -6181,3 +6181,102 @@ func TestNestedUseClipEquivalentTransformCompositionOrders(t *testing.T) {
 		t.Fatal("non-equivalent outer transform order did not change nested clipped output")
 	}
 }
+
+
+// L1244: an affine composition split between outer and inner use elements
+// must match the same composition placed wholly on either instance. A later
+// independent ClipPath consumer must remain stable and free of instance state.
+func TestNestedUseClipAffineCompositionCanBeSplitAcrossInstances(t *testing.T) {
+	render := func(outerTransform, innerTransform string) *image.RGBA {
+		t.Helper()
+		src := `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="24"
+			viewBox="0 0 40 24" preserveAspectRatio="none">
+			<defs>
+				<clipPath id="split-composition-clip" clipPathUnits="userSpaceOnUse">
+					<rect width="24" height="16"/>
+				</clipPath>
+				<g id="split-composition-shape">
+					<rect width="3" height="4" fill="red"
+						clip-path="url(#split-composition-clip)"/>
+				</g>
+				<g id="split-composition-group">
+					<use href="#split-composition-shape" transform="` + innerTransform + `"/>
+				</g>
+			</defs>
+			<use href="#split-composition-group" transform="` + outerTransform + `"/>
+			<rect x="30" y="2" width="4" height="4" fill="green"
+				clip-path="url(#split-composition-clip)"/>
+		</svg>`
+		root, err := parseSVG(strings.NewReader(src))
+		if err != nil {
+			t.Fatalf("parse split affine composition outer=%q inner=%q: %v",
+				outerTransform, innerTransform, err)
+		}
+		dst := image.NewRGBA(image.Rect(0, 0, 40, 24))
+		budget := &temporarySurfaceBudget{
+			viewportWidth: 47, viewportHeight: 39,
+			viewportOriginX: 15, viewportOriginY: 19,
+		}
+		if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
+			t.Fatalf("render split affine composition outer=%q inner=%q: %v",
+				outerTransform, innerTransform, err)
+		}
+		if budget.usedPixels != 0 || budget.activeReferenceScopes != 0 {
+			t.Fatalf("split affine composition leaked resources: pixels=%d scopes=%d",
+				budget.usedPixels, budget.activeReferenceScopes)
+		}
+		if budget.viewportWidth != 47 || budget.viewportHeight != 39 ||
+			budget.viewportOriginX != 15 || budget.viewportOriginY != 19 {
+			t.Fatalf("split affine composition changed caller viewport: %#v", budget)
+		}
+		return dst
+	}
+
+	// T(2,1) * S(2) is identical to S(2) * T(1,0.5).
+	outerOnly := render("translate(2 1) scale(2)", "")
+	innerOnly := render("", "scale(2) translate(1 0.5)")
+	splitAcrossInstances := render("translate(2 1)", "scale(2)")
+	nonEquivalent := render("", "scale(2) translate(2 1)")
+
+	redPixels := 0
+	greenPixels := 0
+	controlDiffers := false
+	for y := 0; y < 24; y++ {
+		for x := 0; x < 40; x++ {
+			a := color.NRGBAModel.Convert(outerOnly.At(x, y)).(color.NRGBA)
+			b := color.NRGBAModel.Convert(innerOnly.At(x, y)).(color.NRGBA)
+			c := color.NRGBAModel.Convert(splitAcrossInstances.At(x, y)).(color.NRGBA)
+			d := color.NRGBAModel.Convert(nonEquivalent.At(x, y)).(color.NRGBA)
+			if a != b {
+				t.Fatalf("outer-only and inner-only equivalent composition differ at (%d,%d): %#v != %#v",
+					x, y, a, b)
+			}
+			if a != c {
+				t.Fatalf("equivalent composition split across instances differs at (%d,%d): %#v != %#v",
+					x, y, a, c)
+			}
+			if a.R > 180 && a.G < 80 && a.B < 80 && a.A > 240 {
+				redPixels++
+			}
+			if a.G > 80 && a.R < 80 && a.B < 80 && a.A > 240 {
+				greenPixels++
+			}
+			if a != d {
+				controlDiffers = true
+			}
+		}
+	}
+	if redPixels == 0 {
+		t.Fatal("nested ClipPath consumer painted no red pixels")
+	}
+	if greenPixels == 0 {
+		t.Fatal("independent later ClipPath sibling painted no green pixels")
+	}
+	if !controlDiffers {
+		t.Fatal("non-equivalent inner-use transform order did not change rendered output")
+	}
+	green := color.NRGBAModel.Convert(outerOnly.At(31, 3)).(color.NRGBA)
+	if green.G < 120 || green.R > 30 || green.B > 30 || green.A < 240 {
+		t.Fatalf("later independent clipped sibling = %#v, want opaque green", green)
+	}
+}
