@@ -6257,3 +6257,62 @@ func TestDrawSVGImageFractionalObjectBoundsClipPathWithNestedTransforms(t *testi
 		}
 	}
 }
+
+
+// L1099: an image objectBoundingBox clip inside a nested SVG is normalized
+// against the image's local bounds, while the nested viewBox mapping is
+// applied once. A following percentage-sized sibling must use the restored
+// outer viewport rather than the nested viewBox dimensions.
+func TestDrawSVGImageObjectBoundingBoxClipInNestedSVGRestoresOuterViewport(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 4, 3))
+	for y := 0; y < 3; y++ {
+		for x := 0; x < 4; x++ {
+			src.SetRGBA(x, y, color.RGBA{R: 220, G: 40, A: 255})
+		}
+	}
+	var encoded bytes.Buffer
+	if err := png.Encode(&encoded, src); err != nil {
+		t.Fatalf("encode source PNG: %v", err)
+	}
+	href := "data:image/png;base64," + base64.StdEncoding.EncodeToString(encoded.Bytes())
+	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12">
+		<defs>
+			<clipPath id="nested-image-clip" clipPathUnits="objectBoundingBox">
+				<rect x="0.25" y="0.25" width="0.5" height="0.5"/>
+			</clipPath>
+		</defs>
+		<svg x="2" y="1" width="12" height="9" viewBox="10 20 4 3"
+			preserveAspectRatio="none">
+			<image x="10" y="20" width="4" height="3"
+				preserveAspectRatio="none" href="` + href + `"
+				clip-path="url(#nested-image-clip)"/>
+		</svg>
+		<rect x="80%" y="0" width="10%" height="10%" fill="#0000ff"/>
+	</svg>`)
+	img, err := Render(svg, Options{Width: 20, Height: 12})
+	if err != nil {
+		t.Fatalf("Render(image objectBoundingBox clip in nested SVG): %v", err)
+	}
+
+	for _, point := range [][2]int{{5, 3}, {7, 4}, {10, 7}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.R < 200 || got.G > 60 || got.A < 240 {
+			t.Errorf("nested image clip interior %v = %#v, want opaque red", point, got)
+		}
+	}
+	for _, point := range [][2]int{{4, 5}, {11, 5}, {8, 2}, {8, 8}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("nested image clip exterior %v = %#v, want transparent", point, got)
+		}
+	}
+
+	outerSibling := color.NRGBAModel.Convert(img.At(16, 0)).(color.NRGBA)
+	if outerSibling.B < 240 || outerSibling.R > 10 || outerSibling.A < 240 {
+		t.Errorf("outer percentage sibling = %#v, want opaque blue at outer viewport position", outerSibling)
+	}
+	leakedViewport := color.NRGBAModel.Convert(img.At(3, 0)).(color.NRGBA)
+	if leakedViewport.B > 10 {
+		t.Errorf("nested viewBox viewport leaked into outer sibling percentages: %#v", leakedViewport)
+	}
+}
