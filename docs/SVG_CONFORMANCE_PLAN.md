@@ -10118,3 +10118,10 @@ Next L1146 covers rotation and non-uniform scaling of asymmetric clip-child geom
 Added `TestDrawSVGImageAlignmentGridClipChildRotationScaleMatrixEquivalence` to `image_element_test.go`. It uses asymmetric path geometry in both `objectBoundingBox` and `userSpaceOnUse` clip coordinate systems and compares `rotate(30) scale(0.6 0.8)` against the corresponding affine `matrix(...)` by full-raster equality. Status: **Authored — unverified**; no local Go execution or independent renderer comparison is claimed.
 
 Next L1147 tests rotation around a non-origin pivot against an explicit affine matrix, including fractional pivots and non-square reference boxes.
+
+
+## Active SVG protocol coverage — L1232 update (2026-12-18)
+
+Added a focused pixel-edge regression for percentage-sized nested SVG viewports inside a user-space ClipPath. The test covers inner overflow inheritance, explicit hidden, and explicit visible beneath an outer hidden viewport. It verifies that explicit visible overflow escapes only the inner viewport, remains constrained by the outer viewport, and releases temporary/reference resources. Status: **Authored — unverified**.
+
+Next: L1233 error-path viewport-origin and percentage-basis restoration across nested ClipPath recursion, with a following percentage-sized sibling. Keep related tests grouped in `clip_test.go`; do not add a new test file.
