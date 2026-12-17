@@ -3939,6 +3939,15 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 	property := func(key string) (string, bool) { return styleProperty(n,key) }
 	if s.maskType == "" { s.maskType = "luminance" }
 	if value, ok := property("mask-type"); ok {
+		// CSS-wide keywords may be produced by var() substitution, so resolve
+		// custom properties before interpreting the computed keyword/value.
+		// An invalid-at-computed-value declaration behaves as unset; mask-type
+		// is inherited, therefore it uses the parent's computed value.
+		if resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, parent.customPropertyFallback, value, 0); valid {
+			value = resolved
+		} else {
+			value = "unset"
+		}
 		switch strings.ToLower(strings.TrimSpace(value)) {
 		case "initial":
 			s.maskType = "luminance"
@@ -3948,7 +3957,9 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 		case "alpha", "luminance":
 			s.maskType = strings.ToLower(strings.TrimSpace(value))
 		default:
-			s.maskType = strings.ToLower(strings.TrimSpace(value))
+			// Invalid values on this inherited property compute as unset.
+			s.maskType = parent.maskType
+			if s.maskType == "" { s.maskType = "luminance" }
 		}
 	}
 	if value, ok := property("font-size"); ok { if strings.EqualFold(value,"initial") { s.fontSize=16 } else if !strings.EqualFold(value,"inherit") && !strings.EqualFold(value,"unset") { s.fontSize=computedFontSizeWithRoot(value,parent.fontSize,rootComputedFontSize(n)) } }
