@@ -10243,3 +10243,10 @@ Status: authored / unverified; test expectations require execution and compariso
 Added `TestLuminanceMaskUsesLinearRGBChannelWeights` to the existing `mask_test.go`. A single luminance mask paints opaque sRGB red, green, and blue into adjacent regions and checks the resulting alpha against the linear-light Rec. 709 weights (approximately 54, 182, and 18 in 8-bit output).
 
 This is a focused formula regression only. It does not establish full mask color-management conformance or independent-renderer parity. Next: add transformed Mask-region coverage with color content crossing fractional edges, and verify Filter/Mask resource-stack cleanup on descendant failures. Keep these tests in the existing mask/filter test files.
+
+
+## L730 — CSS mask-type initial value (2026-12-17)
+
+Resolved the CSS-wide `initial` keyword for `mask-type` to its initial value, `luminance`, rather than treating the keyword as an unsupported mask mode. Added `TestSVGMaskTypeInitialUsesLuminance` to the existing `mask_test.go`, comparing the implicit default with an explicit inline `mask-type: initial` declaration.
+
+Status: authored / unverified; focused Go tests and independent-renderer comparison remain pending. Follow-up: audit the remaining CSS-wide keywords for this property against its inheritance definition before implementing them.
