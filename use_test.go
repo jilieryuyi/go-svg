@@ -6377,3 +6377,57 @@ func TestUseStylesheetClipPathOnReferencedRootAndHostIntersect(t *testing.T) {
 		}
 	}
 }
+
+
+// L868: CSS clip-path declarations override presentation attributes on both
+// the referenced root and the <use> host, then the computed clips intersect.
+func TestUseStylesheetClipPathOverridesPresentationAttributesOnBothScopes(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="16">
+		<style>
+			#cascade-root { clip-path: url(#cascade-root-css); }
+			.cascade-host { clip-path: url(#cascade-host-css); }
+		</style>
+		<defs>
+			<clipPath id="cascade-root-attribute" clipPathUnits="userSpaceOnUse">
+				<rect x="0" y="0" width="2" height="10"/>
+			</clipPath>
+			<clipPath id="cascade-host-attribute" clipPathUnits="userSpaceOnUse">
+				<rect x="0" y="0" width="2" height="10"/>
+			</clipPath>
+			<clipPath id="cascade-root-css" clipPathUnits="userSpaceOnUse">
+				<rect x="3" y="0" width="6" height="10"/>
+			</clipPath>
+			<clipPath id="cascade-host-css" clipPathUnits="userSpaceOnUse">
+				<rect x="5" y="0" width="3" height="10"/>
+			</clipPath>
+			<g id="cascade-root" clip-path="url(#cascade-root-attribute)">
+				<rect width="10" height="10" fill="navy"/>
+			</g>
+		</defs>
+		<use href="#cascade-root" x="20" y="2"
+			class="cascade-host" clip-path="url(#cascade-host-attribute)"/>
+	</svg>`
+	img, err := Render([]byte(src), Options{Width: 40, Height: 16})
+	if err != nil {
+		t.Fatalf("Render(stylesheet clip-path cascade over presentation attributes): %v", err)
+	}
+
+	for _, tc := range []struct {
+		x int
+		visible bool
+	}{
+		{x: 21, visible: false}, // presentation attributes would expose this pixel
+		{x: 25, visible: true},  // CSS root/host clip intersection
+		{x: 28, visible: false}, // outside the host CSS clip
+		{x: 29, visible: false}, // outside the root CSS clip
+	} {
+		got := img.RGBAAt(tc.x, 7)
+		if tc.visible {
+			if got.A < 240 || got.B < 100 || got.R > 30 || got.G > 30 {
+				t.Errorf("pixel (%d,7) = %#v, want opaque navy in CSS clip intersection", tc.x, got)
+			}
+		} else if got.A != 0 {
+			t.Errorf("pixel (%d,7) = %#v, want transparent outside CSS clip intersection", tc.x, got)
+		}
+	}
+}
