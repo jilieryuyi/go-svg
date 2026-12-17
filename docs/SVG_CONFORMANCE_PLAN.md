@@ -6951,3 +6951,10 @@ L714 continuation (2026-12-17): `svgUseGeometryAttribute` now resolves `<use>` x
 
 
 L714 continuation: added `TestEmbeddedSVGOverflowViewBoxComposesReferencedSVGTransformWithUsePosition` to exercise a referenced `<svg>` with its own transform and visible overflow, composed with the referencing `<use>` x/y placement. This specifically guards the instance transform chain and prevents accidental omission or duplication of the referenced root transform. Test execution remains pending.
+
+
+## L714 continuation — invalid preserveAspectRatio fallback with nested overflow clipping (2026-12-17)
+
+Added a grouped end-to-end regression in `engine_viewport_test.go` for a nested SVG whose `preserveAspectRatio` value is syntactically invalid while `overflow="hidden"`. The test verifies the computed-value fallback to the initial `xMidYMid meet` mapping, then checks that child geometry is clipped in the physical nested viewport after viewBox mapping. It asserts both geometry bounds and representative raster pixels.
+
+This closes a specific interaction gap between the invalid-at-computed-value fallback and nested viewport clipping. It does not complete L714: chained-reference/viewport acceptance still requires local Go execution and independent renderer comparison. `transform-origin` and `transform-box` remain deferred until a shared context-aware transform resolver is implemented for rendering and geometry.
