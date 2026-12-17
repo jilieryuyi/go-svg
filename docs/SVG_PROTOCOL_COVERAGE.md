@@ -6802,3 +6802,8 @@ Added a helper to report the transformed CSS-em axis lengths and singular-scale 
 ### L983 explicit-size font contract (authored, unverified)
 
 Added an optional public size-aware font-face interface and changed the internal foreignObject painter to request glyphs and kerning in the computed CSS font size. Legacy providers remain compatible but cannot be used for this specific sized text path. The helper/painter remains unreachable from ordinary SVG traversal; protocol coverage is unchanged.
+
+
+### L983 sized glyph affine raster tests (authored, unverified)
+
+The consolidated painter tests now assert explicit-size glyph mask coverage under non-uniform affine scaling and transactional rejection for legacy-only faces. No test execution or ordinary SVG traversal integration is claimed; protocol coverage is unchanged.
