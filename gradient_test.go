@@ -2867,3 +2867,41 @@ func TestGradientResourceAttributeValuesAndTemplateInheritance(t *testing.T) {
 		})
 	}
 }
+
+
+// L753: href-inherited Gradient stop children behave as a paint-server shadow
+// tree. The template's stop declarations are cloned into the derived gradient,
+// so inherited color and custom-property fallback resolve against each host.
+func TestGradientTemplateStopsRecomputeInDerivedHostStyle(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="30" height="10">
+		<defs>
+			<linearGradient id="base" color="#ff0000">
+				<stop offset="0" stop-color="currentColor" stop-opacity="var(--opacity, 0.5)"/>
+				<stop offset="1" stop-color="var(--paint, currentColor)" stop-opacity="var(--opacity, 0.5)"/>
+			</linearGradient>
+			<linearGradient id="middle" href="#base" color="#00ff00"
+				style="--paint: currentColor; --opacity: 0.5"/>
+			<linearGradient id="derived" href="#middle" color="#0000ff"
+				style="--paint: var(--derived-paint, currentColor); --derived-paint: currentColor; --opacity: 0.5"/>
+		</defs>
+		<rect x="0" y="0" width="10" height="10" fill="url(#base)"/>
+		<rect x="10" y="0" width="10" height="10" fill="url(#middle)"/>
+		<rect x="20" y="0" width="10" height="10" fill="url(#derived)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 30, Height: 10})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	for _, tc := range []struct {
+		name string
+		x int
+		want color.RGBA
+	}{
+		{name:"base definition context", x:5, want:color.RGBA{R:255, A:128}},
+		{name:"first template host", x:15, want:color.RGBA{G:255, A:128}},
+		{name:"nested template host", x:25, want:color.RGBA{B:255, A:128}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := color.RGBAModel.Convert(img.At(tc.x, 5)).(color.RGBA)
+			if got != tc.want { t.Fatalf("template stop pixel = %#v, want %#v", got, tc.want) }
+		})
+	}
+}
