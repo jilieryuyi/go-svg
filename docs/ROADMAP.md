@@ -10537,3 +10537,20 @@ Status: regression authored / unverified; no production code change or conforman
 5. Run focused Use/viewport tests, `go test ./...`, `go vet ./...`, and independent browser-renderer comparisons when a compatible local Go environment is available.
 
 L43 remains open.
+
+
+## SVG protocol coverage — L787 (2026-12-17)
+
+Added `TestNestedUseViewportStylesheetOverflowClipsAndRestoresSibling` to the existing `engine_viewport_test.go`. The regression applies stylesheet-computed overflow clipping to a nested SVG viewport and to a referenced SVG definition. It checks pixels inside and outside the nested viewport and confirms a later sibling remains painted in its restored parent scope. No new test file was created.
+
+Status: regression authored / unverified; production behavior has not been changed in this slice. The exact raster boundary expectations still require local execution. Focused/full Go tests, vet, and independent browser-renderer comparison remain outstanding. No global SVG coverage percentage is claimed.
+
+## Next implementation plan — L788
+
+1. Verify the L787 expected pixels against actual renderer output; correct the fixture or implementation based on a failing focused test rather than weakening assertions.
+2. Exercise stylesheet custom-property values feeding viewport `width`, `height`, and `overflow`, including valid, inherited, and invalid-at-computed-value cases.
+3. Add transformed overflow clip-boundary assertions under the L786 non-zero-origin affine Use chain.
+4. Compare geometry-bound measurement and raster output for identical nested viewport fixtures.
+5. Keep related cases grouped in `engine_viewport_test.go` and `use_test.go`; run focused tests, `go test ./...`, and `go vet ./...` when a compatible local Go environment is available.
+
+L43 remains open.
