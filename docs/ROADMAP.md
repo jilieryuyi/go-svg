@@ -13515,3 +13515,13 @@ Next: L1232 overflow inheritance/reset combined with nested percentage viewports
 - Pixel probes distinguish the inner viewport boundary from the outer clipping boundary; temporary-surface/reference-scope cleanup is asserted.
 - Status: **Authored — unverified**; local Go execution remains pending.
 - Next L1233: exercise viewport-origin and percentage-basis restoration after a nested ClipPath descendant error, including a following percentage-sized sibling.
+
+
+## 2026-12-18 — nested ClipPath failure restores percentage viewport basis (L1233)
+
+- Added `TestNestedClipPathDescendantFailureRestoresPercentageViewportBasis` to `clip_test.go`.
+- Combines two nested SVG viewports, non-zero viewBox origins, mixed preserveAspectRatio, and a following percentage-sized root sibling.
+- Forces temporary-pixel allocation failure and checks destination atomicity, caller accounting, reference-scope cleanup, and viewport restoration.
+- Retries with a clean budget and compares the full raster against a clean baseline; explicitly probes the following percentage sibling.
+- Status: **Authored — unverified**; local Go execution remains pending.
+- Next L1234: test descendant reference/render errors after nested viewport entry and isolation of following percentage siblings plus a second ClipPath consumer.
