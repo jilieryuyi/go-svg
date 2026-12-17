@@ -7020,3 +7020,14 @@ Added two raster-level regressions to `engine_viewport_test.go`:
 - `TestClipPathAndMaskCoordinateSystemsIntersect` applies a user-space clipPath and an object-bounding-box mask region to the same target, with user-space mask content. It verifies that the final visible pixels are the intersection of both effects.
 
 The cases exercise the existing mask and clipPath rendering paths without splitting tests into new files. They are committed but not executed; no Go test pass or browser/WPT parity is claimed. Remaining L720 work includes transformed targets, mask transform interactions, and nested clipPath references.
+
+## L721 — transformed mask content and nested clipPath references (2026-12-17)
+
+Next bounded coordinate/composition slice within S1/S4. Extend the existing raster-level regression matrix in `engine_viewport_test.go`; do not create a separate test file for these related cases.
+
+1. Verify that a transform on a `mask` maps mask content without unintentionally moving or widening the mask region.
+2. Verify target-transform composition with independently defined mask region/content coordinate systems, including pixels outside the transformed region.
+3. Verify nested clipPath references on clip geometry, including the intersection of outer and inner clips and deterministic fail-closed behavior for a cyclic reference.
+4. Keep clipPath and mask reference-depth / temporary-surface limits intact; add failure-path coverage only where a concrete regression is identified.
+
+Acceptance remains evidence-gated: render assertions must distinguish visible and transparent pixels, tests must execute locally, and canonical fixtures must be compared with an independent SVG renderer before the slice is marked accepted. The current implementation appears to apply mask transforms to the content mapping and recursively resolve clip paths on clip geometry; treat that as a hypothesis to validate, not as conformance evidence. Do not publish a global coverage percentage while S0's normative denominator is still open.
