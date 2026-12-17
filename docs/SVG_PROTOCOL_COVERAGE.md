@@ -4934,3 +4934,8 @@ Added two end-to-end regressions: Marker child geometry inherits `fill: red` fro
 ## L734 — Pattern transform CSS-wide keyword handling
 
 Pattern inline `transform: initial` and `transform: unset` now reset the effective transform to `none`, overriding `patternTransform`. Invalid/empty inline transform declarations fall back to the presentation attribute. Added raster-equivalence coverage in the existing Pattern test suite. `revert` and `revert-layer` remain approximated as `none`; stylesheet-level transform cascade and explicit `inherit` are not claimed complete. Status: authored / unverified; no protocol coverage percentage change claimed.
+
+
+## L735 — Pattern transform stylesheet cascade
+
+Added shared cascade resolution for Pattern transforms, including stylesheet declarations, inline priority, explicit `inherit`, and the distinct CSS versus SVG transform grammars. Added grouped regressions for stylesheet override, important stylesheet precedence, and inherited transform. Invalid winning CSS values currently fall back to the presentation hint; complete lower-candidate re-selection is not claimed. Status: authored / unverified; no protocol coverage percentage change claimed.
