@@ -8423,3 +8423,14 @@ The comment-between-fragments case exposed a tokenization mismatch in `stripCSSC
 Status: **Implemented and regression-authored — unverified**. Tests have not been executed; no gofmt, compilation, vet, fuzzing, or independent renderer comparison is claimed. The change is limited to CSS comment preprocessing and does not establish complete CSS Syntax conformance.
 
 Next L929: exercise comments and escapes inside attribute selectors, functional pseudo arguments, and declaration values; verify that strings retain comment-like text and escaped punctuation is not reinterpreted as a delimiter. Continue consolidating regressions in `engine_viewport_test.go`.
+
+
+## L929 — Context-sensitive CSS comment handling (2026-12-17)
+
+Added `TestCSSCommentsAcrossSelectorsAttributesAndDeclarations` to the consolidated CSS/viewport test file. The cases verify that comments are removed inside functional selector arguments without splitting identifiers, comment-like text inside quoted attribute values is preserved literally, and comments inside declaration values do not introduce whitespace between the surrounding tokens.
+
+The source audit follows `stripCSSComments` through stylesheet collection, inline style parsing, and declaration parsing. Its quote and escape handling preserves comment delimiters inside quoted strings while removing actual comments before selector/declaration tokenization.
+
+Status: **Regression-authored — unverified**. No Go tests, formatting, compilation, vet, fuzzing, or independent renderer comparison has been run.
+
+Next L930: audit CSS comment handling for escaped quote characters, escaped line continuations, CRLF boundaries, and unterminated comments; add focused tests for both stylesheet and inline-style entry points. Keep tests in `engine_viewport_test.go`.
