@@ -7746,3 +7746,10 @@ Evidence status: **Authored — unverified**. No local Go execution or independe
 Added `TestDrawSVGImageAlignmentGridObjectAncestorClipIntersectsUserSpaceLocalClip` to the existing `image_element_test.go` group. Wide and tall non-origin targets combine an objectBoundingBox ancestor clip with a userSpaceOnUse local clip. The full raster is compared against an equivalent mapped user-space ancestor clip under a transformed group; a sibling outside the group checks scope isolation.
 
 Evidence status: **Authored — unverified**. No local Go execution or independent renderer comparison is claimed.
+
+
+## 2026-12-18 — non-rectangular ancestor clip with transformed local clip (L1151)
+
+Added `TestDrawSVGImageAlignmentGridEllipseAncestorClipWithTransformedLocalClip` to the existing `image_element_test.go` group. Fractional wide/tall targets compare a rotated elliptical objectBoundingBox ancestor clip with its affine-mapped userSpaceOnUse equivalent, intersected with a translated/scaled local user-space clip. Assertions cover full-raster parity, partial-alpha edge coverage, and following-sibling isolation.
+
+Evidence status: **Authored — unverified**. No local Go execution or independent renderer comparison is claimed.
