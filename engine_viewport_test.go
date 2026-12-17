@@ -7261,3 +7261,57 @@ func TestNestedSVGViewportOverflowStylesheetCascade(t *testing.T) {
 		})
 	}
 }
+
+
+// L847 follow-up: the viewport clip is expressed in the nested SVG's
+// user-space viewBox, not at the origin of the outer document. Verify that a
+// non-zero viewBox origin composes identically with ancestor effects and that
+// the filter's own region remains an independent bound.
+func TestNestedSVGViewportClipWithNonZeroViewBoxOriginAndEffectRegions(t *testing.T) {
+	const document = `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="70">
+		<defs>
+			<clipPath id="clip" clipPathUnits="userSpaceOnUse">
+				<rect x="25" y="8" width="35" height="32"/>
+			</clipPath>
+			<mask id="mask" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse"
+				x="20" y="5" width="45" height="35">
+				<rect x="20" y="5" width="45" height="35" fill="white"/>
+				<rect x="43" y="5" width="7" height="35" fill="black"/>
+			</mask>
+			<filter id="bounded-filter" filterUnits="userSpaceOnUse"
+				x="24" y="9" width="22" height="16">
+				<feGaussianBlur stdDeviation="1.5"/>
+			</filter>
+		</defs>
+		<g %s transform="translate(2 1) rotate(3 40 25)">
+			<svg x="20" y="10" width="30" height="20"
+				viewBox="-10 5 30 20" preserveAspectRatio="none"
+				overflow="hidden">
+				<rect x="%s" y="10" width="%s" height="10" fill="red"/>
+			</svg>
+		</g>
+	</svg>`
+	effects := []struct { name, attribute string }{
+		{name:"clipPath", attribute:`clip-path="url(#clip)"`},
+		{name:"mask", attribute:`mask="url(#mask)"`},
+		{name:"bounded-filter", attribute:`filter="url(#bounded-filter)"`},
+	}
+	for _, effect := range effects {
+		t.Run(effect.name, func(t *testing.T) {
+			render := func(x, width string) *image.RGBA {
+				t.Helper()
+				markup := fmt.Sprintf(document, effect.attribute, x, width)
+				img, err := Render([]byte(markup), Options{Width:100, Height:70})
+				if err != nil { t.Fatalf("Render(non-zero viewBox + %s): %v", effect.name, err) }
+				return img
+			}
+			// The nested viewBox spans x=-10..20. The first rect extends
+			// beyond both horizontal edges; the second is pre-clipped.
+			overflowing := render("-20", "50")
+			preClipped := render("-10", "30")
+			if !bytes.Equal(overflowing.Pix, preClipped.Pix) {
+				t.Fatalf("%s output differs for non-zero viewBox origin when only out-of-viewport child paint is added", effect.name)
+			}
+		})
+	}
+}
