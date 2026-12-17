@@ -278,3 +278,20 @@ Next L925:
 2. Verify the stylesheet-level recovery fixture with executable Go tests and compare the functional-selector behavior with a current browser/WPT case when a runnable reference path is available.
 3. Crosswalk the current selector extensions against SVG 1.1's required selector baseline; keep Selectors Level 4 features separately classified.
 4. Continue the clause ledger across styling, coordinate systems, geometry, paint, clipping, masking, filters, markers, and embedded images before publishing any coverage percentage.
+
+
+## L925 — CSS specificity accumulation boundaries (2026-12-17)
+
+The selector audit found that specificity components were accumulated with unchecked signed `int` additions in both compound functional-pseudo handling and the top-level selector tuple. Although overflowing a counter would require an input too large to practically allocate, relying on wraparound is unnecessary and makes the invariant implicit.
+
+Added `addCSSSpecificity` and routed tuple accumulation through checked additions. Overflow or a negative increment now invalidates specificity rather than wrapping. The existing `paint_test.go` suite gains `TestCSSSpecificityAccumulationBoundaries`, covering the largest representable addition, overflow rejection, negative increments, an 8,192-class selector, and lexicographic tuple ordering (an ID component outranks any number of class components).
+
+No arbitrary maximum selector-length limit was introduced: CSS selector syntax does not define a small fixed length ceiling, and this repository does not yet have a separately specified CSS source-byte budget. Adding a local length cap without aligning it to a documented whole-document resource budget would reject otherwise valid input inconsistently. Selector length remains a resource-budget follow-up, not a claimed conformance limit.
+
+Evidence state: **Authored — unverified**. The implementation and regression test have been committed, but no local Go test, gofmt, compile, vet, fuzz, or independent browser/reference-renderer execution is claimed.
+
+Next L926:
+1. Inspect CSS declaration and selector-list processing for allocation amplification and malformed delimiter recovery.
+2. Add a documented stylesheet byte/token budget only if it can be enforced consistently at the document-input boundary; avoid isolated arbitrary selector caps.
+3. Verify specificity behavior against CSS Selectors Level 4 rules and SVG styling integration, including nested `:is()`, `:not()`, `:where()`, and `:nth-child(... of ...)`.
+4. Continue the SVG 1.1 clause crosswalk and keep newer selector syntax clearly labeled as an extension.
