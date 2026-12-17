@@ -12116,3 +12116,6 @@ Added affine coordinate mapping for foreignObject clip rectangles using four-cor
 ## SVG conformance continuation — foreignObject L962
 
 The active foreignObject workstream continues from L961 affine clip mapping. L962 is scoped to bounded convex-polygon intersection for nested transformed overflow clips, with grouped tests in `engine_viewport_test.go`. Preserve exact polygon boundaries; never replace rotated/skewed clips with expanded axis-aligned bounding boxes. This remains geometry-only groundwork: positive-size foreignObject stays unsupported until bounded XHTML painting, nested SVG surface composition, opacity, and raster clipping are integrated and validated. Source-authored tests are not passing-test evidence.
+
+
+L962 implementation update: added bounded convex-polygon intersection for transformed foreignObject overflow clips. The helper accepts either winding, rejects non-convex and non-finite input, caps input/output vertices, and returns empty results for disjoint or zero-area intersections. Grouped tests were added to `engine_viewport_test.go`. This is source-authored geometry groundwork only; tests and formatting/build checks remain unverified. Next: L963 raster clip-mask/compositor integration with bounded allocation, while retaining the positive-size foreignObject renderer gate.

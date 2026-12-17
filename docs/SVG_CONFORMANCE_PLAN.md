@@ -8614,3 +8614,14 @@ L961 established lossless affine mapping of each foreignObject overflow clip rec
 5. Record this increment as authored/unverified until Go tests, formatting, compilation, vet, and independent browser comparison actually run.
 
 Exit gate for L962: deterministic bounded intersection of nested affine clip polygons, with no AABB expansion and no renderer-support claim. Next L963 will connect the resulting device-space polygon to a bounded raster clip mask/compositor, still keeping renderer activation gated.
+
+
+## L962 progress — bounded convex foreignObject clip intersection (2026-12-17)
+
+Added Sutherland–Hodgman intersection for finite convex clip polygons. Both clockwise and counter-clockwise winding are accepted; malformed/non-convex input, non-finite coordinates, area/cross-product overflow, and excessive input vertex counts are rejected. Intersection output is bounded to 32 vertices, adjacent duplicate points are collapsed, and disjoint, edge-only, or zero-area results are represented as empty. The operation preserves transformed polygon edges and does not replace them with an axis-aligned bounding box.
+
+Grouped regressions were added to the existing `engine_viewport_test.go` for overlap, containment, reversed winding, disjoint regions, edge touching, rotated diamond intersection, non-finite input, non-convex input, and vertex-budget rejection. The helper is geometry groundwork only; it is not yet connected to raster clipping or positive-size foreignObject rendering.
+
+Evidence: **Authored — unverified**. No Go tests, gofmt, compilation, vet, fuzzing, or independent browser comparison has run.
+
+Next L963: carry the intersected device-space polygon into a bounded raster clip mask/compositor, validating pixel-center inclusion, transformed nested clips, empty-region short-circuiting, and allocation budgets. Keep positive-size foreignObject renderer activation disabled until nested SVG surface composition and opacity are also integrated.

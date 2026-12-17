@@ -6668,3 +6668,8 @@ This remains a layout primitive, not browser typography: glyph advances are prov
 ### L962 — planned foreignObject convex clip intersection
 
 Next implementation increment: intersect the convex device-space polygons produced by L961, preserving rotated/skewed boundaries and bounding vertex growth. Tests will remain grouped in `engine_viewport_test.go`. This is planned geometry groundwork only; positive-sized foreignObject remains unsupported until a raster compositor consumes the clip polygon. No SVG-wide coverage percentage is claimed.
+
+
+### L962 — foreignObject convex clip intersection (authored, unverified)
+
+Added bounded Sutherland–Hodgman intersection for convex device-space polygons, accepting either winding and preserving transformed clip edges. Invalid/non-convex/non-finite polygons and excessive vertex counts are rejected; disjoint and zero-area intersections produce an empty result. Grouped tests are in `engine_viewport_test.go`. This is not yet a raster clipper and does not enable positive-sized foreignObject rendering. Go execution and browser comparison remain pending.
