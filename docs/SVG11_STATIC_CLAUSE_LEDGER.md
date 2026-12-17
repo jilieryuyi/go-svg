@@ -441,3 +441,20 @@ Next L934:
 2. Verify whether SVG 1.1 properties whose values are currently not rendered are parsed, ignored, or incorrectly affect other properties.
 3. Add namespace-qualified attribute collision tests and confirm XML namespace identity is retained by the XML parser.
 4. Keep SVG 2-only geometry and modern CSS properties separately labeled in the ledger.
+
+
+## L934 — SVG 1.1 legacy presentation-property element applicability (2026-12-17)
+
+Compared the five restored legacy property names against the shared element column in SVG 1.1 Second Edition Appendix M.2. Their SVG 1.1 applicability is not every SVG-namespace element; it is the explicit Appendix M.2 set. The renderer now keeps this legacy set separate from the broader SVG 2 presentation-attribute mapping.
+
+Added two consolidated regressions to paint_test.go: TestSVG11LegacyPresentationAttributeElementApplicability checks all five legacy properties across the Appendix M.2 element set and representative SVG elements outside that set; TestSVGPresentationAttributeIgnoresNamespacedLookalike verifies a foreign-namespace fill lookalike cannot shadow the unqualified SVG fill presentation attribute.
+
+Normative source: SVG 1.1 Second Edition Appendix M.2, Presentation attributes: https://www.w3.org/TR/SVG11/attindex.html. SVG 2 any-SVG-namespace-element mapping is a separate extension and is not used to expand these legacy SVG 1.1 properties.
+
+Evidence state: Authored — unverified. No Go test, gofmt, compilation, vet, fuzz, or independent renderer comparison has been executed. This is a source-level applicability correction with focused regression coverage, not full value/rendering support for the five properties.
+
+Next L935:
+1. Audit the complete SVG 1.1 Appendix M.2 property-to-element applicability table and reconcile every existing presentation-attribute mapping, not only the five legacy names.
+2. Verify SVG 1.1 properties that the renderer does not visually implement are parsed as valid CSS values but do not leak into unrelated rendering behavior; preserve explicit unsupported-feature reporting where applicable.
+3. Extend namespace-collision coverage to XML namespace attributes and namespaced style/class/id lookalikes where the XML parser exposes expanded names.
+4. Keep SVG 2-only properties and any-element mapping explicitly separate; keep all presentation-attribute tests in paint_test.go.
