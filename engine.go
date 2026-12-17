@@ -4817,6 +4817,38 @@ type svgBoundsOptions struct {
 	includeStroke bool
 }
 
+// nodeLocalGeometryBounds measures a node's own local coordinate-space
+// geometry without applying that node's transform. Descendant transforms are
+// included for containers, matching the SVG group's local geometry. Keeping
+// the current node transform out of this helper prevents transform-origin
+// resolution from recursively asking for its own reference box.
+func nodeLocalGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string]bool,
+	viewportWidth, viewportHeight, fontSize, rootFontSize float64,
+	budget *temporarySurfaceBudget, parentStyle svgStyle, includeStroke bool) (floatBounds, error) {
+	return nodeGeometryBoundsWithViewport(n, ids, useStack, viewportWidth, viewportHeight,
+		fontSize, rootFontSize, budget, svgBoundsOptions{parentStyle: parentStyle, includeStroke: includeStroke})
+}
+
+// nodeTransformContextForNode computes fill/stroke reference boxes before
+// transform resolution. The supplied viewBox is already in the node's user
+// coordinate system; this function never calls nodeTransform on n itself.
+func nodeTransformContextForNode(n *svgNode, ids map[string]*svgNode, useStack map[string]bool,
+	viewportWidth, viewportHeight, fontSize, rootFontSize float64,
+	budget *temporarySurfaceBudget, parentStyle svgStyle, viewBox floatBounds, hasViewBox bool) (svgTransformContext, error) {
+	fillBox, err := nodeLocalGeometryBounds(n, ids, useStack, viewportWidth, viewportHeight,
+		fontSize, rootFontSize, budget, parentStyle, false)
+	if err != nil { return svgTransformContext{}, err }
+	strokeBox, err := nodeLocalGeometryBounds(n, ids, useStack, viewportWidth, viewportHeight,
+		fontSize, rootFontSize, budget, parentStyle, true)
+	if err != nil { return svgTransformContext{}, err }
+	return svgTransformContext{
+		viewportWidth: viewportWidth, viewportHeight: viewportHeight,
+		fontSize: fontSize, rootFontSize: rootFontSize,
+		localFillBox: fillBox, localStrokeBox: strokeBox,
+		viewBox: viewBox, hasViewBox: hasViewBox,
+	}, nil
+}
+
 func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStack map[string]bool, viewportWidth, viewportHeight, fontSize, rootFontSize float64, budget *temporarySurfaceBudget, options ...svgBoundsOptions) (floatBounds, error) {
 	if useStack == nil {
 		useStack = make(map[string]bool)
