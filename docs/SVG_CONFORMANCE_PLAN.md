@@ -9241,3 +9241,8 @@ Correction:
 A grouped Render regression was added to `engine_viewport_test.go` for negative `calc()`, negative `var()`, nested custom-property fallback, positive `calc()`/`min()`/`max()`/`clamp()`, and ellipse behavior. No new test file was created.
 
 Status: **Authored — unverified**. The implementation and regression are committed, but Go tests, vet, formatting, and browser/WPT comparisons have not been run. Next audit negative `r` values on circles, including literal CSS rejection, custom-property/math computed values, and presentation-attribute fallback.
+
+
+## L1029 — circle r negative-value semantics (next)
+
+Normative basis: SVG 2 Geometry Properties §7.3. Audit the distinct `r` property on `circle`: negative literal CSS declarations must be discarded before cascade resolution, while negative values produced after custom-property/math substitution must resolve to the property's initial value (zero). Verify presentation-attribute fallback, stylesheet/inline priority, and that a zero computed radius disables circle rendering. Keep tests in `engine_viewport_test.go`; do not create a separate test file. Status: **Planned**.
