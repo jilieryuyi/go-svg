@@ -4935,3 +4935,90 @@ func TestThreeLevelNestedClipPathOverflowPerLevelMatrix(t *testing.T) {
 		})
 	}
 }
+
+
+// L1231: nested viewport transforms, percentage geometry, non-zero viewBox
+// origins, and a transformed shared ClipPath must compose while restoring
+// the caller's viewport context on both successful and failed renders.
+func TestThreeLevelNestedClipPathTransformCompositionRestoresViewportContext(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="18" viewBox="10 20 8 6">
+		<defs><clipPath id="transformed-percent" transform="translate(0.25 0.5) rotate(3)">
+			<svg x="25%" y="20%" width="75%" height="70%" viewBox="100 200 8 6"
+				preserveAspectRatio="xMidYMid meet" overflow="hidden">
+				<svg x="20%" y="25%" width="70%" height="65%" viewBox="300 400 8 6"
+					preserveAspectRatio="xMaxYMin slice" overflow="hidden">
+					<svg x="15%" y="10%" width="80%" height="75%" viewBox="0 0 4 3"
+						preserveAspectRatio="none" overflow="hidden">
+						<rect x="-2" y="-2" width="8" height="7"/>
+					</svg>
+				</svg>
+			</svg>
+		</clipPath></defs>
+		<rect x="10" y="20" width="8" height="6" fill="red"
+			transform="translate(0.5 0.25) rotate(2)" clip-path="url(#transformed-percent)"/>
+		<rect x="10" y="20" width="8" height="6" fill="blue"
+			transform="translate(-0.25 0.5) rotate(-2)" clip-path="url(#transformed-percent)"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(src))
+	if err != nil { t.Fatalf("parse transformed percentage viewport chain: %v", err) }
+
+	render := func() *image.RGBA {
+		t.Helper()
+		dst := image.NewRGBA(image.Rect(0, 0, 24, 18))
+		budget := &temporarySurfaceBudget{
+			viewportWidth: 37, viewportHeight: 41,
+			viewportOriginX: 43, viewportOriginY: 47,
+		}
+		if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
+			t.Fatalf("render transformed percentage viewport chain: %v", err)
+		}
+		if budget.usedPixels != 0 || budget.activeReferenceScopes != 0 {
+			t.Fatalf("successful transformed render leaked resources: pixels=%d scopes=%d",
+				budget.usedPixels, budget.activeReferenceScopes)
+		}
+		if budget.viewportWidth != 37 || budget.viewportHeight != 41 ||
+			budget.viewportOriginX != 43 || budget.viewportOriginY != 47 {
+			t.Fatalf("successful render did not restore caller viewport context: width=%g height=%g origin=(%g,%g)",
+				budget.viewportWidth,budget.viewportHeight,budget.viewportOriginX,budget.viewportOriginY)
+		}
+		return dst
+	}
+	normal, repeated := render(), render()
+	painted := 0
+	for y := 0; y < 18; y++ {
+		for x := 0; x < 24; x++ {
+			a := color.NRGBAModel.Convert(normal.At(x,y)).(color.NRGBA)
+			b := color.NRGBAModel.Convert(repeated.At(x,y)).(color.NRGBA)
+			if a != b { t.Fatalf("repeated transformed render differs at (%d,%d): %#v != %#v",x,y,a,b) }
+			if a.A != 0 { painted++ }
+		}
+	}
+	if painted == 0 { t.Fatal("transformed nested viewport chain produced an empty clip") }
+	if painted >= 24*18 { t.Fatalf("transformed nested viewport chain did not constrain output: %d pixels",painted) }
+
+	dst := image.NewRGBA(image.Rect(0,0,24,18))
+	for i := range dst.Pix { dst.Pix[i] = 0x5a }
+	budget := &temporarySurfaceBudget{
+		usedPixels: maxTemporarySurfacePixels-1,
+		viewportWidth: 37, viewportHeight: 41,
+		viewportOriginX: 43, viewportOriginY: 47,
+	}
+	_, _, err = renderTreeWithBudget(root,dst,budget)
+	if !errors.Is(err,ErrTemporaryPixelLimit) {
+		t.Fatalf("allocation-limited transformed render error=%v, want %v",err,ErrTemporaryPixelLimit)
+	}
+	for i,v := range dst.Pix {
+		if v != 0x5a { t.Fatalf("failed transformed render modified destination byte %d: %#x",i,v) }
+	}
+	if budget.usedPixels != maxTemporarySurfacePixels-1 {
+		t.Fatalf("failed transformed render changed caller pixel baseline: %d",budget.usedPixels)
+	}
+	if budget.activeReferenceScopes != 0 {
+		t.Fatalf("failed transformed render retained reference scopes: %d",budget.activeReferenceScopes)
+	}
+	if budget.viewportWidth != 37 || budget.viewportHeight != 41 ||
+		budget.viewportOriginX != 43 || budget.viewportOriginY != 47 {
+		t.Fatalf("failed render did not restore caller viewport context: width=%g height=%g origin=(%g,%g)",
+			budget.viewportWidth,budget.viewportHeight,budget.viewportOriginX,budget.viewportOriginY)
+	}
+}
