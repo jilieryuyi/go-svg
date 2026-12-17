@@ -13338,3 +13338,8 @@ L1207 inspected the current parser and documented its supported alignment/mode g
 ## Active SVG protocol coverage — nested viewport composition
 
 L1208 adds a single integration regression combining percentage nested viewport geometry, non-zero viewBox origins, preserveAspectRatio mapping, a fractional descendant transform, and a nested user-space ClipPath. The next stage extends this composition to meet/slice alignment and CSS computed-value fallback. Tests remain consolidated in `clip_test.go`; execution status remains unverified until a Go runner is available.
+
+
+## Active SVG protocol coverage — meet/slice nested composition
+
+L1209 adds composed regression cases for `xMaxYMin meet` and `xMinYMax slice` with percentage viewport geometry, non-zero viewBox origins, a fractional descendant transform, and a nested user-space ClipPath. Next validate computed CSS/presentation-attribute cascade and invalid-value fallback, then test overflow boundary independence. Tests remain consolidated in `clip_test.go`; no execution is claimed.
