@@ -3896,3 +3896,64 @@ func TestNestedClipPreserveAspectRatioRenderedInlineAndImportantCascade(t *testi
 		})
 	}
 }
+
+
+// L1214: invalid winning preserveAspectRatio CSS falls back to the initial
+// mapping while nested overflow and descendant clipping remain independent.
+func TestNestedClipInvalidPreserveAspectRatioFallbackWithOverflowAndChildClip(t *testing.T) {
+	for _, overflow := range []string{"hidden", "visible"} {
+		t.Run(overflow, func(t *testing.T) {
+			src := `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12" viewBox="0 0 10 6">
+				<style>#nested { preserveAspectRatio: xMaxYMin stretch; }</style>
+				<defs>
+					<clipPath id="child" clipPathUnits="userSpaceOnUse">
+						<rect x="0" y="0" width="4" height="4"/>
+					</clipPath>
+					<clipPath id="outer">
+						<svg id="nested" x="1" y="1" width="6" height="4"
+							viewBox="0 0 4 4" preserveAspectRatio="xMinYMin meet"
+							overflow="` + overflow + `">
+							<rect x="-2" y="0" width="8" height="4" clip-path="url(#child)"/>
+						</svg>
+					</clipPath>
+				</defs>
+				<rect width="10" height="6" fill="red" clip-path="url(#outer)"/>
+				<rect x="9" y="0" width="1" height="6" fill="green"/>
+			</svg>`
+			root, err := parseSVG(strings.NewReader(src))
+			if err != nil {
+				t.Fatalf("parse invalid preserveAspectRatio fallback fixture: %v", err)
+			}
+			dst := image.NewRGBA(image.Rect(0, 0, 20, 12))
+			budget := &temporarySurfaceBudget{}
+			if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
+				t.Fatalf("render invalid preserveAspectRatio fallback fixture: %v", err)
+			}
+			pixel := func(x, y int) color.NRGBA {
+				return color.NRGBAModel.Convert(dst.At(x, y)).(color.NRGBA)
+			}
+			// Invalid winning CSS must use the initial xMidYMid meet mapping,
+			// not reveal the lower-priority xMinYMin presentation attribute.
+			centered := pixel(5, 5)
+			if centered.R < 200 || centered.A < 240 {
+				t.Errorf("initial centered mapping pixel = %#v, want opaque red", centered)
+			}
+			attributeOnly := pixel(13, 5)
+			if attributeOnly.A != 0 {
+				t.Errorf("presentation-attribute mapping leaked through invalid CSS: %#v", attributeOnly)
+			}
+			// The child clip remains effective regardless of viewport overflow.
+			childExcluded := pixel(17, 5)
+			if childExcluded.A != 0 {
+				t.Errorf("descendant ClipPath exclusion lost under overflow:%s: %#v", overflow, childExcluded)
+			}
+			green := pixel(19, 2)
+			if green.G < 180 || green.R > 40 || green.A < 240 {
+				t.Errorf("invalid viewport fallback changed following sibling: %#v", green)
+			}
+			if budget.usedPixels != 0 {
+				t.Errorf("invalid viewport fallback retained temporary pixels: %d", budget.usedPixels)
+			}
+		})
+	}
+}
