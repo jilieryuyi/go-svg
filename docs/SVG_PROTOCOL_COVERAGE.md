@@ -8111,3 +8111,10 @@ Status: **Authored — unverified**. The regression is committed but has not bee
 Added `TestNestedClipViewportPercentagesViewBoxPreserveAspectRatioAndTransformedDescendant` to the consolidated `clip_test.go`. The fixture composes percentage viewport geometry, non-zero root and nested viewBox origins, `preserveAspectRatio="none"`, a fractional descendant transform, and a nested user-space ClipPath. It checks retained/excluded regions, a following sibling, and temporary-surface release.
 
 Status: **Authored — unverified**. Pixel expectations have not been executed or cross-checked against an independent renderer.
+
+
+## L1209 — meet/slice nested viewport composition
+
+Added `TestNestedClipViewportPercentagesMeetSliceAndTransformedDescendant` to `clip_test.go`. It combines percentage viewport dimensions, non-zero root/nested viewBox origins, two distinct meet/slice alignments, a fractional descendant transform, and a nested user-space ClipPath. Assertions cover retained content, exterior transparency, sibling isolation, and temporary-surface cleanup.
+
+Status: **Authored — unverified**; the test has not been executed locally.
