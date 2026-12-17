@@ -2656,3 +2656,120 @@ func TestNestedClipSubtreeRotatedNonUniformScaleViewportEdgesAndSibling(t *testi
 		t.Fatalf("temporary pixels retained after rotated nested clip reuse: %d", budget.usedPixels)
 	}
 }
+
+
+// L1194: percentage nested viewport geometry is resolved against the
+// containing viewport even when the nested SVG is rendered inside a reused,
+// transformed ClipPath definition.
+func TestNestedClipSubtreePercentageViewportGeometryAndReuse(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12" viewBox="0 0 16 12">
+		<defs>
+			<clipPath id="percentage-viewport" transform="translate(1 1)">
+				<svg x="25%" y="25%" width="50%" height="50%"
+					viewBox="0 0 4 3" overflow="hidden">
+					<rect x="-10" y="-10" width="30" height="30"/>
+				</svg>
+			</clipPath>
+		</defs>
+		<rect x="0" y="0" width="10" height="8" fill="red"
+			clip-path="url(#percentage-viewport)"/>
+		<rect x="10" y="8" width="6" height="4" fill="blue"
+			clip-path="url(#percentage-viewport)"/>
+		<rect x="15" y="1" width="1" height="1" fill="green"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 16, Height: 12})
+	if err != nil {
+		t.Fatalf("Render(percentage nested clip viewport): %v", err)
+	}
+
+	assertPaint := func(name string, point image.Point, want string) {
+		t.Helper()
+		got := color.NRGBAModel.Convert(img.At(point.X, point.Y)).(color.NRGBA)
+		switch want {
+		case "red":
+			if got.R < 200 || got.G > 40 || got.B > 40 || got.A < 240 {
+				t.Errorf("%s at %v = %#v, want opaque red", name, point, got)
+			}
+		case "blue":
+			if got.B < 200 || got.R > 40 || got.G > 40 || got.A < 240 {
+				t.Errorf("%s at %v = %#v, want opaque blue", name, point, got)
+			}
+		case "green":
+			if got.G < 180 || got.R > 40 || got.B > 40 || got.A < 240 {
+				t.Errorf("%s at %v = %#v, want opaque green", name, point, got)
+			}
+		case "transparent":
+			if got.A != 0 {
+				t.Errorf("%s at %v = %#v, want transparent", name, point, got)
+			}
+		}
+	}
+
+	// The containing viewport is 16×12: x/y resolve to (4,3), width/height
+	// to (8,6), and the ClipPath transform moves the final region to
+	// [5,13)×[4,10). Each disjoint target must retain its own paint.
+	assertPaint("first target interior", image.Pt(7, 6), "red")
+	assertPaint("first target left exterior", image.Pt(4, 6), "transparent")
+	assertPaint("second target interior", image.Pt(11, 8), "blue")
+	assertPaint("second target right exterior", image.Pt(13, 8), "transparent")
+	assertPaint("second target lower exterior", image.Pt(11, 10), "transparent")
+	assertPaint("unclipped sibling", image.Pt(15, 1), "green")
+}
+
+// L1194: omitted nested SVG dimensions use the containing viewport, whereas
+// an explicit zero dimension makes the nested viewport non-rendering.
+func TestNestedClipSubtreeOmittedAndZeroViewportDimensions(t *testing.T) {
+	t.Run("omitted dimensions use containing viewport", func(t *testing.T) {
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+			<defs><clipPath id="auto-viewport">
+				<svg viewBox="0 0 16 12">
+					<rect x="-1" y="-1" width="18" height="14"/>
+				</svg>
+			</clipPath></defs>
+			<rect width="16" height="12" fill="purple" clip-path="url(#auto-viewport)"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 16, Height: 12})
+		if err != nil {
+			t.Fatalf("Render(omitted nested viewport dimensions): %v", err)
+		}
+		for _, point := range []image.Point{image.Pt(0, 0), image.Pt(8, 6), image.Pt(15, 11)} {
+			got := color.NRGBAModel.Convert(img.At(point.X, point.Y)).(color.NRGBA)
+			if got.R < 100 || got.B < 100 || got.A < 240 {
+				t.Errorf("omitted-dimension viewport pixel at %v = %#v, want opaque purple", point, got)
+			}
+		}
+	})
+
+	for _, dimensions := range []struct {
+		name, attrs string
+	}{
+		{name: "zero width", attrs: `width="0" height="100%"`},
+		{name: "zero height", attrs: `width="100%" height="0"`},
+	} {
+		t.Run(dimensions.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+				<defs><clipPath id="zero-viewport">
+					<svg ` + dimensions.attrs + `>
+						<rect width="16" height="12"/>
+					</svg>
+				</clipPath></defs>
+				<rect width="16" height="12" fill="red" clip-path="url(#zero-viewport)"/>
+				<rect x="14" y="10" width="2" height="2" fill="green"/>
+			</svg>`)
+			img, err := Render(src, Options{Width: 16, Height: 12})
+			if err != nil {
+				t.Fatalf("Render(%s): %v", dimensions.name, err)
+			}
+			for _, point := range []image.Point{image.Pt(2, 2), image.Pt(8, 6)} {
+				got := color.NRGBAModel.Convert(img.At(point.X, point.Y)).(color.NRGBA)
+				if got.A != 0 {
+					t.Errorf("%s painted clipped target at %v: %#v", dimensions.name, point, got)
+				}
+			}
+			sibling := color.NRGBAModel.Convert(img.At(14, 10)).(color.NRGBA)
+			if sibling.G < 180 || sibling.A < 240 {
+				t.Errorf("%s affected following sibling: %#v", dimensions.name, sibling)
+			}
+		})
+	}
+}
