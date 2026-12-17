@@ -12962,3 +12962,14 @@ Next L1096: test direct image-element clipPath against ancestor clipping under t
 
 Next L1097: extend direct image clipPath coverage to `objectBoundingBox` units, including non-square image bounds and transformed targets. Verify that clip geometry is derived from the image's pre-transform object bounds, that the image CTM is applied exactly once, and that clipping does not leak into the transformed axis-aligned bounding box. Keep the regression cases in `image_element_test.go`.
 
+
+
+## L1097 — image objectBoundingBox clipPath under transform (2026-12-18)
+
+- Added `TestDrawSVGImageObjectBoundingBoxClipPathMatchesParentSpaceClip` to the existing `image_element_test.go` group.
+- Uses a fractional object-bounding-box clip on a non-square raster image under translation and non-uniform scaling.
+- Compares the complete raster against an equivalent parent-space clip and checks interior/exterior pixels.
+- Status: authored — unverified; local Go execution and independent renderer comparison remain outstanding.
+
+Next L1098: extend image clipping coverage to objectBoundingBox targets with fractional geometry bounds and nested transforms, including a non-zero image origin. Verify that normalization uses the exact pre-transform floating-point bounds (not rounded raster bounds), that the CTM is applied once, and that transparent pixels remain outside the resulting clip. Keep the cases in `image_element_test.go`.
+
