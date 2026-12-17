@@ -5492,3 +5492,107 @@ func TestTargetTransformsWithCyclicClipArePaintOrderIndependent(t *testing.T) {
 		t.Fatalf("percentage sibling after transformed cycle = %#v, want opaque blue", blue)
 	}
 }
+
+
+// L1238: transform-list order must preserve matrix composition semantics.
+// The two equivalent target transform lists render identically even while a
+// cyclic ClipPath is encountered; a deliberately non-equivalent order remains
+// distinguishable and must not inherit state from the failed cycle.
+func TestEquivalentTargetTransformOrdersRemainStableAroundClipCycle(t *testing.T) {
+	render := func(targetTransform string) *image.RGBA {
+		t.Helper()
+		src := `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="16"
+			viewBox="0 0 24 16" preserveAspectRatio="none">
+			<defs>
+				<clipPath id="outer" clipPathUnits="userSpaceOnUse">
+					<rect width="20" height="12" clip-path="url(#inner)"/>
+				</clipPath>
+				<clipPath id="inner" clipPathUnits="userSpaceOnUse">
+					<rect width="20" height="12" clip-path="url(#outer)"/>
+				</clipPath>
+				<clipPath id="safe" clipPathUnits="userSpaceOnUse">
+					<rect width="20" height="12"/>
+				</clipPath>
+			</defs>
+			<rect width="20" height="12" fill="red" clip-path="url(#outer)"/>
+			<rect x="1" y="1" width="4" height="4" fill="yellow"
+				transform="` + targetTransform + `" clip-path="url(#safe)"/>
+			<rect x="50%" y="50%" width="25%" height="25%" fill="blue"/>
+		</svg>`
+		root, err := parseSVG(strings.NewReader(src))
+		if err != nil {
+			t.Fatalf("parse transform-order cycle fixture (%s): %v", targetTransform, err)
+		}
+		dst := image.NewRGBA(image.Rect(0, 0, 24, 16))
+		budget := &temporarySurfaceBudget{
+			viewportWidth: 27, viewportHeight: 25,
+			viewportOriginX: 9, viewportOriginY: 11,
+		}
+		if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
+			t.Fatalf("render transform-order cycle fixture (%s): %v", targetTransform, err)
+		}
+		if budget.usedPixels != 0 || budget.activeReferenceScopes != 0 {
+			t.Fatalf("transform-order render leaked resources: pixels=%d scopes=%d",
+				budget.usedPixels, budget.activeReferenceScopes)
+		}
+		if budget.viewportWidth != 27 || budget.viewportHeight != 25 ||
+			budget.viewportOriginX != 9 || budget.viewportOriginY != 11 {
+			t.Fatalf("transform-order render changed caller viewport: %#v", budget)
+		}
+		return dst
+	}
+	equivalentA := "translate(2 1) scale(2)"
+	equivalentB := "scale(2) translate(1 0.5)"
+	nonEquivalent := "scale(2) translate(2 1)"
+
+	matrixA, err := parseTransformList(equivalentA)
+	if err != nil {
+		t.Fatalf("parse first equivalent transform list: %v", err)
+	}
+	matrixB, err := parseTransformList(equivalentB)
+	if err != nil {
+		t.Fatalf("parse second equivalent transform list: %v", err)
+	}
+	if matrixA != matrixB {
+		t.Fatalf("mathematically equivalent transform lists differ: %#v != %#v", matrixA, matrixB)
+	}
+	matrixControl, err := parseTransformList(nonEquivalent)
+	if err != nil {
+		t.Fatalf("parse non-equivalent transform list: %v", err)
+	}
+	if matrixA == matrixControl {
+		t.Fatalf("non-equivalent transform order unexpectedly produced same matrix: %#v", matrixA)
+	}
+
+	imageA := render(equivalentA)
+	imageB := render(equivalentB)
+	control := render(nonEquivalent)
+	yellowPixels := 0
+	controlDiffers := false
+	for y := 0; y < 16; y++ {
+		for x := 0; x < 24; x++ {
+			a := color.NRGBAModel.Convert(imageA.At(x, y)).(color.NRGBA)
+			b := color.NRGBAModel.Convert(imageB.At(x, y)).(color.NRGBA)
+			c := color.NRGBAModel.Convert(control.At(x, y)).(color.NRGBA)
+			if a != b {
+				t.Fatalf("equivalent transform orders differ at (%d,%d): %#v != %#v", x, y, a, b)
+			}
+			if a.R > 180 && a.G > 180 && a.B < 80 && a.A > 240 {
+				yellowPixels++
+			}
+			if a != c {
+				controlDiffers = true
+			}
+		}
+	}
+	if yellowPixels == 0 {
+		t.Fatal("independent transformed ClipPath consumer painted no yellow pixels")
+	}
+	if !controlDiffers {
+		t.Fatal("non-equivalent transform order did not change rendered output")
+	}
+	blue := color.NRGBAModel.Convert(imageA.At(15, 10)).(color.NRGBA)
+	if blue.B < 180 || blue.R > 50 || blue.G > 50 || blue.A < 240 {
+		t.Fatalf("percentage sibling after transform-order cycle = %#v, want opaque blue", blue)
+	}
+}
