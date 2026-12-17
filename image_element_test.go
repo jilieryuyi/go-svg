@@ -3117,7 +3117,7 @@ func TestSVGGeometryCSSPropertyApplicabilityMatrix(t *testing.T) {
 		applies bool
 	}{
 		{"svg", svgNS, "x", true}, {"svg", svgNS, "y", true},
-		{"svg", svgNS, "width", false}, {"svg", svgNS, "height", false},
+		{"svg", svgNS, "width", true}, {"svg", svgNS, "height", true},
 		{"circle", svgNS, "cx", true}, {"circle", svgNS, "cy", true}, {"circle", svgNS, "r", true},
 		{"circle", svgNS, "rx", false}, {"circle", svgNS, "ry", false},
 		{"ellipse", svgNS, "cx", true}, {"ellipse", svgNS, "cy", true},
