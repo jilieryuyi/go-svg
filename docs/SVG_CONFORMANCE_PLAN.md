@@ -9340,3 +9340,20 @@ Status: **Authored — unverified**. The font-context mismatch in the analytical
 ## L1035 — line endpoint computed-value edge cases (next)
 
 Continue with cascade and invalid-value conformance for x1/y1/x2/y2: stylesheet versus inline versus presentation attributes, !important, var() fallback and cyclic/unresolved substitutions, CSS-wide keywords, malformed lengths, and non-finite values. Verify geometry bounds, stroke, and markers remain consistent. Keep all line endpoint regressions in engine_viewport_test.go. Status: **Planned**.
+
+
+## L1035 — line endpoint cascade and computed-value edge cases (2026-12-18)
+
+Added one grouped regression matrix to engine_viewport_test.go. It compares Render output for x1/y1/x2/y2 declarations against equivalent explicit coordinates and covers:
+- stylesheet presentation-hint override and inline-over-stylesheet normal cascade;
+- stylesheet !important over inline normal declarations and inline !important over normal stylesheet declarations;
+- var() fallbacks, cyclic custom-property fallback, and unresolved variables without fallback;
+- malformed stylesheet length declarations being discarded before cascade so the presentation attribute remains eligible.
+
+Implementation audit: line endpoints already flow through styleProperty and svgGeometryProperty, so the existing CSS cascade and computed-value substitution are shared by paint and bounds consumers. Invalid-at-computed-value var() substitution produces the geometry property's initial coordinate (zero) rather than resurrecting the lower-priority presentation attribute. No separate line-specific cascade implementation was added.
+
+Status: **Authored — unverified**. Go tests, vet, formatting, and browser/WPT comparisons have not been executed here.
+
+## L1036 — line endpoint CSS-wide keywords and numeric limits (next)
+
+Verify inherit/initial/unset/revert/revert-layer behavior for line endpoint properties, malformed CSS tokens and non-finite numeric forms (NaN/Infinity/exponent overflow), and ensure zero initial coordinates are consistently used by bounds, stroke, and marker rendering. Check SVG presentation attributes versus CSS declaration invalidity separately. Keep tests grouped in engine_viewport_test.go. Status: **Planned**.
