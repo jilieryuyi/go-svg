@@ -7303,3 +7303,44 @@ func TestDrawSVGImageFractionalTranslationAndScalePreserveClipCoverage(t *testin
 		t.Errorf("sibling pixel = %#v, want opaque green after fractional transform", sibling)
 	}
 }
+
+// L1115: fractional clip edges should preserve partial pixel coverage after
+// the clip is transformed by a fractional translation and non-uniform scale.
+func TestDrawSVGImageFractionalTransformedClipEdgesRetainPartialCoverage(t *testing.T) {
+	href := embeddedPNG(t)
+	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="8" viewBox="0 0 10 8">
+		<defs>
+			<clipPath id="partialCoverageClip" clipPathUnits="userSpaceOnUse">
+				<rect x="1.25" y="1.25" width="2.5" height="1.5"/>
+			</clipPath>
+		</defs>
+		<g transform="translate(0.375 0.25) scale(1.5 1)" clip-path="url(#partialCoverageClip)">
+			<svg x="0.5" y="0.5" width="4" height="3"
+				viewBox="0 0 4 3" preserveAspectRatio="none" overflow="hidden">
+				<image x="0" y="0" width="4" height="3"
+					preserveAspectRatio="none" href="` + href + `"/>
+			</svg>
+		</g>
+		<rect x="8" y="1" width="1" height="1" fill="#00cc00"/>
+	</svg>`)
+	img, err := Render(svg, Options{Width: 10, Height: 8})
+	if err != nil {
+		t.Fatalf("Render(partial transformed clip coverage): %v", err)
+	}
+	for _, point := range [][2]int{{2, 1}, {2, 2}, {3, 1}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.A == 0 || got.A == 255 {
+			t.Errorf("fractional clip-edge pixel %v = %#v, want partial alpha coverage", point, got)
+		}
+	}
+	for _, point := range [][2]int{{1, 1}, {6, 2}, {3, 3}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("outside transformed clip pixel %v = %#v, want transparent", point, got)
+		}
+	}
+	sibling := color.NRGBAModel.Convert(img.At(8, 1)).(color.NRGBA)
+	if sibling.G < 180 || sibling.R > 80 || sibling.B > 80 || sibling.A < 240 {
+		t.Errorf("sibling pixel = %#v, want opaque green after partial clip coverage", sibling)
+	}
+}
