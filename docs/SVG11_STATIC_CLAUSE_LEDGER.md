@@ -662,7 +662,7 @@ Implemented image viewport handling for the SVG legacy `clip` property. The imag
 
 Normative scope: viewport clipping and the legacy `clip` property are specified by SVG 1.1 §14.3.3–§14.3.4; SVG 2 delegates relevant clipping behavior to CSS Masking. The image viewport implementation is a compatibility extension tracked alongside the SVG 1.1 baseline and SVG 2 profile, not a claim that every SVG 1.1 viewport/reference element is complete.
 
-Evidence: **Authored — unverified**. No Go execution, gofmt, compilation, vet, fuzzing, or independent renderer comparison is claimed. Next L951: audit and implement legacy `clip` behavior for Symbol instances created by `use`, including viewBox mapping, refX/refY placement, transform composition, and intersection with the existing symbol viewport clip. Keep regressions in `nested_test.go`.
+Evidence: **Authored — unverified**. No Go execution, gofmt, compilation, vet, fuzzing, or independent renderer comparison is claimed. Next L951: verify the existing Symbol-to-SVG instance viewport compositor with explicit `clip:auto` and `clip:rect()` regressions, including viewBox mapping, use x/y placement, transform composition, and intersection with the instance viewport. Keep regressions in `nested_test.go`.
 
 
 ## L951 — SVG legacy clip property on Symbol instances (2026-12-17)
