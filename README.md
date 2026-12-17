@@ -125,3 +125,4 @@ Stroke outlines are rasterized as a union before compositing, avoiding repeated 
 
 
 `feImage` supports internal SVG fragment references (`href="#element-id"`) by rendering the referenced SVG element as a filter input. External URLs and unresolved fragment references are rejected; external resource loading is intentionally not performed. Raster PNG, JPEG, and GIF images embedded as Base64 Data URIs are also supported, with encoded-byte and decoded-pixel limits; raster images are fitted into the primitive subregion using the default `xMidYMid meet` behavior or an explicit `preserveAspectRatio` value.
+\nDynamic SVG and animated output (SMIL, time-sampled rendering, and SVG-to-GIF) are tracked separately in [docs/SVG_ANIMATION_PLAN.md](docs/SVG_ANIMATION_PLAN.md); this is a planned workstream, not current functionality.\n
