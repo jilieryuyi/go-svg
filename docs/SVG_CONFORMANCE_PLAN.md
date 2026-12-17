@@ -6853,3 +6853,11 @@ L713 stroke-bound follow-up (2026-12-17): added svgExpandFloatBoundsForStroke to
 - Validate line-cap and line-join keywords explicitly; unsupported values fail closed rather than being assigned an optimistic half-width bound.
 - Added grouped tests for square caps and invalid cap/join values in the existing `engine_viewport_test.go`.
 - This still does not connect stroke padding to transform-aware subtree bounds or raster allocation. Non-scaling strokes, markers, and root overflow-visible rendering remain open. Tests/browser comparisons have not been executed.
+
+
+### L713 progress — affine bounds accumulation safety (2026-12-17)
+
+- `floatBounds.addBoundsChecked` now rejects malformed source rectangles before transforming them.
+- The four transformed corners are accumulated into a temporary rectangle and merged into the receiver only after the complete transform succeeds. This prevents a failed fourth-corner transform from leaving the receiver partially enlarged.
+- Added grouped regressions for quarter-turn rotation, numeric overflow with receiver-state preservation, and inverted source bounds.
+- The helper remains a general geometry utility. End-to-end integration with transformed stroke paint bounds and expanded embedded-SVG raster allocation remains outstanding. Runtime tests/browser comparison were not executed.
