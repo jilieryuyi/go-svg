@@ -365,3 +365,17 @@ Together with the existing L989 local-gradient test and L990 outer-gradient test
 ### Next increment L997
 
 Continue reference-target failure semantics in the same grouped test file: cover a missing paint-server ID and an ID bound to the wrong SVG element type from inside nested SVG content, asserting that neither case paints stale pixels or leaks content outside the nested viewport. Also verify a failed nested reference does not poison a later sibling that uses a valid outer paint server. Keep the current fixed positive nested viewport restriction.
+
+## L997 progress — nested SVG unresolved and wrong-type paint references (2026-12-18)
+
+Added `TestForeignObjectNestedSVGInvalidPaintReferencesDoNotPoisonSibling` to the existing `engine_viewport_test.go`. Three consecutive nested SVG viewports exercise reference failure behavior:
+
+- A missing paint-server ID without fallback must remain transparent.
+- An ID that resolves to a non-gradient element, when used as a gradient paint server with an explicit SVG2 fallback, must paint the fallback color.
+- A following sibling nested SVG must still resolve a valid gradient declared by the outer SVG document.
+
+The test also checks that the final nested viewport does not paint outside the foreignObject boundary. This complements L996 local-ID shadowing and the existing outer/local gradient reference cases. Evidence is **Authored — unverified**; no gofmt, compile, focused/full tests, vet, race checks, or independent renderer comparison were run.
+
+### Next increment L998
+
+Extend the nested SVG reference matrix beyond paint servers: verify missing and wrong-type references used by `<use>` and clip-path fail closed, unwind their reference stacks, and do not affect subsequent valid siblings. Keep cycle/depth behavior bounded and tests grouped in `engine_viewport_test.go`. Do not expand XHTML/CSS or nested viewport sizing until these reference interactions are covered.
