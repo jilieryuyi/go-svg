@@ -61,6 +61,16 @@ func rootSVGDimensionNumber(raw string) (float64, bool) {
 func rootSVGDimensionValue(root *svgNode, key string) string {
 	value, ok := styleProperty(root, key)
 	if !ok {
+		// styleProperty reports revert as an absent author-origin value. SVG
+		// presentation attributes participate in the author origin too, so a
+		// winning revert must not accidentally resurrect the XML attribute.
+		// For the outermost SVG, the resulting initial width/height is auto.
+		inlineValue, inlineOK, _ := cssDeclarationValue(root.attrs["style"], key)
+		sheetValue, sheetOK, _, _, _, _, _, _ := stylesheetProperty(root, key)
+		if inlineOK && strings.EqualFold(strings.TrimSpace(inlineValue), "revert") ||
+			sheetOK && strings.EqualFold(strings.TrimSpace(sheetValue), "revert") {
+			return "auto"
+		}
 		return root.attrs[key]
 	}
 	// Root sizing properties are CSS presentation properties too: resolve
