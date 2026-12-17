@@ -5315,3 +5315,41 @@ func TestNonScalingStrokeUsesFillBoxForStrokeBoxTransform(t *testing.T) {
 		}
 	}
 }
+
+
+// L717: SVG 2 defines transform on an svg element as an outer transform,
+// equivalent to placing a parent around the viewport. The transform must
+// therefore precede the viewBox mapping in the resulting coordinate chain.
+func TestSVGElementTransformIsOutsideViewBoxMapping(t *testing.T) {
+	for _, tc := range []struct {
+		name, markup string
+	}{
+		{
+			name: "outermost svg",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80"
+				viewBox="10 20 50 40" preserveAspectRatio="none" transform="translate(10 0)">
+				<rect x="10" y="20" width="5" height="5" fill="red"/>
+			</svg>`,
+		},
+		{
+			name: "nested svg",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80">
+				<svg x="0" y="0" width="100" height="80" viewBox="10 20 50 40"
+					preserveAspectRatio="none" transform="translate(10 0)">
+					<rect x="10" y="20" width="5" height="5" fill="red"/>
+				</svg>
+			</svg>`,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			img, err := Render([]byte(tc.markup), Options{Width: 100, Height: 80})
+			if err != nil { t.Fatalf("Render() error = %v", err) }
+			if got := img.RGBAAt(15, 5); got != (color.RGBA{R: 255, A: 255}) {
+				t.Errorf("pixel after outer SVG transform = %#v, want opaque red", got)
+			}
+			if got := img.RGBAAt(25, 5); got != (color.RGBA{}) {
+				t.Errorf("pixel at viewBox-first transform location = %#v, want transparent", got)
+			}
+		})
+	}
+}
