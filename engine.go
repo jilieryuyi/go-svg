@@ -6156,7 +6156,8 @@ func stripSVGMathComments(raw string) (string, bool) {
 		if i+1 < len(raw) && raw[i] == '/' && raw[i+1] == '*' {
 			end := strings.Index(raw[i+2:], "*/")
 			if end < 0 { return "", false }
-			out.WriteByte(' ')
+			// CSS comments are removed before tokenization; they do not
+			// themselves create whitespace between adjacent tokens.
 			i += end + 4
 			continue
 		}
