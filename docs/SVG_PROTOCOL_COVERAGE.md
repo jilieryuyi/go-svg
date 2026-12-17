@@ -5446,3 +5446,24 @@ Status: regression authored / unverified; no production code change or conforman
 **Status:** regression source committed; local Go execution and independent browser pixel comparison remain pending. No global conformance percentage is claimed.
 
 **Next L797:** audit percentage and min/max sizing interactions for image/foreignObject, including CSS custom-property percentages, min/max constraints, zero dimensions, and negative values that compute to auto. Then compare the same fixtures with a browser SVG renderer. Keep tests in the existing image and viewport test files.
+
+
+## L797 — Image and foreignObject percentage sizing constraints (2026-12-17)
+
+**Regressions:**
+- `engine_viewport_test.go:TestImageCustomPropertyPercentagesApplyAxisSpecificMinMax`
+- `engine_viewport_test.go:TestForeignObjectCustomPropertyPercentagesApplyAxisSpecificMinMax`
+- `engine_viewport_test.go:TestForeignObjectZeroDimensionsRemainEmptyWithZeroMinimums`
+
+**Coverage:**
+- CSS custom-property substitution for image x/y/width/height percentage geometry.
+- `min-width` and `max-height` percentage constraints resolve on their respective horizontal and vertical viewport axes.
+- Image and foreignObject used bounds reflect min/max constraints after percentage substitution.
+- A zero-by-zero foreignObject with zero minimum constraints remains empty; child HTML content is not used for shrink-to-fit sizing.
+- Tests are grouped in the existing `engine_viewport_test.go`; no new test file or production change.
+
+**Specification audit:** SVG 2 Geometry Properties §7.8 states that image auto sizing uses intrinsic dimensions/aspect ratio, foreignObject auto dimensions are zero, and used width/height may be constrained by min/max properties. Percentage x/y and sizing references follow the current SVG viewport axes. See https://www.w3.org/TR/SVG2/geometry.html.
+
+**Status:** regression source committed; Go execution and independent browser comparison pending. No global conformance percentage is claimed.
+
+**Next L798:** inspect image sizing when one/both dimensions are auto and min/max constraints transfer through intrinsic aspect ratio; cover percentage constraints, custom properties, contradictory min/max, and intrinsic dimensions. Compare against a browser implementation. Keep tests in existing image/viewport test files.
