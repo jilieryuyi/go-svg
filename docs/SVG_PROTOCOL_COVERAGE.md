@@ -8083,3 +8083,10 @@ Status: **Authored — unverified**. The regression is committed but has not bee
 Added `TestNestedClipViewportPreserveAspectRatioMapping` to the consolidated `clip_test.go` suite. Covers nested viewport `xMidYMid meet`, `none`, and `xMidYMid slice` with a non-square viewport/viewBox ratio. Pixel probes check letterboxing, non-uniform scaling, slice cropping, overflow clipping, sibling isolation, and temporary-surface release.
 
 Status: **Authored — unverified**. The regression is committed but has not been executed locally or compared against an independent SVG renderer.
+
+
+## L1205 — all nine preserveAspectRatio meet alignments (2026-12-18)
+
+Added `TestNestedClipViewportPreserveAspectRatioAllMeetAlignments` to the consolidated `clip_test.go`. It covers all nine x/y alignment positions with separate horizontal and vertical letterbox fixtures, pixel-level placement/transparency checks, and temporary-surface release assertions.
+
+Status: **Authored — unverified**. The test is committed but has not been executed locally or checked against an independent SVG renderer.
