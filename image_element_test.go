@@ -9285,3 +9285,74 @@ func TestDrawSVGImageAlignmentGridClipChildRotationPivotMatrixEquivalence(t *tes
 		})
 	}
 }
+
+
+// L1148 verifies transform-list multiplication order when pivot rotation is
+// combined with translation and non-uniform scaling inside nested ancestors.
+func TestDrawSVGImageAlignmentGridClipChildPivotTransformComposition(t *testing.T) {
+	cases := []struct {
+		name, units, path string
+		x, y, width, height float64
+		pivotX, pivotY float64
+	}{
+		{
+			name: "object-bounding-box-wide", units: "objectBoundingBox",
+			path: "M0.12 0.18 L0.82 0.24 L0.7 0.84 L0.2 0.72 Z",
+			x: 1.25, y: 0.75, width: 6, height: 3, pivotX: 0.317, pivotY: 0.623,
+		},
+		{
+			name: "user-space-tall", units: "userSpaceOnUse",
+			path: "M2.8 1.0 L4.7 1.4 L4.4 5.1 L3.0 4.7 Z",
+			x: 2.5, y: 0.5, width: 3, height: 6, pivotX: 3.713, pivotY: 3.287,
+		},
+	}
+
+	translation, err := makeTransform("translate", []float64{0.12, 0.08})
+	if err != nil { t.Fatal(err) }
+	scale, err := makeTransform("scale", []float64{0.72, 0.88})
+	if err != nil { t.Fatal(err) }
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			rotation, err := makeTransform("rotate", []float64{31, tc.pivotX, tc.pivotY})
+			if err != nil { t.Fatal(err) }
+			combined := translation.mul(rotation).mul(scale)
+			matrixTransform := fmt.Sprintf("matrix(%.15g %.15g %.15g %.15g %.15g %.15g)",
+				combined.a, combined.b, combined.c, combined.d, combined.e, combined.f)
+			transformList := fmt.Sprintf(
+				"translate(0.12 0.08) rotate(31 %.15g %.15g) scale(0.72 0.88)",
+				tc.pivotX, tc.pivotY,
+			)
+
+			element := fmt.Sprintf(
+				`<rect x="%g" y="%g" width="%g" height="%g" fill="#20a040" clip-path="url(#composed-pivot-clip)"/>`,
+				tc.x, tc.y, tc.width, tc.height,
+			)
+			build := func(childTransform string) []byte {
+				return []byte(fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+					<defs><clipPath id="composed-pivot-clip" clipPathUnits="%s">
+						<path d="%s" transform="%s"/>
+					</clipPath></defs>
+					<g transform="translate(0.6 0.4)">
+						<g transform="scale(1.05 0.9) rotate(7)">
+							%s
+						</g>
+					</g>
+					<rect x="11" y="2" width="3" height="3" fill="#2040e0"/>
+				</svg>`, tc.units, tc.path, childTransform, element))
+			}
+
+			got, err := Render(build(transformList), Options{Width: 16, Height: 12})
+			if err != nil { t.Fatalf("Render(composed pivot transform list): %v", err) }
+			want, err := Render(build(matrixTransform), Options{Width: 16, Height: 12})
+			if err != nil { t.Fatalf("Render(combined affine matrix): %v", err) }
+			if !bytes.Equal(got.Pix, want.Pix) {
+				t.Fatal("pivot rotation/translation/non-uniform scale list differs from its combined affine matrix")
+			}
+			sibling := color.NRGBAModel.Convert(got.At(12, 3)).(color.NRGBA)
+			if sibling.B < 150 || sibling.A < 200 {
+				t.Fatalf("clip/transform scope leaked into following sibling: %#v", sibling)
+			}
+		})
+	}
+}
