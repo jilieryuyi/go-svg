@@ -11851,3 +11851,20 @@ Audited the existing `styleFor` computed-style implementation and added two cons
 Status: **Authored — unverified**. The tests have been committed but not executed, formatted, compiled, vetted, or independently renderer-compared. No production behavior changed because source inspection did not establish a normative defect.
 
 Next L914: audit CSS declaration parsing/cascade recovery (duplicate and malformed declarations, !important, shorthand/longhand, selector profile), then add only missing cases to existing `paint_test.go` / `color_test.go`. Keep modern CSS extensions separate from the SVG 1.1 baseline.
+
+
+## Dynamic SVG and animated output workstream
+
+**Status: planned; implementation has not started.** Static SVG protocol coverage and its acceptance gates remain the immediate priority. Dynamic SVG is a separate workstream and must not be counted toward the static SVG 1.1 coverage target.
+
+The detailed staged plan and acceptance criteria are maintained in [SVG_ANIMATION_PLAN.md](SVG_ANIMATION_PLAN.md). The planned sequence is:
+
+1. A0 — audit the current renderer and define a deterministic render-at-time architecture, public API proposal, timing scope, and resource budgets.
+2. A1 — parse core SMIL elements (animate, set, animateTransform, animateMotion) and build a bounded timing model.
+3. A2 — evaluate animation at an explicit timestamp and render deterministic, isolated frames.
+4. A3 — implement SVG-to-GIF using the standard-library GIF encoder, with frame timing, looping, palette/transparency handling, and strict frame/pixel budgets.
+5. A4 — add a scoped CSS Animation / Transition implementation on the shared timeline.
+6. A5 — consider APNG and animated WebP; treat video output as a separate integration decision.
+
+Initial exclusions are JavaScript execution, event-triggered animation, user interaction, external resource loading, and browser layout. GIF is an output encoder, not the animation engine. Preserve the existing static conversion API and behavior; introduce animation through a separate API or explicitly justified options extension. Keep animation tests grouped by subsystem, verify encoded GIFs by decoding and inspecting frames, and report only checks actually executed.
+
