@@ -521,8 +521,17 @@ func svgStyleForUseInstanceNode(n, styleRoot *svgNode, inheritedStyle svgStyle) 
 	}
 	var addExternalReference func(string)
 	addExternalReference = func(raw string) {
-		id := parseGradientReference(raw)
-		if id == "" { return }
+		// SVG2 paint-server values may append a fallback paint after url(),
+		// e.g. url(#paint) blue. Resource discovery must retain the URL
+		// target even though parseGradientReference intentionally accepts
+		// only the URL-only form.
+		targetText, _, ok := parseCSSURLFunction(raw)
+		if !ok { return }
+		targetText = strings.TrimSpace(targetText)
+		if !strings.HasPrefix(targetText, "#") { return }
+		id, valid := decodeSVGFragmentIdentifier(targetText[1:])
+		if !valid || id == "" { return }
+		if _, _, validPaint := parseSVGPaintReference(raw, color.Black); !validPaint { return }
 		target := ids[id]
 		if target == nil || (target.name != "linearGradient" && target.name != "radialGradient") || inside[target] { return }
 		fallbacks[id] = target
