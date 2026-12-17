@@ -8811,3 +8811,6 @@ Added a standalone glyph-mask compositor that consumes the bounded `foreignGlyph
 This is a low-level primitive only. It is not called by `paintForeignLayoutTree`, does not yet handle text paint/style resolution, text transforms/baselines from XHTML layout, group opacity isolation, clip-path stacks, stroke, color glyphs, hinting, or glyph rasterization. The abstract provider must supply masks. Text paint remains fail-closed and positive-size foreignObject remains disabled.
 
 Evidence: **Authored — unverified**. Next L977: evaluate a concrete permissively licensed Go font rasterizer and its Unicode coverage, add an optional adapter behind `foreignFontFace`, then wire placement origins and baseline offsets into a private offscreen text layer. Keep the feature disabled until end-to-end tests and dependency/license review are complete.
+
+
+L976 hardening follow-up (2026-12-17): clip bounds are now validated for finite, strictly positive extents before sampling, and local floating-point sample coordinates are checked against glyph bounds before integer conversion. This avoids converting extreme inverse-mapped coordinates to machine integers. Added regressions for NaN clip bounds and very large finite offscreen translations. Evidence remains **Authored — unverified**.
