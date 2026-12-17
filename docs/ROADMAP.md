@@ -12224,3 +12224,10 @@ Grouped tests in `engine_viewport_test.go` cover public-to-internal glyph conver
 Added `Options.FontProvider` as an opt-in root-renderer configuration. The provider is wrapped in the internal foreignObject font-provider contract and attached to the render-scoped resource budget. Every face successfully returned through this bridge is registered as render-owned and closed in reverse acquisition order on all Render exits, including errors and panics. Close errors are surfaced (or joined with the render error); the provider itself remains caller-owned and is never closed by Render.
 
 Added grouped tests for reverse-order cleanup, idempotent close, close-error propagation, rejecting acquisitions after cleanup, and accepting an optional provider during ordinary SVG rendering. Positive-size foreignObject remains unsupported: this increment establishes the actual Render option and lifetime boundary but does not yet invoke font resolution or paint text. Evidence: **Authored — unverified**; no test or compile run is claimed.
+
+
+## L982 implementation update (2026-12-17)
+
+Added a glyph-backed text-line painter to the foreignObject staging traversal. It reads the computed run's explicit font-family/weight/style, resolves a render-owned face through the configured provider, measures the run with existing glyph/fallback/kerning validation, parses the supported CSS text color, and composites each glyph mask at the line baseline through the existing affine/clip primitive. Text remains staged; any lookup, glyph, color, transform, or compositing error aborts before the staging surface is committed.
+
+Grouped tests exercise a real painted glyph pixel, render-owned face cleanup, missing-provider/family rejection, and destination immutability on failure. This is a paint primitive increment only: the outer SVG `foreignObject` render branch still returns `ErrUnsupportedElement` for positive dimensions, so SVG documents do not yet reach this painter. CSS font-size scaling, shaping, bidi, and broader HTML/CSS behavior remain out of scope. Evidence: **Authored — unverified**; no test or compile run is claimed.
