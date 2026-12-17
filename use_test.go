@@ -5182,3 +5182,64 @@ func TestThreeLevelUseChainNestedSVGViewportRestoresForSibling(t *testing.T) {
 		t.Fatal("nested SVG viewport percentages or sibling viewport restoration differ from explicit dimensions")
 	}
 }
+
+
+// L785: non-zero viewBox origins participate in percentage-position
+// resolution inside a nested SVG viewport, while a following sibling Use
+// resumes the middle referenced SVG's own non-zero viewBox coordinate basis.
+func TestThreeLevelUseChainNonZeroNestedViewBoxOriginsRestoreForSibling(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100">
+		<defs>
+			<svg id="origin-chain-inner" viewBox="100 200 80 40" overflow="hidden">
+				<rect x="100" y="200" width="80" height="40" fill="red"/>
+			</svg>
+			<svg id="origin-chain-middle" viewBox="20 30 100 50" overflow="hidden">
+				<svg x="30%" y="20%" width="80%" height="80%"
+					viewBox="100 200 80 40" preserveAspectRatio="none">
+					<use href="#origin-chain-inner" x="50%" y="25%"
+						width="50%" height="50%"/>
+				</svg>
+				<use href="#origin-chain-inner" x="50%" y="20%"
+					width="40%" height="60%"/>
+			</svg>
+			<svg id="origin-chain-outer" viewBox="0 0 100 50" overflow="hidden">
+				<use href="#origin-chain-middle" width="100%" height="100%"/>
+			</svg>
+		</defs>
+		<use href="#origin-chain-outer" x="10" y="10" width="40" height="20"/>
+		<use href="#origin-chain-outer" x="100" y="10" width="100" height="50"/>
+	</svg>`
+	got, err := Render([]byte(src), Options{Width: 200, Height: 100})
+	if err != nil {
+		t.Fatalf("Render(non-zero nested viewBox origins): %v", err)
+	}
+
+	explicit := `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100">
+		<defs>
+			<svg id="origin-chain-inner" viewBox="100 200 80 40" overflow="hidden">
+				<rect x="100" y="200" width="80" height="40" fill="red"/>
+			</svg>
+			<svg id="origin-chain-middle" viewBox="20 30 100 50" overflow="hidden">
+				<svg x="50" y="40" width="80" height="40"
+					viewBox="100 200 80 40" preserveAspectRatio="none">
+					<use href="#origin-chain-inner" x="140" y="210"
+						width="40" height="20"/>
+				</svg>
+				<use href="#origin-chain-inner" x="70" y="40"
+					width="40" height="30"/>
+			</svg>
+			<svg id="origin-chain-outer" viewBox="0 0 100 50" overflow="hidden">
+				<use href="#origin-chain-middle" width="100" height="50"/>
+			</svg>
+		</defs>
+		<use href="#origin-chain-outer" x="10" y="10" width="40" height="20"/>
+		<use href="#origin-chain-outer" x="100" y="10" width="100" height="50"/>
+	</svg>`
+	want, err := Render([]byte(explicit), Options{Width: 200, Height: 100})
+	if err != nil {
+		t.Fatalf("Render(explicit non-zero-origin dimensions): %v", err)
+	}
+	if !bytes.Equal(got.Pix, want.Pix) {
+		t.Fatal("percentage positions/dimensions with non-zero nested viewBox origins or sibling viewport restoration differ from explicit coordinates")
+	}
+}
