@@ -8318,3 +8318,12 @@ Added `TestTransformedClipCycleUnderMixedViewportMappingsPreservesIndependentCon
 Status: **Authored — unverified**. Focused Go tests have not been run; transformed pixel bounds and the independent consumer's sample pixel require runtime confirmation.
 
 Next L1237: broaden transformed cycle coverage across target-level transforms and transform ordering (translate/rotate/scale combinations), then verify clip geometry remains stable across consumer paint order and repeated rendering.
+
+
+## L1237 — target transforms and cyclic ClipPath paint-order isolation (2026-12-18)
+
+Added `TestTargetTransformsWithCyclicClipArePaintOrderIndependent` to `clip_test.go`. Two targets apply different transforms while sharing a mutually recursive, transformed ClipPath graph beneath nested percentage SVG viewports. The test renders the cyclic consumers in both paint orders and compares the complete output pixel-by-pixel. An independent target-transformed valid ClipPath consumer and a following percentage-sized sibling check isolation. It also verifies temporary/reference resource cleanup and caller viewport restoration.
+
+Status: **Authored — unverified**. The test has not been run; confirm parser/render support for the transform fixture and validate the yellow/blue sample coordinates with the focused Go test.
+
+Next L1238: extend the transform-cycle matrix to target transform order variants (translate→rotate→scale versus scale→rotate→translate) and verify equivalent expected geometry where transforms are mathematically equivalent, alongside non-equivalent control cases.
