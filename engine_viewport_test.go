@@ -12222,3 +12222,35 @@ func TestForeignObjectNestedSVGTransformComposesWithFlowOffset(t *testing.T) {
 		t.Fatalf("nested SVG escaped its foreignObject viewport: %#v", outside)
 	}
 }
+
+// L993: a transformed ancestor group must move nested SVG foreign content,
+// while group opacity is applied once to the completed foreignObject result.
+func TestForeignObjectNestedSVGRespectsAncestorTransformAndGroupOpacity(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="18" height="12">
+		<g transform="translate(1 0)" opacity="0.5">
+			<foreignObject x="2" y="2" width="10" height="6">
+				<div xmlns="http://www.w3.org/1999/xhtml" style="display:block;width:10px;height:6px">
+					<svg width="4" height="3" viewBox="0 0 4 3">
+						<rect width="4" height="3" fill="#ff0000"/>
+					</svg>
+				</div>
+			</foreignObject>
+		</g>
+	</svg>`)
+	img, err := Render(src, Options{Width:18, Height:12})
+	if err != nil {
+		t.Fatalf("Render nested SVG under transformed/transparent group: %v", err)
+	}
+	inside := color.NRGBAModel.Convert(img.At(4, 3)).(color.NRGBA)
+	if inside.R < 240 || inside.G > 10 || inside.B > 10 || inside.A < 120 || inside.A > 136 {
+		t.Fatalf("nested SVG pixel = %#v, want red with one 0.5 group-opacity application", inside)
+	}
+	beforeTransform := color.NRGBAModel.Convert(img.At(3, 3)).(color.NRGBA)
+	if beforeTransform.A != 0 {
+		t.Fatalf("nested SVG ignored ancestor translation: %#v", beforeTransform)
+	}
+	outsideViewport := color.NRGBAModel.Convert(img.At(14, 3)).(color.NRGBA)
+	if outsideViewport.A != 0 {
+		t.Fatalf("nested SVG escaped transformed foreignObject viewport: %#v", outsideViewport)
+	}
+}
