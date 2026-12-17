@@ -8222,3 +8222,10 @@ Status: **Authored — unverified**. Local execution remains pending.
 Added `TestSharedNestedViewportClipIntersectionAcrossTransformsAndPaintOrder` to the existing `clip_test.go`. Two transformed consumers reuse one ClipPath composed from a nested hidden SVG viewport and a descendant ClipPath. The test compares the complete alpha mask before and after reversing paint order, confirms both transformed regions paint, and checks temporary-surface cleanup.
 
 Status: **Authored — unverified**. Local execution and independent-renderer comparison remain pending.
+
+
+## L1225 — nested viewport overflow inheritance matrix (2026-12-18)
+
+Added `TestSharedClipPathNestedViewportOverflowInheritanceMatrix` to `clip_test.go`. The table covers inherited, explicit visible/hidden, and unset inner overflow under hidden, visible, and unset outer overflow. Each case renders two consumers of the same ClipPath and checks the complete horizontal mask plus temporary-surface cleanup.
+
+Status: **Authored — unverified**. Local execution remains pending.
