@@ -12051,3 +12051,20 @@ Evidence: **Authored — unverified**. Positive-size foreignObject remains expli
 4. Implement a documented initial block/inline subset with deterministic line breaking; do not claim browser-equivalent HTML/CSS or shaping.
 5. Keep positive-size foreignObject rendering explicitly unsupported until the layout tree can produce a bounded raster surface and viewport compositor.
 6. Add tests to existing viewport/render suites only; do not create one-off test files.
+
+
+## L954 — bounded XHTML layout tree (2026-12-17)
+
+Added a namespace-aware layout tree builder for ordered foreignObject fragment content. It accepts XHTML nodes, preserves text/element order, classifies a bounded block/inline subset, retains allowlisted inline style declarations, and represents nested SVG as an atomic layout item. Budgets: 10,000 layout items, depth 128, 64 style declarations per element, 16 KiB per style attribute. Active/embedding HTML elements and unsupported namespaces are rejected. Tests are grouped in the existing viewport test file.
+
+Evidence: **Authored — unverified**. This is not yet a layout or paint engine; positive-size foreignObject remains unsupported.
+
+### Next L955 — deterministic block/inline layout primitives
+
+1. Define explicit layout units and box geometry in foreignObject-local CSS pixel coordinates.
+2. Resolve only documented absolute CSS lengths and a bounded set of margin/padding shorthand/longhand values; reject unsupported units and invalid values.
+3. Construct block boxes and inline formatting runs while preserving mixed-content order.
+4. Implement deterministic text measurement/wrapping using the project's existing font/text facilities where compatible; otherwise document the fallback and its limitations.
+5. Enforce maximum line count, box count, and aggregate layout extent before raster allocation.
+6. Add unit tests for block stacking, inline runs, whitespace handling, and resource limits in existing test files.
+7. Keep positive-size foreignObject renderer behavior explicitly unsupported until the layout tree produces a tested bounded raster surface and viewport compositor.
