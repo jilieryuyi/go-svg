@@ -12897,3 +12897,12 @@ Next L1089: cover the equivalent valid exact-limit percent-encoded raster path, 
 - Status: authored — unverified; the percent-encoded case creates a substantially larger URI and has not been executed.
 
 Next: resume SVG `image` viewport sizing, intrinsic dimensions, `preserveAspectRatio`, and overflow clipping interactions in the existing `image_element_test.go` group. Do not infer runtime acceptance from authored tests.
+
+
+## L1090 — image meet letterbox and visible overflow (2026-12-18)
+
+- Added a regression in `image_element_test.go` for a 2:1 raster in a square viewport using `xMidYMid meet` with `overflow="visible"`.
+- Asserts centered red/blue source pixels render and both letterbox bands/outside pixels stay transparent.
+- Status: authored — unverified; no local Go test or renderer comparison is claimed.
+
+Next L1091: add the complementary `preserveAspectRatio="none"` + visible-overflow boundary case, then continue meet alignment and nested-transform interactions. Keep tests grouped in `image_element_test.go`.
