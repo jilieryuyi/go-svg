@@ -7600,3 +7600,9 @@ Status: **Authored — unverified**. No local Go execution or independent render
 Added `TestDrawSVGImageFractionalTranslationAndScalePreserveClipCoverage` to `image_element_test.go`. It combines fractional ancestor translation, non-uniform scaling, a fractional user-space clipPath, nested SVG overflow clipping, and an embedded image. Pixel checks target fully included/excluded pixel centers and a later sibling.
 
 Status: **Authored — unverified**. No local Go execution or independent renderer comparison is claimed.
+
+## 2026-12-18 — partial coverage at transformed fractional clip edges (L1115)
+
+Added `TestDrawSVGImageFractionalTransformedClipEdgesRetainPartialCoverage` to `image_element_test.go`. It samples partial-alpha pixels at transformed fractional clip boundaries, fully excluded pixels, and a later sibling after a nested SVG image is clipped.
+
+Status: **Authored — unverified**. The expected partial alpha values have not been checked by local Go execution or an independent renderer.
