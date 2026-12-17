@@ -5106,6 +5106,9 @@ func TestUseReferencedSVGOverflowInitialAndUnsetRemainVisible(t *testing.T) {
 		{name: "inline revert-layer rolls back unlayered stylesheet", targetStyle: "overflow: revert-layer", stylesheet: "#tile { overflow: visible; }", wantMaxX: 20},
 		{name: "layered important beats inline important", targetStyle: "overflow: hidden !important", stylesheet: "@layer base { #tile { overflow: visible !important; } }", wantMaxX: 24, outsideViewportVisible: true},
 		{name: "inline important beats unlayered stylesheet important", targetStyle: "overflow: visible !important", stylesheet: "#tile { overflow: hidden !important; }", wantMaxX: 24, outsideViewportVisible: true},
+		{name: "layered custom property important beats inline important", overflow: "var(--nested-overflow)", targetStyle: "--nested-overflow: hidden !important", stylesheet: "@layer base { #tile { --nested-overflow: visible !important; } }", wantMaxX: 24, outsideViewportVisible: true},
+		{name: "inline custom property important beats unlayered important", overflow: "var(--nested-overflow)", targetStyle: "--nested-overflow: visible !important", stylesheet: "#tile { --nested-overflow: hidden !important; }", wantMaxX: 24, outsideViewportVisible: true},
+		{name: "custom property revert-layer rolls back unlayered layer", overflow: "var(--nested-overflow)", targetStyle: "--nested-overflow: revert-layer", stylesheet: "@layer base { #tile { --nested-overflow: visible; } } #tile { --nested-overflow: hidden; }", wantMaxX: 24, outsideViewportVisible: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			overflowAttr := ""
