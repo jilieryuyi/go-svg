@@ -39929,3 +39929,56 @@ func TestValidateFilterImageDataURIHeaderAndPayloadBoundaries(t *testing.T) {
 		})
 	}
 }
+
+
+// L1074: cover empty Data URI payloads and RFC 2397 metadata ordering through
+// the production feImage validator and shared header parser.
+func TestValidateFilterImageDataURIEmptyPayloadAndParameterOrdering(t *testing.T) {
+	var pngData bytes.Buffer
+	if err := png.Encode(&pngData, image.NewRGBA(image.Rect(0, 0, 1, 1))); err != nil {
+		t.Fatalf("encode PNG fixture: %v", err)
+	}
+	payload := base64.StdEncoding.EncodeToString(pngData.Bytes())
+
+	valid := []struct {
+		name string
+		uri string
+	}{
+		{
+			name: "multiple MIME parameters before base64 marker",
+			uri: "data:image/png;name=fixture;charset=binary;BASE64," + payload,
+		},
+		{
+			name: "reordered MIME parameters before base64 marker",
+			uri: "data:image/png;charset=binary;name=fixture;base64," + payload,
+		},
+		{
+			name: "percent payload with plus preserved",
+			uri: "data:image/png," + strings.ReplaceAll(payload, "+", "%2B"),
+		},
+	}
+	for _, tc := range valid {
+		t.Run(tc.name, func(t *testing.T) {
+			if err := validateFilterImageDataURI(tc.uri); err != nil {
+				t.Fatalf("validateFilterImageDataURI() error = %v", err)
+			}
+		})
+	}
+
+	invalid := []struct {
+		name string
+		uri string
+	}{
+		{name: "empty PNG payload", uri: "data:image/png;base64,"},
+		{name: "empty SVG payload", uri: "data:image/svg+xml,"},
+		{name: "base64 marker before MIME parameter", uri: "data:image/png;base64;name=fixture," + payload},
+		{name: "empty percent-encoded raster payload", uri: "data:image/png,"},
+	}
+	for _, tc := range invalid {
+		t.Run(tc.name, func(t *testing.T) {
+			if err := validateFilterImageDataURI(tc.uri); err == nil {
+				t.Fatalf("validateFilterImageDataURI(%q) unexpectedly succeeded", tc.uri)
+			}
+		})
+	}
+}
