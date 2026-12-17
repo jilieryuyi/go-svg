@@ -6788,3 +6788,98 @@ func TestDrawSVGImageNestedTransformFailureRestoresClipStackAndAllowsRetry(t *te
 		t.Fatalf("temporary pixel budget after sibling render = %d, want 0", budget.usedPixels)
 	}
 }
+
+
+// L1106: resource-budget exhaustion at nested viewport and ancestor clip-mask
+// allocation must preserve pre-existing reservations and unwind all render state.
+func TestDrawSVGImageNestedViewportAndAncestorClipBudgetFailuresRecover(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		overflow string
+	}{
+		{name: "nested-viewport-allocation", overflow: "hidden"},
+		{name: "ancestor-clip-mask-allocation", overflow: "visible"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			bounds := image.Rect(0, 0, 8, 6)
+			dst := image.NewRGBA(bounds)
+			for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+				for x := bounds.Min.X; x < bounds.Max.X; x++ {
+					dst.SetRGBA(x, y, color.RGBA{G: 80, A: 255})
+				}
+			}
+			before := append([]byte(nil), dst.Pix...)
+			clip := &svgNode{name: "clipPath", attrs: map[string]string{
+				"id": "budget-image-clip", "clipPathUnits": "userSpaceOnUse",
+			}, children: []*svgNode{{name: "rect", attrs: map[string]string{
+				"x": "0", "y": "0", "width": "8", "height": "6",
+			}}}}
+			nestedImage := &svgNode{name: "image", attrs: map[string]string{
+				"x": "0", "y": "0", "width": "4", "height": "4",
+				"href": embeddedPNG(t),
+			}}
+			nested := &svgNode{name: "svg", attrs: map[string]string{
+				"x": "1", "y": "1", "width": "4", "height": "4",
+				"viewBox": "0 0 4 4", "overflow": tc.overflow,
+			}, children: []*svgNode{nestedImage}}
+			sibling := &svgNode{name: "rect", attrs: map[string]string{
+				"x": "6", "y": "1", "width": "1", "height": "1", "fill": "#0000ff",
+			}}
+			group := &svgNode{name: "g", attrs: map[string]string{
+				"clip-path": "url(#budget-image-clip)",
+			}, children: []*svgNode{nested, sibling}}
+			ids := map[string]*svgNode{"budget-image-clip": clip}
+			initialPixels := maxTemporarySurfacePixels - int64(bounds.Dx()*bounds.Dy())
+			budget := &temporarySurfaceBudget{
+				usedPixels: initialPixels,
+				viewportWidth: 8, viewportHeight: 6,
+				viewportOriginX: 2, viewportOriginY: 3,
+			}
+			clipStack := make(map[string]bool)
+			useStack := make(map[string]bool)
+			parent := svgStyle{fill: color.Black, currentColor: color.Black, visibility: "visible",
+				strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1,
+				lineCap: "butt", lineJoin: "miter", miterLimit: 4, fontSize: 16}
+
+			err := renderNode(dst, group, parent, identity(), nil, nil, ids, useStack, clipStack, budget)
+			if !errors.Is(err, ErrTemporaryPixelLimit) {
+				t.Fatalf("render under exhausted temporary pixel budget = %v, want ErrTemporaryPixelLimit", err)
+			}
+			if !bytes.Equal(dst.Pix, before) {
+				t.Fatal("destination pixels changed after temporary surface allocation failure")
+			}
+			if budget.usedPixels != initialPixels {
+				t.Fatalf("temporary pixel budget after failure = %d, want preserved reservation %d", budget.usedPixels, initialPixels)
+			}
+			if budget.viewportWidth != 8 || budget.viewportHeight != 6 ||
+				budget.viewportOriginX != 2 || budget.viewportOriginY != 3 {
+				t.Fatalf("viewport context after failure = (%g,%g @ %g,%g), want restored (8,6 @ 2,3)",
+					budget.viewportWidth, budget.viewportHeight, budget.viewportOriginX, budget.viewportOriginY)
+			}
+			if len(clipStack) != 0 {
+				t.Fatalf("clip reference stack after failure = %#v, want empty", clipStack)
+			}
+
+			// Model the caller releasing its outstanding reservation so the
+			// identical node graph can retry with the same budget object.
+			budget.usedPixels = 0
+			if err := renderNode(dst, group, parent, identity(), nil, nil, ids, useStack, clipStack, budget); err != nil {
+				t.Fatalf("retry after restoring temporary pixel budget: %v", err)
+			}
+			if budget.usedPixels != 0 {
+				t.Fatalf("temporary pixel budget after retry = %d, want 0", budget.usedPixels)
+			}
+			if len(clipStack) != 0 {
+				t.Fatalf("clip reference stack after retry = %#v, want empty", clipStack)
+			}
+			imagePixel := color.NRGBAModel.Convert(dst.At(2, 2)).(color.NRGBA)
+			if imagePixel.R < 200 || imagePixel.G > 60 || imagePixel.A < 240 {
+				t.Errorf("image pixel after retry = %#v, want opaque red", imagePixel)
+			}
+			siblingPixel := color.NRGBAModel.Convert(dst.At(6, 1)).(color.NRGBA)
+			if siblingPixel.B < 240 || siblingPixel.R > 10 || siblingPixel.A < 240 {
+				t.Errorf("sibling pixel after retry = %#v, want opaque blue", siblingPixel)
+			}
+		})
+	}
+}
