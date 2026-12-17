@@ -13623,3 +13623,13 @@ Next: L1232 overflow inheritance/reset combined with nested percentage viewports
 - Checks each instance's normalized half-width clip independently and verifies a later sibling's separate objectBoundingBox ClipPath.
 - Status: **Authored — unverified**; local Go tests, gofmt, vet, race, and independent renderer checks have not been run.
 - Next L1246: cover non-uniform scale, translated inner-use geometry, and non-zero local bounding-box origins.
+
+
+## 2026-12-18 — nested-use objectBoundingBox with offset geometry (L1246)
+
+- Added `TestNestedUseObjectBoundingBoxClipMapsNonZeroLocalBounds` to `clip_test.go`.
+- Uses referenced geometry with a non-zero local origin, an inner non-uniform scale plus translation, and an outer translation.
+- Checks normalized clip inclusion/exclusion at horizontal and vertical boundaries after affine composition.
+- Retains a later independent objectBoundingBox-clipped sibling as a state-isolation sentinel.
+- Status: **Authored — unverified**; local Go tests, gofmt, vet, race, and independent renderer checks have not been run.
+- Next L1247: test complete subtree bounds for compound referenced geometry across multiple descendants and instances.
