@@ -3187,11 +3187,11 @@ func TestSVGGeometryNegativeValueSemantics(t *testing.T) {
 		{"negative cy remains valid", "ellipse", "cy", "-4", "", "-4", "-4"},
 		{"negative x remains valid", "rect", "x", "-5", "", "-5", "-5"},
 		{"negative y remains valid", "image", "y", "-6", "", "-6", "-6"},
-		{"negative circle radius retained as CSS value", "circle", "r", "", "-7px", "-7px", ""},
-		{"negative rect rx retained as CSS value", "rect", "rx", "", "-8px", "-8px", ""},
-		{"negative ellipse ry retained as CSS value", "ellipse", "ry", "", "-9px", "-9px", ""},
-		{"negative CSS width computes but used size is auto", "rect", "width", "", "-10px", "-10px", ""},
-		{"negative CSS height computes but used size is auto", "rect", "height", "", "-11px", "-11px", ""},
+		{"negative circle radius retained as CSS value", "circle", "r", "", "r:-7px", "-7px", ""},
+		{"negative rect rx retained as CSS value", "rect", "rx", "", "rx:-8px", "-8px", ""},
+		{"negative ellipse ry retained as CSS value", "ellipse", "ry", "", "ry:-9px", "-9px", ""},
+		{"negative CSS width computes but used size is auto", "rect", "width", "", "width:-10px", "-10px", ""},
+		{"negative CSS height computes but used size is auto", "rect", "height", "", "height:-11px", "-11px", ""},
 		{"negative CSS width from var() computes as negative", "rect", "width", "24", "--negative:-16px;width:var(--negative)", "-16px", ""},
 		{"negative CSS height overrides positive presentation hint", "rect", "height", "25", "height:-17px", "-17px", ""},
 		{"negative presentation width is invalid", "rect", "width", "-12", "", "", ""},
@@ -3203,7 +3203,7 @@ func TestSVGGeometryNegativeValueSemantics(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			attrs := map[string]string{}
 			if tc.attribute != "" { attrs[tc.property] = tc.attribute }
-			if tc.css != "" { attrs["style"] = tc.property + ":" + tc.css }
+			if tc.css != "" { attrs["style"] = tc.css }
 			node := &svgNode{name:tc.element, namespaceURI:svgNS, attrs:attrs}
 			if got := svgGeometryProperty(node, tc.property); got != tc.wantCSS {
 				t.Fatalf("svgGeometryProperty(%q) = %q, want %q", tc.property, got, tc.wantCSS)
