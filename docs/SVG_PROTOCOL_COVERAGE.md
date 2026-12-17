@@ -6384,3 +6384,12 @@ Added `TestUseTransformListOrderPreservesMixedUnitClipGeometry` to `use_test.go`
 Status: **Authored — unverified**. No Go execution, gofmt, compilation, vet, or browser/WPT comparison is claimed. The test checks reference parity and both painted regions; exact transform-list semantics still require runtime and independent-renderer validation.
 
 Next L892: strengthen transform-order coverage with non-zero rotation centers and host-specific userSpaceOnUse clips, checking that the host clip follows the correct instance coordinate system and does not collapse to a shared/global region.
+
+
+### L892 — Non-zero rotation centers and instance-local host clips (2026-12-17)
+
+Added `TestUseNonZeroRotationCentersKeepHostClipsInstanceLocal` to `use_test.go`. Two sibling instances share a scaled target and objectBoundingBox child clip, but use different non-zero-center rotations and distinct userSpaceOnUse host clips. The complete raster is compared against explicit expanded references preserving each transform and clip; both instance regions must contain painted pixels.
+
+Status: **Authored — unverified**. No Go execution, gofmt, compilation, vet, or browser/WPT comparison is claimed. The test still requires runtime validation of userSpaceOnUse clip coordinate mapping under non-zero-center rotation.
+
+Next L893: combine non-zero-center rotation with transform-list order differences across sibling instances, retaining distinct host clips and the shared objectBoundingBox child clip. Compare explicit references and add boundary-focused probes for each transformed clip.
