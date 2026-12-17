@@ -7252,3 +7252,9 @@ Authored source-level coverage only. The test has not been executed; protocol co
 Updated `filter.go` so an embedded SVG feImage whose computed primitive region is empty is not rasterized a second time after the existing strict preflight. The preflight remains responsible for validating the complete SVG payload, including malformed documents. A transparent primitive surface is still produced so downstream filter result semantics remain intact. Added `TestSVGFilterZeroWidthFeImagePrimitiveSkipsRasterizationAfterValidation` with valid and malformed embedded SVG cases and resource-accounting assertions.
 
 The test is authored but not executed. This is a targeted execution-path optimization, not a claim of complete feImage or SVG protocol coverage; coverage percentages and independent renderer conformance remain unchanged.
+
+## 2026-12-18 — zero-height feImage primitive region (L1063)
+
+Expanded `TestSVGFilterEmptyFeImagePrimitiveSkipsRasterizationAfterValidation` in the existing `filter_test.go` to include zero-height cases in addition to zero-width cases. Both valid and malformed embedded SVG payloads are exercised for each geometry, with assertions that temporary pixels, embedded SVG bytes, and nesting depth return to zero. The strict preflight continues to reject malformed SVG even when no primitive pixels can be painted.
+
+The test remains authored but unexecuted. No protocol coverage percentage or renderer-conformance claim is changed.
