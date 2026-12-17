@@ -1098,3 +1098,13 @@ Added `TestUseReferencedSVGStylesheetDimensionsMatchGeometryBounds` to the exist
 This is a focused consistency regression between the geometry-bounds and rendering paths. It does not claim that the internal geometry-bounds helper represents every paint effect or full painted bounds.
 
 Status: test authored / unverified. No Go test, vet, or browser comparison is claimed. No global SVG coverage percentage is claimed. Next L779: verify computed-dimension bounds for percentage and font-relative units, and compare nested `<use>` instances where the parent viewport changes.
+
+## L779 — Percentage dimensions use the parent viewport (2026-12-17)
+
+Fixed `validUseViewportDimensionOverride` to resolve percentage dimensions against the actual parent viewport reference instead of a NaN reference. Updated both the geometry-bounds instance path and the rendering instance path to pass their corresponding parent viewport width/height.
+
+Added `TestUseReferencedSVGPercentageDimensionsMatchGeometryBounds` to the existing `use_test.go`. It verifies a 50% × 50% referenced-SVG instance against a 100 × 60 parent viewport, checks the expected translated 50 × 30 geometry bounds, and compares the complete raster with an equivalent explicit-dimension instance.
+
+This is a targeted implementation correction plus regression coverage. Font-relative units remain accepted by the same length resolver but receive separate explicit regression coverage in a later increment.
+
+Status: implementation and test authored / unverified. No Go test, vet, or browser comparison is claimed. Next L780: cover em/rem dimensions, then nested use instances with percentage dimensions under a changed parent viewport.
