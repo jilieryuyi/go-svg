@@ -3595,3 +3595,67 @@ func TestNestedClipViewportPercentagesViewBoxPreserveAspectRatioAndTransformedDe
 		t.Fatalf("composed nested clip retained temporary pixels: %d", budget.usedPixels)
 	}
 }
+
+
+// L1209: meet and slice alignment must remain composed with percentage
+// viewport geometry, non-zero viewBox origins, and a transformed child clip.
+func TestNestedClipViewportPercentagesMeetSliceAndTransformedDescendant(t *testing.T) {
+	for _, tc := range []struct {
+		name, preserve string
+	}{
+		{name: "meet trailing horizontal", preserve: "xMaxYMin meet"},
+		{name: "slice leading horizontal trailing vertical", preserve: "xMinYMax slice"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="16"
+				viewBox="-8 4 12 8">
+				<defs>
+					<clipPath id="inner-half" clipPathUnits="userSpaceOnUse">
+						<rect x="10" y="-5" width="2" height="3"/>
+					</clipPath>
+					<clipPath id="outer-composed">
+						<svg x="25%" y="25%" width="50%" height="50%"
+							viewBox="10 -5 4 3" preserveAspectRatio="` + tc.preserve + `" overflow="hidden">
+							<g transform="translate(0.25 0.25)">
+								<rect x="10" y="-5" width="4" height="3"
+									clip-path="url(#inner-half)"/>
+							</g>
+						</svg>
+					</clipPath>
+				</defs>
+				<rect x="-8" y="4" width="12" height="8" fill="red"
+					clip-path="url(#outer-composed)"/>
+				<rect x="3" y="6" width="1" height="2" fill="green"/>
+			</svg>`
+			root, err := parseSVG(strings.NewReader(src))
+			if err != nil {
+				t.Fatalf("parse %s nested aspect-ratio clip fixture: %v", tc.preserve, err)
+			}
+			dst := image.NewRGBA(image.Rect(0, 0, 24, 16))
+			budget := &temporarySurfaceBudget{}
+			if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
+				t.Fatalf("render %s nested aspect-ratio clip fixture: %v", tc.preserve, err)
+			}
+			assertRed := func(x, y int, want bool) {
+				t.Helper()
+				got := color.NRGBAModel.Convert(dst.At(x, y)).(color.NRGBA)
+				if want && (got.R < 200 || got.G > 40 || got.B > 40 || got.A < 240) {
+					t.Errorf("%s pixel (%d,%d) = %#v, want opaque red", tc.preserve, x, y, got)
+				}
+				if !want && got.A != 0 {
+					t.Errorf("%s pixel (%d,%d) = %#v, want transparent", tc.preserve, x, y, got)
+				}
+			}
+			assertRed(10, 8, true)
+			assertRed(15, 8, false)
+			assertRed(10, 14, false)
+			green := color.NRGBAModel.Convert(dst.At(23, 6)).(color.NRGBA)
+			if green.G < 180 || green.R > 40 || green.B > 40 || green.A < 240 {
+				t.Errorf("%s changed following sibling: %#v", tc.preserve, green)
+			}
+			if budget.usedPixels != 0 {
+				t.Errorf("%s retained temporary pixels: %d", tc.preserve, budget.usedPixels)
+			}
+		})
+	}
+}
