@@ -1884,3 +1884,31 @@ func TestDrawEmbeddedSVGImageOverflowVisibleRasterExpansion(t *testing.T) {
 	}
 }
 
+
+func TestDrawEmbeddedSVGOverflowPreservesIntrinsicRatioWhenViewBoxDiffers(t *testing.T) {
+	child := `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10" viewBox="0 0 10 10" overflow="visible"><rect x="8" y="1" width="4" height="4" fill="#ff0000"/></svg>`
+	href := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(child))
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="25" height="10" viewBox="0 0 25 10"><image x="0" y="0" width="20" height="10" overflow="visible" href="` + href + `"/></svg>`
+	img, err := Render([]byte(svg), Options{Width: 25, Height: 10})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	inside := color.NRGBAModel.Convert(img.At(22, 3)).(color.NRGBA)
+	if inside.R < 220 || inside.G > 40 || inside.B > 40 || inside.A < 240 {
+		t.Fatalf("overflow pixel = %#v, want opaque red at intrinsic-ratio aligned position", inside)
+	}
+	outside := color.NRGBAModel.Convert(img.At(24, 3)).(color.NRGBA)
+	if outside.A != 0 {
+		t.Fatalf("pixel beyond expanded viewBox = %#v, want transparent", outside)
+	}
+}
+
+func TestDrawEmbeddedSVGOverflowVisibleSupportsNegativeCoordinates(t *testing.T) {
+	child := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10" overflow="visible"><rect x="-4" y="-2" width="6" height="5" fill="#ff0000"/></svg>`
+	href := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(child))
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="-5 -5 15 15"><image x="5" y="5" width="10" height="10" overflow="visible" href="` + href + `"/></svg>`
+	img, err := Render([]byte(svg), Options{Width: 15, Height: 15})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	inside := color.NRGBAModel.Convert(img.At(2, 4)).(color.NRGBA)
+	if inside.R < 220 || inside.G > 40 || inside.B > 40 || inside.A < 240 {
+		t.Fatalf("negative-coordinate overflow pixel = %#v, want opaque red", inside)
+	}
+}
