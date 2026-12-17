@@ -7997,3 +7997,17 @@ Next L893:
 3. Construct explicit references preserving each matrix order and rotation center.
 4. Compare complete rasters and add boundary-focused probes for both transformed clip regions.
 5. Keep tests consolidated in `use_test.go`; production changes require reproducible independent evidence.
+
+
+## L893 — Rotation centers with differing transform-list orders
+
+Added `TestUseRotationCentersAndTransformOrderKeepMixedUnitClipsAligned` to `use_test.go`. Two sibling instances share a scaled target and objectBoundingBox child clip, while using distinct userSpaceOnUse host clips. The host transform lists differ in order and use non-zero rotation centers. Full-raster comparison against explicit references is included, and both instance regions must paint.
+
+Status: **Authored — unverified**. No local Go execution or browser/WPT comparison is claimed. Validate host-clip mapping and the selected visible regions at runtime and against an independent renderer.
+
+Next L894:
+1. Extend the fixture to three sibling instances sharing one target and child clip.
+2. Reuse the first instance's host clip on the third; give the middle instance a distinct host clip.
+3. Vary non-zero rotation centers and transform-list order across instances.
+4. Compare the complete raster with explicit expanded references and check for traversal-order state leakage.
+5. Keep tests in `use_test.go`; production changes require reproducible independent evidence.
