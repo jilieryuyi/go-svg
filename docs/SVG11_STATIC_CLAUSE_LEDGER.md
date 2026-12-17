@@ -1081,3 +1081,20 @@ Normative mapping: SVG 1.1 Second Edition §14.3 (`clipPath` element and `clipPa
 - `TestClipPathObjectBoundingBoxPreservesLargeRepresentableGeometrySpan` exercises a large finite and representable span mapped by a large-origin `viewBox` into a bounded raster viewport. It asserts retained interior paint and clipping of the opposite half.
 - Evidence state: **Authored — unverified**. These are implementation-boundary regressions, not normative requirements for a particular error type. No local execution or independent renderer comparison is claimed.
 - Scope boundary: these tests do not establish behavior for every extreme affine composition, stroked geometry bound, nested referenced resource, or integer-coordinate edge.
+
+
+## 2026-12-18 — L1165 normative-scope reconciliation for ClipPath bounds
+
+The extreme-span regressions from L1163–L1164 map to the following SVG 1.1 Second Edition requirements:
+
+- **§14.3.2, The `clipPath` element**: defines the clipping resource and the `clipPathUnits` coordinate system (`userSpaceOnUse` versus `objectBoundingBox`). This is the direct normative anchor for the object-bounding-box reference mapping exercised by both tests.
+- **Chapter 7, coordinate systems and transformations; §7.7, The `viewBox` attribute**: defines the user-space-to-viewport coordinate mapping relevant to the large-origin fixture. The bounded output dimensions are supplied by the renderer API; the test does not assert an SVG-mandated raster allocation policy.
+- **Not normative requirements**: float64 representability, `ErrUnsupportedTransform`, overflow rejection strategy, integer conversion checks, and temporary surface budgets are implementation safety properties. They must be tracked as robustness requirements, not counted as independent SVG syntax/semantic clauses.
+
+| Requirement slice | Normative anchor | Evidence | Deliberate boundary |
+|---|---|---|---|
+| `objectBoundingBox` clip geometry is interpreted in target object-bounding-box coordinates | SVG 1.1 §14.3.2 (`clipPathUnits`) | L1163/L1164 rendered regressions in `clip_test.go` | Only finite positive-width path bounds in the exercised fixtures; full zero/negative/degenerate reference-box matrix remains open |
+| Root `viewBox` maps a large-origin user-space region into the viewport | SVG 1.1 §7.7 (`viewBox`) | L1164 rendered regression in `clip_test.go` | One large-origin, small-output case; all `preserveAspectRatio` alignments and nested viewport combinations remain open |
+| Arithmetic overflow fails closed before clip rasterization | Implementation robustness; no direct SVG-mandated error value | L1163 expects `ErrUnsupportedTransform` | Must separately audit transformed, stroked, referenced, and integer-coordinate bounds |
+
+Evidence remains **Authored — unverified**. This reconciliation narrows the clause mapping; it does not promote either test to executed or accepted status.
