@@ -9677,3 +9677,12 @@ The empty-filter fast path must not treat a raster data URI as valid based only 
 Regression: `TestSVGFilterJPEGAndGIFPayloadValidationForEmptyRegion` covers valid and truncated JPEG/GIF payloads through `applySVGFilter` with an empty overall filter region. It checks successful validation, failure of truncated streams, and restoration of temporary pixel, embedded SVG byte, and nesting-depth accounting.
 
 Evidence: **Authored — unverified**. No local Go execution or independent renderer comparison is claimed. Next: clip-path-induced empty subregions and nested reference-depth/resource-budget checks.
+
+
+## L1068 — reference-depth enforcement independent of raster area (2026-12-18)
+
+An empty primitive subregion may skip rendering, but it does not make a malformed or excessively deep document reference graph valid. Static validation must continue to enforce the configured combined reference-depth limit before raster work is skipped.
+
+Regression: `TestSVGFilterFeImageReferenceDepthIsBoundedForEmptyPrimitiveRegion` constructs a same-document feImage chain beyond `maxSVGReferenceDepth`; its terminal feImage has zero width and height. The expected result is `ErrDocumentTooComplex`.
+
+Evidence: **Authored — unverified**. Local Go execution and independent renderer comparison remain outstanding. Next: nested SVG viewport/resource-budget cleanup and malformed URI/fragment normalization.
