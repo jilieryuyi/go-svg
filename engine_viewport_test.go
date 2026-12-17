@@ -4194,3 +4194,19 @@ func TestEmbeddedSVGOverflowViewBoxResolvesUseReferencedSVGPercentageViewport(t 
 		t.Fatalf("expanded viewBox = %#v, want %#v", expanded, want)
 	}
 }
+
+
+func TestEmbeddedSVGOverflowViewBoxUseDimensionsOverrideReferencedSVGViewport(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10" viewBox="0 0 12 10" overflow="visible"><defs><svg id="nested" width="50%" height="50%" viewBox="0 0 5 5" overflow="visible"><rect x="4" y="1" width="2" height="2" fill="red"/></svg></defs><use href="#nested" x="1" y="0" width="8" height="8"/></svg>`))
+	if err != nil {
+		t.Fatalf("parseSVG() error = %v", err)
+	}
+	_, expanded, ok := embeddedSVGOverflowViewBox(root)
+	if !ok {
+		t.Fatal("use width and height should override the referenced SVG viewport")
+	}
+	want := floatBounds{minX: 0, minY: 0, maxX: 10.6, maxY: 10, valid: true}
+	if expanded != want {
+		t.Fatalf("expanded viewBox = %#v, want %#v", expanded, want)
+	}
+}
