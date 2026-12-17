@@ -972,3 +972,6 @@ L1118 — non-zero nested viewBox origin with preserveAspectRatio none under anc
 
 
 L1119 — non-zero nested viewBox origin with meet/slice alignment under ancestor clipping: added `TestDrawSVGImageNonZeroViewBoxOriginMeetSliceRespectAncestorClip` to the existing image test group. Table-driven `xMidYMid meet` and `slice` cases share a non-zero-origin viewBox, anisotropic viewport, transformed user-space ancestor clip, and embedded image; assertions distinguish meet letterboxing from slice coverage and verify clip exterior and sibling isolation. Status: **Authored — unverified**.
+
+
+L1120 — fractional viewport placement and non-zero viewBox origin with meet/slice: added `TestDrawSVGImageFractionalNonZeroViewBoxMeetSliceClipEdges` to the existing image test group. Both alignment modes use fractional viewport coordinates and dimensions, fractional non-zero viewBox coordinates, and a transformed fractional ancestor clip. The test scans for partial-alpha edge coverage, opaque image content, transparent excluded pixels, and an unaffected following sibling. Status: **Authored — unverified**.
