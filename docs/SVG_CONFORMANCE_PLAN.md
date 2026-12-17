@@ -9812,3 +9812,10 @@ Authored but not executed. Runtime acceptance requires focused/full Go tests, go
 The next embedded-image slice extends the existing image resource tests without adding another test file. A table-driven matrix now exercises PNG, JPEG, and GIF through both Base64 and percent-encoded RFC 2397 payloads. Rejection cases cover malformed percent escapes and a declared MIME type that does not match the decoded raster format. Each rejection asserts that pre-existing pixel/source-byte reservations remain unchanged; malformed embedded-SVG escapes also assert that reference depth and stack remain clear.
 
 Status: **Authored — unverified**. This source-level matrix does not establish local Go execution or independent-renderer parity. Next audit URI metadata parameter and payload boundary interactions across raster and embedded SVG paths, then verify exact resource-budget cleanup for decoder failures. Keep image data-URI cases grouped in `image_element_test.go`.
+
+
+## L1083 — RFC 2397 metadata parameter handling (2026-12-18)
+
+Added focused coverage to the existing image data-URI test group for case-insensitive media types and terminal Base64 markers, MIME parameters before the marker, quoted parameter values, and parameterized percent-encoded payloads. Tests exercise both the header parser and end-to-end raster decoding, and reject Base64 markers followed by additional parameters or supplied as an ordinary parameter value.
+
+Status: **Authored — unverified**. Continue with decoder failure cleanup and payload-size boundary interactions; do not infer runtime or full-protocol conformance from these tests.
