@@ -8118,3 +8118,10 @@ Status: **Authored — unverified**. Pixel expectations have not been executed o
 Added `TestNestedClipViewportPercentagesMeetSliceAndTransformedDescendant` to `clip_test.go`. It combines percentage viewport dimensions, non-zero root/nested viewBox origins, two distinct meet/slice alignments, a fractional descendant transform, and a nested user-space ClipPath. Assertions cover retained content, exterior transparency, sibling isolation, and temporary-surface cleanup.
 
 Status: **Authored — unverified**; the test has not been executed locally.
+
+
+## L1210 — computed preserveAspectRatio CSS cascade
+
+Added `TestNestedClipPreserveAspectRatioComputedCSSCascadeAndFallback` to `clip_test.go`. It covers presentation attributes, stylesheet and inline cascade, important precedence, custom-property substitution, explicit inheritance, unset, and invalid winning declarations falling back to the initial mapping instead of revealing lower-priority presentation hints.
+
+Status: **Authored — unverified**. This is a computed-value unit test; pixel-level rendering integration is still outstanding.
