@@ -4789,3 +4789,6 @@ L715 — important cascade-layer precedence (2026-12-17): corrected inline-vs-st
 
 
 L715 — custom-property cascade parity (2026-12-17): inline custom properties now use the actual unlayered author layer for both precedence and rollback. Important declarations reverse layer order; inline important loses to named-layer important but wins same-layer unlayered stylesheet important. Inline `revert-layer` excludes both inline and unlayered stylesheet custom-property declarations. Regression cases added to `engine_viewport_test.go`; status implemented — unverified.
+
+
+L715 — nested and multi-stylesheet layer ordering (2026-12-17): regression cases now exercise nested child-layer order, reversed important order, `@layer first, second` statements, and stable named-layer identity/order across separate SVG `<style>` elements. Added to the existing viewport regression table; status implemented — unverified.
