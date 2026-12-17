@@ -892,3 +892,6 @@ L1092 — transformed image meet geometry: added a render regression combining `
 
 
 L1093 — rotated image viewport: added a `meet`-mode render regression for a rotated image element. It asserts transformed source samples and transparent axis-aligned bounding-box corners, exercising inverse mapping rather than bounding-box fill. Test is grouped in `image_element_test.go`. Evidence: **Authored — unverified**.
+
+
+L1094 — ancestor clipPath/image transform intersection: added a rotated raster-image regression beneath a user-space ancestor clipPath. It checks visible intersection pixels and transparency on both sides of the intersection. Grouped in `image_element_test.go`. Evidence: **Authored — unverified**.
