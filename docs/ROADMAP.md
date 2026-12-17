@@ -9988,3 +9988,6 @@ L713 alignment matrix and transformed clipping (2026-12-17): added matrix covera
 
 
 L714 planned (2026-12-17): next SVG conformance slice targets nested <svg> inside <symbol>-through-<use> viewport composition and chained local <use> placement/transform accumulation. Reuse engine_viewport_test.go for grouped regressions. Do not broaden painted-bounds eligibility for effects whose extents remain unmodeled. Acceptance requires focused/full Go tests, go vet ./..., and independent pixel comparison; these checks remain pending.
+
+
+L714 implementation progress (2026-12-17): added nested-SVG-in-symbol and chained-local-use overflow-bounds regressions in the existing `engine_viewport_test.go`. The changes are committed but not runtime-verified; focused/full Go tests, `go vet ./...`, and independent renderer comparison remain pending.
