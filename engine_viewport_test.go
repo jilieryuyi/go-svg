@@ -8224,12 +8224,12 @@ func TestCSSPropertyEscapesAndImportantPriority(t *testing.T) {
 		important bool
 	}{
 		{name: "case insensitive keyword", raw: "red !IMPORTANT", wantValue: "red", important: true},
-		{name: "escaped keyword", raw: `red !impor\\74 ant`, wantValue: "red", important: true},
+		{name: "escaped keyword", raw: `red !impor\74 ant`, wantValue: "red", important: true},
 		{name: "priority whitespace", raw: "red ! important", wantValue: "red", important: true},
 		{name: "bang inside string", raw: `"text !important"`, wantValue: `"text !important"`},
 		{name: "bang inside function", raw: "fn(!important)", wantValue: "fn(!important)"},
 		{name: "keyword is not trailing", raw: "red !important blue", wantValue: "red !important blue"},
-		{name: "escaped bang is not priority marker", raw: `red \\!important`, wantValue: `red \\!important`},
+		{name: "escaped bang is not priority marker", raw: `red \!important`, wantValue: `red \!important`},
 	}
 	for _, tc := range priorityCases {
 		t.Run(tc.name, func(t *testing.T) {
