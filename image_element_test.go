@@ -3966,3 +3966,36 @@ func TestNestedSVGPreserveAspectRatioAlignmentOffsets(t *testing.T) {
 		})
 	}
 }
+
+
+// L835: the nested viewport clip must follow the SVG element transform, not
+// remain at the untransformed x/y location in the parent coordinate system.
+func TestNestedSVGViewportClipFollowsTranslateTransform(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12">
+		<svg x="2" y="1" width="8" height="6" viewBox="0 0 4 2"
+			preserveAspectRatio="xMidYMid meet" overflow="hidden" transform="translate(3 2)">
+			<rect width="4" height="2" fill="#ff0000"/>
+		</svg>
+	</svg>`)
+	rendered, err := Render(src, Options{Width: 20, Height: 12})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	assertRed := func(x, y int) {
+		t.Helper()
+		got := color.NRGBAModel.Convert(rendered.At(x, y)).(color.NRGBA)
+		if got.A < 240 || got.R < 220 || got.G > 40 || got.B > 40 {
+			t.Errorf("pixel (%d,%d) = %#v, want opaque red", x, y, got)
+		}
+	}
+	assertTransparent := func(x, y int) {
+		t.Helper()
+		got := color.NRGBAModel.Convert(rendered.At(x, y)).(color.NRGBA)
+		if got.A != 0 { t.Errorf("pixel (%d,%d) = %#v, want transparent", x, y, got) }
+	}
+	// The transformed viewport is x=[5,13), y=[3,9); meet content is
+	// letterboxed to y=[4,8) because the viewBox is wider than the viewport.
+	assertRed(6, 5)
+	assertRed(12, 7)
+	assertTransparent(4, 5)  // old, untransformed viewport
+	assertTransparent(13, 5) // immediately beyond transformed right edge
+	assertTransparent(6, 3)  // meet letterbox inside transformed viewport
+}
