@@ -11437,3 +11437,6 @@ Status: **Regression authored — unverified**. No production behavior was chang
 
 
 L847 follow-up: added `TestNestedSVGViewportOverflowStylesheetCascade` to the shared viewport suite. It covers stylesheet declarations overriding presentation attributes in both directions, stylesheet `!important` overriding inline normal declarations, inline important priority, and ID specificity. The cases are authored but remain unverified until Go execution and browser/WPT comparison.
+
+
+L847 follow-up: added `TestNestedSVGViewportClipWithNonZeroViewBoxOriginAndEffectRegions` to extend the ancestor-effect invariant to `viewBox="-10 5 30 20"`. It compares child geometry extending beyond the viewBox against pre-clipped geometry under ancestor clipPath, mask, and a bounded user-space Gaussian filter. Status: **Authored — unverified**; no renderer change is justified without execution evidence.
