@@ -8266,3 +8266,10 @@ Status: **Authored — unverified**. Local execution remains pending.
 Added `TestThreeLevelNestedClipPathOverflowPerLevelMatrix` to `clip_test.go`. It covers all-visible, each individual viewport hidden, each pair hidden, and all three hidden. Every hidden combination is compared pixel-by-pixel with the all-visible reference: the mask must remain non-empty, be a strict subset, and have contained 2D bounds. The same ClipPath is consumed by two sibling targets, and resource/reference-scope cleanup is checked.
 
 Status: **Authored — unverified**. Local execution remains pending.
+
+
+## L1231 — nested transform composition and viewport restoration (2026-12-18)
+
+Added `TestThreeLevelNestedClipPathTransformCompositionRestoresViewportContext` to `clip_test.go`. It composes three nested viewport transforms, percentage geometry, non-zero viewBox origins, mixed preserveAspectRatio, and a transformed shared ClipPath. Repeated successful renders compare every output pixel and verify caller viewport/resource restoration. A forced temporary-pixel allocation failure checks destination atomicity and restoration of caller counters, viewport dimensions/origins, and reference scopes.
+
+Status: **Authored — unverified**. Local execution remains pending.
