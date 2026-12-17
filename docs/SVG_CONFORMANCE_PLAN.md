@@ -6966,3 +6966,8 @@ This closes a specific interaction gap between the invalid-at-computed-value fal
 - This makes presentation attributes, stylesheet rules, inline declarations, and `!important` precedence follow the same property resolution path already used by geometry bounds.
 - Added `TestCSSTransformCascadeMatchesGeometryAndRasterRendering` to the existing `engine_viewport_test.go`, covering stylesheet, inline, important stylesheet, and presentation-attribute precedence with both bounds and raster pixel assertions.
 - Runtime tests remain unexecuted; verify focused test and full suite before marking the interaction complete. This does not yet implement `transform-origin` or `transform-box`.
+
+
+## L714 continuation — CSS transform cascade in legacy geometry and clip/mask resources (2026-12-17)
+
+A follow-up audit found three remaining direct XML `transform` reads that bypassed the shared CSS cascade resolver: the legacy recursive geometry-bounds path, clipPath resource transform, and mask resource transform. Replaced them with `nodeTransform` and finite matrix composition. Added one grouped regression to the existing `engine_viewport_test.go` that checks stylesheet transforms in legacy geometry bounds and a translated clipPath in raster output. Runtime tests are not yet executed; `transform-origin` and `transform-box` still need a reference-box-aware shared transform context before they can be claimed as supported.
