@@ -9770,3 +9770,12 @@ Acceptance requires local Go execution, formatting, and independent renderer com
 The raster feImage decoded payload limit is 8 MiB. Test inclusive acceptance at exactly the limit and rejection one byte above it for both Base64 and percent-encoded RFC 2397 payloads. Use a valid PNG stream with a sized ancillary chunk so the test covers the complete payload, not merely a valid header followed by ignored padding. Keep encoded-input ceilings distinct from decoded-byte ceilings and preserve early rejection before unbounded allocation.
 
 Acceptance requires focused Go test execution, gofmt, and the full suite; current regression coverage is authored but unverified.
+
+
+## L42 — embedded SVG decoded-source byte boundary (2026-12-18)
+
+For embedded `image/svg+xml` data URIs, enforce the decoded source-byte ceiling inclusively for both strict Base64 and percent-encoded payloads. The exact-limit source must be accepted; one byte above must be rejected before XML parsing or raster allocation. Base64 reservation must use the exact decoded length rather than `base64.DecodedLen`'s padded upper bound. Keep source-byte, encoded-input, and raster-pixel ceilings distinct.
+
+Regression: `TestDecodeEmbeddedSVGDocumentEnforcesExactDecodedByteLimit` in the existing `image_element_test.go`.
+
+Acceptance remains pending focused/full Go execution, gofmt, vet, and resource-cleanup checks. Authored source is not executed evidence.
