@@ -6880,3 +6880,10 @@ L991 adds `TestActiveSVGReferenceDepthCombinesReferenceKinds`, covering combined
 
 
 A second L991 regression, `TestUseReferenceRejectsDepthConsumedByOtherReferenceKinds`, verifies that an active mask scope contributes to the shared limit when a new use reference is entered. At the rejected boundary it checks `ErrDocumentTooComplex`, unchanged destination pixels, unchanged existing reference maps, and no temporary-surface reservation. This is authored but unexecuted; other reference entry points and a full alternating mixed-reference chain remain open.
+
+
+### L992 incremental regression — clipPath cross-reference depth boundary
+
+Added `TestClipPathReferenceRejectsDepthConsumedByOtherReferenceKinds` beside the existing L991 reference-depth cases in `engine_viewport_test.go`. It fills the clipPath traversal stack to one below the configured limit and seeds an active mask scope, then verifies the clipPath entry is rejected with `ErrDocumentTooComplex` before destination mutation, stack mutation, or temporary-surface reservation.
+
+Status: **Authored — unverified**. This closes only the clipPath entry-point boundary for this particular cross-kind combination. Mask, filter, contextual pattern entry boundaries and a real alternating mixed-reference document with complete unwind assertions remain open. No coverage percentage or acceptance status is upgraded.
