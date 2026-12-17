@@ -5347,3 +5347,20 @@ Status: regression authored / unverified; no production code change or conforman
 **Status:** Regression source committed; Go execution and independent browser comparison pending. No production change or global conformance percentage is claimed.
 
 **Next:** verify normative length-token semantics, combine variable-driven nested Use with non-zero origins and transforms, assert exact clip edges, and cover fractional geometry/raster boundaries.
+
+
+## L792 — Fractional variable-driven nested Use with non-zero origin (2026-12-17)
+
+**Regression:** `use_test.go:TestVariableDrivenNestedUseNonZeroOriginFractionalViewportUnderTransform`.
+
+**Coverage:**
+- Custom-property-driven fractional Use viewport dimensions.
+- Nested referenced SVG with non-zero viewBox origin.
+- Percentage position and dimensions on nested Use.
+- Ancestor translation, rotation, and non-uniform scale.
+- Direct Use geometry-bounds assertion.
+- Pixel-for-pixel comparison against an explicit-dimension reference.
+
+**Status:** Regression source committed; Go execution and independent browser comparison pending. No production code change or global SVG conformance percentage is claimed.
+
+**Next:** verify normative length grammar and browser behavior, test invalid overflow values/CSS-wide keywords, fractional viewport origins, and transforms directly on variable-driven Use instances.
