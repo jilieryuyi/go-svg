@@ -7868,3 +7868,17 @@ Source audit: `renderNode` checks active clip references and the combined use/cl
 
 Status: **Authored — unverified**. The regression test has not been executed; exact maximum-depth boundary coverage remains open.
 
+
+
+## L1174 — negative extreme origins and mixed-sign transforms (2026-12-18)
+
+Added `TestClipNegativeExtremeViewBoxWithMixedSignTransforms` to `clip_test.go`. It renders a large negative viewBox origin into an 8×4 destination with a positive target translation and negative clipPath translation, checking the intersection, excluded pixels, sibling rendering, and temporary-surface release.
+
+Status: **Authored — unverified**. The test has not been executed.
+
+## L1175 — exact combined use/clip reference-depth boundary (2026-12-18)
+
+Added `TestClipCombinedReferenceDepthExactBoundary` to `clip_test.go`. It seeds 128 active use scopes and 127 clip scopes, verifies that one further clip reference is accepted at the configured maximum, then verifies that an additional scope rejects the next reference with `ErrDocumentTooComplex` without changing the active baseline or retaining temporary pixels.
+
+Status: **Authored — unverified**. This directly exercises the combined depth guard with pre-seeded active stacks; actual nested `use` expansion remains a follow-up.
+
