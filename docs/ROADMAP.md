@@ -11771,3 +11771,12 @@ Added `TestNestedUseNegativeViewportPlacementPartialVisibilityAndClipIntersectio
 Status: **Authored — unverified**. No local Go execution, gofmt, compilation, vet, browser/WPT, or independent-renderer conformance is claimed. The same-renderer expansion is only a regression oracle.
 
 Next L905: isolate implicit viewport clipping from explicit clipPath boundaries, test negative placement on each axis and in both axes, include a fully clipped control, and validate edge probes against an independent renderer. Keep regressions consolidated in `use_test.go`.
+
+
+### SVG protocol increment — L905 isolated implicit viewport clipping
+
+Added `TestNestedUseImplicitViewportClipNegativeAxisPlacements` to `use_test.go`. Oversized child rectangles and no explicit clipPaths isolate the nested SVG viewport's implicit clip. The cases cover negative x, negative y, both negative, and a fully off-canvas referenced viewport, with inside/outside edge probes.
+
+Status: **Authored — unverified**. Go execution, formatting, compilation, vet, browser/WPT, and independent-renderer checks have not been run or claimed.
+
+Next L906: add explicit expansion as a secondary regression oracle; validate default nested viewport overflow in a browser or independent renderer; add fractional placement/rounding probes; change production code only after an independently reproducible mismatch.
