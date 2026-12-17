@@ -11753,3 +11753,12 @@ Added `TestNestedUseAndReferencedSVGViewportOffsetsComposeWithClipping` to `use_
 Status: **Authored — unverified**. No local Go execution, gofmt, compilation, vet, browser/WPT, or independent-renderer conformance is claimed. The explicit expansion uses the same renderer.
 
 Next L903: investigate nested viewport overflow semantics, isolate implicit viewport clipping from explicit clipPath intersections, and cover negative viewport placement with a partially visible referenced instance. Keep regressions consolidated in `use_test.go`.
+
+
+### SVG protocol increment — L903 nested viewport overflow and clip intersection
+
+Added `TestNestedUseReferencedSVGViewportOverflowAndExplicitClipIntersection` to `use_test.go`. The fixture compares referenced nested SVG viewports with `overflow="visible"` and `overflow="hidden"`, with geometry extending beyond viewport bounds and explicit host clipPaths. It checks full-raster parity against equivalent explicit placement and probes pixels outside and inside each viewport.
+
+Status: **Authored — unverified**. No local Go execution, gofmt, compilation, vet, browser/WPT, or independent-renderer result is claimed. Renderer support and conformance for nested SVG overflow still require runtime and independent validation.
+
+Next L904: cover negative nested SVG viewport placement and partial visibility; intersect implicit viewport clipping with inner and translated host clipPaths; add edge probes. Keep cases consolidated in `use_test.go`.
