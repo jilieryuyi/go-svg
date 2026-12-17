@@ -310,3 +310,13 @@ Next L986 implementation boundary: represent nested SVG as an ordered replaced-c
 The foreignObject layout planner now recognizes a nested SVG as an ordered replaced-content paint item in block flow. The first deliberately narrow viewport subset accepts explicit positive fixed `width` and `height` values (unitless user units or supported absolute units), preserves the source SVG subtree, positions the viewport after preceding XHTML text, and advances subsequent flow by the viewport height. Percentage/intrinsic sizing is rejected until containing-block and viewport negotiation are implemented. The paint dispatcher still returns `ErrUnsupportedElement` for this item: no nested SVG pixels are emitted yet. This preserves fail-closed behavior while separating layout planning from the remaining delegated painter.
 
 Next: implement a callback-based nested SVG paint operation that delegates to `renderNode` with a cloned root whose x/y are replaced by the XHTML layout position and whose fixed viewport dimensions are explicit. Render into a dedicated budget-owned sublayer, apply the effective XHTML/foreignObject clip polygon before compositing into the parent staging surface, and preserve inherited style, IDs, reference stacks, viewport context, and error rollback. Add tests for viewBox mapping, transforms, clipping, and failure atomicity before enabling the operation.
+
+## L992 progress — nested SVG transform composition (2026-12-18)
+
+Added a grouped Render-level regression in the existing `engine_viewport_test.go` for a nested SVG with its own `x`/`y` viewport placement and `transform="translate(...)"`. The fixture verifies that the XHTML flow offset, outer foreignObject origin, nested SVG position, and nested SVG transform are composed exactly once; it also checks the untranslated location and the outer viewport boundary remain transparent.
+
+This closes one source-level interaction gap in the L986 nested-SVG delegation path. It does not establish runtime correctness: no Go compiler, gofmt, focused/full tests, vet, race checks, or independent renderer comparison were run in this remote-edit session.
+
+### Next increment L993
+
+Continue the nested-SVG protocol interaction matrix in the same `engine_viewport_test.go`: exercise transformed nested SVG content under foreignObject group opacity and under a transformed ancestor SVG group, then cover nested-SVG reference failures and temporary-surface budget rollback at the Render boundary. Keep fixed positive width/height as the only accepted nested-SVG viewport sizing mode until percentage/intrinsic containing-block rules are explicitly designed. Do not broaden the accepted XHTML or CSS subset as part of these geometry tests.
