@@ -5781,7 +5781,11 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		// Carry clipping context through descendants so each geometry node's
 		// own clip-rule declaration is honored without affecting normal paints.
 		clipStyle.clipGeometry=true
-		for _,child:=range clip.children { geometry:=clipGeometryNode(child);if err:=renderNode(mask,geometry,clipStyle,clipMatrix,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err} }		compositeMasked(dst,layer,mask)
+		for _,child:=range clip.children {
+			geometry := clipGeometryNode(child)
+			if err := renderNode(mask, geometry, clipStyle, clipMatrix, gradients, patterns, ids, useStack, clipStack, budget); err != nil { return err }
+		}
+		compositeMasked(dst, layer, mask)
 		return nil
 	}
 	if maskRaw:=nodeProperty(n,"mask"); maskRaw!="" && !strings.EqualFold(maskRaw,"none") && !strings.EqualFold(maskRaw,"initial") && !strings.EqualFold(maskRaw,"unset") {
