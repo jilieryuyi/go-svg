@@ -7208,3 +7208,8 @@ This is authored source coverage only. Tests have not been executed; it does not
 Updated root SVG intrinsic dimension derivation to avoid intermediate float64 overflow/underflow when scaling a single absolute dimension by the viewBox ratio. The new helper uses mantissa/exponent scaling and falls back only when the final derived dimension is not positive and finite.
 
 Added `TestRootSVGIntrinsicDimensionScalingIsFiniteAndStable` in `svg2image_test.go`, covering large and tiny representable results plus unrepresentable derived dimensions. This is source-level coverage only; tests have not been executed and no protocol coverage percentage is claimed.
+## 2026-12-18 — embedded SVG extreme aspect-ratio handling (L1055)
+
+Updated embedded SVG intrinsic aspect-ratio calculation to use exponent-scaled arithmetic. This preserves representable subnormal ratios and rejects overflowed/infinite or underflowed/zero ratios. An invalid absolute-dimension ratio may fall back to a valid viewBox ratio.
+
+Added `TestEmbeddedSVGIntrinsicAspectRatioExtremeViewBoxExtents` in the existing `image_element_test.go`, covering subnormal, overflow, underflow, and valid-viewBox fallback cases. Source-level coverage only; tests have not been executed and protocol coverage status is unchanged.
