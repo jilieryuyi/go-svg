@@ -7920,3 +7920,51 @@ func TestCSSInlineStyleCommentPreprocessing(t *testing.T) {
 		t.Errorf("center pixel = %#v, want red from inline declaration %#v", got, want)
 	}
 }
+
+
+// L931: comments around qualified-rule boundaries and inside declaration
+// blocks must not disturb brace matching or neighboring-rule recovery.
+func TestCSSStylesheetCommentRuleAndDeclarationBoundaries(t *testing.T) {
+	cases := []struct {
+		name string
+		css  string
+		want color.RGBA
+	}{
+		{
+			name: "comment between selector and opening brace",
+			css:  `.shape/**/{ fill: red } .shape { fill: blue }`,
+			want: color.RGBA{R: 255, A: 255},
+		},
+		{
+			name: "comment contains braces and declaration separator",
+			css:  `.shape { /* } ; { ignored */ fill: red } .shape { fill: blue }`,
+			want: color.RGBA{R: 255, A: 255},
+		},
+		{
+			name: "quoted braces and comment-like text stay literal",
+			css:  `.shape { content: "/* } { */"; fill: red } .shape { fill: blue }`,
+			want: color.RGBA{R: 255, A: 255},
+		},
+		{
+			name: "malformed string declaration does not poison later rule",
+			css:  ".shape { content: \"broken\n; fill: red } .shape { fill: blue }",
+			want: color.RGBA{B: 255, A: 255},
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			markup := `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12">
+				<style>` + tc.css + `</style>
+				<rect class="shape" x="1" y="1" width="10" height="10" fill="black"/>
+			</svg>`
+			img, err := Render([]byte(markup), Options{Width: 12, Height: 12})
+			if err != nil {
+				t.Fatalf("Render(CSS rule/declaration boundary case): %v", err)
+			}
+			if got := img.RGBAAt(5, 5); got != tc.want {
+				t.Errorf("center pixel = %#v, want %#v", got, tc.want)
+			}
+		})
+	}
+}
