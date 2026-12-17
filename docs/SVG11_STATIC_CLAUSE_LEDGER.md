@@ -898,3 +898,7 @@ L1094 — ancestor clipPath/image transform intersection: added a rotated raster
 
 
 L1095 — nested ancestor clipPaths: added a translated/scaled raster-image test under two nested user-space clipPaths. It checks intersection pixels and transparent pixels outside the nested clipping result. Grouped in `image_element_test.go`. Evidence: **Authored — unverified**.
+
+
+L1096 — direct image clipPath parity: added `TestDrawSVGImageDirectClipPathMatchesAncestorClipPath` to the existing `image_element_test.go` group. A translated/non-uniformly scaled image receives a user-space clipPath directly; the fixture compares its complete raster output with the equivalent ancestor-group clipPath and checks intersection and exterior pixels. Evidence: **Authored — unverified**; local Go execution and independent renderer comparison are still required.
+
