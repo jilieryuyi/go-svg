@@ -13101,3 +13101,11 @@ Next L1108: extend the same boundary matrix to non-origin destination bounds and
 
 Next L1109: extend non-origin/fractional viewport coverage to transformed nested SVGs (translation plus nonuniform scale), including negative fractional origins and partially out-of-bounds viewport clipping. Verify the raster allocation remains bounded by destination pixel dimensions, the clipped paint stays within destination bounds, and exact/one-pixel-over budget behavior remains deterministic.
 
+
+
+## 2026-12-18 — SVG 1.1 clip-child transform coverage
+
+- L1147 adds a consolidated pixel-equivalence regression for rotation about fractional, non-origin pivots in both clip coordinate systems and across wide/tall reference boxes.
+- The regression is recorded as authored but unverified. No local Go test, gofmt, vet, or independent renderer comparison is claimed.
+- Next focused item: L1148 will combine pivot rotation with translation/non-uniform scale and nested ancestor transforms, checking affine multiplication order and clip-state isolation.
+- Continue on `main`; keep related clip tests in `image_element_test.go`. GitHub Actions runner allocation remains non-blocking under the temporary development waiver.
