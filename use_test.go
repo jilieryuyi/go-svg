@@ -8997,3 +8997,80 @@ func TestNestedUseAndReferencedSVGViewportOffsetsComposeWithClipping(t *testing.
 		}
 	}
 }
+
+
+// L903: nested SVG overflow controls implicit viewport clipping independently
+// from an explicit host clipPath when the viewport is referenced by <use>.
+func TestNestedUseReferencedSVGViewportOverflowAndExplicitClipIntersection(t *testing.T) {
+	combinedSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="30">
+		<defs>
+			<clipPath id="overflow-visible-host" clipPathUnits="userSpaceOnUse">
+				<rect x="0" y="0" width="30" height="24"/>
+			</clipPath>
+			<clipPath id="overflow-hidden-host" clipPathUnits="userSpaceOnUse">
+				<rect x="0" y="0" width="30" height="24"/>
+			</clipPath>
+			<svg id="overflow-visible-source" x="4" y="3" width="16" height="12"
+				viewBox="0 0 16 12" overflow="visible">
+				<rect x="-4" y="2" width="24" height="8" fill="crimson"/>
+			</svg>
+			<svg id="overflow-hidden-source" x="4" y="3" width="16" height="12"
+				viewBox="0 0 16 12" overflow="hidden">
+				<rect x="-4" y="2" width="24" height="8" fill="royalblue"/>
+			</svg>
+		</defs>
+		<use href="#overflow-visible-source" x="8" y="6"
+			clip-path="url(#overflow-visible-host)"/>
+		<use href="#overflow-hidden-source" x="48" y="6"
+			clip-path="url(#overflow-hidden-host)"/>
+	</svg>`
+	referenceSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="30">
+		<defs>
+			<clipPath id="overflow-visible-host" clipPathUnits="userSpaceOnUse">
+				<rect x="0" y="0" width="30" height="24"/>
+			</clipPath>
+			<clipPath id="overflow-hidden-host" clipPathUnits="userSpaceOnUse">
+				<rect x="0" y="0" width="30" height="24"/>
+			</clipPath>
+		</defs>
+		<svg x="12" y="9" width="16" height="12" viewBox="0 0 16 12"
+			overflow="visible" clip-path="url(#overflow-visible-host)">
+			<rect x="-4" y="2" width="24" height="8" fill="crimson"/>
+		</svg>
+		<svg x="52" y="9" width="16" height="12" viewBox="0 0 16 12"
+			overflow="hidden" clip-path="url(#overflow-hidden-host)">
+			<rect x="-4" y="2" width="24" height="8" fill="royalblue"/>
+		</svg>
+	</svg>`
+
+	combined, err := Render([]byte(combinedSVG), Options{Width: 80, Height: 30})
+	if err != nil {
+		t.Fatalf("Render(nested SVG viewport overflow through use): %v", err)
+	}
+	reference, err := Render([]byte(referenceSVG), Options{Width: 80, Height: 30})
+	if err != nil {
+		t.Fatalf("Render(explicit nested SVG overflow references): %v", err)
+	}
+	for y := 0; y < 30; y++ {
+		for x := 0; x < 80; x++ {
+			got, want := combined.RGBAAt(x, y), reference.RGBAAt(x, y)
+			if got != want {
+				t.Fatalf("nested viewport overflow/host clip differs from explicit reference at (%d,%d): got %#v, want %#v", x, y, got, want)
+			}
+		}
+	}
+	// overflow=visible extends four pixels beyond the left viewport edge;
+	// overflow=hidden clips the same geometry to its viewport.
+	if got := combined.RGBAAt(10, 14); got.A == 0 {
+		t.Errorf("overflow=visible must paint outside the nested viewport within the host clip, got %#v", got)
+	}
+	if got := combined.RGBAAt(50, 14); got.A != 0 {
+		t.Errorf("overflow=hidden must clip geometry outside the nested viewport, got %#v", got)
+	}
+	if got := combined.RGBAAt(14, 14); got.A == 0 {
+		t.Errorf("both viewport variants must paint inside their viewport, got %#v", got)
+	}
+	if got := combined.RGBAAt(54, 14); got.A == 0 {
+		t.Errorf("hidden viewport must retain its in-viewport geometry, got %#v", got)
+	}
+}
