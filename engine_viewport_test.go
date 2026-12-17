@@ -4178,3 +4178,19 @@ func TestNestedSVGSliceOverflowClippingComposesRotation(t *testing.T) {
 		t.Fatalf("rotated nested slice overflow bounds = %#v, want %#v", got, want)
 	}
 }
+
+
+func TestEmbeddedSVGOverflowViewBoxResolvesUseReferencedSVGPercentageViewport(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10" overflow="visible"><defs><svg id="nested" width="50%" height="50%" viewBox="0 0 5 5" overflow="visible"><rect x="4" y="1" width="2" height="2" fill="red"/></svg></defs><use href="#nested" x="8" y="0"/></svg>`))
+	if err != nil {
+		t.Fatalf("parseSVG() error = %v", err)
+	}
+	_, expanded, ok := embeddedSVGOverflowViewBox(root)
+	if !ok {
+		t.Fatal("use-referenced SVG with percentage viewport dimensions should produce supported bounds")
+	}
+	want := floatBounds{minX: 0, minY: 0, maxX: 14, maxY: 10, valid: true}
+	if expanded != want {
+		t.Fatalf("expanded viewBox = %#v, want %#v", expanded, want)
+	}
+}
