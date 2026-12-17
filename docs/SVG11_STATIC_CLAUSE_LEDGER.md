@@ -578,3 +578,20 @@ Next L942:
 2. Verify clip shape parsing and coordinate conversion against SVG 1.1 §14.3.3, including unitless user-coordinate values.
 3. Add rendered pixel tests for nested svg, image viewports, foreignObject bounds, symbol instances, pattern tiles, and marker viewports where renderer support exists.
 4. Continue tracing marker property inheritance and use-instance style computation without conflating definition-tree inheritance with instance-tree rendering.
+
+
+## L942 — Runtime viewport clipping audit (2026-12-17)
+
+Traced the existing render pipeline rather than treating the L941 property-acceptance gate as rendering support. The current runtime has a nested-svg viewport transform and a nested-svg overflow decision helper, and existing pixel tests cover nested svg clipping plus overflow=visible. The helper resolves hidden/scroll to clipping, visible/auto to no clipping (the renderer has no scrolling UI), and CSS-wide initial/unset/invalid values to the visible initial behavior. Added TestNestedSVGViewportOverflowComputedClippingValues to nested_test.go for this computed-value matrix and presentation-attribute versus inline-style precedence.
+
+The audit also identifies concrete unimplemented scope: the runtime viewport clip is currently specialized to nested svg. There is no corresponding rectangular viewport clipping wrapper for image, foreignObject, symbol instances, pattern tiles, or marker viewports; the legacy clip property itself is not parsed into a clipping rectangle. Therefore L941's broader element applicability must not be interpreted as complete pixel rendering support. The SVG 1.1 clip property requires shape syntax with unitless user-coordinate values; its auto value clips to the element's viewport/reference rectangle. SVG 1.1 §14.3.3 and §14.3.4 also distinguish viewport clipping from viewBox clipping.
+
+Normative references: SVG 1.1 Second Edition §14.3.3–§14.3.4 https://www.w3.org/TR/SVG11/masking.html; the specification states hidden/scroll create rectangular clipping paths and clip:auto clips to the viewport/reference rectangle. SVG 2 rendering notes also describe image, symbol, foreignObject, pattern, and marker overflow defaults, but this ledger task retains the SVG 1.1 baseline.
+
+Evidence state: Authored — unverified. No local Go execution, gofmt, compilation, vet, fuzzing, or browser comparison has been performed.
+
+Next L943:
+1. Implement a reusable transformed rectangular-clip scope and integrate it first for image and foreignObject positioning rectangles.
+2. Add equivalent viewport clipping for symbol use-instances, marker viewports, and pattern tiles, preserving each element's reference rectangle and viewBox transform order.
+3. Implement SVG 1.1 clip shape parsing (rect/auto and unitless user coordinates) and its intersection with overflow clipping.
+4. Add pixel-level regressions for each element class and for CSS override/initial-value behavior before marking runtime coverage implemented.
