@@ -13125,3 +13125,12 @@ Next L1109: extend non-origin/fractional viewport coverage to transformed nested
 - The fixture includes nested ancestor transforms, an ancestor clipPath, and a following-sibling isolation assertion.
 - Status: authored and documented, but unverified pending Go test execution and independent renderer comparison.
 - Next L1150: reverse the nested clip coordinate-unit order (objectBoundingBox ancestor clip with userSpaceOnUse local clip), verify intersection parity and sibling isolation, and keep coverage in `image_element_test.go`.
+
+
+### Reversed nested clip coordinate-unit order (L1150)
+
+- Added wide/tall non-origin target coverage for an objectBoundingBox ancestor clip intersecting a userSpaceOnUse local clip.
+- Compares complete raster output with equivalent mapped user-space ancestor geometry under a transformed group.
+- Places the sibling outside the ancestor-clipped group to verify scope isolation independently.
+- Status: authored but unverified; local Go tests and independent renderer comparison remain outstanding.
+- Next L1151: add non-rectangular objectBoundingBox ancestor geometry, transformed local user-space clipping, fractional target bounds, and antialiased edge checks in `image_element_test.go`.
