@@ -9794,3 +9794,14 @@ The regression is authored but not executed. Focused/full Go tests, gofmt, and v
 ## L44 — malformed Base64 padding with non-empty payload prefixes (2026-12-18)
 
 Extend `TestDecodeEmbeddedSVGDocumentRejectsBase64PaddingThatWouldUnderflowDecodedSize` with malformed short payloads such as `A=` and `A==`, ensuring the negative decoded-size guard is not only exercised by padding-only strings. Runtime verification remains pending.
+
+
+## L45 — sibling embedded SVG aggregate resource accounting (2026-12-18)
+
+`TestDecodeEmbeddedSVGDocumentSharesAggregatePixelBudgetAcrossSiblings` verifies:
+- two simultaneously live sibling rasters accumulate against the same temporary pixel budget;
+- releasing one sibling affects only its own reservation, repeated release is safe, and a later sibling can decode after resources are released;
+- aggregate pixel-budget overflow unwinds the just-reserved source bytes and reference stack;
+- aggregate decoded-source byte overflow is rejected before raster allocation and preserves existing counters.
+
+Authored but not executed. Runtime acceptance requires focused/full Go tests, gofmt, and vet.
