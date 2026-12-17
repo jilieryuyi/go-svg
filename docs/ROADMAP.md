@@ -10627,3 +10627,25 @@ Status: regression source committed / unverified. Go test execution and independ
 5. Keep tests grouped in `engine_viewport_test.go` and `use_test.go`; run focused tests, `go test ./...`, and `go vet ./...` when local execution is available.
 
 L43 remains open.
+
+
+## SVG protocol coverage — L791 (2026-12-17)
+
+Added two regressions to the existing `engine_viewport_test.go`:
+
+- `TestNestedSVGViewportPropertyInvalidCustomPropertyTokensUseAuto` distinguishes successful `var()` substitution from property-specific invalidity. A multi-token length and a `calc()` expression unsupported by the nested SVG length parser must take the nested viewport auto sizing fallback, matching explicit 100% dimensions.
+- `TestNestedSVGCustomPropertyOverflowClipsUnderAffineTransformAndRestoresSibling` compares inherited hidden overflow and a local visible override against explicit values under translate/rotate/non-uniform scale, including a later sibling.
+
+No production change or new test file was needed.
+
+Status: regression source committed / unverified. Go execution and independent browser comparison remain pending; no global SVG coverage percentage is claimed.
+
+## Next implementation plan — L792
+
+1. Verify nested SVG width/height property-invalid behavior against SVG 2 computed-value rules, including valid CSS length functions and unsupported units; avoid treating unsupported implementation syntax as normative invalidity.
+2. Add variable-driven nested viewport tests with non-zero viewBox origins and transformed nested Use percentage coordinates, including sibling restoration.
+3. Assert exact transformed clip-edge pixels for inherited hidden, locally overridden visible, and invalid overflow custom-property values.
+4. Compare fractional geometry bounds with raster extents for viewport sizes that land near device-pixel boundaries.
+5. Keep related tests grouped in `engine_viewport_test.go` and `use_test.go`; run focused tests, `go test ./...`, and `go vet ./...` when local execution is available.
+
+L43 remains open.
