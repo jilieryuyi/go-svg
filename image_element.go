@@ -191,7 +191,12 @@ func embeddedSVGViewBoxPixelCoordinate(coordinate, minimum, extent float64, pixe
 		return 0, false
 	}
 	position := 0.0
-	if delta > 0 {
+	switch {
+	case delta <= 0:
+		position = 0
+	case delta >= extent:
+		position = float64(pixels)
+	default:
 		position, _ = rootSVGScaledProductRatio(1, delta, float64(pixels), extent, 1)
 		if !finiteMatrixValue(position) {
 			return 0, false
