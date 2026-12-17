@@ -107,8 +107,15 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 - A separate document sibling verifies that clip state does not leak beyond either target.
 - Evidence status: authored and committed; not executed locally. Runtime behavior and exact pixel probes remain unverified.
 
+## L1169 — temporary clip surface budget lifecycle
+
+- Added `TestClipTemporarySurfaceBudgetReservationLifecycle` to the existing `clip_test.go` clip group.
+- The test covers successful pixel reservation, idempotent release, bounded RGBA allocation with non-zero origin, release after allocation, rejection of an over-budget rectangle, and rejection of negative reservations.
+- This is a direct resource-accounting unit test for the shared temporary-surface budget used by clip masks; it does not yet inject allocation failure into a complete render traversal.
+- Evidence status: authored and committed; not executed locally.
+
 ## Next sequence
 
-1. L1169: test temporary-surface budget exhaustion and release behavior using existing budget test hooks; verify deterministic error propagation and no sibling/state leakage.
-2. L1170: add representable extreme-coordinate cases that stress transformed device-coordinate conversion without requiring unbounded raster allocation.
+1. L1170: add transformed device-coordinate conversion cases at large positive/negative origins and verify clipping remains bounded by the destination viewport.
+2. L1171: add render-level failure-path coverage for nested clip references and confirm deferred temporary layer releases under returned errors.
 3. Execute focused clip tests and full Go verification when a suitable runner is available; compare normative visual cases against an independent SVG renderer. Keep infrastructure/CI issues non-blocking as requested, but do not record unexecuted tests as passing.
