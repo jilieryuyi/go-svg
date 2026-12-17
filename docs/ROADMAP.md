@@ -11910,3 +11910,10 @@ Detailed clause evidence and L930 priorities are tracked in [SVG11_STATIC_CLAUSE
 Added CSS escaped line-ending coverage for LF, CR, FF, and CRLF, plus rendered SVG cascade coverage proving stylesheet declarations override presentation attributes and style attributes override ordinary stylesheet declarations. The tests are authored in the existing `paint_test.go`; no new test file was created.
 
 Detailed SVG 1.1 clause evidence, CSS-vs-SVG scope notes, and L931 priorities are tracked in [SVG11_STATIC_CLAUSE_LEDGER.md](SVG11_STATIC_CLAUSE_LEDGER.md). Status remains **Authored — unverified**.
+
+
+## Static SVG conformance continuation — L931 (2026-12-17)
+
+Added a rendered regression for inherited group-level SVG presentation attributes and descendant author overrides. The test distinguishes inherited presentation-hint values from a matching stylesheet declaration and a child inline style. The normative SVG 1.1 inventory remains distinct from the existing SVG 2 §6.6 mapping helper; no claim of complete SVG 1.1 mapping coverage is made.
+
+See [SVG11_STATIC_CLAUSE_LEDGER.md](SVG11_STATIC_CLAUSE_LEDGER.md) for clause scope, evidence state, and L932 priorities. Status: **Authored — unverified**.
