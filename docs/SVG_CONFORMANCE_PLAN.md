@@ -7159,3 +7159,10 @@ If the existing render path already satisfies these cases, retain a test-only ch
 
 
 L737 implementation progress (2026-12-17): added `TestUseShadowTreeInheritsHostFillCascade` in the existing `use_test.go`. The fixture covers host presentation attribute, inline style, author stylesheet, important stylesheet precedence, referenced-child override, and viewport exterior transparency. No production change was made because this increment is intended to establish raster evidence for the current shadow-tree style path first. Status: authored / unverified; focused/full Go execution and independent renderer comparison remain outstanding.
+
+
+## L738 — Use shadow-tree definition-ancestor style isolation (2026-12-17)
+
+Added a grouped Render-level regression in `use_test.go` to ensure inherited presentation style is sourced from the Use instance tree rather than accidentally leaking from the referenced element's original `defs` ancestors. Cases distinguish definition-ancestor fill, Use-host fill, and actual Use-parent inheritance.
+
+Next: audit selector matching and nested Use instances across the shadow-tree boundary. Keep normative SVG 1.1 and SVG 2 behavior explicitly separated where the specifications differ. Acceptance requires focused Use tests, `go test ./...`, `go vet ./...`, and comparison with an independent SVG implementation. Current status: authored / unverified.
