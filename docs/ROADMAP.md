@@ -10150,3 +10150,8 @@ L715 `<use>` custom-property inheritance (2026-12-17): expanded the existing ref
 ## L717 — SVG element transform / viewBox ordering (2026-12-17)
 
 Added a focused conformance regression for the SVG 2 rule that transform on an `svg` element is conceptually applied outside the viewport/viewBox mapping. The test covers outermost and nested SVG, non-zero viewBox origins, and non-unit viewBox scale. Existing render traversal composes the SVG element transform before the nested viewport/viewBox matrix. Test remains unverified pending local Go execution and browser/WPT comparison. Continue with referenced SVG/symbol viewport dimensions and clipPath/mask coordinate transforms.
+
+
+## L718 — referenced SVG/symbol viewport raster parity (2026-12-17)
+
+Added `TestUseReferencedViewportRasterMappingParity` to the existing `engine_viewport_test.go`. It renders both a `<svg>` and a `<symbol>` target through `<use>`, with a non-zero viewBox origin and a 2:1 instance viewport, and checks actual pixels for `xMidYMid meet`, `none`, and `xMidYMid slice`. This complements existing geometry-bound coverage for referenced SVG transforms, viewport dimension overrides, and alignment. The fixture is authored but not executed; no Go test pass or browser/WPT parity is claimed. Normative basis: SVG 2 Document Structure §5.5 and §5.5.2, including viewport-only width/height overrides and the viewBox mapping rules.
