@@ -516,7 +516,7 @@ type foreignLayoutPaintItem struct {
 	line foreignLayoutLine
 }
 
-const maxForeignObjectPaintItems = maxForeignObjectLayoutNodes + maxForeignObjectLayoutLines
+const maxForeignObjectPaintItems = 2*maxForeignObjectLayoutNodes + maxForeignObjectLayoutLines
 
 type foreignLayoutMetrics struct {
 	fontSize float64
@@ -822,6 +822,7 @@ func layoutForeignObject(root *foreignLayoutNode, width, height float64) (*forei
 		return nil,errors.New("invalid foreignObject layout viewport")
 	}
 	lineCount:=0
+	paintItemCount:=0
 	var layout func(*foreignLayoutNode,float64,float64,float64,foreignLayoutMetrics,foreignLayoutClip)(*foreignLayoutBox,error)
 	layout=func(node *foreignLayoutNode,x,y,available float64,parent foreignLayoutMetrics,inheritedClip foreignLayoutClip)(*foreignLayoutBox,error){
 		metrics,err:=foreignNodeMetrics(node,parent);if err!=nil{return nil,err}
@@ -831,6 +832,8 @@ func layoutForeignObject(root *foreignLayoutNode, width, height float64) (*forei
 		if raw,ok:=node.style["width"];ok {v,valid:=parseForeignCSSLength(raw,true);if !valid{return nil,fmt.Errorf("unsupported foreignObject width %q",raw)};if raw!="auto" {contentWidth=v}}
 		if contentWidth<0||contentWidth>maxForeignObjectLayoutExtent{return nil,ErrDocumentTooComplex}
 		box:=&foreignLayoutBox{tag:node.tag,x:x+margin[3],y:y+margin[0],width:contentWidth+padding[1]+padding[3]}
+		paintItemCount++
+		if paintItemCount>maxForeignObjectPaintItems{return nil,ErrDocumentTooComplex}
 		box.paintItems=append(box.paintItems,foreignLayoutPaintItem{kind:foreignPaintBox,box:box})
 		cursorY:=box.y+padding[0]
 		line:=foreignLayoutLine{x:box.x+padding[3],y:cursorY+metrics.fontSize,width:0,height:metrics.lineHeight}
@@ -840,7 +843,8 @@ func layoutForeignObject(root *foreignLayoutNode, width, height float64) (*forei
 				lineCount++
 				if lineCount>maxForeignObjectLayoutLines { return ErrDocumentTooComplex }
 				box.lines=append(box.lines,line)
-				if len(box.paintItems)>=maxForeignObjectPaintItems{return ErrDocumentTooComplex}
+				paintItemCount++
+				if paintItemCount>maxForeignObjectPaintItems{return ErrDocumentTooComplex}
 				box.paintItems=append(box.paintItems,foreignLayoutPaintItem{kind:foreignPaintTextLine,line:line})
 				cursorY+=metrics.lineHeight
 			}
@@ -915,7 +919,8 @@ func layoutForeignObject(root *foreignLayoutNode, width, height float64) (*forei
 				if line.text!="" {if err:=flush(false);err!=nil{return nil,err}}
 				childBox,err:=layout(child,box.x+padding[3],cursorY,contentWidth,metrics,foreignLayoutClip{x:box.effectiveClipX,y:box.effectiveClipY,width:box.effectiveClipWidth,height:box.effectiveClipHeight});if err!=nil{return nil,err}
 				box.children=append(box.children,childBox)
-				if len(box.paintItems)>=maxForeignObjectPaintItems{return nil,ErrDocumentTooComplex}
+				paintItemCount++
+				if paintItemCount>maxForeignObjectPaintItems{return nil,ErrDocumentTooComplex}
 				box.paintItems=append(box.paintItems,foreignLayoutPaintItem{kind:foreignPaintChild,box:childBox})
 				cursorY=childBox.flowEndY
 			case foreignLayoutNestedSVG:
