@@ -7322,4 +7322,15 @@ The Use renderer now derives the percentage-resolution viewport from a reference
 
 Status: implementation and regression authored / unverified. Focused/full Go tests, vet, and independent browser comparison remain required. This slice addresses directly referenced external linear/radial Gradients and viewBox percentage coordinates; nested svg viewport chains, duplicate-ID edge cases and more complex href fallback combinations remain open. No global SVG coverage percentage is claimed.
 
-Next L756: cover external Gradient references through CSS stylesheets and nested SVG viewports, then audit duplicate IDs and href template fallback chains under multiple Use instances. Keep tests grouped in gradient_test.go and use_test.go; do not add one-off files.
+Next L756: validate stylesheet-cascaded paint-server references inside Use instances, then address nested svg viewport chains and CSS paint fallback tokens. Keep tests grouped in gradient_test.go and use_test.go; do not add one-off files.
+
+
+## L756 — Stylesheet paint-server references in Use instances (2026-12-17)
+
+Confirmed that the existing styleProperty cascade resolves stylesheet declarations, inline declarations, and presentation hints. The L755 external-resource collector already queried fill and stroke through this cascade, but this behavior lacked a focused regression proving that a stylesheet-only URL reference is included in the Use instance's Gradient overlay.
+
+Added TestUseExternalGradientReferencedByStylesheet to use_test.go. It references an externally defined linearGradient only through a class rule in a style element and checks rendered endpoint colors from the Use instance.
+
+Status: regression authored / unverified. No production code change was needed for stylesheet-only url() references because the existing styleProperty path already exposes the winning cascaded value. Nested svg viewport chains, duplicate-ID edge cases, CSS paint fallback tokens, and multi-instance template chains remain open. No global SVG coverage percentage is claimed.
+
+Next L757: handle nested svg viewport chains for userSpaceOnUse percentage coordinates, and cover CSS paint-server fallback syntax (url(#id) followed by a fallback paint) through stylesheet and inline declarations. Keep tests grouped in use_test.go and gradient_test.go.
