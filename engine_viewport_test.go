@@ -10393,3 +10393,34 @@ func TestForeignTextRunMeasurementMissingGlyphAndInputLimits(t *testing.T) {
 		t.Fatalf("placement budget error=%v",err)
 	}
 }
+
+
+func TestCompositeForeignGlyphMaskAppliesTransformClipAndOpacity(t *testing.T) {
+	dst:=image.NewRGBA(image.Rect(0,0,6,5))
+	mask:=image.NewAlpha(image.Rect(0,0,2,2))
+	for y:=0;y<2;y++ { for x:=0;x<2;x++ { mask.SetAlpha(x,y,color.Alpha{A:255}) } }
+	glyph:=foreignGlyphResult{mask:mask,bounds:mask.Bounds(),advance:2}
+	transform:=matrix{a:1,d:1,e:2,f:1}
+	clip:=floatBounds{minX:0,minY:0,maxX:1,maxY:2,valid:true}
+	if err:=compositeForeignGlyphMask(dst,glyph,transform,clip,color.NRGBA{R:255,A:255},0.5);err!=nil { t.Fatal(err) }
+	if got:=dst.RGBAAt(2,1);got.R!=255||got.A!=128 { t.Fatalf("clipped glyph pixel=%#v",got) }
+	if got:=dst.RGBAAt(3,1);got.A!=0 { t.Fatalf("pixel outside local clip was painted: %#v",got) }
+	if got:=dst.RGBAAt(2,2);got.R!=255||got.A!=128 { t.Fatalf("second clipped row=%#v",got) }
+	if got:=dst.RGBAAt(4,4);got.A!=0 { t.Fatalf("pixel outside glyph was painted: %#v",got) }
+}
+
+func TestCompositeForeignGlyphMaskSupportsScaleAndRejectsInvalidOpacity(t *testing.T) {
+	dst:=image.NewRGBA(image.Rect(0,0,8,8))
+	mask:=image.NewAlpha(image.Rect(0,0,1,1))
+	mask.SetAlpha(0,0,color.Alpha{A:255})
+	glyph:=foreignGlyphResult{mask:mask,bounds:mask.Bounds(),advance:1}
+	transform:=matrix{a:2,d:2,e:2,f:2}
+	if err:=compositeForeignGlyphMask(dst,glyph,transform,floatBounds{},color.Black,1);err!=nil { t.Fatal(err) }
+	if dst.RGBAAt(2,2).A==0 || dst.RGBAAt(3,3).A==0 { t.Fatalf("scaled glyph did not cover expected pixels") }
+	if err:=compositeForeignGlyphMask(dst,glyph,identity(),floatBounds{},color.Black,math.NaN());err==nil {
+		t.Fatal("NaN opacity must be rejected")
+	}
+	if err:=compositeForeignGlyphMask(dst,glyph,identity(),floatBounds{},color.Black,1.1);err==nil {
+		t.Fatal("opacity above one must be rejected")
+	}
+}
