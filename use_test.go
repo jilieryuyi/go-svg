@@ -7039,3 +7039,72 @@ func TestUseChildLocalAndHostClipPathsComposeByIntersection(t *testing.T) {
 		})
 	}
 }
+
+
+// L880: sibling <use> instances that share a referenced target must retain
+// independent host clip state. The combined render is compared with explicit
+// rectangles carrying the corresponding per-instance clips.
+func TestUseSiblingInstancesKeepHostClipStateIsolated(t *testing.T) {
+	combinedSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="14">
+		<defs>
+			<g id="shared-sibling-target"><rect width="8" height="8" fill="teal"/></g>
+			<clipPath id="first-instance-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="2" y="3" width="3" height="8"/>
+			</clipPath>
+			<clipPath id="second-instance-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="21" y="3" width="3" height="8"/>
+			</clipPath>
+		</defs>
+		<use href="#shared-sibling-target" x="2" y="3" clip-path="url(#first-instance-clip)"/>
+		<use href="#shared-sibling-target" x="16" y="3" clip-path="url(#second-instance-clip)"/>
+	</svg>`
+	referenceSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="14">
+		<defs>
+			<clipPath id="first-instance-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="2" y="3" width="3" height="8"/>
+			</clipPath>
+			<clipPath id="second-instance-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="21" y="3" width="3" height="8"/>
+			</clipPath>
+		</defs>
+		<rect x="2" y="3" width="8" height="8" fill="teal" clip-path="url(#first-instance-clip)"/>
+		<rect x="16" y="3" width="8" height="8" fill="teal" clip-path="url(#second-instance-clip)"/>
+	</svg>`
+	combined, err := Render([]byte(combinedSVG), Options{Width: 28, Height: 14})
+	if err != nil {
+		t.Fatalf("Render(sibling use instances): %v", err)
+	}
+	reference, err := Render([]byte(referenceSVG), Options{Width: 28, Height: 14})
+	if err != nil {
+		t.Fatalf("Render(independent clipped references): %v", err)
+	}
+
+	for y := 0; y < 14; y++ {
+		for x := 0; x < 28; x++ {
+			if got, want := combined.RGBAAt(x, y), reference.RGBAAt(x, y); got != want {
+				t.Fatalf("sibling use clip state leaked or differed from independent references at (%d,%d): got %#v, want %#v", x, y, got, want)
+			}
+		}
+	}
+	for _, tc := range []struct {
+		name string
+		x, y int
+		visible bool
+	}{
+		{name: "first instance own clip", x: 3, y: 5, visible: true},
+		{name: "first instance outside own clip", x: 7, y: 5, visible: false},
+		{name: "second instance own clip", x: 22, y: 5, visible: true},
+		{name: "second instance outside own clip", x: 18, y: 5, visible: false},
+		{name: "gap between instances", x: 13, y: 5, visible: false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := combined.RGBAAt(tc.x, tc.y)
+			if tc.visible && got.A < 240 {
+				t.Errorf("pixel (%d,%d) = %#v, want visible paint", tc.x, tc.y, got)
+			}
+			if !tc.visible && got.A != 0 {
+				t.Errorf("pixel (%d,%d) = %#v, want transparent paint", tc.x, tc.y, got)
+			}
+		})
+	}
+}
