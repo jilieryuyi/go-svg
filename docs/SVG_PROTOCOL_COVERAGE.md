@@ -7469,3 +7469,11 @@ Added `TestDrawSVGImageDirectClipPathMatchesAncestorClipPath` to the existing `i
 
 Status: **Authored — unverified**. The new test has not been run locally, and no independent renderer comparison is claimed.
 
+
+
+## 2026-12-18 — image objectBoundingBox clipPath under transform (L1097)
+
+Added `TestDrawSVGImageObjectBoundingBoxClipPathMatchesParentSpaceClip` to the existing `image_element_test.go`. A fractional `objectBoundingBox` clip is applied directly to a non-square raster image with translation and non-uniform scaling. The fixture compares its output with an equivalent `userSpaceOnUse` clip on an ancestor group, expressed in parent coordinates after the image transform. Pixel assertions check the clipped interior and all sampled exterior edges.
+
+Status: **Authored — unverified**. No local Go execution or independent renderer comparison is claimed.
+
