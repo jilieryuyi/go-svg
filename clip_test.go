@@ -1666,3 +1666,43 @@ func TestNestedClipTemporarySurfaceBudgetFailureRestoresState(t *testing.T) {
 		t.Fatal("successful retry did not composite the clipped target")
 	}
 }
+
+
+// L1172: huge user-space origins must remain bounded by the ordinary output
+// viewport throughout a complete clip render, including unrelated siblings.
+func TestClipExtremeViewBoxCoordinatesStayWithinViewportSurface(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="1e150 1e150 2e140 1e140">
+		<defs>
+			<clipPath id="left-half">
+				<rect x="1e150" y="1e150" width="1e140" height="1e140"/>
+			</clipPath>
+		</defs>
+		<rect x="1e150" y="1e150" width="2e140" height="1e140"
+			fill="red" clip-path="url(#left-half)"/>
+		<rect x="1e150" y="1.5e150" width="2e140" height="5e139" fill="green"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(src))
+	if err != nil {
+		t.Fatalf("parse extreme-coordinate SVG: %v", err)
+	}
+	dst := image.NewRGBA(image.Rect(0, 0, 8, 4))
+	budget := &temporarySurfaceBudget{}
+	if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
+		t.Fatalf("render bounded extreme-coordinate clip fixture: %v", err)
+	}
+	redInside := color.NRGBAModel.Convert(dst.At(1, 1)).(color.NRGBA)
+	redOutside := color.NRGBAModel.Convert(dst.At(6, 1)).(color.NRGBA)
+	greenSibling := color.NRGBAModel.Convert(dst.At(6, 3)).(color.NRGBA)
+	if redInside.R < 200 || redInside.A < 200 {
+		t.Fatalf("left clip region should remain red: %#v", redInside)
+	}
+	if redOutside.A != 0 {
+		t.Fatalf("right half of clipped target should remain transparent: %#v", redOutside)
+	}
+	if greenSibling.G < 100 || greenSibling.A < 200 {
+		t.Fatalf("unclipped sibling should render inside ordinary viewport: %#v", greenSibling)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels retained after bounded render: %d", budget.usedPixels)
+	}
+}
