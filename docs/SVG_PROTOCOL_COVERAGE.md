@@ -8174,3 +8174,13 @@ Status: **Authored — unverified**. Local execution remains pending.
 Added `TestNestedViewportClipPathReuseAcrossTargets` to `clip_test.go`. Two graphics targets reference the same user-space ClipPath containing a nested SVG viewport with overflow clipping. The test checks the expected topmost interior color, transparent pixels outside the shared mask, and temporary-surface cleanup.
 
 Status: **Authored — unverified**. Local execution remains pending.
+
+
+## L1218–L1219 — shared nested viewport ClipPath state isolation (2026-12-18)
+
+Added two cases to `clip_test.go`:
+
+- `TestNestedViewportClipPathReuseTransformOpacityIsolation` checks a transformed/translucent first consumer against an unchanged second consumer using the same ClipPath.
+- `TestNestedViewportClipPathReuseReversePaintOrder` verifies reversed stacking order does not mutate the shared clipping mask.
+
+Both are **Authored — unverified**; local execution remains pending.
