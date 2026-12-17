@@ -7766,3 +7766,112 @@ func TestUseThreeSiblingInstancesPreserveRepeatedAndDistinctMixedUnitClips(t *te
 		})
 	}
 }
+
+
+// L890: host transform lists deliberately combine translation and rotation,
+// whose order is non-commutative. The first and third instances reuse a host
+// clip while the middle instance uses a distinct clip.
+func TestUseSiblingMixedUnitClipsWithNonCommutingHostTransforms(t *testing.T) {
+	combinedSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="52" height="20">
+		<defs>
+			<clipPath id="rotated-shared-child-clip" clipPathUnits="objectBoundingBox">
+				<rect x="0.25" y="0.2" width="0.4" height="0.6"/>
+			</clipPath>
+			<clipPath id="rotated-reused-host-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="0" y="0" width="52" height="20"/>
+			</clipPath>
+			<clipPath id="rotated-middle-host-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="23" y="4" width="9" height="9"/>
+			</clipPath>
+			<g id="rotated-shared-mixed-unit-target" transform="translate(1 0) scale(1.1)">
+				<rect x="4" y="3" width="8" height="6" fill="darkslateblue"
+					clip-path="url(#rotated-shared-child-clip)"/>
+			</g>
+		</defs>
+		<use href="#rotated-shared-mixed-unit-target"
+			transform="translate(3 2) rotate(8 0 0)"
+			clip-path="url(#rotated-reused-host-clip)"/>
+		<use href="#rotated-shared-mixed-unit-target"
+			transform="translate(18 2) rotate(-6 0 0)"
+			clip-path="url(#rotated-middle-host-clip)"/>
+		<use href="#rotated-shared-mixed-unit-target"
+			transform="translate(33 2) rotate(8 0 0)"
+			clip-path="url(#rotated-reused-host-clip)"/>
+	</svg>`
+	referenceSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="52" height="20">
+		<defs>
+			<clipPath id="rotated-shared-child-clip" clipPathUnits="objectBoundingBox">
+				<rect x="0.25" y="0.2" width="0.4" height="0.6"/>
+			</clipPath>
+			<clipPath id="rotated-reused-host-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="0" y="0" width="52" height="20"/>
+			</clipPath>
+			<clipPath id="rotated-middle-host-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="23" y="4" width="9" height="9"/>
+			</clipPath>
+		</defs>
+		<g transform="translate(3 2) rotate(8 0 0)" clip-path="url(#rotated-reused-host-clip)">
+			<g transform="translate(1 0) scale(1.1)">
+				<rect x="4" y="3" width="8" height="6" fill="darkslateblue"
+					clip-path="url(#rotated-shared-child-clip)"/>
+			</g>
+		</g>
+		<g transform="translate(18 2) rotate(-6 0 0)" clip-path="url(#rotated-middle-host-clip)">
+			<g transform="translate(1 0) scale(1.1)">
+				<rect x="4" y="3" width="8" height="6" fill="darkslateblue"
+					clip-path="url(#rotated-shared-child-clip)"/>
+			</g>
+		</g>
+		<g transform="translate(33 2) rotate(8 0 0)" clip-path="url(#rotated-reused-host-clip)">
+			<g transform="translate(1 0) scale(1.1)">
+				<rect x="4" y="3" width="8" height="6" fill="darkslateblue"
+					clip-path="url(#rotated-shared-child-clip)"/>
+			</g>
+		</g>
+	</svg>`
+
+	combined, err := Render([]byte(combinedSVG), Options{Width: 52, Height: 20})
+	if err != nil {
+		t.Fatalf("Render(sibling use mixed-unit clips with non-commuting transforms): %v", err)
+	}
+	reference, err := Render([]byte(referenceSVG), Options{Width: 52, Height: 20})
+	if err != nil {
+		t.Fatalf("Render(expanded references with non-commuting transforms): %v", err)
+	}
+	visiblePixels := 0
+	for y := 0; y < 20; y++ {
+		for x := 0; x < 52; x++ {
+			got, want := combined.RGBAAt(x, y), reference.RGBAAt(x, y)
+			if got != want {
+				t.Fatalf("non-commuting sibling transform clip result differs from explicit references at (%d,%d): got %#v, want %#v", x, y, got, want)
+			}
+			if got.A != 0 {
+				visiblePixels++
+			}
+		}
+	}
+	if visiblePixels == 0 {
+		t.Fatal("non-commuting transformed sibling fixture produced no visible pixels")
+	}
+	for _, tc := range []struct {
+		name string
+		x, y int
+		visible bool
+	}{
+		{name: "first rotated instance", x: 11, y: 9, visible: true},
+		{name: "middle rotated instance", x: 27, y: 8, visible: true},
+		{name: "third rotated instance reusing first clip", x: 41, y: 9, visible: true},
+		{name: "gap between first and middle instances", x: 18, y: 9},
+		{name: "gap between middle and third instances", x: 34, y: 9},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := combined.RGBAAt(tc.x, tc.y)
+			if tc.visible && got.A < 240 {
+				t.Errorf("pixel (%d,%d) = %#v, want visible paint for transformed instance", tc.x, tc.y, got)
+			}
+			if !tc.visible && got.A != 0 {
+				t.Errorf("pixel (%d,%d) = %#v, want transparent transformed inter-instance gap", tc.x, tc.y, got)
+			}
+		})
+	}
+}
