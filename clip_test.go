@@ -2578,3 +2578,81 @@ func TestNestedClipSubtreeFractionalViewportAndAffineReuse(t *testing.T) {
 		t.Fatalf("temporary pixels retained after transformed nested clip reuse: %d", budget.usedPixels)
 	}
 }
+
+
+// L1193: rotation and non-uniform scale must compose with a fractional nested
+// viewport and descendant clip on every viewport edge. Reusing the definition
+// for a second target must not leak transforms or clipping into an outer sibling.
+func TestNestedClipSubtreeRotatedNonUniformScaleViewportEdgesAndSibling(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="16" viewBox="0 0 18 16">
+		<defs>
+			<clipPath id="descendant">
+				<rect x="-1.5" y="-1.5" width="7" height="6"
+					transform="rotate(-9 2 1.5)"/>
+			</clipPath>
+			<clipPath id="rotated-outer" transform="translate(2.25 2.25) rotate(11) scale(1.15 0.8)">
+				<svg x="0.25" y="0.5" width="4" height="3"
+					viewBox="0 0 4 3" overflow="hidden">
+					<rect x="-3" y="-3" width="10" height="9"
+						transform="rotate(7 2 1.5) scale(1.1 0.9)"
+						clip-path="url(#descendant)"/>
+				</svg>
+			</clipPath>
+		</defs>
+		<rect x="0" y="0" width="12" height="6" fill="red" clip-path="url(#rotated-outer)"/>
+		<rect x="0" y="7" width="12" height="6" fill="blue" clip-path="url(#rotated-outer)"/>
+		<rect x="15" y="13" width="2" height="2" fill="green"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(src))
+	if err != nil {
+		t.Fatalf("parse rotated nested clip fixture: %v", err)
+	}
+	dst := image.NewRGBA(image.Rect(0, 0, 18, 16))
+	budget := &temporarySurfaceBudget{}
+	if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
+		t.Fatalf("render rotated nested clip fixture: %v", err)
+	}
+
+	painted := 0
+	for y := 0; y < 6; y++ {
+		for x := 0; x < 18; x++ {
+			top := color.NRGBAModel.Convert(dst.At(x, y)).(color.NRGBA)
+			bottom := color.NRGBAModel.Convert(dst.At(x, y+7)).(color.NRGBA)
+			if top.A != bottom.A {
+				t.Errorf("rotated/reused clip alpha differs at normalized pixel (%d,%d): top=%d bottom=%d", x, y, top.A, bottom.A)
+			}
+			if top.A == 0 {
+				continue
+			}
+			painted++
+			if top.R < 200 || top.B != 0 {
+				t.Errorf("first transformed target has unexpected color at (%d,%d): %#v", x, y, top)
+			}
+			if bottom.B < 200 || bottom.R != 0 {
+				t.Errorf("second transformed target has unexpected color at (%d,%d): %#v", x, y+7, bottom)
+			}
+		}
+	}
+	if painted == 0 {
+		t.Fatal("rotated non-uniform nested clip produced no visible pixels")
+	}
+
+	// The viewport's four physical sides bound the nested clip subtree. The
+	// broad child geometry must not paint in the surrounding outer canvas.
+	for _, point := range []image.Point{
+		image.Pt(0, 0), image.Pt(0, 5), image.Pt(10, 0), image.Pt(10, 5),
+		image.Pt(0, 7), image.Pt(0, 12), image.Pt(10, 7), image.Pt(10, 12),
+	} {
+		got := color.NRGBAModel.Convert(dst.At(point.X, point.Y)).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("transformed nested clip escaped its viewport/clip bounds at %v: %#v", point, got)
+		}
+	}
+	sibling := color.NRGBAModel.Convert(dst.At(15, 13)).(color.NRGBA)
+	if sibling.G < 200 || sibling.A < 200 {
+		t.Fatalf("unclipped outer sibling was affected by nested clip reuse: %#v", sibling)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels retained after rotated nested clip reuse: %d", budget.usedPixels)
+	}
+}
