@@ -543,6 +543,8 @@ func TestParseTransformOriginResolvesKeywordsAndLengthsAgainstReferenceBox(t *te
 		{name:"reversed edge keywords",input:"top right",x:110,y:20},
 		{name:"length pair",input:"12px 3px",x:22,y:23},
 		{name:"vertical keyword alone",input:"bottom",x:60,y:220},
+		{name:"vertical keyword then length",input:"top 10px",x:20,y:20},
+		{name:"length then vertical keyword",input:"10px bottom",x:20,y:220},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name,func(t *testing.T){
