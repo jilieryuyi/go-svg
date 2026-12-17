@@ -7630,3 +7630,16 @@ Next L863:
 2. Compare transformed use clip behavior against at least one browser implementation.
 3. If a mismatch appears, isolate whether host transform, use x/y, or referenced-root clip coordinates are responsible before changing renderer code.
 4. Keep related tests in use_test.go.
+
+
+## L863 — Scaled use-host clip intersection (2026-12-17)
+
+Added TestScaledUseReferencedRootAndHostClipPathsIntersect to use_test.go. This extends the transformed intersection case from translation to combined translation and scaling. With transform="translate(5 0) scale(2)" and use x=45, the expected transformed root clip is [95,107), the host clip is [101,117), and their intersection is [101,107). A y sample accounts for the use y offset under scaling.
+
+The latest GitHub Actions Go workflow for the preceding L862 commit completed with conclusion **failure**. Its job exposed no step details through the available connector, and no diagnostic artifact was published. Per the project instruction, this CI failure is not treated as a development blocker; it also does not establish whether L862 or earlier tests caused the failure. Local Go execution is unavailable, so this test remains **Authored — unverified**.
+
+Next L864:
+1. Obtain an executable Go environment and run the focused L857–L863 tests before adding further cases.
+2. Identify the failing CI test/vet output when diagnostics become available; do not assume it is unrelated or caused by the newest test.
+3. Compare transformed clip intersection with a browser reference.
+4. Keep related cases in use_test.go and avoid renderer changes until a reproducible discrepancy is established.
