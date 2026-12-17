@@ -4732,3 +4732,6 @@ L714 implementation progress (2026-12-17): added two grouped regressions to `eng
 
 
 L714 follow-up: added nested SVG `overflow="hidden"` viewport clipping coverage to `engine_viewport_test.go`; retained the existing symbol/use composition case and corrected its expected extent to reflect nested mapping followed by symbol mapping and use translation. Tests remain unexecuted in this environment.
+
+
+L714 continuation: `engine_viewport_test.go` now includes a regression for percentage-sized nested SVG viewports composed with `preserveAspectRatio="xMaxYMid meet"`, checking percentage x/y origin, resolved physical viewport size, scale, and alignment translation. No additional test file was created. Runtime validation remains pending.
