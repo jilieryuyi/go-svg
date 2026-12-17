@@ -11934,3 +11934,8 @@ Restored five SVG 1.1 Second Edition Appendix M.2 presentation-property names om
 Corrected the applicability boundary for five legacy SVG 1.1 presentation properties. They now use the SVG 1.1 Second Edition Appendix M.2 element set rather than inheriting the broader SVG 2 any-SVG-element rule. Added a consolidated applicability matrix and a namespaced-lookalike attribute regression to paint_test.go. This is source-authored evidence only; value parsing, rendering semantics, local execution, and independent comparison remain separate acceptance gates.
 
 See docs/SVG11_STATIC_CLAUSE_LEDGER.md for the normative crosswalk and L935 queue. Status: Authored — unverified.
+
+
+## SVG 1.1 conformance continuation — L935 (2026-12-17)
+
+Completed the source-level crosswalk of the full SVG 1.1 Second Edition Appendix M.2 property column and its shared element set. All baseline properties now take the SVG 1.1 element applicability path; SVG 2-only properties remain on the separately identified extension whitelist, while geometry presentation attributes retain element-specific handling. Added a consolidated property × element regression matrix to paint_test.go. Evidence remains Authored — unverified pending local execution and independent comparison. See docs/SVG11_STATIC_CLAUSE_LEDGER.md for L936 priorities.
