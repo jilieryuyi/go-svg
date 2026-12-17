@@ -2794,3 +2794,38 @@ func TestGradientStopColorCustomPropertyCurrentColorAndInvalidValue(t *testing.T
 		})
 	}
 }
+
+
+// L751: gradientTransform is the SVG 2 presentation-attribute spelling of
+// CSS transform. Verify var() substitution and CSS-wide computed values,
+// including the interaction with href-template inheritance.
+func TestGradientTransformCustomPropertyAndTemplateComputedValues(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg">
+		<defs style="transform: translate(7px, 0px)">
+			<linearGradient id="base" gradientTransform="translate(4px, 0px)">
+				<stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/>
+			</linearGradient>
+			<linearGradient id="template" href="#base"/>
+			<linearGradient id="variable" href="#base" style="--shift: translate(2px, 0px); transform: var(--shift)"/>
+			<linearGradient id="initial" href="#base" style="transform: var(--missing-initial, initial)"/>
+			<linearGradient id="unset" href="#base" style="transform: var(--missing-unset, unset)"/>
+			<linearGradient id="inherit" href="#base" style="transform: var(--missing-inherit, inherit)"/>
+			<linearGradient id="invalid" href="#base" style="transform: var(--missing-transform)"/>
+		</defs>
+	</svg>`))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	gradients := parseGradients(root)
+	want := map[string]float64{
+		"base": 4, "template": 4, "variable": 2,
+		"initial": 0, "unset": 0, "inherit": 7, "invalid": 0,
+	}
+	for id, translateX := range want {
+		t.Run(id, func(t *testing.T) {
+			g := gradients[id]
+			if g == nil { t.Fatalf("gradient %q was not resolved", id) }
+			if math.Abs(g.transform.e-translateX) > 1e-9 || math.Abs(g.transform.f) > 1e-9 {
+				t.Fatalf("gradient transform translation = (%v,%v), want (%v,0)", g.transform.e, g.transform.f, translateX)
+			}
+		})
+	}
+}
