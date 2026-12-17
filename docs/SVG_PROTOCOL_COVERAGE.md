@@ -4960,3 +4960,10 @@ Status: authored / unverified. This is a targeted shadow-tree style regression, 
 Added `TestUseShadowTreeDoesNotInheritReferencedDOMAncestorStyle` to the existing `use_test.go`. It distinguishes the referenced definition's original ancestor style from the instance tree: a `fill` on the source `defs` must not leak into the Use instance, an explicit fill on the Use host must win, and inheritance from the Use element's actual parent must still reach the instance. Raster pixels and the exterior transparent region are asserted.
 
 Status: authored / unverified. Confirm the expected behavior against the selected SVG 2 shadow-tree model and an independent renderer before treating this as accepted conformance. No global coverage percentage is claimed.
+
+
+## L739 — Nested Use shadow-tree style inheritance (2026-12-17)
+
+Added `TestNestedUseShadowTreeStyleInheritance` to the existing `use_test.go`. The table-driven Render fixture covers inherited fill from an outer Use host into a nested Use instance, an inner Use declaration overriding the outer inherited value, and referenced leaf geometry overriding both hosts. It also checks that the outer instance does not paint outside its expected region.
+
+Status: authored / unverified. This targeted nested-instance cascade check does not establish complete nested Use behavior (cycles, event retargeting, selector matching, and all resource types remain separate coverage areas).
