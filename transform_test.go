@@ -564,3 +564,34 @@ func TestComposeTransformOriginPreservesPivot(t *testing.T) {
 	if math.Abs(x-12)>1e-9 || math.Abs(y-7)>1e-9 { t.Fatalf("pivot mapped to (%g,%g), want (12,7)",x,y) }
 	if _,_,err:=parseTransformOrigin("left top",floatBounds{},16,16);err==nil { t.Fatal("invalid reference bounds accepted") }
 }
+
+
+func TestSVGTransformBoxSelectsPrecomputedReferenceBounds(t *testing.T) {
+	fill:=floatBounds{minX:-2,minY:3,maxX:8,maxY:13,valid:true}
+	stroke:=floatBounds{minX:-4,minY:1,maxX:10,maxY:15,valid:true}
+	view:=floatBounds{minX:5,minY:6,maxX:105,maxY:206,valid:true}
+	ctx:=svgTransformContext{localFillBox:fill,localStrokeBox:stroke,viewBox:view,hasViewBox:true}
+	for _,tc:=range []struct{name string; kind svgTransformReferenceBoxKind; want floatBounds}{
+		{"fill-box",svgTransformFillBox,fill},{"stroke-box",svgTransformStrokeBox,stroke},{"view-box",svgTransformViewBox,view},
+	}{
+		t.Run(tc.name,func(t *testing.T){got,err:=svgTransformReferenceBox(tc.kind,ctx);if err!=nil{t.Fatal(err)};if got!=tc.want{t.Fatalf("box=%+v want %+v",got,tc.want)}})
+	}
+	if _,err:=parseSVGTransformBox("unknown");err==nil{t.Fatal("unknown transform-box accepted")}
+}
+
+func TestResolveSVGTransformUsesSelectedReferenceBoxWithoutTraversal(t *testing.T) {
+	ctx:=svgTransformContext{
+		viewportWidth:40,viewportHeight:20,viewportOriginX:-10,viewportOriginY:5,
+		fontSize:16,rootFontSize:16,
+		localFillBox:floatBounds{minX:10,minY:20,maxX:30,maxY:60,valid:true},
+		localStrokeBox:floatBounds{minX:8,minY:18,maxX:32,maxY:62,valid:true},
+	}
+	got,err:=resolveSVGTransform("rotate(90)","center","fill-box",ctx)
+	if err!=nil{t.Fatalf("resolveSVGTransform() error = %v",err)}
+	x,y:=got.point(20,40)
+	if math.Abs(x-20)>1e-9||math.Abs(y-40)>1e-9{t.Fatalf("fill-box center moved to (%g,%g)",x,y)}
+	got,err=resolveSVGTransform("rotate(90)","center","view-box",ctx)
+	if err!=nil{t.Fatalf("view-box fallback error = %v",err)}
+	x,y=got.point(10,15)
+	if math.Abs(x-10)>1e-9||math.Abs(y-15)>1e-9{t.Fatalf("view-box center moved to (%g,%g)",x,y)}
+}
