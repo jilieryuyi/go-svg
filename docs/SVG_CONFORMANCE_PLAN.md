@@ -7256,7 +7256,7 @@ Updated patternComputedTransformValue to resolve custom properties using the Pat
 
 Status: implementation and regression cases authored; Go execution and independent renderer comparison pending.
 
-Next L751: audit Gradient gradientTransform custom-property substitution and CSS-wide keyword ordering, including href template inheritance and the distinction between an absent declaration and an invalid winning declaration. Reuse gradient_test.go. Also verify whether Gradient resource-root transform is correctly handled through the shared CSS transform cascade; avoid duplicating Pattern's logic if a shared computed-transform helper is warranted. Acceptance requires focused tests, go test ./..., go vet ./..., and independent renderer comparison.
+L751 completes the Gradient transform CSS computed-value slice; see the L751 entry below. Next L752: audit gradientUnits / spreadMethod value parsing and href-template inheritance, then nested Use custom-property propagation for gradient stops. Keep tests in gradient_test.go.
 
 
 ## L751 — Gradient transform CSS computed values and href templates (2026-12-17)
