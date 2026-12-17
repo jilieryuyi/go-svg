@@ -6830,6 +6830,12 @@ func TestDrawSVGImageNestedViewportAndAncestorClipBudgetFailuresRecover(t *testi
 			}, children: []*svgNode{nested, sibling}}
 			ids := map[string]*svgNode{"budget-image-clip": clip}
 			initialPixels := maxTemporarySurfacePixels - int64(bounds.Dx()*bounds.Dy())
+			if tc.name == "ancestor-clip-mask-allocation" {
+				// The embedded 2x2 PNG briefly reserves four pixels while it
+				// decodes. Leave exactly enough room for that decode after the
+				// ancestor layer, but not for the subsequent clip mask.
+				initialPixels -= 4
+			}
 			budget := &temporarySurfaceBudget{
 				usedPixels: initialPixels,
 				viewportWidth: 8, viewportHeight: 6,
