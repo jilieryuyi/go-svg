@@ -2883,29 +2883,34 @@ func TestEmbeddedSVGImagePreserveAspectRatioNineWayAlignment(t *testing.T) {
 		name, viewBox, par string
 		want image.Rectangle
 	}{
-		{name:"wide meet xMinYMin", viewBox:"0 0 4 2", par:"xMinYMin meet", want:image.Rect(2,2,10,6)},
-		{name:"wide meet xMidYMin", viewBox:"0 0 4 2", par:"xMidYMin meet", want:image.Rect(2,2,10,6)},
-		{name:"wide meet xMaxYMin", viewBox:"0 0 4 2", par:"xMaxYMin meet", want:image.Rect(2,2,10,6)},
-		{name:"wide meet xMinYMid", viewBox:"0 0 4 2", par:"xMinYMid meet", want:image.Rect(2,4,10,8)},
-		{name:"wide meet xMidYMid", viewBox:"0 0 4 2", par:"xMidYMid meet", want:image.Rect(2,4,10,8)},
-		{name:"wide meet xMaxYMid", viewBox:"0 0 4 2", par:"xMaxYMid meet", want:image.Rect(2,4,10,8)},
-		{name:"wide meet xMinYMax", viewBox:"0 0 4 2", par:"xMinYMax meet", want:image.Rect(2,6,10,10)},
-		{name:"wide meet xMidYMax", viewBox:"0 0 4 2", par:"xMidYMax meet", want:image.Rect(2,6,10,10)},
-		{name:"wide meet xMaxYMax", viewBox:"0 0 4 2", par:"xMaxYMax meet", want:image.Rect(2,6,10,10)},
-		{name:"wide slice xMinYMin", viewBox:"0 0 4 2", par:"xMinYMin slice", want:image.Rect(2,2,10,10)},
-		{name:"wide slice xMidYMid", viewBox:"0 0 4 2", par:"xMidYMid slice", want:image.Rect(2,2,10,10)},
-		{name:"wide slice xMaxYMax", viewBox:"0 0 4 2", par:"xMaxYMax slice", want:image.Rect(2,2,10,10)},
-		{name:"tall meet xMinYMin", viewBox:"0 0 2 4", par:"xMinYMin meet", want:image.Rect(2,2,6,10)},
-		{name:"tall meet xMidYMid", viewBox:"0 0 2 4", par:"xMidYMid meet", want:image.Rect(4,2,8,10)},
-		{name:"tall meet xMaxYMax", viewBox:"0 0 2 4", par:"xMaxYMax meet", want:image.Rect(6,2,10,10)},
-		{name:"tall slice xMinYMin", viewBox:"0 0 2 4", par:"xMinYMin slice", want:image.Rect(2,2,10,10)},
-		{name:"tall slice xMidYMid", viewBox:"0 0 2 4", par:"xMidYMid slice", want:image.Rect(2,2,10,10)},
-		{name:"tall slice xMaxYMax", viewBox:"0 0 2 4", par:"xMaxYMax slice", want:image.Rect(2,2,10,10)},
-		{name:"defer matches meet alignment", viewBox:"0 0 4 2", par:"defer xMinYMin meet", want:image.Rect(2,2,10,6)},
+		{name:"wide meet xMinYMin", viewBox:"0 0 4 2", par:"xMinYMin meet", want:image.Rect(4,3,8,5)},
+		{name:"wide meet xMidYMin", viewBox:"0 0 4 2", par:"xMidYMin meet", want:image.Rect(4,3,8,5)},
+		{name:"wide meet xMaxYMin", viewBox:"0 0 4 2", par:"xMaxYMin meet", want:image.Rect(4,3,8,5)},
+		{name:"wide meet xMinYMid", viewBox:"0 0 4 2", par:"xMinYMid meet", want:image.Rect(4,5,8,7)},
+		{name:"wide meet xMidYMid", viewBox:"0 0 4 2", par:"xMidYMid meet", want:image.Rect(4,5,8,7)},
+		{name:"wide meet xMaxYMid", viewBox:"0 0 4 2", par:"xMaxYMid meet", want:image.Rect(4,5,8,7)},
+		{name:"wide meet xMinYMax", viewBox:"0 0 4 2", par:"xMinYMax meet", want:image.Rect(4,7,8,9)},
+		{name:"wide meet xMidYMax", viewBox:"0 0 4 2", par:"xMidYMax meet", want:image.Rect(4,7,8,9)},
+		{name:"wide meet xMaxYMax", viewBox:"0 0 4 2", par:"xMaxYMax meet", want:image.Rect(4,7,8,9)},
+		{name:"wide slice xMinYMin", viewBox:"0 0 4 2", par:"xMinYMin slice", want:image.Rect(6,4,10,8)},
+		{name:"wide slice xMidYMid", viewBox:"0 0 4 2", par:"xMidYMid slice", want:image.Rect(2,4,10,8)},
+		{name:"wide slice xMaxYMax", viewBox:"0 0 4 2", par:"xMaxYMax slice", want:image.Rect(2,4,6,8)},
+		{name:"tall meet xMinYMin", viewBox:"0 0 2 4", par:"xMinYMin meet", want:image.Rect(3,4,5,8)},
+		{name:"tall meet xMidYMid", viewBox:"0 0 2 4", par:"xMidYMid meet", want:image.Rect(5,4,7,8)},
+		{name:"tall meet xMaxYMax", viewBox:"0 0 2 4", par:"xMaxYMax meet", want:image.Rect(7,4,9,8)},
+		{name:"tall slice xMinYMin", viewBox:"0 0 2 4", par:"xMinYMin slice", want:image.Rect(4,6,8,10)},
+		{name:"tall slice xMidYMid", viewBox:"0 0 2 4", par:"xMidYMid slice", want:image.Rect(4,2,8,10)},
+		{name:"tall slice xMaxYMax", viewBox:"0 0 2 4", par:"xMaxYMax slice", want:image.Rect(4,2,8,6)},
+		{name:"defer matches meet alignment", viewBox:"0 0 4 2", par:"defer xMinYMin meet", want:image.Rect(4,3,8,5)},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			child := `<svg xmlns="http://www.w3.org/2000/svg" viewBox="`+tc.viewBox+`"><rect x="0" y="0" width="20" height="20" fill="#ff0000"/></svg>`
+			var child string
+			if strings.Contains(tc.name, "wide") || strings.Contains(tc.name, "defer") {
+				child = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="`+tc.viewBox+`"><rect x="1" y="0.5" width="2" height="1" fill="#ff0000"/></svg>`
+			} else {
+				child = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="`+tc.viewBox+`"><rect x="0.5" y="1" width="1" height="2" fill="#ff0000"/></svg>`
+			}
 			href := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(child))
 			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12">
 				<image x="2" y="2" width="8" height="8" preserveAspectRatio="`+tc.par+`" href="`+href+`"/>
@@ -2921,7 +2926,6 @@ func TestEmbeddedSVGImagePreserveAspectRatioNineWayAlignment(t *testing.T) {
 		})
 	}
 }
-
 
 // L813: fractional positioning dimensions must remain exact in geometry
 // bounds instead of being rounded to the embedded raster's pixel grid.
