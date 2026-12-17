@@ -5710,3 +5710,10 @@ Added grouped tests to `image_element_test.go`:
 These cases extend the earlier non-square meet/slice/none matrix. No production implementation change was justified in this test-focused pass.
 
 Validation: source authored and committed only; tests, gofmt, go vet, and browser/WPT were not executed. No pass claim is made.
+
+
+### L814 — CSS geometry cascade against SVG presentation attributes (2026-12-17)
+
+Added `TestImageCSSGeometryCascadeAgainstPresentationAttributes` to the existing `image_element_test.go`. It covers stylesheet-over-presentation-hint behavior, selector specificity, equal-specificity source order, inline normal style, stylesheet `!important` against normal inline style, and inline `!important` against stylesheet `!important`. Assertions compare geometry bounds with actual rendered pixels.
+
+No production-code change was made. Source regressions are committed but have not been executed; gofmt, Go tests, vet, and browser/WPT remain unverified.
