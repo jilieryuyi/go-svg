@@ -1942,3 +1942,40 @@ func TestNestedUseExpansionReachesCombinedClipReferenceBoundary(t *testing.T) {
 		})
 	}
 }
+
+
+// L1177: mixed-sign affine terms (shear plus translation) preserve the
+// transformed clip intersection inside a small, bounded output surface.
+func TestClipMixedSignShearTransformPixelIntersection(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 8 8">
+		<defs><clipPath id="half"><rect x="0" y="0" width="2" height="2"/></clipPath></defs>
+		<g transform="matrix(1 0.5 -0.5 1 3 1)">
+			<rect x="0" y="0" width="4" height="2" fill="red" clip-path="url(#half)"/>
+		</g>
+		<rect x="0" y="7" width="2" height="1" fill="green"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(src))
+	if err != nil {
+		t.Fatalf("parse mixed-sign shear clip fixture: %v", err)
+	}
+	dst := image.NewRGBA(image.Rect(0, 0, 8, 8))
+	budget := &temporarySurfaceBudget{}
+	if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
+		t.Fatalf("render mixed-sign shear clip fixture: %v", err)
+	}
+	inside := color.NRGBAModel.Convert(dst.At(4, 2)).(color.NRGBA)
+	outside := color.NRGBAModel.Convert(dst.At(5, 2)).(color.NRGBA)
+	sibling := color.NRGBAModel.Convert(dst.At(0, 7)).(color.NRGBA)
+	if inside.R < 200 || inside.A < 200 {
+		t.Fatalf("pixel inside sheared clip intersection should be red: %#v", inside)
+	}
+	if outside.A != 0 {
+		t.Fatalf("pixel outside sheared clip intersection should be transparent: %#v", outside)
+	}
+	if sibling.G < 100 || sibling.A < 200 {
+		t.Fatalf("unclipped sibling should remain visible: %#v", sibling)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels retained after sheared clip render: %d", budget.usedPixels)
+	}
+}
