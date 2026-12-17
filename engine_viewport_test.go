@@ -12727,3 +12727,14 @@ func TestUseInstanceViewportMinMaxCascadeAndVariables(t *testing.T) {
 		})
 	}
 }
+
+// L1007: min-width/min-height are CSS properties, not SVG presentation attributes.
+func TestNestedSVGMinMaxXMLAttributesAreNotPresentationHints(t *testing.T) {
+	source := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"14\"><svg x=\"3\" y=\"2\" width=\"6\" height=\"4\" min-width=\"12\" min-height=\"7\" viewBox=\"0 0 12 8\"><rect x=\"-2\" y=\"-2\" width=\"20\" height=\"14\" fill=\"#ff0000\"/></svg></svg>")
+	expected := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"14\"><svg x=\"3\" y=\"2\" width=\"6\" height=\"4\" viewBox=\"0 0 12 8\"><rect x=\"-2\" y=\"-2\" width=\"20\" height=\"14\" fill=\"#ff0000\"/></svg></svg>")
+	got, err := Render(source, Options{Width: 20, Height: 14})
+	if err != nil { t.Fatalf("Render nested SVG with non-presentation min/max attributes: %v", err) }
+	want, err := Render(expected, Options{Width: 20, Height: 14})
+	if err != nil { t.Fatalf("Render nested SVG without min/max attributes: %v", err) }
+	if !bytes.Equal(got.Pix, want.Pix) { t.Fatal("min-width/min-height XML attributes were incorrectly applied as SVG presentation hints") }
+}
