@@ -7366,4 +7366,4 @@ The embedded SVG source-byte ceiling is now explicitly tested at the inclusive b
 Embedded SVG Base64 padding follow-up (2026-12-18): malformed short payloads whose terminal padding would make the decoder's maximum-length estimate negative are rejected before byte reservation. Grouped regressions assert that malformed payloads do not leak source-byte or raster-pixel budget. Runtime execution remains pending.
 
 
-Embedded SVG parse/render cleanup update (2026-12-18): the existing `image_element_test.go` now contains a table-driven regression for malformed XML and root render-validation failure. It checks source-byte, raster-pixel, nesting-depth, and reference-stack restoration against pre-existing enclosing-document reservations. Runtime verification is pending.
+Embedded SVG parse/render cleanup update (2026-12-18): the existing `image_element_test.go` now contains a table-driven regression for malformed XML and render-node failure after embedded-document setup. It checks source-byte, raster-pixel, nesting-depth, and reference-stack restoration against pre-existing enclosing-document reservations. Runtime verification is pending.
