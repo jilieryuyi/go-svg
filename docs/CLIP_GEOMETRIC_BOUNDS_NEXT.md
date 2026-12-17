@@ -139,8 +139,16 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 - This exercises the root viewport mapping, clip geometry mapping, and final compositing together without allocating a surface proportional to the user-space coordinate magnitude.
 - Evidence status: authored and committed; not executed locally.
 
+## L1173 — nested clip cycle termination and sibling reuse
+
+- Added `TestNestedClipReferenceCycleDoesNotLeakIntoSiblingReuse` to the existing `clip_test.go` clip group.
+- The first traversal creates an outer → inner → outer clip reference cycle and verifies fail-closed output, no leaked active-reference markers, and complete temporary-surface release.
+- The test then replaces only the inner definition with a valid clip and renders the same target with the same outer reference state, verifying that a later sibling/reuse is not poisoned by the rejected cycle.
+- Source audit confirms `renderNode` checks active clip references before descending, checks the combined use/clip depth before entering a new reference, and defers the clip marker and temporary-layer releases across all error exits.
+- Evidence status: authored and committed; not executed locally. This is a cycle/unwind case, not yet an exact maximum-depth boundary test.
+
 ## Next sequence
 
-1. L1173: audit nested clip/use reference depth and cycle termination at the boundary, including sibling reuse after rejected references.
-2. L1174: add bounded negative-origin and mixed-sign affine clip fixtures, including transformed target and clip geometry.
+1. L1174: add bounded negative-origin and mixed-sign affine clip fixtures, including transformed target and clip geometry.
+2. L1175: add exact reference-depth boundary tests across nested `use` and clip references, verifying the limit and cleanup behavior.
 3. Execute focused clip tests and full Go verification when a suitable runner is available; compare normative visual cases against an independent SVG renderer. Keep infrastructure/CI issues non-blocking as requested, but do not record unexecuted tests as passing.
