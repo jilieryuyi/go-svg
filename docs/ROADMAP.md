@@ -11482,3 +11482,13 @@ Status: test source committed; **unverified**. No Go test or browser/WPT result 
 
 Next L851: inspect and test the interaction between nested viewport clipping and `<use>`-instantiated nested SVG/symbol content under transformed viewBox mappings. Cover direct-versus-`use` pixel parity and ensure the viewport clip is not duplicated, skipped, or applied in the wrong coordinate space. Keep cases grouped in `engine_viewport_test.go` unless an existing focused use test file is the natural home.
 
+
+
+### SVG protocol increment — L851 `<use>` symbol viewport clipping
+
+Added a direct-versus-instantiated raster parity regression for a symbol with a fractional non-zero viewBox origin, non-uniform instance viewport scaling, overflowing content, and transformed ancestor. The test stays in the existing `use_test.go` file because the primary behavior is reference instantiation.
+
+Status: test source committed; **unverified**.
+
+Next L852: cover `<use href="#svg">` (referenced SVG element rather than symbol) with the same nested viewport/overflow invariant, including use width/height overrides and nested child SVG clipping. Compare direct and instantiated rendering; keep tests grouped in `use_test.go`.
+
