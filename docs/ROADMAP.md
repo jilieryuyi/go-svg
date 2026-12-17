@@ -11627,3 +11627,12 @@ Added `TestUseClipPathChildSilhouetteUnionIsOrderIndependent` to the existing `u
 Status: **Authored — unverified**. Go execution, gofmt, compilation, vet, and browser/WPT comparison remain outstanding. Continue to ignore opaque CI failures as a development blocker without treating them as passing validation.
 
 Next L876: cover child-local clip transforms and `objectBoundingBox`/ `userSpaceOnUse` combinations with the existing consolidated `use_test.go` suite. Preserve the sibling-order and overlap invariants; avoid creating a separate test file.
+
+
+### SVG protocol increment — L876 transformed objectBoundingBox clipPath children
+
+Added `TestUseObjectBoundingBoxClipChildTransformMatchesResolvedGeometry` to `use_test.go`. It compares a transformed normalized clipPath child with an explicitly translated equivalent, applied to the same referenced target via `<use>`. This is source-level regression coverage only; transform ordering and pixel expectations remain unverified.
+
+Status: **Authored — unverified**. No local Go run or browser/WPT comparison is claimed.
+
+Next L877: add the corresponding `userSpaceOnUse` transformed-child case, including non-zero placement and a transformed Use host. Keep the test in `use_test.go`, compare against explicit resolved geometry, and avoid production changes until execution reveals a concrete discrepancy.
