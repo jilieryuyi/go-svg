@@ -9197,3 +9197,12 @@ Status: **Authored — unverified**. Focused/full Go tests, vet, formatting, and
 
 
 L1024 implementation correction (2026-12-18): the host-matrix audit exposed a duplicated `case "rx", "ry"` clause in `svgPresentationAttributeApplies`. Removed the duplicate clause while retaining the intended rect/ellipse applicability. This is a source-level correction only; focused/full Go tests and vet have not run, so the L1024 matrix remains **Authored — unverified**.
+
+
+## L1026 — negative rx/ry computed values and used-value mapping (2026-12-18)
+
+Normative basis: SVG 2 geometry properties and basic shapes. A negative `rx` or `ry` is treated as the property's initial value, `auto`; when both are `auto`, the used radii are zero. With exactly one `auto`, the used radius copies the other radius. Rect radii are clamped to half the corresponding used box dimension; ellipse radii are not box-clamped.
+
+A grouped Render regression was added to `engine_viewport_test.go`. It compares negative CSS radius declarations against explicit `auto` declarations for rect and ellipse, covering each single-negative direction and the both-negative case. This is a behavior regression rather than a helper-only assertion.
+
+Status: **Authored — unverified**. The renderer already has the auto/negative mapping in `svgCornerRadii`; this slice adds end-to-end regression evidence, not a claimed implementation change. Next audit cascade fallbacks when an invalid negative CSS declaration competes with a valid presentation attribute, and confirm that CSS parser rejection, computed-value fallback, and used-value auto conversion remain distinct.
