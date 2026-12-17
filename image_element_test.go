@@ -3102,3 +3102,68 @@ func TestImageCSSGeometryStylesheetAfterTargetElement(t *testing.T) {
 	wantBounds := floatBounds{minX:12, minY:9, maxX:52, maxY:29, valid:true}
 	if bounds != wantBounds { t.Errorf("image geometry bounds = %#v, want %#v", bounds, wantBounds) }
 }
+
+
+// L816: keep the SVG 2 geometry-property host matrix distinct from XML
+// presentation-attribute mapping. In particular, nested svg, use, symbol,
+// and non-SVG namespace elements must not accidentally accept CSS geometry
+// properties just because similarly named XML attributes exist.
+func TestSVGGeometryCSSPropertyApplicabilityMatrix(t *testing.T) {
+	const svgNS = "http://www.w3.org/2000/svg"
+	tests := []struct {
+		element string
+		namespace string
+		property string
+		applies bool
+	}{
+		{"svg", svgNS, "x", true}, {"svg", svgNS, "y", true},
+		{"svg", svgNS, "width", false}, {"svg", svgNS, "height", false},
+		{"rect", svgNS, "x", true}, {"rect", svgNS, "y", true},
+		{"rect", svgNS, "width", true}, {"rect", svgNS, "height", true},
+		{"image", svgNS, "x", true}, {"image", svgNS, "y", true},
+		{"image", svgNS, "width", true}, {"image", svgNS, "height", true},
+		{"foreignObject", svgNS, "x", true}, {"foreignObject", svgNS, "y", true},
+		{"foreignObject", svgNS, "width", true}, {"foreignObject", svgNS, "height", true},
+		{"use", svgNS, "x", false}, {"use", svgNS, "y", false},
+		{"use", svgNS, "width", false}, {"use", svgNS, "height", false},
+		{"symbol", svgNS, "x", false}, {"symbol", svgNS, "y", false},
+		{"symbol", svgNS, "width", false}, {"symbol", svgNS, "height", false},
+		{"g", svgNS, "x", false}, {"g", svgNS, "y", false},
+		{"g", svgNS, "width", false}, {"g", svgNS, "height", false},
+		{"rect", "http://www.w3.org/1999/xhtml", "x", false},
+		{"rect", "http://www.w3.org/1999/xhtml", "width", false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.element+"/"+tc.property+"/"+tc.namespace, func(t *testing.T) {
+			node := &svgNode{
+				name: tc.element,
+				namespaceURI: tc.namespace,
+				attrs: map[string]string{
+					tc.property: "9",
+					"style": tc.property + ":17px",
+				},
+			}
+			if got := svgGeometryCSSPropertyApplies(node, tc.property); got != tc.applies {
+				t.Fatalf("svgGeometryCSSPropertyApplies(%s) = %v, want %v", tc.property, got, tc.applies)
+			}
+			got := svgGeometryProperty(node, tc.property)
+			want := ""
+			if tc.applies { want = "17px" }
+			if got != want {
+				t.Errorf("svgGeometryProperty(%s) = %q, want %q", tc.property, got, want)
+			}
+		})
+	}
+
+	// The outermost svg is the only SVG host that accepts CSS width/height.
+	root := &svgNode{name:"svg", namespaceURI:svgNS, attrs:map[string]string{"style":"width:70px;height:40px"}}
+	nested := &svgNode{name:"svg", namespaceURI:svgNS, parent:root, attrs:map[string]string{"style":"width:70px;height:40px"}}
+	for _, property := range []string{"width", "height"} {
+		if got := svgGeometryProperty(root, property); got != "70px" {
+			t.Errorf("outermost svg %s = %q, want 70px", property, got)
+		}
+		if got := svgGeometryProperty(nested, property); got != "" {
+			t.Errorf("nested svg %s = %q, want ignored CSS property", property, got)
+		}
+	}
+}
