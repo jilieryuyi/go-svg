@@ -3765,3 +3765,76 @@ func TestNestedClipPreserveAspectRatioComputedCSSChangesRenderedViewportMask(t *
 		})
 	}
 }
+
+
+// L1212: nested SVG overflow is independent of a descendant ClipPath under
+// both meet and slice viewBox mappings.
+func TestNestedClipViewportOverflowIndependentOfDescendantClip(t *testing.T) {
+	for _, mapping := range []struct {
+		name, preserve string
+		sampleY int
+	}{
+		{name: "meet", preserve: "xMidYMid meet", sampleY: 4},
+		{name: "slice", preserve: "xMidYMid slice", sampleY: 6},
+	} {
+		for _, overflow := range []string{"hidden", "visible"} {
+			t.Run(mapping.name+"/"+overflow, func(t *testing.T) {
+				src := `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12" viewBox="0 0 10 6">
+					<defs>
+						<clipPath id="inner" clipPathUnits="userSpaceOnUse">
+							<rect x="2" y="0" width="6" height="4"/>
+						</clipPath>
+						<clipPath id="outer">
+							<svg x="2" y="1" width="4" height="4" viewBox="0 0 8 4"
+								preserveAspectRatio="` + mapping.preserve + `" overflow="` + overflow + `">
+								<rect x="-4" y="0" width="16" height="4" clip-path="url(#inner)"/>
+							</svg>
+						</clipPath>
+					</defs>
+					<rect width="10" height="6" fill="red" clip-path="url(#outer)"/>
+					<rect x="9" y="0" width="1" height="6" fill="green"/>
+				</svg>`
+				root, err := parseSVG(strings.NewReader(src))
+				if err != nil {
+					t.Fatalf("parse nested overflow/child-clip fixture: %v", err)
+				}
+				dst := image.NewRGBA(image.Rect(0, 0, 20, 12))
+				budget := &temporarySurfaceBudget{}
+				if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
+					t.Fatalf("render nested overflow/child-clip fixture: %v", err)
+				}
+				pixel := func(x, y int) color.NRGBA {
+					return color.NRGBAModel.Convert(dst.At(x, y)).(color.NRGBA)
+				}
+				// In slice mode, the descendant clip extends left of the nested
+				// viewport. Only overflow:visible may paint that region. In meet
+				// mode the mapped child clip stays within the viewport.
+				left := pixel(1, mapping.sampleY)
+				wantLeft := mapping.name == "slice" && overflow == "visible"
+				if wantLeft && (left.R < 200 || left.A < 240) {
+					t.Errorf("left overflow pixel = %#v, want opaque red", left)
+				}
+				if !wantLeft && left.A != 0 {
+					t.Errorf("left overflow pixel = %#v, want transparent", left)
+				}
+				inside := pixel(5, mapping.sampleY)
+				if inside.R < 200 || inside.A < 240 {
+					t.Errorf("child-clip interior pixel = %#v, want opaque red", inside)
+				}
+				// The child ClipPath still excludes content to its right even
+				// when the containing nested viewport allows visible overflow.
+				outsideChild := pixel(17, mapping.sampleY)
+				if outsideChild.A != 0 {
+					t.Errorf("outside child ClipPath pixel = %#v, want transparent", outsideChild)
+				}
+				green := pixel(19, 2)
+				if green.G < 180 || green.R > 40 || green.A < 240 {
+					t.Errorf("nested overflow changed following sibling: %#v", green)
+				}
+				if budget.usedPixels != 0 {
+					t.Errorf("nested overflow retained temporary pixels: %d", budget.usedPixels)
+				}
+			})
+		}
+	}
+}
