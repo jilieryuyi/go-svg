@@ -3956,8 +3956,17 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 	s.markerMid = computedMarkerProperty(n, "marker-mid", parent.markerMid, parent.customPropertyFallback)
 	s.markerEnd = computedMarkerProperty(n, "marker-end", parent.markerEnd, parent.customPropertyFallback)
 	if value, ok := property("color"); ok {
-		if strings.EqualFold(value, "initial") { s.currentColor = color.Black
-		} else if !strings.EqualFold(value, "inherit") && !strings.EqualFold(value, "unset") {
+		if resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, parent.customPropertyFallback, value, 0); valid {
+			value = resolved
+		} else {
+			// color is inherited. A winning declaration that becomes invalid
+			// after var() substitution computes as unset; do not expose a
+			// lower-priority presentation hint or inline declaration.
+			value = "unset"
+		}
+		if strings.EqualFold(strings.TrimSpace(value), "initial") {
+			s.currentColor = color.Black
+		} else if !strings.EqualFold(strings.TrimSpace(value), "inherit") && !strings.EqualFold(strings.TrimSpace(value), "unset") {
 			if parsed := parseColor(value); parsed != nil { s.currentColor = parsed }
 		}
 	}
