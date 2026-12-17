@@ -6139,7 +6139,7 @@ func TestUseReferencedRootAndHostClipPathsIntersect(t *testing.T) {
 // userSpaceOnUse clip region while preserving intersection with the
 // referenced root's independent clip path.
 func TestTransformedUseReferencedRootAndHostClipPathsIntersect(t *testing.T) {
-	src := \`<svg xmlns="http://www.w3.org/2000/svg" width="70" height="16">
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="70" height="16">
 		<defs>
 			<clipPath id="transformed-root-window" clipPathUnits="userSpaceOnUse">
 				<rect x="0" y="0" width="6" height="10"/>
@@ -6153,7 +6153,7 @@ func TestTransformedUseReferencedRootAndHostClipPathsIntersect(t *testing.T) {
 		</defs>
 		<use href="#transformed-double-clipped" x="45" y="2"
 			transform="translate(5 0)" clip-path="url(#transformed-host-window)"/>
-	</svg>\`
+	</svg>`
 	img, err := Render([]byte(src), Options{Width: 70, Height: 16})
 	if err != nil {
 		t.Fatalf("Render(transformed intersecting referenced-root and use-host clip paths): %v", err)
