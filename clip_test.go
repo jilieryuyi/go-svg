@@ -1887,3 +1887,58 @@ func TestClipCombinedReferenceDepthExactBoundary(t *testing.T) {
 		t.Fatalf("outer clip marker leaked after over-depth rejection: %#v", clipStack)
 	}
 }
+
+
+// L1176: exercise the combined reference-depth boundary through real nested
+// <use> expansion followed by a descendant clip-path reference.
+func TestNestedUseExpansionReachesCombinedClipReferenceBoundary(t *testing.T) {
+	buildDocument := func(useCount int) string {
+		var b strings.Builder
+		b.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" width="2" height="1" viewBox="0 0 2 1"><defs>`)
+		for i := 0; i < useCount; i++ {
+			fmt.Fprintf(&b, `<g id="u%d">`, i)
+			if i+1 < useCount {
+				fmt.Fprintf(&b, `<use href="#u%d"/>`, i+1)
+			} else {
+				b.WriteString(`<rect width="2" height="1" fill="red" clip-path="url(#c)"/>`)
+			}
+			b.WriteString(`</g>`)
+		}
+		b.WriteString(`<clipPath id="c"><rect width="2" height="1"/></clipPath></defs><use href="#u0"/></svg>`)
+		return b.String()
+	}
+
+	for _, tc := range []struct {
+		name string
+		uses int
+		wantErr error
+	}{
+		{name: "maximum combined depth accepted", uses: maxSVGReferenceDepth - 1},
+		{name: "clip reference beyond maximum rejected", uses: maxSVGReferenceDepth},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root, err := parseSVG(strings.NewReader(buildDocument(tc.uses)))
+			if err != nil {
+				t.Fatalf("parse nested-use boundary fixture: %v", err)
+			}
+			dst := image.NewRGBA(image.Rect(0, 0, 2, 1))
+			budget := &temporarySurfaceBudget{}
+			_, _, err = renderTreeWithBudget(root, dst, budget)
+			if tc.wantErr != nil {
+				if !errors.Is(err, tc.wantErr) {
+					t.Fatalf("nested-use boundary render error = %v, want %v", err, tc.wantErr)
+				}
+			} else if err != nil {
+				t.Fatalf("nested-use exact maximum should render: %v", err)
+			}
+			if budget.usedPixels != 0 {
+				t.Fatalf("temporary pixels retained after nested-use boundary case: %d", budget.usedPixels)
+			}
+			if tc.wantErr == nil {
+				if got := dst.RGBAAt(0, 0).A; got == 0 {
+					t.Fatal("maximum-depth nested-use clip did not paint")
+				}
+			}
+		})
+	}
+}
