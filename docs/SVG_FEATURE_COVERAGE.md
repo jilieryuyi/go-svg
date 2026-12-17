@@ -1139,3 +1139,14 @@ No global SVG coverage percentage is claimed; the new assertions have not been e
 | Non-uniform use-host scale | Implemented — unverified | L866 `scale(2 1)` fixture | Confirm transform/clip order against browser |
 
 Do not update the global SVG protocol coverage percentage from authored, unexecuted assertions.
+
+
+## L867 — Stylesheet clip-path declarations on Use scopes
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Stylesheet clip-path on referenced group root | Implemented — unverified | L867 root selector and pixel assertions in `use_test.go` | Execute and compare with browser/WPT |
+| Stylesheet clip-path on Use host | Implemented — unverified | L867 host class and pixel assertions | Execute and compare with browser/WPT |
+| Intersection of both stylesheet-driven clip scopes | Implemented — unverified | L867 inside/outside intersection probes | Confirm cascade and resource resolution |
+
+Do not update the global SVG coverage percentage from authored, unexecuted assertions.
