@@ -257,9 +257,16 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 
 ## Next sequence
 
-1. L1199: combine nested viewport clipping with inherited styles, overflow overrides, and transformed reused clip references.
-2. L1200: probe nested viewport edge behavior with fractional transforms and percentage geometry under custom-property substitution.
+1. L1200: probe nested viewport edge behavior with fractional transforms and percentage geometry after custom-property substitution.
+2. L1201: combine inherited presentation properties and nested clip references across multiple viewport levels, including explicit overflow overrides.
 3. Run focused clip tests and full Go verification when a suitable local Go environment is available; retain the explicit infrastructure waiver for GitHub Actions without recording unexecuted tests as passing.
+
+## L1199 — nested viewport overflow with transformed clip references
+
+- Added `TestNestedClipSubtreeOverflowOverrideAndTransformedReuse` to the existing `clip_test.go`.
+- Compares `overflow="hidden"` and `overflow="visible"` on nested SVG viewports under an affine transform on their referenced ClipPaths.
+- Verifies transformed placement, clipped versus overflow-painted edges, target-row isolation, and temporary-surface release.
+- Evidence status: **Authored — unverified**; committed but not executed locally.
 
 ## L1198 — nested viewport custom properties and invalid computed values
 
