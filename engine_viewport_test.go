@@ -12573,3 +12573,31 @@ func TestForeignObjectNestedSVGNegativeViewportDimensionsUseAutoSize(t *testing.
 		if got.A!=0 { t.Errorf("negative-sized nested SVG escaped containing block at %v: %#v",point,got) }
 	}
 }
+
+// L1002: physical CSS/SVG units on a nested SVG inside foreignObject resolve
+// to CSS pixels before flow offsets are composed. Fractional x positioning
+// exercises raster coverage at the viewport's left edge; all four edges clip.
+func TestForeignObjectNestedSVGPhysicalUnitViewportLengths(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="110" height="100">
+		<foreignObject x="4" y="4" width="100" height="80">
+			<div xmlns="http://www.w3.org/1999/xhtml" style="display:block;width:100px;height:80px">
+				<svg x="0.255in" y="6.35mm" width="1.905cm" height="36pt"
+					viewBox="0 0 72 48" preserveAspectRatio="none">
+					<rect x="-10" y="-10" width="100" height="100" fill="#ff0000"/>
+				</svg>
+			</div>
+		</foreignObject>
+	</svg>`)
+	img, err := Render(src, Options{Width:110, Height:100})
+	if err != nil { t.Fatalf("Render physical-unit nested SVG viewport: %v",err) }
+	for _, point := range [][2]int{{29,29},{99,29},{29,75},{99,75}} {
+		got:=color.NRGBAModel.Convert(img.At(point[0],point[1])).(color.NRGBA)
+		if got.R<240||got.G>10||got.B>10||got.A<240 {
+			t.Errorf("physical-unit nested viewport interior edge %v = %#v, want opaque red",point,got)
+		}
+	}
+	for _, point := range [][2]int{{28,29},{100,29},{29,27},{29,76},{3,40},{104,40}} {
+		got:=color.NRGBAModel.Convert(img.At(point[0],point[1])).(color.NRGBA)
+		if got.A!=0 { t.Errorf("physical-unit nested viewport outside edge %v = %#v, want transparent",point,got) }
+	}
+}
