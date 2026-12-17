@@ -13078,3 +13078,14 @@ Next L1106: cover nested image failures at the resource-budget boundary: force t
 
 Next L1107: cover nested image rendering when a successful decode itself approaches the aggregate temporary pixel limit, then a later image paint/compositing stage requires another temporary surface. Exercise exact-boundary success, one-pixel-over failure, release accounting, and retry; retain all related cases in `image_element_test.go`.
 
+
+
+## L1107 — nested image decode at the aggregate temporary pixel boundary (2026-12-18)
+
+- Added `TestDrawSVGImageNestedViewportDecodeExactTemporaryPixelBoundary` to `image_element_test.go`.
+- Tests exact-boundary accounting for a 48-pixel nested viewport staging surface plus a four-pixel embedded PNG decode.
+- Verifies exact-boundary success and one-pixel-over `ErrTemporaryPixelLimit`, destination atomicity, caller-reservation preservation, viewport restoration, and successful retry.
+- Status: authored — unverified; local Go execution remains outstanding.
+
+Next L1108: extend the same boundary matrix to non-origin destination bounds and fractional nested viewport dimensions, ensuring budget accounting uses allocated raster pixels rather than SVG user-space area. Verify that the computed surface dimensions, clip output, and reservation cleanup remain consistent at exact and one-pixel-over boundaries. Keep the tests in `image_element_test.go`.
+
