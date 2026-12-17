@@ -5406,3 +5406,89 @@ func TestTransformedClipCycleUnderMixedViewportMappingsPreservesIndependentConsu
 		t.Fatalf("percentage sibling after transformed cycle = %#v, want opaque blue", blue)
 	}
 }
+
+
+// L1237: target transforms and paint-order changes must not let a cyclic
+// transformed ClipPath contaminate an independent valid consumer.
+func TestTargetTransformsWithCyclicClipArePaintOrderIndependent(t *testing.T) {
+	renderScene := func(reverse bool) *image.RGBA {
+		t.Helper()
+		cycleTargets := `<rect x="1" y="1" width="20" height="12" fill="red"
+			transform="translate(0.5 0.25) rotate(3 10 7)" clip-path="url(#outer)"/>
+			<rect x="1" y="1" width="20" height="12" fill="green"
+			transform="translate(-0.25 0.5) scale(0.98)" clip-path="url(#outer)"/>`
+		if reverse {
+			cycleTargets = `<rect x="1" y="1" width="20" height="12" fill="green"
+				transform="translate(-0.25 0.5) scale(0.98)" clip-path="url(#outer)"/>
+				<rect x="1" y="1" width="20" height="12" fill="red"
+				transform="translate(0.5 0.25) rotate(3 10 7)" clip-path="url(#outer)"/>`
+		}
+		src := `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="16"
+			viewBox="10 20 24 16" preserveAspectRatio="none">
+			<defs>
+				<clipPath id="outer" clipPathUnits="userSpaceOnUse"
+					transform="translate(0.5 0.25) rotate(2)">
+					<svg x="10%" y="10%" width="80%" height="80%" viewBox="100 200 12 8"
+						preserveAspectRatio="xMidYMid meet" overflow="hidden">
+						<rect width="12" height="8" clip-path="url(#inner)"/>
+					</svg>
+				</clipPath>
+				<clipPath id="inner" clipPathUnits="userSpaceOnUse"
+					transform="translate(-0.25 0.5) scale(0.95)">
+					<svg x="15%" y="20%" width="70%" height="70%" viewBox="3 4 10 8"
+						preserveAspectRatio="xMinYMax slice" overflow="hidden">
+						<rect width="10" height="8" clip-path="url(#outer)"/>
+					</svg>
+				</clipPath>
+				<clipPath id="safe" clipPathUnits="userSpaceOnUse"
+					transform="translate(0.25 0.25) rotate(1)">
+					<rect width="8" height="8"/>
+				</clipPath>
+			</defs>` + cycleTargets + `
+			<rect x="1" y="1" width="6" height="6" fill="yellow"
+				transform="translate(1 0) rotate(2 4 4)" clip-path="url(#safe)"/>
+			<rect x="50%" y="50%" width="25%" height="25%" fill="blue"/>
+		</svg>`
+		root, err := parseSVG(strings.NewReader(src))
+		if err != nil {
+			t.Fatalf("parse paint-order fixture: %v", err)
+		}
+		dst := image.NewRGBA(image.Rect(0, 0, 24, 16))
+		budget := &temporarySurfaceBudget{
+			viewportWidth: 31, viewportHeight: 29,
+			viewportOriginX: 17, viewportOriginY: 19,
+		}
+		if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
+			t.Fatalf("render paint-order fixture: %v", err)
+		}
+		if budget.usedPixels != 0 || budget.activeReferenceScopes != 0 {
+			t.Fatalf("paint-order render leaked resources: pixels=%d scopes=%d",
+				budget.usedPixels, budget.activeReferenceScopes)
+		}
+		if budget.viewportWidth != 31 || budget.viewportHeight != 29 ||
+			budget.viewportOriginX != 17 || budget.viewportOriginY != 19 {
+			t.Fatalf("paint-order render changed caller viewport: %#v", budget)
+		}
+		return dst
+	}
+
+	forward, reverse := renderScene(false), renderScene(true)
+	for y := 0; y < 16; y++ {
+		for x := 0; x < 24; x++ {
+			a := color.NRGBAModel.Convert(forward.At(x, y)).(color.NRGBA)
+			b := color.NRGBAModel.Convert(reverse.At(x, y)).(color.NRGBA)
+			if a != b {
+				t.Fatalf("reordering cyclic transformed consumers changed pixel (%d,%d): %#v != %#v",
+					x, y, a, b)
+			}
+		}
+	}
+	yellow := color.NRGBAModel.Convert(forward.At(4, 4)).(color.NRGBA)
+	if yellow.R < 180 || yellow.G < 180 || yellow.B > 80 || yellow.A < 240 {
+		t.Fatalf("independent target-transformed ClipPath consumer = %#v, want opaque yellow", yellow)
+	}
+	blue := color.NRGBAModel.Convert(forward.At(15, 10)).(color.NRGBA)
+	if blue.B < 180 || blue.R > 50 || blue.G > 50 || blue.A < 240 {
+		t.Fatalf("percentage sibling after transformed cycle = %#v, want opaque blue", blue)
+	}
+}
