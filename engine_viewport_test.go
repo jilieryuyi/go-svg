@@ -9414,3 +9414,46 @@ func TestSVG11ClipAutoClipsNestedSVGViewportWithVisibleOverflow(t *testing.T) {
 		if got.A != 0 { t.Errorf("clip:auto viewport exterior %v = %#v, want transparent", point, got) }
 	}
 }
+
+
+// L952: a zero-sized foreignObject has an empty viewport and contributes no
+// rendered content; positive-sized HTML integration remains explicitly gated.
+func TestForeignObjectZeroSizedViewportIsNonRendering(t *testing.T) {
+	tests := []struct {
+		name, dimensions string
+	}{
+		{name: "zero width", dimensions: `width="0" height="8"`},
+		{name: "zero height", dimensions: `width="8" height="0"`},
+		{name: "zero width from CSS geometry", dimensions: `style="width: 0px; height: 8px"`},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+				<rect width="16" height="12" fill="red"/>
+				<foreignObject x="2" y="2" ` + tc.dimensions + `>
+					<div xmlns="http://www.w3.org/1999/xhtml" style="background: blue; width: 20px; height: 20px"/>
+				</foreignObject>
+			</svg>`)
+			img, err := Render(src, Options{Width: 16, Height: 12})
+			if err != nil {
+				t.Fatalf("Render(zero-sized foreignObject): %v", err)
+			}
+			pixel := color.NRGBAModel.Convert(img.At(4, 4)).(color.NRGBA)
+			if pixel.R < 200 || pixel.A < 240 || pixel.B > 40 {
+				t.Fatalf("underlying SVG paint = %#v, want unchanged opaque red", pixel)
+			}
+		})
+	}
+}
+
+func TestForeignObjectPositiveViewportReportsUnsupportedHTMLIntegration(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+		<foreignObject x="2" y="2" width="8" height="6">
+			<div xmlns="http://www.w3.org/1999/xhtml">HTML content</div>
+		</foreignObject>
+	</svg>`)
+	_, err := Render(src, Options{Width: 16, Height: 12})
+	if !errors.Is(err, ErrUnsupportedElement) {
+		t.Fatalf("Render(positive foreignObject) error = %v, want ErrUnsupportedElement", err)
+	}
+}
