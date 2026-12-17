@@ -10148,3 +10148,45 @@ func TestPaintForeignLayoutTreeRejectsInvalidClipBeforeCommit(t *testing.T) {
 	if err:=paintForeignLayoutTree(dst,root,identity(),&temporarySurfaceBudget{});!errors.Is(err,ErrUnsupportedTransform){t.Fatalf("invalid clip error = %v",err)}
 	for i:=range dst.Pix{if dst.Pix[i]!=before.Pix[i]{t.Fatalf("destination mutated despite invalid clip at byte %d",i)}}
 }
+
+
+// L970: inline text runs retain inherited and overridden computed style.
+func TestForeignLayoutTextRunsPreserveInlineStyleAndOrder(t *testing.T) {
+	parent, err := foreignNodeMetrics(&foreignLayoutNode{style:map[string]string{
+		"font-size":"18px", "color":"#123456", "white-space":"pre-wrap",
+	}}, foreignLayoutMetrics{fontSize:16,lineHeight:19.2,whiteSpace:"normal"})
+	if err != nil { t.Fatalf("parent metrics: %v",err) }
+	child, err := foreignNodeMetrics(&foreignLayoutNode{style:map[string]string{
+		"font-size":"12px", "font-weight":"bold",
+	}}, parent)
+	if err != nil { t.Fatalf("child metrics: %v",err) }
+	line := foreignLayoutLine{}
+	runCount := 0
+	if err:=appendForeignTextRun(&line,"A",parent,&runCount);err!=nil{t.Fatal(err)}
+	if err:=appendForeignTextRun(&line,"B",parent,&runCount);err!=nil{t.Fatal(err)}
+	if err:=appendForeignTextRun(&line,"C",child,&runCount);err!=nil{t.Fatal(err)}
+	if err:=appendForeignTextRun(&line,"D",child,&runCount);err!=nil{t.Fatal(err)}
+	if line.text!="ABCD" { t.Fatalf("line text = %q",line.text) }
+	if len(line.runs)!=2 || runCount!=2 { t.Fatalf("runs=%d aggregate=%d, want 2",len(line.runs),runCount) }
+	if line.runs[0].text!="AB" || line.runs[0].fontSize!=18 || line.runs[0].whiteSpace!="pre-wrap" || line.runs[0].style["color"]!="#123456" {
+		t.Fatalf("inherited run = %#v",line.runs[0])
+	}
+	if line.runs[1].text!="CD" || line.runs[1].fontSize!=12 || line.runs[1].style["font-weight"]!="bold" || line.runs[1].style["color"]!="#123456" {
+		t.Fatalf("overridden run = %#v",line.runs[1])
+	}
+	child.style["font-weight"]="normal"
+	if line.runs[1].style["font-weight"]!="bold" { t.Fatal("run style aliases mutable source declarations") }
+}
+
+func TestForeignLayoutTextRunsTrimCollapsedSpaceAndEnforceBudget(t *testing.T) {
+	metrics:=foreignLayoutMetrics{fontSize:10,lineHeight:12,whiteSpace:"normal",style:map[string]string{"color":"black"}}
+	line:=foreignLayoutLine{}
+	count:=0
+	if err:=appendForeignTextRun(&line,"word ",metrics,&count);err!=nil{t.Fatal(err)}
+	trimForeignLayoutLineSpace(&line)
+	if line.text!="word" || len(line.runs)!=1 || line.runs[0].text!="word" { t.Fatalf("trimmed line=%#v",line) }
+	count=maxForeignObjectTextRuns
+	if err:=appendForeignTextRun(&line,"!",foreignLayoutMetrics{fontSize:10,lineHeight:12,whiteSpace:"normal",style:map[string]string{"color":"red"}},&count);!errors.Is(err,ErrDocumentTooComplex) {
+		t.Fatalf("run budget error = %v, want ErrDocumentTooComplex",err)
+	}
+}
