@@ -745,3 +745,74 @@ func TestRootSVGPercentageDimensionsDoNotOverrideViewBoxIntrinsicRatio(t *testin
 		t.Fatalf("percentage root dimensions produced ratio %g, want viewBox ratio 2 (size %gx%g)", gotWidth/gotHeight, gotWidth, gotHeight)
 	}
 }
+
+
+// L804: root SVG min/max constraints are applied independently per axis.
+// When min exceeds max on the same axis, the CSS sizing constraint rule
+// preserves the minimum rather than producing an inverted used size.
+func TestRootSVGMinMaxConstraintMatrix(t *testing.T) {
+	tests := []struct {
+		name, markup string
+		fallbackWidth, fallbackHeight float64
+		wantWidth, wantHeight float64
+	}{
+		{
+			name: "max width clamps absolute width",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="80" style="max-width:120px"/>`,
+			fallbackWidth: 300, fallbackHeight: 150, wantWidth: 120, wantHeight: 80,
+		},
+		{
+			name: "min height expands absolute height",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="40" style="min-height:75px"/>`,
+			fallbackWidth: 300, fallbackHeight: 150, wantWidth: 200, wantHeight: 75,
+		},
+		{
+			name: "minimum wins conflicting same-axis constraints",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="80" style="min-width:150px; max-width:100px"/>`,
+			fallbackWidth: 300, fallbackHeight: 150, wantWidth: 150, wantHeight: 80,
+		},
+		{
+			name: "percentage constraints use corresponding fallback axis",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="80" style="min-width:50%; max-height:25%"/>`,
+			fallbackWidth: 300, fallbackHeight: 120, wantWidth: 150, wantHeight: 30,
+		},
+		{
+			name: "custom property constraints resolve",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="80" style="--minimum:140px; --maximum:60px; min-width:var(--minimum); max-height:var(--maximum)"/>`,
+			fallbackWidth: 300, fallbackHeight: 150, wantWidth: 200, wantHeight: 60,
+		},
+		{
+			name: "invalid custom property constraint is ignored",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="80" style="min-width:var(--missing); max-height:var(--missing)"/>`,
+			fallbackWidth: 300, fallbackHeight: 150, wantWidth: 200, wantHeight: 80,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			root, err := parseSVG(strings.NewReader(tt.markup))
+			if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+			gotWidth, gotHeight := rootSVGIntrinsicSize(root, tt.fallbackWidth, tt.fallbackHeight)
+			if gotWidth != tt.wantWidth || gotHeight != tt.wantHeight {
+				t.Fatalf("rootSVGIntrinsicSize() = (%g,%g), want (%g,%g)",
+					gotWidth, gotHeight, tt.wantWidth, tt.wantHeight)
+			}
+		})
+	}
+}
+
+// L804: a min/max-constrained root viewport supplies the aspect ratio used
+// when Render infers one output dimension from the other.
+func TestRenderRootSVGConstrainedViewportDeterminesInferredOutputRatio(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100"
+		style="max-width:100px; min-height:80px" viewBox="0 0 20 10">
+		<rect width="100%" height="100%" fill="red"/>
+	</svg>`)
+	img, err := Render(src, Options{Height: 40})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	if gotW, gotH := img.Bounds().Dx(), img.Bounds().Dy(); gotW != 50 || gotH != 40 {
+		t.Fatalf("inferred output size = %dx%d, want 50x40 from constrained 100x80 viewport", gotW, gotH)
+	}
+	if got := img.RGBAAt(25, 20); got != (color.RGBA{R:255, A:255}) {
+		t.Fatalf("constrained viewport center = %#v, want opaque red", got)
+	}
+}
