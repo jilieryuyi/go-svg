@@ -8358,7 +8358,17 @@ func nestedSVGLengthWithFont(raw string, fallback, reference, fontSize, rootFont
 }
 
 func svgViewportLength(raw string, fallback, reference, fontSize, rootFontSize float64) float64 {
-	value := nestedSVGLengthWithFont(raw, fallback, reference, fontSize, rootFontSize)
+	trimmed := strings.TrimSpace(raw)
+	lower := strings.ToLower(trimmed)
+	if strings.HasPrefix(lower, "calc(") || strings.HasPrefix(lower, "min(") ||
+		strings.HasPrefix(lower, "max(") || strings.HasPrefix(lower, "clamp(") {
+		value, valid := svgCSSMathLength(trimmed, reference, fontSize, rootFontSize)
+		if !valid {
+			return fallback
+		}
+		return value
+	}
+	value := nestedSVGLengthWithFont(trimmed, fallback, reference, fontSize, rootFontSize)
 	if !finiteMatrixValue(value) {
 		return fallback
 	}
