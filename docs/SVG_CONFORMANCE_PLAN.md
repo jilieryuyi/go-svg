@@ -9309,3 +9309,16 @@ Status: **Authored — unverified**. No Go test, vet, formatting, or independent
 ## L1033 — line endpoint edge cases (next)
 
 Audit endpoint invalid/non-finite handling and cross-feature interactions: negative coordinates, zero-length lines, nested transforms, stroke bounds, and marker-start/mid/end placement. Confirm that analytical geometry bounds and raster output consume identical resolved endpoint values. Keep related regressions grouped in engine_viewport_test.go; avoid creating a dedicated test file for this slice. Status: **Planned**.
+
+
+## L1033 — line endpoint edge cases (2026-12-18)
+
+Added grouped Render regressions to engine_viewport_test.go for negative endpoints clipped by the viewport, translated line geometry compared with explicitly translated coordinates, marker-end placement after a transform, and zero-length line equivalence. The marker fixture compares the complete raster output so endpoint placement and marker orientation are checked together.
+
+Implementation audit: the line painting branch resolves all four endpoint values before passing the local segment to stroke painting and marker rendering. The analytical bounds branch independently resolves the same four attributes using the same viewport-axis helper, but currently supplies fixed 16px font metrics. Font-relative endpoint units therefore remain a possible discrepancy and are carried into the next audit rather than being declared conformant here.
+
+Status: **Authored — unverified**. Tests, vet, formatting, and browser/WPT comparisons have not been run.
+
+## L1034 — line endpoint font metrics and computed-value consistency (next)
+
+Unify or explicitly validate the font context used by line geometry bounds and raster painting. Cover em/ex/rem endpoint lengths, CSS custom-property substitution on x1/y1/x2/y2, stylesheet/inline/presentation cascade, invalid-at-computed-value fallback, and nested viewport transforms. Ensure bounds, stroke, and markers use identical computed endpoint values. Keep tests in engine_viewport_test.go and avoid creating a new test file. Status: **Planned**.
