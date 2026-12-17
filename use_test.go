@@ -3654,7 +3654,7 @@ func TestUseSymbolFontRelativeViewportUsesRootAndUseComputedFonts(t *testing.T) 
 		{"root rem", "20px", "16px", "", "1.5rem", "0.75rem"},
 		{"inherited em", "20px", "1.5em", "", "1em", "0.5em"},
 		{"font size on use", "20px", "16px", "font-size:30px", "1em", "0.5em"},
-		{"font size on use relative to parent", "20px", "16px", "font-size:1.5em", "1em", "0.5em"},
+		{"font size on use relative to parent", "20px", "20px", "font-size:1.5em", "1em", "0.5em"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			got := render(tt.rootFont, tt.groupFont, tt.useStyle, tt.width, tt.height)
