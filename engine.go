@@ -767,6 +767,35 @@ func compositeForeignLayoutSurface(dst, layer *image.RGBA, polygon []foreignLayo
 	return nil
 }
 
+
+// foreignLayoutBoxDeviceClip resolves a layout box's accumulated overflow clip
+// into device space and intersects it with an inherited device-space clip.
+// The inherited polygon is copied/intersected; callers retain ownership.
+func foreignLayoutBoxDeviceClip(box *foreignLayoutBox, transform matrix, inherited []foreignLayoutPoint) ([]foreignLayoutPoint,error) {
+	if box==nil{return nil,errors.New("nil foreignObject layout box")}
+	if !box.effectiveClip{return nil,errors.New("foreignObject layout box has no resolved clip")}
+	if !transform.finite(){return nil,fmt.Errorf("%w: invalid foreignObject layout clip transform",ErrUnsupportedTransform)}
+	clip:=foreignLayoutClip{x:box.effectiveClipX,y:box.effectiveClipY,width:box.effectiveClipWidth,height:box.effectiveClipHeight}
+	if !finiteMatrixValue(clip.x)||!finiteMatrixValue(clip.y)||!finiteMatrixValue(clip.width)||!finiteMatrixValue(clip.height)||clip.width<0||clip.height<0{
+		return nil,fmt.Errorf("%w: invalid foreignObject layout clip",ErrUnsupportedTransform)
+	}
+	if clip.width==0||clip.height==0{return nil,nil}
+	transformed,err:=transformForeignLayoutClip(clip,transform)
+	if err!=nil{return nil,err}
+	result:=append([]foreignLayoutPoint(nil),transformed[:]...)
+	if len(inherited)==0{return result,nil}
+	result,err=intersectForeignLayoutPolygons(result,inherited)
+	if err!=nil{return nil,err}
+	return result,nil
+}
+
+// allocateForeignLayoutSurface returns a budget-owned intermediate surface.
+// The caller must invoke release exactly once (the callback is idempotent).
+func allocateForeignLayoutSurface(budget *temporarySurfaceBudget,bounds image.Rectangle)(*image.RGBA,func(),error){
+	if budget==nil{return nil,nil,ErrTemporaryPixelLimit}
+	return budget.allocate(bounds)
+}
+
 func layoutForeignObject(root *foreignLayoutNode, width, height float64) (*foreignLayoutBox,error) {
 	if root==nil || !finiteMatrixValue(width)||!finiteMatrixValue(height)||width<=0||height<=0||width>maxForeignObjectLayoutExtent||height>maxForeignObjectLayoutExtent {
 		return nil,errors.New("invalid foreignObject layout viewport")

@@ -9973,3 +9973,43 @@ func TestForeignObjectSurfaceCompositeRejectsInvalidOpacity(t *testing.T) {
 		}
 	}
 }
+
+
+func TestForeignLayoutBoxDeviceClipTransformsAndIntersectsInherited(t *testing.T) {
+	box:=&foreignLayoutBox{effectiveClip:true,effectiveClipX:0,effectiveClipY:0,effectiveClipWidth:4,effectiveClipHeight:4}
+	transform:=matrix{a:1,b:0.5,c:0.5,d:1,e:2,f:3}
+	inherited:=[]foreignLayoutPoint{{3,3},{7,3},{7,7},{3,7}}
+	got,err:=foreignLayoutBoxDeviceClip(box,transform,inherited)
+	if err!=nil{t.Fatalf("resolve transformed clip: %v",err)}
+	if len(got)<3{t.Fatalf("intersection has %d vertices",len(got))}
+	if _,err:=validateForeignLayoutConvexPolygon(got);err!=nil{t.Fatalf("result is not convex: %v",err)}
+	for _,p:=range got{
+		if p.x<3-1e-8||p.x>7+1e-8||p.y<3-1e-8||p.y>7+1e-8{t.Fatalf("point %+v escaped inherited clip",p)}
+	}
+}
+
+func TestForeignLayoutBoxDeviceClipEmptyAndInvalid(t *testing.T) {
+	box:=&foreignLayoutBox{effectiveClip:true,effectiveClipX:20,effectiveClipY:20,effectiveClipWidth:2,effectiveClipHeight:2}
+	inherited:=[]foreignLayoutPoint{{0,0},{4,0},{4,4},{0,4}}
+	got,err:=foreignLayoutBoxDeviceClip(box,matrix{a:1,d:1},inherited)
+	if err!=nil{t.Fatalf("disjoint clip: %v",err)}
+	if len(got)!=0{t.Fatalf("disjoint clip returned %d points",len(got))}
+	box.effectiveClipWidth=0
+	got,err=foreignLayoutBoxDeviceClip(box,matrix{a:1,d:1},nil)
+	if err!=nil||len(got)!=0{t.Fatalf("zero-area clip = %v, %v",got,err)}
+	box.effectiveClipWidth=2
+	if _,err:=foreignLayoutBoxDeviceClip(box,matrix{a:math.NaN(),d:1},nil);!errors.Is(err,ErrUnsupportedTransform){t.Fatalf("invalid transform error = %v",err)}
+}
+
+func TestAllocateForeignLayoutSurfaceUsesSharedBudget(t *testing.T) {
+	budget:=&temporarySurfaceBudget{}
+	bounds:=image.Rect(-2,3,2,8)
+	surface,release,err:=allocateForeignLayoutSurface(budget,bounds)
+	if err!=nil{t.Fatalf("allocate intermediate: %v",err)}
+	if surface.Bounds()!=bounds{t.Fatalf("surface bounds = %v, want %v",surface.Bounds(),bounds)}
+	if budget.usedPixels!=20{t.Fatalf("reserved pixels = %d, want 20",budget.usedPixels)}
+	release()
+	release()
+	if budget.usedPixels!=0{t.Fatalf("pixels after release = %d, want 0",budget.usedPixels)}
+	if _,_,err:=allocateForeignLayoutSurface(nil,bounds);!errors.Is(err,ErrTemporaryPixelLimit){t.Fatalf("nil budget error = %v",err)}
+}
