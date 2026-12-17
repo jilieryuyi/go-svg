@@ -1767,3 +1767,30 @@ func TestSVGPresentationAttributeXMLNameCaseSensitivity(t *testing.T) {
 		}
 	}
 }
+
+
+// L933: legacy SVG 1.1 presentation properties must remain recognized
+// independently of the renderer's separately tracked SVG 2 extensions.
+func TestSVG11LegacyPresentationPropertyWhitelist(t *testing.T) {
+	node := &svgNode{name: "g", namespaceURI: "http://www.w3.org/2000/svg"}
+	for _, property := range []string{
+		"clip", "color-profile", "color-rendering",
+		"glyph-orientation-horizontal", "kerning",
+	} {
+		if !svgPresentationAttributeApplies(node, property) {
+			t.Errorf("SVG 1.1 presentation property %q was not recognized on g", property)
+		}
+	}
+	foreign := &svgNode{name: "g", namespaceURI: "urn:example"}
+	for _, property := range []string{
+		"clip", "color-profile", "color-rendering",
+		"glyph-orientation-horizontal", "kerning",
+	} {
+		if svgPresentationAttributeApplies(foreign, property) {
+			t.Errorf("presentation property %q incorrectly applied outside SVG namespace", property)
+		}
+	}
+	if svgPresentationAttributeApplies(node, "not-a-presentation-property") {
+		t.Fatal("unknown property was accepted as an SVG presentation attribute")
+	}
+}
