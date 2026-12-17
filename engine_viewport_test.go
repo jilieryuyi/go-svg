@@ -11086,7 +11086,7 @@ func TestForeignObjectUseReferenceRendersXHTMLAtUsePosition(t *testing.T) {
 // L986: nested SVG source nodes remain intact in the XHTML layout plan, but
 // layout must reject them until viewport mapping and delegated SVG painting
 // can be committed atomically with surrounding XHTML content.
-func TestForeignObjectNestedSVGLayoutRemainsFailClosed(t *testing.T) {
+func TestForeignObjectNestedSVGLayoutPlansFixedViewportInMixedContent(t *testing.T) {
 	src := `<svg xmlns="http://www.w3.org/2000/svg">
 		<foreignObject width="40" height="30">
 			<div xmlns="http://www.w3.org/1999/xhtml">before<svg width="8" height="6" viewBox="0 0 8 6"><rect width="8" height="6" fill="red"/></svg>after</div>
@@ -11105,7 +11105,20 @@ func TestForeignObjectNestedSVGLayoutRemainsFailClosed(t *testing.T) {
 		len(nested.source.children) != 1 || nested.source.children[0].name != "rect" {
 		t.Fatalf("nested SVG source subtree = %#v, want original svg/rect nodes",nested.source)
 	}
-	if _, err := layoutForeignObject(tree,40,30); !errors.Is(err,ErrUnsupportedElement) {
-		t.Fatalf("layoutForeignObject(nested SVG) error = %v, want ErrUnsupportedElement until delegated paint is implemented",err)
+	layout, err := layoutForeignObject(tree,40,30)
+	if err != nil { t.Fatalf("layoutForeignObject fixed nested viewport: %v",err) }
+	divBox := layout.children[0]
+	var nestedItem *foreignLayoutPaintItem
+	for i := range divBox.paintItems {
+		if divBox.paintItems[i].kind == foreignPaintNestedSVG { nestedItem=&divBox.paintItems[i]; break }
+	}
+	if nestedItem == nil || nestedItem.box == nil {
+		t.Fatalf("nested SVG paint plan missing from ordered items: %#v",divBox.paintItems)
+	}
+	if nestedItem.box.width != 8 || nestedItem.box.height != 6 || nestedItem.box.y <= divBox.y {
+		t.Fatalf("nested SVG planned viewport = %#v, want 8x6 after preceding text",nestedItem.box)
+	}
+	if _, err := foreignNestedSVGFixedViewport(&svgNode{name:"svg",namespaceURI:svgNamespaceURI,attrs:map[string]string{"width":"50%","height":"6"}}); !errors.Is(err,ErrUnsupportedElement) {
+		t.Fatalf("percentage nested SVG viewport error = %v, want ErrUnsupportedElement",err)
 	}
 }
