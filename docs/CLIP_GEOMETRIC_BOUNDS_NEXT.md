@@ -213,8 +213,22 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 - It checks inclusive lower-edge and exclusive upper-edge sampling, an unclipped sibling, and temporary-surface cleanup.
 - Evidence status: authored and committed; not executed locally.
 
+## L1183 — subpixel clip-edge movement across pixel centers
+
+- Added `TestClipEdgesStraddlingPixelCentersBySubpixelOffsets` to `clip_test.go`.
+- Four cases move the lower or upper x edge to 0.01 user units on either side of the sampled pixel center.
+- The assertions target geometric inclusion only; they do not claim antialiased edge coverage.
+- Evidence status: authored and committed; not executed locally.
+
+## L1184 — nested fractional viewport and transformed clip intersection
+
+- Added `TestNestedFractionalViewportIntersectsTransformedClip` to `clip_test.go`.
+- A nested SVG viewport starts at fractional x/y coordinates, maps a 2×2 viewBox into a 4×4 viewport, and clips a translated rectangle with a user-space clip path.
+- The test checks an intersection interior, a pixel beyond the nested viewport, an outer sibling, and temporary-surface cleanup.
+- Evidence status: authored and committed; not executed locally.
+
 ## Next sequence
 
-1. L1183: exercise clip bounds that straddle pixel centers by subpixel offsets on both sides of each edge, with antialiasing expectations documented separately from geometric inclusion.
-2. L1184: test nested viewports with fractional origins and transformed clip paths, ensuring physical viewport clipping and user-space clipping intersect correctly.
+1. L1185: exercise nested viewport and clip boundaries at subpixel offsets on all four sides, including a shape that extends beyond the viewport but remains within its clip path.
+2. L1186: verify clip surface allocation failures and overflow rejection while nested viewport clipping is active, including complete state restoration.
 3. Execute focused clip tests and full Go verification when a suitable runner is available; compare normative visual cases against an independent SVG renderer. Keep infrastructure/CI issues non-blocking as requested, but do not record unexecuted tests as passing.
