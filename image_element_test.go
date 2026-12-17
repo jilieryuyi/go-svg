@@ -4044,3 +4044,54 @@ func TestNestedSVGViewportClipFollowsScaleAndRotateTransforms(t *testing.T) {
 		})
 	}
 }
+
+
+// L950: the legacy SVG clip property is evaluated in the image positioning
+// viewport and follows the image element's affine transform.
+func TestImageSVG11ClipRectMasksImageViewport(t *testing.T) {
+	const href = "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%228%22%20height%3D%228%22%3E%3Crect%20width%3D%228%22%20height%3D%228%22%20fill%3D%22red%22%2F%3E%3C%2Fsvg%3E"
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+		<image x="2" y="1" width="8" height="8" href="` + href + `"
+			preserveAspectRatio="none" style="clip: rect(0, 4, 8, 0); transform: translate(3px, 1px)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 16, Height: 12})
+	if err != nil {
+		t.Fatalf("Render(image clip:rect): %v", err)
+	}
+	for _, point := range [][2]int{{6, 4}, {8, 8}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.A < 240 || got.R < 220 || got.G > 40 || got.B > 40 {
+			t.Errorf("image clip interior %v = %#v, want opaque red", point, got)
+		}
+	}
+	for _, point := range [][2]int{{10, 4}, {10, 8}, {5, 4}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("image clip exterior %v = %#v, want transparent", point, got)
+		}
+	}
+}
+
+// clip:auto clips an image to its positioning viewport, independently of
+// whether the embedded SVG source itself paints beyond its intrinsic bounds.
+func TestImageSVG11ClipAutoUsesPositioningViewport(t *testing.T) {
+	const href = "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%228%22%20height%3D%228%22%3E%3Crect%20x%3D%22-2%22%20width%3D%2212%22%20height%3D%228%22%20fill%3D%22blue%22%2F%3E%3C%2Fsvg%3E"
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="14" height="10">
+		<image x="3" y="1" width="6" height="6" href="` + href + `"
+			preserveAspectRatio="none" clip="auto" overflow="visible"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 14, Height: 10})
+	if err != nil {
+		t.Fatalf("Render(image clip:auto): %v", err)
+	}
+	inside := color.NRGBAModel.Convert(img.At(4, 3)).(color.NRGBA)
+	if inside.B < 200 || inside.A < 240 {
+		t.Fatalf("image viewport interior = %#v, want opaque blue", inside)
+	}
+	for _, point := range [][2]int{{2, 3}, {9, 3}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("image viewport exterior %v = %#v, want transparent", point, got)
+		}
+	}
+}
