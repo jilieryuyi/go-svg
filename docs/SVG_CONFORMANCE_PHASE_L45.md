@@ -1383,3 +1383,15 @@ Next L801:
 1. Cover nested viewport overflow with CSS transform properties and transform-origin, not only SVG transform attributes.
 2. Exercise CSS transform cascade and ancestor filter interaction around nested viewport clips.
 3. Preserve root percentage sibling checks and explicit expansion comparisons.
+
+
+## L801 — CSS transforms, transform-origin, nested clipping, and ancestor filters (2026-12-17)
+
+Added `TestNestedSVGViewportCSSTransformCascadeOriginClipsBeforeAncestorFilter` to `engine_viewport_test.go`. A CSS class applies `transform-box: view-box`, percentage `transform-origin`, and a compound rotate/translate transform to a nested SVG viewport. The element also carries an SVG transform presentation attribute so the CSS cascade path is exercised. The viewport uses a negative fractional viewBox origin and hidden overflow; an ancestor group applies translation, rotation, and a filter. The test compares rendering with deliberately overflowing child paint against equivalent paint contained by the viewport, then checks root-level percentage siblings before and after the filtered viewport.
+
+Status: regression authored and committed to `main`; it has not been executed in this environment. No Go test, vet, or independent browser/reference-renderer comparison is claimed. No global SVG coverage percentage is claimed.
+
+Next L802:
+1. Add CSS selector specificity and inheritance variations for transform properties on nested SVG viewports.
+2. Exercise nested viewport clipping with ancestor filters and CSS transform lists containing non-commuting operations.
+3. Compare against a reference structure with CSS transform declarations isolated from presentation attributes.
