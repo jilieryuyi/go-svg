@@ -7954,3 +7954,11 @@ Added `TestNestedViewportFractionalOriginClipsAllFourEdges` to `clip_test.go`. T
 
 Status: **Authored — unverified**. The test has not been executed.
 
+
+
+## L1186 — nested viewport clip allocation failure and retry (2026-12-18)
+
+Added `TestNestedViewportClipAllocationFailureRestoresBudgetContext` to `clip_test.go`. The test applies synthetic pressure to the shared temporary-pixel budget while rendering a nested SVG viewport with an active clip, checks rejection and caller viewport/accounting restoration, then retries after clearing the pressure.
+
+Status: **Authored — unverified**. The test has not been executed; runtime confirmation is still needed that the injected failure occurs at the intended nested clip allocation stage.
+
