@@ -5054,3 +5054,16 @@ Added grouped Render regressions to use_test.go:
 Status: production changes and regression cases authored / unverified. Focused/full Go tests, vet, and independent browser comparison remain acceptance requirements. This slice does not claim complete SVG 2 Use/paint-server shadow-tree conformance or a global coverage percentage.
 
 Next L755: audit Gradient definitions referenced from nested Use instances when the paint server itself is outside the referenced subtree, including definition-ancestor isolation, duplicate-ID resolution, nested viewport percentages, and per-instance fallback behavior. Keep related cases in gradient_test.go and use_test.go; avoid new test files.
+
+
+## L755 — External Gradient resources in Use viewports (2026-12-17)
+
+The L754 instance-local Gradient overlay previously reparsed external templates reachable through local Gradient href chains, but did not include an external Gradient referenced directly by a descendant's fill or stroke. Such resources could therefore keep document-level userSpaceOnUse percentage coordinates even when referenced inside a symbol/svg viewport.
+
+Extended gradientTemplateFallbackNodes to collect external Gradient references from computed fill/stroke values as well as href template chains. The style-aware parser includes these referenced external resources in the instance overlay, while their computed style continues to come from their original definition ancestry (they are not reparented to the Use host). This permits per-instance viewport coordinate resolution without leaking Use-host color or custom properties into external definitions.
+
+The Use renderer now derives the percentage-resolution viewport from a referenced symbol/svg viewBox when present, and uses that viewport when rebuilding the instance Gradient overlay. Added a grouped Render regression to use_test.go for an external userSpaceOnUse Gradient referenced by a symbol with a viewBox different from the outer SVG viewport.
+
+Status: implementation and regression authored / unverified. Focused/full Go tests, vet, and independent browser comparison remain required. This slice addresses directly referenced external linear/radial Gradients and viewBox percentage coordinates; nested svg viewport chains, duplicate-ID edge cases and more complex href fallback combinations remain open. No global SVG coverage percentage is claimed.
+
+Next L756: cover external Gradient references through CSS stylesheets and nested SVG viewports, then audit duplicate IDs and href template fallback chains under multiple Use instances. Keep tests grouped in gradient_test.go and use_test.go; do not add one-off files.
