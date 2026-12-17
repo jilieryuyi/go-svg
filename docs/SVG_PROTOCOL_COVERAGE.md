@@ -5169,3 +5169,11 @@ Audited `parseViewBox` and `nestedSVGViewportMatrix`: this renderer already trea
 This is a regression-coverage addition; no production code change was needed. It explicitly distinguishes negative extents from zero extents and guards against accidentally treating both as non-rendering.
 
 Status: tests authored / unverified. No Go test, vet, or independent browser comparison is claimed. No global SVG coverage percentage is claimed. Next L768: cover nested SVG viewport scope across three or more levels, including non-zero viewBox origins, and verify that each child percentage basis is restored correctly when traversal returns to its parent and then enters a sibling. Keep all related cases grouped in `engine_viewport_test.go`.
+
+## L768 — Three-level nested SVG viewport percentage scopes (2026-12-17)
+
+Added `TestThreeLevelNestedSVGViewBoxPercentageScopesRestoreForSiblings` to the existing `engine_viewport_test.go`. The fixture exercises three nested SVG viewport levels, non-zero viewBox origins, percentage-based nested viewport dimensions, and a later sibling whose percentage geometry must resolve using the enclosing SVG's restored viewport rather than a descendant's viewport.
+
+The test checks representative pixels inside and outside the deepest nested viewport and the outer-scope sibling. No production code change was made in this increment.
+
+Status: test authored / unverified. No Go test, vet, or independent browser comparison is claimed. No global SVG coverage percentage is claimed. Next L769: strengthen three-level scope coverage with sibling transitions at both the middle and outer levels, and compare the resulting render against isolated reference fixtures to catch viewport leakage across multiple return boundaries. Keep related cases grouped in `engine_viewport_test.go`.
