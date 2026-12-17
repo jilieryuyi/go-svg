@@ -199,8 +199,22 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 - It checks a known interior pixel, a distant exterior pixel, an unclipped sibling, and temporary-surface cleanup.
 - Evidence status: authored and committed; not executed locally.
 
+## L1181 — distinct affine transforms including reflection
+
+- Added `TestNestedClippedUseInstancesWithDistinctAffineTransforms` to `clip_test.go`.
+- Two nested-use instance groups share one shape but have independent local clip paths and transforms; the second group includes a horizontal reflection.
+- The test checks expected purple pixels, transparent exterior pixels, and temporary-surface cleanup.
+- Evidence status: authored and committed; not executed locally.
+
+## L1182 — fractional clip bounds at pixel-center edges
+
+- Added `TestFractionalClipBoundsAtPixelCenterEdges` to `clip_test.go`.
+- The fixture uses a fractional viewBox origin and a user-space clip rectangle whose lower and upper bounds coincide with destination pixel centers.
+- It checks inclusive lower-edge and exclusive upper-edge sampling, an unclipped sibling, and temporary-surface cleanup.
+- Evidence status: authored and committed; not executed locally.
+
 ## Next sequence
 
-1. L1181: exercise nested clipped use instances where each referenced group uses a different affine transform (including reflection) and different clip geometry.
-2. L1182: cover fractional viewport origins and clip bounds that touch or straddle destination pixel centers.
+1. L1183: exercise clip bounds that straddle pixel centers by subpixel offsets on both sides of each edge, with antialiasing expectations documented separately from geometric inclusion.
+2. L1184: test nested viewports with fractional origins and transformed clip paths, ensuring physical viewport clipping and user-space clipping intersect correctly.
 3. Execute focused clip tests and full Go verification when a suitable runner is available; compare normative visual cases against an independent SVG renderer. Keep infrastructure/CI issues non-blocking as requested, but do not record unexecuted tests as passing.
