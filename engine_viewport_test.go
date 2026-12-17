@@ -5353,3 +5353,82 @@ func TestSVGElementTransformIsOutsideViewBoxMapping(t *testing.T) {
 		})
 	}
 }
+
+
+// L718: raster-level parity for use-instantiated SVG and symbol viewports.
+// Geometry-only tests can miss a mismatch in the actual nested viewport
+// transform or its clipping, so exercise the same non-zero viewBox origin
+// through both kinds of referenced viewport and all preserveAspectRatio modes.
+func TestUseReferencedViewportRasterMappingParity(t *testing.T) {
+	tests := []struct {
+		name, target, preserveAspectRatio string
+		redPixels, clearPixels [][2]int
+	}{
+		{
+			name: "referenced svg meet",
+			target: "svg",
+			preserveAspectRatio: "xMidYMid meet",
+			redPixels: [][2]int{{21, 11}, {39, 29}},
+			clearPixels: [][2]int{{11, 11}, {41, 11}, {21, 9}},
+		},
+		{
+			name: "referenced symbol meet",
+			target: "symbol",
+			preserveAspectRatio: "xMidYMid meet",
+			redPixels: [][2]int{{21, 11}, {39, 29}},
+			clearPixels: [][2]int{{11, 11}, {41, 11}, {21, 9}},
+		},
+		{
+			name: "referenced svg none",
+			target: "svg",
+			preserveAspectRatio: "none",
+			redPixels: [][2]int{{11, 11}, {49, 29}},
+			clearPixels: [][2]int{{9, 11}, {50, 11}, {11, 30}},
+		},
+		{
+			name: "referenced symbol none",
+			target: "symbol",
+			preserveAspectRatio: "none",
+			redPixels: [][2]int{{11, 11}, {49, 29}},
+			clearPixels: [][2]int{{9, 11}, {50, 11}, {11, 30}},
+		},
+		{
+			name: "referenced svg slice",
+			target: "svg",
+			preserveAspectRatio: "xMidYMid slice",
+			redPixels: [][2]int{{11, 11}, {49, 29}},
+			clearPixels: [][2]int{{9, 11}, {50, 11}, {11, 30}},
+		},
+		{
+			name: "referenced symbol slice",
+			target: "symbol",
+			preserveAspectRatio: "xMidYMid slice",
+			redPixels: [][2]int{{11, 11}, {49, 29}},
+			clearPixels: [][2]int{{9, 11}, {50, 11}, {11, 30}},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			src := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80">
+				<defs><%s id="target" viewBox="10 20 10 10" preserveAspectRatio="%s">
+					<rect x="10" y="20" width="10" height="10" fill="red"/>
+				</%s></defs>
+				<use href="#target" x="10" y="10" width="40" height="20"/>
+			</svg>`, tc.target, tc.preserveAspectRatio, tc.target)
+			img, err := Render([]byte(src), Options{Width: 100, Height: 80})
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			for _, point := range tc.redPixels {
+				if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{R: 255, A: 255}) {
+					t.Errorf("pixel (%d,%d) = %#v, want opaque red", point[0], point[1], got)
+				}
+			}
+			for _, point := range tc.clearPixels {
+				if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{}) {
+					t.Errorf("pixel (%d,%d) = %#v, want transparent", point[0], point[1], got)
+				}
+			}
+		})
+	}
+}
