@@ -10051,6 +10051,9 @@ func TestForeignObjectLayoutPaintItemsPreserveSourceOrder(t *testing.T) {
 	if len(box.children) != 1 { t.Fatalf("root child boxes = %d, want 1", len(box.children)) }
 	div := box.children[0]
 	if len(div.paintItems) != 4 { t.Fatalf("div paint item count = %d, want 4: %#v", len(div.paintItems), div.paintItems) }
+	if div.source == nil || div.source.name != "div" { t.Fatalf("layout box source = %#v, want original div", div.source) }
+	if got := div.style["background-color"]; got != "#eeeeee" { t.Fatalf("layout box background style = %q, want #eeeeee", got) }
+	if div.paintItems[0].box != div { t.Fatal("first box paint item does not reference its owning layout box") }
 	wantKinds := []foreignLayoutPaintKind{foreignPaintBox, foreignPaintTextLine, foreignPaintChild, foreignPaintTextLine}
 	for i, want := range wantKinds { if div.paintItems[i].kind != want { t.Fatalf("paint item %d kind = %d, want %d", i, div.paintItems[i].kind, want) } }
 	if got := div.paintItems[1].line.text; got != "beforeinside" { t.Fatalf("first text operation = %q, want %q", got, "beforeinside") }
