@@ -10073,3 +10073,6 @@ L714 next implementation slice (2026-12-17): design the reference-box-aware tran
 
 
 L714 next implementation slice (2026-12-17): introduced the first non-render-integrated `transform-origin` primitives in `transform.go`: reference-box-relative origin parsing and checked pivot composition, with focused tests in `transform_test.go`. Next implement `transform-box` selection and a non-recursive local-bounds context, then integrate the same matrix into render and geometry traversal. Do not count protocol support until integration tests pass.
+
+
+L714 implementation continuation (2026-12-17): advanced from parser-only transform-origin helpers to explicit transform context and non-recursive local reference-box computation. Added fill/stroke/view-box selection and a local-bounds adapter that excludes the current element transform to avoid recursive origin resolution. Next: thread the context through render, geometry, clipPath, mask, use, and nested SVG call paths; resolve computed transform-origin/transform-box cascade; then add end-to-end bounds/raster parity tests. Current changes are foundational and do not yet claim end-to-end property support.
