@@ -20,7 +20,9 @@ func TestOpenTrustedAndGlyphSnapshot(t *testing.T) {
 		t.Fatalf("glyph mask/bounds mismatch: %#v", glyph)
 	}
 	original := glyph.Mask.AlphaAt(glyph.Bounds.Min.X, glyph.Bounds.Min.Y)
-	glyph.Mask.SetAlpha(glyph.Bounds.Min.X, glyph.Bounds.Min.Y, color.Alpha{A: 0})
+	replacement := uint8(255)
+	if original.A == 255 { replacement = 0 }
+	glyph.Mask.SetAlpha(glyph.Bounds.Min.X, glyph.Bounds.Min.Y, color.Alpha{A: replacement})
 	again, found, err := face.Glyph('A')
 	if err != nil || !found { t.Fatalf("second glyph: found=%v err=%v", found, err) }
 	if again.Mask.AlphaAt(again.Bounds.Min.X, again.Bounds.Min.Y) != original {
