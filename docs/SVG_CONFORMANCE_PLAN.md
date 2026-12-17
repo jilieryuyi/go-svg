@@ -7455,3 +7455,16 @@ Added a grouped raster regression in the existing `engine_viewport_test.go`:
 Status: test and coverage documentation authored; **unverified**. No production change is claimed in this slice. No Go tests, gofmt, compilation, vet, or browser/WPT comparisons have been run.
 
 Next L840: add `stroke-box` with a visible stroke, non-zero viewBox origins, and preserveAspectRatio meet/slice plus xMin/xMid/xMax and YMin/YMid/YMax alignments. Keep related cases grouped in `engine_viewport_test.go`; only change production code when the new cases expose a demonstrated mismatch.
+
+
+## L840 — Nested SVG stroke-box and viewBox alignment matrix (2026-12-17)
+
+Added one grouped regression in `engine_viewport_test.go` covering:
+- `transform-box:stroke-box` versus `fill-box` with a visible, asymmetric stroke.
+- Non-zero viewBox origin.
+- `preserveAspectRatio` meet versus slice.
+- All nine xMin/xMid/xMax and YMin/YMid/YMax meet alignments.
+
+Status: test and coverage documentation authored; **unverified**. The assertions intentionally detect ignored reference-box or alignment behavior, but must be run and compared with a browser before treating them as conformance evidence.
+
+Next L841: execute and correct L838–L840 focused tests; where failures expose renderer defects, fix production code before adding more matrix cases. Then add negative/fractional viewBox origins and slice alignment combinations, keeping tests grouped in `engine_viewport_test.go`.
