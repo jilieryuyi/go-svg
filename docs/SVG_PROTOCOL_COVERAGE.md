@@ -4866,3 +4866,6 @@ Status: authored / unverified. No local Go test execution or independent SVG ren
 Added `TestMaskRegionDoesNotWidenUnderRotatedOrShearedTarget` to the existing `engine_viewport_test.go`. Its table-driven fixtures exercise a rotated target and a skewed target, checking visible mask content and transparent samples outside the transformed mask region. This specifically guards against using an axis-aligned raster bound as the effective mask clip.
 
 Status: authored / unverified. The tests have not been executed in this workflow and do not establish full mask conformance. Follow-up: independently vary `maskUnits` and `maskContentUnits` with objectBoundingBox, then inspect temporary-surface cleanup on descendant errors.
+
+
+L723 follow-up: added `TestMaskUnitsAndContentUnitsUseIndependentCoordinateSystems` to `engine_viewport_test.go`. It tests both mixed coordinate-system directions: user-space mask region with objectBoundingBox content, and objectBoundingBox region with user-space content. Expected inside/outside samples verify the first half of the target is revealed and the second half remains transparent. Status remains authored / unverified.

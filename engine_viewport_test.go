@@ -5755,3 +5755,48 @@ func TestMaskRegionDoesNotWidenUnderRotatedOrShearedTarget(t *testing.T) {
 		})
 	}
 }
+
+
+// L723: mask region units and mask content units are independent coordinate
+// systems; exercise both mixed-unit directions on the same target bounds.
+func TestMaskUnitsAndContentUnitsUseIndependentCoordinateSystems(t *testing.T) {
+	tests := []struct {
+		name, maskUnits, contentUnits, region, content string
+	}{
+		{
+			name: "user-space region with object-bounding-box content",
+			maskUnits: "userSpaceOnUse",
+			contentUnits: "objectBoundingBox",
+			region: `x="10" y="5" width="20" height="10"`,
+			content: `<rect x="0" y="0" width="0.5" height="1" fill="white"/>`,
+		},
+		{
+			name: "object-bounding-box region with user-space content",
+			maskUnits: "objectBoundingBox",
+			contentUnits: "userSpaceOnUse",
+			region: `x="0" y="0" width="1" height="1"`,
+			content: `<rect x="10" y="5" width="10" height="10" fill="white"/>`,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			src := `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20">
+				<defs>
+					<mask id="m" mask-type="alpha" maskUnits="` + tt.maskUnits + `"
+						maskContentUnits="` + tt.contentUnits + `" ` + tt.region + `>` + tt.content + `</mask>
+				</defs>
+				<rect x="10" y="5" width="20" height="10" fill="red" mask="url(#m)"/>
+			</svg>`
+			img, err := Render([]byte(src), Options{Width: 40, Height: 20})
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			if got := img.RGBAAt(15, 10); got != (color.RGBA{R: 255, A: 255}) {
+				t.Errorf("inside mixed-unit mask = %#v, want opaque red", got)
+			}
+			if got := img.RGBAAt(25, 10); got != (color.RGBA{}) {
+				t.Errorf("outside mixed-unit mask content = %#v, want transparent", got)
+			}
+		})
+	}
+}

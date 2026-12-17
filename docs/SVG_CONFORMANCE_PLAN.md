@@ -7047,3 +7047,6 @@ Both fixtures are grouped in `engine_viewport_test.go`; no test file was added. 
 The next bounded S4 slice adds `TestMaskRegionDoesNotWidenUnderRotatedOrShearedTarget` to `engine_viewport_test.go`. A table-driven fixture covers rotation and skew, validating that transformed mask-region coverage remains quadrilateral and is not widened to its axis-aligned raster bounds.
 
 Do not accept this slice until focused and full Go tests execute and representative outputs are compared with an independent renderer. Next cover objectBoundingBox `maskContentUnits` independently of `maskUnits`, followed by temporary-surface cleanup on mask descendant failures. Preserve the existing test-file grouping.
+
+
+L723 follow-up: `TestMaskUnitsAndContentUnitsUseIndependentCoordinateSystems` now covers both mixed-unit pairings of mask region and mask content. It remains grouped in `engine_viewport_test.go`. Execution and independent renderer comparison are still required before acceptance.

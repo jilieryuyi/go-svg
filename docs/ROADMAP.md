@@ -10198,3 +10198,6 @@ L722 initial progress (2026-12-17): added two grouped raster regressions to the 
 Continue L722 in the existing viewport test file. Add a table-driven regression for mask regions on rotated and skewed targets, checking both a known visible content sample and pixels outside the transformed mask quadrilateral. The region's axis-aligned bounds are permitted only as a raster iteration bound; they must not widen actual coverage.
 
 Acceptance remains pending until focused tests and the full Go suite execute. Next: exercise objectBoundingBox maskContentUnits independently from maskUnits under affine transforms, then cover temporary-surface release when mask descendants fail. Keep tests grouped in `engine_viewport_test.go`; no new test file is planned.
+
+
+L723 follow-up (2026-12-17): added `TestMaskUnitsAndContentUnitsUseIndependentCoordinateSystems` in the same viewport test file. Its two cases cross `maskUnits=userSpaceOnUse` with `maskContentUnits=objectBoundingBox`, and the inverse pairing, ensuring region geometry and mask paint content are resolved in their independently specified coordinate systems. All L723 cases remain authored / unverified pending execution and renderer comparison.
