@@ -5205,6 +5205,59 @@ func svgSubtreeHasGeometryOnlyPaintBounds(n *svgNode, parent svgStyle) bool {
 	return true
 }
 
+
+
+// svgSubtreeHasSupportedPaintBounds reports whether a subtree can be measured
+// conservatively by nodeGeometryBoundsWithViewport in includeStroke mode.
+// It accepts ordinary stroke and resolvable use instances, but rejects paint
+// effects whose extents are not yet modeled by the embedded-SVG raster path.
+func svgSubtreeHasSupportedPaintBounds(n *svgNode, parent svgStyle, ids map[string]*svgNode, stack map[string]bool) bool {
+	if n == nil || strings.EqualFold(nodeProperty(n, "display"), "none") {
+		return true
+	}
+	style := styleFor(n, parent)
+	for _, property := range []string{"filter", "mask", "clip-path"} {
+		value := strings.TrimSpace(nodeProperty(n, property))
+		if value != "" && !strings.EqualFold(value, "none") &&
+			!strings.EqualFold(value, "initial") && !strings.EqualFold(value, "unset") {
+			return false
+		}
+	}
+	switch n.name {
+	case "rect", "circle", "ellipse", "line", "polygon", "polyline", "path":
+		_, ok := svgStrokeBoundsExpansion(n, parent)
+		return ok
+	case "g", "svg", "symbol":
+		for _, child := range n.children {
+			if !svgSubtreeHasSupportedPaintBounds(child, style, ids, stack) {
+				return false
+			}
+		}
+		return true
+	case "use":
+		if style.nonScalingStroke ||
+			(style.markerStart != "" && !strings.EqualFold(style.markerStart, "none")) ||
+			(style.markerMid != "" && !strings.EqualFold(style.markerMid, "none")) ||
+			(style.markerEnd != "" && !strings.EqualFold(style.markerEnd, "none")) {
+			return false
+		}
+		href, ok := n.attrs["href"]
+		if !ok { href = n.attrs["xlink:href"] }
+		id := parseSVGLocalFragmentReference(strings.TrimSpace(href))
+		target := ids[id]
+		if id == "" || target == nil || stack[id] {
+			return false
+		}
+		if stack == nil { stack = make(map[string]bool) }
+		stack[id] = true
+		supported := svgSubtreeHasSupportedPaintBounds(target, style, ids, stack)
+		delete(stack, id)
+		return supported
+	default:
+		return false
+	}
+}
+
 func nodeGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string]bool, budgets ...*temporarySurfaceBudget) (floatBounds,error) {
 	var b floatBounds
 	var budget *temporarySurfaceBudget
