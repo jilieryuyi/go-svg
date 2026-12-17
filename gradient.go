@@ -176,14 +176,19 @@ func parseGradientOffset(raw string) float64 {
 // computedGradientStopRGBA preserves functional-color precision through
 // explicit inheritance. currentColor and variable-based values retain the
 // established paint resolver as their fallback.
-func gradientNodeColorRGBA(n *svgNode, depth int) ([4]float64, bool) {
+func gradientNodeColorRGBA(n *svgNode, depth int, fallbacks []cssCustomPropertyScope) ([4]float64, bool) {
 	if n == nil || depth > 32 { return [4]float64{0,0,0,1}, true }
+	// A template stop's source ancestry ends at the template Gradient. Continue
+	// inheritance from the derived Gradient host, then any enclosing Use host.
+	if len(fallbacks) > 0 && fallbacks[0].targetRoot == n {
+		return gradientNodeColorRGBA(fallbacks[0].host, depth+1, fallbacks[1:])
+	}
 	value, specified := styleProperty(n, "color")
 	if !specified || strings.EqualFold(strings.TrimSpace(value), "inherit") || strings.EqualFold(strings.TrimSpace(value), "unset") {
-		if n.parent != nil { return gradientNodeColorRGBA(n.parent, depth+1) }
+		if n.parent != nil { return gradientNodeColorRGBA(n.parent, depth+1, fallbacks) }
 		return [4]float64{0,0,0,1}, true
 	}
-	value, ok := resolveCSSCustomProperties(n, value, 0)
+	value, ok := resolveCSSCustomPropertiesWithFallbacks(n, fallbacks, value, 0)
 	if !ok { if n.parent != nil { return gradientNodeColorRGBA(n.parent, depth+1) }; return [4]float64{0,0,0,1}, true }
 	if strings.EqualFold(strings.TrimSpace(value), "initial") { return [4]float64{0,0,0,1}, true }
 	if precise, ok := parseCSSColorFunctionFloat(value); ok { return precise, true }
@@ -583,8 +588,7 @@ func parseGradientsWithViewportAndFallbackAndIDs(root *svgNode, viewportWidth, v
 				opacity := computedGradientStopOpacity(child, fallbacks)
 				opacity = math.Max(0, math.Min(1, opacity))
 				rgba := [4]float64{float64(c.R)/255, float64(c.G)/255, float64(c.B)/255, float64(c.A)/255}
-				current := color.NRGBAModel.Convert(stopStyle.currentColor).(color.NRGBA)
-				currentRGBA := [4]float64{float64(current.R)/255, float64(current.G)/255, float64(current.B)/255, float64(current.A)/255}
+				currentRGBA, _ := gradientNodeColorRGBA(child, 0, fallbacks)
 				if precise, ok := computedGradientStopRGBA(child, currentRGBA, fallbacks); ok { rgba = precise }
 				rgba[3] *= opacity
 				c.A = uint8(math.Round(rgba[3] * 255))
