@@ -5504,3 +5504,22 @@ Status: regression authored / unverified; no production code change or conforman
 **Status:** regression source committed; Go execution and independent browser comparison pending. No global SVG coverage percentage is claimed.
 
 **Next L800:** extend image geometry sizing coverage to nested SVG viewports and percentage min/max constraints with one explicit dimension; audit both width-explicit and height-explicit permutations, invalid-at-computed-value custom properties, and intrinsic SVG versus raster image dimensions.
+
+
+## L800 — Nested viewport image constraints and embedded SVG intrinsic ratio (2026-12-17)
+
+**Regressions:**
+- `image_element_test.go:TestImageExplicitWidthAutoHeightPercentageMinHeightUsesNestedViewport`
+- `image_element_test.go:TestImageExplicitHeightAutoWidthPercentageMinWidthUsesNestedViewport`
+- `image_element_test.go:TestEmbeddedSVGImageAutoDimensionsUseIntrinsicViewBoxRatio`
+
+**Coverage:**
+- Explicit-width/auto-height and explicit-height/auto-width permutations.
+- CSS custom-property percentage min constraints resolve against the nested SVG viewport's corresponding axis.
+- Embedded SVG with viewBox-only intrinsic aspect ratio sizes an image with both dimensions auto.
+- Geometry bounds and embedded SVG raster output are checked.
+- Tests grouped in existing `image_element_test.go`; no new test file or production change.
+
+**Status:** regression source committed; Go execution and independent browser comparison pending. No global SVG coverage percentage is claimed.
+
+**Next L801:** audit embedded SVG intrinsic sizing when width/height attributes are independently present, absent, percentage, or auto; cover viewBox-only, width/height-only, and viewBox plus explicit dimensions. Verify missing intrinsic ratio fallback and min/max constraints against SVG 2/CSS replaced-element sizing rules.
