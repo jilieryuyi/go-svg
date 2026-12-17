@@ -476,3 +476,17 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 1. L1214: combine invalid winning preserveAspectRatio declarations with nested overflow and descendant ClipPath references; verify initial-value fallback in rendered pixels.
 2. L1215: add malformed/duplicate preserveAspectRatio attribute and CSS-token boundary cases only where parser behavior is normative and observable.
 3. Run focused clip tests, `go test ./...`, and `go vet ./...` when local Go execution is available. Do not mark unexecuted tests as passing.
+
+
+## L1214 — invalid computed mapping with nested overflow and child clipping
+
+- Added `TestNestedClipInvalidPreserveAspectRatioFallbackWithOverflowAndChildClip` to the existing `clip_test.go`.
+- Exercises a malformed winning stylesheet declaration alongside a lower-priority presentation attribute, nested SVG overflow modes, and a descendant user-space ClipPath.
+- Pixel assertions require the initial `xMidYMid meet` mapping, ensure the presentation-attribute mapping does not leak through, preserve child clipping, isolate a following sibling, and release temporary surfaces.
+- Evidence status: **Authored — unverified**; local Go execution and independent renderer comparison remain pending.
+
+## Next sequence
+
+1. L1215: add parser/computed-value boundary coverage for duplicate or malformed preserveAspectRatio tokens, distinguishing XML attribute parsing from CSS invalid-at-computed-value-time fallback.
+2. L1216: verify inherited and explicitly reset overflow values across two nested viewport levels while reusing a referenced ClipPath.
+3. Run focused clip tests, `go test ./...`, and `go vet ./...` when local execution is available. Keep tests grouped in `clip_test.go`.
