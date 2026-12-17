@@ -798,3 +798,6 @@ L983 progress — added a bounded bridge for inherited SVG text properties (font
 
 
 L983 progress — added affine device-font metrics (transformed CSS-em axis lengths and minimum/maximum singular scales), with tests for identity, anisotropic scale, rotation, shear, and invalid transforms. This is a geometry contract only, not connected to font rasterization or SVG traversal. The existing glyph API lacks an explicit requested-size parameter; no font-size scaling or protocol support is claimed. Evidence: authored — unverified.
+
+
+L983 update — introduced optional `FontFaceAtSize` with CSS-pixel glyph-mask, bounds, advance, and kerning units. foreignObject painter requests this contract using computed CSS font-size; legacy faces remain source-compatible but are rejected for sized foreignObject painting. This does not connect foreignObject to ordinary SVG traversal or increase protocol coverage. Authored — unverified.
