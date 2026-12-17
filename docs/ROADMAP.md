@@ -12824,3 +12824,23 @@ Next: exercise nested embedded-SVG aggregate byte/pixel limits across multiple s
 - Status: authored, not locally executed. Focused/full Go tests, gofmt, and vet remain pending.
 
 Next: exercise multiple embedded image MIME/encoding combinations and malformed percent escapes through the shared URI inspection path; retain module grouping in existing image/filter test files.
+
+
+
+
+## L1082 — embedded raster data-URI format and encoding parity (2026-12-18)
+
+Extended the existing `image_element_test.go` rather than creating another test file.
+
+- Added a table-driven decode matrix for PNG, JPEG, and GIF using both Base64 and percent-encoded RFC 2397 payloads.
+- Added rejection cases for bare, short, and non-hex percent escapes, including a malformed escape after a valid encoded byte.
+- Added a MIME/decoded-format mismatch case (PNG bytes declared as JPEG).
+- Added malformed embedded-SVG percent-escape cases and verified that pre-existing byte/pixel accounting plus reference depth/stack remain unchanged.
+- Successful raster decode cases verify dimensions and release their temporary pixel reservation.
+
+Status: **Authored — unverified**. No local Go execution, compilation, gofmt, vet, race, or independent-renderer comparison is claimed. GitHub Actions runner-allocation failures remain waived as requested.
+
+Next:
+1. Audit URI metadata parameter handling and payload parsing boundaries across raster and embedded-SVG paths.
+2. Verify exact cleanup for decoder failures after successful header inspection.
+3. Continue SVG image viewport, intrinsic sizing, preserveAspectRatio, and clipping interactions in the existing image test group.
