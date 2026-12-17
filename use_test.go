@@ -6261,3 +6261,73 @@ func TestUseObjectBoundingBoxRootAndHostClipPathsIntersectUnderTransform(t *test
 		t.Errorf("pixel in objectBoundingBox clip intersection = %#v, want opaque red", got)
 	}
 }
+
+
+// L866: objectBoundingBox clip coordinates are normalized independently for
+// each referenced instance, before the non-uniform host transform is applied.
+// Fractional target bounds make accidental integer/viewport-based bounds visible.
+func TestUseObjectBoundingBoxClipUsesFractionalPerInstanceBoundsUnderNonUniformTransform(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="48">
+		<defs>
+			<clipPath id="fractional-root-half" clipPathUnits="objectBoundingBox">
+				<rect x="0" y="0" width="0.5" height="1"/>
+			</clipPath>
+			<clipPath id="fractional-host-middle" clipPathUnits="objectBoundingBox">
+				<rect x="0.25" y="0" width="0.5" height="1"/>
+			</clipPath>
+			<g id="fractional-small" clip-path="url(#fractional-root-half)">
+				<rect x="0.5" y="0.25" width="6" height="4" fill="red"/>
+			</g>
+			<g id="fractional-large" clip-path="url(#fractional-root-half)">
+				<rect x="0.5" y="0.25" width="10" height="4" fill="blue"/>
+			</g>
+		</defs>
+		<use href="#fractional-small" x="10" y="8"
+			transform="scale(2 1)" clip-path="url(#fractional-host-middle)"/>
+		<use href="#fractional-large" x="40" y="8"
+			transform="scale(2 1)" clip-path="url(#fractional-host-middle)"/>
+	</svg>`
+	img, err := Render([]byte(src), Options{Width: 100, Height: 48})
+	if err != nil {
+		t.Fatalf("Render(fractional per-instance objectBoundingBox clips): %v", err)
+	}
+
+	// Small target: local root half [0.5,3.5), host middle [2,5);
+	// after scale(2 1) and use x=10, the overlap is [24,27).
+	// Large target: root half [0.5,5.5), host middle [3,8);
+	// after scale(2 1) and use x=40, the overlap is [86,96).
+	for _, tc := range []struct {
+		name string
+		x int
+		y int
+		wantVisible bool
+		wantBlue bool
+	}{
+		{name: "small before intersection", x: 22, y: 10},
+		{name: "small intersection", x: 25, y: 10, wantVisible: true},
+		{name: "small after intersection", x: 28, y: 10},
+		{name: "large before intersection", x: 84, y: 10},
+		{name: "large intersection", x: 90, y: 10, wantVisible: true, wantBlue: true},
+		{name: "large after intersection", x: 98, y: 10},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := img.RGBAAt(tc.x, tc.y)
+			if !tc.wantVisible {
+				if got.A != 0 {
+					t.Errorf("pixel (%d,%d) = %#v, want transparent outside instance clip intersection", tc.x, tc.y, got)
+				}
+				return
+			}
+			if got.A < 240 {
+				t.Fatalf("pixel (%d,%d) = %#v, want opaque paint inside clip intersection", tc.x, tc.y, got)
+			}
+			if tc.wantBlue {
+				if got.B < 200 || got.R > 30 || got.G > 30 {
+					t.Errorf("large instance pixel = %#v, want blue", got)
+				}
+			} else if got.R < 200 || got.G > 30 || got.B > 30 {
+				t.Errorf("small instance pixel = %#v, want red", got)
+			}
+		})
+	}
+}
