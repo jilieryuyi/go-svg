@@ -12888,3 +12888,12 @@ Status: **Authored — unverified**. Next build valid image fixtures at the exac
 - Status: authored — unverified; no local Go execution, formatting, or vet is claimed.
 
 Next L1089: cover the equivalent valid exact-limit percent-encoded raster path, then continue SVG `image` intrinsic sizing, viewport mapping, `preserveAspectRatio`, and clipping interactions in the same existing image test group. GitHub Actions runner-allocation failures remain waived as requested; do not weaken the workflow.
+
+
+## L1089 — exact-limit raster Base64/percent-encoding parity (2026-12-18)
+
+- Extended the L1088 production-path test to decode the same valid exact-limit PNG through Base64 and percent-encoded RFC 2397 payloads.
+- Both paths assert raster dimensions and full temporary budget release.
+- Status: authored — unverified; the percent-encoded case creates a substantially larger URI and has not been executed.
+
+Next: resume SVG `image` viewport sizing, intrinsic dimensions, `preserveAspectRatio`, and overflow clipping interactions in the existing `image_element_test.go` group. Do not infer runtime acceptance from authored tests.
