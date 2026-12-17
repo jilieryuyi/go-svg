@@ -8597,3 +8597,100 @@ func TestNestedUseNonZeroCenterTransformsPreserveThreeBranchClipIsolation(t *tes
 		}
 	}
 }
+
+
+// L899: nested <use> instances reference an SVG viewport with a non-zero
+// viewBox origin and non-default preserveAspectRatio alignment.
+func TestNestedUseReferencedSVGViewportPreservesViewBoxAndClips(t *testing.T) {
+	combinedSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="48">
+		<defs>
+			<clipPath id="nested-viewport-leaf-clip" clipPathUnits="objectBoundingBox">
+				<rect x="0.1" y="0.15" width="0.8" height="0.7"/>
+			</clipPath>
+			<clipPath id="nested-viewport-inner-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="1" y="1" width="25" height="19"/>
+			</clipPath>
+			<clipPath id="nested-viewport-first-outer-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="0" y="0" width="29" height="23"/>
+			</clipPath>
+			<clipPath id="nested-viewport-second-outer-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="3" y="0" width="29" height="23"/>
+			</clipPath>
+			<svg id="nested-viewport-source" x="0" y="0" width="24" height="18"
+				viewBox="10 20 12 8" preserveAspectRatio="xMaxYMid meet">
+				<rect x="10" y="20" width="12" height="8" fill="mediumseagreen"
+					clip-path="url(#nested-viewport-leaf-clip)"/>
+			</svg>
+			<g id="nested-viewport-middle">
+				<use href="#nested-viewport-source" x="1" y="1" width="24" height="18"
+					clip-path="url(#nested-viewport-inner-clip)"/>
+			</g>
+		</defs>
+		<use href="#nested-viewport-middle" x="5" y="7"
+			clip-path="url(#nested-viewport-first-outer-clip)"/>
+		<use href="#nested-viewport-middle" x="53" y="7"
+			clip-path="url(#nested-viewport-second-outer-clip)"/>
+	</svg>`
+	referenceSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="48">
+		<defs>
+			<clipPath id="nested-viewport-leaf-clip" clipPathUnits="objectBoundingBox">
+				<rect x="0.1" y="0.15" width="0.8" height="0.7"/>
+			</clipPath>
+			<clipPath id="nested-viewport-inner-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="1" y="1" width="25" height="19"/>
+			</clipPath>
+			<clipPath id="nested-viewport-first-outer-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="0" y="0" width="29" height="23"/>
+			</clipPath>
+			<clipPath id="nested-viewport-second-outer-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="3" y="0" width="29" height="23"/>
+			</clipPath>
+		</defs>
+		<g transform="translate(5 7)" clip-path="url(#nested-viewport-first-outer-clip)">
+			<g transform="translate(1 1)" clip-path="url(#nested-viewport-inner-clip)">
+				<svg x="0" y="0" width="24" height="18" viewBox="10 20 12 8"
+					preserveAspectRatio="xMaxYMid meet">
+					<rect x="10" y="20" width="12" height="8" fill="mediumseagreen"
+						clip-path="url(#nested-viewport-leaf-clip)"/>
+				</svg>
+			</g>
+		</g>
+		<g transform="translate(53 7)" clip-path="url(#nested-viewport-second-outer-clip)">
+			<g transform="translate(1 1)" clip-path="url(#nested-viewport-inner-clip)">
+				<svg x="0" y="0" width="24" height="18" viewBox="10 20 12 8"
+					preserveAspectRatio="xMaxYMid meet">
+					<rect x="10" y="20" width="12" height="8" fill="mediumseagreen"
+						clip-path="url(#nested-viewport-leaf-clip)"/>
+				</svg>
+			</g>
+		</g>
+	</svg>`
+
+	combined, err := Render([]byte(combinedSVG), Options{Width: 96, Height: 48})
+	if err != nil {
+		t.Fatalf("Render(nested use referencing aligned SVG viewport): %v", err)
+	}
+	reference, err := Render([]byte(referenceSVG), Options{Width: 96, Height: 48})
+	if err != nil {
+		t.Fatalf("Render(explicit nested SVG viewport references): %v", err)
+	}
+	branchPixels := [2]int{}
+	for y := 0; y < 48; y++ {
+		for x := 0; x < 96; x++ {
+			got, want := combined.RGBAAt(x, y), reference.RGBAAt(x, y)
+			if got != want {
+				t.Fatalf("nested SVG viewport/use result differs from explicit reference at (%d,%d): got %#v, want %#v", x, y, got, want)
+			}
+			if got.A != 0 {
+				if x < 48 {
+					branchPixels[0]++
+				} else {
+					branchPixels[1]++
+				}
+			}
+		}
+	}
+	if branchPixels[0] == 0 || branchPixels[1] == 0 {
+		t.Fatalf("both referenced SVG viewport branches must paint: first=%d second=%d", branchPixels[0], branchPixels[1])
+	}
+}
