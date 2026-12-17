@@ -9485,8 +9485,8 @@ func TestDrawSVGImageAlignmentGridObjectAncestorClipIntersectsUserSpaceLocalClip
 					<g transform="translate(0.55 0.3) scale(1.04 0.94) rotate(5)"
 					   clip-path="url(#ancestor-object-clip)">
 						%s
-						<rect x="12.5" y="2" width="2" height="2" fill="#2040e0"/>
 					</g>
+					<rect x="12.5" y="2" width="2" height="2" fill="#2040e0"/>
 				</svg>`, ancestorUnits, ancestorPath, localUserPath, element))
 			}
 			got, err := Render(build("objectBoundingBox", ancestorObjectPath), Options{Width: 16, Height: 12})
