@@ -3807,3 +3807,24 @@ func TestSVGNestedViewportMaxConstraintsAndXYPercentageBases(t *testing.T) {
 		}
 	})
 }
+
+
+// L832: a non-zero viewBox origin offsets descendant geometry after
+// percentage coordinates have been resolved in the inner viewBox axes.
+func TestSVGNestedViewBoxOriginWithPercentageCoordinates(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="120">
+		<svg id="target" x="10%" y="20%" width="120" height="60"
+			viewBox="10 20 120 60" preserveAspectRatio="none">
+			<rect x="10%" y="50%" width="10" height="10"/>
+		</svg>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(markup))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, nil, 240, 120, 16, 16, nil)
+	if err != nil { t.Fatalf("nested SVG geometry error = %v", err) }
+	if !bounds.valid { t.Fatal("nested SVG geometry bounds are invalid") }
+	if math.Abs(bounds.minX-26) > 1e-9 || math.Abs(bounds.minY-34) > 1e-9 ||
+		math.Abs(bounds.maxX-36) > 1e-9 || math.Abs(bounds.maxY-44) > 1e-9 {
+		t.Fatalf("nested geometry bounds = %#v, want [26,34]-[36,44]", bounds)
+	}
+}
