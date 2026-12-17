@@ -12951,3 +12951,37 @@ func TestUseInstanceViewportHeightAxisMathAndPercentageConstraints(t *testing.T)
 		})
 	}
 }
+
+
+// L1015: inherited custom properties, invalid math, and non-negative sizing ranges.
+func TestUseInstanceViewportInheritedCustomPropertyAndCycleFallback(t *testing.T) {
+	cases := []struct { name, declarations, wantWidth string }{
+		{name: "inherited custom property", declarations: "defs { --viewport-limit:12px } #target { min-width:var(--viewport-limit) }", wantWidth: "12"},
+		{name: "cyclic variable uses fallback", declarations: "defs { --a:var(--b); --b:var(--a) } #target { min-width:var(--a, 12px) }", wantWidth: "12"},
+		{name: "invalid math leaves constraint unset", declarations: "#target { min-width:calc(12px / 0) }", wantWidth: "6"},
+		{name: "negative math sizing value clamps to zero", declarations: "#target { max-width:calc(5px - 10px) }", wantWidth: "0"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			target := "<svg id=\"target\" width=\"6\" height=\"4\" viewBox=\"0 0 12 8\"><rect x=\"-2\" y=\"-2\" width=\"20\" height=\"14\" fill=\"#ff0000\"/></svg>"
+			source := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"14\"><style>" + tc.declarations + "</style><defs>" + target + "</defs><use href=\"#target\" x=\"3\" y=\"2\" width=\"6\" height=\"4\"/></svg>")
+			expected := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"14\"><svg x=\"3\" y=\"2\" width=\"" + tc.wantWidth + "\" height=\"4\" viewBox=\"0 0 12 8\"><rect x=\"-2\" y=\"-2\" width=\"20\" height=\"14\" fill=\"#ff0000\"/></svg></svg>")
+			got, err := Render(source, Options{Width: 20, Height: 14})
+			if err != nil { t.Fatalf("Render inherited/invalid viewport constraint: %v", err) }
+			want, err := Render(expected, Options{Width: 20, Height: 14})
+			if err != nil { t.Fatalf("Render expected inherited/invalid viewport: %v", err) }
+			if !bytes.Equal(got.Pix, want.Pix) { t.Fatal("inherited custom property or math range handling produced an unexpected viewport") }
+		})
+	}
+}
+
+func TestUseInstanceViewportNestedContainingViewportPercentages(t *testing.T) {
+	target := "<svg id=\"target\" width=\"2\" height=\"2\" viewBox=\"0 0 12 8\"><rect x=\"-2\" y=\"-2\" width=\"20\" height=\"14\" fill=\"#ff0000\"/></svg>"
+	source := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"30\" height=\"20\"><svg x=\"4\" y=\"3\" width=\"12\" height=\"8\"><style>#target { min-width:50%; min-height:50% }</style><defs>" + target + "</defs><use href=\"#target\" width=\"2\" height=\"2\"/></svg></svg>")
+	expected := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"30\" height=\"20\"><svg x=\"4\" y=\"3\" width=\"12\" height=\"8\"><svg width=\"6\" height=\"4\" viewBox=\"0 0 12 8\"><rect x=\"-2\" y=\"-2\" width=\"20\" height=\"14\" fill=\"#ff0000\"/></svg></svg></svg>")
+	got, err := Render(source, Options{Width: 30, Height: 20})
+	if err != nil { t.Fatalf("Render nested containing viewport constraints: %v", err) }
+	want, err := Render(expected, Options{Width: 30, Height: 20})
+	if err != nil { t.Fatalf("Render expected nested containing viewport: %v", err) }
+	if !bytes.Equal(got.Pix, want.Pix) { t.Fatal("nested viewport percentages did not resolve against the local containing viewport") }
+}
