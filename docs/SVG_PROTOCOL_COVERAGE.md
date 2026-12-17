@@ -7890,3 +7890,17 @@ Added `TestNestedUseExpansionReachesCombinedClipReferenceBoundary` to `clip_test
 
 Status: **Authored — unverified**. The test has not been executed locally.
 
+
+
+## L1177 — mixed-sign affine shear pixel intersection (2026-12-18)
+
+Added `TestClipMixedSignShearTransformPixelIntersection` to `clip_test.go`. It applies a mixed-sign affine shear/translation matrix to a clipped rectangle, then checks a known interior pixel, an excluded pixel, an unclipped sibling, and temporary-surface cleanup on an 8×8 output.
+
+Status: **Authored — unverified**. The test has not been executed.
+
+## L1178 — reuse of clipped definitions across independent use instances (2026-12-18)
+
+Added `TestUseInstancesReuseClippedDefinitionWithoutCrossContamination` to `clip_test.go`. Two `<use>` instances share one clipped definition at distinct x offsets. The test checks each clipped interior, transparent exterior pixels, and temporary-surface cleanup.
+
+Status: **Authored — unverified**. The test has not been executed; nested-use instance chains remain follow-up coverage.
+
