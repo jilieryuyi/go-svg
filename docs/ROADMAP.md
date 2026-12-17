@@ -12579,3 +12579,15 @@ Next:
 1. Audit the complete embedded-root sizing pipeline for CSS-wide keywords and invalid-at-computed-value width/height values, especially whether a winning invalid declaration correctly suppresses lower-priority XML dimensions.
 2. Add a rendered `<image>` regression proving root min/max constraints affect child viewport rendering without changing the outer replaced element's intrinsic sizing.
 3. Reuse `image_element_test.go` and the existing overflow/clip matrix; do not add a separate test file unless a genuinely independent module requires it.
+
+
+## L1053 — embedded SVG CSS-wide sizing values (2026-12-18)
+
+Extended the existing `TestEmbeddedSVGIntrinsicSizingStylesheetAndInvalidVariables` matrix in `image_element_test.go` with four cases: `initial`/`unset` use the viewBox ratio rather than XML dimensions; inline `revert` and stylesheet `revert` do not resurrect presentation attributes; negative CSS dimensions are discarded so the presentation attributes remain eligible.
+
+Status: **Authored — unverified**. No local Go execution, formatting, vet, race, or independent browser comparison is claimed. GitHub Actions remains intentionally out of scope.
+
+Next:
+1. Add an end-to-end rendered embedded-image case for root min/max constraints, verifying child viewport sizing separately from outer image intrinsic sizing.
+2. Audit `revert-layer` and `inherit` behavior in stylesheet cascade resolution before adding expectations; avoid assuming they are equivalent to `revert`.
+3. Continue protocol coverage by module and keep related tests grouped in `image_element_test.go`.
