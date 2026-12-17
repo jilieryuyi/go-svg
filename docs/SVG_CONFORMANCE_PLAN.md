@@ -7757,3 +7757,16 @@ Status: **Authored — unverified**; no Go execution or browser comparison is cl
 
 Next L875: test sibling-order independence and overlapping child silhouettes under OR semantics.
 
+
+
+## L875 — clipPath child union order independence (2026-12-17)
+
+Added `TestUseClipPathChildSilhouetteUnionIsOrderIndependent` to `use_test.go`. The same two child silhouettes are rendered in both sibling orders; full-raster equality checks order independence, while targeted probes verify that per-child clipping occurs before OR-combination and that overlap remains included in the union.
+
+Status: **Authored — unverified**. No local Go execution or browser comparison is claimed.
+
+Next L876:
+1. Cover transformed child-local clipPath references and the coordinate mapping for `userSpaceOnUse` and `objectBoundingBox`.
+2. Keep the cases in `use_test.go` and reuse shared fixture structure where practical.
+3. Retain the L875 order-permutation and overlap assertions as regression guards.
+4. Do not change production code or report conformance until a failing test or normative discrepancy is reproduced and independently checked.
