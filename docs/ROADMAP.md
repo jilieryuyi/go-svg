@@ -10601,3 +10601,29 @@ Status: regression authored / unverified. No Go test execution or independent br
 5. Keep related regressions in `engine_viewport_test.go` and `use_test.go`; run focused tests, `go test ./...`, and `go vet ./...` when local Go execution is available.
 
 L43 remains open.
+
+
+## SVG protocol coverage — L790 (2026-12-17)
+
+Added `TestVariableDrivenNestedUseViewportMatchesGeometryBoundsAndRaster` to the existing `use_test.go`.
+
+The regression:
+- Uses CSS custom properties on a `<use>` instance to compute its referenced SVG viewport width and height.
+- Places a nested `<use>` inside the referenced SVG and resolves its percentage x/y/width/height against that SVG's viewBox.
+- Checks the outer instance geometry bounds directly through `nodeGeometryBoundsForUseInstance`.
+- Compares the rendered variable-driven instance pixel-for-pixel with an explicit width/height reference.
+- Checks representative painted pixels inside and outside the nested viewport.
+
+No new test file or production code change was needed in this slice.
+
+Status: regression source committed / unverified. Go test execution and independent renderer comparison remain pending; no global SVG coverage percentage is claimed.
+
+## Next implementation plan — L791
+
+1. Add inherited and locally overridden custom-property overflow cases under composed affine transforms; assert clip edges and following sibling restoration.
+2. Test property-specific invalid computed values where `var()` resolves successfully but yields a token invalid for nested SVG width/height.
+3. Exercise variable-driven nested viewport dimensions with non-zero viewBox origins and nested Use percentage coordinates in the same fixture.
+4. Compare geometry bounds and raster extents at fractional viewport boundaries, including rounding-sensitive dimensions.
+5. Keep tests grouped in `engine_viewport_test.go` and `use_test.go`; run focused tests, `go test ./...`, and `go vet ./...` when local execution is available.
+
+L43 remains open.
