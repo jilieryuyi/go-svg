@@ -6920,3 +6920,10 @@ Acceptance:
 - Run focused Go tests, the full Go suite, and go vet ./... when an execution environment is available; compare representative raster output independently before declaring conformance.
 
 This phase is a targeted composition milestone, not a claim of 100% SVG protocol coverage. Runtime validation is pending.
+
+
+### L714 implementation progress (2026-12-17)
+
+- Added `TestEmbeddedSVGOverflowViewBoxMapsNestedSVGInsideSymbolUse` to cover nested `<svg>` visible overflow composed inside a `<symbol>` viewBox and an outer `<use>` viewport.
+- Added `TestEmbeddedSVGOverflowViewBoxAccumulatesChainedUseInstances` to cover two levels of local `<use>` placement without creating another test file.
+- The expected bounds are asserted at the embedded-SVG overflow-viewBox boundary. These are committed regression tests, not yet verified passing: this workflow has no Go execution environment. Focused/full tests, `go vet ./...`, and independent pixel comparison remain pending.
