@@ -12803,7 +12803,7 @@ Next: inspect embedded-SVG source-byte budget exact boundaries and encoded-input
 - The accepted case also releases the raster pixel reservation; over-limit cases must reject before raster allocation.
 - Status: authored — unverified. Run focused tests, the full suite, formatting, and vet when a local Go environment is available.
 
-Next: verify byte/pixel reservations unwind after XML parse and embedded-document render failures; also exercise malformed padding variants with non-empty surrounding data. Keep all embedded-image URI and budget cases grouped in `image_element_test.go`.
+Next: verify byte/pixel reservations unwind after XML parse and embedded-document render failures; also exercise malformed padding variants with non-empty surrounding data (including `A=` and `A==`). Keep all embedded-image URI and budget cases grouped in `image_element_test.go`.
 
 
 ## L1080 — embedded SVG parse/render failure cleanup (2026-12-18)
@@ -12813,4 +12813,4 @@ Next: verify byte/pixel reservations unwind after XML parse and embedded-documen
 - This exercises a render-node error after document setup and render-stage pixel reservation, in addition to parse-stage source-byte/reference cleanup.
 - Status: authored, not locally executed. Focused and full Go tests, gofmt, and vet remain pending.
 
-Next: extend failure injection to render-node errors after document setup, then verify nested-document success/failure accounting under aggregate limits.
+Next: exercise nested embedded-SVG aggregate byte/pixel limits across multiple sibling references, then cover the remaining data-URI MIME/encoding rejection combinations. Keep related cases in the existing image and filter test files.
