@@ -7092,3 +7092,10 @@ Next: verify the luminance transfer function and color-interpolation interaction
 Added a grouped raster regression in `mask_test.go` for the linear-light Rec. 709 luminance coefficients. Opaque sRGB red, green, and blue samples must yield approximately 21.26%, 71.52%, and 7.22% mask coverage. The test is source-level evidence until executed and compared with an independent SVG renderer.
 
 Next: test transformed mask regions with fractional edge coverage and verify nested Filter/Mask error unwinding, including reference-stack and temporary-surface restoration.
+
+
+## L730 — CSS-wide initial keyword for Mask type (2026-12-17)
+
+Implemented the `mask-type: initial` resolution to `luminance` and added a grouped regression in `mask_test.go` proving that opaque black mask content remains fully transparent under both the implicit default and explicit initial value.
+
+Next: confirm the property's inheritance behavior and add correct `inherit` / `unset` handling only where required by CSS cascade semantics. Run focused Mask tests and compare with an independent SVG renderer before marking conformance.
