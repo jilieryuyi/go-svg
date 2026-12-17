@@ -8318,3 +8318,11 @@ A concrete `:empty` mismatch was found during selector audit. Whitespace-only XM
 Status: **Authored — unverified**. This is a targeted implementation correction with regression cases, not a claim that the tests pass or that all structural pseudo-classes conform. No local Go execution, gofmt, compilation, vet, or independent renderer comparison is claimed.
 
 Next L918: add consolidated coverage for `:root`, first/last/only child, first/last-of-type, and `:nth-*`; audit `:nth-child(... of selector-list)` and malformed formulas; then verify `:not()`, `:is()`, and `:where()` matching and specificity. Keep SVG 1.1 baseline and later selector extensions separately classified, and keep related tests in `paint_test.go`.
+
+## L918 — Namespace-aware structural type positions (2026-12-17)
+
+Fixed `*-of-type` sibling indexing to compare expanded XML element names (namespace URI plus local name), rather than local names alone. This prevents a foreign-namespace element with the same local name from shifting SVG element type positions. Added `TestCSSOfTypePseudoClassesRespectNamespaces` to the existing `paint_test.go`, covering SVG and foreign `rect` siblings and first/last/nth-of-type results.
+
+Status: **Authored — unverified**. The implementation and regression test are committed, but no local Go test, gofmt, compilation, vet, or independent renderer comparison is claimed.
+
+Next L919: broaden the structural pseudo-class matrix (root/child/type positions, odd/even and positive/negative An+B, nth-child `of selector-list` filtering), inspect invalid/overflowing An+B recovery, then audit `:not()`, `:is()`, `:where()` matching and cascade specificity. Keep related cases in `paint_test.go` and separate SVG 1.1 baseline from later selector extensions.
