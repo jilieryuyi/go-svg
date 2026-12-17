@@ -61,10 +61,17 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 - These cases exercise actual ClipPath mask construction and compositing, not only the affine inverse primitive. They do not yet establish cross-renderer parity for every singular-transform edge case.
 - Evidence status: tests authored and committed; not executed locally in this workflow.
 
+## L1163 — unrepresentable objectBoundingBox geometry spans
+
+- Added a render-level regression in `clip_test.go` with a path whose x endpoints are individually finite (`-1e308` and `1e308`) but whose difference overflows float64.
+- The target uses `clipPathUnits="objectBoundingBox"`, forcing the derived geometric span into the clip reference-box transform. Rendering must reject the resulting unrepresentable transform with `ErrUnsupportedTransform`, rather than allowing non-finite matrix values into mask rasterization.
+- This is a fail-closed boundary test for an unrepresentable reference-box span; it does not claim all large-but-representable geometry is fully conformant.
+- Evidence status: test authored and committed; not executed locally in this workflow.
+
 ## Next sequence
 
-1. L1163: add end-to-end clip geometry tests at extreme finite magnitudes and verify safe behavior when the geometric span is not representable.
-2. Reconcile the singular/near-singular cases and extreme-span behavior with applicable SVG 1.1 clipping and coordinate-system clauses; update the static clause ledger and protocol coverage inventory with evidence and explicit unsupported areas.
+1. L1164: add the complementary large-but-representable finite geometry case and verify bounded rendering behavior without integer-coordinate overflow or excessive allocation.
+2. Reconcile the singular/near-singular and extreme-span cases with applicable SVG 1.1 clipping and coordinate-system clauses; update the static clause ledger and protocol coverage inventory with evidence and explicit unsupported areas.
 3. Run focused clip tests, `go test ./...`, and `go vet ./...`; compare supported behavior with an independent SVG renderer before marking acceptance complete.
 
 GitHub Actions runner allocation remains temporarily non-blocking as requested. This waiver is not a passing CI result. No protocol-coverage percentage is claimed from these focused regressions alone.
