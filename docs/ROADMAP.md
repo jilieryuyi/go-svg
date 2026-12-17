@@ -11029,3 +11029,22 @@ Validation remains unexecuted: no Go compiler/test run or gofmt was available in
 5. Consider factoring a reusable CSS typed-math evaluator only after the parser has a broader caller; avoid expanding into unrelated CSS functions before SVG geometry coverage is sound.
 6. Run gofmt, focused Go tests, `go test ./...`, `go vet ./...`, and browser/WPT comparisons when an executable Go environment is available.
 7. Continue the SVG 2 geometry property clause inventory and report supported/partial/unsupported behavior without an unaudited 100% claim.
+
+
+## L821 implementation update (2026-12-17)
+
+Hardened the L820 CSS math parser against CSS tokenization details. Binary `+` and `-` now require whitespace on both sides; comments are removed before token parsing and do not manufacture whitespace; function tokens require an adjacent opening parenthesis; unary signs cannot be separated from their numeric value by whitespace. The parser retains scientific notation support.
+
+Corrected typed arithmetic so a unitless zero remains a `<number>` inside `calc()` and is not promoted to a length. This follows CSS Values and Units: a unitless zero is not a `<length>` inside calc arithmetic. Added grouped cases for operator whitespace, comments, function-token boundaries, unary signs, and unitless-zero dimensional mismatches in the existing `image_element_test.go`.
+
+Specification references: CSS Values and Units Level 3 §8.1.1–8.1.2 and CSS Syntax Level 3 tokenization/serialization. The implementation remains a targeted length/percentage subset; it does not implement general CSS tokenization, escapes, all typed dimensions, CSS Values Level 4 division between compatible typed values, or all math functions. Go tests, formatting, compilation, vet, and WPT remain unexecuted.
+
+## Next implementation plan — L822
+
+1. Correct value-range behavior for math results in non-negative geometry constraints, distinguishing invalid specified literal values from computed math results that CSS may clamp at used/computed-value time.
+2. Expand type tracking from a boolean length flag to explicit number and length-percentage categories; test compatible percentages and lengths without prematurely resolving values where viewport context matters.
+3. Add coverage for scientific notation edge cases, decimal tokenization, malformed exponent forms, maximum term handling, and comments adjacent to signs and operators.
+4. Add full SVG rendering and bounds tests for math-valued min/max constraints on `rect` and `foreignObject`; extend `image` only where intrinsic-ratio coverage is not duplicated.
+5. Verify custom-property substitution, fallback, cycles, and invalid-at-computed-value behavior with math functions through stylesheet and inline declarations.
+6. Continue CSS cascade and SVG 2 geometry property inventory; keep unsupported grammar explicit and do not publish an unaudited 100% conformance claim.
+7. Run gofmt, focused tests, `go test ./...`, `go vet ./...`, and browser/WPT comparisons when an executable Go environment is available.
