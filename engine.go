@@ -486,6 +486,8 @@ type foreignLayoutBox struct {
 	flowEndY float64
 	clip bool
 	clipX, clipY, clipWidth, clipHeight float64
+	effectiveClip bool
+	effectiveClipX, effectiveClipY, effectiveClipWidth, effectiveClipHeight float64
 	lines []foreignLayoutLine
 	children []*foreignLayoutBox
 }
@@ -550,13 +552,28 @@ func foreignNodeMetrics(node *foreignLayoutNode, parent foreignLayoutMetrics) (f
 	return m,nil
 }
 
+
+type foreignLayoutClip struct {
+	x, y, width, height float64
+}
+
+func intersectForeignLayoutClips(a, b foreignLayoutClip) foreignLayoutClip {
+	left := math.Max(a.x, b.x)
+	top := math.Max(a.y, b.y)
+	right := math.Min(a.x+a.width, b.x+b.width)
+	bottom := math.Min(a.y+a.height, b.y+b.height)
+	if right < left { right = left }
+	if bottom < top { bottom = top }
+	return foreignLayoutClip{x:left, y:top, width:right-left, height:bottom-top}
+}
+
 func layoutForeignObject(root *foreignLayoutNode, width, height float64) (*foreignLayoutBox,error) {
 	if root==nil || !finiteMatrixValue(width)||!finiteMatrixValue(height)||width<=0||height<=0||width>maxForeignObjectLayoutExtent||height>maxForeignObjectLayoutExtent {
 		return nil,errors.New("invalid foreignObject layout viewport")
 	}
 	lineCount:=0
-	var layout func(*foreignLayoutNode,float64,float64,float64,foreignLayoutMetrics)(*foreignLayoutBox,error)
-	layout=func(node *foreignLayoutNode,x,y,available float64,parent foreignLayoutMetrics)(*foreignLayoutBox,error){
+	var layout func(*foreignLayoutNode,float64,float64,float64,foreignLayoutMetrics,foreignLayoutClip)(*foreignLayoutBox,error)
+	layout=func(node *foreignLayoutNode,x,y,available float64,parent foreignLayoutMetrics,inheritedClip foreignLayoutClip)(*foreignLayoutBox,error){
 		metrics,err:=foreignNodeMetrics(node,parent);if err!=nil{return nil,err}
 		margin,err:=foreignBoxEdges(node.style,"margin");if err!=nil{return nil,err}
 		padding,err:=foreignBoxEdges(node.style,"padding");if err!=nil{return nil,err}
@@ -643,7 +660,7 @@ func layoutForeignObject(root *foreignLayoutNode, width, height float64) (*forei
 			case foreignLayoutBlock:
 				pendingCollapsedSpace=false
 				if line.text!="" {if err:=flush(false);err!=nil{return nil,err}}
-				childBox,err:=layout(child,box.x+padding[3],cursorY,contentWidth,metrics);if err!=nil{return nil,err}
+				childBox,err:=layout(child,box.x+padding[3],cursorY,contentWidth,metrics,foreignLayoutClip{x:box.effectiveClipX,y:box.effectiveClipY,width:box.effectiveClipWidth,height:box.effectiveClipHeight});if err!=nil{return nil,err}
 				box.children=append(box.children,childBox);cursorY=childBox.flowEndY
 			case foreignLayoutNestedSVG:
 				return nil,fmt.Errorf("%w: nested SVG foreignObject layout integration",ErrUnsupportedElement)
@@ -671,11 +688,18 @@ func layoutForeignObject(root *foreignLayoutNode, width, height float64) (*forei
 		if box.clip {
 			box.clipX,box.clipY,box.clipWidth,box.clipHeight=box.x,box.y,box.width,box.height
 		}
+		effectiveClip:=inheritedClip
+		if box.clip {
+			effectiveClip=intersectForeignLayoutClips(inheritedClip,foreignLayoutClip{x:box.clipX,y:box.clipY,width:box.clipWidth,height:box.clipHeight})
+		}
+		box.effectiveClip=true
+		box.effectiveClipX,box.effectiveClipY=effectiveClip.x,effectiveClip.y
+		box.effectiveClipWidth,box.effectiveClipHeight=effectiveClip.width,effectiveClip.height
 		box.flowEndY=box.y+box.height+margin[2]
 		if box.height>maxForeignObjectLayoutExtent||box.flowEndY>height+maxForeignObjectLayoutExtent {return nil,ErrDocumentTooComplex}
 		return box,nil
 	}
-	return layout(root,0,0,width,foreignLayoutMetrics{fontSize:16,lineHeight:19.2,whiteSpace:"normal"})
+	return layout(root,0,0,width,foreignLayoutMetrics{fontSize:16,lineHeight:19.2,whiteSpace:"normal"},foreignLayoutClip{x:0,y:0,width:width,height:height})
 }
 
 var foreignAllowedStyleProperties = map[string]bool{

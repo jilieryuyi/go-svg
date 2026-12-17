@@ -8583,3 +8583,12 @@ The bounded foreignObject layout model now distinguishes computed content height
 Grouped regressions were added to engine_viewport_test.go for fixed-height clipping metadata and nested block bottom-margin flow. Important limitation: clip geometry is recorded but is not yet consumed by the SVG raster renderer, so this is not end-to-end overflow clipping support. Evidence: **Authored — unverified**. Positive-sized foreignObject remains unsupported.
 
 Next L960: add clip intersection for nested overflow-hidden boxes and viewport bounds, then connect those clip regions to nested SVG raster-surface compositing.
+
+
+## L960 — nested overflow clip intersection (2026-12-17)
+
+The layout tree now carries an effective clip rectangle for each box. The root clip starts at the foreignObject viewport; each overflow:hidden box intersects its padding-box clip with the inherited clip, and descendants inherit that intersection. Empty intersections are represented as zero-area rectangles. This is bounded clip metadata only: the raster renderer still does not apply it to pixels.
+
+Grouped tests cover nested clip intersection and viewport clip inheritance. Evidence: **Authored — unverified**. Positive-sized foreignObject remains unsupported.
+
+Next L961: validate clip-coordinate propagation across transforms and connect effective clips to the raster/compositing path without relaxing renderer gating.

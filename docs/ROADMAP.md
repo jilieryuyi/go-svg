@@ -12101,3 +12101,8 @@ Explicit pre/pre-wrap line breaks now preserve repeated and trailing empty lines
 ## Current conformance increment — L959
 
 The foreignObject layout model now supports explicit content-height bounds, records padding-box clip geometry for overflow:hidden, rejects unsupported overflow modes, and includes nested block bottom margins in subsequent flow positions. The raster renderer does not yet consume clip metadata. Next: nested clip intersection and viewport clipping, then nested SVG raster-surface composition. Related tests remain in engine_viewport_test.go.
+
+
+## Current conformance increment — L960
+
+Added inherited effective clip geometry for foreignObject layout: viewport bounds seed the clip chain, nested overflow:hidden bounds are intersected, and descendants inherit the result. The renderer still does not consume clip metadata. Next: transform-aware clip propagation and raster/compositor integration.

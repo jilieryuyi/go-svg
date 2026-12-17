@@ -736,3 +736,10 @@ Tests are grouped in engine_viewport_test.go. Evidence: **Authored — unverifie
 Explicit CSS height now bounds the layout box's content height; descendant line and block geometry remains available as overflow content. overflow:hidden records a padding-box clip rectangle, and overflow:visible leaves clipping disabled. Nested block flow includes bottom margins in the parent's next-child position. Clip rectangles are metadata only at this stage and are not yet applied by the raster renderer.
 
 Tests are grouped in engine_viewport_test.go. Evidence: **Authored — unverified**; no Go tests, formatting, compilation, vet, or browser comparison are claimed. Positive-sized foreignObject remains unsupported.
+
+
+## L960 — foreignObject nested clip intersection (2026-12-17)
+
+Each layout box now carries an effective clip rectangle. The foreignObject viewport seeds the clip chain; overflow:hidden intersects its padding-box bounds with the inherited clip, and descendants inherit the resulting rectangle. Empty intersections remain zero-area. This is metadata only and is not yet consumed by the raster renderer.
+
+Tests are grouped in engine_viewport_test.go. Evidence: **Authored — unverified**; no Go tests, formatting, compilation, vet, or browser comparison are claimed. Positive-sized foreignObject remains unsupported.

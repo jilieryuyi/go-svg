@@ -9756,3 +9756,35 @@ func TestForeignObjectRejectsUnsupportedOverflowMode(t *testing.T) {
 		}
 	}
 }
+
+
+// L960: descendant clips are intersected with ancestor clips and the foreignObject viewport.
+func TestForeignObjectNestedOverflowClipsIntersect(t *testing.T) {
+	root := &foreignLayoutNode{kind: foreignLayoutBlock, tag: "root", style: map[string]string{
+		"width": "80px", "height": "60px", "overflow": "hidden",
+	}, children: []*foreignLayoutNode{
+		{kind: foreignLayoutBlock, tag: "section", style: map[string]string{
+			"width": "60px", "height": "40px", "margin-left": "30px", "overflow": "hidden",
+		}},
+	}}
+	box, err := layoutForeignObject(root, 100, 50)
+	if err != nil { t.Fatalf("layoutForeignObject: %v", err) }
+	child := box.children[0]
+	if !child.effectiveClip { t.Fatal("child has no effective clip") }
+	want := foreignLayoutClip{x:30, y:0, width:50, height:40}
+	got := foreignLayoutClip{x:child.effectiveClipX, y:child.effectiveClipY, width:child.effectiveClipWidth, height:child.effectiveClipHeight}
+	if got != want { t.Fatalf("effective child clip = %+v, want %+v", got, want) }
+}
+
+// L960: the viewport clip applies even when no element declares overflow:hidden.
+func TestForeignObjectViewportClipIsInherited(t *testing.T) {
+	root := &foreignLayoutNode{kind: foreignLayoutBlock, tag: "root", children: []*foreignLayoutNode{
+		{kind: foreignLayoutBlock, tag: "child", style: map[string]string{"width": "30px", "height": "20px"}},
+	}}
+	box, err := layoutForeignObject(root, 100, 50)
+	if err != nil { t.Fatalf("layoutForeignObject: %v", err) }
+	child := box.children[0]
+	want := foreignLayoutClip{x:0, y:0, width:100, height:50}
+	got := foreignLayoutClip{x:child.effectiveClipX, y:child.effectiveClipY, width:child.effectiveClipWidth, height:child.effectiveClipHeight}
+	if got != want { t.Fatalf("effective child clip = %+v, want viewport %+v", got, want) }
+}
