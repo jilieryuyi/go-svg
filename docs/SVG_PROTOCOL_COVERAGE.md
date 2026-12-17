@@ -8273,3 +8273,12 @@ Status: **Authored — unverified**. Local execution remains pending.
 Added `TestThreeLevelNestedClipPathTransformCompositionRestoresViewportContext` to `clip_test.go`. It composes three nested viewport transforms, percentage geometry, non-zero viewBox origins, mixed preserveAspectRatio, and a transformed shared ClipPath. Repeated successful renders compare every output pixel and verify caller viewport/resource restoration. A forced temporary-pixel allocation failure checks destination atomicity and restoration of caller counters, viewport dimensions/origins, and reference scopes.
 
 Status: **Authored — unverified**. Local execution remains pending.
+
+
+## L1232 — nested percentage viewport overflow inheritance/reset (2026-12-18)
+
+Added `TestNestedClipPathPercentageViewportOverflowInheritancePixelEdges` to the existing `clip_test.go`. The regression combines percentage-sized outer and inner SVG viewports inside a user-space ClipPath. Its table checks inner `overflow:inherit`, explicit `hidden`, and explicit `visible` under an outer hidden viewport. Pixel probes distinguish the inner viewport edge from the outer viewport edge, verifying that visible overflow may escape the inner viewport but never the outer one. Temporary-surface and reference-scope cleanup are also checked.
+
+Status: **Authored — unverified**. The test has not been executed locally; no Go test, vet, CI, or independent renderer success is claimed.
+
+Next L1233: test viewport-origin and percentage-basis restoration when an error occurs inside nested ClipPath recursion, including a following percentage-sized sibling. Keep the regression in `clip_test.go`.
