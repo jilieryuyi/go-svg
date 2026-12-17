@@ -7882,3 +7882,11 @@ Added `TestClipCombinedReferenceDepthExactBoundary` to `clip_test.go`. It seeds 
 
 Status: **Authored — unverified**. This directly exercises the combined depth guard with pre-seeded active stacks; actual nested `use` expansion remains a follow-up.
 
+
+
+## L1176 — actual nested use expansion plus descendant clip depth (2026-12-18)
+
+Added `TestNestedUseExpansionReachesCombinedClipReferenceBoundary` to `clip_test.go`. It generates a real chain of nested `<use>` elements ending in a clipped rectangle. The max−1 use chain must allow the terminal clip reference at the combined maximum; the max use chain must reject the clip reference with `ErrDocumentTooComplex`. Both paths assert temporary-surface accounting returns to zero, and the accepted path asserts visible output.
+
+Status: **Authored — unverified**. The test has not been executed locally.
+
