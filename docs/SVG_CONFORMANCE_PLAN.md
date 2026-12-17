@@ -8155,3 +8155,17 @@ Next L905:
 3. Add edge-adjacent pixel probes based on independently verified viewport geometry.
 4. Compare the cases with a browser or independent SVG renderer before any production change.
 5. Keep the tests in `use_test.go`.
+
+
+## L905 — Isolated implicit nested viewport clipping
+
+Added `TestNestedUseImplicitViewportClipNegativeAxisPlacements` to `use_test.go`. The nested SVG fixtures intentionally omit explicit clipPaths: oversized rectangles overflow the nested viewport so its implicit clipping boundary can be probed directly. Cases cover negative x only, negative y only, both axes negative, and a referenced viewport wholly outside the output surface. Pixel probes check immediately outside and inside viewport edges.
+
+Status: **Authored — unverified**. No local Go execution, gofmt, compilation, vet, browser/WPT, or independent-renderer result is claimed. Edge pixel expectations are authored from fixture geometry and still require runtime verification; independent renderer comparison remains outstanding.
+
+Next L906:
+1. Add explicit expanded-reference comparisons for the isolated implicit-clipping fixtures, while keeping pixel expectations independent of that same-renderer oracle.
+2. Verify default nested SVG overflow behavior against at least one browser or independent SVG renderer; distinguish default overflow from explicit `overflow` values.
+3. Exercise fractional viewport placement and edge-adjacent samples to expose raster rounding behavior.
+4. Only change production clipping/transform code after a reproducible mismatch is confirmed independently.
+5. Keep SVG `<use>` regressions consolidated in `use_test.go`.
