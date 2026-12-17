@@ -10142,3 +10142,6 @@ L715 anonymous cascade-layer coverage (2026-12-17): expanded the grouped viewpor
 
 
 L715 nested `revert-layer` rollback scope (2026-12-17): added paired viewport regressions for normal and important declarations in nested sublayers. Each case asserts that reverting the winning sublayer exposes its sibling sublayer rather than discarding the containing named layer. Tests authored / unverified.
+
+
+L715 `<use>` custom-property inheritance (2026-12-17): expanded the existing referenced-viewport matrix with host-to-instance inheritance, referenced-element override, and nested `var()` fallback cases. These cover inherited custom-property environment in the use instance tree. Tests authored / unverified.
