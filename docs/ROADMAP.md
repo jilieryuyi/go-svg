@@ -13228,3 +13228,12 @@ Next L1109: extend non-origin/fractional viewport coverage to transformed nested
 - Two differently colored target rows reuse the same outer definition; normalized alpha masks must match while paint colors remain target-specific.
 - Status: authored — unverified; focused Go execution and independent renderer edge comparison remain outstanding.
 - Next L1193: extend this composition audit to rotation and non-uniform scale, assert all four nested viewport edges and transformed clip bounds, and verify a neighboring unclipped sibling remains unaffected.
+
+
+## 2026-12-18 — rotated nested clip bounds and sibling isolation (L1193)
+
+- Added rotation and non-uniform scale to the outer ClipPath, nested SVG child geometry, and descendant ClipPath composition.
+- Reused the same outer definition on two differently colored target rows; compare normalized alpha masks and retain target-specific colors.
+- Added surrounding-pixel probes, an unclipped sibling assertion, and temporary-surface release verification.
+- Status: authored — unverified; focused Go execution and independent edge comparison remain outstanding.
+- Next L1194: audit nested viewport percentage dimensions and percentage x/y origins under transformed clip reuse, including zero/omitted dimensions and viewport-context restoration.
