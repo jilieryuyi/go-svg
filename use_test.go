@@ -4956,7 +4956,7 @@ func TestUseReferencedSVGFontRelativeDimensionsMatchGeometryBounds(t *testing.T)
 			use := root.children[2]
 			bounds, err := nodeGeometryBoundsForUseInstance(use,
 				map[string]*svgNode{"font-target": target}, make(map[string]bool),
-				100, 60, tc.fontSize, tc.rootFontSize)
+				100, 60, tc.fontSize, tc.rootFontSize, nil)
 			if err != nil {
 				t.Fatalf("nodeGeometryBoundsForUseInstance(): %v", err)
 			}
@@ -5002,7 +5002,7 @@ func TestNestedUsePercentageDimensionsFollowContainingViewport(t *testing.T) {
 	} {
 		t.Run(tc.name+"-bounds", func(t *testing.T) {
 			bounds, err := nodeGeometryBoundsForUseInstance(tc.use, ids, make(map[string]bool),
-				tc.viewportWidth, tc.viewportHeight, 16, 16)
+				tc.viewportWidth, tc.viewportHeight, 16, 16, nil)
 			if err != nil {
 				t.Fatalf("nodeGeometryBoundsForUseInstance(): %v", err)
 			}
