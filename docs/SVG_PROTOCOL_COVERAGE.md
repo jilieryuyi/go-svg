@@ -7654,3 +7654,10 @@ Status: **Authored — unverified**. No Go test, gofmt, vet, or independent rend
 Added `embeddedAlignmentPatternPNG` and `TestDrawSVGImageColoredBandsExposeViewBoxAlignmentOffsets` to the existing image test group. Unlike the preceding solid-color fixture, the generated 8×8 embedded PNG contains spatially varying colors. Six cases cover `xMinYMin`, `xMidYMid`, and `xMaxYMax` with both `meet` and `slice`; each checks for multiple opaque image colors and compares the sampled viewport color signature to ensure alignment choices are observably distinct.
 
 Status: **Authored — unverified**. No local Go test, gofmt, vet, or independent renderer run is claimed.
+
+
+## 2026-12-18 — stable raster-band alignment assertions (L1123)
+
+Added `embeddedVerticalBandsPNG` and `TestDrawSVGImageVerticalBandsIdentifyMeetSliceAlignment` in the existing image test group. The fixture consists of three broad solid vertical RGB bands. The `meet` geometry uses a center sample that remains inside the letterboxed image for all three x alignments; the `slice` geometry uses a portrait viewport to force horizontal source cropping and samples interior columns. Both modes require opaque samples and distinct color sequences for `xMinYMin`, `xMidYMid`, and `xMaxYMax`.
+
+Status: **Authored — unverified**. No local Go test, gofmt, vet, or independent renderer run is claimed.
