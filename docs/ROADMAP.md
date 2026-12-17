@@ -10715,3 +10715,15 @@ L802 completed the embedded-SVG intrinsic-dimension split: CSS intrinsic dimensi
 6. Run gofmt, focused sizing tests, go test ./..., go vet ./..., and compare deterministic fixtures with an independent SVG renderer when a Go environment is available. Report unexecuted checks as unverified.
 
 L43 remains open; no global SVG conformance percentage is claimed.
+
+## L803 implementation update (2026-12-17)
+
+Implemented the single-absolute-dimension root SVG intrinsic sizing rule: when only width or height is absolute and a valid viewBox is present, derive the other intrinsic dimension from the viewBox ratio. Added grouped coverage for inch/point/centimeter units, stylesheet declarations, custom properties, and percentage dimensions. See docs/SVG_PROTOCOL_COVERAGE.md for the feature record.
+
+Status: source and tests committed on main; tests and formatting remain unverified.
+
+## Next implementation plan — L804
+
+Audit root SVG min/max constraint transfer through intrinsic aspect ratio, including one-absolute-dimension and viewBox-only sizing, percentage constraint bases, conflicting min/max pairs, CSS-wide keywords, and invalid custom-property values. Keep tests in existing svg2image_test.go and image_element_test.go. Run focused tests, go test ./..., go vet ./..., and independent browser comparisons when available. Do not claim unexecuted checks as passing.
+
+L43 remains open; no global SVG conformance percentage is claimed.
