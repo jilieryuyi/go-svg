@@ -9640,3 +9640,9 @@ Status: **Authored — unverified**. Follow up with zero-height and transformed-
 Extended the grouped empty-primitive regression to cover both zero-width and zero-height `feImage` regions. Each geometry is tested with a valid embedded SVG and malformed SVG markup; malformed documents must still fail during strict preflight even though the primitive has no drawable area. The test name and budget assertion wording now describe empty primitive regions generally rather than only zero-width cases.
 
 Status: **Authored — unverified**. Next inspect transformed-to-empty regions and verify raster data-URI payload decoding remains strict when the primitive region is empty.
+
+## L1064 — full raster feImage validation for empty filters (2026-12-18)
+
+Closed a validation gap in the whole-filter-empty fast path: raster `feImage` data URIs were only header-inspected during preflight, while embedded SVG data URIs were fully decoded. The empty-filter path now fully decodes every supported `feImage` data URI and immediately releases any temporary decode budget. This preserves strict rejection of corrupt compressed raster payloads without retaining decoded images when no output pixels can be produced. Added valid-PNG and corrupt-PNG regressions in the existing `filter_test.go`; the corrupt case also checks all relevant budget counters.
+
+Status: **Authored — unverified**. Next inspect transformed/clipped empty primitive regions and same-document fragment behavior; retain the distinction between an empty overall filter region and an empty individual primitive region.
