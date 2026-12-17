@@ -1467,7 +1467,9 @@ func paintForeignLayoutTextLine(dst *image.RGBA, box *foreignLayoutBox, line for
 	if budget.fontProvider==nil { return fmt.Errorf("%w: foreignObject font provider is unavailable",ErrUnsupportedElement) }
 	if !box.effectiveClip { return errors.New("foreignObject text box has no resolved clip") }
 	localClip:=floatBounds{minX:box.effectiveClipX,minY:box.effectiveClipY,maxX:box.effectiveClipX+box.effectiveClipWidth,maxY:box.effectiveClipY+box.effectiveClipHeight,valid:true}
-	cursor:=0.0
+	type resolvedRun struct { run foreignLayoutTextRun; faces []foreignFontFace; paint color.Color; metrics FontMetrics }
+	resolved:=make([]resolvedRun,0,len(line.runs))
+	vertical:=make([]FontMetrics,0,len(line.runs))
 	for _,run:=range line.runs {
 		familyRaw:=run.style["font-family"]
 		if strings.TrimSpace(familyRaw)=="" { return fmt.Errorf("%w: foreignObject text requires explicit font-family",ErrUnsupportedElement) }
@@ -1477,24 +1479,31 @@ func paintForeignLayoutTextLine(dst *image.RGBA, box *foreignLayoutBox, line for
 		for _,family:=range families {
 			face,found,resolveErr:=budget.fontProvider.Resolve(family,weight,style)
 			if resolveErr!=nil{return fmt.Errorf("resolve foreignObject font family %q: %w",family,resolveErr)}
-			if found {
-				if face==nil{return errors.New("foreignObject font provider returned a nil face")}
-				faces=append(faces,face)
-			}
+			if found { if face==nil{return errors.New("foreignObject font provider returned a nil face")};faces=append(faces,face) }
 		}
 		if len(faces)==0{return fmt.Errorf("%w: no registered font matches foreignObject family list",ErrUnsupportedElement)}
-		measurement,err:=measureForeignTextRunAtSize(run.text,faces,line.y,run.fontSize,true)
+		metrics,err:=lookupForeignFontMetricsAtSize(faces[0],run.fontSize)
 		if err!=nil{return err}
 		paint:=color.Color(color.Black)
-		if raw:=strings.TrimSpace(run.style["color"]);raw!="" {
-			paint=parseColor(raw)
-			if paint==nil{return fmt.Errorf("unsupported foreignObject text color %q",raw)}
-		}
+		if raw:=strings.TrimSpace(run.style["color"]);raw!="" { paint=parseColor(raw);if paint==nil{return fmt.Errorf("unsupported foreignObject text color %q",raw)} }
+		resolved=append(resolved,resolvedRun{run:run,faces:faces,paint:paint,metrics:metrics})
+		vertical=append(vertical,metrics)
+	}
+	baseline:=line.y
+	if line.height>0 {
+		var err error
+		baseline,err=foreignTextLineBaseline(line.top,line.height,vertical)
+		if err!=nil{return err}
+	}
+	cursor:=0.0
+	for _,item:=range resolved {
+		measurement,err:=measureForeignTextRunAtSize(item.run.text,item.faces,baseline,item.run.fontSize,true)
+		if err!=nil{return err}
 		for _,placement:=range measurement.placements {
 			origin:=line.x+cursor+placement.originX
-			translated:=matrix{a:1,d:1,e:origin,f:line.y}
+			translated:=matrix{a:1,d:1,e:origin,f:baseline}
 			glyphTransform,err:=multiplyFiniteMatrices(transform,translated);if err!=nil{return err}
-			if err:=compositeForeignGlyphMask(dst,placement.glyph,glyphTransform,localClip,paint,1);err!=nil{return err}
+			if err:=compositeForeignGlyphMask(dst,placement.glyph,glyphTransform,localClip,item.paint,1);err!=nil{return err}
 		}
 		cursor+=measurement.advance
 		if !finiteMatrixValue(cursor)||cursor>maxForeignObjectLayoutExtent{return ErrDocumentTooComplex}
