@@ -9269,3 +9269,8 @@ The circle renderer resolves `r` percentages against the normalized diagonal of 
 A grouped Render regression was added to `engine_viewport_test.go` for root viewport percentages, percentage terms in `calc()`, a nested SVG viewport, and `em`/`ex`/`rem` values. These cases compare rendered pixels with equivalent explicit CSS-pixel radii.
 
 Status: **Authored — unverified**. Go tests, vet, formatting, and browser/WPT comparisons have not been run. Next audit `cx`/`cy` geometry-property percentage and math resolution, including nested SVG viewport axes and CSS custom-property substitution.
+
+
+## L1031 — circle and ellipse center coordinates (next)
+
+Audit `cx` and `cy` as SVG geometry properties. Verify that `cx` percentages resolve against the active viewport width and `cy` percentages against its height; cover root and nested SVG viewports, supported CSS math functions, `var()` substitution, invalid-at-computed-value behavior, and stylesheet/inline/presentation-attribute cascade. Keep related tests together in `engine_viewport_test.go`. Status: **Planned**.
