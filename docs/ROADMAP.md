@@ -10298,3 +10298,10 @@ Status: authored / unverified. Do not treat the implementation or tests as execu
 Fixed computedMarkerProperty so CSS-wide keywords produced by var() fallback are interpreted after substitution. initial and the currently modeled revert resolve to none; inherit/unset and invalid-at-computed-value values retain the inherited computed Marker reference. Added grouped cases to the existing marker_test.go. Also corrected L748/L749 fixtures to use var() fallbacks for CSS-wide tokens rather than declaring a CSS-wide keyword as a custom-property value.
 
 Status: authored / unverified. Focused and full Go checks plus independent-renderer comparison remain pending. Next L750: Pattern transform / patternTransform custom-property and invalid-computed-value audit, including Use fallback scopes, followed by Gradient gradientTransform template inheritance. Keep tests grouped in pattern_test.go and gradient_test.go.
+
+
+## L750 — Pattern transform custom-property computed values (2026-12-17)
+
+Updated patternComputedTransformValue to substitute var() before CSS-wide keyword handling, preserving inherited Use fallback scopes. Substituted initial/unset resolve to none; inherit uses the parent computed transform; invalid substitutions resolve to none. Corrected invalid winning CSS behavior so it no longer exposes a lower-priority patternTransform presentation hint. Added grouped tests to pattern_test.go for valid variables, initial, unset, inherit, and invalid-value precedence.
+
+Status: authored / unverified. Focused/full Go checks and independent renderer comparison remain pending. Next L751: audit Gradient gradientTransform custom-property substitution and CSS-wide handling across href templates in gradient_test.go.
