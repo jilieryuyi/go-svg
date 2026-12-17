@@ -8238,3 +8238,10 @@ Added `TestSharedNestedClipPathSecondConsumerAllocationFailuresAndRetry` to `cli
 Implementation note: the current renderer has no independent ClipPath result cache. The regression therefore verifies the actual mutable state present in this path (clip reference scopes, active scope count, viewport context, and surface reservations) rather than asserting a nonexistent cache rollback.
 
 Status: **Authored — unverified**. Local execution remains pending.
+
+
+## L1227 — three-level nested viewport mapping and shared ClipPath (2026-12-18)
+
+Added `TestThreeLevelNestedClipPathPreserveAspectRatioSharedConsumers` to `clip_test.go`. Four mapping combinations exercise meet, slice, and none across three nested SVG viewport levels. Two transformed consumers reuse the same ClipPath; the test compares the full alpha mask after reversing paint order, confirms that the nested overflow chain constrains the result, and checks temporary-surface cleanup.
+
+Status: **Authored — unverified**. Local execution remains pending.
