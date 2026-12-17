@@ -9659,3 +9659,12 @@ Regression: TestSVGFilterFeImageEmptyPrimitiveRegionSkipsFragmentRasterization i
 Evidence: **Implemented — unverified**. No local Go execution, compilation, gofmt, vet, race checks, or independent renderer comparison is claimed. This slice does not establish full feImage acceptance or alter the global coverage denominator.
 
 Next: transformed/clipped empty primitive-region cases, followed by complete PNG/JPEG/GIF decode-failure cleanup parity and same-document fragment reference-scope tests.
+
+
+## L1066 — transformed/clipped empty primitive subregions (2026-12-18)
+
+Normative basis: SVG 1.1 §15.7.3 states that primitive `x`, `y`, `width`, and `height` define a hard clipping rectangle and that intermediate offscreens must not exceed its intersection with the filter region. The transformed coordinate system must therefore be applied before the device-space intersection is evaluated.
+
+Regression: `TestSVGFilterFeImageTransformedEmptyPrimitiveRegion` verifies a positive-area primitive region translated fully outside the viewport and an explicitly positioned primitive region outside the filter region. Both must resolve to an empty device-space rectangle, allowing the existing transparent-result path to skip subtree rasterization.
+
+Evidence: **Authored — unverified**. Local tests and independent renderer comparison remain outstanding. Next: valid/corrupt JPEG and GIF payload validation parity, followed by clip-path-induced emptiness and reference-budget checks.
