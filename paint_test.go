@@ -2108,6 +2108,13 @@ func TestSVG11ViewportPropertyApplicability(t *testing.T) {
 		{"overflow on svg viewport", &svgNode{name: "svg", namespaceURI: svgNS, attrs: map[string]string{"overflow": "hidden"}}, true},
 		{"overflow on pattern", &svgNode{name: "pattern", namespaceURI: svgNS, attrs: map[string]string{"overflow": "hidden"}}, true},
 		{"overflow on marker", &svgNode{name: "marker", namespaceURI: svgNS, attrs: map[string]string{"overflow": "hidden"}}, true},
+
+		{"overflow on symbol viewport", &svgNode{name: "symbol", namespaceURI: svgNS, attrs: map[string]string{"overflow": "hidden"}}, true},
+		{"overflow on image viewport", &svgNode{name: "image", namespaceURI: svgNS, attrs: map[string]string{"overflow": "hidden"}}, true},
+		{"overflow on foreignObject viewport", &svgNode{name: "foreignObject", namespaceURI: svgNS, attrs: map[string]string{"overflow": "hidden"}}, true},
+		{"clip on symbol viewport", &svgNode{name: "symbol", namespaceURI: svgNS, attrs: map[string]string{"clip": "auto"}}, true},
+		{"clip on image viewport", &svgNode{name: "image", namespaceURI: svgNS, attrs: map[string]string{"clip": "auto"}}, true},
+		{"clip on foreignObject viewport", &svgNode{name: "foreignObject", namespaceURI: svgNS, attrs: map[string]string{"clip": "auto"}}, true},
 		{"overflow not on rect", &svgNode{name: "rect", namespaceURI: svgNS, attrs: map[string]string{"overflow": "hidden"}}, false},
 		{"clip on svg viewport", &svgNode{name: "svg", namespaceURI: svgNS, attrs: map[string]string{"clip": "auto"}}, true},
 		{"clip on pattern", &svgNode{name: "pattern", namespaceURI: svgNS, attrs: map[string]string{"clip": "auto"}}, true},
