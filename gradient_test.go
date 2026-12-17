@@ -2893,14 +2893,14 @@ func TestGradientTemplateStopsRecomputeInDerivedHostStyle(t *testing.T) {
 	for _, tc := range []struct {
 		name string
 		x int
-		want color.RGBA
+		want color.NRGBA
 	}{
-		{name:"base definition context", x:5, want:color.RGBA{R:255, A:128}},
-		{name:"first template host", x:15, want:color.RGBA{G:255, A:128}},
-		{name:"nested template host", x:25, want:color.RGBA{B:255, A:128}},
+		{name:"base definition context", x:5, want:color.NRGBA{R:255, A:128}},
+		{name:"first template host", x:15, want:color.NRGBA{G:255, A:128}},
+		{name:"nested template host", x:25, want:color.NRGBA{B:255, A:128}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got := color.RGBAModel.Convert(img.At(tc.x, 5)).(color.RGBA)
+			got := color.NRGBAModel.Convert(img.At(tc.x, 5)).(color.NRGBA)
 			if got != tc.want { t.Fatalf("template stop pixel = %#v, want %#v", got, tc.want) }
 		})
 	}
