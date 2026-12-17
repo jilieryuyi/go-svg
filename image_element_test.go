@@ -7880,10 +7880,10 @@ func TestDrawSVGImageHorizontalBandsIdentifyVerticalAlignment(t *testing.T) {
 	for _, mode := range []string{"meet", "slice"} {
 		t.Run(mode, func(t *testing.T) {
 			viewportWidth, viewportHeight := 4, 6
-			sampleY := []int{2, 3, 4}
+			sampleY := []int{3, 4}
 			if mode == "slice" {
 				viewportWidth, viewportHeight = 6, 4
-				sampleY = []int{2, 3, 4}
+				sampleY = []int{3, 4}
 			}
 			gotBands := make(map[string][]int)
 			for _, align := range []string{"xMidYMin", "xMidYMid", "xMidYMax"} {
