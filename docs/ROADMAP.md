@@ -12233,3 +12233,10 @@ Added a glyph-backed text-line painter to the foreignObject staging traversal. I
 Grouped tests exercise a real painted glyph pixel, render-owned face cleanup, missing-provider/family rejection, and destination immutability on failure. This is a paint primitive increment only: the outer SVG `foreignObject` render branch still returns `ErrUnsupportedElement` for positive dimensions, so SVG documents do not yet reach this painter. CSS font-size scaling, shaping, bidi, and broader HTML/CSS behavior remain out of scope. Evidence: **Authored — unverified**; no test or compile run is claimed.
 
 L982 follow-up: text-line painting now resolves the declared font-family list in order and supplies all available faces to per-glyph lookup, allowing missing glyphs to fall through to later registered families. The grouped paint test exercises an unavailable first family followed by a matching second family. Still authored and unverified; outer positive-size foreignObject traversal remains fail-closed.
+
+
+## L983 follow-up — per-glyph fallback vertical metrics (2026-12-17)
+
+Line baseline measurement now includes the vertical metrics of every distinct font face that actually supplies a glyph in the run. The implementation performs a non-painting measurement pass before baseline selection and leaves unused fallback families out of the metric aggregation. Grouped regressions were added to engine_viewport_test.go. This remains authored and unverified; the positive-size foreignObject renderer branch is still fail-closed.
+
+Next L984: integrate the parsed SVG foreignObject node with bounded XHTML parsing/layout and the clipped staging painter as one transaction, preserving ancestor transform and clipping semantics. Keep positive-size content unsupported until the complete integration path and rollback behavior are covered.
