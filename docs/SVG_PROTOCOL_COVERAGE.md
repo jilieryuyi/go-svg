@@ -4692,3 +4692,6 @@ L713 checked stroke-bound input matrix (2026-12-17): grouped tests now cover zer
 L713 empty-geometry stroke-bound correction (2026-12-17): fixed the helper to preserve empty geometry before applying the finite-bounds check. This resolves a contract mismatch where `floatBounds.finite()` necessarily returns false for `valid == false`. The existing grouped tests now include empty and zero-area geometry plus malformed bounds. This remains arithmetic groundwork, not end-to-end SVG stroke-paint coverage.
 
 L713 stroke cap extent refinement (2026-12-17): ordinary stroke bound estimation now includes a conservative square-cap projection (√2 × half-width) and explicitly rejects unknown line-cap/line-join values. Grouped cases are in `engine_viewport_test.go`. This is not yet end-to-end stroke paint-bound or overflow-visible rendering coverage.
+
+
+L713 affine bounds safety (2026-12-17): checked transformed-bounds accumulation now validates source bounds and commits the transformed rectangle atomically, avoiding partial receiver mutation on overflow. Grouped tests cover a 90-degree rotation, overflow rollback, and malformed source bounds. This improves geometry arithmetic robustness but does not yet provide end-to-end transformed stroke or overflow-visible raster coverage.
