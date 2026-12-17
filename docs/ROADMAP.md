@@ -10257,3 +10257,10 @@ Status: authored / unverified; focused Go tests and independent-renderer compari
 Added computed `mask-type` state to `svgStyle` and resolve it through the normal ancestor style chain. The Mask renderer now uses the computed value, so `mask-type` inherited from an ancestor is honored; `inherit` and inherited-property `unset` retain the parent value, while `initial` resets to `luminance`. Added one grouped regression to the existing `mask_test.go`.
 
 Status: authored / unverified. Focused Go tests and independent-renderer comparison remain pending. Next: audit CSS cascade invalid-value handling and ensure referenced-resource style inheritance is consistent across Mask, ClipPath, Marker, and Pattern.
+
+
+## L732 — ClipPath ancestor style inheritance (2026-12-17)
+
+Changed ClipPath resource rendering to initialize its computed style from the complete ancestor chain, matching the Mask resource path introduced in L731. This preserves inherited properties declared on `defs` and higher ancestors, including `clip-rule`, before geometry descendants are rendered. Added `TestClipPathInheritsClipRuleFromDefs` to the existing `clip_test.go`, using an even-odd compound path whose hole makes the inherited rule observable.
+
+Status: authored / unverified. Focused Go tests and independent-renderer comparison remain pending. Next: audit Marker and Pattern referenced-resource style initialization for the same ancestor-chain omission.
