@@ -4792,3 +4792,6 @@ L715 — custom-property cascade parity (2026-12-17): inline custom properties n
 
 
 L715 — nested and multi-stylesheet layer ordering (2026-12-17): regression cases now exercise nested child-layer order, reversed important order, `@layer first, second` statements, and stable named-layer identity/order across separate SVG `<style>` elements. Added to the existing viewport regression table; status implemented — unverified.
+
+
+L715 — anonymous cascade layers (2026-12-17): added regressions for distinct anonymous layer identity, normal and important ordering, nested anonymous siblings, and unlayered inline `revert-layer` revealing anonymous-layer winners. Coverage is grouped in `engine_viewport_test.go`; status implemented — unverified.
