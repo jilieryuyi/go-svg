@@ -11084,7 +11084,7 @@ func TestForeignObjectUseReferenceRendersXHTMLAtUsePosition(t *testing.T) {
 
 
 // L986: nested SVG source nodes and fixed viewport geometry enter the ordered
-// XHTML paint plan; delegated SVG painting remains fail-closed until transactional.
+// XHTML paint plan; staged delegated painting is covered by the later L987-L989 cases.
 func TestForeignObjectNestedSVGLayoutPlansFixedViewportInMixedContent(t *testing.T) {
 	src := `<svg xmlns="http://www.w3.org/2000/svg">
 		<foreignObject width="40" height="30">
