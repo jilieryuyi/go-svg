@@ -13117,3 +13117,11 @@ Next L1109: extend non-origin/fractional viewport coverage to transformed nested
 - L1148 covers pivot rotation composed with translation and non-uniform scale, compared with a combined affine matrix under nested transformed ancestors; it also checks following-sibling isolation.
 - Both additions are authored and documented but remain unverified until local Go tests and independent renderer comparison can run.
 - Next L1149: compare objectBoundingBox and userSpaceOnUse pivot-composition behavior with a transformed ancestor clip intersection. Keep tests in the existing `image_element_test.go`.
+
+
+### Pivot clip coordinate-unit parity (L1149)
+
+- Added a consolidated wide/tall reference-box comparison of pivot-rotated objectBoundingBox clip geometry against explicitly mapped userSpaceOnUse geometry.
+- The fixture includes nested ancestor transforms, an ancestor clipPath, and a following-sibling isolation assertion.
+- Status: authored and documented, but unverified pending Go test execution and independent renderer comparison.
+- Next L1150: reverse the nested clip coordinate-unit order (objectBoundingBox ancestor clip with userSpaceOnUse local clip), verify intersection parity and sibling isolation, and keep coverage in `image_element_test.go`.
