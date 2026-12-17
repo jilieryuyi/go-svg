@@ -11532,3 +11532,13 @@ Status: test source committed; **unverified**.
 
 Next L856: extend referenced SVG overflow cascade coverage to CSS-wide keywords (`inherit`, `initial`, `unset`, and `revert` where supported), then check nested viewport clipping and sibling instance isolation under those computed values.
 
+
+
+### SVG protocol increment — L856 CSS-wide overflow values
+
+Added direct-versus-`<use>` parity coverage for CSS-wide overflow keywords, including inherited parent contexts and initial/unset/revert behavior. This is intentionally recorded as unverified until runtime and browser comparisons confirm implementation semantics.
+
+Status: test source committed; **unverified**.
+
+Next L857: cover nested referenced SVGs where the outer instance resolves overflow independently from an inner child viewport, including visible outer overflow with hidden inner clipping and hidden outer clipping with visible inner overflow. Verify clipping order and sibling isolation.
+
