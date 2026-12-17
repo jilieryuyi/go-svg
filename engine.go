@@ -538,8 +538,77 @@ type foreignFontProvider interface {
 	Resolve(family, weight, style string) (foreignFontFace, bool, error)
 }
 
+// foreignFontResource is an explicitly supplied font blob. The renderer never
+// discovers fonts from the host filesystem or network. Data is copied when a
+// render-scoped resource set is created, so later caller mutation cannot alter
+// an in-flight face's backing bytes.
+type foreignFontResource struct {
+	family string
+	weight string
+	style string
+	data []byte
+}
+
 const (
 	maxForeignFontFamilies = 16
+	maxForeignFontResources = 16
+	maxForeignFontResourceBytes = 8 << 20
+	maxForeignFontResourceSetBytes = 16 << 20
+)
+
+func normalizeForeignFontDescriptor(weight, style string) (string, string, error) {
+	weight = strings.ToLower(strings.TrimSpace(weight))
+	if weight == "" { weight = "normal" }
+	switch weight {
+	case "normal", "bold", "bolder", "lighter", "100", "200", "300", "400", "500", "600", "700", "800", "900":
+	default:
+		return "", "", errors.New("unsupported foreignObject font-weight descriptor")
+	}
+	style = strings.ToLower(strings.TrimSpace(style))
+	if style == "" { style = "normal" }
+	switch style {
+	case "normal", "italic", "oblique":
+	default:
+		return "", "", errors.New("unsupported foreignObject font-style descriptor")
+	}
+	return weight, style, nil
+}
+
+// cloneForeignFontResources validates and snapshots caller-supplied font
+// resources. Duplicate family/weight/style tuples are rejected to keep face
+// selection deterministic. The returned byte slices are owned by the render.
+func cloneForeignFontResources(resources []foreignFontResource) ([]foreignFontResource, error) {
+	if len(resources) > maxForeignFontResources {
+		return nil, ErrDocumentTooComplex
+	}
+	cloned := make([]foreignFontResource, 0, len(resources))
+	seen := make(map[string]bool, len(resources))
+	var total int
+	for index, resource := range resources {
+		family, err := normalizeForeignFontFamily(resource.family)
+		if err != nil { return nil, fmt.Errorf("foreignObject font resource %d family: %w", index, err) }
+		weight, style, err := normalizeForeignFontDescriptor(resource.weight, resource.style)
+		if err != nil { return nil, fmt.Errorf("foreignObject font resource %d: %w", index, err) }
+		if len(resource.data) == 0 || len(resource.data) > maxForeignFontResourceBytes {
+			return nil, fmt.Errorf("foreignObject font resource %d: invalid source size", index)
+		}
+		if len(resource.data) > maxForeignFontResourceSetBytes-total {
+			return nil, ErrInputTooLarge
+		}
+		key := strings.ToLower(family) + "\x00" + weight + "\x00" + style
+		if seen[key] { return nil, errors.New("duplicate foreignObject font resource descriptor") }
+		seen[key] = true
+		total += len(resource.data)
+		cloned = append(cloned, foreignFontResource{
+			family: family, weight: weight, style: style,
+			data: append([]byte(nil), resource.data...),
+		})
+	}
+	return cloned, nil
+}
+
+const (
+	maxForeignFontFamilyListBytes = 4096
 	maxForeignFontFamilyListBytes = 4096
 	maxForeignFontFamilyNameBytes = 256
 )
