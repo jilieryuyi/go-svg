@@ -4441,3 +4441,47 @@ func TestImageMinMaxWithoutIntrinsicRatioConstrainAxesIndependently(t *testing.T
 		})
 	}
 }
+
+
+// L1047: partial intrinsic metadata without a ratio keeps min/max constraints
+// independent even when both axes have competing minimum and maximum values.
+func TestImagePartialIntrinsicMetadataMinMaxConstraintMatrix(t *testing.T) {
+	tests := []struct { name, style string; wantWidth, wantHeight float64 }{
+		{name: "both minimums", style: "min-width:350px;min-height:20px", wantWidth:350, wantHeight:20},
+		{name: "both maximums", style: "max-width:250px;max-height:100px", wantWidth:250, wantHeight:5},
+		{name: "width min and height max", style: "min-width:350px;max-height:3px", wantWidth:350, wantHeight:3},
+		{name: "width max and height min", style: "max-width:250px;min-height:20px", wantWidth:250, wantHeight:20},
+		{name: "min wins conflicting width bounds", style: "min-width:350px;max-width:200px", wantWidth:350, wantHeight:5},
+		{name: "min wins conflicting height bounds", style: "min-height:20px;max-height:3px", wantWidth:300, wantHeight:20},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			doc := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"100\"><image style=\""+tt.style+"\"/></svg>")
+			root, err := parseSVG(bytes.NewReader(doc))
+			if err != nil { t.Fatalf("parseSVG(): %v", err) }
+			gotWidth, gotHeight := svgImageConstrainConcreteSize(root.children[0], "auto", "auto", 300, 5, 200, 100, 16, 16, false)
+			if gotWidth != tt.wantWidth || gotHeight != tt.wantHeight {
+				t.Fatalf("constrained size = %gx%g, want %gx%g", gotWidth, gotHeight, tt.wantWidth, tt.wantHeight)
+			}
+		})
+	}
+}
+
+// Percentage min/max values resolve against their corresponding viewport axis
+// when there is no intrinsic ratio to transfer the constraint across axes.
+func TestImagePartialIntrinsicMetadataPercentageMinMaxUseAxisViewport(t *testing.T) {
+	doc := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"100\"><image style=\"min-width:50%;max-height:25%\"/></svg>")
+	root, err := parseSVG(bytes.NewReader(doc))
+	if err != nil { t.Fatalf("parseSVG(): %v", err) }
+	gotWidth, gotHeight := svgImageConstrainConcreteSize(root.children[0], "auto", "auto", 300, 5, 200, 100, 16, 16, false)
+	if gotWidth != 100 || gotHeight != 5 {
+		t.Fatalf("percentage constrained size = %gx%g, want 100x5", gotWidth, gotHeight)
+	}
+	doc = []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"100\"><image style=\"min-height:25%;max-width:50%\"/></svg>")
+	root, err = parseSVG(bytes.NewReader(doc))
+	if err != nil { t.Fatalf("parseSVG() second case: %v", err) }
+	gotWidth, gotHeight = svgImageConstrainConcreteSize(root.children[0], "auto", "auto", 300, 5, 200, 100, 16, 16, false)
+	if gotWidth != 200 || gotHeight != 25 {
+		t.Fatalf("reversed percentage constrained size = %gx%g, want 200x25", gotWidth, gotHeight)
+	}
+}
