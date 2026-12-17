@@ -8506,7 +8506,9 @@ func svgGeometryCSSPropertyApplies(n *svgNode, key string) bool {
 		case "rect", "image", "foreignObject":
 			return true
 		case "svg":
-			return n.parent == nil
+			// SVG 2 geometry properties apply to nested SVG viewports as well
+			// as the outermost SVG element.
+			return true
 		}
 	}
 	return false
