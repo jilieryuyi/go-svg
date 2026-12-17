@@ -1257,3 +1257,59 @@ func TestSVG11ClipValueParser(t *testing.T) {
 		})
 	}
 }
+
+
+// L1162: a singular transform collapses clip geometry to an empty region,
+// while the clipped target remains isolated from following sibling paints.
+func TestClipPathSingularDescendantTransformProducesEmptyClipAndPreservesSibling(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="30" height="12" viewBox="0 0 30 12">
+		<defs>
+			<clipPath id="collapsed">
+				<rect width="10" height="10" transform="scale(0 1)"/>
+			</clipPath>
+		</defs>
+		<rect width="20" height="12" fill="red" clip-path="url(#collapsed)"/>
+		<rect x="20" width="10" height="12" fill="blue"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 30, 12
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render(singular ClipPath descendant): %v", err)
+	}
+	if got := color.NRGBAModel.Convert(img.At(5, 5)).(color.NRGBA); got.A != 0 {
+		t.Fatalf("singular clip geometry should produce an empty clip, got target pixel %#v", got)
+	}
+	if got := color.NRGBAModel.Convert(img.At(25, 5)).(color.NRGBA); got.B < 200 || got.A < 200 {
+		t.Fatalf("sibling paint should remain visible after empty clip, got %#v", got)
+	}
+}
+
+// L1162: an invertible but highly anisotropic clip transform must preserve
+// its finite narrow-axis mapping and must not contaminate sibling painting.
+func TestClipPathNearSingularAnisotropicTransformPreservesClipAndSibling(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="30" height="12" viewBox="0 0 30 12">
+		<defs>
+			<clipPath id="narrow">
+				<rect width="10000000" height="10" transform="scale(0.000001 1)"/>
+			</clipPath>
+		</defs>
+		<rect width="20" height="12" fill="red" clip-path="url(#narrow)"/>
+		<rect x="20" width="10" height="12" fill="blue"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 30, 12
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render(near-singular ClipPath descendant): %v", err)
+	}
+	if got := color.NRGBAModel.Convert(img.At(5, 5)).(color.NRGBA); got.R < 200 || got.A < 200 {
+		t.Fatalf("near-singular clip should preserve its mapped interior, got %#v", got)
+	}
+	if got := color.NRGBAModel.Convert(img.At(15, 5)).(color.NRGBA); got.A != 0 {
+		t.Fatalf("near-singular clip should exclude pixels beyond its mapped edge, got %#v", got)
+	}
+	if got := color.NRGBAModel.Convert(img.At(25, 5)).(color.NRGBA); got.B < 200 || got.A < 200 {
+		t.Fatalf("sibling paint should remain isolated and visible, got %#v", got)
+	}
+}
