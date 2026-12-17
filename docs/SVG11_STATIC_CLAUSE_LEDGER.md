@@ -494,3 +494,18 @@ Next L937:
 2. Audit per-property applies-to constraints separately from Appendix M.2 attribute eligibility; prevent properties such as clip-rule or lighting-color from affecting unrelated element rendering.
 3. Add invalid-at-computed-value tests for supported properties; inherited properties must fall back to inherited computed values, non-inherited properties to initial values.
 4. Keep tests in paint_test.go and color_test.go; do not create one file per property or clause.
+
+
+## L937 — SVG 1.1 color and font-size computed inheritance (2026-12-17)
+
+Added TestSVG11ColorAndFontSizeComputedInheritance to the existing paint_test.go. It checks that color/currentColor and font-size preserve inherited computed values, that a font-size percentage computes relative to the parent font size, and that explicit initial values reset to the renderer baseline (16 user units for the current medium-font assumption; black for currentColor). This records the renderer's current default assumptions explicitly; font-family remains user-agent-dependent in SVG 1.1 and is not assigned a fabricated universal initial value.
+
+Normative cross-check: SVG 1.1 Second Edition §12.2 defines color as inherited, with a user-agent-dependent initial value and applicability tied to fill/stroke/stop-color/flood-color/lighting-color https://www.w3.org/TR/SVG11/color.html. §10.10 defines font-size as inherited, applies it to text content elements, and defines percentages against the parent font size https://www.w3.org/TR/SVG11/text.html. Appendix N is informative and summarizes (rather than replaces) the normative property definitions https://www.w3.org/TR/SVG11/propidx.html.
+
+Evidence state: Authored — unverified. No local Go execution, gofmt, compilation, vet, fuzzing, or browser comparison has been performed.
+
+Next L938:
+1. Audit property-specific applies-to constraints against actual style consumption, starting with clip-rule, color-interpolation-filters, stop-color/stop-opacity, flood-color/flood-opacity, and marker properties.
+2. Do not mistake parsing a presentation attribute for applying its value to an element outside the property definition's applies-to set.
+3. Add focused element/property matrix tests to paint_test.go; keep shared color and paint cases in color_test.go only when they require rendered pixel assertions.
+4. Separate unsupported-but-recognized SVG 1.1 properties from implemented rendering semantics in the conformance ledger.
