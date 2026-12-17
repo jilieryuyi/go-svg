@@ -9576,13 +9576,14 @@ The current implementation already provides the required cascade and computed-va
 
 Status: **Authored — unverified**. Local Go tests, vet, formatting, and independent browser/WPT comparisons remain outstanding.
 
-## L1051 — nested transformed viewport image sizing and intrinsic metadata (next)
+## L1051 — nested transformed viewport image sizing and intrinsic metadata (in progress)
 
-Extend the image sizing audit across coordinate systems and embedded SVG intrinsic metadata:
-1. Render an image inside a nested SVG viewport with a non-zero viewBox origin, non-uniform viewBox scaling, and a transformed ancestor. Compare computed width/height, analytical bounds, and raster coverage.
-2. Exercise preserveAspectRatio meet/slice/none under min/max constraints, including clipping and image overflow behavior.
-3. Audit embedded SVG intrinsic width/height and ratio when root dimensions are percentages, auto, CSS-wide keywords, or overridden by stylesheet/inline CSS; verify that viewBox contributes ratio but not intrinsic user-unit dimensions.
-4. Cover zero/negative/invalid computed dimensions and extreme finite values without introducing unbounded allocations.
-5. Keep all related tests in image_element_test.go; only split a file if a distinct module genuinely requires it.
+The first transformed-viewport regression slice is authored in image_element_test.go as TestImageNestedTransformedViewportMinMaxRasterParity. It covers a non-zero nested viewBox origin, non-uniform viewport mapping, an affine ancestor transform, and meet/slice/none nested preserveAspectRatio modes. Each auto-sized image constrained by min-width/max-height is compared pixel-for-pixel with an equivalent explicit-size image, and local analytical bounds are asserted.
 
-Status: **Planned**.
+Status: **Authored — unverified**. Local Go tests, vet, formatting, and independent browser/WPT comparisons remain outstanding.
+
+Remaining L1051 work:
+1. Extend the nested fixture to mixed-axis min/max constraints, image overflow visibility, and clipping.
+2. Audit embedded SVG intrinsic width/height and ratio when root dimensions are percentages, auto, CSS-wide keywords, or overridden by stylesheet/inline CSS; viewBox contributes ratio but not intrinsic user-unit dimensions.
+3. Cover zero/negative/invalid computed dimensions and extreme finite values without unbounded allocations.
+4. Keep all related tests in image_element_test.go; only split a file if a distinct module genuinely requires it.
