@@ -8551,3 +8551,62 @@ func TestDrawSVGImageAlignmentGridNestedObjectBoundingBoxEllipseClipIntersection
 		}
 	}
 }
+
+
+// L1135 checks the true overlap of offset ellipses with unequal radii.
+func TestDrawSVGImageAlignmentGridNestedOffsetEllipseClipIntersection(t *testing.T) {
+	href := embeddedAlignmentGridPNG(t)
+	const start = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
+		<defs>`
+	const body = `</defs>
+		<g transform="translate(1 1) scale(1.5 1)" clip-path="url(#outer-grid-clip)">
+			<g clip-path="url(#inner-grid-clip)">
+				<svg x="0" y="0" width="6" height="6" viewBox="0 0 6 6" overflow="hidden">
+					<image x="0" y="0" width="6" height="6"
+						preserveAspectRatio="none" href="` + href + `"/>
+				</svg>
+			</g>
+		</g>
+		<rect x="9" y="2" width="2" height="2" fill="#ff2020"/>
+	</svg>`
+	nestedSVG := []byte(start + `
+			<clipPath id="outer-grid-clip" clipPathUnits="objectBoundingBox">
+				<ellipse cx="0.45" cy="0.5" rx="0.4" ry="0.4"/>
+			</clipPath>
+			<clipPath id="inner-grid-clip" clipPathUnits="userSpaceOnUse">
+				<ellipse cx="3.5" cy="3" rx="2.5" ry="2"/>
+			</clipPath>` + body)
+
+	rendered, err := Render(nestedSVG, Options{Width: 12, Height: 10})
+	if err != nil {
+		t.Fatalf("Render(nested offset objectBoundingBox/userSpaceOnUse ellipses): %v", err)
+	}
+
+	// The overlap is intentionally not reduced to a single ellipse: sample
+	// points on both sides of the shifted centers and on each excluded edge.
+	for _, sample := range []struct {
+		point [2]int
+		cell  int
+	}{
+		{[2]int{5, 4}, 4}, // common interior
+		{[2]int{3, 4}, 3}, // left overlap
+		{[2]int{8, 4}, 5}, // right overlap
+	} {
+		got := color.NRGBAModel.Convert(rendered.At(sample.point[0], sample.point[1])).(color.NRGBA)
+		if cell := classifyAlignmentGridCell(got); cell != sample.cell {
+			t.Errorf("nested offset ellipse overlap at %v = %#v (cell %d), want cell %d", sample.point, got, cell, sample.cell)
+		}
+	}
+	for _, point := range [][2]int{{2, 4}, {9, 4}, {5, 1}, {5, 6}} {
+		got := color.NRGBAModel.Convert(rendered.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("nested offset ellipse excluded point %v = %#v, want transparent", point, got)
+		}
+	}
+	for _, point := range [][2]int{{9, 2}, {10, 3}} {
+		got := color.NRGBAModel.Convert(rendered.At(point[0], point[1])).(color.NRGBA)
+		if got.R < 240 || got.G > 40 || got.B > 40 || got.A < 240 {
+			t.Errorf("nested offset ellipse following sibling at %v = %#v, want opaque red", point, got)
+		}
+	}
+}
