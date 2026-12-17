@@ -1068,16 +1068,21 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			}
 			href := filterImageHref(p.attrs)
 			if isSVGDataURI(href) {
-				decoded, releaseDecoded, decodeErr := decodeFilterImageDataURIForRegion(href, budget, primitiveRegion.Dx(), primitiveRegion.Dy())
-				if decodeErr != nil { return decodeErr }
 				out, release, err = allocatePrimitiveSurface()
-				if err != nil { releaseDecoded(); return err }
-				if err = drawFilterRaster(out, decoded, primitiveRegion, p.attrs["preserveAspectRatio"]); err != nil {
-					release()
+				if err != nil { return err }
+				// The preflight above fully validates and renders embedded SVG
+				// data URIs. An empty primitive region has no pixels to draw, so
+				// avoid rasterizing the same document a second time here.
+				if !primitiveRegion.Empty() {
+					decoded, releaseDecoded, decodeErr := decodeFilterImageDataURIForRegion(href, budget, primitiveRegion.Dx(), primitiveRegion.Dy())
+					if decodeErr != nil { release(); return decodeErr }
+					if err = drawFilterRaster(out, decoded, primitiveRegion, p.attrs["preserveAspectRatio"]); err != nil {
+						release()
+						releaseDecoded()
+						return err
+					}
 					releaseDecoded()
-					return err
 				}
-				releaseDecoded()
 			} else {
 				id, validFragment := svgSameDocumentFragmentID(href)
 				if !validFragment { return fmt.Errorf("SVG feImage requires a valid internal fragment or supported image data URI") }
