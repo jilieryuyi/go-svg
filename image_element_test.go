@@ -4665,49 +4665,49 @@ func TestEmbeddedSVGIntrinsicSizingCSSAndPercentageMetadataMatrix(t *testing.T) 
 	}{
 		{
 			name: "presentation absolute dimensions take precedence over viewBox ratio",
-			markup: \`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20" viewBox="0 0 4 1"/>\`,
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20" viewBox="0 0 4 1"/>`,
 			wantWidth: 40, wantHeight: 20, wantRatio: 2,
 			wantHasWidth: true, wantHasHeight: true, wantHasRatio: true,
 		},
 		{
 			name: "absolute CSS dimensions override presentation attributes and viewBox ratio",
-			markup: \`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20" viewBox="0 0 4 1" style="width:80px;height:10px"/>\`,
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20" viewBox="0 0 4 1" style="width:80px;height:10px"/>`,
 			wantWidth: 80, wantHeight: 10, wantRatio: 8,
 			wantHasWidth: true, wantHasHeight: true, wantHasRatio: true,
 		},
 		{
 			name: "one absolute CSS dimension combines with viewBox ratio",
-			markup: \`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 1" style="width:80px;height:auto"/>\`,
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 1" style="width:80px;height:auto"/>`,
 			wantWidth: 80, wantHeight: 20, wantRatio: 4,
 			wantHasWidth: true, wantHasHeight: true, wantHasRatio: true,
 		},
 		{
 			name: "percentage dimensions are not intrinsic dimensions",
-			markup: \`<svg xmlns="http://www.w3.org/2000/svg" width="80%" height="40%" viewBox="0 0 4 1"/>\`,
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="80%" height="40%" viewBox="0 0 4 1"/>`,
 			wantWidth: 300, wantHeight: 75, wantRatio: 4,
 			wantHasRatio: true,
 		},
 		{
 			name: "CSS percentage dimensions override absolute presentation attributes",
-			markup: \`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="20" viewBox="0 0 4 1" style="width:80%;height:40%"/>\`,
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="20" viewBox="0 0 4 1" style="width:80%;height:40%"/>`,
 			wantWidth: 300, wantHeight: 75, wantRatio: 4,
 			wantHasRatio: true,
 		},
 		{
 			name: "auto dimensions use viewBox ratio but not intrinsic dimensions",
-			markup: \`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 4" style="width:auto;height:auto"/>\`,
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 4" style="width:auto;height:auto"/>`,
 			wantWidth: 37.5, wantHeight: 150, wantRatio: 0.25,
 			wantHasRatio: true,
 		},
 		{
 			name: "initial and unset override presentation attributes",
-			markup: \`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20" viewBox="0 0 4 1" style="width:initial;height:unset"/>\`,
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20" viewBox="0 0 4 1" style="width:initial;height:unset"/>`,
 			wantWidth: 300, wantHeight: 75, wantRatio: 4,
 			wantHasRatio: true,
 		},
 		{
 			name: "custom property absolute dimensions are intrinsic",
-			markup: \`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 1" style="--iw:90px;--ih:30px;width:var(--iw);height:var(--ih)"/>\`,
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 1" style="--iw:90px;--ih:30px;width:var(--iw);height:var(--ih)"/>`,
 			wantWidth: 90, wantHeight: 30, wantRatio: 3,
 			wantHasWidth: true, wantHasHeight: true, wantHasRatio: true,
 		},
@@ -4734,11 +4734,11 @@ func TestEmbeddedSVGIntrinsicSizingCSSAndPercentageMetadataMatrix(t *testing.T) 
 // L1051: percentage width/height on an embedded SVG root are not intrinsic
 // dimensions. Its viewBox still supplies the ratio used by an auto-sized image.
 func TestEmbeddedSVGImagePercentageRootDimensionsUseViewBoxRatioNotPercentages(t *testing.T) {
-	child := \`<svg xmlns="http://www.w3.org/2000/svg" width="80%" height="40%" viewBox="0 0 4 1"><rect width="100%" height="100%" fill="#ff0000"/></svg>\`
+	child := `<svg xmlns="http://www.w3.org/2000/svg" width="80%" height="40%" viewBox="0 0 4 1"><rect width="100%" height="100%" fill="#ff0000"/></svg>`
 	href := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(child))
-	src := []byte(\`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="100">
-		<image x="2" y="3" width="auto" height="auto" href="\`+href+\`"/>
-	</svg>\`)
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="100">
+		<image x="2" y="3" width="auto" height="auto" href="`+href+`"/>
+	</svg>`)
 	root, err := parseSVG(bytes.NewReader(src))
 	if err != nil { t.Fatalf("parseSVG(): %v", err) }
 	bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, nil, 400, 100, 16, 16, nil)
@@ -4771,18 +4771,18 @@ func TestEmbeddedSVGIntrinsicSizingStylesheetAndInvalidVariables(t *testing.T) {
 	}{
 		{
 			name: "stylesheet absolute dimensions override presentation attributes",
-			markup: \`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20" viewBox="0 0 4 1"><style>svg { width:96px; height:24px; }</style></svg>\`,
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20" viewBox="0 0 4 1"><style>svg { width:96px; height:24px; }</style></svg>`,
 			wantWidth:96, wantHeight:24, wantRatio:4,
 			wantHasWidth:true, wantHasHeight:true, wantHasRatio:true,
 		},
 		{
 			name: "stylesheet percentages override absolute attributes but remain non-intrinsic",
-			markup: \`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20" viewBox="0 0 4 1"><style>svg { width:80%; height:40%; }</style></svg>\`,
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20" viewBox="0 0 4 1"><style>svg { width:80%; height:40%; }</style></svg>`,
 			wantWidth:300, wantHeight:75, wantRatio:4, wantHasRatio:true,
 		},
 		{
 			name: "invalid winning custom property does not revive XML dimensions",
-			markup: \`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20" viewBox="0 0 4 1" style="width:var(--missing);height:var(--missing)"/>\`,
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20" viewBox="0 0 4 1" style="width:var(--missing);height:var(--missing)"/>`,
 			wantWidth:300, wantHeight:75, wantRatio:4, wantHasRatio:true,
 		},
 	}
