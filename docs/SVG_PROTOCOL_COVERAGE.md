@@ -6055,3 +6055,10 @@ Status: **Implemented — unverified**. This extends the authored alignment matr
 Added `TestNestedSVGViewportSliceVerticalAlignmentWithFractionalViewBoxOrigin` to the grouped viewport test file. Its nested viewport is wider than the tall viewBox ratio, producing vertical slice overflow. It checks YMin/YMid/YMax movement and confirms XMin/XMid/XMax remain equivalent where there is no horizontal overflow. The fixture retains a negative fractional ViewBox origin.
 
 Status: **Implemented — unverified**. The test complements L841's horizontal-overflow case. Both are authored raster assertions; Go execution and browser/WPT parity remain outstanding.
+
+
+### L843 — meet alignment with negative fractional ViewBox origin (2026-12-17)
+
+Added `TestNestedSVGViewportMeetAlignmentWithFractionalNegativeViewBoxOrigin` to `engine_viewport_test.go`. The nested viewport leaves vertical meet slack while its ViewBox origin is negative and fractional. The test checks distinct YMin/YMid/YMax placement and equivalent X alignment where no horizontal slack exists.
+
+Status: **Implemented — unverified**. The assertion is authored but not executed; browser/WPT pixel comparison remains outstanding.
