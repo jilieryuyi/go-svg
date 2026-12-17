@@ -15,6 +15,15 @@ type Glyph struct {
 	Advance float64
 }
 
+// FontResource is an application-supplied font source. Data must be trusted by
+// the application; renderers must never infer trust from an SVG reference.
+type FontResource struct {
+	Family string
+	Weight string
+	Style string
+	Data []byte
+}
+
 // FontFace provides glyph coverage and pair kerning for one immutable font
 // instance. Implementations must be safe for concurrent calls or serialize
 // access internally. Close releases resources owned by the face; it must be
