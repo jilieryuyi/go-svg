@@ -3959,3 +3959,22 @@ func TestUseShadowTreeInheritsHostCustomProperties(t *testing.T) {
 		})
 	}
 }
+
+
+// L741: nested Use hosts establish nearer custom-property scopes; invalid
+// cyclic or missing variables use the var() fallback.
+func TestNestedUseCustomPropertyScopeAndVarFallback(t *testing.T) {
+ tests := []struct { name, defsAttrs, outerAttrs, innerAttrs, childFill string; want color.NRGBA }{
+  {name:"outer host custom property reaches nested instance", outerAttrs:"style=\"--instance-paint: red\"", childFill:"var(--instance-paint)", want:color.NRGBA{R:255,A:255}},
+  {name:"inner host custom property overrides outer scope", outerAttrs:"style=\"--instance-paint: red\"", innerAttrs:"style=\"--instance-paint: blue\"", childFill:"var(--instance-paint)", want:color.NRGBA{B:255,A:255}},
+  {name:"missing variable uses fallback", childFill:"var(--missing-paint, lime)", want:color.NRGBA{G:255,A:255}},
+  {name:"cyclic variables use fallback", outerAttrs:"style=\"--paint-a: var(--paint-b); --paint-b: var(--paint-a)\"", childFill:"var(--paint-a, blue)", want:color.NRGBA{B:255,A:255}},
+  {name:"definition ancestor custom property is not inherited", defsAttrs:"style=\"--instance-paint: red\"", childFill:"var(--instance-paint, lime)", want:color.NRGBA{G:255,A:255}},
+ }
+ for _, tc := range tests { t.Run(tc.name, func(t *testing.T) {
+  src := []byte(fmt.Sprintf("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"12\" height=\"8\"><defs %s><symbol id=\"custom-property-leaf\" viewBox=\"0 0 8 8\"><rect width=\"8\" height=\"8\" fill=\"%s\"/></symbol><symbol id=\"custom-property-outer\" viewBox=\"0 0 8 8\"><use href=\"#custom-property-leaf\" width=\"8\" height=\"8\" %s/></symbol></defs><use href=\"#custom-property-outer\" x=\"2\" width=\"8\" height=\"8\" %s/></svg>", tc.defsAttrs, tc.childFill, tc.innerAttrs, tc.outerAttrs))
+  img, err := Render(src, Options{Width:12, Height:8}); if err != nil { t.Fatalf("Render(nested Use custom-property scope): %v", err) }
+  got := color.NRGBAModel.Convert(img.At(6,4)).(color.NRGBA); if got != tc.want { t.Fatalf("nested Use custom-property pixel = %#v, want %#v", got, tc.want) }
+  outside := color.NRGBAModel.Convert(img.At(1,4)).(color.NRGBA); if outside.A != 0 { t.Fatalf("pixel outside nested Use = %#v, want transparent", outside) }
+ }) }
+}
