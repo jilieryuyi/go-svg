@@ -287,3 +287,83 @@ func parseCSSAngleDegrees(raw string) (float64, error) {
 	return parsed, nil
 }
 
+
+
+// parseTransformOrigin resolves the two-dimensional CSS transform-origin
+// against an already selected reference box. Reference-box selection is kept
+// outside this parser so callers can share the same box across geometry and
+// raster paths without introducing recursive bounds computation.
+func parseTransformOrigin(raw string, reference floatBounds, fontSize, rootFontSize float64) (float64, float64, error) {
+	if !reference.finite() {
+		return 0, 0, fmt.Errorf("transform-origin requires finite reference bounds")
+	}
+	parts := strings.Fields(strings.TrimSpace(strings.ToLower(raw)))
+	if len(parts) == 0 || len(parts) > 2 {
+		return 0, 0, fmt.Errorf("invalid transform-origin %q", raw)
+	}
+	type axisValue struct { value float64; axis int; keyword bool }
+	parseAxis := func(token string, axis int) (axisValue, error) {
+		switch token {
+		case "center":
+			return axisValue{value: 0.5, axis: axis, keyword: true}, nil
+		case "left":
+			if axis != 0 { return axisValue{}, fmt.Errorf("left is not a vertical transform-origin keyword") }
+			return axisValue{value: 0, axis: axis, keyword: true}, nil
+		case "right":
+			if axis != 0 { return axisValue{}, fmt.Errorf("right is not a vertical transform-origin keyword") }
+			return axisValue{value: 1, axis: axis, keyword: true}, nil
+		case "top":
+			if axis != 1 { return axisValue{}, fmt.Errorf("top is not a horizontal transform-origin keyword") }
+			return axisValue{value: 0, axis: axis, keyword: true}, nil
+		case "bottom":
+			if axis != 1 { return axisValue{}, fmt.Errorf("bottom is not a horizontal transform-origin keyword") }
+			return axisValue{value: 1, axis: axis, keyword: true}, nil
+		}
+		referenceSize := reference.width()
+		if axis == 1 { referenceSize = reference.height() }
+		value := nestedSVGLengthWithFont(token, math.NaN(), referenceSize, fontSize, rootFontSize)
+		if !finiteMatrixValue(value) { return axisValue{}, fmt.Errorf("invalid transform-origin component %q", token) }
+		return axisValue{value: value, axis: axis}, nil
+	}
+	var x, y float64
+	if len(parts) == 1 {
+		switch parts[0] {
+		case "top", "bottom":
+			v, err := parseAxis(parts[0], 1); if err != nil { return 0, 0, err }
+			y = reference.minY + v.value*reference.height()
+			x = reference.minX + reference.width()/2
+		default:
+			v, err := parseAxis(parts[0], 0); if err != nil { return 0, 0, err }
+			x = reference.minX + v.value*reference.width()
+			y = reference.minY + reference.height()/2
+		}
+	} else {
+		first, second := parts[0], parts[1]
+		var xv, yv axisValue
+		var err error
+		if (first == "top" || first == "bottom") && (second == "left" || second == "right") {
+			xv, err = parseAxis(second, 0); if err == nil { yv, err = parseAxis(first, 1) }
+		} else {
+			xv, err = parseAxis(first, 0)
+			if err == nil { yv, err = parseAxis(second, 1) }
+		}
+		if err != nil { return 0, 0, err }
+		x = reference.minX + xv.value*reference.width()
+		y = reference.minY + yv.value*reference.height()
+	}
+	if !finiteMatrixValue(x) || !finiteMatrixValue(y) { return 0, 0, fmt.Errorf("transform-origin resolved to non-finite coordinates") }
+	return x, y, nil
+}
+
+// composeTransformOrigin wraps a transform around its resolved origin using
+// checked affine composition. The returned matrix maps local coordinates.
+func composeTransformOrigin(transform matrix, originX, originY float64) (matrix, error) {
+	if !transform.finite() || !finiteMatrixValue(originX) || !finiteMatrixValue(originY) {
+		return matrix{}, fmt.Errorf("invalid transform-origin composition input")
+	}
+	toOrigin := identity(); toOrigin.e, toOrigin.f = originX, originY
+	fromOrigin := identity(); fromOrigin.e, fromOrigin.f = -originX, -originY
+	first, err := multiplyFiniteMatrices(toOrigin, transform)
+	if err != nil { return matrix{}, err }
+	return multiplyFiniteMatrices(first, fromOrigin)
+}
