@@ -10932,3 +10932,21 @@ L43 remains open; no global SVG conformance percentage is claimed.
 
 
 L815 follow-up maintenance: while reviewing the new bounds assertions against the current `nodeGeometryBoundsWithViewport` signature, found that 31 existing call sites in `image_element_test.go` omitted the explicit optional budget argument. Updated those test calls to pass `nil`, matching the current function signature. A source scan now finds no remaining seven-argument invocations in that file. This is a source consistency fix only; it is not evidence that the package compiles or tests pass.
+
+
+## L816 implementation update (2026-12-17)
+
+Added `TestSVGGeometryCSSPropertyApplicabilityMatrix` to the existing `image_element_test.go` suite. The table-driven coverage checks SVG geometry CSS property hosts for `cx`, `cy`, `r`, `rx`, `ry`, `x`, `y`, `width`, and `height`; it distinguishes CSS property applicability from same-named XML attributes and checks that unsupported hosts and non-SVG namespace nodes do not resolve a CSS geometry value. It also explicitly verifies that only the outermost `svg` accepts CSS `width`/`height`, while nested `svg` still accepts `x`/`y`.
+
+Normative cross-check: SVG 2 Geometry Properties, sections 7.1–7.8, defines the applicable hosts for each property and specifies that sizing CSS `width`/`height` applies to `rect`, `image`, `foreignObject`, and the outermost `svg`; nested `svg`, `use`, and `symbol` retain XML attributes but do not accept CSS width/height. Reference: https://www.w3.org/TR/SVG/geometry.html . The current `svgGeometryCSSPropertyApplies` host matrix matches this property applicability model, so this pass adds regression coverage without changing production code.
+
+Validation remains source-level only: the Go test has not been executed, and no gofmt, focused test, full `go test ./...`, `go vet ./...`, or browser/WPT run is claimed.
+
+## Next implementation plan — L817
+
+1. Audit SVG 2 negative geometry values property by property: negative `cx`, `cy`, `x`, and `y` remain valid; negative `r`, `rx`, `ry`, `width`, and `height` resolve to their specified initial behavior.
+2. Compare XML presentation attributes and CSS declarations for each negative-value case, including CSS variable substitution that produces a negative value.
+3. Add compact table-driven bounds and raster assertions in existing shape/image test files; avoid splitting tests by individual property.
+4. Check CSS `min-width`/`max-width` and `min-height`/`max-height` constraints against the geometry-property host matrix, including non-applicable SVG hosts.
+5. Continue static-rendering clause inventory and record unresolved behaviors explicitly; do not publish a conformance percentage without a complete clause denominator.
+6. Run gofmt, focused tests, `go test ./...`, `go vet ./...`, and browser/WPT comparisons when an executable Go environment is available.
