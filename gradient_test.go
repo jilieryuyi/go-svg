@@ -2757,3 +2757,40 @@ func TestGradientStopOpacityCustomPropertyComputedValue(t *testing.T) {
 		t.Fatal("stop-opacity var() fallback did not resolve to 0.25")
 	}
 }
+
+
+// L745: stop-color substitution happens before currentColor and CSS-wide
+// keyword handling; invalid custom-property values use the non-inherited
+// initial value rather than exposing the presentation attribute.
+func TestGradientStopColorCustomPropertyCurrentColorAndInvalidValue(t *testing.T) {
+	tests := []struct {
+		name string
+		stop string
+		want string
+	}{
+		{
+			name: "var resolves to currentColor",
+			stop: `<stop offset="0" stop-color="red" style="--stop-paint: currentColor; stop-color: var(--stop-paint)"/>`,
+			want: `<stop offset="0" stop-color="#8040c0"/>`,
+		},
+		{
+			name: "var fallback resolves to currentColor",
+			stop: `<stop offset="0" stop-color="red" style="stop-color: var(--missing-stop, currentColor)"/>`,
+			want: `<stop offset="0" stop-color="#8040c0"/>`,
+		},
+		{
+			name: "invalid winning declaration uses initial black",
+			stop: `<stop offset="0" stop-color="red" style="stop-color: var(--missing-stop)"/>`,
+			want: `<stop offset="0" stop-color="black"/>`,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := renderGradientCurrentColorStop(t, tc.stop)
+			want := renderGradientCurrentColorStop(t, tc.want)
+			if !bytes.Equal(got, want) {
+				t.Fatalf("gradient stop raster differs from expected computed stop color")
+			}
+		})
+	}
+}
