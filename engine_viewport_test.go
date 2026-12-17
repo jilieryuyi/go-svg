@@ -13308,7 +13308,7 @@ func TestSVGGeometryCSSAndPresentationAttributeHostMatrices(t *testing.T) {
 					t.Errorf("CSS geometry host %s property %s = %v, want %v", host, property, got, wantCSS)
 				}
 				wantXML := xmlHosts[host][property]
-				if got := svgGeometryPresentationAttributeApplies(node, property); got != wantXML {
+				if got := svgPresentationAttributeApplies(node, property); got != wantXML {
 					t.Errorf("XML presentation host %s property %s = %v, want %v", host, property, got, wantXML)
 				}
 			}
@@ -13320,7 +13320,7 @@ func TestSVGGeometryCSSAndPresentationAttributeHostMatrices(t *testing.T) {
 		if svgGeometryCSSPropertyApplies(foreign, property) {
 			t.Errorf("CSS geometry property %s unexpectedly applies to a foreign-namespace svg", property)
 		}
-		if svgGeometryPresentationAttributeApplies(foreign, property) {
+		if svgPresentationAttributeApplies(foreign, property) {
 			t.Errorf("XML geometry presentation attribute %s unexpectedly applies to a foreign-namespace svg", property)
 		}
 	}
