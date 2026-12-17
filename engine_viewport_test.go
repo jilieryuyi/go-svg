@@ -8036,3 +8036,52 @@ func TestCSSAtRuleCommentPreludes(t *testing.T) {
 		}
 	})
 }
+
+
+// L933: at-rule scanning must ignore separators nested in strings/functions,
+// and nested layer blocks must leave following stylesheet rules reachable.
+func TestCSSAtRuleScannerAndNestedLayerRecovery(t *testing.T) {
+	t.Run("skip at-rule ignores quoted and functional separators", func(t *testing.T) {
+		raw := `@supports (content: "semi; { brace }") { .inside { fill: red } } .after { fill: blue }`
+		remaining, ok := skipCSSAtRule(raw)
+		if !ok {
+			t.Fatal("skipCSSAtRule rejected a balanced at-rule block")
+		}
+		if !strings.Contains(remaining, ".after") {
+			t.Errorf("remaining = %q, want following qualified rule", remaining)
+		}
+		if strings.Contains(remaining, ".inside") {
+			t.Errorf("at-rule body was not fully skipped: %q", remaining)
+		}
+	})
+
+	t.Run("skip statement at-rule ignores semicolons in strings and functions", func(t *testing.T) {
+		raw := `@unknown test("one;two") and fn(a;b); .after { fill: blue }`
+		remaining, ok := skipCSSAtRule(raw)
+		if !ok {
+			t.Fatal("skipCSSAtRule rejected a terminated statement at-rule")
+		}
+		if !strings.Contains(remaining, ".after") {
+			t.Errorf("remaining = %q, want following qualified rule", remaining)
+		}
+	})
+
+	t.Run("nested layer block preserves following qualified rule", func(t *testing.T) {
+		markup := `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12">
+			<style>
+				@layer outer {
+					@layer inner { .shape { fill: red } }
+				}
+				.shape { fill: blue }
+			</style>
+			<rect class="shape" x="1" y="1" width="10" height="10" fill="black"/>
+		</svg>`
+		img, err := Render([]byte(markup), Options{Width: 12, Height: 12})
+		if err != nil {
+			t.Fatalf("Render(nested layer case): %v", err)
+		}
+		if got, want := img.RGBAAt(5, 5), (color.RGBA{B: 255, A: 255}); got != want {
+			t.Errorf("center pixel = %#v, want %#v", got, want)
+		}
+	})
+}
