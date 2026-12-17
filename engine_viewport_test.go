@@ -4805,23 +4805,29 @@ func TestNodeTransformContextUsesUntransformedLocalReferenceBoxes(t *testing.T) 
 
 func TestTransformOriginAndBoxMatchViewportGeometryAndRaster(t *testing.T) {
 	tests := []struct {
-		name, transformBox string
+		name, transformBox, origin, stroke string
 		want floatBounds
 	}{
 		{
 			name: "fill-box center",
-			transformBox: "fill-box",
+			transformBox: "fill-box", origin: "50% 50%",
 			want: floatBounds{minX: 15, minY: 5, maxX: 25, maxY: 25, valid: true},
 		},
 		{
+			name: "stroke-box edge",
+			transformBox: "stroke-box", origin: "0 0",
+			stroke: `stroke="black" stroke-width="4"`,
+			want: floatBounds{minX: -4, minY: 10, maxX: 6, maxY: 30, valid: true},
+		},
+		{
 			name: "view-box center",
-			transformBox: "view-box",
+			transformBox: "view-box", origin: "50% 50%",
 			want: floatBounds{minX: 50, minY: 0, maxX: 60, maxY: 20, valid: true},
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			markup := `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="60"><rect x="10" y="10" width="20" height="10" fill="red" transform="rotate(90)" style="transform-origin: 50% 50%; transform-box: ` + tt.transformBox + `"/></svg>`
+			markup := `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="60"><rect x="10" y="10" width="20" height="10" fill="red" ` + tt.stroke + ` transform="rotate(90)" style="transform-origin: ` + tt.origin + `; transform-box: ` + tt.transformBox + `"/></svg>`
 			root, err := parseSVG(strings.NewReader(markup))
 			if err != nil { t.Fatalf("parseSVG() error = %v", err) }
 			bounds, err := nodeGeometryBoundsWithViewport(root, nil, make(map[string]bool), 80, 60, 16, 16, nil)
