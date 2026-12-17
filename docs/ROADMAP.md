@@ -13633,3 +13633,13 @@ Next: L1232 overflow inheritance/reset combined with nested percentage viewports
 - Retains a later independent objectBoundingBox-clipped sibling as a state-isolation sentinel.
 - Status: **Authored — unverified**; local Go tests, gofmt, vet, race, and independent renderer checks have not been run.
 - Next L1247: test complete subtree bounds for compound referenced geometry across multiple descendants and instances.
+
+
+## 2026-12-18 — compound subtree objectBoundingBox through nested use (L1247)
+
+- Added `TestNestedUseObjectBoundingBoxClipUsesCompoundSubtreeBounds` to `clip_test.go`.
+- References a compound group with two painted descendants through nested `<use>` and clips it using the complete subtree's objectBoundingBox.
+- Compares two differently transformed instances; verifies both descendants share the same normalized clip boundary.
+- Retains a later independent clipped sibling as a state-isolation sentinel.
+- Status: **Authored — unverified**; no local Go tests, gofmt, vet, race, or independent renderer run is claimed.
+- Next L1248: test disjoint compound descendants and ensure unpainted/display-disabled geometry does not incorrectly expand the painted bounding box.
