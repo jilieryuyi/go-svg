@@ -5983,3 +5983,27 @@ func TestNestedSVGMalformedViewBoxLeavesViewportUnchanged(t *testing.T) {
 			budget.viewportWidth, budget.viewportHeight, budget.viewportOriginX, budget.viewportOriginY)
 	}
 }
+
+
+// L766: a zero-extent nested viewBox disables only that SVG viewport; the
+// following sibling must still render in the enclosing viewport.
+func TestZeroExtentNestedSVGViewBoxDoesNotAffectFollowingSibling(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10">
+		<svg x="0" y="0" width="10" height="10" viewBox="0 0 0 10">
+			<rect width="10" height="10" fill="red"/>
+		</svg>
+		<svg x="10" y="0" width="10" height="10" viewBox="0 0 10 10">
+			<rect width="10" height="10" fill="blue"/>
+		</svg>
+	</svg>`)
+	img, err := Render(src, Options{Width: 20, Height: 10})
+	if err != nil {
+		t.Fatalf("Render(zero-extent nested viewBox followed by sibling): %v", err)
+	}
+	if got := img.RGBAAt(5, 5); got != (color.RGBA{}) {
+		t.Fatalf("zero-extent viewBox pixel = %#v, want transparent", got)
+	}
+	if got := img.RGBAAt(15, 5); got != (color.RGBA{B: 255, A: 255}) {
+		t.Fatalf("following sibling pixel = %#v, want opaque blue", got)
+	}
+}
