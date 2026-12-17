@@ -7240,3 +7240,9 @@ This is authored source-level coverage only. The test has not been executed; it 
 Added `TestSVGFilterEmptyRegionValidatesEmbeddedSVGAndReleasesBudget` to the existing `filter_test.go`. The test uses a valid intrinsic-size SVG data URI with a zero-sized filter region and verifies that validation succeeds while temporary pixels, embedded SVG source bytes, and embedded-reference depth return to zero. This complements the existing corrupt raster feImage payload test for empty regions.
 
 Authored source-level coverage only; the test has not been executed. It does not change the protocol coverage percentage or imply independent renderer conformance.
+
+## 2026-12-18 — malformed embedded SVG cleanup (L1061)
+
+Added `TestDecodeFilterImageDataURIMalformedEmbeddedSVGReleasesBudget` to the existing grouped `filter_test.go`. It passes malformed SVG markup through the feImage data-URI decoder and asserts no image/release callback escapes and all three accounting dimensions (temporary pixels, embedded SVG bytes, nested depth) return to baseline.
+
+Authored source-level coverage only. The test has not been executed; protocol coverage percentage and independent renderer conformance are unchanged.
