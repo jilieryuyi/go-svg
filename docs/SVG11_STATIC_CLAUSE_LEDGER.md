@@ -663,3 +663,12 @@ Implemented image viewport handling for the SVG legacy `clip` property. The imag
 Normative scope: viewport clipping and the legacy `clip` property are specified by SVG 1.1 §14.3.3–§14.3.4; SVG 2 delegates relevant clipping behavior to CSS Masking. The image viewport implementation is a compatibility extension tracked alongside the SVG 1.1 baseline and SVG 2 profile, not a claim that every SVG 1.1 viewport/reference element is complete.
 
 Evidence: **Authored — unverified**. No Go execution, gofmt, compilation, vet, fuzzing, or independent renderer comparison is claimed. Next L951: audit and implement legacy `clip` behavior for Symbol instances created by `use`, including viewBox mapping, refX/refY placement, transform composition, and intersection with the existing symbol viewport clip. Keep regressions in `nested_test.go`.
+
+
+## L951 — SVG legacy clip property on Symbol instances (2026-12-17)
+
+Added pixel regressions in the existing `nested_test.go` for `clip:rect()` and `clip:auto` on a Symbol instantiated through `use`. The tests cover Symbol viewBox user coordinates, use width/height overrides, non-zero use x/y, and a transformed use host. A Symbol instance is promoted to an SVG viewport by the existing `use` renderer, so its computed clip value is handled by the nested-SVG viewport compositor. No separate clipping implementation was added.
+
+Coordinate distinction: Symbol placement is controlled by the referencing `use` element and its viewport mapping. `refX`/`refY` belong to Marker semantics, not Symbol. Normative references: SVG 1.1 §14.3.3–§14.3.4 and SVG 2 §5.4.2 / §5.5.1.
+
+Evidence: **Authored — unverified**. The tests have not been executed, and no gofmt, compilation, vet, fuzzing, or independent renderer comparison is claimed. Next L952: audit and implement the legacy `clip` property for `foreignObject`, including its CSS viewport sizing, transform mapping, and interaction with the HTML fragment compositor. Keep regressions in the existing `foreign_object_test.go`.
