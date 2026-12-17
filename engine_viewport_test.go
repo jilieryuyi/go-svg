@@ -6736,3 +6736,65 @@ func TestSVGGeometryCSSPropertyCompleteHostMatrix(t *testing.T) {
 		}
 	}
 }
+
+
+// L797: image dimensions and min/max constraints accept custom-property
+// percentages, with each constraint resolved against its corresponding axis.
+func TestImageCustomPropertyPercentagesApplyAxisSpecificMinMax(t *testing.T) {
+	dataURI := embeddedPNG(t)
+	markup := `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100">
+		<image href="` + dataURI + `" style="
+			--image-x:10%; --image-y:20%;
+			--image-width:50%; --image-height:25%;
+			--image-min-width:60%; --image-max-height:20%;
+			x:var(--image-x); y:var(--image-y);
+			width:var(--image-width); height:var(--image-height);
+			min-width:var(--image-min-width); max-height:var(--image-max-height)"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(markup))
+	if err != nil { t.Fatalf("parseSVG(): %v", err) }
+	bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 200, 100, 16, 16)
+	if err != nil { t.Fatalf("image bounds: %v", err) }
+	want := floatBounds{minX:20, minY:20, maxX:140, maxY:40, valid:true}
+	if bounds != want {
+		t.Fatalf("image custom-property percentage bounds = %#v, want %#v", bounds, want)
+	}
+}
+
+// L797: foreignObject width/height and min/max constraints use horizontal
+// and vertical viewport references after var() substitution.
+func TestForeignObjectCustomPropertyPercentagesApplyAxisSpecificMinMax(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100">
+		<foreignObject style="
+			--x:10%; --y:20%; --w:50%; --h:25%;
+			--min-w:60%; --max-h:10%;
+			x:var(--x); y:var(--y); width:var(--w); height:var(--h);
+			min-width:var(--min-w); max-height:var(--max-h)"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(markup))
+	if err != nil { t.Fatalf("parseSVG(): %v", err) }
+	bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 200, 100, 16, 16)
+	if err != nil { t.Fatalf("foreignObject bounds: %v", err) }
+	want := floatBounds{minX:20, minY:20, maxX:140, maxY:30, valid:true}
+	if bounds != want {
+		t.Fatalf("foreignObject custom-property percentage bounds = %#v, want %#v", bounds, want)
+	}
+}
+
+// L797: an explicit zero-sized foreignObject remains non-rendering when its
+// matching minimum constraint is zero; no content-based shrink wrapping occurs.
+func TestForeignObjectZeroDimensionsRemainEmptyWithZeroMinimums(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60">
+		<foreignObject x="10" y="5" width="0" height="0"
+			style="min-width:0; min-height:0">
+			<div xmlns="http://www.w3.org/1999/xhtml">content</div>
+		</foreignObject>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(markup))
+	if err != nil { t.Fatalf("parseSVG(): %v", err) }
+	bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 100, 60, 16, 16)
+	if err != nil { t.Fatalf("foreignObject zero-size bounds: %v", err) }
+	if bounds.valid {
+		t.Fatalf("zero-sized foreignObject bounds = %#v, want empty bounds", bounds)
+	}
+}
