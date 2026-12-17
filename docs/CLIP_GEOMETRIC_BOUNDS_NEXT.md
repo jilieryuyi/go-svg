@@ -37,10 +37,18 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 - The test checks that computed reference-box dimensions are positive and finite before rendering.
 - Evidence status: test authored and committed; not executed locally in this workflow. The cases do not yet establish a general parser complexity-limit guarantee.
 
+## L1160 — singular and near-singular affine transforms
+
+- Added consolidated affine-inverse tests in `transform_test.go`.
+- Singular zero-axis scales, collinear basis columns, the zero matrix, non-finite translation, and a scale whose reciprocal cannot be represented must be rejected by `newAffineInverse`.
+- A near-singular shear with a small but non-zero determinant must remain invertible and round-trip a representative point.
+- A highly anisotropic transform checks the independently normalized matrix columns, guarding against a single global normalization scale erasing the smaller axis.
+- Evidence status: tests authored and committed; not executed locally in this workflow. This validates the inverse-mapping primitive used by transformed clipping/compositing paths; it is not a full cross-renderer clipPath conformance result.
+
 ## Next sequence
 
-1. L1160: cover singular and near-singular affine transforms, ensuring clip mapping is deterministic and invalid geometry is rejected or handled according to the implementation's documented contract.
-2. L1161: add explicit non-finite and extreme-magnitude geometry inputs, checking safe rejection and resource bounds.
+1. L1161: add explicit non-finite and extreme-magnitude geometry inputs, checking safe rejection and resource bounds.
+2. L1162: exercise clipPath rendering under singular and near-singular transforms, including sibling paint isolation and consistent empty-result handling.
 3. Reconcile each case with the applicable SVG 1.1 clipping and coordinate-system clauses; update the static clause ledger and protocol coverage inventory with evidence and explicit unsupported areas.
 4. Run the focused clip tests, `go test ./...`, and `go vet ./...`; compare supported behavior with an independent SVG renderer before marking acceptance complete.
 
