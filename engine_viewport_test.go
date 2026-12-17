@@ -11874,3 +11874,66 @@ func TestAlternatingSVGReferenceChainUsesSharedDepthLimit(t *testing.T) {
 		t.Fatalf("Render() after over-depth rejection returned error: %v", err)
 	}
 }
+
+// L996: all nested per-kind reference scopes must unwind on an error, and
+// the same render budget must remain usable for a subsequent traversal.
+func TestSVGReferenceScopesUnwindAfterNestedFailureAndRetrySameBudget(t *testing.T) {
+	renderFailure := errors.New("injected nested reference failure")
+	useStack := make(map[string]bool)
+	clipStack := make(map[string]bool)
+	maskStack := make(map[string]bool)
+	filterStack := make(map[string]bool)
+	budget := &temporarySurfaceBudget{
+		maskStack:   maskStack,
+		filterStack: filterStack,
+	}
+
+	err := renderWithSVGReferenceStack(useStack, "outer-use", func() error {
+		return renderWithSVGReferenceStack(clipStack, "inner-clip", func() error {
+			return renderWithSVGReferenceStack(maskStack, "inner-mask", func() error {
+				return renderWithSVGReferenceStack(filterStack, "inner-filter", func() error {
+					if got := activeSVGReferenceDepth(useStack, clipStack, budget); got != 4 {
+						t.Fatalf("active reference depth inside nested traversal = %d, want 4", got)
+					}
+					return renderFailure
+				}, budget)
+			}, budget)
+		}, budget)
+	}, budget)
+	if !errors.Is(err, renderFailure) {
+		t.Fatalf("nested reference traversal error = %v, want injected failure", err)
+	}
+
+	if len(useStack) != 0 || len(clipStack) != 0 ||
+		len(maskStack) != 0 || len(filterStack) != 0 {
+		t.Fatalf("reference stacks leaked after failure: use=%#v clip=%#v mask=%#v filter=%#v",
+			useStack, clipStack, maskStack, filterStack)
+	}
+	if budget.activeReferenceScopes != 0 {
+		t.Fatalf("active reference scope count after failure = %d, want 0", budget.activeReferenceScopes)
+	}
+	if got := activeSVGReferenceDepth(useStack, clipStack, budget); got != 0 {
+		t.Fatalf("active reference depth after failure = %d, want 0", got)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels after failed traversal = %d, want 0", budget.usedPixels)
+	}
+
+	// Retry with the exact same maps and budget. A leaked scope would either
+	// inflate the depth or leave a cycle key that blocks this traversal.
+	err = renderWithSVGReferenceStack(useStack, "retry-use", func() error {
+		if got := activeSVGReferenceDepth(useStack, clipStack, budget); got != 1 {
+			t.Fatalf("active reference depth during same-budget retry = %d, want 1", got)
+		}
+		return nil
+	}, budget)
+	if err != nil {
+		t.Fatalf("same-budget retry returned error: %v", err)
+	}
+	if len(useStack) != 0 || len(clipStack) != 0 ||
+		len(maskStack) != 0 || len(filterStack) != 0 ||
+		budget.activeReferenceScopes != 0 {
+		t.Fatalf("reference state leaked after retry: use=%#v clip=%#v mask=%#v filter=%#v active=%d",
+			useStack, clipStack, maskStack, filterStack, budget.activeReferenceScopes)
+	}
+}
