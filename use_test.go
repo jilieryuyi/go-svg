@@ -4294,3 +4294,97 @@ func TestUseExternalGradientPercentagesResolveInNestedSVGViewport(t *testing.T) 
 		t.Fatalf("nested viewport endpoint pixel = %#v, want blue-dominant color at nested 100%% endpoint", got)
 	}
 }
+
+
+// L758: nested SVG viewBox mappings transform userSpaceOnUse Gradient
+// coordinates together with geometry. Meet/none show the full gradient;
+// slice clips the transformed gradient at the nested viewport edge.
+func TestUseExternalGradientCoordinatesFollowNestedPreserveAspectRatio(t *testing.T) {
+	for _, tc := range []struct {
+		name, preserve string
+		wantBlue bool
+	}{
+		{name: "meet", preserve: "xMidYMid meet", wantBlue: true},
+		{name: "slice", preserve: "xMidYMid slice", wantBlue: false},
+		{name: "none", preserve: "none", wantBlue: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+				<defs>
+					<linearGradient id="viewport-gradient" gradientUnits="userSpaceOnUse"
+						x1="0%" y1="0%" x2="100%" y2="0%">
+						<stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/>
+					</linearGradient>
+					<symbol id="viewport-symbol" viewBox="0 0 8 8">
+						<svg width="8" height="8" viewBox="0 0 16 8" preserveAspectRatio="` + tc.preserve + `">
+							<rect width="16" height="8" fill="url(#viewport-gradient)"/>
+						</svg>
+					</symbol>
+				</defs>
+				<use href="#viewport-symbol" width="8" height="8"/>
+			</svg>`)
+			img, err := Render(src, Options{Width: 8, Height: 8})
+			if err != nil { t.Fatalf("Render(nested preserveAspectRatio Gradient): %v", err) }
+			got := color.NRGBAModel.Convert(img.At(4, 4)).(color.NRGBA)
+			if tc.wantBlue && got.B <= got.R {
+				t.Fatalf("nested %s pixel = %#v, want blue-dominant full-width Gradient", tc.name, got)
+			}
+			if !tc.wantBlue && got.R <= got.B {
+				t.Fatalf("nested %s pixel = %#v, want red-dominant clipped Gradient", tc.name, got)
+			}
+		})
+	}
+}
+
+// L758: external Gradient href chains must be rebuilt consistently for each
+// Use instance. Both instances share one external derived -> middle -> base
+// template chain without losing the inherited stops.
+func TestUseInstancesResolveExternalGradientHrefTemplateChain(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8">
+		<defs>
+			<linearGradient id="chain-base" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="8" y2="0">
+				<stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/>
+			</linearGradient>
+			<linearGradient id="chain-middle" href="#chain-base"/>
+			<linearGradient id="chain-derived" href="#chain-middle"/>
+			<symbol id="chain-symbol" viewBox="0 0 8 8">
+				<rect width="8" height="8" fill="url(#chain-derived)"/>
+			</symbol>
+		</defs>
+		<use href="#chain-symbol" width="8" height="8"/>
+		<use href="#chain-symbol" x="8" width="8" height="8"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 16, Height: 8})
+	if err != nil { t.Fatalf("Render(multi-instance external Gradient href chain): %v", err) }
+	for _, x := range []int{7, 15} {
+		got := color.NRGBAModel.Convert(img.At(x, 4)).(color.NRGBA)
+		if got.B <= got.R {
+			t.Errorf("external Gradient href-chain endpoint at x=%d = %#v, want blue-dominant", x, got)
+		}
+	}
+}
+
+// L758: the final document ID target wins even when it shadows an earlier
+// external Gradient with a non-paint-server element. The url() fallback paint
+// must be used rather than accidentally resurrecting the earlier Gradient.
+func TestUseExternalGradientDiscoveryHonorsFinalDuplicateIDTarget(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs>
+			<linearGradient id="duplicate-paint">
+				<stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/>
+			</linearGradient>
+			<symbol id="duplicate-symbol" viewBox="0 0 8 8">
+				<rect width="8" height="8" fill="url(#duplicate-paint) lime"/>
+			</symbol>
+		</defs>
+		<rect id="duplicate-paint" width="1" height="1"/>
+		<use href="#duplicate-symbol" width="8" height="8"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 8})
+	if err != nil { t.Fatalf("Render(duplicate ID shadows external Gradient): %v", err) }
+	got := color.NRGBAModel.Convert(img.At(4, 4)).(color.NRGBA)
+	want := color.NRGBA{G: 255, A: 255}
+	if got != want {
+		t.Fatalf("duplicate-ID paint fallback pixel = %#v, want lime %#v", got, want)
+	}
+}
