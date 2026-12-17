@@ -377,6 +377,33 @@ func computedGradientStopOpacity(n *svgNode) float64 {
 // property to the gradientTransform presentation attribute. An absent local
 // declaration leaves href-template inheritance intact; a present declaration
 // is computed locally, with invalid-at-computed-value resolving to none.
+// gradientUnitsValue validates the non-CSS SVG gradientUnits attribute.
+// These resource attributes are inherited through href templates, not through
+// the CSS property cascade. An explicitly invalid local value uses the
+// attribute's initial value rather than silently retaining the template value.
+func gradientUnitsValue(raw string) string {
+	switch strings.TrimSpace(raw) {
+	case "userSpaceOnUse":
+		return "userSpaceOnUse"
+	case "objectBoundingBox":
+		return "objectBoundingBox"
+	default:
+		return "objectBoundingBox"
+	}
+}
+
+// gradientSpreadMethodValue validates the SVG spreadMethod attribute. Its
+// initial value is pad; it is not a CSS property and must not be read from
+// CSS custom-property or declaration machinery.
+func gradientSpreadMethodValue(raw string) string {
+	switch strings.TrimSpace(raw) {
+	case "pad", "repeat", "reflect":
+		return strings.TrimSpace(raw)
+	default:
+		return "pad"
+	}
+}
+
 func computedGradientTransform(n *svgNode, depth int, fallbacks []cssCustomPropertyScope) (matrix, bool) {
 	if n == nil || depth > maxSVGReferenceDepth {
 		return identity(), true
@@ -497,8 +524,8 @@ func parseGradientsWithViewportAndFallbackAndIDs(root *svgNode, viewportWidth, v
 			}
 		}
 		if n.name=="linearGradient"||n.name=="radialGradient" { g.kind=n.name }
-		if v,ok:=n.attrs["gradientUnits"];ok { g.units=v }
-		if v,ok:=n.attrs["spreadMethod"];ok { g.spread=v }
+		if v,ok:=n.attrs["gradientUnits"];ok { g.units=gradientUnitsValue(v) }
+		if v,ok:=n.attrs["spreadMethod"];ok { g.spread=gradientSpreadMethodValue(v) }
 		// The CSS transform property maps to gradientTransform on SVG
 		// gradient elements. Resolve it after href-template defaults have been
 		// copied so an absent local value inherits the template, while any
