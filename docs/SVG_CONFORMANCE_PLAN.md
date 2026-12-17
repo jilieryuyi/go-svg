@@ -6933,3 +6933,6 @@ L714 follow-up (2026-12-17): added a third grouped regression for `overflow="hid
 
 
 L714 continuation (2026-12-17): added `TestNestedSVGViewportPercentageDimensionsComposeWithPreserveAspectRatio` to cover percentage-resolved nested viewport width/height and x/y origins combined with `xMaxYMid meet`. The test asserts the resolved 50×20 viewport, scale 2, and composed translation (40,5). It is grouped in `engine_viewport_test.go`; execution remains pending.
+
+
+L714 continuation (2026-12-17): added `TestNestedSVGViewportPreserveAspectRatioNoneComposesParentTransform`. It checks non-uniform viewBox scaling (`none`), non-zero viewBox minimum, nested x/y placement, and composition with a non-identity parent scale/translation. Expected composed matrix: scale (10,6), translation (-73,-94). Runtime validation remains pending.
