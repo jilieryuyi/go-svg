@@ -10554,3 +10554,24 @@ Status: regression authored / unverified; production behavior has not been chang
 5. Keep related cases grouped in `engine_viewport_test.go` and `use_test.go`; run focused tests, `go test ./...`, and `go vet ./...` when a compatible local Go environment is available.
 
 L43 remains open.
+
+
+## SVG protocol coverage — L788 (2026-12-17)
+
+Updated `nestedSVGViewportProperty` in `engine.go`: nested SVG `width`/`height` XML geometry attributes now undergo CSS `var()` substitution at computed-value time, matching the existing handling for nested viewport `x`/`y` and computed overflow. An unresolved or cyclic variable invalidates the winning dimension and uses the nested viewport's existing auto/zero fallback rather than exposing a lower-priority declaration.
+
+Added two regressions to the existing `engine_viewport_test.go`:
+- `TestNestedSVGViewportCustomPropertiesResolveDimensionsAndOverflow`: inherited custom properties supply x/y/width/height attributes and stylesheet overflow; output is compared with explicit numeric geometry and overflow.
+- `TestNestedSVGViewportInvalidCustomPropertyUsesInitialValues`: unresolved nested custom property values exercise initial viewport geometry and overflow behavior against an explicit reference.
+
+Status: implementation and tests committed; execution remains unverified because the current workflow has no working local Go checkout. No global SVG coverage percentage is claimed.
+
+## Next implementation plan — L789
+
+1. Add CSS custom-property substitution coverage for nested SVG dimensions expressed as percentages and unitless numbers, including inherited values and local overrides.
+2. Verify custom-property fallback parsing with nested fallback functions and cyclic references across ancestor/descendant scopes.
+3. Exercise geometry-bound measurement and raster output parity for the same variable-driven nested viewport.
+4. Add affine-transform and nested overflow boundary samples to the variable-driven viewport fixtures.
+5. Keep cases grouped in `engine_viewport_test.go` and `use_test.go`; run focused tests, `go test ./...`, and `go vet ./...` when local execution is available.
+
+L43 remains open.
