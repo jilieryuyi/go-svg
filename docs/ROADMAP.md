@@ -12392,3 +12392,10 @@ Status remains **Authored — unverified**; no local Go execution is claimed. Ne
 Added mask and filter boundary regressions beside the L991/L992 use and clipPath cases in `engine_viewport_test.go`. The mask test enters `renderNode` with the active mask stack one slot below the aggregate limit. The filter test invokes `applySVGFilter` with the filter stack at the same boundary. Both assert the complexity error and unchanged pre-existing state, destination pixels, and temporary-pixel budget.
 
 Status remains **Authored — unverified**. No Go test execution is claimed. Remaining work: inspect contextual pattern recursion and its scope accounting, then add a bounded alternating document and unwind/retry assertions. Keep this module's tests together in the existing test file. GitHub Actions runner-allocation errors remain non-blocking.
+
+
+### L994 implementation checkpoint — contextual Pattern shared-depth rejection
+
+Added `TestContextualPatternRejectsSharedDepthAndPreservesScopes` beside the use, clipPath, mask and filter boundary tests in `engine_viewport_test.go`. The test drives `activeReferenceScopes` to the rejection boundary and verifies no tile is published, no definition scope leaks, the caller's scope count is unchanged, and the pattern failure-generation signal advances.
+
+Status remains **Authored — unverified**. The direct contextual Pattern boundary is now represented, but a real alternating SVG reference document and complete cross-kind unwind/retry are still required. Go tests and vet have not been executed.
