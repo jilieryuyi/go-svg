@@ -13614,3 +13614,12 @@ Next: L1232 overflow inheritance/reset combined with nested percentage viewports
 - Includes a non-equivalent transform-order control and checks resource/reference cleanup plus caller viewport restoration for each render.
 - Status: **Authored — unverified**; no local Go test, gofmt, vet, race, or independent renderer run is claimed.
 - Next L1245: cover objectBoundingBox ClipPath geometry under nested-use instance transforms and independent later sibling rendering.
+
+
+## 2026-12-18 — nested-use objectBoundingBox ClipPath instances (L1245)
+
+- Added `TestNestedUseObjectBoundingBoxClipUsesEachInstanceBounds` to `clip_test.go`.
+- Exercises the same objectBoundingBox-clipped referenced geometry through nested `<use>` instances with different scale/translation compositions.
+- Checks each instance's normalized half-width clip independently and verifies a later sibling's separate objectBoundingBox ClipPath.
+- Status: **Authored — unverified**; local Go tests, gofmt, vet, race, and independent renderer checks have not been run.
+- Next L1246: cover non-uniform scale, translated inner-use geometry, and non-zero local bounding-box origins.
