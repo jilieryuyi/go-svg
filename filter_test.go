@@ -16033,6 +16033,32 @@ func TestDecodeFilterImageDataURIRendersEmbeddedSVGAndReleasesBudget(t *testing.
 	}
 }
 
+func TestDecodeFilterImageDataURIReleasesEmbeddedSVGRasterBudgetAfterRenderFailure(t *testing.T) {
+	markup := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="1"><foreignObject x="0" y="0" width="2" height="1"><div xmlns="http://www.w3.org/1999/xhtml">unsupported</div></foreignObject></svg>`
+	uri := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(markup))
+	budget := &temporarySurfaceBudget{}
+
+	img, release, err := decodeFilterImageDataURI(uri, budget)
+	if err == nil || !strings.Contains(err.Error(), "foreignObject") {
+		if release != nil {
+			release()
+		}
+		t.Fatalf("decodeFilterImageDataURI() = (%T, %v, %v), want foreignObject render failure", img, release != nil, err)
+	}
+	if img != nil || release != nil {
+		t.Fatalf("failed embedded SVG decode returned image=%T release=%v", img, release != nil)
+	}
+	if budget.usedPixels != 0 {
+		t.Errorf("temporary pixels after embedded SVG render failure = %d, want 0", budget.usedPixels)
+	}
+	if budget.usedEmbeddedSVGBytes != 0 {
+		t.Errorf("embedded SVG bytes after render failure = %d, want 0", budget.usedEmbeddedSVGBytes)
+	}
+	if budget.embeddedSVGDepth != 0 {
+		t.Errorf("embedded SVG depth after render failure = %d, want 0", budget.embeddedSVGDepth)
+	}
+}
+
 func TestValidateFilterImageDataURIAcceptsEmbeddedSVGDocument(t *testing.T) {
 	markup := `<svg xmlns="http://www.w3.org/2000/svg"><rect width="1" height="1" fill="red"/></svg>`
 	uri := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(markup))
