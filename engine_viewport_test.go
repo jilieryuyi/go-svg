@@ -11216,7 +11216,8 @@ func TestForeignObjectNestedSVGViewBoxPreserveAspectRatioAndViewportClip(t *test
 					</div>
 				</foreignObject>
 			</svg>`)
-			img,err:=Render(src,Options{Width:20,Height:12})
+			opts:=DefaultOptions();opts.Width,opts.Height=20,12;opts.FontProvider=testPublicFontProvider{face:&testPublicFontFace{}}
+			img,err:=Render(src,opts)
 			if err!=nil {t.Fatalf("Render nested SVG %s: %v",tc.name,err)}
 			inside:=color.NRGBAModel.Convert(img.At(tc.inside[0],tc.inside[1])).(color.NRGBA)
 			if inside.R<240||inside.G>10||inside.B>10||inside.A<240 {t.Fatalf("inside mapped viewport pixel at %v = %#v, want opaque red",tc.inside,inside)}
