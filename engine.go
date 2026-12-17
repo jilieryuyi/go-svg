@@ -3630,12 +3630,13 @@ func cssCustomPropertyValue(n *svgNode, name string) (string, bool) {
    if valid && key == name {
     value, important := stripCSSImportantDeclaration(rawValue)
     layerRank := 1 << 30
-    // Element-attached declarations outrank stylesheet declarations of the
-    // same importance. The inline flag breaks ties after layer precedence.
-    if important { layerRank = 1 << 30 }
+    // Inline declarations belong to the unlayered author layer. For
+    // normal declarations that layer is last; for important declarations
+    // layer order reverses, so unlayered inline important is lowest.
+    if important { layerRank = -1 }
     candidates = append(candidates, candidate{
      value:value, important:important, layerRank:layerRank,
-     layer:"\x00inline", inline:true, declarationOrder:inlineOrder,
+     layer:"", inline:true, declarationOrder:inlineOrder,
     })
    }
   }
