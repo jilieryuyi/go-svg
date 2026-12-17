@@ -6894,3 +6894,8 @@ L713 stroke-bound follow-up (2026-12-17): added svgExpandFloatBoundsForStroke to
 - The computed `<use>` style becomes the referenced subtree's inherited parent style; descendant ordinary strokes are expanded in their local coordinates before referenced-target transforms and `<use>` x/y placement are applied.
 - Grouped tests cover explicit stroke on `<use>` and stroke inherited from an ancestor.
 - This does not yet model context-fill/context-stroke paint-server frames, markers, non-scaling stroke, filters, or other effects. The opt-in mode is still not wired to embedded SVG raster allocation. Tests have not been run.
+
+
+### L713 regression cases — nested use and stroke override (2026-12-17)
+
+Added cases in the existing viewport test module for nested `<use>` references inheriting the outer instance's stroke, target-root transform followed by use placement, and `stroke="none"` overriding inherited stroke. The bounds implementation continues to reject non-scaling stroke and marker extents rather than underestimating them. Tests have not been run.
