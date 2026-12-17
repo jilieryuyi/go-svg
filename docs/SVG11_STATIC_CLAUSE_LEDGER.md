@@ -795,3 +795,6 @@ L983 progress — the foreign layout painter now has a clipped entry point that 
 
 
 L983 progress — added a bounded bridge for inherited SVG text properties (font size, family, style, weight, white-space, and color) into XHTML layout metrics. It excludes SVG fill/stroke paint properties and rejects unsupported values. Grouped tests cover inheritance and fail-closed behavior. The helper is not connected to normal SVG traversal; no foreignObject protocol support claim. Evidence: authored — unverified.
+
+
+L983 progress — added affine device-font metrics (transformed CSS-em axis lengths and minimum/maximum singular scales), with tests for identity, anisotropic scale, rotation, shear, and invalid transforms. This is a geometry contract only, not connected to font rasterization or SVG traversal. The existing glyph API lacks an explicit requested-size parameter; no font-size scaling or protocol support is claimed. Evidence: authored — unverified.
