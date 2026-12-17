@@ -6997,3 +6997,8 @@ L714 implementation progress (2026-12-17): added the first explicit `svgTransfor
 ## L717 — SVG element transform / viewBox ordering (2026-12-17)
 
 SVG 2 defines `transform` on an `svg` element as an outer transform, conceptually as if the element had a parent with that transform. The viewBox mapping is a second coordinate-system transform for descendants; the transform coordinate system is post-multiplied by the viewBox mapping. The current render path composes the element transform before `nestedSVGViewportMatrix` applies the viewport translation and viewBox mapping. Added `TestSVGElementTransformIsOutsideViewBoxMapping` in the existing `engine_viewport_test.go`, covering both outermost and nested `svg` with a non-zero viewBox origin and non-unit scale. Status: source path and regression fixture added — unverified; local Go execution and browser/WPT comparison remain pending. Normative basis: SVG 2 Coordinate Systems §8.6 (https://www.w3.org/TR/SVG/coords.html).
+
+
+## L718 — referenced SVG/symbol viewport raster parity (2026-12-17)
+
+Added `TestUseReferencedViewportRasterMappingParity` to the existing `engine_viewport_test.go`. It renders both a `<svg>` and a `<symbol>` target through `<use>`, with a non-zero viewBox origin and a 2:1 instance viewport, and checks actual pixels for `xMidYMid meet`, `none`, and `xMidYMid slice`. This complements existing geometry-bound coverage for referenced SVG transforms, viewport dimension overrides, and alignment. The fixture is authored but not executed; no Go test pass or browser/WPT parity is claimed. Normative basis: SVG 2 Document Structure §5.5 and §5.5.2, including viewport-only width/height overrides and the viewBox mapping rules.
