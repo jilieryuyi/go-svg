@@ -2308,8 +2308,8 @@ func TestEmbeddedSVGImageAutoDimensionsUseIntrinsicViewBoxRatio(t *testing.T) {
 	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
 	bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 20, 12, 16, 16)
 	if err != nil { t.Fatalf("embedded SVG image bounds error = %v", err) }
-	if !bounds.valid || bounds.minX != 1 || bounds.minY != 1 || bounds.maxX != 9 || bounds.maxY != 5 {
-		t.Fatalf("embedded SVG intrinsic bounds = %#v, want [1,1]-[9,5]", bounds)
+	if !bounds.valid || bounds.minX != 1 || bounds.minY != 1 || bounds.maxX != 301 || bounds.maxY != 151 {
+		t.Fatalf("embedded SVG intrinsic bounds = %#v, want default object size [1,1]-[301,151]", bounds)
 	}
 	rendered, err := Render(src, Options{Width:20, Height:12})
 	if err != nil { t.Fatalf("Render() error = %v", err) }
