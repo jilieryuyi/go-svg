@@ -5717,3 +5717,12 @@ Validation: source authored and committed only; tests, gofmt, go vet, and browse
 Added `TestImageCSSGeometryCascadeAgainstPresentationAttributes` to the existing `image_element_test.go`. It covers stylesheet-over-presentation-hint behavior, selector specificity, equal-specificity source order, inline normal style, stylesheet `!important` against normal inline style, and inline `!important` against stylesheet `!important`. Assertions compare geometry bounds with actual rendered pixels.
 
 No production-code change was made. Source regressions are committed but have not been executed; gofmt, Go tests, vet, and browser/WPT remain unverified.
+
+
+### L815 — image geometry CSS-wide keywords and stylesheet placement (2026-12-17)
+
+Added grouped regressions to `image_element_test.go`:
+- `TestImageGeometryCSSWideAndInvalidComputedValues` covers `initial`, `unset`, `revert`, `revert-layer`, named author layers, `var()` fallbacks, cyclic variables, and invalid-at-computed-value substitutions for `x`, `y`, `width`, and `height`. It checks computed geometry strings and concrete bounds for the resolved cases.
+- `TestImageCSSGeometryStylesheetAfterTargetElement` verifies a style element appearing after its target image still participates in the cascade and that later equal-specificity stylesheet declarations win.
+
+Source review found the existing cascade and geometry-property helpers already model these paths, so no production change was made. Tests have been authored but not executed; gofmt, Go tests, vet, and browser/WPT remain unverified.
