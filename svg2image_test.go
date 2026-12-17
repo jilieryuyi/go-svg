@@ -858,3 +858,65 @@ func TestRootSVGNegativeViewBoxDoesNotSupplyIntrinsicAspectRatio(t *testing.T) {
 		t.Fatalf("negative viewBox intrinsic size = (%g,%g), want (100,150) without a viewBox ratio", gotWidth, gotHeight)
 	}
 }
+
+
+// L806: root sizing declarations use the normal CSS cascade over SVG
+// presentation attributes. CSS revert rolls back the author origin, which
+// includes SVG presentation hints; it must not revive the width attribute.
+func TestRootSVGWidthCascadeAndRevert(t *testing.T) {
+	tests := []struct {
+		name, markup string
+		wantWidth, wantHeight float64
+	}{
+		{
+			name: "stylesheet overrides presentation attribute",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="100" viewBox="0 0 8 4"><style>svg { width: 80px; }</style></svg>`,
+			wantWidth: 80, wantHeight: 40,
+		},
+		{
+			name: "inline style overrides stylesheet",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="100" viewBox="0 0 8 4" style="width:60px"><style>svg { width: 80px; }</style></svg>`,
+			wantWidth: 60, wantHeight: 30,
+		},
+		{
+			name: "inline revert does not revive presentation attribute",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="100" viewBox="0 0 8 4" style="width:revert"/>`,
+			wantWidth: 8, wantHeight: 4,
+		},
+		{
+			name: "stylesheet revert does not revive presentation attribute",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="100" viewBox="0 0 8 4"><style>svg { width: revert; }</style></svg>`,
+			wantWidth: 8, wantHeight: 4,
+		},
+		{
+			name: "inline important beats normal stylesheet",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg" width="100" viewBox="0 0 8 4" style="width:50px !important"><style>svg { width: 80px; }</style></svg>`,
+			wantWidth: 50, wantHeight: 25,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			root, err := parseSVG(strings.NewReader(tt.markup))
+			if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+			gotWidth, gotHeight := rootSVGIntrinsicSize(root, 300, 150)
+			if gotWidth != tt.wantWidth || gotHeight != tt.wantHeight {
+				t.Fatalf("rootSVGIntrinsicSize() = (%g,%g), want (%g,%g)",
+					gotWidth, gotHeight, tt.wantWidth, tt.wantHeight)
+			}
+		})
+	}
+}
+
+func TestRootSVGInitialAndUnsetSizingKeywordsUseViewBoxRatio(t *testing.T) {
+	for _, keyword := range []string{"initial", "unset", "inherit"} {
+		t.Run(keyword, func(t *testing.T) {
+			markup := `<svg xmlns="http://www.w3.org/2000/svg" width="100" viewBox="0 0 8 4" style="width:` + keyword + `"/>`
+			root, err := parseSVG(strings.NewReader(markup))
+			if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+			gotWidth, gotHeight := rootSVGIntrinsicSize(root, 300, 150)
+			if gotWidth != 8 || gotHeight != 4 {
+				t.Fatalf("rootSVGIntrinsicSize() for %s = (%g,%g), want (8,4)", keyword, gotWidth, gotHeight)
+			}
+		})
+	}
+}
