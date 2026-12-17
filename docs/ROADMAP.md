@@ -10503,3 +10503,20 @@ Status: regression authored / unverified. Production behavior has not been chang
 Added `TestThreeLevelUseChainNestedSVGViewportRestoresForSibling` to the existing `use_test.go`. The regression places a nested SVG viewport inside a three-level Use chain. A percentage-sized inner Use must resolve against the nested SVG viewBox; after that nested SVG returns, a sibling Use must resolve against the middle referenced SVG's viewBox. Two differently sized outer instances are compared pixel-for-pixel with explicit-dimension equivalents.
 
 Status: regression authored / unverified; no production code change or conformance claim. Focused/full Go tests, vet, and independent renderer comparison remain outstanding. No global SVG coverage percentage is claimed. Next L785: exercise non-zero nested viewBox origins and percentage geometry in both the nested branch and its following sibling, retaining coverage in existing `use_test.go` and `engine_viewport_test.go`.
+
+
+## SVG protocol coverage — L785 (2026-12-17)
+
+Added `TestThreeLevelUseChainNonZeroNestedViewBoxOriginsRestoreForSibling` to the existing `use_test.go`. The three-level Use fixture combines non-zero origins on the middle and nested SVG viewBoxes, percentage-based nested SVG x/y/width/height, percentage-based inner Use geometry, and a following sibling Use. Two differently sized outer instances are compared pixel-for-pixel with an equivalent fixture using the resolved explicit coordinates. This checks both origin-aware percentage positioning inside the nested viewport and restoration of the middle referenced SVG's coordinate basis for its sibling.
+
+Status: regression authored / unverified; no production code change or conformance claim. Focused/full Go tests, vet, and independent renderer comparison remain outstanding. No global SVG coverage percentage is claimed.
+
+## Next implementation plan — L786
+
+1. Combine nested SVG viewBox origins and percentage geometry with non-uniform scale, rotation, and skew on the containing Use chain; compare against explicit-coordinate reference fixtures.
+2. Verify overflow clipping at each nested SVG and referenced-SVG boundary under those transforms, including pixels just inside and outside each clip.
+3. Add stylesheet-computed percentage viewport dimensions and overflow declarations to the same nested-origin fixtures, checking computed-style parity in geometry measurement and raster output.
+4. Keep the related regression matrix in `use_test.go` and `engine_viewport_test.go`; extend existing tests rather than creating one-file-per-case tests.
+5. Run focused Use/viewport tests, `go test ./...`, `go vet ./...`, and independent browser-renderer comparisons when a compatible local Go environment is available.
+
+L43 remains open.
