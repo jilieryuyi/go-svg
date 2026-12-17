@@ -5983,3 +5983,58 @@ func TestUseReferencedSVGSiblingOverflowPoliciesRemainIsolated(t *testing.T) {
 		t.Errorf("visible sibling overflow pixel after hidden instance = %#v, want painted content", got)
 	}
 }
+
+
+// L859: a descendant clipPath and a nested SVG viewport overflow clip must
+// intersect identically when the outer SVG is rendered directly or through
+// a referenced-SVG <use> instance. The clipPath deliberately reaches beyond
+// the inner viewport so the left-side sample distinguishes the viewport clip.
+func TestUseReferencedSVGClipPathIntersectsNestedViewportOverflow(t *testing.T) {
+	src := \`<svg xmlns="http://www.w3.org/2000/svg" width="90" height="36">
+		<defs>
+			<clipPath id="partial-child-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="-5" y="0" width="10" height="10"/>
+			</clipPath>
+			<svg id="clipped-overflow-target" width="20" height="20"
+				viewBox="0 0 20 20" overflow="visible">
+				<svg x="15" y="4" width="10" height="10"
+					viewBox="0 0 10 10" overflow="hidden">
+					<rect x="-5" y="0" width="20" height="10"
+						fill="red" clip-path="url(#partial-child-clip)"/>
+				</svg>
+			</svg>
+		</defs>
+		<svg x="5" y="5" width="20" height="20" viewBox="0 0 20 20"
+			overflow="visible">
+			<svg x="15" y="4" width="10" height="10"
+				viewBox="0 0 10 10" overflow="hidden">
+				<rect x="-5" y="0" width="20" height="10"
+					fill="red" clip-path="url(#partial-child-clip)"/>
+			</svg>
+		</svg>
+		<use href="#clipped-overflow-target" x="45" y="5" width="20" height="20"/>
+	</svg>\`
+	img, err := Render([]byte(src), Options{Width: 90, Height: 36})
+	if err != nil {
+		t.Fatalf("Render(nested viewport overflow with descendant clipPath): %v", err)
+	}
+
+	for y := 0; y < 36; y++ {
+		for x := 0; x < 35; x++ {
+			direct, instanced := img.RGBAAt(x, y), img.RGBAAt(x+40, y)
+			if direct != instanced {
+				t.Fatalf("direct pixel (%d,%d) = %#v, use pixel (%d,%d) = %#v; clipPath/viewport composition differs",
+					x, y, direct, x+40, y, instanced)
+			}
+		}
+	}
+
+	// Inner viewport starts at global x=20. The clipPath reaches left of
+	// that edge, but overflow:hidden must still remove the outside portion.
+	if got := img.RGBAAt(18, 12); got.A != 0 {
+		t.Errorf("paint outside nested viewport after clipPath = %#v, want transparent", got)
+	}
+	if got := img.RGBAAt(22, 12); got.R < 200 || got.G > 30 || got.B > 30 || got.A < 240 {
+		t.Errorf("paint inside nested viewport and clipPath = %#v, want opaque red", got)
+	}
+}
