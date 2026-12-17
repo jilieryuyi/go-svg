@@ -6060,7 +6060,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 				}
 				localTransform, transformErr := nodeTransformWithContext(n, ids, useStack,
 					parentViewportWidth, parentViewportHeight, groupStyle.fontSize, rootComputedFontSize(n),
-					budget, groupStyle, transformViewBox, hasTransformViewBox)
+					budget, childParent, transformViewBox, hasTransformViewBox)
 				if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 				clipTransform, transformErr := multiplyFiniteMatrices(m, localTransform)
 				if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
