@@ -13204,3 +13204,72 @@ func TestNestedSVGGeometryCSSPercentagesUseImmediateViewport(t *testing.T) {
 		t.Fatal("nested SVG CSS geometry fixture painted no red pixels")
 	}
 }
+
+
+// L1023: nested SVG geometry uses the shared computed-value rules, including
+// CSS-wide keywords and invalid-at-computed-value custom property handling.
+func TestNestedSVGGeometryComputedValueKeywordsAndInvalidVariables(t *testing.T) {
+	parent := &svgNode{
+		name: "svg", namespaceURI: svgNamespaceURI,
+		attrs: map[string]string{"style": "x:7px"},
+	}
+	cases := []struct {
+		name, value, attrX, want string
+	}{
+		{name: "inherit", value: "inherit", want: "7px"},
+		{name: "initial", value: "initial", want: ""},
+		{name: "unset", value: "unset", want: ""},
+		{name: "revert", value: "revert", attrX: "13px", want: ""},
+		{name: "revert-layer", value: "revert-layer", attrX: "13px", want: "13px"},
+		{name: "valid custom property fallback", value: "var(--missing-x, 9px)", want: "9px"},
+		{name: "invalid unresolved custom property", value: "var(--missing-x)", want: ""},
+		{name: "cyclic custom property with fallback", value: "var(--loop-x, 11px)", want: "11px"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			attrs := map[string]string{"style": "x:" + tc.value}
+			if tc.attrX != "" {
+				attrs["x"] = tc.attrX
+			}
+			if tc.name == "cyclic custom property with fallback" {
+				attrs["style"] += ";--loop-x:var(--loop-x)"
+			}
+			nested := &svgNode{
+				name: "svg", namespaceURI: svgNamespaceURI,
+				parent: parent, attrs: attrs,
+			}
+			if got := svgGeometryProperty(nested, "x"); got != tc.want {
+				t.Fatalf("svgGeometryProperty(nested <svg>, x) = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestNestedSVGInvalidComputedGeometryDoesNotFallBackToAttribute(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="60" height="20">
+		<svg x="30" width="10" height="10" viewBox="0 0 10 10"
+			style="x:var(--missing-nested-x)">
+			<rect width="10" height="10" fill="#ff0000"/>
+		</svg>
+	</svg>`)
+	expected := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="60" height="20">
+		<svg width="10" height="10" viewBox="0 0 10 10">
+			<rect width="10" height="10" fill="#ff0000"/>
+		</svg>
+	</svg>`)
+	got, err := Render(source, Options{Width: 60, Height: 20})
+	if err != nil {
+		t.Fatalf("Render(invalid computed nested SVG geometry): %v", err)
+	}
+	want, err := Render(expected, Options{Width: 60, Height: 20})
+	if err != nil {
+		t.Fatalf("Render(initial nested SVG geometry): %v", err)
+	}
+	if !bytes.Equal(got.Pix, want.Pix) {
+		t.Fatal("invalid-at-computed-value nested SVG x incorrectly fell back to its XML presentation attribute")
+	}
+	pixel := color.NRGBAModel.Convert(got.At(1, 1)).(color.NRGBA)
+	if pixel.R < 240 || pixel.G > 10 || pixel.B > 10 || pixel.A < 240 {
+		t.Fatalf("initial-value nested SVG pixel = %#v, want opaque red at the origin", pixel)
+	}
+}
