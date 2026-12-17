@@ -1674,3 +1674,42 @@ func TestMaskDescendantFailureReleasesScopeAndAllowsRetry(t *testing.T) {
 		t.Fatalf("successful Mask retry did not paint the target: %#v", got)
 	}
 }
+
+
+// L729: luminance masks use linear-light Rec. 709 channel weights.
+func TestLuminanceMaskUsesLinearRGBChannelWeights(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="8">
+		<defs>
+			<mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="8">
+				<rect width="8" height="8" fill="red"/>
+				<rect x="8" width="8" height="8" fill="lime"/>
+				<rect x="16" width="8" height="8" fill="blue"/>
+			</mask>
+		</defs>
+		<rect width="24" height="8" fill="white" mask="url(#m)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 24, 8
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	// Linear-light luminance of the three sRGB primaries is approximately
+	// 0.2126, 0.7152, and 0.0722 respectively.
+	for _, tc := range []struct {
+		name string
+		x    int
+		want uint8
+	}{
+		{name: "red", x: 4, want: 54},
+		{name: "green", x: 12, want: 182},
+		{name: "blue", x: 20, want: 18},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := img.RGBAAt(tc.x, 4).A
+			if delta := int(got) - int(tc.want); delta < -2 || delta > 2 {
+				t.Fatalf("%s luminance alpha = %d, want %d ± 2", tc.name, got, tc.want)
+			}
+		})
+	}
+}
