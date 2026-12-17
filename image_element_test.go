@@ -3192,6 +3192,8 @@ func TestSVGGeometryNegativeValueSemantics(t *testing.T) {
 		{"negative ellipse ry retained as CSS value", "ellipse", "ry", "", "-9px", "-9px", ""},
 		{"negative CSS width computes but used size is auto", "rect", "width", "", "-10px", "-10px", ""},
 		{"negative CSS height computes but used size is auto", "rect", "height", "", "-11px", "-11px", ""},
+		{"negative CSS width from var() computes as negative", "rect", "width", "24", "--negative:-16px;width:var(--negative)", "-16px", ""},
+		{"negative CSS height overrides positive presentation hint", "rect", "height", "25", "height:-17px", "-17px", ""},
 		{"negative presentation width is invalid", "rect", "width", "-12", "", "", ""},
 		{"negative presentation height is invalid", "image", "height", "-13", "", "", ""},
 		{"negative presentation radius is invalid", "circle", "r", "-14", "", "", ""},
