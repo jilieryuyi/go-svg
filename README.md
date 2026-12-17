@@ -52,10 +52,13 @@ Set one output dimension to zero to derive it from the SVG viewport aspect ratio
 
 The staged implementation plan, current phase status, CI release gates, and
 acceptance criteria are maintained in [docs/ROADMAP.md](docs/ROADMAP.md). The
-current focused conformance slice and next implementation queue are tracked in
-[docs/SVG_CONFORMANCE_PHASE_L43.md](docs/SVG_CONFORMANCE_PHASE_L43.md).
-The broader SVG 1.1 / SVG 2 clause-level coverage inventory and staged conformance
-workstreams are defined in [docs/SVG_CONFORMANCE_PLAN.md](docs/SVG_CONFORMANCE_PLAN.md).
+current clause-level implementation status and next work items are tracked in
+[docs/SVG11_STATIC_CLAUSE_LEDGER.md](docs/SVG11_STATIC_CLAUSE_LEDGER.md) and
+[docs/SVG_PROTOCOL_COVERAGE.md](docs/SVG_PROTOCOL_COVERAGE.md). The broader SVG 1.1 /
+SVG 2 clause-level coverage inventory and staged conformance workstreams are
+defined in [docs/SVG_CONFORMANCE_PLAN.md](docs/SVG_CONFORMANCE_PLAN.md). The
+legacy `clip` property now has focused viewport handling for nested SVG, Marker,
+Pattern, and Image paths; Symbol instances and foreignObject remain open.
 Pattern slice clipping follow-up coverage is tracked in [docs/PATTERN_SLICE_CLIPPING.md](docs/PATTERN_SLICE_CLIPPING.md). Pattern implementation and regression inventory are substantially complete,
 but formal acceptance remains pending the local and reference-renderer gates
 in [docs/PATTERN_ACCEPTANCE.md](docs/PATTERN_ACCEPTANCE.md). GitHub Actions
