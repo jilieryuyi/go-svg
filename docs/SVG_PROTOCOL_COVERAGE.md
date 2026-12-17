@@ -5984,3 +5984,14 @@ Status: **Implemented — unverified**. Scale/rotate transform cases, all four t
 References:
 - SVG 2 Coordinate Systems, Transformations and Units: https://www.w3.org/TR/SVG2/coords.html
 - SVG 2 Clipping, Masking and Compositing: https://www.w3.org/TR/SVG2/render.html
+
+
+### L836 — Scale and rotate on nested SVG viewport clipping (2026-12-17)
+
+Added `TestNestedSVGViewportClipFollowsScaleAndRotateTransforms` in `image_element_test.go`. The scale case checks painted pixels within the scaled viewport and transparent pixels outside it. The rotate case rotates the nested viewport around its center and checks pixels inside the transformed content plus points outside the rotated viewport's axis-aligned extent. Together with the L835 translate regression, these cases exercise the three basic SVG transform operations on nested viewport clipping.
+
+Status: **Implemented — unverified**. The cases currently exercise SVG transform attributes; CSS transform-origin/transform-box composition is not yet verified for the clipping surface. More exhaustive rotated-corner clipping, non-zero viewBox origins with alignment, and overflow keyword semantics remain open. Go tests, gofmt, compilation, vet, and browser/WPT comparisons have not been executed.
+
+References:
+- SVG 2 Coordinate Systems, Transformations and Units: https://www.w3.org/TR/SVG2/coords.html
+- SVG 2 Clipping, Masking and Compositing: https://www.w3.org/TR/SVG2/render.html
