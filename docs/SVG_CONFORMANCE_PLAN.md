@@ -7955,3 +7955,17 @@ Next L890:
 3. Build explicit references with equivalent transform composition.
 4. Probe each instance's visible intersection and transformed gaps; compare the complete raster.
 5. Keep tests in `use_test.go` and avoid production changes without reproducible, independently confirmed evidence.
+
+
+## L890 — Non-commuting sibling host transforms with mixed-unit clips
+
+Added `TestUseSiblingMixedUnitClipsWithNonCommutingHostTransforms` to `use_test.go`. Three instances share one transformed target and objectBoundingBox child clip. Host transform lists combine translation and rotation; the first and third share a userSpaceOnUse host clip, while the middle uses a distinct clip. Full-raster comparison against explicitly expanded references and targeted instance/gap probes are included.
+
+Status: **Authored — unverified**. No local Go execution or browser/WPT comparison is claimed. Verify the probe coordinates and SVG transform/clip coordinate semantics at runtime.
+
+Next L891:
+1. Compare translation-then-rotation with rotation-then-translation on sibling `<use>` hosts.
+2. Construct explicit references that preserve the corresponding transform-list matrix order.
+3. Retain the shared objectBoundingBox child clip and repeated/distinct userSpaceOnUse host clips.
+4. Compare full rasters and probe transformed instance bounds and gaps.
+5. Keep tests in `use_test.go`; do not alter production code without reproducible, independently confirmed evidence.
