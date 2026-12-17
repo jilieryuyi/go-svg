@@ -10090,3 +10090,10 @@ Next L1142 repeats the per-element reference-box equivalence under nested fracti
 Added `TestDrawSVGImageAlignmentGridTransformedObjectBoundingBoxClipUsesEachElementsBounds` to `image_element_test.go`. Raster-image and vector-rectangle subtests use distinct local origins and dimensions beneath two fractional translate/scale ancestors and a nested SVG viewport. For each element, the transformed `objectBoundingBox` ellipse output is compared pixel-for-pixel with an equivalent element-local `userSpaceOnUse` ellipse under the same transform chain. Status: **Authored — unverified**; no local Go execution or independent renderer comparison is claimed.
 
 Next L1143 investigates objectBoundingBox clip sizing edge cases, including non-zero/negative local coordinates and stroke-independent reference geometry where applicable.
+
+
+## L1143 — objectBoundingBox reference-box sizing edge cases
+
+Added `TestDrawSVGImageAlignmentGridObjectBoundingBoxClipReferenceBoxEdgeCases` to `image_element_test.go`. It covers zero-origin rectangles, negative local coordinates, and a stroked rectangle. Each `objectBoundingBox` ellipse clip is compared pixel-for-pixel with a `userSpaceOnUse` ellipse derived from the rectangle's geometric bounds, intentionally not expanding the reference box for stroke width. Status: **Authored — unverified**; no local Go execution or independent renderer comparison is claimed.
+
+Next L1144 covers the interaction of `clipPathUnits` with clip child transforms on non-square reference boxes, restricting nested references to clearly defined SVG 1.1 behavior.
