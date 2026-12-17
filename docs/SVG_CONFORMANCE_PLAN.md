@@ -7247,7 +7247,7 @@ Corrected the L748 and L749 regression fixtures to generate CSS-wide keywords th
 
 Status: implementation and regression cases authored; Go execution and independent renderer comparison pending.
 
-Next L750: audit Pattern transform / patternTransform computed-value handling. The current patternComputedTransformValue reads the cascaded value and handles literal CSS-wide keywords, but the Pattern path needs explicit verification for var() substitution, invalid-at-computed-value behavior, and Use-instance custom-property fallback scopes. Add compact equivalence cases to the existing pattern_test.go. Then audit Gradient gradientTransform and inherited template values for equivalent CSS-variable handling. Keep tests grouped in existing files; do not add one-off files. Acceptance requires focused tests, go test ./..., go vet ./..., and independent renderer comparison.
+L750 completes the Pattern transform custom-property slice; see the L750 entry below. Next L751: audit Gradient gradientTransform custom-property substitution and CSS-wide keyword ordering across href templates in the existing gradient_test.go. Acceptance requires focused tests, go test ./..., go vet ./..., and independent renderer comparison.
 
 
 ## L750 — Pattern transform custom-property computed values (2026-12-17)
