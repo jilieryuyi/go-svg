@@ -519,10 +519,22 @@ func svgStyleForUseInstanceNode(n, styleRoot *svgNode, inheritedStyle svgStyle) 
 		if !inside[template] { fallbacks[id] = template }
 		visitGradient(template)
 	}
+	var addExternalReference func(string)
+	addExternalReference = func(raw string) {
+		id := parseGradientReference(raw)
+		if id == "" { return }
+		target := ids[id]
+		if target == nil || (target.name != "linearGradient" && target.name != "radialGradient") || inside[target] { return }
+		fallbacks[id] = target
+		visitGradient(target)
+	}
 	var walk func(*svgNode)
 	walk = func(n *svgNode) {
 		if n == nil { return }
 		if n.name == "linearGradient" || n.name == "radialGradient" { visitGradient(n) }
+		for _, property := range []string{"fill", "stroke"} {
+			if value, ok := styleProperty(n, property); ok { addExternalReference(value) }
+		}
 		for _, child := range n.children { walk(child) }
 	}
 	walk(root)
@@ -565,7 +577,12 @@ func parseGradientsWithViewportAndFallbackAndIDs(root *svgNode, viewportWidth, v
 func parseGradientsWithViewportAndFallbackAndIDsAndStyle(root *svgNode, viewportWidth, viewportHeight float64, fallback map[string]*svgNode, ids map[string]*svgNode, styleRoot *svgNode, inheritedStyle svgStyle) map[string]*svgGradient {
 	nodes:=make(map[string]*svgNode, len(fallback))
 	for id, node := range fallback {
-		if node != nil && (node.name=="linearGradient" || node.name=="radialGradient") { nodes[id]=node }
+		if node != nil && (node.name=="linearGradient" || node.name=="radialGradient") {
+			nodes[id]=node
+			// In a Use instance, externally defined resources referenced by
+			// that shadow tree must also be resolved in its viewport context.
+			if styleRoot != nil { localIDs[id]=true }
+		}
 	}
 	localIDs:=make(map[string]bool)
 	var collect func(*svgNode)
