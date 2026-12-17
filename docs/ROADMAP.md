@@ -11807,3 +11807,13 @@ Added TestUseNestedSVGViewportOverflowComputedValueResolution to the existing us
 Status: **Authored — unverified**. No local Go execution, formatting, compilation, vet, browser/WPT, or independent-renderer result is claimed. No separate harness or new dependency was introduced; independent comparison remains necessary for L905–L908.
 
 Next L909: run the consolidated nested viewport fixtures against a named browser/reference renderer, record versions and pixel diffs, and only then consider production changes. Keep all related tests in use_test.go.
+
+
+
+### SVG protocol increment — L909 independent validation attempt (blocked)
+
+Attempted to establish an independent validation path for the nested viewport regressions. Searches for an existing Playwright, chromedp, resvg, librsvg, reference-renderer, or golden-image harness did not reveal a runnable path in the current environment. The GitHub connector provides repository access but no Go command execution or SVG rendering facility; an Actions endpoint inspection was rejected by its allowlist and does not prove workflows are absent.
+
+No independent comparison was performed and no production code or pixel expectations were changed. L905–L908 remain **Authored — unverified**; same-renderer expanded references are not independent conformance evidence.
+
+L909 is **Blocked — environment/tooling**. Next L910: begin S0 clause-level SVG protocol inventory; define the denominator, exclusions, and evidence states; map protocol clauses to implementation and consolidated tests; identify one bounded high-impact gap. Keep global coverage percentages unpublished until S0 is defined.
