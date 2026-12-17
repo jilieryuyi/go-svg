@@ -6911,3 +6911,10 @@ L994 fixture correction: the mask and filter tests now seed their respective act
 Reviewed `activeSVGReferenceDepth`: it sums visible use/clipPath/mask/filter/Pattern-definition stacks and uses `activeReferenceScopes` as a lower-bound snapshot when contextual Pattern rendering has replaced local traversal maps. The existing `TestActiveSVGReferenceDepthCombinesReferenceKinds` covers mixed-kind accumulation and the snapshot-vs-visible-map cases. L991–L994 now add direct entry-boundary rejection cases for use, clipPath, mask, filter and contextual Pattern.
 
 The next unresolved acceptance item is an actual parsed SVG document whose nested definitions alternate across those reference kinds. Synthetic stack fixtures are useful boundary tests but are not a substitute for that integration case. All recently added cases remain **Authored — unverified**; no conformance percentage is advanced.
+
+
+### L995 — Alternating cross-kind integration fixture (2026-12-18)
+
+Added a real `Render`-level fixture in `engine_viewport_test.go` that alternates `use → clipPath → mask → filter → contextual Pattern → use` through parsed SVG definitions. It includes a one-layer positive control and an over-depth chain expected to return `ErrDocumentTooComplex`. This closes the previous gap between synthetic stack fixtures and an actual parsed document, subject to execution.
+
+Status: **Authored — unverified**. The Go test suite has not been run in this environment; the integration fixture and its expected path still require focused execution. This is not a claim of full SVG protocol coverage.
