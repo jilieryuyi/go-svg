@@ -4586,3 +4586,62 @@ func TestParsePreserveAspectRatioEmptyValueUsesInitialMapping(t *testing.T) {
 	}
 }
 
+func TestComputedPreserveAspectRatioInvalidValuesUseInitial(t *testing.T) {
+	tests := []struct {
+		name string
+		markup string
+	}{
+		{
+			name: "invalid presentation attribute",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg"><svg id="target" preserveAspectRatio="xCenterYMid"/></svg>`,
+		},
+		{
+			name: "invalid inline declaration",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg"><svg id="target" preserveAspectRatio="xMaxYMax" style="preserveAspectRatio: xCenterYMid"/></svg>`,
+		},
+		{
+			name: "invalid winning stylesheet declaration",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg"><style>svg#target { preserveAspectRatio: xCenterYMid; }</style><svg id="target" preserveAspectRatio="xMaxYMax"/></svg>`,
+		},
+		{
+			name: "unresolved variable",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg"><svg id="target" preserveAspectRatio="xMaxYMax" style="preserveAspectRatio: var(--missing)"/></svg>`,
+		},
+		{
+			name: "invalid variable substitution",
+			markup: `<svg xmlns="http://www.w3.org/2000/svg"><svg id="target" style="--bad: xCenterYMid; preserveAspectRatio: var(--bad)"/></svg>`,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			root, err := parseSVG(strings.NewReader(tt.markup))
+			if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+			var target *svgNode
+			var walk func(*svgNode)
+			walk = func(n *svgNode) {
+				if n == nil || target != nil { return }
+				if n.attrs["id"] == "target" { target = n; return }
+				for _, child := range n.children { walk(child) }
+			}
+			walk(root)
+			if target == nil { t.Fatal("target SVG element not found") }
+			got, err := computedPreserveAspectRatio(target)
+			if err != nil { t.Fatalf("computedPreserveAspectRatio() error = %v", err) }
+			if got != "xMidYMid meet" {
+				t.Fatalf("computedPreserveAspectRatio() = %q, want initial value", got)
+			}
+		})
+	}
+}
+
+func TestComputedPreserveAspectRatioRevertLayerUsesInitial(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg"><svg id="target" preserveAspectRatio="xMaxYMax" style="preserveAspectRatio: revert-layer"/></svg>`))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	target := root.children[0]
+	got, err := computedPreserveAspectRatio(target)
+	if err != nil { t.Fatalf("computedPreserveAspectRatio() error = %v", err) }
+	if got != "xMidYMid meet" {
+		t.Fatalf("computedPreserveAspectRatio() = %q, want initial value", got)
+	}
+}
+
