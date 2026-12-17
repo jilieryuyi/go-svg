@@ -11969,3 +11969,8 @@ Constrained SVG 1.1 clip and overflow to viewport-establishing svg elements, pat
 ## SVG 1.1 conformance continuation — L941 (2026-12-17)
 
 Corrected the viewport applicability set for SVG 1.1 clip and overflow. In addition to pattern and marker, the viewport-establishing element set includes svg, symbol, image, and foreignObject. Expanded focused cases in paint_test.go. This remains an applicability fix, not proof of rendering-time clipping for every viewport type. Evidence: Authored — unverified. Next: trace actual viewport/reference-rectangle clipping and clip shape parsing.
+
+
+## SVG 1.1 conformance continuation — L942 (2026-12-17)
+
+Audited runtime behavior separately from declaration applicability. Nested svg has a viewport clipping path and existing pixel coverage; image, foreignObject, symbol instances, pattern tiles, and marker viewports do not yet share a complete rectangular clipping scope. The legacy clip shape property is also not implemented. Added a focused computed-overflow matrix test to nested_test.go, including hidden/scroll/visible/auto/initial/unset/invalid and inline CSS precedence. Evidence remains Authored — unverified. Next: build a reusable transformed rectangular clip scope and integrate image/foreignObject first.
