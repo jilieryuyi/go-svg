@@ -122,3 +122,14 @@ The matrix records implementation behavior, not proof that every listed property
 Status: **Authored — unverified**. The two new tests are committed but have not been executed, formatted, compiled, vetted, or compared with an independent renderer in this environment. No production behavior was changed because this audit has not yet demonstrated a normative mismatch.
 
 Next L914: audit declaration parsing and cascade recovery against the SVG 1.1/CSS profile. Trace duplicate declarations, malformed declarations, !important, shorthand/longhand interactions, and unsupported selectors from tokenization through winner selection; separate modern cascade layers/revert-layer and custom-property extensions. Add only the missing bounded regressions to existing `paint_test.go` / `color_test.go`.
+
+## L914 — CSS declaration recovery evidence (2026-12-17)
+
+The Chapter 6 declaration/cascade audit now has focused implementation evidence in the existing `paint_test.go`:
+
+- `TestCSSDeclarationParsingRecoveryAndDuplicateOrder`: malformed declaration recovery, unknown/empty property skipping, and last-valid-declaration source order.
+- `TestCSSImportantDeclarationPriorityAndSourceOrder`: important-over-normal precedence, equal-importance source order, malformed priority suffix rejection, whitespace after `!`, and CSS-escaped `important` token recognition.
+
+Implementation path: `splitCSSDeclarations`, `splitCSSPropertyValue`, `decodeCSSPropertyName`, `stripCSSImportantDeclaration`, `cssDeclarationValue`, `collectCSSRules`, and `styleProperty` in `engine.go`.
+
+Evidence state: **Authored — unverified**. These cases have not been executed locally or compared against an independent browser/renderer. They do not close the broader CSS/SVG 1.1 styling rows. Presentation-hint versus author-origin precedence, shorthand/longhand coverage beyond marker, and the normative element-applicability crosswalk remain open.
