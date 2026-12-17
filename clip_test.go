@@ -2017,3 +2017,82 @@ func TestUseInstancesReuseClippedDefinitionWithoutCrossContamination(t *testing.
 		t.Fatalf("temporary pixels retained after repeated clipped-use instances: %d", budget.usedPixels)
 	}
 }
+
+
+// L1179: nested use references inside independently clipped instance groups
+// must retain per-instance transforms and clip state.
+func TestNestedUseInsideClippedInstancesKeepsIndependentTransforms(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="2" viewBox="0 0 8 2">
+		<defs>
+			<clipPath id="clip-a"><rect x="0" y="0" width="1" height="1"/></clipPath>
+			<clipPath id="clip-b"><rect x="0" y="0" width="1" height="1"/></clipPath>
+			<g id="shape"><rect x="0" y="0" width="2" height="1" fill="blue"/></g>
+			<g id="instance-a" clip-path="url(#clip-a)"><use href="#shape"/></g>
+			<g id="instance-b" clip-path="url(#clip-b)"><use href="#shape"/></g>
+		</defs>
+		<use href="#instance-a" x="0"/>
+		<use href="#instance-b" x="4"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(src))
+	if err != nil {
+		t.Fatalf("parse nested clipped-use instance fixture: %v", err)
+	}
+	dst := image.NewRGBA(image.Rect(0, 0, 8, 2))
+	budget := &temporarySurfaceBudget{}
+	if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
+		t.Fatalf("render nested clipped-use instance fixture: %v", err)
+	}
+	for _, x := range []int{0, 4} {
+		got := color.NRGBAModel.Convert(dst.At(x, 0)).(color.NRGBA)
+		if got.B < 200 || got.A < 200 {
+			t.Errorf("nested use instance at x=%d should be clipped blue: %#v", x, got)
+		}
+	}
+	for _, x := range []int{1, 2, 3, 5, 6, 7} {
+		got := color.NRGBAModel.Convert(dst.At(x, 0)).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("nested use pixel x=%d should remain transparent: %#v", x, got)
+		}
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels retained after nested clipped-use instances: %d", budget.usedPixels)
+	}
+}
+
+// L1180: rotated user-space clip geometry with fractional translation must
+// retain a predictable interior pixel and exclude distant viewport pixels.
+func TestRotatedClipWithFractionalTranslationPixelEdges(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 8 8">
+		<defs>
+			<clipPath id="rotated" transform="translate(3.25 2.25) rotate(45)">
+				<rect x="0" y="0" width="2" height="2"/>
+			</clipPath>
+		</defs>
+		<rect x="-2" y="-2" width="12" height="12" fill="red" clip-path="url(#rotated)"/>
+		<rect x="7" y="7" width="1" height="1" fill="green"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(src))
+	if err != nil {
+		t.Fatalf("parse rotated fractional clip fixture: %v", err)
+	}
+	dst := image.NewRGBA(image.Rect(0, 0, 8, 8))
+	budget := &temporarySurfaceBudget{}
+	if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
+		t.Fatalf("render rotated fractional clip fixture: %v", err)
+	}
+	inside := color.NRGBAModel.Convert(dst.At(3, 3)).(color.NRGBA)
+	outside := color.NRGBAModel.Convert(dst.At(0, 0)).(color.NRGBA)
+	sibling := color.NRGBAModel.Convert(dst.At(7, 7)).(color.NRGBA)
+	if inside.R < 200 || inside.A < 200 {
+		t.Fatalf("pixel inside rotated clip should be red: %#v", inside)
+	}
+	if outside.A != 0 {
+		t.Fatalf("pixel outside rotated clip should be transparent: %#v", outside)
+	}
+	if sibling.G < 100 || sibling.A < 200 {
+		t.Fatalf("unclipped viewport sibling should remain green: %#v", sibling)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels retained after rotated clip render: %d", budget.usedPixels)
+	}
+}
