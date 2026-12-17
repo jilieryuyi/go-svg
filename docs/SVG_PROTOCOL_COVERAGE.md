@@ -6402,3 +6402,12 @@ Added `TestUseRotationCentersAndTransformOrderKeepMixedUnitClipsAligned` to `use
 Status: **Authored — unverified**. No Go execution, gofmt, compilation, vet, or browser/WPT comparison is claimed. Runtime and independent-renderer checks are needed to validate transformed host-clip coordinate mapping and the selected visible regions.
 
 Next L894: extend the same fixture to three sibling instances, reuse the first host clip on the third instance, and retain a distinct middle clip while varying rotation centers and transform-list order. Check for traversal-order state leakage and compare full rasters with explicit references.
+
+
+### L894 — Three rotated sibling instances with repeated/distinct host clips (2026-12-17)
+
+Added `TestUseThreeSiblingRotationTransformsIsolateRepeatedHostClip` to `use_test.go`. Three sibling instances share one scaled target and objectBoundingBox child clip. The first and third reuse one userSpaceOnUse host clip; the middle uses a distinct host clip. Each instance has a non-zero rotation center and differing transform-list order. The complete raster is compared with three explicit expanded references, and each instance region must contain painted pixels.
+
+Status: **Authored — unverified**. No Go execution, gofmt, compilation, vet, or browser/WPT comparison is claimed. Runtime validation is required for clip coordinate mapping, transformed bounds, and the instance-region probes.
+
+Next L895: test nested `<use>` instances where a referenced target itself contains a `<use>`, preserving mixed-unit child and host clips across both instance levels. Compare with a fully expanded reference and check that inner and outer host clips intersect without leaking between sibling branches.
