@@ -4683,3 +4683,57 @@ func TestUseSymbolZeroViewportDimensionDoesNotPaintAndRestoresSibling(t *testing
 		})
 	}
 }
+
+// L775: negative use viewport dimensions are invalid and fall back to the
+// omitted-dimension behavior. CSS geometry declarations still participate in
+// the cascade over XML presentation attributes for valid dimensions.
+func TestUseSymbolNegativeDimensionsAndCSSGeometryCascade(t *testing.T) {
+	render := func(useAttrs string) *image.RGBA {
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60">
+			<defs><symbol id="cascade-symbol" viewBox="0 0 100 60">
+				<rect width="100" height="60" fill="red"/>
+			</symbol></defs>
+			` + useAttrs + `
+		</svg>`)
+		img, err := Render(src, Options{Width: 100, Height: 60})
+		if err != nil {
+			t.Fatalf("Render(use attributes %q): %v", useAttrs, err)
+		}
+		return img
+	}
+
+	// Invalid negative dimensions must not create a negative or flipped
+	// instance viewport; they behave like omitted overrides.
+	implicit := render(`<use href="#cascade-symbol"/>`)
+	negativeCases := []struct {
+		name  string
+		attrs string
+	}{
+		{name: "negative-width", attrs: `width="-10" height="20"`},
+		{name: "negative-height", attrs: `width="40" height="-10"`},
+		{name: "both-negative", attrs: `width="-10" height="-20"`},
+		{name: "negative-css-width", attrs: `width="40" height="20" style="width:-10px"`},
+		{name: "negative-css-height", attrs: `width="40" height="20" style="height:-10px"`},
+	}
+	for _, tc := range negativeCases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := render(`<use href="#cascade-symbol" ` + tc.attrs + `/>`)
+			if !bytes.Equal(got.Pix, implicit.Pix) {
+				t.Fatal("negative use dimension did not fall back to the omitted viewport dimension behavior")
+			}
+		})
+	}
+
+	// Inline CSS geometry properties outrank the corresponding XML
+	// presentation attributes. Compare against an equivalent attribute-only
+	// instance so the full raster output, not just one edge pixel, is checked.
+	cssWins := render(`<use href="#cascade-symbol" width="20" height="20" style="width:40px;height:30px"/>`)
+	attributeReference := render(`<use href="#cascade-symbol" width="40" height="30"/>`)
+	if !bytes.Equal(cssWins.Pix, attributeReference.Pix) {
+		t.Fatal("CSS width/height did not override use XML presentation attributes")
+	}
+	attributeOnly := render(`<use href="#cascade-symbol" width="20" height="20"/>`)
+	if bytes.Equal(cssWins.Pix, attributeOnly.Pix) {
+		t.Fatal("CSS width/height override produced the same output as the lower-priority XML attributes")
+	}
+}
