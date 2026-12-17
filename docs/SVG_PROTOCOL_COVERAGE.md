@@ -4813,3 +4813,8 @@ Added TestNestedSVGDefaultTransformOriginUsesViewBoxOrigin to the existing engin
 ## L716 — non-scaling stroke transform reference box (2026-12-17)
 
 The transform resolver now treats `transform-box: stroke-box` (and its SVG `border-box` alias) as `fill-box` when the element's computed `vector-effect` is `non-scaling-stroke`. The decision is per element and uses computed style, including CSS-over-presentation-attribute precedence and explicit inheritance. The regression cases are grouped in the existing `engine_viewport_test.go`: computed-value cases plus a geometry/raster equivalence check between explicit `fill-box` and `stroke-box` with non-scaling stroke. Source-level implementation is committed; Go execution and independent browser/WPT comparison remain pending. This tracks the browser/WPT behavior documented in CSSWG issue 9640; keep the interoperability basis explicit because the published CSS Transforms Level 1 reference-box section does not itself spell out this interaction.
+
+
+## L717 — SVG element transform / viewBox ordering (2026-12-17)
+
+Added `TestSVGElementTransformIsOutsideViewBoxMapping` to the existing `engine_viewport_test.go`. The test asserts that `transform` on both outermost and nested `svg` is applied outside the viewBox mapping, using a non-zero viewBox origin and a 2x viewport scale. This follows SVG 2 Coordinate Systems §8.6, which states that transform on `svg` is applied as if the element had a parent carrying that transform, and that the viewBox establishes a second coordinate system for descendants. Source and fixture committed; no Go test or independent renderer result is claimed yet.
