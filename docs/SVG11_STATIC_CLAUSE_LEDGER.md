@@ -1242,3 +1242,10 @@ Evidence remains **Authored — unverified**. This reconciliation narrows the cl
 | ID | SVG 1.1 / implementation robustness area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-DB-021 | Nested SVG viewport state and temporary-surface resource limits | A nested viewport with active clip rejects an allocation over the shared pixel budget, preserves caller accounting and viewport context, and can be retried without stale state | `clip_test.go`: `TestNestedViewportClipAllocationFailureRestoresBudgetContext` | Authored — unverified | Confirm failure occurs at the intended nested clip allocation stage; extend to each intermediate surface |
+
+
+## L1187 — independent clip intermediate allocation rollback
+
+| ID | SVG 1.1 / implementation robustness area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-022 | ClipPath target-layer and clip-mask temporary surfaces | Independently exhausts capacity before the target layer and before the clip mask; both failures preserve caller pixel accounting and viewport context, and a clean retry paints only the clipped interior | `clip_test.go`: `TestClipPathIntermediateAllocationFailuresRestoreBudgetAndRetry` | Authored — unverified | Execute focused/full tests; extend failure injection to nested viewport plus clip composition |
