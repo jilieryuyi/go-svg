@@ -5121,7 +5121,7 @@ func TestDecodeEmbeddedSVGDocumentEnforcesExactDecodedByteLimit(t *testing.T) {
 
 
 func TestDecodeEmbeddedSVGDocumentRejectsBase64PaddingThatWouldUnderflowDecodedSize(t *testing.T) {
-	for _, payload := range []string{"=", "==", "==="} {
+	for _, payload := range []string{"=", "==", "===", "A=", "A==", "AA==="} {
 		t.Run(payload, func(t *testing.T) {
 			budget := &temporarySurfaceBudget{}
 			img, release, err := decodeEmbeddedSVGDocument(payload, true, budget, 1, 1)
