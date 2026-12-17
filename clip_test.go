@@ -6542,3 +6542,79 @@ func TestNestedUseObjectBoundingBoxClipExcludesDisplayNoneDescendant(t *testing.
 		}
 	}
 }
+
+
+// L1249: visibility:hidden and opacity:0 suppress paint but retain geometry
+// in the compound subtree's object bounding box.
+func TestNestedUseObjectBoundingBoxClipRetainsInvisibleDescendantBounds(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="76" height="24"
+		viewBox="0 0 76 24" preserveAspectRatio="none">
+		<defs>
+			<clipPath id="compound-half" clipPathUnits="objectBoundingBox">
+				<rect width="0.5" height="1"/>
+			</clipPath>
+			<clipPath id="sibling-half" clipPathUnits="objectBoundingBox">
+				<rect width="0.5" height="1"/>
+			</clipPath>
+			<g id="invisible-compound">
+				<rect x="2" y="2" width="4" height="8" fill="red"/>
+				<g visibility="hidden">
+					<rect x="8" y="2" width="8" height="8" fill="purple"/>
+				</g>
+				<rect x="14" y="2" width="4" height="8" fill="blue"/>
+				<g opacity="0">
+					<rect x="20" y="2" width="12" height="8" fill="yellow"/>
+				</g>
+			</g>
+			<g id="invisible-nested">
+				<use href="#invisible-compound"/>
+			</g>
+		</defs>
+		<use href="#invisible-nested" transform="translate(2 2)"
+			clip-path="url(#compound-half)"/>
+		<use href="#invisible-nested" transform="translate(34 2) scale(1.5 1)"
+			clip-path="url(#compound-half)"/>
+		<rect x="2" y="16" width="8" height="4" fill="green"
+			clip-path="url(#sibling-half)"/>
+	</svg>`
+	img, err := Render([]byte(src), Options{Width: 76, Height: 24})
+	if err != nil {
+		t.Fatalf("Render() invisible nested objectBoundingBox: %v", err)
+	}
+
+	cases := []struct {
+		name string
+		x, y int
+		want string
+	}{
+		{name: "first instance visible geometry before normalized midpoint", x: 5, y: 6, want: "red"},
+		{name: "first instance visible descendant inside bounds from suppressed geometry", x: 17, y: 6, want: "blue"},
+		{name: "first instance visible descendant beyond normalized midpoint", x: 19, y: 6, want: "transparent"},
+		{name: "scaled instance visible geometry before normalized midpoint", x: 39, y: 6, want: "red"},
+		{name: "scaled instance visible descendant inside bounds from suppressed geometry", x: 57, y: 6, want: "blue"},
+		{name: "scaled instance visible descendant beyond normalized midpoint", x: 60, y: 6, want: "transparent"},
+		{name: "later independent sibling interior", x: 4, y: 17, want: "green"},
+		{name: "later independent sibling exterior", x: 8, y: 17, want: "transparent"},
+	}
+	for _, tc := range cases {
+		got := color.NRGBAModel.Convert(img.At(tc.x, tc.y)).(color.NRGBA)
+		switch tc.want {
+		case "red":
+			if got.R < 180 || got.G > 80 || got.B > 80 || got.A < 240 {
+				t.Errorf("%s at (%d,%d) = %#v, want opaque red", tc.name, tc.x, tc.y, got)
+			}
+		case "blue":
+			if got.B < 180 || got.R > 80 || got.G > 80 || got.A < 240 {
+				t.Errorf("%s at (%d,%d) = %#v, want opaque blue", tc.name, tc.x, tc.y, got)
+			}
+		case "green":
+			if got.G < 120 || got.R > 80 || got.B > 80 || got.A < 240 {
+				t.Errorf("%s at (%d,%d) = %#v, want opaque green", tc.name, tc.x, tc.y, got)
+			}
+		case "transparent":
+			if got.A != 0 {
+				t.Errorf("%s at (%d,%d) = %#v, want transparent", tc.name, tc.x, tc.y, got)
+			}
+		}
+	}
+}
