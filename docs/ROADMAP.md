@@ -11512,3 +11512,13 @@ Status: test source committed; **unverified**.
 
 Next L854: add invalid/cyclic custom-property dimension fallback coverage for referenced SVG use instances and verify that an invalid winning declaration follows the computed-value initial/auto behavior rather than exposing XML dimensions or leaking the previous sibling's viewport. Keep the cases in `use_test.go`.
 
+
+
+### SVG protocol increment — L854 invalid CSS dimensions and sibling restoration
+
+Added regression coverage for cyclic and unresolved CSS custom-property dimensions on a referenced SVG use instance. The expected fallback is compared against the referenced resource's intrinsic viewport, with a second sibling ensuring viewport state is restored.
+
+Status: test source committed; **unverified**.
+
+Next L855: test overflow visibility cascade on referenced SVG instances: presentation attribute, stylesheet specificity, inline declaration, CSS-wide keywords, and `overflow:visible` versus hidden clipping. Compare `<use>` output with an equivalent direct nested SVG while retaining a later sibling viewport.
+
