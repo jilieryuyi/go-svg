@@ -12467,3 +12467,8 @@ Added `TestParseSVGPreservesForeignNamespaceIdentityForElementsAndAttributes` to
 ### L997 render-attribute isolation follow-up (2026-12-18)
 
 Expanded the existing `TestForeignNamespaceElementsAndAttributesAreIgnoredForSVGRendering` in `engine_viewport_test.go`: extension-namespaced `transform` and `style` must not alter ordinary SVG geometry/paint, and extension-namespaced `href` must not activate a `<use>` reference. Pixel assertions cover both ignored regions and unaffected SVG siblings. This remains **Authored — unverified** pending actual Go test execution; it does not close L997.
+
+
+### L997 foreignObject attribute boundary (2026-12-18)
+
+Added `TestForeignObjectIgnoresForeignNamespaceStyleAttributes` to the existing viewport test file. It verifies that the bounded XHTML integration consumes only the unqualified `style` attribute, ignores extension-namespaced `style`/`class`/`id`, and still retains the original expanded foreign attribute in the parsed source node. This is a parser-retention versus XHTML-consumption boundary test; authored but unverified until executed. L997 remains open.

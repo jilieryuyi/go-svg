@@ -12084,3 +12084,44 @@ func TestForeignNamespaceElementsAndAttributesAreIgnoredForSVGRendering(t *testi
 	assert(14, 4, color.NRGBA{})
 	assert(18, 4, color.NRGBA{R: 255, G: 255, B: 0, A: 255})
 }
+
+
+// L997: foreign-namespaced XHTML attributes must not enter the XHTML inline
+// style map. Only the unqualified style attribute participates in this bounded
+// foreignObject integration path.
+func TestForeignObjectIgnoresForeignNamespaceStyleAttributes(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" xmlns:h="http://www.w3.org/1999/xhtml" xmlns:ext="urn:extension">
+		<foreignObject width="40" height="20">
+			<h:div style="color: navy" ext:style="color: red" ext:class="hostile" ext:id="not-an-id">
+				<h:span ext:style="font-weight: bold">content</h:span>
+			</h:div>
+		</foreignObject>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(src))
+	if err != nil {
+		t.Fatalf("parseSVG: %v", err)
+	}
+	layout, err := buildForeignLayoutTree(root.children[0])
+	if err != nil {
+		t.Fatalf("buildForeignLayoutTree: %v", err)
+	}
+	if len(layout.children) != 1 {
+		t.Fatalf("layout children = %d, want one XHTML div", len(layout.children))
+	}
+	div := layout.children[0]
+	if got := div.style["color"]; got != "navy" {
+		t.Fatalf("unqualified XHTML style color = %q, want navy", got)
+	}
+	if _, ok := div.style["font-weight"]; ok {
+		t.Fatal("foreign style attribute leaked into XHTML computed inline declarations")
+	}
+	if len(div.children) != 1 || div.children[0].tag != "span" {
+		t.Fatalf("XHTML child layout = %#v, want one span", div.children)
+	}
+	if len(div.children[0].style) != 0 {
+		t.Fatalf("foreign style on XHTML span was applied: %#v", div.children[0].style)
+	}
+	if div.source == nil || div.source.attrs["{urn:extension}style"] != "color: red" {
+		t.Fatalf("parser did not retain source foreign attribute: %#v", div.source)
+	}
+}

@@ -9092,3 +9092,8 @@ Add a single grouped parser regression in the existing `xml_test.go` to assert e
 ## L997 render-attribute isolation follow-up — 2026-12-18
 
 Extend the existing viewport integration test (do not add a new test file) to verify foreign-namespaced `transform`, `style`, and `href` cannot affect SVG geometry, paint, or `<use>` resolution. Assert exact pixels for the unaffected shape, the non-rendered use region, and a normal SVG sibling. Keep this as authored/unverified until tests run.
+
+
+## L997 foreignObject attribute boundary — 2026-12-18
+
+Add a focused test in the existing viewport test file for foreign-namespaced XHTML `style`, `class`, and `id` attributes. Confirm they are retained by XML parsing but not consumed as unqualified XHTML attributes; preserve normal unqualified `style` behavior. Keep the result authored/unverified pending execution.

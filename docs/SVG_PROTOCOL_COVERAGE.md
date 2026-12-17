@@ -6967,3 +6967,8 @@ The renderer now ignores parsed elements whose namespace URI is neither empty (l
 ### L997 render-attribute isolation follow-up (authored, unverified)
 
 The consolidated Render regression now checks foreign `transform`, `style`, and `href` attributes in addition to `fill`. It asserts that foreign values neither move nor recolor an SVG shape nor activate `<use>`, while adjacent SVG content still paints. Execution remains outstanding; no coverage percentage or acceptance status is advanced.
+
+
+### L997 foreignObject attribute boundary (authored, unverified)
+
+A consolidated viewport test now checks that extension-namespaced `style` does not enter the XHTML inline style map, while the ordinary unqualified XHTML `style` still does. The original foreign attribute remains available on the source XML node. Tests have not been executed; no coverage percentage is advanced.
