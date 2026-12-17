@@ -526,3 +526,20 @@ Next L939:
 2. Audit color-interpolation-filters and color-interpolation consumers against every filter primitive and non-filter paint operation.
 3. Audit stop and flood style values at the rendering consumer; currently this gate only prevents out-of-scope declarations and does not claim complete paint-server/filter output support.
 4. Extend the per-property applies-to table to filter, mask, marker and viewport-only properties, with tests grouped in paint_test.go.
+
+
+## L939 — SVG 1.1 color and filter property applicability (2026-12-17)
+
+Extended the property-specific applicability gate beyond the L938 first slice. color-interpolation is now limited to graphics elements, the SVG container-element subset modeled by this renderer, and animateColor; filter is limited to graphics and container elements; lighting-color is limited to feDiffuseLighting/feSpecularLighting; color-profile is limited to image; and color-interpolation-filters uses the explicit SVG 1.1 filter-primitive element set. The prior stop, flood, clip-rule, and marker restrictions remain in place.
+
+Added TestSVG11ColorAndFilterPropertyApplicability to the existing paint_test.go. This tests representative positive and negative element classes. The color-profile gate checks the SVG element class only; whether the referenced image is raster and whether its profile can be resolved remain separate resource/decoding concerns. Likewise, this change constrains declaration applicability; it does not claim full filter color-space conversion or embedded profile rendering.
+
+Normative references: SVG 1.1 Styling §6.1 enumerates the shared property families https://www.w3.org/TR/SVG11/styling.html; Painting §11.7.1 defines color-interpolation and color-interpolation-filters applies-to and their distinct operation domains https://www.w3.org/TR/SVG11/painting.html; Filters §15 defines filter primitives and their processing https://www.w3.org/TR/SVG11/filters.html; Property Index provides a consolidated (informative) cross-check https://www.w3.org/TR/SVG11/propidx.html.
+
+Evidence state: Authored — unverified. No local Go execution, gofmt, compilation, vet, fuzzing, or browser comparison has been performed.
+
+Next L940:
+1. Verify the SVG 1.1 container-element set against normative element categories; avoid treating every child-bearing element as a container.
+2. Audit viewport-only properties (clip and overflow) and image-only color-profile behavior, including resource type.
+3. Check marker applicability and inherited marker values through text and use-instance rendering paths.
+4. Trace color-interpolation and color-interpolation-filters from computed values to actual gradient/compositing/filter consumers; do not equate accepted declarations with implemented color-space conversion.
