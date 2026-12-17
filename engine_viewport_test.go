@@ -5145,7 +5145,7 @@ func TestUseReferencedSVGOverflowInitialAndUnsetRemainVisible(t *testing.T) {
 						<rect x="8" y="0" width="6" height="10" fill="red"/>
 					</` + targetElement + `>
 				</defs>
-				<use href="#tile" x="10" y="0" width="10" height="10" + useStyleAttr + />
+				<use href="#tile" x="10" y="0" width="10" height="10"` + useStyleAttr + `/>
 			</svg>`
 			root, err := parseSVG(strings.NewReader(markup))
 			if err != nil { t.Fatalf("parseSVG() error = %v", err) }
