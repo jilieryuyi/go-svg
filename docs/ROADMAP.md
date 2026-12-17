@@ -10371,4 +10371,19 @@ Added TestUseExternalGradientReferencedByStylesheet to use_test.go. It reference
 
 Status: regression authored / unverified. No production code change was needed for stylesheet-only url() references because the existing styleProperty path already exposes the winning cascaded value. Nested svg viewport chains, duplicate-ID edge cases, CSS paint fallback tokens, and multi-instance template chains remain open. No global SVG coverage percentage is claimed.
 
-Next L757: handle nested svg viewport chains for userSpaceOnUse percentage coordinates, and cover CSS paint-server fallback syntax (url(#id) followed by a fallback paint) through stylesheet and inline declarations. Keep tests grouped in use_test.go and gradient_test.go.
+Next L757: rebuild external Gradient resources for nested SVG viewport contexts, and recognize SVG2 url() paint-server references with valid fallback paints in stylesheet and inline declarations. Keep tests grouped in use_test.go and gradient_test.go.
+
+
+## L757 — Nested SVG viewport Gradients and SVG2 paint fallbacks (2026-12-17)
+
+The Use-scoped external Gradient collector now recognizes a local url(#id) paint-server reference even when a valid SVG2 fallback paint follows it (for example, url(#id) blue). The collector validates the complete paint value with parseSVGPaintReference while extracting the local fragment, rather than relying on parseGradientReference's URL-only form. This allows stylesheet and inline declarations with paint fallbacks to bring the referenced external Gradient into the instance overlay.
+
+Nested SVG rendering now rebuilds its Gradient scope against the nested SVG's own viewport dimensions. It uses gradientTemplateFallbackNodes and the style-aware parser with the nested SVG's computed style as the parent context, so external paint servers referenced by nested descendants are included without reparenting their definition styles.
+
+Added grouped Render regressions in use_test.go:
+- TestUseExternalGradientReferencedWithPaintFallback covers stylesheet and inline url() fallback declarations.
+- TestUseExternalGradientPercentagesResolveInNestedSVGViewport covers an external userSpaceOnUse Gradient referenced below a nested svg whose viewport differs from its enclosing symbol viewBox.
+
+Status: implementation and tests authored / unverified. Full Go tests, vet, and browser pixel comparisons remain outstanding. The tests do not establish complete nested viewport behavior for every viewBox/preserveAspectRatio combination, duplicate-ID selection, or complex multi-level href chains. No global SVG coverage percentage is claimed.
+
+Next L758: audit nested SVG viewBox transforms and preserveAspectRatio interactions with external Gradient coordinates; add duplicate-ID and multi-instance Gradient href chain regressions. Keep related cases in use_test.go and gradient_test.go.
