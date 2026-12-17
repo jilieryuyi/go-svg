@@ -147,3 +147,17 @@ Next L916:
 2. Explicitly test SVG namespace handling and avoid treating unsupported namespace syntax as a successful match.
 3. Keep modern selectors and cascade-layer extensions separately classified from the SVG 1.1 baseline.
 4. Extend existing `paint_test.go` selector tables only where a concrete gap is found; keep tests for the same selector module together.
+
+## L916 — Embedded stylesheet selector matching (2026-12-17)
+
+Added `TestSVGStylesheetSelectorMatching` to the existing `paint_test.go` as one table-driven suite. The 13 authored cases cover type and universal selectors; combined ID/class matching; exact, token, and prefix attribute selectors; descendant and child combinators; adjacent and general sibling combinators; escaped class identifiers; selector-list grouping; and an SVG namespace-qualified type selector using `@namespace`.
+
+These tests exercise the selector path through stylesheet collection and rendering rather than invoking parser helpers directly. The existing implementation paths reviewed include `parseCSSSelector`, `matchCSSSelector`, `matchCSSCompound`, `matchCSSAttribute`, `resolveCSSNamespaceSelectors`, `cssSpecificity`, and `collectCSSRules`.
+
+Evidence state: **Authored — unverified**. The tests have not been run, formatted, compiled, vetted, or compared against a browser/reference renderer. The table demonstrates intended cases only; it does not establish full Selectors Level 3/4 or SVG 1.1 CSS conformance. Pseudo-class applicability, namespace edge cases, malformed-selector recovery, and full attribute-selector flag semantics remain open.
+
+Next L917:
+1. Audit pseudo-class matching and structural position semantics (`:root`, `:empty`, child/type position, `:first-child`, `:last-child`, `:only-child`, `:nth-*`, and supported negation/list forms).
+2. Check selector-list invalidation and unsupported pseudo behavior separately from syntactically invalid selectors.
+3. Verify namespace behavior for default, empty, wildcard, and prefixed namespaces, including attributes versus element names.
+4. Extend the existing `paint_test.go` selector suite only with verified gaps; keep selector cases consolidated.
