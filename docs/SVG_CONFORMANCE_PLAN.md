@@ -9144,3 +9144,10 @@ Status: **Authored — unverified**. The tests and implementation have not been 
 Added a grouped Render regression for CSS percentage `x`, `y`, `width`, and `height` on `<use>`. The 50% values are compared against equivalent absolute values derived independently from the containing SVG viewport's width and height; a painted interior pixel is also asserted. This checks that horizontal and vertical properties use their corresponding viewport axes rather than a shared or nested target reference.
 
 Status: **Authored — unverified**. No Go execution or independent renderer comparison is claimed. The next audit should cover nested transformed containing viewports and `<symbol>` versus referenced `<svg>` sizing behavior; keep SVG 2 geometry work distinct from SVG 1.1 clause acceptance.
+
+
+## L1020 — reconcile historical geometry host tests and cascade rollback (2026-12-18)
+
+Audit found legacy host-matrix assertions that still classified CSS x/width on use as unsupported, contradicting the L1017 SVG 2 applicability fix. Updated the consolidated legacy tests to expect the current host matrix, retained symbol as outside that CSS geometry host set, and changed the negative declaration case from use width to unsupported use cx. Expanded the L1018 keyword matrix to cover revert and revert-layer, including the latter restoring the lower-priority XML presentation hint. Updated stale test comments accordingly.
+
+Status: **Authored — unverified**. This reconciles contradictory assertions; it does not establish runtime success. Next verify nested viewport percentages under transforms and compare symbol/referenced-svg instance sizing with a reference renderer. SVG 2 geometry-property coverage remains separately tracked from SVG 1.1 conformance.
