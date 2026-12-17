@@ -5473,6 +5473,55 @@ func fillPolygon(dst *image.RGBA, pts []image.Point, c color.Color) {
 	}}
 }
 
+// compositeForeignGlyphMask composites one validated glyph mask through an
+// affine transform. clip, when valid, is expressed in glyph-local coordinates.
+func compositeForeignGlyphMask(dst *image.RGBA, glyph foreignGlyphResult, transform matrix, clip floatBounds, paint color.Color, opacity float64) error {
+	if dst == nil || paint == nil { return nil }
+	if err:=validateForeignGlyphResult(glyph); err!=nil { return err }
+	if !transform.finite() || !finiteMatrixValue(opacity) || opacity < 0 || opacity > 1 {
+		return errors.New("invalid foreignObject glyph composite parameters")
+	}
+	if opacity == 0 || glyph.mask == nil || glyph.bounds.Empty() { return nil }
+	inverse,ok:=newAffineInverse(transform)
+	if !ok { return nil }
+	b:=glyph.bounds
+	corners:=[4][2]float64{
+		{float64(b.Min.X),float64(b.Min.Y)},
+		{float64(b.Max.X),float64(b.Min.Y)},
+		{float64(b.Min.X),float64(b.Max.Y)},
+		{float64(b.Max.X),float64(b.Max.Y)},
+	}
+	minX,minY:=math.Inf(1),math.Inf(1)
+	maxX,maxY:=math.Inf(-1),math.Inf(-1)
+	for _,corner:=range corners {
+		x,y:=transform.point(corner[0],corner[1])
+		if !finiteMatrixValue(x)||!finiteMatrixValue(y) { return errors.New("foreignObject glyph transform overflow") }
+		minX=math.Min(minX,x); maxX=math.Max(maxX,x)
+		minY=math.Min(minY,y); maxY=math.Max(maxY,y)
+	}
+	bounds:=image.Rect(
+		max(dst.Bounds().Min.X,int(math.Max(float64(dst.Bounds().Min.X),math.Floor(minX)))),
+		max(dst.Bounds().Min.Y,int(math.Max(float64(dst.Bounds().Min.Y),math.Floor(minY)))),
+		min(dst.Bounds().Max.X,int(math.Min(float64(dst.Bounds().Max.X),math.Ceil(maxX)))),
+		min(dst.Bounds().Max.Y,int(math.Min(float64(dst.Bounds().Max.Y),math.Ceil(maxY)))),
+	)
+	if bounds.Empty() { return nil }
+	paintColor:=color.NRGBAModel.Convert(paint).(color.NRGBA)
+	for y:=bounds.Min.Y;y<bounds.Max.Y;y++ {
+		for x:=bounds.Min.X;x<bounds.Max.X;x++ {
+			localX,localY,valid:=inverse.point(transform,float64(x)+0.5,float64(y)+0.5)
+			if !valid { continue }
+			if clip.valid && (localX<clip.minX||localX>=clip.maxX||localY<clip.minY||localY>=clip.maxY) { continue }
+			sampleX,sampleY:=int(math.Floor(localX)),int(math.Floor(localY))
+			if !image.Pt(sampleX,sampleY).In(glyph.bounds) { continue }
+			coverage:=float64(glyph.mask.AlphaAt(sampleX,sampleY).A)/255*opacity
+			if coverage<=0 { continue }
+			blendCoverage(dst,x,y,paintColor,coverage)
+		}
+	}
+	return nil
+}
+
 func blendCoverage(dst *image.RGBA,x,y int,c color.Color,coverage float64) {
 	if c==nil||coverage<=0||!image.Pt(x,y).In(dst.Bounds()){return}
 	n:=color.NRGBAModel.Convert(c).(color.NRGBA)
