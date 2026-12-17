@@ -9167,3 +9167,12 @@ Audit slice: verify that nested SVG CSS geometry properties resolve percentage x
 A consolidated Render regression was added to the existing `engine_viewport_test.go`; no new test file was created.
 
 Status: **Authored — unverified**. The test has not been executed in this environment; no implementation success or coverage percentage is claimed. Next audit the nested SVG geometry resolver's CSS-wide keyword and computed-value behavior (`inherit`, `initial`, `unset`, `revert`, `revert-layer`, valid/invalid `var()`) and ensure invalid-at-computed-value declarations do not incorrectly fall back to XML presentation attributes. Keep the host applicability distinction between SVG geometry properties and presentation attributes explicit.
+
+
+## L1023 — nested SVG geometry computed-value semantics (2026-12-18)
+
+Audit slice: apply the shared SVG geometry-property computed-value rules to nested `<svg>` hosts. The grouped regression covers `inherit`, `initial`, `unset`, `revert`, `revert-layer`, valid custom-property fallback, unresolved variables, and cyclic variables with fallback. A Render-level case checks that an invalid-at-computed-value CSS `x` uses the initial value and does not fall back to the lower-priority XML `x` presentation attribute.
+
+Tests were added to the existing `engine_viewport_test.go`; no new test file was created.
+
+Status: **Authored — unverified**. No Go execution, formatting, vet, or reference-renderer comparison is claimed. Next audit the complete SVG 2 geometry-property host applicability matrix for all currently supported hosts and properties, explicitly distinguishing CSS geometry-property applicability from XML presentation-attribute applicability. Include positive and negative namespace/element controls and keep the tests consolidated.
