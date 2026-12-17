@@ -1721,3 +1721,37 @@ func TestDrawSVGImageSliceOverflowVisibility(t *testing.T) {
 		})
 	}
 }
+
+ 
+func TestDrawSVGImageSliceOverflowInheritance(t *testing.T) {
+	pixels := image.NewRGBA(image.Rect(0, 0, 4, 2))
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 4; x++ {
+			if x < 2 { pixels.SetRGBA(x, y, color.RGBA{R: 255, A: 255})
+			} else { pixels.SetRGBA(x, y, color.RGBA{B: 255, A: 255}) }
+		}
+	}
+	var payload bytes.Buffer
+	if err := png.Encode(&payload, pixels); err != nil { t.Fatalf("png.Encode() error = %v", err) }
+	href := "data:image/png;base64," + base64.StdEncoding.EncodeToString(payload.Bytes())
+	for _, tc := range []struct {
+		name, parentOverflow string
+		wantVisible bool
+	}{
+		{name: "inherits root visible", wantVisible: true},
+		{name: "inherits root hidden", parentOverflow: `overflow="hidden"`, wantVisible: false},
+		{name: "inherits root visible explicitly", parentOverflow: `overflow="visible"`, wantVisible: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			svg := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="4" ` + tc.parentOverflow + `><image x="1" y="0" width="4" height="4" preserveAspectRatio="xMinYMid slice" overflow="inherit" href="` + href + `"/></svg>`
+			img, err := Render([]byte(svg), Options{Width: 10, Height: 4})
+			if err != nil { t.Fatalf("Render() error = %v", err) }
+			outside := color.NRGBAModel.Convert(img.At(6, 2)).(color.NRGBA)
+			if tc.wantVisible {
+				if outside.B < 220 || outside.A < 240 { t.Errorf("inherited overflow pixel = %#v, want opaque blue", outside) }
+			} else if outside.A != 0 {
+				t.Errorf("inherited hidden overflow pixel = %#v, want transparent", outside)
+			}
+		})
+	}
+}
