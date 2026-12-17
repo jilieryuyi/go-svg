@@ -1737,3 +1737,34 @@ func TestSVGMaskTypeInitialUsesLuminance(t *testing.T) {
 		}
 	}
 }
+
+
+// L731: mask-type is inherited; unset follows inherit while initial resets it.
+func TestSVGMaskTypeInheritanceAndUnset(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="8">
+		<defs style="mask-type: alpha">
+			<mask id="inherited"><rect width="8" height="8" fill="black"/></mask>
+			<mask id="inherit" style="mask-type: inherit"><rect width="8" height="8" fill="black"/></mask>
+			<mask id="unset" style="mask-type: unset"><rect width="8" height="8" fill="black"/></mask>
+			<mask id="initial" style="mask-type: initial"><rect width="8" height="8" fill="black"/></mask>
+		</defs>
+		<rect x="0" y="0" width="8" height="8" fill="red" mask="url(#inherited)"/>
+		<rect x="8" y="0" width="8" height="8" fill="red" mask="url(#inherit)"/>
+		<rect x="16" y="0" width="8" height="8" fill="red" mask="url(#unset)"/>
+		<rect x="24" y="0" width="8" height="8" fill="red" mask="url(#initial)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 32, 8
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render(mask-type inheritance): %v", err)
+	}
+	for _, x := range []int{4, 12, 20} {
+		if got := img.RGBAAt(x, 4).A; got != 255 {
+			t.Errorf("inherited alpha mask at x=%d alpha=%d, want 255", x, got)
+		}
+	}
+	if got := img.RGBAAt(28, 4).A; got != 0 {
+		t.Errorf("initial luminance mask alpha=%d, want 0 for opaque black", got)
+	}
+}
