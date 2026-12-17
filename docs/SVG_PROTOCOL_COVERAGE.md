@@ -6185,3 +6185,14 @@ Added `TestUseReferencedSVGNestedOverflowScopesComposeIndependently` to `use_tes
 
 Status: **Authored — unverified**. No Go execution, formatting, compilation, or browser/WPT comparison was run.
 
+
+
+### L858 — Transformed nested overflow scopes and sibling isolation (2026-12-17)
+
+Added two consolidated tests to `use_test.go`:
+
+- `TestUseReferencedSVGNestedOverflowScopesUnderTransformsMatchDirectSVG`: direct-versus-`<use>` pixel parity for nested viewports with fractional, non-zero viewBox origins, fractional viewport dimensions, and rotation, scaling, or skew transforms across four outer/inner overflow combinations.
+- `TestUseReferencedSVGSiblingOverflowPoliciesRemainIsolated`: sibling referenced SVG instances with distinct visible/hidden overflow policies and different placements/transforms, with boundary-pixel assertions intended to detect leaked clip state.
+
+Status: **Authored — unverified**. No Go tests, formatting, compilation, or browser/WPT comparison were run. Pixel sample coordinates in the sibling-isolation test require runtime confirmation.
+
