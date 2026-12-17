@@ -5737,11 +5737,10 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 
 			if err:=renderNodeContent(layer,n,childParent,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}
 			if clipViewport {
-				clipTransform:=m
-				if raw:=strings.TrimSpace(n.attrs["transform"]);raw!="" {
-					local,err:=parseTransformList(raw);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
-					clipTransform,err=multiplyFiniteMatrices(clipTransform,local);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
-				}
+				localTransform, transformErr := nodeTransform(n)
+				if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+				clipTransform, transformErr := multiplyFiniteMatrices(m, localTransform)
+				if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 				viewportX, viewportY := nestedSVGViewportOrigin(n, parentViewportWidth, parentViewportHeight, groupStyle.fontSize, rootComputedFontSize(n))
 				if err:=compositeNestedSVGViewport(dst,layer,clipTransform,viewportX,viewportY,viewportWidth,viewportHeight,opacity);err!=nil{return err}
 			} else { compositeOpacity(dst,layer,opacity) }
@@ -6413,10 +6412,10 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		restoreViewport := budget.pushViewport(contextWidth, contextHeight, contextOriginX, contextOriginY)
 		defer restoreViewport()
 	}
-	if raw:=strings.TrimSpace(n.attrs["transform"]);raw!="" {
-		local,err:=parseTransformList(raw);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
-		m,err=multiplyFiniteMatrices(m,local);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
-	}
+	localTransform, transformErr := nodeTransform(n)
+	if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+	m, transformErr = multiplyFiniteMatrices(m, localTransform)
+	if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 	if n.name == "svg" {
 		var visible bool
 		var err error
@@ -6938,10 +6937,10 @@ func renderTreeWithBudget(root *svgNode, dst *image.RGBA, sharedBudget *temporar
 	base=styleFor(root,base)
 	rootOpacity:=base.opacity
 	base.opacity=1
-	if raw:=strings.TrimSpace(root.attrs["transform"]);raw!="" {
-		local,err:=parseTransformList(raw);if err!=nil{return 0,0,fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
-		m,err=multiplyFiniteMatrices(m,local);if err!=nil{return 0,0,fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
-	}
+	localTransform, transformErr := nodeTransform(root)
+	if transformErr != nil { return 0, 0, fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+	m, transformErr = multiplyFiniteMatrices(m, localTransform)
+	if transformErr != nil { return 0, 0, fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 	ids:=make(map[string]*svgNode)
 	var collectIDs func(*svgNode)
 	collectIDs=func(n *svgNode) { if id:=n.attrs["id"];id!="" {ids[id]=n};for _,child:=range n.children {collectIDs(child)} }
