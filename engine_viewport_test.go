@@ -13848,3 +13848,49 @@ func TestSVGLineEndpointNegativeCoordinatesTransformsAndMarkers(t *testing.T) {
 		})
 	}
 }
+
+
+// L1034: line bounds and paint must use the same inherited font metrics for
+// em/ex/rem endpoint lengths, including values supplied through var().
+func TestSVGLineEndpointFontMetricsAndCustomProperties(t *testing.T) {
+	cases := []struct {
+		name, source, equivalent string
+	}{
+		{
+			name: "em endpoints inherit group font size",
+			source: `<g style="font-size:10px"><line x1="1em" y1="1ex" x2="5em" y2="1ex" stroke="#ff0000" stroke-width="2"/></g>`,
+			equivalent: `<line x1="10px" y1="5px" x2="50px" y2="5px" stroke="#ff0000" stroke-width="2"/>`,
+		},
+		{
+			name: "rem endpoints use root font size",
+			source: `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40" style="font-size:12px"><line x1="1rem" y1="1rem" x2="4rem" y2="1rem" stroke="#0000ff" stroke-width="2"/></svg>`,
+			equivalent: `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40"><line x1="12px" y1="12px" x2="48px" y2="12px" stroke="#0000ff" stroke-width="2"/></svg>`,
+		},
+		{
+			name: "custom properties resolve font-relative endpoint values",
+			source: `<g style="font-size:8px;--line-start:2em;--line-end:6em"><line style="x1:var(--line-start);x2:var(--line-end);y1:1ex;y2:1ex" stroke="#00aa00" stroke-width="2"/></g>`,
+			equivalent: `<line x1="16px" x2="48px" y1="4px" y2="4px" stroke="#00aa00" stroke-width="2"/>`,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			wrap := func(content string) []byte {
+				if strings.HasPrefix(content, "<svg xmlns=") {
+					return []byte(content)
+				}
+				return []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40">` + content + `</svg>`)
+			}
+			got, err := Render(wrap(tc.source), Options{Width: 80, Height: 40})
+			if err != nil {
+				t.Fatalf("Render(line font metric case): %v", err)
+			}
+			want, err := Render(wrap(tc.equivalent), Options{Width: 80, Height: 40})
+			if err != nil {
+				t.Fatalf("Render(line font metric reference): %v", err)
+			}
+			if !bytes.Equal(got.Pix, want.Pix) {
+				t.Fatal("line endpoint font-relative values differ from equivalent CSS pixel coordinates")
+			}
+		})
+	}
+}
