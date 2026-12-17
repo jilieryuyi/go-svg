@@ -2096,3 +2096,44 @@ func TestRotatedClipWithFractionalTranslationPixelEdges(t *testing.T) {
 		t.Fatalf("temporary pixels retained after rotated clip render: %d", budget.usedPixels)
 	}
 }
+
+
+// L1181: nested use instances with different affine transforms, including a
+// reflection, must preserve their independent local clip geometries.
+func TestNestedClippedUseInstancesWithDistinctAffineTransforms(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="2" viewBox="0 0 8 2">
+		<defs>
+			<clipPath id="clip-a"><rect x="0" y="0" width="1" height="1"/></clipPath>
+			<clipPath id="clip-b"><rect x="0" y="0" width="1" height="1"/></clipPath>
+			<g id="shape"><rect x="0" y="0" width="2" height="1" fill="purple"/></g>
+			<g id="instance-a" transform="translate(1 0)" clip-path="url(#clip-a)"><use href="#shape"/></g>
+			<g id="instance-b" transform="translate(6 0) scale(-1 1)" clip-path="url(#clip-b)"><use href="#shape"/></g>
+		</defs>
+		<use href="#instance-a"/>
+		<use href="#instance-b"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(src))
+	if err != nil {
+		t.Fatalf("parse distinct affine clipped-use fixture: %v", err)
+	}
+	dst := image.NewRGBA(image.Rect(0, 0, 8, 2))
+	budget := &temporarySurfaceBudget{}
+	if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
+		t.Fatalf("render distinct affine clipped-use fixture: %v", err)
+	}
+	for _, x := range []int{1, 5} {
+		got := color.NRGBAModel.Convert(dst.At(x, 0)).(color.NRGBA)
+		if got.R < 100 || got.B < 100 || got.A < 200 {
+			t.Errorf("transformed clipped instance at x=%d should be purple: %#v", x, got)
+		}
+	}
+	for _, x := range []int{0, 2, 3, 4, 6, 7} {
+		got := color.NRGBAModel.Convert(dst.At(x, 0)).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("pixel x=%d should remain transparent outside transformed clips: %#v", x, got)
+		}
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels retained after transformed clipped-use instances: %d", budget.usedPixels)
+	}
+}
