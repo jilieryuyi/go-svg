@@ -4710,3 +4710,5 @@ L713 ordinary stroke bounds through `<use>` (2026-12-17): opt-in recursive paint
 
 
 L713 `<use>` ordinary-stroke regression coverage expanded (2026-12-17): nested references, target transform plus use placement ordering, and `stroke="none"` override are now represented in the existing viewport test file. Non-scaling stroke and marker extents remain explicitly unsupported by the painted-bounds path; end-to-end embedded SVG raster expansion remains pending. Go tests not executed.
+
+L713 supported painted-bounds preflight (2026-12-17): added a context-aware subtree classifier for the existing stroke-bounds traversal. It now admits ordinary stroke on supported geometry and resolvable nested <use> references, while rejecting non-scaling stroke, markers, filters, masks, clip paths, missing targets, and reference cycles. Regressions are grouped in engine_viewport_test.go. This is eligibility groundwork only: embedded SVG overflow-visible raster allocation and runtime/browser validation remain open.
