@@ -2521,3 +2521,60 @@ func TestNestedClipSubtreeAllocationFailureUnwindsAllReferences(t *testing.T) {
 		})
 	}
 }
+
+// L1192: affine transforms on a referenced ClipPath, a fractional nested
+// viewport origin, and a transformed descendant clip must compose identically
+// when the same outer clip definition is reused by separate target rows.
+func TestNestedClipSubtreeFractionalViewportAndAffineReuse(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10" viewBox="0 0 12 10">
+		<defs>
+			<clipPath id="inner">
+				<rect x="0.25" y="0.25" width="2.5" height="2"/>
+			</clipPath>
+			<clipPath id="outer" transform="translate(1.25 0.75) scale(1)">
+				<svg x="0.25" y="0.25" width="4" height="3" viewBox="0 0 4 3" overflow="hidden">
+					<rect x="-1" y="-1" width="6" height="5"
+						transform="translate(0.5 0.5) scale(1.1)"
+						clip-path="url(#inner)"/>
+				</svg>
+			</clipPath>
+		</defs>
+		<rect x="0" y="0" width="10" height="4" fill="red" clip-path="url(#outer)"/>
+		<rect x="0" y="5" width="10" height="4" fill="blue" clip-path="url(#outer)"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(src))
+	if err != nil {
+		t.Fatalf("parse transformed nested clip fixture: %v", err)
+	}
+	dst := image.NewRGBA(image.Rect(0, 0, 12, 10))
+	budget := &temporarySurfaceBudget{}
+	if _, _, err := renderTreeWithBudget(root, dst, budget); err != nil {
+		t.Fatalf("render transformed nested clip fixture: %v", err)
+	}
+
+	painted := 0
+	for y := 0; y < 4; y++ {
+		for x := 0; x < 12; x++ {
+			top := color.NRGBAModel.Convert(dst.At(x, y)).(color.NRGBA)
+			bottom := color.NRGBAModel.Convert(dst.At(x, y+5)).(color.NRGBA)
+			if top.A != bottom.A {
+				t.Errorf("reused outer clip alpha differs at normalized pixel (%d,%d): top=%d bottom=%d", x, y, top.A, bottom.A)
+			}
+			if top.A != 0 {
+				painted++
+				if top.R < 200 || top.B != 0 {
+					t.Errorf("first target has unexpected clipped color at (%d,%d): %#v", x, y, top)
+				}
+				if bottom.B < 200 || bottom.R != 0 {
+					t.Errorf("second target has unexpected clipped color at (%d,%d): %#v", x, y+5, bottom)
+				}
+			}
+		}
+	}
+	if painted == 0 {
+		t.Fatal("combined affine/fractional nested clip produced no visible pixels")
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels retained after transformed nested clip reuse: %d", budget.usedPixels)
+	}
+}
