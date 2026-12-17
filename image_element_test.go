@@ -8667,3 +8667,54 @@ func TestDrawSVGImageAlignmentGridNestedOffsetEllipseClipsRespectNestedViewport(
 		}
 	}
 }
+
+
+// L1137 checks viewport overflow clipping with distinct viewBox fitting modes.
+func TestDrawSVGImageAlignmentGridViewBoxFittingModesRespectNestedViewportClip(t *testing.T) {
+	href := embeddedAlignmentGridPNG(t)
+	for _, mode := range []string{"none", "xMidYMid slice"} {
+		t.Run(mode, func(t *testing.T) {
+			svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
+				<defs>
+					<clipPath id="outer-mode-clip" clipPathUnits="userSpaceOnUse">
+						<ellipse cx="3.5" cy="3" rx="3" ry="2.5"/>
+					</clipPath>
+					<clipPath id="inner-mode-clip" clipPathUnits="objectBoundingBox">
+						<ellipse cx="0.5" cy="0.5" rx="0.45" ry="0.45"/>
+					</clipPath>
+				</defs>
+				<g transform="translate(1 1) scale(1.5 1)" clip-path="url(#outer-mode-clip)">
+					<g clip-path="url(#inner-mode-clip)">
+						<svg x="1" y="1" width="5" height="4" viewBox="0 0 6 6"
+							preserveAspectRatio="` + mode + `" overflow="hidden">
+							<image x="0" y="0" width="6" height="6"
+								preserveAspectRatio="none" href="` + href + `"/>
+						</svg>
+					</g>
+				</g>
+				<rect x="10" y="2" width="1" height="2" fill="#ff2020"/>
+			</svg>`)
+
+			rendered, err := Render(svg, Options{Width: 12, Height: 10})
+			if err != nil {
+				t.Fatalf("Render(viewBox fitting mode %q with nested viewport clipping): %v", mode, err)
+			}
+			center := color.NRGBAModel.Convert(rendered.At(5, 4)).(color.NRGBA)
+			if center.A == 0 {
+				t.Errorf("viewBox fitting mode %q center sample is transparent, want visible raster content", mode)
+			}
+			for _, point := range [][2]int{{2, 4}, {10, 4}, {5, 1}, {5, 6}} {
+				got := color.NRGBAModel.Convert(rendered.At(point[0], point[1])).(color.NRGBA)
+				if got.A != 0 {
+					t.Errorf("viewBox fitting mode %q viewport exterior %v = %#v, want transparent", mode, point, got)
+				}
+			}
+			for _, point := range [][2]int{{10, 2}, {10, 3}} {
+				got := color.NRGBAModel.Convert(rendered.At(point[0], point[1])).(color.NRGBA)
+				if got.R < 240 || got.G > 40 || got.B > 40 || got.A < 240 {
+					t.Errorf("viewBox fitting mode %q following sibling at %v = %#v, want opaque red", mode, point, got)
+				}
+			}
+		})
+	}
+}
