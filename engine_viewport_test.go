@@ -6332,3 +6332,68 @@ func TestNestedUseViewportStylesheetOverflowClipsAndRestoresSibling(t *testing.T
 		}
 	}
 }
+
+
+// L788: CSS custom properties are substituted in nested SVG x/y/width/height
+// XML geometry attributes and in stylesheet-computed overflow. A cyclic or
+// unresolved custom property invalidates the winning value at computed-value
+// time, using the nested viewport's auto/zero and overflow initial behavior.
+func TestNestedSVGViewportCustomPropertiesResolveDimensionsAndOverflow(t *testing.T) {
+	variableSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="70"
+		style="--viewport-x:10px; --viewport-y:10px; --viewport-width:40px; --viewport-height:20px; --viewport-overflow:hidden">
+		<style>.variable-viewport { overflow:var(--viewport-overflow); }</style>
+		<svg x="var(--viewport-x)" y="var(--viewport-y)"
+			width="var(--viewport-width)" height="var(--viewport-height)"
+			viewBox="0 0 40 20" class="variable-viewport">
+			<rect x="-10" y="-5" width="60" height="30" fill="red"/>
+		</svg>
+		<rect x="60" y="10" width="20" height="20" fill="blue"/>
+	</svg>`
+	explicitSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="70">
+		<svg x="10" y="10" width="40" height="20"
+			viewBox="0 0 40 20" overflow="hidden">
+			<rect x="-10" y="-5" width="60" height="30" fill="red"/>
+		</svg>
+		<rect x="60" y="10" width="20" height="20" fill="blue"/>
+	</svg>`
+
+	got, err := Render([]byte(variableSVG), Options{Width: 120, Height: 70})
+	if err != nil {
+		t.Fatalf("Render(custom-property nested viewport): %v", err)
+	}
+	want, err := Render([]byte(explicitSVG), Options{Width: 120, Height: 70})
+	if err != nil {
+		t.Fatalf("Render(explicit nested viewport): %v", err)
+	}
+	if !bytes.Equal(got.Pix, want.Pix) {
+		t.Fatal("custom properties in nested SVG geometry attributes or computed overflow differ from explicit values")
+	}
+}
+
+func TestNestedSVGViewportInvalidCustomPropertyUsesInitialValues(t *testing.T) {
+	invalidSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50"
+		style="--broken:var(--missing)">
+		<style>.invalid-viewport { overflow:var(--broken); }</style>
+		<svg x="var(--broken)" y="0" width="var(--broken)" height="10"
+			class="invalid-viewport">
+			<rect x="-5" y="0" width="110" height="10" fill="red"/>
+		</svg>
+	</svg>`
+	explicitSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50">
+		<svg x="0" y="0" width="100%" height="10" overflow="visible">
+			<rect x="-5" y="0" width="110" height="10" fill="red"/>
+		</svg>
+	</svg>`
+
+	got, err := Render([]byte(invalidSVG), Options{Width: 100, Height: 50})
+	if err != nil {
+		t.Fatalf("Render(invalid custom-property nested viewport): %v", err)
+	}
+	want, err := Render([]byte(explicitSVG), Options{Width: 100, Height: 50})
+	if err != nil {
+		t.Fatalf("Render(explicit initial-value nested viewport): %v", err)
+	}
+	if !bytes.Equal(got.Pix, want.Pix) {
+		t.Fatal("invalid-at-computed-value custom properties did not use nested SVG initial geometry and overflow behavior")
+	}
+}
