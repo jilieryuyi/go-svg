@@ -405,3 +405,22 @@ Next L932:
 2. Add focused rendering checks for group inheritance and element-local overrides for fill, stroke, visibility, and opacity where supported.
 3. Audit namespace-qualified and case-sensitive XML attributes to ensure only valid unqualified presentation attributes enter the CSS cascade.
 4. Continue declaration-recovery adversarial cases and maintain the shared document-level CSS budget as a separate architecture task.
+
+
+## L932 — SVG 1.1 inherited paint, visibility, and XML name case (2026-12-17)
+
+The SVG 1.1 Second Edition attribute index lists the presentation attributes and their applicable SVG element set; its styling chapter defines presentation attributes as low-priority author hints. The SVG 1.1 property tables identify inherited properties individually. In particular, fill and stroke-related paint properties and visibility are inherited; opacity is a distinct group/element compositing property and must not be treated as an inherited paint value.
+
+Added two focused rendered regressions to the existing `paint_test.go`:
+- `TestSVG11InheritedPaintAndVisibility`: verifies inherited group fill and stroke, descendant inline fill override, inherited hidden visibility, and descendant visibility override.
+- `TestSVGPresentationAttributeXMLNameCaseSensitivity`: verifies uppercase XML `FILL` does not alias the lowercase SVG presentation attribute `fill`.
+
+Normative scope is SVG 1.1 Second Edition. The modern SVG 2 §6.6 whitelist is not used as the SVG 1.1 conformance inventory. The case-sensitivity test addresses XML attribute names; namespace-qualified attribute behavior remains a separate audit item.
+
+Evidence state: **Authored — unverified**. Go tests, formatting, compilation, vet, fuzzing, and external-renderer comparison have not been executed.
+
+Next L933:
+1. Audit the SVG 1.1 Appendix M.2 presentation-attribute element matrix against parser attribute handling; keep SVG 2-only properties separate.
+2. Cover initial values and inherited-vs-non-inherited distinctions for paint, visibility, opacity, and stroke properties.
+3. Test namespace-qualified lookalike attributes and ensure they cannot shadow unqualified presentation attributes.
+4. Continue adversarial CSS recovery tests and document-level resource-budget design.
