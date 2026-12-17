@@ -5904,3 +5904,18 @@ References:
 - SVG 2 Geometry Properties: https://www.w3.org/TR/SVG2/geometry.html
 - CSS Sizing Level 3: https://www.w3.org/TR/css-sizing-3/
 - CSS Values and Units Level 4: https://drafts.csswg.org/css-values/
+
+
+### L831 — Nested viewport max constraints and independent x/y percentage bases (2026-12-17)
+
+Added `TestSVGNestedViewportMaxConstraintsAndXYPercentageBases` to the existing consolidated `image_element_test.go` suite.
+
+- The nested max-constraint case enters geometry traversal at the nested `svg` node, supplies only the outer viewport, and verifies that descendant `rect` max-width/max-height percentages resolve against the derived inner viewBox axes.
+- The coordinate case verifies that nested SVG `x` and `y` percentages resolve against outer viewport width and height respectively, while descendant rect `x` and `y` resolve against the inner viewBox width and height respectively. It asserts the final transformed geometry bounds.
+
+Status: **Implemented — unverified**. These are targeted geometry-bound regressions, not a complete percentage-reference conformance matrix. Nested non-zero viewBox origins, preserveAspectRatio letterboxing, transforms, percentage-bearing custom properties/layers, and image intrinsic sizing with simultaneous min/max constraints remain open. Go tests, gofmt, compilation, vet, and browser/WPT comparisons have not been executed.
+
+References:
+- SVG 2 Coordinate Systems, Transformations and Units: https://www.w3.org/TR/SVG2/coords.html
+- SVG 2 Geometry Properties: https://www.w3.org/TR/SVG2/geometry.html
+- CSS Sizing Level 3: https://www.w3.org/TR/css-sizing-3/
