@@ -4783,3 +4783,6 @@ L715 CSS overflow computed-value correction (2026-12-17): `overflow` is non-inhe
 
 
 L715 — inline `revert-layer` cascade (2026-12-17): fixed rollback of inline unlayered author declarations to exclude unlayered stylesheet declarations too, then reveal the strongest remaining layered declaration. Added regression coverage for both layered and unlayered author rules in the existing viewport test file. Status: implemented — unverified.
+
+
+L715 — important cascade-layer precedence (2026-12-17): corrected inline-vs-stylesheet winner selection to account for reversed layer order among important declarations. Added regressions proving named-layer important declarations outrank inline important declarations, while inline important declarations outrank unlayered stylesheet important declarations. Status: implemented — unverified.
