@@ -7203,3 +7203,8 @@ This is source-level regression coverage only. It has not been executed and does
 Extended the existing `TestEmbeddedSVGIntrinsicSizingStylesheetAndInvalidVariables` matrix in `image_element_test.go` with four cases: `initial`/`unset`, inline and stylesheet `revert`, and negative CSS dimensions. The cases distinguish CSS-wide initial sizing from presentation-attribute fallback and verify that invalid negative dimensions do not become intrinsic sizes.
 
 This is authored source coverage only. Tests have not been executed; it does not establish conformance or change the SVG protocol coverage percentage. Embedded raster image support remains **Partial**.
+## 2026-12-18 — root SVG intrinsic dimension scaling safety (L1054)
+
+Updated root SVG intrinsic dimension derivation to avoid intermediate float64 overflow/underflow when scaling a single absolute dimension by the viewBox ratio. The new helper uses mantissa/exponent scaling and falls back only when the final derived dimension is not positive and finite.
+
+Added `TestRootSVGIntrinsicDimensionScalingIsFiniteAndStable` in `svg2image_test.go`, covering large and tiny representable results plus unrepresentable derived dimensions. This is source-level coverage only; tests have not been executed and no protocol coverage percentage is claimed.
