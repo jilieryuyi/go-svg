@@ -1016,4 +1016,9 @@ L1130 — objectBoundingBox clipping across nested transforms: added `TestDrawSV
 
 L1131 — nested ancestor clip intersection: added `TestDrawSVGImageAlignmentGridNestedClipIntersectionMatchesSingleClip` to `image_element_test.go`. Combines an outer `userSpaceOnUse` clip and inner fractional `objectBoundingBox` clip on transformed raster content, then compares the complete output against a single clip describing their intersection. Checks stable grid identity, exterior transparency, and sibling isolation. Status: **Authored — unverified**.
 
-L1132 — planned reversed clip coordinate-system order: apply an outer fractional `objectBoundingBox` clip and inner `userSpaceOnUse` clip, comparing the result with a single equivalent intersection clip. Reuse the existing grid fixture and `image_element_test.go`. Status: **Planned**.
+
+
+
+L1132 — reversed nested clip coordinate-system order: added `TestDrawSVGImageAlignmentGridNestedObjectBoundingBoxOuterClipIntersectionMatchesSingleClip` to `image_element_test.go`. Combines an outer fractional `objectBoundingBox` clip and inner `userSpaceOnUse` clip, comparing the complete raster with an equivalent single intersection clip. Checks grid identity, exterior transparency, and sibling isolation. Status: **Authored — unverified**.
+
+L1133 — planned non-rectangular nested clip intersection: exercise circle/ellipse geometry in nested clipPaths, compare against a single equivalent clip, and retain objectBoundingBox/userSpaceOnUse coverage. Reuse the nine-color grid and existing `image_element_test.go`. Status: **Planned**.
