@@ -9447,13 +9447,24 @@ Implementation:
 
 Status: **Authored — unverified**. Go tests, vet, formatting, and browser/WPT comparisons have not been run.
 
-## L1041 — image intrinsic sizing and foreignObject used values (next)
+## L1041 — image intrinsic sizing and foreignObject used values (2026-12-18)
 
-Continue the same geometry/viewport audit:
-- cover image width/height auto combinations, including absent, one-axis, and intrinsic-ratio-only metadata;
-- verify invalid/missing intrinsic metadata uses the SVG/CSS default object sizing rules without producing invalid bounds;
-- audit foreignObject auto/zero/negative dimensions and ensure its non-rendering behavior agrees between geometry bounds and raster traversal;
-- compare direct and referenced SVG/symbol viewport sizing for zero, negative, percentages, and CSS math;
-- keep regression cases grouped in engine_viewport_test.go, use_test.go, and the existing image-focused test file.
+Audited the foreignObject geometry path against the existing analytical bounds path. Negative width/height values were already normalized to empty geometry by bounds calculation, but the rendering viewport resolver rejected them as invalid geometry. This caused a consumer mismatch for negative dimensions, including CSS math expressions that compute below zero.
+
+Implementation:
+- foreignObjectViewportGeometry now normalizes negative used width/height to zero after min/max constraints, matching the established geometry-bounds ordering.
+- Added grouped table-driven cases to image_element_test.go for negative width, negative height, both negative, and negative calc() results.
+- Each case compares the foreignObject rendering viewport geometry with analytical bounds; no new test file was created.
+
+Status: **Authored — unverified**. Go tests, vet, formatting, and browser/WPT comparisons have not been run.
+
+## L1042 — SVG image intrinsic metadata and auto sizing edge cases (next)
+
+Continue the image sizing audit with emphasis on:
+- distinguish intrinsic width/height availability from intrinsic aspect-ratio availability;
+- verify ratio-only and single-dimension intrinsic metadata, plus invalid/zero metadata fallbacks;
+- test both-auto and one-axis-auto dimensions against the CSS default object size and intrinsic ratio rules;
+- compare geometry bounds and raster output for the same cases;
+- keep all image regression cases grouped in image_element_test.go and update this plan after each coherent batch.
 
 Status: **Planned**.
