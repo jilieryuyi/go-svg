@@ -5,8 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"image"
-	"math"
 	"image/color"
+	"math"
 	"strings"
 	"testing"
 )
