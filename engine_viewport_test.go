@@ -10190,3 +10190,22 @@ func TestForeignLayoutTextRunsTrimCollapsedSpaceAndEnforceBudget(t *testing.T) {
 		t.Fatalf("run budget error = %v, want ErrDocumentTooComplex",err)
 	}
 }
+
+
+func TestForeignInlineStylePreservesFontFamilyForDeferredGlyphResolution(t *testing.T) {
+	style,err:=parseForeignInlineStyle("font-family: sans-serif; font-size: 14px; font-weight: 600")
+	if err!=nil { t.Fatal(err) }
+	if style["font-family"]!="sans-serif" || style["font-size"]!="14px" || style["font-weight"]!="600" {
+		t.Fatalf("font declarations were not retained: %#v",style)
+	}
+	metrics,err:=foreignNodeMetrics(&foreignLayoutNode{style:style},foreignLayoutMetrics{
+		fontSize:16,lineHeight:19.2,whiteSpace:"normal",
+	})
+	if err!=nil { t.Fatal(err) }
+	line:=foreignLayoutLine{}
+	count:=0
+	if err:=appendForeignTextRun(&line,"glyph",metrics,&count);err!=nil { t.Fatal(err) }
+	if len(line.runs)!=1 || line.runs[0].style["font-family"]!="sans-serif" {
+		t.Fatalf("font-family missing from retained run: %#v",line.runs)
+	}
+}
