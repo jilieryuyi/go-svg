@@ -10064,3 +10064,6 @@ L714 continuation (2026-12-17): added `TestNestedSVGInvalidPreserveAspectRatioUs
 
 
 L714 continuation (2026-12-17): unified CSS `transform` resolution between geometry and rendering by routing root, ordinary nested-node, and nested viewport clip transforms through `nodeTransform`. Added grouped geometry and raster assertions for cascade precedence in the existing `engine_viewport_test.go`. Runtime verification is pending; this is not yet support for `transform-origin` / `transform-box`.
+
+
+L714 continuation (2026-12-17): fixed remaining CSS transform cascade bypasses in legacy geometry bounds, clipPath rendering, and mask resource transforms by routing through `nodeTransform`. Added grouped geometry/raster regression coverage in `engine_viewport_test.go`. Go tests remain unexecuted; `transform-origin` / `transform-box` are still open protocol gaps.
