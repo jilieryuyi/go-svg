@@ -7500,3 +7500,79 @@ func TestUsePositionedTransformedMixedUnitChildAndHostClips(t *testing.T) {
 		})
 	}
 }
+
+
+// L887: a transform on the referenced target subtree composes with the
+// objectBoundingBox child clip and the independently transformed <use> host.
+func TestUseTransformedTargetPreservesMixedUnitChildAndHostClips(t *testing.T) {
+	combinedSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="15">
+		<defs>
+			<clipPath id="target-transform-bbox-clip" clipPathUnits="objectBoundingBox">
+				<rect x="0.25" y="0.2" width="0.4" height="0.6"/>
+			</clipPath>
+			<clipPath id="target-transform-host-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="7" y="4" width="5" height="5"/>
+			</clipPath>
+			<g id="transformed-mixed-unit-target" transform="translate(1 0) scale(1.1)">
+				<rect x="4" y="3" width="8" height="6" fill="seagreen"
+					clip-path="url(#target-transform-bbox-clip)"/>
+			</g>
+		</defs>
+		<use href="#transformed-mixed-unit-target" x="2" y="1"
+			transform="translate(1 1)"
+			clip-path="url(#target-transform-host-clip)"/>
+	</svg>`
+	referenceSVG := `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="15">
+		<defs>
+			<clipPath id="target-transform-bbox-clip" clipPathUnits="objectBoundingBox">
+				<rect x="0.25" y="0.2" width="0.4" height="0.6"/>
+			</clipPath>
+			<clipPath id="target-transform-host-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="7" y="4" width="5" height="5"/>
+			</clipPath>
+		</defs>
+		<g transform="translate(3 2)" clip-path="url(#target-transform-host-clip)">
+			<g transform="translate(1 0) scale(1.1)">
+				<rect x="4" y="3" width="8" height="6" fill="seagreen"
+					clip-path="url(#target-transform-bbox-clip)"/>
+			</g>
+		</g>
+	</svg>`
+
+	combined, err := Render([]byte(combinedSVG), Options{Width: 24, Height: 15})
+	if err != nil {
+		t.Fatalf("Render(transformed target with mixed-unit use clips): %v", err)
+	}
+	reference, err := Render([]byte(referenceSVG), Options{Width: 24, Height: 15})
+	if err != nil {
+		t.Fatalf("Render(explicit transformed target mixed-unit reference): %v", err)
+	}
+	for y := 0; y < 15; y++ {
+		for x := 0; x < 24; x++ {
+			got, want := combined.RGBAAt(x, y), reference.RGBAAt(x, y)
+			if got != want {
+				t.Fatalf("transformed target mixed-unit clips differ from explicit reference at (%d,%d): got %#v, want %#v", x, y, got, want)
+			}
+		}
+	}
+	for _, tc := range []struct {
+		name string
+		x, y int
+		visible bool
+	}{
+		{name: "inside transformed target and host intersection", x: 12, y: 7, visible: true},
+		{name: "inside transformed child clip only", x: 9, y: 7},
+		{name: "inside host clip only", x: 14, y: 7},
+		{name: "outside both transformed clips", x: 16, y: 7},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := combined.RGBAAt(tc.x, tc.y)
+			if tc.visible && got.A < 240 {
+				t.Errorf("pixel (%d,%d) = %#v, want visible paint in transformed clip intersection", tc.x, tc.y, got)
+			}
+			if !tc.visible && got.A != 0 {
+				t.Errorf("pixel (%d,%d) = %#v, want transparent paint outside transformed clip intersection", tc.x, tc.y, got)
+			}
+		})
+	}
+}
