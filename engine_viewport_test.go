@@ -4226,3 +4226,19 @@ func TestEmbeddedSVGOverflowViewBoxResolvesUseViewportGeometryThroughCSS(t *test
 		t.Fatalf("expanded viewBox = %#v, want %#v", expanded, want)
 	}
 }
+
+
+func TestEmbeddedSVGOverflowViewBoxComposesReferencedSVGTransformWithUsePosition(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10" overflow="visible"><defs><svg id="nested" width="5" height="5" viewBox="0 0 5 5" overflow="visible" transform="translate(3 2)"><rect x="4" y="1" width="2" height="2" fill="red"/></svg></defs><use href="#nested" x="1" y="1"/></svg>`))
+	if err != nil {
+		t.Fatalf("parseSVG() error = %v", err)
+	}
+	_, expanded, ok := embeddedSVGOverflowViewBox(root)
+	if !ok {
+		t.Fatal("transformed referenced SVG should produce supported bounds")
+	}
+	want := floatBounds{minX: 0, minY: 0, maxX: 10, maxY: 10, valid: true}
+	if expanded != want {
+		t.Fatalf("expanded viewBox = %#v, want %#v", expanded, want)
+	}
+}
