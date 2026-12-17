@@ -6455,7 +6455,7 @@ Added TestUseNestedSVGViewportOverflowDefaultAndCSSOverrides to use_test.go. The
 
 Status: **Authored — unverified**. No local Go execution, gofmt, compilation, vet, browser/WPT, or independent-renderer comparison is claimed. This is authored implementation regression coverage, not independent proof of SVG overflow conformance. L905/L906 implicit viewport clipping and fractional raster edges remain outstanding for independent comparison.
 
-Next L908: establish a browser/independent-renderer comparison harness and compare the L905/L906 cases plus the L907 overflow matrix. Record exact renderer versions and differences; retain related tests in use_test.go.
+Previous L908 checklist (completed below): establish a browser/independent-renderer comparison harness and compare the L905/L906 cases plus the L907 overflow matrix. Record exact renderer versions and differences; retain related tests in use_test.go.
 
 
 ### L908 — Computed overflow inheritance and CSS custom-property resolution (2026-12-17)
