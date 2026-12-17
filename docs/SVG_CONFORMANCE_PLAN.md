@@ -7835,3 +7835,16 @@ Next L881:
 2. Use distinct clip geometry to detect cross-instance state leakage and coordinate-space confusion.
 3. Compare against independently resolved reference geometry and retain targeted pixel probes.
 4. Keep coverage in `use_test.go`; do not change production code without reproducible evidence.
+
+
+## L881 — Transformed sibling <use> clip-state isolation (2026-12-17)
+
+Added `TestUseTransformedSiblingInstancesKeepClipStateIsolated` to `use_test.go`. Two sibling instances share one target, use distinct userSpaceOnUse clipPaths, and apply different host transforms (translation and rotation). The combined raster is compared against explicit rectangles with equivalent transforms and clips, and empty output is rejected.
+
+Status: **Authored — unverified**. No Go execution or browser comparison is claimed; transform order, clip coordinate mapping, and raster parity remain to be validated.
+
+Next L882:
+1. Put a transform on the referenced target and an additional transform on each `<use>` host.
+2. Keep per-instance clipPaths distinct to expose transform/clip context leakage.
+3. Compare with explicitly flattened reference geometry and targeted visible/transparent probes.
+4. Keep the regression in `use_test.go`; change production behavior only after reproducible runtime evidence.
