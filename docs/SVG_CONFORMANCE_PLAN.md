@@ -8748,3 +8748,12 @@ Added a bounded text-run representation to foreignObject layout lines. Adjacent 
 Grouped tests were added to engine_viewport_test.go for inherited/overridden style, run coalescing and ordering, style snapshot isolation, trailing-space trimming, and run-budget rejection. This is layout metadata only: provisional character advances are not font shaping, paintForeignLayoutTree still rejects non-empty text operations, and positive-size foreignObject remains unsupported.
 
 Evidence: **Authored — unverified**. No gofmt, go test, compilation, vet, fuzzing, or independent browser comparison has run. Next L971: choose and document a deterministic glyph source/rasterizer contract, including licensing, Unicode coverage, fallback, and unsupported-font behavior, before implementing glyph rasterization.
+
+
+## L971 progress — font-resolution contract decision (2026-12-17)
+
+Repository inspection confirms the module currently has no font or rasterizer dependency and no existing font.Face integration. Do not silently add a font dependency or claim complete Unicode support based on a bitmap/ASCII fallback. The selected direction is a renderer-owned font-provider boundary with explicit font-family resolution and glyph coverage reporting; the core package should remain independent of a bundled proprietary/system font. A later implementation may offer an optional adapter for a permissively licensed Go font stack, but that dependency and its license must be reviewed separately before adoption.
+
+As the first concrete data-contract step, `font-family` is now retained by the bounded XHTML inline-style parser and copied into immutable text-run style snapshots. A grouped regression verifies that it survives parsing, inheritance, and run creation. This does not resolve a font, measure actual glyph advances, or rasterize pixels. The current provisional half-em advance remains layout-only. Missing glyphs, bidi, shaping, variation axes, font synthesis, and external/system font discovery remain unsupported until a provider contract and deterministic fallback policy are implemented.
+
+Evidence: **Authored — unverified**. Next L972: define the internal font-provider and glyph-result interfaces, including deterministic family matching, glyph-not-found semantics, Unicode scalar handling, bounded glyph dimensions/advance, and fallback order. Keep positive-size foreignObject disabled and text paint fail-closed until a real rasterizer adapter and tests are present.
