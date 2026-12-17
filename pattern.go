@@ -1107,6 +1107,15 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 	}
 	if hasTransform && strings.TrimSpace(transformRaw) != "" && !strings.EqualFold(strings.TrimSpace(transformRaw), "none") {
 		m, err := parseTransform(transformRaw)
+		if err != nil && cssTransform {
+			// Invalid computed CSS transform values are discarded. Preserve
+			// the lower-priority SVG presentation hint as the available fallback.
+			fallback := strings.TrimSpace(node.attrs["patternTransform"])
+			if fallback == "" || strings.EqualFold(fallback, "none") {
+				return nil, nil
+			}
+			m, err = parseTransformList(fallback)
+		}
 		if err != nil {
 			return nil, nil
 		}
