@@ -1279,3 +1279,15 @@ Do not advance verified SVG protocol coverage from these unexecuted assertions.
 
 
 L1024 implementation correction (2026-12-18): the host-matrix audit exposed a duplicated `case "rx", "ry"` clause in `svgPresentationAttributeApplies`. Removed the duplicate clause while retaining the intended rect/ellipse applicability. This is a source-level correction only; focused/full Go tests and vet have not run, so the L1024 matrix remains **Authored — unverified**.
+
+
+## L1026 — negative rx/ry computed values and used-value mapping
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Negative CSS rx treated as initial auto for rect | Authored — unverified | L1026 Render equivalence with explicit auto | Execute focused test and compare browser/WPT |
+| Negative CSS ry treated as initial auto for rect | Authored — unverified | L1026 Render equivalence with explicit auto | Execute focused test and compare browser/WPT |
+| Negative CSS rx/ry auto mapping for ellipse | Authored — unverified | L1026 Render equivalence for each direction and both-negative case | Execute focused test and compare browser/WPT |
+| Both radii auto produce zero used radii | Authored — unverified | L1026 rect and ellipse both-negative cases | Execute and verify no fill/stroke/marker output |
+
+These assertions do not increase verified SVG protocol coverage.
