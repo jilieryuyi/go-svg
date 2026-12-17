@@ -6321,3 +6321,12 @@ Strengthened `TestUseTransformedInstancesComposeTargetLocalAndHostClips` in `use
 Status: **Authored — unverified**. No Go execution, compilation, formatting, or browser/WPT comparison is claimed. Probe coordinates and renderer coordinate-space behavior require runtime confirmation.
 
 Next L885: exercise the same nested clip intersection with objectBoundingBox clipPathUnits on the referenced child and userSpaceOnUse on the <use> host, including a non-origin target bounding box.
+
+
+### L885 — Mixed-unit nested clip composition through `<use>` (2026-12-17)
+
+Added `TestUseObjectBoundingBoxChildClipIntersectsUserSpaceHostClip` to the existing `use_test.go`. A child rectangle with a non-origin bounding box is clipped using `clipPathUnits="objectBoundingBox"`; the referencing `<use>` host applies a separate `userSpaceOnUse` clip. The test compares the complete raster against an explicitly expanded reference and probes the intersection, child-only area, host-only area, and exterior.
+
+Status: **Authored — unverified**. No Go execution, gofmt, compilation, vet, or browser/WPT comparison is claimed. The non-origin bounding-box normalization and user-space host coordinate mapping still require runtime validation.
+
+Next L886: extend the mixed-unit child/host clip composition to a transformed and positioned `<use>` host, retaining the non-origin target bounds and explicit expanded-reference parity. Keep the case in `use_test.go` and avoid production changes unless a reproducible mismatch is confirmed.
