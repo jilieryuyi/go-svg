@@ -9686,3 +9686,12 @@ An empty primitive subregion may skip rendering, but it does not make a malforme
 Regression: `TestSVGFilterFeImageReferenceDepthIsBoundedForEmptyPrimitiveRegion` constructs a same-document feImage chain beyond `maxSVGReferenceDepth`; its terminal feImage has zero width and height. The expected result is `ErrDocumentTooComplex`.
 
 Evidence: **Authored — unverified**. Local Go execution and independent renderer comparison remain outstanding. Next: nested SVG viewport/resource-budget cleanup and malformed URI/fragment normalization.
+
+
+## L1069 — exact feImage reference-depth boundary (2026-12-18)
+
+The combined same-document reference-depth limit is inclusive: a chain that reaches exactly `maxSVGReferenceDepth` must be accepted, while a chain requiring one additional reference must return `ErrDocumentTooComplex`. The boundary remains structural and must be enforced consistently even when the terminal feImage has a zero-area primitive region.
+
+Regression: `TestSVGFilterFeImageReferenceDepthAcceptsExactLimitForEmptyPrimitiveRegion` is grouped in the existing `filter_test.go`; it complements L1068's over-depth rejection fixture without creating another test file.
+
+Evidence: **Authored — unverified**. Run the focused feImage tests and full Go suite when a local Go environment is available. Next audit nested embedded-SVG viewport/resource-budget unwind and malformed/normalized URI handling, keeping fragment and data-URI cases in the existing feImage test group.
