@@ -538,12 +538,23 @@ type foreignFontProvider interface {
 	Resolve(family, weight, style string) (foreignFontFace, bool, error)
 }
 
-const maxForeignFontFamilies = 16
+const (
+	maxForeignFontFamilies = 16
+	maxForeignFontFamilyListBytes = 4096
+	maxForeignFontFamilyNameBytes = 256
+)
 
 // parseForeignFontFamilyList supports a deliberately small CSS family-list
 // grammar: comma-separated bare names or single/double-quoted names. CSS
 // escapes and functions are rejected rather than interpreted inconsistently.
 func parseForeignFontFamilyList(raw string) ([]string, error) {
+	// Check byte limits before converting to runes or allocating the result.
+	if len(raw) > maxForeignFontFamilyListBytes {
+		return nil, ErrDocumentTooComplex
+	}
+	if !utf8.ValidString(raw) {
+		return nil, errors.New("invalid UTF-8 in foreignObject font-family list")
+	}
 	if strings.TrimSpace(raw) == "" { return nil, errors.New("empty foreignObject font-family list") }
 	var families []string
 	start := 0
@@ -574,7 +585,13 @@ func parseForeignFontFamilyList(raw string) ([]string, error) {
 }
 
 func normalizeForeignFontFamily(raw string) (string, error) {
+	if len(raw) > maxForeignFontFamilyNameBytes {
+		return "", ErrDocumentTooComplex
+	}
 	value := strings.TrimSpace(raw)
+	if len(value) > maxForeignFontFamilyNameBytes {
+		return "", ErrDocumentTooComplex
+	}
 	if value == "" { return "", errors.New("empty foreignObject font-family entry") }
 	if strings.ContainsAny(value, "\\{}()") { return "", errors.New("unsupported foreignObject font-family syntax") }
 	if value[0] == '\'' || value[0] == '"' {
