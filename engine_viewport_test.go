@@ -10013,3 +10013,27 @@ func TestAllocateForeignLayoutSurfaceUsesSharedBudget(t *testing.T) {
 	if budget.usedPixels!=0{t.Fatalf("pixels after release = %d, want 0",budget.usedPixels)}
 	if _,_,err:=allocateForeignLayoutSurface(nil,bounds);!errors.Is(err,ErrTemporaryPixelLimit){t.Fatalf("nil budget error = %v",err)}
 }
+
+
+// L967: layout nodes retain their originating XML nodes for ordered paint planning.
+func TestForeignObjectLayoutRetainsSourceNodeIdentity(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" xmlns:html="http://www.w3.org/1999/xhtml"><foreignObject><html:div>before<html:span>inside</html:span><svg xmlns="http://www.w3.org/2000/svg"><rect width="2" height="2"/></svg>after</html:div></foreignObject></svg>`
+	root, err := parseSVG(strings.NewReader(src))
+	if err != nil { t.Fatalf("parseSVG: %v", err) }
+	foreign := root.children[0]
+	layout, err := buildForeignLayoutTree(foreign)
+	if err != nil { t.Fatalf("buildForeignLayoutTree: %v", err) }
+	div := layout.children[0]
+	if div.source == nil || div.source.name != "div" || div.source.namespaceURI != xhtmlNamespaceURI {
+		t.Fatalf("XHTML source identity = %#v, want original XHTML div", div.source)
+	}
+	var nested *foreignLayoutNode
+	for _, child := range div.children { if child.kind == foreignLayoutNestedSVG { nested = child; break } }
+	if nested == nil { t.Fatal("nested SVG layout item missing") }
+	if nested.source == nil || nested.source.name != "svg" || nested.source.namespaceURI != svgNamespaceURI {
+		t.Fatalf("nested SVG source identity = %#v, want original SVG node", nested.source)
+	}
+	if len(nested.source.children) != 1 || nested.source.children[0].name != "rect" {
+		t.Fatalf("nested SVG source children = %#v, want original rect subtree retained", nested.source.children)
+	}
+}
