@@ -27,3 +27,18 @@ not yet wired into the root renderer's `foreignObject` paint path. The root
 module remains standard-library-only, and text painting remains fail-closed.
 
 The adapter module currently requires Go 1.26.0, matching the go directive in the pinned x/image v0.49.0 dependency. This does not raise the root module's Go 1.23.0 requirement.
+
+
+## Public renderer interface
+
+The adapter implements `svg2image.FontFace` and `svg2image.FontProvider`. Use
+`NewProvider` with explicit `svg2image.FontResource` entries. Each successful
+`Resolve` returns a fresh caller-owned face; close every returned face. Call
+`Provider.Close` when the provider is no longer needed to clear its private
+font-source snapshots. Matching is exact after case normalization of family
+and normalization of weight/style descriptors.
+
+The root package currently defines the bridge contract but does not yet accept
+a provider in `Render(Options)` or paint foreignObject text through it. This
+adapter is therefore usable for explicit glyph access and integration testing,
+not yet as a complete SVG text-rendering backend.
