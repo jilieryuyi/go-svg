@@ -2,6 +2,7 @@ package svg2image
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"image"
 	"image/color"
@@ -3717,7 +3718,8 @@ func TestUseSymbolInvalidCustomPropertyDimensionsMatchInitialViewport(t *testing
 			}
 		}
 	}
-	root, err := parseSVG(strings.NewReader(string(baselineSource[:len(baselineSource)-len("\n\t</svg>")]) + invalidUse + `</svg>`))
+	invalidSource := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40"><defs><symbol id="invalid-size-symbol" viewBox="0 0 10 10" preserveAspectRatio="none"><rect width="100%" height="100%" fill="red"/></symbol></defs>` + invalidUse + `</svg>`)
+	root, err := parseSVG(strings.NewReader(string(invalidSource)))
 	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
 	ids := map[string]*svgNode{"invalid-size-symbol": root.children[0].children[0]}
 	use := root.children[1]
