@@ -11008,3 +11008,24 @@ Validation is source-level only. The new test has not been executed; gofmt, comp
 5. Extend layered cascade coverage for `inherit`, `revert`, and `revert-layer` where the current stylesheet cascade supports them; keep percentage resolution tied to the containing SVG viewport.
 6. Continue the SVG 2 geometry clause inventory and keep unsupported CSS value grammar visible; do not claim a global conformance percentage until the denominator is auditable.
 7. Run gofmt, focused tests, `go test ./...`, `go vet ./...`, and browser/WPT comparisons when an executable Go environment is available.
+
+
+## L820 implementation update (2026-12-17)
+
+Implemented a focused CSS math evaluator in the existing `engine.go` path and connected it to SVG geometry min/max constraint resolution. Supported functions are `calc()`, `min()`, `max()`, and `clamp()`, including nested expressions, unary signs, addition/subtraction, multiplication/division by unitless numbers, CSS absolute/font-relative lengths, and percentages resolved against the relevant viewport axis. Custom properties are substituted through the existing `resolveCSSVariables` path before math evaluation.
+
+The parser tracks number-vs-length dimensions, rejects length×length, division by zero, incompatible additions, unknown units/functions, malformed expressions, negative constraint results, and non-finite arithmetic. `clamp()` follows max(MIN, min(VAL, MAX)), including MAX below MIN.
+
+Added `TestSVGGeometryMinMaxCSSMathFunctionMatrix` to the existing `image_element_test.go`, covering arithmetic, mixed percentages and px, nested calc, min/max/clamp, em/rem, variable substitution/fallback, invalid dimensional arithmetic, division by zero, negative results, unresolved variables, overflow, and the clamp inverted-bounds case. No new test file was created.
+
+Validation remains unexecuted: no Go compiler/test run or gofmt was available in this repository-editing session. The parser is a targeted length-value subset, not a claim of complete CSS Values grammar support. Remaining gaps include calc whitespace/tokenization conformance, typed math across all CSS dimensions, additional math functions such as `round()`, `mod()`, `rem()`, trigonometric/exponential functions, and broader integration/raster tests for `rect`, `foreignObject`, and replaced `image` sizing.
+
+## Next implementation plan — L821
+
+1. Audit the L820 parser against CSS Values and Units tokenization and grammar, especially mandatory whitespace around binary `+`/`-`, comments, escaped identifiers, scientific notation, and malformed numeric tokens.
+2. Add grouped tests for percentage/length type compatibility, zero handling, unary operators, nested min/max/clamp, and custom-property cycles/fallbacks in math expressions.
+3. Add full parsed-SVG bounds and pixel assertions showing math-valued min/max constraints affect `rect` and `foreignObject`, and add image-specific coverage without duplicating intrinsic-ratio tests.
+4. Verify presentation attributes, stylesheet declarations, inline declarations, `inherit`, `revert`, and `revert-layer` cascade behavior when math values are present.
+5. Consider factoring a reusable CSS typed-math evaluator only after the parser has a broader caller; avoid expanding into unrelated CSS functions before SVG geometry coverage is sound.
+6. Run gofmt, focused Go tests, `go test ./...`, `go vet ./...`, and browser/WPT comparisons when an executable Go environment is available.
+7. Continue the SVG 2 geometry property clause inventory and report supported/partial/unsupported behavior without an unaudited 100% claim.
