@@ -4213,3 +4213,30 @@ func TestUseExternalGradientPercentagesResolveInSymbolViewBox(t *testing.T) {
 		t.Fatalf("rightmost symbol pixel = %#v, want blue-dominant color from 100%% viewBox gradient endpoint", got)
 	}
 }
+
+
+// L756: stylesheet cascade paint-server references inside a Use instance
+// participate in the same external-resource collection as presentation
+// attributes and inline declarations.
+func TestUseExternalGradientReferencedByStylesheet(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8">
+		<style>
+			.instance-paint { fill: url("#sheet-gradient"); }
+		</style>
+		<defs>
+			<linearGradient id="sheet-gradient">
+				<stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/>
+			</linearGradient>
+			<symbol id="sheet-symbol" viewBox="0 0 16 8">
+				<rect class="instance-paint" width="16" height="8"/>
+			</symbol>
+		</defs>
+		<use href="#sheet-symbol" width="16" height="8"/>
+	</svg>`)
+	img, err := Render(src, Options{Width:16, Height:8})
+	if err != nil { t.Fatalf("Render(stylesheet external Gradient in Use): %v", err) }
+	left := color.NRGBAModel.Convert(img.At(1,4)).(color.NRGBA)
+	right := color.NRGBAModel.Convert(img.At(14,4)).(color.NRGBA)
+	if left.R <= left.B { t.Fatalf("left stylesheet Gradient pixel = %#v, want red-dominant", left) }
+	if right.B <= right.R { t.Fatalf("right stylesheet Gradient pixel = %#v, want blue-dominant", right) }
+}
