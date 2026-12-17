@@ -49,6 +49,21 @@ func TestAddBoundsCheckedRejectsInvalidSourceBounds(t *testing.T) {
 
 
 
+
+func TestNodeGeometryBoundsWithViewportKeepsGeometryOnlyByDefault(t *testing.T) {
+	node := &svgNode{name: "rect", attrs: map[string]string{
+		"width": "10", "height": "4", "stroke": "black", "stroke-width": "2",
+	}}
+	got, err := nodeGeometryBoundsWithViewport(node, nil, nil, 100, 100, 16, 16, nil)
+	if err != nil {
+		t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err)
+	}
+	want := floatBounds{minX: 0, minY: 0, maxX: 10, maxY: 4, valid: true}
+	if got != want {
+		t.Fatalf("geometry bounds = %+v, want %+v", got, want)
+	}
+}
+
 func TestNodeGeometryBoundsWithViewportIncludesInheritedStroke(t *testing.T) {
 	parent := svgStyle{fill: color.Black, visibility: "visible", stroke: color.Black, strokeWidth: 4, lineCap: "butt", lineJoin: "round", miterLimit: 4, fontSize: 16}
 	node := &svgNode{name: "g", children: []*svgNode{
