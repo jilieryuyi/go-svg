@@ -289,3 +289,10 @@ Connected the positive-size SVG foreignObject branch to the existing bounded XHT
 Grouped end-to-end tests were added to engine_viewport_test.go for actual Render traversal, translated XHTML background painting, clipping outside the foreignObject viewport, and fail-closed text rendering without an explicitly configured font provider. Tests are authored but not executed in this environment. This is the first connected render path, not complete HTML/SVG foreignObject conformance: CSS remains deliberately restricted, text requires an explicit registered size-aware font, nested SVG paint is still not delegated, and integration behavior under every reference/compositing feature requires further tests.
 
 Next L985: validate traversal integration against SVG inherited opacity/clip/mask/filter/reference scopes and nested SVG content; add rollback and budget tests for failure after XHTML layout begins. Expand supported XHTML/CSS only after these integration invariants are verified.
+
+
+## L985 progress — SVG compositing interaction regressions (2026-12-17)
+
+Added Render-level coverage for foreignObject as a completed SVG graphics object: its own clip-path constrains the staged XHTML surface, its opacity is applied once at final surface composition, and an SVG mask constrains the completed XHTML result. These tests exercise the existing outer renderNode clip/mask wrappers rather than duplicating those effects inside the XHTML painter. The tests are authored but not executed in this environment; no passing test claim is made.
+
+Inspection also confirmed that the parser recognizes an SVG <svg> descendant inside foreignObject, but XHTML flow layout deliberately rejects it with `nested SVG foreignObject layout integration`. Next L986: implement a bounded nested-SVG paint item that preserves mixed-content order, maps the nested viewport into the XHTML box, delegates painting to normal SVG traversal with inherited IDs/reference stacks/resource budget, and keeps failure atomic. Add end-to-end nested-SVG tests before changing the fail-closed behavior.
