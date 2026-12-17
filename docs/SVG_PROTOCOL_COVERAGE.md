@@ -6303,3 +6303,12 @@ Added `TestUseNestedTargetAndHostTransformsPreserveClipIsolation` to `use_test.g
 Status: **Authored — unverified**. No Go execution, compilation, formatting, or browser/WPT comparison is claimed.
 
 Next L883: exercise nested target/host transforms when the target contains its own child-local clipPath, so clip composition is tested across both instance and referenced-content coordinate contexts.
+
+
+### L883 — Target-local and host clip composition under transforms (2026-12-17)
+
+Added `TestUseTransformedInstancesComposeTargetLocalAndHostClips` to `use_test.go`. A transformed referenced target contains a child rectangle with its own userSpaceOnUse clipPath; two transformed sibling `<use>` hosts apply distinct host clipPaths. The combined raster is compared pixel-by-pixel with an explicitly expanded target tree that preserves both clipping levels, and empty output is rejected.
+
+Status: **Authored — unverified**. No Go execution, compilation, formatting, or browser/WPT comparison is claimed.
+
+Next L884: add targeted probes for the child-local-only and host-only regions in this nested transformed fixture, ensuring the test detects missing either clipping level rather than relying only on raster parity.
