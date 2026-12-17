@@ -10408,3 +10408,10 @@ Status: test authored and committed on main; not executed. No Go validation or i
 Added a grouped Render equivalence test in `use_test.go` for a three-level external linearGradient href chain used below a symbol and two nested SVG viewports. The base Gradient supplies percentage userSpaceOnUse coordinates and gradientTransform; middle and derived templates inherit both. The external chain is compared pixel-for-pixel with the same definitions placed in the innermost nested SVG viewport, using distinct viewBox and preserveAspectRatio mappings at each level.
 
 Status: authored / unverified. This is regression coverage, not an accepted conformance claim. Local Go execution, vet, and independent renderer comparison remain outstanding. Next L761: verify local transform override at the derived href level within the same nested viewport chain, then test sibling nested viewport scope isolation. Keep related tests grouped in existing use_test.go and gradient_test.go. No global SVG coverage percentage is claimed.
+
+
+## L761 — Derived Gradient transform override inside nested Use viewports (2026-12-17)
+
+Extended the L760 grouped Render regression in the existing `use_test.go` to cover both inherited and locally overridden `gradientTransform` values on the final href-derived Gradient. The override replaces the base template transform while the complete three-level href chain remains scoped to the innermost nested SVG viewport. Each case compares the external-resource rendering against the equivalent local-definition rendering using complete RGBA buffers.
+
+Status: test authored / unverified. No Go test, vet, or independent browser comparison is claimed. Next: add sibling nested SVG viewport isolation coverage, especially ensuring that rebuilding one nested viewport's external Gradient scope does not affect a sibling using different viewBox dimensions. Keep tests grouped in `use_test.go` and `gradient_test.go`.
