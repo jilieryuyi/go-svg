@@ -1074,3 +1074,11 @@ Added `TestUseSymbolNegativeDimensionsAndCSSGeometryCascade` to the existing `us
 This increment records the current engine contract as regression expectations. The CSS cases exercise the existing computed-style lookup used by `svgUseGeometryAttribute`; no production-code change was made.
 
 Status: test authored / unverified. No Go test, vet, or independent browser comparison is claimed. No global SVG coverage percentage is claimed. Next L776: extend CSS geometry cascade coverage to stylesheet selectors, specificity, and custom-property substitution on `use` width/height; verify the same computed dimensions are used by both rendering and geometry bounds.
+
+## L776 — Stylesheet specificity and custom-property dimensions (2026-12-17)
+
+Added `TestUseSymbolStylesheetSpecificityAndCustomPropertyDimensions` to the existing `use_test.go`. It checks stylesheet class geometry declarations overriding XML presentation attributes, ID specificity overriding a class selector for width, and stylesheet `var()` width/height declarations resolving custom properties set on the `use` element. Each case compares the complete raster against an equivalent instance with the expected concrete dimensions.
+
+The test exercises the same computed-style resolution path consumed by `svgUseGeometryAttribute` for symbol viewport overrides. This is regression coverage, not a claim of full browser conformance or a completed geometry-bounds audit.
+
+Status: test authored / unverified. No Go test, vet, or independent browser comparison is claimed. No global SVG coverage percentage is claimed. Next L777: add stylesheet cascade and custom-property cases for referenced SVG (not only symbol) instances, then test rendering/geometry-bounds consistency using clipping and viewport edge cases.
