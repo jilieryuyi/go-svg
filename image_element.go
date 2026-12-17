@@ -188,7 +188,28 @@ func decodeEmbeddedSVGDocument(payload string, base64Encoded bool, budget *tempo
 	_, _, renderErr := renderTreeWithBudget(root, raster, budget)
 	if hadPAR { root.attrs["preserveAspectRatio"] = originalPAR } else { delete(root.attrs, "preserveAspectRatio") }
 	if renderErr != nil { releasePixels(); return nil, nil, fmt.Errorf("render embedded SVG document: %w", renderErr) }
-	return raster, releasePixels, nil
+	return &embeddedSVGRaster{Image: raster, viewportBounds: raster.Bounds()}, releasePixels, nil
+}
+
+// embeddedSVGRaster separates the referenced document's intrinsic viewport from
+// its allocated pixel bounds. They are identical for today's bounded raster,
+// but may differ when root overflow:visible is rasterized beyond that viewport.
+type embeddedSVGRaster struct {
+	image.Image
+	viewportBounds image.Rectangle
+}
+
+// svgImageIntrinsicBounds returns the source rectangle that determines the
+// replaced image's intrinsic dimensions and preserveAspectRatio fitting. The
+// full image Bounds may later include painted pixels outside this rectangle.
+func svgImageIntrinsicBounds(src image.Image) image.Rectangle {
+	if raster, ok := src.(*embeddedSVGRaster); ok && !raster.viewportBounds.Empty() {
+		return raster.viewportBounds
+	}
+	if src == nil {
+		return image.Rectangle{}
+	}
+	return src.Bounds()
 }
 
 // svgIntrinsicAspectRatio returns the SVG 2 intrinsic aspect ratio for an
@@ -276,7 +297,8 @@ func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget
 	src, releaseSource, err := decodeEmbeddedSVGImage(href, budget, w, h)
 	if err != nil { return err }
 	defer releaseSource()
-	sw, sh := src.Bounds().Dx(), src.Bounds().Dy()
+	sourceViewport := svgImageIntrinsicBounds(src)
+	sw, sh := sourceViewport.Dx(), sourceViewport.Dy()
 	w, h, err = svgImageConcreteSize(svgGeometryProperty(n, "width"), svgGeometryProperty(n, "height"), viewportWidth, viewportHeight,
 		fontSize, rootFontSize, float64(sw), float64(sh))
 	if err != nil { return err }
@@ -301,7 +323,16 @@ func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget
 		if strings.Contains(align, "xMid") { ax += (w-aw)/2 } else if strings.Contains(align, "xMax") { ax += w-aw }
 		if strings.Contains(align, "YMid") { ay += (h-ah)/2 } else if strings.Contains(align, "YMax") { ay += h-ah }
 	} else { aw, ah = w, h }
-	corners := [][2]float64{{ax,ay},{ax+aw,ay},{ax+aw,ay+ah},{ax,ay+ah}}
+	// The intrinsic viewport maps to the image positioning rectangle. If
+	// the source raster contains overflow-visible pixels outside that viewport,
+// extend the rendering rectangle by the same pixel-to-user-unit scale.
+	sourceBounds := src.Bounds()
+	sourceScaleX, sourceScaleY := aw/float64(sw), ah/float64(sh)
+	renderX := ax + float64(sourceBounds.Min.X-sourceViewport.Min.X)*sourceScaleX
+	renderY := ay + float64(sourceBounds.Min.Y-sourceViewport.Min.Y)*sourceScaleY
+	renderWidth := float64(sourceBounds.Dx())*sourceScaleX
+	renderHeight := float64(sourceBounds.Dy())*sourceScaleY
+	corners := [][2]float64{{renderX,renderY},{renderX+renderWidth,renderY},{renderX+renderWidth,renderY+renderHeight},{renderX,renderY+renderHeight}}
 	minX, minY := math.Inf(1), math.Inf(1)
 	maxX, maxY := math.Inf(-1), math.Inf(-1)
 	for _, p := range corners {
@@ -352,7 +383,7 @@ func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget
 		if (clipToPositioningRect && (lx<x || ly<y || lx>=x+w || ly>=y+h)) || lx<ax || ly<ay || lx>=ax+aw || ly>=ay+ah { continue }
 		u:=(lx-ax)/aw*float64(sw)-0.5
 		v:=(ly-ay)/ah*float64(sh)-0.5
-		u,v=svgImageSampleCoordinates(src.Bounds(),u,v)
+		u,v=svgImageSampleCoordinates(sourceViewport,u,v)
 		c:=bilinearImageColor(src,u,v)
 		if c == nil { continue }
 		nrgba:=color.NRGBAModel.Convert(c).(color.NRGBA)
@@ -363,9 +394,9 @@ func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget
 }
 
 // svgImageSampleCoordinates maps normalized image-viewport coordinates to
-// the source image's actual pixel coordinate space. Embedded SVG overflow
-// rasters may have a non-zero (including negative) origin so that pixels
-// outside the intrinsic viewport can be retained without changing its size.
+// the source image's intrinsic viewport coordinate space. An expanded raster
+// may have pixels outside this rectangle; its offset is preserved while the
+// intrinsic viewport continues to control replaced-element sizing.
 func svgImageSampleCoordinates(bounds image.Rectangle, u, v float64) (float64, float64) {
 	return u + float64(bounds.Min.X), v + float64(bounds.Min.Y)
 }

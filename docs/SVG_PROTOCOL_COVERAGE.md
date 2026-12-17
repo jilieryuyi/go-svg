@@ -4667,3 +4667,6 @@ Origin-aware SVG image sampling (L713, 2026-12-17): image sample coordinates now
 
 
 Absolute-coordinate bilinear sampling (L713, 2026-12-17): corrected bilinearImageColor to accept absolute pixel coordinates, clamp against the source image's actual Bounds, and sample those coordinates directly. Added regression coverage for negative, zero, and positive bounds origins. This resolves the coordinate-contract mismatch in the origin-aware sampling groundwork; embedded root overflow-visible expansion remains outstanding.
+
+
+Embedded SVG raster viewport metadata (L713, 2026-12-17): added an internal raster wrapper that distinguishes the intrinsic viewport bounds from the full painted raster bounds. Image intrinsic sizing and preserveAspectRatio fitting now use the viewport, while the draw rectangle can later include expanded overflow-visible pixels. The current decoder sets both bounds equal, preserving existing behavior. Added grouped regression coverage for differing viewport and raster rectangles; root overflow-visible expansion is still unimplemented and runtime validation remains pending.

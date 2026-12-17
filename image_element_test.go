@@ -856,6 +856,24 @@ func TestSVGImageSampleCoordinatesPreserveExpandedRasterOrigin(t *testing.T) {
 	}
 }
 
+func TestEmbeddedSVGRasterSeparatesIntrinsicViewportFromPaintedBounds(t *testing.T) {
+	painted := image.Rect(-6, -4, 18, 15)
+	viewport := image.Rect(0, 0, 12, 8)
+	raster := &embeddedSVGRaster{
+		Image: image.NewRGBA(painted),
+		viewportBounds: viewport,
+	}
+	if got := raster.Bounds(); got != painted {
+		t.Fatalf("painted raster bounds = %v, want %v", got, painted)
+	}
+	if got := svgImageIntrinsicBounds(raster); got != viewport {
+		t.Fatalf("intrinsic viewport bounds = %v, want %v", got, viewport)
+	}
+	if got := svgImageIntrinsicBounds(image.NewRGBA(image.Rect(-2, 3, 8, 13))); got != image.Rect(-2, 3, 8, 13) {
+		t.Fatalf("ordinary image intrinsic bounds = %v, want source bounds", got)
+	}
+}
+
 func TestBilinearImageColorUsesAbsoluteBoundsCoordinates(t *testing.T) {
 	for _, origin := range []image.Point{{X: 0, Y: 0}, {X: -8, Y: -3}, {X: 11, Y: 7}} {
 		bounds := image.Rect(origin.X, origin.Y, origin.X+2, origin.Y+2)

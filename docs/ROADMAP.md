@@ -9929,3 +9929,6 @@ L713 origin-aware image sampling (2026-12-17): updated drawSVGImage sampling to 
 
 
 L713 sampling-coordinate contract correction (2026-12-17): bilinearImageColor now consumes absolute source-image coordinates and clamps/samples using Bounds().Min/Max. Grouped tests cover negative, zero, and positive image origins. This corrects the prior relative-vs-absolute mismatch and prepares sampling for expanded rasters; it does not yet implement embedded SVG overflow-visible painting. Runtime/browser validation remains pending.
+
+
+L713 intrinsic viewport/raster bounds separation (2026-12-17): embedded SVG raster data now carries explicit intrinsic viewport bounds independently of the full pixel allocation. Replaced-element intrinsic sizing and preserveAspectRatio use the viewport rectangle; rendering geometry is prepared to account for pixels outside it. No expanded bounds are allocated yet. Added one grouped test in image_element_test.go; stroke/text/filter-aware extent discovery and runtime/browser validation remain open.

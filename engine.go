@@ -4802,7 +4802,8 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 				if svgDimensionIsNegative(svgGeometryProperty(n, "height"), viewportHeight, shapeStyle.fontSize, rootFontSize) { explicitHeight = 0 }
 				source, release, decodeErr := decodeEmbeddedSVGImage(href, imageBudget, explicitWidth, explicitHeight)
 				if decodeErr != nil { return floatBounds{}, decodeErr }
-				intrinsicWidth, intrinsicHeight = float64(source.Bounds().Dx()), float64(source.Bounds().Dy())
+				intrinsicBounds := svgImageIntrinsicBounds(source)
+				intrinsicWidth, intrinsicHeight = float64(intrinsicBounds.Dx()), float64(intrinsicBounds.Dy())
 				release()
 			}
 		}

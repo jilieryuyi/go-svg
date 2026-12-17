@@ -6804,3 +6804,10 @@ Continue L713 until embedded-SVG intrinsic sizing and preserveAspectRatio constr
 - Corrected the image sampler's coordinate contract: `bilinearImageColor` now accepts absolute source-image coordinates and clamps against `Bounds().Min/Max`, sampling pixels directly in that coordinate space. This makes the previously added origin offset meaningful; the old sampler treated coordinates as bounds-relative and would have applied a non-zero origin twice.
 - Added a grouped regression covering negative, zero, and positive image bounds origins, verifying that the actual pixel at each bounds origin is sampled correctly.
 - This fixes the coordinate foundation for future expanded rasters, but does not itself compute overflow extents or render root overflow-visible content. Go tests and browser comparison remain unexecuted.
+
+
+### L713 progress — separate intrinsic viewport from raster paint bounds (2026-12-17)
+
+- Introduced an internal embedded-SVG raster wrapper that keeps the intrinsic viewport rectangle distinct from the full allocated raster bounds. Current embedded SVGs initialize both rectangles identically, so this is behavior-preserving groundwork for future overflow-visible paint expansion.
+- Updated image sizing and preserveAspectRatio fitting to use the intrinsic viewport, while deriving the potentially expanded rendering rectangle from the full raster bounds. Sampling remains anchored to the intrinsic viewport origin.
+- Added grouped regression coverage in image_element_test.go for distinct negative-origin painted bounds and a positive-origin intrinsic viewport. This does not yet expand root overflow-visible paint; complete paint-bound discovery (including stroke/text/filter effects) and bounded allocation remain open. Runtime tests/browser comparison were not executed.
