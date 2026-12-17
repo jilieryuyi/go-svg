@@ -13152,3 +13152,12 @@ Next L1109: extend non-origin/fractional viewport coverage to transformed nested
 - Checks partial-alpha edge coverage and following-sibling isolation.
 - Status: authored but unverified; local Go tests and independent renderer comparison remain outstanding.
 - Next L1153: reverse the nested coordinate-system order to a userSpaceOnUse ancestor clip and objectBoundingBox local clip, then compare with mapped user-space geometry and retain antialiasing/sibling assertions in `image_element_test.go`.
+
+
+### Reversed nested clip coordinate units (L1153)
+
+- Added fractional wide/tall non-origin target cases combining a transformed userSpaceOnUse ancestor clip with an independently transformed objectBoundingBox local clip.
+- Compares the object-box transform, conjugated through the target-box mapping, against equivalent user-space geometry.
+- Checks partial-alpha edges and following-sibling isolation.
+- Status: authored but unverified; local Go tests and independent renderer comparison remain outstanding.
+- Next L1154: cover objectBoundingBox clip evaluation when the clipped element's object bounds come from non-rectangular visible geometry, while nested under a transformed user-space ancestor. Keep the tests in `image_element_test.go`.
