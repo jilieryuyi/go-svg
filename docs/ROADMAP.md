@@ -10764,3 +10764,18 @@ Validation status: changes committed directly on main; Go tests, gofmt, go vet, 
 5. Keep tests in existing `svg2image_test.go` and `image_element_test.go`; run focused tests and full Go validation when available.
 
 No global SVG conformance percentage is claimed.
+## L807 implementation update (2026-12-17)
+
+Fixed embedded SVG intrinsic sizing to use the computed root `width`/`height` sizing properties rather than XML attributes alone. This brings stylesheet, inline style, and custom-property declarations into intrinsic dimension and aspect-ratio calculation, while percentage/auto values remain non-intrinsic. Added grouped cases in `image_element_test.go`; see `docs/SVG_PROTOCOL_COVERAGE.md`.
+
+Validation: commits confirmed on main; Go tests, formatting, vet, and independent browser/WPT comparison remain unverified.
+
+## Next implementation plan — L808
+
+1. Audit SVG image intrinsic sizing with CSS-wide keywords (`initial`, `unset`, `revert`, `revert-layer`) and invalid-at-computed-value custom-property substitutions; verify lower-priority presentation attributes are not incorrectly revived.
+2. Verify stylesheet cascade, specificity, `!important`, and named cascade-layer ordering for embedded root width/height.
+3. Cover intrinsic sizing when only one CSS absolute dimension exists, when both dimensions are auto/percent, and when CSS dimensions conflict with a viewBox ratio.
+4. Add end-to-end `<image>` geometry and rendered-pixel tests for CSS-derived embedded SVG intrinsic dimensions, retaining grouped tests in `image_element_test.go`.
+5. Run focused tests, go test ./..., go vet ./..., and browser/WPT comparisons when execution infrastructure is available.
+
+L43 remains open; no global SVG conformance percentage is claimed.
