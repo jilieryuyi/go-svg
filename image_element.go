@@ -344,7 +344,7 @@ func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget
 	// paint beyond the positioning rectangle while remaining inside the
 	// transformed image-rendering rectangle.
 	overflow := strings.TrimSpace(nodeProperty(n, "overflow"))
-	clipToPositioningRect := !strings.EqualFold(overflow, "visible")
+	clipToPositioningRect := !strings.EqualFold(overflow, "visible") && !strings.EqualFold(overflow, "initial") && !strings.EqualFold(overflow, "unset")
 	for py:=y0; py<y1; py++ { for px:=x0; px<x1; px++ {
 		lx, ly, finite := inv.point(m, float64(px)+0.5, float64(py)+0.5)
 		if !finite {
