@@ -3668,3 +3668,23 @@ func TestUseSymbolFontRelativeViewportUsesRootAndUseComputedFonts(t *testing.T) 
 		})
 	}
 }
+
+// L533: finite viewport overrides can still overflow when mapped through a
+// very small viewBox. Geometry measurement and raster rendering must fail
+// consistently instead of accepting an infinite derived transform.
+func TestUseSymbolFiniteViewportOverrideRejectsDerivedMatrixOverflow(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20">
+		<defs><symbol id="tiny-viewbox" viewBox="0 0 1e-308 1e-308"><rect width="100%" height="100%" fill="red"/></symbol></defs>
+		<use href="#tiny-viewbox" width="1e308" height="1e308"/>
+	</svg>`)
+	root, err := parseSVG(strings.NewReader(string(src)))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	ids := map[string]*svgNode{"tiny-viewbox": root.children[0].children[0]}
+	use := root.children[1]
+	if _, err := nodeGeometryBoundsForUseInstance(use, ids, make(map[string]bool), 20, 20, 16, 16); !errors.Is(err, ErrUnsupportedTransform) {
+		t.Fatalf("geometry bounds error = %v, want ErrUnsupportedTransform", err)
+	}
+	if _, err := Render(src, Options{Width: 20, Height: 20}); !errors.Is(err, ErrUnsupportedTransform) {
+		t.Fatalf("Render() error = %v, want ErrUnsupportedTransform", err)
+	}
+}
