@@ -839,3 +839,53 @@ func TestSVGPresentationPropertiesInitialValueMatrix(t *testing.T) {
 		t.Errorf("initial visibility/font/filter interpolation = %q/%v/%q", got.visibility, got.fontSize, got.colorInterpolationFilters)
 	}
 }
+
+
+// L914: malformed declarations must be skipped without preventing later
+// declarations from participating, and the last valid declaration for a
+// property wins at the same origin and importance.
+func TestCSSDeclarationParsingRecoveryAndDuplicateOrder(t *testing.T) {
+	tests := []struct {
+		name       string
+		stylesheet string
+		attributes string
+	}{
+		{
+			name:       "stylesheet recovers after malformed declaration",
+			stylesheet: `rect { fill: red; malformed declaration; stroke: blue; fill: lime; }`,
+		},
+		{
+			name:       "inline style recovers after malformed declaration",
+			attributes: `style="fill: red; malformed declaration; stroke: blue; fill: lime"`,
+		},
+		{
+			name:       "stylesheet skips unknown property and keeps later declarations",
+			stylesheet: `rect { unknown-property: purple; fill: lime; stroke: blue; }`,
+		},
+		{
+			name:       "inline style skips empty property and keeps later declarations",
+			attributes: `style=": purple; fill: lime; stroke: blue"`,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12">
+				<style>` + tc.stylesheet + `</style>
+				<rect x="2" y="2" width="8" height="8" fill="black"
+					stroke="none" stroke-width="2" ` + tc.attributes + `/>
+			</svg>`)
+			img, err := Render(src, Options{Width: 12, Height: 12})
+			if err != nil {
+				t.Fatalf("Render(declaration recovery): %v", err)
+			}
+			fill := color.NRGBAModel.Convert(img.At(6, 6)).(color.NRGBA)
+			if fill.G < 240 || fill.R > 15 || fill.B > 15 || fill.A < 240 {
+				t.Errorf("recovered/last fill declaration = %#v, want opaque lime", fill)
+			}
+			stroke := color.NRGBAModel.Convert(img.At(6, 2)).(color.NRGBA)
+			if stroke.B < 240 || stroke.R > 15 || stroke.G > 15 || stroke.A < 240 {
+				t.Errorf("declaration after malformed/unknown entry = %#v, want opaque blue stroke", stroke)
+			}
+		})
+	}
+}
