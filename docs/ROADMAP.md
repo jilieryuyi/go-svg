@@ -10401,3 +10401,10 @@ Status: tests authored but not executed. No production behavior or global covera
 Added a grouped pixel-buffer equivalence regression in `use_test.go`: an external `userSpaceOnUse` Gradient with `gradientTransform="translate(4 0)"` is compared against the same Gradient with translated endpoints, through a nested SVG viewBox in a Use instance. The fixture covers `meet`, `slice`, and `none` preserveAspectRatio modes. The existing sampler composes the Gradient transform before the accumulated viewport/element transform; the regression protects that order and the Use-scoped external Gradient rebuild path.
 
 Status: test authored and committed on main; not executed. No Go validation or independent renderer result is claimed. Continue with href-template transforms and deeper nested viewport chains, then execute focused tests before accepting the slice.
+
+
+## L760 — External Gradient href chains in nested SVG viewports (2026-12-17)
+
+Added a grouped Render equivalence test in `use_test.go` for a three-level external linearGradient href chain used below a symbol and two nested SVG viewports. The base Gradient supplies percentage userSpaceOnUse coordinates and gradientTransform; middle and derived templates inherit both. The external chain is compared pixel-for-pixel with the same definitions placed in the innermost nested SVG viewport, using distinct viewBox and preserveAspectRatio mappings at each level.
+
+Status: authored / unverified. This is regression coverage, not an accepted conformance claim. Local Go execution, vet, and independent renderer comparison remain outstanding. Next L761: verify local transform override at the derived href level within the same nested viewport chain, then test sibling nested viewport scope isolation. Keep related tests grouped in existing use_test.go and gradient_test.go. No global SVG coverage percentage is claimed.
