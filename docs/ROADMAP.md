@@ -12125,3 +12125,6 @@ L963 implementation update: added bounds-clamped pixel-center rasterization of c
 
 
 L964 plan: replace binary pixel-center clip edges with deterministic 4×4 subpixel coverage. Keep bounded mask allocation, destination clipping, polygon validation, and grouped tests in engine_viewport_test.go. This remains a raster primitive only; renderer activation remains gated.
+
+
+L964 implementation update: convex foreignObject clip masks now use deterministic 4×4 subpixel supersampling with rounded 8-bit coverage, retaining bounds clamping, empty-region short-circuiting, and temporary-pixel accounting. Grouped regressions remain in engine_viewport_test.go. This is still standalone raster groundwork and does not enable positive-size foreignObject rendering. Next: integrate inherited clip masks at a bounded compositor boundary.

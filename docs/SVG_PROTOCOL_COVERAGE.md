@@ -6683,3 +6683,8 @@ Added a bounds-clamped convex-polygon rasterizer producing an `image.Alpha` mask
 ### L964 — planned antialiased foreignObject clip masks
 
 Improve L963's binary pixel-center mask with deterministic 4×4 subpixel coverage. Preserve polygon validation, destination bounds, empty-region fast paths, and temporary-pixel accounting. Group edge-coverage, winding, and budget regressions in engine_viewport_test.go. This remains raster groundwork; positive-size foreignObject rendering stays disabled pending full nested SVG/XHTML composition and opacity integration.
+
+
+### L964 — antialiased foreignObject clip-mask coverage (authored, unverified)
+
+Upgraded convex polygon mask rasterization from binary pixel-center inclusion to deterministic 4×4 supersampling and rounded 8-bit alpha coverage. Full interior and empty exterior samples remain exact; slanted edges receive fractional coverage. Either polygon winding produces identical coverage. Destination-bound clipping, empty-region short-circuiting, and temporary-pixel accounting are preserved. Grouped tests cover edge coverage, winding invariance, transformed bounds, and resource release. This is still an unintegrated raster primitive; positive-size foreignObject rendering remains unsupported.

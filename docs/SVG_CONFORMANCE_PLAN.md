@@ -8649,3 +8649,14 @@ L963 established a bounded binary pixel-center mask primitive. L964 will improve
 5. Keep this as a raster primitive only. Do not activate positive-size foreignObject rendering until polygon propagation, nested SVG surface composition, XHTML painting, and opacity are connected end to end.
 
 Exit gate: deterministic antialiased masks with bounded allocations and no renderer-support overclaim. Evidence remains authored/unverified until Go tests, gofmt, compilation, vet, and browser comparison run. Next L965: integrate the mask with a narrowly scoped compositor boundary and trace inherited clip polygons through nested layout boxes.
+
+
+## L964 progress — deterministic antialiased clip-mask coverage (2026-12-17)
+
+Replaced binary pixel-center classification with a fixed 4×4 subpixel sampling grid. Each mask pixel now stores rounded 8-bit coverage from the 16 sample positions, producing deterministic partial alpha along slanted polygon edges while preserving fully covered interiors and transparent exteriors. Polygon winding remains orientation-independent. Existing surface-bound clamping, empty-region fast paths, and render-scoped temporary-pixel accounting are retained.
+
+Grouped tests in engine_viewport_test.go cover fractional edge coverage, full/empty samples, reversed-winding equivalence, transformed polygon bounds, and release of reserved pixels. A pre-existing transformed-mask fixture was also corrected so its expected outside pixel is genuinely outside the diamond.
+
+Evidence: **Authored — unverified**. Go tests, gofmt, compilation, vet, fuzzing, and browser comparison have not run. The mask is still a standalone raster primitive; it is not yet connected to foreignObject painting or nested SVG surface composition, and positive-size foreignObject rendering remains disabled.
+
+Next L965: define a compositor boundary that applies inherited clip masks to a bounded intermediate surface, then trace clip polygons through nested foreignObject layout boxes without enabling incomplete XHTML rendering.
