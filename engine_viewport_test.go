@@ -4884,3 +4884,25 @@ func TestUseInstanceTransformOriginMatchesGeometryAndRaster(t *testing.T) {
 		t.Errorf("untransformed use location pixel = %#v, want transparent", got)
 	}
 }
+
+
+// L715: clipPath transform-origin is resolved from the clipPath's own geometry,
+// not from the clipped target's object bounds.
+func TestClipPathTransformOriginUsesClipGeometry(t *testing.T) {
+	markup := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12">
+		<defs>
+			<clipPath id="clip" style="transform: rotate(90deg); transform-origin: 50% 50%; transform-box: fill-box">
+				<rect width="4" height="10"/>
+			</clipPath>
+		</defs>
+		<rect width="10" height="10" fill="red" clip-path="url(#clip)"/>
+	</svg>`)
+	img, err := Render(markup, Options{Width: 12, Height: 12})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	if got := img.RGBAAt(5, 5); got != (color.RGBA{R:255, A:255}) {
+		t.Errorf("inside transformed clip pixel = %#v, want opaque red", got)
+	}
+	if got := img.RGBAAt(1, 1); got != (color.RGBA{}) {
+		t.Errorf("outside transformed clip pixel = %#v, want transparent", got)
+	}
+}
