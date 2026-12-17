@@ -9209,3 +9209,83 @@ func TestNestedViewportPercentageGeometryBothNoneUnderTransform(t *testing.T) {
 		})
 	}
 }
+
+
+// L800: nested viewport clipping under a non-commuting ancestor transform list
+// must not alter percentage geometry in root-level siblings.
+func TestNestedViewportOverflowTransformOrderPreservesRootPercentageBasis(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="210" height="155">
+		<rect x="3%" y="4%" width="8%" height="9%" fill="crimson"/>
+		<g transform="translate(13.5 8.25) rotate(17 70 48) scale(1.12 0.86)">
+			<svg x="18.5" y="12.25" width="126.5" height="91.75"
+				viewBox="-18 6 84 52" preserveAspectRatio="xMaxYMin meet"
+				overflow="hidden">
+				<rect x="-25%" y="-18%" width="150%" height="145%" fill="darkslateblue"/>
+			</svg>
+		</g>
+		<rect x="87%" y="86%" width="10%" height="11%" fill="royalblue"/>
+	</svg>`
+	expanded := `<svg xmlns="http://www.w3.org/2000/svg" width="210" height="155">
+		<rect x="3%" y="4%" width="8%" height="9%" fill="crimson"/>
+		<g transform="translate(13.5 8.25) rotate(17 70 48) scale(1.12 0.86)">
+			<g transform="translate(18.5 12.25)">
+				<svg width="126.5" height="91.75"
+					viewBox="-18 6 84 52" preserveAspectRatio="xMaxYMin meet"
+					overflow="hidden">
+					<rect x="-25%" y="-18%" width="150%" height="145%" fill="darkslateblue"/>
+				</svg>
+			</g>
+		</g>
+		<rect x="87%" y="86%" width="10%" height="11%" fill="royalblue"/>
+	</svg>`
+
+	parseBounds := func(markup string) (floatBounds, error) {
+		root, err := parseSVG(strings.NewReader(markup))
+		if err != nil {
+			return floatBounds{}, err
+		}
+		return nodeGeometryBoundsWithViewport(root, map[string]*svgNode{}, make(map[string]bool), 210, 155, 16, 16, nil)
+	}
+	gotBounds, err := parseBounds(src)
+	if err != nil {
+		t.Fatalf("geometry bounds for nested viewport: %v", err)
+	}
+	wantBounds, err := parseBounds(expanded)
+	if err != nil {
+		t.Fatalf("geometry bounds for explicit nested viewport: %v", err)
+	}
+	if !gotBounds.valid || !wantBounds.valid ||
+		math.Abs(gotBounds.minX-wantBounds.minX) > 1e-8 ||
+		math.Abs(gotBounds.minY-wantBounds.minY) > 1e-8 ||
+		math.Abs(gotBounds.maxX-wantBounds.maxX) > 1e-8 ||
+		math.Abs(gotBounds.maxY-wantBounds.maxY) > 1e-8 {
+		t.Fatalf("nested viewport bounds = %#v, explicit expansion = %#v", gotBounds, wantBounds)
+	}
+
+	gotImage, err := Render([]byte(src), Options{Width: 210, Height: 155})
+	if err != nil {
+		t.Fatalf("Render(nested viewport): %v", err)
+	}
+	wantImage, err := Render([]byte(expanded), Options{Width: 210, Height: 155})
+	if err != nil {
+		t.Fatalf("Render(explicit nested viewport): %v", err)
+	}
+	for y := 0; y < 155; y++ {
+		for x := 0; x < 210; x++ {
+			if got, want := gotImage.RGBAAt(x, y), wantImage.RGBAAt(x, y); got != want {
+				t.Fatalf("nested viewport differs from expansion at (%d,%d): got %#v, want %#v", x, y, got, want)
+			}
+		}
+	}
+	for _, point := range []struct {
+		x, y int
+		name string
+	}{
+		{x: 8, y: 8, name: "root percentage sibling before nested viewport"},
+		{x: 195, y: 145, name: "root percentage sibling after nested viewport"},
+	} {
+		if pixel := gotImage.RGBAAt(point.x, point.y); pixel.A == 0 {
+			t.Errorf("%s did not paint in root viewport coordinates: %#v", point.name, pixel)
+		}
+	}
+}
