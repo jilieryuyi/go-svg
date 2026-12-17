@@ -9054,6 +9054,11 @@ func conditionalProcessingMatches(n *svgNode, preferred []string) bool {
   height := svgViewportLength(svgGeometryProperty(n, "height"), 0, viewportHeight, fontSize, rootFontSize)
   width = svgConstrainGeometrySize(n, "width", width, viewportWidth, fontSize, rootFontSize)
   height = svgConstrainGeometrySize(n, "height", height, viewportHeight, fontSize, rootFontSize)
+  // Negative SVG geometry dimensions compute to auto. For foreignObject,
+  // the auto used value is zero; normalize after min/max constraints just as
+  // the analytical geometry-bounds path does, rather than returning an error.
+  if width < 0 { width = 0 }
+  if height < 0 { height = 0 }
   geometry := foreignLayoutClip{x:x, y:y, width:width, height:height}
   if !finiteMatrixValue(x) || !finiteMatrixValue(y) || !finiteMatrixValue(width) || !finiteMatrixValue(height) ||
    math.Abs(x) > maxForeignObjectLayoutExtent || math.Abs(y) > maxForeignObjectLayoutExtent ||
