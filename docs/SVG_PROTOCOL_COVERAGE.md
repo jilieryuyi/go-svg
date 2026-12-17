@@ -7454,3 +7454,10 @@ Status: **Authored — unverified**. Rotation composition and sample coordinates
 Added `TestDrawSVGImageRotatedViewportIntersectsAncestorClipPath` to the existing `image_element_test.go` group. It applies a user-space rectangular clip to a group containing a rotated, `meet`-scaled raster image. Pixel checks cover the visible intersection, image content outside the ancestor clip, and clip area outside the transformed image.
 
 Status: **Authored — unverified**. The transformed sample coordinates and clipPath compositing behavior require Go test execution.
+
+
+## 2026-12-18 — nested ancestor clipPaths on transformed image (L1095)
+
+Added `TestDrawSVGImageTranslatedScaledNestedAncestorClipPaths` to `image_element_test.go`. Two nested user-space clipPaths constrain a translated and non-uniformly scaled raster image. The test checks pixels in the intersection and transparent pixels outside the inner clip, outside the image, and outside the outer clip.
+
+Status: **Authored — unverified**. Pixel coordinates and nested clip composition have not been validated by executing Go tests.
