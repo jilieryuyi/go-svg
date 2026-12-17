@@ -7485,3 +7485,11 @@ Added `TestDrawSVGImageFractionalObjectBoundsClipPathWithNestedTransforms` to th
 
 Status: **Authored — unverified**. No local Go execution or independent renderer comparison is claimed.
 
+
+
+## 2026-12-18 — image objectBoundingBox clip inside nested SVG viewport (L1099)
+
+Added `TestDrawSVGImageObjectBoundingBoxClipInNestedSVGRestoresOuterViewport` to the existing `image_element_test.go`. The fixture places an image with an `objectBoundingBox` clip inside a nested SVG viewport with a non-zero viewBox origin and non-zero x/y. Pixel checks cover the transformed clip interior and exterior. A percentage-sized sibling after the nested SVG verifies that the outer viewport basis is restored rather than accidentally retaining the nested viewBox dimensions.
+
+Status: **Authored — unverified**. The test has not been executed locally; no browser-renderer comparison or conformance claim is made.
+
