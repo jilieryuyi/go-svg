@@ -7574,3 +7574,18 @@ The renderer's `overflow:auto` path was changed to visible because no scrolling 
 Status: **Implemented — unverified**. Go execution and browser/WPT comparison have not been performed. Do not count these authored assertions as executed conformance.
 
 Next L847: audit and test nested viewport clip composition with transforms, clipPath, mask, and filter, only where normative behavior or a concrete implementation gap is established. Keep tests in `engine_viewport_test.go`.
+
+
+## L859 — Validate nested overflow fixtures and clipPath intersection (2026-12-17)
+
+Reviewed the L857–L858 fixture geometry and pixel probes from source. In L857, the inner viewport begins at document x=20 and spans to x=30; the child geometry extends left to x=10 and right to x=30. The inner-boundary probe at x=16 is outside the inner viewport but inside the outer viewport; the outer-boundary probe at x=26 is outside the outer viewport but inside the inner viewport. These coordinates distinguish the two independent overflow scopes. The transformed L858 parity cases compare the complete raster of direct and referenced instances; the sibling L858 probes still require runtime confirmation because the use-element transform and rasterization determine the exact sampled pixels.
+
+Local Go execution is unavailable in this session. Therefore L857–L859 remain **Implemented/Authored — unverified**; no formatting, compilation, Go test, vet, or browser/WPT result is claimed.
+
+Added \`TestUseReferencedSVGClipPathIntersectsNestedViewportOverflow\` to the existing \`use_test.go\`. It compares direct and referenced-SVG rendering when a descendant user-space clipPath extends beyond a nested \`overflow:hidden\` viewport, and checks one pixel outside and one pixel inside the viewport. This is a focused cross-feature regression, not a claim of conformance acceptance.
+
+Next L860:
+1. Run the focused L857–L859 tests and \`gofmt\` in an executable Go environment; correct any fixture or sample-coordinate failures before expanding the matrix.
+2. Compare the same fixtures against a named browser renderer/WPT reference.
+3. Audit clipPath on the referenced SVG root and on the \`<use>\` host separately; add cases only for a normative or observed gap, keeping related tests in \`use_test.go\`.
+4. Keep the current static-rendering profile and defer a global coverage percentage until S0 defines a stable denominator.
