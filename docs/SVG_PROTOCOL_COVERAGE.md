@@ -8291,3 +8291,12 @@ Added `TestNestedClipPathDescendantFailureRestoresPercentageViewportBasis` to th
 Status: **Authored — unverified**. No local Go execution, vet, CI, or independent renderer comparison is claimed.
 
 Next L1234: exercise descendant parse/reference-resolution or render errors that occur after at least one nested viewport scope has been entered, then verify a following percentage-sized sibling and a second independent ClipPath consumer remain isolated. Keep tests grouped in `clip_test.go`.
+
+
+## L1234 — shared nested percentage ClipPath later-consumer failure isolation (2026-12-18)
+
+Added `TestSharedNestedPercentageClipPathLaterConsumerFailureIsolation` to `clip_test.go`. Two sibling consumers share a ClipPath containing two percentage-sized nested SVG viewports with non-zero viewBox origins. Synthetic temporary-pixel budget pressure is intended to let the first consumer commit and fail the later consumer. The test checks preservation of the first consumer's pixel, caller pixel accounting, viewport dimensions/origins, clip recursion state and reference scopes, then removes the synthetic pressure and verifies a successful retry where the second consumer paints.
+
+Status: **Authored — unverified**. The allocation boundary is based on the nested render's expected allocation sequence and must be confirmed by running the focused test; adjust the boundary if runtime allocation behavior differs. No local Go test, vet, CI, or independent renderer result is claimed.
+
+Next L1235: cover recursive ClipPath reference-cycle handling when the cycle is reached beneath nested percentage viewports; verify deterministic termination, sibling/consumer isolation, and complete restoration of viewport and reference state. Keep tests grouped in `clip_test.go`.
