@@ -46,6 +46,42 @@ func TestAddBoundsCheckedRejectsInvalidSourceBounds(t *testing.T) {
 	}
 }
 
+
+func TestSVGTransformStrokeBounds(t *testing.T) {
+	local := floatBounds{minX: 1, minY: 2, maxX: 4, maxY: 6, valid: true}
+	cases := []struct {
+		name string
+		transform matrix
+		want floatBounds
+	}{
+		{name: "quarter turn", transform: matrix{a: 0, b: 1, c: -1, d: 0}, want: floatBounds{minX: -7, minY: 0, maxX: -1, maxY: 5, valid: true}},
+		{name: "shear", transform: matrix{a: 1, b: 0, c: 1, d: 1}, want: floatBounds{minX: 1, minY: 1, maxX: 12, maxY: 7, valid: true}},
+		{name: "non-uniform scale", transform: matrix{a: 2, d: 3}, want: floatBounds{minX: 0, minY: 3, maxX: 10, maxY: 21, valid: true}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := svgTransformStrokeBounds(local, 1, tc.transform)
+			if err != nil {
+				t.Fatalf("svgTransformStrokeBounds() error = %v", err)
+			}
+			if got != tc.want {
+				t.Fatalf("bounds = %+v, want %+v", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestSVGTransformStrokeBoundsRejectsOverflow(t *testing.T) {
+	local := floatBounds{minX: 1, minY: 2, maxX: 4, maxY: 6, valid: true}
+	got, err := svgTransformStrokeBounds(local, 1, matrix{a: math.MaxFloat64, d: 1})
+	if err == nil {
+		t.Fatal("svgTransformStrokeBounds() error = nil, want overflow error")
+	}
+	if got.valid {
+		t.Fatalf("overflow returned valid bounds: %+v", got)
+	}
+}
+
 func TestSVGExpandFloatBoundsForStroke(t *testing.T) {
 	cases := []struct {
 		name string
