@@ -12703,3 +12703,12 @@ Status: **Authored — unverified**. Next:
 1. Cover zero-height and transformed-to-empty `feImage` primitive regions.
 2. Compare raster data URI and same-document fragment behavior for empty primitive regions.
 3. Audit other filter primitives for work that can be skipped safely when their computed output region is empty, without bypassing required attribute/content validation.
+
+## L1063 — zero-height embedded SVG feImage primitive (2026-12-18)
+
+Extended the empty `feImage` primitive regression to cover zero-height geometry alongside zero-width geometry. Valid SVG documents are accepted; malformed SVG remains rejected by the preflight, and all resource-accounting counters are checked after both outcomes.
+
+Status: **Authored — unverified**. Next:
+1. Cover primitive regions that become empty after transforms or clipping.
+2. Verify raster data-URI payloads are fully decoded and rejected when corrupt, even for empty primitive regions.
+3. Compare empty-region behavior for embedded data URIs and same-document fragment references.
