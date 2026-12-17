@@ -1329,3 +1329,27 @@ func TestClipPathObjectBoundingBoxRejectsUnrepresentableGeometrySpan(t *testing.
 		t.Fatalf("Render(unrepresentable objectBoundingBox span) error = %v, want ErrUnsupportedTransform", err)
 	}
 }
+
+
+// L1164: a very large but representable objectBoundingBox span must remain
+// usable when the root viewBox maps it into a small device viewport.
+func TestClipPathObjectBoundingBoxPreservesLargeRepresentableGeometrySpan(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12" viewBox="1e150 0 1e140 12">
+		<defs>
+			<clipPath id="half" clipPathUnits="objectBoundingBox"><rect width="0.5" height="1"/></clipPath>
+		</defs>
+		<path d="M1e150 0 L1.0000000001e150 0 L1.0000000001e150 10 L1e150 10 Z" fill="red" clip-path="url(#half)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 20, Height: 12})
+	if err != nil {
+		t.Fatalf("Render(large representable objectBoundingBox span): %v", err)
+	}
+	inside := color.NRGBAModel.Convert(img.At(4, 5)).(color.NRGBA)
+	outside := color.NRGBAModel.Convert(img.At(15, 5)).(color.NRGBA)
+	if inside.R < 200 || inside.A < 200 {
+		t.Fatalf("large representable clip interior should remain painted, got %#v", inside)
+	}
+	if outside.A != 0 {
+		t.Fatalf("large representable clip should exclude the right half, got %#v", outside)
+	}
+}
