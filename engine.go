@@ -5165,10 +5165,10 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 			delete(clone.attrs, "x")
 			delete(clone.attrs, "y")
 		}
-		if width := svgUseGeometryAttribute(n, "width"); width != "" && validUseViewportDimensionOverride(width, fontSize, rootFontSize) {
+		if width := svgUseGeometryAttribute(n, "width"); width != "" && validUseViewportDimensionOverride(width, viewportWidth, fontSize, rootFontSize) {
 			clone.attrs["width"] = width
 		}
-		if height := svgUseGeometryAttribute(n, "height"); height != "" && validUseViewportDimensionOverride(height, fontSize, rootFontSize) {
+		if height := svgUseGeometryAttribute(n, "height"); height != "" && validUseViewportDimensionOverride(height, viewportHeight, fontSize, rootFontSize) {
 			clone.attrs["height"] = height
 		}
 		instance = &clone
@@ -6446,8 +6446,8 @@ func svgUseGeometryAttribute(n *svgNode, key string) string {
 	return strings.TrimSpace(resolved)
 }
 
-func validUseViewportDimensionOverride(raw string, fontSize, rootFontSize float64) bool {
-	value := nestedSVGLengthWithFont(raw, math.NaN(), 1, fontSize, rootFontSize)
+func validUseViewportDimensionOverride(raw string, viewportReference, fontSize, rootFontSize float64) bool {
+	value := nestedSVGLengthWithFont(raw, viewportReference, 1, fontSize, rootFontSize)
 	return finiteMatrixValue(value) && value >= 0
 }
 
@@ -6940,10 +6940,10 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			// viewport. SVG 2 use width/height override that viewport; keeping
 			// this outside the symbol-only promotion also covers href to svg.
 			if target.name == "symbol" || target.name == "svg" {
-				if width := svgUseGeometryAttribute(n, "width"); width != "" && validUseViewportDimensionOverride(width, s.fontSize, rootComputedFontSize(n)) {
+				if width := svgUseGeometryAttribute(n, "width"); width != "" && validUseViewportDimensionOverride(width, parentViewportWidth, s.fontSize, rootComputedFontSize(n)) {
 					clone.attrs["width"] = width
 				}
-				if height := svgUseGeometryAttribute(n, "height"); height != "" && validUseViewportDimensionOverride(height, s.fontSize, rootComputedFontSize(n)) {
+				if height := svgUseGeometryAttribute(n, "height"); height != "" && validUseViewportDimensionOverride(height, parentViewportHeight, s.fontSize, rootComputedFontSize(n)) {
 					clone.attrs["height"] = height
 				}
 			}
