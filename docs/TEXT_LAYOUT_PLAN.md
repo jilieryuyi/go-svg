@@ -171,3 +171,23 @@ The foreignObject staging-tree painter now has a glyph-backed text-line operatio
 This is not yet a user-visible SVG feature: the outer `foreignObject` traversal still returns unsupported for positive-size elements before building layout. Font-size scaling between CSS metrics and adapter face size, shaping, bidi, and broader CSS remain future work. Tests are authored but unverified.
 
 L982 follow-up: text-line painting now resolves the declared font-family list in order and supplies all available faces to per-glyph lookup, allowing missing glyphs to fall through to later registered families. The grouped paint test exercises an unavailable first family followed by a matching second family. Still authored and unverified; outer positive-size foreignObject traversal remains fail-closed.
+
+
+## Phase 2F — Reachable, bounded foreignObject text integration (L983 plan, 2026-12-17)
+
+L982 completed only an internal staging-tree glyph painter. The ordinary SVG traversal still rejects every positive-size `foreignObject` before building the XHTML layout tree. Do not describe text or foreignObject as rendered until this integration phase is accepted.
+
+### Required sequence
+
+1. **Close the geometry contract before enabling paint.** Resolve the SVG `foreignObject` x/y/width/height against the active viewport and computed font context; compose the element transform exactly once; define the CSS-pixel-to-user-unit mapping; and intersect the foreignObject viewport clip with inherited SVG clips. Preserve zero-size no-op behavior and reject non-finite, negative, overflowing, or over-budget geometry before allocating surfaces.
+2. **Define a minimal supported XHTML style contract.** Add inherited/computed values for the properties consumed by the existing layout and painter (at minimum font-family, font-size, font-weight, font-style, color, white-space, line-height, background-color, margin, padding, width, height, and overflow). Resolve presentation/style declarations in a deterministic order. Unsupported selectors, values, and active content must fail explicitly; do not silently drop inherited values.
+3. **Make font sizing coherent.** The current public Glyph contract returns raster masks and advances but has no explicit units-per-em or raster-size metadata. Before scaling glyphs, extend the face contract in a backward-compatible way or define a validated optional metrics interface. Document whether a face is opened at a requested CSS size or returns design-unit metrics. Ensure advances, bounds, kerning, baseline, and mask pixels use one consistent unit system; never infer scale from an arbitrary glyph's bounds.
+4. **Connect the staged pipeline transactionally.** Build the bounded XHTML tree, layout, and ordered paint operations; paint backgrounds and glyph lines to a budget-owned staging surface; apply the viewport and inherited clips; then composite once. Provider faces must be closed on every exit path. Nested SVG paint operations remain explicitly unsupported until their isolated render path, resource/ID scope, transforms, clipping, opacity, and cleanup are implemented.
+5. **Add end-to-end regressions in existing files.** Keep foreignObject parser/layout/pixel tests grouped in `engine_viewport_test.go`; add only narrowly justified cases to `engine_test.go` if the main renderer's common error/transaction behavior is otherwise difficult to cover. Cover positive and zero dimensions, x/y and transforms, viewport and inherited clip intersections, XHTML namespace rejection, CSS inheritance/overrides, registered-font success, missing-font failure, fallback-family glyph coverage, nested SVG rejection, destination atomicity, provider cleanup, and resource-budget boundaries.
+6. **Acceptance gate.** Run focused tests, `go test ./...`, `go vet ./...`, race tests where supported, and adapter-module tests separately. Compare a small documented fixture set with a browser/independent renderer using the same explicit font. Record known differences from the deliberately limited CSS/text subset. Until those checks execute, mark all evidence authored/unverified.
+
+### Non-goals for this increment
+
+No general HTML parser/error recovery, browser CSS engine, shaping, bidi, ligatures, textPath, vertical writing, external fonts, network/filesystem access, or arbitrary nested SVG rendering. Keep the renderer standard-library-only; the optional adapter remains isolated.
+
+**Status: Planned.** L982's glyph painter and ordered family fallback are internal primitives only. Positive-size `foreignObject` remains fail-closed until steps 1–5 are implemented and end-to-end regressions exist.
