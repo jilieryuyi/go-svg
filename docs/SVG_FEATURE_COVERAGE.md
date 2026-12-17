@@ -1022,3 +1022,15 @@ L757 does not change a global SVG coverage percentage. Authored regression tests
 | Clip follows transformed viewport rather than original axis-aligned rectangle | Implemented — unverified | Inside/outside raster probes in L838 | More rotated-corner and non-zero viewBox origin cases |
 
 L758 does not change a global SVG coverage percentage. Authored tests are not executed conformance evidence.
+
+
+## L759 — Nested SVG stylesheet transforms and transform-box references
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Stylesheet transform declarations on nested SVG viewport | Implemented — unverified | L839 stylesheet-vs-inline raster comparison in engine_viewport_test.go | Specificity, !important, cascade layer permutations |
+| fill-box vs view-box transform reference | Implemented — unverified | L839 asymmetric geometry output comparison | Confirm exact reference geometry against browser |
+| stroke-box transform reference | Not yet covered | — | Add stroked asymmetric child fixture |
+| Non-zero viewBox origin with meet/slice | Not yet covered | — | L840 |
+
+L759 does not change a global SVG coverage percentage. Authored tests are not executed conformance evidence.
