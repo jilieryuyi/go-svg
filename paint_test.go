@@ -1558,3 +1558,29 @@ func TestCSSOverDepthBalancedBlocksRecoverFollowingRules(t *testing.T) {
 		t.Fatalf("valid rule after over-depth rule/at-rule produced %#v, want opaque lime", got)
 	}
 }
+
+
+// L927: at-rule and namespace prelude scanners must track delimiter types,
+// enforce the shared nesting budget, and recover after malformed preludes.
+func TestCSSAtRuleAndNamespacePreludeDelimiterValidation(t *testing.T) {
+	remaining, ok := skipCSSAtRule("@media screen and ([)] { .bad { fill: red; } } rect { fill: lime; }")
+	if ok {
+		t.Fatal("skipCSSAtRule accepted a prelude with mismatched delimiters")
+	}
+	if !strings.Contains(remaining, "rect { fill: lime; }") {
+		t.Fatalf("at-rule recovery lost following stylesheet content: %q", remaining)
+	}
+
+	namespaces, rest, ok := parseCSSNamespacePrelude(
+		`@namespace broken ([)]; @namespace svg "urn:test"; svg|rect { fill: lime; }`,
+	)
+	if !ok {
+		t.Fatal("parseCSSNamespacePrelude rejected content after a malformed namespace declaration")
+	}
+	if got := namespaces["svg"]; got != "urn:test" {
+		t.Fatalf("valid namespace after malformed declaration = %q, want %q", got, "urn:test")
+	}
+	if !strings.Contains(rest, "svg|rect") {
+		t.Fatalf("namespace prelude recovery lost following qualified rule: %q", rest)
+	}
+}
