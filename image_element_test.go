@@ -7788,11 +7788,11 @@ func TestDrawSVGImageVerticalBandsIdentifyMeetSliceAlignment(t *testing.T) {
 	for _, mode := range []string{"meet", "slice"} {
 		t.Run(mode, func(t *testing.T) {
 			viewportWidth, viewportHeight := 6, 4
-			sampleX := []int{3}
+			sampleX := []int{3, 4}
 			expected := map[string][]int{
-				"XMin": {2}, // blue
-				"XMid": {1}, // green
-				"XMax": {0}, // red
+				"XMin": {1, 2}, // green, blue
+				"XMid": {1, 1}, // green, green
+				"XMax": {0, 1}, // red, green
 			}
 			if mode == "slice" {
 				// A portrait viewport forces horizontal source cropping in slice mode.
