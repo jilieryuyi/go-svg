@@ -2641,3 +2641,59 @@ func TestEmbeddedSVGWithoutIntrinsicRatioUsesDefaultObjectSizing(t *testing.T) {
 		})
 	}
 }
+
+
+// L810: a viewBox supplies the intrinsic ratio, not intrinsic user-unit
+// dimensions. The CSS default object size is contain-fitted to that ratio.
+func TestEmbeddedSVGViewBoxOnlyRatioUsesDefaultObjectSize(t *testing.T) {
+	tests := []struct {
+		name, viewBox string
+		wantWidth, wantHeight float64
+	}{
+		{name: "wide ratio", viewBox: "0 0 4 1", wantWidth: 300, wantHeight: 75},
+		{name: "square ratio", viewBox: "0 0 1 1", wantWidth: 150, wantHeight: 150},
+		{name: "tall ratio", viewBox: "0 0 1 4", wantWidth: 37.5, wantHeight: 150},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			child := `<svg xmlns="http://www.w3.org/2000/svg" viewBox="` + tt.viewBox + `"><rect width="100%" height="100%" fill="#ff0000"/></svg>`
+			href := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(child))
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="250" viewBox="0 0 400 250">
+				<image x="10" y="10" width="auto" height="auto" href="` + href + `"/>
+			</svg>`)
+			root, err := parseSVG(bytes.NewReader(src))
+			if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+			bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 400, 250, 16, 16)
+			if err != nil { t.Fatalf("image bounds error = %v", err) }
+			want := floatBounds{minX: 10, minY: 10, maxX: 10 + tt.wantWidth, maxY: 10 + tt.wantHeight, valid: true}
+			if !bounds.valid || math.Abs(bounds.minX-want.minX) > 1e-9 ||
+				math.Abs(bounds.minY-want.minY) > 1e-9 ||
+				math.Abs(bounds.maxX-want.maxX) > 1e-9 ||
+				math.Abs(bounds.maxY-want.maxY) > 1e-9 {
+				t.Fatalf("viewBox-only intrinsic bounds = %#v, want %#v", bounds, want)
+			}
+			rendered, err := Render(src, Options{Width: 400, Height: 250})
+			if err != nil { t.Fatalf("Render() error = %v", err) }
+			pixel := color.NRGBAModel.Convert(rendered.At(int(10+tt.wantWidth/2), int(10+tt.wantHeight/2))).(color.NRGBA)
+			if pixel.A < 240 || pixel.R < 200 || pixel.G > 60 || pixel.B > 70 {
+				t.Fatalf("interior pixel = %#v, want opaque red", pixel)
+			}
+		})
+	}
+}
+
+// SVG 2 uses absolute root width/height for the intrinsic ratio before the
+// viewBox ratio. The viewBox still controls child-coordinate mapping only.
+func TestEmbeddedSVGAbsoluteRootDimensionsOverrideViewBoxRatio(t *testing.T) {
+	child := `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20" viewBox="0 0 1 1"><rect width="1" height="1" fill="#ff0000"/></svg>`
+	href := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(child))
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">
+		<image x="5" y="5" width="auto" height="auto" href="` + href + `"/>
+	</svg>`)
+	root, err := parseSVG(bytes.NewReader(src))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 100, 100, 16, 16)
+	if err != nil { t.Fatalf("image bounds error = %v", err) }
+	want := floatBounds{minX: 5, minY: 5, maxX: 45, maxY: 25, valid: true}
+	if bounds != want { t.Fatalf("absolute-dimension ratio bounds = %#v, want %#v", bounds, want) }
+}
