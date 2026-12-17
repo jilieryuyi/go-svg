@@ -816,3 +816,45 @@ func TestRenderRootSVGConstrainedViewportDeterminesInferredOutputRatio(t *testin
 		t.Fatalf("constrained viewport center = %#v, want opaque red", got)
 	}
 }
+
+
+// L805: SVG 2 viewBox parsing distinguishes invalid negative extents from
+// valid zero extents. Negative extents make the attribute behave as absent;
+// zero extents remain present and disable rendering of the viewport.
+func TestRootSVGViewBoxNegativeAndZeroExtentSemantics(t *testing.T) {
+	tests := []struct {
+		name, viewBox string
+		wantPresent bool
+		wantWidth, wantHeight float64
+		wantErr bool
+	}{
+		{name: "negative width invalidates viewBox", viewBox: "0 0 -10 5", wantPresent: false},
+		{name: "negative height invalidates viewBox", viewBox: "0 0 10 -5", wantPresent: false},
+		{name: "zero width remains present", viewBox: "0 0 0 5", wantPresent: true, wantWidth: 0, wantHeight: 5},
+		{name: "zero height remains present", viewBox: "0 0 10 0", wantPresent: true, wantWidth: 10, wantHeight: 0},
+		{name: "malformed viewBox is rejected", viewBox: "0 0 10", wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, _, width, height, present, err := parseViewBox(tt.viewBox)
+			if tt.wantErr {
+				if err == nil { t.Fatal("parseViewBox() error = nil, want malformed viewBox error") }
+				return
+			}
+			if err != nil { t.Fatalf("parseViewBox() error = %v", err) }
+			if present != tt.wantPresent || width != tt.wantWidth || height != tt.wantHeight {
+				t.Fatalf("parseViewBox() = present:%v size:%gx%g, want present:%v size:%gx%g",
+					present, width, height, tt.wantPresent, tt.wantWidth, tt.wantHeight)
+			}
+		})
+	}
+}
+
+func TestRootSVGNegativeViewBoxDoesNotSupplyIntrinsicAspectRatio(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" width="100" viewBox="0 0 -20 10"/>`))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	gotWidth, gotHeight := rootSVGIntrinsicSize(root, 300, 150)
+	if gotWidth != 100 || gotHeight != 150 {
+		t.Fatalf("negative viewBox intrinsic size = (%g,%g), want (100,150) without a viewBox ratio", gotWidth, gotHeight)
+	}
+}
