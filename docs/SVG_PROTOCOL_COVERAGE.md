@@ -7661,3 +7661,10 @@ Status: **Authored — unverified**. No local Go test, gofmt, vet, or independen
 Added `embeddedVerticalBandsPNG` and `TestDrawSVGImageVerticalBandsIdentifyMeetSliceAlignment` in the existing image test group. The fixture consists of three broad solid vertical RGB bands. The `meet` geometry uses a center sample that remains inside the letterboxed image for all three x alignments; the `slice` geometry uses a portrait viewport to force horizontal source cropping and samples interior columns. Both modes require opaque samples and distinct color sequences for `xMinYMin`, `xMidYMid`, and `xMaxYMax`.
 
 Status: **Authored — unverified**. No local Go test, gofmt, vet, or independent renderer run is claimed.
+
+
+## 2026-12-18 — RGB band classification and vertical alignment matrix (L1124)
+
+Added `classifyAlignmentBand`, `embeddedHorizontalBandsPNG`, and `TestDrawSVGImageHorizontalBandsIdentifyVerticalAlignment` to the existing image test group. RGB samples are classified using interpolation-tolerant thresholds into red/green/blue bands; transparent and unclassified samples fail. The test isolates vertical alignment with `xMidYMin`, `xMidYMid`, and `xMidYMax`, covering both `meet` (vertical letterboxing) and `slice` (vertical source cropping), and samples only the shared visible interior.
+
+Status: **Authored — unverified**. No local Go test, gofmt, vet, or independent renderer run is claimed.
