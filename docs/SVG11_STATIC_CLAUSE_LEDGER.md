@@ -975,3 +975,6 @@ L1119 — non-zero nested viewBox origin with meet/slice alignment under ancesto
 
 
 L1120 — fractional viewport placement and non-zero viewBox origin with meet/slice: added `TestDrawSVGImageFractionalNonZeroViewBoxMeetSliceClipEdges` to the existing image test group. Both alignment modes use fractional viewport coordinates and dimensions, fractional non-zero viewBox coordinates, and a transformed fractional ancestor clip. The test scans for partial-alpha edge coverage, opaque image content, transparent excluded pixels, and an unaffected following sibling. Status: **Authored — unverified**.
+
+
+L1121 — fractional `preserveAspectRatio` alignment matrix under nested viewport/ancestor clipping: added `TestDrawSVGImageFractionalViewBoxAlignmentMeetSliceClip` to `image_element_test.go`. Six cases cover `xMinYMin`, `xMidYMid`, and `xMaxYMax` with both `meet` and `slice`, using fractional viewport/viewBox geometry and a transformed user-space ancestor clip. Each case checks partial-alpha clip edges, opaque image content, transparent excluded area, and following sibling isolation. Status: **Authored — unverified**.
