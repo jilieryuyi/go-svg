@@ -941,3 +941,12 @@ L511 semantic correction: author-origin revert on an inherited custom property n
 - Added regression coverage proving conditional attributes on mask, clipPath, pattern, and marker resource roots do not suppress the effect.
 
 **Status: tests and documentation committed on main; Go test execution pending.**
+
+
+## L759 — Gradient transform composition in nested Use viewports (2026-12-17)
+
+Added a grouped Render regression to the existing `use_test.go`. It compares an external `userSpaceOnUse` Gradient with `gradientTransform="translate(4 0)"` against the mathematically equivalent Gradient whose endpoints are translated directly. The comparison runs through a nested SVG viewBox inside a referenced symbol for `xMidYMid meet`, `xMidYMid slice`, and `none` mappings, checking the complete output pixel buffer rather than selected samples.
+
+The current renderer composes the Gradient transform before the accumulated element/viewport matrix in `svgGradient.sampleWithBounds`; this increment locks that ordering down across nested viewport mappings and Use-scoped external-resource rebuilding.
+
+**Status: regression committed, not executed.** No Go test, vet, or independent browser comparison is claimed. Next: add transformed href-template coverage and multi-level nested SVG viewport chains, then run the focused Use/Gradient tests when a compatible Go environment is available. Keep cases in `use_test.go` and `gradient_test.go`; no new test file.
