@@ -7180,3 +7180,10 @@ Next L740: investigate stylesheet selector matching across Use instance trees an
 Added a grouped Render-level matrix in `use_test.go` for `var()` values supplied by the Use host's inline style, author stylesheet, and actual parent inheritance. Keep the matrix in the existing Use test file.
 
 Next L741: audit nested custom-property fallback scope precedence, including inner Use host overrides and cyclic/missing var() fallback behavior. Verify the implementation's host-boundary scoping against the CSS custom-property inheritance model; fix the shared custom-property resolver if a mismatch is found. Acceptance requires focused Use tests, `go test ./...`, `go vet ./...`, and independent renderer comparison. Status remains authored / unverified.
+
+
+## L741 — Nested Use custom-property scope and fallback
+
+Added a grouped regression in `use_test.go` for nested Use host custom-property scopes, inner-host precedence, missing/cyclic `var()` fallbacks, and definition-ancestor isolation.
+
+Next L742: audit custom-property resolution for invalid-at-computed-value declarations and ensure a failed winning `var()` declaration follows CSS invalidation semantics rather than falling back to a lower-priority presentation attribute. Keep this shared behavior tested in existing property/resource test files. Acceptance requires focused tests, `go test ./...`, `go vet ./...`, and independent renderer comparison. Status remains authored / unverified.
