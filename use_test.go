@@ -4777,3 +4777,50 @@ func TestUseSymbolStylesheetSpecificityAndCustomPropertyDimensions(t *testing.T)
 		t.Fatal("custom-property substitution did not resolve stylesheet use width/height")
 	}
 }
+
+// L777: stylesheet-computed dimensions also size referenced ordinary SVG
+// elements instantiated through <use>, not only <symbol> instances.
+func TestUseReferencedSVGStylesheetDimensionsAndViewportClipping(t *testing.T) {
+	render := func(style, use string) *image.RGBA {
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60">
+			<style>` + style + `</style>
+			<defs>
+				<svg id="referenced-svg" viewBox="0 0 100 60" overflow="hidden">
+					<rect width="100" height="60" fill="red"/>
+				</svg>
+			</defs>
+			` + use + `
+		</svg>`)
+		img, err := Render(src, Options{Width: 100, Height: 60})
+		if err != nil {
+			t.Fatalf("Render(style %q, use %q): %v", style, use, err)
+		}
+		return img
+	}
+
+	// The stylesheet's computed width and height must override XML
+	// presentation attributes on the use element and size the referenced SVG
+	// viewport in the same way as explicit concrete dimensions.
+	got := render(`
+		.use-size { width: var(--instance-width); height: var(--instance-height); }
+	`, `<use class="use-size" href="#referenced-svg" x="10" y="10"
+		width="20" height="20" style="--instance-width:40px;--instance-height:30px"/>`)
+	want := render("", `<use href="#referenced-svg" x="10" y="10" width="40" height="30"/>`)
+	if !bytes.Equal(got.Pix, want.Pix) {
+		t.Fatal("stylesheet custom-property dimensions did not size the referenced SVG viewport")
+	}
+
+	// The referenced SVG viewport must clip its content at the computed
+	// instance dimensions; pixels beyond its right and bottom edges stay clear.
+	for _, point := range [][2]int{{10, 10}, {49, 39}} {
+		pixel := got.RGBAAt(point[0], point[1])
+		if pixel.R < 240 || pixel.G > 10 || pixel.B > 10 || pixel.A < 240 {
+			t.Errorf("referenced SVG interior pixel %v = %#v, want opaque red", point, pixel)
+		}
+	}
+	for _, point := range [][2]int{{50, 39}, {49, 40}, {50, 40}, {9, 10}} {
+		if pixel := got.RGBAAt(point[0], point[1]); pixel.A != 0 {
+			t.Errorf("referenced SVG viewport boundary pixel %v = %#v, want transparent", point, pixel)
+		}
+	}
+}
