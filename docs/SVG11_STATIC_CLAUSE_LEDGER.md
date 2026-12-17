@@ -543,3 +543,21 @@ Next L940:
 2. Audit viewport-only properties (clip and overflow) and image-only color-profile behavior, including resource type.
 3. Check marker applicability and inherited marker values through text and use-instance rendering paths.
 4. Trace color-interpolation and color-interpolation-filters from computed values to actual gradient/compositing/filter consumers; do not equate accepted declarations with implemented color-space conversion.
+
+
+## L940 — SVG 1.1 viewport property applicability (2026-12-17)
+
+Added property-specific applicability for the SVG 1.1 clip and overflow properties: they are accepted only on svg viewport elements, pattern, and marker, rather than arbitrary graphics elements. This is distinct from clip-path, which is a separate property with a broader applicability model. Added TestSVG11ViewportPropertyApplicability to the existing paint_test.go with positive and negative cases.
+
+Corrected the previous L939 over-restriction for color-profile: SVG 1.1 §12.3.5 applies it to image elements that refer to raster images, not every image element indiscriminately. The style lookup layer knows the element name but does not establish the referenced resource's decoded media type, so it must not claim that the element-only gate fully validates this property. The property is therefore left available at the element-style layer; a later resource-aware consumer must decide whether the referenced content is raster and whether a profile can be applied.
+
+Normative references: SVG 1.1 Second Edition §14.3.3 states that clip and overflow apply to elements establishing a new viewport, pattern, and marker https://www.w3.org/TR/SVG11/masking.html; SVG 1.1 §12.3.5 limits color-profile to image elements referring to raster images https://www.w3.org/TR/SVG11/color.html; SVG 1.1 Viewport Attribute Module lists the corresponding host attributes https://www.w3.org/TR/SVG11/attindex.html.
+
+Evidence state: Authored — unverified. No local Go execution, gofmt, compilation, vet, fuzzing, or browser comparison has been performed.
+
+Next L941:
+1. Verify which SVG 1.1 elements establish new viewports in this renderer and whether image/foreignObject references need distinct handling.
+2. Trace overflow clipping behavior for nested svg, pattern, and marker; property applicability alone does not implement clipping.
+3. Audit clip value parsing and its viewport coordinate interpretation.
+4. Trace marker-start/mid/end computed values through text, path, and use-instance rendering.
+5. Add resource-aware raster-image handling for color-profile only when decoded resource metadata is available.
