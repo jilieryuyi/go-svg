@@ -5340,6 +5340,15 @@ func resolveCSSNamespaceSelectorList(raw string, namespaces map[string]string, f
 }
 
 func resolveCSSNamespaceSelectors(selector string, namespaces map[string]string) (string, bool) {
+	budget := maxCSSHasTraversalNodes
+	return resolveCSSNamespaceSelectorsWithinBudget(selector, namespaces, &budget)
+}
+
+// resolveCSSNamespaceSelectorsWithinBudget bounds namespace rewriting by the
+// active selector budget before recursive logical-pseudo rewriting begins.
+func resolveCSSNamespaceSelectorsWithinBudget(selector string, namespaces map[string]string, budget *int) (string, bool) {
+	if budget == nil || len(selector) > *budget { if budget != nil { *budget = 0 }; return "", false }
+	*budget -= len(selector)
 	var out strings.Builder
 	quote := byte(0)
 	for i := 0; i < len(selector); i++ {
@@ -5895,7 +5904,8 @@ func validSVGGeometryLengthValue(key, raw string, presentationAttribute bool) bo
 			parsedSelectors := make([]selectorEntry, 0, len(parts))
 			validRule := len(parts) > 0
 			for _, part := range parts {
-				resolved, valid := resolveCSSNamespaceSelectors(part, namespaces)
+				namespaceBudget := maxCSSHasTraversalNodes
+				resolved, valid := resolveCSSNamespaceSelectorsWithinBudget(part, namespaces, &namespaceBudget)
 				if !valid {
 					validRule = false
 					break
