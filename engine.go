@@ -5880,6 +5880,7 @@ func resolveSVGPaintCascade(n *svgNode, key string, parent svgStyle, currentColo
 		keyword := strings.ToLower(value)
 		if keyword == "inherit" || keyword == "initial" || keyword == "unset" ||
 			keyword == "revert" || keyword == "revert-layer" ||
+			keyword == "context-fill" || keyword == "context-stroke" ||
 			strings.Contains(strings.ToLower(value), "var(") {
 			return true
 		}
