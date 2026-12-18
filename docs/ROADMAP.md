@@ -15151,3 +15151,14 @@ Source review traced `svgGeometryProperty` (CSS/attribute cascade and computed-v
 No production change was made: source flow is internally consistent and no executed mismatch evidence exists. **Validation: authored / runtime-unverified.** `gofmt`, focused/full Go tests, vet, race/fuzz, and independent browser comparisons remain outstanding.
 
 Next L1444: add transformed rounded-rectangle pathLength comparisons for ordinary and `non-scaling-stroke`, including non-uniform scaling and rotation. Then consolidate the pathLength coverage matrix with explicit evidence levels and unresolved consumers.
+
+
+## 2026-12-18 — SVG conformance L1444 checkpoint
+
+Added `TestRoundedRectPathLengthTransformedDashCalibration` to the existing `rounded_rect_test.go`. The fixture uses a rounded rectangle with a closed flattened outline and compares `pathLength="4"` / dasharray `1 1` against explicit dash lengths derived from the geometry. It covers nested non-uniform scaling and rotation followed by non-uniform scaling, each in ordinary-stroke and `non-scaling-stroke` modes. The ordinary-stroke oracle uses the local rounded-outline perimeter; the non-scaling oracle transforms every flattened outline point into composed host coordinates before measuring its perimeter.
+
+This is a geometry-specific complement to the existing path-based transform matrix tests: it verifies that rounded rectangle construction feeds the same correct coordinate-space calibration into the shared stroke helper. No production change was made because no runtime mismatch has been observed.
+
+**Validation status: authored / runtime-unverified.** `gofmt`, focused/full Go tests, vet, race/fuzz, and independent browser-reference comparison remain outstanding. The transformed fixtures are authored but must be executed before treating their coordinate-space assumptions as confirmed.
+
+Next L1445: consolidate the pathLength coverage matrix, identify any remaining geometry/style/instance consumers with no direct test, and distinguish runtime-verified from source-reviewed and authored-only evidence.
