@@ -2755,3 +2755,11 @@ Added tests to the existing filter_test.go:
 - Progress: **3/5 tasks complete (60%)** — execution transform, projected resource bounds, and clipped primary-input dependency mapping implemented; inherited/local override integration and runtime/reference acceptance remain.
 - Remaining: end-to-end href inheritance and local primitiveUnits override fixtures; transformed non-square target rendering; extreme finite matrix and resource-budget behavior; focused Filter tests, go test ./..., go vet ./..., and independent-renderer comparison.
 - No new test file created; related cases remain grouped in filter_test.go.
+
+
+### VP-053 follow-up — inherited and overridden primitiveUnits fixtures
+
+Added end-to-end Render regressions in the existing filter_test.go for an href-derived Filter inheriting objectBoundingBox primitiveUnits on a non-square target, and for a derived Filter locally overriding the base value with userSpaceOnUse. The flood map fixture explicitly covers an expanded primitive region to avoid making the map's default subregion a confounding variable.
+
+- Status: **Regression source committed; runtime-unverified**.
+- Progress: **4/5 tasks complete (80%)**; the remaining task is executed Go validation plus independent-renderer pixel/clipping comparison.
