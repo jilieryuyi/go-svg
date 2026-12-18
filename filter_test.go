@@ -42529,3 +42529,49 @@ func TestSVGFilterNestedClipPathReuseAcrossBackdropSiblings(t *testing.T) {
 		}
 	}
 }
+
+// L1341: cyclic clipPath references fail closed, but their active-reference
+// scopes must not poison later independent siblings. Cover both direct
+// self-reference and a two-resource cycle through nested clip geometry.
+func TestSVGClipPathCyclesFailClosedWithoutPoisoningSiblings(t *testing.T) {
+	tests := []struct {
+		name string
+		cycleDefinitions string
+	}{
+		{
+			name: "self-reference",
+			cycleDefinitions: `<clipPath id="cycle-a"><rect x="0" y="0" width="2" height="2" clip-path="url(#cycle-a)"/></clipPath>`,
+		},
+		{
+			name: "two-resource-nested-cycle",
+			cycleDefinitions: `<clipPath id="cycle-a"><rect x="0" y="0" width="2" height="2" clip-path="url(#cycle-b)"/></clipPath><clipPath id="cycle-b"><rect x="0" y="0" width="2" height="2" clip-path="url(#cycle-a)"/></clipPath>`,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4"><defs>` + tt.cycleDefinitions + `
+				<clipPath id="valid-clip"><rect x="0" y="0" width="2" height="2"/></clipPath>
+			</defs>
+			<rect x="0" y="1" width="2" height="2" fill="#d02010" clip-path="url(#cycle-a)"/>
+			<rect x="4" y="1" width="2" height="2" fill="#20c040" clip-path="url(#valid-clip)"/>
+			<rect x="6" y="1" width="2" height="2" fill="#2040e0" clip-path="url(#valid-clip)"/>
+			</svg>`
+			img, err := Render([]byte(svg), Options{Width: 8, Height: 4})
+			if err != nil {
+				t.Fatalf("Render cyclic clipPath fixture: %v", err)
+			}
+			for y := 1; y < 3; y++ {
+				for x := 0; x < 2; x++ {
+					if got := img.RGBAAt(x, y); got.A != 0 {
+						t.Fatalf("cyclic clip output at (%d,%d) = %#v; want fail-closed transparent output", x, y, got)
+					}
+				}
+				for x := 4; x < 8; x++ {
+					if got := img.RGBAAt(x, y); got.A == 0 || (x < 6 && got.G == 0) || (x >= 6 && got.B == 0) {
+						t.Fatalf("independent sibling output at (%d,%d) = %#v; cyclic reference poisoned a later valid clipPath", x, y, got)
+					}
+				}
+			}
+		})
+	}
+}

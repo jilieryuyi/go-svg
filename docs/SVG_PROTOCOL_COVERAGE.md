@@ -9187,3 +9187,11 @@ Added `TestSVGFilterNestedClipPathReuseAcrossBackdropSiblings` to the existing `
 Review confirms that cloned clip geometry retains nested clip-path attributes and that each clip reference is entered and released in a scoped render path. Test execution and pixel expectations are not yet verified.
 
 Next L1341: cyclic clipPath references, including a cycle reached through nested clip geometry, with fail-closed behavior and isolation of unrelated later siblings.
+
+## L1341 — clipPath cycle termination and sibling isolation (2026-12-18)
+
+Added `TestSVGClipPathCyclesFailClosedWithoutPoisoningSiblings` in `filter_test.go`. It checks both direct self-reference and a nested two-clipPath cycle. The cyclic target must remain transparent; two subsequent independent targets using a valid clipPath must render normally. This guards both fail-closed cycle handling and reference-stack cleanup.
+
+Static path review indicates that repeated active references are skipped and deferred scope cleanup restores availability for later siblings. Runtime test results remain unverified.
+
+Next L1342: cycles reached through `<use>` within clip geometry and reference-depth budget boundary behavior.

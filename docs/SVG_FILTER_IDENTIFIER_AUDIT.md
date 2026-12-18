@@ -146,3 +146,11 @@ Added `TestSVGFilterNestedClipPathReuseAcrossBackdropSiblings` to `filter_test.g
 Code-path review: `clipGeometryNode` preserves clip-path attributes on cloned geometry descendants, allowing nested clip evaluation; the outer and nested references each use scoped stack entry with deferred release. The regression is intended to detect a stale active reference suppressing the second sibling as well as clip leakage outside the nested intersection.
 
 Status: test and docs committed; Go test execution and pixel expectations remain unverified. Next L1341: cover cyclic clipPath references (including a cycle reached from a nested clip geometry) and assert deterministic fail-closed behavior without suppressing unrelated later siblings.
+
+## L1341 — cyclic clipPath references fail closed
+
+Added `TestSVGClipPathCyclesFailClosedWithoutPoisoningSiblings` to the existing `filter_test.go`. Table-driven cases cover a clipPath that references itself and a two-resource cycle reached through nested clip geometry. The cyclic target must render transparent, while two later siblings using an unrelated valid clipPath must still render. This verifies cycle termination and that scoped reference cleanup prevents a failed cycle from suppressing subsequent independent uses.
+
+Code-path review: `renderNode` checks the active clip reference before descending into the referenced clipPath; a repeated active reference returns without painting that cyclic geometry. The caller's deferred reference-scope cleanup then allows later siblings to proceed. Test execution and pixel expectations remain unverified in this pass.
+
+Next L1342: extend cycle coverage to cycles reached through `<use>` inside clip geometry and validate reference-depth budget behavior at the boundary, ensuring deterministic complexity errors rather than unbounded recursion.
