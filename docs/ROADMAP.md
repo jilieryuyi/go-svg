@@ -16574,3 +16574,12 @@ Source audit traced host/target transform composition, bbox mapping, use offset 
 - [x] Audit ClipPath transform and coordinate-unit composition.
 - [x] Add mixed-unit nested viewport regression.
 - [ ] Validate focused/full tests, vet, and independent renderer output.
+
+## 2026-12-18 — L1620: test inventory and duplicate-name cleanup
+
+Audited the existing viewport test suite (594 declarations; topic categories overlap) and found two declarations with the same Go test function name. Renamed the later cascade regression to TestNestedSVGViewportOverflowStylesheetCascadeAdditionalCases, preserving both sets of scenarios and removing the compile-time symbol collision. Also identified exact slice crop placement as an assertion gap in L1618.
+
+**Progress: 2/3 tasks complete (67%); tests and vet remain pending.**
+- [x] Inventory related test declarations.
+- [x] Remove duplicate test function name.
+- [ ] Validate compilation/runtime and add exact slice crop placement assertions.
