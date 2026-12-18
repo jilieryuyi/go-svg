@@ -17115,3 +17115,36 @@ func TestClipPathCompoundPathHonorsEvenOddClipRule(t *testing.T) {
 		}
 	}
 }
+
+
+// L1582: nonzero and even-odd clip rules differ for same-direction nested
+// contours: nonzero fills the center while even-odd leaves a hole.
+func TestClipPathNonzeroAndEvenOddRulesContrast(t *testing.T) {
+	tests := []struct {
+		name, rule string
+		center color.RGBA
+	}{
+		{name: "nonzero", rule: "nonzero", center: color.RGBA{B: 128, A: 255}},
+		{name: "evenodd", rule: "evenodd", center: color.RGBA{}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">
+				<defs><clipPath id="ruleContrastClip">
+					<path clip-rule="` + tt.rule + `" d="M1 1 H15 V15 H1 Z M5 5 H11 V11 H5 Z"/>
+				</clipPath></defs>
+				<rect width="16" height="16" fill="navy" clip-path="url(#ruleContrastClip)"/>
+			</svg>`)
+			img, err := Render(src, Options{Width: 16, Height: 16})
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			if got := img.RGBAAt(8, 8); got != tt.center {
+				t.Errorf("center pixel with clip-rule=%s = %#v, want %#v", tt.rule, got, tt.center)
+			}
+			if got := img.RGBAAt(3, 3); got != (color.RGBA{B: 128, A: 255}) {
+				t.Errorf("outer contour pixel with clip-rule=%s = %#v, want opaque navy", tt.rule, got)
+			}
+		})
+	}
+}
