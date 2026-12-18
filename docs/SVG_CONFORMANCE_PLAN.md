@@ -10821,7 +10821,7 @@ Updated `nodeGeometryBoundsWithViewport` to pass the computed x-height through r
 
 ## L1504 — selected-font x-height through SVG 1.1 clip consumers (2026-12-18)
 
-**Status: implementation and focused regressions authored; runtime-unverified. Progress: 7/9 tasks complete (about 78%); provider-backed Render fixtures and execution/reference validation remain open.**
+**Status: implementation and focused regressions authored; runtime-unverified. Progress: 6/8 tasks complete (75%); provider-backed Render fixtures and execution/reference validation remain open.**
 
 - [x] Reuse the render-computed container style for nested SVG clip and viewport mapping, passing its selected-font x-height into `clip:rect()` bounds resolution.
 - [x] Extend `foreignObjectViewportDeviceClip` with an optional x-height input and pass the element's computed metric into SVG 1.1 clip resolution.
