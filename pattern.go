@@ -769,7 +769,7 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 				return errNestedPatternBuildFailed
 			}
 		}
-		applyPatternClipRect(dst, p.ids[p.definitionID], p.contentStyle.clip, transform, p.width, p.height, p.contentStyle.fontSize)
+		applyPatternClipRect(dst, p.ids[p.definitionID], p.contentStyle.clip, transform, p.width, p.height, p.contentStyle.fontSize, p.contentStyle.xHeight)
 		return nil
 	})
 	if !ok {
@@ -976,9 +976,9 @@ func patternViewBoxTransform(rawViewBox, rawPAR string, width, height int) (matr
  
 // applyPatternClipRect masks a rasterized Pattern tile in Pattern content
 // user coordinates. The supplied transform includes contentUnits or viewBox.
-func applyPatternClipRect(tile *image.RGBA, node *svgNode, clipRaw string, contentTransform matrix, width, height, fontSize float64) {
+func applyPatternClipRect(tile *image.RGBA, node *svgNode, clipRaw string, contentTransform matrix, width, height, fontSize float64, xHeight ...float64) {
 	if tile == nil || strings.EqualFold(strings.TrimSpace(clipRaw), "auto") || strings.TrimSpace(clipRaw) == "" { return }
-	clip, hasClip := svg11ClipBounds(clipRaw, node, width, height, fontSize)
+	clip, hasClip := svg11ClipBounds(clipRaw, node, width, height, fontSize, xHeight...)
 	if !hasClip { return }
 	inverse, ok := newAffineInverse(contentTransform)
 	if !ok {
@@ -1173,7 +1173,7 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 			return nil, nil
 		}
 	}
-	applyPatternClipRect(p.tile, node, p.contentStyle.clip, contentTransform, p.width, p.height, p.contentStyle.fontSize)
+	applyPatternClipRect(p.tile, node, p.contentStyle.clip, contentTransform, p.width, p.height, p.contentStyle.fontSize, p.contentStyle.xHeight)
 	transferred = true
 	return p, release
 }
