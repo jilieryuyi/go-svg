@@ -2238,3 +2238,9 @@ Compatibility: all previous resolver call sites remain valid and retain the 0.5e
 |---|---|---|---|---|---|
 | VIEWPORT-PAR-016 | SVG 1.1 Coordinate Systems; Viewports | explicit CSS-wide inherit follows the parent computed value; initial/unset use the initial mapping; invalid inherited parent values fall back safely; align=none ignores meet/slice | `engine_viewport_test.go`: `TestComputedPreserveAspectRatioExplicitInheritAndInitial`, `TestPreserveAspectRatioNoneIgnoresMeetOrSlice` | Source regressions authored/committed — runtime unverified | Confirm inheritance and none-mode pixel equivalence at runtime; keep defer semantics scoped to the relevant element context |
 
+## L1528 — root/nested viewport alignment equivalence matrix
+
+| ID | SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| VIEWPORT-PAR-017 | SVG 1.1 Coordinate Systems; Viewports; preserveAspectRatio | Root SVG and nested SVG viewport mapping produce identical raster output for all nine alignment positions under both meet and slice, including non-zero/fractional viewBox origins | `engine_viewport_test.go`: `TestNestedSVGViewportMappingMatchesRootViewportRaster` | Expanded regression matrix authored/committed — runtime unverified | Validate all 18 alignment/mode combinations against runtime output and an independent renderer |
+
