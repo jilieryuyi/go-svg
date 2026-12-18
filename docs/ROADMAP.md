@@ -14904,3 +14904,12 @@ Added grouped render-equivalence cases to paint_test.go for inherited custom pro
 **Validation status: authored / runtime-unverified.** No gofmt, focused/full Go tests, vet, race checks, or browser-reference comparison has been executed. CSS-wide custom-property keywords, cascade-layer rollback, and browser parity remain open.
 
 Next L1420: cover custom-property CSS-wide keyword semantics and cascade-layer interactions, then validate computed-value invalidation and var() fallback behavior against browser output.
+
+
+## 2026-12-18 — SVG conformance L1420 checkpoint
+
+Added paint_test.go render-equivalence regressions for custom-property CSS-wide keywords (inherit, unset, initial, revert, revert-layer) and path-length invalid at computed-value time after var() substitution. The invalid-substitution case checks that a defined-but-type-invalid variable does not use var() fallback and does not restore the pathLength presentation hint. Test source literals were re-read and checked after insertion.
+
+**Validation status: authored / runtime-unverified.** No gofmt, focused/full Go tests, vet, race checks, or browser-reference comparison has been executed. In particular, the @layer revert-layer fixture still requires runtime verification; do not treat authored tests as conformance proof.
+
+Next L1421: execute focused regressions, repair any test or implementation failures, then extend custom-property cascade tests for important-layer reversal and computed invalidation through stylesheet rules.
