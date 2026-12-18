@@ -15750,3 +15750,15 @@ This initial source inventory is retained as a historical checkpoint. The subseq
 
 
 **Historical status at audit time:** source audit complete; foreignObject implementation gap confirmed. The gap was subsequently fixed in source and regression tests were authored under L1494. The fix remains runtime-unverified; CSS cascade integration and Go validation are still open.
+
+
+## 2026-12-18 — SVG 1.1 clip test-suite duplicate declaration cleanup
+
+**Status: source cleanup complete; runtime-unverified.**
+
+- [x] Scan `clip_test.go` for duplicate Go test function declarations.
+- [x] Remove the second identical `TestSVG11ClipValueParser` declaration while retaining its complete parser table in the first definition.
+- [x] Re-scan the file: 212 test functions and no duplicate test names remain.
+- [ ] Run `gofmt`, focused clip/foreignObject tests, `go test ./...`, and `go vet ./...` when the deferred module-path issue is scheduled for repair.
+
+The observed CI workflow still fails before test compilation because `cmd/svg2image/main.go` imports `github.com/jilieryuyi/svg2image` while `go.mod` declares `github.com/jilieryuyi/go-svg`. This cleanup is source-reviewed, not test-pass evidence.
