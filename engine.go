@@ -2098,8 +2098,8 @@ func layoutForeignObjectWithMetricsAndBudget(root *foreignLayoutNode, width, hei
 					}
 				}
 				if line.width==0 { kern=0; letterSpacing=0 }
-				if !finiteMatrixValue(line.width+kern+letterSpacing) || line.width+kern+letterSpacing<0 {
-					return errors.New("invalid foreignObject letter-spacing-adjusted line advance")
+				if !finiteMatrixValue(line.width+advance+kern+letterSpacing) || line.width+advance+kern+letterSpacing<0 {
+					return errors.New("invalid foreignObject spacing-adjusted line advance")
 				}
 				if err:=appendForeignTextRun(&line,string(r),textMetrics,&runCount);err!=nil{return err}
 				line.width+=advance+kern+letterSpacing
