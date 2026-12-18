@@ -10933,3 +10933,11 @@ Extended the existing objectBoundingBox/use-instance regression table in `engine
 Added two cases to `TestObjectBoundingBoxClipPathMapsUseInstanceBounds`: an inner `use` instantiates a referenced SVG viewport with `viewBox`, and an outer `use` instantiates that inner use under an objectBoundingBox clip; the second case adds an outer translation. Interior and exterior raster samples check that the composed instance position is used for clipping.
 
 **Evidence status: source/test committed; runtime-unverified.** The cases are authored in the existing viewport test file; no new test file was added. Focused/full Go tests, vet, and independent-renderer comparisons remain outstanding. No global SVG coverage percentage is implied.
+
+
+
+### L1531 — nested symbol use viewport with percentage offsets (2026-12-18)
+
+Added a nested-use regression in the existing objectBoundingBox/use-instance table: the inner use references a symbol with a viewBox and explicit instance viewport dimensions, while its x/y offsets use percentages of the host viewport. The outer use adds a second placement and applies the objectBoundingBox clip; inside/outside raster samples check the combined offset and instance bounds.
+
+**Evidence status: source/test committed; runtime-unverified.** No new test file was added. Focused/full Go tests, vet, and independent-renderer comparison remain outstanding; this targeted case does not establish complete percentage-coordinate or nested-use conformance.
