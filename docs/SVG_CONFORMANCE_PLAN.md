@@ -10687,3 +10687,10 @@ Add regressions for repeated named layers across multiple style elements, early 
 Cover nested @layer order statements, nested named layers whose rules are distributed across style elements, and important revert-layer rollback within a nested layer tree. Expected results follow normal nested layer ordering and the reversed ordering of important declarations.
 
 **Status: authored — runtime-unverified.** Follow-up: audit nested layer-name resolution and layer identity, especially declarations first encountered via dotted names versus nested blocks.
+
+
+## L1425 — nested layer identity and specificity (2026-12-18)
+
+Add coverage for dotted nested layer paths versus nested blocks resolving to the same layer, layer precedence taking priority over selector specificity, and specificity taking priority over source order within one layer. Continue auditing revert-layer filtering for interactions between importance buckets; do not change the resolver until behavior is established against the cascade specification.
+
+**Status: authored — runtime-unverified.** Follow-up: test repeated nested named layers and inspect candidate filtering semantics with normal and important declarations in the same layer.
