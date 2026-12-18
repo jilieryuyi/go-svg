@@ -15691,3 +15691,16 @@ Next L1490: audit SVG 1.1 `clip` property CSS-wide keywords and cascade rollback
 - [ ] Complete independent renderer comparison for meet/slice/none and contextual tile clipping.
 
 **Progress:** 13/15 authored/source tasks complete (about 87%); execution and independent conformance checks remain pending. This measures only this Pattern clip workstream, not overall SVG coverage.
+
+
+## 2026-12-18 — Pattern href chain geometry/transform audit
+
+**Status: source audit and resolver regression authored; runtime-unverified.**
+
+- [x] Confirm the resolver's template attribute set includes `viewBox`, `preserveAspectRatio`, and `patternTransform` and resolves missing values independently through the nearest href ancestor.
+- [x] Extend the existing multi-level resolver test so a leaf `viewBox`, middle `preserveAspectRatio`, and middle `patternTransform` are asserted together while the base provides fallback values.
+- [x] Keep the regression in the existing `pattern_test.go` file.
+- [ ] Execute focused href and Pattern clip tests; run `gofmt` and full Go tests when an execution environment is available.
+- [ ] Compare href-composed transform and viewBox rendering against an independent SVG implementation.
+
+**Progress:** href resolver source coverage extended; runtime and external conformance remain pending. This is a Pattern-specific workstream, not an overall SVG protocol percentage.
