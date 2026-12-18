@@ -9355,3 +9355,14 @@ Static review of `cssCustomPropertyValue` shows candidate selection and `revert-
 Evidence state: **Authored — runtime unverified**. The GitHub file connector cannot run Go tests in this session. Focused tests, full `go test ./...`, `go vet ./...`, and independent browser comparison remain pending. Related tests remain consolidated in `clip_test.go`; no new test file was created.
 
 Next L1368: audit custom-property `revert`, `initial`, `inherit`, and `unset` with nested `var()` dependencies and inherited computed values; then verify invalid-at-computed-value behavior through additional SVG presentation properties.
+
+
+## Active SVG protocol coverage — L1368 update (2026-12-18)
+
+Static review found a semantic defect in custom-property CSS-wide keyword handling: `revert` was grouped with `inherit` and `unset`, causing it to inherit the parent value. With no user-origin custom-property declarations modeled, author-origin `revert` must reach the custom property's guaranteed-invalid initial value. Updated `cssCustomPropertyValue` accordingly; `inherit` and `unset` retain inherited-value behavior, while `initial` remains guaranteed-invalid.
+
+Added `TestSVGCustomPropertyCSSWideKeywordInheritanceSemantics` to `clip_test.go`, grouped with the existing clip/custom-property cascade regressions. The test covers all four keywords against distinct parent values.
+
+Evidence state: **Implementation and regression authored — runtime unverified**. No Go compiler/test execution is available through the current repository editing connection. Do not mark this clause verified until focused and full Go tests execute successfully.
+
+Next L1369: cover inline custom-property declarations, nested inherited references, and invalid computed values across SVG presentation properties beyond `clip`.
