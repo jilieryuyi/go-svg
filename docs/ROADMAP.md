@@ -17723,3 +17723,12 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - **Progress:** implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** committed directly to `main`; runtime-unverified.
 - **Next:** test whitespace opportunities split across inline boundaries, nested inheritance, multiple preserved spaces and tabs, plus the inverse mode transition.
+
+
+### Incremental implementation checkpoint — L1718 (2026-12-19)
+
+- Added focused tests for pre-wrap soft-wrap opportunities where the separator is emitted by a separate adjacent inline node.
+- Both preserved spaces and tabs are covered, including tab-expanded width; tests remain in `engine_viewport_test.go`.
+- **Progress:** existing implementation path 100% for covered cases; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** tests committed directly to `main`; runtime-unverified.
+- **Next:** examine multiple consecutive preserved spaces and the inverse `normal` to `pre-wrap` transition before broadening line-breaking behavior.
