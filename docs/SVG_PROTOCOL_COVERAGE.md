@@ -9691,3 +9691,11 @@ Added two further `non-scaling-stroke` regressions in the existing `paint_test.g
 2. Run the two new pixel fixtures and correct expected coordinates/edge samples from observed output.
 3. Check rotated dash phase and non-uniformly scaled dash distances against an independent SVG renderer.
 4. Keep vector-effect coverage open until actual rendering evidence supports closure.
+
+### L1392 follow-up — regression expectation review
+
+Adjusted the non-uniform-scale fixture's dash period and the rotated fixture's sample positions after tracing the expected pathLength ratio, transformed centerline, and dash phase. This is a static expectation review only; pixel assertions remain runtime-unverified.
+
+The GitHub Actions run for the test commit failed before package tests because `cmd/svg2image/main.go` imports the unavailable module path `github.com/jilieryuyi/svg2image`. Per the current development priority, this unrelated module/CI issue is recorded and does not block SVG protocol implementation.
+
+Next: validate transform-list composition and execute the focused renderer tests where possible; compare rotated/non-uniform cases against an independent renderer.
