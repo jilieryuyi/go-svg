@@ -4936,3 +4936,19 @@ func TestCSSNamespaceSelectorRewriteBudget(t *testing.T) {
 		t.Fatalf("namespace rewrite should charge complete selector span, remaining=%d", budget)
 	}
 }
+
+// L1793: nested stylesheet blocks share one cumulative scan budget.
+func TestCSSNestedAtRuleSharedStylesheetBudget(t *testing.T) {
+	inner := "rect{--budget-probe:" + strings.Repeat("x", 350) + ";}"
+	for i := 0; i < 30; i++ {
+		inner = "@media all{" + inner + "}"
+	}
+	if len(inner) >= maxCSSHasTraversalNodes {
+		t.Fatalf("fixture must fit the top-level budget: size=%d budget=%d", len(inner), maxCSSHasTraversalNodes)
+	}
+	root := &svgNode{name: "svg", attrs: map[string]string{}}
+	root.children = []*svgNode{{name: "style", text: inner, parent: root}}
+	if rules := collectCSSRules(root); len(rules) != 0 {
+		t.Fatalf("stylesheet exceeding cumulative nested scan budget published %d partial rules", len(rules))
+	}
+}
