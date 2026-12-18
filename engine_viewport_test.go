@@ -19921,3 +19921,32 @@ func TestForeignObjectLayoutAppliesSelectedFontKerning(t *testing.T) {
 	if box.lines[0].text!="AV" { t.Errorf("line text=%q, want AV", box.lines[0].text) }
 	if err := budget.closeForeignFontFaces(); err != nil { t.Fatal(err) }
 }
+
+
+// L1723 boundary: kerning pairs must not bridge collapsed whitespace.
+func TestForeignObjectKerningDoesNotCrossWhitespace(t *testing.T) {
+	face := &fallbackMetricsTestFontFace{
+		supported: map[rune]bool{'A': true, 'V': true, ' ': true},
+		advanceRatios: map[rune]float64{'A': 0.5, 'V': 0.5, ' ': 0.25},
+		kernAdjustments: map[[2]rune]float64{{'A',' '}: -3, {' ','V'}: -3},
+	}
+	budget := &temporarySurfaceBudget{}
+	budget.fontProvider = foreignFontProviderAdapter{
+		provider: mappedForeignLayoutFontProvider{"Kerned Sans": face},
+		budget: budget,
+	}
+	root := &foreignLayoutNode{kind: foreignLayoutBlock, tag: "root", style: map[string]string{"font-family": "Kerned Sans"}, children: []*foreignLayoutNode{
+		{kind: foreignLayoutInline, tag: "span", children: []*foreignLayoutNode{
+			{kind: foreignLayoutText, text: "A V"},
+		}},
+	}}
+	box, err := layoutForeignObjectWithMetricsAndBudget(root, 40, 100, foreignLayoutMetrics{
+		fontSize: 16, rootFontSize: 16, xHeight: 8, lineHeight: 19.2, lineHeightScale: 1.2, whiteSpace: "normal",
+		style: map[string]string{"font-family": "Kerned Sans"},
+	}, budget)
+	if err != nil { t.Fatalf("layoutForeignObjectWithMetricsAndBudget: %v", err) }
+	if len(box.lines)!=1 || box.lines[0].width!=20 {
+		t.Fatalf("lines=%#v, want 8px + 4px space + 8px = 20px without cross-space kerning", box.lines)
+	}
+	if err := budget.closeForeignFontFaces(); err != nil { t.Fatal(err) }
+}
