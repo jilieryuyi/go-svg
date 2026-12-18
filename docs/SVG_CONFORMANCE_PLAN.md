@@ -11335,3 +11335,9 @@ Added rendered-pixel regressions for author stylesheet declarations overriding p
 - Added direct `use href="#…"` references to an `svg` target, distinct from symbol references.
 - Covered target overflow hidden/visible, use width overriding the target viewport, and clipping by an ancestor nested SVG.
 - Evidence: **Implemented — unverified**. Go execution and independent SVG renderer comparison remain outstanding.
+
+## L1561 — nested use/symbol overflow propagation
+
+- Added two-level `use` → `symbol` → nested `use` → `symbol` coverage.
+- Covered both-visible overflow, inner hidden clipping, and outer hidden clipping around an inner-visible instance.
+- Evidence: **Implemented — unverified**. Go execution and independent SVG renderer comparison remain outstanding.
