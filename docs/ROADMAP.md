@@ -15103,3 +15103,16 @@ No production change was made. The fixture was reviewed and its XML attribute qu
 **Validation status: authored / runtime-unverified.** The execution environment could not resolve `github.com`, so a local clone and Go test run were unavailable. `gofmt`, focused/full tests, vet, race/fuzz checks, and browser-reference comparisons remain outstanding.
 
 Next L1440: add one compact render-level matrix for closed paths and multiple subpaths. Establish whether dash distance accumulates across subpaths, where each subpath resets dash phase, and how the closing segment contributes to total path length. Keep closed-seam join/cap assertions in the same paint test module and avoid duplicating existing helper-level segmentation tests.
+
+
+## 2026-12-18 — SVG conformance L1440 checkpoint
+
+Added `TestSVGPathLengthClosedSubpathIncludesClosingSegment` to the existing `paint_test.go`. A closed ten-by-ten square has a forty-unit perimeter; with `pathLength="4"` and `stroke-dasharray="1 1"`, its output is compared pixel-for-pixel with an uncalibrated render using the independently derived `10 10` dash list. This specifically detects omission of the closing edge from the path-length calculation.
+
+The existing `TestSVGPathLengthUsesAggregateSubpathDistance` was audited alongside this addition: its two ten-unit subpaths and `pathLength="2"` establish aggregate drawable distance, and its comparison against a solid render checks that each subpath begins with the expected dash phase. The implementation in `svgPathLengthScale` sums each subpath's segment lengths and includes the closing segment for closed subpaths.
+
+No production change was made; source inspection and the new render oracle do not replace runtime/browser validation.
+
+**Validation status: authored / runtime-unverified.** Go tests, gofmt, vet, race/fuzz checks, and browser-reference comparisons remain outstanding because the execution environment cannot resolve github.com for a local clone.
+
+Next L1441: extend multi-subpath tests to a nonzero dashoffset and a closed subpath followed by another subpath. Confirm per-subpath phase reset and ensure the closed contour's terminal seam does not leak phase into the following subpath. Then review any remaining pathLength consumers separately from stroke dash calibration.
