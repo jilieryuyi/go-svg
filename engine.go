@@ -1947,8 +1947,10 @@ type svgStyle struct {
 	// Percentage-based entries are viewport-relative and are not calibrated
 	// by the pathLength attribute.
 	dashArrayPathLengthScale []bool
+	dashArrayPathLengthUnscaled []float64
 	dashOffset float64
 	dashOffsetPathLengthScale bool
+	dashOffsetPathLengthUnscaled float64
 	nonScalingStroke bool
 	markerStart string
 	markerMid string
@@ -6391,17 +6393,21 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 		case "initial", "none", "revert":
 			s.dashArray = nil
 			s.dashArrayPathLengthScale = nil
+			s.dashArrayPathLengthUnscaled = nil
 		case "inherit", "unset":
 			s.dashArray = append([]float64(nil), parent.dashArray...)
 			s.dashArrayPathLengthScale = append([]bool(nil), parent.dashArrayPathLengthScale...)
+			s.dashArrayPathLengthUnscaled = append([]float64(nil), parent.dashArrayPathLengthUnscaled...)
 		default:
-			parsed, scaleEntries := parseDashArrayWithViewportPathLength(v, parent)
+			parsed, scaleEntries, unscaledParts := parseDashArrayWithViewportPathLength(v, parent)
 			if len(parsed) == 0 {
 				s.dashArray = append([]float64(nil), parent.dashArray...)
 				s.dashArrayPathLengthScale = append([]bool(nil), parent.dashArrayPathLengthScale...)
+				s.dashArrayPathLengthUnscaled = append([]float64(nil), parent.dashArrayPathLengthUnscaled...)
 			} else {
 				s.dashArray = parsed
 				s.dashArrayPathLengthScale = scaleEntries
+				s.dashArrayPathLengthUnscaled = unscaledParts
 			}
 		}
 	}
@@ -6413,11 +6419,19 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 		case "inherit", "unset":
 			s.dashOffset = parent.dashOffset
 			s.dashOffsetPathLengthScale = parent.dashOffsetPathLengthScale
+			s.dashOffsetPathLengthUnscaled = parent.dashOffsetPathLengthUnscaled
 		default:
 			parsed := svgStrokeLength(v, math.NaN(), parent)
 			if finiteMatrixValue(parsed) {
 				s.dashOffset = parsed
-				s.dashOffsetPathLengthScale = !strings.Contains(v, "%")
+				_, unscaledPart, validParts := svgStrokeLengthPathLengthParts(v, parent)
+				if validParts {
+					s.dashOffsetPathLengthUnscaled = unscaledPart
+					s.dashOffsetPathLengthScale = math.Abs(parsed-unscaledPart) > 1e-12 || !strings.Contains(v, "%")
+				} else {
+					s.dashOffsetPathLengthUnscaled = 0
+					s.dashOffsetPathLengthScale = !strings.Contains(v, "%")
+				}
 			} else {
 				s.dashOffset = parent.dashOffset
 				s.dashOffsetPathLengthScale = parent.dashOffsetPathLengthScale
@@ -6674,6 +6688,37 @@ func svgStrokeLength(raw string, fallback float64, parent svgStyle) float64 {
 
 // parseDashArrayWithViewport parses the SVG dash list while retaining CSS
 // length-percentage components (including whitespace inside calc()).
+
+// svgStrokeLengthPathLengthParts resolves a dash length and separates the
+// percentage-derived portion that pathLength must not calibrate. For calc(),
+// evaluating the same expression with a zero percentage basis isolates its
+// absolute-length contribution; the remaining delta is viewport-relative.
+func svgStrokeLengthPathLengthParts(raw string, parent svgStyle) (value, unscaled float64, valid bool) {
+	value = svgStrokeLength(raw, math.NaN(), parent)
+	if !finiteMatrixValue(value) {
+		return 0, 0, false
+	}
+	if !strings.Contains(raw, "%") {
+		return value, 0, true
+	}
+	lower := strings.ToLower(strings.TrimSpace(raw))
+	if !strings.HasPrefix(lower, "calc(") {
+		return value, value, true
+	}
+	fontSize, rootFontSize := parent.fontSize, parent.rootFontSize
+	if fontSize <= 0 { fontSize = 16 }
+	if rootFontSize <= 0 { rootFontSize = 16 }
+	absoluteOnly, ok := svgCSSMathLength(raw, 0, fontSize, rootFontSize)
+	if !ok {
+		return value, value, true
+	}
+	unscaled = value - absoluteOnly
+	if !finiteMatrixValue(unscaled) {
+		return 0, 0, false
+	}
+	return value, unscaled, true
+}
+
 func parseDashArrayWithViewport(raw string, parent svgStyle) []float64 {
 	values, _ := parseDashArrayWithViewportPathLength(raw, parent)
 	return values
@@ -6682,19 +6727,21 @@ func parseDashArrayWithViewport(raw string, parent svgStyle) []float64 {
 // parseDashArrayWithViewportPathLength also records which entries are subject
 // to pathLength calibration. A percentage contribution is viewport-relative
 // and must remain unchanged by pathLength.
-func parseDashArrayWithViewportPathLength(raw string, parent svgStyle) ([]float64, []bool) {
+func parseDashArrayWithViewportPathLength(raw string, parent svgStyle) ([]float64, []bool, []float64) {
 	raw = strings.TrimSpace(raw)
-	if raw == "" || strings.EqualFold(raw, "none") { return nil, nil }
+	if raw == "" || strings.EqualFold(raw, "none") { return nil, nil, nil }
 	values := make([]float64, 0, min(len(raw)/2+1, maxSVGDashArrayValues))
 	scaleEntries := make([]bool, 0, cap(values))
+	unscaledParts := make([]float64, 0, cap(values))
 	start, depth := 0, 0
 	flush := func(end int) bool {
 		component := strings.TrimSpace(raw[start:end])
 		if component == "" || len(values) >= maxSVGDashArrayValues { return false }
-		value := svgStrokeLength(component, math.NaN(), parent)
-		if !finiteMatrixValue(value) || value < 0 { return false }
+		value, unscaledPart, valid := svgStrokeLengthPathLengthParts(component, parent)
+		if !valid || value < 0 { return false }
 		values = append(values, value)
-		scaleEntries = append(scaleEntries, !strings.Contains(component, "%"))
+		scaleEntries = append(scaleEntries, math.Abs(value-unscaledPart) > 1e-12 || !strings.Contains(component, "%"))
+		unscaledParts = append(unscaledParts, unscaledPart)
 		return true
 	}
 	for i := 0; i < len(raw); i++ {
@@ -6720,8 +6767,9 @@ func parseDashArrayWithViewportPathLength(raw string, parent svgStyle) ([]float6
 	if len(values)%2 == 1 {
 		values = append(values, values...)
 		scaleEntries = append(scaleEntries, scaleEntries...)
+		unscaledParts = append(unscaledParts, unscaledParts...)
 	}
-	return values, scaleEntries
+	return values, scaleEntries, unscaledParts
 }
 
 func parseDashArray(raw string) []float64 {
