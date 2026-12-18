@@ -11451,6 +11451,7 @@ func (f invalidVerticalMetricsTestFace) MetricsAtSize(float64) (FontMetrics,erro
 
 type fallbackMetricsTestFontFace struct {
 	supported map[rune]bool
+	advanceRatios map[rune]float64
 	metrics FontMetrics
 	metricCalls int
 	xHeightRatio float64
@@ -11468,7 +11469,9 @@ func (f *fallbackMetricsTestFontFace) GlyphAtSize(value rune, size float64) (Gly
 	}
 	mask := image.NewAlpha(image.Rect(0, 0, 1, 1))
 	mask.SetAlpha(0, 0, color.Alpha{A: 255})
-	return Glyph{Mask: mask, Bounds: mask.Bounds(), Advance: size * 0.5}, true, nil
+	ratio := f.advanceRatios[value]
+	if ratio <= 0 { ratio = 0.5 }
+	return Glyph{Mask: mask, Bounds: mask.Bounds(), Advance: size * ratio}, true, nil
 }
 func (f *fallbackMetricsTestFontFace) KernAtSize(rune, rune, float64) float64 { return 0 }
 func (f *fallbackMetricsTestFontFace) MetricsAtSize(float64) (FontMetrics, error) {
@@ -19854,4 +19857,37 @@ func TestForeignObjectPreWrapWhitespaceAcrossFontSizeBoundary(t *testing.T) {
 	if len(box.lines[1].runs)!=1 || box.lines[1].runs[0].fontSize!=24 {
 		t.Errorf("second line runs=%#v, want one 24px run", box.lines[1].runs)
 	}
+}
+
+
+// L1722: layout wrapping uses the selected face's actual glyph advances,
+// including the space glyph, rather than a fixed half-em estimate.
+func TestForeignObjectLayoutUsesSelectedFontGlyphAdvances(t *testing.T) {
+	face := &fallbackMetricsTestFontFace{
+		supported: map[rune]bool{'a': true, 'b': true, ' ': true},
+		advanceRatios: map[rune]float64{'a': 0.75, 'b': 1.0, ' ': 0.25},
+	}
+	budget := &temporarySurfaceBudget{}
+	budget.fontProvider = foreignFontProviderAdapter{
+		provider: mappedForeignLayoutFontProvider{"Measured Sans": face},
+		budget: budget,
+	}
+	root := &foreignLayoutNode{kind: foreignLayoutBlock, tag: "root", style: map[string]string{"font-family": "Measured Sans"}, children: []*foreignLayoutNode{
+		{kind: foreignLayoutInline, tag: "span", children: []*foreignLayoutNode{
+			{kind: foreignLayoutText, text: "a b"},
+		}},
+	}}
+	box, err := layoutForeignObjectWithMetricsAndBudget(root, 30, 100, foreignLayoutMetrics{
+		fontSize: 16, rootFontSize: 16, xHeight: 8, lineHeight: 19.2, lineHeightScale: 1.2, whiteSpace: "normal",
+		style: map[string]string{"font-family": "Measured Sans"},
+	}, budget)
+	if err != nil { t.Fatalf("layoutForeignObjectWithMetricsAndBudget: %v", err) }
+	if len(box.lines) != 2 { t.Fatalf("line count=%d, want 2 using selected glyph advances: %#v", len(box.lines), box.lines) }
+	if box.lines[0].text != "a " || box.lines[1].text != "b" {
+		t.Fatalf("lines=%#v, want first line 'a ' then 'b'", box.lines)
+	}
+	if box.lines[0].width != 16 || box.lines[1].width != 16 {
+		t.Errorf("line widths=(%v,%v), want selected glyph advances (12+4,16)", box.lines[0].width, box.lines[1].width)
+	}
+	if err := budget.closeForeignFontFaces(); err != nil { t.Fatal(err) }
 }
