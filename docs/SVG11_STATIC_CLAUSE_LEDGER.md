@@ -1999,3 +1999,16 @@ The closepath metadata now copies the first segment's outgoing tangent onto the 
 | ID | SVG 1.1 clause area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | PATH-MARKER-TANGENT-003 | SVG 1.1 §8.3.5 smooth cubic command; §11.6.3 marker orientation | `S` contributes analytic start/end tangent vectors; coincident controls fall through to the next non-zero derivative vector, matching `C` behavior | `path_parser_test.go`: `TestParsePathSmoothCubicMarkerEndpointTangents` | Source fix + authored regression — unverified | Verify end-to-end marker raster orientation for S after zero-length/control-degenerate curves; compare an independent renderer |
+
+
+## L1493 — SVG 1.1 clip applicability render-path audit (2026-12-18)
+
+| ID | SVG 1.1 clause area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-059 | SVG 1.1 §14.3.3 clip property applicability and §6.17 viewport-establishing elements | Trace every applicable element from computed-style resolution to the final raster clip, distinguishing directly rendered elements from referenced instances | `engine.go`: `svg11PropertyAppliesTo`, `renderNode`, `renderNodeContent`; `image_element.go`: `drawSVGImage` | Source audit complete; no production change; runtime unverified | `svg` and referenced `symbol` share the nested-SVG clip wrapper; `image` has its own `clip:rect()` raster gate. The positive-size `foreignObject` path computes only its geometry/device viewport clip and does not apply the SVG 1.1 `clip` property. Add a bounded intersection of the transformed legacy clip rectangle with the foreignObject device clip, preserving inherited/viewport clipping, then test CSS cascade, transforms, empty/invalid rectangles and allocation-free clipping. |
+
+The applicability audit confirms that `symbol` is instantiated as an `svg` node by `use`, so its computed clip reaches the existing nested-SVG clipping wrapper. `image` resolves the clip property in `drawSVGImage` and gates samples in the transformed image coordinate system. Positive-size `foreignObject` is a reachable rendering path; unlike the other applicable elements, it currently clips its HTML layout to its geometry viewport but does not intersect the SVG 1.1 `clip` property. This is a concrete implementation gap, not merely an unverified test gap.
+
+**Evidence: source-reviewed only.** No Go tests, gofmt, vet, or independent-renderer comparison were run for this audit. Do not count this item as verified conformance.
+
+**Next:** implement the foreignObject legacy clip rectangle as an additional polygon intersection in `foreignObjectViewportDeviceClip`; preserve transformed geometry clipping and surface-bound clipping. Add table-driven regressions to an existing foreignObject/viewport test file rather than creating a new test file. Then update this ledger and the protocol inventory with the exact implementation and validation evidence.
