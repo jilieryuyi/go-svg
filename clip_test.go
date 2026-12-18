@@ -9669,3 +9669,53 @@ func TestSVGInheritedPresentationPropertiesResolveCustomProperties(t *testing.T)
 		})
 	}
 }
+
+
+// L1372: remaining SVG style fields substitute custom properties before
+// keyword handling and validation, preserving inherited/non-inherited rules.
+func TestSVGRemainingStylePropertiesResolveCustomProperties(t *testing.T) {
+	parent := svgStyle{
+		fontSize: 20, strokeWidth: 3, nonScalingStroke: true,
+		colorInterpolationFilters: "sRGB",
+	}
+	cases := []struct {
+		name, declarations string
+		fontSize, strokeWidth float64
+		nonScalingStroke bool
+		colorInterpolationFilters string
+	}{
+		{
+			name: "custom values resolve",
+			declarations: "--font: 24px; --width: 5; --effect: none; --filter: linearRGB; font-size: var(--font); stroke-width: var(--width); vector-effect: var(--effect); color-interpolation-filters: var(--filter)",
+			fontSize: 24, strokeWidth: 5, nonScalingStroke: false, colorInterpolationFilters: "linearRGB",
+		},
+		{
+			name: "consumer fallbacks resolve",
+			declarations: "font-size: var(--missing, 18px); stroke-width: var(--missing, 2); vector-effect: var(--missing, non-scaling-stroke); color-interpolation-filters: var(--missing, auto)",
+			fontSize: 18, strokeWidth: 2, nonScalingStroke: true, colorInterpolationFilters: "auto",
+		},
+		{
+			name: "invalid inherited values inherit while vector effect unsets",
+			declarations: "font-size: var(--missing); stroke-width: var(--missing); vector-effect: var(--missing); color-interpolation-filters: var(--missing)",
+			fontSize: 20, strokeWidth: 3, nonScalingStroke: false, colorInterpolationFilters: "sRGB",
+		},
+		{
+			name: "CSS wide keywords follow property inheritance",
+			declarations: "font-size: unset; stroke-width: inherit; vector-effect: inherit; color-interpolation-filters: unset",
+			fontSize: 20, strokeWidth: 3, nonScalingStroke: true, colorInterpolationFilters: "sRGB",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			node := &svgNode{name: "path", namespaceURI: svgNamespaceURI, attrs: map[string]string{"style": tc.declarations}}
+			got := styleFor(node, parent)
+			if math.Abs(got.fontSize-tc.fontSize) > 1e-9 ||
+				math.Abs(got.strokeWidth-tc.strokeWidth) > 1e-9 ||
+				got.nonScalingStroke != tc.nonScalingStroke ||
+				got.colorInterpolationFilters != tc.colorInterpolationFilters {
+				t.Fatalf("computed style mismatch: font-size=%v stroke-width=%v vector-effect=%t color-interpolation-filters=%q",
+					got.fontSize, got.strokeWidth, got.nonScalingStroke, got.colorInterpolationFilters)
+			}
+		})
+	}
+}
