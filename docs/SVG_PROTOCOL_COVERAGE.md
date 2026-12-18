@@ -9602,3 +9602,19 @@ Added consolidated tests to the existing `paint_test.go` for `var(..., revert-la
 3. Add render-level pixel tests in existing path/paint test files, including a reference path with and without `pathLength` and an offset case.
 4. Verify percentage stroke values in nested SVG viewports and audit `em`, `ex`, and `rem` against computed font sizes.
 5. Keep all test additions grouped in existing module files; record runtime validation separately from authored coverage.
+
+## Active SVG protocol coverage — L1387 implementation (2026-12-18)
+
+Implemented `pathLength` distance calibration in `path.go`. For a positive finite author `pathLength`, the renderer sums the path's flattened subpath lengths and scales `stroke-dasharray` and `stroke-dashoffset` by actual-length / author-length before stroke rendering. The scale is shared across all subpaths of that path; path coordinates, fill geometry, and stroke width are not modified. Invalid or non-positive values are ignored. This is currently based on flattened geometry, so curve-length precision remains subject to tighter validation.
+
+Added grouped tests in the existing `paint_test.go` for calibrated dash pixels, multi-subpath length accumulation, invalid `pathLength` values, and render-level percentage resolution inside a nested SVG viewport. No new test file was added.
+
+**Evidence status: authored / runtime-unverified.** Local formatting, focused/full Go tests, vet, race validation, and independent renderer comparison remain outstanding.
+
+### Next L1388 plan
+
+1. Audit the existing stroke length resolver's `em`, `ex`, and `rem` handling against computed element font size and root font size.
+2. Cover root and nested SVG inheritance, including font-size changes on the path itself and on ancestors.
+3. Correct any unit-base mismatch without changing viewport percentage resolution or the normalized diagonal basis.
+4. Add grouped computed-style and render-level regressions in the existing `paint_test.go`.
+5. Revisit `pathLength` curve-length accuracy with a high-curvature path fixture and document the tolerance/acceptance boundary.
