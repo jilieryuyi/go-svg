@@ -4007,3 +4007,34 @@ func TestSVGGeometrySamplingToleranceRequiresValidPathLength(t *testing.T) {
 		})
 	}
 }
+
+
+func TestSVGGeometrySamplingToleranceUsesComputedPathLengthCascade(t *testing.T) {
+	cases := []struct {
+		name string
+		attrs map[string]string
+		wantLength float64
+		wantValid bool
+		wantTolerance float64
+	}{
+		{name: "presentation attribute", attrs: map[string]string{"pathLength": "12"}, wantLength: 12, wantValid: true, wantTolerance: 0.01},
+		{name: "inline CSS overrides presentation attribute", attrs: map[string]string{"pathLength": "12", "style": "path-length: 24"}, wantLength: 24, wantValid: true, wantTolerance: 0.01},
+		{name: "custom property value", attrs: map[string]string{"style": "--sample-length: 36; path-length: var(--sample-length)"}, wantLength: 36, wantValid: true, wantTolerance: 0.01},
+		{name: "zero is a valid computed length", attrs: map[string]string{"pathLength": "0"}, wantLength: 0, wantValid: true, wantTolerance: 0.01},
+		{name: "negative CSS value is invalid", attrs: map[string]string{"style": "path-length: -1"}, wantTolerance: 0.25},
+		{name: "percentage CSS value is invalid", attrs: map[string]string{"style": "path-length: 10%"}, wantTolerance: 0.25},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			n := &svgNode{name: "rect", namespaceURI: svgNamespaceURI, attrs: tc.attrs}
+			style := styleFor(n, svgStyle{})
+			gotLength, gotValid := svgComputedPathLength(n, style)
+			if gotValid != tc.wantValid || gotValid && gotLength != tc.wantLength {
+				t.Fatalf("computed path-length = (%g, %v), want (%g, %v)", gotLength, gotValid, tc.wantLength, tc.wantValid)
+			}
+			if got := svgGeometrySamplingTolerance(n, style); got != tc.wantTolerance {
+				t.Fatalf("geometry sampling tolerance = %g, want %g", got, tc.wantTolerance)
+			}
+		})
+	}
+}
