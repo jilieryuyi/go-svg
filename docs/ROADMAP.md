@@ -15223,7 +15223,7 @@ Next L1451: verify that dashed strokes use the retained fallback measurement geo
 
 ## 2026-12-18 — SVG conformance L1451 dashed pathLength fallback
 
-Added `TestSVGPathLengthDashFallbackUsesRetainedGeometry` in the existing `paint_test.go`. The test exercises a large arc whose tight pathLength measurement exceeds the sampler cap, derives independent explicit dash distances and offset from the retained display polyline, and compares calibrated versus explicit rendering for normal transformed strokes and `non-scaling-stroke`. Local and host-space path lengths are calculated separately.
+Added `TestSVGPathLengthDashFallbackUsesRetainedGeometry` in the existing `paint_test.go`. The test exercises a large arc whose tight pathLength measurement exceeds the sampler cap, derives independent explicit dash distances and offset from the retained display polyline, and compares calibrated versus explicit rendering for normal transformed strokes and `non-scaling-stroke`, and asserts a known visible tail pixel is painted. Local and host-space path lengths are calculated separately.
 
 **Validation: authored / source-reviewed / runtime-unverified.** Go tests and browser parity have not been run.
 
