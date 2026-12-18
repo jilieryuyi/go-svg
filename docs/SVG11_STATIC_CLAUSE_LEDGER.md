@@ -1713,3 +1713,10 @@ L1437 adds six nested-transform integration comparisons. Three transform stacks 
 Add an independent pixel-equivalence oracle for path-length dash calibration under nested non-uniform transforms. The ordinary-stroke reference uses the local path length divided by the author `pathLength`; the non-scaling-stroke reference uses the composed host-space path length divided by the same author value. Keep the regression in `paint_test.go` and avoid relying only on CSS-vs-presentation equivalence.
 
 **Status: authored — runtime-unverified.** Next verify rotated/non-axis-aligned paths, then closed and multiple subpaths. Browser raster parity and normal Go verification remain outstanding.
+
+
+## L1439 — rotated nested-transform path-length dash coordinates (2026-12-18)
+
+Extended `TestSVGPathLengthNestedTransformDashCoordinates` in `paint_test.go` with a rotation-before-non-uniform-scale transform stack. The matrix now compares ordinary-stroke calibration against local path length and non-scaling-stroke calibration against the length derived from the complete composed transform, using explicit dash-length reference renders.
+
+**Status: authored — runtime-unverified.** A local clone/test run was blocked because the environment could not resolve github.com. Next: close/multiple-subpath path-length accumulation and dash-phase semantics; do not claim conformance until Go and browser verification are available.
