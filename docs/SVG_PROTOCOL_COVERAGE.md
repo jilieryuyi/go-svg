@@ -12454,3 +12454,8 @@ Added a grouped parser regression containing an invalid dotted layer path and an
 ## L1807 — cascade layer count limit and stylesheet isolation (2026-12-19)
 
 Added a boundary regression that registers the maximum supported number of named layers, then exceeds the limit in the same stylesheet. It asserts that the rejected stylesheet contributes no rules or leaked layer ordering and that a subsequent stylesheet can register its first layer at order zero. Runtime execution remains pending.
+
+
+## L1808 — anonymous layer count budget (2026-12-19)
+
+Added a boundary regression registering the maximum number of empty anonymous layers, then attempting one additional anonymous layer in the same stylesheet. Empty blocks keep the case within the stylesheet scan budget so the test isolates the global layer-count limit. It verifies atomic rollback and that a following stylesheet registers a named layer at order zero. Runtime execution remains pending.
