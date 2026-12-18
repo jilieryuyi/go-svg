@@ -15415,3 +15415,16 @@ Marker-consumer audit found that the smooth cubic `S` parser branch flattened ge
 Added grouped smooth-quadratic (T) marker-tangent regressions to the existing `path_parser_test.go`. The cases cover reflected-control continuity after `Q`, coincident reflected-control fallback to the endpoint chord, and reflection-history reset after an intervening line command. A Marker-orientation assertion consumes the parser's analytic incoming/outgoing vectors at the Q/T junction and final T endpoint.
 
 **Status:** test source committed; runtime-unverified. No production change was made because the current T branch already computes the expected analytic derivatives on source inspection. Next: audit elliptical-arc marker tangents end-to-end (including radii correction, rotation, sweep/large-arc combinations, zero radii, and coincident endpoints), then continue the SVG 1.1 §11.6.3 Marker conformance matrix.
+
+
+## Active SVG Path/Marker conformance increment — L1478 (2026-12-18)
+
+**Status: planned; implementation not started.**
+
+- [ ] Trace SVG 1.1 §11.6.3 marker orientation from parsed arc endpoint tangents through Marker placement, including transformed paths.
+- [ ] Add a compact grouped arc matrix in the existing `path_parser_test.go` / `marker_test.go` (reuse existing files): radii correction, non-zero rotation, both sweep directions, and large-arc selection.
+- [ ] Cover degenerate zero-radius and coincident-endpoint arcs at the public Marker placement boundary; reuse existing cases where they already prove the requirement.
+- [ ] Compare representative rendered Marker orientations against an independent SVG renderer and record any implementation correction.
+- [ ] Run focused Path/Marker tests and the full Go test suite when a working Go environment is available; record exact commands/results.
+
+**Progress:** 0/5 L1478 tasks complete (0%). Runtime verification is currently unavailable through the GitHub repository interface; authored-only checks must not be reported as accepted conformance.
