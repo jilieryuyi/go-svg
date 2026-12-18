@@ -11576,3 +11576,14 @@ Added rendered-pixel regressions for author stylesheet declarations overriding p
 - Tests are grouped in `engine_viewport_test.go`.
 - **Status: Implemented — unverified.**
 - Follow-up: exercise important declarations and multi-layer `revert-layer` rollback; verify inherited values through nested SVG/use instance style contexts and compare against an independent browser renderer.
+
+
+## L1591 — ClipPath important cascade and layer rollback (2026-12-18)
+
+- Added pixel-level coverage for earlier-vs-later named layers under `!important` (reversed layer order).
+- Verified expected precedence of named-layer important declarations over inline important and unlayered stylesheet important declarations.
+- Added multi-layer important `revert-layer` coverage: rollback excludes only the winning layer, then the next remaining important layer wins.
+- Added invalid computed external-IRI coverage to ensure a lower-priority presentation hint is not resurrected.
+- Tests remain grouped in `engine_viewport_test.go`; no new files.
+- **Status: Implemented — unverified.**
+- Follow-up: verify CSS-wide `unset` inheritance semantics for clip-path in nested SVG/use instances, and broaden layer rollback to repeated declarations in the same layer and nested layer blocks.
