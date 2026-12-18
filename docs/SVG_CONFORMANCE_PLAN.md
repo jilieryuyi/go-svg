@@ -10645,3 +10645,10 @@ Add compact regressions for initial/unset, revert/revert-layer, explicit inherit
 Add render-equivalence regressions for stylesheet declarations versus XML pathLength presentation hints, selector specificity, inline declaration precedence, and invalid CSS candidate recovery. Keep all cases grouped in paint_test.go. Invalid declarations must be discarded before cascade selection; a syntactically valid var() that becomes invalid at computed-value time must not revive a lower-priority presentation hint.
 
 **Status: authored — runtime-unverified.** Next audit inherited custom properties across parsed ancestor/descendant trees, including cycles, fallback arguments, and invalid-at-computed-value behavior. Important-layer reversal and independent browser comparisons remain separate acceptance gates.
+
+
+## L1419 — inherited custom properties in path-length (2026-12-18)
+
+Add render-equivalence regressions for path-length var() values inherited from ancestor inline styles and ancestor stylesheet rules. Cover missing-variable fallback, cyclic references with fallback, and local custom-property override. Keep tests in paint_test.go and compare output with direct pathLength baselines.
+
+**Status: authored — runtime-unverified.** Next audit custom-property CSS-wide keywords (inherit, initial, unset, revert, revert-layer), stylesheet layer rollback, and variable substitution that becomes invalid at computed-value time. Browser rendering parity remains an independent acceptance gate.
