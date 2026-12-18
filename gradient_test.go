@@ -5145,7 +5145,7 @@ func TestCSSLayerOrderStatementsPrecedeBlockOrder(t *testing.T) {
 		orders[rule.selector] = rule.layerOrder
 	}
 	want := map[string]int{
-		"rect": 0 + 1,
+		"rect": 1,
 		"circle": 0,
 		"path": 3,
 		"ellipse": 2,
