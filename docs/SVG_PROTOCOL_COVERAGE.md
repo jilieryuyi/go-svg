@@ -10826,3 +10826,10 @@ The raster entry guard now shares `svgNodeDisplayNone` with geometry bounds and 
 A referenced `clipPath` whose computed `display` is `none` is now treated as absent from the rendering tree. The renderer bypasses that clipping effect and renders the target normally, rather than generating an empty mask. Regression coverage includes stylesheet cascade, `var()` fallback, and inherited custom-property substitution in `engine_viewport_test.go`.
 
 **Evidence: implementation and test authored/committed; runtime unverified.** ObjectBoundingBox reference-instance behavior remains open; no protocol-wide coverage percentage is asserted.
+
+
+## L1517 — hidden referenced use geometry
+
+Added a consolidated regression for direct and nested `use` instances whose referenced root computes to `display:none`. The test checks both geometry bounds and rendered pixels, ensuring the hidden referenced subtree contributes neither a non-empty instance box nor visible output.
+
+**Evidence: test authored/committed; runtime unverified.** Existing production geometry traversal already passes the host instance's computed style into the referenced root, where the shared display predicate is applied. ObjectBoundingBox clip mapping and stylesheet/custom-property variants remain open; no protocol-wide coverage percentage is claimed.
