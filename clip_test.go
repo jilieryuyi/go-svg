@@ -10055,3 +10055,44 @@ func TestSVGStrokeGeometryPropertiesUsePostSubstitutionCascadeResolver(t *testin
 		}
 	})
 }
+
+
+// L1279: a nested SVG child in a ClipPath establishes its own viewport,
+// applies viewBox mapping, and clips overflowing child geometry to that
+// viewport before the result is used as the clipping mask.
+func TestClipPathNestedSVGViewportMapsAndClipsChildGeometry(t *testing.T) {
+	render := func(clipChild string) *image.RGBA {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+			<defs><clipPath id="nested-viewport">` + clipChild + `</clipPath></defs>
+			<rect width="16" height="12" fill="green"
+				clip-path="url(#nested-viewport)"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 16, Height: 12})
+		if err != nil {
+			t.Fatalf("Render(ClipPath child %q): %v", clipChild, err)
+		}
+		return img
+	}
+
+	nested := render(`<svg x="4" y="2" width="8" height="8"
+		viewBox="0 0 4 4" preserveAspectRatio="none" overflow="hidden">
+		<rect x="-2" y="0" width="8" height="4"/>
+	</svg>`)
+	explicit := render(`<rect x="4" y="2" width="8" height="8"/>`)
+	if !bytes.Equal(nested.Pix, explicit.Pix) {
+		t.Fatal("nested SVG ClipPath child differs from its explicitly mapped viewport rectangle")
+	}
+
+	inside := color.NRGBAModel.Convert(nested.At(8, 5)).(color.NRGBA)
+	if inside.G < 150 || inside.A < 240 {
+		t.Fatalf("nested SVG clip interior = %#v, want opaque green", inside)
+	}
+	for _, point := range [][2]int{{3, 5}, {12, 5}, {8, 1}, {8, 10}} {
+		got := color.NRGBAModel.Convert(nested.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("nested SVG viewport exterior at (%d,%d) = %#v, want transparent",
+				point[0], point[1], got)
+		}
+	}
+}
