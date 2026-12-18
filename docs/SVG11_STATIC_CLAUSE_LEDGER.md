@@ -2827,3 +2827,13 @@ Added `TestStrokeDashOffsetPathLengthComponents` to the existing `stroke_test.go
 - **Progress: 3/4 tasks complete (75%)** — percentage/absolute decomposition cases, mixed calc arithmetic, and ledger/roadmap tracking; executed focused/full Go validation and rendered end-to-end comparison remain.
 - No new test file; dash parsing and offset regressions remain grouped in `stroke_test.go`.
 - Next: add end-to-end Render comparisons for percentage-only and mixed `calc()` dash offsets on rounded geometry, including nested viewport/viewBox inheritance.
+
+
+## L1448 — rendered stroke-dashoffset with pathLength (2026-12-19)
+
+Added `TestRoundedRectPathLengthDashOffsetRendering` to the existing `rounded_rect_test.go`. The end-to-end Render regression compares a rounded rectangle using `pathLength="4"` against explicit numeric dash oracles. It covers a percentage-only `stroke-dashoffset="10%"` and mixed `calc(10% + 2px)`, verifying that the percentage contribution remains viewport-relative while only the absolute contribution is calibrated. The expected dash scale is independently derived from the flattened rounded-outline perimeter.
+
+- **Status: regression source committed; runtime-unverified.**
+- **Progress: 3/4 tasks complete (75%)** — percentage-offset raster oracle, mixed calc raster oracle, and ledger/roadmap tracking; focused/full Go execution and independent-renderer comparison remain.
+- No new test file; rendered rounded-rectangle pathLength cases remain in `rounded_rect_test.go`.
+- Next: extend to nested SVG viewBox transforms and inherited dash-offset declarations, then run runtime validation.
