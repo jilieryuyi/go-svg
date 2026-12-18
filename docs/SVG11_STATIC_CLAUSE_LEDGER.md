@@ -1305,3 +1305,10 @@ Evidence remains **Authored — unverified**. This reconciliation narrows the cl
 | ID | SVG 1.1 clause area | Behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-DB-030 | §14.3.2 ClipPath child graphics and inherited `clip-rule` | A descendant graphics element explicitly overrides the resource's inherited `evenodd` to `nonzero`; its sibling retains the inherited evenodd hole, proving the override is local to the descendant | `clip_test.go`: `TestClipPathDescendantClipRuleOverrideIsIsolatedFromSibling` | Authored — unverified | Run focused/full tests; cover group-level nested clip-path intersection |
+
+
+## L1274 — nested group clip-path intersection inside ClipPath geometry
+
+| ID | SVG 1.1 clause area | Behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-031 | §14.3.2 nested clipping of ClipPath child containers | A group inside the outer ClipPath applies a second ClipPath to its child rectangle; the referencing target is restricted to the intersection, with exterior probes on all four sides | `clip_test.go`: `TestNestedGroupClipPathIntersectsOuterClipPathSubtree` | Authored — unverified | Run focused/full tests; audit `<use>` descendants and their inherited clipping rules |
