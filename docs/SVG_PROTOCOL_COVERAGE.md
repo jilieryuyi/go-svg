@@ -10527,3 +10527,8 @@ L1466 regression assertion additionally verifies that the omitted arc leaves exa
 The Path regression inventory now includes zero-radius elliptical arcs after `closepath`. The fixture checks SVG's zero-radius-to-line behavior, implicit subpath creation, exact aggregate point-budget acceptance, and one-point-over rejection without partial geometry. Tests remain consolidated in `path_parser_test.go`.
 
 Evidence remains source-authored and runtime-unverified. Do not count this item as accepted until focused/full Go tests execute and relevant path output is compared with an independent SVG renderer. Continue with repeated `closepath` / `moveto` accounting and the normative SVG 1.1 §8.3 audit.
+
+
+### Path parser follow-up L1468
+
+Added a consolidated regression for repeated `closepath` and relative `moveto` accounting. Repeated closepath must not add phantom geometry; relative moveto after closepath must resolve from the restored subpath start. L1467's exact-boundary fixture was also corrected to reach the exact aggregate maximum rather than stopping two points short. Both changes remain runtime-unverified pending local Go test execution.
