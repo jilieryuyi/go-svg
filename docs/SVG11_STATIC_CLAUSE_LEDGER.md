@@ -2887,3 +2887,13 @@ Source audit found that computed style retained resolved dash-array numbers and 
 - **Progress: 3/4 tasks complete (75%)** — raw-list retention, nested viewport re-resolution, and odd-list Render oracle plus documentation; focused/full Go execution and independent-renderer comparison remain.
 - No new test file; related rounded-rectangle viewport/pathLength regressions remain grouped in `rounded_rect_test.go`.
 - Next: audit mixed `calc()` percentage/absolute dash-list entries and their pathLength metadata after nested viewport re-resolution; then run runtime validation.
+
+
+## L1454 — mixed calc() dasharray inheritance and pathLength across nested viewports (2026-12-19)
+
+Added `TestRoundedRectInheritedMixedCalcDashArrayAcrossNestedViewBoxes` to `rounded_rect_test.go`. The inherited odd-length list combines `calc(10% + 2px)`, a percentage-only component, and `calc(5% + 2px)`; the test resolves percentages against the deepest 10×30 viewBox, calibrates only the absolute 2px contributions using the rounded outline's independently measured pathLength scale, duplicates the odd list, and compares pixels against the explicit numeric oracle. Both ordinary stroke and `non-scaling-stroke` use their corresponding local/host-space outline geometry. This is a regression-source addition; the existing parser's decomposition behavior was source-reviewed, not changed in this entry.
+
+- **Status: regression source committed; runtime-unverified.**
+- **Progress: 3/4 tasks complete (75%)** — mixed calc list, odd-list expansion, and absolute-only pathLength calibration have explicit nested-viewport render oracles; focused/full Go execution and independent-renderer comparison remain.
+- No new test file; related rounded-rectangle dash/pathLength tests remain grouped in `rounded_rect_test.go`.
+- Next: review percentage terms inside nested math functions (for example `min()`, `max()`, and `clamp()`) in dash-list components, including the absolute-only decomposition; then execute runtime validation when repository access permits.
