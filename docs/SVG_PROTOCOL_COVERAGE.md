@@ -12916,3 +12916,19 @@ Runtime and protocol conformance acceptance remain pending.
 - [ ] Verify `revert-layer` between normal/important sublevels and nested layer trees.
 
 Runtime and protocol conformance acceptance remain pending.
+
+
+### Nested and repeated cascade layers (L1853)
+
+- [x] Parent layer implicit sublayer follows nested child layers for normal declarations.
+- [x] Nested child layer precedence reverses for important declarations.
+- [x] Repeated named layers across separate style elements share one layer identity and source order.
+- [x] Dotted layer names and equivalent nested block paths resolve to the same named layer.
+- [x] Important `revert-layer` skips same-layer normal declarations and exposes lower-priority important layers.
+- [x] Nested `revert-layer` exposes the parent layer's implicit sublayer.
+- [x] Inline important `revert-layer` exposes stylesheet important declarations.
+- [ ] Execute focused Go regression tests.
+- [ ] Independent browser comparison for nested, repeated, and rollback cases.
+- [ ] Verify custom-property rollback, anonymous layer identity, and cross-stylesheet layer-order statements.
+
+Runtime and protocol conformance acceptance remain pending.
