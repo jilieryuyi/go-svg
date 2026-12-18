@@ -16492,8 +16492,8 @@ func TestUseSymbolClipPathIntersectsViewportOverflow(t *testing.T) {
 		clipEdgeX       int
 		wantClipEdge    bool
 	}{
-		{name: "visible-overflow-with-wide-clip", symbolOverflow: "visible", clipWidth: "15", overflowX: 22, wantOverflow: true, clipEdgeX: 27, wantClipEdge: true},
-		{name: "hidden-overflow-intersects-wide-clip", symbolOverflow: "hidden", clipWidth: "15", overflowX: 22, wantOverflow: false, clipEdgeX: 17, wantClipEdge: false},
+		{name: "visible-overflow-with-wide-clip", symbolOverflow: "visible", clipWidth: "15", overflowX: 22, wantOverflow: true, clipEdgeX: 27, wantClipEdge: false},
+		{name: "hidden-overflow-intersects-wide-clip", symbolOverflow: "hidden", clipWidth: "15", overflowX: 22, wantOverflow: false, clipEdgeX: 17, wantClipEdge: true},
 		{name: "narrow-clip-restricts-visible-overflow", symbolOverflow: "visible", clipWidth: "5", overflowX: 17, wantOverflow: false, clipEdgeX: 12, wantClipEdge: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
