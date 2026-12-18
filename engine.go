@@ -4925,7 +4925,7 @@ func cssCompoundSpecificityWithinBudget(s string,budget *int)(ids,classes,types 
 		case '#','.' :
 			marker:=s[i];i++;st:=i;end,valid:=cssIdentifierEnd(s,i);if !valid{return 0,0,0,false};i=end;if _,valid=decodeCSSIdentifierWithinBudget(s[st:i],budget);!valid{return 0,0,0,false};if marker=='#'{ids++}else{classes++}
 		case '[':
-			j,valid:=cssAttributeSelectorEnd(s,i);if !valid{return 0,0,0,false};if j-i>*budget{*budget=0;return 0,0,0,false};*budget-=j-i;if _,_,_,valid:=parseCSSAttribute(s[i:j]);!valid{return 0,0,0,false};classes++;i=j
+			j,valid:=cssAttributeSelectorEnd(s,i);if !valid{return 0,0,0,false};if j-i>*budget{*budget=0;return 0,0,0,false};*budget-=j-i;if _,_,_,valid:=parseCSSAttributeFlagsWithinBudget(s[i:j],budget);!valid{return 0,0,0,false};classes++;i=j
 		case ':':
 			name,arg,next,valid:=parseCSSPseudoAtWithinBudget(s,i,budget);if !valid{return 0,0,0,false};i=next
 			switch name {
