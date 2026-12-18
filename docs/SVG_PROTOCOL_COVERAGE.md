@@ -10045,3 +10045,9 @@ Added TestSVGPathLengthNestedUseHostsMatchDirectGeometry to paint_test.go. It ex
 The L1408 resolver-level test remains in the same paint_test.go; no new files were created and no production code was changed because the source audit found the scope ordering already correct.
 
 **Evidence status: authored / runtime-unverified.** The nested render comparisons have not been compiled or executed. Transform and non-scaling-stroke combinations remain open for L1410.
+
+## Active SVG protocol coverage — L1410 transformed nested use path-length (2026-12-18)
+
+Added TestSVGPathLengthNestedUseTransformMatchesDirectPath to paint_test.go. The fixture references a curved path through two nested use instances, applies an affine shear/translation at the inner use host, and compares every pixel against the same direct path with pathLength. The matrix runs for both vector-effect none and non-scaling-stroke, ensuring that nested instance fallback resolution and the two dash-distance coordinate spaces remain aligned.
+
+**Evidence status: authored / runtime-unverified.** The transformed raster comparisons have not been executed and have not been compared with a browser renderer. No production change was made because this step adds a regression gate for the existing transform-aware calibration logic.
