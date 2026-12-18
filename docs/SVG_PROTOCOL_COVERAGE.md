@@ -10678,3 +10678,10 @@ Source review found that `svg11PropertyAppliesTo` accepts `clip` on `svg`, `symb
 The remaining audit is deliberately not marked as a defect yet: trace `symbol` when expanded by `use`, and inventory whether `image` / `foreignObject` have supported rendering paths before asserting that clipping is missing. Add tests only for reachable supported paths; unsupported elements must remain explicitly classified rather than receiving misleading tests.
 
 **Evidence: source inventory / no production change / runtime-unverified.** No Go tests, formatting, vet, or independent renderer comparison were executed. This checkpoint does not increase verified SVG protocol coverage.
+
+
+## Clip applicability audit update (2026-12-18)
+
+The SVG 1.1 `clip` applicability audit traced `svg`, referenced `symbol`, `image`, and `foreignObject` through their actual render paths. Referenced `symbol` is promoted to an `svg` instance and uses the nested-SVG clip wrapper; `image` applies `clip:rect()` during transformed pixel sampling. Positive-size `foreignObject` has a reachable HTML-layout paint path, but currently applies only its geometry viewport clip and does not intersect the SVG 1.1 `clip` property. This is an open protocol gap.
+
+Next implementation: intersect the foreignObject device-space geometry polygon with its transformed SVG 1.1 clip rectangle, retain the destination-surface bound, and add focused cascade/transform/empty-rectangle regressions in an existing foreignObject test file. The audit is source-reviewed only; no runtime validation was performed. See the latest CLIP-DB entry in `SVG11_STATIC_CLAUSE_LEDGER.md`.
