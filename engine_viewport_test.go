@@ -20411,3 +20411,31 @@ func TestSVGMarkerOverflowCascadeControlsViewportClipping(t *testing.T) {
 		})
 	}
 }
+
+// L1837: Marker viewBox and preserveAspectRatio determine the coordinate
+// mapping used by Marker descendants, independently of the outer SVG size.
+func TestSVGMarkerViewBoxPreserveAspectRatioControlsContentMapping(t *testing.T) {
+	const base = `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="24"><defs><marker id="tip" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="8" refX="0" refY="0" viewBox="0 0 8 8" preserveAspectRatio="%s"><rect x="0" y="0" width="8" height="8" fill="red"/></marker></defs><path d="M4 12 L12 12" fill="none" stroke="black" marker-end="url(#tip)"/></svg>`
+	render := func(aspect string) *image.RGBA {
+		t.Helper()
+		img, err := Render([]byte(fmt.Sprintf(base, aspect)), Options{Width: 40, Height: 24})
+		if err != nil { t.Fatalf("Render(preserveAspectRatio=%q): %v", aspect, err) }
+		return img
+	}
+	meet := render("xMidYMid meet")
+	none := render("none")
+	slice := render("xMidYMid slice")
+	if bytes.Equal(meet.Pix, none.Pix) { t.Fatal("meet and none produced identical Marker content mapping") }
+	if bytes.Equal(meet.Pix, slice.Pix) { t.Fatal("meet and slice produced identical Marker content mapping") }
+	if bytes.Equal(none.Pix, slice.Pix) { t.Fatal("none and slice produced identical Marker content mapping") }
+	for name, img := range map[string]*image.RGBA{"meet": meet, "none": none, "slice": slice} {
+		redPixels := 0
+		for y := 0; y < img.Bounds().Dy(); y++ {
+			for x := 0; x < img.Bounds().Dx(); x++ {
+				pixel := img.RGBAAt(x, y)
+				if pixel.R > 200 && pixel.G < 40 && pixel.B < 40 && pixel.A > 0 { redPixels++ }
+			}
+		}
+		if redPixels == 0 { t.Errorf("%s Marker viewBox mapping produced no red content", name) }
+	}
+}
