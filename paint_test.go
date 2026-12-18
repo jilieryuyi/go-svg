@@ -5462,3 +5462,66 @@ func TestSVGPathLengthDashFallbackUsesRetainedGeometry(t *testing.T) {
 		})
 	}
 }
+
+// L1452: pathLength fallback must account for every subpath and the closing
+// edge of closed subpaths, including non-uniformly transformed geometry.
+func TestSVGPathLengthDashFallbackMultipleClosedSubpaths(t *testing.T) {
+	const data = "M-1000000 0 A1000000 1000000 0 0 1 1000000 0 M10 10 L30 10 L30 30 Z"
+	const sx, sy = 2.0, 0.5
+	paths, err := parsePathWithTolerance(data, 0.25/2)
+	if err != nil { t.Fatalf("display-tolerance parse: %v", err) }
+	if _, err := parsePathWithTolerance(data, 0.01/2); !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("tight pathLength parse error = %v, want ErrDocumentTooComplex", err)
+	}
+	localLength, hostLength := 0.0, 0.0
+	for _, sub := range paths {
+		if len(sub.points) < 2 { continue }
+		for i := 1; i < len(sub.points); i++ {
+			dx, dy := sub.points[i].x-sub.points[i-1].x, sub.points[i].y-sub.points[i-1].y
+			localLength += math.Hypot(dx, dy)
+			hostLength += math.Hypot(dx*sx, dy*sy)
+		}
+		if sub.closed && sub.points[len(sub.points)-1] != sub.points[0] {
+			dx := sub.points[0].x-sub.points[len(sub.points)-1].x
+			dy := sub.points[0].y-sub.points[len(sub.points)-1].y
+			localLength += math.Hypot(dx, dy)
+			hostLength += math.Hypot(dx*sx, dy*sy)
+		}
+	}
+	if len(paths) != 2 || !paths[1].closed {
+		t.Fatalf("fixture did not produce two subpaths with a closed second subpath: %#v", paths)
+	}
+	if !finiteMatrixValue(localLength) || localLength <= 0 || !finiteMatrixValue(hostLength) || hostLength <= 0 {
+		t.Fatalf("fallback lengths must be finite and positive: local=%v host=%v", localLength, hostLength)
+	}
+	render := func(calibrated bool, vectorEffect, dash, offset string) *image.RGBA {
+		t.Helper()
+		calibration, dashArray := "", dash+" "+dash
+		if calibrated { calibration = `pathLength="1"`; dashArray = "0.2 0.2" }
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="64">
+			<path transform="scale(2,0.5)" d="` + data + `" ` + calibration + `
+				fill="none" stroke="black" stroke-width="2" stroke-dasharray="` + dashArray + `"
+				stroke-dashoffset="` + offset + `" vector-effect="` + vectorEffect + `"/>
+		</svg>`)
+		img, err := Render(source, Options{Width: 128, Height: 64})
+		if err != nil { t.Fatalf("Render(calibrated=%v, vector-effect=%q): %v", calibrated, vectorEffect, err) }
+		return img
+	}
+	for _, vectorEffect := range []string{"none", "non-scaling-stroke"} {
+		t.Run(vectorEffect, func(t *testing.T) {
+			length := localLength
+			if vectorEffect == "non-scaling-stroke" { length = hostLength }
+			dash := strconv.FormatFloat(length*0.2, 'g', 17, 64)
+			offset := strconv.FormatFloat(length*0.13, 'g', 17, 64)
+			got, want := render(true, vectorEffect, dash, offset), render(false, vectorEffect, dash, offset)
+			if !bytes.Equal(got.Pix, want.Pix) {
+				t.Fatal("multi-subpath pathLength output differs from explicit distances including closure")
+			}
+			painted := false
+			for y:=4; y<18 && !painted; y++ { for x:=18; x<64; x++ {
+				if got.RGBAAt(x,y).A != 0 { painted=true; break }
+			} }
+			if !painted { t.Fatal("closed second subpath produced no visible dashed stroke") }
+		})
+	}
+}
