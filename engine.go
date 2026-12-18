@@ -5808,7 +5808,7 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 			inlineWins := inlineOK && (!sheetImportant || inlineImportant && sheetLayerRank <= -1)
 			excludedLayers := make(map[string]bool)
 			if inlineWins && inlineValue == rawValue {
-				excludedLayers["\\x00unlayered"] = true
+				excludedLayers["\x00unlayered"] = true
 			} else if sheetOK {
 				excludedLayers[stylesheetWinningLayer(n, "clip", nil)] = true
 			}
