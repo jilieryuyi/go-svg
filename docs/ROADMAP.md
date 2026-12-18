@@ -14781,3 +14781,14 @@ Extended the non-scaling-stroke dash-distance matrix to affine shear. Added `Tes
 **Validation status: authored / runtime-unverified.** The new shear regression, transform composition test, and L1392 raster fixtures have not been executed. GitHub Actions currently fails before package tests because the CLI imports the unavailable module path `github.com/jilieryuyi/svg2image`. No gofmt, focused/full Go tests, vet, race run, or independent renderer comparison has been performed.
 
 Next L1395: audit affine reflection and negative-determinant transforms, verify dash direction/phase and closed-subpath seam behavior for non-scaling strokes, then add regression coverage for the supported behavior. Continue to keep runtime and external-renderer evidence separate from source-level reasoning.
+
+## 2026-12-18 — SVG conformance L1395 implementation checkpoint
+
+Extended the `non-scaling-stroke` dash audit to negative-determinant reflection and closed-path seam continuity. Added two regressions to the existing `paint_test.go`:
+
+- `TestSVGNonScalingStrokeDashSegmentationUnderReflection` checks host-space dash distances and positive dash-offset phase when an affine reflection reverses the path direction.
+- `TestSVGNonScalingStrokeClosedDashRunMergesAcrossSeam` checks that the final and initial on-runs are joined across the closed-subpath seam, with the seam point represented once in the merged run.
+
+The expected endpoints were traced against the current `splitDashRuns` traversal and seam-merge implementation. **Validation remains authored / runtime-unverified**: neither these tests nor the earlier L1392–L1394 regressions have executed. No independent renderer comparison has been performed. CI's known pre-test CLI import failure remains intentionally deferred.
+
+Next L1396: audit zero-length segments and repeated vertices inside dashed open/closed paths, odd-length dash arrays, zero entries, and offset normalization under reflection; add focused cases only where current behavior can be grounded in the SVG stroke model. Continue to distinguish source-level reasoning from executable evidence.
