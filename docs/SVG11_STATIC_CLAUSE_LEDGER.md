@@ -1433,4 +1433,4 @@ Evidence remains **Authored — unverified**. This reconciliation narrows the cl
 
 | ID | CSS/SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
-| CLIP-DB-047 | CSS Cascade Level 5 `revert-layer`; CSS Variables Level 1 §3 | Discard all declarations in the winning layer; CSS-wide keyword in a `var()` fallback behaves as if directly specified | `clip_test.go`: `TestNestedSVGClipRevertLayerSameLayerAndVarFallback` | Authored — unverified; likely var()-fallback cascade gap | Re-run cascade after substitution while preserving the winning declaration's layer and origin context |
+| CLIP-DB-047 | CSS Cascade Level 5 `revert-layer`; CSS Variables Level 1 §3 | Discard all declarations in the winning layer; CSS-wide keyword in a `var()` fallback (stylesheet and inline declarations) behaves as if directly specified | `clip_test.go`: `TestNestedSVGClipRevertLayerSameLayerAndVarFallback` | Authored — unverified; likely var()-fallback cascade gap | Re-run cascade after substitution while preserving the winning declaration's layer and origin context |
