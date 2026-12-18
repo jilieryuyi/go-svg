@@ -8910,7 +8910,7 @@ func TestNestedSVGClipVarFallbackRevertLayerChain(t *testing.T) {
 		<svg id="nested" x="8" y="5" width="16" height="12"
 			viewBox="-4 -2 8 6" preserveAspectRatio="none"
 			transform="translate(1 0) rotate(7 0 0)"
-			clip="rect(1px, 6px, 5px, 2px)" style="clip: ${INLINE_CLIP}">
+			clip="auto" style="clip: ${INLINE_CLIP}">
 			<rect x="-4" y="-2" width="8" height="6" fill="#20c040"/>
 		</svg>
 	</svg>`
