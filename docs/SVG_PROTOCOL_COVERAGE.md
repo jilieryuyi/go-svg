@@ -12192,3 +12192,10 @@ Found and fixed a CSS Syntax mismatch: Go strings.TrimSpace treats Unicode white
 Extended the CSS whitespace correction beyond custom properties. Added cssTrimWhitespace/cssWhitespaceFields and applied them to selector compound tokenization, identifier-token decoding, attribute selector parsing, selector-list splitting, An+B parsing, :lang()/:dir() arguments, SVG class-token matching, and attribute ~= matching. This prevents U+00A0 and other non-ASCII whitespace from being treated as CSS separators. Added TestCSSSelectorAndAttributeSelectorPreserveNonASCIIWhitespace in gradient_test.go, covering NBSP-preserving type identifiers, unquoted attribute values, An+B parsing, class tokenization, and ~= tokenization.
 
 **Progress:** source audit 100%; implementation fix 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to main; runtime-unverified.
+
+
+### CSS at-rule prelude whitespace semantics (2026-12-19)
+
+Extended CSS-only whitespace handling into @namespace declaration parsing and namespace-selector-list normalization, media-query token splitting, and @layer block prelude parsing. Media query members now split only on CSS Syntax whitespace; NBSP cannot silently turn an invalid combined token into a valid media type/modifier pair. Namespace and layer preludes likewise preserve non-ASCII whitespace for grammar validation. Added TestCSSAtRulePreludesUseOnlyCSSWhitespace in gradient_test.go; it covers NBSP media-query boundaries, namespace-prefix boundaries, invalid layer preludes, and valid TAB separation.
+
+**Progress:** source audit 100%; implementation fix 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to main; runtime-unverified.
