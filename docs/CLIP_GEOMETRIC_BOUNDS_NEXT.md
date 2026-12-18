@@ -1092,12 +1092,9 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 - This is an explicit capability-gap record, not positive SVG 1.1 conformance evidence.
 - Evidence status: **Authored — unverified**; local Go execution remains pending.
 
-## Next sequence
+## Historical sequence correction
 
-1. L1279: audit nested `svg` children inside ClipPath for viewport establishment, viewBox mapping, and overflow clipping; compare against an equivalent explicit geometry control.
-2. L1280: audit `switch` children for conditional-processing selection in a ClipPath resource; test supported requiredFeatures/requiredExtensions/systemLanguage cases.
-3. Keep text and foreignObject marked unsupported until their rendering pipelines can produce actual clip alpha; do not count error tests as feature coverage.
-4. Run focused clip tests, `go test ./...`, `go vet ./...`, and race validation when local Go execution is available.
+The original L1279/L1280 proposal to implement nested `svg` and `switch` as ClipPath children was superseded after checking SVG 1.1 §14.3.5. Neither is in the permitted ClipPath child content model. The corresponding negative regressions are retained; they are not positive coverage. Text and foreignObject remain separate renderer capability gaps.
 
 
 ## L1279 — nested SVG child content-model correction
@@ -1119,4 +1116,21 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 1. L1284: extend direct `use` reference tests to missing targets, external IRIs, xlink:href, and namespace mismatches; first confirm normative error handling.
 2. Keep text clipping outside implemented coverage until glyph geometry and clipping alpha are actually produced.
 3. Audit SVG 1.1 ClipPath transforms, external resource flags, and clipping-resource recursion for remaining untested normative clauses.
+4. Run focused `go test`, `gofmt`, `go vet ./...`, and race validation when local Go execution is available; do not mark authored tests as verified before execution.
+
+
+## L1284 — ClipPath use reference URI matrix
+
+- Added `TestClipPathUseReferenceHrefVariants` to the existing `clip_test.go`; no new test file was created.
+- Positive cases cover SVG `href`, XLink `xlink:href` fallback, and percent-encoded local fragment identifiers.
+- Negative/unsupported cases cover an empty SVG2 `href` taking precedence over XLink, a missing target, an external document IRI (not implemented by this renderer), a foreign-namespace target, and an indirect group target.
+- Positive cases verify both an interior painted pixel and an exterior transparent pixel. Invalid/unsupported cases assert the renderer's explicit `ErrUnsupportedElement` result.
+- Normative note: SVG 1.1 §14.3.5 explicitly calls indirect use references an error. Appendix F.2 requires rendering up to but not including the first element with an error; this renderer currently returns an error rather than exposing partial output, so error-presentation equivalence remains an open limitation.
+- Evidence status: **Authored / source-reviewed / runtime-unverified**.
+
+## Next sequence
+
+1. L1285: test ClipPath child visibility/display behavior and multi-child logical OR, including the rule that invisible children do not contribute.
+2. L1286: test clip-path on the ClipPath resource and on an individual child; confirm intersections occur before sibling silhouettes are OR-combined.
+3. Keep external document references and partial-document error presentation explicitly classified as renderer limitations until implemented.
 4. Run focused `go test`, `gofmt`, `go vet ./...`, and race validation when local Go execution is available; do not mark authored tests as verified before execution.
