@@ -2321,6 +2321,7 @@ func parseSVG(r io.Reader) (*svgNode,error) {
 				}
 				n.attrs[key] = a.Value
 			}
+			normalizeSVGFilterIdentifierAttributes(n)
 			if len(stack)>0 {
 				p:=stack[len(stack)-1]
 				n.parent=p
