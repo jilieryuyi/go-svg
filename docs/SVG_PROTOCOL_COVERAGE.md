@@ -11664,3 +11664,10 @@ Fixed feDiffuseLighting and feSpecularLighting to use the effective Filter primi
 ### 2026-12-19 — VP-056 Lighting reverse dependency parity
 
 Updated clipped reverse dependency analysis for feDiffuseLighting and feSpecularLighting to use the effective primitiveUnits/target affine matrix and conservatively include the transformed 3x3 Sobel support plus bilinear sampling fringe. Added non-square target, diffuse/specular, href inheritance, and local primitiveUnits override regressions in filter_test.go. Runtime validation and independent-renderer comparison remain pending.
+
+
+## 2026-12-19 — L1455: nested viewport inherited CSS math dasharray and pathLength
+
+Added Render-level pixel-equivalence coverage for inherited `min()`, `max()`, and `clamp()` dash components, plus nested `calc(min(...))` and `calc(max(...))` expressions. The outer group declares the raw dash list while a nested SVG establishes a distinct 20×20 user viewport; explicit numeric oracles verify that percentage-derived contributions remain viewport-relative and only absolute contributions are calibrated by pathLength. Tests remain grouped in `rounded_rect_test.go`; no new test file or production change.
+
+**Progress: implementation and regression-source coverage added; focused/full Go execution and independent-renderer comparison remain pending.**

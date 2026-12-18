@@ -736,3 +736,61 @@ func TestRoundedRectPathLengthTransformedDashCalibration(t *testing.T) {
 		}
 	}
 }
+
+
+// L1455: inherited CSS math-function dash components are re-resolved in the
+// deepest nested viewport before pathLength calibrates only absolute parts.
+func TestRoundedRectNestedViewportInheritedMathDashArrayPathLength(t *testing.T) {
+	const width, height = 20.0, 20.0
+	points, err := roundedRectPath(0, 0, width, height, 6, 4, 0.01)
+	if err != nil {
+		t.Fatalf("roundedRectPath(reference): %v", err)
+	}
+	pathScale := svgPathLengthScale("4", []pathSubpath{{points: points, closed: true}})
+	if !finiteMatrixValue(pathScale) || pathScale <= 0 {
+		t.Fatalf("pathLength dash scale = %v, want finite positive", pathScale)
+	}
+
+	// The outer group declares raw expressions in a 40x40 viewport. The
+	// nested SVG establishes a 20x20 user viewport, so percentages must be
+	// resolved against its normalized diagonal (20), not the root's.
+	cases := []struct {
+		name, expression string
+		value, percentagePart float64
+	}{
+		{name: "min", expression: "min(10%, 2px)", value: 2, percentagePart: 2},
+		{name: "max", expression: "max(5%, 2px)", value: 2, percentagePart: 0},
+		{name: "clamp", expression: "clamp(1px, 10%, 3px)", value: 2, percentagePart: 1},
+		{name: "calc with nested min", expression: "calc(min(10%, 2px) + 1px)", value: 3, percentagePart: 2},
+		{name: "calc with nested max", expression: "calc(max(5%, 2px) - 1px)", value: 1, percentagePart: 0},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			calibrated := tc.percentagePart + (tc.value-tc.percentagePart)*pathScale
+			calibratedText := strconv.FormatFloat(calibrated, 'g', 17, 64)
+			absoluteText := strconv.FormatFloat(pathScale, 'g', 17, 64)
+			render := func(dashArray, pathLengthAttr string) *image.RGBA {
+				t.Helper()
+				svg := `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40">
+					<g fill="none" stroke="black" stroke-width="1.5" stroke-linecap="butt" stroke-dasharray="` + dashArray + `">
+						<svg x="5" y="5" width="30" height="30" viewBox="0 0 20 20" preserveAspectRatio="none">
+							<rect x="0" y="0" width="20" height="20" rx="6" ry="4" ` + pathLengthAttr + `/>
+						</svg>
+					</g>
+				</svg>`
+				opts := DefaultOptions()
+				opts.Width, opts.Height = 40, 40
+				img, renderErr := Render([]byte(svg), opts)
+				if renderErr != nil {
+					t.Fatalf("Render dasharray=%q pathLength=%q: %v", dashArray, pathLengthAttr, renderErr)
+				}
+				return img
+			}
+			got := render(tc.expression+" 1px", `pathLength="4"`)
+			want := render(calibratedText+" "+absoluteText, "")
+			if !bytes.Equal(got.Pix, want.Pix) {
+				t.Fatalf("nested inherited %s dasharray differs from explicit pathLength oracle (calibrated first component=%s)", tc.name, calibratedText)
+			}
+		})
+	}
+}

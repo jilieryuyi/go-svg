@@ -17364,3 +17364,13 @@ Tests added to the existing `filter_test.go`:
 - [x] Add helper-level min/max/clamp regression cases to existing `stroke_test.go`.
 - [ ] Add nested viewport inherited dasharray render comparisons for these functions and nested math expressions; run focused/full Go tests and independent-renderer comparison.
 - **Progress: 3/4 tasks complete (75%); end-to-end and runtime/reference validation remain.**
+
+
+### Nested viewport inherited CSS math dasharray with pathLength (2026-12-19)
+
+- [x] Add inherited `min()`, `max()`, and `clamp()` dash-component cases with explicit absolute/percentage decomposition oracles.
+- [x] Cover nested `calc(min(...))` and `calc(max(...))` expressions in the same matrix.
+- [x] Add nested-SVG Render pixel-equivalence checks proving inherited percentages resolve against the deepest 20×20 viewport before pathLength calibration.
+- [x] Keep all render cases in the existing `rounded_rect_test.go`; no new test file.
+- [ ] Run focused/full Go tests, vet, and independent SVG renderer comparison; correct any parser or raster mismatches.
+- **Progress: 4/5 implementation and regression-source tasks complete (80%); runtime and reference-renderer validation remain outstanding.**

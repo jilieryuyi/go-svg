@@ -11766,3 +11766,12 @@ Added rendered-pixel regressions for author stylesheet declarations overriding p
 - Reviewed the recent L1618/L1619 tests: L1618 has exact meet offset checks and bounded/non-empty slice checks; exact slice crop-edge checks remain a known gap. L1619 checks combined masks against independent inner/outer constraints.
 - No production code changes; tests remain in the existing test file.
 - **Status: Implemented — unverified.** Compile and runtime validation are still required.
+
+
+## L1455 — Nested viewport inherited CSS math dasharray with pathLength (2026-12-19)
+
+- Added inherited dasharray Render comparisons for `min()`, `max()`, and `clamp()` length-percentage components.
+- Added nested `calc(min(...))` and `calc(max(...))` expressions to exercise nested CSS math parsing while preserving the percentage/absolute split.
+- The outer group declares raw expressions; the nested 20×20 SVG viewport must resolve percentage contributions using its own normalized diagonal before pathLength calibration.
+- Each case compares raster output with an explicit numeric dasharray oracle; all tests remain in `rounded_rect_test.go`.
+- **Status: Implemented — unverified.** Focused/full Go tests, `go vet ./...`, and independent SVG renderer comparison remain outstanding.

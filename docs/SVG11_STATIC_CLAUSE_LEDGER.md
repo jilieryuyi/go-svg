@@ -2907,3 +2907,11 @@ Source audit found `svgStrokeLengthPathLengthParts` isolated the absolute-only c
 - The fixtures deliberately exercise distinct active branches: `min(10%, 2px)`, `max(20%, 2px)`, and `clamp(1px, 20%, 3px)` at a normalized viewport diagonal of 20.
 - This entry covers decomposition semantics; nested viewport end-to-end dasharray rendering and Go/reference-renderer validation remain outstanding.
 - Next: add nested SVG inherited dasharray render comparisons for min/max/clamp and nested math expressions, then run focused tests and inspect negative/zero edge cases.
+
+
+### L1455 — inherited CSS math dasharray across nested viewports
+
+Added nested-SVG Render equivalence cases for inherited `min()`, `max()`, `clamp()`, and nested `calc()` dash components under `pathLength`. The regression declares the raw dasharray outside the nested viewport and compares against explicit numeric values resolved at the nested viewport's normalized diagonal. Percentage-derived portions remain uncalibrated while absolute portions receive pathLength calibration.
+
+- **Status: regression source added; runtime and independent-renderer validation pending.**
+- Tests are grouped in the existing `rounded_rect_test.go`; no additional test file was created.
