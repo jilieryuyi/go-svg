@@ -13317,3 +13317,35 @@ func TestMarkerRootClipPathUsesMarkerStylesheetAndCustomProperties(t *testing.T)
 		t.Fatalf("stylesheet root clip outside pixel = %#v, want transparent", outside)
 	}
 }
+
+
+func TestMarkerRootMaskAndFilterUseStylesheetCascade(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="6" viewBox="0 0 10 6">
+		<style>
+			marker.masked-filtered { mask: url(#half); filter: url(#gray); }
+		</style>
+		<defs>
+			<mask id="half" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="2" height="2">
+				<rect x="0" y="0" width="2" height="2" fill="white"/>
+			</mask>
+			<filter id="gray"><feColorMatrix type="saturate" values="0"/></filter>
+			<marker id="m" class="masked-filtered" markerUnits="userSpaceOnUse"
+				markerWidth="4" markerHeight="2" refX="0" refY="0" orient="0">
+				<rect x="0" y="0" width="4" height="2" fill="red"/>
+			</marker>
+		</defs>
+		<path d="M1 3 L3 3" fill="none" stroke="none" marker-end="url(#m)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 10, 6
+	img, err := Render(src, opts)
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	inside := color.NRGBAModel.Convert(img.At(4, 3)).(color.NRGBA)
+	if inside.A < 240 || inside.R < 40 || inside.R > 210 || inside.R != inside.G || inside.G != inside.B {
+		t.Fatalf("stylesheet root mask/filter pixel = %#v, want opaque grayscale", inside)
+	}
+	outside := color.NRGBAModel.Convert(img.At(6, 3)).(color.NRGBA)
+	if outside.A != 0 {
+		t.Fatalf("stylesheet root mask outside pixel = %#v, want transparent", outside)
+	}
+}
