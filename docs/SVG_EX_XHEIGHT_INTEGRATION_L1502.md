@@ -89,6 +89,12 @@ Complete the L1501 resolver plumbing by connecting the selected font's actual x-
 - Added a regression test with a deliberately failing unused fallback provider; the primary face's 0.38em x-height is selected and the unused family must not be resolved.
 - This is a layout-level regression test, not a Render pixel test. Runtime validation remains pending.
 
+## 2026-12-18 invalid metric regression (commit `91ec793`)
+
+- Added a NaN x-height provider metric case to the existing foreignObject x-height error test. Invalid numeric metrics must fail validation rather than being accepted as a computed `ex` basis or silently converted to the unsupported-capability fallback.
+- Together with the prior unsupported-capability case, tests now distinguish a missing optional capability (0.5em fallback) from an invalid metric (error) and a provider failure (error).
+- Test source has not been executed in this environment.
+
 ## Guardrails
 
 1. Do not silently treat a provider error as a missing metric. Define and test the error policy explicitly.
