@@ -11735,3 +11735,31 @@ func TestRenderedZeroRadiusArcMarkerAutoFallsBackToChord(t *testing.T) {
 		t.Fatal("zero-radius arc Marker orient=auto raster differs from explicit chord direction")
 	}
 }
+
+
+// L1481: rendered marker-mid instances at a zero-length segment inherit
+// the nearest non-zero incoming and outgoing directions (45-degree bisector).
+func TestRenderedZeroLengthMarkerMidAutoMatchesExplicitBisector(t *testing.T) {
+	render := func(orient string) []byte {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20">
+			<defs>
+				<marker id="tip" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6"
+					refX="0" refY="3" orient="` + orient + `">
+					<path d="M0 0 L6 3 L0 6 Z" fill="red"/>
+				</marker>
+			</defs>
+			<path d="M3 4 L10 4 L10 4 L10 11" fill="none" stroke="none" marker-mid="url(#tip)"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 20, Height: 20})
+		if err != nil {
+			t.Fatalf("Render(zero-length marker-mid orient=%q): %v", orient, err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+	got := render("auto")
+	want := render("45deg")
+	if !bytes.Equal(got, want) {
+		t.Fatal("zero-length marker-mid auto raster differs from the explicit 45-degree nearest-tangent bisector")
+	}
+}
