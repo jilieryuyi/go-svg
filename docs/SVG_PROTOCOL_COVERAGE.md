@@ -9046,3 +9046,12 @@ Added `TestSVGFilterPrimaryAndMergeInputFallbackRendering` to the existing `filt
 No production change was made because the inspected parser, dependency planner, and renderer behavior aligned for these cases. Test execution remains **unverified**; no test pass is claimed.
 
 Next L1322: compare absent and explicitly empty attributes after XML parsing/normalization, then check invalid custom-ident inputs against runtime lookup and region propagation.
+
+
+## L1322 — absent versus explicitly empty filter input attributes (2026-12-18)
+
+Added `TestSVGFilterEmptyInputAttributesMatchOmittedAttributes` to the existing `filter_test.go`. For primary `in`, secondary `in2`, and nested `feMergeNode in`, it renders both an omitted attribute and an explicitly empty XML attribute and compares the resulting center pixel. This exercises XML parsing, input normalization, dependency planning, region inference, and rendering through the public Render path.
+
+No production change was made. Test execution remains **unverified**; no passing test is claimed.
+
+Next L1323: establish the normative identifier grammar for filter input references and primitive `result` names, including whitespace handling, before adding invalid-token rejection or normalization changes.
