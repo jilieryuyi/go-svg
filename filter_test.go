@@ -43144,4 +43144,32 @@ func TestNestedSVGClipRectIsAppliedAfterFilterEffects(t *testing.T) {
 			t.Fatalf("filtered output escaped legacy clip at %v: %#v", point, got)
 		}
 	}
+
+	// The clip transform must include the nested SVG's own transform, not
+	// merely the viewBox mapping.
+	transformedSVG := strings.Replace(svg, `preserveAspectRatio="none"`,
+		`preserveAspectRatio="none" transform="translate(2 1)"`, 1)
+	transformed, err := Render([]byte(transformedSVG), Options{Width: 32, Height: 24})
+	if err != nil { t.Fatalf("Render transformed filtered nested SVG: %v", err) }
+	if got := transformed.RGBAAt(15, 9); got.A == 0 || got.R < 180 || got.A >= 250 {
+		t.Fatalf("transformed clipped blur tail = %#v, want a partial red contribution", got)
+	}
+	for _, point := range []image.Point{{X: 13, Y: 9}, {X: 22, Y: 9}, {X: 17, Y: 6}, {X: 17, Y: 12}} {
+		if got := transformed.RGBAAt(point.X, point.Y); got.A != 0 {
+			t.Fatalf("transformed filter output escaped legacy clip at %v: %#v", point, got)
+		}
+	}
+
+	// A present but empty clip rectangle is not the same as no clip.
+	emptyClipSVG := strings.Replace(svg, `rect(-2px, 2px, 2px, -2px)`,
+		`rect(0px, 0px, 2px, 0px)`, 1)
+	emptyClip, err := Render([]byte(emptyClipSVG), Options{Width: 32, Height: 24})
+	if err != nil { t.Fatalf("Render empty filtered nested SVG clip: %v", err) }
+	for y := 0; y < 24; y++ {
+		for x := 0; x < 32; x++ {
+			if got := emptyClip.RGBAAt(x, y); got.A != 0 {
+				t.Fatalf("empty legacy clip painted at (%d,%d): %#v", x, y, got)
+			}
+		}
+	}
 }
