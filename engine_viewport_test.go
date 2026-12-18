@@ -11530,7 +11530,7 @@ func TestForeignObjectRendersXHTMLThroughSVGTraversal(t *testing.T) {
 	</svg>`)
 	opts := DefaultOptions()
 	opts.Width, opts.Height = 24, 20
-	opts.FontProvider = selectedXHeightRenderTestFontProvider{face: &selectedXHeightRenderTestFontFace{}}
+	opts.FontProvider = testPublicFontProvider{face: &testPublicFontFace{}}
 	img, err := Render(src, opts)
 	if err != nil {
 		t.Fatalf("Render foreignObject: %v", err)
@@ -14796,7 +14796,7 @@ func (p selectedXHeightRenderTestFontProvider) Resolve(family, weight, style str
 func TestNestedSVGRenderClipUsesSelectedFontXHeight(t *testing.T) {
 	opts := DefaultOptions()
 	opts.Width, opts.Height = 64, 64
-	opts.FontProvider = testPublicFontProvider{face: &testPublicFontFace{}}
+	opts.FontProvider = selectedXHeightRenderTestFontProvider{face: &selectedXHeightRenderTestFontFace{}}
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64">
 		<svg x="0" y="0" width="64" height="64"
 			font-family="Example Sans" font-size="20"
