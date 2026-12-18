@@ -1966,3 +1966,10 @@ SVG 1.1 §8.3 treats an elliptical arc with either radius equal to zero as a str
 |---|---|---|---|---|---|
 | PATH-REPEAT-GROUP-001 | SVG 1.1 §8.3 command grammar | Additional complete parameter groups repeat the active command; compact and explicitly repeated forms produce identical geometry for L/H/V/C/S/Q/T/A, including relative coordinates | `path_parser_test.go`: `TestParsePathRepeatedCommandParameterGroups` | Authored — unverified | Execute equivalence matrix; add M implicit-pair and closepath transition checks |
 | PATH-SMOOTH-RESET-001 | SVG 1.1 §8.3.6 cubic and §8.3.7 quadratic Bézier commands | A non-compatible intervening drawing command resets smooth-control reflection; S/T use the current point as their first control when no compatible predecessor exists | `path_parser_test.go`: `TestParsePathNonCurveCommandResetsSmoothControlReflection` | Authored — unverified | Expand command-reset matrix to every command family and inspect marker tangents |
+
+
+## L1473 — compact elliptical-arc flag boundaries
+
+| ID | SVG 1.1 clause area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| PATH-ARC-FLAG-001 | SVG 1.1 §8.3.8 elliptical arc grammar | Large-arc and sweep flags are single-character 0/1 tokens; flags may touch each other and the following coordinate, including repeated arc groups; invalid flag spellings fail without partial geometry | `path_parser_test.go`: `TestParsePathCompactArcFlagBoundaries` | Authored — unverified | Execute matrix; validate arc endpoint/tangent and marker behavior against an independent renderer |
