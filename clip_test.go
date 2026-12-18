@@ -8493,3 +8493,38 @@ func TestClipPathConditionalAttributesDoNotDisableReference(t *testing.T) {
 	outside := color.NRGBAModel.Convert(img.At(15, 6)).(color.NRGBA)
 	if outside.A != 0 { t.Fatalf("outside clip pixel = %#v, want transparent", outside) }
 }
+
+// L1348: transformed nested SVG viewport clipping intersects the legacy
+// clip:rect() region in the nested SVG's user coordinate system. Compare the
+// clipped full viewport against equivalent explicit child geometry so the
+// non-zero viewBox origin and affine transform are exercised by both paths.
+func TestNestedSVGTransformedViewportIntersectsLegacyClipRect(t *testing.T) {
+	const prefix = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="24">
+		<svg x="8" y="5" width="16" height="12" viewBox="-4 -2 8 6"
+			preserveAspectRatio="none" transform="translate(1 0) rotate(7 0 0)"`
+	const suffix = `</svg></svg>`
+	clipped := prefix + ` clip="rect(1px, 6px, 5px, 2px)">
+			<rect x="-4" y="-2" width="8" height="6" fill="#20c040"/>
+		` + suffix
+	explicit := prefix + `>
+			<rect x="-2" y="-1" width="4" height="4" fill="#20c040"/>
+		` + suffix
+
+	got, err := Render([]byte(clipped), Options{Width: 32, Height: 24})
+	if err != nil {
+		t.Fatalf("Render transformed nested SVG with clip:rect(): %v", err)
+	}
+	want, err := Render([]byte(explicit), Options{Width: 32, Height: 24})
+	if err != nil {
+		t.Fatalf("Render equivalent explicit nested SVG geometry: %v", err)
+	}
+	if !bytes.Equal(got.Pix, want.Pix) {
+		for y := 0; y < 24; y++ {
+			for x := 0; x < 32; x++ {
+				if a, b := got.RGBAAt(x, y), want.RGBAAt(x, y); a != b {
+					t.Fatalf("clip:rect() differs from equivalent geometry at (%d,%d): got %#v, want %#v", x, y, a, b)
+				}
+			}
+		}
+	}
+}
