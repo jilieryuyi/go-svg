@@ -12180,3 +12180,8 @@ Added TestCSSCustomPropertyNamesPreserveCaseAndDecodeEscapes to the existing gra
 Added TestCSSIdentifierEscapeCodePointBoundaries to the existing gradient_test.go. The cases cover the six-hex-digit limit, CRLF and tab terminators, NULL/surrogate/out-of-range scalar replacement with U+FFFD, escaped LF/CR/form-feed rejection, and a trailing backslash. The production decoder already implements these CSS Syntax rules; this increment adds focused regression coverage without duplicating test files or changing runtime behavior.
 
 **Progress:** source audit 100%; implementation audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed to main; runtime-unverified.
+
+
+### CSS custom-property names preserve non-ASCII whitespace (2026-12-19)
+
+Found and fixed a CSS Syntax mismatch: Go strings.TrimSpace treats Unicode whitespace such as U+00A0 as trim characters, but CSS whitespace is limited to ASCII space, tab, LF, CR, and form feed. Replaced broad trimming with CSS-whitespace-only trimming in decodeCSSPropertyName and both var() argument return paths. Added TestCSSCustomPropertyIdentifierPreservesNonASCIIWhitespace to gradient_test.go; it checks ASCII trimming, preservation of U+00A0 in the custom-property name, and successful var() lookup. Runtime execution and independent-renderer comparison remain pending.
