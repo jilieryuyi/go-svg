@@ -1239,3 +1239,21 @@ The original L1279/L1280 proposal to implement nested `svg` and `switch` as Clip
 2. L1293: test mixed child-level/resource-level cycles and reference-depth budget boundaries.
 3. L1294: compare invalid clipPathUnits error recovery and invalid nested clip references with SVG 1.1 error-processing requirements.
 4. Run focused tests and full Go validation when local Go execution is available.
+
+
+## L1292 — transformed resource-level objectBoundingBox intersection
+
+- Added `TestClipPathResourceObjectBoundingBoxIntersectionFollowsRotationAndSkew` to the existing `clip_test.go`.
+- Cases combine a resource-level nested clip using `clipPathUnits="objectBoundingBox"` with a rotated or skewed outer ClipPath and a translated target.
+- The test checks one interior and one exterior pixel for each transform combination.
+- Normative basis: SVG 1.1 §14.3.5 states that `clip-path` on a ClipPath intersects its contents with the referenced clipping path. §7.4 says nested coordinate transformations accumulate; §7.11 defines objectBoundingBox as an inserted supplemental transformation based on the applicable element's geometric bounds. §7.6 defines transform application to an element and its descendants.
+- Source review of the current pipeline: `clipMatrix` composes the target context and outer ClipPath transform; the synthetic resource group is rendered with that matrix, while the nested clip computes its objectBoundingBox from the resource group's child geometry.
+- Evidence status: **Authored / source-reviewed / runtime-unverified**. Pixel assertions have not been executed.
+- Normative source: W3C SVG 1.1 Second Edition, §§7.4, 7.6, 7.11 and 14.3.5.
+
+## Next sequence
+
+1. L1293: mixed child-level/resource-level cycles, including a child clip referencing its containing resource and a resource clip referencing a child-defined resource.
+2. L1294: reference-depth budget boundaries and allocation cleanup when nested clipping fails.
+3. L1295: invalid clipPathUnits and invalid nested clip IRI error-processing behavior.
+4. Execute focused and full Go tests when a local Go runtime is available.
