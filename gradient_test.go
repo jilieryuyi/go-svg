@@ -2951,3 +2951,32 @@ func TestGradientConditionalAttributesDoNotDisableReference(t *testing.T) {
 		t.Errorf("gradient end = %#v, want opaque blue-dominant color", right)
 	}
 }
+
+
+// L1286: radial gradients share the referenced-resource root exception with
+// linear gradients; conditional attributes on the root do not disable paint.
+func TestRadialGradientConditionalAttributesDoNotDisableReference(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="4"
+		viewBox="0 0 16 4">
+		<defs>
+			<radialGradient id="conditional-radial" cx="0.5" cy="0.5" r="0.5"
+				requiredFeatures="urn:renderer:unsupported"
+				requiredExtensions="urn:renderer:unsupported" systemLanguage="fr">
+				<stop offset="0" stop-color="red"/>
+				<stop offset="1" stop-color="blue"/>
+			</radialGradient>
+		</defs>
+		<rect width="16" height="4" fill="url(#conditional-radial)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 16, Height: 4, Languages: []string{"en"}})
+	if err != nil {
+		t.Fatalf("Render(conditional radialGradient resource root): %v", err)
+	}
+	center, edge := img.RGBAAt(8, 2), img.RGBAAt(0, 2)
+	if center.R <= center.B || center.A < 240 {
+		t.Errorf("radial gradient center = %#v, want opaque red-dominant color", center)
+	}
+	if edge.B <= edge.R || edge.A < 240 {
+		t.Errorf("radial gradient edge = %#v, want opaque blue-dominant color", edge)
+	}
+}
