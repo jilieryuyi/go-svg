@@ -14700,6 +14700,8 @@ Next L1387: resume the L1385 stroke-distance audit. Trace `pathLength` through p
 
 ## 2026-12-18 — SVG conformance L1387 implementation checkpoint
 
+Added a separate render regression confirming that `pathLength` scales both dash-array entries and dash offset; the test remains in `paint_test.go`.
+
 Implemented SVG `pathLength` calibration for path stroke dashing. The renderer now measures the flattened path subpaths, derives the author-to-user distance scale from the positive finite `pathLength` value, and applies that scale to the path's computed `stroke-dasharray` and `stroke-dashoffset` only. Path coordinates, fill geometry, and stroke width are unchanged. Invalid, non-positive, non-finite, or unusable `pathLength` values leave dash distances unscaled.
 
 Added consolidated regressions in the existing `paint_test.go`: pixel-level calibrated dash placement, combined lengths across multiple subpaths, invalid-value fallback, and percentage stroke width/dash behavior in a nested SVG viewport. No new test file was added.
