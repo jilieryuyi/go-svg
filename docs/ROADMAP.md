@@ -17576,3 +17576,13 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - No new test file created.
 - **Status:** regression source committed; Go execution remains unverified.
 - **Next:** add a non-right-angle rotation/skew case and audit root SVG overflow versus the output surface.
+
+
+### Incremental checkpoint — root SVG overflow and raster boundary (2026-12-19)
+
+- Added L1700 Render-level coverage in the existing engine_viewport_test.go for omitted/default, visible, hidden, auto, scroll, and CSS overflow declarations on the root SVG.
+- The test uses geometry extending beyond both horizontal sides and verifies the finite output bounds and in-canvas edge pixels. The raster surface itself is the hard outer boundary; pixels outside it cannot be represented by Render.
+- This test does **not** claim to distinguish host-embedding overflow behavior outside the raster. Such behavior requires an embedding viewport, which the current Render API does not expose.
+- No new test file created.
+- **Status:** regression source committed; Go execution remains unverified.
+- **Next:** continue the SVG 1.1 static clause gap audit, and separate standalone rendering from embedded-SVG viewport semantics where the public API permits.

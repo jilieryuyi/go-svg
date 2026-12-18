@@ -11840,3 +11840,13 @@ Cases remain consolidated in engine_viewport_test.go.
 
 - **Status: regression source committed; runtime-unverified.**
 - **Next:** non-right-angle rotation/skew coverage and root SVG overflow behavior.
+
+
+### L1700 — Root SVG overflow versus output raster boundary (2026-12-19)
+
+Added Render regression coverage for root overflow omitted/default, visible, hidden, auto, scroll, and CSS declarations. The source geometry extends beyond both horizontal sides; assertions confirm that rendered pixels remain constrained to the finite output raster and that the image bounds remain exactly the requested dimensions.
+
+Interpretation boundary: this proves the renderer's output-surface clipping, not the behavior of a root SVG embedded in an external host viewport. The Render API has no separate host viewport surface, so those two concepts must not be conflated.
+
+- **Status: regression source committed; runtime-unverified.**
+- **Next:** audit SVG 1.1 static clauses and identify any host-embedding semantics that can be tested through existing adapters.

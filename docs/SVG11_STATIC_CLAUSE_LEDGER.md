@@ -3074,3 +3074,10 @@ Evidence state: **Authored — unverified**. The exact expected edge alpha value
 Added compositor regression cases for non-uniform scale and quarter-turn rotation. The scale case targets fractional coverage at a transformed boundary; the rotation case checks the transformed viewport's interior and exterior.
 
 Evidence state: **Authored — unverified**. Exact pixel expectations require Go test execution; independent renderer comparison remains pending.
+
+
+## L1700 — Root SVG overflow and output raster boundary (2026-12-19)
+
+Added Render-level cases for omitted/default, visible, hidden, auto, scroll, and CSS root overflow declarations. Oversized geometry verifies that the requested raster dimensions remain the absolute device-space boundary.
+
+Evidence state: **Authored — unverified**. This is evidence for output-surface clipping only; it is not evidence for overflow outside an embedding host viewport, which is not separately represented by the current Render API.

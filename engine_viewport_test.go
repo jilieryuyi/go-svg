@@ -19230,3 +19230,52 @@ func TestNestedSVGViewportClippingUnderScaleAndRotation(t *testing.T) {
 		}
 	})
 }
+
+
+// L1700: the root SVG viewport and the output raster have the same finite
+// device-space extent. Root overflow may affect overflow semantics in an
+// embedding host, but Render cannot expose pixels outside its output surface.
+func TestRootSVGOverflowNeverEscapesOutputSurface(t *testing.T) {
+	for _, tc := range []struct {
+		name, overflow, style string
+	}{
+		{name: "omitted default"},
+		{name: "visible attribute", overflow: "visible"},
+		{name: "hidden attribute", overflow: "hidden"},
+		{name: "auto attribute", overflow: "auto"},
+		{name: "scroll attribute", overflow: "scroll"},
+		{name: "visible CSS", style: "overflow: visible"},
+		{name: "hidden CSS", style: "overflow: hidden"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			overflowAttr := ""
+			if tc.overflow != "" {
+				overflowAttr = ` overflow="` + tc.overflow + `"`
+			}
+			styleAttr := ""
+			if tc.style != "" {
+				styleAttr = ` style="` + tc.style + `"`
+			}
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="8"` + overflowAttr + styleAttr + `>
+				<rect x="-4" y="1" width="20" height="6" fill="red"/>
+			</svg>`)
+			img, err := Render(src, Options{Width: 10, Height: 8})
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			if got := img.Bounds(); got != image.Rect(0, 0, 10, 8) {
+				t.Fatalf("output bounds = %v, want (0,0)-(10,8)", got)
+			}
+			for _, point := range []image.Point{{X: 0, Y: 4}, {X: 9, Y: 4}} {
+				if got := img.RGBAAt(point.X, point.Y); got != (color.RGBA{R: 255, A: 255}) {
+					t.Errorf("in-canvas overflow sample %v = %#v, want opaque red", point, got)
+				}
+			}
+			for _, point := range []image.Point{{X: 0, Y: 0}, {X: 9, Y: 7}} {
+				if got := img.RGBAAt(point.X, point.Y); got != (color.RGBA{}) {
+					t.Errorf("outside-shape sample %v = %#v, want transparent", point, got)
+				}
+			}
+		})
+	}
+}
