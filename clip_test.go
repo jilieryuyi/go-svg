@@ -10163,3 +10163,43 @@ func TestClipPathUseReferenceHrefVariants(t *testing.T) {
 		})
 	}
 }
+
+
+// L1285: SVG 1.1 §14.3.5 combines visible child silhouettes with logical OR;
+// display:none and visibility:hidden children do not contribute.
+func TestClipPathVisibleChildrenAreUnionedAndInvisibleChildrenSkipped(t *testing.T) {
+	render := func(children string) *image.RGBA {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10">
+			<defs><clipPath id="clip">` + children + `</clipPath></defs>
+			<rect width="20" height="10" fill="green" clip-path="url(#clip)"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 20, Height: 10})
+		if err != nil {
+			t.Fatalf("Render(ClipPath child union): %v", err)
+		}
+		return img
+	}
+	got := render(`
+		<rect x="0" width="5" height="10"/>
+		<rect x="5" width="5" height="10" display="none"/>
+		<rect x="10" width="5" height="10" visibility="hidden"/>
+		<rect x="15" width="5" height="10"/>
+	`)
+	for _, point := range [][2]int{{2, 5}, {17, 5}} {
+		pixel := color.NRGBAModel.Convert(got.At(point[0], point[1])).(color.NRGBA)
+		if pixel.G < 180 || pixel.A < 240 {
+			t.Errorf("visible union pixel %v = %#v, want opaque green", point, pixel)
+		}
+	}
+	for _, point := range [][2]int{{7, 5}, {12, 5}} {
+		pixel := color.NRGBAModel.Convert(got.At(point[0], point[1])).(color.NRGBA)
+		if pixel.A != 0 {
+			t.Errorf("invisible child pixel %v = %#v, want transparent", point, pixel)
+		}
+	}
+	visibleOnly := render(`<rect x="0" width="5" height="10"/><rect x="15" width="5" height="10"/>`)
+	if !bytes.Equal(got.Pix, visibleOnly.Pix) {
+		t.Fatal("display:none or visibility:hidden ClipPath children changed the union silhouette")
+	}
+}
