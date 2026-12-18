@@ -8324,3 +8324,26 @@ func TestClipPathEmbeddedImageUsesImageAlphaAsGeometry(t *testing.T) {
 		}
 	}
 }
+
+
+// L1278: foreignObject has bounded parsing/layout support but positive-size
+// HTML painting is not implemented; ClipPath use must report that limitation
+// instead of treating an unpainted foreign subtree as valid clip geometry.
+func TestClipPathForeignObjectChildReportsUnsupportedElement(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg"
+		xmlns:h="http://www.w3.org/1999/xhtml" width="24" height="16">
+		<defs>
+			<clipPath id="foreign-clip">
+				<foreignObject x="2" y="2" width="12" height="8">
+					<h:div>content</h:div>
+				</foreignObject>
+			</clipPath>
+		</defs>
+		<rect width="24" height="16" fill="green"
+			clip-path="url(#foreign-clip)"/>
+	</svg>`)
+	_, err := Render(src, Options{Width: 24, Height: 16})
+	if !errors.Is(err, ErrUnsupportedElement) {
+		t.Fatalf("Render(foreignObject child in ClipPath) error = %v, want ErrUnsupportedElement", err)
+	}
+}
