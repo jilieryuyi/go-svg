@@ -12285,3 +12285,10 @@ Audited selector matching used by SVG style rules, focusing on document-root det
 Extended the SVG stylesheet selector subset with the Selectors Level 4 `:scope` pseudo-class. In the current document-style matching context, the scope root is the SVG document element, so `:scope` matches the same node as `:root` while remaining a distinct accepted pseudo-class token. Added grouped tests to the existing `gradient_test.go` for root/descendant behavior, compound selectors, parser acceptance, and specificity parsing. No new test file was created.
 
 **Progress:** source audit 100%; implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified. This is one selector feature, not a claim of complete CSS Selectors or SVG conformance.
+
+
+## L1772 — CSS filtered An+B sibling matching (2026-12-19)
+
+Audited Selectors Level 4 filtered sibling positions for `:nth-child(An+B of S)` and `:nth-last-child(An+B of S)`. Added a grouped regression matrix in the existing `gradient_test.go` covering filtered forward/reverse positions, exclusion of non-matching siblings, selector-list membership, strict rejection of an empty trailing member, and specificity contribution from the maximum selector-list member. Source inspection found the existing filtered-position implementation and specificity path already provide the required behavior for these audited cases; no engine change was warranted. No new test file was created.
+
+**Progress:** source audit 100%; implementation change not required; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: tests and plan committed directly to `main`; runtime-unverified.
