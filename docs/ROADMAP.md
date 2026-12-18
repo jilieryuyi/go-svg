@@ -18039,3 +18039,14 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - **Progress:** source audit 100%; implementation fix 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** committed directly to main; runtime-unverified.
 - **Next:** audit escape/newline handling, unterminated comments/strings, declaration EOF behavior, and malformed at-rule recovery.
+
+
+
+### Incremental protocol checkpoint — L1761 (2026-12-19)
+
+- Recovered stylesheet parsing after malformed at-rule preludes at the next top-level semicolon or complete block.
+- Made raw newlines terminate bad-string tokens while scanning at-rule preludes.
+- Added regressions confirming later valid qualified rules survive both mismatched-delimiter and bad-string at-rules.
+- **Progress:** source audit 100%; implementation fix 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** committed directly to main; runtime-unverified.
+- **Next:** audit CSS escape consumption, unterminated comments/strings at EOF, and EOF declaration handling.
