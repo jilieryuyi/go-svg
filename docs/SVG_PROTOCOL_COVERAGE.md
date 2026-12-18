@@ -8588,3 +8588,14 @@ Added `TestClipPathEmbeddedImageUsesImageAlphaAsGeometry` to `clip_test.go`. The
 Status: **Authored — unverified**; local Go execution remains pending.
 
 Next L1278: audit `foreignObject` as ClipPath child geometry and verify whether its HTML alpha is rendered into the clip mask.
+
+
+## L1278 — foreignObject child in ClipPath (2026-12-18)
+
+The foreign-content pipeline supports bounded XHTML parsing and layout-tree construction, but positive-size `foreignObject` painting is explicitly rejected with `ErrUnsupportedElement`. Added `TestClipPathForeignObjectChildReportsUnsupportedElement` to ensure ClipPath references report this limitation instead of silently producing empty geometry.
+
+This is an **unsupported capability**, not implemented SVG 1.1 conformance coverage.
+
+Status: **Authored — unverified**; local Go execution remains pending.
+
+Next L1279: audit nested `svg` children for viewport/viewBox and overflow clipping behavior inside ClipPath resources.
