@@ -9949,3 +9949,8 @@ L1403 follow-up: added an explicit cascade regression ensuring the per-entry pat
 Corrected the pathLength zero-value handling: zero is valid and yields an infinite calibration factor. Positive absolute dash entries become +Infinity; zero entries remain zero; percentage entries remain unscaled. The dash splitter now accepts positive-infinite pattern entries and can render finite path segments against them without rejecting the entire stroke. For a zero geometric path, a positive author path length produces a zero scale rather than an arbitrary identity scale.
 
 Also mapped the XML `pathLength` presentation attribute to the SVG 2 CSS `path-length` property and made the CSS declaration win through the existing style cascade. Added grouped tests for infinite calibration, zero-length geometry, and CSS override. Full runtime/browser verification is pending.
+
+
+L1403 follow-up — mixed calc() length-percentage dash decomposition (2026-12-18)
+
+Added component-aware metadata for dasharray and dashoffset. For linear `calc()` values, the expression is evaluated with a zero percentage basis to isolate its absolute-length contribution; the remaining viewport-derived contribution is retained unchanged by pathLength. Calibration now applies only to the absolute part of mixed expressions, including negative absolute contributions. Pure percentage values remain fully unscaled. Odd-list expansion and inherited style copy the decomposed metadata. Added parser and rendering regressions for `calc(10% + 2px)` mixed with a percentage gap. Complex nonlinear `min()`, `max()`, and `clamp()` expressions containing percentages remain conservative/unscaled pending a term-aware CSS math representation. Runtime and browser verification remain outstanding.
