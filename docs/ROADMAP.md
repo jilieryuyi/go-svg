@@ -14467,6 +14467,7 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - Covered removing multiple matching declarations from the winning layer, stylesheet and inline var() fallbacks to `revert-layer`, and var() fallback to `revert`.
 - Static audit found a likely gap: clip var() substitution happens after the property cascade, while the clip computed-value path does not re-run cascade for fallback-produced `revert-layer`.
 - This is a suspected defect, not a runtime-confirmed failure. No production code changed in this stage.
+- The push-triggered Go workflow failed before package compilation because cmd/svg2image/main.go imports github.com/jilieryuyi/svg2image, which go.mod does not provide; this does not validate the new code either way. Per instruction, this CI issue is recorded but does not block development.
 - Go tests, gofmt, and independent renderer comparison remain unverified.
 - Next L1356: fix and verify computed-value cascade rollback for CSS-wide keywords produced by var() in `clip`.
 ## 2026-12-18 — SVG conformance L1356: apply clip rollback after var() substitution
