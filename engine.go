@@ -7761,6 +7761,9 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 		includeStroke = options[0].includeStroke
 	}
 	shapeStyle := styleFor(n, parentStyle)
+	selectedXHeight,xHeightErr:=svgComputedFontXHeight(shapeStyle,budget)
+	if xHeightErr!=nil{return floatBounds{},xHeightErr}
+	shapeStyle.xHeight=selectedXHeight
 	paintBounds := func(bounds floatBounds) (floatBounds, error) {
 		if !includeStroke {
 			return bounds, nil
@@ -7781,20 +7784,20 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 		return expanded, nil
 	}
 	if n.name == "image" {
-		x := svgViewportLength(svgGeometryProperty(n, "x"), 0, viewportWidth, shapeStyle.fontSize, rootFontSize)
-		y := svgViewportLength(svgGeometryProperty(n, "y"), 0, viewportHeight, shapeStyle.fontSize, rootFontSize)
+		x := svgViewportLength(svgGeometryProperty(n, "x"), 0, viewportWidth, shapeStyle.fontSize, rootFontSize,shapeStyle.xHeight)
+		y := svgViewportLength(svgGeometryProperty(n, "y"), 0, viewportHeight, shapeStyle.fontSize, rootFontSize,shapeStyle.xHeight)
 		intrinsicWidth, intrinsicHeight := 0.0, 0.0
 		hasIntrinsicWidth, hasIntrinsicHeight, hasIntrinsicRatio := false, false, false
 		if svgImageDimensionIsAuto(svgGeometryProperty(n, "width")) || svgImageDimensionIsAuto(svgGeometryProperty(n, "height")) ||
-			svgDimensionIsNegative(svgGeometryProperty(n, "width"), viewportWidth, shapeStyle.fontSize, rootFontSize) ||
-			svgDimensionIsNegative(svgGeometryProperty(n, "height"), viewportHeight, shapeStyle.fontSize, rootFontSize) {
+			svgDimensionIsNegative(svgGeometryProperty(n, "width"), viewportWidth, shapeStyle.fontSize, rootFontSize,shapeStyle.xHeight) ||
+			svgDimensionIsNegative(svgGeometryProperty(n, "height"), viewportHeight, shapeStyle.fontSize, rootFontSize,shapeStyle.xHeight) {
 			href := strings.TrimSpace(n.attrs["href"])
 			if href == "" { href = strings.TrimSpace(n.attrs["xlink:href"]) }
 			if href != "" {
 				imageBudget := budget
 				if imageBudget == nil { imageBudget = &temporarySurfaceBudget{} }
-				explicitWidth := svgViewportLength(svgGeometryProperty(n, "width"), 0, viewportWidth, shapeStyle.fontSize, rootFontSize)
-				explicitHeight := svgViewportLength(svgGeometryProperty(n, "height"), 0, viewportHeight, shapeStyle.fontSize, rootFontSize)
+				explicitWidth := svgViewportLength(svgGeometryProperty(n, "width"), 0, viewportWidth, shapeStyle.fontSize, rootFontSize,shapeStyle.xHeight)
+				explicitHeight := svgViewportLength(svgGeometryProperty(n, "height"), 0, viewportHeight, shapeStyle.fontSize, rootFontSize,shapeStyle.xHeight)
 				if svgDimensionIsNegative(svgGeometryProperty(n, "width"), viewportWidth, shapeStyle.fontSize, rootFontSize) { explicitWidth = 0 }
 				if svgDimensionIsNegative(svgGeometryProperty(n, "height"), viewportHeight, shapeStyle.fontSize, rootFontSize) { explicitHeight = 0 }
 				source, release, decodeErr := decodeEmbeddedSVGImage(href, imageBudget, explicitWidth, explicitHeight)
@@ -7804,7 +7807,7 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 			}
 		}
 		w, h, sizeErr := svgImageConcreteSize(svgGeometryProperty(n, "width"), svgGeometryProperty(n, "height"), viewportWidth, viewportHeight,
-			shapeStyle.fontSize, rootFontSize, intrinsicWidth, intrinsicHeight, hasIntrinsicWidth, hasIntrinsicHeight, hasIntrinsicRatio)
+			shapeStyle.fontSize, rootFontSize, intrinsicWidth, intrinsicHeight, hasIntrinsicWidth, hasIntrinsicHeight, hasIntrinsicRatio,shapeStyle.xHeight)
 		if sizeErr != nil {
 			if svgImageDimensionIsAuto(svgGeometryProperty(n, "width")) || svgImageDimensionIsAuto(svgGeometryProperty(n, "height")) ||
 				svgDimensionIsNegative(svgGeometryProperty(n, "width"), viewportWidth, shapeStyle.fontSize, rootFontSize) ||
@@ -7814,7 +7817,7 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 			return floatBounds{}, sizeErr
 		}
 		w, h = svgImageConstrainConcreteSize(n, svgGeometryProperty(n, "width"), svgGeometryProperty(n, "height"),
-			w, h, viewportWidth, viewportHeight, shapeStyle.fontSize, rootFontSize, hasIntrinsicRatio)
+			w, h, viewportWidth, viewportHeight, shapeStyle.fontSize, rootFontSize, hasIntrinsicRatio,shapeStyle.xHeight)
 		var bounds floatBounds
 		if w > 0 && h > 0 {
 			bounds.addPoint(x, y)
@@ -9429,7 +9432,7 @@ func svgViewportLength(raw string, fallback, reference, fontSize, rootFontSize f
 // svgConstrainGeometrySize applies CSS min/max sizing constraints to the used
 // width or height of SVG elements that accept the corresponding geometry
 // property. Percentages resolve against the containing SVG viewport axis.
-func svgGeometrySizeConstraintValues(n *svgNode, axis string, viewportSize, fontSize, rootFontSize float64) (minimum, maximum float64, hasMinimum, hasMaximum bool) {
+func svgGeometrySizeConstraintValues(n *svgNode, axis string, viewportSize, fontSize, rootFontSize float64, xHeight ...float64) (minimum, maximum float64, hasMinimum, hasMaximum bool) {
 	if n == nil || !finiteMatrixValue(viewportSize) {
 		return 0, math.Inf(1), false, false
 	}
@@ -9464,10 +9467,10 @@ func svgGeometrySizeConstraintValues(n *svgNode, axis string, viewportSize, font
 		if strings.HasPrefix(lower, "calc(") || strings.HasPrefix(lower, "min(") ||
 			strings.HasPrefix(lower, "max(") || strings.HasPrefix(lower, "clamp(") {
 			var valid bool
-			value, valid = svgCSSMathLength(resolved, viewportSize, fontSize, rootFontSize)
+			value, valid = svgCSSMathLength(resolved, viewportSize, fontSize, rootFontSize,xHeight...)
 			if !valid { return 0, false }
 		} else {
-			value = nestedSVGLengthWithFont(resolved, math.NaN(), viewportSize, fontSize, rootFontSize)
+			value = nestedSVGLengthWithFont(resolved, math.NaN(), viewportSize, fontSize, rootFontSize,xHeight...)
 		}
 		if !finiteMatrixValue(value) || value < 0 { return 0, false }
 		return value, true
@@ -9481,9 +9484,9 @@ func svgGeometrySizeConstraintValues(n *svgNode, axis string, viewportSize, font
 	return minimum, maximum, hasMinimum, hasMaximum
 }
 
-func svgConstrainGeometrySize(n *svgNode, axis string, used, viewportSize, fontSize, rootFontSize float64) float64 {
+func svgConstrainGeometrySize(n *svgNode, axis string, used, viewportSize, fontSize, rootFontSize float64, xHeight ...float64) float64 {
 	if n == nil || !finiteMatrixValue(used) { return used }
-	minimum, maximum, _, _ := svgGeometrySizeConstraintValues(n, axis, viewportSize, fontSize, rootFontSize)
+	minimum, maximum, _, _ := svgGeometrySizeConstraintValues(n, axis, viewportSize, fontSize, rootFontSize,xHeight...)
 	if used > maximum { used = maximum }
 	if used < minimum { used = minimum }
 	return used
@@ -9493,15 +9496,15 @@ func svgConstrainGeometrySize(n *svgNode, axis string, used, viewportSize, fontS
 // constraint table when both image dimensions are auto. The table transfers
 // constraints through the intrinsic aspect ratio; one explicitly specified
 // dimension keeps the independent-axis behavior defined by CSS 2.1.
-func svgImageConstrainConcreteSize(n *svgNode, rawWidth, rawHeight string, width, height, viewportWidth, viewportHeight, fontSize, rootFontSize float64, hasIntrinsicRatio bool) (float64, float64) {
-	widthAuto := svgImageDimensionIsAuto(rawWidth) || svgDimensionIsNegative(rawWidth, viewportWidth, fontSize, rootFontSize)
-	heightAuto := svgImageDimensionIsAuto(rawHeight) || svgDimensionIsNegative(rawHeight, viewportHeight, fontSize, rootFontSize)
+func svgImageConstrainConcreteSize(n *svgNode, rawWidth, rawHeight string, width, height, viewportWidth, viewportHeight, fontSize, rootFontSize float64, hasIntrinsicRatio bool, xHeight ...float64) (float64, float64) {
+	widthAuto := svgImageDimensionIsAuto(rawWidth) || svgDimensionIsNegative(rawWidth, viewportWidth, fontSize, rootFontSize,xHeight...)
+	heightAuto := svgImageDimensionIsAuto(rawHeight) || svgDimensionIsNegative(rawHeight, viewportHeight, fontSize, rootFontSize,xHeight...)
 	if !widthAuto || !heightAuto || width <= 0 || height <= 0 || !finiteMatrixValue(width) || !finiteMatrixValue(height) {
-		return svgConstrainGeometrySize(n, "width", width, viewportWidth, fontSize, rootFontSize),
-			svgConstrainGeometrySize(n, "height", height, viewportHeight, fontSize, rootFontSize)
+		return svgConstrainGeometrySize(n, "width", width, viewportWidth, fontSize, rootFontSize,xHeight...),
+			svgConstrainGeometrySize(n, "height", height, viewportHeight, fontSize, rootFontSize,xHeight...)
 	}
-	minW, maxW, _, _ := svgGeometrySizeConstraintValues(n, "width", viewportWidth, fontSize, rootFontSize)
-	minH, maxH, _, _ := svgGeometrySizeConstraintValues(n, "height", viewportHeight, fontSize, rootFontSize)
+	minW, maxW, _, _ := svgGeometrySizeConstraintValues(n, "width", viewportWidth, fontSize, rootFontSize,xHeight...)
+	minH, maxH, _, _ := svgGeometrySizeConstraintValues(n, "height", viewportHeight, fontSize, rootFontSize,xHeight...)
 	if !hasIntrinsicRatio {
 		// Without an intrinsic ratio, the two axes are constrained independently.
 		// The ratio of a fallback/default object size is not an intrinsic ratio
@@ -9551,13 +9554,13 @@ func svgImageDimensionIsAuto(raw string) bool {
 	return raw == "" || strings.EqualFold(raw, "auto")
 }
 
-func svgDimensionIsNegative(raw string, reference, fontSize, rootFontSize float64) bool {
+func svgDimensionIsNegative(raw string, reference, fontSize, rootFontSize float64, xHeight ...float64) bool {
 	if svgImageDimensionIsAuto(raw) { return false }
 	// Geometry dimensions accept the SVG/CSS length math functions. Resolve
 	// those expressions before checking negativity; parsing only simple
 	// numbers and units would incorrectly let a negative calc() bypass the
 	// property's auto fallback.
-	value := svgViewportLength(raw, math.NaN(), reference, fontSize, rootFontSize)
+	value := svgViewportLength(raw, math.NaN(), reference, fontSize, rootFontSize,xHeight...)
 	return finiteMatrixValue(value) && value < 0
 }
 
@@ -9740,11 +9743,11 @@ func svgCircleRadius(raw string, viewportWidth, viewportHeight, fontSize, rootFo
 
 // svgImageConcreteSize applies SVG 2 image auto-sizing after intrinsic image
 // dimensions are known. Explicit lengths retain the current viewport basis.
-func svgImageConcreteSize(rawWidth, rawHeight string, viewportWidth, viewportHeight, fontSize, rootFontSize, intrinsicWidth, intrinsicHeight float64, hasIntrinsicWidth, hasIntrinsicHeight, hasIntrinsicRatio bool) (float64, float64, error) {
+func svgImageConcreteSize(rawWidth, rawHeight string, viewportWidth, viewportHeight, fontSize, rootFontSize, intrinsicWidth, intrinsicHeight float64, hasIntrinsicWidth, hasIntrinsicHeight, hasIntrinsicRatio bool, xHeight ...float64) (float64, float64, error) {
 	widthAuto := svgImageDimensionIsAuto(rawWidth) || svgDimensionIsNegative(rawWidth, viewportWidth, fontSize, rootFontSize)
 	heightAuto := svgImageDimensionIsAuto(rawHeight) || svgDimensionIsNegative(rawHeight, viewportHeight, fontSize, rootFontSize)
-	width := svgViewportLength(rawWidth, 0, viewportWidth, fontSize, rootFontSize)
-	height := svgViewportLength(rawHeight, 0, viewportHeight, fontSize, rootFontSize)
+	width := svgViewportLength(rawWidth, 0, viewportWidth, fontSize, rootFontSize,xHeight...)
+	height := svgViewportLength(rawHeight, 0, viewportHeight, fontSize, rootFontSize,xHeight...)
 	if widthAuto { width = 0 }
 	if heightAuto { height = 0 }
 	if widthAuto || heightAuto {
