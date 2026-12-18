@@ -9942,3 +9942,10 @@ The non-scaling-stroke branch splits dash geometry after transforming the path i
 
 
 L1403 follow-up: added an explicit cascade regression ensuring the per-entry pathLength metadata and percentage-offset flag are inherited together with `stroke-dasharray` and `stroke-dashoffset`. This prevents a child element using `inherit` from accidentally re-calibrating parent percentage values.
+
+
+## L1403 follow-up — zero pathLength and CSS path-length mapping (2026-12-18)
+
+Corrected the pathLength zero-value handling: zero is valid and yields an infinite calibration factor. Positive absolute dash entries become +Infinity; zero entries remain zero; percentage entries remain unscaled. The dash splitter now accepts positive-infinite pattern entries and can render finite path segments against them without rejecting the entire stroke. For a zero geometric path, a positive author path length produces a zero scale rather than an arbitrary identity scale.
+
+Also mapped the XML `pathLength` presentation attribute to the SVG 2 CSS `path-length` property and made the CSS declaration win through the existing style cascade. Added grouped tests for infinite calibration, zero-length geometry, and CSS override. Full runtime/browser verification is pending.
