@@ -2364,3 +2364,8 @@ Source audit: `affineStrokePaintPolygon` maps geometry into host coordinates and
 ## L1631 — VP-014: marker property cascade versus marker rendering
 
 Source audit: `styleFor` computes `marker-start`, `marker-mid`, and `marker-end` through `computedMarkerProperty`; `svgStrokeBoundsExpansion` declines marker-bearing geometry because resource-aware extents are not modeled. Added `TestSVGMarkerPropertiesResolveThroughPresentationAndCSSCascade` for presentation attributes, CSS custom properties, inheritance, and `none`. No marker painter/placement path was found in the inspected renderer code. Evidence state: cascade regression authored — unverified; marker rendering is not implemented/verified and remains open.
+
+
+## L1632 — VP-015: Marker resource availability under display suppression
+
+SVG 2 requires Marker resources to remain available for reference when the Marker element or an ancestor is `display:none` in the source tree. Added `TestReferencedMarkerRendersWhenMarkerOrAncestorIsDisplayNone` to compare normal, Marker-hidden, and ancestor-hidden rendering. Evidence state: authored regression; execution and independent-renderer comparison pending.
