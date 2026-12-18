@@ -11341,3 +11341,9 @@ Added rendered-pixel regressions for author stylesheet declarations overriding p
 - Added two-level `use` → `symbol` → nested `use` → `symbol` coverage.
 - Covered both-visible overflow, inner hidden clipping, and outer hidden clipping around an inner-visible instance.
 - Evidence: **Implemented — unverified**. Go execution and independent SVG renderer comparison remain outstanding.
+
+## L1562 — clipPath and use-instance viewport overflow
+
+- Added a `clipPathUnits="userSpaceOnUse"` clip on a `use` instance of a symbol.
+- Covered visible overflow constrained by a narrow clip, visible overflow allowed by a wider clip, and hidden overflow remaining clipped even when the clip region extends beyond the viewport.
+- Evidence: **Implemented — unverified**. Go execution and independent SVG renderer comparison remain outstanding.
