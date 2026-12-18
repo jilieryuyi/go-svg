@@ -9960,3 +9960,6 @@ L1403 verification correction: fixed the parser's three-result return paths and 
 
 
 L1403 applicability correction: centralized the SVG 2 `path-length` applies-to element set and applied it to both CSS declarations and the mapped `pathLength` presentation attribute. This prevents the property from being accepted on unrelated SVG containers. Tightened the odd-list regression to validate all three parallel metadata slices before indexing.
+
+
+L1403 CSS grammar follow-up: added pre-cascade validation for CSS `path-length` declarations. Positive unitless numbers, percentages, negative lengths, and malformed CSS math are rejected as CSS values; unitless zero and non-negative CSS lengths are accepted. Invalid inline/stylesheet declarations are discarded before cascade so a valid XML `pathLength` presentation hint can remain eligible. Added a regression for an invalid unitless positive CSS value falling back to the valid presentation attribute.
