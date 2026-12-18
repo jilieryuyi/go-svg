@@ -2633,3 +2633,16 @@ Added two regressions to the existing `marker_test.go`:
 - Scope: Marker descendant geometry bounds and nested SVG viewport state; no production behavior change and no new test file.
 - Status: **Audit and regression source committed; runtime-unverified**. Go compilation, focused tests, full package tests, vet, race checks, and independent-renderer comparison remain outstanding.
 - Next: execute the focused tests when Go runtime access is available; then continue with transformed Marker Filter/Mask resource bounds and host-vertex placement parity. Keep unsupported combinations fail-closed until their bounds are modeled.
+
+
+## L1676 — VP-047: transformed Marker userSpaceOnUse Filter/Mask bounds
+
+Audited direct Marker-child userSpaceOnUse effect-region bounds. The region coordinates are resolved in Marker content user space: percentage x/y add the active viewBox origin after using the viewBox width/height as their bases; percentage width/height use the corresponding extents. The resulting region must then be mapped through the child transform exactly once. The Mask helper performs this mapping internally; the Filter helper returns the local region and its caller maps it with the child transform.
+
+Added two tests to the existing `marker_test.go`:
+- `TestMarkerUserSpaceEffectBoundsFollowChildTransform`: checks both Mask and Filter region AABBs through a quarter-turn affine transform with non-uniform axis scale and translation.
+- `TestMarkerUserSpaceEffectBoundsFollowTranslateAndNonUniformScale`: checks Mask bounds through translation and non-uniform scaling.
+
+- Scope: direct child `maskUnits="userSpaceOnUse"` and `filterUnits="userSpaceOnUse"` region geometry; no production change and no new test file.
+- Status: **Audit and regression source committed; runtime-unverified**. Go compilation, focused tests, full package tests, vet, race checks, and independent-renderer comparison remain outstanding.
+- Next: audit host-vertex placement, including closed subpaths and subpath boundaries, and then revisit transformed resource-region combinations that currently fail closed.
