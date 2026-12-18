@@ -4934,7 +4934,7 @@ func TestParsePathZeroRadiusArcAfterClosepathRespectsAggregatePointBudget(t *tes
 	}
 
 	t.Run("exact aggregate budget", func(t *testing.T) {
-		paths, err := parsePathWithTolerance(buildPath(4091), boundaryTolerance)
+		paths, err := parsePathWithTolerance(buildPath(4093), boundaryTolerance)
 		if err != nil {
 			t.Fatalf("zero-radius arc at exact aggregate budget: %v", err)
 		}
@@ -4956,7 +4956,7 @@ func TestParsePathZeroRadiusArcAfterClosepathRespectsAggregatePointBudget(t *tes
 	})
 
 	t.Run("one point beyond aggregate budget", func(t *testing.T) {
-		paths, err := parsePathWithTolerance(buildPath(4092), boundaryTolerance)
+		paths, err := parsePathWithTolerance(buildPath(4094), boundaryTolerance)
 		if !errors.Is(err, ErrDocumentTooComplex) {
 			t.Fatalf("zero-radius arc over aggregate budget error = %v, want ErrDocumentTooComplex", err)
 		}
@@ -4964,4 +4964,24 @@ func TestParsePathZeroRadiusArcAfterClosepathRespectsAggregatePointBudget(t *tes
 			t.Fatalf("over-budget zero-radius arc returned partial geometry: %d subpaths", len(paths))
 		}
 	})
+}
+
+
+// L1468: repeated closepath is a no-op after the first close, and a
+// subsequent relative moveto is based on the restored subpath start.
+func TestParsePathRepeatedClosepathAndMovetoAccounting(t *testing.T) {
+	paths, err := parsePath("M0 0 L1 0 Z Z m2 3 Z Z")
+	if err != nil {
+		t.Fatalf("parsePath repeated closepath/moveto: %v", err)
+	}
+	if len(paths) != 2 {
+		t.Fatalf("subpath count = %d, want 2: %#v", len(paths), paths)
+	}
+	if !paths[0].closed || len(paths[0].points) != 2 {
+		t.Fatalf("first subpath after repeated closepath = %#v, want one closed two-point subpath", paths[0])
+	}
+	if !paths[1].closed || len(paths[1].points) != 1 ||
+		paths[1].points[0] != (pathPoint{2, 3}) {
+		t.Fatalf("relative moveto after closepath = %#v, want one closed subpath at (2,3)", paths[1])
+	}
 }
