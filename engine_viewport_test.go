@@ -20130,3 +20130,75 @@ func TestForeignObjectInheritedSpacingAndKerningCSSWideKeywords(t *testing.T) {
 		})
 	}
 }
+
+
+func TestSVG11PresentationAttributeProtocolApplicability(t *testing.T) {
+	const svgNS = "http://www.w3.org/2000/svg"
+	const xhtmlNS = "http://www.w3.org/1999/xhtml"
+
+	for _, tt := range []struct {
+		name string
+		node *svgNode
+		want bool
+	}{
+		{name: "svg graphics", node: &svgNode{name: "path", namespaceURI: svgNS}, want: true},
+		{name: "svg filter primitive", node: &svgNode{name: "feGaussianBlur", namespaceURI: svgNS}, want: true},
+		{name: "svg foreignObject", node: &svgNode{name: "foreignObject", namespaceURI: svgNS}, want: true},
+		{name: "svg metadata element excluded", node: &svgNode{name: "metadata", namespaceURI: svgNS}, want: false},
+		{name: "svg animation transform excluded", node: &svgNode{name: "animateTransform", namespaceURI: svgNS}, want: false},
+		{name: "xhtml element excluded", node: &svgNode{name: "div", namespaceURI: xhtmlNS}, want: false},
+		{name: "missing node excluded", node: nil, want: false},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := svg11PresentationAttributeElementApplies(tt.node); got != tt.want {
+				t.Fatalf("svg11PresentationAttributeElementApplies() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+
+	if !svg11PresentationAttributeProperty("kerning") {
+		t.Fatal("SVG 1.1 legacy kerning property must remain in Appendix M.2 property set")
+	}
+	if svg11PresentationAttributeProperty("font-kerning") {
+		t.Fatal("SVG 2 font-kerning must not be mislabeled as an SVG 1.1 Appendix M.2 property")
+	}
+}
+
+func TestSVG11PropertySpecificApplicabilityProtocolMatrix(t *testing.T) {
+	const svgNS = "http://www.w3.org/2000/svg"
+	clipPath := &svgNode{name: "clipPath", namespaceURI: svgNS}
+	clippedPath := &svgNode{name: "path", namespaceURI: svgNS, parent: clipPath}
+	plainPath := &svgNode{name: "path", namespaceURI: svgNS}
+	clippedGroup := &svgNode{name: "g", namespaceURI: svgNS, parent: clipPath}
+
+	for _, tt := range []struct {
+		name string
+		node *svgNode
+		property string
+		want bool
+	}{
+		{name: "clip-rule on path inside clipPath", node: clippedPath, property: "clip-rule", want: true},
+		{name: "clip-rule on path outside clipPath", node: plainPath, property: "clip-rule", want: false},
+		{name: "clip-rule on non-graphics group", node: clippedGroup, property: "clip-rule", want: false},
+		{name: "lighting-color on diffuse lighting", node: &svgNode{name: "feDiffuseLighting", namespaceURI: svgNS}, property: "lighting-color", want: true},
+		{name: "lighting-color on specular lighting", node: &svgNode{name: "feSpecularLighting", namespaceURI: svgNS}, property: "lighting-color", want: true},
+		{name: "lighting-color on flood", node: &svgNode{name: "feFlood", namespaceURI: svgNS}, property: "lighting-color", want: false},
+		{name: "stop-color on stop", node: &svgNode{name: "stop", namespaceURI: svgNS}, property: "stop-color", want: true},
+		{name: "stop-color on gradient", node: &svgNode{name: "linearGradient", namespaceURI: svgNS}, property: "stop-color", want: false},
+		{name: "flood-color on feFlood", node: &svgNode{name: "feFlood", namespaceURI: svgNS}, property: "flood-color", want: true},
+		{name: "flood-color on blur", node: &svgNode{name: "feGaussianBlur", namespaceURI: svgNS}, property: "flood-color", want: false},
+		{name: "filter color interpolation on blur", node: &svgNode{name: "feGaussianBlur", namespaceURI: svgNS}, property: "color-interpolation-filters", want: true},
+		{name: "filter color interpolation on group", node: &svgNode{name: "g", namespaceURI: svgNS}, property: "color-interpolation-filters", want: false},
+		{name: "marker-end on path", node: plainPath, property: "marker-end", want: true},
+		{name: "marker-end on group", node: &svgNode{name: "g", namespaceURI: svgNS}, property: "marker-end", want: false},
+		{name: "clip on svg viewport", node: &svgNode{name: "svg", namespaceURI: svgNS}, property: "clip", want: true},
+		{name: "clip on group", node: &svgNode{name: "g", namespaceURI: svgNS}, property: "clip", want: false},
+		{name: "property on foreign namespace", node: &svgNode{name: "stop", namespaceURI: "http://www.w3.org/1999/xhtml"}, property: "stop-color", want: false},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := svg11PropertyAppliesTo(tt.node, tt.property); got != tt.want {
+				t.Fatalf("svg11PropertyAppliesTo(%q) = %v, want %v", tt.property, got, tt.want)
+			}
+		})
+	}
+}
