@@ -8799,9 +8799,8 @@ func TestNestedSVGClipInlineRevertLayerAndImportantLayerOrder(t *testing.T) {
 		return img
 	}
 	rect := "rect(1px, 6px, 5px, 2px)"
-	unclipped := render("", "auto")
 	presentationHint := render("", rect)
-	baseLayer := render("@layer base { #nested { clip: "+rect+"; } }", "auto")
+	baseLayer := render("@layer base { #nested { clip: "+rect+"; } }", rect)
 	importantBase := render("@layer override, base; @layer base { #nested { clip: "+rect+" !important; } }", "auto")
 	cases := []struct {
 		name, stylesheet, inlineClip string
