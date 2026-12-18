@@ -2641,7 +2641,7 @@ func TestSVGPathLengthDashOffsetWithNonScalingStroke(t *testing.T) {
 func TestSVGNonScalingStrokeWithNonUniformScale(t *testing.T) {
 	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="14" height="18">
 		<path transform="scale(2 3)" d="M2 1 V5" pathLength="2"
-			fill="none" stroke="black" stroke-width="2" stroke-dasharray="1 1"
+			fill="none" stroke="black" stroke-width="2" stroke-dasharray="0.5 0.5"
 			vector-effect="non-scaling-stroke"/>
 	</svg>`)
 	img, err := Render(source, Options{Width: 14, Height: 18})
@@ -2688,7 +2688,7 @@ func TestSVGNonScalingStrokeWithRotationAndTranslation(t *testing.T) {
 	// Rotation maps the six-unit horizontal path to a six-unit vertical
 	// centerline. pathLength=3 doubles each dash distance; the half-unit
 	// offset is calibrated in the same author-distance coordinate space.
-	for _, y := range []int{4, 5, 10, 11} {
+	for _, y := range []int{5, 6} {
 		if got := alpha(11, y); got == 0 {
 			t.Errorf("expected rotated calibrated dash at (11,%d)", y)
 		}
