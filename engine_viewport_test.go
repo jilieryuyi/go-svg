@@ -18967,12 +18967,27 @@ func TestSVGMarkerPaintBoundsFailClosedAcrossPositionsAndUse(t *testing.T) {
 		})
 	}
 
-	group := &svgNode{name: "g", children: []*svgNode{{name: "path", attrs: map[string]string{
-		"d": "M0 0L10 0", "stroke": "black",
-	}}}}
-	group.attrs = map[string]string{"marker-mid": "url(#group-marker)"}
-	if svgSubtreeHasSupportedPaintBounds(group, parent, nil, nil) {
-		t.Fatal("group-inherited marker must reject subtree paint bounds")
+	for _, property := range []string{"marker-start", "marker-mid", "marker-end"} {
+		t.Run("group-inherited-"+property, func(t *testing.T) {
+			group := &svgNode{name: "g", attrs: map[string]string{property: "url(#group-marker)"}, children: []*svgNode{{name: "path", attrs: map[string]string{
+				"d": "M0 0L10 0", "stroke": "black",
+			}}}}
+			if svgSubtreeHasSupportedPaintBounds(group, parent, nil, nil) {
+				t.Fatalf("group-inherited %s must reject subtree paint bounds", property)
+			}
+		})
+	}
+
+	for _, property := range []string{"marker-start", "marker-mid", "marker-end"} {
+		t.Run("use-own-"+property, func(t *testing.T) {
+			use := &svgNode{name: "use", attrs: map[string]string{
+				"href": "#plain", property: "url(#use-marker)",
+			}}
+			plain := &svgNode{name: "path", attrs: map[string]string{"d": "M0 0L10 0"}}
+			if svgSubtreeHasSupportedPaintBounds(use, parent, map[string]*svgNode{"plain": plain}, nil) {
+				t.Fatalf("<use> with %s must reject supported subtree paint bounds", property)
+			}
+		})
 	}
 }
 
