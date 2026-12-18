@@ -17098,3 +17098,13 @@ Audited `feComposite operator="arithmetic"` component-wise clamping, large/negat
 - [x] Audit arithmetic and Porter-Duff formulas, component bounds, and coefficient extremes against existing coverage.
 - [x] Add regression tests for over-alpha and zero-alpha arithmetic samples crossing color-space boundaries.
 - [ ] Run focused Filter tests, full Go tests, vet, race checks, and compare with an independent SVG renderer.
+
+
+## 2026-12-19 — L1662: arithmetic → blend → merge named-result chain
+
+Audited the boundary between Filter primitives: `feComposite` converts its inputs into the selected interpolation space and converts its output back before publishing the named result; `feBlend` independently converts its inputs and output; `feMerge` converts each node input into its own selected space and converts the merged output back. Existing tests cover composite-to-blend region propagation and merge/composite/blend backdrop snapshots. Added a rendered regression that feeds an arithmetic named result through `feBlend` and then `feMerge`, verifies omitted interpolation matches the SVG default `linearRGB`, and verifies explicit `sRGB` produces a distinct result. No production defect was demonstrated.
+
+**Progress: 2/3 tasks complete (67%); runtime validation pending.**
+- [x] Audit named-result storage and conversion boundaries across composite, blend, and merge.
+- [x] Add a rendered arithmetic → blend → merge color-space chain regression.
+- [ ] Run focused Filter tests, full Go tests, vet, race checks, and compare with an independent SVG renderer.
