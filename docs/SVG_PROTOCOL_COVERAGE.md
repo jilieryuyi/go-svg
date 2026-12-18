@@ -12092,3 +12092,10 @@ Added `TestGradientHrefInheritedStopNestedUseHostOverridesOuterProperty` to the 
 Added `TestGradientHrefInheritedStopNestedVarFallbackUsesInstanceScope` to the existing `gradient_test.go`. A derived gradient inherits template stops through `href`; each stop references a custom property whose value itself contains a nested fallback chain (`var(--missing-paint, var(--inner-paint, #000000))`). Two sibling outer `<use>` instances provide different `--inner-paint` values. Expected red/blue output verifies recursive fallback substitution remains bound to the consuming instance across nested Use and gradient-template inheritance.
 
 **Audit note:** direct gradient tests already cover a self-referential custom property falling back at its use site; this increment extends nested fallback coverage to the inherited-stop/instance-scope path. Runtime execution and independent-renderer comparison remain pending.
+
+
+## L1743 — Escaped CSS var() function identifiers
+
+Source audit found that `resolveCSSVariablesWithStack` recognized only the literal byte spelling `var(`, although CSS function names are identifier tokens and may contain valid CSS escapes. Added `cssVarFunctionTokenAt` to scan an escaped identifier, decode it with the existing CSS identifier decoder, and recognize the `var` function token before parsing its balanced argument list. Added `TestGradientStopRecognizesEscapedVarFunctionIdentifier`, using `v\\61 r(--paint)` in inherited gradient stop paint and a host custom property. This is a production parser correction plus a focused regression test.
+
+**Evidence:** production and regression sources committed; Go execution and independent-renderer comparison pending.
