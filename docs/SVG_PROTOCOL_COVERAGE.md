@@ -10847,3 +10847,10 @@ The consolidated use-instance regression now covers inline, stylesheet, CSS cust
 Added pixel-level regression coverage for `clipPathUnits="objectBoundingBox"` on direct and nested `use` instances. The clip uses a half-width normalized rectangle; tests assert a point within the first half is painted and a point in the second half remains transparent, accounting for instance offsets.
 
 **Evidence: test authored/committed; runtime unverified.** The test does not establish complete objectBoundingBox conformance. Transformed and viewBox-based instances, degenerate bounds, and runtime execution remain outstanding.
+
+
+## L1520 — transformed use instances
+
+Extended the objectBoundingBox clip pixel regression to include a transformed referenced group plus x/y and transform on the host `use`. This complements the direct and nested use cases from L1519.
+
+**Evidence: test authored/committed, runtime unverified.** The case targets transform composition and is not yet proof of conformance. Symbol/viewBox instances and degenerate geometry remain uncovered; no Go test or vet execution is claimed.
