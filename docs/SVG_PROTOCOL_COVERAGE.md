@@ -10520,3 +10520,10 @@ Fixed reservation of the implicit start point for coincident-endpoint arcs after
 
 
 L1466 regression assertion additionally verifies that the omitted arc leaves exactly one closed subpath and creates no implicit geometry.
+
+
+## Path conformance increment L1467 (2026-12-18)
+
+The Path regression inventory now includes zero-radius elliptical arcs after `closepath`. The fixture checks SVG's zero-radius-to-line behavior, implicit subpath creation, exact aggregate point-budget acceptance, and one-point-over rejection without partial geometry. Tests remain consolidated in `path_parser_test.go`.
+
+Evidence remains source-authored and runtime-unverified. Do not count this item as accepted until focused/full Go tests execute and relevant path output is compared with an independent SVG renderer. Continue with repeated `closepath` / `moveto` accounting and the normative SVG 1.1 §8.3 audit.
