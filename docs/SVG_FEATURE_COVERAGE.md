@@ -1464,3 +1464,6 @@ Do not infer chapter-wide clipping coverage or a numeric protocol coverage perce
 | RadialGradient root conditional-attribute applicability | Planned | L1286 resource-root audit; shared gradient resolver | Add radial-specific regression if the shared parser path does not adequately establish parity |
 
 These assertions are authored evidence only. They do not increase verified SVG protocol coverage until execution and reference comparison are complete.
+
+
+L1286 addendum: radialGradient root applicability is now **Authored — unverified**, evidenced by `gradient_test.go — TestRadialGradientConditionalAttributesDoNotDisableReference`. Execute and compare the center/edge interpolation before treating this slice as covered.
