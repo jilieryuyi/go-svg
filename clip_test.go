@@ -8518,12 +8518,10 @@ func TestNestedSVGTransformedViewportIntersectsLegacyClipRect(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Render equivalent explicit nested SVG geometry: %v", err)
 	}
-	if !bytes.Equal(got.Pix, want.Pix) {
-		for y := 0; y < 24; y++ {
-			for x := 0; x < 32; x++ {
-				if a, b := got.RGBAAt(x, y), want.RGBAAt(x, y); a != b {
-					t.Fatalf("clip:rect() differs from equivalent geometry at (%d,%d): got %#v, want %#v", x, y, a, b)
-				}
+	for y := 0; y < 24; y++ {
+		for x := 0; x < 32; x++ {
+			if a, b := got.RGBAAt(x, y), want.RGBAAt(x, y); a != b {
+				t.Fatalf("clip:rect() differs from equivalent geometry at (%d,%d): got %#v, want %#v", x, y, a, b)
 			}
 		}
 	}
