@@ -2286,3 +2286,10 @@ Compatibility: all previous resolver call sites remain valid and retain the 0.5e
 | ID | SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-USE-OBJECT-BOUNDING-021 | SVG 1.1 Clipping Paths (`clipPathUnits`); SVG Use Element; Transformations | A referenced group's local geometry bounds define the objectBoundingBox frame, which is then composed with the referenced group's transform and the individual `<use>` instance placement | `engine_viewport_test.go`: `TestUseObjectBoundingBoxClipPathComposesReferencedGroupTransform` | Pixel regression authored/committed — runtime unverified | Verify nested `<use>` chains, non-translation transforms, rotated/skewed bounds, and independent-renderer interoperability |
+
+
+## L1599 — nested use geometry bounds for objectBoundingBox clipping
+
+| ID | SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-USE-OBJECT-BOUNDING-022 | SVG 1.1 Clipping Paths (`clipPathUnits`); SVG Use Element | An outer `<use>` instance referencing a group with a nested `<use>` derives its objectBoundingBox from the nested referenced geometry and both levels of instance placement | `engine_viewport_test.go`: `TestUseObjectBoundingBoxClipPathUsesNestedUseGeometryBounds` | Pixel regression authored/committed — runtime unverified | Validate deeper chains, nested transforms, symbol/svg viewport instances, and independent-renderer interoperability |
