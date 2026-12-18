@@ -10576,3 +10576,9 @@ L1403 CSS variable follow-up: validate `path-length` after custom-property subst
 
 
 L1403 CSS variable test correction: distinguish invalid-at-computed-value `var()` results (selected declaration computes to initial `none`, no presentation-hint fallback) from syntactically invalid CSS candidates (discarded before cascade, allowing the XML hint).
+
+## L1408 — nested use-instance path-length variable scopes (2026-12-18)
+
+Source-audited resolveCSSCustomPropertiesWithFallbacks: local declarations in the referenced instance are searched before inherited use-host scopes; host scopes are ordered nearest-to-farthest and bounded to their owning instance. Added a grouped resolver regression covering nearest inner host, outer host fallback, document ancestor fallback, instance-local precedence, and cyclic-variable var() fallback in paint_test.go.
+
+**Status: authored / runtime-unverified.** No production change was required by this audit. Next, add an end-to-end nested use raster comparison and verify transformed/non-scaling-stroke behavior before accepting this clause.
