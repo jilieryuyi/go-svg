@@ -8699,3 +8699,18 @@ Important remaining gap: Filter primitive descendants are currently preflighted 
 Status: **Authored — unverified**; local Go execution and independent browser/WPT comparison remain pending.
 
 Next L1288: determine the normative conditional-processing behavior for individual Filter primitives and structured descendants (`feMergeNode`, lighting children, and component-transfer functions); implement only the supported static semantics and add grouped regressions in `filter_test.go`.
+
+
+## L1288 — conditional processing on Filter primitives (2026-12-18)
+
+Implemented conditional selection for top-level SVG Filter primitives in `applySVGFilter`.
+
+- The referenced `filter` resource root remains exempt from ordinary render-tree conditional rejection.
+- Before filter validation, dependency analysis, and execution, the renderer creates a shallow Filter view containing only eligible primitives. Primitive eligibility uses the shared `conditionalProcessingMatches` implementation and the render's preferred-language list.
+- The original parsed resource node is not mutated; validation, graph analysis, and execution all consume the same filtered child sequence.
+- Added `feDropShadow` to the shared Filter primitive element classification so it receives the same conditional-processing treatment as the other supported primitives.
+- Added `TestSVGFilterConditionalPrimitiveIsSkipped` to `filter_test.go`. An ineligible first offset primitive carries all three test attributes; the following eligible offset must use the default input and produce the expected translated output.
+
+Status: **Implemented — unverified**; focused Go execution, full test suite, vet/race checks, and independent Filter Effects reference comparison remain pending.
+
+Next L1289: audit conditional processing on structured Filter descendants, especially `feMergeNode`, `feFuncR/G/B/A`, and lighting source children; define each child's omission semantics before changing specialized parsers.
