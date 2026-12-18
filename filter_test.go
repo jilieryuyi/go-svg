@@ -43749,3 +43749,46 @@ func TestSVGCompositeArithmeticColorSpaceConversionPreservesExtendedComponents(t
 		}
 	})
 }
+
+
+// L1662: An arithmetic result is stored in the filter's normal surface
+// representation between primitives. A following blend and merge must each
+// convert that named input exactly once into their own selected interpolation
+// space, without mutating the earlier named result.
+func TestSVGFilterArithmeticNamedResultFeedsBlendAndMergeAcrossColorSpaces(t *testing.T) {
+	render := func(interpolation string) []byte {
+		t.Helper()
+		source := `<svg xmlns="http://www.w3.org/2000/svg" width="3" height="3">
+			<defs><filter id="chain" color-interpolation-filters="` + interpolation + `">
+				<feFlood flood-color="#e04020" flood-opacity="0.5" result="warm"/>
+				<feFlood flood-color="#2040e0" flood-opacity="0.5" result="cool"/>
+				<feComposite in="warm" in2="cool" operator="arithmetic" k2="1" k3="-0.25" result="arithmetic"/>
+				<feBlend in="arithmetic" in2="SourceGraphic" mode="screen" result="blended"/>
+				<feMerge>
+					<feMergeNode in="arithmetic"/>
+					<feMergeNode in="blended"/>
+				</feMerge>
+			</filter></defs>
+			<rect width="3" height="3" fill="#80a040" filter="url(#chain)"/>
+		</svg>`
+		img, err := Render([]byte(source), Options{Width:3, Height:3})
+		if err != nil {
+			t.Fatalf("Render(%s arithmetic/blend/merge chain): %v", interpolation, err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+	srgb := render("sRGB")
+	linear := render("linearRGB")
+	defaultSpace := render("")
+	if !bytes.Equal(defaultSpace, linear) {
+		t.Fatal("omitted filter color-interpolation-filters must match linearRGB across arithmetic -> blend -> merge")
+	}
+	if bytes.Equal(srgb, linear) {
+		t.Fatal("sRGB and linearRGB arithmetic -> blend -> merge chains unexpectedly produced identical output")
+	}
+	for i := 0; i < len(linear); i += 4 {
+		if linear[i+3] == 0 {
+			t.Errorf("linearRGB chain pixel %d is transparent; named arithmetic result was not preserved", i/4)
+		}
+	}
+}
