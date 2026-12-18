@@ -346,3 +346,18 @@ Next L1358:
 2. Exercise objectBoundingBox Mask region and content coordinates on transformed nested-SVG use instances with nonzero viewBox origins.
 3. Build a focused matrix for `overflow` initial/visible/hidden crossed with `clip:auto` and explicit `clip:rect()`, comparing filtered and unfiltered references.
 4. Review whether Filter effects on a `use` host (rather than on the referenced SVG root) require propagating deferred SourceGraphic clipping through referenced descendants; keep this separate from the already-covered case where the referenced SVG itself owns the Filter.
+
+
+## L1358 — Transformed nested viewport with inherited CSS clip variable (2026-12-18)
+
+Added `TestNestedSVGTransformedNonZeroViewBoxInheritedVarClip` to the existing `filter_test.go` module. The fixture places a custom property on an ancestor group, resolves the nested SVG's `clip:var(--nested-clip)`, uses a non-zero viewBox origin, and applies a translation to the nested SVG. Raster assertions constrain the painted bounds to the transformed user-space clip and require substantial coverage of the expected region. This complements L1352's nonzero-origin computed-clip coverage by adding an explicit nested-element transform.
+
+A further static review of Filter-on-`use` host semantics found an important distinction that remains open: `renderNode` dispatches the host's Filter before the ordinary `use` group rendering path. The Filter SourceGraphic clone is therefore the `use` node, and its referenced nested SVG is expanded while rendering the SourceGraphic. That referenced SVG currently applies its own viewport/legacy clip during SourceGraphic generation. The existing deferred-clip flag only handles the case where the Filter target itself is a nested `svg`; it does not by itself defer clipping on nested SVG descendants reached through a filtered `use` host. The final compositor also currently has a dedicated nested-SVG post-clip path keyed to `n.name == "svg"`, so a correct fix must preserve and apply the referenced viewport constraints after the host Filter rather than merely suppressing clipping in the SourceGraphic. This is an implementation gap to resolve, not a passing behavior claim.
+
+Runtime test execution is not confirmed. Static test review and source-path inspection are not substitutes for executing the Go test suite.
+
+Next L1359:
+1. Design a scoped deferred-viewport-clip collection for Filter SourceGraphic traversal, capable of recording nested SVG viewport and legacy clip constraints encountered inside a referenced `use` subtree.
+2. Apply the recorded constraints after the host Filter result is produced, preserving each referenced instance's composed transforms, viewBox mapping, and independent clip stack; avoid mutating source-tree nodes or sharing instance state.
+3. Add a regression where a Filter is attached to the `use` host and the referenced nested SVG has source geometry outside its viewport that blurs into the viewport. Include two use instances and an unfiltered control instance.
+4. Continue the objectBoundingBox Mask matrix for transformed nested SVG/use instances with nonzero viewBox origins only after the deferred-clip behavior is isolated.
