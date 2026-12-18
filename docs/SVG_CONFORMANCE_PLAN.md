@@ -10939,3 +10939,10 @@ A further audit found that `renderNode` still used a raw `nodeProperty(display)`
 The clip-path resource branch previously treated a referenced `clipPath` as active regardless of the resource element's own computed `display`. That could create an empty clipping mask and suppress the target even when the resource was removed from the rendering tree by `display:none`. The renderer now evaluates the resource with `svgNodeDisplayNone(clip, inheritedSVGStyleForNode(clip.parent))`; when hidden, it renders the target through the ordinary content path without applying that clip. Added `TestDisplayNoneClipPathDoesNotSuppressTarget` to the existing viewport test file, covering stylesheet `display:none`, a `var()` fallback, and an inherited custom property.
 
 **Status: implementation and regression committed — runtime unverified.** The next audit remains objectBoundingBox bounds for referenced `use` instances, including hidden referenced targets and nested reference chains. No Go test or vet execution is claimed.
+
+
+## L1517 — hidden roots in referenced use geometry
+
+Audited `nodeGeometryBoundsForUseInstance` and its use of the computed style passed from the host instance. Added `TestUseInstanceGeometrySkipsComputedHiddenReferencedRoots` to the existing viewport test file. It covers both a `use` directly referencing a `display:none` group and a second-level `use` referencing an intermediate `use`; both analytical bounds must remain empty and rendered instance pixels must remain transparent. This confirms the referenced root's computed display is checked when geometry traversal enters the instance, rather than relying only on the outer `use` element's display.
+
+**Status: regression authored and committed — runtime unverified.** This is a focused coverage addition; no production change was justified by the inspected call chain. Continue with stylesheet/custom-property display on referenced roots and objectBoundingBox clip mapping; Go tests and vet have not been executed.
