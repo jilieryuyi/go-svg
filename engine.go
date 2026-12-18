@@ -6133,38 +6133,46 @@ func resolveCSSCascadeCandidates(candidates []cssCascadeCandidate, substitute fu
 }
 
 func cssCustomPropertyValue(n *svgNode, name string) (string, bool) {
- if n == nil { return "", false }
- candidates := cssCascadeCandidates(n, name)
- for len(candidates) > 0 {
-  best := 0
-  for i := 1; i < len(candidates); i++ {
-   if cssCascadeCandidateWins(candidates[i], candidates[best]) { best = i }
-  }
-  winner := candidates[best]
-  keyword := strings.ToLower(strings.TrimSpace(winner.value))
-  switch keyword {
-  case "revert-layer":
-   layer := winner.layer
-   kept := candidates[:0]
-   for _, candidate := range candidates {
-    if candidate.layer != layer { kept = append(kept, candidate) }
-   }
-   candidates = kept
-   continue
-  case "revert":
-   // No user-origin custom-property declarations are modeled. Reverting the
-   // author origin therefore reaches the guaranteed-invalid initial value;
-   // unlike unset, revert does not inherit this inherited property.
-   return "", false
-  case "inherit", "unset":
-   return cssCustomPropertyValue(n.parent, name)
-  case "initial":
-   return "", false
-  default:
-   return winner.value, true
-  }
- }
- return cssCustomPropertyValue(n.parent, name)
+	value, exists, _ := cssCustomPropertyValueWithNode(n, name)
+	return value, exists
+}
+
+// cssCustomPropertyValueWithNode returns the element on which the winning
+// custom-property value is computed. Inherited custom properties carry their
+// already-computed value; var() references inside them must not be rebound to
+// declarations introduced by a descendant.
+func cssCustomPropertyValueWithNode(n *svgNode, name string) (string, bool, *svgNode) {
+	if n == nil { return "", false, nil }
+	candidates := cssCascadeCandidates(n, name)
+	for len(candidates) > 0 {
+		best := 0
+		for i := 1; i < len(candidates); i++ {
+			if cssCascadeCandidateWins(candidates[i], candidates[best]) { best = i }
+		}
+		winner := candidates[best]
+		keyword := strings.ToLower(strings.TrimSpace(winner.value))
+		switch keyword {
+		case "revert-layer":
+			layer := winner.layer
+			kept := candidates[:0]
+			for _, candidate := range candidates {
+				if candidate.layer != layer { kept = append(kept, candidate) }
+			}
+			candidates = kept
+			continue
+		case "revert":
+			// No user-origin custom-property declarations are modeled. Reverting
+			// the author origin reaches the guaranteed-invalid initial value.
+			return "", false, nil
+		case "inherit", "unset":
+			return cssCustomPropertyValueWithNode(n.parent, name)
+		case "initial":
+			return "", false, nil
+		default:
+			return winner.value, true, n
+		}
+	}
+	return cssCustomPropertyValueWithNode(n.parent, name)
 }
 // cssVarFunctionEnd finds the closing parenthesis for a var() function while
 // respecting nested functions, strings, and CSS escapes.
@@ -6307,11 +6315,12 @@ func cssVarFunctionTokenAt(raw string, start int) (int, bool) {
 // is currently available, as required by CSS custom-property cycle detection.
 func cssCustomPropertyDependencyCycle(n *svgNode, name string, visiting, visited map[string]bool, depth int) bool {
 	if depth > 64 { return true }
-	if visiting[name] { return true }
-	if visited[name] { return false }
-	value, exists := cssCustomPropertyValue(n, name)
-	if !exists { visited[name] = true; return false }
-	visiting[name] = true
+	value, exists, definitionNode := cssCustomPropertyValueWithNode(n, name)
+	if !exists || definitionNode == nil { return false }
+	key := fmt.Sprintf("%p:%s", definitionNode, name)
+	if visiting[key] { return true }
+	if visited[key] { return false }
+	visiting[key] = true
 	for i := 0; i < len(value); i++ {
 		if value[i] == '\\' { i++; continue }
 		if value[i] == '"' || value[i] == '\'' {
@@ -6336,14 +6345,14 @@ func cssCustomPropertyDependencyCycle(n *svgNode, name string, visiting, visited
 		if valid {
 			dependency, valid = decodeCSSPropertyName(dependency)
 			if valid && strings.HasPrefix(dependency, "--") && len(dependency) > 2 &&
-				cssCustomPropertyDependencyCycle(n, dependency, visiting, visited, depth+1) {
-				delete(visiting, name)
+				cssCustomPropertyDependencyCycle(definitionNode, dependency, visiting, visited, depth+1) {
+				delete(visiting, key)
 				return true
 			}
 		}
 	}
-	delete(visiting, name)
-	visited[name] = true
+	delete(visiting, key)
+	visited[key] = true
 	return false
 }
 
@@ -6393,12 +6402,14 @@ func resolveCSSVariablesWithStack(n *svgNode, raw string, stack map[string]bool,
    if !valid || !strings.HasPrefix(name, "--") || len(name) <= 2 {
     return "", fmt.Errorf("invalid CSS custom property name in var()")
    }
-   replacement, exists := cssCustomPropertyValue(n, name)
+   replacement, exists, definitionNode := cssCustomPropertyValueWithNode(n, name)
    var resolved string
-   if exists && !stack[name] && !cssCustomPropertyHasDependencyCycle(n, name) {
-    stack[name] = true
-    resolvedValue, resolveErr := resolveCSSVariablesWithStack(n, replacement, stack, depth+1)
-    delete(stack, name)
+   key := ""
+   if definitionNode != nil { key = fmt.Sprintf("%p:%s", definitionNode, name) }
+   if exists && key != "" && !stack[key] && !cssCustomPropertyHasDependencyCycle(n, name) {
+    stack[key] = true
+    resolvedValue, resolveErr := resolveCSSVariablesWithStack(definitionNode, replacement, stack, depth+1)
+    delete(stack, key)
     if resolveErr != nil { exists = false } else { resolved = resolvedValue }
    } else { exists = false }
    if !exists {
