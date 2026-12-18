@@ -41533,3 +41533,42 @@ func TestSVGFilterCustomIdentEscapesAffectRenderedOutput(t *testing.T) {
 		})
 	}
 }
+
+
+// L1319: duplicate result lookup is checked through rendered secondary and
+// merge inputs, not only through the dependency-plan representation.
+func TestSVGFilterDuplicateResultsResolveForSecondaryAndMergeInputs(t *testing.T) {
+	cases := []struct {
+		name string
+		filter string
+		want color.RGBA
+	}{
+		{
+			name: "secondary in2 uses closest preceding duplicate",
+			filter: `<feFlood flood-color="#00ff00" result="shared"/><feFlood flood-color="#0000ff" result="shared"/><feBlend in="SourceGraphic" in2="shared" mode="screen"/>`,
+			want: color.RGBA{R: 255, B: 255, A: 255},
+		},
+		{
+			name: "feMergeNode uses closest preceding duplicate",
+			filter: `<feFlood flood-color="#00ff00" result="shared"/><feFlood flood-color="#0000ff" result="shared"/><feMerge><feMergeNode in="shared"/></feMerge>`,
+			want: color.RGBA{B: 255, A: 255},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+				<defs><filter id="f">` + tc.filter + `</filter></defs>
+				<rect x="1" y="1" width="6" height="6" fill="red" filter="url(#f)"/>
+			</svg>`)
+			opts := DefaultOptions()
+			opts.Width, opts.Height = 8, 8
+			img, err := Render(source, opts)
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			if got := img.RGBAAt(4, 4); got != tc.want {
+				t.Fatalf("rendered center pixel = %#v, want %#v", got, tc.want)
+			}
+		})
+	}
+}
