@@ -10667,3 +10667,80 @@ func TestClipPathResourceIntersectionBudgetFailureRestoresState(t *testing.T) {
 		t.Fatalf("successful resource intersection retry did not paint target: %#v", got)
 	}
 }
+
+
+// L1297: malformed and unresolved resource-level clip-path IRIs are ignored
+// as invalid property values; they must not manufacture an empty mask or
+// accidentally erase the ClipPath's own geometry.
+func TestClipPathResourceInvalidIRILeavesResourceGeometryUnclipped(t *testing.T) {
+	tests := []struct {
+		name, clipValue string
+	}{
+		{name: "malformed URL", clipValue: "url(#broken"},
+		{name: "missing local target", clipValue: "url(#does-not-exist)"},
+		{name: "external IRI", clipValue: "url(other.svg#clip)"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+				<defs>
+					<clipPath id="resource" clip-path="` + tc.clipValue + `">
+						<rect width="8" height="8"/>
+					</clipPath>
+				</defs>
+				<rect width="8" height="8" fill="red" clip-path="url(#resource)"/>
+			</svg>`)
+			img, err := Render(src, Options{Width: 8, Height: 8})
+			if err != nil {
+				t.Fatalf("Render(invalid resource clip-path %q): %v", tc.clipValue, err)
+			}
+			got := color.NRGBAModel.Convert(img.At(4, 4)).(color.NRGBA)
+			if got.A < 240 || got.R < 200 {
+				t.Fatalf("resource geometry pixel = %#v, want painted red geometry", got)
+			}
+		})
+	}
+}
+
+// L1297: invalid clipPathUnits in a nested resource intersection must return
+// the renderer's explicit unsupported-value error and unwind all temporary
+// surfaces and ClipPath recursion state.
+func TestClipPathNestedInvalidUnitsRestoresBudgetAndStack(t *testing.T) {
+	dst := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{"width": "1", "height": "1", "fill": "red", "clip-path": "url(#outer)"},
+	}
+	outer := &svgNode{
+		name: "clipPath",
+		attrs: map[string]string{"clip-path": "url(#inner)"},
+		children: []*svgNode{{name: "rect", attrs: map[string]string{"width": "1", "height": "1"}}},
+	}
+	inner := &svgNode{
+		name: "clipPath",
+		attrs: map[string]string{"clipPathUnits": "invalid"},
+		children: []*svgNode{{name: "rect", attrs: map[string]string{"width": "1", "height": "1"}}},
+	}
+	ids := map[string]*svgNode{"outer": outer, "inner": inner}
+	clipStack := make(map[string]bool)
+	budget := &temporarySurfaceBudget{}
+
+	err := renderNode(dst, target, svgStyle{}, identity(), nil, nil, ids, nil, clipStack, budget)
+	if err == nil || !strings.Contains(err.Error(), "unsupported clipPathUnits") {
+		t.Fatalf("nested invalid clipPathUnits error = %v, want explicit unsupported-value error", err)
+	}
+	if len(clipStack) != 0 || budget.usedPixels != 0 {
+		t.Fatalf("nested invalid units leaked state: clip=%#v pixels=%d", clipStack, budget.usedPixels)
+	}
+
+	inner.attrs["clipPathUnits"] = "userSpaceOnUse"
+	if err := renderNode(dst, target, svgStyle{}, identity(), nil, nil, ids, nil, clipStack, budget); err != nil {
+		t.Fatalf("retry after correcting nested clipPathUnits failed: %v", err)
+	}
+	if len(clipStack) != 0 || budget.usedPixels != 0 {
+		t.Fatalf("successful retry leaked state: clip=%#v pixels=%d", clipStack, budget.usedPixels)
+	}
+	if got := dst.RGBAAt(0, 0); got.A == 0 || got.R < 200 {
+		t.Fatalf("successful retry did not paint target: %#v", got)
+	}
+}
