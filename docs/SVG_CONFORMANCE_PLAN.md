@@ -10789,3 +10789,10 @@ Fixed a parser edge case: when an arc follows Z and its endpoint equals the curr
 Added a table-driven regression for drawing commands immediately following Z without a new moveto. It covers absolute/relative L, H, V and A, plus C, S, Q and T, asserting that a second subpath is created at the closepath current point and reaches the requested endpoint. This checks the implicit-start geometry path across straight segments, cubic/quadratic flattening and arc tessellation.
 
 **Status: regression authored / source-reviewed / runtime-unverified.** Next: strengthen aggregate-budget boundary coverage when the implicit start is synthesized after Z, including exact-limit and one-point-over cases.
+
+
+## L1465 — exact point-budget boundary after closepath (2026-12-18)
+
+Strengthened the existing aggregate arc/line budget regression so the final two geometry points are synthesized by a drawing command after Z: 4,093 explicit line endpoints leave exactly two points for the implicit subpath start and new endpoint. The parser must accept the exact `maxSVGPathPoints` total across both subpaths. Appending another line endpoint must fail with `ErrDocumentTooComplex` and return nil geometry. This directly validates the closepath restart path at the inclusive budget boundary.
+
+**Status: regression authored / source-reviewed / runtime-unverified.** Next: audit aggregate accounting and allocation behavior for all post-Z curve and arc families; runtime execution remains necessary to validate the large boundary fixture.

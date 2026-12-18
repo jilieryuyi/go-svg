@@ -15305,3 +15305,10 @@ Corrected coincident-endpoint arc handling after closepath: omitted arcs no long
 Added grouped parser regressions for implicit subpath restart after Z across line, horizontal, vertical, cubic, smooth cubic, quadratic, smooth quadratic, and arc commands (absolute and relative where applicable).
 
 **Validation: source-reviewed; runtime-unverified.** Next: test the aggregate point-budget boundary with a synthesized post-Z start point.
+
+
+## 2026-12-18 — SVG conformance L1465
+
+Strengthened exact aggregate path-point boundary coverage: the path now reaches the exact maximum through an implicit subpath start and endpoint after closepath, then verifies the next point is rejected without partial geometry.
+
+**Validation: source-reviewed; runtime-unverified.** Next: audit aggregate accounting and allocation bounds for post-Z curves and arcs.

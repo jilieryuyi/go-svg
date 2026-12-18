@@ -4798,23 +4798,28 @@ func TestParsePathAcceptsExactAggregatePointBudgetAfterArcs(t *testing.T) {
 		}
 		fmt.Fprintf(&data, " A%g %g 0 0 1 %g 0", radius, radius, end)
 	}
-	// Moveto + 255 arcs consume 1,044,481 points; 4,095 line
-	// endpoints bring the aggregate to exactly maxSVGPathPoints.
-	for i := 0; i < 4095; i++ {
+	// Moveto + 255 arcs consume 1,044,481 points; 4,093 line
+	// endpoints leave room for the implicit start and endpoint synthesized
+	// by the first drawing command after closepath.
+	for i := 0; i < 4093; i++ {
 		data.WriteString(" L1 1")
 	}
+	data.WriteString(" Z L2 2")
 
 	paths, err := parsePathWithTolerance(data.String(), boundaryTolerance)
 	if err != nil {
-		t.Fatalf("path at exact aggregate point budget: %v", err)
+		t.Fatalf("path at exact aggregate point budget after closepath: %v", err)
 	}
-	if len(paths) != 1 || len(paths[0].points) != maxSVGPathPoints {
-		t.Fatalf("exact-budget geometry points = %d, want %d",
-			func() int { if len(paths) == 0 { return 0 }; return len(paths[0].points) }(),
-			maxSVGPathPoints)
+	totalPoints := 0
+	for _, path := range paths {
+		totalPoints += len(path.points)
+	}
+	if len(paths) != 2 || totalPoints != maxSVGPathPoints || len(paths[1].points) != 2 {
+		t.Fatalf("exact-budget geometry: subpaths=%d points=%d restarted-points=%d, want 2/%d/2",
+			len(paths), totalPoints, func() int { if len(paths) < 2 { return 0 }; return len(paths[1].points) }(), maxSVGPathPoints)
 	}
 
-	data.WriteString(" L2 2")
+	data.WriteString(" L3 3")
 	paths, err = parsePathWithTolerance(data.String(), boundaryTolerance)
 	if !errors.Is(err, ErrDocumentTooComplex) {
 		t.Fatalf("one point beyond aggregate budget error = %v, want ErrDocumentTooComplex", err)
