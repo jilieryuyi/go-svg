@@ -14697,3 +14697,13 @@ Added grouped regressions to the existing `paint_test.go` covering lower-layer r
 **Validation status: authored / runtime-unverified.** GitHub CI remains non-blocking. No local gofmt, focused/full tests, vet, race run, or independent renderer comparison has been executed.
 
 Next L1387: resume the L1385 stroke-distance audit. Trace `pathLength` through path parsing and stroke dash placement; implement the SVG distance scaling only where the renderer currently ignores it, and add pixel-level regressions in existing path/paint test files. Also verify nested SVG viewport percentages at render time and correct `em` / `ex` / `rem` bases if the current computed-font context is wrong. Do not mark unsupported or unexecuted behavior as covered.
+
+## 2026-12-18 — SVG conformance L1387 implementation checkpoint
+
+Implemented SVG `pathLength` calibration for path stroke dashing. The renderer now measures the flattened path subpaths, derives the author-to-user distance scale from the positive finite `pathLength` value, and applies that scale to the path's computed `stroke-dasharray` and `stroke-dashoffset` only. Path coordinates, fill geometry, and stroke width are unchanged. Invalid, non-positive, non-finite, or unusable `pathLength` values leave dash distances unscaled.
+
+Added consolidated regressions in the existing `paint_test.go`: pixel-level calibrated dash placement, combined lengths across multiple subpaths, invalid-value fallback, and percentage stroke width/dash behavior in a nested SVG viewport. No new test file was added.
+
+**Validation status: authored / runtime-unverified.** No local gofmt, focused/full tests, vet, race run, or independent renderer comparison has been executed. The path length calibration currently uses the renderer's flattened geometry; high-precision curve-length comparison remains an acceptance item.
+
+Next L1388: audit `em`, `ex`, and `rem` resolution for stroke lengths against the computed font size and root font size, including inherited values and nested SVG viewports. Add tests to existing `paint_test.go`; then review pathLength curve-length accuracy and the remaining stroke dash edge cases. Keep test files consolidated and record runtime evidence separately.
