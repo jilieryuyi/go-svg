@@ -5220,6 +5220,16 @@ func parseCSSNamespaceURI(token string) (string, bool) {
 }
 
 func parseCSSNamespacePrelude(raw string) (map[string]string, string, bool) {
+	budget := maxCSSHasTraversalNodes
+	return parseCSSNamespacePreludeWithinBudget(raw, &budget)
+}
+
+// parseCSSNamespacePreludeWithinBudget bounds the complete namespace prelude scan.
+// Charging the source span up front also bounds repeated whitespace, escape, and
+// delimiter passes performed while extracting individual declarations.
+func parseCSSNamespacePreludeWithinBudget(raw string, budget *int) (map[string]string, string, bool) {
+	if budget == nil || len(raw) > *budget { if budget != nil { *budget = 0 }; return nil, "", false }
+	*budget -= len(raw)
 	namespaces := map[string]string{"xml": "http://www.w3.org/XML/1998/namespace"}
 	for {
 		trimmed := strings.TrimLeft(raw, " \t\r\n\f")
@@ -5928,7 +5938,8 @@ func validSVGGeometryLengthValue(key, raw string, presentationAttribute bool) bo
 		if node == nil { return }
 		if node.name == "style" {
 			raw := stripCSSComments(node.text)
-			parsedNamespaces, remaining, ok := parseCSSNamespacePrelude(raw)
+			namespaceBudget := maxCSSHasTraversalNodes
+			parsedNamespaces, remaining, ok := parseCSSNamespacePreludeWithinBudget(raw, &namespaceBudget)
 			if ok { parseSheet(remaining, parsedNamespaces, "") }
 		}
 		for _, child := range node.children { walk(child) }
