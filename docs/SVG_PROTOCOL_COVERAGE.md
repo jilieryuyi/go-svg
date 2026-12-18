@@ -10532,3 +10532,8 @@ Evidence remains source-authored and runtime-unverified. Do not count this item 
 ### Path parser follow-up L1468
 
 Added a consolidated regression for repeated `closepath` and relative `moveto` accounting. Repeated closepath must not add phantom geometry; relative moveto after closepath must resolve from the restored subpath start. L1467's exact-boundary fixture was also corrected to reach the exact aggregate maximum rather than stopping two points short. Both changes remain runtime-unverified pending local Go test execution.
+
+
+### Path conformance L1469 — moveto groups and comma-wsp
+
+The consolidated Path parser tests now compare repeated absolute/relative moveto parameter groups against their explicit lineto expansion, including exact bounds and relative moveto after closepath. A comma-wsp matrix covers legal separators and malformed comma placements, requiring invalid data to fail without partial geometry. This is source/test coverage only; execution and independent SVG renderer comparison remain outstanding.
