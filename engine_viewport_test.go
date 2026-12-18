@@ -16228,3 +16228,41 @@ func TestNestedSVGViewportOverflowWithPreserveAspectRatio(t *testing.T) {
 		})
 	}
 }
+
+// L1557: overflow clipping follows the transformed nested viewport rather
+// than its pre-transform axis-aligned bounds for rotation and skew.
+func TestNestedSVGViewportOverflowWithRotationAndSkew(t *testing.T) {
+	for _, transform := range []string{"rotate(25 15 15)", "skewX(20)"} {
+		t.Run(transform, func(t *testing.T) {
+			render := func(overflow string) image.Image {
+				src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="50" height="45">
+					<svg x="10" y="10" width="10" height="10" transform="` + transform + `" overflow="` + overflow + `">
+						<rect x="-10" y="0" width="30" height="10" fill="red"/>
+					</svg>
+				</svg>`)
+				img, err := Render(src, Options{Width: 50, Height: 45})
+				if err != nil { t.Fatalf("Render(%s) error = %v", overflow, err) }
+				return img
+			}
+			clipped := render("hidden")
+			unclipped := render("visible")
+			extraPaint := 0
+			for y := 0; y < unclipped.Bounds().Dy(); y++ {
+				for x := 0; x < unclipped.Bounds().Dx(); x++ {
+					if x >= 10 && x < 20 && y >= 10 && y < 20 { continue }
+					visiblePixel := color.NRGBAModel.Convert(unclipped.At(x, y)).(color.NRGBA)
+					if visiblePixel.A == 0 { continue }
+					clippedPixel := color.NRGBAModel.Convert(clipped.At(x, y)).(color.NRGBA)
+					if clippedPixel.A != 0 {
+						t.Errorf("overflow=hidden paints outside untransformed viewport bounds at (%d,%d): %#v", x, y, clippedPixel)
+						return
+					}
+					extraPaint++
+				}
+			}
+			if extraPaint == 0 {
+				t.Errorf("overflow=visible produced no transformed paint outside the original viewport bounds")
+			}
+		})
+	}
+}
