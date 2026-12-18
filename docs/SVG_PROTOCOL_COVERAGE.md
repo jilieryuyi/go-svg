@@ -9620,3 +9620,18 @@ Added grouped tests in the existing `paint_test.go` for calibrated dash pixels, 
 3. Correct any unit-base mismatch without changing viewport percentage resolution or the normalized diagonal basis.
 4. Add grouped computed-style and render-level regressions in the existing `paint_test.go`.
 5. Revisit `pathLength` curve-length accuracy with a high-curvature path fixture and document the tolerance/acceptance boundary.
+
+## Active SVG protocol coverage — L1388 implementation (2026-12-18)
+
+The stroke length resolver already uses the computed element font size for `em`, half the computed font size for `ex`, and the root font size for `rem`. Fixed a concrete root-font-size issue: `rootComputedFontSize` now substitutes custom properties in the root's winning `font-size` declaration before establishing the root-relative basis. Invalid substitution falls back to the initial root font size.
+
+Added consolidated tests in the existing `paint_test.go` for element-relative `em` / `ex`, inherited root-relative `rem`, and a root font size supplied through `var(--root-size)`. No new test file was created.
+
+**Evidence status: authored / runtime-unverified.** Formatting, focused/full tests, vet, race validation, and independent renderer comparison have not been executed.
+
+### Next L1389 plan
+
+1. Improve `pathLength` actual-length measurement for high-curvature cubic/quadratic and elliptical-arc segments; current calibration uses the renderer's flattened points.
+2. Keep length integration deterministic and bounded by the existing path token/point budgets.
+3. Cover closed subpaths, multiple subpaths, and curve-heavy geometry in the existing path/paint test files.
+4. Compare dash boundary positions with an independent SVG renderer before upgrading evidence from authored to verified.
