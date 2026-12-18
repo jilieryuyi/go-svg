@@ -17995,3 +17995,14 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - **Progress:** source audit 100%; implementation audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** committed directly to main; runtime-unverified.
 - **Next:** continue CSS tokenizer boundary audit and add production changes only for demonstrated conformance gaps.
+
+
+
+### Incremental protocol checkpoint — L1757 (2026-12-19)
+
+- Fixed CSS custom-property identifier trimming to remove only the five CSS whitespace code points rather than all Unicode whitespace.
+- Applied the same rule to var() argument parsing, including the no-fallback form.
+- Added TestCSSCustomPropertyIdentifierPreservesNonASCIIWhitespace in gradient_test.go, covering U+00A0 preservation and successful custom-property substitution.
+- **Progress:** source audit 100%; implementation fix 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** committed directly to main; runtime-unverified.
+- **Next:** audit selector, attribute-selector, and at-rule token boundaries for the same class of over-trimming.
