@@ -14949,3 +14949,12 @@ Added two rendering regressions in paint_test.go: a nested layer-order statement
 **Validation status: authored / runtime-unverified.** No gofmt, focused/full Go tests, vet, race tests, or browser comparison were executed.
 
 Next L1425: audit dotted nested layer paths versus nested-block identity, repeated nested names across style sheets, and cascade candidate rollback boundaries; add regression coverage for any confirmed gap.
+
+
+## 2026-12-18 — SVG conformance L1425 checkpoint
+
+Added three render-equivalence subtests to paint_test.go for dotted/nested layer identity, layer precedence over selector specificity, and same-layer specificity ordering. Audited the current resolver and identified its revert-layer filtering by layer identity as a point requiring further specification-based validation; no speculative implementation change was made.
+
+**Validation status: authored / runtime-unverified.** No gofmt, focused/full Go tests, vet, race tests, or browser comparison were executed.
+
+Next L1426: test repeated nested named layers across style elements, declaration ordering and selector specificity interactions, and normal/important revert-layer rollback boundaries. Change resolver code only for a confirmed conformance defect.
