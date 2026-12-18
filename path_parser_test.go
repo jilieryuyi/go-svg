@@ -5076,3 +5076,58 @@ func TestParsePathCommaWSPSeparatorMatrix(t *testing.T) {
 		})
 	}
 }
+
+
+// L1470: SVG number tokens may be adjacent when a sign or a second decimal
+// point unambiguously starts the next number; exponent signs belong to the
+// exponent, while a following sign starts the next coordinate.
+func TestParsePathAdjacentNumberGrammar(t *testing.T) {
+	valid := []struct {
+		name, compact, expanded string
+	}{
+		{name: "sign adjacent integer", compact: "M10-20", expanded: "M10 -20"},
+		{name: "plus adjacent integer", compact: "M10+20", expanded: "M10 20"},
+		{name: "decimal adjacent decimal", compact: "M1.2.3", expanded: "M1.2 .3"},
+		{name: "leading decimal adjacency", compact: "M.6.5", expanded: "M.6 .5"},
+		{name: "exponent followed by signed coordinate", compact: "M1e2-3e-1", expanded: "M100 -0.3"},
+		{name: "exponent sign and next coordinate", compact: "M1e-2+3e+1", expanded: "M0.01 30"},
+		{name: "adjacency in repeated moveto pairs", compact: "M0 0 10-5 20.5.25", expanded: "M0 0 L10 -5 L20.5 .25"},
+	}
+	for _, tc := range valid {
+		t.Run("valid/"+tc.name, func(t *testing.T) {
+			got, err := parsePath(tc.compact)
+			if err != nil {
+				t.Fatalf("parsePath(%q): %v", tc.compact, err)
+			}
+			want, err := parsePath(tc.expanded)
+			if err != nil {
+				t.Fatalf("parsePath(expanded %q): %v", tc.expanded, err)
+			}
+			if !reflect.DeepEqual(got, want) {
+				t.Fatalf("compact-number geometry = %#v, expanded geometry = %#v", got, want)
+			}
+		})
+	}
+	invalid := []struct {
+		name, data string
+	}{
+		{name: "exponent without digits", data: "M1e 2"},
+		{name: "exponent sign without digits", data: "M1e+ 2"},
+		{name: "exponent missing mantissa", data: "Me2 3"},
+		{name: "multiple exponent markers", data: "M1e2e3 4"},
+		{name: "bare sign", data: "M+ 2"},
+		{name: "bare decimal point", data: "M. 2"},
+		{name: "second decimal without digits", data: "M1.. 2"},
+	}
+	for _, tc := range invalid {
+		t.Run("invalid/"+tc.name, func(t *testing.T) {
+			got, err := parsePath(tc.data)
+			if err == nil {
+				t.Fatalf("parsePath(%q) accepted malformed number syntax: %#v", tc.data, got)
+			}
+			if got != nil {
+				t.Fatalf("parsePath(%q) returned partial geometry: %#v", tc.data, got)
+			}
+		})
+	}
+}
