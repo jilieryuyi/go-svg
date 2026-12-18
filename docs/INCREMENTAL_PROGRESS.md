@@ -193,3 +193,13 @@ Progress for L1712:
 - Existing tests cover missing-variable fallback and invalid computed values directly; cyclic-variable coverage remains an explicit audit item.
 - **Progress:** protocol audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** committed directly to `main`; not executed locally.
+
+
+## 2026-12-19 — L1742 Nested var() fallback in inherited gradient stops
+
+- Added `TestGradientHrefInheritedStopNestedVarFallbackUsesInstanceScope` to `gradient_test.go`.
+- The derived gradient inherits template stops through `href`; its stop variable resolves through a nested fallback chain, with different inner fallback values on sibling outer `<use>` hosts.
+- Expected red/blue pixels verify per-instance fallback resolution through nested Use boundaries and the gradient template chain.
+- Existing `TestGradientCustomPropertyCaseAndCycleFallback` already covers self-cycle fallback at the reference site; this increment extends coverage to the inherited-stop instance path.
+- **Progress:** protocol audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** committed directly to `main`; not executed locally.
