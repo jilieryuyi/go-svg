@@ -12015,3 +12015,10 @@ The inherited text-style bridge from SVG ancestors into the XHTML `foreignObject
 The foreignObject layout path now honors inherited CSS `font-kerning`: `auto`/`normal` use available same-face font kerning tables, while `none` suppresses pair adjustments. This is distinct from the removed-in-SVG-2 SVG 1.1 `kerning` property, whose length form is not aliased here. Native SVG text content elements remain outside the currently implemented rendering path.
 
 **Evidence:** implementation and grouped regression source authored; runtime execution and independent-renderer comparison pending.
+
+
+## L1732 — font-kerning run-boundary compatibility
+
+Adjacent foreignObject inline text runs now require matching effective `font-kerning` enablement before pair kerning can bridge the boundary. A regression covers a transition from `none` to `auto` and expects unkerned advance across the run boundary.
+
+**Evidence:** implementation and regression source authored; runtime execution and independent-renderer comparison pending.

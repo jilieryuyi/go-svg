@@ -1444,6 +1444,11 @@ func foreignLayoutFontKerningEnabled(metrics foreignLayoutMetrics) (bool, error)
 
 func foreignLayoutKerningCompatible(a, b foreignLayoutMetrics) (bool, error) {
 	if a.fontSize != b.fontSize || !strings.EqualFold(strings.TrimSpace(a.style["font-family"]), strings.TrimSpace(b.style["font-family"])) { return false, nil }
+	aKerning, err := foreignLayoutFontKerningEnabled(a)
+	if err != nil { return false, err }
+	bKerning, err := foreignLayoutFontKerningEnabled(b)
+	if err != nil { return false, err }
+	if aKerning != bKerning { return false, nil }
 	aw, as, err := normalizeForeignFontDescriptor(a.style["font-weight"], a.style["font-style"])
 	if err != nil { return false, err }
 	bw, bs, err := normalizeForeignFontDescriptor(b.style["font-weight"], b.style["font-style"])

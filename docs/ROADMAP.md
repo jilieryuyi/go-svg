@@ -17846,3 +17846,11 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - Added grouped layout regressions for auto/normal/none using the same AV test font.
 - Normative boundary: SVG 1.1 `kerning` is a distinct legacy property (`auto` or length) for SVG text content elements; SVG 2 removes it and replaces its font-table toggle with `font-kerning`. Native SVG `<text>` rendering remains unsupported in the current renderer, so this change does not claim SVG 1.1 text-element coverage.
 - **Progress:** scoped implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+
+
+### Incremental implementation checkpoint — L1732 (2026-12-19)
+
+- Fixed cross-Inline kerning compatibility: adjacent text runs with different effective `font-kerning` settings no longer form a kerning pair across the style boundary.
+- Added a grouped layout regression where the first glyph is under `font-kerning:none` and the next glyph switches to `auto`; verifies the cross-run pair adjustment is not applied.
+- `auto` and `normal` remain equivalent in this bounded renderer's current font-table kerning behavior; invalid values continue to fail closed.
+- **Progress:** scoped implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.

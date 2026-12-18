@@ -20071,3 +20071,33 @@ func TestForeignObjectFontKerningNoneDisablesFontPairAdjustment(t *testing.T) {
 		})
 	}
 }
+ 
+// L1732: a kerning pair must not cross an inline boundary that changes font-kerning.
+func TestForeignObjectKerningDoesNotCrossFontKerningStyleBoundary(t *testing.T) {
+	face := &fallbackMetricsTestFontFace{
+		supported: map[rune]bool{'A': true, 'V': true},
+		advanceRatios: map[rune]float64{'A': 0.625, 'V': 0.625},
+		kernAdjustments: map[[2]rune]float64{{'A', 'V'}: -4},
+	}
+	budget := &temporarySurfaceBudget{}
+	budget.fontProvider = foreignFontProviderAdapter{
+		provider: mappedForeignLayoutFontProvider{"Kerned Sans": face},
+		budget: budget,
+	}
+	rootStyle := map[string]string{"font-family": "Kerned Sans", "font-kerning": "none"}
+	root := &foreignLayoutNode{kind: foreignLayoutBlock, tag: "root", style: rootStyle, children: []*foreignLayoutNode{
+		{kind: foreignLayoutText, text: "A"},
+		{kind: foreignLayoutInline, tag: "span", style: map[string]string{"font-kerning": "auto"}, children: []*foreignLayoutNode{
+			{kind: foreignLayoutText, text: "V"},
+		}},
+	}}
+	box, err := layoutForeignObjectWithMetricsAndBudget(root, 100, 100, foreignLayoutMetrics{
+		fontSize: 16, rootFontSize: 16, xHeight: 8, lineHeight: 19.2, lineHeightScale: 1.2,
+		whiteSpace: "pre-wrap", style: rootStyle,
+	}, budget)
+	if err != nil { t.Fatalf("layoutForeignObjectWithMetricsAndBudget: %v", err) }
+	if len(box.lines) != 1 || box.lines[0].width != 20 {
+		t.Fatalf("lines=%#v, want unkerned cross-style width 20", box.lines)
+	}
+	if err := budget.closeForeignFontFaces(); err != nil { t.Fatal(err) }
+}
