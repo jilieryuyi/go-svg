@@ -7005,9 +7005,10 @@ func svgReResolveInheritedDashOffset(style *svgStyle) {
 // length-percentage components (including whitespace inside calc()).
 
 // svgStrokeLengthPathLengthParts resolves a dash length and separates the
-// percentage-derived portion that pathLength must not calibrate. For calc(),
-// evaluating the same expression with a zero percentage basis isolates its
-// absolute-length contribution; the remaining delta is viewport-relative.
+// percentage-derived portion that pathLength must not calibrate. For CSS math
+// expressions, the local response to a change in the actual viewport basis
+// identifies the active percentage contribution, including piecewise
+// min()/max()/clamp() branches.
 func svgStrokeLengthPathLengthParts(raw string, parent svgStyle) (value, unscaled float64, valid bool) {
 	value = svgStrokeLength(raw, math.NaN(), parent)
 	if !finiteMatrixValue(value) {
