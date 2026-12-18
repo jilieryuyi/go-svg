@@ -3657,3 +3657,61 @@ func TestSVGPathLengthPresentationHintApplicability(t *testing.T) {
 		t.Fatal("path-length must not apply to a path in a foreign namespace")
 	}
 }
+
+// L1405: path-length calibration must reach every SVG geometry renderer,
+// not only the dedicated path-element renderer.
+func TestSVGPathLengthCalibrationAppliesToAllGeometryElements(t *testing.T) {
+	fixtures := []struct {
+		name    string
+		element string
+	}{
+		{name: "line", element: `<line x1="5" y1="15" x2="25" y2="15"/>`},
+		{name: "polyline", element: `<polyline points="5,15 25,15"/>`},
+		{name: "polygon", element: `<polygon points="5,5 25,5 15,25"/>`},
+		{name: "rect", element: `<rect x="5" y="5" width="20" height="10"/>`},
+		{name: "circle", element: `<circle cx="15" cy="15" r="8"/>`},
+		{name: "ellipse", element: `<ellipse cx="15" cy="15" rx="10" ry="6"/>`},
+	}
+	for _, fixture := range fixtures {
+		t.Run(fixture.name, func(t *testing.T) {
+			render := func(pathLength string) *image.RGBA {
+				t.Helper()
+				attribute := ""
+				if pathLength != "" {
+					attribute = ` pathLength="` + pathLength + `"`
+				}
+				element := strings.Replace(fixture.element, "/>", attribute+"/>", 1)
+				source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="30">
+					` + element + `
+					</svg>`)
+				// Put common stroke properties on the geometry element.
+				if pathLength == "" {
+					source = []byte(strings.Replace(string(source), "/>", ` fill="none" stroke="black" stroke-width="2" stroke-dasharray="2 2"/>`, 1))
+				} else {
+					source = []byte(strings.Replace(string(source), "/>", ` fill="none" stroke="black" stroke-width="2" stroke-dasharray="2 2"/>`, 1))
+				}
+				img, err := Render(source, Options{Width: 32, Height: 30})
+				if err != nil {
+					t.Fatalf("Render(pathLength=%q): %v", pathLength, err)
+				}
+				return img
+			}
+			baseline := render("")
+			calibrated := render("1")
+			different := false
+			for y := 0; y < 30 && !different; y++ {
+				for x := 0; x < 32; x++ {
+					before := color.NRGBAModel.Convert(baseline.At(x, y)).(color.NRGBA)
+					after := color.NRGBAModel.Convert(calibrated.At(x, y)).(color.NRGBA)
+					if before.A != after.A {
+						different = true
+						break
+					}
+				}
+			}
+			if !different {
+				t.Fatal("pathLength did not change the geometry's rendered dash pattern")
+			}
+		})
+	}
+}
