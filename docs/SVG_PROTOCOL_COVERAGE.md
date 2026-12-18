@@ -12992,3 +12992,18 @@ Runtime and protocol conformance acceptance remain pending.
 - [ ] Verify unmatched block delimiters and nested malformed blocks against CSS Syntax recovery rules.
 
 Runtime and protocol conformance acceptance remain pending.
+
+
+### Custom-property inheritance and invalid declaration retention (L1858)
+
+- [x] Custom property `inherit` on a child resolves to the ancestor's value.
+- [x] Custom property `unset` follows inherited behavior.
+- [x] Custom property `initial` becomes unavailable to `var()`, allowing its fallback.
+- [x] Later invalid geometry declarations do not erase earlier valid declarations.
+- [x] A later invalid important declaration does not erase an earlier valid important declaration.
+- [ ] Execute focused Go regression tests.
+- [ ] Browser comparison for CSS-wide custom-property values and invalid declaration handling.
+- [ ] Verify nested `var()` fallbacks when the referenced custom property is inherited.
+- [ ] Verify malformed nested `@media` and `@layer` recovery boundaries.
+
+Runtime and protocol conformance acceptance remain pending.
