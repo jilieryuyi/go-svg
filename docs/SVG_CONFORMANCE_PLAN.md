@@ -10419,3 +10419,10 @@ Status: committed — test execution unverified. Next L1321: audit primary `in` 
 Added consolidated render-level coverage for primary filter input and nested `feMergeNode` fallback cases in the existing `filter_test.go`. The cases distinguish first primitive SourceGraphic defaults from subsequent current-result defaults, including unresolved and forward result references. No production change was identified in this audit.
 
 Status: committed — execution unverified. Next L1322: audit XML absent/empty attribute normalization and invalid custom-ident handling across parser, dependency planner, runtime lookup, and input-region propagation.
+
+
+## Active SVG protocol coverage — L1322 update (2026-12-18)
+
+Added a consolidated render regression comparing absent and explicitly empty XML attributes for `in`, `in2`, and `feMergeNode in`. The test checks rendered pixel equivalence rather than relying only on parser representation. Current normalization treats both forms as unspecified; no production change was identified in this pass.
+
+Status: committed — execution unverified. Next L1323: audit normative token grammar and whitespace rules for filter input references and primitive result identifiers, then test valid-but-unresolved names separately from syntactically invalid values across parser, graph planning, runtime lookup, and region inference.
