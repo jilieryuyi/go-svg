@@ -17120,3 +17120,15 @@ Audited nested `<svg>` descendants inside Marker content bounds. The existing tr
 - [ ] Run focused Marker tests, full Go tests, vet, race checks, and compare rendered output with an independent SVG renderer.
 
 **Validation note:** Tests are authored and committed but have not been compiled or executed. Do not treat this source-level audit as runtime or raster conformance evidence.
+
+
+## 2026-12-19 — L1676: transformed Marker userSpaceOnUse Filter/Mask bounds
+
+Audited direct Marker-child userSpaceOnUse Mask and Filter region handling. The current bounds path resolves percentage x/y against the Marker viewBox extent plus its non-zero origin, resolves width/height against the corresponding viewport extent, and maps the resulting local region through the child transform. Mask region bounds are transformed in the helper; Filter region bounds are transformed by the caller after resource-region resolution. Added consolidated tests for a rotated/non-uniform affine transform and for translation plus non-uniform scaling.
+
+**Progress: 2/3 tasks complete (67%); runtime validation pending.**
+- [x] Audit percentage bases, viewBox-origin handling, and the distinct Mask/Filter transform application points.
+- [x] Add affine-rotation/non-uniform-scale and translation/non-uniform-scale regression cases in the existing Marker test file.
+- [ ] Run focused Marker tests, full Go tests, vet, race checks, and independent-renderer comparison.
+
+**Validation note:** These tests are committed but have not been compiled or executed. The audit covers direct child userSpaceOnUse resource regions; inherited Filter/Mask resources, descendant effects, and combined effects remain separate scope items.
