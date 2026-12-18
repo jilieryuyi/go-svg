@@ -16435,3 +16435,46 @@ func TestNestedSVGViewportOverflowWithUseReferencedSVG(t *testing.T) {
 		})
 	}
 }
+
+// L1561: nested use instances compose viewport overflow clips. Each symbol
+// contributes its own viewport policy; an inner visible value cannot escape
+// an outer hidden viewport, and an inner hidden value clips independently.
+func TestNestedSVGViewportOverflowAcrossNestedUseSymbols(t *testing.T) {
+	for _, tc := range []struct {
+		name           string
+		outerOverflow  string
+		innerOverflow  string
+		wantPaint      bool
+	}{
+		{name: "both-visible-allows-overflow", outerOverflow: "visible", innerOverflow: "visible", wantPaint: true},
+		{name: "inner-hidden-clips", outerOverflow: "visible", innerOverflow: "hidden", wantPaint: false},
+		{name: "outer-hidden-clips-inner-visible", outerOverflow: "hidden", innerOverflow: "visible", wantPaint: false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="25">
+				<defs>
+					<symbol id="outer" viewBox="0 0 10 10" overflow="` + tc.outerOverflow + `">
+						<use href="#inner" x="0" y="0" width="10" height="10"/>
+					</symbol>
+					<symbol id="inner" viewBox="0 0 10 10" overflow="` + tc.innerOverflow + `">
+						<rect x="0" y="0" width="20" height="10" fill="green"/>
+					</symbol>
+				</defs>
+				<use href="#outer" x="10" y="5" width="10" height="10"/>
+			</svg>`)
+			img, err := Render(src, Options{Width: 40, Height: 25})
+			if err != nil { t.Fatalf("Render() error = %v", err) }
+			got := img.RGBAAt(22, 10)
+			if tc.wantPaint {
+				if got != (color.RGBA{G: 128, A: 255}) && got != (color.RGBA{G: 255, A: 255}) {
+					t.Errorf("nested overflow sample = %#v, want opaque green", got)
+				}
+			} else if got != (color.RGBA{}) {
+				t.Errorf("nested overflow sample = %#v, want transparent", got)
+			}
+			if inside := img.RGBAAt(12, 10); inside.A != 255 || inside.G == 0 {
+				t.Errorf("inside nested use instance pixel = %#v, want opaque green", inside)
+			}
+		})
+	}
+}
