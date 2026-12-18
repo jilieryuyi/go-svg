@@ -14324,3 +14324,13 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - Existing render-level duplicate primary-input test remains the pixel-level check.
 - Status: committed; test execution not verified.
 - Next L1319: check fallback semantics for secondary and merge inputs against the specification, then add render tests for duplicate names in those slots.
+
+
+## 2026-12-18 — SVG conformance L1319: duplicate result references across Filter input slots
+
+- Added a grouped render-level regression to the existing `filter_test.go` for duplicate `result` names consumed by `in2` and `feMergeNode`.
+- The `in2` case uses a screen blend to distinguish the latest blue producer from the earlier green producer; the merge case asserts the latest producer's exact RGBA output.
+- Existing dependency-plan coverage already checks closest-preceding resolution for both slots. This step adds end-to-end pixel assertions rather than another test file.
+- No production change was made because the current graph planner and runtime lookup already resolve the tested duplicate references consistently.
+- Status: tests committed; execution unverified. No Go test or CI pass is claimed.
+- Next L1320: audit omitted, empty, invalid, forward, and unresolved input fallback separately for `in2` and `feMergeNode`; confirm the common input default rules before changing behavior.
