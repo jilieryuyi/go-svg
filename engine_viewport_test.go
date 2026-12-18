@@ -16333,3 +16333,55 @@ func TestNestedSVGViewportOverflowIntersectsChildClipPath(t *testing.T) {
 		})
 	}
 }
+
+// L1559: a symbol instantiated by use establishes its own viewport. Its
+// overflow value controls paint beyond that instance viewport, while an
+// enclosing nested SVG viewport can still clip the complete use instance.
+func TestNestedSVGViewportOverflowWithUseSymbolInstances(t *testing.T) {
+	for _, tc := range []struct {
+		name          string
+		symbolOverflow string
+		outerOverflow  string
+		useX           string
+		sampleX        int
+		wantPaint      bool
+	}{
+		{name: "symbol-hidden-clips-instance", symbolOverflow: "hidden", useX: "10", sampleX: 22, wantPaint: false},
+		{name: "symbol-visible-allows-instance-overflow", symbolOverflow: "visible", useX: "10", sampleX: 22, wantPaint: true},
+		{name: "outer-hidden-clips-visible-symbol-instance", symbolOverflow: "visible", outerOverflow: "hidden", useX: "0", sampleX: 22, wantPaint: false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			outer := ""
+			if tc.outerOverflow != "" {
+				outer = `<svg x="10" y="5" width="10" height="10" overflow="` + tc.outerOverflow + `">`
+			}
+			outerClose := ""
+			if tc.outerOverflow != "" { outerClose = `</svg>` }
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="25">
+				<defs>
+					<symbol id="icon" viewBox="0 0 10 10" overflow="` + tc.symbolOverflow + `">
+						<rect x="0" y="0" width="20" height="10" fill="red"/>
+					</symbol>
+				</defs>
+				` + outer + `
+					<use href="#icon" x="` + tc.useX + `" y="5" width="10" height="10"/>
+				` + outerClose + `
+			</svg>`)
+			img, err := Render(src, Options{Width: 40, Height: 25})
+			if err != nil { t.Fatalf("Render() error = %v", err) }
+			got := img.RGBAAt(tc.sampleX, 10)
+			if tc.wantPaint {
+				if got != (color.RGBA{R: 255, A: 255}) {
+					t.Errorf("overflow sample (%d,10) = %#v, want opaque red", tc.sampleX, got)
+				}
+			} else if got != (color.RGBA{}) {
+				t.Errorf("overflow sample (%d,10) = %#v, want transparent", tc.sampleX, got)
+			}
+			insideX := 12
+			if tc.outerOverflow != "" { insideX = 12 }
+			if inside := img.RGBAAt(insideX, 10); inside != (color.RGBA{R: 255, A: 255}) {
+				t.Errorf("inside instance pixel = %#v, want opaque red", inside)
+			}
+		})
+	}
+}
