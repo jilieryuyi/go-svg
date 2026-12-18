@@ -17489,7 +17489,7 @@ func TestClipPathUnsetAndNestedSVGExplicitInheritance(t *testing.T) {
  if !ok || got != "url(#outer)" { t.Fatalf("nested explicit inherit = %q, ok=%v; want outer URL",got,ok) }
  unset := &svgNode{name:"rect", namespaceURI:svgNamespaceURI, attrs:map[string]string{"style":"clip-path: unset"}, parent:parent}
  got, ok = styleProperty(unset,"clip-path")
- if !ok || got != "unset" { t.Fatalf("unset declaration = %q, ok=%v; want winning CSS-wide keyword preserved for initial-value handling",got,ok) }
+ if ok || got != "" { t.Fatalf("unset declaration = %q, ok=%v; want the non-inherited initial value (none)",got,ok) }
 }
 
 // L1592: an inherited clip-path on a referenced subtree resolves through
