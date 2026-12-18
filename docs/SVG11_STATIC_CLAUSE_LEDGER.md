@@ -2272,3 +2272,10 @@ Compatibility: all previous resolver call sites remain valid and retain the 0.5e
 | ID | SVG/CSS clause area | Behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-USE-INHERIT-019 | SVG Use Element; CSS Custom Properties, Inheritance, and `var()` substitution | A leaf `clip-path` using nested `var()` fallbacks resolves custom properties inherited across three successive use shadow-tree boundaries; primary and fallback values remain scoped to their outer sibling instances | `engine_viewport_test.go`: `TestClipPathCustomPropertyInheritanceAcrossThreeNestedUseInstances` | Pixel regression authored/committed — runtime unverified | Verify nested fallback tokenization, cycle handling, and shadow-tree inheritance against a standards-compliant independent renderer |
+
+
+## L1597 — objectBoundingBox ClipPath on use instances
+
+| ID | SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-USE-OBJECT-BOUNDING-020 | SVG 1.1 Clipping Paths (`clipPathUnits`); SVG Use Element | A normalized objectBoundingBox clip is mapped to the referenced geometry bounds independently for each `<use>` instance, including the instance x/y placement | `engine_viewport_test.go`: `TestUseObjectBoundingBoxClipPathUsesInstanceGeometryBounds` | Pixel regression authored/committed — runtime unverified | Validate zero-area bounds, transformed referenced geometry, nested `<use>` references, and renderer interoperability |
