@@ -14411,3 +14411,77 @@ func TestMarkerShorthandLonghandDeclarationOrderAcrossStyleElements(t *testing.T
 		})
 	}
 }
+
+// L1826: invalid specified Marker values are removed before cascade selection,
+// while var() values remain deferred until computed-value substitution.
+func TestMarkerInvalidSpecifiedValuesAreDiscardedBeforeCascade(t *testing.T) {
+	tests := []struct {
+		name, stylesheet, property, want string
+	}{
+		{
+			name: "invalid longhand does not mask lower valid declaration",
+			stylesheet: ".shape { marker-start: url(#valid); } .shape { marker-start: red; }",
+			property: "marker-start", want: "url(#valid)",
+		},
+		{
+			name: "invalid shorthand does not mask valid longhand",
+			stylesheet: ".shape { marker-start: url(#longhand); } .shape { marker: red; }",
+			property: "marker-start", want: "url(#longhand)",
+		},
+		{
+			name: "invalid important shorthand does not mask valid normal longhand",
+			stylesheet: ".shape { marker-start: url(#longhand); } .shape { marker: red !important; }",
+			property: "marker-start", want: "url(#longhand)",
+		},
+		{
+			name: "valid none shorthand resets longhand",
+			stylesheet: ".shape { marker-start: url(#longhand); } .shape { marker: none; }",
+			property: "marker-start", want: "none",
+		},
+		{
+			name: "invalid inline shorthand does not mask stylesheet longhand",
+			stylesheet: ".shape { marker-start: url(#stylesheet); }",
+			property: "marker-start", want: "url(#stylesheet)",
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			root := &svgNode{name: "svg", attrs: map[string]string{}}
+			root.children = []*svgNode{{name: "style", parent: root, text: tc.stylesheet}}
+			attrs := map[string]string{"class": "shape"}
+			if tc.name == "invalid inline shorthand does not mask stylesheet longhand" {
+				attrs["style"] = "marker: red"
+			}
+			node := &svgNode{name: "path", parent: root, attrs: attrs}
+			if got := computedMarkerProperty(node, tc.property, "none", nil); got != tc.want {
+				t.Fatalf("%s = %q, want %q", tc.property, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestMarkerValueGrammarAndDeferredVarSubstitution(t *testing.T) {
+	for _, value := range []string{
+		"none", "inherit", "initial", "unset", "revert", "revert-layer",
+		"url(#tip)", "url('#tip')", "var(--marker)", "var(--marker, none)",
+	} {
+		if !validMarkerPropertyValue(value) {
+			t.Errorf("validMarkerPropertyValue(%q) = false, want true", value)
+		}
+	}
+	for _, value := range []string{
+		"", "red", "url()", "url(#tip) red", "url(#tip) garbage",
+		"url(#tip", "url(#tip))", "none extra",
+	} {
+		if validMarkerPropertyValue(value) {
+			t.Errorf("validMarkerPropertyValue(%q) = true, want false", value)
+		}
+	}
+
+	root := &svgNode{name: "svg", attrs: map[string]string{}}
+	root.children = []*svgNode{{name: "style", parent: root, text: ".shape { marker-start: url(#lower); marker-start: var(--missing); }"}}
+	node := &svgNode{name: "path", parent: root, attrs: map[string]string{"class": "shape"}}
+	if got := computedMarkerProperty(node, "marker-start", "inherit-value", nil); got != "inherit-value" {
+		t.Fatalf("invalid winning var() = %q, want inherited value; lower declaration must not reappear", got)
+	}
+}
