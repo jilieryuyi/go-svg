@@ -16181,7 +16181,7 @@ func TestNestedSVGViewportOverflowImportantCascade(t *testing.T) {
 			if err != nil { t.Fatalf("Render() error = %v", err) }
 			outside := img.RGBAAt(22, 10)
 			if tc.wantOutside {
-				if outside != (color.RGBA{R: 128, B: 128, A: 255}) && outside != (color.RGBA{R: 128, B: 0, A: 128, A: 255}) {
+				if outside != (color.RGBA{R: 128, B: 128, A: 255}) {
 					t.Errorf("outside viewport pixel = %#v, want opaque purple", outside)
 				}
 			} else if outside != (color.RGBA{}) {
