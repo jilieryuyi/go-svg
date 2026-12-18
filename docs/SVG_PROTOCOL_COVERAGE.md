@@ -10925,3 +10925,11 @@ The root-versus-nested viewport raster regression now exercises all nine alignme
 Extended the existing objectBoundingBox/use-instance regression table in `engine_viewport_test.go` with referenced nested-`svg` cases for `xMinYMin meet`, `xMaxYMax meet`, vertical minimum/maximum meet alignment, and minimum/maximum slice alignment. Pixel samples distinguish aligned content from the opposite half of the normalized object bounding box. This supplements the earlier referenced-SVG `none` case and the symbol viewport alignment cases without adding a test file.
 
 **Evidence status: source/test committed; runtime-unverified.** Focused/full Go tests, vet, and independent-renderer comparisons have not been run. This is a targeted regression increment, not a global SVG coverage percentage or an acceptance claim.
+
+
+
+### L1530 — nested use of referenced SVG viewport under objectBoundingBox clipping (2026-12-18)
+
+Added two cases to `TestObjectBoundingBoxClipPathMapsUseInstanceBounds`: an inner `use` instantiates a referenced SVG viewport with `viewBox`, and an outer `use` instantiates that inner use under an objectBoundingBox clip; the second case adds an outer translation. Interior and exterior raster samples check that the composed instance position is used for clipping.
+
+**Evidence status: source/test committed; runtime-unverified.** The cases are authored in the existing viewport test file; no new test file was added. Focused/full Go tests, vet, and independent-renderer comparisons remain outstanding. No global SVG coverage percentage is implied.
