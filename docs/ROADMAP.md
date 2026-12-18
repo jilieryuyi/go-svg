@@ -16687,3 +16687,16 @@ Added `TestSVGNonScalingStrokeTransformAndPaintBoundsScope` to the existing view
 - [x] Audit `<use>` instance rendering, marker dispatch, affine non-scaling stroke painting, and paint-bound fallback.
 - [x] Add regression coverage for transformed host geometry and conservative unsupported-bounds classification.
 - [ ] Run focused/full Go tests, `go vet ./...`, and compare marker/transform fixtures with an independent renderer.
+
+
+## 2026-12-18 — L1631: marker property cascade and rendering boundary
+
+Added `TestSVGMarkerPropertiesResolveThroughPresentationAndCSSCascade` to the existing `engine_viewport_test.go`. It checks presentation-attribute `marker-start`, CSS `marker-mid` with a custom property, CSS `marker-end`, inherited marker values on a child, and an explicit `none` override.
+
+The source audit confirms that marker properties are computed and retained in `svgStyle`, and that stroke-bound estimation deliberately rejects marker-bearing geometry. It does **not** locate a marker resource painter/placement path: marker rendering, markerUnits, orient, refX/refY, viewBox, overflow clipping, and marker context paint remain open protocol work. This increment adds cascade regression coverage only; it does not claim marker rendering support.
+
+**Progress: 2/3 tasks complete (67%); focused/full Go test execution and independent-renderer comparison remain pending.**
+
+- [x] Audit marker property computation and confirm the renderer's marker-bound fallback.
+- [x] Add consolidated regression coverage for presentation attributes, CSS variables, inheritance, and `none`.
+- [ ] Implement and validate marker resource painting and placement (start/mid/end, orient, markerUnits, reference point, viewBox, clipping, and context paint); run Go tests and compare with an independent renderer.
