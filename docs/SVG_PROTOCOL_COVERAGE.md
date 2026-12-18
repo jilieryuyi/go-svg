@@ -8617,3 +8617,14 @@ Added `TestClipPathSwitchChildReportsUnsupportedElement` to `clip_test.go`. The 
 Status: **Authored — unverified**; focused local Go execution remains pending.
 
 Next L1281: implement bounded SVG `switch` conditional child selection and grouped regression coverage, with deterministic handling for unsupported conditions.
+
+
+## L1281 — switch conditional child selection (2026-12-18)
+
+Implemented the `requiredFeatures` predicate in `conditionalProcessingMatches`. Since the renderer does not advertise complete SVG feature groups, all non-empty feature requirements are conservatively rejected; `requiredExtensions` likewise remains unsupported until an extension URI is genuinely implemented. `systemLanguage` uses the existing `Options.Languages` preference list. The existing switch traversal selects the first eligible child.
+
+Grouped regressions in `clip_test.go` now cover language fallback, unsupported-feature fallback, no eligible child (empty clip), and first matching language. The prior L1280 test that incorrectly expected every switch child to error has been replaced.
+
+Status: **Authored — unverified**; local Go test execution remains outstanding. Do not count conditional feature-group support as implemented.
+
+Next L1282: audit `use` shadow-tree conditional processing and nested `switch` behavior.
