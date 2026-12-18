@@ -9212,6 +9212,9 @@ func TestSVGClipComputedImportantVarRevertLayer(t *testing.T) {
 			}
 			#inline-important-var { clip: rect(3px, 5px, 4px, 4px) !important; }
 			#inline-important-unlayered-var { clip: rect(3px, 5px, 4px, 4px) !important; }
+			@layer important-base {
+				#inline-named-important { clip: rect(2px, 6px, 5px, 3px) !important; }
+			}
 		`},
 	}}
 	for _, child := range root.children {
@@ -9224,7 +9227,7 @@ func TestSVGClipComputedImportantVarRevertLayer(t *testing.T) {
 		{name: "stylesheet important var rollback reaches lower important layer", id: "sheet-important-var", want: lower},
 		{name: "inline important var rollback removes unlayered inline layer", id: "plain", inline: "clip: var(--missing-inline, revert-layer) !important", want: hint},
 		{name: "inline important var rollback removes unlayered stylesheet declaration too", id: "inline-important-var", inline: "clip: var(--missing-inline, revert-layer) !important", want: hint},
-		{name: "inline important beats unlayered important stylesheet then rolls back", id: "inline-important-unlayered-var", inline: "clip: var(--missing-inline, revert-layer) !important", want: hint},
+		{name: "named important stylesheet outranks inline important var declaration", id: "inline-named-important", inline: "clip: var(--missing-inline, revert-layer) !important", want: lower},
 		{name: "inline important var revert resets author value", id: "plain", inline: "clip: var(--missing-inline, revert) !important", want: "auto"},
 	}
 	parent := svgStyle{clip: "auto"}
