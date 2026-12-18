@@ -10819,3 +10819,10 @@ Both subtree paint-bound capability gates now use the shared computed-display pr
 The raster entry guard now shares `svgNodeDisplayNone` with geometry bounds and subtree paint-bound eligibility. Added a consolidated regression for inline `display:none`, direct custom-property fallback, and nested fallback; it asserts that hidden content is skipped before unsupported descendants, pixel writes, or temporary-surface allocations.
 
 **Evidence: implementation and regression committed; runtime-unverified.** ObjectBoundingBox and clip-resource traversal remain under audit; no global SVG coverage percentage is claimed.
+
+
+## L1516 — clipPath computed display
+
+A referenced `clipPath` whose computed `display` is `none` is now treated as absent from the rendering tree. The renderer bypasses that clipping effect and renders the target normally, rather than generating an empty mask. Regression coverage includes stylesheet cascade, `var()` fallback, and inherited custom-property substitution in `engine_viewport_test.go`.
+
+**Evidence: implementation and test authored/committed; runtime unverified.** ObjectBoundingBox reference-instance behavior remains open; no protocol-wide coverage percentage is asserted.
