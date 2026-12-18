@@ -3551,3 +3551,46 @@ func TestCSSVarFallbackCommaInsideNestedFunctionIsNotArgumentSeparator(t *testin
 	want := "color-mix(in srgb, red 25%, blue)"
 	if got != want { t.Fatalf("resolved value = %q, want %q", got, want) }
 }
+
+
+func TestCSSMediaScreenAndAllRulesApplyToSVG(t *testing.T) {
+	for _, media := range []string{"screen", "all"} {
+		root := &svgNode{name: "svg", attrs: map[string]string{}}
+		style := &svgNode{name: "style", text: "@media " + media + " { rect { --media-tone: #123456; } }", parent: root}
+		target := &svgNode{name: "rect", attrs: map[string]string{}, parent: root}
+		root.children = []*svgNode{style, target}
+		got, err := resolveCSSVariables(target, "var(--media-tone, fallback)")
+		if err != nil { t.Fatalf("@media %s: resolveCSSVariables() error = %v", media, err) }
+		if got != "#123456" { t.Fatalf("@media %s resolved value = %q, want #123456", media, got) }
+	}
+}
+
+func TestCSSMediaPrintRuleDoesNotApplyToSVGScreenContext(t *testing.T) {
+	root := &svgNode{name: "svg", attrs: map[string]string{}}
+	style := &svgNode{name: "style", text: "@media print { rect { --media-tone: #123456; } }", parent: root}
+	target := &svgNode{name: "rect", attrs: map[string]string{}, parent: root}
+	root.children = []*svgNode{style, target}
+	got, err := resolveCSSVariables(target, "var(--media-tone, fallback)")
+	if err != nil { t.Fatalf("resolveCSSVariables() error = %v", err) }
+	if got != "fallback" { t.Fatalf("resolved value = %q, want fallback for print media in screen context", got) }
+}
+
+func TestCSSMediaFeatureQueryRemainsInactiveWithoutViewportEnvironment(t *testing.T) {
+	root := &svgNode{name: "svg", attrs: map[string]string{}}
+	style := &svgNode{name: "style", text: "@media screen and (min-width: 1px) { rect { --media-tone: #123456; } }", parent: root}
+	target := &svgNode{name: "rect", attrs: map[string]string{}, parent: root}
+	root.children = []*svgNode{style, target}
+	got, err := resolveCSSVariables(target, "var(--media-tone, fallback)")
+	if err != nil { t.Fatalf("resolveCSSVariables() error = %v", err) }
+	if got != "fallback" { t.Fatalf("resolved value = %q, want fallback for unevaluated media feature query", got) }
+}
+
+func TestCSSMediaRulesPreserveContainingCascadeLayer(t *testing.T) {
+	root := &svgNode{name: "svg", attrs: map[string]string{}}
+	style := &svgNode{name: "style", text: "@layer base { @media screen { rect { --media-tone: #123456; } } } @layer theme { rect { --media-tone: #234567; } }", parent: root}
+	target := &svgNode{name: "rect", attrs: map[string]string{}, parent: root}
+	root.children = []*svgNode{style, target}
+	got, err := resolveCSSVariables(target, "var(--media-tone, fallback)")
+	if err != nil { t.Fatalf("resolveCSSVariables() error = %v", err) }
+	if got != "#234567" { t.Fatalf("resolved value = %q, want later theme layer #234567", got) }
+}
