@@ -10215,3 +10215,12 @@ Corrected pre-cascade validation for SVG 2 `path-length`: invalid raw stylesheet
 Added two grouped tests to `paint_test.go`: a table-driven CSS value grammar matrix for SVG 2 `path-length`, and render-equivalence checks for CSS-wide keywords overriding the `pathLength` presentation attribute. The grammar matrix covers zero-only unitless numeric syntax, exponent notation, non-negative CSS lengths, font-relative units, unsupported units/dimensions, percentages, non-finite values, math functions, and deferred custom-property substitution. The keyword cases cover `none`, `initial`, `unset`, `revert`, and inline `revert-layer`. The SVG 2 property grammar is `none | <length [0,∞]>`; the unitless `pathLength` presentation-attribute number is interpreted as px.
 
 **Evidence status: tests authored / runtime-unverified.** No Go tests, formatting, vet, race/fuzz checks, or independent browser parity have been executed.
+
+
+## Active SVG protocol coverage — L1430 path-length used-value audit (2026-12-18)
+
+Traced `svgComputedPathLength`, `svgPathLengthScale`, `svgStrokeStyleWithPathLength`, dasharray/dashoffset metadata, and all seven geometry renderers. Stroke calibration is shared by path, rect, circle, ellipse, line, polygon, and polyline. Zero author length is represented as infinite scaling; zero dash entries are retained, positive non-percentage contributions become infinite, and percentage-derived portions remain unscaled. Added `TestSVGPathLengthCSSZeroCalibrationAcrossGeometry`, a seven-geometry pixel-equivalence matrix comparing CSS `path-length: 0px` with `pathLength="0"`.
+
+The audit did not identify a justified production-code correction. TextPath positioning and motion animation are named by SVG 2 as additional path-distance consumers and remain separate coverage gaps pending a support inventory.
+
+**Evidence status: tests authored / runtime-unverified.** Formatting, Go tests, vet, race/fuzz checks, and browser-reference comparisons have not been run.
