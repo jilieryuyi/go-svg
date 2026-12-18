@@ -6014,18 +6014,20 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 		return "unset"
 	}
 	if v, ok := property("fill-rule"); ok {
-		switch strings.ToLower(resolveProperty(v)) {
+		resolved := resolveProperty(v)
+		switch strings.ToLower(resolved) {
 		case "initial": s.fillRule = "nonzero"
 		case "inherit", "unset": s.fillRule = parent.fillRule
-		case "nonzero", "evenodd": s.fillRule = strings.ToLower(strings.TrimSpace(v))
+		case "nonzero", "evenodd": s.fillRule = strings.ToLower(resolved)
 		default: s.fillRule = parent.fillRule
 		}
 	}
 	if v, ok := property("clip-rule"); ok {
-		switch strings.ToLower(resolveProperty(v)) {
+		resolved := resolveProperty(v)
+		switch strings.ToLower(resolved) {
 		case "initial": s.clipRule = "nonzero"
 		case "inherit", "unset": s.clipRule = parent.clipRule
-		case "nonzero", "evenodd": s.clipRule = strings.ToLower(strings.TrimSpace(v))
+		case "nonzero", "evenodd": s.clipRule = strings.ToLower(resolved)
 		default: s.clipRule = parent.clipRule
 		}
 	}
