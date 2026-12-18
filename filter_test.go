@@ -41680,3 +41680,53 @@ func TestSVGFilterPrimaryAndMergeInputFallbackRendering(t *testing.T) {
 		})
 	}
 }
+
+
+// L1322: XML attributes that are present with an empty value are treated
+// as unspecified filter input references, matching absent attributes.
+func TestSVGFilterEmptyInputAttributesMatchOmittedAttributes(t *testing.T) {
+	cases := []struct {
+		name string
+		omitted string
+		empty string
+	}{
+		{
+			name: "primary input",
+			omitted: `<feFlood flood-color="#00ff00"/><feOffset dx="0" dy="0"/>`,
+			empty: `<feFlood flood-color="#00ff00"/><feOffset in="" dx="0" dy="0"/>`,
+		},
+		{
+			name: "secondary input",
+			omitted: `<feFlood flood-color="#00ff00"/><feBlend in="SourceGraphic" mode="screen"/>`,
+			empty: `<feFlood flood-color="#00ff00"/><feBlend in="SourceGraphic" in2="" mode="screen"/>`,
+		},
+		{
+			name: "merge node input",
+			omitted: `<feFlood flood-color="#00ff00"/><feMerge><feMergeNode/></feMerge>`,
+			empty: `<feFlood flood-color="#00ff00"/><feMerge><feMergeNode in=""/></feMerge>`,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			render := func(primitives string) color.RGBA {
+				t.Helper()
+				source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+					<defs><filter id="f">` + primitives + `</filter></defs>
+					<rect x="1" y="1" width="6" height="6" fill="red" filter="url(#f)"/>
+				</svg>`)
+				opts := DefaultOptions()
+				opts.Width, opts.Height = 8, 8
+				img, err := Render(source, opts)
+				if err != nil {
+					t.Fatalf("Render() error = %v", err)
+				}
+				return img.RGBAAt(4, 4)
+			}
+			gotOmitted := render(tc.omitted)
+			gotEmpty := render(tc.empty)
+			if gotEmpty != gotOmitted {
+				t.Fatalf("empty attribute pixel = %#v, omitted attribute pixel = %#v", gotEmpty, gotOmitted)
+			}
+		})
+	}
+}
