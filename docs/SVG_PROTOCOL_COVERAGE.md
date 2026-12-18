@@ -12387,3 +12387,9 @@ Added budget-aware namespace prelude parsing and selector rewriting. @namespace 
 collectCSSRules now passes one per-style-element budget through recursive @media/@layer parsing. Every visited stylesheet slice is charged, nested exhaustion halts parent parsing, and rules emitted by an over-budget style element are rolled back to avoid publishing a partial stylesheet. Added a grouped nested-@media regression test where source size is within budget but cumulative recursive scanning exceeds it.
 
 Declaration scanning, rule-boundary scanning, layer registrations, and namespace-map growth still require explicit cumulative limits. Runtime execution and browser comparison remain pending.
+
+## L1794 — budget CSS declaration and rule-boundary scans (2026-12-19)
+
+CSS rule-boundary scanning and declaration splitting now use the same per-style-element cumulative budget as recursive @media/@layer parsing. Added budget-aware helper variants and wired them into stylesheet collection. CSS layer registration is capped at 4096 entries; exceeding the cap exhausts the stylesheet budget and rolls back rules from that style element. Grouped tests verify over-budget rejection and exact-budget success for declaration and rule-boundary scans.
+
+Selector-list splitting, namespace rewriting, and specificity still require integration with the shared stylesheet budget; namespace declaration count needs a direct cap. Runtime and browser validation remain pending.
