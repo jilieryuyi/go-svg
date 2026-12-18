@@ -1063,3 +1063,11 @@ This table maps the current implementation path to the relevant SVG 2 Pattern be
 - Asserted no template width is inherited and the local drawable child remains selected.
 - Added to existing `pattern_test.go`; no new test file.
 - Runtime execution and independent SVG conformance comparison remain pending.
+
+
+#### Self-contained Pattern with cyclic optional href (2026-12-18)
+
+- Added a test where every template attribute and local drawable child is present while `href` participates in a two-node cycle.
+- Asserted local attributes and child identity survive resolution; the optional cycle must not invalidate a self-contained definition.
+- Kept the test in `pattern_test.go`.
+- Runtime execution and external conformance comparison remain pending.
