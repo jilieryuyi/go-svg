@@ -16490,3 +16490,15 @@ Added a grouped render regression for nested `<use>` instances beneath a rotated
 - [ ] Run focused/full Go tests, `go vet ./...`, and independent SVG renderer comparison; reconcile any mismatched results.
 
 Regression remains in `engine_viewport_test.go`; no new test file or production code was added. No 100% SVG protocol coverage claim is made.
+
+## 2026-12-18 — L1613: horizontal slice alignment matrix under transformed nested clipping
+
+Added table-driven `xMinYMid slice` and `xMidYMid slice` cases under rotation and non-uniform scaling. The regression compares unrestricted, inner-only, outer-only, and combined masks for nested `<use>` instances with separate ClipPaths. Combined output must remain bounded by each individual clip. Together with L1612, xMin/xMid/xMax horizontal alignment paths now have targeted regression coverage.
+
+**Progress: 2/3 tasks complete (67%); runtime validation remains pending.**
+
+- [x] Cover xMin and xMid slice alignment under transformed nested use instances.
+- [x] Check intersection semantics for independent inner and outer ClipPaths.
+- [ ] Run focused/full Go tests, `go vet ./...`, and independent renderer comparison; reconcile mismatches.
+
+Tests remain grouped in `engine_viewport_test.go`; no production code or new test file was added. No 100% conformance claim is made.
