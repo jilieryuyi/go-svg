@@ -16888,3 +16888,13 @@ Added recursive detection for clip-path references below a measured Marker child
 - [x] Follow use targets while checking nested clip references; reject cycles.
 - [ ] Compose nested clip resources recursively and support objectBoundingBox units.
 - [ ] Integrate mask/filter/opacity and host-vertex paint extents.
+
+## 2026-12-18 — L1647: Reject nested clipping inside clipPath resources
+
+Closed a resource-level gap: the userSpaceOnUse clipPath AABB helper previously measured its geometry while ignoring a clip-path attached to the clipPath resource itself or to one of its geometry children. Such nested resource clipping is now rejected, including nested declarations found in descendant/use trees, until recursive clip-region composition is implemented.
+
+**Progress: 2/4 tasks complete (50%); runtime validation pending.**
+- [x] Detect nested clip-path references on clipPath resources and their child trees.
+- [x] Fail closed instead of treating unclipped clip geometry as the effective clip.
+- [ ] Compose nested clip resources and objectBoundingBox mappings.
+- [ ] Integrate mask/filter/opacity and host-vertex paint extents.
