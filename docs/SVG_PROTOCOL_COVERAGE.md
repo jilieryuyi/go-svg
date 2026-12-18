@@ -11185,3 +11185,16 @@ Added a grouped pixel regression in `engine_viewport_test.go` for a nested `<svg
 Added a grouped pixel regression in `engine_viewport_test.go` for two referenced nested SVG viewports using `preserveAspectRatio="xMinYMid meet"` and `xMaxYMid meet`. The viewBox is narrower than the `<use>` viewport, creating horizontal alignment slack. Assertions check that the resulting geometry bounds and half-width objectBoundingBox clip move with the selected alignment and retain independent instance placement. No production code or new test file was needed.
 
 **Progress: 2/3 tasks complete (67%).** Runtime tests, `go vet ./...`, and independent-renderer comparison remain outstanding. `xMid`, vertical alignment, and `slice` remain separate audit items; this does not establish complete `preserveAspectRatio` or SVG protocol coverage.
+
+
+## 2026-12-18 — L1603: referenced SVG xMid and vertical meet alignment
+
+Added a grouped regression in `engine_viewport_test.go` for `xMidYMid meet` with horizontal letterboxing and for `xMidYMin meet` / `xMidYMax meet` with vertical letterboxing. Pixel assertions verify that alignment offsets are included in the geometry bounds used by objectBoundingBox clipping, and that two use instances remain independently positioned.
+
+**Progress: 2/3 tasks complete (67%); runtime validation remains pending.**
+
+- [x] Cover horizontal `xMid` meet alignment inside a wider use viewport.
+- [x] Cover vertical `YMin` and `YMax` meet alignment inside taller use viewports.
+- [ ] Execute focused/full Go tests, `go vet ./...`, and compare with an independent SVG renderer.
+
+Regression remains grouped in `engine_viewport_test.go`; no production code or new test file was added. Runtime behavior remains unverified; this is not complete `preserveAspectRatio` or SVG protocol coverage.
