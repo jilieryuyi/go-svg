@@ -15620,3 +15620,16 @@ Next L1490: audit SVG 1.1 `clip` property CSS-wide keywords and cascade rollback
 - [ ] Execute the focused test and the full Go test/vet suites; runtime behavior remains unverified.
 
 **Progress:** 4/5 implementation/documentation tasks complete (80%); validation remains pending. This is L1490 task progress, not total SVG protocol coverage. No production code change was made because source inspection found the existing cascade resolver already implements the expected rollback sequence; the new test now locks that behavior down.
+
+
+## 2026-12-18 — L1490 follow-up: duplicate SVG 1.1 clip parser declarations
+
+**Status: production cleanup committed; runtime validation pending.**
+
+- [x] Re-inspected the current `engine.go` after the L1490 test addition.
+- [x] Found two identical declarations each for `svg11ClipLength`, `svg11ClipRect`, and `parseSVG11ClipValue` adjacent in the SVG 1.1 clip implementation.
+- [x] Removed the redundant first declaration block, retaining one canonical parser and the existing `svg11ClipBounds` implementation.
+- [x] Committed directly to `main`.
+- [ ] Run `gofmt`, focused Marker/clip tests, `go test ./...`, and `go vet ./...`; execution remains unavailable through the current GitHub editing path.
+
+**Progress:** 4/5 source/documentation tasks complete (80%); runtime validation pending. This correction removes a definite duplicate-declaration compile blocker; it does not count as SVG protocol coverage expansion. The L1490 CSS-wide test matrix is authored but still runtime-unverified.
