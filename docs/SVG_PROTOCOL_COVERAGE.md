@@ -12111,3 +12111,8 @@ Extended the `var()` scanner so balanced-function detection ignores parentheses 
 ## CSS Values protocol increment — var() function-token boundaries (2026-12-19)
 
 The CSS variable substitution scanner now requires `var(` to be a complete CSS function identifier rather than a suffix of a longer identifier. The boundary check accounts for comments immediately before the candidate because CSS comments are removed before tokenization. `gradient_test.go` adds `TestCSSVarFunctionRequiresIdentifierBoundary` for longer identifiers, comment adjacency, and hyphen-prefixed function-like names. This is a targeted CSS parsing correction, not a global SVG coverage percentage claim. Test execution and independent-renderer comparison remain pending.
+
+
+## CSS Values protocol increment — component-value blocks in var() (2026-12-19)
+
+The var() function-end scanner and fallback-comma parser now track nested CSS parentheses, square-bracket blocks, and curly-brace blocks. A closing token only closes a matching current block, preventing commas in nested blocks from being treated as the fallback separator and preventing a right parenthesis inside a square-bracket block from ending the surrounding var() function. Focused regressions live in the existing gradient_test.go. Runtime and independent-renderer validation remain pending.
