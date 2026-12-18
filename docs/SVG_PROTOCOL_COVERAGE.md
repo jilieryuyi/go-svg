@@ -12696,3 +12696,12 @@ Runtime and protocol conformance acceptance remain pending.
 - [ ] Runtime tests and independent browser comparison.
 
 Runtime and protocol conformance acceptance remain pending.
+### Recursive Marker reference termination (L1834)
+
+- [x] Audit active reference-stack handling in Marker rendering.
+- [x] Cover a Marker whose content references itself.
+- [x] Cover two Marker resources referencing each other.
+- [x] Verify rendering terminates without suppressing all independent path painting.
+- [ ] Runtime tests and independent browser comparison.
+
+Runtime and protocol conformance acceptance remain pending.
