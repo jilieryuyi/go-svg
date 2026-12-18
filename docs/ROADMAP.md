@@ -17612,3 +17612,12 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - Removed the stale claim that resource-level `clip-path` remains unsupported; classified it as source-implemented with runtime validation pending.
 - Confirmed the existing `clip_test.go` already groups the relevant regressions; no test file split or production edit was needed.
 - **Next:** continue reconciling the remaining active-looking ledger rows against later code and tests; prioritize genuine SVG 1.1 semantic gaps over duplicated historical findings.
+
+
+### Incremental audit checkpoint — L1704 (2026-12-19)
+
+- Reconciled the stale L943–L944 legacy `clip` unsupported statements against L945–L951 and current parser/rendering paths.
+- Classified legacy `clip` as source-implemented for nested svg, Marker, Pattern, Image, and Symbol; all remain runtime-unverified.
+- Kept positive-sized foreignObject HTML layout/painting/clipping as an active unsupported scope. Preparatory layout and paint metadata do not equal an enabled renderer.
+- No production change or test-file growth; existing module tests remain consolidated.
+- **Next:** inspect the foreignObject end-to-end painter boundary and decide whether the next increment can safely complete a narrow supported subset or whether explicit unsupported behavior must remain until text/layout/compositing are complete.

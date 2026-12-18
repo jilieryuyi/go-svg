@@ -11870,3 +11870,8 @@ The earlier L1665 statement that Marker root ClipPath/Mask/Filter were unimpleme
 ### L1703 — ClipPath resource-level clipping audit reconciliation (2026-12-19)
 
 The resource-level ClipPath `clip-path` limitation recorded in CLIP-DB-044/L1286 is superseded by the implementation and regression suite in CLIP-DB-045–052/L1287–L1297. The renderer aggregates child silhouettes, then applies the resource-level clip through a synthetic group. Existing tests cover single/multiple child union, CSS declaration, transform ordering, cycles, objectBoundingBox transforms, reference-depth boundaries, budget restoration, and invalid IRIs. Reclassify as **implemented in source / runtime-unverified**, not an active rendering gap. This does not imply that every ClipPath geometry child category or geometry-bounds optimization is supported.
+
+
+### L1704 — SVG 1.1 legacy `clip` property coverage reconciliation (2026-12-19)
+
+The legacy `clip` property was not left wholly unsupported: subsequent source and test additions after the L943–L944 audit checkpoints implement parsing/computed cascade and rendering for nested svg, Marker, Pattern tiles, Image viewports, and Symbol instances (L945–L951). These are **source-implemented / runtime-unverified**. Positive-sized foreignObject remains unsupported because its HTML layout and paint integration are incomplete; this is the remaining explicit gap in the six-context viewport inventory. Do not infer foreignObject support from the parser or from zero-sized non-rendering behavior.

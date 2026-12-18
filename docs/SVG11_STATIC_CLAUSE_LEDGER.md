@@ -601,7 +601,7 @@ Next L943:
 
 Added `TestSymbolUseInstanceViewportOverflowClipping` to the existing `nested_test.go` suite. The regression instantiates one symbol through `use`, applies a transform to the instance, and distinguishes `overflow:hidden` from `overflow:visible` at the symbol viewport edge. This specifically verifies that the symbol-to-SVG instance promotion preserves the symbol's overflow value and that clipping follows the composed instance transform.
 
-This closes one focused source-level question raised in L942; it does not establish complete rectangular clipping for marker viewports, Pattern tiles, or foreignObject. The renderer still does not implement foreignObject HTML layout, and the legacy SVG 1.1 `clip` property remains unsupported at render time. Evidence: **Authored — unverified**. Go execution, formatting, compilation, vet, and independent renderer comparison remain pending. Next: audit marker viewport clipping and Pattern tile clipping with transformed bounds, then implement a shared rectangular clip scope where the existing per-element paths diverge.
+This closes one focused source-level question raised in L942; it does not establish complete rectangular clipping for marker viewports, Pattern tiles, or foreignObject. At this L943 checkpoint, positive-sized foreignObject HTML layout remained unsupported and the legacy SVG 1.1 `clip` property had not yet been connected to rendering. The latter limitation was subsequently addressed in L945–L951 for nested svg, Marker, Pattern, Image, and Symbol instances; foreignObject remains the outstanding viewport/layout gap. Evidence: **Authored — unverified**. Go execution, formatting, compilation, vet, and independent renderer comparison remain pending. Next: audit marker viewport clipping and Pattern tile clipping with transformed bounds, then implement a shared rectangular clip scope where the existing per-element paths diverge.
 
 
 ## L944 — Marker and Pattern viewport clipping audit (2026-12-17)
@@ -612,7 +612,7 @@ Audited the existing Marker and Pattern runtime paths and their consolidated tes
 
 **Pattern:** normal and contextual Pattern content is rasterized into a tile-sized surface before repeated sampling. The tile surface therefore bounds positive/negative content overflow independently of child transforms. Existing `pattern_test.go` cases cover nested group transforms, negative overflow, multiple children/group opacity, rotation, skew, and Pattern tile isolation. Cross-resource regressions in `marker_test.go` additionally exercise Pattern-backed context-fill/context-stroke through Marker viewport clipping, including transformed/href Pattern cases.
 
-No production change or duplicate regression was added: the audited paths already have focused runtime implementation and substantial pixel-level coverage in their existing module test files. This audit does **not** close the SVG 1.1 viewport inventory. Image viewport clipping and foreignObject layout/clipping remain unsupported, and SVG 1.1 `clip` shape parsing is not implemented. Pattern tile raster isolation is not treated as proof of every CSS overflow cascade edge case for Pattern.
+No production change or duplicate regression was added: the audited paths already have focused runtime implementation and substantial pixel-level coverage in their existing module test files. This audit did **not** close the SVG 1.1 viewport inventory at L944: Image viewport clipping and foreignObject layout/clipping remained unsupported, and the SVG 1.1 `clip` shape parser had not yet been added. The parser and per-resource integrations were added later in L945–L951. Positive-sized foreignObject HTML layout/clipping remains unsupported; Pattern tile raster isolation is not treated as proof of every CSS overflow cascade edge case for Pattern.
 
 Normative references: SVG 1.1 Second Edition §6.17 and §14.3.3–§14.3.4, https://www.w3.org/TR/SVG11/masking.html and https://www.w3.org/TR/2002/PR-SVG11-20021115/styling.html.
 
@@ -3107,3 +3107,13 @@ Reconciled the stale resource-level gap in CLIP-DB-044 (L1286) against the later
 - **Current classification:** implementation and regression source present; runtime-unverified. Test names and source inspection do not establish passing pixel assertions.
 - **Remaining validation:** execute the consolidated ClipPath tests and compare fractional edge coverage and error/recovery behavior with an independent SVG renderer. Keep any geometry-bounds estimator limitations separate from raster ClipPath support.
 - No production code change and no new test file.
+
+
+## L1704 — SVG 1.1 legacy clip property coverage reconciliation (2026-12-19)
+
+Reconciled the apparently active legacy `clip` property gaps recorded at the earlier viewport checkpoints (L943–L944) against the later parser and renderer integrations. Current source contains `parseSVG11ClipValue` / `svg11ClipBounds`, computed non-inherited cascade handling in `resolveSVGClipCascade`, and per-context composition paths. Later ledger entries record rendering coverage for nested `svg` (`clip:rect()` and independent `clip:auto`, L946–L947), Marker (L948), Pattern tiles (L949), Image viewports (L950), and Symbol instances (L951). The current `engine.go` routes the computed clip through nested SVG viewport compositing; dedicated paths cover Marker, Pattern, and Image, while Symbol is promoted through the nested-SVG instance compositor.
+
+- **Audit correction:** statements in L943 that the legacy clip property remained unimplemented at render time, and in L944 that its parser was absent, are historical checkpoint descriptions superseded by L945–L951. They are not current active gaps for the five contexts listed above.
+- **Current classification:** source implementation and regression cases present for nested svg, Marker, Pattern, Image, and Symbol; all remain runtime-unverified because Go tests have not been executed in this workflow.
+- **Remaining active limitation:** positive-sized `foreignObject` HTML integration remains unsupported (L952–L968 groundwork does not constitute a completed painter). Consequently, do not claim full six-context viewport/legacy-clip coverage. The parser's accepted grammar and each context's coordinate mapping must still be checked against SVG 1.1 and independent renderer output.
+- No production change and no new test file.
