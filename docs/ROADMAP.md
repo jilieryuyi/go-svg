@@ -14019,3 +14019,13 @@ Next: L1232 overflow inheritance/reset combined with nested percentage viewports
 
 
 L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableReference` to `gradient_test.go`, so both `linearGradient` and `radialGradient` resource roots are covered by the same conditional-attribute exception. Status remains **Authored — unverified**.
+
+
+## 2026-12-18 — Marker and Filter conditional resource roots (L1287)
+
+- Added `TestMarkerConditionalAttributesDoNotDisableReference` to the existing `marker_test.go` suite. It verifies root attributes do not suppress the marker and that child graphics retain ordinary conditional checks.
+- Added `TestFilterConditionalAttributesDoNotDisableReference` to the existing `filter_test.go` suite. It verifies that a referenced Filter root with all three conditional attributes still applies its offset primitive.
+- Source audit confirms Marker descendants are rendered through `renderNode`; Filter primitives are consumed by a dedicated pipeline and do not use that traversal.
+- A distinct unresolved area was identified: conditional-processing attributes on Filter primitives and structured descendants are not yet explicitly evaluated by the filter pipeline.
+- Status: **Authored — unverified**. No local Go execution was available; these assertions are not yet verified coverage.
+- Next L1288: audit SVG 1.1 / Filter Effects conditional-processing semantics for Filter primitives and nested primitive children, then implement the bounded static behavior and grouped tests in `filter_test.go`.
