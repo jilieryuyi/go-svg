@@ -16237,4 +16237,10 @@ Added nested SVG explicit-inherit, `unset`, `<use>` inheritance-context, same-la
 
 Added a consolidated pixel regression for a referenced subtree whose descendant declares clip-path: inherit. Three sibling use instances exercise a left-side clip, no clip, and a right-side clip. Assertions cover retained and excluded pixels in every instance, checking that inherited clip state is instance-local and does not leak to siblings. Test remains in engine_viewport_test.go.
 
-**Status: regression source committed on main; runtime-unverified.** Focused/full Go tests and independent-renderer comparison remain outstanding. No global SVG coverage percentage is claimed from this targeted increment.
+**Progress: 2/3 tasks complete (67%); runtime validation remains pending.**
+
+- [x] Add per-instance inherited clip cases for left-clipped, unclipped, and right-clipped sibling uses.
+- [x] Assert retained and excluded raster pixels across all three instances.
+- [ ] Execute focused/full Go tests and compare output with an independent SVG renderer.
+
+The regression source and all three tracking documents are committed on main. No global SVG coverage percentage is claimed from this targeted increment.
