@@ -1694,3 +1694,8 @@ Added coverage for recovery after malformed layer paths and invalid layer-order 
 ### Cascade layer count limit (L1807)
 
 Added coverage for maximum layer count, overflow rejection, atomic stylesheet rollback, and clean registration in the next stylesheet. Runtime validation remains pending.
+
+
+### Anonymous cascade-layer count boundary (L1808)
+
+Added coverage for the maximum number of anonymous layers, one-over-limit rejection, atomic rollback, and recovery of layer registration in the next stylesheet. Empty blocks isolate count accounting from scan-budget exhaustion. Runtime validation remains pending.
