@@ -16426,3 +16426,16 @@ Added `<use>` coverage for a referenced SVG with `xMidYMax slice` and `overflow=
 - [ ] Run focused/full Go tests, `go vet ./...`, and independent renderer comparison; reconcile pixel expectations.
 
 Tests remain in `engine_viewport_test.go`. Transformed nested-use composition and remaining slice alignment combinations are still outstanding.
+
+
+## 2026-12-18 — L1608: transformed referenced SVG slice overflow
+
+Added paired hidden/visible overflow cases for a referenced SVG using `xMidYMax slice` below an ancestor that combines translation and non-uniform scaling. Assertions distinguish pixels outside the transformed viewport, inside the viewport, and beyond the transformed instance.
+
+**Progress: 2/3 tasks complete (67%).**
+
+- [x] Cover slice mapping beneath a translated and non-uniformly scaled ancestor.
+- [x] Assert overflow clipping against the transformed viewport boundary.
+- [ ] Run focused/full Go tests, `go vet ./...`, and independent renderer comparison; reconcile pixel expectations.
+
+Tests remain in `engine_viewport_test.go`. Two-level nested-use composition and broader clip interaction remain outstanding.
