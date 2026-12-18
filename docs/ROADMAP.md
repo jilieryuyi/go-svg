@@ -16093,3 +16093,8 @@ This increment expands L1536/L1537 quarter-turn coverage to one non-right-angle 
 ## 2026-12-18 — L1539: composed affine transform and clipping regression
 
 The viewport regression inventory now includes a non-commuting translate/rotate/skewX/scale transform list applied to objectBoundingBox-clipped geometry. The case is kept in `engine_viewport_test.go` to avoid test-file proliferation. Source-level status only: local Go execution and independent-renderer comparison are still required. Next affine slices: skewY, transform-origin/transform-box, nested use transforms, and clip-edge inclusion/exclusion.
+
+
+## 2026-12-18 — L1540: skewY affine transform regression
+
+Added a skewY + rotation + translation + non-uniform scale fixture with objectBoundingBox clipping to `engine_viewport_test.go`. Kept the regression in the existing viewport test group. Local Go execution and independent-renderer comparison remain outstanding; skewX/skewY cross-combinations and transform-origin interactions remain open.
