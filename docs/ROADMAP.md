@@ -18467,3 +18467,12 @@ Added a Marker cascade regression where important revert-layer declarations succ
 - Assertions compare every output pixel with explicit used-value reference images.
 - No production behavior changed in this increment; execute the regression group and browser comparison before treating the behavior as verified.
 - Next: audit CSS cascade rollback (`revert`/`revert-layer`) and invalid negative geometry declarations against the SVG/CSS specifications.
+
+
+## SVG protocol progress — geometry cascade rollback and negative radii (L1851)
+
+- Adjusted CSS geometry-radius validation so syntactically valid negative CSS values survive declaration parsing and cascade, then compute to the property's initial used value.
+- Kept negative XML presentation-attribute radii invalid at presentation-attribute parsing, preserving the distinction between SVG attribute parsing and CSS computed-value processing.
+- Added grouped render regressions for `revert`, inline `revert-layer`, negative `rx`, and negative `calc()` radius values.
+- Runtime execution and independent browser comparison remain pending.
+- Next: expand rollback tests to stylesheet named layers and verify the CSS geometry property's value-range behavior against browser computed styles.
