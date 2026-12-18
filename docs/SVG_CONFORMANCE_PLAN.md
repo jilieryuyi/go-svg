@@ -11549,3 +11549,11 @@ Added rendered-pixel regressions for author stylesheet declarations overriding p
 - Test is grouped in `engine_viewport_test.go`; no new test file.
 - **Status: Implemented — unverified.** Committed on `main`; Go execution and independent renderer checks remain pending.
 - Follow-up: add malformed URL/IRI and CSS-wide keyword cases only after confirming parser/computed-value semantics; then audit cross-kind reference-depth boundary accounting (L1588).
+
+
+## L1588 — Cross-kind reference depth boundary (2026-12-18)
+
+- Audited the existing alternating real-renderer chain spanning `use`, `clipPath`, `mask`, `filter`, and contextual `Pattern` references.
+- Strengthened the adjacent-boundary test to assert visible opaque output at the deepest accepted depth, both before and after the immediately-over-limit chain is rejected.
+- Kept the test in `engine_viewport_test.go`; no new file.
+- **Status: Implemented — unverified.** Go execution and independent renderer checks remain pending.
