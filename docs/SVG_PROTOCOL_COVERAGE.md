@@ -11108,3 +11108,10 @@ Updated `styleProperty` so a winning CSS-wide `inherit` value resolves through t
 Added grouped rendered tests in `engine_viewport_test.go` for reversed `!important` layer ordering, named-layer important declarations outranking inline and unlayered important declarations, and `revert-layer` removing only the winning layer before selecting the next remaining important layer. Added a valid-but-unsupported external IRI case to verify that a winning invalid computed value does not revive a lower-priority presentation hint. No production cascade change was needed in this pass; existing candidate ranking and rollback paths are now explicitly exercised.
 
 **Status:** Implemented — unverified. Go execution, formatting, vet, and independent renderer comparison remain pending.
+
+
+## 2026-12-18 — ClipPath inheritance and nested layer rollback L1592
+
+Added grouped rendered/unit regression coverage for explicit `inherit` across nested SVG parent chains, the non-inherited `clip-path` `unset` keyword, inherited style context in `<use>` referenced descendants, same-layer `revert-layer` removing all declarations in that layer, and nested named-layer rollback preserving a sibling nested layer. Tests remain in `engine_viewport_test.go`; no new test files. These additions exercise existing behavior without changing production cascade code.
+
+**Status:** Implemented — unverified. Go tests, gofmt, vet, and independent renderer comparison have not been run.
