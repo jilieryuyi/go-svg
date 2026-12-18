@@ -11567,3 +11567,12 @@ Added rendered-pixel regressions for author stylesheet declarations overriding p
 - Existing resource-level malformed IRI coverage was audited and retained; this entry specifically closes target-element coverage.
 - **Status: Implemented — unverified.** Go execution and independent renderer checks remain pending.
 - Follow-up: cover explicit `inherit` with a parent computed clip value, `revert`/`revert-layer` origin and layer behavior, and CSS declaration precedence with malformed presentation attributes.
+
+
+## L1590 — ClipPath inheritance and cascade rollback (2026-12-18)
+
+- Implemented explicit CSS-wide `inherit` resolution in `styleProperty`, using the parent node's computed value.
+- Added direct inheritance coverage and rendered cascade tests for presentation attribute vs stylesheet, inline style vs stylesheet, `revert`, and `revert-layer`.
+- Tests are grouped in `engine_viewport_test.go`.
+- **Status: Implemented — unverified.**
+- Follow-up: exercise important declarations and multi-layer `revert-layer` rollback; verify inherited values through nested SVG/use instance style contexts and compare against an independent browser renderer.
