@@ -11374,3 +11374,12 @@ Added rendered-pixel regressions for author stylesheet declarations overriding p
 - Test remains grouped in `engine_viewport_test.go`; no additional test file was introduced.
 - Evidence: **Implemented — unverified**. Test source committed; focused/full Go tests and independent SVG renderer comparison remain outstanding.
 - Next: add transformed nested-use clip composition and verify clip coordinate systems under non-identity transforms; then validate L1562–L1565 together.
+
+
+## L1566 — transformed nested use clipPath composition (2026-12-18)
+
+- Added a rendered-pixel regression for inner and outer `userSpaceOnUse` clipPaths on nested symbol/use instances, with a translation on the outer use.
+- The expected intersection is sampled after the transform; separate samples verify exclusion by the inner and outer clip boundaries.
+- Test remains grouped in `engine_viewport_test.go`.
+- Evidence: **Implemented — unverified**. Source committed; Go execution and independent SVG renderer comparison remain outstanding.
+- Next: inspect and test rotation/skew transforms for nested clip composition, including pixel-center boundary behavior; then run focused and full suites.
