@@ -12069,3 +12069,14 @@ Audit the CSS custom-property name contract at declaration parsing and var() con
 - **Progress:** source audit 100%; implementation audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** regression committed directly to main; runtime-unverified.
 - **Scope:** one CSS custom-property identifier contract; not a global SVG/CSS coverage claim.
+
+
+
+## L1756 — CSS identifier escape code-point boundaries (2026-12-19)
+
+Add focused regression coverage for CSS identifier escape tokenization at code-point and whitespace boundaries. Test the six-hex-digit maximum, optional CRLF/tab terminators, replacement of NULL/surrogate/out-of-range values with U+FFFD, invalid escaped line breaks, and a trailing backslash. Keep the cases in gradient_test.go alongside the existing CSS custom-property tests.
+
+- **Progress:** source audit 100%; implementation audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** regression committed directly to main; runtime-unverified.
+- **Implementation:** no production change; inspected decoder already implements these rules.
+- **Next:** continue auditing escaped identifier boundaries and CSS token handling; avoid counting this focused regression as complete CSS Syntax conformance.
