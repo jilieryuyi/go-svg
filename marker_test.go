@@ -11684,13 +11684,16 @@ func TestRenderedArcMarkerAutoMatchesExplicitAnalyticTangent(t *testing.T) {
 	}
 }
 
-func TestRenderedTransformedArcMarkerAutoUsesTransformedTangent(t *testing.T) {
+func TestRenderedTransformedArcMarkerAutoTransformsWithParentGroup(t *testing.T) {
 	const arc = "M5 10 A5 5 0 0 1 15 10"
 	const transform = "rotate(90 10 10)"
+	// The arc's local endpoint tangent is 90 degrees. The parent group
+	// rotates both the path and its Marker instance, so the explicit
+	// orientation remains 90 degrees in the element's local coordinate space.
 	got := renderArcMarkerOrientationFixture(t, "auto", transform, arc)
-	want := renderArcMarkerOrientationFixture(t, "180deg", transform, arc)
+	want := renderArcMarkerOrientationFixture(t, "90deg", transform, arc)
 	if !bytes.Equal(got, want) {
-		t.Fatal("transformed arc Marker orient=auto raster differs from explicit 180-degree transformed tangent")
+		t.Fatal("transformed arc Marker orient=auto raster differs from explicit local 90-degree endpoint tangent")
 	}
 }
 
