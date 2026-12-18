@@ -11008,3 +11008,11 @@ Extended the existing objectBoundingBox/use-instance matrix with portrait viewpo
 
 **Status: regression source authored/committed; runtime-unverified.** Confirm the measured object bounds, clip normalization, and viewport interaction by running the focused test and comparing with an independent renderer.
 
+## L1526 — slice alignment and nested use transforms
+
+Extended the consolidated use-instance clipping matrix with `xMinYMin slice` and `xMaxYMax slice`, alongside the existing `xMidYMid slice` control. Added a nested-use case with an outer translate transform to verify that referenced placement and host transform are both reflected in the object bounds used by objectBoundingBox clipping.
+
+All additions remain in `engine_viewport_test.go`; no new test file was created.
+
+**Status: regression source authored/committed; runtime-unverified.** Pixel checks are intended to catch clipping/transform regressions; run the focused test and compare actual output with a reference renderer before accepting the clause.
+
