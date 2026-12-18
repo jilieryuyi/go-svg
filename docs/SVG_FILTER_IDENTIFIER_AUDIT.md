@@ -29,6 +29,14 @@ The source audit compared the dependency planner, runtime lookup, and primitive-
 
 Status: tests committed in `filter_test.go` at commit `d27fe195aaab435769c705f33edf8844aa74e54c`. Go execution and independent-renderer comparison remain unverified. No test pass or complete protocol coverage is claimed.
 
-## Next slice — L1329
+## L1329 — runtime SourceAlpha collision regression
 
-Audit built-in input rendering and scope semantics end-to-end, especially the distinction between an absent backdrop and a present backdrop, alpha extraction, and paint-server snapshots. Add compact rendered cases for `BackgroundImage`/`BackgroundAlpha`, verify `SourceAlpha` retains source alpha without source color, and ensure `FillPaint`/`StrokePaint` are isolated from each other and from the opposite paint channel. Keep related cases consolidated in `filter_test.go`; do not create a file per primitive.
+Added `TestSVGFilterSourceAlphaResultCannotShadowBuiltinInput` to the existing `filter_test.go`. The public `Render` path first registers a green flood under the result name `SourceAlpha`, then consumes `SourceAlpha` as the next primitive input. The expected output is the original source's alpha-only surface (approximately half alpha, with zero RGB), not the green named result.
+
+This complements L1326's rendered `SourceGraphic` collision case and L1328's six-keyword dependency/region matrix. Source review confirms runtime lookup resolves built-in names before consulting the named-result map. No production change was indicated.
+
+Status: committed at `fb7711493b1d223496919e712723ba4eef3eb296`; Go execution and independent-renderer comparison remain unverified.
+
+## Next slice — L1330
+
+Complete the remaining runtime collision matrix for `BackgroundImage`, `BackgroundAlpha`, `FillPaint`, and `StrokePaint`. Use compact rendered or direct filter-scope fixtures to prove each reserved input reads its proper backdrop/paint source even when a prior primitive registers a result with the same spelling. Keep tests in `filter_test.go` and avoid duplicate coverage already present for ordinary (non-collision) rendering.
