@@ -4057,7 +4057,7 @@ func TestSVGPresentationPaintAttributeCascadeAndCustomPropertyScope(t *testing.T
 	})
 
 	t.Run("presentation attribute var uses local custom property", func(t *testing.T) {
-		target := &svgNode{name: "rect", attrs: map[string]string{
+		target := &svgNode{name: "rect", namespaceURI: svgNamespaceURI, attrs: map[string]string{
 			"fill": "var(--paint, #ff0000)",
 			"style": "--paint: #00ff00",
 		}}
