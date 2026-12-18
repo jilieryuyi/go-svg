@@ -147,3 +147,12 @@ Progress for L1712:
 - Existing production resolver already branches on attribute presence; this increment adds protocol regression coverage without changing runtime behavior.
 - **Progress:** protocol audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** committed to `main`; tests have not been executed in this environment.
+
+
+## 2026-12-19 — L1737 Gradient currentColor in nested use instances
+
+- Added an end-to-end regression to `gradient_test.go` for gradients declared inside a referenced `<g>` subtree.
+- Two `<use>` instances provide different inherited `color` values; `stop-color="currentColor"` must resolve independently for each instance.
+- No production change claimed; this increment adds targeted coverage for the existing use-instance style recomputation path.
+- **Progress:** protocol audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** committed to `main`; tests have not been executed in this environment.
