@@ -4409,9 +4409,18 @@ func cssHasMaxSpecificity(argument string) (ids, classes, types int, ok bool) {
 
 const maxCSSHasTraversalNodes = 10000
 
-func cssHasMatches(anchor *svgNode, argument string) bool {
+func cssHasMatches(anchor *svgNode, argument string) bool { return cssHasMatchesWithin(anchor, argument, nil) }
+
+func cssHasMatchesWithin(anchor *svgNode, argument string, outerBoundary *svgNode) bool {
 	if anchor == nil { return false }
 	if _, _, _, valid := cssHasMaxSpecificity(argument); !valid { return false }
+	withinOuter := func(node *svgNode) bool {
+		if outerBoundary == nil { return true }
+		for current := node; current != nil; current = current.parent {
+			if current == outerBoundary { return true }
+		}
+		return false
+	}
 	remaining := maxCSSHasTraversalNodes
 	searchSubtree := func(root *svgNode, selector string) bool {
 		stack := []*svgNode{root}
@@ -4437,9 +4446,9 @@ func cssHasMatches(anchor *svgNode, argument string) bool {
 				if remaining <= 0 { return false }
 			}
 		case '+':
-			if sibling := nextCSSSibling(anchor); sibling != nil && searchSubtree(sibling, selector) { return true }
+			if sibling := nextCSSSibling(anchor); sibling != nil && withinOuter(sibling) && searchSubtree(sibling, selector) { return true }
 		case '~':
-			for sibling := nextCSSSibling(anchor); sibling != nil; sibling = nextCSSSibling(sibling) {
+			for sibling := nextCSSSibling(anchor); sibling != nil && withinOuter(sibling); sibling = nextCSSSibling(sibling) {
 				if searchSubtree(sibling, selector) { return true }
 				if remaining <= 0 { return false }
 			}
@@ -4715,7 +4724,7 @@ func cssCompoundSpecificity(s string)(ids,classes,types int,ok bool){
 	}
 	return ids,classes,types,true
 }
-func matchCSSCompound(n *svgNode,s string)bool{
+func matchCSSCompoundWithin(n *svgNode, s string, boundary *svgNode) bool {
 	for i:=0;i<len(s);{
 		switch s[i] {
 		case '#','.' :
@@ -4732,11 +4741,11 @@ func matchCSSCompound(n *svgNode,s string)bool{
 					if name=="not" {
 						if _,_,_,valid:=cssSpecificity(candidate);!valid{return false}
 					}
-					if matchCSSSelector(n,candidate){matched=true}
+					if matchCSSSelectorWithin(n, candidate, boundary){matched=true}
 				}
 				if name=="not"&&matched||name!="not"&&!matched{return false}
 			case "has":
-				if !cssHasMatches(n,arg){return false}
+				if !cssHasMatchesWithin(n, arg, boundary){return false}
 			default: if !cssPseudo(n,name,arg){return false}
 			};i=next
 		case '*':i++
@@ -4776,7 +4785,7 @@ func matchCSSSelectorWithin(n *svgNode, selector string, boundary *svgNode) bool
 	}
 	var match func(*svgNode, int) bool
 	match = func(node *svgNode, index int) bool {
-		if node == nil || !within(node) || !matchCSSCompound(node, parts[index].compound) { return false }
+		if node == nil || !within(node) || !matchCSSCompoundWithin(node, parts[index].compound, boundary) { return false }
 		if index == 0 { return true }
 		switch parts[index-1].combinator {
 		case '>':
