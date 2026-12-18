@@ -4608,7 +4608,7 @@ func TestSVGPathLengthInvalidCSSDeclarationsAreDiscardedBeforeCascade(t *testing
 		}
 	}
 	t.Run("invalid more-specific stylesheet declaration preserves lower rule", func(t *testing.T) {
-		styles := `g { path-length: 5px; }
+		styles := `path { path-length: 5px; }
 			#target { path-length: 10%; }`
 		assertSame("invalid stylesheet candidate", render(styles, ""), direct("5"))
 	})
