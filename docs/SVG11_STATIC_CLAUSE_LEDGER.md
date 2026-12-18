@@ -1381,3 +1381,8 @@ Evidence remains **Authored — unverified**. This reconciliation narrows the cl
 | ID | SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-DB-039 | §5.8.3–§5.8.5 conditional test values | Empty test lists evaluate false; all required tokens must be supported; a preferred language equals or prefixes a listed language tag, not the reverse | `clip_test.go`: `TestConditionalProcessingTokenAndLanguageBoundaries`, `TestClipPathSwitchSelectsFirstEligibleChild` | Authored — unverified | Audit test-attribute applicability on referenced resource roots and descendants |
+
+
+| ID | SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| REF-CP-014 | §5.8.1 and §5.8.6 conditional test applicability | Conditional attributes on a referenced target root do not suppress the referencing element; conditional attributes on a clipPath resource root do not disable clipping | `use_test.go`: `TestUseReferenceIgnoresTargetRootConditionalAttributes`; `clip_test.go`: `TestClipPathConditionalAttributesDoNotDisableReference` | Authored — unverified | Verify corresponding mask, pattern, and gradient resource-root behavior |
