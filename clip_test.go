@@ -10565,3 +10565,49 @@ func TestClipPathResourceReferenceDepthBoundary(t *testing.T) {
 		}
 	})
 }
+
+
+// L1295: use and ClipPath references share the combined structural depth
+// budget; alternating reference kinds cannot evade the global limit.
+func TestClipPathMixedUseReferenceDepthBoundary(t *testing.T) {
+	buildDocument := func(levels int) []byte {
+		var src strings.Builder
+		src.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs>`)
+		for i := 0; i < levels; i++ {
+			src.WriteString(`<rect id="s`)
+			src.WriteString(strconv.Itoa(i))
+			src.WriteString(`" width="8" height="8"`)
+			if i+1 < levels {
+				src.WriteString(` clip-path="url(#c`)
+				src.WriteString(strconv.Itoa(i + 1))
+				src.WriteString(`)"`)
+			}
+			src.WriteString(`/>`)
+		}
+		for i := 0; i < levels; i++ {
+			src.WriteString(`<clipPath id="c`)
+			src.WriteString(strconv.Itoa(i))
+			src.WriteString(`)><use href="#s`)
+			src.WriteString(strconv.Itoa(i))
+			src.WriteString(`"/></clipPath>`)
+		}
+		src.WriteString(`</defs><rect width="8" height="8" fill="green" clip-path="url(#c0)"/></svg>`)
+		return []byte(src.String())
+	}
+
+	// Each level keeps one ClipPath and one use instance active. Half the
+	// combined limit therefore permits exactly this many alternating pairs.
+	levelsAtLimit := maxSVGReferenceDepth / 2
+	t.Run("exact combined limit accepted", func(t *testing.T) {
+		_, err := Render(buildDocument(levelsAtLimit), Options{Width: 8, Height: 8})
+		if err != nil {
+			t.Fatalf("Render(%d alternating levels): unexpected error at combined limit: %v", levelsAtLimit, err)
+		}
+	})
+	t.Run("one pair beyond combined limit rejected", func(t *testing.T) {
+		_, err := Render(buildDocument(levelsAtLimit+1), Options{Width: 8, Height: 8})
+		if !errors.Is(err, ErrDocumentTooComplex) {
+			t.Fatalf("Render(%d alternating levels) error = %v, want ErrDocumentTooComplex", levelsAtLimit+1, err)
+		}
+	})
+}
