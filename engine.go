@@ -1889,9 +1889,9 @@ func layoutForeignObjectWithMetricsAndBudget(root *foreignLayoutNode, width, hei
 		pendingCollapsedSpace := false
 		var appendTextWithMetrics func(string, foreignLayoutMetrics) error
 		appendTextWithMetrics=func(raw string, textMetrics foreignLayoutMetrics)error{
-			raw = strings.ReplaceAll(raw, "\\r\\n", "\\n")
-			raw = strings.ReplaceAll(raw, "\\r", "\\n")
-			raw = strings.ReplaceAll(raw, "\\f", "\\n")
+			raw = strings.ReplaceAll(raw, "\r\n", "\n")
+			raw = strings.ReplaceAll(raw, "\r", "\n")
+			raw = strings.ReplaceAll(raw, "\f", "\n")
 			collapsesWhitespace := textMetrics.whiteSpace=="normal"||textMetrics.whiteSpace=="nowrap"||textMetrics.whiteSpace=="pre-line"
 				for _,r:=range raw {
 					if collapsesWhitespace && strings.ContainsRune(" \t\r\n\f",r) && !(textMetrics.whiteSpace=="pre-line" && r=='\n') {
