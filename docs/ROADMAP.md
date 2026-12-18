@@ -14598,3 +14598,9 @@ Acceptance sequence:
 File policy: extend `engine.go`, `clip_test.go`, and existing cascade/style test modules; do not create a new test file for this phase. GitHub Actions runner/CI failures remain non-blocking for implementation but must not be reported as passing validation.
 
 Next checkpoint after L1377: migrate a second style consumer using the shared resolver, selected by a concrete demonstrated cascade mismatch, rather than broad mechanical conversion.
+
+## 2026-12-18 — SVG conformance L1377 implementation checkpoint
+
+Implemented the generic candidate-stream rollback primitive in `engine.go` and added grouped tests in `clip_test.go` for post-substitution `revert-layer`, metadata retention, and invalid-at-computed-value substitution. This is not yet a completed migration: the existing `clip` consumer still uses its dedicated rollback loop, and the helper is not yet wired into production style resolution. Evidence remains authored/runtime-unverified; no Go formatting, tests, vet, or browser comparison has been executed in this pass.
+
+Next L1378: migrate legacy SVG `clip` to the shared resolver. Preserve invalid declaration filtering before cascade, computed-value invalidation after substitution, inline and stylesheet ordering, inheritance/initial semantics, and presentation-attribute fallback. Continue using `clip_test.go`; do not add a new test file.
