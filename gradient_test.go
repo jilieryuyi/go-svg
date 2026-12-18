@@ -4357,4 +4357,18 @@ func TestCSSHasTraversalBudgetFailClosed(t *testing.T) {
 	if cssHasMatches(anchor, "> .missing") {
 		t.Fatal(":has() must fail closed when candidate traversal exceeds its node budget")
 	}
+
+	parts, ok := parseCSSSelector(".start ~ .target")
+	if !ok { t.Fatal("test selector should parse") }
+	backtrackRoot := &svgNode{name: "g", attrs: map[string]string{}}
+	for i := 0; i < 20; i++ {
+		backtrackRoot.children = append(backtrackRoot.children, &svgNode{name: "rect", attrs: map[string]string{"class": "noise"}, parent: backtrackRoot})
+	}
+	candidate := &svgNode{name: "rect", attrs: map[string]string{"class": "target"}, parent: backtrackRoot}
+	backtrackRoot.children = append(backtrackRoot.children, candidate)
+	budget := 6
+	if matchCSSRelativeCandidate(backtrackRoot, '>', candidate, parts, nil, &budget) {
+		t.Fatal("relative selector backtracking must fail closed when its shared budget is exhausted")
+	}
+	if budget > 0 { t.Fatalf("expected relationship backtracking to exhaust budget, remaining=%d", budget) }
 }
