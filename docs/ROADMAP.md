@@ -17465,3 +17465,12 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - Updated docs/SVG_PROTOCOL_COVERAGE.md (L1687) and docs/SVG11_STATIC_CLAUSE_LEDGER.md with explicit authored/unverified status.
 - **Progress:** geometry-accounting regression source committed; runtime execution and independent renderer validation remain pending. Do not mark pathLength complete.
 - **Next:** audit curve/arc length error bounds and whether flattened sampling tolerance meets SVG path-distance expectations; then extend end-to-end Render oracles for subpaths and closure, keeping tests in stroke_test.go.
+
+
+### Incremental checkpoint — curve and arc pathLength measurement (2026-12-19)
+
+- Added quadratic Bézier, cubic Bézier, and quarter-circle arc analytic-length checks to the existing stroke_test.go.
+- The test compares tolerance 0.1 and 0.001, requires fine measurement error <= 0.01 user units, and checks convergence direction.
+- Updated protocol coverage and clause ledger as L1688.
+- **Status:** regression source committed; execution and reference-renderer checks remain unverified. Curve/arc pathLength coverage is not accepted yet.
+- **Next:** review arc and Bézier flattening error guarantees against SVG distance semantics; add end-to-end Render dash-pattern equivalence for curved paths, then inspect transformed geometry and non-scaling-stroke cases.
