@@ -11763,3 +11763,11 @@ Extended the Render-level pathLength dash equivalence regression with transforme
 Added a Render-level assertion for a 30-unit straight path whose author pathLength is 10 and dasharray is "2 2". The regression checks explicit covered and gap sample positions after the expected 3:1 author-distance calibration. Unlike the paired-ratio tests, this test anchors the dash phase and interval boundaries to concrete geometry. Runtime execution and independent renderer comparison remain pending.
 
 - **Status: regression source committed; runtime-unverified.**
+
+
+### L1692 — Sampling tolerance wiring and dashoffset scaling (2026-12-19)
+
+Connected `svgGeometrySamplingTolerance` to the high-precision path-length measurement pass in `renderPathElement`, eliminating the previously unused helper while retaining the ordinary raster tessellation tolerance. Added Render-level equivalence tests for positive and negative `stroke-dashoffset` values under proportionally scaled `pathLength` and dash arrays.
+
+- **Status: implementation and regression sources committed; runtime-unverified.**
+- Budget exhaustion still intentionally falls back to ordinary render geometry; explicit observability and dedicated fallback coverage remain open.
