@@ -3641,3 +3641,33 @@ func TestCSSMediaQueryListAppliesMatchingRuleBody(t *testing.T) {
 	if err != nil { t.Fatalf("resolveCSSVariables() error = %v", err) }
 	if got != "#123456" { t.Fatalf("resolved value = %q, want #123456 from matching list member", got) }
 }
+
+
+// CSS custom-property names are case-sensitive, while escaped identifier
+// spellings resolve to the same decoded name as their literal spelling.
+func TestCSSCustomPropertyNamesPreserveCaseAndDecodeEscapes(t *testing.T) {
+	n := &svgNode{attrs: map[string]string{
+		"style": `--Tone: #ff0000; --tone: #0000ff; --caf\\e9 : #00ff00`,
+	}}
+	for _, tc := range []struct {
+		name string
+		want string
+	}{
+		{"case-sensitive upper", "var(--Tone)"},
+		{"case-sensitive lower", "var(--tone)"},
+		{"escaped non-ASCII name", `var(--caf\\e9 )`},
+		{"case mismatch uses fallback", "var(--TONE, #abcdef)"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := resolveCSSVariables(n, tc.want)
+			if err != nil { t.Fatalf("resolveCSSVariables() error = %v", err) }
+			want := map[string]string{
+				"case-sensitive upper": "#ff0000",
+				"case-sensitive lower": "#0000ff",
+				"escaped non-ASCII name": "#00ff00",
+				"case mismatch uses fallback": "#abcdef",
+			}[tc.name]
+			if got != want { t.Fatalf("resolved value = %q, want %q", got, want) }
+		})
+	}
+}
