@@ -14792,3 +14792,16 @@ Extended the `non-scaling-stroke` dash audit to negative-determinant reflection 
 The expected endpoints were traced against the current `splitDashRuns` traversal and seam-merge implementation. **Validation remains authored / runtime-unverified**: neither these tests nor the earlier L1392–L1394 regressions have executed. No independent renderer comparison has been performed. CI's known pre-test CLI import failure remains intentionally deferred.
 
 Next L1396: audit zero-length segments and repeated vertices inside dashed open/closed paths, odd-length dash arrays, zero entries, and offset normalization under reflection; add focused cases only where current behavior can be grounded in the SVG stroke model. Continue to distinguish source-level reasoning from executable evidence.
+
+## 2026-12-18 — SVG conformance L1396 dash-pattern edge cases
+
+Added four focused regressions to the existing `paint_test.go`:
+
+- `TestSVGStrokeDashOddArrayRepeatsPattern`: confirms an odd-length author dash list is repeated as a whole before alternating dash/gap interpretation.
+- `TestSVGStrokeDashZeroEntriesAdvanceSafely`: exercises zero-length dash, gap, and consecutive zero entries without a non-advancing traversal.
+- `TestSVGStrokeDashOffsetNormalizesAcrossPositiveAndNegativePeriods`: compares offsets differing by whole pattern periods, including a negative offset.
+- `TestSVGStrokeDashRepeatedVerticesDoNotConsumeDistance`: verifies duplicate vertices and zero-length path segments do not advance path distance.
+
+These tests encode the current `splitDashRuns` behavior and expected pattern arithmetic. **Status: authored / runtime-unverified**; no tests have executed and no independent renderer comparison is available. In particular, zero-length gaps currently produce adjacent runs rather than being geometrically coalesced; whether this creates observable cap artifacts under all line-cap modes remains an open conformance question rather than a claimed resolution.
+
+Next L1397: investigate zero-length dash/gap adjacency and cap behavior, especially whether adjacent on-runs separated by a zero-length gap must be coalesced for correct joins/caps; then test all-zero patterns, very small positive entries, and segment-budget handling.
