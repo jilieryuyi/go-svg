@@ -1333,3 +1333,10 @@ Evidence remains **Authored — unverified**. This reconciliation narrows the cl
 | ID | SVG 1.1 clause area | Behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-DB-034 | §14.3.2 ClipPath child graphics, image geometry | An embedded PNG child contributes its rendered alpha to the ClipPath mask; the test verifies the target interior and all four exterior edges. Coverage is limited to embedded raster sources; external URLs remain unsupported | `clip_test.go`: `TestClipPathEmbeddedImageUsesImageAlphaAsGeometry` | Authored — unverified | Run focused/full tests; audit foreignObject child behavior and alpha composition |
+
+
+## L1278 — foreignObject as ClipPath child (unsupported capability)
+
+| ID | SVG 1.1 clause area | Behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-035 | §14.3.2 ClipPath child graphics, foreignObject | Positive-size foreignObject content is not painted by the current renderer and returns `ErrUnsupportedElement`; regression locks down explicit rejection rather than treating the subtree as empty clip geometry | `clip_test.go`: `TestClipPathForeignObjectChildReportsUnsupportedElement` | Authored — unverified; unsupported | Implement foreignObject painting before claiming clipping support; audit nested SVG viewport behavior separately |
