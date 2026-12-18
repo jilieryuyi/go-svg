@@ -7343,7 +7343,7 @@ func TestNestedSVGViewportOverflowComputedValueMatrix(t *testing.T) {
 		{name: "scroll-fallback", attributes: `style="overflow:scroll"`, wantClip: true},
 		{name: "initial", attributes: `style="overflow:initial"`},
 		{name: "unset", attributes: `style="overflow:unset"`},
-		{name: "inherit-hidden", parent: `<g style="overflow:hidden">`, attributes: `style="overflow:inherit"`, wantClip: true},
+		{name: "inherit-hidden", parent: `style="overflow:hidden"`, attributes: `style="overflow:inherit"`, wantClip: true},
 		{name: "invalid-var-uses-initial", attributes: `style="overflow:var(--missing-overflow)"`},
 		{name: "custom-property-auto", attributes: `style="--nested-overflow:auto; overflow:var(--nested-overflow)"`},
 		{name: "css-visible-overrides-presentation-hidden", attributes: `overflow="hidden" style="overflow:visible"`},
@@ -20385,7 +20385,7 @@ func TestSVGInvalidMarkerReferencesLeaveBaseStrokeIntact(t *testing.T) {
 // Marker viewport; CSS-wide values and inherited parent values share the
 // same computed overflow behavior.
 func TestSVGMarkerOverflowCascadeControlsViewportClipping(t *testing.T) {
-	const document = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="12"><defs>%s<marker id="tip" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4" refX="0" refY="2" %s><rect x="-4" y="-2" width="12" height="4" fill="blue"/></marker></defs><path d="M2 5 L10 5" fill="none" stroke="black" marker-end="url(#tip)"/></svg>`
+	const document = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="12"><defs %s><marker id="tip" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4" refX="0" refY="2" %s><rect x="-4" y="-2" width="12" height="4" fill="blue"/></marker></defs><path d="M2 5 L10 5" fill="none" stroke="black" marker-end="url(#tip)"/></svg>`
 	render := func(parent, markerAttrs string) *image.RGBA {
 		t.Helper()
 		markup := fmt.Sprintf(document, parent, markerAttrs)
@@ -20399,7 +20399,7 @@ func TestSVGMarkerOverflowCascadeControlsViewportClipping(t *testing.T) {
 		{name: "explicit visible escapes", markerAttrs: `style="overflow:visible"`, wantOutside: true},
 		{name: "initial uses visible initial value", markerAttrs: `style="overflow:initial"`, wantOutside: true},
 		{name: "unset uses visible initial value", markerAttrs: `style="overflow:unset"`, wantOutside: true},
-		{name: "inherit visible from parent", parent: `<g style="overflow:visible">`, markerAttrs: `style="overflow:inherit"`, wantOutside: true},
+		{name: "inherit visible from parent", parent: `style="overflow:visible"`, markerAttrs: `style="overflow:inherit"`, wantOutside: true},
 		{name: "inherit hidden from parent", parent: `<g style="overflow:hidden">`, markerAttrs: `style="overflow:inherit"`},
 	}
 	for _, tc := range cases {
