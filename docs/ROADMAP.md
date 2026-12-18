@@ -17132,3 +17132,15 @@ Audited direct Marker-child userSpaceOnUse Mask and Filter region handling. The 
 - [ ] Run focused Marker tests, full Go tests, vet, race checks, and independent-renderer comparison.
 
 **Validation note:** These tests are committed but have not been compiled or executed. The audit covers direct child userSpaceOnUse resource regions; inherited Filter/Mask resources, descendant effects, and combined effects remain separate scope items.
+
+
+## 2026-12-19 — L1677: Marker host-space tangent and placement parity
+
+Audited the host-transform tangent path used by Marker auto orientation. Marker orientation consumes tangent vectors rather than transformed points: affine linear coefficients (including skew and non-uniform scale) affect direction, while translation must not. The existing renderer transforms incoming/outgoing vectors before resolving start, mid-join, and end orientations. Added direct regressions for all three position roles and for zero-length tangent preservation.
+
+**Progress: 2/3 tasks complete (67%); runtime validation pending.**
+- [x] Audit affine tangent transformation and start/mid/end orientation selection.
+- [x] Add consolidated regressions for skew/non-uniform affine tangents, translation invariance, and zero-length vector preservation.
+- [ ] Run focused Marker tests, full Go tests, vet, race checks, and independent-renderer comparison.
+
+**Validation note:** Regression source is committed but not compiled or executed. This is source-level coverage, not proof of raster parity or complete Marker conformance.
