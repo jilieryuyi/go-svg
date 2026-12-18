@@ -3924,3 +3924,21 @@ func TestSVGPathLengthUsesAggregateSubpathDistance(t *testing.T) {
 		})
 	}
 }
+
+func TestSVGPathLengthEllipseSamplingUsesTighterTolerance(t *testing.T) {
+	transform := matrix{a: 2, d: 1}
+	const tolerance = 0.01
+	coarse := adaptiveEllipseSegments(80, 40, transform)
+	fine := adaptiveEllipseSegmentsWithTolerance(80, 40, transform, tolerance)
+	if fine <= coarse {
+		t.Fatalf("pathLength ellipse segments = %d, want more than raster segments %d", fine, coarse)
+	}
+	transformedRadius := 160.0
+	sagitta := transformedRadius * (1 - math.Cos(math.Pi/float64(fine)))
+	if sagitta > tolerance+1e-9 {
+		t.Fatalf("pathLength ellipse sagitta = %g, want <= %g output pixels", sagitta, tolerance)
+	}
+	if got := adaptiveEllipseSegmentsWithTolerance(80, 40, transform, 0.25); got != coarse {
+		t.Fatalf("default ellipse sampling = %d, want existing raster count %d", got, coarse)
+	}
+}
