@@ -2428,3 +2428,7 @@ Added `markerClipPathBoundsInContentSpace` for `clipPathUnits="userSpaceOnUse"`.
 ## L1645 — VP-021: Marker child clip-path bounds integration
 
 Direct Marker child `clip-path:url(#...)` references now intersect the child-local paint bounds with the supported userSpaceOnUse clipPath AABB before child-transform mapping. Unsupported/missing/cyclic resources fail closed. Evidence state: implementation and focused regression authoring complete; runtime execution pending. This AABB is conservative rather than pixel-exact, and nested descendant clip propagation remains open.
+
+## L1646 — VP-021: Nested Marker clip-path safety gate
+
+Added recursive nested clip-path detection across Marker child descendants and referenced `<use>` target trees. Unsupported nested clips and cyclic use references fail closed pending recursive clip composition. Evidence state: implementation and focused test authoring complete; runtime execution pending. This is a safety gate, not protocol support for nested clip rendering.
