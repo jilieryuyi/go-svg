@@ -1099,3 +1099,25 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 2. L1280: audit `switch` children for conditional-processing selection in a ClipPath resource; test supported requiredFeatures/requiredExtensions/systemLanguage cases.
 3. Keep text and foreignObject marked unsupported until their rendering pipelines can produce actual clip alpha; do not count error tests as feature coverage.
 4. Run focused clip tests, `go test ./...`, `go vet ./...`, and race validation when local Go execution is available.
+
+
+## L1279 — nested SVG viewport inside ClipPath
+
+- Added `TestClipPathNestedSVGViewportMapsAndClipsChildGeometry` to the existing `clip_test.go`.
+- The ClipPath child establishes a nested viewport at a translated position, maps a non-matching viewBox with `preserveAspectRatio="none"`, and contains geometry extending beyond the viewport.
+- Compares the complete raster with an explicitly mapped rectangle representing the nested viewport, then probes the interior and all four viewport edges.
+- This is positive source/test coverage for nested SVG viewport establishment, viewBox mapping, and overflow clipping inside a ClipPath resource. It does not cover arbitrary transformed ancestors or every preserveAspectRatio alignment.
+- Evidence status: **Authored / source-reviewed / runtime-unverified**. Go execution, formatting, and independent browser comparison remain outstanding.
+
+## L1281 — conditional processing inside ClipPath
+
+- The existing `TestClipPathSwitchSelectsFirstEligibleChild` in `clip_test.go` covers systemLanguage filtering, requiredFeatures filtering, no eligible child, language-prefix direction, and nested switch selection.
+- This checkpoint records the existing test inventory; it does not claim runtime verification. The test is grouped with the ClipPath tests rather than split into another file.
+- Evidence status: **Authored / source-reviewed / runtime-unverified**.
+
+## Next sequence
+
+1. L1282: audit SVG 1.1 ClipPath child graphics categories against renderer dispatch and the static clause ledger; distinguish supported geometry from text and foreignObject limitations.
+2. Add only a clause-specific positive regression where the renderer claims support and no existing fixture exercises that behavior.
+3. Keep SVG 2-only ClipPath transform cases outside the SVG 1.1 denominator.
+4. Run focused `go test`, `gofmt`, `go vet ./...`, and race validation when local Go execution is available; do not mark authored tests as verified before execution.
