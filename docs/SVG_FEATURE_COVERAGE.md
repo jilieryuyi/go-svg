@@ -1654,3 +1654,8 @@ Text and positive-size foreignObject remain unsupported renderer capabilities. T
 ### CSS cascade-layer resource failure atomicity (L1799)
 
 Budget-exhausted style elements no longer leak partial layer registrations into subsequent style elements. The stylesheet's emitted rules and layer registry are rolled back as one unit. Automated regression coverage is authored; runtime and independent-browser validation remain pending.
+
+
+### CSS layer-order statements at top-level and nested scopes (L1800)
+
+Grouped regression coverage now checks source-order registration for top-level and nested comma-separated layer-order statements, independently of subsequent block encounter order. Runtime and independent-renderer validation remain pending.
