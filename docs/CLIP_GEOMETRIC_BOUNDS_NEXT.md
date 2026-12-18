@@ -1274,3 +1274,20 @@ The original L1279/L1280 proposal to implement nested `svg` and `switch` as Clip
 2. L1295: audit invalid nested clip IRI and clipPathUnits error recovery against SVG 1.1.
 3. L1296: add skewY and compound transform coverage; compare against an independent SVG renderer.
 4. Execute focused and full Go tests when local Go execution is available.
+
+
+## L1294 — ClipPath reference-depth boundary
+
+- Added `TestClipPathResourceReferenceDepthBoundary` to the existing `clip_test.go`.
+- Generates a linear resource-level ClipPath chain at exactly `maxSVGReferenceDepth` and one entry beyond it.
+- Exact limit is expected to render; the additional active reference must return `ErrDocumentTooComplex`.
+- Source review: `renderNode` checks `activeSVGReferenceDepth(useStack, clipStack, budget)` before entering a new clip reference. The combined depth includes use, clip, mask, filter and pattern definition scopes, so nested resource-level ClipPaths cannot bypass the global structural limit.
+- Allocation cleanup is implemented with deferred release callbacks for each intermediate layer/mask. The over-limit test exercises unwinding but does not directly inspect the private pixel counter.
+- Evidence status: **Authored / source-reviewed / runtime-unverified**.
+
+## Next sequence
+
+1. L1295: test reference-depth interaction with mixed `use` + ClipPath chains and ensure all reference kinds share the limit.
+2. L1296: inspect temporary surface budget accounting and release after nested ClipPath errors; add direct package-level budget assertions if a stable test seam exists.
+3. L1297: audit invalid nested clip IRI and invalid clipPathUnits recovery.
+4. L1298: add skewY and compound transform coverage, then compare output against an independent SVG renderer.
