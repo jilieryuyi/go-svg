@@ -43989,3 +43989,38 @@ func TestResolveSVGFilterInheritanceEmptyLocalHrefDoesNotFallbackToXLink(t *test
 	if err != nil { t.Fatalf("empty href should terminate inheritance without falling back: %v", err) }
 	if _, exists := effective.attrs["x"]; exists { t.Fatalf("legacy xlink target unexpectedly inherited: %#v", effective.attrs) }
 }
+
+
+// TestDisplacementMapPrimitiveUnitsTransform maps independently selected
+// displacement channels through non-uniform primitive coordinate scaling.
+func TestDisplacementMapPrimitiveUnitsTransform(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 9, 9))
+	mapping := image.NewRGBA(src.Bounds())
+	out := image.NewRGBA(src.Bounds())
+	for y := 0; y < 9; y++ {
+		for x := 0; x < 9; x++ {
+			src.SetRGBA(x, y, color.RGBA{R: uint8(x * 20), G: uint8(y * 20), A: 255})
+			mapping.SetRGBA(x, y, color.RGBA{R: 255, G: 0, A: 255})
+		}
+	}
+	transform := matrix{a: 4, d: 2}
+	displacementMapRGBAWithTransform(out, src, mapping, 2, transform, 0, 1)
+	got, want := out.RGBAAt(4, 4), src.RGBAAt(8, 2)
+	if got != want { t.Fatalf("transformed displacement pixel = %#v, want %#v", got, want) }
+}
+
+func TestDisplacementMapPrimitiveUnitsTransformSupportsAxisCoupling(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 12, 12))
+	mapping := image.NewRGBA(src.Bounds())
+	out := image.NewRGBA(src.Bounds())
+	for y := 0; y < 12; y++ {
+		for x := 0; x < 12; x++ {
+			src.SetRGBA(x, y, color.RGBA{R: uint8(x * 15), G: uint8(y * 15), A: 255})
+			mapping.SetRGBA(x, y, color.RGBA{R: 255, G: 255, A: 255})
+		}
+	}
+	transform := matrix{a: 1, b: 1, c: 1, d: 2}
+	displacementMapRGBAWithTransform(out, src, mapping, 2, transform, 0, 1)
+	got, want := out.RGBAAt(4, 4), src.RGBAAt(6, 7)
+	if got != want { t.Fatalf("axis-coupled displacement pixel = %#v, want %#v", got, want) }
+}
