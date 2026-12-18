@@ -4889,3 +4889,42 @@ func TestSVGPathLengthZeroDashCapsAcrossGeometry(t *testing.T) {
 		}
 	}
 }
+
+
+// L1434: a zero-length dash located at the start of a closed contour is a
+// cap event, not a seam join; pathLength=0 must preserve that distinction.
+func TestSVGPathLengthZeroDashAtClosedSeam(t *testing.T) {
+	fixtures := []struct {
+		name, element string
+	}{
+		{name: "closed path", element: `<path d="M8 8 H24 V24 H8 Z"/>`},
+		{name: "polygon", element: `<polygon points="8,8 24,8 24,24 8,24"/>`},
+	}
+	render := func(t *testing.T, element, calibration, capStyle string) *image.RGBA {
+		t.Helper()
+		element = strings.Replace(element, "/>", calibration+` fill="none" stroke="black" stroke-width="4"
+			stroke-dasharray="0 4" stroke-dashoffset="0" stroke-linecap="`+capStyle+`" stroke-linejoin="round"/>`, 1)
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32">` + element + `</svg>`)
+		img, err := Render(source, Options{Width: 32, Height: 32})
+		if err != nil {
+			t.Fatalf("Render %s with %s cap and %s: %v", element, capStyle, calibration, err)
+		}
+		return img
+	}
+	for _, fixture := range fixtures {
+		for _, capStyle := range []string{"butt", "round", "square"} {
+			t.Run(fixture.name+"/"+capStyle, func(t *testing.T) {
+				fromAttribute := render(t, fixture.element, `pathLength="0"`, capStyle)
+				fromCSS := render(t, fixture.element, `style="path-length: 0px"`, capStyle)
+				if !bytes.Equal(fromCSS.Pix, fromAttribute.Pix) {
+					t.Fatal("CSS path-length zero changed closed-seam zero-dash raster relative to pathLength attribute")
+				}
+				center := color.NRGBAModel.Convert(fromCSS.At(8, 8)).(color.NRGBA).A > 0
+				wantCenter := capStyle != "butt"
+				if center != wantCenter {
+					t.Errorf("closed-seam zero dash center painted=%v for %s cap, want %v", center, capStyle, wantCenter)
+				}
+			})
+		}
+	}
+}
