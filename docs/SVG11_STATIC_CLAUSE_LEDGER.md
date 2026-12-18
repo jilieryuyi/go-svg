@@ -3538,3 +3538,12 @@ Added a grouped render regression in `marker_test.go`. A Marker descendant appli
 **Progress:** source-path audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Direct main update; runtime-unverified.
 
 - **Next:** audit Marker resource overflow and viewport clipping under transformed hosts and nested `<use>` instances; then return to the remaining unaudited SVG 1.1 feature families. Keep SVG 1.1 requirements distinct from SVG 2/CSS extensions.
+
+
+## L1840 — Marker placement through transformed Use hosts
+
+Added a grouped render regression in `marker_test.go`. It compares the raster produced by a path referenced through a transformed `<use>` with the raster produced by explicitly expanding the same path under an equivalent transformed group. The path carries an auto-oriented Marker, so the comparison covers both the Marker anchor and its transformed tangent/placement rather than only ordinary geometry.
+
+**Progress:** source-path audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Direct main update; runtime-unverified.
+
+- **Next:** L1841 — cover a Marker-bearing path referenced through nested `<use>` instances, comparing the nested shadow-tree result with an equivalent explicitly expanded tree. Then continue the remaining SVG 1.1 feature-family audit.
