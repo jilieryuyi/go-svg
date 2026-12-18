@@ -2420,3 +2420,28 @@ func TestSVGStrokePercentagesUseNestedViewportAtRenderTime(t *testing.T) {
 		t.Fatalf("nested-viewport dash gap at (12,25) = %#v, want transparent", got)
 	}
 }
+
+
+func TestSVGPathLengthScalesStrokeDashOffset(t *testing.T) {
+	render := func(pathLength string) *image.RGBA {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="22" height="10">
+			<path d="M1 5 H21" ` + pathLength + ` fill="none" stroke="black" stroke-width="2" stroke-dasharray="4 4" stroke-dashoffset="1"/>
+		</svg>`)
+		img, err := Render(source, Options{Width: 22, Height: 10})
+		if err != nil {
+			t.Fatalf("Render(pathLength attribute %q): %v", pathLength, err)
+		}
+		return img
+	}
+	withoutCalibration := render("")
+	withCalibration := render(`pathLength="10"`)
+	uncalibrated := color.NRGBAModel.Convert(withoutCalibration.At(5, 5)).(color.NRGBA)
+	calibrated := color.NRGBAModel.Convert(withCalibration.At(5, 5)).(color.NRGBA)
+	if uncalibrated.A != 0 {
+		t.Fatalf("uncalibrated dash offset pixel = %#v, want gap", uncalibrated)
+	}
+	if calibrated.A == 0 {
+		t.Fatal("pathLength-scaled dash offset did not extend the first dash to x=5")
+	}
+}
