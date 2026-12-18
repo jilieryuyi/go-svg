@@ -41038,3 +41038,60 @@ func TestSVGFilterIgnoresDisconnectedFeImageReferenceCycle(t *testing.T) {
 		t.Fatalf("Render(Filter with a disconnected feImage cycle): %v", err)
 	}
 }
+
+
+func TestSVGFilterSkipsSemanticPreflightForDisconnectedStructuredTrees(t *testing.T) {
+	cases := []struct {
+		name, primitive string
+	}{
+		{
+			name: "component transfer parameters",
+			primitive: `<feComponentTransfer result="orphan"><feFuncR type="gamma" exponent="-2"/></feComponentTransfer>`,
+		},
+		{
+			name: "lighting parameters",
+			primitive: `<feDiffuseLighting surfaceScale="-1" result="orphan"><feDistantLight azimuth="not-a-number"/></feDiffuseLighting>`,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10"><defs><filter id="f">` +
+				tc.primitive + `<feFlood flood-color="#20c040"/></filter></defs><rect x="2" y="2" width="6" height="5" fill="blue" filter="url(#f)"/></svg>`)
+			if _, err := Render(svg, Options{Width: 12, Height: 10}); err != nil {
+				t.Fatalf("Render(Filter with disconnected %s): %v", tc.name, err)
+			}
+		})
+	}
+}
+
+func TestSVGFilterStillValidatesDisconnectedStructuredTreeContentModels(t *testing.T) {
+	cases := []struct {
+		name, primitive string
+	}{
+		{
+			name: "component transfer child",
+			primitive: `<feComponentTransfer result="orphan"><feBogus/></feComponentTransfer>`,
+		},
+		{
+			name: "lighting child",
+			primitive: `<feDiffuseLighting result="orphan"><feBogus/><feDistantLight/></feDiffuseLighting>`,
+		},
+		{
+			name: "lighting source count",
+			primitive: `<feDiffuseLighting result="orphan"><feDistantLight/><fePointLight/></feDiffuseLighting>`,
+		},
+		{
+			name: "merge child",
+			primitive: `<feMerge result="orphan"><feBogus/></feMerge>`,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10"><defs><filter id="f">` +
+				tc.primitive + `<feFlood flood-color="#20c040"/></filter></defs><rect x="2" y="2" width="6" height="5" fill="blue" filter="url(#f)"/></svg>`)
+			if _, err := Render(svg, Options{Width: 12, Height: 10}); err == nil {
+				t.Fatal("Render(Filter with invalid disconnected structured content) succeeded")
+			}
+		})
+	}
+}
