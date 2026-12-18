@@ -10371,3 +10371,16 @@ Same-document feImage reference-cycle validation now receives a shallow Filter v
 Remaining boundary: structured-container nested content validation and some structural checks still inspect non-primary trees. The distinction between invalid source structure and evaluation-only failures needs further standards review; no claim is made that every non-primary resource path is now ignored.
 
 Status: implementation and regression committed — execution unverified. Next L1306: audit structured non-primary primitives (feMerge, feComponentTransfer, feDiffuseLighting, feSpecularLighting), nested child content models, and resource/decode validation boundaries; add focused tests without splitting filter_test.go.
+
+
+## Active SVG protocol coverage — L1306 update (2026-12-18)
+
+Separated nested content-model validation from evaluation-specific parameter validation for disconnected structured Filter primitives. Non-primary feComponentTransfer now validates permitted feFuncR/G/B/A children and their inert animation/descriptive descendants without parsing transfer-function numeric parameters. Non-primary feDiffuseLighting/feSpecularLighting validates exactly one supported light-source child and permitted inert descendants without parsing lighting numbers, colors, or styles. Non-primary feMerge continues to validate feMergeNode structure and complexity limits but skips color-interpolation evaluation.
+
+Added grouped tests to filter_test.go:
+- TestSVGFilterSkipsSemanticPreflightForDisconnectedStructuredTrees
+- TestSVGFilterStillValidatesDisconnectedStructuredTreeContentModels
+
+Coverage includes invalid gamma exponent and lighting numbers in disconnected trees (must not fail primary rendering), plus invalid nested element names and invalid lighting source counts (must still fail structural validation).
+
+Status: implementation and tests committed — execution unverified. Next L1307: audit other observable evaluation work in non-primary structured trees, including style resolution, dependency-plan parsing, primitive-region parsing, and any resource-budget accounting performed before the execution loop.
