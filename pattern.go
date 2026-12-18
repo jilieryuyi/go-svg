@@ -1122,11 +1122,17 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 			release()
 		}
 	}()
+	contentStyle := patternContentBaseStyle(node, inheritedStyle)
+	selectedXHeight, xHeightErr := svgComputedFontXHeight(contentStyle, budget)
+	if xHeightErr != nil {
+		return nil, nil
+	}
+	contentStyle.xHeight = selectedXHeight
 	p := &svgPattern{
 		x: x, y: y, width: w, height: h,
 		scaleX: float64(pw) / w, scaleY: float64(ph) / h,
 		units: units, contentUnits: contentUnits, transform: identity(), opacity: parseOpacity(node.attrs["opacity"], 1), tile: tile,
-		contextual: contextual, content: node.children, contentStyle: patternContentBaseStyle(node, inheritedStyle),
+		contextual: contextual, content: node.children, contentStyle: contentStyle,
 		gradients: gradients, patterns: patterns, ids: ids, budget: budget,
 		dynamicViewportCoordinates: dynamicViewportCoordinates,
 		rawX: node.attrs["x"], rawY: node.attrs["y"],
