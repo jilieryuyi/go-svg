@@ -11890,3 +11890,8 @@ The bounded XHTML layout now applies inline/inherited `text-align:left|center|ri
 ### L1377 — legacy clip presentation-hint rollback
 
 The shared clip resolver now retains the XML `clip` attribute as a lowest-priority presentation-hint candidate. A stylesheet or inline `revert-layer`, including a `var()` fallback that substitutes to `revert-layer`, can therefore expose the hint after author-layer rollback. This is source-level implementation only; local execution and independent renderer comparison remain pending.
+
+
+### L1378 — inherited paint presentation-hint rollback regressions
+
+The existing paint cascade resolver already models `fill` and `stroke` XML presentation attributes as lowest-priority candidates. Added grouped Render-level regression coverage in `paint_test.go` proving stylesheet `revert-layer` and `var(--missing, revert-layer)` restore those hints. This is test-source coverage only until executed; no claim of runtime verification or browser parity.

@@ -11853,3 +11853,13 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - Added two cases to the existing `clip_test.go` module test: stylesheet `revert-layer` and `var(--missing, revert-layer)` both expose the legacy presentation hint. No new test file was created.
 - **Validation:** not executed in this remote-edit session. Run focused clip tests, then `go test ./...` and `go vet ./...`; independent renderer comparison remains outstanding.
 - **Next:** migrate shared candidate resolution to inherited paint and presentation properties, then audit per-property invalid-at-computed-value behavior and CSS origin limits.
+
+
+## L1378 — inherited paint presentation-hint rollback
+
+- **Status:** Regression tests authored; runtime unverified.
+- Audited the existing `resolveSVGPaintCascade` path: fill/stroke presentation attributes are already included as lowest-priority candidates.
+- Added one grouped test in `paint_test.go` covering both `fill` and `stroke`, each with direct stylesheet `revert-layer` and `var()` fallback to `revert-layer`. Pixel parity is checked against the unstyled presentation-hint baseline, with a non-vacuous painted-pixel assertion.
+- No production change was needed; the gap was regression evidence, not an identified resolver defect.
+- **Validation:** source authored; focused/full Go tests, vet and independent renderer comparison remain pending.
+- **Next:** extend the same presentation-hint rollback audit to inherited stroke subproperties and color/currentColor, then continue the SVG 1.1 clause ledger.

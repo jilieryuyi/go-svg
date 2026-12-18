@@ -3144,3 +3144,8 @@ The foreign XHTML style allowlist already accepted `text-align`, but the layout 
 ## L1377 — Clip presentation-hint rollback follow-up
 
 The legacy XML `clip` attribute is now included in the shared cascade candidate resolution as a lowest-priority presentation hint. Regression cases cover stylesheet `revert-layer` and `var()` fallback to `revert-layer` exposing that hint. Evidence: **Authored — unverified**. Local execution and independent renderer comparison remain required.
+
+
+## L1378 — inherited fill/stroke presentation-hint rollback
+
+The existing shared paint cascade resolver already appends valid XML `fill` and `stroke` attributes as lowest-priority candidates. Added grouped Render regressions for stylesheet `revert-layer` and computed `var()` fallback to `revert-layer`, comparing each output with the presentation-hint baseline. Evidence: **test source authored — runtime unverified**. No production code change was necessary for this checkpoint.

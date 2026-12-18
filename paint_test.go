@@ -5663,3 +5663,44 @@ func TestSVGPathLengthFallbackRestartsDashPhaseAfterDegenerateSubpaths(t *testin
 		})
 	}
 }
+
+
+// L1378: inherited paint properties must retain their XML presentation
+// hints below author layers, so revert-layer (including a var() fallback)
+// restores the hint rather than computing to the property initial value.
+func TestSVGPaintRevertLayerRestoresPresentationHints(t *testing.T) {
+	cases := []struct {
+		name, attribute, value string
+	}{
+		{name: "fill", attribute: "fill", value: "#d02020"},
+		{name: "stroke", attribute: "stroke", value: "#2040d0"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			render := func(stylesheet string) *image.RGBA {
+				t.Helper()
+				src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="20">
+					<style>` + stylesheet + `</style>
+					<rect x="3" y="3" width="18" height="14" ` + tc.attribute + `="` + tc.value + `"
+						fill-opacity="1" stroke-width="4"/>
+				</svg>`)
+				img, err := Render(src, Options{Width: 24, Height: 20})
+				if err != nil { t.Fatalf("Render(%q): %v", stylesheet, err) }
+				return img
+			}
+			baseline := render("")
+			for _, stylesheet := range []string{
+				"@layer override { rect { " + tc.name + ": revert-layer; } }",
+				"@layer override { rect { " + tc.name + ": var(--missing, revert-layer); } }",
+			} {
+				got := render(stylesheet)
+				if !bytes.Equal(got.Pix, baseline.Pix) {
+					t.Fatalf("%s revert-layer did not restore presentation hint for stylesheet %q", tc.name, stylesheet)
+				}
+			}
+			painted := 0
+			for _, alpha := range baseline.Pix[3::4] { if alpha != 0 { painted++ } }
+			if painted == 0 { t.Fatal("baseline presentation hint produced no visible pixels") }
+		})
+	}
+}
