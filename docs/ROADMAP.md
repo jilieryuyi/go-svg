@@ -17909,3 +17909,13 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - **Progress:** scoped protocol audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** regression committed directly to `main`; runtime-unverified. GitHub Actions failures remain waived as requested.
 - **Next:** review custom-property inheritance across nested `<use>` chains and referenced gradient href chains, including host-boundary shadowing and fallback evaluation at the consuming stop.
+
+
+### Incremental protocol checkpoint — L1739 (2026-12-19)
+
+- Added `TestGradientCustomPropertyFlowsThroughNestedUseInstances` to the existing `gradient_test.go`; no new test file.
+- The fixture exercises a top-level `<use>` of a wrapper group containing another `<use>`, with the leaf gradient consuming an inherited custom property.
+- Two outer hosts provide distinct values; the nested instances must preserve their own outer scope. This covers multi-boundary inheritance, complementing L1738 sibling-instance isolation.
+- **Progress:** scoped protocol audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** regression committed directly to `main`; runtime-unverified. GitHub Actions failures remain waived as requested.
+- **Next:** test nearest nested-host override and `var()` fallback/cycle behavior across the gradient href template boundary; inspect whether template fallback scopes shadow the correct host without leaking between instances.
