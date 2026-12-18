@@ -3758,3 +3758,32 @@ func TestCSSSelectorAndAttributeSelectorPreserveNonASCIIWhitespace(t *testing.T)
 	}
 
 }
+
+func TestCSSAtRulePreludesUseOnlyCSSWhitespace(t *testing.T) {
+	const nbsp = "\u00a0"
+
+	if cssMediaQueryMatchesSVG("screen" + nbsp + "print") {
+		t.Fatal("NBSP must not split a media query into separate CSS tokens")
+	}
+	if !cssMediaQueryMatchesSVG("only\tscreen") {
+		t.Fatal("TAB remains valid CSS whitespace in media query modifiers")
+	}
+
+	namespaces, remaining, ok := parseCSSNamespacePrelude("@namespace" + nbsp + "svg \"urn:example:svg\"; rect{}")
+	if !ok {
+		t.Fatal("parseCSSNamespacePrelude should recover after an invalid NBSP-separated namespace rule")
+	}
+	if _, exists := namespaces["svg"]; exists {
+		t.Fatal("NBSP must not be trimmed into a valid separator before the namespace prefix")
+	}
+	if remaining != "rect{}" {
+		t.Fatalf("remaining stylesheet = %q, want rect{}", remaining)
+	}
+
+	root := &svgNode{name: "svg", attrs: map[string]string{}}
+	style := &svgNode{name: "style", text: "@layer" + nbsp + "{ rect { --layer-tone: #123456; } }", parent: root}
+	root.children = []*svgNode{style}
+	if rules := collectCSSRules(root); len(rules) != 0 {
+		t.Fatalf("NBSP-only @layer prelude unexpectedly created %d rule(s)", len(rules))
+	}
+}
