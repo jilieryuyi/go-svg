@@ -1504,3 +1504,8 @@ The PATH-LENGTH-DB-001 regression inventory also includes `TestSVGPathLengthScal
 | ID | SVG/CSS clause area | Behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | VECTOR-EFFECT-DB-002 | SVG vector-effect non-scaling-stroke; affine transform; pathLength dash calibration | Exercises vertical centerline under non-uniform scale and translated/rotated centerline; expects dash distances to follow transformed centerline while stroke width remains host-space fixed | `paint_test.go`: `TestSVGNonScalingStrokeWithNonUniformScale`, `TestSVGNonScalingStrokeWithRotationAndTranslation` | Implemented — runtime unverified; pixel expectations pending execution | Confirm transform-list composition, pixel coverage, and dash phase with executable tests and independent renderer |
+
+
+### L1392 follow-up evidence note
+
+The non-uniform fixture dash period and rotated fixture sample coordinates were corrected by static tracing of the current calibration and dash-phase algorithm. Assertions remain unexecuted. The associated Actions run stops before tests due to the unresolved `github.com/jilieryuyi/svg2image` import in `cmd/svg2image/main.go`; this known CI/module-layout issue is intentionally not addressed in the protocol workstream.
