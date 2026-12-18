@@ -2603,3 +2603,15 @@ Added `TestMarkerRootFilterPercentagesRespectNonZeroViewBoxOrigin`, with subtest
 - Status: **Authored / committed / runtime-unverified**. The test has not been compiled or executed locally.
 - Scope: this addresses percentage-coordinate origin propagation for Marker root Filters; it does not claim complete SVG Filter Effects or nested viewport conformance.
 - Follow-up: inspect viewport origin handling in nested `<svg>` and referenced SVG documents, then test transformed Marker content and viewport restoration on all error paths.
+
+
+## L1674 — VP-045: Marker geometry viewport origin and effect-bound restoration
+
+`markerContentGeometryBounds` now scopes the Marker content viewport with the parsed viewBox origin instead of forcing `(0, 0)`. This aligns geometry/transform-context evaluation with the rendering path and restores the caller's viewport state through the existing deferred `pushViewport` cleanup. The conservative userSpaceOnUse Mask and Filter bounds helpers now resolve percentage x/y and omitted default origins relative to the Marker viewBox origin; percentage width/height remain extent-based.
+
+Added tests in `marker_test.go`:
+- `TestMarkerUserSpaceEffectBoundsRespectViewBoxOrigin`: directly checks userSpaceOnUse Mask and Filter bounds against a `10 20 4 2` viewport.
+- `TestMarkerContentGeometryBoundsRestoresViewportOrigin`: verifies geometry measurement restores a pre-existing viewport size and origin.
+
+- Status: **Authored / committed / runtime-unverified**. Go compilation and tests have not been run in this environment.
+- Scope: covers Marker geometry measurement and its conservative direct-child effect bounds; nested `<svg>` descendant viewport transitions and transformed Filter/Mask resource bounds remain separate audit items.
