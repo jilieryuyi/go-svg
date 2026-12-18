@@ -16231,3 +16231,10 @@ Added rendered coverage for reversed important layer order, named-layer vs inlin
 ## 2026-12-18 — L1592: ClipPath inheritance and nested layer rollback
 
 Added nested SVG explicit-inherit, `unset`, `<use>` inheritance-context, same-layer multi-declaration rollback, and nested named-layer rollback regression coverage. Production resolution was corrected so `clip-path: unset` computes to its initial `none` value. Tests and rendering expectations are committed on `main`, pending Go execution and independent renderer comparison.
+
+
+## 2026-12-18 — L1593: use-instance ClipPath inheritance isolation
+
+Added a consolidated pixel regression for a referenced subtree whose descendant declares clip-path: inherit. Three sibling use instances exercise a left-side clip, no clip, and a right-side clip. Assertions cover retained and excluded pixels in every instance, checking that inherited clip state is instance-local and does not leak to siblings. Test remains in engine_viewport_test.go.
+
+**Status: regression source committed on main; runtime-unverified.** Focused/full Go tests and independent-renderer comparison remain outstanding. No global SVG coverage percentage is claimed from this targeted increment.
