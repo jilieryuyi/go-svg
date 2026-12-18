@@ -10262,3 +10262,14 @@ Added TestSVGFilterStructuredChildrenConditionalProcessing to the existing filte
 Status: Implemented — unverified. Focused Go execution and independent reference-renderer comparison remain outstanding.
 
 Next L1290: audit nested child content models and define no-eligible-child semantics for each structured primitive. Keep related regressions in filter_test.go.
+
+
+## Active SVG protocol coverage — L1290 update (2026-12-18)
+
+Normative audit of the Filter Effects Module Level 1 feMerge content model found that it permits any number of feMergeNode children, including zero. Removed the renderer's contradictory non-empty-child rejection from both Filter preflight validation and primitive execution. A merge with no effective inputs therefore retains the newly allocated transparent-black output, including when every merge node is excluded by conditional processing.
+
+Added TestSVGFilterMergeAllowsNoMergeNodes to the existing filter_test.go, covering an explicitly empty feMerge and a merge whose only child is excluded. Both require successful rendering and transparent output.
+
+Status: Implemented — unverified. Local Go test execution remains unavailable in this workflow; independent browser comparison is pending.
+
+Next L1291: audit the feComponentTransfer and lighting content models against Filter Effects Level 1, especially zero/partial function sets and exactly-one-light-source constraints after child selection. Keep all regressions in filter_test.go.
