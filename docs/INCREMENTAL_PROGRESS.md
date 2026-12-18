@@ -271,3 +271,10 @@ A follow-up source audit found that dependency traversal must preserve the eleme
 
 - Added TestCSSCustomPropertyRevertLayerUsesPreviousLayer using two actual parsed stylesheet cascade layers. The winning later-layer `revert-layer` declaration must reveal the previous layer's custom-property value.
 - This closes the previously noted stylesheet-layer integration test gap at source/test-authoring level. Runtime execution remains pending.
+
+
+### L1749 — nested and important cascade-layer rollback cases
+
+- Added TestCSSCustomPropertyRevertLayerInNestedLayers to verify rollback between sibling sublayers nested under a parent layer.
+- Added TestCSSCustomPropertyImportantRevertLayerUsesReverseLayerOrder to verify important declarations use reversed layer precedence and rollback exposes the next eligible important layer.
+- Tests remain consolidated in gradient_test.go. Runtime execution remains pending.
