@@ -13698,3 +13698,61 @@ func TestMarkerNestedSVGViewportErrorRestoresViewportContext(t *testing.T) {
 			budget.viewportWidth, budget.viewportHeight, budget.viewportOriginX, budget.viewportOriginY)
 	}
 }
+
+
+// VP-047: userSpaceOnUse Mask and Filter regions are expressed in Marker
+// content coordinates and must follow the child transform exactly once.
+func TestMarkerUserSpaceEffectBoundsFollowChildTransform(t *testing.T) {
+	transform := matrix{a:0, b:2, c:-3, d:0, e:5, f:-4}
+	want := floatBounds{minX:-61, minY:16, maxX:-55, maxY:20, valid:true}
+
+	maskNode := &svgNode{name:"rect", attrs:map[string]string{"mask":"url(#m)"}}
+	mask := &svgNode{name:"mask", attrs:map[string]string{
+		"maskUnits":"userSpaceOnUse", "x":"0%", "y":"0%", "width":"50%", "height":"100%",
+	}}
+	maskBounds, supported, err := markerUserSpaceMaskRegionBounds(maskNode,
+		map[string]*svgNode{"m":mask}, 4, 2, 10, 20, transform)
+	if err != nil || !supported {
+		t.Fatalf("transformed Marker userSpaceOnUse Mask bounds: supported=%v err=%v", supported, err)
+	}
+	if maskBounds != want {
+		t.Fatalf("transformed Marker Mask bounds = %#v, want %#v", maskBounds, want)
+	}
+
+	filterNode := &svgNode{name:"rect", attrs:map[string]string{"filter":"url(#f)"}}
+	filter := &svgNode{name:"filter", attrs:map[string]string{
+		"filterUnits":"userSpaceOnUse", "x":"0%", "y":"0%", "width":"50%", "height":"100%",
+	}}
+	filterBounds, supported, err := markerUserSpaceFilterBounds(filterNode,
+		floatBounds{minX:10, minY:20, maxX:14, maxY:22, valid:true},
+		map[string]*svgNode{"f":filter}, 4, 2, 10, 20)
+	if err != nil || !supported {
+		t.Fatalf("Marker userSpaceOnUse Filter bounds: supported=%v err=%v", supported, err)
+	}
+	var transformedFilterBounds floatBounds
+	if err := transformedFilterBounds.addBoundsChecked(filterBounds, transform); err != nil {
+		t.Fatalf("transform Marker Filter bounds: %v", err)
+	}
+	if transformedFilterBounds != want {
+		t.Fatalf("transformed Marker Filter bounds = %#v, want %#v", transformedFilterBounds, want)
+	}
+}
+
+// VP-047: translated, non-uniformly scaled user-space regions must retain
+// their full transformed AABB rather than scaling only their dimensions.
+func TestMarkerUserSpaceEffectBoundsFollowTranslateAndNonUniformScale(t *testing.T) {
+	transform := matrix{a:2, d:3, e:5, f:-4}
+	want := floatBounds{minX:25, minY:56, maxX:29, maxY:62, valid:true}
+	maskNode := &svgNode{name:"rect", attrs:map[string]string{"mask":"url(#m)"}}
+	mask := &svgNode{name:"mask", attrs:map[string]string{
+		"maskUnits":"userSpaceOnUse", "x":"0%", "y":"0%", "width":"50%", "height":"100%",
+	}}
+	got, supported, err := markerUserSpaceMaskRegionBounds(maskNode,
+		map[string]*svgNode{"m":mask}, 4, 2, 10, 20, transform)
+	if err != nil || !supported {
+		t.Fatalf("scaled Marker userSpaceOnUse Mask bounds: supported=%v err=%v", supported, err)
+	}
+	if got != want {
+		t.Fatalf("scaled Marker Mask bounds = %#v, want %#v", got, want)
+	}
+}
