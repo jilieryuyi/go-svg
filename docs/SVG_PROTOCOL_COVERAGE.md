@@ -9087,3 +9087,12 @@ Added `TestSVGFilterCustomIdentEscapeAndAttributeNamespaceBoundaries` to `filter
 Implementation review found that XML attributes from unrelated namespaces are retained as `{namespaceURI}localName` keys; filter normalization only consumes unqualified attribute names. No production change was indicated. Test execution remains **unverified**.
 
 Next L1326: verify result-name case sensitivity, escape-equivalent names, duplicate result lookup, and collisions with built-in input names across graph planning and actual rendering.
+
+
+## L1326 — Filter result-name identity and lookup precedence (2026-12-18)
+
+Added `TestSVGFilterResultNameIdentityRendering` to `filter_test.go`. Actual rendering checks that result names are case-sensitive, exact-case names resolve, CSS-escape-equivalent spellings resolve to the same producer, duplicate names select the closest preceding producer, and built-in `SourceGraphic` takes precedence over a custom result with that spelling.
+
+Review of `svgFilterDependencyPlan`, runtime `lookup`, and named input-region lookup found consistent exact-key behavior: built-ins are resolved first, custom result keys are case-sensitive, duplicate registration overwrites in execution order, and XML normalization decodes CSS escapes before the keys reach these paths. No production change was indicated. Test execution remains **unverified**.
+
+Next L1327: render-test escaped whitespace and non-ASCII result names and verify region propagation uses the same protected storage keys without collisions.
