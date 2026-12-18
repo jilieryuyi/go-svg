@@ -15277,3 +15277,10 @@ Added TestParsePathEnforcesAggregateArcPointBudget to the existing path_parser_t
 Removed an unused pathLength local binding in renderPathElement; the value is still read by the shared svgStrokeStyleWithPathLength helper, so this does not alter pathLength semantics.
 
 **Validation: authored / source-reviewed / runtime-unverified.** No focused/full Go tests, gofmt, vet, race/fuzz checks, or browser-reference comparison were executed. Next L1459: execute the path parser and pathLength-focused test groups in a working Go environment and inspect allocation/runtime behavior at the aggregate boundary.
+
+
+## 2026-12-18 — SVG conformance L1460 quadratic depth-limit correctness
+
+Fixed `flattenQuadratic` so reaching subdivision depth 18 without satisfying the requested tolerance returns `ErrDocumentTooComplex`, matching cubic flattening. Added `TestFlattenQuadraticRejectsUnmetToleranceAtDepthLimit` to the existing `path_parser_test.go`, with a large output budget to isolate the depth-limit behavior. This prevents silently accepting insufficiently flattened quadratic geometry.
+
+**Validation: authored / source-reviewed / runtime-unverified.** Go tests, gofmt, vet, race/fuzz, and browser comparison remain outstanding. Next L1461: verify this behavior through parser `Q/T` commands and mixed quadratic/arc aggregate-budget cases.

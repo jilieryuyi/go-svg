@@ -10468,3 +10468,10 @@ Added `TestParsePathEnforcesAggregateMixedCurvePointBudget` to the existing `pat
 Source-reviewed the shared accounting paths for quadratic flattening, line segments, moveto, and implicit subpath restoration after closepath. This is source review, not executed validation.
 
 **Evidence: regression authored / source-reviewed / runtime-unverified.** Go tests, gofmt, vet, race/fuzz, and browser comparison remain outstanding.
+
+
+### L1460 — quadratic flattening depth/tolerance correctness
+
+Fixed a source-level inconsistency in `flattenQuadratic`: reaching recursion depth 18 without meeting the requested tolerance now returns `ErrDocumentTooComplex`, matching `flattenCubic`, instead of silently accepting an under-flattened endpoint. Added `TestFlattenQuadraticRejectsUnmetToleranceAtDepthLimit` to the existing `path_parser_test.go`; the test gives the curve a very large output budget so only the depth/tolerance condition can trigger the expected error.
+
+**Evidence: implementation/source-reviewed + regression authored; runtime-unverified.** No Go test execution, formatting, vet, race/fuzz, or browser-reference comparison has been performed.

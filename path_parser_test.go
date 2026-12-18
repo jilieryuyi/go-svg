@@ -4724,3 +4724,25 @@ func TestParsePathEnforcesAggregateMixedCurvePointBudget(t *testing.T) {
 		t.Fatalf("rejected mixed path returned partial geometry: %d subpaths", len(paths))
 	}
 }
+
+
+// L1460: quadratic flattening must not silently accept an unmet tolerance
+// when the subdivision depth limit is reached.
+func TestFlattenQuadraticRejectsUnmetToleranceAtDepthLimit(t *testing.T) {
+	out := []pathPoint{{0, 0}}
+	err := flattenQuadratic(
+		&out,
+		pathPoint{0, 0},
+		pathPoint{0.5, 1},
+		pathPoint{1, 0},
+		1e-300,
+		0,
+		maxSVGPathPoints,
+	)
+	if !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("quadratic depth-limit error = %v, want ErrDocumentTooComplex", err)
+	}
+	if len(out) > maxSVGPathPoints {
+		t.Fatalf("quadratic emitted %d points beyond budget %d", len(out), maxSVGPathPoints)
+	}
+}

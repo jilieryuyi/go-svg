@@ -10761,3 +10761,10 @@ A source audit found an unused pathLength local in renderPathElement; the comput
 **Status: implementation and regression authored / source-reviewed / runtime-unverified.** Focused/full Go tests, gofmt, vet, race/fuzz checks, and independent browser comparison remain outstanding. Do not count this checkpoint as runtime-verified coverage.
 
 Next L1459: execute the path parser and pathLength-focused tests in a working Go environment; inspect allocation and runtime behavior at the aggregate boundary, then add mixed arc/curve aggregate-budget cases only if source or execution exposes a gap.
+
+
+## L1460 — quadratic flattening depth must preserve tolerance (2026-12-18)
+
+Source audit found an asymmetry: cubic flattening returns `ErrDocumentTooComplex` when subdivision reaches depth 18 without meeting tolerance, but quadratic flattening previously appended the endpoint at depth 18 even when its deviation still exceeded tolerance. That silently accepted geometry below the requested approximation quality. Updated `flattenQuadratic` to return `ErrDocumentTooComplex` at the depth cap before the tolerance-success branch, matching cubic behavior. Added `TestFlattenQuadraticRejectsUnmetToleranceAtDepthLimit` in the existing `path_parser_test.go`, with a deliberately tiny tolerance and a large point budget so the test isolates the depth cap rather than the output budget.
+
+**Status: implementation and regression authored / source-reviewed / runtime-unverified.** This is a correctness fix, not a claim of full SVG coverage. Go tests, gofmt, vet, race/fuzz, and browser comparison remain outstanding. Next L1461: audit quadratic depth-limit behavior through parser command `Q/T`, mixed quadratic/arc aggregate budgets, and ensure expected errors do not leave externally observable partial geometry.

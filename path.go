@@ -154,9 +154,15 @@ func flattenCubic(out *[]pathPoint,p0,p1,p2,p3 pathPoint,tolerance float64,depth
  return flattenCubic(out,mid,p123,p23,p3,tolerance,depth+1,maxPoints)
 }
 func flattenQuadratic(out *[]pathPoint,p0,p1,p2 pathPoint,tolerance float64,depth,maxPoints int) error {
- if depth>=18 || pointLineDistance(p1,p0,p2)<=tolerance {
-  if len(*out)>=maxPoints { return ErrDocumentTooComplex }
-  *out=append(*out,p2);return nil
+ if depth >= 18 {
+  return ErrDocumentTooComplex
+ }
+ if pointLineDistance(p1,p0,p2) <= tolerance {
+  if len(*out) >= maxPoints {
+   return ErrDocumentTooComplex
+  }
+  *out = append(*out, p2)
+  return nil
  }
  p01:=pathPoint{midpoint(p0.x,p1.x),midpoint(p0.y,p1.y)}
  p12:=pathPoint{midpoint(p1.x,p2.x),midpoint(p1.y,p2.y)}
