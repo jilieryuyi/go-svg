@@ -7848,7 +7848,7 @@ func markerObjectBoundingBoxFilterBounds(n *svgNode, bounds floatBounds, ids map
 	// Until inherited resources are resolved here, do not silently use defaults.
 	var inheritErr error
 	filter, inheritErr = resolveSVGFilterInheritance(filter, ids)
-	if inheritErr != nil { return floatBounds{}, false, inheritErr }
+	if inheritErr != nil { return floatBounds{}, false, fmt.Errorf("%w: %v", ErrUnsupportedTransform, inheritErr) }
 	if !bounds.valid { return bounds, true, nil }
 	units := strings.TrimSpace(filter.attrs["filterUnits"])
 	if units != "" && units != "objectBoundingBox" { return floatBounds{}, false, nil }
