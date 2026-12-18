@@ -15274,7 +15274,7 @@ func TestDisplayNoneClipPathDoesNotSuppressTarget(t *testing.T) {
 	}{
 		{name: "stylesheet display none", style: "#clip { display:none }"},
 		{name: "custom property fallback", style: "#clip { display:var(--missing, none) }"},
-		{name: "inherited custom property fallback", style: ":root { --clip-display:none } #clip { display:var(--clip-display) }"},
+		{name: "inherited custom property fallback", style: "svg { --clip-display:none } #clip { display:var(--clip-display) }"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
