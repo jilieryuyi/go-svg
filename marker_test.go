@@ -14018,7 +14018,7 @@ func TestMarkerCascadeVarSubstitutionPreservesRollbackLayer(t *testing.T) {
 		"class": "shape",
 		"style": "--marker-value: revert-layer",
 	}}
-	if got := computedMarkerProperty(node, "marker-start", "url(#inherited)"); got != "url(#low)" {
+	if got := computedMarkerProperty(node, "marker-start", "url(#inherited)", nil); got != "url(#low)" {
 		t.Fatalf("var()-substituted revert-layer Marker value = %q, want lower-layer url(#low)", got)
 	}
 }
@@ -14044,7 +14044,7 @@ func TestMarkerShorthandVarSubstitutionPreservesRollbackLayer(t *testing.T) {
 		"style": "--marker-value: revert-layer",
 	}}
 	for _, property := range []string{"marker-start", "marker-mid", "marker-end"} {
-		if got := computedMarkerProperty(node, property, "url(#inherited)"); got != "url(#low)" {
+		if got := computedMarkerProperty(node, property, "url(#inherited)", nil); got != "url(#low)" {
 			t.Errorf("%s after shorthand var()-substituted revert-layer = %q, want url(#low)", property, got)
 		}
 	}
@@ -14056,7 +14056,7 @@ func TestMarkerShorthandInvalidVarSubstitutionUsesInheritedValue(t *testing.T) {
 	root.children = []*svgNode{style}
 	node := &svgNode{name: "path", parent: root, attrs: map[string]string{"class": "shape"}}
 	for _, property := range []string{"marker-start", "marker-mid", "marker-end"} {
-		if got := computedMarkerProperty(node, property, "url(#inherited)"); got != "url(#inherited)" {
+		if got := computedMarkerProperty(node, property, "url(#inherited)", nil); got != "url(#inherited)" {
 			t.Errorf("%s after invalid shorthand var() = %q, want inherited url(#inherited)", property, got)
 		}
 	}
