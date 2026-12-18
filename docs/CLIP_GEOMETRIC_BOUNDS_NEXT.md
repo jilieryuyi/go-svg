@@ -786,3 +786,16 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 1. L1257: reuse the same referenced subtree through multiple nested consumers with distinct transforms and clip combinations; verify per-consumer bounds and compositing-surface isolation.
 2. L1258: add empty/degenerate and non-finite descendant geometry controls to the distinct-frame cases, ensuring they do not corrupt valid consumer bounds.
 3. Run focused clip tests, `go test ./...`, `go vet ./...`, and race validation when local Go execution is available. Keep related cases consolidated in `clip_test.go`.
+
+## L1257 — shared nested-use consumer isolation
+
+- Added `TestSharedNestedUseConsumersKeepClipAndOpacityStateInstanceLocal` to `clip_test.go`.
+- Two transformed nested-use consumers reuse the same referenced subtree and independently apply objectBoundingBox target and content clips.
+- Pixel probes check per-instance overlap alpha, clipping outside the content/target frames, and isolation of a later independent sibling.
+- Evidence status: **Authored — unverified**; local Go execution remains pending.
+
+## Next sequence
+
+1. L1258: test empty and degenerate descendant geometry alongside valid objectBoundingBox consumers; establish explicit behavior for non-finite input according to parser/render contracts.
+2. L1259: test nested consumers where one instance has empty geometry and another has valid geometry, ensuring bounds are not shared or contaminated.
+3. Run focused clip tests, `go test ./...`, `go vet ./...`, and race validation when local Go execution is available. Keep related cases consolidated in `clip_test.go`.
