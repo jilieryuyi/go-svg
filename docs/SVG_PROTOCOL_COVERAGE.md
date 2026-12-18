@@ -10194,3 +10194,10 @@ Added three regressions in paint_test.go: a dotted nested layer path and an equi
 Audited CSS escaped identifier decoding and layer path identity. An escaped dot is part of one CSS identifier segment, while an unescaped dot separates nested layer names; the existing length-prefixed path encoding preserves this distinction. Corrected the stale parser comment and added four render-equivalence cases to the existing `paint_test.go`, covering both normal declaration order and reversed important-layer order. No new test file was added and no production cascade behavior was changed.
 
 **Evidence status: authored / runtime-unverified.** The new cases have not been executed. No Go formatting, focused/full tests, vet, race/fuzz checks, or browser parity checks are claimed. Next: verify reopened named nested layers across style elements, same-layer declaration/source-order behavior, and `revert-layer` rollback boundaries.
+
+
+## Active SVG protocol coverage — L1427 reopened nested layer rollback (2026-12-18)
+
+Added three render-equivalence subtests to the existing `paint_test.go`: normal `revert-layer` removes declarations from the same named nested layer reopened in later style elements; important rollback follows reversed layer order and exposes the next important sublayer; and selector specificity selects a same-layer `revert-layer` declaration before source order, removing every candidate from that layer. Audited the existing layer identity and candidate resolver paths; no production change or new test file was required.
+
+**Evidence status: authored / runtime-unverified.** The cases have not been executed. Go formatting, focused/full tests, vet, race/fuzz checks, and independent browser parity remain outstanding.
