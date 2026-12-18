@@ -9663,3 +9663,18 @@ No new test file was added. **Evidence status: authored / runtime-unverified.** 
 2. Verify `pathLength` calibration is applied in the correct coordinate space for normal and non-scaling strokes.
 3. Cover scaled and rotated paths, dash offsets, and stroke widths with grouped pixel regressions in `paint_test.go`.
 4. Do not close this clause area until the transform ordering is verified against SVG behavior and an independent renderer.
+
+## Active SVG protocol coverage — L1391 implementation (2026-12-18)
+
+Audited the `vector-effect="non-scaling-stroke"` pipeline. Style resolution records the non-scaling flag; stroke rasterization maps the centerline into host coordinates before dash segmentation and builds the stroke with the computed width in host space. The pathLength ratio is calculated from the untransformed parsed path and applied to dasharray/dashoffset before this branch, so the calibrated author-distance values are then used along the transformed centerline.
+
+Added `TestSVGPathLengthWithNonScalingStrokeUsesHostSpaceDashDistances` and `TestSVGPathLengthDashOffsetWithNonScalingStroke` to the existing `paint_test.go`. These cover uniform scale, calibrated dash placement, dash offset, and the fixed-width distinction from an ordinary transformed stroke. No new test file was added.
+
+**Evidence status: authored / runtime-unverified.** Formatting, focused/full tests, vet, race validation, and independent renderer comparison have not been executed. Rotation and non-uniform transform cases remain open.
+
+### Next L1392 plan
+
+1. Add rotated and non-uniformly scaled non-scaling-stroke pixel fixtures.
+2. Verify dash distances follow the transformed centerline while stroke width remains host-space constant.
+3. Cover non-zero dashoffset and a transform list containing translation plus rotation.
+4. Compare representative pixels/dash boundaries with an independent SVG renderer; keep evidence unverified until executable validation is available.
