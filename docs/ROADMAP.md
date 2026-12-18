@@ -14372,3 +14372,12 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - No production change was indicated. Test execution remains unverified.
 - References: https://www.w3.org/TR/filter-effects/ and https://www.w3.org/TR/css-values-4/#custom-idents
 - Next L1324: test invalid custom-ident fallbacks separately for primary, secondary, merge-node inputs and result names; add runtime pixel checks where existing parser/plan-only coverage leaves a gap.
+
+
+## 2026-12-18 — SVG conformance L1324: invalid custom-ident runtime fallback
+
+- Added `TestSVGFilterInvalidCustomIdentFallbackRendering` to the existing `filter_test.go`.
+- Uses actual rendered center pixels to check invalid primary `in`, secondary `in2`, and `feMergeNode in` values, plus an invalid `result` name followed by an implicit-input primitive.
+- The cases exercise the existing XML-boundary rule that discards invalid custom-ident values, then verify renderer fallback and implicit chaining rather than only inspecting parser attributes or dependency edges.
+- No production change was indicated by this pass. Test execution remains unverified.
+- Next L1325: audit the grammar boundary cases for escaped reserved keywords, escaped leading characters, malformed UTF-8/escape sequences, and namespace-qualified lookalike attributes; check parser acceptance against CSS Syntax and SVG filter attribute semantics.
