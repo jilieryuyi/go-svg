@@ -11171,3 +11171,10 @@ Added a grouped pixel regression in `engine_viewport_test.go` for an outer `<use
 Added a grouped pixel regression in `engine_viewport_test.go` for two `<use>` instances referencing a shared `<symbol>` with a `viewBox`. Each instance supplies width and height; `preserveAspectRatio="none"` makes the viewport mapping explicit. Pixel assertions check that the normalized half-width ClipPath is based on the mapped symbol geometry and remains positioned independently for both instances. No production code or new test file was needed.
 
 **Progress: 2/3 tasks complete (67%).** Runtime tests, `go vet ./...`, and independent-renderer comparison remain outstanding. This targeted regression does not establish complete symbol/viewport or SVG protocol coverage.
+
+
+## 2026-12-18 — referenced SVG viewport geometry in use objectBoundingBox clips L1601
+
+Added a grouped pixel regression in `engine_viewport_test.go` for a nested `<svg>` referenced by two `<use>` instances. The referenced SVG declares a `viewBox`; each instance supplies width/height and applies a half-width objectBoundingBox ClipPath. Assertions verify the expected mapped geometry region and ensure the instances remain independently positioned. This complements the L1600 `<symbol>` viewport case. No production code or new test file was needed.
+
+**Progress: 2/3 tasks complete (67%).** Runtime tests, `go vet ./...`, and independent-renderer comparison remain outstanding. These targeted tests do not establish complete SVG viewport or protocol coverage.
