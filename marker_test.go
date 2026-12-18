@@ -12331,3 +12331,66 @@ func TestReferencedMarkerRendersWhenMarkerOrAncestorIsDisplayNone(t *testing.T) 
 		t.Fatal("referenced marker beneath a stylesheet display:none ancestor must remain available")
 	}
 }
+
+
+// L1636: the renderer and future resource-aware bounds estimator share this
+// exact host-space Marker placement transform.
+func TestMarkerPlacementMatricesShareRendererGeometry(t *testing.T) {
+	vertex := pathPoint{x: 3, y: 4}
+	host := matrix{a: 2, d: 3, e: 10, f: 20}
+	placement, viewport, err := markerPlacementMatrices(vertex, 0, 2, host, false)
+	if err != nil {
+		t.Fatalf("markerPlacementMatrices() error = %v", err)
+	}
+	if got, want := placement, (matrix{a: 2, d: 2, e: 3, f: 4}); got != want {
+		t.Errorf("placement = %#v, want %#v", got, want)
+	}
+	if got, want := viewport, (matrix{a: 4, d: 6, e: 16, f: 32}); got != want {
+		t.Errorf("viewport = %#v, want %#v", got, want)
+	}
+
+	// A quarter-turn must rotate the Marker basis around the selected vertex.
+	placement, _, err = markerPlacementMatrices(vertex, 90, 1, identity(), false)
+	if err != nil {
+		t.Fatalf("quarter-turn placement error = %v", err)
+	}
+	if math.Abs(placement.a) > 1e-12 || math.Abs(placement.d) > 1e-12 ||
+		math.Abs(placement.b-1) > 1e-12 || math.Abs(placement.c+1) > 1e-12 ||
+		placement.e != vertex.x || placement.f != vertex.y {
+		t.Errorf("quarter-turn placement = %#v", placement)
+	}
+
+	// Non-scaling-stroke placement is already in host space and must not
+	// receive the referencing element's transform a second time.
+	placement, viewport, err = markerPlacementMatrices(vertex, 0, 2, host, true)
+	if err != nil {
+		t.Fatalf("non-scaling placement error = %v", err)
+	}
+	if viewport != placement {
+		t.Errorf("non-scaling viewport = %#v, want placement %#v", viewport, placement)
+	}
+	if got, want := viewport, (matrix{a: 2, d: 2, e: 3, f: 4}); got != want {
+		t.Errorf("non-scaling viewport = %#v, want %#v", got, want)
+	}
+}
+
+func TestMarkerPlacementMatricesRejectInvalidGeometry(t *testing.T) {
+	cases := []struct {
+		name string
+		vertex pathPoint
+		angle, scale float64
+		transform matrix
+	}{
+		{name: "non-finite vertex", vertex: pathPoint{x: math.NaN(), y: 0}, scale: 1, transform: identity()},
+		{name: "negative scale", vertex: pathPoint{}, scale: -1, transform: identity()},
+		{name: "non-finite angle", vertex: pathPoint{}, angle: math.Inf(1), scale: 1, transform: identity()},
+		{name: "non-finite host transform", vertex: pathPoint{}, scale: 1, transform: matrix{a: math.NaN(), d: 1}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if _, _, err := markerPlacementMatrices(tc.vertex, tc.angle, tc.scale, tc.transform, false); err == nil {
+				t.Fatal("markerPlacementMatrices() error = nil, want unsupported transform")
+			}
+		})
+	}
+}
