@@ -11022,3 +11022,8 @@ Added a two-level use/reference fixture with x/y placement and translate transfo
 ## 2026-12-18 — Clip boundary increment L1543
 
 Added a translated userSpaceOnUse clipPath regression with inside and immediately outside pixel-center assertions along all four edges. This checks integer-aligned boundary inclusion/exclusion only; fractional antialiasing and independent-renderer verification remain open. Source/test committed, runtime-unverified.
+
+
+## 2026-12-18 — Nested SVG viewport increment L1544
+
+Added a nested svg with explicit viewport dimensions, viewBox, preserveAspectRatio=none, and an element-level translation. Pixel assertions cover expected interior geometry and positions outside the mapped shape. This is source-level evidence only; execution and independent-renderer comparison remain pending. Meet/slice alignment and viewport-edge clipping are not covered by this slice.
