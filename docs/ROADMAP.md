@@ -14427,3 +14427,11 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - Corrected the earlier follow-up wording: SVG 1.1 defines `clip` as non-inherited, although explicit CSS `inherit` remains a valid keyword and needs its own coordinate-space test.
 - Status: committed; Go tests, gofmt, and independent-renderer comparison have not been run.
 - Next L1351: isolate explicit `clip:inherit` on nested SVG viewports and audit CSS-wide keyword resolution.
+ 
+## 2026-12-18 — SVG conformance L1351: explicit clip:inherit computed value
+
+- Added `TestNestedSVGClipRectExplicitInheritUsesParentComputedValue` to the existing `clip_test.go` module.
+- The parent `g` supplies a computed `clip:rect()`; the nested SVG child explicitly uses `clip:inherit`. Pixel parity is checked against the same explicit child rectangle, with a non-vacuous painted-pixel assertion.
+- Fixture design avoids applying a second parent viewport clip, isolating computed-value inheritance.
+- Status: authored and committed; tests and independent-renderer comparison remain unverified.
+- Next L1352: cover inherited `auto` and custom-property substitution to `inherit`, then validate invalid-at-computed-value fallback.
