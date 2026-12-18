@@ -2107,7 +2107,7 @@ func TestCSSVarFunctionScannerDelimiterAndDepthBoundaries(t *testing.T) {
 		wantBalanced bool
 	}{
 		{name:"nested bracket and brace blocks",raw:`var(--x, fn([a, {b: c}]))`,wantBalanced:true},
-		{name:"escaped closing parenthesis",raw:`var(--x, fn(a\\)b))`,wantBalanced:true},
+		{name:"escaped closing parenthesis",raw:`var(--x, fn(a\)b))`,wantBalanced:true},
 		{name:"quoted closing parenthesis",raw:`var(--x, fn(")"))`,wantBalanced:true},
 		{name:"comment closing parenthesis",raw:`var(--x, fn(a/* ) */b))`,wantBalanced:true},
 		{name:"mismatched nested delimiter",raw:`var(--x, fn([a, b))`,wantBalanced:false},
