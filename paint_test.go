@@ -2160,11 +2160,11 @@ func TestSVGFillStrokeUseSharedPostSubstitutionCascadeResolver(t *testing.T) {
 			text: "@layer only { #target { fill: var(--missing, revert-layer); } }",
 		}}}
 		root.children[0].parent = root
-		node := &svgNode{name: "path", namespaceURI: svgNamespaceURI, attrs: map[string]string{"id": "target", "fill": "green"}, parent: root}
+		node := &svgNode{name: "path", namespaceURI: svgNamespaceURI, attrs: map[string]string{"id": "target", "fill": "lime"}, parent: root}
 		got := styleFor(node, svgStyle{fill: color.Black})
 		green := color.NRGBAModel.Convert(got.fill).(color.NRGBA)
-		if green != (color.NRGBA{G: 128, A: 255}) && green != (color.NRGBA{G: 255, A: 255}) {
-			t.Fatalf("fill after author-layer exhaustion = %#v, want green", green)
+		if green != (color.NRGBA{G: 255, A: 255}) {
+			t.Fatalf("fill after author-layer exhaustion = %#v, want lime", green)
 		}
 	})
 }
