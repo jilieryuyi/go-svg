@@ -9563,3 +9563,14 @@ Added grouped regressions to the existing `clip_test.go` for lower-layer restora
 2. Preserve each property's own grammar, inherited/initial behavior, unit handling, and downstream stroke geometry.
 3. Migrate only the affected property paths; keep tests in the existing stroke/paint test files.
 4. Run gofmt, focused tests, `go test ./...`, `go vet ./...`, race validation, and independent renderer comparison when local source is available.
+
+
+## 2026-12-18 — SVG conformance L1384 implementation checkpoint
+
+Migrated `stroke-width`, `stroke-dasharray`, and `stroke-dashoffset` to a shared property-aware resolver that performs custom-property substitution before CSS rollback. Raw values retain distinct validation: non-negative numeric stroke width, a valid dash list or `none`, and signed numeric dash offset. Invalid raw declarations are filtered before cascade; invalid values produced by substitution compute as `unset` and inherit. The presentation attributes remain the final lower-priority candidates.
+
+The computed-property application preserves each property's inheritance and initial behavior: stroke width resets to 1, dash array to none, and dash offset to 0 for `initial`/author `revert`; `inherit` and `unset` use the parent values. Added grouped regressions to the existing `clip_test.go` for lower-layer restoration through `var(..., revert-layer)`, invalid computed-value inheritance, presentation-hint fallback, and per-property initial values. No new test file was created.
+
+**Validation status: authored/runtime-unverified.** GitHub Actions remains waived per the development policy. Local gofmt, focused/full tests, vet, race testing, and independent renderer comparison have not been run in this environment.
+
+Next L1385: audit `stroke-linecap`, `stroke-linejoin`, and `stroke-miterlimit` for post-substitution rollback mismatches. Preserve each property's grammar, inheritance, and initial values; keep regression cases grouped in the existing stroke/style test file.
