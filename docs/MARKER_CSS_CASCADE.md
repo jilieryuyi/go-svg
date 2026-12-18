@@ -378,3 +378,16 @@ The parser constructs hierarchical names for nested layers and unique internal i
 2. Audit invalid shorthand values and CSS-wide keywords across all three Marker longhands, including revert-layer interactions.
 3. Verify rendered Marker output and use-context/inheritance.
 4. Run focused and full Go test/vet suites, then compare representative cases with an independent browser renderer.
+
+## Increment: cascade across multiple stylesheet elements
+
+L1825 covers the cascade when declarations are split across separate SVG style elements. Tests exercise unlayered source order, named-layer order shared across style elements, repeated named-layer merging, Important layer precedence, inline Important comparisons, and shorthand/longhand source order.
+
+The source audit shows style elements are traversed in document order and share the layer registry during collection. Repeated named layers retain the same identity and their original layer order. No production code change was indicated by this audit. The new regressions are committed but not executed.
+
+## Updated next steps
+
+1. Audit invalid Marker shorthand values and CSS-wide keywords across all three longhands, including revert-layer interactions.
+2. Cover declaration-list edge cases: duplicate properties, comments, whitespace, escaped identifiers, and !important parsing.
+3. Verify rendered Marker output and use-context/inheritance.
+4. Run focused and full Go test/vet suites, then compare representative cases with an independent browser renderer.
