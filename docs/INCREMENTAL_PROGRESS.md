@@ -400,3 +400,13 @@ Audited selector matching used by SVG style rules, focusing on document-root det
 - Remaining audit targets include specificity recursion and pseudo-argument scanning before nested list splitting; those are not claimed covered by this increment.
 
 **Progress:** source audit 100% for the listed selector-list call paths; implementation authored 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
+
+
+## L1781 — CSS pseudo-class argument scan budget (2026-12-19)
+
+- Added `parseCSSPseudoAtWithinBudget`; pseudo-class name and argument scans debit the caller's shared budget per inspected byte, including bytes consumed by CSS string and identifier escapes.
+- Kept `parseCSSPseudoAt` as a bounded convenience wrapper; budgeted compound-selector matching now uses the shared-budget parser.
+- Added grouped regressions in `gradient_test.go` for long nested pseudo arguments, escaped pseudo arguments, and successful parsing with sufficient budget. No new test file.
+- Specificity-only recursive parsing still uses convenience paths and remains a follow-up item; this increment does not claim full specificity recursion accounting.
+
+**Progress:** source audit 100% for budgeted compound pseudo parsing; implementation authored 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
