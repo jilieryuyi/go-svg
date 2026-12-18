@@ -20347,3 +20347,36 @@ func TestSVGMarkerSelfAndMutualReferencesTerminate(t *testing.T) {
 		})
 	}
 }
+
+// L1835: unresolved and non-Marker URL targets are ignored without losing
+// the referencing graphics element's ordinary stroke.
+func TestSVGInvalidMarkerReferencesLeaveBaseStrokeIntact(t *testing.T) {
+	cases := []struct { name, definitions, reference string }{
+		{name: "missing target", reference: "url(#missing)"},
+		{name: "wrong target element", definitions: `<rect id="target" width="3" height="3" fill="red"/>`, reference: "url(#target)"},
+		{name: "malformed URL token", reference: `url(#tip`},
+		{name: "external URL", reference: `url(other.svg#tip)`},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			prefix := `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"><defs>` + tc.definitions + `</defs>`
+			render := func(markerAttribute string) image.Image {
+				src := []byte(prefix + `<path d="M2 5 L16 5" fill="none" stroke="black" stroke-width="2" ` + markerAttribute + `/></svg>`)
+				options := DefaultOptions()
+				options.Width, options.Height = 20, 10
+				img, err := Render(src, options)
+				if err != nil { t.Fatalf("Render(): %v", err) }
+				return img
+			}
+			got := render(`marker-end="` + tc.reference + `"`)
+			want := render("")
+			for y := 0; y < 10; y++ {
+				for x := 0; x < 20; x++ {
+					a := color.NRGBAModel.Convert(got.At(x, y)).(color.NRGBA)
+					b := color.NRGBAModel.Convert(want.At(x, y)).(color.NRGBA)
+					if a != b { t.Fatalf("pixel (%d,%d): invalid Marker ref=%#v plain stroke=%#v", x, y, a, b) }
+				}
+			}
+		})
+	}
+}
