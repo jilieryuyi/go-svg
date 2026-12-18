@@ -10662,3 +10662,10 @@ Audited `resolvePatternDefinition`: `viewBox`, `preserveAspectRatio`, and `patte
 Added a resolver regression for a Pattern that declares `href=""` and a valid `xlink:href` to another Pattern. The test asserts that the explicitly present SVG 2 attribute is authoritative (so no XLink template attributes or children are inherited), while the referencing Pattern's own drawable content remains intact.
 
 **Evidence: source-reviewed / regression-authored / runtime-unverified.** Focused and full test execution plus independent renderer comparison remain pending.
+
+
+### Self-contained Pattern and cyclic optional href
+
+Added a resolver regression for a fully specified Pattern (both units, tile position and dimensions, plus drawable children) whose optional href points into a cyclic Pattern chain. Since no template attributes or child content are needed, the local definition must remain valid and must not depend on resolving that cycle.
+
+**Evidence: resolver source-reviewed / regression-authored / runtime-unverified.** Test execution and independent renderer comparison remain pending.
