@@ -831,6 +831,44 @@ func TestSVGPathLengthRejectsNonPositiveValues(t *testing.T) {
 // PathLength is a strictly positive finite author length. The low-level
 // calibration helper must remain defensive even when called without the
 // computed-style preflight used by the renderer.
+
+// Measurement precision is best-effort: a failed fine parse must preserve the
+// render geometry already accepted by the ordinary parser.
+func TestSVGPathLengthMeasurementPathsFallback(t *testing.T) {
+	renderPaths := []pathSubpath{{points: []pathPoint{{x: 0, y: 0}, {x: 3, y: 4}}}}
+	measuredPaths := []pathSubpath{{points: []pathPoint{{x: 0, y: 0}, {x: 1, y: 2}, {x: 3, y: 4}}}}
+	t.Run("uses precise measurement when available", func(t *testing.T) {
+		called := false
+		got, precise := svgPathLengthMeasurementPaths("M0 0 L3 4", 0.01, renderPaths, func(data string, tolerance float64) ([]pathSubpath, error) {
+			called = true
+			if data != "M0 0 L3 4" || tolerance != 0.01 {
+				t.Fatalf("parser called with data %q tolerance %g", data, tolerance)
+			}
+			return measuredPaths, nil
+		})
+		if !called || !precise {
+			t.Fatalf("measurement parser called=%v precise=%v, want true/true", called, precise)
+		}
+		if len(got) != 1 || len(got[0].points) != 3 {
+			t.Fatalf("got measurement paths %#v, want precise three-point path", got)
+		}
+	})
+	t.Run("falls back to render geometry on precision budget error", func(t *testing.T) {
+		got, precise := svgPathLengthMeasurementPaths("M0 0 C0 100 100 100 100 0", 0.000001, renderPaths, func(string, float64) ([]pathSubpath, error) {
+			return nil, ErrDocumentTooComplex
+		})
+		if precise {
+			t.Fatal("precision parse marked successful after budget error")
+		}
+		if len(got) != len(renderPaths) || len(got[0].points) != len(renderPaths[0].points) {
+			t.Fatalf("fallback paths %#v, want original render paths %#v", got, renderPaths)
+		}
+		if got[0].points[1] != renderPaths[0].points[1] {
+			t.Fatalf("fallback geometry changed: got %#v, want %#v", got, renderPaths)
+		}
+	})
+}
+
 func TestSVGPathLengthScaleRejectsInvalidAuthorLengths(t *testing.T) {
 	paths := []pathSubpath{{points: []pathPoint{{x: 0, y: 0}, {x: 3, y: 4}}}}
 	for _, raw := range []string{"", "0", "-1", "NaN", "Infinity", "1e-320"} {
