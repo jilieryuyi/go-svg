@@ -11637,3 +11637,13 @@ Added rendered-pixel regressions for author stylesheet declarations overriding p
 - Regression remains in `engine_viewport_test.go`; no new test file or production change.
 - **Status: Implemented — unverified.** Go tests, `go vet ./...`, and independent renderer comparison remain outstanding.
 - Follow-up: cover `xMidYMax slice` together with visible overflow and transformed nested `<use>` composition; then consolidate the full slice/overflow matrix.
+
+
+## L1607 — YMax slice visible overflow and outer instance clipping (2026-12-18)
+
+- Added a referenced SVG case using `preserveAspectRatio="xMidYMax slice"` and `overflow="visible"` inside a `<use>` instance.
+- The short source rectangle is shifted beyond the referenced viewport by YMax slice alignment; assertions verify that this paint remains visible outside that viewport.
+- An outer userSpaceOnUse ClipPath admits only a bounded overflow window and rejects paint beyond its own boundary, proving the two clipping scopes remain independent.
+- Regression remains in `engine_viewport_test.go`; no new test file or production change.
+- **Status: Implemented — unverified.** Focused/full Go tests, `go vet ./...`, and independent renderer comparison remain outstanding.
+- Follow-up: add transformed nested `<use>` composition and complete the horizontal/vertical slice × overflow × instance-clip matrix.
