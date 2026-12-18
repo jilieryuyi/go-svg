@@ -18145,3 +18145,14 @@ Added first-pass Selectors Level 4 relational `:has()` support to SVG stylesheet
 **Progress:** source audit 100%; implementation 100% for the documented subset; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
 
 - **Next:** close the remaining `:has()` boundary-propagation gap for nested logical pseudos; audit pseudo-class case normalization and full relative-selector grammar; then expand cross-feature selector regressions. Keep tests grouped in `gradient_test.go`.
+
+
+## L1774 — CSS pseudo-class case handling and :has() argument hardening (2026-12-19)
+
+Normalized parsed CSS pseudo-class names to ASCII lowercase before validation and matching, so supported pseudo-classes accept case-insensitive spellings. Added a bounded recursive scanner for nested `:has()` detection; this rejects nested occurrences inside logical pseudo arguments regardless of letter case and stops scanning beyond the configured CSS nesting limit. Propagated the active selector boundary through `:is()`, `:not()`, and `:where()` matching and into nested `:has()` evaluation. Added grouped tests in `gradient_test.go` for uppercase `:ROOT`, `:NOT()`, `:HAS()`, and nested uppercase `:has()` rejection.
+
+**Known limits:** this does not complete the Selectors Level 4 relative-selector grammar. Complex relative selectors whose initial sibling relation is followed by additional combinators are not yet fully modeled; `:has()` matching remains a bounded supported subset. Full parser conformance, SVG-specific style interaction coverage, runtime tests, and independent browser comparison remain outstanding.
+
+**Progress:** source audit 100%; implementation 100% for case normalization and nested-pseudo scan hardening; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
+
+- **Next:** improve relative-selector evaluation so the leading `:has()` anchor relationship remains explicit across compound/complex selector lists, especially sibling chains; then add parser edge cases and cross-feature tests. Do not mark full CSS/SVG coverage until runtime and independent browser comparison are complete.
