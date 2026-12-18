@@ -17732,3 +17732,12 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - **Progress:** existing implementation path 100% for covered cases; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** tests committed directly to `main`; runtime-unverified.
 - **Next:** examine multiple consecutive preserved spaces and the inverse `normal` to `pre-wrap` transition before broadening line-breaking behavior.
+
+
+### Incremental implementation checkpoint — L1719/L1720 (2026-12-19)
+
+- Added grouped `pre-wrap` tests for consecutive preserved spaces and tabs, including the resulting two line contents and expected advances.
+- Added the inverse inline mode transition (`normal` followed by `pre-wrap`) to cover a collapsed separator crossing the element boundary.
+- **Progress:** existing implementation path 100% for these focused cases; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** tests committed directly to `main`; runtime-unverified.
+- **Next:** investigate whitespace advance calculation when adjacent inline runs use different font sizes; keep font metrics and CSS conformance claims separate.
