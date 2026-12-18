@@ -3,6 +3,8 @@ package svg2image
 import (
 	"image"
 	"math"
+	"image/color"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -94,5 +96,47 @@ func TestRoundedRectPathRejectsUnreachableFlatteningTolerance(t *testing.T) {
 	_, err := roundedRectPath(0, 0, 20, 20, 8, 8, math.SmallestNonzeroFloat64)
 	if err != ErrDocumentTooComplex {
 		t.Fatalf("roundedRectPath() error = %v, want %v", err, ErrDocumentTooComplex)
+	}
+}
+
+
+// L1442: rounded rectangles participate in pathLength calibration using the
+// rounded outline perimeter, including all four cubic corner transitions.
+func TestRoundedRectPathLengthDashCalibrationUsesRoundedPerimeter(t *testing.T) {
+	const (
+		x, y = 5.0, 6.0
+		width, height = 24.0, 16.0
+		rx, ry = 6.0, 4.0
+	)
+	points, err := roundedRectPath(x, y, width, height, rx, ry, 0.0001)
+	if err != nil {
+		t.Fatalf("roundedRectPath(reference): %v", err)
+	}
+	perimeter := svgPathLengthScale("1", []pathSubpath{{points: points, closed: true}})
+	if perimeter <= 0 || math.IsInf(perimeter, 0) || math.IsNaN(perimeter) {
+		t.Fatalf("rounded rectangle reference perimeter = %v, want finite positive value", perimeter)
+	}
+	dash := strconv.FormatFloat(perimeter/4, 'g', 17, 64)
+	render := func(calibration, dashArray string) *image.RGBA {
+		t.Helper()
+		element := `<rect x="5" y="6" width="24" height="16" rx="6" ry="4" fill="none"
+			stroke="black" stroke-width="2" stroke-linejoin="round" stroke-dasharray="` + dashArray + `"` + calibration + `/>`
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="28">` + element + `</svg>`
+		img, err := Render([]byte(svg), DefaultOptions())
+		if err != nil {
+			t.Fatalf("Render rounded rectangle calibration=%q dasharray=%q: %v", calibration, dashArray, err)
+		}
+		return img
+	}
+	calibrated := render(` pathLength="1"`, "0.25 0.25")
+	explicit := render("", dash+" "+dash)
+	for py := 0; py < 28; py++ {
+		for px := 0; px < 36; px++ {
+			got := color.NRGBAModel.Convert(calibrated.At(px, py)).(color.NRGBA)
+			want := color.NRGBAModel.Convert(explicit.At(px, py)).(color.NRGBA)
+			if got != want {
+				t.Fatalf("rounded rect pathLength raster differs from perimeter-derived dash oracle at (%d,%d): got %#v want %#v (perimeter=%g)", px, py, got, want, perimeter)
+			}
+		}
 	}
 }
