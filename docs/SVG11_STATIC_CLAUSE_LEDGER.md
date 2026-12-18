@@ -2857,3 +2857,13 @@ Added `TestRoundedRectNestedViewBoxPercentageDashOffsetPathLength` to the existi
 - **Progress: 3/4 tasks complete (75%)** — nested viewport percentage basis, ordinary/non-scaling stroke oracles, and ledger/roadmap tracking; focused/full Go execution and independent-renderer comparison remain.
 - No new test file; nested rounded-rectangle dash-offset cases remain in `rounded_rect_test.go`.
 - Next: verify percentage inheritance across a second nested viewport with a different normalized diagonal and add a child-level percentage override; then run runtime validation.
+
+
+## L1451 — two nested viewBoxes and child percentage dash-offset override (2026-12-19)
+
+Added `TestRoundedRectTwoNestedViewBoxesPercentageDashOffsetOverride` to the existing `rounded_rect_test.go`. The fixture nests a 10×30 user-space viewport inside a 40×40 viewBox and a 60×60 root viewport. A child rectangle overrides its inherited absolute dash-offset with `10%`; the numeric oracle resolves that percentage against the deepest viewport's normalized diagonal, not either ancestor. The Render comparison covers ordinary stroke and `non-scaling-stroke`, deriving separate pathLength scales from local and transformed host-space rounded outlines respectively.
+
+- **Status: regression source committed; runtime-unverified.**
+- **Progress: 3/4 tasks complete (75%)** — two-level nested viewport percentage basis, child override, and ordinary/non-scaling stroke oracles plus documentation; focused/full Go execution and independent-renderer comparison remain.
+- No new test file; all rounded-rectangle pathLength dash-offset regressions remain grouped in `rounded_rect_test.go`.
+- Next: verify percentage declarations inherited across the nested SVG boundary preserve percentage semantics (rather than a parent-resolved numeric value), audit/fix cascade representation if needed, then run runtime validation.
