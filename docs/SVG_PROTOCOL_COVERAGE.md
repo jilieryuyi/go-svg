@@ -10798,3 +10798,10 @@ Both analytical geometry-bounds entry points now resolve CSS custom properties i
 The consolidated `TestHiddenGeometryUsesStylesheetDisplayCascade` regression covers a stylesheet `display:none` rule, normal named-layer versus unlayered precedence, later normal-layer precedence, and reversed important-layer precedence. It additionally verifies that a hidden stylesheet-selected subtree does not request metrics from a deliberately closed font face.
 
 **Evidence: regression authored/committed; runtime-unverified.** The implementation continues to use the existing `styleProperty`/stylesheet cascade path through `svgNodeDisplayNone`. Runtime Go tests, vet, and independent renderer comparison remain outstanding.
+
+
+## L1513 — display custom-property fallback and invalid values
+
+Added cases for `display:var(--missing, none)`, nested fallback substitution, missing variables without fallback, and `display:initial`/`unset`. Hidden cases continue to assert that geometry bounds return empty before the closed font provider is queried.
+
+**Evidence: regression authored/committed; runtime-unverified.** The test is an audit of the shared CSS custom-property resolver. Do not treat expected outcomes as verified until the Go test suite is executed.
