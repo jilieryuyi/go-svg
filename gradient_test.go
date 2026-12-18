@@ -4886,3 +4886,27 @@ func TestCSSCompoundAndAttributeWildcardBudget(t *testing.T) {
 		t.Fatalf("nested :not() should exhaust shared budget, remaining=%d", budget)
 	}
 }
+
+// L1792: namespace prelude scanning is bounded by the caller's stylesheet budget.
+func TestCSSNamespacePreludeSharedBudget(t *testing.T) {
+	raw := `@namespace svg "urn:example:svg"; rect{}`
+	budget := len(raw) - 1
+	if _, _, ok := parseCSSNamespacePreludeWithinBudget(raw, &budget); ok {
+		t.Fatal("namespace prelude larger than the remaining budget was accepted")
+	}
+	if budget != 0 {
+		t.Fatalf("over-budget namespace prelude should exhaust budget, remaining=%d", budget)
+	}
+
+	budget = len(raw)
+	namespaces, remaining, ok := parseCSSNamespacePreludeWithinBudget(raw, &budget)
+	if !ok {
+		t.Fatal("namespace prelude should parse within an exactly-sized budget")
+	}
+	if namespaces["svg"] != "urn:example:svg" || remaining != "rect{}" {
+		t.Fatalf("namespace parse namespaces=%v remaining=%q", namespaces, remaining)
+	}
+	if budget != 0 {
+		t.Fatalf("namespace prelude should charge its full source span, remaining=%d", budget)
+	}
+}
