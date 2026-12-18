@@ -5265,3 +5265,49 @@ func TestCSSCustomPropertyRevertLayerOnlyRollsBackInnermostNestedLayer(t *testin
 		t.Fatalf("resolved value = %q, want parent theme layer #222222 after innermost rollback", got)
 	}
 }
+
+
+// L1804: anonymous nested layers have independent identities, and later
+// stylesheets continue the document-wide first-declaration layer ordering.
+func TestCSSAnonymousNestedLayersRemainDistinctAcrossStylesheets(t *testing.T) {
+	root := &svgNode{name: "svg", attrs: map[string]string{}}
+	first := &svgNode{name: "style", text: "@layer framework { @layer { rect { --tone: #111111; } } }", parent: root}
+	second := &svgNode{name: "style", text: "@layer framework { @layer { rect { --tone: revert-layer; } } @layer theme { rect { --tone: #222222; } } }", parent: root}
+	target := &svgNode{name: "rect", attrs: map[string]string{}, parent: root}
+	root.children = []*svgNode{first, second, target}
+
+	got, err := resolveCSSVariables(target, "var(--tone, fallback)")
+	if err != nil {
+		t.Fatalf("resolveCSSVariables() error = %v", err)
+	}
+	if got != "#222222" {
+		t.Fatalf("resolved value = %q, want named theme layer #222222 after anonymous-layer rollback", got)
+	}
+
+	rules := collectCSSRules(root)
+	var frameworkTheme []cssRule
+	for _, rule := range rules {
+		if rule.layer == "framework.theme" {
+			frameworkTheme = append(frameworkTheme, rule)
+		}
+	}
+	if len(frameworkTheme) != 1 {
+		t.Fatalf("framework.theme rules = %d, want 1; anonymous layer must not alias named theme: %#v", len(frameworkTheme), frameworkTheme)
+	}
+}
+
+func TestCSSLayerOrderContinuesAcrossStyleElements(t *testing.T) {
+	root := &svgNode{name: "svg", attrs: map[string]string{}}
+	first := &svgNode{name: "style", text: "@layer base { rect { fill: red; } } @layer theme { circle { fill: blue; } }", parent: root}
+	second := &svgNode{name: "style", text: "@layer base { path { fill: green; } } @layer overlay { ellipse { fill: black; } }", parent: root}
+	root.children = []*svgNode{first, second}
+
+	rules := collectCSSRules(root)
+	orders := make(map[string]int)
+	for _, rule := range rules {
+		orders[rule.layer] = rule.layerOrder
+	}
+	if orders["base"] != 0 || orders["theme"] != 1 || orders["overlay"] != 2 {
+		t.Fatalf("cross-stylesheet layer order = %#v, want base=0 theme=1 overlay=2", orders)
+	}
+}
