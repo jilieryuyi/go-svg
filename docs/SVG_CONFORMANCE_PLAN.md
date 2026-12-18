@@ -10405,3 +10405,10 @@ Status: audit and regression test committed; execution unverified. Next L1308: v
 Added end-to-end pixel regressions in the existing `filter_test.go` for duplicate result names referenced through both secondary `in2` and nested `feMergeNode in`. The tests distinguish the closest preceding duplicate producer from the shadowed earlier producer. Existing dependency-plan checks remain the structural counterpart. No production change was required by this verification step.
 
 Status: committed — execution unverified. Next L1320: establish the normative default/fallback rules for omitted, empty, invalid, forward, and unresolved secondary and merge-node inputs, then test the parser, graph planner, and rendered output as one path.
+
+
+## Active SVG protocol coverage — L1320 update (2026-12-18)
+
+Added render-level regressions in the existing `filter_test.go` for unresolved, forward, and omitted secondary `in2` values. Rendered pixels distinguish the fallback to the immediately preceding primitive output from the omitted-attribute built-in source input. The result-reference rules were checked against Filter Effects Level 1; no implementation mismatch was identified in this pass.
+
+Status: committed — test execution unverified. Next L1321: audit primary `in` and `feMergeNode in` fallback across omitted, empty, invalid, forward, and unresolved values, and verify dependency/region analysis matches runtime output.
