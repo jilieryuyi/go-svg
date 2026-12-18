@@ -12124,3 +12124,14 @@ Audit CSS declaration parsing, comment removal, and malformed-declaration recove
 - **Status:** implementation and regressions committed directly to main; runtime-unverified.
 - **Files:** engine.go, gradient_test.go.
 - **Next:** audit escape/newline handling, unterminated comments/strings, declaration EOF behavior, and malformed at-rule recovery.
+
+
+
+## L1761 — Malformed at-rule recovery (2026-12-19)
+
+Fix CSS stylesheet recovery after malformed at-rule preludes. Treat a top-level semicolon or a complete at-rule block as a recovery boundary even when the prelude contained a mismatched delimiter. Terminate bad-string tokens at raw CSS newlines and continue scanning, so a malformed unknown at-rule cannot suppress later valid qualified rules. Add regressions using collectCSSRules in gradient_test.go.
+
+- **Progress:** source audit 100%; implementation fix 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** implementation and regressions committed directly to main; runtime-unverified.
+- **Files:** engine.go, gradient_test.go.
+- **Next:** audit CSS escape consumption, unterminated comments/strings at EOF, and EOF declaration handling.
