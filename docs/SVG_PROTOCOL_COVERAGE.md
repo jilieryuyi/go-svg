@@ -10450,3 +10450,12 @@ This combines the sampling-cap fallback trigger with subpath phase-reset asserti
 Expanded `TestSVGPathLengthFallbackRestartsDashPhaseAfterDegenerateSubpaths` in the existing `paint_test.go`. The test independently measures the retained display geometry in local space and under the fixture's non-uniform transform, explicitly including closed-subpath closure. It then compares pathLength-calibrated output against explicit dash distances for both ordinary transformed strokes and `non-scaling-stroke`. The combined fixture retains degenerate-subpath pixel parity and visible-output assertions for the closed and following open subpaths.
 
 **Evidence: authored / source-reviewed / runtime-unverified.** Go tests, formatting, and browser comparison have not been executed.
+
+
+### L1458 — aggregate arc tessellation budget
+
+Added TestParsePathEnforcesAggregateArcPointBudget to the existing path_parser_test.go. The fixture verifies aggregate accounting across 256 half-circle arc commands: 255 arcs plus the initial moveto leave fewer than 4096 points for the final arc, which must fail with ErrDocumentTooComplex; the parser must not return partial geometry. This complements the lower-level arcToPoints 4096-step and caller-budget boundary checks.
+
+The renderer's redundant unused pathLength local was removed; the existing shared stroke helper remains responsible for reading and applying the computed value. No pathLength rendering behavior was changed.
+
+**Evidence: implementation/source-reviewed + regression authored; runtime-unverified.** No Go execution, formatting, vet, race/fuzz, or independent renderer comparison has been completed. This is not accepted or 100% verified coverage.

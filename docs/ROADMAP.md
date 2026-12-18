@@ -15268,3 +15268,12 @@ Expanded the L1455 combined fallback fixture to compare retained-geometry pathLe
 **Validation: authored / source-reviewed / runtime-unverified.** No Go test execution or browser comparison was performed.
 
 Next L1457: run focused Go tests and formatting checks; if the environment remains unavailable, inspect test construction and source paths for correctness, then add a targeted regression only where a concrete gap is identified.
+
+
+## 2026-12-18 — SVG conformance L1458 aggregate arc point budget
+
+Added TestParsePathEnforcesAggregateArcPointBudget to the existing path_parser_test.go. It builds 256 half-circle arc commands at the established 4096-point tessellation boundary. After 255 arcs and the initial moveto, the final arc has only 4095 points remaining and must fail with ErrDocumentTooComplex; the parser must return no partial geometry. This adds parser-level aggregate-budget coverage on top of the existing direct arc tessellator boundary tests.
+
+Removed an unused pathLength local binding in renderPathElement; the value is still read by the shared svgStrokeStyleWithPathLength helper, so this does not alter pathLength semantics.
+
+**Validation: authored / source-reviewed / runtime-unverified.** No focused/full Go tests, gofmt, vet, race/fuzz checks, or browser-reference comparison were executed. Next L1459: execute the path parser and pathLength-focused test groups in a working Go environment and inspect allocation/runtime behavior at the aggregate boundary.

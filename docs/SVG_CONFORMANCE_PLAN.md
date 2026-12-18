@@ -10750,3 +10750,14 @@ Add a single renderer fixture that forces the tighter pathLength measurement par
 Extend the combined L1455 fixture to compute retained display-polyline length independently in local and non-uniformly transformed host coordinates, including closed-subpath closure. Compare pathLength-calibrated rendering with explicit dash distances for ordinary transformed strokes and `non-scaling-stroke`; retain degenerate-subpath pixel parity and visible-region assertions.
 
 **Status: authored / source-reviewed / runtime-unverified.** The test now checks both coordinate-distance oracles against the same cap-triggered fallback fixture. Actual renderer execution and browser interoperability remain unverified. Next: run focused tests and formatting, then investigate any mismatch before adding further coverage.
+
+
+## L1458 — aggregate arc tessellation budget (2026-12-18)
+
+Audit the parser's aggregate path-point accounting across repeated arc commands. Added TestParsePathEnforcesAggregateArcPointBudget to the existing path_parser_test.go: 255 half-circle arcs consume 255 × 4096 flattened points plus the initial moveto, leaving 4095 points; the next half-circle must fail with ErrDocumentTooComplex and return no partial geometry. This complements the existing direct arcToPoints caller-budget boundary test by exercising the parser's remaining-budget handoff across commands.
+
+A source audit found an unused pathLength local in renderPathElement; the computed value is consumed by svgStrokeStyleWithPathLength through the existing shared helper, so the redundant binding is now discarded while retaining the presence check. No path-length semantics were changed.
+
+**Status: implementation and regression authored / source-reviewed / runtime-unverified.** Focused/full Go tests, gofmt, vet, race/fuzz checks, and independent browser comparison remain outstanding. Do not count this checkpoint as runtime-verified coverage.
+
+Next L1459: execute the path parser and pathLength-focused tests in a working Go environment; inspect allocation and runtime behavior at the aggregate boundary, then add mixed arc/curve aggregate-budget cases only if source or execution exposes a gap.

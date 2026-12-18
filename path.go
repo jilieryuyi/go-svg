@@ -942,7 +942,7 @@ func renderPathElement(dst *image.RGBA,n *svgNode,s svgStyle,m matrix,gradients 
   }
  }
  lengthPaths := paths
- pathLength, hasPathLength := svgComputedPathLength(n, s)
+ _, hasPathLength := svgComputedPathLength(n, s)
  if scale > 0 && finiteMatrixValue(scale) && hasPathLength {
   // Measure author distance more tightly than the display tessellation.
   // If the tighter pass exceeds the bounded path budget, retain the normal

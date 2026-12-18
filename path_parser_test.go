@@ -4665,3 +4665,32 @@ func TestSVGArcSamplingExtremeFiniteTransformBudget(t *testing.T) {
 		t.Fatalf("extreme finite transform parse error = %v, want ErrDocumentTooComplex", err)
 	}
 }
+
+
+// L1458: the parser must pass the remaining aggregate path-point budget
+// into each arc tessellation, not just enforce the limit after appending it.
+func TestParsePathEnforcesAggregateArcPointBudget(t *testing.T) {
+	const radius = 1e6
+	const halfCircle = math.Pi
+	boundaryTolerance := 2 * radius * math.Pow(math.Sin(halfCircle/(4*4096)), 2) * 1.000001
+
+	var data strings.Builder
+	fmt.Fprintf(&data, "M-%g 0", radius)
+	// Each half-circle consumes 4096 flattened points. The initial moveto
+	// consumes one more, so the 256th arc has only 4095 points remaining.
+	for i := 0; i < 256; i++ {
+		end := radius
+		if i%2 == 1 {
+			end = -radius
+		}
+		fmt.Fprintf(&data, " A%g %g 0 0 1 %g 0", radius, radius, end)
+	}
+
+	paths, err := parsePathWithTolerance(data.String(), boundaryTolerance)
+	if !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("aggregate arc point-budget error = %v, want ErrDocumentTooComplex", err)
+	}
+	if paths != nil {
+		t.Fatalf("rejected path returned partial geometry: %d subpaths", len(paths))
+	}
+}
