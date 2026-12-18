@@ -15994,3 +15994,45 @@ func TestNestedSVGViewportRotatedAndSkewedEdgesUsePartialCoverage(t *testing.T) 
 		})
 	}
 }
+
+// L1551: nested SVG viewport overflow defaults to clipping, while explicit
+// visible and auto values allow descendants to paint outside the viewport.
+func TestNestedSVGViewportOverflowDefaultAndVisibleValues(t *testing.T) {
+	for _, tc := range []struct {
+		name       string
+		overflow   string
+		wantOutside bool
+	}{
+		{name: "default", overflow: "", wantOutside: false},
+		{name: "visible", overflow: "visible", wantOutside: true},
+		{name: "auto", overflow: "auto", wantOutside: true},
+		{name: "hidden", overflow: "hidden", wantOutside: false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			overflowAttr := ""
+			if tc.overflow != "" {
+				overflowAttr = ` overflow="` + tc.overflow + `"`
+			}
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30">
+				<svg x="10" y="5" width="10" height="10"` + overflowAttr + `>
+					<rect x="0" y="0" width="20" height="10" fill="red"/>
+				</svg>
+			</svg>`)
+			img, err := Render(src, Options{Width: 40, Height: 30})
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			if got := img.RGBAAt(15, 10); got != (color.RGBA{R: 255, A: 255}) {
+				t.Errorf("inside viewport pixel = %#v, want opaque red", got)
+			}
+			outside := img.RGBAAt(22, 10)
+			if tc.wantOutside {
+				if outside != (color.RGBA{R: 255, A: 255}) {
+					t.Errorf("outside viewport pixel = %#v, want opaque red for overflow=%q", outside, tc.overflow)
+				}
+			} else if outside != (color.RGBA{}) {
+				t.Errorf("outside viewport pixel = %#v, want transparent for overflow=%q", outside, tc.overflow)
+			}
+		})
+	}
+}
