@@ -1738,6 +1738,6 @@ Added `TestSVGPathLengthDashOffsetRestartsAfterClosedSubpath` to `paint_test.go`
 
 ## L1442 — rounded rectangle pathLength perimeter (2026-12-18)
 
-The pathLength geometry audit identified a missing direct fixture for rounded `<rect>` elements. Added `TestRoundedRectPathLengthDashCalibrationUsesRoundedPerimeter` to `rounded_rect_test.go`. The test computes a high-precision rounded-outline perimeter with `roundedRectPath`, then compares `pathLength="1"` plus `stroke-dasharray="0.25 0.25"` against explicit dash lengths derived from one quarter of that perimeter. It exercises the rounded corners and the shared closed-outline calibration path.
+The pathLength geometry audit identified a missing direct fixture for rounded `<rect>` elements. Added `TestRoundedRectPathLengthDashCalibrationUsesRoundedPerimeter` to `rounded_rect_test.go`. The test computes a rounded-outline perimeter with `roundedRectPath` using the renderer's pathLength sampling tolerance, then compares `pathLength="1"` plus `stroke-dasharray="0.25 0.25"` against explicit dash lengths derived from one quarter of that perimeter. It exercises the rounded corners and the shared closed-outline calibration path.
 
 Source review confirms rounded rectangles pass their flattened closed outline into `svgStrokeStyleWithPathLength`. No production change was justified. **Status: authored / runtime-unverified**; gofmt, Go execution, and browser comparison remain outstanding. Next: audit rounded-rectangle radius semantics and transform modes for pathLength.
