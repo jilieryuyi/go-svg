@@ -2556,3 +2556,21 @@ Added `TestMarkerRootClipPathCSSWideKeywords` with separate raster subtests for 
 - Status: **Authored / committed / runtime-unverified**. The test has not been compiled or executed.
 - Expected semantics: `inherit` reuses the parent ClipPath; `initial`, `unset`, and `revert` leave the Marker root unclipped in this renderer's modeled origins. Additional subtests now cover `revert-layer` and an invalid `var(--missing-clip)` substitution; both are expected to compute to no root ClipPath.
 - Follow-up: cover `revert-layer`, invalid custom-property substitution, and the corresponding Mask/Filter CSS-wide values. Validate percentage Filter regions against Marker content viewport dimensions.
+
+
+## L1669 — VP-040: Marker root Mask and Filter CSS-wide cascade
+
+Added `TestMarkerRootMaskAndFilterCSSWideKeywords` to exercise `inherit`, `initial`, `unset`, `revert`, `revert-layer`, and invalid custom-property substitution for both non-inherited root effects. The inherited cases obtain the resource from the Marker parent; the remaining cases verify that no inherited effect leaks onto the Marker.
+
+- Status: **Authored / committed / runtime-unverified**. The test has not been compiled or executed.
+- Follow-up: include named-layer rollback with lower author declarations and presentation-attribute fallback, where applicable; verify effect composition ordering alongside root ClipPath.
+
+## L1670 — VP-041: Marker content viewport for Filter userSpaceOnUse percentages
+
+Updated `renderMarkers` to temporarily expose the Marker content viewport extents through the render-scoped viewport context while rendering the synthetic effect group. When a Marker has a viewBox, its viewBox width/height are used; otherwise the Marker viewport width/height are used. The previous viewport dimensions are restored immediately after the render call, including error returns.
+
+Added `TestMarkerRootFilterUserSpacePercentagesUseMarkerViewBox`: a 50%-wide userSpaceOnUse Filter region must cover half of a 4-unit Marker viewBox, rather than half of the outer SVG viewport.
+
+- Status: **Implementation and regression test committed; runtime-unverified**. No Go build or test execution was performed.
+- Scope: this addresses the Marker root Filter region's active viewport percentage basis. It does not establish complete Filter Effects conformance or resolve percentage behavior for every nested resource and primitive.
+- Follow-up: test Markers without viewBox, non-zero viewBox origins, transformed Marker content, nested `<svg>` inside Marker, and Filter primitive subregions; verify viewport state is restored after nested errors and references.
