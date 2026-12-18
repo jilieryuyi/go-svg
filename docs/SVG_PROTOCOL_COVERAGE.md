@@ -10022,3 +10022,18 @@ Added TestSVGPathLengthUsesUseHostCustomPropertyFallback to the existing paint_t
 4. Keep the path-length feature marked unverified until the focused tests and full package suite execute.
 
 L1407 implementation follow-up (2026-12-18): added TestSVGPathLengthUseHostVariableMatchesDirectGeometry to paint_test.go. The fixture renders a line directly with pathLength and through a local use reference whose path-length declaration resolves --pl from the use host; the test requires pixel-for-pixel equality. This closes the authored end-to-end fixture requested by L1407, but execution and nested-use precedence cases remain pending. No new test file was added.
+
+## Active SVG protocol coverage — L1408 nested use-instance path-length variables (2026-12-18)
+
+Audited the resolver's nested shadow-tree boundary behavior and added TestSVGPathLengthNestedUseHostCustomPropertyResolution to the existing paint_test.go. The regression models two nested use scopes and checks: nearest inner use host wins; when absent the outer use host wins; when both are absent the document ancestor is visible; a custom property declared inside the referenced instance wins over all host fallbacks; and a cyclic host variable uses the authored var() fallback.
+
+No production change was required: resolveCSSCustomPropertiesWithFallbacks already searches the referenced instance ancestry first, then inherited use-host scopes in nearest-to-farthest order, respecting each host boundary. This source-level audit is not a substitute for an actual nested use render fixture or browser comparison.
+
+**Evidence status: authored / runtime-unverified.** The new resolver test has not been compiled or executed. The L1407 pixel-equivalence fixture also remains runtime-unverified.
+
+### Next L1409 plan
+
+1. Add an end-to-end nested use fixture with distinct --pl values on inner and outer hosts; compare the raster against direct geometry using the nearest-host value.
+2. Repeat with the inner variable absent, cyclic, and invalid-at-computed-value; ensure fallback and outer-host precedence match the resolver-level tests.
+3. Cover transformed nested use hosts and vector-effect non-scaling-stroke in the same compact paint test group.
+4. Do not mark path-length use-instance coverage complete until package tests and an independent browser renderer confirm the rendered behavior.
