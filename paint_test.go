@@ -4928,3 +4928,51 @@ func TestSVGPathLengthZeroDashAtClosedSeam(t *testing.T) {
 		}
 	}
 }
+
+
+// L1435: zero calibration applies only to absolute components of mixed
+// dash values; percentage contributions and zero-length cap events survive.
+func TestSVGPathLengthZeroMixedDashComponents(t *testing.T) {
+	render := func(pathLength, dashArray string) *image.RGBA {
+		t.Helper()
+		calibration := ""
+		if pathLength != "" {
+			calibration = `pathLength="` + pathLength + `"`
+		}
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20">
+			<path d="M1 10 H39" ` + calibration + ` fill="none" stroke="black" stroke-width="2"
+				stroke-dasharray="` + dashArray + `" stroke-linecap="round"/>
+		</svg>`)
+		img, err := Render(source, Options{Width: 40, Height: 20})
+		if err != nil {
+			t.Fatalf("Render pathLength=%q dasharray=%q: %v", pathLength, dashArray, err)
+		}
+		return img
+	}
+	t.Run("percentage-only entries remain unchanged", func(t *testing.T) {
+		without := render("", "0 10%")
+		withZero := render("0", "0 10%")
+		if !bytes.Equal(withZero.Pix, without.Pix) {
+			t.Fatal("pathLength=0 changed a percentage-only gap or its zero-length round-cap event")
+		}
+	})
+	t.Run("mixed calc gap retains zero dash event", func(t *testing.T) {
+		got := render("0", "0 calc(10% + 2px)")
+		alpha := func(x int) uint8 {
+			return color.NRGBAModel.Convert(got.At(x, 10)).(color.NRGBA).A
+		}
+		if alpha(1) == 0 {
+			t.Fatal("zero-length on-entry lost its round cap before an infinitely calibrated mixed gap")
+		}
+		if alpha(10) != 0 {
+			t.Fatal("positive absolute part of mixed calc gap did not calibrate to an infinite gap")
+		}
+	})
+	t.Run("mixed calc on-entry covers finite contour", func(t *testing.T) {
+		got := render("0", "calc(10% + 2px) 10%")
+		solid := render("", "none")
+		if !bytes.Equal(got.Pix, solid.Pix) {
+			t.Fatal("infinite calibrated on-entry failed to cover the finite contour")
+		}
+	})
+}
