@@ -16847,3 +16847,13 @@ Extended the Marker content-space subtree traversal with focused nested `<use>` 
 - [x] Cover nested use placement and cyclic reference termination.
 - [ ] Include nested resource effects and clip semantics.
 - [ ] Derive host-space extents at actual start/mid/end Marker vertices and integrate only when conservative.
+
+## 2026-12-18 — L1643: Marker content clip-rectangle bounds
+
+Added a conservative bounds composition helper for Marker `clip:rect()`: both child paint and the content-space clip rectangle are mapped through the same viewBox/ref-adjusted matrix, then intersected in host space. Placement-only viewport clipping remains a separate optional intersection. Empty clip rectangles suppress paint; unsupported/invalid transforms fail closed.
+
+**Progress: 1/4 tasks complete (25%); runtime validation pending.** This covers the rectangular CSS clip primitive only; it does not claim support for clipPath, mask, filter, or opacity effects, nor does it enable Marker-aware host paint bounds.
+- [x] Map and intersect Marker content-space clip:rect bounds.
+- [ ] Traverse clipPath geometry and nested use references.
+- [ ] Model mask/filter/opacity resource extents.
+- [ ] Integrate resource-aware Marker extents at actual host vertices and validate raster parity.
