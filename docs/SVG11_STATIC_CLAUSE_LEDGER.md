@@ -2265,3 +2265,10 @@ Compatibility: all previous resolver call sites remain valid and retain the 0.5e
 | ID | SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-USE-INHERIT-018 | SVG 1.1 Clipping Paths; SVG Use Element; CSS Custom Properties and Inheritance | `var()` in a descendant's computed `clip-path` resolves against the active use-instance custom-property context; missing/cyclic values use the `none` fallback/initial behavior without leaking across sibling instances | `engine_viewport_test.go`: `TestClipPathCustomPropertyInheritanceThroughNestedUseInstances` | Production substitution path and pixel regression committed — runtime unverified | Validate nested instance custom-property inheritance, fallback parsing, cycles, and invalid-at-computed-value behavior against an independent renderer |
+
+
+## L1596 — Three-level use-tree custom-property inheritance and nested fallback
+
+| ID | SVG/CSS clause area | Behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-USE-INHERIT-019 | SVG Use Element; CSS Custom Properties, Inheritance, and `var()` substitution | A leaf `clip-path` using nested `var()` fallbacks resolves custom properties inherited across three successive use shadow-tree boundaries; primary and fallback values remain scoped to their outer sibling instances | `engine_viewport_test.go`: `TestClipPathCustomPropertyInheritanceAcrossThreeNestedUseInstances` | Pixel regression authored/committed — runtime unverified | Verify nested fallback tokenization, cycle handling, and shadow-tree inheritance against a standards-compliant independent renderer |
