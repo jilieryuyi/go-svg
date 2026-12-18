@@ -3758,7 +3758,7 @@ func splitCSSDeclarationsWithinBudget(raw string, budget *int) ([]string, bool) 
 		}
 	}
 	if invalid {
-		return append(declarations, "")
+		return append(declarations, ""), true
 	}
 	return append(declarations, raw[start:]), true
 }
