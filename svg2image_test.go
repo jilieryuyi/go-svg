@@ -2096,3 +2096,38 @@ func TestCSSVarTokenBoundariesAndNestedCommaFallback(t *testing.T) {
 		t.Run(tc.name,func(t *testing.T){assertSame(tc.name,render(tc.style),tc.want)})
 	}
 }
+
+
+// L1862: the var() scanner must balance nested CSS blocks without treating
+// escaped delimiters, quoted delimiters, or comment contents as syntax.
+func TestCSSVarFunctionScannerDelimiterAndDepthBoundaries(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		raw string
+		wantBalanced bool
+	}{
+		{name:"nested bracket and brace blocks",raw:`var(--x, fn([a, {b: c}]))`,wantBalanced:true},
+		{name:"escaped closing parenthesis",raw:`var(--x, fn(a\\)b))`,wantBalanced:true},
+		{name:"quoted closing parenthesis",raw:`var(--x, fn(")"))`,wantBalanced:true},
+		{name:"comment closing parenthesis",raw:`var(--x, fn(a/* ) */b))`,wantBalanced:true},
+		{name:"mismatched nested delimiter",raw:`var(--x, fn([a, b))`,wantBalanced:false},
+		{name:"unterminated comment",raw:`var(--x, fn(a/* ) ))`,wantBalanced:false},
+	} {
+		t.Run(tc.name,func(t *testing.T){
+			open,ok:=cssVarFunctionTokenAt(tc.raw,0)
+			if !ok { t.Fatal("expected var() function token") }
+			_,balanced:=cssVarFunctionEnd(tc.raw,open)
+			if balanced!=tc.wantBalanced { t.Fatalf("balanced=%v want %v",balanced,tc.wantBalanced) }
+		})
+	}
+
+	// The resolver must fail safely at its documented recursion guard instead
+	// of overflowing the stack on adversarially deep fallback expressions.
+	raw:=""
+	for i:=0;i<66;i++ { raw+="var(--missing," }
+	raw+="1px"
+	for i:=0;i<66;i++ { raw+=")" }
+	if _,err:=resolveCSSVariables(nil,raw); err==nil {
+		t.Fatal("expected deeply nested var() fallback to hit the recursion limit")
+	}
+}

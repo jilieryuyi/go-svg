@@ -18575,3 +18575,12 @@ Added a Marker cascade regression where important revert-layer declarations succ
 - Added an empty fallback case and verified it does not become a valid paint value.
 - Tests remain in `svg2image_test.go`; no new test file and no production change were introduced.
 - Runtime execution and browser comparison remain pending; next step is to run L1858–L1861 together and address demonstrated mismatches.
+
+
+## SVG protocol progress — var() delimiter and recursion boundaries (L1862)
+
+- Added direct scanner tests for nested bracket/brace blocks, escaped delimiters, quoted delimiters, and delimiters inside comments.
+- Added malformed delimiter and unterminated-comment rejection cases.
+- Added a deeply nested fallback expression to verify the resolver stops at its recursion guard with an error rather than recursing without bound.
+- Tests remain consolidated in `svg2image_test.go`; no production change was made without a demonstrated runtime defect.
+- Runtime execution and independent-browser comparison remain pending.

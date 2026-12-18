@@ -13050,3 +13050,19 @@ Runtime and protocol conformance acceptance remain pending.
 - [ ] Resolve any demonstrated mismatch before marking this group accepted.
 
 Runtime and protocol conformance acceptance remain pending.
+
+
+### var() delimiter and recursion boundaries (L1862)
+
+- [x] Nested bracket and brace blocks are balanced inside a `var()` function.
+- [x] Escaped closing delimiters do not terminate the outer function.
+- [x] Quoted delimiters do not terminate the outer function.
+- [x] Comment contents do not affect delimiter balancing.
+- [x] Mismatched nested delimiters are rejected.
+- [x] Unterminated comments are rejected.
+- [x] Deep fallback nesting terminates at the resolver recursion guard.
+- [ ] Execute focused L1860–L1862 Go regressions.
+- [ ] Compare malformed and deeply nested `var()` behavior with an independent browser.
+- [ ] Resolve any demonstrated mismatch before acceptance.
+
+Runtime and protocol conformance acceptance remain pending.

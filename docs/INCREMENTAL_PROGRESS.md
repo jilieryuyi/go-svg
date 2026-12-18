@@ -627,3 +627,14 @@ The Marker computed-value resolver already existed in `marker.go`; L1821 does no
 - Tests remain consolidated in `svg2image_test.go`.
 
 **Progress:** source audit 100%; regression authoring 100%; implementation change 0% (no defect established yet); runtime execution 0%; independent-browser comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
+
+
+## L1862 — var() delimiter and recursion boundaries
+
+- Added balanced-delimiter tests covering nested blocks, escapes, strings, and comments.
+- Added mismatched delimiter and unterminated comment rejection coverage.
+- Added a 66-level nested fallback input to exercise the resolver's recursion guard.
+- No production change was made; test-first verification remains in place.
+- Tests remain consolidated in `svg2image_test.go`.
+
+**Progress:** source audit 100%; regression authoring 100%; implementation change 0%; runtime execution 0%; independent-browser comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
