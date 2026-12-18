@@ -4381,14 +4381,22 @@ func TestCSSNestedSelectorEvaluationBudget(t *testing.T) {
 	second := &svgNode{name: "li", namespaceURI: svgNamespaceURI, attrs: map[string]string{"class": "eligible"}, parent: root}
 	root.children = []*svgNode{first, second}
 
-	for _, selector := range []string{":is(.eligible)", ":where(.eligible)", ":not(.missing)", ":nth-child(1 of .eligible)"} {
-		t.Run(selector, func(t *testing.T) {
-			budget := 1
-			if matchCSSSelectorWithinBudget(first, selector, nil, &budget) {
-				t.Fatalf("%s unexpectedly matched after exhausting the shared nested-evaluation budget", selector)
+	lowBudgets := []struct { selector string; budget int }{
+		{":is(.eligible)", 2},
+		{":where(.eligible)", 2},
+		{":not(.missing)", 2},
+		// Three units reach the filtered sibling matcher: selector node,
+		// nth pseudo, then the first filter-selector candidate.
+		{":nth-child(1 of .eligible)", 3},
+	}
+	for _, tc := range lowBudgets {
+		t.Run(tc.selector, func(t *testing.T) {
+			budget := tc.budget
+			if matchCSSSelectorWithinBudget(first, tc.selector, nil, &budget) {
+				t.Fatalf("%s unexpectedly matched after exhausting the shared nested-evaluation budget", tc.selector)
 			}
 			if budget != 0 {
-				t.Fatalf("%s should consume the available budget, remaining=%d", selector, budget)
+				t.Fatalf("%s should consume the available budget, remaining=%d", tc.selector, budget)
 			}
 		})
 	}
