@@ -8893,3 +8893,14 @@ Added TestSVGFilterSkipsRegionAndResourceWorkForDisconnectedTrees in filter_test
 Required graph discovery still scans input/result names and active/display state; this is retained because it determines the actual primary dependency graph.
 
 Status: audit and test committed; execution unverified. Next L1308: verify primitive-index stability when display:none and conditional-processing remove nodes, including disconnected components, forward/unresolved result names, and feMerge input slots.
+
+
+## L1308 — Primary Filter graph index stability (2026-12-18)
+
+Added `TestSVGFilterPrimaryGraphIndicesRemainStableAfterInactiveNodes` to the existing `filter_test.go`. The pixel-equivalence fixture inserts disconnected producer/consumer components, a `display:none` primitive, and a conditionally excluded primitive before the primary tree. The primary tree combines a forward result reference, an unresolved result name, named-result dependencies, and three ordered `feMergeNode` input slots. Its output must remain byte-identical to the same primary tree without the inserted nodes.
+
+This locks down the invariant that dependency indices are assigned over the effective primitive sequence, while merge input slots retain their individual dependency edges. No production change was justified by the source audit: `svgFilterDependencyPlan` and `svgFilterPrimaryPrimitiveIndices` both use the same filtered primitive ordering.
+
+Status: regression authored and committed — execution unverified. Focused Go tests, full `go test ./...`, `go vet ./...`, and independent browser/WPT comparison remain outstanding.
+
+Next L1309: inspect duplicate `result` names, repeated references to one producer across merge slots, and graph reachability when the same primitive is reachable through both implicit-current and named-result edges. Keep all cases in `filter_test.go`.
