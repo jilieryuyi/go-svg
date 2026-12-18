@@ -1055,3 +1055,11 @@ This table maps the current implementation path to the relevant SVG 2 Pattern be
 - Extended the existing multi-level resolver test to assert nearest-definition selection across these properties in one chain.
 - Kept the test in `pattern_test.go`; no new test file added.
 - Execution, formatting, and independent SVG renderer comparison remain pending.
+
+
+#### Empty SVG 2 href suppresses XLink fallback (2026-12-18)
+
+- Added a multi-namespace resolver regression: `href=""` coexists with `xlink:href="#base"`.
+- Asserted no template width is inherited and the local drawable child remains selected.
+- Added to existing `pattern_test.go`; no new test file.
+- Runtime execution and independent SVG conformance comparison remain pending.
