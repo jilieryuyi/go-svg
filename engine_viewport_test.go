@@ -16991,3 +16991,34 @@ func TestClipPathUnitsDefaultMatchesUserSpaceOnUse(t *testing.T) {
 		}
 	}
 }
+
+
+// L1576: clipPath child display and visibility properties determine whether
+// their geometry contributes to the clipping region.
+func TestClipPathChildrenRespectDisplayAndVisibility(t *testing.T) {
+	tests := []struct {
+		name, child string
+	}{
+		{name: "display none", child: `<rect width="10" height="10" display="none"/>`},
+		{name: "visibility hidden", child: `<rect width="10" height="10" visibility="hidden"/>`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">
+				<defs><clipPath id="hiddenClipChild">` + tt.child + `</clipPath></defs>
+				<rect width="16" height="16" fill="olive" clip-path="url(#hiddenClipChild)"/>
+			</svg>`)
+			img, err := Render(src, Options{Width: 16, Height: 16})
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			for y := 0; y < 16; y++ {
+				for x := 0; x < 16; x++ {
+					if got := img.RGBAAt(x, y); got != (color.RGBA{}) {
+						t.Fatalf("hidden clip child unexpectedly contributed at (%d,%d): %#v", x, y, got)
+					}
+				}
+			}
+		})
+	}
+}
