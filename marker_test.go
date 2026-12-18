@@ -12763,3 +12763,39 @@ func TestMarkerObjectBoundingBoxClipPathAppliesClipTransformBeforeBBoxMapping(t 
 	want := floatBounds{minX:24, minY:27, maxX:44, maxY:37, valid:true}
 	if got != want { t.Fatalf("transformed objectBoundingBox clipped bounds = %#v, want %#v", got, want) }
 }
+
+func TestMarkerObjectBoundingBoxClipPathSupportsPolygonPoints(t *testing.T) {
+	child := &svgNode{name:"rect", namespaceURI:svgNamespaceURI, attrs:map[string]string{
+		"x":"10", "y":"20", "width":"40", "height":"20", "clip-path":"url(#clip)",
+	}}
+	clip := &svgNode{name:"clipPath", namespaceURI:svgNamespaceURI, attrs:map[string]string{
+		"clipPathUnits":"objectBoundingBox",
+	}}
+	clip.children = []*svgNode{{name:"polygon", namespaceURI:svgNamespaceURI, attrs:map[string]string{
+		"points":"0.25,0.25 0.75,0.25 0.75,0.75 0.25,0.75",
+	}}}
+	paint := floatBounds{minX:10, minY:20, maxX:50, maxY:40, valid:true}
+	got, supported, err := markerChildClipPathBounds(child, paint,
+		map[string]*svgNode{"clip":clip}, nil, 100, 100, 16, 16, nil, svgStyle{fontSize:16})
+	if err != nil { t.Fatal(err) }
+	if !supported { t.Fatal("polygon objectBoundingBox clipPath should be supported") }
+	want := floatBounds{minX:20, minY:25, maxX:40, maxY:35, valid:true}
+	if got != want { t.Fatalf("polygon objectBoundingBox clipped bounds = %#v, want %#v", got, want) }
+}
+
+func TestMarkerObjectBoundingBoxClipPathRejectsMalformedPolygonPoints(t *testing.T) {
+	child := &svgNode{name:"rect", namespaceURI:svgNamespaceURI, attrs:map[string]string{
+		"width":"20", "height":"10", "clip-path":"url(#clip)",
+	}}
+	clip := &svgNode{name:"clipPath", namespaceURI:svgNamespaceURI, attrs:map[string]string{
+		"clipPathUnits":"objectBoundingBox",
+	}}
+	clip.children = []*svgNode{{name:"polygon", namespaceURI:svgNamespaceURI, attrs:map[string]string{
+		"points":"0 0 1 nope 1 1",
+	}}}
+	paint := floatBounds{minX:0, minY:0, maxX:20, maxY:10, valid:true}
+	if _, supported, err := markerChildClipPathBounds(child, paint,
+		map[string]*svgNode{"clip":clip}, nil, 100, 100, 16, 16, nil, svgStyle{fontSize:16}); err != nil || supported {
+		t.Fatalf("malformed polygon points must be rejected, supported=%v err=%v", supported, err)
+	}
+}
