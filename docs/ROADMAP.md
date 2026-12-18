@@ -15470,3 +15470,18 @@ Next L1481: continue the Marker conformance audit with zero-length segments and 
 **Progress:** 2/4 tasks complete (50%). The regression is committed as source only; no Go execution or renderer parity is claimed.
 
 Next L1482: audit Marker orientation at consecutive zero-length closing segments and closed-subpath seams, especially whether marker-start, marker-mid, and marker-end consume the intended adjacent non-zero tangents without cross-subpath leakage.
+
+
+## 2026-12-18 — SVG Marker conformance L1482: closed seam zero-length runs and subpath isolation
+
+**Status: focused parser/orientation regressions committed; runtime-unverified.**
+
+- [x] Trace `parsePathWithTolerance` vertex/tangent construction for `Z`, including the explicit closing vertex and zero-length closing segment.
+- [x] Add a grouped regression in the existing `marker_test.go` for leading and trailing zero-length runs at a closed-subpath seam: marker-start must use the first non-zero outgoing tangent (0°), while marker-end must use the closing incoming tangent (-135°).
+- [x] Add a multi-subpath regression proving an all-zero first subpath retains the positive-X fallback and does not borrow the vertical tangent of the following subpath.
+- [ ] Execute focused Marker/Path tests and confirm the new assertions against the implementation; if failures reveal an index/tangent mapping defect, fix production code before expanding coverage.
+- [ ] Run the existing independent renderer harness plus `go test ./...` and `go vet ./...`; record tool versions and exact outcomes.
+
+**Progress:** 3/5 tasks complete (60%). This is L1482 task progress only; no runtime or SVG protocol coverage percentage is inferred.
+
+Next L1483: audit marker placement and orientation for closepath followed by a new moveto and repeated closepath commands, ensuring no stale closed-state or tangent metadata is carried into a subsequent subpath.
