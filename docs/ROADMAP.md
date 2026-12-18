@@ -4,7 +4,7 @@ This roadmap reflects the implementation recorded in `README.md`, `docs/ENGINE_D
 
 ## Development validation policy
 
-GitHub Actions has repeatedly failed before assigning a hosted runner (latest recorded evidence: push run #1263, with runner ID 0, no runner name, and no executed steps). The user has explicitly requested that this infrastructure issue be temporarily ignored so feature development can continue. Do not change or weaken the workflow to hide the problem.
+GitHub Actions previously failed before assigning a hosted runner (push run #1263). The latest observed push run for commit `ae05b68e7725f9e8015a2919a71b1d6192bfbe1c` did allocate a runner, but both `Test` and `Vet` stopped at package loading because `cmd/svg2image/main.go` imports `github.com/jilieryuyi/svg2image`, which the module graph does not provide. The user has explicitly requested that CI errors be temporarily ignored so feature development can continue. Do not change or weaken the workflow to hide the problem; keep this validation limitation explicit and continue implementation.
 
 During this temporary waiver:
 - Continue implementation directly on `main`; do not create branches or pull requests.
