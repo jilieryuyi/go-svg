@@ -10606,3 +10606,9 @@ Added TestSVGPathLengthUsesAggregateSubpathDistance in paint_test.go. The regres
 Refined rounded-rectangle and ellipse/circle centerline tessellation when path-length is active. These geometry hosts now target 0.01 output-pixel approximation tolerance for distance calibration, while retaining the prior 0.25-pixel raster tessellation when path-length is absent. Added a focused sagitta-bound regression to paint_test.go.
 
 **Status: implementation + authored test / runtime-unverified.** Next L1413 audits segment-budget saturation and extreme affine transforms so precision refinement cannot exceed bounded geometry limits.
+
+## L1413 — ellipse sampling segment-budget safety (2026-12-18)
+
+Fixed adaptive ellipse sampling to saturate at the 4096-point cap before converting a potentially enormous floating-point segment requirement to int. Added regression cases for large finite radii and ordinary geometry in paint_test.go.
+
+**Status: implementation + authored test / runtime-unverified.** Next L1414 verifies rounded-rectangle flattening and ellipse path-length accuracy around the cap, including degenerate and extreme affine transforms.
