@@ -9725,3 +9725,19 @@ Added `TestSVGNonScalingStrokeDashSegmentationUsesAffineHostDistance` in the exi
 2. Cover closed-subpath dash continuity and seam merging for non-scaling strokes.
 3. Keep geometric assertions independent from raster edge assertions.
 4. Compare selected cases with an independent SVG renderer when executable validation is available.
+
+## Active SVG protocol coverage — L1395 reflection and closed dash seam (2026-12-18)
+
+Added to the existing `paint_test.go`:
+
+- `TestSVGNonScalingStrokeDashSegmentationUnderReflection`: negative-determinant reflection, host-space dash lengths, and positive dash-offset phase measured from the transformed path start.
+- `TestSVGNonScalingStrokeClosedDashRunMergesAcrossSeam`: closed square path with the final on-run joined to the initial on-run across the closure point; the seam vertex must occur exactly once inside the merged run.
+
+**Evidence status: authored / runtime-unverified.** Endpoint expectations were derived by tracing the current dash traversal and seam-merging logic; tests have not run. L1392–L1394 pixel/geometry tests also remain unexecuted. Independent SVG renderer comparison is still outstanding, as is the existing CI pre-test CLI import issue (deferred per project direction).
+
+### Next L1396 plan
+
+1. Audit repeated/zero-length vertices and zero-length segments during dash traversal.
+2. Verify odd-length dash arrays are duplicated per SVG rules and zero-valued entries advance safely.
+3. Check dash-offset normalization for positive and negative values under reflected paths.
+4. Add only focused regression cases that expose a concrete discrepancy or a currently untested rule.
