@@ -1340,3 +1340,10 @@ Evidence remains **Authored — unverified**. This reconciliation narrows the cl
 | ID | SVG 1.1 clause area | Behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-DB-035 | §14.3.2 ClipPath child graphics, foreignObject | Positive-size foreignObject content is not painted by the current renderer and returns `ErrUnsupportedElement`; regression locks down explicit rejection rather than treating the subtree as empty clip geometry | `clip_test.go`: `TestClipPathForeignObjectChildReportsUnsupportedElement` | Authored — unverified; unsupported | Implement foreignObject painting before claiming clipping support; audit nested SVG viewport behavior separately |
+
+
+## L1279 — nested SVG viewport/viewBox audit inside ClipPath resources
+
+| ID | SVG 1.1 clause area | Behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-036 | §14.3.2 ClipPath child graphics; nested SVG viewport and overflow clipping | Existing grouped tests cover nested `svg` viewport/viewBox and preserveAspectRatio composition, overflow inheritance and overrides, percentage geometry, degenerate dimensions, shared consumers, and viewport/reference cleanup on error/retry | `clip_test.go`: L1225-L1240, including `TestSharedClipPathNestedViewportOverflowInheritanceMatrix`, `TestThreeLevelNestedClipPathPreserveAspectRatioSharedConsumers`, `TestThreeLevelNestedClipPathDegenerateViewportIsolation`, `TestThreeLevelNestedClipPathPercentageGeometryAndViewportOrigins`, and `TestNestedClipPathPercentageViewportOverflowInheritancePixelEdges` | Authored — unverified; inventory audited | Execute the grouped tests and compare representative edge pixels with an independent renderer; avoid duplicate fixtures unless a concrete uncovered case is found |
