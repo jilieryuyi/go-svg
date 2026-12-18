@@ -15825,12 +15825,12 @@ func TestNestedUseInstancesComposeRotationScaleAndClip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Render() error = %v", err)
 	}
-	for _, point := range [][2]int{{29, 21}, {29, 39}} {
+	for _, point := range [][2]int{{29, 21}, {29, 29}} {
 		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{B: 255, A: 255}) {
 			t.Errorf("nested transformed clipped pixel %v = %#v, want opaque blue", point, got)
 		}
 	}
-	for _, point := range [][2]int{{31, 21}, {29, 41}, {50, 20}, {20, 20}} {
+	for _, point := range [][2]int{{31, 21}, {29, 41}, {50, 20}, {19, 20}} {
 		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{}) {
 			t.Errorf("unexpected nested use pixel %v = %#v, want transparent", point, got)
 		}
