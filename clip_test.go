@@ -9513,3 +9513,50 @@ func TestSVGCustomPropertyCSSWideKeywordInheritanceSemantics(t *testing.T) {
 		})
 	}
 }
+
+
+// L1369: inline custom-property declarations use the same CSS-wide keyword
+// semantics as stylesheet declarations. Nested var() references on a child
+// resolve inherited custom-property values without changing the parent's
+// computed value.
+func TestSVGInlineCustomPropertyKeywordsAndInheritedVarReferences(t *testing.T) {
+	root := &svgNode{name: "svg", namespaceURI: svgNamespaceURI}
+	parent := &svgNode{
+		name: "g", namespaceURI: svgNamespaceURI,
+		attrs: map[string]string{"style": "--parent-token: parent-value; --inline-revert: parent-revert"},
+		parent: root,
+	}
+	child := &svgNode{
+		name: "rect", namespaceURI: svgNamespaceURI,
+		attrs: map[string]string{"style": "--inline-revert: revert; --inline-inherit: inherit; --inline-unset: unset; --inline-initial: initial; --child-token: var(--parent-token)"},
+		parent: parent,
+	}
+
+	cases := []struct {
+		name, property, want string
+		ok bool
+	}{
+		{name: "inline revert is guaranteed-invalid", property: "--inline-revert", want: "", ok: false},
+		{name: "inline inherit uses parent value", property: "--inline-inherit", want: "", ok: false},
+		{name: "inline unset inherits when parent has no value", property: "--inline-unset", want: "", ok: false},
+		{name: "inline initial is guaranteed-invalid", property: "--inline-initial", want: "", ok: false},
+		{name: "inline nested token stream is retained", property: "--child-token", want: "var(--parent-token)", ok: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got, ok := cssCustomPropertyValue(child, tc.property)
+			if got != tc.want || ok != tc.ok {
+				t.Fatalf("custom property = (%q, %t), want (%q, %t)", got, ok, tc.want, tc.ok)
+			}
+		})
+	}
+
+	resolved, err := resolveCSSVariables(child, "var(--child-token, child-fallback)")
+	if err != nil || resolved != "parent-value" {
+		t.Fatalf("nested inherited var() = (%q, %v), want (%q, nil)", resolved, err, "parent-value")
+	}
+	parentValue, ok := cssCustomPropertyValue(parent, "--parent-token")
+	if !ok || parentValue != "parent-value" {
+		t.Fatalf("parent computed custom property = (%q, %t), want (%q, true)", parentValue, ok, "parent-value")
+	}
+}
