@@ -2383,3 +2383,8 @@ The renderer's Marker extents depend on flattened path placement vertices, tange
 ## L1635 — VP-018: shared Marker bounds guard
 
 `svgStyleHasMarkerPaint` now centralizes the computed-style Marker check used by ordinary stroke expansion and referenced `<use>` subtree classification. The consolidated regression covers start/mid/end on direct geometry, inherited child style, group inheritance, and `<use>` nodes. This removes duplicated policy checks without claiming resource-aware extents; Marker-bearing geometry remains conservatively excluded from embedded-SVG paint bounds. Evidence state: source changes and tests authored; runtime test execution pending.
+
+
+## L1636 — VP-018: shared Marker placement geometry
+
+`renderMarkers` now delegates vertex translation, orientation rotation, markerUnits scaling, and host transform composition to `markerPlacementMatrices`. The same helper exposes the exact placement and viewport-world matrices for future paint-bound measurement. Consolidated Marker tests cover non-uniform transforms, 90-degree orientation, non-scaling-stroke, and invalid numeric inputs. This is renderer refactoring and regression coverage only; Marker resource extents are still excluded from local bounds. Runtime execution pending.
