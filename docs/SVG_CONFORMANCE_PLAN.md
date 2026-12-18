@@ -10738,3 +10738,9 @@ Add a renderer-level regression in the existing `paint_test.go` comparing a comp
 Add a public-render regression with pathLength calibration and two visible subpaths. Insert move-only, zero-length closed, and zero-length close-command subpaths between them; compare complete output pixels and assert the second visible subpath begins at the initial dash phase.
 
 **Status: authored / source-reviewed / runtime-unverified.** This tests calibrated dash reset and degenerate-subpath isolation. It does not yet force the arc measurement-cap fallback within the same fixture; L1452 remains the fallback-specific aggregation/closure oracle. Next: run focused tests when execution is available and add a fallback+phase combined fixture.
+
+## L1455 — combined fallback and per-subpath phase regression (2026-12-18)
+
+Add a single renderer fixture that forces the tighter pathLength measurement parse beyond the sampling cap while retaining display-tolerance geometry. Keep a closed visible subpath followed by an open visible subpath, then insert move-only and degenerate closed subpaths between them. Compare complete pixels and require visible output in both later subpaths.
+
+**Status: authored / source-reviewed / runtime-unverified.** The fixture combines the L1452 fallback trigger with L1453/L1454 phase-reset and degenerate-geometry assertions. Browser interoperability and runtime behavior remain unverified. Next: execute focused Go tests, inspect any failures, and extend transform/vector-effect parity if the combined oracle is stable.
