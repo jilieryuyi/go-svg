@@ -10000,7 +10000,8 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		if _, hasPathLength := svgComputedPathLength(n, s); hasPathLength {
 			pathTolerance = 0.01 / matrixMaxScale(m)
 		}
-		local:=roundedRectPath(x,y,w,h,radiusX,radiusY,pathTolerance)
+		local, pathErr := roundedRectPath(x,y,w,h,radiusX,radiusY,pathTolerance)
+		if pathErr != nil { return fmt.Errorf("rounded rectangle path: %w", pathErr) }
 		fillShape(dst,[][]pathPoint{local},s,m,gradients,patterns,floatBounds{minX:x,minY:y,maxX:x+w,maxY:y+h,valid:true})
 		strokeStyle := svgStrokeStyleWithPathLength(n, s, []pathSubpath{{points: local, closed: true}}, m)
 		renderStrokePaint(dst, local, true, strokeStyle, m, gradients, patterns)
