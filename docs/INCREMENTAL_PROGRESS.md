@@ -575,3 +575,12 @@ The Marker computed-value resolver already existed in `marker.go`; L1821 does no
 
 **Progress:** source audit 100%; implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to main; runtime-unverified.
 - Additional boundary check: empty custom-property names such as `var(--)` are rejected; regression coverage includes this malformed reference.
+
+## L1828 — Nested Marker var() fallback and cycle handling
+
+- Audited the shared custom-property resolver used by computed Marker longhands. It recursively resolves nested fallback expressions and checks dependency cycles before accepting a custom-property value.
+- Added grouped regressions for a custom property whose value uses a nested URL fallback, nested fallback functions in a Marker declaration, and cyclic custom-property references with a safe outer fallback.
+- No resolver production change was made in this increment; tests target the existing shared implementation.
+- Runtime execution and independent-renderer comparison remain pending.
+
+**Progress:** source audit 100%; implementation change 0% (existing resolver reused); regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to main; runtime-unverified.
