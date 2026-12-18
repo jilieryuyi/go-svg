@@ -678,6 +678,14 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		if transformErr != nil { return transformErr }
 		if !visible { return nil }
 	}
+	// Resolve the primary tree before semantic preflight. Content-model checks
+	// still cover every child, but parameter parsing and resource validation
+	// should not make disconnected, non-primary trees observable.
+	primaryPrimitives, primaryErr := svgFilterPrimaryPrimitiveIndices(filter)
+	if primaryErr != nil {
+		return primaryErr
+	}
+	primitiveIndex := 0
 	// Reject unsupported primitive elements even when the computed filter
 	// region is empty; clipping must not make invalid filter content succeed.
 	for _, primitive := range filter.children {
@@ -714,6 +722,18 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			"feComposite", "feMerge", "feDiffuseLighting", "feSpecularLighting":
 		default:
 			return fmt.Errorf("%w: filter primitive %s", ErrUnsupportedElement, primitive.name)
+		}
+		if strings.EqualFold(nodeProperty(primitive, "display"), "none") {
+			continue
+		}
+		isPrimary := primaryPrimitives[primitiveIndex]
+		primitiveIndex++
+		// Keep structured-container content-model validation active for every
+		// tree; skip evaluation-specific parsing for disconnected trees.
+		structuredPrimitive := primitive.name == "feMerge" || primitive.name == "feComponentTransfer" ||
+			primitive.name == "feDiffuseLighting" || primitive.name == "feSpecularLighting"
+		if !isPrimary && !structuredPrimitive {
+			continue
 		}
 		// Validate nested primitive structure before an empty region can skip
 		// execution-time checks.
@@ -930,10 +950,6 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	// Only the primary primitive tree contributes to the Filter result.
 	// Disconnected non-primary trees must not trigger rendering work, resource
 	// allocation, or primitive-specific evaluation errors.
-	primaryPrimitives, primaryErr := svgFilterPrimaryPrimitiveIndices(filter)
-	if primaryErr != nil {
-		return primaryErr
-	}
 	// Filters that begin with an input-independent primitive can avoid
 	// rendering SourceGraphic unless the primary tree explicitly references it.
 	needsSource := filterNeedsSourceGraphic(filter)
