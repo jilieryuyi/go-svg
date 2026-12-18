@@ -1116,7 +1116,7 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 
 ## Next sequence
 
-1. L1282: audit SVG 1.1 `use` direct-reference error handling, including missing fragments, external IRIs, text targets, and namespace boundaries.
-2. L1283: audit allowed descriptive and animation child elements; descriptions must not contribute geometry, and unsupported animation must not be mistaken for static geometry.
-3. Keep text clipping outside implemented coverage until glyph geometry and clipping alpha are actually produced.
+1. L1284: extend direct `use` reference tests to missing targets, external IRIs, xlink:href, and namespace mismatches; first confirm normative error handling.
+2. Keep text clipping outside implemented coverage until glyph geometry and clipping alpha are actually produced.
+3. Audit SVG 1.1 ClipPath transforms, external resource flags, and clipping-resource recursion for remaining untested normative clauses.
 4. Run focused `go test`, `gofmt`, `go vet ./...`, and race validation when local Go execution is available; do not mark authored tests as verified before execution.
