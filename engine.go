@@ -1931,6 +1931,7 @@ type svgStyle struct {
 	strokeWidth float64
 	// viewportDiagonal is the normalized diagonal of the active SVG user-space viewport.
 	viewportDiagonal float64
+	rootFontSize float64
 	opacity float64
 	fillOpacity float64
 	strokeOpacity float64
@@ -6630,9 +6631,13 @@ func svgStrokeLength(raw string, fallback float64, parent svgStyle) float64 {
 			strings.HasPrefix(lower, "clamp(") {
 			return fallback
 		}
-		return nestedSVGLengthWithFont(raw, fallback, 0, parent.fontSize, 16)
+		rootFontSize := parent.rootFontSize
+		if rootFontSize <= 0 { rootFontSize = 16 }
+		return svgViewportLength(raw, fallback, 0, parent.fontSize, rootFontSize)
 	}
-	return svgViewportLength(raw, fallback, parent.viewportDiagonal, parent.fontSize, 16)
+	rootFontSize := parent.rootFontSize
+	if rootFontSize <= 0 { rootFontSize = 16 }
+	return svgViewportLength(raw, fallback, parent.viewportDiagonal, parent.fontSize, rootFontSize)
 }
 
 // parseDashArrayWithViewport parses the SVG dash list while retaining CSS
@@ -10316,7 +10321,7 @@ func renderTreeWithBudget(root *svgNode, dst *image.RGBA, sharedBudget *temporar
 		scaleX,scaleY=scale,scale;tx=offsetX-vx*scale;ty=offsetY-vy*scale
 	}
 	m:=matrix{a:scaleX,d:scaleY,e:tx,f:ty}
-	base:=svgStyle{fill:color.Black,currentColor:color.Black,visibility:"visible",strokeWidth:1,viewportDiagonal:normalizedSVGViewportDiagonal(vw,vh),opacity:1,fillOpacity:1,strokeOpacity:1,lineCap:"butt",lineJoin:"miter",miterLimit:4}
+	base:=svgStyle{fill:color.Black,currentColor:color.Black,visibility:"visible",strokeWidth:1,viewportDiagonal:normalizedSVGViewportDiagonal(vw,vh),rootFontSize:rootComputedFontSize(root),opacity:1,fillOpacity:1,strokeOpacity:1,lineCap:"butt",lineJoin:"miter",miterLimit:4}
 	base=styleFor(root,base)
 	rootOpacity:=base.opacity
 	base.opacity=1
