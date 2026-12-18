@@ -5785,11 +5785,12 @@ func validSVGGeometryLengthValue(key, raw string, presentationAttribute bool) bo
 			return false
 		}
 	}
-	// SVG 2 explicitly invalidates negative radius values for both CSS
-	// geometry declarations and XML presentation attributes. Invalid CSS
-	// declarations are discarded before the cascade, so lower-priority
-	// stylesheet rules or presentation hints remain eligible to win.
-	if key == "r" || key == "rx" || key == "ry" {
+	// CSS geometry radius range restrictions are checked at computed-value
+	// time: a syntactically valid negative CSS value wins the cascade, then
+	// computes to the property's initial value. XML presentation attributes
+	// are parsed as SVG values and invalid negative radii are discarded here,
+	// allowing the normal presentation-hint fallback behavior.
+	if presentationAttribute && (key == "r" || key == "rx" || key == "ry") {
 		return numberValue >= 0
 	}
 	if presentationAttribute && (key == "width" || key == "height") {
