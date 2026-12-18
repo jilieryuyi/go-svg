@@ -11066,3 +11066,10 @@ Added a regression to the existing `engine_viewport_test.go` covering both a cli
 Added a regression in the existing `engine_viewport_test.go` for a failure while traversing an unsupported descendant under a referenced clipPath. The test asserts the error is reported, both use/clip reference stacks are restored, temporary surface pixel accounting returns to zero, and the destination remains byte-for-byte unchanged. No new test file was added.
 
 **Status:** Test authored and committed on `main` (**implemented — unverified**). Go execution and independent-renderer comparison remain outstanding. This verifies transactional cleanup on a descendant-error path only; it does not complete the broader clipPath reference/depth conformance matrix.
+
+
+## 2026-12-18 — ClipPath child `<use>` instance increment L1586
+
+Added a regression in `engine_viewport_test.go` for a clipPath whose geometry is a `<use>` instance referencing a basic rectangle in `<defs>`. The fixture checks that the instance x/y offset is applied to the clip silhouette, with interior and exterior pixel assertions. This extends clipPath child coverage beyond direct primitive geometry and avoids creating a new test file.
+
+**Status:** Test authored and committed on `main` (**implemented — unverified**). Go execution and independent SVG renderer comparison remain outstanding; this is a focused user-space offset case, not a complete `<use>`/clipPath interaction matrix.
