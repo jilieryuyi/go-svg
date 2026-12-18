@@ -9366,3 +9366,12 @@ Added `TestSVGCustomPropertyCSSWideKeywordInheritanceSemantics` to `clip_test.go
 Evidence state: **Implementation and regression authored — runtime unverified**. No Go compiler/test execution is available through the current repository editing connection. Do not mark this clause verified until focused and full Go tests execute successfully.
 
 Next L1369: cover inline custom-property declarations, nested inherited references, and invalid computed values across SVG presentation properties beyond `clip`.
+
+
+## Active SVG protocol coverage — L1369 update (2026-12-18)
+
+Added `TestSVGInlineCustomPropertyKeywordsAndInheritedVarReferences` to the existing `clip_test.go`. The grouped regression covers inline `revert` and `initial` as guaranteed-invalid, inline `inherit` and `unset` inheriting parent computed values, nested `var()` references to inherited custom properties, and preservation of the parent's computed value after child substitution.
+
+No production change was made in this phase. Evidence state: **Authored — runtime unverified**; Go execution, formatting, vet, and independent browser comparison remain pending. Related tests remain in `clip_test.go`.
+
+Next L1370: inspect CSS custom-property substitution and invalid-at-computed-value handling across SVG presentation properties beyond `clip`; add focused grouped regressions and fix only demonstrated defects.
