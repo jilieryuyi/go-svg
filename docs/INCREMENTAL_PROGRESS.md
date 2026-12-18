@@ -122,3 +122,10 @@ Progress for L1712:
 4. Keep all related foreignObject layout tests in `engine_viewport_test.go`, and keep stroke/path tests in `stroke_test.go`.
 5. Revisit formal acceptance only after local Go tests, vet, and independent SVG renderer comparisons have actually run.
 
+
+
+### L1724 — fallback-face kerning boundary and advance validation
+
+- Validate that the accumulated line advance plus pair adjustment is finite and non-negative.
+- Add a regression where adjacent glyphs resolve to different faces in the declared fallback chain; no cross-face kerning may be applied.
+- Scope remains pair kerning, not full shaping. Runtime execution: 0%; independent renderer comparison: 0%; acceptance: 0%.
