@@ -15659,3 +15659,28 @@ func TestObjectBoundingBoxClipPathMapsUseInstanceBounds(t *testing.T) {
 	})
 
 }
+
+// L1539: non-commuting affine transform-list operations retain SVG matrix
+// order while objectBoundingBox clipping is evaluated in the transformed
+// instance. The rectangle center (10,10) maps to approximately (48.25,34).
+func TestSVGTransformListSkewRotationScaleWithObjectBoundingBoxClip(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80">
+		<defs><clipPath id="inner" clipPathUnits="objectBoundingBox">
+			<rect x="0.1" y="0.1" width="0.8" height="0.8"/>
+		</clipPath></defs>
+		<rect x="0" y="0" width="20" height="20" fill="red"
+			clip-path="url(#inner)"
+			transform="translate(40 20) rotate(30) skewX(15) scale(1.2 0.8)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 100, Height: 80})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	center := color.NRGBAModel.Convert(img.At(48, 34)).(color.NRGBA)
+	if center.R < 200 || center.G > 30 || center.B > 30 || center.A < 240 {
+		t.Errorf("transformed clipped center = %#v, want opaque red", center)
+	}
+	if got := img.RGBAAt(10, 10); got != (color.RGBA{}) {
+		t.Errorf("untransformed location = %#v, want transparent", got)
+	}
+}
