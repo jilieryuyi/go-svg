@@ -15850,4 +15850,13 @@ Added two end-to-end regressions in existing test files:
 - `TestNestedSVGRenderClipUsesSelectedFontXHeight` in `engine_viewport_test.go`.
 - `TestMarkerRenderClipUsesSelectedFontXHeight` in `marker_test.go`.
 
-Both use the public registered `Example Sans` provider face, whose x-height is 0.62em, and assert pixels on either side of the resolved clip boundary. **Progress: 2/3 tasks complete (about 67%); execution and independent renderer comparison remain pending.** No test execution is claimed.
+Both use a dedicated public-provider test face that explicitly covers lowercase `x` and reports 0.62em x-height. The chosen pixels distinguish the selected metric from the 0.5em fallback, rather than merely sampling pixels inside/outside both possible clip bounds. **Progress: 2/3 tasks complete (about 67%); execution and independent renderer comparison remain pending.** No test execution is claimed.
+
+
+## 2026-12-18 — L1506: selected-font `ex` on `use` instance offsets
+
+Audit of all `nestedSVGLengthWithFont` consumers found two geometry/render consumers still omitting x-height:
+- `nodeGeometryBoundsForUseInstance` placed referenced geometry with the 0.5em fallback.
+- The user-space `clipPath` path for a `<use>` instance positioned its clip geometry with the 0.5em fallback, while actual instance rendering used the selected metric.
+
+Both now resolve the `<use>` computed font metric and pass it to x/y length conversion. Added `TestUseGeometryBoundsUseSelectedFontXHeight` and `TestUseClipPathOffsetUsesSelectedFontXHeight` to the existing `engine_viewport_test.go`. The Render fixture checks a pixel that would be clipped under 0.5em but visible under the selected 0.62em metric. **Progress: 3/4 tasks complete (75%); runtime execution and reference comparison remain pending.**
