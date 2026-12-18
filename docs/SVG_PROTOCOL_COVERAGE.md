@@ -9957,3 +9957,6 @@ Added component-aware metadata for dasharray and dashoffset. For linear `calc()`
 
 
 L1403 verification correction: fixed the parser's three-result return paths and the legacy wrapper after introducing unscaled percentage metadata. Also ensured initial and invalid dash-offset branches reset or inherit the unscaled component consistently. Added a dedicated mixed calc() dashoffset metadata regression. Runtime compilation remains unverified.
+
+
+L1403 applicability correction: centralized the SVG 2 `path-length` applies-to element set and applied it to both CSS declarations and the mapped `pathLength` presentation attribute. This prevents the property from being accepted on unrelated SVG containers. Tightened the odd-list regression to validate all three parallel metadata slices before indexing.
