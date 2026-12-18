@@ -7998,7 +7998,6 @@ func TestClipPathRotationComposesWithTranslatedTargetInUserSpace(t *testing.T) {
 	}
 
 	transformed := render(`transform="rotate(90 30 25)"`)
-	explicit := render("")
 	// Rotation around (30,25) maps [20,40]x[20,30] to
 	// [25,35]x[15,35]. The target translation then moves it to
 	// [35,45]x[20,40].
