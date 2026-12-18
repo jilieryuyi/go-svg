@@ -12151,3 +12151,8 @@ Regression cases now distinguish `revert-layer` from `revert`: unlayered style r
 ### Custom-property fallback dependency graph (2026-12-19)
 
 Coverage now checks both sides of fallback dependency analysis: a self-reference nested in a fallback invalidates a property even when the primary reference exists, while an unused acyclic fallback reference leaves the primary value valid. Tests: TestCSSVarFallbackDependencyCreatesCycleEvenWhenPrimaryExists and TestCSSVarUnusedAcyclicFallbackDependencyDoesNotInvalidateProperty in gradient_test.go. Runtime execution remains pending.
+
+
+### Nested var() fallback tokenization and multiple substitutions (2026-12-19)
+
+Added coverage for multiple var() occurrences in one value and nested functional fallback values containing internal commas. The cases verify that only a top-level comma separates the var() name from its fallback. Tests: TestCSSVarMultipleSubstitutionsPreserveNestedFallbackComponents and TestCSSVarFallbackCommaInsideNestedFunctionIsNotArgumentSeparator in gradient_test.go. Runtime execution remains pending.
