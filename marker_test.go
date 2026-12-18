@@ -12693,3 +12693,23 @@ func TestMarkerSubtreeHasNestedClipPathDetectsReferenceCycle(t *testing.T) {
 		t.Fatal("cyclic use reference must fail closed")
 	}
 }
+
+func TestMarkerClipPathBoundsRejectsNestedClipPathOnResourceAndChild(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		resourceAttrs map[string]string
+		childAttrs map[string]string
+	}{
+		{name:"resource", resourceAttrs:map[string]string{"clip-path":"url(#outer)"}},
+		{name:"child", childAttrs:map[string]string{"clip-path":"url(#inner)"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			clip := &svgNode{name:"clipPath", namespaceURI:svgNamespaceURI, attrs:tc.resourceAttrs}
+			clip.children = []*svgNode{{name:"rect", namespaceURI:svgNamespaceURI, attrs:tc.childAttrs}}
+			if _, supported, err := markerClipPathBoundsInContentSpace(clip, nil, nil, 100, 100, 16, 16, nil, svgStyle{fontSize:16}); err != nil || supported {
+				t.Fatalf("nested clipPath reference must be rejected, supported=%v err=%v", supported, err)
+			}
+		})
+	}
+}
+
