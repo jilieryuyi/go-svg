@@ -7717,6 +7717,64 @@ type svgBoundsOptions struct {
 // included for containers, matching the SVG group's local geometry. Keeping
 // the current node transform out of this helper prevents transform-origin
 // resolution from recursively asking for its own reference box.
+// markerContentGeometryBounds measures the Marker child subtree in its
+// content coordinate system. The caller applies markerViewportContentMatrix
+// afterwards, keeping viewBox/refX/refY mapping shared with raster painting.
+func markerContentGeometryBounds(marker *svgNode, ids map[string]*svgNode, useStack map[string]bool,
+	viewportWidth, viewportHeight, fontSize, rootFontSize float64,
+	budget *temporarySurfaceBudget, parentStyle svgStyle) (floatBounds, error) {
+	var bounds floatBounds
+	if marker == nil || marker.name != "marker" {
+		return bounds, fmt.Errorf("%w: invalid Marker resource", ErrUnsupportedTransform)
+	}
+	markerStyle := styleFor(marker, parentStyle)
+	xHeight, err := svgComputedFontXHeight(markerStyle, budget)
+	if err != nil { return bounds, err }
+	markerStyle.xHeight = xHeight
+	width, err := markerViewportLength(marker.attrs["markerWidth"], viewportWidth)
+	if err != nil { return bounds, err }
+	height, err := markerViewportLength(marker.attrs["markerHeight"], viewportHeight)
+	if err != nil { return bounds, err }
+	if width <= 0 || height <= 0 { return bounds, nil }
+
+	contentWidth, contentHeight := width, height
+	if _, _, viewWidth, viewHeight, present, viewErr := parseViewBox(marker.attrs["viewBox"]); viewErr != nil {
+		return bounds, viewErr
+	} else if present {
+		if viewWidth <= 0 || viewHeight <= 0 { return bounds, nil }
+		contentWidth, contentHeight = viewWidth, viewHeight
+	}
+	if budget == nil {
+		budget = &temporarySurfaceBudget{viewportWidth: contentWidth, viewportHeight: contentHeight}
+	}
+	restoreViewport := budget.pushViewport(contentWidth, contentHeight, 0, 0)
+	defer restoreViewport()
+	for _, child := range marker.children {
+		childBounds, childErr := nodeGeometryBoundsWithViewport(child, ids, useStack,
+			contentWidth, contentHeight, markerStyle.fontSize, rootFontSize, budget,
+			svgBoundsOptions{parentStyle: markerStyle, includeStroke: true})
+		if childErr != nil { return floatBounds{}, childErr }
+		var childViewBox floatBounds
+		childHasViewBox := false
+		if child.name == "svg" || child.name == "symbol" {
+			vx, vy, vw, vh, present, viewErr := parseViewBox(child.attrs["viewBox"])
+			if viewErr != nil { return floatBounds{}, viewErr }
+			if present && vw >= 0 && vh >= 0 {
+				childViewBox = floatBounds{minX:vx, minY:vy, maxX:vx+vw, maxY:vy+vh, valid:true}
+				childHasViewBox = true
+			}
+		}
+		childTransform, transformErr := nodeTransformWithContext(child, ids, useStack,
+			contentWidth, contentHeight, markerStyle.fontSize, rootFontSize,
+			budget, markerStyle, childViewBox, childHasViewBox)
+		if transformErr != nil { return floatBounds{}, fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+		if addErr := bounds.addBoundsChecked(childBounds, childTransform); addErr != nil {
+			return floatBounds{}, addErr
+		}
+	}
+	return bounds, nil
+}
+
 func nodeLocalGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string]bool,
 	viewportWidth, viewportHeight, fontSize, rootFontSize float64,
 	budget *temporarySurfaceBudget, parentStyle svgStyle, includeStroke bool) (floatBounds, error) {
