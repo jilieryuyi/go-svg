@@ -17068,3 +17068,13 @@ Audited nested `feImage`-embedded SVG Filter execution, same-document Filter cyc
 - [x] Audit nested Filter cycles, aggregate reference depth, and error-path resource cleanup.
 - [x] Add a same-resource sequential reuse regression beside existing Filter lifecycle tests.
 - [ ] Run focused Filter tests, full Go tests, vet, race checks, and compare with an independent SVG renderer.
+
+
+## 2026-12-19 — L1659: Filter color-interpolation-filters audit
+
+Audited the filter interpolation resolver, inherited definition-tree style, premultiplied sRGB/linearRGB conversion, and color-sensitive primitive paths. Existing tests already cover ancestor inheritance, primitive overrides, conversion precision, turbulence, Blend, Composite, Lighting, and nested Filter result isolation. Added a focused rendered regression to the existing `filter_test.go` for `feDropShadow`: default interpolation must match explicit linearRGB, sRGB must produce a distinct overlap composite, and primitive-level sRGB must override filter-level linearRGB. No production defect was demonstrated in this slice; nested invocation state remains isolated by each Filter's own definition-tree inheritance and invocation-local result graph.
+
+**Progress: 2/3 tasks complete (67%); runtime validation pending.**
+- [x] Audit inherited interpolation and color-space conversion paths across Filter primitives.
+- [x] Add rendered feDropShadow coverage for default, filter-level, and primitive-level interpolation.
+- [ ] Run focused Filter tests, full Go tests, vet, race checks, and compare with an independent SVG renderer.
