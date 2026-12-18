@@ -10611,3 +10611,59 @@ func TestClipPathMixedUseReferenceDepthBoundary(t *testing.T) {
 		}
 	})
 }
+
+
+// L1296: a failure while allocating the resource-level intersection mask
+// must unwind every nested surface and ClipPath stack before a retry.
+func TestClipPathResourceIntersectionBudgetFailureRestoresState(t *testing.T) {
+	dst := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{"width": "1", "height": "1", "fill": "red", "clip-path": "url(#outer)"},
+	}
+	outer := &svgNode{
+		name: "clipPath",
+		attrs: map[string]string{"clip-path": "url(#inner)"},
+		children: []*svgNode{{name: "rect", attrs: map[string]string{"width": "1", "height": "1"}}},
+	}
+	inner := &svgNode{
+		name: "clipPath",
+		children: []*svgNode{{name: "rect", attrs: map[string]string{"width": "1", "height": "1"}}},
+	}
+	ids := map[string]*svgNode{"outer": outer, "inner": inner}
+	clipStack := make(map[string]bool)
+	budget := &temporarySurfaceBudget{}
+
+	// Target layer, outer mask, resource intersection surface, nested target
+	// layer, and nested mask each need one pixel. Reserve all but four slots
+	// so the nested mask allocation fails after the intersection is active.
+	releaseReservation, err := budget.reservePixels(maxTemporarySurfacePixels - 4)
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = renderNode(dst, target, svgStyle{}, identity(), nil, nil, ids, nil, clipStack, budget)
+	if !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("renderNode() error = %v, want ErrTemporaryPixelLimit", err)
+	}
+	if len(clipStack) != 0 {
+		t.Fatalf("ClipPath stack leaked after resource intersection allocation failure: %#v", clipStack)
+	}
+	if budget.usedPixels != maxTemporarySurfacePixels-4 {
+		t.Fatalf("usedPixels after failed nested intersection = %d, want reservation %d",
+			budget.usedPixels, maxTemporarySurfacePixels-4)
+	}
+
+	releaseReservation()
+	if budget.usedPixels != 0 {
+		t.Fatalf("reservation release left %d temporary pixels", budget.usedPixels)
+	}
+	if err := renderNode(dst, target, svgStyle{}, identity(), nil, nil, ids, nil, clipStack, budget); err != nil {
+		t.Fatalf("resource-level intersection retry after budget restoration failed: %v", err)
+	}
+	if len(clipStack) != 0 || budget.usedPixels != 0 {
+		t.Fatalf("successful retry leaked state: clip=%#v pixels=%d", clipStack, budget.usedPixels)
+	}
+	if got := dst.RGBAAt(0, 0); got.A == 0 || got.R < 200 {
+		t.Fatalf("successful resource intersection retry did not paint target: %#v", got)
+	}
+}
