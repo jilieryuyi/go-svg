@@ -40871,3 +40871,46 @@ func TestSVGFilterSimplePrimitiveMetadataKeepsForeignXMLInert(t *testing.T) {
 		t.Fatal("foreign XML nested in primitive metadata changed static output")
 	}
 }
+
+
+// L1301: Filter Effects Level 1 allows animate, script, and set at the
+// referenced filter root. They are accepted but remain inert in static output.
+func TestSVGFilterRootAnimationAndScriptChildrenAreInert(t *testing.T) {
+	build := func(children string) []byte {
+		return []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
+			<defs><filter id="f">` + children + `<feFlood flood-color="#336699"/></filter></defs>
+			<rect x="1" y="1" width="9" height="7" fill="red" filter="url(#f)"/></svg>`)
+	}
+	cases := []struct {
+		name, children string
+	}{
+		{name: "animate before primitive", children: `<animate attributeName="x" values="0;1" dur="1s"/>`},
+		{name: "set after primitive", children: `<feFlood flood-color="#336699"/><set attributeName="x" to="1"/>`},
+		{name: "script before primitive", children: `<script>window.__svg_filter_root_script_must_remain_inert = true;</script>`},
+		{name: "all root inert children", children: `<title>filter</title><desc>description</desc><metadata><x:payload xmlns:x="urn:x"><x:child/></x:payload></metadata><animate attributeName="x" values="0;1" dur="1s"/><script>throw new Error("must not execute");</script><set attributeName="x" to="1"/>`},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := Render(build(tc.children), Options{Width: 12, Height: 10})
+			if err != nil {
+				t.Fatalf("Render(Filter root with permitted inert children): %v", err)
+			}
+			want, err := Render(build(`<title>filter</title><desc>description</desc><metadata/>`), Options{Width: 12, Height: 10})
+			if err != nil {
+				t.Fatalf("Render(Filter root reference): %v", err)
+			}
+			if !bytes.Equal(got.Pix, want.Pix) {
+				t.Fatal("Filter root animation/script/descriptive children changed static output")
+			}
+		})
+	}
+}
+
+func TestSVGFilterRootRejectsUnsupportedDirectChildren(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs>
+		<filter id="f"><feMergeNode in="SourceGraphic"/><feFlood/></filter>
+	</defs><rect width="6" height="6" fill="red" filter="url(#f)"/></svg>`)
+	if _, err := Render(src, Options{Width: 8, Height: 8}); err == nil {
+		t.Fatal("Filter root unexpectedly accepted a direct feMergeNode")
+	}
+}
