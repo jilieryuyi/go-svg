@@ -50,6 +50,19 @@ Together with L1326's `SourceGraphic` collision and L1329's `SourceAlpha` collis
 
 Status: test committed to `filter_test.go`; Go execution and independent-renderer comparison remain unverified. No passing test or complete SVG protocol coverage is claimed.
 
-## Next slice — L1331
+## L1331 — unavailable backdrop and none-valued paint inputs
 
-Audit the built-in inputs' availability and scope transitions, not just name resolution: backdrop inputs when `enable-background` is absent, inherited, or reset; paint inputs on elements with `fill:none` or `stroke:none`; and nested filter/feImage scope restoration. Add only missing regression cases, reusing existing backdrop and paint fixtures where possible.
+Added `TestSVGFilterBackdropAndNonePaintInputsAreTransparentWhenUnavailable` to the consolidated `filter_test.go`. Four rendered cases assert a fully transparent result when:
+
+- `BackgroundImage` is requested without an enabled backdrop.
+- `BackgroundAlpha` is requested without an enabled backdrop.
+- `FillPaint` is requested for an element with `fill="none"`.
+- `StrokePaint` is requested for an element with `stroke="none"`.
+
+Existing tests already cover explicit `enable-background` regions, transformed and nested scope composition, inherited/currentColor paint, nested `feImage` backdrop pinning, and restoration after nested failures. This slice adds only the missing no-backdrop and none-paint render cases; no production change was made.
+
+Status: test committed at `3ad3e04b7d99f252e5e955b17d35d0bf5a819b73`. Go execution and independent-renderer comparison remain unverified.
+
+## Next slice — L1332
+
+Review the semantics of `enable-background` scope transitions and filter snapshot timing with a small parent/child render matrix. Specifically verify whether a child scope with no declaration continues the parent's enabled backdrop, and whether an explicit child `enable-background="new"` starts an independent snapshot. Compare both `BackgroundImage` and `BackgroundAlpha`; avoid assuming CSS inheritance semantics without confirming the SVG property definition and current implementation.
