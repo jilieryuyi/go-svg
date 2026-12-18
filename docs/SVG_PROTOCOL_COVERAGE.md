@@ -10201,3 +10201,10 @@ Audited CSS escaped identifier decoding and layer path identity. An escaped dot 
 Added three render-equivalence subtests to the existing `paint_test.go`: normal `revert-layer` removes declarations from the same named nested layer reopened in later style elements; important rollback follows reversed layer order and exposes the next important sublayer; and selector specificity selects a same-layer `revert-layer` declaration before source order, removing every candidate from that layer. Audited the existing layer identity and candidate resolver paths; no production change or new test file was required.
 
 **Evidence status: authored / runtime-unverified.** The cases have not been executed. Go formatting, focused/full tests, vet, race/fuzz checks, and independent browser parity remain outstanding.
+
+
+## Active SVG protocol coverage — L1428 invalid path-length declaration recovery (2026-12-18)
+
+Corrected pre-cascade validation for SVG 2 `path-length`: invalid raw stylesheet declarations are discarded during rule collection, and invalid inline declarations are discarded while selecting the winning style-attribute declaration. This prevents invalid higher-specificity or later duplicate declarations from suppressing valid lower candidates. Added five grouped render-equivalence cases to the existing `paint_test.go` for stylesheet specificity, duplicate normal/important declarations, duplicate inline declarations, and inline-to-stylesheet recovery. Computed-value invalidation after `var()` substitution remains intentionally separate and unchanged.
+
+**Evidence status: implementation and tests authored / runtime-unverified.** No Go tests, formatting, vet, race/fuzz checks, or browser parity checks have been executed.
