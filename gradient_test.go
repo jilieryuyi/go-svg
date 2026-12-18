@@ -4983,3 +4983,43 @@ func TestCSSDeclarationAndRuleBoundaryBudgets(t *testing.T) {
 		t.Fatalf("exact-budget rule bounds = (%d,%d), ok=%v remaining=%d", open, close, ok, budget)
 	}
 }
+
+// L1795: selector-list, namespace rewriting, specificity, and namespace
+// registration all honor explicit cumulative resource limits.
+func TestCSSSelectorPipelineSharedBudget(t *testing.T) {
+	selector := "rect, circle, path"
+	budget := len(selector) - 1
+	if _, ok := splitCSSSelectorListWithinBudget(selector, &budget); ok || budget != 0 {
+		t.Fatalf("selector list should reject exhausted budget, ok=%v remaining=%d", ok, budget)
+	}
+	budget = len(selector)
+	parts, ok := splitCSSSelectorListWithinBudget(selector, &budget)
+	if !ok || len(parts) != 3 || budget != 0 {
+		t.Fatalf("exact-budget selector list = %#v, ok=%v remaining=%d", parts, ok, budget)
+	}
+
+	budget = len("svg|rect") - 1
+	if _, ok := resolveCSSNamespaceSelectorsWithinBudget("svg|rect", map[string]string{"svg": "urn:svg"}, &budget); ok || budget != 0 {
+		t.Fatalf("namespace rewrite should reject exhausted budget, ok=%v remaining=%d", ok, budget)
+	}
+	budget = len("rect") - 1
+	if _, _, _, ok := cssSpecificityWithinBudget("rect", &budget); ok || budget != 0 {
+		t.Fatalf("specificity should reject exhausted budget, ok=%v remaining=%d", ok, budget)
+	}
+}
+
+func TestCSSNamespaceDeclarationCountLimit(t *testing.T) {
+	var css strings.Builder
+	for i := 0; i < maxCSSNamespaceCount; i++ {
+		fmt.Fprintf(&css, "@namespace ns%d url(\"urn:%d\");", i, i)
+	}
+	budget := maxCSSHasTraversalNodes
+	if _, _, ok := parseCSSNamespacePreludeWithinBudget(css.String(), &budget); !ok {
+		t.Fatal("namespace declarations at the configured limit should parse")
+	}
+	fmt.Fprintf(&css, "@namespace overflow url(\"urn:overflow\");")
+	budget = maxCSSHasTraversalNodes
+	if namespaces, _, ok := parseCSSNamespacePreludeWithinBudget(css.String(), &budget); ok || namespaces != nil {
+		t.Fatalf("namespace declarations above the configured limit should fail closed: namespaces=%d ok=%v", len(namespaces), ok)
+	}
+}
