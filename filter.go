@@ -542,6 +542,24 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			!conditionalProcessingMatches(primitive, budget.preferredLanguages) {
 			continue
 		}
+		if primitive != nil && (primitive.name == "feMerge" || primitive.name == "feComponentTransfer" ||
+			primitive.name == "feDiffuseLighting" || primitive.name == "feSpecularLighting") {
+			activePrimitive := *primitive
+			activePrimitive.children = make([]*svgNode, 0, len(primitive.children))
+			for _, child := range primitive.children {
+				conditionalChild := child != nil && (child.name == "feMergeNode" ||
+					child.name == "feFuncR" || child.name == "feFuncG" ||
+					child.name == "feFuncB" || child.name == "feFuncA" ||
+					child.name == "feDistantLight" || child.name == "fePointLight" ||
+					child.name == "feSpotLight")
+				if conditionalChild && !conditionalProcessingMatches(child, budget.preferredLanguages) {
+					continue
+				}
+				activePrimitive.children = append(activePrimitive.children, child)
+			}
+			activeFilter.children = append(activeFilter.children, &activePrimitive)
+			continue
+		}
 		activeFilter.children = append(activeFilter.children, primitive)
 	}
 	filter = &activeFilter
