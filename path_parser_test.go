@@ -5494,27 +5494,31 @@ func TestParsePathSmoothCubicMarkerEndpointTangents(t *testing.T) {
 
 
 // L1477: smooth quadratic commands preserve analytic marker tangents,
-// including reflected controls, degenerate fallback, and reflection resets.
+ // including reflected controls, degenerate fallback, and reflection resets.
 func TestParsePathSmoothQuadraticMarkerEndpointTangents(t *testing.T) {
 	tests := []struct {
 		name, data string
+		vertexCount, tangentIndex int
 		startOut, endIn pathPoint
 	}{
 		{
 			name: "reflected control joins the preceding quadratic tangent",
 			data: "M0 0 Q5 10 10 0 T20 0",
+			vertexCount: 3, tangentIndex: 1,
 			startOut: pathPoint{5, -10},
 			endIn: pathPoint{5, 10},
 		},
 		{
 			name: "coincident reflected control falls back to endpoint chord",
 			data: "M0 0 Q10 0 10 0 T20 0",
+			vertexCount: 3, tangentIndex: 1,
 			startOut: pathPoint{10, 0},
 			endIn: pathPoint{10, 0},
 		},
 		{
 			name: "line command resets smooth quadratic reflection",
 			data: "M0 0 Q5 5 10 0 L12 0 T20 0",
+			vertexCount: 4, tangentIndex: 2,
 			startOut: pathPoint{8, 0},
 			endIn: pathPoint{8, 0},
 		},
@@ -5525,14 +5529,15 @@ func TestParsePathSmoothQuadraticMarkerEndpointTangents(t *testing.T) {
 			if err != nil {
 				t.Fatalf("parsePath(%q): %v", tc.data, err)
 			}
-			if len(paths) != 1 || len(paths[0].vertices) != 4 ||
-				len(paths[0].incoming) != 4 || len(paths[0].outgoing) != 4 {
+			if len(paths) != 1 || len(paths[0].vertices) != tc.vertexCount ||
+				len(paths[0].incoming) != tc.vertexCount || len(paths[0].outgoing) != tc.vertexCount {
 				t.Fatalf("unexpected smooth quadratic marker metadata: %#v", paths)
 			}
 			p := paths[0]
-			if p.outgoing[2] != tc.startOut || p.incoming[3] != tc.endIn {
+			if p.outgoing[tc.tangentIndex] != tc.startOut ||
+				p.incoming[tc.tangentIndex+1] != tc.endIn {
 				t.Fatalf("T endpoint tangents outgoing=%#v incoming=%#v, want %#v / %#v",
-					p.outgoing[2], p.incoming[3], tc.startOut, tc.endIn)
+					p.outgoing[tc.tangentIndex], p.incoming[tc.tangentIndex+1], tc.startOut, tc.endIn)
 			}
 		})
 	}
@@ -5545,16 +5550,16 @@ func TestMarkerOrientationUsesSmoothQuadraticParserTangents(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parsePath(): %v", err)
 	}
-	if len(paths) != 1 {
-		t.Fatalf("parsePath() returned %d subpaths, want 1", len(paths))
+	if len(paths) != 1 || len(paths[0].vertices) != 3 {
+		t.Fatalf("parsePath() geometry = %#v, want one three-vertex subpath", paths)
 	}
 	p := paths[0]
-	mid := markerOrientation("auto", p.vertices, p.incoming, p.outgoing, 2, false, 1)
+	mid := markerOrientation("auto", p.vertices, p.incoming, p.outgoing, 1, false, 1)
 	wantMid := math.Atan2(-10, 5) * 180 / math.Pi
 	if math.Abs(mid-wantMid) > 1e-9 {
 		t.Fatalf("Q/T junction Marker angle = %.12f, want %.12f", mid, wantMid)
 	}
-	end := markerOrientation("auto", p.vertices, p.incoming, p.outgoing, 3, false, 2)
+	end := markerOrientation("auto", p.vertices, p.incoming, p.outgoing, 2, false, 2)
 	wantEnd := math.Atan2(10, 5) * 180 / math.Pi
 	if math.Abs(end-wantEnd) > 1e-9 {
 		t.Fatalf("T endpoint Marker angle = %.12f, want %.12f", end, wantEnd)
