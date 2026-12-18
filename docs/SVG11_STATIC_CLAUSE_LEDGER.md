@@ -1392,3 +1392,9 @@ Evidence remains **Authored — unverified**. This reconciliation narrows the cl
 | ID | SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-DB-040 | Nested SVG viewport clipping; legacy `clip: rect()`; affine transform and non-zero viewBox origin | A transformed nested SVG with a legacy clip rectangle must render identically to equivalent explicit child geometry, proving the clip rectangle intersects the physical viewport in the nested coordinate system before the composed affine mapping | `clip_test.go`: `TestNestedSVGTransformedViewportIntersectsLegacyClipRect` | Authored — unverified | Run focused/full tests; compare antialiased boundary pixels with an independent SVG renderer; extend cascade-source coverage without duplicating geometry fixtures |
+
+## L1349 — nested viewport clip CSS declaration-source parity
+
+| ID | SVG/CSS clause area | Behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-041 | CSS cascade for SVG legacy `clip: rect()`; presentation attributes, inline declarations, author stylesheets, custom properties | The same transformed nested SVG viewport clip must produce identical pixels when the winning declaration is supplied by each supported CSS source | `clip_test.go`: `TestNestedSVGTransformedViewportClipRectCSSCascadeParity` | Authored — unverified | Run focused/full tests and compare with an independent renderer; test explicit inheritance and CSS-wide keywords separately to avoid conflating ancestor and descendant clip coordinate spaces |
