@@ -11651,3 +11651,6 @@ Added Render-level regressions for href-inherited objectBoundingBox primitiveUni
 ### 2026-12-19 — VP-054 feConvolveMatrix reverse dependency parity
 
 Fixed clipped reverse-input analysis to use the same effective primitiveUnits/target affine matrix as forward kernelUnitLength sampling. Added a non-square objectBoundingBox dependency regression in filter_test.go. The source regression is committed but runtime-unverified; href inheritance/local override and independent-renderer checks remain open.
+
+
+VP-054 follow-up: Added href inheritance and local userSpaceOnUse override regression coverage for clipped feConvolveMatrix reverse dependencies. Implementation and regression-source scope is complete; runtime execution and independent-renderer comparison remain pending.
