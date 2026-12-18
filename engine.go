@@ -6276,7 +6276,7 @@ func cssVarArguments(body string) (string, string, bool, bool) {
 		}
 	}
 	if quote != 0 || len(stack) != 0 { return "", "", false, false }
-	return strings.TrimSpace(body), "", false, true
+	return strings.Trim(body, " \\t\\n\\r\\f"), "", false, true
 }
 
 // cssVarFunctionHasIdentifierPrefix checks the preceding CSS token boundary.
