@@ -15946,3 +15946,51 @@ func TestNestedSVGViewportFractionalBoundaryUsesPartialCoverage(t *testing.T) {
 		t.Errorf("outside viewport pixel = %#v, want transparent", got)
 	}
 }
+
+// L1550: transformed nested viewport edges retain fractional coverage after
+// inverse-mapping device samples through rotation and skew transforms.
+func TestNestedSVGViewportRotatedAndSkewedEdgesUsePartialCoverage(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		transform string
+	}{
+		{name: "rotation", transform: "rotate(20 25 20)"},
+		{name: "skew", transform: "skewX(20)"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="70" height="55">
+				<svg x="15" y="10" width="20" height="20" overflow="hidden" transform="` + tc.transform + `">
+					<rect x="-10" y="0" width="30" height="20" fill="red"/>
+				</svg>
+			</svg>`)
+			img, err := Render(src, Options{Width: 70, Height: 55})
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			partial, opaque := 0, 0
+			for y := 0; y < img.Bounds().Dy(); y++ {
+				for x := 0; x < img.Bounds().Dx(); x++ {
+					got := img.RGBAAt(x, y)
+					if got.R == 0 && got.G == 0 && got.B == 0 {
+						continue
+					}
+					if got.R != 255 || got.G != 0 || got.B != 0 {
+						t.Fatalf("unexpected transformed viewport color at (%d,%d): %#v", x, y, got)
+					}
+					if got.A > 0 && got.A < 255 {
+						partial++
+					}
+					if got.A == 255 {
+						opaque++
+					}
+				}
+			}
+			if partial == 0 {
+				t.Errorf("transformed viewport has no partially covered edge pixels")
+			}
+			if opaque == 0 {
+				t.Errorf("transformed viewport has no fully covered interior pixels")
+			}
+		})
+	}
+}
