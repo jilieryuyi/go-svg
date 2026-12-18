@@ -15373,3 +15373,10 @@ Added two grouped regression areas to the existing `path_parser_test.go`:
 Added consolidated equivalence tests for repeated parameter groups across L/H/V/C/S/Q/T/A, including relative lineto and smooth-curve groups. Added regressions proving that intervening line and arc commands reset cubic/quadratic smooth-control reflection history.
 
 **Status:** regression source authored; runtime-unverified. Next: exercise arc flag adjacency and invalid flag boundaries across repeated arc groups, then review marker tangent metadata at multi-command and closed-subpath joins.
+
+
+## 2026-12-18 — SVG Path conformance L1473
+
+Added compact arc-flag token-boundary tests: adjacent large-arc/sweep flags, flags adjacent to positive or negative coordinates, repeated compact arc groups, and comma-wsp before flags. Invalid flag spellings (values outside 0/1, signed/decimal/exponent forms, and missing flag) must fail without partial geometry.
+
+**Status:** test source authored; runtime-unverified. Next: audit marker vertex/tangent metadata at moveto boundaries, closepath joins, and consecutive subpath transitions. Then continue command-by-command SVG 1.1 §8.3 evidence review.
