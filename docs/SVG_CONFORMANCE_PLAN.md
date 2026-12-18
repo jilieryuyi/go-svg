@@ -11000,3 +11000,9 @@ Extended the existing objectBoundingBox/use-instance table with `xMinYMin meet` 
 
 **Status: regression source authored/committed; runtime-unverified.** Next verify all alignment families, especially the vertical alignment and slice overflow axes, against a reference renderer. Do not infer conformance from source-only assertions.
 
+## L1525 — vertical meet alignment variants
+
+Extended the existing objectBoundingBox/use-instance matrix with portrait viewport cases for `xMinYMin meet` and `xMaxYMax meet`. The fixtures place the square viewBox at opposite vertical edges of a taller use viewport and sample both a painted point and a point outside the aligned content bounds. Existing `xMidYMid meet` and horizontal alignment cases remain as controls.
+
+**Status: regression source authored/committed; runtime-unverified.** Confirm the measured object bounds, clip normalization, and viewport interaction by running the focused test and comparing with an independent renderer.
+
