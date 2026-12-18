@@ -15956,3 +15956,15 @@ No new test file was added. These cases do not yet establish all SVG 1.1 conform
 
 All additions stay in the existing viewport test file. This increment does not claim image-element `defer` support or complete SVG 1.1 coverage. The known CI/module-path issue remains deferred.
 
+## 2026-12-18 — L1528: root/nested viewport alignment equivalence
+
+**Status: expanded regression source authored/committed; runtime-unverified.**
+
+- [x] Expand root/nested raster comparison to all nine alignment positions for `meet`.
+- [x] Expand the same comparison to all nine alignment positions for `slice`.
+- [x] Preserve the fractional, non-zero viewBox origin fixture and full viewport pixel-by-pixel comparison.
+- [x] Update the clause ledger, conformance plan, and protocol coverage record.
+- [ ] Execute focused/full Go tests and vet; compare all 18 mappings with an independent SVG renderer.
+
+No new test file was added. This is a broader regression matrix, not evidence that all viewport clauses or SVG 1.1 are fully implemented. Known CI/module-path issues remain deferred.
+
