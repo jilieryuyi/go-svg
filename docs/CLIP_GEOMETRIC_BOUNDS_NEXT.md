@@ -744,3 +744,17 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 1. L1254: exercise group opacity and objectBoundingBox clipping through differently transformed nested `<use>` instances; verify per-instance bounds and compositing-surface isolation.
 2. L1255: cover nested group opacity combined with clipPath-on-target versus clipPath-inside-referenced-content ordering, with pixel-level overlap assertions.
 3. Run the focused clip tests and broader Go validation when a local Go execution environment is available. Keep related tests grouped in `clip_test.go`.
+
+## L1254 — transformed nested-use instance-local bounds and opacity
+
+- Added `TestNestedUseGroupOpacityObjectBoundsAreInstanceLocal` to `clip_test.go`.
+- Exercises one referenced subtree through unscaled and translated/scaled nested-`<use>` instances.
+- Verifies each instance receives its own objectBoundingBox half-clip mapping with inside/outside pixel probes.
+- Checks overlapping descendants under 50% group opacity at both instance positions, plus a later independent clipped sibling.
+- Evidence status: **Authored — unverified**; local Go execution remains pending.
+
+## Next sequence
+
+1. L1255: compare clipPath on the outer use target with clipPath inside referenced content beneath nested group opacity; verify operation ordering and overlap/boundary pixels.
+2. L1256: cover nested target/content clips with different objectBoundingBox frames and transformed instances, including non-zero geometry origins.
+3. Run focused clip tests, `go test ./...`, `go vet ./...`, and race validation when local Go execution is available. Keep related cases consolidated in `clip_test.go`.
