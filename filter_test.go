@@ -43322,3 +43322,36 @@ func TestNestedSVGClipIsAppliedAfterFilterOffset(t *testing.T) {
 		t.Fatalf("source outside legacy clip remained visible after offset: %#v", got)
 	}
 }
+
+
+// L1357: a filtered nested SVG referenced by multiple use instances must
+// defer viewport clipping independently for each temporary SourceGraphic clone.
+func TestUseReferencedFilteredNestedSVGDefersViewportClipPerInstance(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="8">
+		<defs>
+			<filter id="blur" filterUnits="userSpaceOnUse" x="-3" y="0" width="4" height="4">
+				<feGaussianBlur stdDeviation="1"/>
+			</filter>
+			<svg id="filtered" width="8" height="4" viewBox="0 0 8 4"
+				preserveAspectRatio="none" overflow="visible" filter="url(#blur)">
+				<rect x="-2" y="1" width="1" height="2" fill="red"/>
+			</svg>
+		</defs>
+		<use href="#filtered" x="4" y="2"/>
+		<use href="#filtered" x="16" y="2"/>
+	</svg>`
+	img, err := Render([]byte(svg), Options{Width: 28, Height: 8})
+	if err != nil { t.Fatalf("Render use instances of filtered nested SVG: %v", err) }
+	for _, x := range []int{4, 16} {
+		got := img.RGBAAt(x, 3)
+		if got.A == 0 || got.R < 180 || got.A >= 250 {
+			t.Fatalf("use instance at x=%d lost post-filter blur tail: %#v", x, got)
+		}
+		if outside := img.RGBAAt(x-1, 3); outside.A != 0 {
+			t.Fatalf("use instance at x=%d leaked outside its viewport: %#v", x, outside)
+		}
+	}
+	if got := img.RGBAAt(12, 3); got.A != 0 {
+		t.Fatalf("first referenced instance leaked into gap between instances: %#v", got)
+	}
+}
