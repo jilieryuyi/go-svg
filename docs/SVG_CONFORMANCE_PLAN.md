@@ -10856,3 +10856,26 @@ Both tests are in existing module test files; no new test file was added. The de
 - [ ] Execute the focused tests, full root package tests, vet, and independent-renderer comparison.
 
 The tests use a dedicated provider face that explicitly reports lowercase `x` coverage and a 0.62em x-height. The Marker pixel assertion was moved into the interval between the 0.5em fallback and 0.62em selected-font clip edges so it distinguishes the two behaviors. No test execution is claimed. This is a targeted `<use>` consumer fix, not full CSS `ex` conformance.
+
+
+## L1507 — selected-font metrics in legacy geometry bounds (2026-12-18)
+
+**Status: implementation and grouped regressions authored / runtime-unverified. Progress: 3/4 tasks complete (75%).**
+
+- [x] Introduce a style-aware legacy geometry-bounds traversal while preserving the existing helper signature for callers without an inherited style.
+- [x] Propagate computed font style and selected x-height through recursive group and use-instance geometry traversal.
+- [x] Route image bounds through the same computed parent style; resolve rect/foreignObject, circle/ellipse, line, and use geometry with selected-font metrics.
+- [ ] Execute focused and full Go tests, vet, and independent-renderer comparisons.
+
+Added two grouped tests in `engine_viewport_test.go` for foreignObject geometry and inherited group font-family. The new traversal returns provider/metric errors instead of silently dropping them. Source is committed; runtime-unverified.
+
+
+## L1508 — selected-font x-height in stroke length and pathLength math (2026-12-18)
+
+**Status: implementation and focused regression authored / runtime-unverified. Progress: 2/3 tasks complete (about 67%).**
+
+- [x] Pass the computed style's x-height into `svgStrokeLength` for both viewport and viewport-independent absolute/font-relative paths.
+- [x] Pass x-height into the zero-percentage CSS math evaluation used to separate absolute and percentage contributions for `pathLength` calibration.
+- [ ] Execute the focused test, full Go suite, vet, and independent-renderer comparisons.
+
+Added `TestSVGStrokeLengthUsesSelectedFontXHeight` in the existing `engine_viewport_test.go`. It checks a direct `1ex` stroke length and `calc(1ex + 2%)` decomposition at a 0.62em x-height. Runtime validation remains pending.
