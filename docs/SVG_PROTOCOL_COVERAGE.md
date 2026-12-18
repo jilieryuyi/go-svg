@@ -12449,3 +12449,8 @@ Added grouped custom-property regressions for `revert-layer !important` in a nes
 ## L1806 — recovery after malformed CSS layer syntax (2026-12-19)
 
 Added a grouped parser regression containing an invalid dotted layer path and an invalid layer-order list, followed by valid layer blocks. The test asserts malformed constructs are skipped and later valid rules are still collected. This records parser recovery behavior only; runtime validation remains pending.
+
+
+## L1807 — cascade layer count limit and stylesheet isolation (2026-12-19)
+
+Added a boundary regression that registers the maximum supported number of named layers, then exceeds the limit in the same stylesheet. It asserts that the rejected stylesheet contributes no rules or leaked layer ordering and that a subsequent stylesheet can register its first layer at order zero. Runtime execution remains pending.
