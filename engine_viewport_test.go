@@ -15411,6 +15411,18 @@ func TestObjectBoundingBoxClipPathMapsUseInstanceBounds(t *testing.T) {
 			inside: [2]int{17,8}, outside: [2]int{22,8},
 		},
 		{
+			name: "symbol viewBox meet aligned to minimum y",
+			defs: `<symbol id="shape" viewBox="0 0 10 10" preserveAspectRatio="xMinYMin meet"><rect width="10" height="10"/></symbol>`,
+			target: `<use href="#shape" x="10" y="0" width="10" height="20" clip-path="url(#half)"/>`,
+			inside: [2]int{12,3}, outside: [2]int{12,8},
+		},
+		{
+			name: "symbol viewBox meet aligned to maximum y",
+			defs: `<symbol id="shape" viewBox="0 0 10 10" preserveAspectRatio="xMaxYMax meet"><rect width="10" height="10"/></symbol>`,
+			target: `<use href="#shape" x="10" y="0" width="10" height="20" clip-path="url(#half)"/>`,
+			inside: [2]int{12,18}, outside: [2]int{12,13},
+		},
+		{
 			name: "symbol viewBox slice instance",
 			defs: `<symbol id="shape" viewBox="0 0 10 10" preserveAspectRatio="xMidYMid slice"><rect width="10" height="10"/></symbol>`,
 			target: `<use href="#shape" x="5" y="3" width="20" height="10" clip-path="url(#half)"/>`,
