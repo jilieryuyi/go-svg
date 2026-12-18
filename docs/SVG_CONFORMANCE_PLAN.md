@@ -12336,3 +12336,10 @@ The attribute parser now debits the caller's shared budget once for its complete
 Attribute-selector boundary detection now has a budget-aware implementation. It charges inspected source bytes and additional bytes consumed when skipping escapes. Specificity uses this implementation, while the old helper remains as a compatibility wrapper. A grouped regression checks exhaustion and valid escape boundaries.
 
 **Progress:** implementation 100%; regression authoring 100%; runtime execution 0%; renderer comparison 0%; acceptance 0%. Runtime-unverified.
+
+
+## L1799 — atomic rollback for CSS layer registry on stylesheet budget exhaustion
+
+A style element that exhausts its cumulative stylesheet budget is rejected atomically: emitted rules, layer order entries, and parent links are restored to their pre-style-element state. Layer ordering remains global for accepted style elements only.
+
+**Progress:** implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
