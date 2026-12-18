@@ -10193,3 +10193,10 @@ Added `TestNestedUseObjectBoundingBoxClipSeparatesDescendantAndGroupOpacity` to 
 Status: **Authored — unverified**. Focused Go execution and independent renderer comparison remain outstanding.
 
 Next L1253: contrast opacity on one descendant with opacity on a containing group that also contains visible overlapping siblings, validating group opacity is composited once without changing the compound geometry frame. Keep related cases in `clip_test.go`.
+
+
+## Active SVG protocol coverage — L1279 update (2026-12-18)
+
+Audited nested SVG viewport content inside ClipPath resources. Existing grouped regressions in `clip_test.go` already cover viewBox/preserveAspectRatio composition, overflow inheritance and explicit overrides, percentage viewport geometry, degenerate viewports, shared consumers, and viewport/reference cleanup across failure and retry. No duplicate test file was added. Status remains **Authored — unverified**; local Go and independent-renderer execution are still required.
+
+Next: L1280 inspect SVG `switch` conditional child traversal inside ClipPath resources, add one grouped regression for supported selection semantics or record explicit unsupported behavior. Keep related tests in `clip_test.go`.
