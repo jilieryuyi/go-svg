@@ -547,6 +547,15 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	activeFilter := *filter
 	activeFilter.children = make([]*svgNode, 0, len(filter.children))
 	for _, primitive := range filter.children {
+		// Filter Effects Level 1 permits descriptive elements, filter
+		// primitives, animate, script, and set at the filter resource root.
+		// This renderer is static: root animation and script nodes are retained
+		// as accepted source content but omitted from the primitive execution
+		// graph, and scripts are never evaluated.
+		if primitive != nil && (isSVGDescriptiveElement(primitive.name) ||
+			primitive.name == "animate" || primitive.name == "set" || primitive.name == "script") {
+			continue
+		}
 		if svgFilterPrimitiveElement(primitive.name) &&
 			!conditionalProcessingMatches(primitive, budget.preferredLanguages) {
 			continue
