@@ -14190,3 +14190,14 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - Added TestSVGFilterWithoutEffectivePrimitiveTreeDoesNotRenderTarget to filter_test.go for empty filters, descriptive/inert-only roots, all conditionally excluded primitives, and all display:none primitives.
 - Status: production fix and regression tests committed; test execution remains unverified in this workflow. CI remains non-blocking as requested.
 - Next L1304: audit multiple/disconnected primitive trees, primary-tree input dependencies, and whether the renderer's eager evaluation of non-primary trees causes observable errors or resource-limit failures despite those trees not contributing to final output.
+
+
+## 2026-12-18 — SVG conformance L1304: primary Filter primitive tree
+
+- Audited disconnected Filter primitive trees against Filter Effects Level 1 §9.3. The renderer previously evaluated every effective primitive even when a disconnected non-primary tree could not contribute to the final Filter result.
+- Added primary-tree selection by walking the resolved dependency graph backwards from the last effective primitive. The traversal includes implicit-current, named-result, and multi-input dependencies.
+- Updated applySVGFilter to skip non-primary primitive evaluation and updated SourceGraphic-demand analysis to inspect only the primary tree.
+- Added grouped tests to filter_test.go for disconnected-tree selection, multi-input reachability, and an invalid blur parameter in a non-primary tree. The latter compares output with a primary-only reference.
+- Structural preflight and image-reference-cycle validation still inspect the full active Filter child list; this is intentionally recorded as an unresolved boundary, not claimed as complete non-primary isolation.
+- Status: implementation and tests committed; execution and independent browser/WPT comparison remain unverified. GitHub CI remains non-blocking as requested.
+- Next L1305: audit structural preflight, feImage cycle validation, resource-budget behavior, and error propagation for disconnected non-primary trees; distinguish document content-model validity from evaluation-only errors.
