@@ -11101,3 +11101,10 @@ Added `TestClipPathMalformedIRIsAndCSSWideInitialValuesDoNotSuppressTarget` in t
 Updated `styleProperty` so a winning CSS-wide `inherit` value resolves through the parent node's computed property value. Added tests in the existing `engine_viewport_test.go` for explicit `clip-path: inherit`, stylesheet-over-presentation-hint precedence, inline-over-stylesheet precedence, `revert` returning to the initial/no-clip behavior, and `revert-layer` exposing the presentation hint after the only author layer is rolled back. Pixel assertions distinguish the left/right clip regions. No new test files.
 
 **Status:** Implemented — unverified. Go tests, formatting, vet, and independent renderer comparison remain pending.
+
+
+## 2026-12-18 — ClipPath important cascade and layer rollback L1591
+
+Added grouped rendered tests in `engine_viewport_test.go` for reversed `!important` layer ordering, named-layer important declarations outranking inline and unlayered important declarations, and `revert-layer` removing only the winning layer before selecting the next remaining important layer. Added a valid-but-unsupported external IRI case to verify that a winning invalid computed value does not revive a lower-priority presentation hint. No production cascade change was needed in this pass; existing candidate ranking and rollback paths are now explicitly exercised.
+
+**Status:** Implemented — unverified. Go execution, formatting, vet, and independent renderer comparison remain pending.
