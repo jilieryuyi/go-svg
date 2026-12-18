@@ -1516,3 +1516,10 @@ The non-uniform fixture dash period and rotated fixture sample coordinates were 
 | ID | SVG/CSS clause area | Behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | TRANSFORM-DB-004 | SVG transform-list consolidation and affine matrix application | Confirms column-vector convention and `T*R*S` composition for translation, rotation, and scale; includes reversed-order control | `transform.go`: `parseTransformList` and `matrix.mul` in `engine.go`; `transform_test.go`: `TestSVGTransformListCompositionOrderForVectorEffectFixtures` | Implemented — runtime unverified | Execute regression and validate the dependent non-scaling-stroke raster fixtures against independent renderer output |
+
+
+## L1394 — non-scaling-stroke affine shear dash distances
+
+| ID | SVG/CSS clause area | Behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| VECTOR-EFFECT-DB-003 | SVG vector-effect non-scaling-stroke; affine transform; stroke-dasharray distance | Verifies that shear-transformed centerline geometry is dashed by host-space Euclidean distance, with exact dash-run endpoints | `paint_test.go`: `TestSVGNonScalingStrokeDashSegmentationUsesAffineHostDistance`; renderer path: `affineStrokePaintPolygon` | Implemented — runtime unverified | Execute geometry regression and audit reflection / closed-path seam behavior; independent renderer comparison remains open |
