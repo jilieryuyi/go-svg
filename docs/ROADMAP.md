@@ -14460,3 +14460,12 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - Expected behavior checked against CSS Cascade Level 5 §§6.1, 6.4.3 and 7.3.5.
 - Status: authored and committed; Go tests, gofmt, and independent renderer comparison remain unverified.
 - Next L1355: cover multiple declarations in one layer and var()-produced cascade rollback keywords.
+ 
+## 2026-12-18 — SVG conformance L1355: same-layer rollback and var() fallback
+
+- Added `TestNestedSVGClipRevertLayerSameLayerAndVarFallback` to `clip_test.go`.
+- Covered removing multiple matching declarations from the winning layer, var() fallback to `revert-layer`, and var() fallback to `revert`.
+- Static audit found a likely gap: clip var() substitution happens after the property cascade, while the clip computed-value path does not re-run cascade for fallback-produced `revert-layer`.
+- This is a suspected defect, not a runtime-confirmed failure. No production code changed in this stage.
+- Go tests, gofmt, and independent renderer comparison remain unverified.
+- Next L1356: fix and verify computed-value cascade rollback for CSS-wide keywords produced by var() in `clip`.
