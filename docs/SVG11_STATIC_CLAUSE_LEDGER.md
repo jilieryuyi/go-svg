@@ -3249,3 +3249,11 @@ Collapsed whitespace now carries the computed style of its originating text node
 - **Progress:** implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** source and regression changes committed directly to `main`; Go tests, vet, and browser/reference-renderer validation have not been run.
 - **Next:** audit inline formatting around nested wrappers and mixed white-space modes, then move to the next SVG 1.1 static-clause gap. Keep foreignObject's bounded XHTML subset clearly distinguished from full browser HTML/CSS conformance.
+
+
+### L1712 regression expansion — leading/consecutive breaks and own metrics
+
+- Added grouped cases for leading and consecutive `<br>` elements, verifying each forced break produces its own empty line box.
+- Added a case where `<br>` has its own `font-size` and unitless `line-height`, verifying its computed metrics affect the line it terminates.
+- Tests remain in `engine_viewport_test.go`; no additional test file.
+- **Progress:** implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
