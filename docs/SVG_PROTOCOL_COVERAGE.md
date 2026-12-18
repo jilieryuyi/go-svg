@@ -11338,3 +11338,15 @@ Added `xMidYMin slice` and `xMidYMax slice` cases beneath rotation and non-unifo
 - [ ] Execute focused/full Go tests, `go vet ./...`, and independent renderer comparison; reconcile any mismatched expectations.
 
 Together with L1612–L1613, targeted cases now cover xMin/xMid/xMax horizontal alignment and YMin/YMax vertical alignment. This is targeted regression coverage, not proof of complete SVG protocol conformance.
+
+## 2026-12-18 — L1615: nested use transform composition and per-instance clipping
+
+Added a regression with transforms distributed across the outer ancestor group, outer `<use>`, inner `<use>`, and referenced SVG content. Separate `userSpaceOnUse` ClipPaths constrain the two use instances around a visible-overflow `xMidYMax slice` target. The unrestricted, individual, and combined alpha masks are compared to check that each clip remains effective after transform composition.
+
+**Progress: 2/3 tasks complete (67%); runtime validation remains pending.**
+
+- [x] Exercise transform composition at multiple nested reference levels.
+- [x] Assert that inner and outer instance ClipPaths remain independent constraints.
+- [ ] Run focused/full Go tests, `go vet ./...`, and independent renderer comparison; verify coordinate-space and matrix-order expectations.
+
+This regression is grouped in `engine_viewport_test.go`. It does not establish full transform/clipPath conformance; specification cross-checking and runtime validation remain open.
