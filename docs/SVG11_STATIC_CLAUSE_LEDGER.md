@@ -2496,3 +2496,13 @@ Existing coverage already exercises arithmetic per-channel clamping (including n
 ## L1662 — VP-033: Arithmetic named-result reuse through Blend and Merge
 
 Audited cross-primitive conversion boundaries for `feComposite`, `feBlend`, and `feMerge`. Added `TestSVGFilterArithmeticNamedResultFeedsBlendAndMergeAcrossColorSpaces` in the existing `filter_test.go`, exercising an arithmetic named result as a Blend input and then a Merge node. It asserts the omitted interpolation value matches `linearRGB` and that explicit `sRGB` differs. No production change was justified; runtime validation remains pending.
+
+
+## L1663 — VP-034: affine Marker content clip and viewport intersection
+
+Added `TestMarkerResourcePaintBoundsAffineContentClipAndViewportIntersection` to the existing `marker_test.go`. The regression applies a quarter-turn affine transform to Marker content bounds and a content-space clip rectangle, then compares overflow-visible bounds with the result after the independently mapped placement viewport is intersected. The expected rectangles distinguish content clipping from viewport clipping and ensure the viewport is applied after the content clip has been mapped.
+
+- Scope: Marker resource geometry bounds; no new test file and no production behavior change.
+- Status: **Authored / source-reviewed / runtime-unverified**. The test has not been executed in this environment; focused Go tests, full package tests, and independent renderer comparison remain outstanding.
+- Plan status: Marker affine clip/viewport intersection regression authored; Marker resource bounds acceptance remains **in progress**, not complete.
+- Next: execute the focused Marker tests when Go runtime access is available; then audit Mask and Filter resource bounds separately, including combinations with ClipPath, before expanding support or retaining explicit fail-closed behavior.
