@@ -6932,11 +6932,11 @@ func svgStrokeLength(raw string, fallback float64, parent svgStyle) float64 {
 		}
 		rootFontSize := parent.rootFontSize
 		if rootFontSize <= 0 { rootFontSize = 16 }
-		return svgViewportLength(raw, fallback, 0, parent.fontSize, rootFontSize)
+		return svgViewportLength(raw, fallback, 0, parent.fontSize, rootFontSize, parent.xHeight)
 	}
 	rootFontSize := parent.rootFontSize
 	if rootFontSize <= 0 { rootFontSize = 16 }
-	return svgViewportLength(raw, fallback, parent.viewportDiagonal, parent.fontSize, rootFontSize)
+	return svgViewportLength(raw, fallback, parent.viewportDiagonal, parent.fontSize, rootFontSize, parent.xHeight)
 }
 
 // parseDashArrayWithViewport parses the SVG dash list while retaining CSS
@@ -6961,7 +6961,7 @@ func svgStrokeLengthPathLengthParts(raw string, parent svgStyle) (value, unscale
 	fontSize, rootFontSize := parent.fontSize, parent.rootFontSize
 	if fontSize <= 0 { fontSize = 16 }
 	if rootFontSize <= 0 { rootFontSize = 16 }
-	absoluteOnly, ok := svgCSSMathLength(raw, 0, fontSize, rootFontSize)
+	absoluteOnly, ok := svgCSSMathLength(raw, 0, fontSize, rootFontSize, parent.xHeight)
 	if !ok {
 		return value, value, true
 	}
