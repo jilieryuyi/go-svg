@@ -9145,3 +9145,50 @@ func TestSVGClipComputedRevertAndRevertLayer(t *testing.T) {
 		})
 	}
 }
+
+// L1362: var() substitution can reveal cascade rollback keywords. The
+// rollback must use the winning declaration's origin/layer, then compute the
+// newly exposed declaration without falling through an invalid value.
+func TestSVGClipComputedVarRollbackKeywords(t *testing.T) {
+	const hint = "rect(1px, 7px, 6px, 2px)"
+	const lower = "rect(2px, 6px, 5px, 3px)"
+	root := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, children: []*svgNode{
+		{name: "style", namespaceURI: svgNamespaceURI, text: `
+			#sheet-var-revert { clip: var(--missing-clip, revert); }
+			#inline-var-revert { clip: rect(2px, 6px, 5px, 3px); }
+			@layer base, top;
+			@layer base { #sheet-var-layer { clip: rect(2px, 6px, 5px, 3px); } }
+			@layer top { #sheet-var-layer { clip: var(--missing-clip, revert-layer); } }
+			@layer base { #inline-var-layer { clip: rect(2px, 6px, 5px, 3px); } }
+			@layer base { #sheet-invalid-lower { clip: var(--missing-clip); } }
+			@layer top { #sheet-invalid-lower { clip: var(--missing-top, revert-layer); } }
+		`},
+	}}
+	for _, child := range root.children {
+		child.parent = root
+	}
+	cases := []struct {
+		name, id, inline string
+		want string
+	}{
+		{name: "stylesheet var fallback produces revert", id: "sheet-var-revert", want: "auto"},
+		{name: "inline var fallback produces revert", id: "inline-var-revert", inline: "clip: var(--missing-clip, revert)", want: "auto"},
+		{name: "stylesheet var fallback produces revert-layer", id: "sheet-var-layer", want: lower},
+		{name: "inline var fallback produces revert-layer", id: "inline-var-layer", inline: "clip: var(--missing-inline, revert-layer)", want: lower},
+		{name: "invalid exposed lower layer computes as unset", id: "sheet-invalid-lower", want: "auto"},
+	}
+	parent := svgStyle{clip: "auto"}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			attrs := map[string]string{"id": tc.id, "clip": hint}
+			if tc.inline != "" {
+				attrs["style"] = tc.inline
+			}
+			child := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, attrs: attrs, parent: root}
+			got := styleFor(child, parent).clip
+			if got != tc.want {
+				t.Fatalf("computed clip = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
