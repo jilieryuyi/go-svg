@@ -7592,3 +7592,80 @@ func TestEmptyAndValidSharedReferenceConsumersRemainIsolated(t *testing.T) {
 		t.Errorf("valid shared consumer outside half clip at (18,7) = %#v, want transparent", outside)
 	}
 }
+
+
+// L1262: zero-area consumers remain isolated when the singular transform is
+// composed in a different order or introduced by a nested referenced use.
+func TestEmptySharedConsumersWithNestedAndReorderedTransformsRemainIsolated(t *testing.T) {
+	render := func(emptyConsumer string) *image.RGBA {
+		t.Helper()
+		src := `<svg xmlns="http://www.w3.org/2000/svg" width="48" height="22"
+			viewBox="0 0 48 22" preserveAspectRatio="none">
+			<defs>
+				<clipPath id="object-half" clipPathUnits="objectBoundingBox">
+					<rect width="0.5" height="1"/>
+				</clipPath>
+				<g id="shared-content">
+					<g opacity="0.5">
+						<rect x="10" y="3" width="10" height="10" fill="yellow"/>
+						<rect x="10" y="3" width="10" height="10" fill="blue"/>
+					</g>
+				</g>
+				<g id="nested-shared-content">
+					<use href="#shared-content"/>
+				</g>
+			</defs>
+			<use href="#shared-content" transform="translate(2 1)"
+				clip-path="url(#object-half)"/>` + emptyConsumer + `
+		</svg>`
+		img, err := Render([]byte(src), Options{Width: 48, Height: 22})
+		if err != nil {
+			t.Fatalf("Render() empty consumer %q: %v", emptyConsumer, err)
+		}
+		return img
+	}
+
+	baseline := render("")
+	cases := []struct {
+		name string
+		use  string
+	}{
+		{
+			name: "zero scale after translation",
+			use: `<use href="#shared-content" transform="translate(30 1) scale(0)"
+				clip-path="url(#object-half)"/>`,
+		},
+		{
+			name: "zero scale before translation",
+			use: `<use href="#shared-content" transform="scale(0) translate(30 1)"
+				clip-path="url(#object-half)"/>`,
+		},
+		{
+			name: "nested use with outer zero scale",
+			use: `<use href="#nested-shared-content" transform="translate(30 1) scale(0)"
+				clip-path="url(#object-half)"/>`,
+		},
+		{
+			name: "nested use with inner zero scale",
+			use: `<g transform="translate(30 1) scale(0)">
+				<use href="#nested-shared-content" clip-path="url(#object-half)"/>
+			</g>`,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := render(tc.use)
+			for y := 0; y < baseline.Bounds().Dy(); y++ {
+				for x := 0; x < baseline.Bounds().Dx(); x++ {
+					wantPixel := color.NRGBAModel.Convert(baseline.At(x, y)).(color.NRGBA)
+					gotPixel := color.NRGBAModel.Convert(got.At(x, y)).(color.NRGBA)
+					if gotPixel != wantPixel {
+						t.Fatalf("empty consumer changed valid baseline at (%d,%d): got %#v, want %#v",
+							x, y, gotPixel, wantPixel)
+					}
+				}
+			}
+		})
+	}
+}
