@@ -10338,3 +10338,10 @@ Status: implementation and tests committed — execution unverified. Next L1302:
 Audited Filter root child ordering and conditional processing. Existing behavior preserves Filter-root reference semantics despite root conditional attributes, removes ineligible primitives before dependency planning, and conditionally filters structured descendants in their valid parent positions. Root descriptive/animate/script/set nodes remain inert and do not disturb primitive order or named-result resolution. Added TestSVGFilterRootInertChildrenPreservePrimitiveGraph to filter_test.go for interleaved root children and excluded-primitive result references. No production change required.
 
 Status: tests committed — execution unverified. Next L1303: reconcile disconnected Filter primitive trees, primary-tree selection, and the no-tree case with Filter Effects Level 1 §9.3.
+
+
+## Active SVG protocol coverage — L1303 update (2026-12-18)
+
+Compared Filter execution with Filter Effects Level 1 §9.3. Found and fixed a real no-tree mismatch: an empty Filter or one whose primitives are all removed by conditional processing/display:none previously passed SourceGraphic through, but the specification says the target is not rendered when no primitive tree exists. The check now runs after structural and image-cycle validation to avoid hiding malformed children. Added TestSVGFilterWithoutEffectivePrimitiveTreeDoesNotRenderTarget to filter_test.go for empty, descriptive/inert-only, conditionally excluded, and display:none-only filters.
+
+Status: implementation and tests committed — execution unverified. Next L1304: audit disconnected primitive trees, primary-tree selection, and whether non-primary tree evaluation can affect observable errors or resource limits.
