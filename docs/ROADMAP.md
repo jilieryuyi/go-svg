@@ -13721,3 +13721,13 @@ Next: L1232 overflow inheritance/reset combined with nested percentage viewports
 - The combined case asserts the geometric intersection, excludes pixels admitted by only one clip, and checks that overlapping descendants retain one-time 50% group-opacity compositing.
 - Status: **Authored — unverified**; Go execution and renderer cross-check remain pending.
 - Next L1256: exercise distinct objectBoundingBox frames for target-level and referenced-content clips under transformed nested-use instances, including non-zero geometry origins.
+
+## 2026-12-18 — distinct target/content objectBoundingBox frames (L1256)
+
+- Added `TestNestedUseTargetAndContentObjectBoundsUseDistinctFrames` to `clip_test.go`.
+- The referenced inner group has non-zero-origin bounds [10,20], while an outer sibling expands the target subtree bounds to [10,40]; the two half-width objectBoundingBox clips therefore map to different geometric intervals.
+- Repeats the same nested reference through translated and scaled instances and compares target-only, content-only, and combined clipping.
+- Pixel probes check the common intersection and the target-only remainder in both instances, with group-opacity alpha checked in the common region.
+- Also corrected the L1255 fixture's dynamically assembled group start tag so the referenced-content clip attribute is placed before the closing angle bracket.
+- Status: **Authored — unverified**; no local Go execution or renderer cross-check has been performed.
+- Next L1257: share the same referenced subtree across multiple nested consumers with distinct transforms and clip combinations; verify that no instance inherits another consumer's bounds or compositing surface.
