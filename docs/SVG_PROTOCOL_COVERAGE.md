@@ -9263,3 +9263,11 @@ Added `TestNestedSVGTransformedViewportClipRectCSSCascadeParity` to `clip_test.g
 Explicit `inherit` is deliberately reserved for a separate follow-up: the parent clipping operation itself also clips descendant output, so comparing it directly to a child-only clip would combine two distinct coordinate-space operations and create a misleading test oracle. Evidence state: **Authored — unverified**; Go execution and independent-renderer comparison remain pending. No production defect is asserted.
 
 Next L1350: isolate `clip:inherit` computed-value behavior with a coordinate-equivalent fixture, then cover CSS-wide `unset`/initial and malformed custom-property fallback.
+
+## L1350 — legacy clip CSS-wide keywords and custom-property fallback (2026-12-18)
+
+Added `TestNestedSVGTransformedViewportClipCSSWideKeywordsAndVarFallback` to `clip_test.go`. On a transformed nested SVG viewport with a non-zero viewBox origin, the test compares `clip:initial`, `clip:unset`, and an invalid `clip:var(--missing-clip)` against the unclipped (`auto`) raster; a `var()` fallback rectangle is compared against the explicit `clip:rect()` raster.
+
+Standards correction: SVG 1.1 defines `clip` as **not inherited** (while allowing the CSS-wide `inherit` keyword). Therefore ordinary inherited-value behavior is not a conformance requirement. Explicit `inherit` remains a separate targeted case because it intentionally requests the parent's computed value and needs an SVG viewport-specific coordinate-space oracle. Evidence state: **Authored — unverified**; Go execution and independent-renderer comparison remain pending.
+
+Next L1351: add a narrowly-scoped explicit `clip:inherit` test with parent and child SVG viewport geometry arranged to distinguish inherited computed value from the parent's own clipping operation; review whether current style resolution honors CSS-wide keywords consistently.
