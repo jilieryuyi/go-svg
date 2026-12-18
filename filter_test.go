@@ -41395,6 +41395,16 @@ func TestSVGFilterCustomIdentEscapesAffectRenderedOutput(t *testing.T) {
 			filter: `<feFlood flood-color="#00ff00" result="paint&#xA0;"/><feComposite in="paint&#xA0;" in2="SourceGraphic" operator="in"/>`,
 			want: color.RGBA{G: 255, A: 255},
 		},
+		{
+			name: "escaped leading whitespace survives secondary input lookup",
+			filter: `<feFlood flood-color="#00ff00" result="\\20 paint"/><feBlend in="SourceGraphic" in2="\\20 paint" mode="normal"/>`,
+			want: color.RGBA{R: 255, G: 255, A: 255},
+		},
+		{
+			name: "trailing NBSP survives feMergeNode lookup",
+			filter: `<feFlood flood-color="#00ff00" result="paint&#xA0;"/><feMerge><feMergeNode in="paint&#xA0;"/></feMerge>`,
+			want: color.RGBA{G: 255, A: 255},
+		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
