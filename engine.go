@@ -4463,15 +4463,17 @@ func cssContainsHasPseudoDepth(raw string, depth int) bool {
 }
 
 func cssHasMaxSpecificity(argument string) (ids, classes, types int, ok bool) {
-	ok = false
-	for _, raw := range splitCSSSelectorList(argument) {
-		_, selector, valid := cssHasRelativeParts(raw)
-		if !valid || cssContainsHasPseudo(raw) { return 0, 0, 0, false }
-		a, b, c, valid := cssSpecificity(selector)
-		if !valid { return 0, 0, 0, false }
-		if !ok || a > ids || a == ids && (b > classes || b == classes && c > types) {
-			ids, classes, types, ok = a, b, c, true
-		}
+	budget:=maxCSSHasTraversalNodes
+	return cssHasMaxSpecificityWithinBudget(argument,&budget)
+}
+func cssHasMaxSpecificityWithinBudget(argument string,budget *int) (ids, classes, types int, ok bool) {
+	candidates,valid:=splitCSSSelectorListWithinBudget(argument,budget);if !valid{return 0,0,0,false}
+	for _,raw:=range candidates {
+		_,selector,valid:=cssHasRelativePartsWithinBudget(raw,budget)
+		if !valid||cssContainsHasPseudo(raw){return 0,0,0,false}
+		a,b,c,valid:=cssSpecificityWithinBudget(selector,budget)
+		if !valid{return 0,0,0,false}
+		if !ok||a>ids||a==ids&&(b>classes||b==classes&&c>types){ids,classes,types,ok=a,b,c,true}
 	}
 	return
 }
@@ -4892,9 +4894,9 @@ func cssCompoundSpecificityWithinBudget(s string,budget *int)(ids,classes,types 
 			case "not":
 				a,b,c,valid:=cssMaxSpecificityWithinBudget(arg,false,budget);if !valid{return 0,0,0,false};ids,valid=addCSSSpecificity(ids,a);if !valid{return 0,0,0,false};classes,valid=addCSSSpecificity(classes,b);if !valid{return 0,0,0,false};types,valid=addCSSSpecificity(types,c);if !valid{return 0,0,0,false}
 			case "is":
-				a,b,c,valid:=cssMaxSpecificity(arg);if !valid{return 0,0,0,false};ids,valid=addCSSSpecificity(ids,a);if !valid{return 0,0,0,false};classes,valid=addCSSpecificity(classes,b);if !valid{return 0,0,0,false};types,valid=addCSSSpecificity(types,c);if !valid{return 0,0,0,false}
+				a,b,c,valid:=cssMaxSpecificityWithinBudget(arg,true,budget);if !valid{return 0,0,0,false};ids,valid=addCSSSpecificity(ids,a);if !valid{return 0,0,0,false};classes,valid=addCSSpecificity(classes,b);if !valid{return 0,0,0,false};types,valid=addCSSSpecificity(types,c);if !valid{return 0,0,0,false}
 			case "has":
-				a,b,c,valid:=cssHasMaxSpecificity(arg);if !valid{return 0,0,0,false};ids,valid=addCSSSpecificity(ids,a);if !valid{return 0,0,0,false};classes,valid=addCSSSpecificity(classes,b);if !valid{return 0,0,0,false};types,valid=addCSSSpecificity(types,c);if !valid{return 0,0,0,false}
+				a,b,c,valid:=cssHasMaxSpecificityWithinBudget(arg,budget);if !valid{return 0,0,0,false};ids,valid=addCSSSpecificity(ids,a);if !valid{return 0,0,0,false};classes,valid=addCSSSpecificity(classes,b);if !valid{return 0,0,0,false};types,valid=addCSSSpecificity(types,c);if !valid{return 0,0,0,false}
 			case "nth-child","nth-last-child":
 				formula,filter,hasOf,valid:=splitCSSNthOfClause(arg);if !valid{return 0,0,0,false};if _,_,valid:=parseCSSNthExpression(formula);!valid{return 0,0,0,false};classes++
 				if hasOf{a,b,c,valid:=cssMaxSpecificityWithinBudget(filter,false,budget);if !valid{return 0,0,0,false};ids,valid=addCSSSpecificity(ids,a);if !valid{return 0,0,0,false};classes,valid=addCSSSpecificity(classes,b);if !valid{return 0,0,0,false};types,valid=addCSSSpecificity(types,c);if !valid{return 0,0,0,false}}
