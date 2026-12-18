@@ -17355,3 +17355,12 @@ Tests added to the existing `filter_test.go`:
 - [x] Add pixel-equivalence oracle in `rounded_rect_test.go` and record ledger entry L1454.
 - [ ] Audit nested math functions `min()`, `max()`, and `clamp()` within dash-list calc expressions; run focused/full Go validation and independent-renderer comparison.
 - **Progress: 4/5 tasks complete (80%); nested math-function review and runtime/reference validation remain outstanding.**
+
+
+### CSS math functions in stroke dash length-percentage pathLength decomposition (2026-12-19)
+
+- [x] Extend `svgStrokeLengthPathLengthParts` beyond `calc()` to supported `min()`, `max()`, and `clamp()` expressions.
+- [x] Preserve the percentage-relative contribution while extracting the zero-percentage-basis absolute contribution for pathLength calibration.
+- [x] Add helper-level min/max/clamp regression cases to existing `stroke_test.go`.
+- [ ] Add nested viewport inherited dasharray render comparisons for these functions and nested math expressions; run focused/full Go tests and independent-renderer comparison.
+- **Progress: 3/4 tasks complete (75%); end-to-end and runtime/reference validation remain.**
