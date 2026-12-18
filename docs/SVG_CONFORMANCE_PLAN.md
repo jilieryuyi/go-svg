@@ -10918,3 +10918,10 @@ Added a consolidated regression in `engine_viewport_test.go` for stylesheet-sele
 Extended the same consolidated geometry regression matrix with direct and nested `var()` fallback values that compute to `none`, a missing custom property without fallback (invalid at computed value), and the non-hidden `initial`/`unset` CSS-wide values. The cases use parsed SVG markup and the same closed-font guard for hidden results.
 
 **Status: Test authored and committed — runtime unverified.** This increment is intended to audit the existing custom-property resolver's behavior rather than add a second substitution implementation. If execution reveals a mismatch, correct the shared resolver/cascade path before broadening the matrix. Focused/full tests and vet remain outstanding.
+
+
+## L1514 — computed display in subtree paint-bound gates
+
+Unified `svgSubtreeHasGeometryOnlyPaintBounds` and `svgSubtreeHasSupportedPaintBounds` with `svgNodeDisplayNone`. These helpers previously inspected only the raw presentation attribute and could miss stylesheet-selected or custom-property-substituted `display:none`. Added one table-driven regression in `engine_viewport_test.go` covering stylesheet selectors, direct `var()` fallback, and nested fallback while the hidden subtree contains a foreignObject child.
+
+**Status: implementation and regression committed — runtime unverified.** Next verify callers that use these gates for objectBoundingBox and paint-bound selection; execute focused/full Go tests and vet before marking conformance evidence verified.
