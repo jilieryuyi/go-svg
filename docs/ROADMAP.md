@@ -13775,3 +13775,13 @@ Next: L1232 overflow inheritance/reset combined with nested percentage viewports
 - Tests remain consolidated in `clip_test.go`; no additional test file was created.
 - Status: **Authored — unverified**; local Go tests and independent renderer checks have not been run.
 - Next L1262: vary zero-scale transform composition and nested-use placement only where it exercises a distinct instance-local bounds/state path.
+
+
+## 2026-12-18 — reordered and nested empty-consumer transforms (L1262)
+
+- Added `TestEmptySharedConsumersWithNestedAndReorderedTransformsRemainIsolated` to `clip_test.go`.
+- Covers zero-scale transform-list order in both arrangements, zero scale on a nested-use instance, and zero scale on a transformed wrapper containing a nested use.
+- Compares each scene pixel-for-pixel against the valid-only baseline to detect instance-local bounds or clip state leakage.
+- Tests remain consolidated in `clip_test.go`; no additional test file was created.
+- Status: **Authored — unverified**; local Go tests and independent renderer checks have not been run.
+- Next L1263: test shared referenced content with empty and valid consumers using distinct ClipPath definitions and independently mapped objectBoundingBox frames.
