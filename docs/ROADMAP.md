@@ -15889,3 +15889,14 @@ A final call-site audit found `foreignObjectViewportGeometry` still resolved its
 
 The test additions are source evidence only. Do not mark runtime validation or SVG conformance as passed. The known module/import-path issue and GitHub Actions runner problem remain deferred; do not alter workflows to conceal them.
 
+## 2026-12-18 — L1523: preserveAspectRatio meet/slice in use-instance object bounds
+
+**Status: focused regressions authored/committed; runtime-unverified.**
+
+- [x] Add a `symbol viewBox` case using `xMidYMid meet` to the existing objectBoundingBox/use-instance matrix.
+- [x] Add a corresponding `xMidYMid slice` case with inside/outside pixel assertions.
+- [x] Record the clause-level work in the static ledger, conformance plan, and protocol coverage document.
+- [ ] Execute the focused test, full Go suite, and vet; compare meet letterboxing and slice cropping with an independent SVG renderer.
+
+No new test file was added. The new cases are source-level regression evidence only, not verified conformance or a global coverage percentage. Keep the known CI/module-path issue deferred.
+
