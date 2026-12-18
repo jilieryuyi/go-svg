@@ -255,3 +255,13 @@ Progress for L1712:
 ### L1747 scope correction — inherited computed custom properties
 
 A follow-up source audit found that dependency traversal must preserve the element where a custom-property value was computed. Inherited custom properties carry computed values and must not be rebound against descendant declarations. Added source-node tracking to custom-property lookup and cycle detection, and added TestCSSCustomPropertyInheritedValueKeepsDefinitionScope to gradient_test.go.
+
+
+## 2026-12-19 — L1748 CSS custom-property CSS-wide keywords
+
+- Added focused checks for custom-property `inherit`, `unset`, `initial`, and `revert` behavior.
+- Verified inherited keywords obtain the ancestor's computed custom-property value, while `initial` and author-origin `revert` resolve to the guaranteed-invalid value in the current author-only cascade model.
+- Verified `unset` with no inherited declaration activates the consuming var() fallback.
+- Added TestCSSCustomPropertyWideKeywordSemantics and TestCSSCustomPropertyUnsetWithoutInheritedValueUsesFallback to existing gradient_test.go.
+- `revert-layer` still needs stylesheet-layer integration coverage; source behavior is present but not marked fully validated.
+- **Progress:** source audit 100%; implementation audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
