@@ -9829,3 +9829,24 @@ No production-code change was made in this audit because the current per-subpath
 2. Add a compact cross-element rendering matrix in `paint_test.go` only where entry paths differ.
 3. Compare multiple-subpath dash phase, zero-length caps, and closed-seam behavior with a named independent renderer.
 4. Keep the clause runtime-unverified until focused tests and the full package suite execute successfully.
+
+
+## Active SVG protocol coverage — L1400 stroke entry-point consistency (2026-12-18)
+
+Traced the concrete renderer dispatch in `engine.go`: `line`, `polygon`, `polyline`, `rect`, `circle`/`ellipse`, and path subpaths all delegate stroke painting to `paint.go:renderStrokePaint`. The shared helper then calls `affineStrokePaintPolygon`, which selects ordinary or `non-scaling-stroke` host-space handling. Degenerate rectangles and zero-radius circles/ellipses are deliberately filtered before stroke dispatch and are not treated as ordinary zero-length line geometry.
+
+Added grouped coverage to the existing `paint_test.go`:
+
+- `TestSVGZeroLengthLineAndPolylineCapsAcrossStrokeModes`: zero-length line and polyline with round/square/butt caps under ordinary and non-scaling stroke.
+- `TestSVGPolygonRepeatedVertexPreservesDashedStroke`: exact raster equivalence between a polygon with a repeated vertex and the same polygon without the zero-length edge.
+
+The prior L1399 path-element matrix remains in place. No production change was required by the source trace.
+
+**Evidence status: authored / runtime-unverified.** No test execution or external renderer comparison is claimed. The polygon pixel-equivalence assertion, cap samples, and element-level style inheritance need runtime validation. Closed degenerate polygon semantics remain a separate normative review item and are not inferred from the open-polyline cases.
+
+### Next L1401 plan
+
+1. Audit zero-length closepath segments and linecap/linejoin behavior on closed paths, distinguishing a degenerate closed contour from an open zero-length subpath.
+2. Check dash phase and seam merging when zero-length edges occur at the beginning/end of a closed path.
+3. Add only clause-backed tests in `paint_test.go`; keep polygon closed-contour semantics separate from line/polyline cap rules.
+4. Compare representative open/closed zero-length cases with a named independent renderer before changing implementation.
