@@ -285,3 +285,12 @@ The test is committed but has **not** been executed. This is authored/source-rev
 2. Compare CSS-wide keyword behavior with the shared presentation-property cascade primitives; consolidate only if the property-specific SVG hint semantics remain intact.
 3. Continue the SVG 1.1 clip applicability audit for viewport-establishing elements, pattern, and marker without duplicating nested-SVG coverage.
 4. Run full Go test/vet suites and independent renderer comparisons when local execution is available.
+
+
+## Follow-up: remove duplicate SVG 1.1 clip parser declarations
+
+A source audit found that `engine.go` contained two adjacent, identical declarations of `svg11ClipLength`, `svg11ClipRect`, and `parseSVG11ClipValue`. Removed the redundant first block and retained one canonical parser followed by `svg11ClipBounds`. This was a concrete compile-blocking source defect, not a CI-only issue.
+
+**Commit:** `4eb1a5f` on `main`.
+
+Runtime validation has not been performed. Next: run formatting, focused clip/Marker tests, full Go tests, and vet; then continue the SVG 1.1 clip applicability audit.
