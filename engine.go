@@ -5196,6 +5196,11 @@ func svgPresentationAttributeApplies(n *svgNode, key string) bool {
 		return svg11PresentationAttributeElementApplies(n)
 	}
 	switch key {
+	case "path-length":
+		switch n.name {
+		case "circle", "ellipse", "line", "path", "polygon", "polyline", "rect":
+			return true
+		}
 	case "rx", "ry":
 		return n.name == "rect" || n.name == "ellipse"
 	case "d":
@@ -5359,6 +5364,8 @@ func styleProperty(n *svgNode,key string)(string,bool){
  switch key {
  case "preserveaspectratio":
 	attributeName = "preserveAspectRatio"
+case "path-length":
+	attributeName = "pathLength"
  case "transform":
 	if n != nil {
 		switch n.name {
@@ -6895,7 +6902,7 @@ func resolveStrokeSVGPaint(style svgStyle, gradients map[string]*svgGradient, pa
 }
 
 func splitDashRuns(pts []pathPoint,closed bool,pattern []float64,offset float64) [][]pathPoint {
- if len(pts)<2||len(pattern)==0||math.IsNaN(offset)||math.IsInf(offset,0){return nil}
+ if len(pts)<2||len(pattern)==0||math.IsNaN(offset){return nil}
  for _, p := range pts {
   if math.IsNaN(p.x)||math.IsInf(p.x,0)||math.IsNaN(p.y)||math.IsInf(p.y,0){return nil}
  }
@@ -6903,15 +6910,26 @@ func splitDashRuns(pts []pathPoint,closed bool,pattern []float64,offset float64)
  if len(dash)%2==1{dash=append(dash,pattern...)}
  total:=0.0
  for _,v:=range dash{
-  if v<0||math.IsNaN(v)||math.IsInf(v,0){return nil}
+  if v<0||math.IsNaN(v)||math.IsInf(v,-1){return nil}
   total+=v
-  if math.IsInf(total,0)||math.IsNaN(total){return nil}
+  if math.IsNaN(total){return nil}
  }
  path:=append([]pathPoint(nil),pts...)
  if closed&&path[0]!=path[len(path)-1]{path=append(path,path[0])}
  // SVG defines an all-zero dash pattern as an undashed (solid) stroke.
  if total<=0{return [][]pathPoint{path}}
- phase:=math.Mod(offset,total);if phase<0{phase+=total}
+ phase := 0.0
+ if math.IsInf(offset, 0) {
+  // Infinite pathLength-calibrated offsets have no finite modulo position.
+  // Keep the initial dash phase deterministic rather than dropping the stroke.
+  phase = 0
+ } else if math.IsInf(total, 1) {
+  phase = offset
+  if phase < 0 { phase = 0 }
+ } else {
+  phase = math.Mod(offset, total)
+  if phase < 0 { phase += total }
+ }
  // Select the first dash entry whose cumulative end is at or beyond the
  // offset. Equality is significant: ending exactly at an on-entry produces
  // a zero-length dash at the subpath origin, which round/square caps can paint.
