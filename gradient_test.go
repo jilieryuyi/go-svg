@@ -4584,3 +4584,34 @@ func TestCSSPseudoArgumentScanningBudget(t *testing.T) {
 		t.Fatal("successful pseudo parsing did not debit the shared budget")
 	}
 }
+
+
+// L1782: specificity recursion and selector-list maximum share one budget.
+func TestCSSSpecificityRecursionBudget(t *testing.T) {
+	nested := strings.Repeat(":is(", 24) + ".target" + strings.Repeat(")", 24)
+	budget := 48
+	if _, _, _, ok := cssSpecificityWithinBudget(nested, &budget); ok {
+		t.Fatal("deep specificity recursion unexpectedly completed after budget exhaustion")
+	}
+	if budget != 0 {
+		t.Fatalf("specificity recursion should exhaust budget, remaining=%d", budget)
+	}
+
+	list := strings.Join([]string{".a", "#b", "rect", ".c", "circle"}, ",")
+	budget = 12
+	if _, _, _, ok := cssMaxSpecificityWithinBudget(list, false, &budget); ok {
+		t.Fatal("large specificity selector list unexpectedly completed after budget exhaustion")
+	}
+	if budget != 0 {
+		t.Fatalf("specificity list should exhaust shared budget, remaining=%d", budget)
+	}
+
+	budget = 256
+	ids, classes, types, ok := cssSpecificityWithinBudget(":is(.target,#chosen)", &budget)
+	if !ok || ids != 1 || classes != 0 || types != 0 {
+		t.Fatalf("unexpected valid specificity: ids=%d classes=%d types=%d ok=%v", ids, classes, types, ok)
+	}
+	if budget >= 256 {
+		t.Fatal("successful specificity calculation did not debit budget")
+	}
+}
