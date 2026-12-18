@@ -20323,3 +20323,27 @@ func TestSVGMarkerRenderingThroughUseMatchesDirectInstance(t *testing.T) {
 		}
 	}
 }
+
+// L1834: recursive Marker references terminate at the active resource scope.
+func TestSVGMarkerSelfAndMutualReferencesTerminate(t *testing.T) {
+	cases := []struct { name, definitions string }{
+		{name: "self reference", definitions: `<marker id="a" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6"><path d="M0 0 L5 0" fill="none" stroke="red" marker-end="url(#a)"/></marker>`},
+		{name: "mutual reference", definitions: `<marker id="a" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6"><path d="M0 0 L5 0" fill="none" stroke="red" marker-end="url(#b)"/></marker><marker id="b" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6"><path d="M0 0 L5 0" fill="none" stroke="blue" marker-end="url(#a)"/></marker>`},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="12"><defs>` + tc.definitions + `</defs><path d="M2 6 L12 6" fill="none" stroke="black" marker-end="url(#a)"/></svg>`)
+			options := DefaultOptions()
+			options.Width, options.Height = 24, 12
+			img, err := Render(src, options)
+			if err != nil { t.Fatalf("Render() with recursive Marker reference: %v", err) }
+			painted := false
+			for y := 0; y < 12 && !painted; y++ {
+				for x := 0; x < 24; x++ {
+					if color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA).A != 0 { painted = true; break }
+				}
+			}
+			if !painted { t.Fatal("recursive Marker reference suppressed all independent path and Marker painting") }
+		})
+	}
+}
