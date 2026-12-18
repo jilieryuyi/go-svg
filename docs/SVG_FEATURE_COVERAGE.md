@@ -1635,3 +1635,10 @@ Text and positive-size foreignObject remain unsupported renderer capabilities. T
 | Unresolved local resource fragment | Added — unverified | Same test | Normative behavior cross-check |
 | External resource IRI | Added — unverified | Same test | Normative behavior cross-check |
 | Nested invalid clipPathUnits error unwind and retry | Added — unverified | `clip_test.go`: `TestClipPathNestedInvalidUnitsRestoresBudgetAndStack` | Execute test and classify explicit error as renderer policy |
+
+
+## L1298 — skewY resource transform
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Resource-level objectBoundingBox intersection under skewY | Added — unverified | `clip_test.go`: `TestClipPathResourceObjectBoundingBoxIntersectionFollowsRotationAndSkew` | Run pixel probes; independent renderer comparison |
