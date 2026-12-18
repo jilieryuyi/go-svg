@@ -18415,3 +18415,7 @@ Added a Marker cascade regression where important revert-layer declarations succ
 
 
 - L1843 extends nested-Use Marker viewport coverage to a non-uniform outer transform (`translate + scale(1.5, 1.25)`) while retaining an inner translation. The regression checks full-raster equivalence with explicit expansion and samples all four transformed viewport edges. Runtime and browser verification remain pending.
+
+
+- L1844 adds the combined outer transform `translate(15 6) rotate(25) scale(1.5 1.25)` around a nested Use Marker instance, compared pixel-for-pixel with explicit expansion. This closes another transform-composition test dimension only; it does not establish general Marker conformance. Runtime and independent browser verification remain pending.
+- L1845 will audit the remaining SVG 1.1 static clause inventory and prioritize the next uncovered feature family outside the current Marker/Use test cluster.
