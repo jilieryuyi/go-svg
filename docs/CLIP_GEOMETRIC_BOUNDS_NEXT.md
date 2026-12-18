@@ -813,3 +813,16 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 1. L1259: place an empty/degenerate nested-use consumer beside a valid consumer of the same referenced content; ensure no cross-instance bounds or compositing contamination.
 2. L1260: test objectBoundingBox clipping when a referenced instance's complete geometry is empty, recording the renderer's defined behavior without imposing a guessed fallback mapping.
 3. Run focused clip tests, `go test ./...`, `go vet ./...`, and race validation when local Go execution is available. Keep related cases consolidated in `clip_test.go`.
+
+## L1259 — empty shared consumer isolation
+
+- Added `TestNestedUseEmptyConsumerDoesNotContaminateValidSharedConsumer` to `clip_test.go`.
+- Compares the valid consumer alone with the same scene plus a zero-scale consumer of the same referenced subtree and objectBoundingBox clip.
+- Performs a full pixel comparison and explicit checks for the valid consumer's clip and opacity output.
+- Evidence status: **Authored — unverified**; local Go execution remains pending.
+
+## Next sequence
+
+1. L1260: characterize objectBoundingBox clipping when the referenced instance's complete geometry is empty. Establish observed/documented behavior before asserting a fallback or error.
+2. L1261: add a contrasting valid-geometry consumer beside the wholly empty instance and verify the valid instance remains unaffected.
+3. Run focused clip tests, `go test ./...`, `go vet ./...`, and race validation when local Go execution is available. Keep related cases consolidated in `clip_test.go`.
