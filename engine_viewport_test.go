@@ -20246,3 +20246,30 @@ func TestMarkerURLCSSRejectsInvalidStringAndURLTokenBoundaries(t *testing.T) {
 		})
 	}
 }
+
+// L1831: percent-encoded Unicode Marker IDs resolve for every marker position.
+func TestMarkerPercentEncodedUnicodeIDResolvesForAllPositions(t *testing.T) {
+	const prefix = `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="8"><defs><marker id="tipé" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4" refX="0" refY="0"><path d="M0 -1 L3 0 L0 1 Z" fill="red"/></marker></defs>`
+	for _, property := range []string{"marker-start", "marker-mid", "marker-end"} {
+		t.Run(property, func(t *testing.T) {
+			render := func(reference string) image.Image {
+				src := []byte(prefix + `<path d="M2 4 L8 4 L14 4" fill="none" stroke="black" ` + property + `="` + reference + `"/></svg>`)
+				opts := DefaultOptions()
+				opts.Width, opts.Height = 18, 8
+				img, err := Render(src, opts)
+				if err != nil { t.Fatalf("Render(%s): %v", reference, err) }
+				return img
+			}
+			literal := render("url(#tipé)")
+			encoded := render("url(#tip%C3%A9)")
+			if literal.Bounds() != encoded.Bounds() { t.Fatalf("bounds differ: literal=%v encoded=%v", literal.Bounds(), encoded.Bounds()) }
+			for y := literal.Bounds().Min.Y; y < literal.Bounds().Max.Y; y++ {
+				for x := literal.Bounds().Min.X; x < literal.Bounds().Max.X; x++ {
+					want := color.NRGBAModel.Convert(literal.At(x, y)).(color.NRGBA)
+					got := color.NRGBAModel.Convert(encoded.At(x, y)).(color.NRGBA)
+					if got != want { t.Fatalf("pixel (%d,%d): encoded=%#v literal=%#v", x, y, got, want) }
+				}
+			}
+		})
+	}
+}
