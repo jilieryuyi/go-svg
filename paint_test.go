@@ -4850,3 +4850,42 @@ func TestSVGPathLengthOddDashNegativeOffsetAcrossGeometry(t *testing.T) {
 		})
 	}
 }
+
+
+// L1433: zero-length dash cap events survive pathLength=0 calibration and
+// use the same CSS-property and presentation-attribute mapping on all hosts.
+func TestSVGPathLengthZeroDashCapsAcrossGeometry(t *testing.T) {
+	fixtures := []struct {
+		name, element string
+	}{
+		{name: "path", element: `<path d="M5 15 H27"/>`},
+		{name: "rect", element: `<rect x="5" y="5" width="22" height="20"/>`},
+		{name: "circle", element: `<circle cx="16" cy="15" r="10"/>`},
+		{name: "ellipse", element: `<ellipse cx="16" cy="15" rx="11" ry="8"/>`},
+		{name: "line", element: `<line x1="5" y1="15" x2="27" y2="15"/>`},
+		{name: "polyline", element: `<polyline points="5,15 12,5 20,24 27,15"/>`},
+		{name: "polygon", element: `<polygon points="5,5 27,5 27,24 5,24"/>`},
+	}
+	render := func(t *testing.T, element, calibration, capStyle string) *image.RGBA {
+		t.Helper()
+		element = strings.Replace(element, "/>", calibration+` fill="none" stroke="black" stroke-width="3"
+			stroke-dasharray="0 4" stroke-dashoffset="0" stroke-linecap="`+capStyle+`"/>`, 1)
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="34" height="30">` + element + `</svg>`)
+		img, err := Render(source, Options{Width: 34, Height: 30})
+		if err != nil {
+			t.Fatalf("Render %s with %s cap and %s: %v", element, capStyle, calibration, err)
+		}
+		return img
+	}
+	for _, fixture := range fixtures {
+		for _, capStyle := range []string{"butt", "round", "square"} {
+			t.Run(fixture.name+"/"+capStyle, func(t *testing.T) {
+				fromAttribute := render(t, fixture.element, `pathLength="0"`, capStyle)
+				fromCSS := render(t, fixture.element, `style="path-length: 0px"`, capStyle)
+				if !bytes.Equal(fromCSS.Pix, fromAttribute.Pix) {
+					t.Fatalf("CSS path-length zero changed zero-dash %s-cap raster relative to pathLength attribute", capStyle)
+				}
+			})
+		}
+	}
+}
