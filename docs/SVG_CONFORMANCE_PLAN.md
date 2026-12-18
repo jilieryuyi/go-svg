@@ -10775,3 +10775,10 @@ Source audit found an asymmetry: cubic flattening returns `ErrDocumentTooComplex
 Added a parser-level boundary regression that combines 255 half-circle arc tessellations with explicit line endpoints. The moveto and arcs consume 1,044,481 points; 4,095 line endpoints must bring the path to exactly `maxSVGPathPoints` and remain accepted. Appending one additional line endpoint must return `ErrDocumentTooComplex` and nil geometry. This directly exercises the shared aggregate counter at both the inclusive limit and the first rejected point, rather than only testing an over-budget curve.
 
 **Status: regression authored / source-reviewed / runtime-unverified.** Test execution, gofmt, vet, race/fuzz, and browser comparison remain outstanding. Next L1463: audit post-`Z` continuation accounting and implicit subpath starts across `L/H/V/C/Q/T/A`, including relative command variants.
+
+
+## L1463 — omit coincident-endpoint arcs after closepath (2026-12-18)
+
+Fixed a parser edge case: when an arc follows Z and its endpoint equals the current point, SVG omits that arc. The parser previously could materialize an implicit subpath containing only the synthetic start point. It now avoids creating that subpath for an omitted arc while retaining normal arc validation and point accounting. Added absolute and relative regressions to the existing path_parser_test.go; each asserts that the closed original subpath remains the only subpath.
+
+**Status: implementation and regressions authored / source-reviewed / runtime-unverified.** Next: verify implicit-start point accounting for non-omitted L/H/V/C/Q/T/A commands after Z, including exact-limit and first-over-limit cases.

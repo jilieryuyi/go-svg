@@ -4823,3 +4823,33 @@ func TestParsePathAcceptsExactAggregatePointBudgetAfterArcs(t *testing.T) {
 		t.Fatalf("over-budget path returned partial geometry: %d subpaths", len(paths))
 	}
 }
+
+
+// L1463: a coincident-endpoint arc after closepath is omitted and must not
+// create a phantom implicit subpath, for either absolute or relative syntax.
+func TestParsePathOmitsCoincidentArcAfterClosepath(t *testing.T) {
+	tests := []struct {
+		name string
+		data string
+	}{
+		{name: "absolute", data: "M0 0 L10 0 Z A5 5 0 0 1 0 0"},
+		{name: "relative", data: "M0 0 L10 0 Z a5 5 0 0 1 0 0"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			paths, err := parsePath(tt.data)
+			if err != nil {
+				t.Fatalf("parsePath(%q): %v", tt.data, err)
+			}
+			if len(paths) != 1 {
+				t.Fatalf("subpath count = %d, want 1; geometry = %#v", len(paths), paths)
+			}
+			if !paths[0].closed {
+				t.Fatalf("original subpath is not closed: %#v", paths[0])
+			}
+			if len(paths[0].points) != 2 {
+				t.Fatalf("original geometry point count = %d, want 2", len(paths[0].points))
+			}
+		})
+	}
+}

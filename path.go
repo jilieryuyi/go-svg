@@ -288,8 +288,15 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 			if current==nil { remainingPoints-- }
 			arc,arcErr:=arcToPoints(pathPoint{x,y},end,v[0],v[1],v[2],v[3]==1,v[4]==1,tolerance,remainingPoints)
 			if arcErr!=nil { return nil,arcErr }
-			if current==nil{paths=append(paths,pathSubpath{points:[]pathPoint{{x,y}},vertices:[]pathPoint{{x,y}},incoming:[]pathPoint{{}},outgoing:[]pathPoint{{}}});current=&paths[len(paths)-1]}
-			current.points=append(current.points,arc...)
+			// A coincident-endpoint arc is omitted by SVG. In particular,
+			// after closepath it must not create an implicit empty subpath.
+			if current == nil && !omitArcSegment {
+				paths=append(paths,pathSubpath{points:[]pathPoint{{x,y}},vertices:[]pathPoint{{x,y}},incoming:[]pathPoint{{}},outgoing:[]pathPoint{{}}})
+				current=&paths[len(paths)-1]
+			}
+			if current != nil {
+				current.points=append(current.points,arc...)
+			}
 			segmentOut, segmentIn = arcEndpointTangents(pathPoint{x, y}, end, v[0], v[1], v[2], v[3] == 1, v[4] == 1)
 			x,y=end.x,end.y
 			lastWasC,lastWasQ=false,false

@@ -10489,3 +10489,10 @@ Refined quadratic flattening to test tolerance before the depth cap: a segment a
 Added `TestParsePathAcceptsExactAggregatePointBudgetAfterArcs` in the existing parser test file. It combines 255 half-circle arcs with 4,095 line endpoints to reach exactly `maxSVGPathPoints`, asserts that exact-limit input is accepted, then appends one more endpoint and asserts `ErrDocumentTooComplex` with nil partial geometry.
 
 **Evidence: regression authored/source-reviewed; runtime-unverified.** Go test execution, formatting, vet, race/fuzz, and browser comparison remain outstanding.
+
+
+### L1463 — coincident arc after closepath
+
+Fixed phantom-subpath creation for absolute and relative coincident-endpoint arcs immediately following Z. Added TestParsePathOmitsCoincidentArcAfterClosepath in the existing path parser test file. The omitted arc must not create an implicit subpath; the original closed geometry remains unchanged.
+
+**Evidence: implementation/regression authored and source-reviewed; runtime-unverified.**

@@ -15291,3 +15291,10 @@ Fixed `flattenQuadratic` so reaching subdivision depth 18 without satisfying the
 Added a parser-level exact-boundary regression combining arc tessellation and explicit line endpoints. The exact `maxSVGPathPoints` total must succeed; the next endpoint must fail with `ErrDocumentTooComplex` and no partial geometry. Test is grouped in `path_parser_test.go`.
 
 **Validation: authored / source-reviewed / runtime-unverified.** Next L1463: audit closepath continuation and implicit subpath starts for absolute and relative drawing commands.
+
+
+## 2026-12-18 — SVG conformance L1463
+
+Corrected coincident-endpoint arc handling after closepath: omitted arcs no longer create phantom implicit subpaths. Added absolute/relative regression coverage in path_parser_test.go.
+
+**Validation: source-reviewed; runtime-unverified.** Next: audit implicit-start point accounting for drawing commands after Z.
