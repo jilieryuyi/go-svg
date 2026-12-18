@@ -14761,3 +14761,30 @@ func TestForeignObjectClipUsesSelectedFontXHeight(t *testing.T) {
 		t.Fatalf("foreignObject selected-x-height clip max=(%g,%g), want (49.6,49.6)", maxX, maxY)
 	}
 }
+
+
+// L1505: selected-font x-height is preserved through the public nested-SVG Render path.
+func TestNestedSVGRenderClipUsesSelectedFontXHeight(t *testing.T) {
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 64, 64
+	opts.FontProvider = testPublicFontProvider{face: &testPublicFontFace{}}
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64">
+		<svg x="0" y="0" width="64" height="64"
+			font-family="Example Sans" font-size="20"
+			style="clip:rect(0,4ex,4ex,0)">
+			<rect width="64" height="64" fill="red"/>
+		</svg>
+	</svg>`)
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render(nested SVG selected-font clip): %v", err)
+	}
+	inside := color.NRGBAModel.Convert(img.At(45, 45)).(color.NRGBA)
+	if inside.R < 240 || inside.G > 20 || inside.B > 20 || inside.A < 240 {
+		t.Fatalf("inside selected-font clip pixel = %#v, want opaque red", inside)
+	}
+	outside := color.NRGBAModel.Convert(img.At(55, 55)).(color.NRGBA)
+	if outside.A != 0 {
+		t.Fatalf("outside selected-font clip pixel = %#v, want transparent", outside)
+	}
+}
