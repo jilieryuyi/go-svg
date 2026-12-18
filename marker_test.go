@@ -12257,7 +12257,7 @@ func TestMarkerSVG11ClipBoundsUseSelectedFontXHeight(t *testing.T) {
 func TestMarkerRenderClipUsesSelectedFontXHeight(t *testing.T) {
 	opts := DefaultOptions()
 	opts.Width, opts.Height = 100, 80
-	opts.FontProvider = testPublicFontProvider{face: &testPublicFontFace{}}
+	opts.FontProvider = selectedXHeightRenderTestFontProvider{face: &selectedXHeightRenderTestFontFace{}}
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80">
 		<defs>
 			<marker id="m" markerUnits="userSpaceOnUse"
