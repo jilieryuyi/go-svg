@@ -10732,3 +10732,9 @@ Extend the existing renderer regression coverage with a path containing a cap-ex
 Add a renderer-level regression in the existing `paint_test.go` comparing a compound path with equivalent independently rendered path elements. Assert the dash pattern restarts at the second subpath origin, then insert a zero-length subpath between them and verify it neither advances the later subpath's phase nor changes visible output.
 
 **Status: authored / source-reviewed / runtime-unverified.** This isolates the renderer's per-subpath phase behavior and zero-length interaction. It does not replace L1452's fallback-distance/closed-edge test or prove browser interoperability. Next: add a dedicated pathLength-calibrated reset oracle and execute focused Go tests.
+
+## L1454 — calibrated dash phase with degenerate subpaths (2026-12-18)
+
+Add a public-render regression with pathLength calibration and two visible subpaths. Insert move-only, zero-length closed, and zero-length close-command subpaths between them; compare complete output pixels and assert the second visible subpath begins at the initial dash phase.
+
+**Status: authored / source-reviewed / runtime-unverified.** This tests calibrated dash reset and degenerate-subpath isolation. It does not yet force the arc measurement-cap fallback within the same fixture; L1452 remains the fallback-specific aggregation/closure oracle. Next: run focused tests when execution is available and add a fallback+phase combined fixture.
