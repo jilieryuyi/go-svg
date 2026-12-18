@@ -19694,3 +19694,32 @@ func TestForeignObjectNoWrapSuppressesSoftWrapping(t *testing.T) {
 		})
 	}
 }
+
+
+// L1716: pre-wrap preserves whitespace and wraps at whitespace opportunities,
+// but does not split an unbreakable word merely to fit the available width.
+func TestForeignObjectPreWrapUsesWhitespaceBreakOpportunities(t *testing.T) {
+	makeRoot := func(content string) *foreignLayoutNode {
+		return &foreignLayoutNode{kind: foreignLayoutBlock, tag: "root", children: []*foreignLayoutNode{
+			{kind: foreignLayoutInline, tag: "pre", style: map[string]string{"white-space": "pre-wrap"}, children: []*foreignLayoutNode{
+				{kind: foreignLayoutText, text: content},
+			}},
+		}}
+	}
+	t.Run("unbreakable word may overflow", func(t *testing.T) {
+		box, err := layoutForeignObject(makeRoot("abcd"), 24, 100)
+		if err != nil { t.Fatalf("layoutForeignObject: %v", err) }
+		if len(box.lines) != 1 { t.Fatalf("line count=%d, want one unbroken word: %#v", len(box.lines), box.lines) }
+		if box.lines[0].text != "abcd" || box.lines[0].width != 32 {
+			t.Fatalf("line=%#v, want unbroken 32px word", box.lines[0])
+		}
+	})
+	t.Run("wrap after preserved space", func(t *testing.T) {
+		box, err := layoutForeignObject(makeRoot("ab cd"), 24, 100)
+		if err != nil { t.Fatalf("layoutForeignObject: %v", err) }
+		if len(box.lines) != 2 { t.Fatalf("line count=%d, want two: %#v", len(box.lines), box.lines) }
+		if box.lines[0].text != "ab " || box.lines[1].text != "cd" {
+			t.Fatalf("lines=%#v, want preserved trailing space then cd", box.lines)
+		}
+	})
+}
