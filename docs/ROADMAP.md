@@ -14419,3 +14419,11 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - Explicit inheritance was intentionally not folded into this parity matrix: a clipping ancestor also clips the descendant's output, so it requires a separate computed-value/geometry test to avoid conflating two clipping operations.
 - Status: committed; focused/full Go execution and independent renderer comparison remain unverified. No production-code change is claimed.
 - Next L1350: isolate explicit `clip:inherit` computed-value behavior and verify inherited clipping with a coordinate-equivalent fixture; then audit CSS-wide `unset`/initial handling and malformed custom-property fallback.
+
+## 2026-12-18 — SVG conformance L1350: legacy clip CSS-wide keywords and var() fallback
+
+- Added `TestNestedSVGTransformedViewportClipCSSWideKeywordsAndVarFallback` to the existing `clip_test.go` module.
+- Covers `initial`, `unset`, invalid custom-property substitution, and `var()` fallback on the transformed nested SVG viewport; expected rasters are compared pixel-for-pixel with explicit auto and rectangle baselines.
+- Corrected the earlier follow-up wording: SVG 1.1 defines `clip` as non-inherited, although explicit CSS `inherit` remains a valid keyword and needs its own coordinate-space test.
+- Status: committed; Go tests, gofmt, and independent-renderer comparison have not been run.
+- Next L1351: isolate explicit `clip:inherit` on nested SVG viewports and audit CSS-wide keyword resolution.
