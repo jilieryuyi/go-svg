@@ -40914,3 +40914,40 @@ func TestSVGFilterRootRejectsUnsupportedDirectChildren(t *testing.T) {
 		t.Fatal("Filter root unexpectedly accepted a direct feMergeNode")
 	}
 }
+
+
+// L1302: root-level inert Filter children must not disturb primitive order,
+// result-name resolution, or the fallback behavior of excluded primitives.
+func TestSVGFilterRootInertChildrenPreservePrimitiveGraph(t *testing.T) {
+	const prefix = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10"><defs><filter id="f">`
+	const suffix = `</filter></defs><rect x="2" y="2" width="6" height="5" fill="blue" filter="url(#f)"/></svg>`
+	cases := []struct {
+		name, actual, reference string
+	}{
+		{
+			name: "root animation and script between named-result primitives",
+			actual: `<feFlood flood-color="#e02010" result="base"/><animate attributeName="x" values="0;1" dur="1s"/><script>throw new Error("must remain inert");</script><set attributeName="x" to="2"/><feComposite in="base" in2="SourceAlpha" operator="in"/>`,
+			reference: `<feFlood flood-color="#e02010" result="base"/><feComposite in="base" in2="SourceAlpha" operator="in"/>`,
+		},
+		{
+			name: "excluded primitive result does not enter active graph",
+			actual: `<feFlood flood-color="#20c040" result="base"/><feFlood flood-color="blue" result="excluded" requiredFeatures="urn:unsupported" requiredExtensions="urn:unsupported" systemLanguage="fr"/><animate attributeName="x" values="0;1" dur="1s"/><feComposite in="excluded" in2="SourceAlpha" operator="in"/>`,
+			reference: `<feFlood flood-color="#20c040" result="base"/><feComposite in="excluded" in2="SourceAlpha" operator="in"/>`,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := Render([]byte(prefix+tc.actual+suffix), Options{Width: 12, Height: 10, Languages: []string{"en"}})
+			if err != nil {
+				t.Fatalf("Render(Filter with inert/conditional root children): %v", err)
+			}
+			want, err := Render([]byte(prefix+tc.reference+suffix), Options{Width: 12, Height: 10, Languages: []string{"en"}})
+			if err != nil {
+				t.Fatalf("Render(Filter reference graph): %v", err)
+			}
+			if !bytes.Equal(got.Pix, want.Pix) {
+				t.Fatal("inert root children or excluded primitive changed the active Filter graph")
+			}
+		})
+	}
+}
