@@ -9885,3 +9885,62 @@ func TestSVGClipUsesSharedPostSubstitutionCascadeResolver(t *testing.T) {
 		})
 	}
 }
+
+// L1380: opacity-family consumers apply CSS-wide rollback after var()
+// substitution and discard invalid raw declarations before selecting a
+// winner. Opacity is non-inherited; fill/stroke opacity are inherited.
+func TestSVGOpacityPropertiesUseSharedPostSubstitutionCascadeResolver(t *testing.T) {
+	root := &svgNode{name: "svg", namespaceURI: svgNamespaceURI}
+	root.children = []*svgNode{{
+		name: "style", namespaceURI: svgNamespaceURI, parent: root,
+		text: "@layer base, override; " +
+			"@layer base { #target { opacity: 0.25; fill-opacity: 0.35; stroke-opacity: 0.45; } } " +
+			"@layer override { #target { opacity: var(--missing, revert-layer); fill-opacity: var(--missing, revert-layer); stroke-opacity: var(--missing, revert-layer); } }",
+	}}
+	node := &svgNode{name: "rect", namespaceURI: svgNamespaceURI, attrs: map[string]string{"id": "target"}, parent: root}
+	parent := svgStyle{opacity: 0.8, fillOpacity: 0.6, strokeOpacity: 0.7}
+	got := styleFor(node, parent)
+	if math.Abs(got.opacity-0.25) > 1e-9 ||
+		math.Abs(got.fillOpacity-0.35) > 1e-9 ||
+		math.Abs(got.strokeOpacity-0.45) > 1e-9 {
+		t.Fatalf("var()-produced revert-layer opacity tuple = (%v, %v, %v), want (0.25, 0.35, 0.45)",
+			got.opacity, got.fillOpacity, got.strokeOpacity)
+	}
+
+	t.Run("invalid raw declaration is discarded before cascade", func(t *testing.T) {
+		root := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, children: []*svgNode{{
+			name: "style", namespaceURI: svgNamespaceURI,
+			text: "@layer base, override; @layer base { #target { opacity: 0.25; } } @layer override { #target { opacity: not-a-number; } }",
+		}}}
+		root.children[0].parent = root
+		node := &svgNode{name: "rect", namespaceURI: svgNamespaceURI, attrs: map[string]string{"id": "target"}, parent: root}
+		if value := styleFor(node, svgStyle{opacity: 0.8}).opacity; math.Abs(value-0.25) > 1e-9 {
+			t.Fatalf("opacity after invalid declaration = %v, want 0.25", value)
+		}
+	})
+
+	t.Run("invalid substituted values compute as unset", func(t *testing.T) {
+		root := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, children: []*svgNode{{
+			name: "style", namespaceURI: svgNamespaceURI,
+			text: "@layer base, override; @layer base { #target { opacity: 0.25; fill-opacity: 0.35; } } @layer override { #target { opacity: var(--missing); fill-opacity: var(--missing); } }",
+		}}}
+		root.children[0].parent = root
+		node := &svgNode{name: "rect", namespaceURI: svgNamespaceURI, attrs: map[string]string{"id": "target"}, parent: root}
+		got := styleFor(node, svgStyle{opacity: 0.8, fillOpacity: 0.6})
+		if math.Abs(got.opacity-1) > 1e-9 || math.Abs(got.fillOpacity-0.6) > 1e-9 {
+			t.Fatalf("invalid computed opacity tuple = (%v, %v), want (1, 0.6)", got.opacity, got.fillOpacity)
+		}
+	})
+
+	t.Run("exhausted author layer restores presentation hint", func(t *testing.T) {
+		root := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, children: []*svgNode{{
+			name: "style", namespaceURI: svgNamespaceURI,
+			text: "@layer only { #target { opacity: var(--missing, revert-layer); } }",
+		}}}
+		root.children[0].parent = root
+		node := &svgNode{name: "rect", namespaceURI: svgNamespaceURI, attrs: map[string]string{"id": "target", "opacity": "0.3"}, parent: root}
+		if value := styleFor(node, svgStyle{opacity: 0.8}).opacity; math.Abs(value-0.3) > 1e-9 {
+			t.Fatalf("opacity after author-layer exhaustion = %v, want 0.3", value)
+		}
+	})
+}
