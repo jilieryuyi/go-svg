@@ -16727,3 +16727,18 @@ This is a contract test and audit correction, not a claim that resource-aware Ma
 - [x] Audit the fail-closed Marker checks in stroke and subtree bounds estimation.
 - [x] Add consolidated bounds-contract assertions for all marker positions, inheritance, overrides, groups, and referenced use instances.
 - [ ] Implement and validate resource-aware Marker extents without clipping or over-expanding embedded SVG content.
+
+
+## 2026-12-18 — L1635: Marker bounds implementation audit
+
+A deeper source trace confirms that Marker painting is not a simple expansion of the path's stroke box. `renderMarkers` derives placement vertices and tangent orientation from flattened path geometry, constructs a placement matrix using the effective `markerUnits` scale, maps the Marker viewport through `nestedSVGViewportMatrix`, applies the post-viewBox `refX`/`refY` translation, and renders the Marker children into an isolated layer before viewport clipping/compositing. Non-scaling-stroke markers use host-space transformed vertices and a distinct placement path.
+
+Therefore a safe bounds implementation must share or faithfully reproduce the renderer's exact path-placement and viewport mapping logic, including multiple subpaths and start/mid/end selection. A generic rectangle around the marker viewport would be incorrect when overflow is visible, and a path stroke expansion cannot account for Marker child geometry. This increment deliberately makes no production bounds change; the existing fail-closed fallback remains required.
+
+The L1634 regression was strengthened to check inherited marker-start, marker-mid, and marker-end independently, each with an explicit `none` override. The stale L1631 test comment was also corrected to acknowledge the existing Marker renderer.
+
+**Progress: 2/3 tasks complete (67%); runtime tests and independent renderer comparison remain pending.**
+
+- [x] Trace Marker placement, orientation, units, viewBox/ref coordinate mapping, and isolated viewport compositing.
+- [x] Extend inherited-marker bounds tests across all three marker properties and explicit overrides.
+- [ ] Extract shared Marker placement/viewport geometry so renderer and bounds estimator cannot diverge; then add resource-aware extents and raster-bound validation.
