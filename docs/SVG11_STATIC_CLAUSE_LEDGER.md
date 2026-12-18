@@ -2486,3 +2486,8 @@ Audited inherited `color-interpolation-filters` resolution, definition-tree inhe
 ## L1660 — VP-031: Color Matrix and Component Transfer alpha boundaries
 
 Audited `feColorMatrix` and `feComponentTransfer` input unassociation, channel clamping, transformed alpha, and premultiplied output across linearRGB/sRGB primitive boundaries. Existing tests cover arithmetic-composite zero-alpha RGB flowing through a linear color-matrix chain and multi-stage named-result conversion. Added `TestSVGFilterColorMatrixAndComponentTransferAlphaBoundaries` to the existing `filter_test.go`, covering over-alpha input, hidden RGB under zero alpha, color-matrix output-alpha premultiplication, and component-transfer alpha curves. No production change was justified. Runtime validation remains pending.
+
+
+## L1661 — VP-032: Arithmetic composite extended components across color spaces
+
+Existing coverage already exercises arithmetic per-channel clamping (including negative and above-one values), large finite coefficients, Porter-Duff alpha boundaries, and arithmetic named-result chains. Added `TestSVGCompositeArithmeticColorSpaceConversionPreservesExtendedComponents` in the existing `filter_test.go`. It verifies that a component greater than alpha and nonzero RGB at zero alpha are preserved by linearRGB conversion and round-tripping without changing alpha. No production change was justified; runtime validation remains pending.
