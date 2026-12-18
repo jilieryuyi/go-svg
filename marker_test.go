@@ -14625,3 +14625,59 @@ func TestMarkerViewportClipsDescendantFilterOutput(t *testing.T) {
 		t.Fatalf("filtered Marker pixel outside viewport = %#v, want transparent", outside)
 	}
 }
+
+
+// L1840 — Marker placement under a transformed <use> host must be identical
+// to rendering the referenced geometry directly under the same transform.
+func TestMarkerPlacementThroughTransformedUseMatchesExpandedGeometry(t *testing.T) {
+	marker := `<defs>
+		<marker id="use-marker" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="4"
+			refX="0" refY="0" orient="auto">
+			<path d="M0 -2 L6 0 L0 2 Z" fill="red"/>
+		</marker>
+		<path id="use-marked-path" d="M2 3 L8 7" fill="none" stroke="none"
+			marker-end="url(#use-marker)"/>
+	</defs>`
+	transform := `translate(5 3) scale(1.5 1.2)`
+	throughUse := `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="20">
+		` + marker + `
+		<use href="#use-marked-path" transform="` + transform + `"/>
+	</svg>`
+	expanded := `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="20">
+		<defs>
+			<marker id="use-marker" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="4"
+				refX="0" refY="0" orient="auto">
+				<path d="M0 -2 L6 0 L0 2 Z" fill="red"/>
+			</marker>
+		</defs>
+		<g transform="` + transform + `">
+			<path d="M2 3 L8 7" fill="none" stroke="none" marker-end="url(#use-marker)"/>
+		</g>
+	</svg>`
+	got, err := Render([]byte(throughUse), Options{Width: 32, Height: 20})
+	if err != nil {
+		t.Fatalf("Render(transformed use host): %v", err)
+	}
+	want, err := Render([]byte(expanded), Options{Width: 32, Height: 20})
+	if err != nil {
+		t.Fatalf("Render(expanded transformed host): %v", err)
+	}
+	for y := 0; y < 20; y++ {
+		for x := 0; x < 32; x++ {
+			if gotPixel, wantPixel := got.RGBAAt(x, y), want.RGBAAt(x, y); gotPixel != wantPixel {
+				t.Fatalf("transformed <use> Marker raster differs from expanded geometry at (%d,%d): got %#v, want %#v",
+					x, y, gotPixel, wantPixel)
+			}
+		}
+	}
+	painted := false
+	for _, pixel := range got.Pix {
+		if pixel != 0 {
+			painted = true
+			break
+		}
+	}
+	if !painted {
+		t.Fatal("transformed <use> Marker produced no paint")
+	}
+}
