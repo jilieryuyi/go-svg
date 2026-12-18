@@ -8914,16 +8914,21 @@ func TestNestedSVGClipVarFallbackRevertLayerChain(t *testing.T) {
 			<rect x="-4" y="-2" width="8" height="6" fill="#20c040"/>
 		</svg>
 	</svg>`
-	render := func(stylesheet, inlineClip string) *image.RGBA {
+	render := func(stylesheet, inlineClip string, presentationHint ...string) *image.RGBA {
 		t.Helper()
 		src := strings.NewReplacer("${STYLESHEET}", stylesheet,
 			"${INLINE_CLIP}", inlineClip).Replace(document)
+		if len(presentationHint) > 0 {
+			src = strings.Replace(src, `clip="auto"`, `clip="`+presentationHint[0]+`"`, 1)
+		}
 		img, err := Render([]byte(src), Options{Width: 32, Height: 24})
 		if err != nil { t.Fatalf("Render(stylesheet=%q, inline clip=%q): %v", stylesheet, inlineClip, err) }
 		return img
 	}
 	rect := "rect(1px, 6px, 5px, 2px)"
 	base := render("@layer base { #nested { clip: "+rect+"; } }", "")
+	presentation := render("", "", rect)
+	importantBase := render("@layer high, middle, low; @layer low { #nested { clip: "+rect+" !important; } }", "")
 	painted := 0
 	for y := 0; y < 24; y++ {
 		for x := 0; x < 32; x++ {
@@ -8933,6 +8938,7 @@ func TestNestedSVGClipVarFallbackRevertLayerChain(t *testing.T) {
 	if painted == 0 { t.Fatal("base-layer clip produced no visible pixels; rollback parity would be vacuous") }
 	cases := []struct {
 		name, stylesheet, inlineClip string
+		want *image.RGBA
 	}{
 		{name: "two successive stylesheet var rollbacks",
 			stylesheet: "@layer base, middle, top; "+
@@ -8952,10 +8958,20 @@ func TestNestedSVGClipVarFallbackRevertLayerChain(t *testing.T) {
 		{name: "stylesheet var rollback removes unlayered stylesheet declarations",
 			stylesheet: "@layer base { #nested { clip: "+rect+"; } } "+
 				"#nested { clip: var(--missing-sheet, revert-layer); }"},
+		{name: "inline var rollback reaches presentation hint",
+			inlineClip: "var(--missing-inline, revert-layer)", want: presentation},
+		{name: "important mixed var and literal rollback chain",
+			stylesheet: "@layer high, middle, low; "+
+				"@layer high { #nested { clip: var(--missing-high, revert-layer) !important; } } "+
+				"@layer middle { #nested { clip: revert-layer !important; } } "+
+				"@layer low { #nested { clip: "+rect+" !important; } }",
+			want: importantBase},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got := render(tc.stylesheet, tc.inlineClip)
+			want := base
+			if tc.want != nil { want = tc.want }
+			got := render(tc.stylesheet, tc.inlineClip, func() string { if tc.name == "inline var rollback reaches presentation hint" { return rect }; return "" }())
 			for y := 0; y < 24; y++ {
 				for x := 0; x < 32; x++ {
 					if actual, expected := got.RGBAAt(x, y), base.RGBAAt(x, y); actual != expected {
