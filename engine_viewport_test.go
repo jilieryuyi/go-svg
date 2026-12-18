@@ -16924,3 +16924,36 @@ func TestNestedUseSymbolOverflowHiddenAndVisibleWithClipPaths(t *testing.T) {
 		})
 	}
 }
+
+
+// L1574: objectBoundingBox clip paths on targets with a zero-area geometry
+// bounding box must not produce visible paint or invalid coordinate mappings.
+func TestObjectBoundingBoxClipPathWithDegenerateTargetBounds(t *testing.T) {
+	tests := []struct {
+		name, geometry string
+	}{
+		{name: "zero width", geometry: `<rect x="5" y="5" width="0" height="10" fill="orange" clip-path="url(#degenerateBBoxClip)"/>`},
+		{name: "zero height", geometry: `<rect x="5" y="5" width="10" height="0" fill="orange" clip-path="url(#degenerateBBoxClip)"/>`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20">
+				<defs>
+					<clipPath id="degenerateBBoxClip" clipPathUnits="objectBoundingBox">
+						<rect width="1" height="1"/>
+					</clipPath>
+				</defs>` + tt.geometry + `</svg>`)
+			img, err := Render(src, Options{Width: 20, Height: 20})
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			for y := 0; y < 20; y++ {
+				for x := 0; x < 20; x++ {
+					if got := img.RGBAAt(x, y); got != (color.RGBA{}) {
+						t.Fatalf("degenerate target unexpectedly painted pixel (%d,%d) = %#v", x, y, got)
+					}
+				}
+			}
+		})
+		}
+}
