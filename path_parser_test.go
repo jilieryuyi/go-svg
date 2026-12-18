@@ -5273,3 +5273,54 @@ func TestParsePathNonCurveCommandResetsSmoothControlReflection(t *testing.T) {
 		})
 	}
 }
+
+
+// L1473: SVG arc flags are single-character 0/1 tokens. They may be adjacent
+// to one another and to the following coordinate, including in repeated A
+// parameter groups; non-flag numeric spellings are not accepted as flags.
+func TestParsePathCompactArcFlagBoundaries(t *testing.T) {
+	valid := []struct {
+		name, compact, expanded string
+	}{
+		{name: "adjacent flags and coordinate", compact: "M0 0 A5 5 0 0110 0", expanded: "M0 0 A5 5 0 0 1 10 0"},
+		{name: "adjacent flags and negative coordinate", compact: "M0 0 A5 5 0 01-10 0", expanded: "M0 0 A5 5 0 0 1 -10 0"},
+		{name: "repeated compact arc groups", compact: "M0 0 A5 5 0 0110 0 5 5 0 0120 0", expanded: "M0 0 A5 5 0 0 1 10 0 A5 5 0 0 1 20 0"},
+		{name: "comma before compact flags", compact: "M0 0 A5 5 0,01 10 0", expanded: "M0 0 A5 5 0 0 1 10 0"},
+	}
+	for _, tc := range valid {
+		t.Run("valid/"+tc.name, func(t *testing.T) {
+			got, err := parsePath(tc.compact)
+			if err != nil {
+				t.Fatalf("parsePath(%q): %v", tc.compact, err)
+			}
+			want, err := parsePath(tc.expanded)
+			if err != nil {
+				t.Fatalf("parsePath(expanded %q): %v", tc.expanded, err)
+			}
+			if !reflect.DeepEqual(got, want) {
+				t.Fatalf("compact arc geometry = %#v, expanded geometry = %#v", got, want)
+			}
+		})
+	}
+	invalid := []struct {
+		name, data string
+	}{
+		{name: "large arc flag two", data: "M0 0 A5 5 0 2 1 10 0"},
+		{name: "sweep flag two", data: "M0 0 A5 5 0 0 2 10 0"},
+		{name: "negative flag", data: "M0 0 A5 5 0 -1 0 10 0"},
+		{name: "decimal flag", data: "M0 0 A5 5 0 0.0 1 10 0"},
+		{name: "exponent flag", data: "M0 0 A5 5 0 0 1e0 10 0"},
+		{name: "missing second flag", data: "M0 0 A5 5 0 0 10 0"},
+	}
+	for _, tc := range invalid {
+		t.Run("invalid/"+tc.name, func(t *testing.T) {
+			got, err := parsePath(tc.data)
+			if err == nil {
+				t.Fatalf("parsePath(%q) accepted invalid arc flag spelling: %#v", tc.data, got)
+			}
+			if got != nil {
+				t.Fatalf("parsePath(%q) returned partial geometry: %#v", tc.data, got)
+			}
+		})
+	}
+}
