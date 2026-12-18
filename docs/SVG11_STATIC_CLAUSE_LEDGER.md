@@ -1935,3 +1935,11 @@ SVG 1.1 §8.3 treats an elliptical arc with either radius equal to zero as a str
 | ID | SVG 1.1 clause area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | PATH-CLOSE-DB-001 | SVG 1.1 §8.3.3 closepath; §8.3.4 moveto | Repeated closepath commands do not add phantom subpaths or geometry; a following relative moveto is resolved from the restored subpath start and creates exactly one new moveto point | `path_parser_test.go`: `TestParsePathRepeatedClosepathAndMovetoAccounting` | Authored — unverified | Execute focused and full tests; extend exact aggregate budget coverage across repeated moveto groups and inspect marker metadata at closed boundaries |
+
+
+## L1469 — moveto implicit lineto and comma-wsp grammar
+
+| ID | SVG 1.1 clause area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| PATH-MOVE-DB-001 | SVG 1.1 §8.3.4 moveto | Additional coordinate pairs after the first moveto pair are interpreted as lineto pairs; relative pairs are accumulated from the current point, including after closepath | `path_parser_test.go`: `TestParsePathMovetoAdditionalPairsBecomeLineto` | Authored — unverified | Execute tests; verify all parameter-group transitions and point-budget accounting |
+| PATH-SEP-DB-001 | SVG 1.1 §8.3.9 grammar, comma-wsp | Legal comma-wsp separators parse equivalently to whitespace; leading, trailing, doubled, and command-adjacent commas are rejected without partial geometry | `path_parser_test.go`: `TestParsePathCommaWSPSeparatorMatrix` | Authored — unverified | Confirm complete grammar across sign adjacency, decimal adjacency, exponents, and arc flags |
