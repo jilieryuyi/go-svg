@@ -14212,3 +14212,13 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - Added TestSVGFilterIgnoresDisconnectedFeImageReferenceCycle to the existing filter_test.go. Existing invalid non-primary blur integration coverage now exercises preflight as well as execution.
 - Status: implementation and tests committed; execution unverified. GitHub CI remains non-blocking.
 - Next L1306: audit nested content models and resource/decode handling in disconnected structured primitives (feMerge, feComponentTransfer, feDiffuseLighting, feSpecularLighting); retain grouped tests in filter_test.go.
+
+
+## 2026-12-18 — SVG conformance L1306: structured non-primary Filter validation
+
+- Added structure-only validation for disconnected feComponentTransfer and feDiffuseLighting/feSpecularLighting primitives. Invalid transfer-function and lighting numeric parameters no longer reject the primary result when their primitive tree is disconnected.
+- Retained nested content-model checks: allowed feFunc* children, allowed light-source child names, exactly one lighting source, animation/descriptive descendants, and feMergeNode validation/complexity limits.
+- Skipped color-interpolation semantic validation for disconnected feMerge.
+- Added grouped tests in filter_test.go covering ignored invalid gamma/lighting parameters and still-rejected malformed nested structures.
+- Status: implementation and tests committed; execution unverified. GitHub CI remains non-blocking.
+- Next L1307: audit dependency planning, primitive-region parsing, computed styles, and resource-budget accounting for residual observable work from disconnected Filter trees.
