@@ -14171,3 +14171,12 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - Added grouped regressions to filter_test.go: TestSVGFilterRootAnimationAndScriptChildrenAreInert and TestSVGFilterRootRejectsUnsupportedDirectChildren. Pixel equivalence confirms root-level inert content does not alter static output.
 - Status: implementation and tests committed; test execution remains unverified in this workflow. CI remains non-blocking as requested.
 - Next L1302: audit conditional-processing attributes and child selection on Filter root animation/script nodes and on Filter primitives; verify root animation omission does not accidentally affect primitive ordering, IDs, dependency planning, or conditional resource semantics.
+
+
+## 2026-12-18 — SVG conformance L1302: conditional Filter graph and root-child ordering
+
+- Re-audited SVG 2 conditional processing and Filter Effects Level 1's primitive-tree model. The referenced Filter root's own conditional attributes do not suppress its referenced effect; this is already locked by TestFilterConditionalAttributesDoNotDisableReference. Primitive children are independently filtered before dependency planning and execution; structured descendants are filtered in their own parent-specific positions.
+- Confirmed the active-filter view excludes root descriptive/animation/script nodes while preserving the relative order of eligible primitives. Excluded primitives do not contribute result names to the active graph; unresolved/forward result references retain the renderer's documented fallback behavior.
+- Added TestSVGFilterRootInertChildrenPreservePrimitiveGraph to filter_test.go. It compares pixel output when root animate/script/set nodes are interleaved between named-result primitives, and when a conditional primitive is excluded before a consumer references its result name.
+- No production change was needed in this audit. Status: tests committed, execution unverified. GitHub CI remains intentionally non-blocking.
+- Next L1303: audit Filter primitive tree semantics for disconnected primitive trees, last primitive selection, and the specified no-tree behavior; compare renderer behavior to Filter Effects Level 1 §9.3 and record deliberate implementation choices.
