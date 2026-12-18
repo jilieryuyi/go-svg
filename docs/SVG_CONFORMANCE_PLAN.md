@@ -11599,3 +11599,13 @@ Added rendered-pixel regressions for author stylesheet declarations overriding p
 - Tests grouped in `engine_viewport_test.go`; no new files or production changes.
 - **Status: Implemented — unverified.**
 - Follow-up: verify all use-shadow-tree inheritance cases with executable tests and independent renderer; audit nested layer identity/ranking with normal and important declarations.
+
+
+## L1603 — Referenced SVG meet alignment: xMid and vertical alignment (2026-12-18)
+
+- Added a grouped pixel regression for `preserveAspectRatio="xMidYMid meet"` when a referenced SVG viewBox is letterboxed horizontally inside a wider `<use>` viewport.
+- Added paired `xMidYMin meet` and `xMidYMax meet` cases where the referenced viewBox is letterboxed vertically; assertions verify the mapped geometry and objectBoundingBox ClipPath follow the alignment offset.
+- Repeated instances verify offsets remain local to each `<use>` and do not leak between instances.
+- Tests remain in `engine_viewport_test.go`; no new test file or production change.
+- **Status: Implemented — unverified.** Committed on `main`; focused/full Go tests, `go vet ./...`, and independent renderer comparison remain outstanding.
+- Next: audit `slice` behavior and clipping against the referenced viewport, including overflow/clip interaction and the SVG 1.1/SVG 2 `preserveAspectRatio` requirements. Do not mark `preserveAspectRatio` complete from this slice.
