@@ -1687,3 +1687,8 @@ L1432 verification note: existing helper tests already cover odd-list repetition
 | PATHLENGTH-CAP-007 | Zero-length dash cap rendering under zero path-length calibration | A zero on-entry remains a cap event under `pathLength=0`; butt/round/square cap selection and CSS-vs-presentation mapping must remain consistent across geometry hosts | `paint_test.go`: `TestSVGPathLengthZeroDashCapsAcrossGeometry` | 21 render comparisons authored — runtime unverified | Execute all seven geometry hosts × three linecap values and compare against SVG browser references for cap shape |
 
 L1433 audit: zero-length subpath and zero-length dash cap behavior already had lower-level/render tests, but their interaction with zero path-length calibration was not covered across all geometry hosts or all three linecap values. Added a 7×3 integration matrix; no production change is justified until it runs and reveals a concrete mismatch.
+
+
+| PATHLENGTH-SEAM-008 | Zero-length dash event at a closed-contour origin under zero calibration | Preserve the distinction between a zero-length dash endpoint cap and the closed contour's seam join; butt omits the zero-length cap while round/square render it | `paint_test.go`: `TestSVGPathLengthZeroDashAtClosedSeam` | 6 render cases authored — runtime unverified | Run both closed path and polygon cases against the renderer and browser references |
+
+L1434 adds a targeted seam integration matrix: closed `path` and `polygon` × `butt`/`round`/`square`, with `pathLength=0` and `stroke-dasharray="0 4"`. The test checks CSS-vs-attribute pixel equivalence and verifies the zero-length dash cap distinction at the contour origin.
