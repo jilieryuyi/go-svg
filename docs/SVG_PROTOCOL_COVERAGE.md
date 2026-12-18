@@ -10390,7 +10390,7 @@ Added `TestSVGPathLengthCircleEllipseTransformedDashCoordinates` to the existing
 
 Added two grouped tests to the existing `path_parser_test.go`:
 
-- `TestSVGArcSamplingBudgetBoundaryAndPathLengthFallback`: verifies the 4096-step arc ceiling, caller budget rejection at 4095 points, rejection when the requested tolerance requires more than 4096 steps, and the distinction between successful ordinary tessellation and a tighter pathLength measurement pass that exceeds the cap.
+- `TestSVGArcSamplingBudgetBoundaryAndMeasurementTolerance`: verifies the 4096-step arc ceiling, caller budget rejection at 4095 points, rejection when the requested tolerance requires more than 4096 steps, and the distinction between successful ordinary tessellation and a tighter pathLength measurement pass that exceeds the cap.
 - `TestSVGArcSamplingExtremeFiniteTransformBudget`: verifies an extreme but finite magnification-derived tolerance fails with `ErrDocumentTooComplex` rather than returning non-finite samples.
 
 Source review confirms the current renderer keeps its already successful display geometry if the optional tighter pathLength measurement parse fails. The tests currently qualify the arc sampler and tolerance inputs, not the complete renderer fallback branch.
