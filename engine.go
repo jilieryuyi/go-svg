@@ -5365,6 +5365,28 @@ func svgGraphicsElement(name string) bool {
 	return false
 }
 
+
+func validSVGPathLengthCSSValue(raw string) bool {
+ value := strings.TrimSpace(raw)
+ lower := strings.ToLower(value)
+ switch lower {
+ case "none", "inherit", "initial", "unset", "revert", "revert-layer":
+  return true
+ }
+ if strings.Contains(lower, "var(") { return true }
+ if strings.Contains(value, "%") { return false }
+ if strings.HasPrefix(lower, "calc(") || strings.HasPrefix(lower, "min(") ||
+  strings.HasPrefix(lower, "max(") || strings.HasPrefix(lower, "clamp(") {
+  resolved, ok := svgCSSMathLength(value, 0, 16, 16)
+  return ok && resolved >= 0
+ }
+ if numberValue, err := strconv.ParseFloat(value, 64); err == nil {
+  return finiteMatrixValue(numberValue) && numberValue == 0
+ }
+ resolved := nestedSVGLengthWithFont(value, math.NaN(), 0, 16, 16)
+ return finiteMatrixValue(resolved) && resolved >= 0
+}
+
 func styleProperty(n *svgNode,key string)(string,bool){
  key=strings.ToLower(key)
  if key == "path-length" && !svgPathLengthPropertyAppliesTo(n) {
@@ -5427,6 +5449,10 @@ case "path-length":
  }
  sheet,sheetOK,sheetImportant,_,_,_,_,sheetLayerRank:=stylesheetProperty(n,key)
  inlineValue,inlineOK,inlineImportant:=cssDeclarationValue(n.attrs["style"],key)
+ if key == "path-length" {
+  if sheetOK && !validSVGPathLengthCSSValue(sheet) { sheetOK = false }
+  if inlineOK && !validSVGPathLengthCSSValue(inlineValue) { inlineOK = false }
+ }
  // Inline declarations are in the unlayered author layer. For normal
  // declarations that layer outranks named layers; for important declarations
  // layer order reverses, so every named important layer outranks inline.
