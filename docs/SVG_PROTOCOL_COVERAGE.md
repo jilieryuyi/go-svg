@@ -10791,3 +10791,10 @@ The geometry-bounds traversal now returns immediately for nil or `display:none` 
 Both analytical geometry-bounds entry points now resolve CSS custom properties in the winning `display` declaration before deciding whether a subtree is excluded by `display:none`. The shared helper carries the inherited custom-property fallback context; the existing viewport test file covers attribute, inline-style, and custom-property forms with a closed font provider to catch premature font lookup.
 
 **Evidence: implementation and regression committed; runtime-unverified.** CSS stylesheet/layer interactions, invalid-at-computed-value substitution, focused/full Go execution, vet, and independent-renderer comparison remain outstanding.
+
+
+## L1512 — stylesheet cascade and hidden geometry
+
+The consolidated `TestHiddenGeometryUsesStylesheetDisplayCascade` regression covers a stylesheet `display:none` rule, normal named-layer versus unlayered precedence, later normal-layer precedence, and reversed important-layer precedence. It additionally verifies that a hidden stylesheet-selected subtree does not request metrics from a deliberately closed font face.
+
+**Evidence: regression authored/committed; runtime-unverified.** The implementation continues to use the existing `styleProperty`/stylesheet cascade path through `svgNodeDisplayNone`. Runtime Go tests, vet, and independent renderer comparison remain outstanding.
