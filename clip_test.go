@@ -9051,8 +9051,8 @@ func TestNestedSVGClipInvalidCustomPropertyComputesAsUnset(t *testing.T) {
 // the initial value instead, regardless of declaration origin.
 func TestSVGClipComputedInheritanceAndInvalidValues(t *testing.T) {
 	const inheritedClip = "rect(1px, 7px, 6px, 2px)"
-	root := &svgNode{name: "svg", children: []*svgNode{
-		{name: "style", text: `
+	root := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, children: []*svgNode{
+		{name: "style", namespaceURI: svgNamespaceURI, text: `
 			#sheet-inherit { clip: inherit; }
 			#sheet-unset { clip: unset; }
 			#sheet-initial { clip: initial; }
@@ -9079,7 +9079,7 @@ func TestSVGClipComputedInheritanceAndInvalidValues(t *testing.T) {
 	parent := svgStyle{clip: inheritedClip}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			child := &svgNode{name: "svg", attrs: map[string]string{"id": tc.selector}}
+			child := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, attrs: map[string]string{"id": tc.selector}}
 			if tc.inline != "" {
 				child.attrs["style"] = tc.inline
 			}
@@ -9101,13 +9101,12 @@ func TestSVGClipComputedRevertAndRevertLayer(t *testing.T) {
 	root := &svgNode{name: "svg", children: []*svgNode{
 		{name: "style", text: `
 			#sheet-revert { clip: revert; }
-			#sheet-layer-base { clip: rect(2px, 6px, 5px, 3px); }
 			@layer base, override;
 			@layer base { #sheet-layer-rollback { clip: rect(2px, 6px, 5px, 3px); } }
 			@layer override { #sheet-layer-rollback { clip: revert-layer; } }
 			@layer base { #inline-layer-rollback { clip: rect(2px, 6px, 5px, 3px); } }
 			#sheet-important-revert { clip: revert !important; }
-		#inline-important-unlayered { clip: rect(2px, 6px, 5px, 3px) !important; }
+			#inline-important-unlayered { clip: rect(2px, 6px, 5px, 3px) !important; }
 			@layer important-override, important-base;
 			@layer important-base { #sheet-important-layer { clip: rect(2px, 6px, 5px, 3px) !important; } }
 			@layer important-override { #sheet-important-layer { clip: revert-layer !important; } }
@@ -9138,7 +9137,7 @@ func TestSVGClipComputedRevertAndRevertLayer(t *testing.T) {
 			if tc.inline != "" {
 				attrs["style"] = tc.inline
 			}
-			child := &svgNode{name: "svg", attrs: attrs, parent: root}
+			child := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, attrs: attrs, parent: root}
 			got := styleFor(child, parent).clip
 			if got != tc.want {
 				t.Fatalf("computed clip = %q, want %q", got, tc.want)
