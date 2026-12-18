@@ -15931,6 +15931,8 @@ This covers vertical meet alignment only; it does not establish all preserveAspe
 
 ## 2026-12-18 — L1526: slice alignment and nested use transforms
 
+**Progress: 4/5 checklist items complete (80%).** Runtime execution and independent-renderer comparison remain open.
+
 **Status: focused regressions authored/committed; runtime-unverified.**
 
 - [x] Add `xMinYMin slice` to the consolidated objectBoundingBox/use-instance matrix.
