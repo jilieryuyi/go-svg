@@ -1398,3 +1398,9 @@ Evidence remains **Authored — unverified**. This reconciliation narrows the cl
 | ID | SVG/CSS clause area | Behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-DB-041 | CSS cascade for SVG legacy `clip: rect()`; presentation attributes, inline declarations, author stylesheets, custom properties | The same transformed nested SVG viewport clip must produce identical pixels when the winning declaration is supplied by each supported CSS source | `clip_test.go`: `TestNestedSVGTransformedViewportClipRectCSSCascadeParity` | Authored — unverified | Run focused/full tests and compare with an independent renderer; test explicit inheritance and CSS-wide keywords separately to avoid conflating ancestor and descendant clip coordinate spaces |
+
+## L1350 — legacy clip CSS-wide keywords and var() fallback
+
+| ID | SVG/CSS clause area | Behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-042 | SVG 1.1 `clip` (initial `auto`, non-inherited) plus CSS-wide keywords and custom properties | `initial`, `unset`, invalid `var()`, and `var()` fallback resolve to the expected auto or rectangle result on transformed nested SVG viewports | `clip_test.go`: `TestNestedSVGTransformedViewportClipCSSWideKeywordsAndVarFallback` | Authored — unverified | Verify explicit `inherit` separately; it is an explicit CSS-wide request, not normal inherited behavior |
