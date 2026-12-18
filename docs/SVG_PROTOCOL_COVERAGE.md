@@ -10588,11 +10588,6 @@ The current T parser branch passed source inspection; no production change was j
 **Evidence: regression authored / source-reviewed / runtime-unverified.** This is not accepted or 100% verified coverage.
 
 
-### Planned Path/Marker conformance L1478 — elliptical-arc tangents
-
-**Status: in progress; 2/5 tasks complete (40%).** Trace analytic arc endpoint tangents through Marker orientation and placement. Add grouped coverage for radii correction, rotation, sweep/large-arc combinations, transformed paths, and degenerate arc cases, reusing existing Path/Marker test files. Compare representative raster output with an independent SVG renderer and run focused/full Go tests when execution is available. Do not count source inspection or unexecuted tests as verified protocol coverage.
-
-
 ### Path/Marker conformance L1478 — elliptical-arc Marker tangents
 
 **Status: in progress; 3/5 tasks complete (60%).**
