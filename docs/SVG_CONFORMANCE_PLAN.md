@@ -12013,3 +12013,8 @@ Progress: source audit 100%; implementation 100%; regression authoring 100%; run
 Build a bounded dependency graph from every var() reference in each custom-property value, including references nested in fallback branches. If traversal exceeds the resolver's supported depth, conservatively treat the property as invalid. Reject a custom property participating in a cycle before substitution, so a fallback inside the cycle cannot make the property valid. Preserve fallback handling at the consuming reference. Regression tests: TestCSSVarCycleFallbackDoesNotBreakDependencyCycle, TestCSSVarCycleInFallbackDependencyInvalidatesProperty, TestCSSVarAcyclicFallbackDependencyRemainsValid, and TestCSSVarDependencyCycleBeyondGraphDepthLimitIsInvalid in gradient_test.go.
 
 Progress: source audit 100%; implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: source and tests committed on main; Go execution remains pending.
+
+
+### L1747 follow-up — inherited custom-property computed-value scope
+
+Preserve the declaration element returned by custom-property lookup. Resolve and cycle-check inherited values in their original computed-value scope rather than rebinding references to descendant declarations. Regression: TestCSSCustomPropertyInheritedValueKeepsDefinitionScope in gradient_test.go.
