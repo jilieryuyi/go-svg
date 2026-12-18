@@ -11288,3 +11288,10 @@ The implementation uses deterministic 4×4 supersampling. This is an approximati
 - Evidence status: **Implemented — unverified**. The implementation helper was inspected and the regression source committed; Go execution and independent-renderer parity remain outstanding.
 - The omitted-value case checks the nested viewport default; visible/auto check that overflow is not clipped; hidden checks explicit clipping.
 - Next: add CSS declaration and CSS-wide keyword coverage, then test interactions with viewBox alignment and transformed viewports. This item does not imply full overflow-property conformance.
+
+## L1552 — nested SVG overflow CSS declarations and CSS-wide keywords (2026-12-18)
+
+- Added style-attribute visible/hidden cases and CSS-wide initial/unset/inherit cases.
+- Inheritance is tested against parent SVG overflow values of visible and hidden, with outside-viewport pixel assertions.
+- Evidence status: **Implemented — unverified**. Test source is committed; focused/full Go tests and independent-renderer comparison have not been run.
+- Next: cover invalid-at-computed-value-time values and stylesheet cascade precedence, then combine overflow with meet/slice and affine viewport transforms.
