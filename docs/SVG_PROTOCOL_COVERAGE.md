@@ -13036,3 +13036,17 @@ Runtime and protocol conformance acceptance remain pending.
 - [ ] Resolve any demonstrated mismatch before marking this group accepted.
 
 Runtime and protocol conformance acceptance remain pending.
+
+
+### var() token boundaries and nested-comma fallback (L1861)
+
+- [x] Identifier suffix `myvar(` is not recognized as a `var()` function.
+- [x] Quoted var-like text is not substituted.
+- [x] Commas nested inside fallback functions do not split the outer `var()` arguments.
+- [x] Nested fallback substitution preserves inner function arguments.
+- [x] Empty fallback remains an empty substituted value and does not become a valid paint.
+- [ ] Execute focused L1858–L1861 Go regressions.
+- [ ] Compare token boundaries and nested fallback computed values with an independent browser.
+- [ ] Resolve any demonstrated mismatch before marking this group accepted.
+
+Runtime and protocol conformance acceptance remain pending.

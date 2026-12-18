@@ -616,3 +616,14 @@ The Marker computed-value resolver already existed in `marker.go`; L1821 does no
 - Tests remain consolidated in `svg2image_test.go`.
 
 **Progress:** source audit 100%; regression authoring 100%; implementation change 0% (no defect established yet); runtime execution 0%; independent-browser comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
+
+
+## L1861 — var() token boundaries and nested-comma fallback
+
+- Added coverage for identifier suffix false positives (`myvar()`) and quoted var-like text.
+- Added nested function comma preservation in fallback arguments and nested fallback substitution.
+- Added empty fallback behavior for a paint property.
+- No production change was made; the token scanner and argument parser are being tested before changing implementation.
+- Tests remain consolidated in `svg2image_test.go`.
+
+**Progress:** source audit 100%; regression authoring 100%; implementation change 0% (no defect established yet); runtime execution 0%; independent-browser comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.

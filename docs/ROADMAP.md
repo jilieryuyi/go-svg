@@ -18565,3 +18565,13 @@ Added a Marker cascade regression where important revert-layer declarations succ
 - Tests remain grouped in `svg2image_test.go`; no new test file or production change was made in this test-first increment.
 - Runtime execution and independent-browser comparison remain pending.
 - Next: execute L1858–L1860 regressions, compare dependency-cycle and escaped-token computed values with a browser, and fix any demonstrated mismatch.
+
+
+## SVG protocol progress — var() token boundaries and nested-comma fallback (L1861)
+
+- Added render tests ensuring identifier suffixes such as `myvar(` are not mistaken for a `var()` function.
+- Added quoted `"var(...)"` text case to verify strings are not substituted.
+- Added nested function comma and nested fallback substitution cases, using RGB color values to make token preservation observable.
+- Added an empty fallback case and verified it does not become a valid paint value.
+- Tests remain in `svg2image_test.go`; no new test file and no production change were introduced.
+- Runtime execution and browser comparison remain pending; next step is to run L1858–L1861 together and address demonstrated mismatches.

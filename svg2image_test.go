@@ -2062,3 +2062,37 @@ func TestCustomPropertyFallbackDependencyCyclesAndEscapedVarTokens(t *testing.T)
 		})
 	}
 }
+
+
+// L1861: var() token recognition must not match identifier suffixes or strings;
+// fallback argument parsing must preserve commas nested in functions.
+func TestCSSVarTokenBoundariesAndNestedCommaFallback(t *testing.T) {
+	render := func(style string) image.Image {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32">
+			<rect x="4" y="4" width="24" height="24" fill="red" style="` + style + `"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 32, Height: 32})
+		if err != nil { t.Fatalf("Render(style=%q): %v", style, err) }
+		return img
+	}
+	assertSame := func(name string, got, want image.Image) {
+		t.Helper()
+		for y:=0; y<32; y++ { for x:=0; x<32; x++ {
+			gr,gg,gb,ga:=got.At(x,y).RGBA()
+			wr,wg,wb,wa:=want.At(x,y).RGBA()
+			if gr!=wr || gg!=wg || gb!=wb || ga!=wa { t.Fatalf("%s differs at (%d,%d)",name,x,y) }
+		} }
+	}
+	red:=render("fill: rgb(255, 0, 0)")
+	black:=render("fill: black")
+	for _,tc:=range []struct{name,style string; want image.Image}{
+		{name:"nested commas stay inside fallback function",style:"fill: var(--missing, rgb(255, 0, 0))",want:red},
+		{name:"nested fallback with inner var and function commas",style:"--tone: var(--missing, rgb(255, 0, 0)); fill: var(--tone, rgb(0, 0, 255))",want:red},
+		{name:"identifier suffix myvar is not a var function",style:"--tone: rgb(0, 0, 255); fill: myvar(--tone)",want:black},
+		{name:"quoted var text is not substituted",style:"--tone: rgb(0, 0, 255); fill: \"var(--tone)\"",want:black},
+		{name:"empty fallback is not treated as a non-empty color",style:"fill: var(--missing,)",want:black},
+	}{
+		t.Run(tc.name,func(t *testing.T){assertSame(tc.name,render(tc.style),tc.want)})
+	}
+}
