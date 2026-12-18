@@ -2659,3 +2659,18 @@ Added two tests to the existing `marker_test.go`:
 - Scope: host-space tangent transformation and auto orientation at the three Marker position roles; no production change and no new test file.
 - Status: **Audit and regression source committed; runtime-unverified**. Focused tests, full Go tests, vet, race checks, and independent-renderer comparison remain outstanding.
 - Next: compare rendered host-vertex placement across multiple subpaths and closed-path seams, then inspect remaining effect-resource combinations that currently fail closed.
+
+
+## L1678 — VP-049: Marker child ClipPath/Mask/Filter composition
+
+Audited the direct Marker-child paint-bounds path. The implementation can compose a supported direct Mask region with a direct ClipPath by intersecting their bounds after the relevant coordinate transforms. Filter output regions are different: they may expand beyond source geometry, so applying the source ClipPath/Mask intersection before Filter expansion would incorrectly discard or reintroduce pixels. The estimator currently fails closed for Filter + Mask and Filter + ClipPath rather than returning a potentially incorrect bound.
+
+Added two tests to the existing `marker_test.go`:
+- `TestMarkerContentGeometryBoundsComposesMaskAndClipPath`: verifies direct objectBoundingBox Mask ∩ userSpaceOnUse ClipPath bounds.
+- `TestMarkerContentGeometryBoundsRejectsFilterCombinedWithMask`: verifies the unsupported Filter + Mask combination continues to return `ErrUnsupportedTransform`.
+
+Existing coverage also includes `TestMarkerContentGeometryBoundsRejectsFilterCombinedWithClipPath`, raster-level child Filter/Mask/ClipPath composition, and root Marker effect composition.
+
+- Scope: direct child effect-region bounds and conservative unsupported-combination behavior; no production change and no new test file.
+- Status: **Audit and regression source committed; runtime-unverified**. Focused tests, full Go tests, vet, race checks, and independent-renderer comparison remain outstanding.
+- Next: inspect Filter primitive graph and inherited Filter/Mask resource handling, then determine whether the bounds estimator can safely compose post-filter ClipPath/Mask regions.
