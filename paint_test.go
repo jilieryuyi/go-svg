@@ -3613,3 +3613,47 @@ func TestSVGPathLengthVariableMustResolveToCSSLength(t *testing.T) {
   t.Fatal("invalid-at-computed-value path-length unexpectedly applied the presentation attribute")
  }
 }
+
+// L1404: SVG 2 path-length is limited to geometry elements. Its XML
+// pathLength presentation hint must not leak onto containers or resources.
+func TestSVGPathLengthPresentationHintApplicability(t *testing.T) {
+	geometry := []string{"circle", "ellipse", "line", "path", "polygon", "polyline", "rect"}
+	for _, name := range geometry {
+		t.Run(name, func(t *testing.T) {
+			node := &svgNode{
+				name: name, namespaceURI: svgNamespaceURI,
+				attrs: map[string]string{"pathLength": "10"},
+			}
+			if !svgPathLengthPropertyAppliesTo(node) {
+				t.Fatalf("path-length must apply to SVG %s", name)
+			}
+			got, ok := styleProperty(node, "path-length")
+			if !ok || got != "10" {
+				t.Fatalf("pathLength presentation hint = (%q, %v), want (10, true)", got, ok)
+			}
+		})
+	}
+
+	for _, name := range []string{"svg", "g", "defs", "use", "symbol", "text", "foreignObject", "linearGradient"} {
+		t.Run("reject_"+name, func(t *testing.T) {
+			node := &svgNode{
+				name: name, namespaceURI: svgNamespaceURI,
+				attrs: map[string]string{"pathLength": "10"},
+			}
+			if svgPathLengthPropertyAppliesTo(node) {
+				t.Fatalf("path-length unexpectedly applies to SVG %s", name)
+			}
+			if _, ok := styleProperty(node, "path-length"); ok {
+				t.Fatalf("pathLength presentation hint unexpectedly applies to SVG %s", name)
+			}
+		})
+	}
+
+	nonSVG := &svgNode{
+		name: "path", namespaceURI: "urn:example:not-svg",
+		attrs: map[string]string{"pathLength": "10"},
+	}
+	if svgPathLengthPropertyAppliesTo(nonSVG) {
+		t.Fatal("path-length must not apply to a path in a foreign namespace")
+	}
+}
