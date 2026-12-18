@@ -2564,3 +2564,73 @@ func TestSVGPathLengthDashCalibrationPrecedesElementTransform(t *testing.T) {
 		t.Fatalf("second transformed calibrated dash at x=18 is transparent")
 	}
 }
+
+
+// L1391: non-scaling strokes are dashed along transformed host-space
+// geometry, while pathLength calibration is computed from local path length.
+func TestSVGPathLengthWithNonScalingStrokeUsesHostSpaceDashDistances(t *testing.T) {
+	render := func(vectorEffect string) *image.RGBA {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="26" height="12">
+			<path transform="scale(2)" d="M1 4 H11" pathLength="5"
+				fill="none" stroke="black" stroke-width="2" stroke-dasharray="2 2"
+				vector-effect="` + vectorEffect + `"/>
+		</svg>`)
+		img, err := Render(source, Options{Width: 26, Height: 12})
+		if err != nil {
+			t.Fatalf("Render vector-effect=%q: %v", vectorEffect, err)
+		}
+		return img
+	}
+	nonScaling := render("non-scaling-stroke")
+	normal := render("none")
+	alpha := func(img *image.RGBA, x, y int) uint8 {
+		return color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA).A
+	}
+	// Local length 10 / author pathLength 5 calibrates each dash unit by 2.
+	// The transformed centerline spans x=2..22, so each 2-unit author dash
+	// occupies 4 host pixels, followed by a 4-pixel gap.
+	for _, x := range []int{3, 4, 11, 12, 19, 20} {
+		if got := alpha(nonScaling, x, 4); got == 0 {
+			t.Errorf("non-scaling calibrated dash pixel x=%d is transparent", x)
+		}
+	}
+	for _, x := range []int{7, 8, 15, 16} {
+		if got := alpha(nonScaling, x, 4); got != 0 {
+			t.Errorf("non-scaling calibrated gap pixel x=%d alpha=%d, want 0", x, got)
+		}
+	}
+	// The normal stroke's width is scaled with the transform; the
+	// non-scaling stroke keeps its specified two-pixel width.
+	if got := alpha(nonScaling, 4, 2); got != 0 {
+		t.Errorf("non-scaling stroke extends above its fixed-width footprint: alpha=%d", got)
+	}
+	if got := alpha(normal, 4, 2); got == 0 {
+		t.Errorf("ordinary transformed stroke did not scale its width")
+	}
+}
+
+// A non-scaling stroke's dash offset is applied after mapping the centerline
+// into host space, but the author pathLength ratio still calibrates the value.
+func TestSVGPathLengthDashOffsetWithNonScalingStroke(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="26" height="12">
+		<path transform="scale(2)" d="M1 4 H11" pathLength="5"
+			fill="none" stroke="black" stroke-width="2" stroke-dasharray="2 2"
+			stroke-dashoffset="1" vector-effect="non-scaling-stroke"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 26, Height: 12})
+	if err != nil {
+		t.Fatalf("Render non-scaling stroke with pathLength dash offset: %v", err)
+	}
+	alpha := func(x int) uint8 {
+		return color.NRGBAModel.Convert(img.At(x, 4)).(color.NRGBA).A
+	}
+	// The calibrated offset is two host pixels. It shifts the first dash
+	// boundary from x=2 to x=4 (the SVG dash offset sign convention).
+	if got := alpha(2); got == 0 {
+		t.Fatalf("offset calibrated dash should paint its leading edge at x=2")
+	}
+	if got := alpha(8); got == 0 {
+		t.Fatalf("offset calibrated gap sample at x=8 unexpectedly painted")
+	}
+}
