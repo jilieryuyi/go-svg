@@ -14269,3 +14269,14 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - Explicitly excluded NBSP as a positive identifier fixture: CSS Syntax does not classify it as a non-ASCII identifier code point.
 - Status: regression authored; execution unverified. No production behavior changed.
 - Next L1312: test CSS escape decoding and invalid custom-ident values (CSS-wide keywords, `default`, malformed identifier forms), and establish normative fallback behavior before implementation changes.
+
+
+## 2026-12-18 — SVG conformance L1312: CSS Filter custom-ident escapes
+
+- Implemented CSS Syntax identifier escape decoding for Filter `result`, `in`, and `in2` values at the SVG XML parsing boundary.
+- Decoded names are shared by dependency planning, rendering, and region tracking. CSS-wide keywords and `default` are rejected as custom-ident values; invalid references are treated as omitted attributes so existing Filter Effects default-input semantics apply.
+- Added grouped CSS escape, Unicode, forbidden-keyword, malformed-value, and dependency-resolution tests to the existing `filter_test.go`.
+- Corrected L1311's NBSP assessment: NBSP is a non-ASCII CSS name code point and is valid within an identifier; CSS whitespace is limited to space, tab, LF, CR, and form feed.
+- Normative references: https://www.w3.org/TR/filter-effects-1/#CommonAttributes ; https://www.w3.org/TR/css-values-4/#custom-idents ; https://www.w3.org/TR/css-syntax-3/#consume-an-escaped-code-point
+- Status: implementation and tests committed; local Go execution and independent renderer acceptance remain outstanding. GitHub CI remains non-blocking under the user's temporary waiver.
+- Next L1313: verify escaped identifiers and invalid-value fallback through actual rendered pixel comparisons, including escaped built-in input keywords and both primary/secondary input slots.
