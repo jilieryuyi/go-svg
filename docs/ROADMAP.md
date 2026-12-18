@@ -13785,3 +13785,14 @@ Next: L1232 overflow inheritance/reset combined with nested percentage viewports
 - Tests remain consolidated in `clip_test.go`; no additional test file was created.
 - Status: **Authored — unverified**; local Go tests and independent renderer checks have not been run.
 - Next L1263: test shared referenced content with empty and valid consumers using distinct ClipPath definitions and independently mapped objectBoundingBox frames.
+
+
+## 2026-12-18 — distinct ClipPath isolation for empty shared consumers (L1263)
+
+- Added `TestEmptyAndValidSharedConsumersKeepDistinctClipPathsIsolated` to `clip_test.go`.
+- The valid shared-content consumer uses a half-width objectBoundingBox ClipPath; the zero-scale empty consumer uses a distinct quarter-width ClipPath.
+- Compares empty-first and empty-last traversal orders against the valid-only baseline across the complete raster.
+- Anchors the valid consumer's clip boundary and one-time group-opacity output.
+- Tests remain consolidated in `clip_test.go`; no new test file was created.
+- Status: **Authored — unverified**; local Go tests and independent renderer checks have not been run.
+- Next L1264: exercise distinct ClipPath resources through nested referenced content, then review semantic gaps and consolidate redundant cases.
