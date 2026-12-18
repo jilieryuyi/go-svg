@@ -3278,3 +3278,11 @@ CSS keyword values are ASCII case-insensitive and surrounding whitespace is insi
 - **Progress:** implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** source and tests committed directly to `main`; runtime-unverified.
 - **Next:** inspect how the host inheritance chain resolves `inherit` at intermediate ancestors, then audit actual line-breaking behavior and mixed-mode transitions.
+
+
+### L1714 follow-up — SVG host inheritance chain
+
+- Added grouped tests for `inherit`, `unset`, and `initial` across root SVG, intermediate group, and foreignObject host nodes.
+- Verifies that an intermediate `initial` resets the inherited value and that descendant `inherit`/`unset` use the accumulated computed value.
+- Tests remain in `engine_viewport_test.go`; no new test file.
+- **Progress:** implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
