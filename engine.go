@@ -4111,7 +4111,7 @@ func matchCSSAttribute(n *svgNode, selector string) bool {
 		case "=": return got == want
 		case "~=":
 			if want == "" { return false }
-			for _, word := range strings.Fields(got) { if word == want { return true } }
+			for _, word := range cssWhitespaceFields(got) { if word == want { return true } }
 			return false
 		case "|=": return got == want || want != "" && strings.HasPrefix(got, want+"-")
 		case "^=": return want != "" && strings.HasPrefix(got, want)
@@ -4275,7 +4275,7 @@ func cssNthMatches(position, a, b int) bool {
 	return delta%magnitude == 0
 }
 func parseCSSNthExpression(raw string) (int,int,bool) {
-	raw = strings.TrimSpace(raw)
+	raw = cssTrimWhitespace(raw)
 	var compact strings.Builder
 	for i := 0; i < len(raw); i++ {
 		ch := raw[i]
@@ -4408,7 +4408,7 @@ func validCSSDirArgument(argument string) bool {
 }
 
 func cssDirectionMatches(n *svgNode, argument string) bool {
-	wanted, ok := decodeCSSIdentifierToken(strings.TrimSpace(argument))
+	wanted, ok := decodeCSSIdentifierToken(cssTrimWhitespace(argument))
 	if !ok { return false }
 	wanted = lowerASCII(wanted)
 	if wanted != "ltr" && wanted != "rtl" { return false }
@@ -4427,7 +4427,7 @@ func validCSSLangArgument(argument string) bool {
 	items := splitCSSSelectorList(argument)
 	if len(items) == 0 { return false }
 	for _, raw := range items {
-		raw = strings.TrimSpace(raw)
+		raw = cssTrimWhitespace(raw)
 		if raw == "" { return false }
 		if raw == "*" { continue }
 		if len(raw) >= 2 && (raw[0] == '"' && raw[len(raw)-1] == '"' || raw[0] == '\\'' && raw[len(raw)-1] == '\\'') {
@@ -4450,7 +4450,7 @@ func cssLanguageMatches(n *svgNode, argument string) bool {
 	found := false
 	for current := n; current != nil; current = current.parent {
 		if value, ok := current.attrs["{http://www.w3.org/XML/1998/namespace}lang"]; ok {
-			language, found = strings.TrimSpace(value), true
+			language, found = value, true
 			break
 		}
 		if value, ok := current.attrs["lang"]; ok {
