@@ -980,3 +980,17 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 1. L1271: test malformed, non-finite, and unsupported ClipPath transform values at the public Render boundary; verify deterministic errors and no partial destination mutation where the API exposes it.
 2. L1272: review SVG 1.1 §14.3.2 ClipPath child geometry semantics (including nested clip-path and clip-rule) against the current inventory; choose a clause-specific gap.
 3. Run focused clip tests, `go test ./...`, `go vet ./...`, and race validation when local Go execution is available.
+
+
+## L1271 — ClipPath transform validation failures
+
+- Added `TestClipPathTransformRejectsMalformedAndUnsupportedValues` to `clip_test.go`.
+- Exercises malformed numeric arguments, wrong transform-function arity, a non-finite matrix component, and an unsupported transform function.
+- Each case invokes the public `Render` API and requires `ErrUnsupportedTransform`, preventing invalid resource transforms from silently becoming identity transforms.
+- Evidence status: **Authored — unverified**; local Go execution remains pending.
+
+## Next sequence
+
+1. L1272: review SVG 1.1 §14.3.2 ClipPath child geometry behavior, especially nested clip-path references and clip-rule inheritance, against the existing clause ledger and tests.
+2. Add only a clause-specific missing regression; avoid another transform permutation.
+3. Run focused clip tests, `go test ./...`, `go vet ./...`, and race validation when local Go execution is available.
