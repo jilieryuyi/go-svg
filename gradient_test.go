@@ -4145,3 +4145,35 @@ func TestCSSSelectorStructuralAndCombinatorMatching(t *testing.T) {
 		})
 	}
 }
+
+
+// L1771: :scope matches the root element of the SVG document tree.
+func TestCSSSelectorScopePseudoClass(t *testing.T) {
+	root := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, attrs: map[string]string{}}
+	group := &svgNode{name: "g", namespaceURI: svgNamespaceURI, attrs: map[string]string{}, parent: root}
+	child := &svgNode{name: "rect", namespaceURI: svgNamespaceURI, attrs: map[string]string{}, parent: group}
+	group.children = []*svgNode{child}
+	root.children = []*svgNode{group}
+
+	for _, tc := range []struct {
+		name string
+		node *svgNode
+		selector string
+		want bool
+	}{
+		{name: "scope matches document root", node: root, selector: ":scope", want: true},
+		{name: "scope does not match descendant", node: group, selector: ":scope", want: false},
+		{name: "scope combines with root type", node: root, selector: "svg:scope", want: true},
+		{name: "scope descendant selector", node: child, selector: ":scope rect", want: false},
+		{name: "root remains independently supported", node: root, selector: ":root", want: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := matchCSSSelector(tc.node, tc.selector); got != tc.want {
+				t.Fatalf("matchCSSSelector(%q) = %v, want %v", tc.selector, got, tc.want)
+			}
+		})
+	}
+	if _, _, _, ok := cssSpecificity(":scope"); !ok {
+		t.Fatal(":scope must be accepted by selector parsing and specificity calculation")
+	}
+}
