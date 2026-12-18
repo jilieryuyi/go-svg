@@ -8681,3 +8681,6 @@ The implementation paths already treat these nodes as referenced resources rathe
 Status: **Authored — unverified**; local Go execution and independent browser/WPT comparison remain pending. These tests must not be counted as verified coverage until executed.
 
 Next L1287: audit conditional-processing applicability for the remaining referenced rendering resources, especially `marker` and `filter` roots, and distinguish root-resource behavior from conditional processing of their rendered descendants.
+
+
+L1286 addendum: the shared gradient-root applicability check is now exercised for both gradient kinds. Added `TestRadialGradientConditionalAttributesDoNotDisableReference` to the existing `gradient_test.go` suite, checking the radial center and outer edge with all three conditional attributes on the referenced root. This remains **Authored — unverified** pending local execution and reference comparison.
