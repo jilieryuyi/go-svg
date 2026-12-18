@@ -260,10 +260,6 @@ type svgFilterDependency struct {
 	InputSlot string
 }
 
-func strings.TrimSpace(value string) string {
-	return strings.Trim(value, " \t\n\f\r")
-}
-
 // svgFilterDependencyPlan resolves filter input references using the same
 // execution-order rules as applySVGFilter: only already-produced result names
 // resolve; forward/unresolved names fall back to the primitive's default
