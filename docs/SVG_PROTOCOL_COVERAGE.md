@@ -8513,3 +8513,14 @@ Specification scope: SVG 2 ClipPath element transform behavior; not counted as a
 Status: **Authored — unverified**; local Go execution and independent SVG 2 renderer comparison remain pending.
 
 Next L1271: test malformed and unsupported ClipPath transform values for deterministic failure behavior and state cleanup.
+
+
+## L1271 — ClipPath transform validation (2026-12-18)
+
+Added `TestClipPathTransformRejectsMalformedAndUnsupportedValues` to `clip_test.go`. The public `Render` API is exercised with malformed numeric input, wrong function arity, a non-finite matrix component, and an unsupported transform function. Every case must return `ErrUnsupportedTransform`.
+
+Specification scope: validates the renderer's supported SVG 2 ClipPath transform implementation and its deterministic rejection policy; it is not an SVG 1.1 ClipPath transform requirement.
+
+Status: **Authored — unverified**; local Go execution remains pending.
+
+Next L1272: audit nested clip-path references and clip-rule inheritance against SVG 1.1 §14.3.2 and the clause ledger.
