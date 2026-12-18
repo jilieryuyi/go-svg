@@ -484,8 +484,26 @@ if nonScalingMarker {
 					markerStyle.xHeight=markerXHeight
 					markerOpacity:=markerStyle.opacity
 					markerStyle.opacity=1
-					for _,child:=range marker.children {
-						if err:=renderNode(layer,child,markerStyle,viewWorld,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{release();leaveMarkerReference();return err}
+					// Marker-level paint effects apply to the Marker as one
+					// composited resource, not independently to each child. Route
+					// the complete child list through the ordinary container effect
+					// pipeline while retaining the original Marker-computed values
+					// (including CSS custom-property inheritance) in markerStyle.
+					effectAttrs := make(map[string]string, 3)
+					for _, property := range []string{"clip-path", "mask", "filter"} {
+						if value, ok := styleProperty(marker, property); ok {
+							effectAttrs[property] = value
+						}
+					}
+					effectGroup := &svgNode{
+						name: "g", namespaceURI: marker.namespaceURI,
+						attrs: effectAttrs, children: marker.children,
+					}
+					if err := renderNode(layer, effectGroup, markerStyle, viewWorld,
+						gradients, patterns, ids, useStack, clipStack, budget); err != nil {
+						release()
+						leaveMarkerReference()
+						return err
 					}
 					clipBounds, hasClipRect := svg11ClipBounds(markerStyle.clip, &markerSVG, width, height, markerStyle.fontSize, markerStyle.xHeight)
 					clipAuto := strings.EqualFold(strings.TrimSpace(markerStyle.clip), "auto")
