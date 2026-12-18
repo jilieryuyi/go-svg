@@ -96,7 +96,7 @@ type svgFilterDependency struct {
 // Non-ASCII code points (including Unicode space separators) remain part of a
 // <custom-ident> and must not be folded into ASCII whitespace.
 func trimSVGFilterName(value string) string {
-	return strings.Trim(value, " \\t\\n\\f\\r")
+	return strings.Trim(value, " \t\n\f\r")
 }
 
 // svgFilterDependencyPlan resolves filter input references using the same
