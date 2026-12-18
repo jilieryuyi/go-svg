@@ -4573,3 +4573,57 @@ func TestSVGPathLengthReopenedNestedLayerRollback(t *testing.T) {
 		assertSame("same-layer specificity rollback", render(styles), direct("7"))
 	})
 }
+
+
+func TestSVGPathLengthInvalidCSSDeclarationsAreDiscardedBeforeCascade(t *testing.T) {
+	render := func(styles, inline string) *image.RGBA {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="12">
+			<style>` + styles + `</style>
+			<path id="target" d="M2 6 H34" style="` + inline + `"
+			 fill="none" stroke="black" stroke-width="2" stroke-dasharray="2 2"/>
+		</svg>`)
+		img, err := Render(source, Options{Width: 36, Height: 12})
+		if err != nil { t.Fatalf("Render invalid path-length declaration fixture: %v", err) }
+		return img
+	}
+	direct := func(pathLength string) *image.RGBA {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="12">
+			<path d="M2 6 H34" pathLength="` + pathLength + `"
+			 fill="none" stroke="black" stroke-width="2" stroke-dasharray="2 2"/>
+		</svg>`)
+		img, err := Render(source, Options{Width: 36, Height: 12})
+		if err != nil { t.Fatalf("Render direct pathLength baseline: %v", err) }
+		return img
+	}
+	assertSame := func(name string, got, want *image.RGBA) {
+		t.Helper()
+		for y := 0; y < 12; y++ {
+			for x := 0; x < 36; x++ {
+				if a, b := got.RGBAAt(x, y), want.RGBAAt(x, y); a != b {
+					t.Fatalf("%s differs at (%d,%d): got %#v want %#v", name, x, y, a, b)
+				}
+			}
+		}
+	}
+	t.Run("invalid more-specific stylesheet declaration preserves lower rule", func(t *testing.T) {
+		styles := `g { path-length: 5px; }
+			#target { path-length: 10%; }`
+		assertSame("invalid stylesheet candidate", render(styles, ""), direct("5"))
+	})
+	t.Run("invalid later stylesheet declaration preserves earlier declaration", func(t *testing.T) {
+		styles := `#target { path-length: 5px; path-length: -1px; }`
+		assertSame("invalid later stylesheet declaration", render(styles, ""), direct("5"))
+	})
+	t.Run("invalid later important stylesheet declaration preserves earlier important declaration", func(t *testing.T) {
+		styles := `#target { path-length: 5px !important; path-length: 10% !important; }`
+		assertSame("invalid later important declaration", render(styles, ""), direct("5"))
+	})
+	t.Run("invalid later inline declaration preserves earlier inline declaration", func(t *testing.T) {
+		assertSame("invalid later inline declaration", render("", "path-length: 5px; path-length: 10%"), direct("5"))
+	})
+	t.Run("invalid inline declaration leaves stylesheet candidate eligible", func(t *testing.T) {
+		assertSame("invalid inline declaration", render(`#target { path-length: 7px; }`, "path-length: -1px"), direct("7"))
+	})
+}
