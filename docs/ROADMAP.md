@@ -15775,3 +15775,16 @@ The observed CI workflow still fails before test compilation because `cmd/svg2im
 - [ ] Execute focused tests, gofmt, full tests, vet, and independent renderer comparisons after the deferred module-path blocker is addressed.
 
 SVG 1.1 §7.10 defines unitless lengths in current user units, `px` as one user unit, `em/ex` relative to font metrics, and absolute physical units relative to the user agent's px scale. §14.3.3 limits `clip` to viewport-establishing elements plus Pattern and Marker. The current source has dedicated render paths for all four relevant contexts; this audit does not claim every SVG clause or every CSS cascade corner is complete.
+
+
+## 2026-12-18 — SVG 1.1 ex unit metric conformance gap (L1499)
+
+**Status: gap confirmed; implementation deferred pending a font-metrics design.**
+
+- [x] Trace `ex` conversion in `svg11ClipBounds` and other SVG length resolution paths.
+- [x] Inspect the optional font metric contract in `font.go`: `FontMetrics` exposes ascent, descent, and lineGap, but no x-height.
+- [x] Record that current `ex` conversion uses `fontSize * 0.5`, which is a fallback approximation and not a guaranteed measurement of the selected font's x-height.
+- [ ] Design a backward-compatible optional x-height metric capability or a documented deterministic fallback policy, then thread it through clip, geometry, and foreignObject length resolution.
+- [ ] Add provider-backed tests with fonts whose lowercase x-height differs materially from 0.5em; run focused and full tests when Go package compilation is available.
+
+Do not count the `ex` unit as exact SVG 1.1 conformance until the selected-font x-height behavior is implemented and tested.
