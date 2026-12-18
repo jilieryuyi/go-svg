@@ -10442,3 +10442,6 @@ Status: committed — execution unverified. Next L1324: exercise invalid identif
 Added render-level regression coverage for invalid CSS custom-ident values in the primary, secondary, and merge-node input slots, and for invalid `result` names. The test checks actual output pixels, including implicit chaining after an invalid result attribute is discarded. This complements the existing parser and dependency-plan tests.
 
 No production code change was identified. Test execution remains unverified. Next L1325: audit CSS escape corner cases and attribute namespace boundaries, then add consolidated parser/render regressions for any gaps.
+
+
+L1324 clarification: a syntactically invalid `in2` is discarded and then follows the omitted secondary-input default (SourceGraphic); it must not be conflated with a valid but unresolved named reference. The regression expectation was corrected to assert this distinction.
