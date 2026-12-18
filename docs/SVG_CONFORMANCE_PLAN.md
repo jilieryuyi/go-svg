@@ -10331,3 +10331,10 @@ Next L1301: reconcile SVG 1.1 DTD and Filter Effects Level 1 child models for de
 Reconciled SVG 1.1 §15.3 and Filter Effects Module Level 1 §7 Filter-root content models. SVG 1.1 lists descriptive elements, Filter primitives, animate, and set; Filter Effects Level 1 additionally lists script. Fixed applySVGFilter active-child construction so root-level descriptive, animate, set, and script nodes are accepted but excluded from the static primitive execution graph. Scripts remain inert. Unsupported direct children remain errors. Added grouped positive pixel-equivalence and negative content-model tests to filter_test.go.
 
 Status: implementation and tests committed — execution unverified. Next L1302: inspect conditional-processing attributes, child order, IDs, and dependency planning around root-level non-primitive Filter children.
+
+
+## Active SVG protocol coverage — L1302 update (2026-12-18)
+
+Audited Filter root child ordering and conditional processing. Existing behavior preserves Filter-root reference semantics despite root conditional attributes, removes ineligible primitives before dependency planning, and conditionally filters structured descendants in their valid parent positions. Root descriptive/animate/script/set nodes remain inert and do not disturb primitive order or named-result resolution. Added TestSVGFilterRootInertChildrenPreservePrimitiveGraph to filter_test.go for interleaved root children and excluded-primitive result references. No production change required.
+
+Status: tests committed — execution unverified. Next L1303: reconcile disconnected Filter primitive trees, primary-tree selection, and the no-tree case with Filter Effects Level 1 §9.3.
