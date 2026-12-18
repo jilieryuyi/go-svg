@@ -5593,45 +5593,73 @@ func TestSVGPathLengthDashPhaseRestartsAcrossDegenerateClosedSubpaths(t *testing
 func TestSVGPathLengthFallbackRestartsDashPhaseAfterDegenerateSubpaths(t *testing.T) {
 	const prefix = "M-1000000 0 A1000000 1000000 0 0 1 1000000 0 "
 	const visible = "M10 10 L30 10 L30 30 Z M40 40 L60 40"
-	render := func(t *testing.T, middle string) *image.RGBA {
-		t.Helper()
-		d := prefix + "M10 10 L30 10 L30 30 Z " + middle + " M40 40 L60 40"
-		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="64">
-			<path transform="scale(2,0.5)" d="` + d + `" pathLength="1"
-				fill="none" stroke="black" stroke-width="2" stroke-linecap="butt"
-				stroke-dasharray="0.2 0.2" stroke-dashoffset="0"/>
-		</svg>`)
-		img, err := Render(source, Options{Width:128, Height:64})
-		if err != nil { t.Fatalf("Render(fallback fixture): %v", err) }
-		return img
-	}
-	// The strict measurement pass must exceed the sampling cap while the
-	// display-tolerance geometry remains available for rendering.
-	if _, err := parsePathWithTolerance(prefix+visible, 0.25/2); err != nil {
-		t.Fatalf("display-tolerance parse should retain renderable geometry: %v", err)
-	}
-	if _, err := parsePathWithTolerance(prefix+visible, 0.01/2); !errors.Is(err, ErrDocumentTooComplex) {
+	const transformX, transformY = 2.0, 0.5
+	const displayPath = prefix + visible
+	paths, err := parsePathWithTolerance(displayPath, 0.25/transformX)
+	if err != nil { t.Fatalf("display-tolerance parse: %v", err) }
+	if _, err := parsePathWithTolerance(displayPath, 0.01/transformX); !errors.Is(err, ErrDocumentTooComplex) {
 		t.Fatalf("tight pathLength measurement error = %v, want ErrDocumentTooComplex", err)
 	}
-	base := render(t, "")
-	withDegenerates := render(t, "M20 18 M22 18 Z M24 18 L24 18 Z")
-	if !bytes.Equal(base.Pix, withDegenerates.Pix) {
-		t.Fatal("degenerate subpaths changed fallback-calibrated dash phase on later subpaths")
+	localLength, hostLength := 0.0, 0.0
+	for _, sub := range paths {
+		if len(sub.points) < 2 { continue }
+		for i:=1; i<len(sub.points); i++ {
+			dx,dy:=sub.points[i].x-sub.points[i-1].x,sub.points[i].y-sub.points[i-1].y
+			localLength += math.Hypot(dx,dy)
+			hostLength += math.Hypot(dx*transformX,dy*transformY)
+		}
+		if sub.closed && sub.points[len(sub.points)-1] != sub.points[0] {
+			dx:=sub.points[0].x-sub.points[len(sub.points)-1].x
+			dy:=sub.points[0].y-sub.points[len(sub.points)-1].y
+			localLength += math.Hypot(dx,dy)
+			hostLength += math.Hypot(dx*transformX,dy*transformY)
+		}
 	}
-	// Both visible subpaths must contribute pixels; equality alone must not
-	// allow two empty renderings to satisfy the regression.
-	for name, region := range map[string][4]int{
-		"closed-subpath": {18, 4, 64, 18},
-		"following-open-subpath": {78, 18, 122, 22},
-	} {
-		t.Run(name, func(t *testing.T) {
-			painted := false
-			for y:=region[1]; y<region[3] && !painted; y++ {
-				for x:=region[0]; x<region[2]; x++ {
-					if base.RGBAAt(x,y).A != 0 { painted=true; break }
-				}
+	if !finiteMatrixValue(localLength) || localLength<=0 || !finiteMatrixValue(hostLength) || hostLength<=0 {
+		t.Fatalf("invalid retained geometry lengths: local=%v host=%v",localLength,hostLength)
+	}
+	render := func(t *testing.T, paths, vectorEffect string, calibrated bool, dash string) *image.RGBA {
+		t.Helper()
+		calibration := ""
+		if calibrated { calibration = `pathLength="1"`; dash = "0.2" }
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="64">
+			<path transform="scale(2,0.5)" d="`+paths+`" `+calibration+`
+				fill="none" stroke="black" stroke-width="2" stroke-linecap="butt"
+				stroke-dasharray="`+dash+` `+dash+`" stroke-dashoffset="0"
+				vector-effect="`+vectorEffect+`"/>
+		</svg>`)
+		img,err:=Render(source,Options{Width:128,Height:64})
+		if err!=nil { t.Fatalf("Render(calibrated=%v, vector-effect=%q): %v",calibrated,vectorEffect,err) }
+		return img
+	}
+	for _,vectorEffect:=range []string{"none","non-scaling-stroke"} {
+		t.Run(vectorEffect,func(t *testing.T) {
+			length:=localLength
+			if vectorEffect=="non-scaling-stroke" { length=hostLength }
+			explicitDash:=strconv.FormatFloat(length*0.2,'g',17,64)
+			base:=render(t,displayPath,vectorEffect,true,"")
+			withDegenerates:=render(t,prefix+"M10 10 L30 10 L30 30 Z M20 18 M22 18 Z M24 18 L24 18 Z M40 40 L60 40",vectorEffect,true,"")
+			if !bytes.Equal(base.Pix,withDegenerates.Pix) {
+				t.Fatal("degenerate subpaths changed fallback-calibrated dash phase on later subpaths")
 			}
-			if !painted { t.Fatalf("%s produced no visible dashed stroke", name) }
+			explicit:=render(t,displayPath,vectorEffect,false,explicitDash)
+			if !bytes.Equal(base.Pix,explicit.Pix) {
+				t.Fatal("fallback-calibrated output differs from explicit retained-geometry distances")
+			}
+			for name,region:=range map[string][4]int{
+				"closed-subpath":{18,4,64,18},
+				"following-open-subpath":{78,18,122,22},
+			} {
+				t.Run(name,func(t *testing.T) {
+					painted:=false
+					for y:=region[1];y<region[3]&&!painted;y++ {
+						for x:=region[0];x<region[2];x++ {
+							if base.RGBAAt(x,y).A!=0 { painted=true;break }
+						}
+					}
+					if !painted { t.Fatalf("%s produced no visible dashed stroke",name) }
+				})
+			}
 		})
 	}
 }
