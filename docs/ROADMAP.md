@@ -14581,3 +14581,20 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - The test fixtures use SVG namespace-qualified synthetic nodes and direct computed-style assertions. Remote test and production files were re-read after the edits.
 - Local Go tests, gofmt, and browser comparison remain unexecuted in this remote-edit pass. No test-pass claim is made.
 - Next L1366: inspect whether the rollback loop correctly distinguishes a custom-property value that is itself a CSS-wide keyword from a fallback keyword, and whether invalid-at-computed-value inline declarations correctly become `unset` without revealing an unintended author declaration. Add focused regression tests and fix any confirmed gap.
+
+
+## 2026-12-18 — Next SVG conformance phase L1377: shared post-substitution cascade rollback
+
+The L1376 shared candidate collector/ranker is a foundation, not general rollback conformance. L1377 will turn the metadata-preserving candidate stream into a reusable post-substitution resolver and migrate the legacy SVG `clip` consumer first. The resolver must retain declaration source, origin boundary, importance, layer identity/rank, specificity, and source/declaration order while applying `var()` substitution before interpreting `revert` and `revert-layer`. It must discard an entire winning layer for `revert-layer`, preserve reversed important-layer ordering, compare inline and stylesheet candidates at every rollback step, and reach the SVG presentation-hint fallback only after author candidates are exhausted. Invalid-at-computed-value declarations become `unset` for the target property's inheritance model; they must not accidentally reveal a lower author declaration.
+
+Acceptance sequence:
+1. Add focused unit-level coverage for candidate ordering and rollback layer exclusion, including named/unlayered and important-layer cases.
+2. Implement a generic resolver that accepts a property-specific validity/computed-value callback and returns the winning substituted value plus source metadata; keep non-author origins explicitly out of scope until modeled.
+3. Migrate `clip` without changing its SVG 1.1 parsing, inheritance, or presentation-hint fallback behavior; retain all existing clip regressions in `clip_test.go`.
+4. Add cross-property regression coverage for at least one inherited and one non-inherited property only after the resolver contract is stable; do not claim all style consumers are migrated.
+5. Review `markerCascadeProperty` separately: it currently has a parallel local candidate implementation and should be migrated only if the generic contract represents its property-specific `marker` shorthand semantics without behavior loss.
+6. Run gofmt, focused tests, `go test ./...`, and `go vet ./...` when a runnable environment is available; independent browser/WPT comparison remains a separate acceptance gate. Until then mark evidence authored/runtime-unverified.
+
+File policy: extend `engine.go`, `clip_test.go`, and existing cascade/style test modules; do not create a new test file for this phase. GitHub Actions runner/CI failures remain non-blocking for implementation but must not be reported as passing validation.
+
+Next checkpoint after L1377: migrate a second style consumer using the shared resolver, selected by a concrete demonstrated cascade mismatch, rather than broad mechanical conversion.
