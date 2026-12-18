@@ -3621,7 +3621,8 @@ func hslToRGB(h,s,l float64)(uint8,uint8,uint8) {
 func hex(b byte) byte { n,e:=strconv.ParseUint(string(b),16,8); if e!=nil{return 0}; return byte(n) }
 
 // stripCSSComments removes CSS comments without changing quoted strings.
-// A separating space prevents tokens on either side of a comment from joining.
+// Comments are removed without inserting whitespace, so adjacent source tokens
+// may become one token after comment removal, as required by CSS Syntax.
 func stripCSSComments(raw string) string {
 	var out strings.Builder
 	out.Grow(len(raw))
