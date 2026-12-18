@@ -7228,8 +7228,13 @@ func TestNestedSVGViewportMappingMatchesRootViewportRaster(t *testing.T) {
 	</svg>`
 
 	for _, aspect := range []string{
-		"none", "xMinYMin meet", "xMidYMid meet", "xMaxYMax meet",
-		"xMinYMin slice", "xMidYMid slice", "xMaxYMax slice",
+		"none",
+		"xMinYMin meet", "xMidYMin meet", "xMaxYMin meet",
+		"xMinYMid meet", "xMidYMid meet", "xMaxYMid meet",
+		"xMinYMax meet", "xMidYMax meet", "xMaxYMax meet",
+		"xMinYMin slice", "xMidYMin slice", "xMaxYMin slice",
+		"xMinYMid slice", "xMidYMid slice", "xMaxYMid slice",
+		"xMinYMax slice", "xMidYMax slice", "xMaxYMax slice",
 	} {
 		t.Run(aspect, func(t *testing.T) {
 			rootImage, err := Render([]byte(fmt.Sprintf(root, aspect)), Options{Width: 60, Height: 50})
