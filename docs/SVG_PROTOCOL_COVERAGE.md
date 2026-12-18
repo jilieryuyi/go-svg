@@ -8628,3 +8628,6 @@ Grouped regressions in `clip_test.go` now cover language fallback, unsupported-f
 Status: **Authored — unverified**; local Go test execution remains outstanding. Do not count conditional feature-group support as implemented.
 
 Next L1282: audit `use` shadow-tree conditional processing and nested `switch` behavior.
+
+
+L1281 addendum: the `use` shadow-tree root clone now removes `requiredFeatures` as well as `requiredExtensions` and `systemLanguage`, preserving the SVG 2 exception for successful references to a conditionally tested target root. Descendant elements continue to be checked. Regression: `use_test.go`, `TestUseReferenceIgnoresTargetRootRequiredFeatures`. Authored — unverified.
