@@ -4973,7 +4973,8 @@ func collectCSSRules(root *svgNode) []cssStyleRule {
 			for _, parsed := range parsedSelectors {
 				layerIndex := -1
 				if currentLayer != "" {
-					layerIndex = ensureLayer(currentLayer)
+					// The layer was registered when its @layer block was entered.
+					layerIndex = layerOrder[currentLayer]
 				}
 				out = append(out, cssStyleRule{
 					parsed.value, decls, imps, declOrder, namespaces,
