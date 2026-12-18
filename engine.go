@@ -8983,7 +8983,7 @@ func stripSVGMathComments(raw string) (string, bool) {
 type svgCSSMathParser struct {
 	raw string
 	pos int
-	reference, fontSize, rootFontSize float64
+	reference, fontSize, rootFontSize, xHeight float64
 }
 
 func (p *svgCSSMathParser) spaces() {
@@ -9171,6 +9171,7 @@ func (p *svgCSSMathParser) primary() (svgCSSMathValue, bool) {
 	case "em": scale = p.fontSize
 	case "rem": scale = p.rootFontSize
 	case "ex": scale = p.fontSize * 0.5
+		if p.xHeight > 0 && finiteMatrixValue(p.xHeight) && p.xHeight <= p.fontSize { scale = p.xHeight }
 	default: return svgCSSMathValue{}, false
 	}
 	value := n * scale
@@ -9180,7 +9181,7 @@ func (p *svgCSSMathParser) primary() (svgCSSMathValue, bool) {
 
 // svgCSSMathLength evaluates CSS Values math functions for a length-valued
 // property. Percentages resolve against the containing SVG viewport axis.
-func svgCSSMathLength(raw string, reference, fontSize, rootFontSize float64) (float64, bool) {
+func svgCSSMathLength(raw string, reference, fontSize, rootFontSize float64, xHeight ...float64) (float64, bool) {
 	raw = strings.ToLower(strings.TrimSpace(raw))
 	var commentsOK bool
 	raw, commentsOK = stripSVGMathComments(raw)
@@ -9188,7 +9189,9 @@ func svgCSSMathLength(raw string, reference, fontSize, rootFontSize float64) (fl
 	raw = strings.TrimSpace(raw)
 	if !strings.HasPrefix(raw, "calc(") && !strings.HasPrefix(raw, "min(") &&
 		!strings.HasPrefix(raw, "max(") && !strings.HasPrefix(raw, "clamp(") { return 0, false }
-	p := svgCSSMathParser{raw:raw, reference:reference, fontSize:fontSize, rootFontSize:rootFontSize}
+	usedXHeight := 0.0
+	if len(xHeight) > 0 && validateForeignFontXHeight(xHeight[0], fontSize) == nil { usedXHeight = xHeight[0] }
+	p := svgCSSMathParser{raw:raw, reference:reference, fontSize:fontSize, rootFontSize:rootFontSize, xHeight:usedXHeight}
 	v, ok := p.expression()
 	p.spaces()
 	if !ok || p.pos != len(p.raw) || v.dimension == svgCSSMathNumber || !finiteMatrixValue(v.value) {
@@ -9202,7 +9205,16 @@ func svgCSSMathLength(raw string, reference, fontSize, rootFontSize float64) (fl
 	return resolved, true
 }
 
-func nestedSVGLengthWithFont(raw string, fallback, reference, fontSize, rootFontSize float64) float64 {
+// svgExLengthScale uses a selected-font x-height when supplied. If it is
+// unavailable or invalid, CSS's 0.5em fallback is retained.
+func svgExLengthScale(fontSize float64, xHeight []float64) float64 {
+	if len(xHeight) > 0 && validateForeignFontXHeight(xHeight[0], fontSize) == nil {
+		return xHeight[0]
+	}
+	return fontSize * 0.5
+}
+
+func nestedSVGLengthWithFont(raw string, fallback, reference, fontSize, rootFontSize float64, xHeight ...float64) float64 {
 	raw = strings.TrimSpace(strings.ToLower(raw))
 	if strings.HasSuffix(raw, "%") {
 		value := number(strings.TrimSpace(strings.TrimSuffix(raw, "%")), math.NaN())
@@ -9211,7 +9223,7 @@ func nestedSVGLengthWithFont(raw string, fallback, reference, fontSize, rootFont
 	}
 	for _, unit := range []struct{ suffix string; scale float64 }{
 		// CSS absolute lengths are defined relative to the 96dpi CSS pixel.
-		{"rem", rootFontSize}, {"em", fontSize}, {"ex", fontSize * 0.5},
+		{"rem", rootFontSize}, {"em", fontSize}, {"ex", svgExLengthScale(fontSize, xHeight)},
 		{"in", 96}, {"cm", 96 / 2.54}, {"mm", 96 / 25.4},
 		{"q", 96 / 101.6}, {"pt", 96 / 72}, {"pc", 16}, {"px", 1},
 	} {
@@ -9225,18 +9237,18 @@ func nestedSVGLengthWithFont(raw string, fallback, reference, fontSize, rootFont
 	return number(raw, fallback)
 }
 
-func svgViewportLength(raw string, fallback, reference, fontSize, rootFontSize float64) float64 {
+func svgViewportLength(raw string, fallback, reference, fontSize, rootFontSize float64, xHeight ...float64) float64 {
 	trimmed := strings.TrimSpace(raw)
 	lower := strings.ToLower(trimmed)
 	if strings.HasPrefix(lower, "calc(") || strings.HasPrefix(lower, "min(") ||
 		strings.HasPrefix(lower, "max(") || strings.HasPrefix(lower, "clamp(") {
-		value, valid := svgCSSMathLength(trimmed, reference, fontSize, rootFontSize)
+		value, valid := svgCSSMathLength(trimmed, reference, fontSize, rootFontSize, xHeight...)
 		if !valid {
 			return fallback
 		}
 		return value
 	}
-	value := nestedSVGLengthWithFont(trimmed, fallback, reference, fontSize, rootFontSize)
+	value := nestedSVGLengthWithFont(trimmed, fallback, reference, fontSize, rootFontSize, xHeight...)
 	if !finiteMatrixValue(value) {
 		return fallback
 	}
@@ -10850,7 +10862,7 @@ func parseSVG11ClipValue(raw string) (svg11ClipRect, bool, bool) {
 // svg11ClipBounds resolves the non-inherited SVG 1.1 clip property against
 // the nested SVG's current user-space viewport. Unitless and absolute CSS
 // lengths are expressed in that user coordinate system; em/ex use font size.
-func svg11ClipBounds(raw string, n *svgNode, viewportWidth, viewportHeight, fontSize float64) (floatBounds, bool) {
+func svg11ClipBounds(raw string, n *svgNode, viewportWidth, viewportHeight, fontSize float64, xHeight ...float64) (floatBounds, bool) {
 	parsed, auto, ok := parseSVG11ClipValue(raw)
 	if !ok || auto { return floatBounds{}, false }
 	x, y, width, height := 0.0, 0.0, viewportWidth, viewportHeight
@@ -10868,7 +10880,7 @@ func svg11ClipBounds(raw string, n *svgNode, viewportWidth, viewportHeight, font
 		case "em":
 			return value.value * fontSize
 		case "ex":
-			return value.value * fontSize * 0.5
+			return value.value * svgExLengthScale(fontSize, xHeight)
 		default:
 			return parseCSSAbsoluteLength(strconv.FormatFloat(value.value, 'g', -1, 64)+value.unit, math.NaN())
 		}
