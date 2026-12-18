@@ -2096,3 +2096,6 @@ Compatibility: all previous resolver call sites remain valid and retain the 0.5e
 
 
 | CLIP-EX-DB-002 | CSS `ex` selected-font metric in nested SVG and Marker Render pipeline | Public `Render()` output must clip at 4 × the registered face x-height (0.62em), not the 0.5em fallback | `engine_viewport_test.go`: `TestNestedSVGRenderClipUsesSelectedFontXHeight`; `marker_test.go`: `TestMarkerRenderClipUsesSelectedFontXHeight` | Test source committed — runtime unverified | Execute focused/full Go tests and compare actual pixels with an independent renderer |
+
+
+| CSS-EX-USE-001 | CSS `ex` in SVG `<use>` x/y instance placement and clipPath mapping | Geometry bounds and rendered user-space clipPath must use the same selected-font x-height as the rendered use instance | `engine_viewport_test.go`: `TestUseGeometryBoundsUseSelectedFontXHeight`, `TestUseClipPathOffsetUsesSelectedFontXHeight` | Source and regression committed — runtime unverified | Execute focused/root tests and compare pixels with an independent renderer |
