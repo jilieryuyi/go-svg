@@ -1366,3 +1366,8 @@ Evidence remains **Authored — unverified**. This reconciliation narrows the cl
 | ID | SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | USE-CP-012 | SVG 2 conditional processing in `use` shadow trees | Conditional-processing attributes on the referenced target root do not block successful use instantiation; descendant tests remain active | `use_test.go`: `TestUseReferenceIgnoresTargetRootRequiredFeatures` | Authored — unverified | Verify all conditional attributes and nested referenced descendants against the exact SVG 2 clause |
+
+
+| ID | SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| USE-CP-013 | SVG conditional processing in referenced use shadow-tree descendants | Descendant conditional tests remain active after the referenced target root exception; nested switch skips unsupported feature requirements and selects the next eligible child | `use_test.go`: `TestUseShadowTreeNestedSwitchKeepsDescendantConditionalProcessing` | Authored — unverified | Verify nested switch nesting and language preference ordering across multiple use instances |
