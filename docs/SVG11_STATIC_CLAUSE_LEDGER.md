@@ -2739,3 +2739,19 @@ Tests in the existing `filter_test.go`:
 Applied the effective Filter's primitive-unit transform to `feDropShadow`'s `dx`/`dy` vector and `stdDeviation` radii during execution. The reverse dependency-region analysis now converts the same offset vector and blur radii before calculating the shadow footprint, keeping the source-pixel dependency bounds aligned with the rendered shadow. Added a drop-shadow case to `TestInheritedObjectBoundingBoxUnitsScaleBlurAndMorphology`.
 
 The implementation intentionally rejects rotated anisotropic blur/shear cases that the current separable kernel cannot represent; uniform isotropic blur remains supported under orthogonal uniform transforms. Remaining primitive-unit work includes displacement/convolution and lighting geometry.
+
+
+## L1683 — VP-053: feDisplacementMap primitiveUnits affine geometry
+
+SVG 1.1 defines feDisplacementMap scale in the coordinate system established by the effective Filter primitiveUnits. The previous execution path applied the parsed scalar directly to device-space X and Y sampling, losing objectBoundingBox dimensions and affine axis coupling.
+
+Updated displacement sampling to calculate the selected channel offsets in primitive user space, then map the complete displacement vector through the effective primitive-unit/target affine matrix. The execution path validates the matrix and projected displacement support against the existing viewport-relative resource bound. The clipped reverse-input analyzer applies the same matrix to primary-input dependency bounds; the secondary displacement-map input remains pointwise at the requested output rectangle.
+
+Added tests to the existing filter_test.go:
+- TestDisplacementMapPrimitiveUnitsTransform — non-uniform X/Y scaling.
+- TestDisplacementMapPrimitiveUnitsTransformSupportsAxisCoupling — combined affine contributions from both channel offsets.
+
+- Status: **Implementation and regression source committed; runtime-unverified**.
+- Progress: **3/5 tasks complete (60%)** — execution transform, projected resource bounds, and clipped primary-input dependency mapping implemented; inherited/local override integration and runtime/reference acceptance remain.
+- Remaining: end-to-end href inheritance and local primitiveUnits override fixtures; transformed non-square target rendering; extreme finite matrix and resource-budget behavior; focused Filter tests, go test ./..., go vet ./..., and independent-renderer comparison.
+- No new test file created; related cases remain grouped in filter_test.go.
