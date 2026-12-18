@@ -11302,3 +11302,15 @@ Added a two-level `<use>` regression where the inner use references an SVG mappe
 - [ ] Run focused/full Go tests, `go vet ./...`, and independent renderer comparison; reconcile pixel expectations.
 
 Regression remains in `engine_viewport_test.go`; no new test file or production code was added. Rotated/non-uniformly scaled ancestor cases and broader alignment coverage remain open.
+
+## 2026-12-18 — L1612: rotated/scaled nested slice and ClipPath intersection
+
+Added a mask-comparison regression for a two-level `<use>` chain under rotation and non-uniform scaling. The inner referenced SVG uses `xMaxYMid slice` with visible overflow; inner and outer userSpaceOnUse ClipPaths are rendered independently and together. The combined alpha mask must be a subset of each individual mask, while the test also proves that the intersection retains paint and that each clip excludes some otherwise-painted region.
+
+**Progress: 2/3 tasks complete (67%); runtime validation remains pending.**
+
+- [x] Exercise nested slice mapping and independent instance ClipPaths under rotation plus non-uniform scale.
+- [x] Assert combined clipping is bounded by both independent masks and includes a non-empty intersection.
+- [ ] Execute focused/full Go tests, `go vet ./...`, and compare against an independent SVG renderer; correct any mismatched expectations.
+
+Regression remains grouped in `engine_viewport_test.go`; no production code or new test file was added. Runtime behavior remains unverified. Broader alignment coverage and independent renderer evidence remain open.
