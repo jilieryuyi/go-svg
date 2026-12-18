@@ -37,6 +37,19 @@ This complements L1326's rendered `SourceGraphic` collision case and L1328's six
 
 Status: committed at `fb7711493b1d223496919e712723ba4eef3eb296`; Go execution and independent-renderer comparison remain unverified.
 
-## Next slice — L1330
+## L1330 — backdrop and paint built-in runtime collision matrix
 
-Complete the remaining runtime collision matrix for `BackgroundImage`, `BackgroundAlpha`, `FillPaint`, and `StrokePaint`. Use compact rendered or direct filter-scope fixtures to prove each reserved input reads its proper backdrop/paint source even when a prior primitive registers a result with the same spelling. Keep tests in `filter_test.go` and avoid duplicate coverage already present for ordinary (non-collision) rendering.
+Added `TestSVGFilterBackdropAndPaintBuiltinsCannotBeShadowedByResults` to the existing `filter_test.go`. Four public-render cases register a lime flood under the reserved name, then consume that name as the next primitive's input:
+
+- `BackgroundImage` must sample the active red backdrop.
+- `BackgroundAlpha` must produce the backdrop's alpha-only surface (approximately 128 alpha), not the opaque lime result.
+- `FillPaint` must sample the target's red fill, excluding the blue stroke.
+- `StrokePaint` must sample the target's red stroke, excluding the blue fill.
+
+Together with L1326's `SourceGraphic` collision and L1329's `SourceAlpha` collision, this completes the six-name rendered collision matrix. L1328 separately covers all six names in dependency planning and named-region inference, plus case sensitivity.
+
+Status: test committed to `filter_test.go`; Go execution and independent-renderer comparison remain unverified. No passing test or complete SVG protocol coverage is claimed.
+
+## Next slice — L1331
+
+Audit the built-in inputs' availability and scope transitions, not just name resolution: backdrop inputs when `enable-background` is absent, inherited, or reset; paint inputs on elements with `fill:none` or `stroke:none`; and nested filter/feImage scope restoration. Add only missing regression cases, reusing existing backdrop and paint fixtures where possible.
