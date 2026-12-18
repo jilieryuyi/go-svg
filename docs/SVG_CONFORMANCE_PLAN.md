@@ -12113,3 +12113,14 @@ Audit and correct CSS whitespace handling in at-rule prelude parsing. Restrict t
 - **Status:** implementation and regression committed directly to main; runtime-unverified.
 - **Files:** engine.go, gradient_test.go.
 - **Next:** audit CSS declaration parsing, comment removal/token boundaries, and malformed at-rule recovery.
+
+
+
+## L1760 — CSS declaration tokenization and error recovery (2026-12-19)
+
+Audit CSS declaration parsing, comment removal, and malformed-declaration recovery. Align comment handling with CSS Syntax: comments are removed, not replaced with a whitespace separator; preserve comment-like sequences inside strings. Use CSS-only whitespace trimming when processing declaration priority/value boundaries so NBSP remains part of the value. Add regression coverage for joined tokens, quoted comment text, malformed strings, mismatched delimiters, and later valid declarations surviving recovery.
+
+- **Progress:** source audit 100%; implementation fix 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** implementation and regressions committed directly to main; runtime-unverified.
+- **Files:** engine.go, gradient_test.go.
+- **Next:** audit escape/newline handling, unterminated comments/strings, declaration EOF behavior, and malformed at-rule recovery.
