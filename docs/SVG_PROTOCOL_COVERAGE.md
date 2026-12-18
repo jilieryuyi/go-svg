@@ -12064,3 +12064,10 @@ Added an end-to-end rendering regression in the existing `gradient_test.go` for 
 Added an end-to-end regression in the existing `gradient_test.go`: a referenced group contains a gradient whose stops use `var(--instance-paint)`, and two `<use>` hosts provide different values for that custom property. Each instance must render with its own host value, with no cross-instance leakage. The existing style pipeline carries per-instance custom-property fallback scopes; this test makes the isolation observable at rendered pixels.
 
 **Evidence:** regression source committed; runtime execution and independent-renderer comparison pending.
+
+
+## L1739 — Gradient custom-property inheritance through nested Use
+
+Added `TestGradientCustomPropertyFlowsThroughNestedUseInstances` to the existing gradient test suite. A top-level `<use>` references a wrapper group that contains a second `<use>`; the leaf subtree owns a gradient whose stops consume `var(--instance-paint)`. Two outer hosts provide different values, and the nested instances must retain their respective outer-host values. This tests scope propagation across two instance boundaries rather than only isolation between sibling hosts.
+
+**Evidence:** regression source committed; runtime execution and independent-renderer comparison pending.
