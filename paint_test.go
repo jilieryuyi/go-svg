@@ -4101,10 +4101,10 @@ func TestSVGPathLengthStylesheetCascadePrecedence(t *testing.T) {
 func TestSVGPathLengthInvalidAtComputedValueDoesNotUseVarFallbackOrPresentationHint(t *testing.T) {
 	render := func(attributes, style string) *image.RGBA {
 		t.Helper()
-		source := []byte(\`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="12">
-			<path d="M2 6 H34" \` + attributes + \` style="\` + style + \`"
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="12">
+			<path d="M2 6 H34" ` + attributes + ` style="` + style + `"
 			 fill="none" stroke="black" stroke-width="2" stroke-dasharray="2 2"/>
-		</svg>\`)
+		</svg>`)
 		img, err := Render(source, Options{Width: 36, Height: 12})
 		if err != nil { t.Fatalf("Render invalid-at-computed-value fixture: %v", err) }
 		return img
