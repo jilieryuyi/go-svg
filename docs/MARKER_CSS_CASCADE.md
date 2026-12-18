@@ -404,3 +404,7 @@ The Marker specified-value gate now accepts var() only when the function token o
 
 The shorthand's CSS-wide keywords are tested against all three longhands so that inherit, unset, initial, revert, and revert-layer have consistent expansion semantics. Runtime execution and independent-renderer comparison are still pending.
 - Additional boundary check: empty custom-property names such as `var(--)` are rejected; regression coverage includes this malformed reference.
+
+## Increment L1828 — Nested var() fallback and cycles
+
+Marker computed values use the shared CSS custom-property resolver. The resolver recursively substitutes nested fallback functions, tracks custom-property dependency cycles, and uses a fallback when the referenced value is unresolved or cyclic. Marker-specific regression cases now exercise nested custom-property fallbacks, nested fallback expressions, and cyclic references. No production resolver change was required based on this source audit. Runtime execution remains pending.
