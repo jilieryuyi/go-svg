@@ -1859,3 +1859,10 @@ No production change; shared source dispatch was already present. Evidence statu
 | ID | SVG 1.1 clause area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-DB-049 | §14. clipping and clipPathUnits attribute definition | Omitted clipPathUnits behaves as userSpaceOnUse; recognized values are userSpaceOnUse/objectBoundingBox; invalid values are rejected by this renderer instead of silently choosing a coordinate system | `engine.go`; `clip_test.go`: `TestClipPathUnitsDefaultAndInvalidValue` | Authored — unverified | Confirm invalid enumeration recovery against SVG 1.1 error processing; test resource-level intersection with default units |
+
+
+## L1292 — transformed resource-level objectBoundingBox intersection
+
+| ID | SVG 1.1 clause area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-050 | §7.4, §7.6, §7.11, §14.3.5 | A resource-level clipPath intersection using objectBoundingBox follows the referenced ClipPath's rotation/skew transform and the target's transform without losing the resource-local normalized bounds | `engine.go`; `clip_test.go`: `TestClipPathResourceObjectBoundingBoxIntersectionFollowsRotationAndSkew` | Authored — unverified | Execute pixel probes; compare with independent reference renderers and include skewY/combined rotate+skew cases |
