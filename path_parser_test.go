@@ -4694,3 +4694,33 @@ func TestParsePathEnforcesAggregateArcPointBudget(t *testing.T) {
 		t.Fatalf("rejected path returned partial geometry: %d subpaths", len(paths))
 	}
 }
+
+
+// L1459: arc tessellation and curve flattening share one aggregate path budget.
+func TestParsePathEnforcesAggregateMixedCurvePointBudget(t *testing.T) {
+	const radius = 1e6
+	boundaryTolerance := 2 * radius * math.Pow(math.Sin(math.Pi/(4*4096)), 2) * 1.000001
+
+	var data strings.Builder
+	fmt.Fprintf(&data, "M-%g 0", radius)
+	// The moveto plus 255 half-circle arcs consume 1,044,481 points,
+	// leaving only 4,095 points for the following cubic curve.
+	for i := 0; i < 255; i++ {
+		end := radius
+		if i%2 == 1 {
+			end = -radius
+		}
+		fmt.Fprintf(&data, " A%g %g 0 0 1 %g 0", radius, radius, end)
+	}
+	// This high-curvature cubic requires substantially more than the
+	// remaining budget at the same flattening tolerance.
+	fmt.Fprintf(&data, " C%g 1e9 %g 1e9 %g 0", radius, -radius, -radius)
+
+	paths, err := parsePathWithTolerance(data.String(), boundaryTolerance)
+	if !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("mixed arc/curve point-budget error = %v, want ErrDocumentTooComplex", err)
+	}
+	if paths != nil {
+		t.Fatalf("rejected mixed path returned partial geometry: %d subpaths", len(paths))
+	}
+}

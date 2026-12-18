@@ -10459,3 +10459,12 @@ Added TestParsePathEnforcesAggregateArcPointBudget to the existing path_parser_t
 The renderer's redundant unused pathLength local was removed; the existing shared stroke helper remains responsible for reading and applying the computed value. No pathLength rendering behavior was changed.
 
 **Evidence: implementation/source-reviewed + regression authored; runtime-unverified.** No Go execution, formatting, vet, race/fuzz, or independent renderer comparison has been completed. This is not accepted or 100% verified coverage.
+
+
+### L1459 — mixed arc and cubic aggregate point budget
+
+Added `TestParsePathEnforcesAggregateMixedCurvePointBudget` to the existing `path_parser_test.go`. The fixture first consumes 1,044,481 aggregate points with a moveto and 255 half-circle arcs, then supplies a high-curvature cubic that cannot fit in the remaining 4,095 points. It requires `ErrDocumentTooComplex` and a nil geometry result. This verifies that arc tessellation and cubic flattening share the same aggregate budget rather than each receiving a fresh per-command allowance.
+
+Source-reviewed the shared accounting paths for quadratic flattening, line segments, moveto, and implicit subpath restoration after closepath. This is source review, not executed validation.
+
+**Evidence: regression authored / source-reviewed / runtime-unverified.** Go tests, gofmt, vet, race/fuzz, and browser comparison remain outstanding.
