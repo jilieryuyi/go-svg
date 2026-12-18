@@ -12146,3 +12146,8 @@ Added regression cases for nested sibling layers and important declarations. The
 ### Unlayered / anonymous layer rollback and revert distinction (2026-12-19)
 
 Regression cases now distinguish `revert-layer` from `revert`: unlayered style rollback reveals the last named author layer; author `revert` does not expose a lower author layer in the author-only cascade model; and anonymous layers are separate rollback units. Tests: TestCSSCustomPropertyRevertLayerFromUnlayeredStyleRevealsLastLayer, TestCSSCustomPropertyRevertDoesNotExposeLowerAuthorLayer, and TestCSSCustomPropertyRevertLayerAcrossAnonymousLayers in gradient_test.go. Runtime execution remains pending.
+
+
+### Custom-property fallback dependency graph (2026-12-19)
+
+Coverage now checks both sides of fallback dependency analysis: a self-reference nested in a fallback invalidates a property even when the primary reference exists, while an unused acyclic fallback reference leaves the primary value valid. Tests: TestCSSVarFallbackDependencyCreatesCycleEvenWhenPrimaryExists and TestCSSVarUnusedAcyclicFallbackDependencyDoesNotInvalidateProperty in gradient_test.go. Runtime execution remains pending.
