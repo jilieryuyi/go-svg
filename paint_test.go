@@ -5297,3 +5297,78 @@ func TestSVGPathLengthUseReferencedGeometryCascadePriority(t *testing.T) {
 		})
 	}
 }
+
+// L1448: independently derive circle/ellipse arc length under local and
+// composed host-space metrics, rather than comparing only equivalent SVG
+// authoring forms. Simpson integration is used for the ellipse perimeter.
+func TestSVGPathLengthCircleEllipseTransformedDashCoordinates(t *testing.T) {
+	const width, height = 64, 48
+	const intervals = 1 << 14
+	perimeter := func(rx, ry float64, host bool) float64 {
+		if rx == ry && !host {
+			return 2 * math.Pi * rx
+		}
+		// Integrate |dP/dt| over one revolution. For host-space measurements,
+		// apply the composed rotate(30) then non-uniform scale(2, .75).
+		speed := func(theta float64) float64 {
+			dx := -rx * math.Sin(theta)
+			dy := ry * math.Cos(theta)
+			if host {
+				c, s := math.Cos(math.Pi/6), math.Sin(math.Pi/6)
+				dx, dy = 2*(dx*c-dy*s), 0.75*(dx*s+dy*c)
+			}
+			return math.Hypot(dx, dy)
+		}
+		step := 2 * math.Pi / intervals
+		sum := speed(0) + speed(2*math.Pi)
+		for i := 1; i < intervals; i++ {
+			weight := 2.0
+			if i%2 == 1 {
+				weight = 4
+			}
+			sum += weight * speed(float64(i)*step)
+		}
+		return sum * step / 3
+	}
+	fixtures := []struct {
+		name, element string
+		rx, ry float64
+	}{
+		{name: "circle", element: `<circle cx="0" cy="0" r="6"`, rx: 6, ry: 6},
+		{name: "ellipse", element: `<ellipse cx="0" cy="0" rx="9" ry="5"`, rx: 9, ry: 5},
+	}
+	for _, fixture := range fixtures {
+		t.Run(fixture.name, func(t *testing.T) {
+			render := func(calibration, dash, vectorEffect string) *image.RGBA {
+				t.Helper()
+				element := fixture.element + ` fill="none" stroke="black" stroke-width="1.5"
+					stroke-linecap="butt" stroke-dasharray="` + dash + `" vector-effect="` + vectorEffect + `"` + calibration + `/>`
+				source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="48">
+					<g transform="translate(32 24)"><g transform="scale(2 0.75)"><g transform="rotate(30)">` + element + `</g></g></g>
+				</svg>`)
+				img, err := Render(source, Options{Width: width, Height: height})
+				if err != nil {
+					t.Fatalf("Render %s with %s: %v", fixture.name, vectorEffect, err)
+				}
+				return img
+			}
+			for _, mode := range []struct {
+				name, vectorEffect string
+				host bool
+			}{
+				{name: "ordinary local-space stroke", vectorEffect: "none"},
+				{name: "non-scaling composed host-space stroke", vectorEffect: "non-scaling-stroke", host: true},
+			} {
+				t.Run(mode.name, func(t *testing.T) {
+					length := perimeter(fixture.rx, fixture.ry, mode.host)
+					dash := strconv.FormatFloat(length/6, 'g', 17, 64)
+					calibrated := render(` pathLength="6"`, "1 1", mode.vectorEffect)
+					explicit := render("", dash+" "+dash, mode.vectorEffect)
+					if !bytes.Equal(calibrated.Pix, explicit.Pix) {
+						t.Fatalf("calibrated arc-length dashes differ from independently integrated %.12g-unit perimeter", length)
+					}
+				})
+			}
+		})
+	}
+}
