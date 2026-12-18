@@ -8438,3 +8438,12 @@ Added `TestEmptySharedConsumersWithNestedAndReorderedTransformsRemainIsolated` t
 Status: **Authored — unverified**; local Go execution remains pending.
 
 Next L1263: share referenced geometry between an empty consumer and a valid consumer using distinct ClipPath definitions, checking per-consumer resource selection and objectBoundingBox mapping.
+
+
+## L1263 — distinct ClipPath resources across empty and valid consumers (2026-12-18)
+
+Added `TestEmptyAndValidSharedConsumersKeepDistinctClipPathsIsolated` to `clip_test.go`. The valid instance uses a half-width objectBoundingBox ClipPath while a zero-scale empty instance of the same referenced subtree uses a separate quarter-width ClipPath. Empty-first and empty-last scenes are compared pixel-for-pixel against the valid-only baseline, with explicit checks of the valid half-clip boundary and group-opacity output.
+
+Status: **Authored — unverified**; local Go execution remains pending.
+
+Next L1264: repeat distinct-resource isolation through nested referenced content, then review for semantic gaps rather than adding redundant transform permutations.
