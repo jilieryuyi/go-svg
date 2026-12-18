@@ -17657,5 +17657,6 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - Preserved unitless multiplier inheritance across descendant font-size changes; percentage/length values inherit their computed absolute line height.
 - Added bounded `normal` handling using a documented 1.2em approximation, not font-metric-specific browser parity.
 - Added inheritance and invalid-number regressions to `engine_viewport_test.go`; no new test file.
+- **Progress:** implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** implementation and regression source committed; Go runtime, vet, and independent-renderer validation pending.
 - **Next:** audit whitespace and inline line-box interactions.

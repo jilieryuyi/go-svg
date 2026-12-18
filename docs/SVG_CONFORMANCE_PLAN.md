@@ -11961,5 +11961,6 @@ The bounded XHTML layout previously accepted `display` but classified flow solel
 
 The prior parser treated every `line-height` token as an absolute length. The bounded layout now distinguishes unitless multipliers, percentages, absolute lengths, and `normal` (documented 1.2em approximation). Unitless multipliers remain multipliers through descendant font-size changes; percentages and lengths inherit their computed absolute value. Regression coverage is grouped in `engine_viewport_test.go`.
 
+- **Progress:** implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** implementation and regression source authored; runtime and independent-renderer validation pending.
 - **Scope:** `normal` is an approximation, not browser font-metric parity.
