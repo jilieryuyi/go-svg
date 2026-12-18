@@ -3596,3 +3596,12 @@ Added `TestSVGPointListGrammarAndMalformedInput` to the existing `svg2image_test
 **Progress:** source audit 100%; parser change 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Direct main update; runtime-unverified.
 
 - **Next:** L1846 — exercise malformed and valid point lists end-to-end through both polygon and polyline rendering, including fill/stroke/marker suppression for invalid lists; then continue the basic-shape geometry clause audit.
+
+
+## L1846 — end-to-end polygon/polyline point-list rendering
+
+Added render-level coverage in the existing `svg2image_test.go`. Valid polygon coordinates are checked for filled interior paint; valid polyline coordinates are checked for stroke paint. Malformed odd-length and malformed middle/trailing coordinate pairs are rendered for both element types with fill, stroke, and all three Marker positions enabled. The full output must remain transparent, proving the malformed point list does not leave partial geometry or Marker paint.
+
+This task exercises the strict parser through the renderer; it does not establish all basic-shape or Marker conformance. **Progress:** regression authoring 100%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%.
+
+- **Next:** L1847 — inspect basic-shape coordinate attribute parsing (rect/circle/ellipse/line) for malformed, negative, non-finite, and percentage values; add a consolidated attribute grammar matrix in the existing basic rendering tests.
