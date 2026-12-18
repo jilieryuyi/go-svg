@@ -20400,7 +20400,7 @@ func TestSVGMarkerOverflowCascadeControlsViewportClipping(t *testing.T) {
 		{name: "initial uses visible initial value", markerAttrs: `style="overflow:initial"`, wantOutside: true},
 		{name: "unset uses visible initial value", markerAttrs: `style="overflow:unset"`, wantOutside: true},
 		{name: "inherit visible from parent", parent: `style="overflow:visible"`, markerAttrs: `style="overflow:inherit"`, wantOutside: true},
-		{name: "inherit hidden from parent", parent: `<g style="overflow:hidden">`, markerAttrs: `style="overflow:inherit"`},
+		{name: "inherit hidden from parent", parent: `style="overflow:hidden"`, markerAttrs: `style="overflow:inherit"`},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
