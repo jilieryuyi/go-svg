@@ -19723,3 +19723,27 @@ func TestForeignObjectPreWrapUsesWhitespaceBreakOpportunities(t *testing.T) {
 		}
 	})
 }
+
+
+// L1717: a following collapsing inline run must not retroactively trim
+// preserved trailing whitespace produced by a preceding pre-wrap run.
+func TestForeignObjectPreWrapSpaceSurvivesFollowingNormalInline(t *testing.T) {
+	root := &foreignLayoutNode{kind: foreignLayoutBlock, tag: "root", children: []*foreignLayoutNode{
+		{kind: foreignLayoutInline, tag: "span", style: map[string]string{"white-space": "pre-wrap"}, children: []*foreignLayoutNode{
+			{kind: foreignLayoutText, text: "ab "},
+		}},
+		{kind: foreignLayoutInline, tag: "span", style: map[string]string{"white-space": "normal"}, children: []*foreignLayoutNode{
+			{kind: foreignLayoutText, text: "cd"},
+		}},
+	}}
+	box, err := layoutForeignObject(root, 24, 100)
+	if err != nil { t.Fatalf("layoutForeignObject: %v", err) }
+	if len(box.lines) != 2 { t.Fatalf("line count=%d, want two: %#v", len(box.lines), box.lines) }
+	if box.lines[0].text != "ab " || box.lines[0].width != 24 {
+		t.Errorf("first line=%#v, want preserved 'ab ' at 24px", box.lines[0])
+	}
+	if box.lines[1].text != "cd" { t.Errorf("second line=%q, want %q", box.lines[1].text, "cd") }
+	if len(box.lines[0].runs)==0 || box.lines[0].runs[len(box.lines[0].runs)-1].whiteSpace!="pre-wrap" {
+		t.Errorf("preserved separator lost pre-wrap run ownership: %#v", box.lines[0].runs)
+	}
+}
