@@ -14879,3 +14879,60 @@ func TestUseClipPathOffsetUsesSelectedFontXHeight(t *testing.T) {
 		t.Fatalf("outside <use> clip pixel = %#v, want transparent", outside)
 	}
 }
+
+
+// L1507: the legacy geometry-bounds path must retain the selected x-height
+// for foreignObject geometry, including values expressed entirely in ex.
+func TestLegacyForeignObjectGeometryBoundsUseSelectedFontXHeight(t *testing.T) {
+	budget := &temporarySurfaceBudget{
+		viewportWidth: 100,
+		viewportHeight: 80,
+		fontProvider: foreignFontProviderAdapter{
+			provider: selectedXHeightRenderTestFontProvider{face: &selectedXHeightRenderTestFontFace{}},
+		},
+	}
+	node := &svgNode{name: "foreignObject", attrs: map[string]string{
+		"x": "1ex", "y": "2ex", "width": "3ex", "height": "4ex",
+		"font-family": "Example Sans", "font-size": "20px",
+	}}
+	got, err := nodeGeometryBounds(node, nil, nil, budget)
+	if err != nil {
+		t.Fatalf("nodeGeometryBounds(foreignObject): %v", err)
+	}
+	want := floatBounds{minX: 12.4, minY: 24.8, maxX: 49.6, maxY: 74.4, valid: true}
+	if !got.valid || math.Abs(got.minX-want.minX) > 1e-9 ||
+		math.Abs(got.minY-want.minY) > 1e-9 ||
+		math.Abs(got.maxX-want.maxX) > 1e-9 ||
+		math.Abs(got.maxY-want.maxY) > 1e-9 {
+		t.Fatalf("foreignObject bounds = %#v, want %#v", got, want)
+	}
+}
+
+// L1507: inherited font-family on a group must reach legacy geometry bounds.
+func TestLegacyGeometryBoundsInheritSelectedFontXHeight(t *testing.T) {
+	budget := &temporarySurfaceBudget{
+		viewportWidth: 100,
+		viewportHeight: 80,
+		fontProvider: foreignFontProviderAdapter{
+			provider: selectedXHeightRenderTestFontProvider{face: &selectedXHeightRenderTestFontFace{}},
+		},
+	}
+	group := &svgNode{name: "g", attrs: map[string]string{
+		"font-family": "Example Sans", "font-size": "20px",
+	}, children: []*svgNode{
+		{name: "foreignObject", attrs: map[string]string{
+			"x": "1ex", "y": "2ex", "width": "3ex", "height": "4ex",
+		}},
+	}}
+	got, err := nodeGeometryBounds(group, nil, nil, budget)
+	if err != nil {
+		t.Fatalf("nodeGeometryBounds(group): %v", err)
+	}
+	want := floatBounds{minX: 12.4, minY: 24.8, maxX: 49.6, maxY: 74.4, valid: true}
+	if !got.valid || math.Abs(got.minX-want.minX) > 1e-9 ||
+		math.Abs(got.minY-want.minY) > 1e-9 ||
+		math.Abs(got.maxX-want.maxX) > 1e-9 ||
+		math.Abs(got.maxY-want.maxY) > 1e-9 {
+		t.Fatalf("inherited foreignObject bounds = %#v, want %#v", got, want)
+	}
+}
