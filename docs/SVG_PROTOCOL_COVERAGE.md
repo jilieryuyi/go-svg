@@ -10404,3 +10404,11 @@ Added `TestSVGPathLengthRendererFallsBackWhenArcMeasurementExceedsCap` to the ex
 This closes the renderer-branch gap identified in L1449 at source/test level. It does not yet independently verify dash calibration from the fallback geometry or transformed/non-scaling-stroke variants.
 
 **Evidence: authored / source-reviewed / runtime-unverified.** No production change was necessary.
+
+### L1451 — dashed pathLength fallback geometry
+
+Added `TestSVGPathLengthDashFallbackUsesRetainedGeometry` to the existing `paint_test.go`. The fixture confirms ordinary display parsing succeeds while the tighter measurement parse returns `ErrDocumentTooComplex`. It independently totals the retained display polyline in local and transformed host coordinates, then compares calibrated rendering against explicit dash-array and dash-offset values derived from those totals for both ordinary transformed strokes and `non-scaling-stroke`.
+
+The test is designed to catch accidental use of a failed/partial high-precision measurement and incorrect local-versus-host distance calibration. It does not yet cover multiple subpaths or closed-subpath closure in this fallback scenario.
+
+**Evidence: authored / source-reviewed / runtime-unverified.** No production code change was made.
