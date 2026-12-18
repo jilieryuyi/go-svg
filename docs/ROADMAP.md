@@ -17714,3 +17714,12 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - **Progress:** implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** source and tests committed to `main`; runtime-unverified.
 - **Next:** exercise opportunities across adjacent inline nodes and transitions between `pre-wrap` and collapsing modes; retain bounded semantics and fail closed outside the supported XHTML subset.
+
+
+### Incremental implementation checkpoint — L1717 (2026-12-19)
+
+- Corrected trailing-space ownership across adjacent inline spans: a `normal` span following `pre-wrap` can no longer retroactively trim the preceding run's preserved space.
+- Added a grouped constrained-width regression in `engine_viewport_test.go`; no additional test file.
+- **Progress:** implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** committed directly to `main`; runtime-unverified.
+- **Next:** test whitespace opportunities split across inline boundaries, nested inheritance, multiple preserved spaces and tabs, plus the inverse mode transition.
