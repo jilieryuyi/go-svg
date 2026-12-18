@@ -10728,3 +10728,10 @@ The unit audit found that `svg11ClipBounds` resolves `ex` as `fontSize * 0.5`. T
 Added the source-compatible optional public interface `FontFaceXHeightAtSize` in `font.go`. Existing `FontFace`, `FontFaceAtSize`, and `FontMetrics` are unchanged. The engine adapter now bridges this capability and validates returned x-height as a finite, positive CSS-pixel distance no greater than the requested em size. Existing `engine_viewport_test.go` adds a provider fixture returning 0.62em, plus invalid-value and closed-face checks.
 
 **Important boundary:** current generic SVG length and `svg11ClipBounds` parsing still use the 0.5em fallback; the new capability is not yet threaded into those call sites. This is API groundwork, not completed `ex` integration. CSS Values Level 3/4 defines `ex` as the used x-height of the first available font and requires 0.5em when x-height determination is impossible or impractical. See the cited CSS Values specification.
+
+
+### Selected-font x-height resolver plumbing — L1501
+
+The CSS math parser and length resolvers now accept an optional selected-font x-height: `svgCSSMathLength`, `nestedSVGLengthWithFont`, `svgViewportLength`, and `svg11ClipBounds`. All existing call sites remain compatible; omitted or invalid values use the standards fallback of 0.5em. A shared `svgExLengthScale` validates and selects the supplied metric.
+
+Focused source tests cover `calc(1ex + 2px)`, nested and viewport `ex` lengths, clip rectangles, and missing/invalid-metric fallback. These tests are authored but runtime-unverified. Crucially, the existing rendering call sites do not yet obtain the selected font's x-height from the provider, so this is resolver plumbing rather than end-to-end rendering integration.
