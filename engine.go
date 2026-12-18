@@ -8957,7 +8957,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		return applySVGFilter(dst,n,parent,m,gradients,patterns,ids,useStack,clipStack,budget,ref)
 	}
 	if n.name=="g" || n.name=="svg" || n.name=="use" || n.name=="a" || n.name=="switch" {
-		groupStyle:=styleFor(n,parent)
+		groupStyle:=containerStyle
 		opacity:=groupStyle.opacity
 		if opacity<0 {opacity=0};if opacity>1 {opacity=1}
 		parentViewportWidth, parentViewportHeight := budget.viewportWidth, budget.viewportHeight
@@ -8967,7 +8967,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		// Width/height describe the nested viewport in the containing
 		// coordinate system. viewBox describes its user coordinate system and
 		// must not replace the viewport dimensions when width/height are omitted.
-		viewportWidth, viewportHeight := nestedSVGViewportSizeInParent(n, parentViewportWidth, parentViewportHeight, groupStyle.fontSize, rootComputedFontSize(n))
+		viewportWidth, viewportHeight := nestedSVGViewportSizeInParent(n, parentViewportWidth, parentViewportHeight, groupStyle.fontSize, rootComputedFontSize(n), groupStyle.xHeight)
 		// Every nested <svg> establishes a viewport, including the default
 		// 100%-by-100% viewport when width/height and viewBox are omitted.
 		clipViewport := n.name=="svg" && !n.deferNestedSVGViewportClip && viewportWidth > 0 && viewportHeight > 0 && nestedSVGViewportClipsOverflow(n)
@@ -9001,9 +9001,9 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 				if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 				clipTransform, transformErr := multiplyFiniteMatrices(m, localTransform)
 				if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
-				viewportX, viewportY := nestedSVGViewportOrigin(n, parentViewportWidth, parentViewportHeight, groupStyle.fontSize, rootComputedFontSize(n))
+				viewportX, viewportY := nestedSVGViewportOrigin(n, parentViewportWidth, parentViewportHeight, groupStyle.fontSize, rootComputedFontSize(n), groupStyle.xHeight)
 				if hasClipRect {
-					userTransform, _, mapErr := nestedSVGViewportMatrix(n, clipTransform, viewportWidth, viewportHeight, parentViewportWidth, parentViewportHeight, groupStyle.fontSize, rootComputedFontSize(n))
+					userTransform, _, mapErr := nestedSVGViewportMatrix(n, clipTransform, viewportWidth, viewportHeight, parentViewportWidth, parentViewportHeight, groupStyle.fontSize, rootComputedFontSize(n), groupStyle.xHeight)
 					if mapErr != nil { return mapErr }
 					if err := compositeNestedSVGClip(dst, layer, clipTransform, viewportX, viewportY, viewportWidth, viewportHeight, clipViewport, userTransform, clipRect, opacity); err != nil { return err }
 				} else if err:=compositeNestedSVGViewport(dst,layer,clipTransform,viewportX,viewportY,viewportWidth,viewportHeight,opacity);err!=nil{return err}
