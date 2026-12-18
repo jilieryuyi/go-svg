@@ -8721,3 +8721,53 @@ func TestNestedSVGClipCSSInheritAutoAndVarSubstitution(t *testing.T) {
 		})
 	}
 }
+
+ 
+// L1353: revert rolls an author declaration back to the unstyled initial
+// value, while revert-layer exposes the winning declaration in the prior
+// author cascade layer.
+func TestNestedSVGClipRevertAndRevertLayerCascade(t *testing.T) {
+	const document = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="24">
+		<style>${STYLESHEET}</style>
+		<svg id="nested" x="8" y="5" width="16" height="12"
+			viewBox="-4 -2 8 6" preserveAspectRatio="none"
+			transform="translate(1 0) rotate(7 0 0)"
+			clip="rect(1px, 6px, 5px, 2px)">
+			<rect x="-4" y="-2" width="8" height="6" fill="#20c040"/>
+		</svg>
+	</svg>`
+	render := func(stylesheet string) *image.RGBA {
+		t.Helper()
+		src := strings.ReplaceAll(document, "${STYLESHEET}", stylesheet)
+		img, err := Render([]byte(src), Options{Width: 32, Height: 24})
+		if err != nil { t.Fatalf("Render(stylesheet=%q): %v", stylesheet, err) }
+		return img
+	}
+	unclipped := render("")
+	baseClip := render(`@layer base { #nested { clip: rect(1px, 6px, 5px, 2px); } }`)
+	cases := []struct {
+		name, stylesheet string
+		want *image.RGBA
+	}{
+		{name: "revert removes author declaration and presentation hint", stylesheet: `#nested { clip: revert; }`, want: unclipped},
+		{name: "revert-layer restores lower named layer", stylesheet: `@layer base, override;
+			@layer base { #nested { clip: rect(1px, 6px, 5px, 2px); } }
+			@layer override { #nested { clip: revert-layer; } }`, want: baseClip},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := render(tc.stylesheet)
+			painted := 0
+			for y := 0; y < 24; y++ {
+				for x := 0; x < 32; x++ {
+					actual, expected := got.RGBAAt(x, y), tc.want.RGBAAt(x, y)
+					if actual != expected {
+						t.Fatalf("cascade result differs from expected baseline at (%d,%d): got %#v, want %#v", x, y, actual, expected)
+					}
+					if actual.A != 0 { painted++ }
+				}
+			}
+			if painted == 0 { t.Fatal("clip result has no visible pixels; parity would be vacuous") }
+		})
+	}
+}
