@@ -4793,9 +4793,14 @@ func addCSSSpecificity(current, increment int) (int, bool) {
 }
 
 func cssSpecificity(selector string)(ids,classes,types int,ok bool) {
-	parts,valid:=parseCSSSelector(cssTrimWhitespace(selector));if !valid{return 0,0,0,false}
+	budget:=maxCSSHasTraversalNodes
+	return cssSpecificityWithinBudget(selector,&budget)
+}
+func cssSpecificityWithinBudget(selector string,budget *int)(ids,classes,types int,ok bool) {
+	if budget==nil{return 0,0,0,false}
+	parts,valid:=parseCSSSelectorWithinBudget(cssTrimWhitespace(selector),budget);if !valid{return 0,0,0,false}
 	for _,part:=range parts {
-		a,b,c,valid:=cssCompoundSpecificity(part.compound);if !valid{return 0,0,0,false}
+		a,b,c,valid:=cssCompoundSpecificityWithinBudget(part.compound,budget);if !valid{return 0,0,0,false}
 		if ids,valid=addCSSSpecificity(ids,a);!valid{return 0,0,0,false}
 		if classes,valid=addCSSSpecificity(classes,b);!valid{return 0,0,0,false}
 		if types,valid=addCSSSpecificity(types,c);!valid{return 0,0,0,false}
@@ -4809,13 +4814,14 @@ func cssMaxSpecificityStrict(selector string)(ids,classes,types int,ok bool) {
 	return cssMaxSpecificityMode(selector, false)
 }
 func cssMaxSpecificityMode(selector string, forgiving bool)(ids,classes,types int,ok bool) {
-	ok=false
-	for _,candidate:=range splitCSSSelectorList(selector) {
-		a,b,c,valid:=cssSpecificity(candidate)
-		if !valid {
-			if !forgiving { return 0,0,0,false }
-			continue
-		}
+	budget:=maxCSSHasTraversalNodes
+	return cssMaxSpecificityWithinBudget(selector,forgiving,&budget)
+}
+func cssMaxSpecificityWithinBudget(selector string,forgiving bool,budget *int)(ids,classes,types int,ok bool) {
+	candidates,valid:=splitCSSSelectorListWithinBudget(selector,budget);if !valid{return 0,0,0,false}
+	for _,candidate:=range candidates {
+		a,b,c,valid:=cssSpecificityWithinBudget(candidate,budget)
+		if !valid { if !forgiving{return 0,0,0,false};continue }
 		if !ok||a>ids||a==ids&&(b>classes||b==classes&&c>types){ids,classes,types=a,b,c;ok=true}
 	}
 	return
@@ -4870,27 +4876,28 @@ func splitCSSSelectorListWithinBudget(raw string,budget *int)([]string,bool) {
 	out = append(out, cssTrimWhitespace(raw[start:]))
 	return out,true
 }
-func cssCompoundSpecificity(s string)(ids,classes,types int,ok bool){
-	for i:=0;i<len(s);{
+func cssCompoundSpecificity(s string)(ids,classes,types int,ok bool){budget:=maxCSSHasTraversalNodes;return cssCompoundSpecificityWithinBudget(s,&budget)}
+func cssCompoundSpecificityWithinBudget(s string,budget *int)(ids,classes,types int,ok bool){
+	if budget==nil{return 0,0,0,false};for i:=0;i<len(s);{if *budget<=0{return 0,0,0,false};*budget--;
 		switch s[i] {
 		case '#','.' :
 			marker:=s[i];i++;st:=i;end,valid:=cssIdentifierEnd(s,i);if !valid{return 0,0,0,false};i=end;if _,valid=decodeCSSIdentifier(s[st:i]);!valid{return 0,0,0,false};if marker=='#'{ids++}else{classes++}
 		case '[':
 			j,valid:=cssAttributeSelectorEnd(s,i);if !valid{return 0,0,0,false};if _,_,_,valid:=parseCSSAttribute(s[i:j]);!valid{return 0,0,0,false};classes++;i=j
 		case ':':
-			name,arg,next,valid:=parseCSSPseudoAt(s,i);if !valid{return 0,0,0,false};i=next
+			name,arg,next,valid:=parseCSSPseudoAtWithinBudget(s,i,budget);if !valid{return 0,0,0,false};i=next
 			switch name {
 			case "where":
-				if _,_,_,valid:=cssMaxSpecificity(arg);!valid{return 0,0,0,false}
+				if _,_,_,valid:=cssMaxSpecificityWithinBudget(arg,true,budget);!valid{return 0,0,0,false}
 			case "not":
-				a,b,c,valid:=cssMaxSpecificityStrict(arg);if !valid{return 0,0,0,false};ids,valid=addCSSSpecificity(ids,a);if !valid{return 0,0,0,false};classes,valid=addCSSSpecificity(classes,b);if !valid{return 0,0,0,false};types,valid=addCSSSpecificity(types,c);if !valid{return 0,0,0,false}
+				a,b,c,valid:=cssMaxSpecificityWithinBudget(arg,false,budget);if !valid{return 0,0,0,false};ids,valid=addCSSSpecificity(ids,a);if !valid{return 0,0,0,false};classes,valid=addCSSSpecificity(classes,b);if !valid{return 0,0,0,false};types,valid=addCSSSpecificity(types,c);if !valid{return 0,0,0,false}
 			case "is":
 				a,b,c,valid:=cssMaxSpecificity(arg);if !valid{return 0,0,0,false};ids,valid=addCSSSpecificity(ids,a);if !valid{return 0,0,0,false};classes,valid=addCSSpecificity(classes,b);if !valid{return 0,0,0,false};types,valid=addCSSSpecificity(types,c);if !valid{return 0,0,0,false}
 			case "has":
 				a,b,c,valid:=cssHasMaxSpecificity(arg);if !valid{return 0,0,0,false};ids,valid=addCSSSpecificity(ids,a);if !valid{return 0,0,0,false};classes,valid=addCSSSpecificity(classes,b);if !valid{return 0,0,0,false};types,valid=addCSSSpecificity(types,c);if !valid{return 0,0,0,false}
 			case "nth-child","nth-last-child":
 				formula,filter,hasOf,valid:=splitCSSNthOfClause(arg);if !valid{return 0,0,0,false};if _,_,valid:=parseCSSNthExpression(formula);!valid{return 0,0,0,false};classes++
-				if hasOf{a,b,c,valid:=cssMaxSpecificityStrict(filter);if !valid{return 0,0,0,false};ids,valid=addCSSSpecificity(ids,a);if !valid{return 0,0,0,false};classes,valid=addCSSSpecificity(classes,b);if !valid{return 0,0,0,false};types,valid=addCSSSpecificity(types,c);if !valid{return 0,0,0,false}}
+				if hasOf{a,b,c,valid:=cssMaxSpecificityWithinBudget(filter,false,budget);if !valid{return 0,0,0,false};ids,valid=addCSSSpecificity(ids,a);if !valid{return 0,0,0,false};classes,valid=addCSSSpecificity(classes,b);if !valid{return 0,0,0,false};types,valid=addCSSSpecificity(types,c);if !valid{return 0,0,0,false}}
 			case "nth-of-type","nth-last-of-type":
 				if _,_,hasOf,valid:=splitCSSNthOfClause(arg);!valid||hasOf{return 0,0,0,false};if _,_,valid:=parseCSSNthExpression(arg);!valid{return 0,0,0,false};classes++
 			default:classes++
