@@ -12585,3 +12585,16 @@ Runtime and conformance acceptance remain pending.
 - [ ] Runtime tests and independent-renderer comparison.
 
 Runtime and conformance acceptance remain pending.
+
+### Nested and anonymous Marker cascade layers (L1824)
+
+- [x] Nested sibling layer order for normal declarations.
+- [x] Nested sibling layer order for important declarations.
+- [x] Parent versus nested layer precedence for normal and important declarations.
+- [x] Anonymous layer source-order precedence.
+- [x] Anonymous important versus unlayered important.
+- [x] Unlayered normal versus anonymous normal.
+- [ ] Repeated named layers across multiple stylesheet blocks.
+- [ ] Runtime tests and independent-renderer comparison.
+
+Runtime and conformance acceptance remain pending.
