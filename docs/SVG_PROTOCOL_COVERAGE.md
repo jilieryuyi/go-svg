@@ -9872,3 +9872,6 @@ No production change was made in this normative audit. The current parser record
 2. Test odd/even dash arrays, all-zero fallback, and zero-length entries on closed contours at the raster level.
 3. Verify that the first/last run merge preserves path direction and does not duplicate or omit the seam vertex.
 4. Compare seam fixtures with a named independent renderer before changing implementation.
+
+
+L1401 follow-up: added `TestSVGManualClosureRemainsOpenAtStrokeSeam` to distinguish a manual lineto closure from `Z`: the closed contour is linecap-independent, while the manually returned open contour changes when linecap changes. This closes the explicit regression gap in the closepath-versus-lineto distinction at source/test-authoring level; runtime and reference comparison remain outstanding.
