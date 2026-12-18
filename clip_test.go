@@ -8998,24 +8998,39 @@ func TestNestedSVGClipInvalidCustomPropertyComputesAsUnset(t *testing.T) {
 		t.Helper()
 		src := strings.Replace(document, "${STYLESHEET}", stylesheet, 1)
 		img, err := Render([]byte(src), Options{Width: 32, Height: 24})
-		if err != nil { t.Fatalf("Render(stylesheet=%q): %v", stylesheet, err) }
+		if err != nil {
+			t.Fatalf("Render(stylesheet=%q): %v", stylesheet, err)
+		}
 		return img
 	}
+
 	// Explicit auto is the initial-value oracle. The SVG presentation hint
 	// deliberately differs, so invalid computed values cannot pass by falling
 	// back to the XML attribute.
 	want := render("#nested { clip: auto; }")
-	cases := []struct { name, stylesheet string }{
-		{name: "missing custom property without fallback",
-			stylesheet: "#nested { clip: var(--missing-clip); }"},
-		{name: "cyclic custom property without fallback",
-			stylesheet: "#nested { --clip-a: var(--clip-b); --clip-b: var(--clip-a); clip: var(--clip-a); }"},
-		{name: "cyclic custom property uses fallback",
-			stylesheet: "#nested { --clip-a: var(--clip-b); --clip-b: var(--clip-a); clip: var(--clip-a, auto); }"},
-		{name: "malformed value after substitution",
-			stylesheet: "#nested { --clip-value: not-a-clip; clip: var(--clip-value); }"},
-		{name: "malformed fallback after substitution",
-			stylesheet: "#nested { clip: var(--missing-clip, not-a-clip); }"},
+	cases := []struct {
+		name, stylesheet string
+	}{
+		{
+			name:       "missing custom property without fallback",
+			stylesheet: "#nested { clip: var(--missing-clip); }",
+		},
+		{
+			name:       "cyclic custom property without fallback",
+			stylesheet: "#nested { --clip-a: var(--clip-b); --clip-b: var(--clip-a); clip: var(--clip-a); }",
+		},
+		{
+			name:       "cyclic custom property uses fallback",
+			stylesheet: "#nested { --clip-a: var(--clip-b); --clip-b: var(--clip-a); clip: var(--clip-a, auto); }",
+		},
+		{
+			name:       "malformed value after substitution",
+			stylesheet: "#nested { --clip-value: not-a-clip; clip: var(--clip-value); }",
+		},
+		{
+			name:       "malformed fallback after substitution",
+			stylesheet: "#nested { clip: var(--missing-clip, not-a-clip); }",
+		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
