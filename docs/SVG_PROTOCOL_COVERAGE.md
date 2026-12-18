@@ -12547,3 +12547,15 @@ Covered successive important revert-layer processing across multiple named layer
 - [ ] Execute focused and full test suites and compare against independent SVG renderers.
 
 Implementation and regression authoring are complete for the cases above; runtime and conformance acceptance remain pending.
+
+### Marker shorthand/longhand cascade ordering (L1822)
+
+- [x] Cover shorthand before longhand and longhand before shorthand.
+- [x] Check per-longhand results for marker-start, marker-mid, and marker-end.
+- [x] Cover inline shorthand against stylesheet longhand and inline longhand against stylesheet shorthand.
+- [ ] Cover important declarations and layer reversal across shorthand/longhand.
+- [ ] Cover nested and anonymous layer interactions.
+- [ ] Validate invalid shorthand values, rendering, and use context.
+- [ ] Execute tests and independent-renderer comparisons.
+
+Runtime and conformance acceptance remain pending.
