@@ -10763,3 +10763,12 @@ Two public `Render()` pixel fixtures now exercise nested SVG and Marker placemen
 ### L1506 — selected-font `ex` on `use` instance offsets
 
 Closed two omitted-metric consumers: analytical bounds placement and user-space clipPath offset for `<use>`. Both now use the selected x-height from the computed `<use>` style. Added grouped geometry and public Render regressions in `engine_viewport_test.go`. Source committed; runtime-unverified. The tests deliberately distinguish 0.62em from the 0.5em fallback.
+
+
+### L1507 — legacy geometry-bounds font context
+
+The legacy geometry-bounds traversal now receives computed parent style and selected x-height recursively, including group inheritance, use-instance offsets, and foreignObject/basic-shape geometry. Added grouped regressions in the existing viewport test file. Source committed; runtime-unverified.
+
+### L1508 — stroke length font context
+
+Stroke length conversion and pathLength's absolute/percentage decomposition now use the computed style x-height. A focused test covers direct `ex` and mixed `calc()` values. Source committed; runtime-unverified.
