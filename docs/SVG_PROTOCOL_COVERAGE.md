@@ -11499,3 +11499,8 @@ Marker rendering now uses a shared viewport-content transform that reuses nested
 ## L1638 — Marker child paint bounds mapping
 
 Added a reusable transform-and-optional-viewport-intersection primitive for Marker child paint bounds, driven by the same content matrix as Marker rendering. Consolidated tests cover rotation, viewport clipping, overflow-visible behavior, and fail-closed invalid input. Full child subtree paint traversal, computed overflow, clip-path, and raster comparison remain outstanding; this is not full Marker bounds support.
+
+
+## L1639 — Marker viewport clip bounds
+
+Added a placement-only host-space mapping for the Marker viewport clip rectangle, deliberately distinct from viewBox/refX/refY-adjusted child content mapping. Consolidated tests cover rotation, non-uniform scaling, and invalid inputs. Full child resource bounds, overflow/clip-path integration, and raster comparison remain incomplete.
