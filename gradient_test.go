@@ -3415,3 +3415,32 @@ func TestCSSCustomPropertyInheritedValueKeepsDefinitionScope(t *testing.T) {
 		t.Fatalf("inherited custom property resolved in descendant scope: got %q, want parent-computed #123456", got)
 	}
 }
+
+
+// L1748: CSS-wide keywords on custom properties preserve inheritance
+// semantics and expose the guaranteed-invalid value where appropriate.
+func TestCSSCustomPropertyWideKeywordSemantics(t *testing.T) {
+	for _, tc := range []struct {
+		name, declaration, want string
+	}{
+		{"inherit", "inherit", "#123456"},
+		{"unset inherits", "unset", "#123456"},
+		{"initial is invalid", "initial", "fallback"},
+		{"revert is invalid without lower origins", "revert", "fallback"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			parent := &svgNode{attrs: map[string]string{"style": "--tone: #123456"}}
+			child := &svgNode{parent: parent, attrs: map[string]string{"style": "--tone: " + tc.declaration}}
+			got, err := resolveCSSVariables(child, "var(--tone, fallback)")
+			if err != nil { t.Fatalf("resolveCSSVariables() error = %v", err) }
+			if got != tc.want { t.Fatalf("resolved value = %q, want %q", got, tc.want) }
+		})
+	}
+}
+
+func TestCSSCustomPropertyUnsetWithoutInheritedValueUsesFallback(t *testing.T) {
+	n := &svgNode{attrs: map[string]string{"style": "--tone: unset"}}
+	got, err := resolveCSSVariables(n, "var(--tone, fallback)")
+	if err != nil { t.Fatalf("resolveCSSVariables() error = %v", err) }
+	if got != "fallback" { t.Fatalf("resolved value = %q, want fallback", got) }
+}
