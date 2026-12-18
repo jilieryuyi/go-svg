@@ -10001,3 +10001,5 @@ Added TestSVGPathLengthCalibrationAppliesToAllGeometryElements to paint_test.go.
 2. Compare the six geometry fixtures against a named independent renderer, with particular attention to circle/ellipse approximation error and rounded-rectangle centerline length.
 3. Audit inherited CSS path-length behavior, CSS-wide keywords, invalid-at-computed-value handling, and use-instance geometry so calibration is computed from the actual rendered host geometry.
 4. Keep unsupported or unverified geometry semantics explicitly marked; do not report 100% coverage from property parsing alone.
+
+L1405 validation environment note (2026-12-18): attempted a shallow local checkout to run focused Go tests, but the execution environment could not resolve github.com (DNS/network unavailable). No local Go tests, gofmt, or go vet result is claimed. The remote source changes are committed on main; runtime verification remains an explicit outstanding gate.
