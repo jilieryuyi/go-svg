@@ -174,3 +174,12 @@ Progress for L1712:
 - Expected red/blue pixel samples verify that each nested instance retains the correct outer host scope.
 - **Progress:** protocol audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** committed directly to `main`; runtime not executed.
+
+
+## 2026-12-19 — L1740 Gradient href inherited-stop scope in nested Use
+
+- Added `TestGradientHrefInheritedStopsUseConsumingNestedUseScope` to the existing `gradient_test.go`.
+- The derived gradient inherits stops through `href`; inherited stops consume `var(--instance-paint, #00ff00)` in a leaf rendered through two `<use>` levels.
+- Two outer hosts provide distinct values; red/blue pixel expectations distinguish correct consuming-instance evaluation from template fallback and cross-instance leakage.
+- **Progress:** protocol audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** committed directly to `main`; not executed locally.
