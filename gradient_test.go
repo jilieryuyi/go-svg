@@ -5194,3 +5194,41 @@ func TestCSSLayerCascadeImportantAndUnlayeredPrecedence(t *testing.T) {
 		}
 	})
 }
+
+
+// L1802: declarations in a parent layer's implicit sublayer follow its
+// nested layers for normal cascade order; important order is reversed.
+func TestCSSNestedLayerParentAndChildCascadeOrder(t *testing.T) {
+	t.Run("parent implicit sublayer follows nested layer", func(t *testing.T) {
+		root := &svgNode{name: "svg", attrs: map[string]string{}}
+		style := &svgNode{name: "style", text: "@layer framework { @layer theme { rect { fill: blue; } } rect { fill: red; } }", parent: root}
+		target := &svgNode{name: "rect", attrs: map[string]string{}, parent: root}
+		root.children = []*svgNode{style, target}
+		candidates := cssCascadeCandidates(target, "fill")
+		var winner cssCascadeCandidate
+		for _, candidate := range candidates {
+			if winner.value == "" || cssCascadeCandidateWins(candidate, winner) {
+				winner = candidate
+			}
+		}
+		if winner.value != "red" || winner.layer != "framework" {
+			t.Fatalf("normal winner = value %q layer %q, want parent implicit sublayer red", winner.value, winner.layer)
+		}
+	})
+	t.Run("nested layer wins reversed important order", func(t *testing.T) {
+		root := &svgNode{name: "svg", attrs: map[string]string{}}
+		style := &svgNode{name: "style", text: "@layer framework { @layer theme { rect { fill: blue !important; } } rect { fill: red !important; } }", parent: root}
+		target := &svgNode{name: "rect", attrs: map[string]string{}, parent: root}
+		root.children = []*svgNode{style, target}
+		candidates := cssCascadeCandidates(target, "fill")
+		var winner cssCascadeCandidate
+		for _, candidate := range candidates {
+			if winner.value == "" || cssCascadeCandidateWins(candidate, winner) {
+				winner = candidate
+			}
+		}
+		if winner.value != "blue" || winner.layer != "framework.theme" {
+			t.Fatalf("important winner = value %q layer %q, want nested layer framework.theme", winner.value, winner.layer)
+		}
+	})
+}
