@@ -11540,3 +11540,12 @@ Added rendered-pixel regressions for author stylesheet declarations overriding p
 - Kept the regression in `engine_viewport_test.go`; no new test file.
 - **Status: Implemented — unverified.** Source committed on `main`; Go execution and independent renderer comparison remain pending.
 - Next: expand to referenced geometry with its own clip-path and nested `<use>` composition where SVG 1.1 clipPath child constraints permit it; then cover missing and wrong-type clip resource references (L1587).
+
+
+## L1587 — Missing and wrong-type ClipPath references (2026-12-18)
+
+- Added cases for a missing fragment ID, an ID resolving to a non-clipPath element, and explicit `clip-path: none`.
+- Asserts Render succeeds and target geometry remains fully visible at representative viewport pixels.
+- Test is grouped in `engine_viewport_test.go`; no new test file.
+- **Status: Implemented — unverified.** Committed on `main`; Go execution and independent renderer checks remain pending.
+- Follow-up: add malformed URL/IRI and CSS-wide keyword cases only after confirming parser/computed-value semantics; then audit cross-kind reference-depth boundary accounting (L1588).
