@@ -10355,3 +10355,15 @@ Added `TestRoundedRectPathLengthTransformedDashCalibration` in `rounded_rect_tes
 The audit traced each geometry consumer to svgStrokeStyleWithPathLength and cross-checked the existing tests, including the all-geometry smoke fixture and use custom-property tests. pathLength applies to geometry elements, not to use as a container; tests should therefore validate the referenced geometry's computed value and instance context rather than treating use as a pathLength target.
 
 Evidence level: source-reviewed + tests-authored; runtime-unverified. No production code change. This matrix does not establish 100% verified protocol coverage. Next: add transformed circle/ellipse/line/polygon comparisons and broaden use path/shape instance equivalence, then execute Go and browser-reference validation.
+
+
+## Active SVG protocol coverage — L1446 transformed non-path geometry
+
+Added TestSVGPathLengthTransformedNonPathGeometryDashCoordinates to paint_test.go:
+- line, polyline and polygon;
+- nested rotation, non-uniform scale and translation;
+- ordinary-stroke local-distance oracle;
+- non-scaling-stroke composed host-distance oracle;
+- explicit dash rendering compared pixel-for-pixel with pathLength calibration.
+
+No production change. The three geometry consumers were already routed through the shared pathLength stroke helper. Evidence is authored/source-reviewed but runtime-unverified; no 100% verified-coverage claim is warranted. Next: transformed circle/ellipse and broader use-instance equivalence, followed by executable Go and browser-reference validation.
