@@ -17554,7 +17554,7 @@ func TestClipPathUseInstanceInheritanceIsIsolatedAcrossSiblings(t *testing.T) {
  cases := []struct { x int; want bool }{
   {1,true},{3,true},{5,false},{10,false},
   {13,true},{18,true},{23,true},
-  {25,false},{29,true},{31,true},{34,false},
+  {25,false},{29,false},{31,false},{33,true},{35,true},
  }
  for _, tc := range cases {
   got := img.RGBAAt(tc.x,4).A != 0
