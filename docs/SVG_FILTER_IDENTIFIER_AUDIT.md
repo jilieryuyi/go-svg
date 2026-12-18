@@ -231,6 +231,6 @@ Next L1350: run focused Go tests where execution is available; add computed CSS 
 
 Added `TestSVG11ClipRectResolutionAndSingularTransformEdges` to the existing `filter_test.go`. It checks all-`auto` fallback against a non-zero-origin viewBox, invalid percentage rejection, and safe no-op behavior when either the physical viewport transform or user-space transform is singular.
 
-The em/ex case deliberately records the current implementation's resolved coordinates: with a viewBox origin of (-5,-7), `rect(1em, 2em, 3em, 4ex)` at 10px font size resolves to top=10, right=20, bottom=30, left=0. The test is intended to catch unit/origin regressions. Runtime execution is pending and must confirm these expectations before this item is marked verified.
+The em/ex case records the current implementation's resolved coordinates: with a viewBox origin of (-5,-7), `rect(1em, 2em, 3em, 1ex)` at 10px font size resolves to top=10, right=20, bottom=30, left=5. The test is intended to catch unit/origin regressions. Runtime execution is pending and must confirm these expectations before this item is marked verified.
 
 Next L1351: add end-to-end CSS `var()` and explicit `inherit` cases for `clip:rect()`; then reconcile computed-style resolution, geometry-prepass bounds, and final raster bounds. Review any failing expectation before changing implementation.
