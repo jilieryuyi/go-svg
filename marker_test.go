@@ -12734,3 +12734,13 @@ func TestMarkerObjectBoundingBoxClipPathRejectsDegenerateTargetBounds(t *testing
 		t.Fatalf("degenerate object bounds must be rejected, supported=%v err=%v", supported, err)
 	}
 }
+
+func TestMarkerObjectBoundingBoxClipPathRejectsAbsoluteLengthUnits(t *testing.T) {
+	child := &svgNode{name:"rect", namespaceURI:svgNamespaceURI, attrs:map[string]string{"x":"0","y":"0","width":"20","height":"10","clip-path":"url(#clip)"}}
+	clip := &svgNode{name:"clipPath", namespaceURI:svgNamespaceURI, attrs:map[string]string{"clipPathUnits":"objectBoundingBox"}}
+	clip.children = []*svgNode{{name:"rect", namespaceURI:svgNamespaceURI, attrs:map[string]string{"width":"10px","height":"1"}}}
+	paint := floatBounds{minX:0,minY:0,maxX:20,maxY:10,valid:true}
+	if _, supported, err := markerChildClipPathBounds(child, paint, map[string]*svgNode{"clip":clip}, nil, 100, 100, 16, 16, nil, svgStyle{fontSize:16}); err != nil || supported {
+		t.Fatalf("absolute lengths must not be interpreted as normalized objectBoundingBox units, supported=%v err=%v", supported, err)
+	}
+}
