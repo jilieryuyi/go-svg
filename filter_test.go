@@ -446,6 +446,41 @@ func TestSVGFilterFloodCreatesConfiguredColorAndOpacity(t *testing.T) {
 	if got.G<240||got.A<120||got.A>136{t.Fatalf("flood result = %#v, want green with about 50%% alpha",got)}
 }
 
+func TestSVGFilterHrefInheritanceAppliesPrimitiveUnitsToSubregion(t *testing.T) {
+	base := &svgNode{
+		name: "filter",
+		attrs: map[string]string{"primitiveUnits": "objectBoundingBox"},
+		children: []*svgNode{{name: "feImage", attrs: map[string]string{
+			"x": "25%", "y": "20%", "width": "50%", "height": "40%",
+		}}},
+	}
+	derived := &svgNode{name: "filter", attrs: map[string]string{"href": "#base"}}
+	effective, err := resolveSVGFilterInheritance(derived, map[string]*svgNode{"base": base})
+	if err != nil { t.Fatalf("resolve inherited primitiveUnits: %v", err) }
+	if effective.attrs["primitiveUnits"] != "objectBoundingBox" {
+		t.Fatalf("inherited primitiveUnits = %q, want objectBoundingBox", effective.attrs["primitiveUnits"])
+	}
+	if len(effective.children) != 1 { t.Fatalf("inherited primitive count = %d, want 1", len(effective.children)) }
+
+	target := &svgNode{name: "rect", attrs: map[string]string{"x":"10","y":"20","width":"30","height":"15"}}
+	viewport := image.Rect(0,0,200,200)
+	got, err := svgFilterPrimitiveRegion(viewport, viewport, viewport, target, effective,
+		effective.children[0], identity(), nil, 200, 200)
+	if err != nil { t.Fatalf("calculate inherited objectBoundingBox primitive subregion: %v", err) }
+	want := image.Rect(17,23,33,29)
+	if got != want { t.Fatalf("inherited objectBoundingBox primitive subregion = %v, want %v", got, want) }
+}
+
+func TestSVGFilterHrefInheritanceLocalPrimitiveUnitsOverrideBase(t *testing.T) {
+	base := &svgNode{name:"filter", attrs:map[string]string{"primitiveUnits":"objectBoundingBox"}}
+	derived := &svgNode{name:"filter", attrs:map[string]string{"href":"#base","primitiveUnits":"userSpaceOnUse"}}
+	effective, err := resolveSVGFilterInheritance(derived,map[string]*svgNode{"base":base})
+	if err != nil { t.Fatalf("resolve Filter primitiveUnits override: %v",err) }
+	if got:=effective.attrs["primitiveUnits"]; got!="userSpaceOnUse" {
+		t.Fatalf("effective primitiveUnits = %q, want userSpaceOnUse",got)
+	}
+}
+
 func TestSVGFilterHrefInheritanceRendersBasePrimitiveNodes(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
 		<defs>
