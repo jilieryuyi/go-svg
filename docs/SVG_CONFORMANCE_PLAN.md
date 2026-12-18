@@ -12091,3 +12091,14 @@ Fix the demonstrated mismatch caused by strings.TrimSpace: CSS Syntax whitespace
 - **Status:** production fix and regression committed directly to main; runtime-unverified.
 - **Files:** engine.go, gradient_test.go.
 - **Next:** audit other CSS token contexts for accidental Unicode-wide trimming, especially selectors, at-rule preludes, and attribute selectors.
+
+
+
+## L1758 — CSS selector and attribute-token whitespace semantics (2026-12-19)
+
+Continue the CSS whitespace audit through selector and pseudo-class parsing. CSS whitespace is limited to U+0009, U+000A, U+000C, U+000D, and U+0020; U+00A0 remains part of an identifier/value and must not split class or attribute tokens. Introduce shared CSS-only trimming and token splitting helpers, then use them in selector compound parsing, attribute selector values and flags, selector lists, An+B expressions, :lang()/:dir(), SVG class matching, and ~= matching. Keep tests in gradient_test.go.
+
+- **Progress:** source audit 100%; implementation fix 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** implementation and regression committed directly to main; runtime-unverified.
+- **Files:** engine.go, gradient_test.go.
+- **Next:** audit at-rule preludes, media-query tokenization, and CSS declaration parsing for the same whitespace mismatch.
