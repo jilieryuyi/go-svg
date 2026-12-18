@@ -3832,3 +3832,16 @@ func TestCSSDeclarationRecoveryAfterInvalidStringAndDelimiter(t *testing.T) {
 		})
 	}
 }
+
+func TestCSSDeclarationValuesPreserveNonCSSWhitespace(t *testing.T) {
+	const nbsp = "\u00a0"
+	got := cssDeclarations("--custom-value: " + nbsp + "token" + nbsp + ";")
+	if value, ok := got["--custom-value"]; !ok || value != nbsp+"token"+nbsp {
+		t.Fatalf("custom property value = %q, present=%v; want NBSP preserved around token", value, ok)
+	}
+
+	value, important := stripCSSImportantDeclaration(nbsp + "token" + nbsp)
+	if important || value != nbsp+"token"+nbsp {
+		t.Fatalf("stripCSSImportantDeclaration() = (%q,%v); want unchanged NBSP-delimited value", value, important)
+	}
+}
