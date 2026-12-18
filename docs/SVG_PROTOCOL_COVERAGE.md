@@ -8546,3 +8546,14 @@ Specification area: SVG 1.1 §14.3.2 clipping geometry and inherited `clip-rule`
 Status: **Authored — unverified**; local Go execution remains pending.
 
 Next L1274: test a nested group-level clip-path intersecting the outer ClipPath geometry across its descendants.
+
+
+## L1274 — nested group clip-path inside a ClipPath subtree (2026-12-18)
+
+Added `TestNestedGroupClipPathIntersectsOuterClipPathSubtree` to `clip_test.go`. The outer ClipPath contains a group with its own inner `clip-path`; the target must be clipped to the intersection of the inner group clip and outer ClipPath geometry. Four exterior probes cover left, right, top, and bottom boundaries.
+
+Specification area: SVG 1.1 §14.3.2 nested clipping geometry.
+
+Status: **Authored — unverified**; local Go execution remains pending.
+
+Next L1275: audit `<use>` inside ClipPath geometry for clip-rule inheritance/override and instance-local nested clipping.
