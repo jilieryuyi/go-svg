@@ -2232,3 +2232,9 @@ Compatibility: all previous resolver call sites remain valid and retain the 0.5e
 |---|---|---|---|---|---|
 | CLIP-OBJECT-BBOX-015 | SVG 1.1 Coordinate Systems; Use Element; Clipping Paths | xMinYMin/xMidYMid/xMaxYMax slice and an outer transform on nested use instances preserve viewport clipping and objectBoundingBox mapping | `engine_viewport_test.go`: `TestObjectBoundingBoxClipPathMapsUseInstanceBounds` | Pixel regressions authored/committed — runtime unverified | Verify slice overflow clipping and nested transform composition against an independent renderer |
 
+## L1527 — preserveAspectRatio inheritance and none-mode fallback
+
+| ID | SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| VIEWPORT-PAR-016 | SVG 1.1 Coordinate Systems; Viewports | explicit CSS-wide inherit follows the parent computed value; initial/unset use the initial mapping; invalid inherited parent values fall back safely; align=none ignores meet/slice | `engine_viewport_test.go`: `TestComputedPreserveAspectRatioExplicitInheritAndInitial`, `TestPreserveAspectRatioNoneIgnoresMeetOrSlice` | Source regressions authored/committed — runtime unverified | Confirm inheritance and none-mode pixel equivalence at runtime; keep defer semantics scoped to the relevant element context |
+
