@@ -14886,3 +14886,12 @@ Added CSS-wide keyword tests for SVG 2 path-length in paint_test.go: initial/uns
 **Validation status: authored / runtime-unverified.** No gofmt, focused/full Go tests, vet, race checks, or browser-reference comparison has been executed. Revert behavior across actual stylesheet origins/layers remains unproven.
 
 Next L1418: test stylesheet-vs-presentation-hint-vs-inline precedence and invalid declaration recovery using real parsed SVG stylesheets; then cover computed-value invalidation and inherited custom-property scopes.
+
+
+## 2026-12-18 — SVG conformance L1418 checkpoint
+
+Added render-equivalence tests in paint_test.go for SVG path-length stylesheet precedence over the pathLength presentation hint, ID selector specificity, inline CSS precedence, and invalid unitless declaration recovery. Corrected the expected images to use independently rendered pathLength baselines rather than comparing a fixture with itself.
+
+**Validation status: authored / runtime-unverified.** No gofmt, focused/full Go tests, vet, race checks, or browser-reference comparison has been executed. CSS cascade layers, important-layer reversal, and custom-property inheritance remain open.
+
+Next L1419: verify computed custom-property inheritance through real ancestor/descendant SVG nodes and stylesheet declarations, including cycles, var() fallbacks, and invalid-at-computed-value handling.
