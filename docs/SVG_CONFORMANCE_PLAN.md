@@ -11281,3 +11281,10 @@ The implementation uses deterministic 4×4 supersampling. This is an approximati
 - Evidence status: **Implemented — unverified**. Source and regression fixtures are committed; Go execution, full-suite validation, and independent-renderer parity have not been performed in this environment.
 - Scope note: this is a focused raster-compositing regression, not acceptance of the complete nested viewport or clipping feature family. No global SVG coverage percentage is asserted; S0's normative denominator and exclusions remain prerequisites.
 - Next: compare edge coverage with a named reference renderer, inspect rotated/sheared and fractional overflow defaults, and assess whether the existing supersampling strategy should be shared with other clip compositors.
+
+## L1551 — nested SVG overflow default and visible behavior (2026-12-18)
+
+- Added rendered-pixel cases for omitted overflow, visible, auto, and hidden on nested SVG viewports.
+- Evidence status: **Implemented — unverified**. The implementation helper was inspected and the regression source committed; Go execution and independent-renderer parity remain outstanding.
+- The omitted-value case checks the nested viewport default; visible/auto check that overflow is not clipped; hidden checks explicit clipping.
+- Next: add CSS declaration and CSS-wide keyword coverage, then test interactions with viewBox alignment and transformed viewports. This item does not imply full overflow-property conformance.
