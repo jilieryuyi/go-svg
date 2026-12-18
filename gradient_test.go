@@ -3400,3 +3400,18 @@ func TestCSSVarDependencyCycleBeyondGraphDepthLimitIsInvalid(t *testing.T) {
 	if err != nil { t.Fatalf("resolveCSSVariables() error = %v", err) }
 	if got != "42px" { t.Fatalf("resolved value = %q, want fallback 42px for over-depth cycle", got) }
 }
+
+
+func TestCSSCustomPropertyInheritedValueKeepsDefinitionScope(t *testing.T) {
+	parent := &svgNode{attrs: map[string]string{
+		"style": "--inherited-paint: var(--descendant-paint, #123456)",
+	}}
+	child := &svgNode{parent: parent, attrs: map[string]string{
+		"style": "--descendant-paint: #abcdef",
+	}}
+	got, err := resolveCSSVariables(child, "var(--inherited-paint, #ff0000)")
+	if err != nil { t.Fatalf("resolveCSSVariables() error = %v", err) }
+	if got != "#123456" {
+		t.Fatalf("inherited custom property resolved in descendant scope: got %q, want parent-computed #123456", got)
+	}
+}
