@@ -14765,3 +14765,11 @@ Reviewed the newly authored pixel fixtures analytically against the current path
 Inspected the GitHub Actions run associated with the L1392 test commit. The workflow fails before executing package tests because `cmd/svg2image/main.go` imports `github.com/jilieryuyi/svg2image`, which is not provided by the current module. This is the pre-existing CI/module-layout issue the development instruction says not to let block protocol work; it is recorded but not addressed in this phase.
 
 Next L1393: verify transform-list multiplication and run focused tests in an environment that can execute the module; if the current CI module issue prevents the test stage, isolate the package/test command rather than changing unrelated module layout. Compare rotated and non-uniform non-scaling-stroke output with an independent renderer before closing the clause.
+
+## 2026-12-18 — SVG conformance L1393 implementation checkpoint
+
+Inspected the affine matrix implementation and SVG transform-list parser. The matrix uses column-vector point mapping, and `mul` computes the conventional product `m*n`; therefore a parsed list `T R S` maps points as `T*R*S*p` (scale acts first, then rotate, then translate). Added `TestSVGTransformListCompositionOrderForVectorEffectFixtures` to the existing `transform_test.go`, including a reversed-order control that must produce a distinct point. The earlier L1392 integration fixtures use `translate(12 1) rotate(90)`, which maps their local horizontal path into the expected vertical host-space centerline.
+
+**Validation status: authored / runtime-unverified.** The new matrix regression and the L1392 raster fixtures have not been executed. The latest Actions run still fails before package tests because the CLI imports the unavailable module path `github.com/jilieryuyi/svg2image`. No gofmt, focused package test, vet, race run, or independent renderer comparison has been performed.
+
+Next L1394: isolate a valid package-level test invocation that avoids the unrelated `cmd/svg2image` package, execute transform and paint regressions if an execution path is available, and correct pixel assertions from actual output. Then compare selected rotated/non-uniform vector-effect cases with an independent SVG renderer.
