@@ -2388,3 +2388,8 @@ The renderer's Marker extents depend on flattened path placement vertices, tange
 ## L1636 — VP-018: shared Marker placement geometry
 
 `renderMarkers` now delegates vertex translation, orientation rotation, markerUnits scaling, and host transform composition to `markerPlacementMatrices`. The same helper exposes the exact placement and viewport-world matrices for future paint-bound measurement. Consolidated Marker tests cover non-uniform transforms, 90-degree orientation, non-scaling-stroke, and invalid numeric inputs. This is renderer refactoring and regression coverage only; Marker resource extents are still excluded from local bounds. Runtime execution pending.
+
+
+## L1637 — VP-018: shared Marker viewport content mapping
+
+`markerViewportContentMatrix` now routes Marker content through the common nested-SVG viewport/viewBox mapper and applies refX/refY after that mapping. The renderer passes computed Marker and root font sizes. Consolidated tests cover viewBox origin/scale plus reference translation, zero extents, and malformed viewBox input. Marker child paint extents and overflow clipping are still not part of the bounds estimator. Runtime validation pending.
