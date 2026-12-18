@@ -14757,3 +14757,11 @@ Extended the non-scaling-stroke/pathLength regression matrix beyond uniform scal
 **Validation status: authored / runtime-unverified.** These new pixel coordinates have not been executed locally and must be treated as pending assertions, not passing evidence. No gofmt, focused/full tests, vet, race run, or independent renderer comparison has been performed. In particular, transform-list composition and exact dash-boundary rasterization still require executable confirmation.
 
 Next L1393: inspect and validate the transform-list multiplication convention and the exact output-space pixel coverage for the new rotation/non-uniform fixtures. Correct any incorrect expected coordinates based on actual rendered output, then add an independent-renderer comparison where available. Do not mark non-scaling-stroke complete until those checks pass.
+
+## L1392 follow-up — fixture expectation review and CI diagnosis (2026-12-18)
+
+Reviewed the newly authored pixel fixtures analytically against the current pathLength ratio and dash-run algorithm. Corrected the non-uniform-scale fixture's dash period so both on-runs fit within the transformed segment, and moved the rotated fixture samples into the expected post-offset on-run. These expectations are still **runtime-unverified**; no claim of passing tests is made.
+
+Inspected the GitHub Actions run associated with the L1392 test commit. The workflow fails before executing package tests because `cmd/svg2image/main.go` imports `github.com/jilieryuyi/svg2image`, which is not provided by the current module. This is the pre-existing CI/module-layout issue the development instruction says not to let block protocol work; it is recorded but not addressed in this phase.
+
+Next L1393: verify transform-list multiplication and run focused tests in an environment that can execute the module; if the current CI module issue prevents the test stage, isolate the package/test command rather than changing unrelated module layout. Compare rotated and non-uniform non-scaling-stroke output with an independent renderer before closing the clause.
