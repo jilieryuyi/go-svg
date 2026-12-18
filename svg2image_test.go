@@ -1643,6 +1643,19 @@ func TestCollectCSSRulesMalformedLayerRegistrationIsAtomic(t *testing.T) {
 	}
 }
 
+func TestCollectCSSRulesRecoversAfterStrayTopLevelClosingBrace(t *testing.T) {
+	root := &svgNode{name: "svg", children: []*svgNode{
+		{name: "style", text: `} @layer recovered { rect { rx: 7px; } }`},
+	}}
+	rules := collectCSSRules(root)
+	if len(rules) != 1 {
+		t.Fatalf("got %d rules after stray top-level closing brace; want 1", len(rules))
+	}
+	if rules[0].layer == "" || rules[0].layerOrder != 0 || rules[0].declarations["rx"] != "7px" {
+		t.Fatalf("valid layer after stray closing brace was not recovered: %#v", rules[0])
+	}
+}
+
 func TestCollectCSSRulesLayerBudgetRollback(t *testing.T) {
 	root := &svgNode{name: "svg"}
 	style := &svgNode{name: "style", text: ""}
