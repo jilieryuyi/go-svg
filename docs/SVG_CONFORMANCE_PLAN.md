@@ -10398,3 +10398,10 @@ Audited the remaining work boundaries for disconnected Filter trees. Dependency 
 The dependency planner still scans primitive input/result names to construct the graph, and conditional-processing/display checks still determine the active graph. These are required to identify reachability and are not pixel evaluation or resource decoding.
 
 Status: audit and regression test committed; execution unverified. Next L1308: verify graph index stability for display:none and conditional-processing removals, and check multiple disconnected components with forward/unresolved result references and merge input slots.
+
+
+## Active SVG protocol coverage — L1319 update (2026-12-18)
+
+Added end-to-end pixel regressions in the existing `filter_test.go` for duplicate result names referenced through both secondary `in2` and nested `feMergeNode in`. The tests distinguish the closest preceding duplicate producer from the shadowed earlier producer. Existing dependency-plan checks remain the structural counterpart. No production change was required by this verification step.
+
+Status: committed — execution unverified. Next L1320: establish the normative default/fallback rules for omitted, empty, invalid, forward, and unresolved secondary and merge-node inputs, then test the parser, graph planner, and rendered output as one path.
