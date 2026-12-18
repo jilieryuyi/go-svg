@@ -29,7 +29,7 @@ Last updated: 2026-12-19
 - `inherit` and `unset` retain the parent computed white-space mode; `initial` resets it to `normal`.
 - CSS-wide keyword matching trims surrounding whitespace and ignores ASCII case.
 - The SVG-host inherited-property walk now trims values before recognizing CSS-wide keywords.
-- Grouped tests cover padded and mixed-case values in `engine_viewport_test.go`.
+- Grouped tests cover padded and mixed-case values on XHTML nodes and across root SVG, intermediate group, and foreignObject host inheritance in `engine_viewport_test.go`.
 - Implementation: 100%; regression authoring: 100%; runtime execution: 0%; independent renderer comparison: 0%; acceptance: 0%.
 
 ### L1713 — foreignObject white-space keyword normalization
