@@ -15733,3 +15733,27 @@ func TestSVGTransformListBothSkewsAroundFillBoxOriginWithObjectBoundingBoxClip(t
 		t.Errorf("untransformed location = %#v, want transparent", got)
 	}
 }
+
+// L1542: nested use instances accumulate each instance's x/y placement and
+// transform without leaking either transform into the referenced definition.
+func TestNestedUseInstancesComposeUseXYAndTranslateTransforms(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60">
+		<defs>
+			<g id="leaf"><rect width="10" height="10" fill="red"/></g>
+			<use id="inner" href="#leaf" x="5" y="5" transform="translate(10 0)"/>
+		</defs>
+		<use href="#inner" x="30" y="10" transform="translate(5 0)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 100, Height: 60})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	if got := img.RGBAAt(55, 20); got != (color.RGBA{R: 255, A: 255}) {
+		t.Errorf("nested use interior pixel = %#v, want opaque red", got)
+	}
+	for _, point := range [][2]int{{5, 5}, {35, 15}, {45, 20}, {65, 20}} {
+		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{}) {
+			t.Errorf("unexpected pixel at %v = %#v, want transparent", point, got)
+		}
+	}
+}
