@@ -3203,3 +3203,45 @@ func TestGradientHrefInheritedStopNestedUseHostOverridesOuterProperty(t *testing
 		}
 	}
 }
+
+
+// L1742: nested var() fallbacks inside an inherited gradient stop resolve
+// against each consuming nested Use instance's custom-property environment.
+func TestGradientHrefInheritedStopNestedVarFallbackUsesInstanceScope(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="8" viewBox="0 0 20 8">
+		<defs>
+			<linearGradient id="fallback-template">
+				<stop offset="0" stop-color="var(--instance-paint)"/>
+				<stop offset="1" stop-color="var(--instance-paint)"/>
+			</linearGradient>
+			<linearGradient id="fallback-derived" href="#fallback-template"/>
+			<g id="fallback-leaf">
+				<rect width="10" height="8" fill="url(#fallback-derived)"/>
+			</g>
+			<g id="fallback-wrapper">
+				<use href="#fallback-leaf"/>
+			</g>
+		</defs>
+		<use href="#fallback-wrapper" x="0" style="--instance-paint: var(--missing-paint, var(--inner-paint, #000000)); --inner-paint: #ff0000"/>
+		<use href="#fallback-wrapper" x="10" style="--instance-paint: var(--missing-paint, var(--inner-paint, #000000)); --inner-paint: #0000ff"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 20, Height: 8})
+	if err != nil {
+		t.Fatalf("Render(nested var fallback in href-inherited stop): %v", err)
+	}
+	for _, tc := range []struct {
+		name string
+		x int
+		want color.NRGBA
+	}{
+		{name: "first instance nested fallback", x: 4, want: color.NRGBA{R: 255, A: 255}},
+		{name: "second instance nested fallback", x: 15, want: color.NRGBA{B: 255, A: 255}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := color.NRGBAModel.Convert(img.At(tc.x, 4)).(color.NRGBA)
+			if got != tc.want {
+				t.Fatalf("nested fallback gradient stop = %#v, want %#v", got, tc.want)
+			}
+		})
+	}
+}
