@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+  <defs>
+    <marker id="auto" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6" refX="0" refY="3" orient="auto">
+      <path d="M0 0 L6 3 L0 6 Z" fill="#d22"/>
+    </marker>
+    <marker id="explicit" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6" refX="0" refY="3" orient="90deg">
+      <path d="M0 0 L6 3 L0 6 Z" fill="#16a34a"/>
+    </marker>
+    <marker id="chord" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6" refX="0" refY="3" orient="0deg">
+      <path d="M0 0 L6 3 L0 6 Z" fill="#2563eb"/>
+    </marker>
+  </defs>
+  <path d="M8 10 A5 5 0 0 1 18 10" fill="none" stroke="none" marker-end="url(#auto)"/>
+  <path d="M8 24 A5 5 0 0 1 18 24" fill="none" stroke="none" marker-end="url(#explicit)"/>
+  <g transform="rotate(90 30 10)">
+    <path d="M25 10 A5 5 0 0 1 35 10" fill="none" stroke="none" marker-end="url(#auto)"/>
+    <path d="M25 10 A5 5 0 0 1 35 10" fill="none" stroke="none" marker-end="url(#explicit)"/>
+  </g>
+  <path d="M8 38 A0 5 0 0 1 18 38" fill="none" stroke="none" marker-end="url(#auto)"/>
+  <path d="M8 38 A0 5 0 0 1 18 38" fill="none" stroke="none" marker-end="url(#chord)"/>
+</svg>
