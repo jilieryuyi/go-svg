@@ -11410,3 +11410,12 @@ Added rendered-pixel regressions for author stylesheet declarations overriding p
 - Test remains grouped in `engine_viewport_test.go`.
 - Evidence: **Implemented — unverified**. Test source committed; actual Go execution and independent SVG renderer comparison remain outstanding. In particular, partial-alpha expectations must be confirmed against the renderer's antialiasing model.
 - Next: test fractional clip boundaries after a composed transform, then examine mixed `clipPathUnits` in nested use instances; validate L1562–L1569 as a group.
+
+
+## L1570 — mixed clipPathUnits across nested use instances (2026-12-18)
+
+- Added a rendered-pixel regression with an inner `objectBoundingBox` clip and an outer `userSpaceOnUse` clip on separate nested `<use>` instances.
+- The sample checks the expected overlap and independently checks pixels excluded by each clip, guarding against replacing one clip with the other or applying both in one coordinate space.
+- Test remains grouped in `engine_viewport_test.go`.
+- Evidence: **Implemented — unverified**. Source committed; Go test execution and independent SVG renderer comparison remain outstanding. Coordinate expectations require runtime confirmation.
+- Next: add the inverse mixed-units arrangement and test its interaction with symbol viewport overflow; then validate the mixed-unit cases as a group.
