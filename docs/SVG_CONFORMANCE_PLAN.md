@@ -10445,3 +10445,10 @@ No production code change was identified. Test execution remains unverified. Nex
 
 
 L1324 clarification: a syntactically invalid `in2` is discarded and then follows the omitted secondary-input default (SourceGraphic); it must not be conflated with a valid but unresolved named reference. The regression expectation was corrected to assert this distinction.
+
+
+## Active SVG protocol coverage — L1325 update (2026-12-18)
+
+Added consolidated parser and dependency-plan regressions for escaped reserved custom-ident values, escaped leading code points, malformed escapes, and namespace-qualified lookalike filter attributes. Confirmed the parser preserves unrelated namespaced attributes under expanded-name keys and does not let them masquerade as unqualified SVG filter inputs.
+
+No production code change was indicated. Test execution remains unverified. Next L1326: compare case-sensitive result identity and CSS escape-equivalent names across duplicate resolution, dependency planning, runtime lookup, and named input-region propagation, including reserved built-in names.
