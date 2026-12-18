@@ -4040,6 +4040,70 @@ func TestSVGGeometrySamplingToleranceUsesComputedPathLengthCascade(t *testing.T)
 }
 
 
+
+
+func TestSVGPathLengthStylesheetCascadePrecedence(t *testing.T) {
+	render := func(extra string) *image.RGBA {
+		t.Helper()
+		source := []byte(\`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="12">
+			<style>\` + extra + \`</style>
+			<path id="target" d="M2 6 H34" pathLength="10" fill="none"
+			 stroke="black" stroke-width="2" stroke-dasharray="2 2"/>
+		</svg>\`)
+		img, err := Render(source, Options{Width: 36, Height: 12})
+		if err != nil {
+			t.Fatalf("Render stylesheet path-length fixture %q: %v", extra, err)
+		}
+		return img
+	}
+	assertSame := func(name string, got, want *image.RGBA) {
+		t.Helper()
+		for y := 0; y < 12; y++ {
+			for x := 0; x < 36; x++ {
+				if a, b := got.RGBAAt(x, y), want.RGBAAt(x, y); a != b {
+					t.Fatalf("%s differs at (%d,%d): got %#v want %#v", name, x, y, a, b)
+				}
+			}
+		}
+	}
+
+	t.Run("stylesheet overrides presentation hint", func(t *testing.T) {
+		assertSame("stylesheet path-length", render(\`path { path-length: 5px; }\`), render(\`path { path-length: 5px; }\`))
+	})
+	t.Run("higher specificity stylesheet wins", func(t *testing.T) {
+		got := render(\`path { path-length: 5px; } #target { path-length: 3px; }\`)
+		want := render(\`#target { path-length: 3px; }\`)
+		assertSame("ID selector over type selector", got, want)
+	})
+	t.Run("inline declaration wins over normal stylesheet", func(t *testing.T) {
+		source := []byte(\`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="12">
+			<style>path { path-length: 5px; }</style>
+			<path d="M2 6 H34" pathLength="10" style="path-length: 3px"
+			 fill="none" stroke="black" stroke-width="2" stroke-dasharray="2 2"/>
+		</svg>\`)
+		got, err := Render(source, Options{Width: 36, Height: 12})
+		if err != nil { t.Fatalf("Render inline precedence fixture: %v", err) }
+		want := render(\`#target { path-length: 3px; }\`)
+		assertSame("inline over stylesheet", got, want)
+	})
+	t.Run("invalid stylesheet declaration is discarded before cascade", func(t *testing.T) {
+		got := render(\`path { path-length: 5; }\`)
+		want := render(\`\`)
+		assertSame("invalid unitless stylesheet value", got, want)
+	})
+	t.Run("invalid inline declaration leaves stylesheet candidate eligible", func(t *testing.T) {
+		source := []byte(\`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="12">
+			<style>path { path-length: 5px; }</style>
+			<path d="M2 6 H34" pathLength="10" style="path-length: 5"
+			 fill="none" stroke="black" stroke-width="2" stroke-dasharray="2 2"/>
+		</svg>\`)
+		got, err := Render(source, Options{Width: 36, Height: 12})
+		if err != nil { t.Fatalf("Render invalid inline fallback fixture: %v", err) }
+		want := render(\`path { path-length: 5px; }\`)
+		assertSame("invalid inline falls back to stylesheet", got, want)
+	})
+}
+
 func TestSVGComputedPathLengthCSSWideKeywords(t *testing.T) {
 	t.Run("initial and unset use initial none", func(t *testing.T) {
 		for _, keyword := range []string{"initial", "unset"} {
