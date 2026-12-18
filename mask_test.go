@@ -1899,3 +1899,33 @@ func TestSVGMaskTypeCSSWideKeywordsAfterCustomPropertySubstitution(t *testing.T)
 		}
 	}
 }
+
+
+// L1286: conditional attributes on a referenced Mask resource root do not
+// suppress the referencing paint operation. Descendant graphics still run
+// their own conditional-processing tests.
+func TestMaskConditionalAttributesDoNotDisableReference(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8">
+		<defs>
+			<mask id="conditional-mask" requiredFeatures="urn:renderer:unsupported"
+				requiredExtensions="urn:renderer:unsupported" systemLanguage="fr">
+				<rect width="16" height="8" fill="white"
+					requiredFeatures="urn:renderer:unsupported"/>
+				<rect width="8" height="8" fill="white"/>
+			</mask>
+		</defs>
+		<rect width="16" height="8" fill="green" mask="url(#conditional-mask)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 16, Height: 8, Languages: []string{"en"}})
+	if err != nil {
+		t.Fatalf("Render(conditional Mask resource root): %v", err)
+	}
+	inside := img.RGBAAt(4, 4)
+	if inside.G < 200 || inside.R > 40 || inside.A < 240 {
+		t.Fatalf("inside eligible Mask child = %#v, want opaque green", inside)
+	}
+	outside := img.RGBAAt(12, 4)
+	if outside.A != 0 {
+		t.Fatalf("area contributed only by ineligible Mask child = %#v, want transparent", outside)
+	}
+}
