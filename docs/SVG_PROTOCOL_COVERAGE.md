@@ -10077,3 +10077,13 @@ A boundary audit found that the adaptive ellipse sampler converted the required 
 Added TestSVGPathLengthEllipseSamplingHonorsSegmentBudget to paint_test.go for large finite radii and ordinary geometry. This preserves the bounded geometry budget while preventing integer-conversion overflow.
 
 **Evidence status: implementation + authored test / runtime-unverified.** Extreme-radius behavior has not been executed in the Go test suite.
+
+L1413 validation environment note (2026-12-18): attempted a local shallow clone to run the focused Go tests, but the execution environment could not resolve github.com (DNS failure). No gofmt, go test, or go vet result is claimed for this checkpoint.
+
+### Next L1414 plan
+
+1. Compare rounded-rectangle, circle, and ellipse pathLength dash distances against a browser renderer using identical dimensions and transforms.
+2. Verify the 4096-segment cap under very large but finite radii, and explicitly record when the cap prevents the requested 0.01-pixel sagitta target from being met.
+3. Audit singular, near-singular, reflected, and strongly sheared transforms for finite path-distance calculations.
+4. Check that the tighter sampling path is activated only when a valid path-length value computes, and that ordinary SVG rendering retains its previous tessellation cost.
+5. Run focused pathLength tests, then the full package suite, vet, and race checks when a source checkout is available.
