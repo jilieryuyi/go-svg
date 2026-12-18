@@ -11202,11 +11202,11 @@ Regression remains grouped in `engine_viewport_test.go`; no production code or n
 
 ## 2026-12-18 — L1604: referenced SVG slice alignment in use-instance clipping
 
-Added a grouped render regression for referenced SVG viewports using `xMidYMin slice` and `xMidYMax slice`. Two `<use>` instances are independently positioned and each applies an objectBoundingBox half-width ClipPath. Pixel assertions cover expected visible and excluded regions.
+Added a grouped render regression for referenced SVG viewports using `xMinYMid slice` and `xMaxYMid slice`. Two `<use>` instances are independently positioned and each applies an objectBoundingBox half-width ClipPath. Pixel assertions cover expected visible and excluded regions.
 
 **Progress: 2/3 tasks complete (67%); runtime validation remains pending.**
 
-- [x] Add paired top/bottom slice-alignment cases for referenced SVG use instances.
+- [x] Add paired left/right slice-alignment cases for referenced SVG use instances.
 - [x] Assert objectBoundingBox clipping remains scoped to each instance.
 - [ ] Execute focused/full Go tests, `go vet ./...`, and compare against an independent SVG renderer; correct any mismatched pixel expectations.
 
