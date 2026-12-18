@@ -10821,7 +10821,7 @@ Updated `nodeGeometryBoundsWithViewport` to pass the computed x-height through r
 
 ## L1504 — selected-font x-height through SVG 1.1 clip consumers (2026-12-18)
 
-**Status: implementation and focused regressions authored; runtime-unverified. Progress: 6/8 tasks complete (75%); provider-backed Render fixtures and execution/reference validation remain open.**
+**Status: implementation and focused regressions authored; runtime-unverified. Progress: 7/8 tasks complete (87.5%); Go execution and independent-renderer comparison remain open.**
 
 - [x] Reuse the render-computed container style for nested SVG clip and viewport mapping, passing its selected-font x-height into `clip:rect()` bounds resolution.
 - [x] Extend `foreignObjectViewportDeviceClip` with an optional x-height input and pass the element's computed metric into SVG 1.1 clip resolution.
@@ -10829,7 +10829,18 @@ Updated `nodeGeometryBoundsWithViewport` to pass the computed x-height through r
 - [x] Extend Pattern clip masking to accept the Pattern content style's x-height; retain the existing bounded 0.5em fallback when no valid metric is available.
 - [x] Add Pattern tile pixel, foreignObject clip-polygon, and Marker selected-font clip-bound regressions in existing module test files; no new test files.
 - [x] Resolve Pattern content style x-height from its own computed font family before tile creation; a provider/metric error fails the Pattern tile closed rather than silently reusing a stale inherited metric.
-- [ ] Add provider-backed Render pixel fixtures for nested SVG and Marker clipping with a non-half-em x-height.
-- [ ] Run gofmt, focused tests, `go test ./...`, `go vet ./...`, and independent-renderer comparisons when the Go module-path blocker is scheduled for repair.
+- [x] Add provider-backed Render pixel fixtures for nested SVG and Marker clipping with a non-half-em x-height in the existing viewport and Marker test files.
+- [ ] Run gofmt, focused tests, `go test ./...`, `go vet ./...`, and independent-renderer comparisons when a working Go environment/repository checkout is available.
 
-The nested SVG clip path now uses the same computed container style that established its viewport; Pattern tile creation resolves its own selected font metric before applying the clip. This is a consumer-propagation slice, not full `ex` conformance. Tests are authored but have not been executed. The known CI import/module-path issue remains deferred as requested; no CI workflow changes were made. Do not mark the x-height workstream accepted until provider-backed Render fixtures, runtime validation, and reference comparison are complete.
+The nested SVG clip path now uses the same computed container style that established its viewport; Pattern tile creation resolves its own selected font metric before applying the clip. This is a consumer-propagation slice, not full `ex` conformance. Tests are authored but have not been executed. The known CI import/module-path issue remains deferred as requested; no CI workflow changes were made. Do not mark the x-height workstream accepted until runtime validation and reference comparison are complete.
+
+
+## L1505 — provider-backed Render regressions for selected-font clip consumers (2026-12-18)
+
+**Status: authored and committed; runtime-unverified. Progress: 2/3 tasks complete (about 67%).**
+
+- [x] Add a public `Render()` nested-SVG fixture using the registered `Example Sans` face (x-height 0.62em); assert an interior red pixel and transparency beyond the selected-font clip edge.
+- [x] Add a public `Render()` Marker-placement fixture using the same registered font and non-half-em clip; assert pixels inside and outside the Marker clip.
+- [ ] Execute both tests, inspect pixel failures, then run the full package suite and compare the two fixtures with an independent renderer.
+
+Both tests are in existing module test files; no new test file was added. Do not treat authored pixel assertions as execution evidence. L1504 remains runtime-unverified until the Go checks and reference comparison complete.
