@@ -5859,6 +5859,53 @@ func rootComputedFontSize(n *svgNode) float64 {
 // opacity and its inherited fill/stroke variants. Syntactically invalid raw
 // declarations are discarded before cascade; invalid substituted values are
 // returned as unset by the shared resolver.
+// resolveSVGPaintCascade applies shared post-substitution cascade rollback
+// to inherited SVG fill/stroke paint values. Raw invalid paint declarations
+// are discarded before cascade; invalid substituted values compute as unset.
+func resolveSVGPaintCascade(n *svgNode, key string, parent svgStyle, currentColor color.Color) (string, bool) {
+	if n == nil || !svg11PropertyAppliesTo(n, key) {
+		return "", false
+	}
+	validPaint := func(raw string) bool {
+		if _, _, valid := parseSVGPaintReference(raw, currentColor); valid {
+			return true
+		}
+		if parseGradientReference(raw) != "" {
+			return true
+		}
+		return parsePaintColor(raw, currentColor) != nil || strings.EqualFold(strings.TrimSpace(raw), "none")
+	}
+	validCandidate := func(raw string) bool {
+		value := strings.TrimSpace(raw)
+		keyword := strings.ToLower(value)
+		if keyword == "inherit" || keyword == "initial" || keyword == "unset" ||
+			keyword == "revert" || keyword == "revert-layer" ||
+			strings.Contains(strings.ToLower(value), "var(") {
+			return true
+		}
+		return validPaint(value)
+	}
+	candidates := cssCascadeCandidates(n, key)
+	kept := candidates[:0]
+	for _, candidate := range candidates {
+		if validCandidate(candidate.value) {
+			kept = append(kept, candidate)
+		}
+	}
+	if hint, exists := n.attrs[key]; exists && svgPresentationAttributeApplies(n, key) && validCandidate(hint) {
+		kept = append(kept, cssCascadeCandidate{
+			value: hint, layer: "\x00presentation", layerRank: -1,
+		})
+	}
+	winner, ok := resolveCSSCascadeCandidates(kept, func(value string) (string, bool) {
+		return resolveCSSCustomPropertiesWithFallbacks(n, parent.customPropertyFallback, value, 0)
+	})
+	if !ok {
+		return "", false
+	}
+	return winner.value, true
+}
+
 func resolveSVGOpacityCascade(n *svgNode, key string, parent svgStyle) (string, bool) {
 	if n == nil || !svg11PropertyAppliesTo(n, key) {
 		return "", false
@@ -6014,8 +6061,7 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 			if parsed := parseColor(value); parsed != nil { s.currentColor = parsed }
 		}
 	}
-	if v, ok := property("fill"); ok {
-		if resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, parent.customPropertyFallback, v, 0); valid { v = resolved } else { v = "unset" }
+	if v, ok := resolveSVGPaintCascade(n, "fill", parent, s.currentColor); ok {
 		switch {
 		case strings.EqualFold(v, "context-fill"):
 			s.fill, s.fillRef = parent.contextFill, parent.contextFillRef
@@ -6026,7 +6072,7 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 		case strings.EqualFold(v, "inherit"), strings.EqualFold(v, "unset"):
 			s.fill, s.fillRef = parent.fill, parent.fillRef
 			s.fillPaintContext, s.fillPaintBounds, s.fillPaintTransform, s.fillPaintUserTransform = parent.fillPaintContext, parent.fillPaintBounds, parent.fillPaintTransform, parent.fillPaintUserTransform
-		case strings.EqualFold(v, "initial"):
+		case strings.EqualFold(v, "initial"), strings.EqualFold(v, "revert"):
 			s.fill, s.fillRef = color.Black, ""
 			s.fillPaintContext = false
 		default:
@@ -6046,8 +6092,7 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 			}
 		}
 	}
-	if v, ok := property("stroke"); ok {
-		if resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, parent.customPropertyFallback, v, 0); valid { v = resolved } else { v = "unset" }
+	if v, ok := resolveSVGPaintCascade(n, "stroke", parent, s.currentColor); ok {
 		switch {
 		case strings.EqualFold(v, "context-fill"):
 			s.stroke, s.strokeRef = parent.contextFill, parent.contextFillRef
@@ -6058,7 +6103,7 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 		case strings.EqualFold(v, "inherit"), strings.EqualFold(v, "unset"):
 			s.stroke, s.strokeRef = parent.stroke, parent.strokeRef
 			s.strokePaintContext, s.strokePaintBounds, s.strokePaintTransform, s.strokePaintUserTransform = parent.strokePaintContext, parent.strokePaintBounds, parent.strokePaintTransform, parent.strokePaintUserTransform
-		case strings.EqualFold(v, "initial"):
+		case strings.EqualFold(v, "initial"), strings.EqualFold(v, "revert"):
 			s.stroke, s.strokeRef = nil, ""
 			s.strokePaintContext = false
 		default:
