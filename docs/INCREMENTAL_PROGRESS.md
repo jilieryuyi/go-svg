@@ -232,3 +232,12 @@ Progress for L1712:
 - Added `TestCSSVarFunctionRequiresIdentifierBoundary` to the existing `gradient_test.go`; no new test file.
 - **Progress:** source audit 100%; implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** committed directly to `main`; Go tests not executed.
+
+
+## 2026-12-19 — L1746 CSS var() component-value block nesting
+
+- Extended balanced var() function scanning and fallback-comma detection to track CSS parentheses, square-bracket blocks, and curly-brace blocks independently.
+- Closing tokens only close a matching top-level block; a mismatched close token inside a nested block no longer terminates the outer var() function.
+- Added TestCSSVarBalancedComponentValueBlocks and TestCSSVarClosingParenInsideComponentBlockDoesNotEndFunction to the existing gradient_test.go; no new test file.
+- **Progress:** source audit 100%; implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** committed directly to main; Go tests not executed.
