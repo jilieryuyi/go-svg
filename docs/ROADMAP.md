@@ -14233,3 +14233,11 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - Required input/result graph discovery and active/display state checks remain in place.
 - Status: audit and test committed; execution unverified. GitHub CI remains non-blocking.
 - Next L1308: test graph index stability with display:none and conditional-processing removals, disconnected components, forward/unresolved result names, and feMerge input slots.
+
+
+## 2026-12-18 — SVG conformance L1308: primary Filter graph index stability
+
+- Added a grouped pixel-equivalence regression for disconnected components, `display:none`, conditional-processing removal, forward/unresolved result references, named dependencies, and ordered `feMergeNode` slots.
+- Confirmed the graph planner and primary-tree selector use the same effective primitive ordering; no production change was indicated by this audit.
+- Status: regression authored; execution unverified. GitHub Actions remains non-blocking under the existing temporary infrastructure waiver.
+- Next L1309: audit duplicate result names and overlapping implicit-current/named-result reachability.
