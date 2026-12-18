@@ -4781,3 +4781,45 @@ func TestParsePathMovetoProducesOneInitialGeometryPoint(t *testing.T) {
 		t.Fatalf("moveto geometry = %#v, want one initial point", paths)
 	}
 }
+
+
+// L1462: arc-generated points and explicit line endpoints share one exact
+// aggregate budget; the next endpoint must fail without returning geometry.
+func TestParsePathAcceptsExactAggregatePointBudgetAfterArcs(t *testing.T) {
+	const radius = 1e6
+	boundaryTolerance := 2 * radius * math.Pow(math.Sin(math.Pi/(4*4096)), 2) * 1.000001
+
+	var data strings.Builder
+	fmt.Fprintf(&data, "M-%g 0", radius)
+	for i := 0; i < 255; i++ {
+		end := radius
+		if i%2 == 1 {
+			end = -radius
+		}
+		fmt.Fprintf(&data, " A%g %g 0 0 1 %g 0", radius, radius, end)
+	}
+	// Moveto + 255 arcs consume 1,044,481 points; 4,095 line
+	// endpoints bring the aggregate to exactly maxSVGPathPoints.
+	for i := 0; i < 4095; i++ {
+		data.WriteString(" L1 1")
+	}
+
+	paths, err := parsePathWithTolerance(data.String(), boundaryTolerance)
+	if err != nil {
+		t.Fatalf("path at exact aggregate point budget: %v", err)
+	}
+	if len(paths) != 1 || len(paths[0].points) != maxSVGPathPoints {
+		t.Fatalf("exact-budget geometry points = %d, want %d",
+			func() int { if len(paths) == 0 { return 0 }; return len(paths[0].points) }(),
+			maxSVGPathPoints)
+	}
+
+	data.WriteString(" L2 2")
+	paths, err = parsePathWithTolerance(data.String(), boundaryTolerance)
+	if !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("one point beyond aggregate budget error = %v, want ErrDocumentTooComplex", err)
+	}
+	if paths != nil {
+		t.Fatalf("over-budget path returned partial geometry: %d subpaths", len(paths))
+	}
+}

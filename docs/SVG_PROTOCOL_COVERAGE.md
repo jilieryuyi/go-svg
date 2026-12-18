@@ -10482,3 +10482,10 @@ Fixed a source-level inconsistency in `flattenQuadratic`: reaching recursion dep
 Refined quadratic flattening to test tolerance before the depth cap: a segment at depth 18 that already meets tolerance succeeds, while one that still exceeds tolerance returns `ErrDocumentTooComplex`, matching cubic behavior. Also fixed aggregate path accounting: `appendMovePath` already counts the moveto point, so the parser no longer counts it a second time in generic post-command accounting. Added focused positive depth-boundary and moveto geometry regressions to the existing parser test file.
 
 **Evidence: implementation/source-reviewed + regressions authored; runtime-unverified.** Exact-limit large-input stress, Go tests, gofmt, vet, race/fuzz, and browser comparison remain outstanding.
+
+
+### L1462 — exact aggregate path-point boundary
+
+Added `TestParsePathAcceptsExactAggregatePointBudgetAfterArcs` in the existing parser test file. It combines 255 half-circle arcs with 4,095 line endpoints to reach exactly `maxSVGPathPoints`, asserts that exact-limit input is accepted, then appends one more endpoint and asserts `ErrDocumentTooComplex` with nil partial geometry.
+
+**Evidence: regression authored/source-reviewed; runtime-unverified.** Go test execution, formatting, vet, race/fuzz, and browser comparison remain outstanding.

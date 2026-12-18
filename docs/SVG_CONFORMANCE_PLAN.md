@@ -10768,3 +10768,10 @@ Next L1459: execute the path parser and pathLength-focused tests in a working Go
 Source audit found an asymmetry: cubic flattening returns `ErrDocumentTooComplex` when subdivision reaches depth 18 without meeting tolerance, but quadratic flattening previously appended the endpoint at depth 18 even when its deviation still exceeded tolerance. That silently accepted geometry below the requested approximation quality. Updated `flattenQuadratic` to return `ErrDocumentTooComplex` at the depth cap before the tolerance-success branch, matching cubic behavior. Added `TestFlattenQuadraticRejectsUnmetToleranceAtDepthLimit` in the existing `path_parser_test.go`, with a deliberately tiny tolerance and a large point budget so the test isolates the depth cap rather than the output budget.
 
 **Status: implementation and regression authored / source-reviewed / runtime-unverified.** This is a correctness fix, not a claim of full SVG coverage. Go tests, gofmt, vet, race/fuzz, and browser comparison remain outstanding. Next L1461: audit quadratic depth-limit behavior through parser command `Q/T`, mixed quadratic/arc aggregate budgets, and ensure expected errors do not leave externally observable partial geometry.
+
+
+## L1462 — exact aggregate point-budget boundary across arcs and lines (2026-12-18)
+
+Added a parser-level boundary regression that combines 255 half-circle arc tessellations with explicit line endpoints. The moveto and arcs consume 1,044,481 points; 4,095 line endpoints must bring the path to exactly `maxSVGPathPoints` and remain accepted. Appending one additional line endpoint must return `ErrDocumentTooComplex` and nil geometry. This directly exercises the shared aggregate counter at both the inclusive limit and the first rejected point, rather than only testing an over-budget curve.
+
+**Status: regression authored / source-reviewed / runtime-unverified.** Test execution, gofmt, vet, race/fuzz, and browser comparison remain outstanding. Next L1463: audit post-`Z` continuation accounting and implicit subpath starts across `L/H/V/C/Q/T/A`, including relative command variants.

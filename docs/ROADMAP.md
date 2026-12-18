@@ -15284,3 +15284,10 @@ Removed an unused pathLength local binding in renderPathElement; the value is st
 Fixed `flattenQuadratic` so reaching subdivision depth 18 without satisfying the requested tolerance returns `ErrDocumentTooComplex`, matching cubic flattening. Added `TestFlattenQuadraticRejectsUnmetToleranceAtDepthLimit` to the existing `path_parser_test.go`, with a large output budget to isolate the depth-limit behavior. This prevents silently accepting insufficiently flattened quadratic geometry.
 
 **Validation: authored / source-reviewed / runtime-unverified.** Go tests, gofmt, vet, race/fuzz, and browser comparison remain outstanding. Next L1461: verify this behavior through parser `Q/T` commands and mixed quadratic/arc aggregate-budget cases.
+
+
+## 2026-12-18 — SVG conformance L1462 exact point-budget boundary
+
+Added a parser-level exact-boundary regression combining arc tessellation and explicit line endpoints. The exact `maxSVGPathPoints` total must succeed; the next endpoint must fail with `ErrDocumentTooComplex` and no partial geometry. Test is grouped in `path_parser_test.go`.
+
+**Validation: authored / source-reviewed / runtime-unverified.** Next L1463: audit closepath continuation and implicit subpath starts for absolute and relative drawing commands.
