@@ -965,7 +965,7 @@ func renderPathElement(dst *image.RGBA,n *svgNode,s svgStyle,m matrix,gradients 
   // Measure author distance more tightly than the display tessellation.
   // If the tighter pass exceeds the bounded path budget, retain the normal
   // render tessellation rather than rejecting an otherwise renderable path.
-  if measured, measureErr := parsePathWithTolerance(data, 0.01/scale); measureErr == nil {
+  if measured, measureErr := parsePathWithTolerance(data, svgGeometrySamplingTolerance(n, s)/scale); measureErr == nil {
    lengthPaths = measured
   }
  }
