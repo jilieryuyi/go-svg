@@ -395,7 +395,7 @@ Audited selector matching used by SVG style rules, focusing on document-root det
 
 - Added `splitCSSSelectorListWithinBudget` to charge selector-list scanning per inspected byte, including escaped and quoted token bytes.
 - The convenience selector-list splitter now applies the same bounded default policy; budgeted matching paths pass their existing mutable budget into nested list splitting.
-- Routed filtered `:nth-child(An+B of S)`, relative `:has()` selector-list evaluation, and nested `:is()` / `:where()` / `:not()` evaluation through the budget-aware splitter.
+- Routed filtered `:nth-child(An+B of S)`, relative `:has()` selector-list evaluation, and nested `:is()` / `:where()` / `:not()` evaluation through the budget-aware splitter. Relative `:has()` selector parsing and its shadow-boundary ancestor checks now also debit the shared budget.
 - Added grouped regressions in `gradient_test.go` for large selector-list exhaustion, escaped and quoted token scanning, nested `:is()` shared-budget exhaustion/success, and relative `:has()` selector parsing. No new test file.
 - Remaining audit targets include specificity recursion and pseudo-argument scanning before nested list splitting; those are not claimed covered by this increment.
 
