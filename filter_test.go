@@ -44258,3 +44258,82 @@ func TestSVGFilterLightingDistantDirectionUsesPrimitiveUnitsAffineTransform(t *t
 		t.Fatalf("transformed distant direction = %#v; want %#v", got, want)
 	}
 }
+
+
+// L1686: Lighting's Sobel normal kernel reads neighboring SourceGraphic
+// samples. Reverse dependency planning must use the same effective
+// primitiveUnits transform as forward lighting execution.
+func TestSVGFilterLightingRequiredInputRegionsUsePrimitiveUnits(t *testing.T) {
+	viewport := image.Rect(0, 0, 40, 40)
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "5", "y": "7", "width": "10", "height": "6",
+	}}
+	for _, primitiveName := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		t.Run(primitiveName, func(t *testing.T) {
+			filter := &svgNode{name: "filter", attrs: map[string]string{
+				"filterUnits": "userSpaceOnUse", "x": "0", "y": "0",
+				"width": "40", "height": "40", "primitiveUnits": "objectBoundingBox",
+			}, children: []*svgNode{
+				{name: primitiveName, attrs: map[string]string{
+					"kernelUnitLength": "0.5",
+				}, children: []*svgNode{
+					{name: "fePointLight", attrs: map[string]string{"x": "0.5", "y": "0.5", "z": "3"}},
+				}},
+			}}
+			got, ok, err := svgFilterRequiredPrimitiveInputRegionsClipped(
+				viewport, image.Rect(10, 10, 11, 11), target, filter, 0,
+				identity(), nil, 40, 40,
+			)
+			if err != nil { t.Fatalf("clipped lighting dependency: %v", err) }
+			if !ok { t.Fatal("finite lighting dependency should be analyzable") }
+			if want := image.Rect(4, 6, 17, 15); got[-1] != want {
+				t.Fatalf("SourceGraphic dependency = %v; want transformed Sobel support %v", got[-1], want)
+			}
+		})
+	}
+}
+
+// Lighting dependency planning must also honor inherited primitiveUnits and
+// a derived Filter's explicit userSpaceOnUse override.
+func TestSVGFilterLightingRequiredInputRegionsRespectHrefPrimitiveUnits(t *testing.T) {
+	viewport := image.Rect(0, 0, 40, 40)
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "5", "y": "7", "width": "10", "height": "6",
+	}}
+	base := &svgNode{name: "filter", attrs: map[string]string{
+		"primitiveUnits": "objectBoundingBox",
+		"x": "-100%", "y": "-100%", "width": "300%", "height": "300%",
+	}, children: []*svgNode{
+		{name: "feDiffuseLighting", attrs: map[string]string{
+			"kernelUnitLength": "0.5",
+		}, children: []*svgNode{
+			{name: "feDistantLight", attrs: map[string]string{"azimuth": "0", "elevation": "45"}},
+		}},
+	}}
+	tests := []struct {
+		name string
+		override string
+		want image.Rectangle
+	}{
+		{name: "inherits objectBoundingBox", want: image.Rect(4, 6, 17, 15)},
+		{name: "local userSpaceOnUse override", override: "userSpaceOnUse", want: image.Rect(8, 8, 13, 13)},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			attrs := map[string]string{"href": "#base"}
+			if tc.override != "" { attrs["primitiveUnits"] = tc.override }
+			derived := &svgNode{name: "filter", attrs: attrs}
+			effective, err := resolveSVGFilterInheritance(derived, map[string]*svgNode{"base": base})
+			if err != nil { t.Fatalf("resolve Filter href inheritance: %v", err) }
+			got, ok, err := svgFilterRequiredPrimitiveInputRegionsClipped(
+				viewport, image.Rect(10, 10, 11, 11), target, effective, 0,
+				identity(), nil, 40, 40,
+			)
+			if err != nil { t.Fatalf("clipped inherited lighting dependency: %v", err) }
+			if !ok { t.Fatal("finite inherited lighting dependency should be analyzable") }
+			if got[-1] != tc.want {
+				t.Fatalf("SourceGraphic dependency = %v; want %v", got[-1], tc.want)
+			}
+		})
+	}
+}
