@@ -17760,3 +17760,13 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - **Progress:** implementation 100% for the scoped path; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** source and test committed directly to `main`; runtime-unverified.
 - **Next:** audit kerning and fallback transitions, and assess a bounded shaped-run measurement strategy.
+
+
+### Incremental implementation checkpoint — L1723 (2026-12-19)
+
+- Added selected-font same-face pair kerning to foreignObject layout width accumulation and soft-wrap decisions for adjacent characters within a text node.
+- Added a grouped custom-font regression proving a -4px pair adjustment changes whether `AV` fits a 16px line.
+- Explicitly scoped: no cross-inline shaping, ligatures, or complex-script shaping claim.
+- **Progress:** implementation 100% for scoped path; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** source and test committed to `main`; runtime-unverified.
+- **Next:** audit pair reset at fallback-face changes, then evaluate safe continuity across adjacent inline text runs.
