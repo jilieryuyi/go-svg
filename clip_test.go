@@ -9045,3 +9045,49 @@ func TestNestedSVGClipInvalidCustomPropertyComputesAsUnset(t *testing.T) {
 		})
 	}
 }
+
+// L1360: the legacy SVG clip property is non-inherited. Explicit inherit
+// copies the parent's computed value; unset/initial and invalid values use
+// the initial value instead, regardless of declaration origin.
+func TestSVGClipComputedInheritanceAndInvalidValues(t *testing.T) {
+	const inheritedClip = "rect(1px, 7px, 6px, 2px)"
+	root := &svgNode{name: "svg", children: []*svgNode{
+		{name: "style", text: `
+			#sheet-inherit { clip: inherit; }
+			#sheet-unset { clip: unset; }
+			#sheet-initial { clip: initial; }
+			#sheet-invalid { clip: not-a-clip; }
+		`},
+	}}
+	for _, child := range root.children {
+		child.parent = root
+	}
+	cases := []struct {
+		name, selector, inline string
+		want string
+	}{
+		{name: "no declaration resets inherited struct state", selector: "plain", want: "auto"},
+		{name: "stylesheet inherit", selector: "sheet-inherit", want: inheritedClip},
+		{name: "stylesheet unset", selector: "sheet-unset", want: "auto"},
+		{name: "stylesheet initial", selector: "sheet-initial", want: "auto"},
+		{name: "stylesheet invalid literal", selector: "sheet-invalid", want: "auto"},
+		{name: "inline inherit", selector: "plain", inline: "clip: inherit", want: inheritedClip},
+		{name: "inline unset", selector: "plain", inline: "clip: unset", want: "auto"},
+		{name: "inline initial", selector: "plain", inline: "clip: initial", want: "auto"},
+		{name: "inline invalid literal", selector: "plain", inline: "clip: not-a-clip", want: "auto"},
+	}
+	parent := svgStyle{clip: inheritedClip}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			child := &svgNode{name: "svg", attrs: map[string]string{"id": tc.selector}}
+			if tc.inline != "" {
+				child.attrs["style"] = tc.inline
+			}
+			child.parent = root
+			got := styleFor(child, parent).clip
+			if got != tc.want {
+				t.Fatalf("computed clip = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
