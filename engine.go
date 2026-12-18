@@ -9665,17 +9665,17 @@ func svgGeometryProperty(n *svgNode, key string) string {
  // Painting, analytical bounds, and marker placement must share these exact
  // coordinates so CSS variables, font metrics, and viewport percentages cannot
  // drift between consumers.
- func svgLineEndpoints(n *svgNode, viewportWidth, viewportHeight, fontSize, rootFontSize float64) []pathPoint {
+ func svgLineEndpoints(n *svgNode, viewportWidth, viewportHeight, fontSize, rootFontSize float64, xHeight ...float64) []pathPoint {
 	return []pathPoint{
-		{svgViewportLength(svgGeometryProperty(n, "x1"), 0, viewportWidth, fontSize, rootFontSize), svgViewportLength(svgGeometryProperty(n, "y1"), 0, viewportHeight, fontSize, rootFontSize)},
-		{svgViewportLength(svgGeometryProperty(n, "x2"), 0, viewportWidth, fontSize, rootFontSize), svgViewportLength(svgGeometryProperty(n, "y2"), 0, viewportHeight, fontSize, rootFontSize)},
+		{svgViewportLength(svgGeometryProperty(n, "x1"), 0, viewportWidth, fontSize, rootFontSize,xHeight...), svgViewportLength(svgGeometryProperty(n, "y1"), 0, viewportHeight, fontSize, rootFontSize,xHeight...)},
+		{svgViewportLength(svgGeometryProperty(n, "x2"), 0, viewportWidth, fontSize, rootFontSize,xHeight...), svgViewportLength(svgGeometryProperty(n, "y2"), 0, viewportHeight, fontSize, rootFontSize,xHeight...)},
 	}
  }
 
 // svgRectCornerRadii resolves SVG 2 rx/ry geometry properties. Percentages
 // use the corresponding viewport axis; auto copies the other resolved radius.
 // The used radii are clamped so rounded corners cannot overlap.
-func svgCornerRadii(rawRX, rawRY string, viewportWidth, viewportHeight, width, height, fontSize, rootFontSize float64, clampToBox bool) (float64, float64) {
+func svgCornerRadii(rawRX, rawRY string, viewportWidth, viewportHeight, width, height, fontSize, rootFontSize float64, clampToBox bool, xHeight ...float64) (float64, float64) {
 	resolve := func(raw string, reference float64) (float64, bool) {
 		raw = strings.TrimSpace(raw)
 		if raw == "" || strings.EqualFold(raw, "auto") { return 0, false }
@@ -9683,11 +9683,11 @@ func svgCornerRadii(rawRX, rawRY string, viewportWidth, viewportHeight, width, h
 		var value float64
 		if strings.HasPrefix(lower, "calc(") || strings.HasPrefix(lower, "min(") ||
 			strings.HasPrefix(lower, "max(") || strings.HasPrefix(lower, "clamp(") {
-			resolved, valid := svgCSSMathLength(raw, reference, fontSize, rootFontSize)
+			resolved, valid := svgCSSMathLength(raw, reference, fontSize, rootFontSize,xHeight...)
 			if !valid || resolved < 0 { return 0, false }
 			value = resolved
 		} else {
-			value = nestedSVGLengthWithFont(raw, math.NaN(), reference, fontSize, rootFontSize)
+			value = nestedSVGLengthWithFont(raw, math.NaN(), reference, fontSize, rootFontSize,xHeight...)
 		}
 		if !finiteMatrixValue(value) || value < 0 { return 0, false }
 		return value, true
@@ -9709,17 +9709,17 @@ func svgCornerRadii(rawRX, rawRY string, viewportWidth, viewportHeight, width, h
 	return rx, ry
 }
 
-func svgRectCornerRadii(rawRX, rawRY string, viewportWidth, viewportHeight, width, height, fontSize, rootFontSize float64) (float64, float64) {
-	return svgCornerRadii(rawRX, rawRY, viewportWidth, viewportHeight, width, height, fontSize, rootFontSize, true)
+func svgRectCornerRadii(rawRX, rawRY string, viewportWidth, viewportHeight, width, height, fontSize, rootFontSize float64, xHeight ...float64) (float64, float64) {
+	return svgCornerRadii(rawRX, rawRY, viewportWidth, viewportHeight, width, height, fontSize, rootFontSize, true,xHeight...)
 }
 
-func svgEllipseRadii(rawRX, rawRY string, viewportWidth, viewportHeight, fontSize, rootFontSize float64) (float64, float64) {
-	return svgCornerRadii(rawRX, rawRY, viewportWidth, viewportHeight, 0, 0, fontSize, rootFontSize, false)
+func svgEllipseRadii(rawRX, rawRY string, viewportWidth, viewportHeight, fontSize, rootFontSize float64, xHeight ...float64) (float64, float64) {
+	return svgCornerRadii(rawRX, rawRY, viewportWidth, viewportHeight, 0, 0, fontSize, rootFontSize, false,xHeight...)
 }
 
 // svgCircleRadius resolves the SVG 2 r geometry property. A negative or
 // invalid radius has the initial used value zero and disables the circle.
-func svgCircleRadius(raw string, viewportWidth, viewportHeight, fontSize, rootFontSize float64) float64 {
+func svgCircleRadius(raw string, viewportWidth, viewportHeight, fontSize, rootFontSize float64, xHeight ...float64) float64 {
 	reference := svgViewportNormalizedDiagonal(viewportWidth, viewportHeight)
 	resolved := strings.TrimSpace(raw)
 	lower := strings.ToLower(resolved)
@@ -9727,10 +9727,10 @@ func svgCircleRadius(raw string, viewportWidth, viewportHeight, fontSize, rootFo
 	if strings.HasPrefix(lower, "calc(") || strings.HasPrefix(lower, "min(") ||
 		strings.HasPrefix(lower, "max(") || strings.HasPrefix(lower, "clamp(") {
 		var valid bool
-		value, valid = svgCSSMathLength(resolved, reference, fontSize, rootFontSize)
+		value, valid = svgCSSMathLength(resolved, reference, fontSize, rootFontSize,xHeight...)
 		if !valid { return 0 }
 	} else {
-		value = svgViewportLength(resolved, 0, reference, fontSize, rootFontSize)
+		value = svgViewportLength(resolved, 0, reference, fontSize, rootFontSize,xHeight...)
 	}
 	// A negative computed r has the initial used value zero.
 	if !finiteMatrixValue(value) || value < 0 { return 0 }
@@ -9821,12 +9821,12 @@ func svgUseGeometryAttribute(n *svgNode, key string) string {
 	return svgGeometryProperty(n, key)
 }
 
-func validUseViewportDimensionOverride(raw string, viewportReference, fontSize, rootFontSize float64) bool {
+func validUseViewportDimensionOverride(raw string, viewportReference, fontSize, rootFontSize float64, xHeight ...float64) bool {
 	// Use the shared SVG viewport length resolver so use-level width/height
 	// overrides accept the same CSS math grammar as other geometry lengths.
 	// The containing viewport remains the percentage basis; invalid-at-
 	// computed-value and negative results leave the referenced viewport intact.
-	value := svgViewportLength(raw, math.NaN(), viewportReference, fontSize, rootFontSize)
+	value := svgViewportLength(raw, math.NaN(), viewportReference, fontSize, rootFontSize,xHeight...)
 	return finiteMatrixValue(value) && value >= 0
 }
 
@@ -10323,10 +10323,10 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			viewportWidth, viewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
 		}
 		rootFontSize := rootComputedFontSize(n)
-		x := svgViewportLength(svgGeometryProperty(n, "x"), 0, viewportWidth, s.fontSize, rootFontSize)
-		y := svgViewportLength(svgGeometryProperty(n, "y"), 0, viewportHeight, s.fontSize, rootFontSize)
-		w := svgViewportLength(svgGeometryProperty(n, "width"), 0, viewportWidth, s.fontSize, rootFontSize)
-		h := svgViewportLength(svgGeometryProperty(n, "height"), 0, viewportHeight, s.fontSize, rootFontSize)
+		x := svgViewportLength(svgGeometryProperty(n, "x"), 0, viewportWidth, s.fontSize, rootFontSize,s.xHeight)
+		y := svgViewportLength(svgGeometryProperty(n, "y"), 0, viewportHeight, s.fontSize, rootFontSize,s.xHeight)
+		w := svgViewportLength(svgGeometryProperty(n, "width"), 0, viewportWidth, s.fontSize, rootFontSize,s.xHeight)
+		h := svgViewportLength(svgGeometryProperty(n, "height"), 0, viewportHeight, s.fontSize, rootFontSize,s.xHeight)
 		w = svgConstrainGeometrySize(n, "width", w, viewportWidth, s.fontSize, rootFontSize)
 		h = svgConstrainGeometrySize(n, "height", h, viewportHeight, s.fontSize, rootFontSize)
 		// Negative width/height compute to auto; for rect the used value
@@ -10337,7 +10337,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		// geometry; they must not paint stroke or vertex markers.
 		if w == 0 || h == 0 { break }
 		radiusX, radiusY := svgRectCornerRadii(svgGeometryProperty(n, "rx"), svgGeometryProperty(n, "ry"),
-			viewportWidth, viewportHeight, w, h, s.fontSize, rootFontSize)
+			viewportWidth, viewportHeight, w, h, s.fontSize, rootFontSize,s.xHeight)
 		pathTolerance := svgGeometrySamplingTolerance(n, s) / matrixMaxScale(m)
 		local, pathErr := roundedRectPath(x,y,w,h,radiusX,radiusY,pathTolerance)
 		if pathErr != nil { return fmt.Errorf("rounded rectangle path: %w", pathErr) }
@@ -10355,14 +10355,14 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			viewportWidth, viewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
 		}
 		rootFontSize := rootComputedFontSize(n)
-		cx := svgViewportLength(svgGeometryProperty(n, "cx"), 0, viewportWidth, s.fontSize, rootFontSize)
-		cy := svgViewportLength(svgGeometryProperty(n, "cy"), 0, viewportHeight, s.fontSize, rootFontSize)
+		cx := svgViewportLength(svgGeometryProperty(n, "cx"), 0, viewportWidth, s.fontSize, rootFontSize,s.xHeight)
+		cy := svgViewportLength(svgGeometryProperty(n, "cy"), 0, viewportHeight, s.fontSize, rootFontSize,s.xHeight)
 		rx, ry := 0.0, 0.0
 		if n.name == "circle" {
-			r := svgCircleRadius(svgGeometryProperty(n, "r"), viewportWidth, viewportHeight, s.fontSize, rootFontSize)
+			r := svgCircleRadius(svgGeometryProperty(n, "r"), viewportWidth, viewportHeight, s.fontSize, rootFontSize,s.xHeight)
 			rx, ry = r, r
 		} else {
-			rx, ry = svgEllipseRadii(svgGeometryProperty(n, "rx"), svgGeometryProperty(n, "ry"), viewportWidth, viewportHeight, s.fontSize, rootFontSize)
+			rx, ry = svgEllipseRadii(svgGeometryProperty(n, "rx"), svgGeometryProperty(n, "ry"), viewportWidth, viewportHeight, s.fontSize, rootFontSize,s.xHeight)
 		}
 		// A circle/ellipse with a zero used radius is disabled by SVG and
 		// must not emit marker artwork at its degenerate centerline.
@@ -10384,7 +10384,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			viewportWidth, viewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
 		}
 		rootFontSize := rootComputedFontSize(n)
-		local := svgLineEndpoints(n, viewportWidth, viewportHeight, s.fontSize, rootFontSize)
+		local := svgLineEndpoints(n, viewportWidth, viewportHeight, s.fontSize, rootFontSize,s.xHeight)
 		strokeStyle := svgStrokeStyleWithPathLength(n, s, []pathSubpath{{points: local}}, m)
 		renderStrokePaint(dst, local, false, strokeStyle, m, gradients, patterns)
 		if err:=renderMarkers(dst,n,[][]pathPoint{local},[]bool{false},nil,nil,s,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}
@@ -10421,8 +10421,8 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			if parentViewportWidth <= 0 || parentViewportHeight <= 0 {
 				parentViewportWidth, parentViewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
 			}
-			useX := nestedSVGLengthWithFont(svgUseGeometryAttribute(n, "x"), 0, parentViewportWidth, s.fontSize, rootComputedFontSize(n))
-			useY := nestedSVGLengthWithFont(svgUseGeometryAttribute(n, "y"), 0, parentViewportHeight, s.fontSize, rootComputedFontSize(n))
+			useX := nestedSVGLengthWithFont(svgUseGeometryAttribute(n, "x"), 0, parentViewportWidth, s.fontSize, rootComputedFontSize(n),s.xHeight)
+			useY := nestedSVGLengthWithFont(svgUseGeometryAttribute(n, "y"), 0, parentViewportHeight, s.fontSize, rootComputedFontSize(n),s.xHeight)
 			useMatrix,composeErr:=multiplyFiniteMatrices(m,matrix{a:1,d:1,e:useX,f:useY});if composeErr!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,composeErr)}
 			// A use instance is a reference to the target, not a direct rendering
 			// of the referenced element. SVG 2 explicitly says conditional
@@ -10448,10 +10448,10 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			// viewport. SVG 2 use width/height override that viewport; keeping
 			// this outside the symbol-only promotion also covers href to svg.
 			if target.name == "symbol" || target.name == "svg" {
-				if width := svgUseGeometryAttribute(n, "width"); width != "" && validUseViewportDimensionOverride(width, parentViewportWidth, s.fontSize, rootComputedFontSize(n)) {
+				if width := svgUseGeometryAttribute(n, "width"); width != "" && validUseViewportDimensionOverride(width, parentViewportWidth, s.fontSize, rootComputedFontSize(n),s.xHeight) {
 					clone.attrs["width"] = width
 				}
-				if height := svgUseGeometryAttribute(n, "height"); height != "" && validUseViewportDimensionOverride(height, parentViewportHeight, s.fontSize, rootComputedFontSize(n)) {
+				if height := svgUseGeometryAttribute(n, "height"); height != "" && validUseViewportDimensionOverride(height, parentViewportHeight, s.fontSize, rootComputedFontSize(n),s.xHeight) {
 					clone.attrs["height"] = height
 				}
 			}
