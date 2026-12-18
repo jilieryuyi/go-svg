@@ -18486,3 +18486,12 @@ Added a Marker cascade regression where important revert-layer declarations succ
 - Added grouped render regressions for named-layer rollback, reversed important-layer order, inline normal/important precedence, and inline `revert-layer` falling back to stylesheet layers.
 - Focused Go execution and independent browser comparison remain pending.
 - Next: audit `revert-layer` between normal and important sublevels, nested layer ordering, and multiple stylesheet declarations of a shared named layer.
+
+
+## SVG protocol progress — nested and repeated cascade layers (L1853)
+
+- Audited the CSS Cascade 5 ordering: element-attached styles are a separate cascade step before layer ordering; normal and important layer order reverse; a parent layer's implicit sublayer follows its nested child layers.
+- Clarified the inline candidate's layer-rank comment so it no longer implies that inline important loses to named-layer important declarations.
+- Added grouped render regressions for parent implicit sublayers, nested important ordering, repeated named layers across multiple style elements, dotted-name/nested-path identity, important `revert-layer` crossing normal declarations, nested rollback to a parent implicit sublayer, and inline important `revert-layer`.
+- Runtime execution and independent browser comparison remain pending.
+- Next: audit custom-property `revert-layer` across normal/important sublevels, anonymous layer identity, and layer-order declarations spanning multiple style elements.
