@@ -9428,3 +9428,12 @@ Audited paint-server fallback behavior after custom-property substitution. Exist
 No production change was made because this audit did not establish a production defect in the existing resolver. The new cases verify the substitution-to-context-paint integration when executed.
 
 Evidence state: **Regression authored — runtime unverified**. No Go formatting, tests, vet, or browser comparison has been run. Next L1375: implement a shared cascade-aware rollback path for `revert` and `revert-layer` produced by `var()` substitution, preserving declaration source, origin, importance, and layer semantics.
+
+
+## Active SVG protocol coverage — L1375 update (2026-12-18)
+
+Audited the cascade rollback architecture. `styleFor` has a dedicated post-substitution `revert` / `revert-layer` loop for `clip`, while most other style consumers select the winning declaration through `styleProperty` and only then substitute `var()`. This is not yet a shared rollback mechanism; do not infer general CSS-wide rollback conformance from the clip implementation.
+
+Extended `TestNestedSVGClipRevertAndRevertLayerCascade` in `clip_test.go` with custom-property and consumer-fallback cases that produce `revert-layer` after substitution. No production refactor was made: a safe shared resolver must retain declaration source, origin, importance, layer, specificity, and source order rather than copying clip-specific branches.
+
+Evidence state: **Regression authored — runtime unverified**. No Go formatting, tests, vet, or browser comparison has been run. Next L1376: introduce a shared cascade candidate model and post-substitution rollback resolver; migrate `clip` first, then other style consumers.
