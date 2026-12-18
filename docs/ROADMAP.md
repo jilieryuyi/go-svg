@@ -16040,3 +16040,15 @@ Both cases stay in the existing viewport test file. This complements L1532's mee
 - [ ] Execute focused/full Go tests and vet; compare mapping and composed placement against an independent renderer.
 
 No new test file was created. This extends the meet/slice alignment matrix with non-uniform mapping and negative placement; global SVG conformance remains unverified.
+
+
+
+## 2026-12-18 — L1535: nested symbol objectBoundingBox clipping under outer scale
+
+**Status: regression source authored/committed; runtime-unverified (2/3 tasks complete).**
+
+- [x] Cover nested symbol use with non-zero viewBox origin and non-uniform viewport mapping.
+- [x] Cover outer translation-plus-scale composition and interior/exterior clip pixel samples in the existing viewport test file.
+- [ ] Execute focused/full Go tests and vet; compare transformed bounds with an independent renderer.
+
+This increment adds a scale-transform checkpoint after L1534's translation and negative-offset cases. Rotation and general affine transforms remain open; global SVG conformance is not claimed.
