@@ -1852,3 +1852,10 @@ No production change; shared source dispatch was already present. Evidence statu
 | ID | SVG 1.1 clause area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-DB-048 | §14.3.5; reference processing | Self-referential and mutually-referential resource-level clip-path references terminate deterministically without unbounded recursion or mask allocation | `engine.go`; `clip_test.go`: `TestClipPathResourceClipPathCyclesTerminate` | Authored — unverified | Confirm empty-result cycle behavior against SVG error processing; test mixed child/resource cycles and depth-limit boundaries |
+
+
+## L1291 — clipPathUnits defaults and invalid values
+
+| ID | SVG 1.1 clause area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-049 | §14. clipping and clipPathUnits attribute definition | Omitted clipPathUnits behaves as userSpaceOnUse; recognized values are userSpaceOnUse/objectBoundingBox; invalid values are rejected by this renderer instead of silently choosing a coordinate system | `engine.go`; `clip_test.go`: `TestClipPathUnitsDefaultAndInvalidValue` | Authored — unverified | Confirm invalid enumeration recovery against SVG 1.1 error processing; test resource-level intersection with default units |
