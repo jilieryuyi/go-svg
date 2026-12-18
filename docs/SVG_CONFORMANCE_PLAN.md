@@ -11356,3 +11356,12 @@ Added rendered-pixel regressions for author stylesheet declarations overriding p
 - Test remains grouped in `engine_viewport_test.go`; no new test file was created.
 - Evidence: **Implemented — unverified**. The source change is committed; focused/full Go tests and independent SVG renderer comparison remain outstanding.
 - Next: continue auditing clipPath coordinate-system interactions on nested `use` instances, including transformed instances and nested clip composition; do not count this isolated case as complete clipPath conformance.
+
+
+## L1564 — transformed use-instance clipPath coordinates (2026-12-18)
+
+- Added a rendered-pixel regression for a `userSpaceOnUse` clipPath attached to a translated `use` instance of a symbol with visible overflow.
+- The test checks that the clip follows the instance transform and still blocks overflow beyond the transformed clip boundary.
+- Test remains grouped in `engine_viewport_test.go`.
+- Evidence: **Implemented — unverified**. Source committed; local Go execution and independent SVG renderer comparison remain outstanding.
+- Next: test nested clip composition across transformed outer and inner `use` instances, then run focused and full validation when a Go execution environment is available.
