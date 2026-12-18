@@ -8640,3 +8640,10 @@ Added `TestUseShadowTreeNestedSwitchKeepsDescendantConditionalProcessing` to the
 Status: **Authored — unverified**; local Go execution remains outstanding.
 
 Next L1283: nested switch-in-switch selection and language preference behavior across nested use instances.
+
+
+## L1283 — systemLanguage prefix direction and nested switch (2026-12-18)
+
+Corrected the matching direction: a user-preferred language tag must equal or be a hyphen-delimited prefix of a tag in `systemLanguage` (for example, preferred `en-US` matches `systemLanguage="en"`). This follows SVG 1.1 §5.8.5 and SVG 2. Added regression coverage for that direction and nested switch-in-switch selection to `TestClipPathSwitchSelectsFirstEligibleChild` in `clip_test.go`.
+
+Status: **Authored — unverified**. Next L1284: audit empty/malformed conditional attributes and token handling.
