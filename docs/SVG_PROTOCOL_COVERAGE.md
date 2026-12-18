@@ -10873,6 +10873,8 @@ The consolidated objectBoundingBox/use-instance regression now includes a refere
 
 ### L1523 — preserveAspectRatio meet/slice object bounds
 
+**Progress: 3/4 tasks complete (75%); no runtime acceptance is claimed.**
+
 The existing `TestObjectBoundingBoxClipPathMapsUseInstanceBounds` table now includes symbol viewBox instances with `xMidYMid meet` and `xMidYMid slice`, complementing the prior `none` cases. Pixel assertions target the expected clipped half of the referenced geometry. Tests remain consolidated in `engine_viewport_test.go`.
 
 **Evidence: regression source committed; runtime-unverified.** Confirm viewport letterboxing/cropping and object bounds against an independent renderer before accepting this clause area.
