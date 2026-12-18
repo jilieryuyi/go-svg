@@ -14115,3 +14115,13 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - No production change was needed; the parser already preserves namespace identity before Filter validation.
 - Status: regression coverage added, not executed in this environment.
 - Next L1297: review namespace boundaries consistently across feMergeNode, feFunc*, and lighting source descendants, and check namespace-less legacy SVG documents separately from explicitly foreign namespaces.
+
+
+## 2026-12-18 — SVG conformance L1297: structured Filter namespace boundaries
+
+- Reviewed feMergeNode, feFunc*, and lighting-source validation. Their child names are checked against the parser's namespace-qualified internal element names.
+- Added negative regressions for foreign feMergeNode, foreign feFuncR, foreign fePointLight, and a foreign animation child under feMergeNode.
+- Added compatibility regressions for a namespace-less legacy SVG document and an explicitly prefixed SVG namespace document using structured Filter descendants.
+- No production change was required: the XML parser preserves namespace identity and the structured validators reject foreign expanded names.
+- Status: tests added, not executed in this environment.
+- Next L1298: audit SVG Filter primitive child content models against the SVG 1.1 and SVG 2 specifications, focusing on descriptive elements, script inertness, and animation element placement. Distinguish normative requirements from renderer-specific security restrictions.
