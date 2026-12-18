@@ -9037,3 +9037,12 @@ Added `TestSVGFilterSecondaryInputFallbackMatchesUnspecifiedInput` to the existi
 The audit found the current renderer and dependency plan consistent with the tested behavior, so no production code change was made. The test is committed but **not executed**; no passing test or CI status is claimed. Normative reference: [Filter Effects Level 1 — input attribute](https://drafts.csswg.org/filter-effects-1/#element-attrdef-filter-primitive-in).
 
 Next L1321: complete the fallback matrix for primary `in` and `feMergeNode in`, including omitted, empty, invalid, forward, and unresolved values, and cross-check input-region propagation against actual rendering.
+
+
+## L1321 — primary and merge-node input fallback rendering (2026-12-18)
+
+Added `TestSVGFilterPrimaryAndMergeInputFallbackRendering` to the existing `filter_test.go`. The grouped cases verify first-primitive omitted `in` uses SourceGraphic, subsequent omitted `in` uses the preceding primitive output, unresolved/forward primary references use that same current output, and omitted/unresolved/forward `feMergeNode in` values follow the corresponding current-input fallback. Pixel-level checks exercise the full XML-to-render path.
+
+No production change was made because the inspected parser, dependency planner, and renderer behavior aligned for these cases. Test execution remains **unverified**; no test pass is claimed.
+
+Next L1322: compare absent and explicitly empty attributes after XML parsing/normalization, then check invalid custom-ident inputs against runtime lookup and region propagation.
