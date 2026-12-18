@@ -286,3 +286,10 @@ A follow-up source audit found that dependency traversal must preserve the eleme
 - Added TestCSSCustomPropertyRevertDoesNotExposeLowerAuthorLayer: author-origin `revert` does not incorrectly fall through to a lower-priority author layer; with user/UA origins unmodeled, the custom property becomes guaranteed-invalid.
 - Added TestCSSCustomPropertyRevertLayerAcrossAnonymousLayers: separate anonymous layers remain distinct rollback units.
 - Tests remain in gradient_test.go. Runtime execution remains pending.
+
+
+### L1751 — fallback dependency graph with available primary values
+
+- Added TestCSSVarFallbackDependencyCreatesCycleEvenWhenPrimaryExists: a self-reference inside an otherwise-unused fallback still participates in the custom-property dependency graph and invalidates the property.
+- Added TestCSSVarUnusedAcyclicFallbackDependencyDoesNotInvalidateProperty: an unused but acyclic fallback dependency does not invalidate the primary computed value.
+- Both cases are consolidated in gradient_test.go. Runtime execution remains pending.
