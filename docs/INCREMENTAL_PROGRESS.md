@@ -421,3 +421,14 @@ Audited selector matching used by SVG style rules, focusing on document-root det
 - Remaining: audit helper work inside attribute parsing, nth-expression parsing and `:has()` pseudo detection; those helpers still have internal scans that are not individually debited. Runtime and renderer validation remain outstanding.
 
 **Progress:** source audit 100% for specificity entry points and recursive logical-pseudo paths addressed here; implementation authored 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
+
+
+## L1783 — CSS specificity helper scan accounting (2026-12-19)
+
+- Added a budget-aware nth-expression parser entry point; specificity evaluation charges nth-expression source bytes before parsing.
+- Attribute selector scanning is now charged by the full selector span before attribute parsing, rather than only charging the opening bracket.
+- Added budget-aware `:has()` pseudo detection for specificity analysis, charging the scanned source and rejecting over-budget/depth-exceeded inputs.
+- Added grouped regressions in `gradient_test.go` for attribute selector, nth-expression, and pseudo-detection budget behavior.
+- The attribute parser and nth-clause splitter still use legacy helper implementations after the enclosing source span has been charged. Further decomposition into byte-by-byte budget-aware helpers may be warranted if those helpers gain additional nested parsing.
+
+**Progress:** implementation authored 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
