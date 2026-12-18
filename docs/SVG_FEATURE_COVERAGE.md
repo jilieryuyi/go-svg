@@ -1571,3 +1571,12 @@ Text and positive-size foreignObject remain unsupported renderer capabilities. T
 |---|---|---|---|
 | Self-referential resource-level clip-path | Terminates — unverified | `clip_test.go`: `TestClipPathResourceClipPathCyclesTerminate` | Execute; confirm error semantics |
 | Mutually-referential resource-level clip-path | Terminates — unverified | Same grouped test | Execute; add mixed child/resource cycle and depth limit |
+
+
+## L1291 — clipPathUnits default and invalid values
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Omitted clipPathUnits defaults to userSpaceOnUse | Covered — unverified | `clip_test.go`: `TestClipPathUnitsDefaultAndInvalidValue` | Execute full-pixel equivalence |
+| Invalid clipPathUnits enumeration | Rejected by renderer — unverified | Same grouped test | Confirm exact SVG 1.1 error recovery |
+| Degenerate objectBoundingBox target | Existing targeted coverage | `TestClipPathObjectBoundingBoxDegenerateTargetBoundsFailClosed` | Re-run with nested resource-level intersection |
