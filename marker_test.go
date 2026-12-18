@@ -11591,3 +11591,63 @@ func TestMarkerConditionalAttributesDoNotDisableReference(t *testing.T) {
 		t.Fatalf("eligible Marker child at (5,2) = %#v, want opaque green", got)
 	}
 }
+
+// L1379: marker longhands and the marker shorthand use the shared
+// post-substitution cascade resolver, so var()-produced revert-layer rolls
+// back the winning layer before the marker reference is computed.
+func TestComputedMarkerPropertyVarFallbackRevertLayer(t *testing.T) {
+	cases := []struct {
+		name, stylesheet, inlineStyle, hintName, hintValue, want string
+	}{
+		{
+			name: "stylesheet longhand rolls back to lower named layer",
+			stylesheet: "@layer base, override; @layer base { #target { marker-start: url(#base); } } @layer override { #target { marker-start: var(--missing, revert-layer); } }",
+			want: "url(#base)",
+		},
+		{
+			name: "stylesheet shorthand rolls back to lower longhand",
+			stylesheet: "@layer base, override; @layer base { #target { marker-start: url(#base); } } @layer override { #target { marker: var(--missing, revert-layer); } }",
+			want: "url(#base)",
+		},
+		{
+			name: "inline longhand rolls back unlayered layer to named layer",
+			stylesheet: "@layer base { #target { marker-start: url(#base); } }",
+			inlineStyle: "marker-start: var(--missing, revert-layer)",
+			want: "url(#base)",
+		},
+		{
+			name: "exhausted author layers reveal presentation hint",
+			stylesheet: "@layer only { #target { marker-start: var(--missing, revert-layer); } }",
+			hintName: "marker-start",
+			hintValue: "url(#hint)",
+			want: "url(#hint)",
+		},
+		{
+			name: "shorthand presentation hint remains a lower-priority source",
+			stylesheet: "@layer only { #target { marker-start: var(--missing, revert-layer); } }",
+			hintName: "marker",
+			hintValue: "url(#hint)",
+			want: "url(#hint)",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			root := &svgNode{name: "svg", attrs: map[string]string{}}
+			if tc.stylesheet != "" {
+				root.children = []*svgNode{{name: "style", text: tc.stylesheet, parent: root}}
+			}
+			attrs := map[string]string{"id": "target"}
+			if tc.inlineStyle != "" {
+				attrs["style"] = tc.inlineStyle
+			}
+			if tc.hintName != "" {
+				attrs[tc.hintName] = tc.hintValue
+			}
+			node := &svgNode{name: "path", attrs: attrs, parent: root}
+			got := computedMarkerProperty(node, "marker-start", "url(#parent)", nil)
+			if got != tc.want {
+				t.Fatalf("computed marker-start = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
