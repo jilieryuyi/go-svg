@@ -44170,3 +44170,71 @@ func TestSVGFilterConvolveRequiredInputRegionsRespectHrefPrimitiveUnits(t *testi
 		})
 	}
 }
+
+
+// L1685: lighting light positions and kernelUnitLength are expressed in the
+// Filter's primitiveUnits coordinate system. Compare objectBoundingBox with
+// an equivalent userSpaceOnUse filter on the same non-square target.
+func TestSVGFilterLightingUsesPrimitiveUnitsForLightGeometry(t *testing.T) {
+	tests := []struct {
+		name string
+		primitive string
+		light string
+	}{
+		{
+			name: "diffuse point light",
+			primitive: "feDiffuseLighting",
+			light: `<fePointLight x="0.5" y="0.5" z="3"/>`,
+		},
+		{
+			name: "specular point light",
+			primitive: "feSpecularLighting",
+			light: `<fePointLight x="0.5" y="0.5" z="3"/>`,
+		},
+		{
+			name: "diffuse spot light",
+			primitive: "feDiffuseLighting",
+			light: `<feSpotLight x="0.5" y="0.5" z="8" pointsAtX="0.5" pointsAtY="0.5" pointsAtZ="0" specularExponent="2"/>`,
+		},
+		{
+			name: "specular spot light",
+			primitive: "feSpecularLighting",
+			light: `<feSpotLight x="0.5" y="0.5" z="8" pointsAtX="0.5" pointsAtY="0.5" pointsAtZ="0" specularExponent="2"/>`,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			render := func(primitiveUnits, light, kernelUnitLength string) *image.RGBA {
+				src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8">
+					<defs>
+						<linearGradient id="alpha-ramp" x1="0" y1="0" x2="1" y2="0">
+							<stop offset="0" stop-color="white" stop-opacity="0.05"/>
+							<stop offset="1" stop-color="white" stop-opacity="1"/>
+						</linearGradient>
+						<filter id="light" filterUnits="userSpaceOnUse" primitiveUnits="` + primitiveUnits + `" x="0" y="0" width="12" height="8">
+							<` + tc.primitive + ` in="SourceGraphic" surfaceScale="2" kernelUnitLength="` + kernelUnitLength + `" lighting-color="white">` + light + `</` + tc.primitive + `>
+						</filter>
+					</defs>
+					<rect x="2" y="1" width="8" height="6" fill="url(#alpha-ramp)" filter="url(#light)"/>
+				</svg>`)
+				opts := DefaultOptions()
+				opts.Width, opts.Height = 12, 8
+				img, err := Render(src, opts)
+				if err != nil { t.Fatalf("Render(%s, primitiveUnits=%s): %v", tc.name, primitiveUnits, err) }
+				return img
+			}
+			objectBox := render("objectBoundingBox", tc.light, "0.25 0.5")
+			userSpaceLight := strings.ReplaceAll(tc.light, `x="0.5"`, `x="6"`)
+			userSpaceLight = strings.ReplaceAll(userSpaceLight, `y="0.5"`, `y="4"`)
+			userSpace := render("userSpaceOnUse", userSpaceLight, "2 3")
+			for y := 0; y < 8; y++ {
+				for x := 0; x < 12; x++ {
+					got, want := objectBox.RGBAAt(x, y), userSpace.RGBAAt(x, y)
+					if got != want {
+						t.Fatalf("pixel (%d,%d): objectBoundingBox=%#v userSpaceOnUse equivalent=%#v", x, y, got, want)
+					}
+				}
+			}
+		})
+	}
+}
