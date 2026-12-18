@@ -5902,6 +5902,57 @@ func resolveSVGVectorEffectCascade(n *svgNode, parent svgStyle) (string, bool) {
 	return winner.value, true
 }
 
+// resolveSVGStrokeCascade applies post-substitution rollback to the three
+// inherited stroke geometry properties. Their value grammars remain distinct;
+// invalid raw declarations are discarded before cascade, while invalid values
+// produced by var() compute as unset after the winning declaration is selected.
+func resolveSVGStrokeCascade(n *svgNode, key string, parent svgStyle) (string, bool) {
+	if n == nil || !svg11PropertyAppliesTo(n, key) {
+		return "", false
+	}
+	valid := func(raw string) bool {
+		value := strings.TrimSpace(raw)
+		keyword := strings.ToLower(value)
+		switch keyword {
+		case "inherit", "initial", "unset", "revert", "revert-layer":
+			return true
+		}
+		if strings.Contains(strings.ToLower(value), "var(") {
+			return true
+		}
+		switch key {
+		case "stroke-width":
+			parsed := number(value, math.NaN())
+			return finiteMatrixValue(parsed) && parsed >= 0
+		case "stroke-dasharray":
+			return keyword == "none" || len(parseDashArray(value)) > 0
+		case "stroke-dashoffset":
+			return finiteMatrixValue(number(value, math.NaN()))
+		default:
+			return false
+		}
+	}
+	candidates := cssCascadeCandidates(n, key)
+	kept := candidates[:0]
+	for _, candidate := range candidates {
+		if valid(candidate.value) {
+			kept = append(kept, candidate)
+		}
+	}
+	if hint, exists := n.attrs[key]; exists && svgPresentationAttributeApplies(n, key) && valid(hint) {
+		kept = append(kept, cssCascadeCandidate{
+			value: hint, layer: "\x00presentation", layerRank: -1,
+		})
+	}
+	winner, ok := resolveCSSCascadeCandidates(kept, func(value string) (string, bool) {
+		return resolveCSSCustomPropertiesWithFallbacks(n, parent.customPropertyFallback, value, 0)
+	})
+	if !ok {
+		return "", false
+	}
+	return winner.value, true
+}
+
 func resolveSVGColorCascade(n *svgNode, parent svgStyle) (string, bool) {
 	if n == nil || !svg11PropertyAppliesTo(n, "color") {
 		return "", false
@@ -6206,14 +6257,19 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 			s.nonScalingStroke = false
 		}
 	}
-	if v, ok := property("stroke-width"); ok {
-		if resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, parent.customPropertyFallback, v, 0); valid { v = resolved } else { v = "unset" }
+	if v, ok := resolveSVGStrokeCascade(n, "stroke-width", parent); ok {
 		switch strings.ToLower(strings.TrimSpace(v)) {
-		case "initial": s.strokeWidth = 1
-		case "inherit", "unset": s.strokeWidth = parent.strokeWidth
+		case "initial", "revert":
+			s.strokeWidth = 1
+		case "inherit", "unset":
+			s.strokeWidth = parent.strokeWidth
 		default:
 			parsed := number(v, math.NaN())
-			if finiteMatrixValue(parsed) && parsed >= 0 { s.strokeWidth = parsed } else { s.strokeWidth = parent.strokeWidth }
+			if finiteMatrixValue(parsed) && parsed >= 0 {
+				s.strokeWidth = parsed
+			} else {
+				s.strokeWidth = parent.strokeWidth
+			}
 		}
 	}
 	if v, ok := resolveSVGOpacityCascade(n, "opacity", parent); ok {
@@ -6303,25 +6359,34 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 			if err == nil && finiteMatrixValue(parsed) && parsed >= 1 { s.miterLimit = parsed } else { s.miterLimit = parent.miterLimit }
 		}
 	}
-	if v, ok := property("stroke-dasharray"); ok {
-		resolved := resolveProperty(v)
-		switch strings.ToLower(resolved) {
-		case "initial": s.dashArray = nil
-		case "inherit", "unset": s.dashArray = append([]float64(nil), parent.dashArray...)
-		case "none": s.dashArray = nil
+	if v, ok := resolveSVGStrokeCascade(n, "stroke-dasharray", parent); ok {
+		switch strings.ToLower(strings.TrimSpace(v)) {
+		case "initial", "none", "revert":
+			s.dashArray = nil
+		case "inherit", "unset":
+			s.dashArray = append([]float64(nil), parent.dashArray...)
 		default:
-			parsed := parseDashArray(resolved)
-			if len(parsed) == 0 { s.dashArray = append([]float64(nil), parent.dashArray...) } else { s.dashArray = parsed }
+			parsed := parseDashArray(v)
+			if len(parsed) == 0 {
+				s.dashArray = append([]float64(nil), parent.dashArray...)
+			} else {
+				s.dashArray = parsed
+			}
 		}
 	}
-	if v, ok := property("stroke-dashoffset"); ok {
-		resolved := resolveProperty(v)
-		switch strings.ToLower(resolved) {
-		case "initial": s.dashOffset = 0
-		case "inherit", "unset": s.dashOffset = parent.dashOffset
+	if v, ok := resolveSVGStrokeCascade(n, "stroke-dashoffset", parent); ok {
+		switch strings.ToLower(strings.TrimSpace(v)) {
+		case "initial", "revert":
+			s.dashOffset = 0
+		case "inherit", "unset":
+			s.dashOffset = parent.dashOffset
 		default:
-			parsed := number(resolved, math.NaN())
-			if finiteMatrixValue(parsed) { s.dashOffset = parsed } else { s.dashOffset = parent.dashOffset }
+			parsed := number(v, math.NaN())
+			if finiteMatrixValue(parsed) {
+				s.dashOffset = parsed
+			} else {
+				s.dashOffset = parent.dashOffset
+			}
 		}
 	}
 	if v, ok := property("visibility"); ok {
