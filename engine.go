@@ -5665,6 +5665,13 @@ func cssRuleBlockBoundsWithinBudget(raw string, budget *int) (int, int, bool) {
 // Escaped dots remain inside one identifier segment; appendCSSLayerPath uses
 // length-prefixed segments so they cannot alias nested-layer separators.
 func parseCSSLayerName(raw string) ([]string, bool) {
+	budget := maxCSSHasTraversalNodes
+	return parseCSSLayerNameWithinBudget(raw, &budget)
+}
+
+func parseCSSLayerNameWithinBudget(raw string, budget *int) ([]string, bool) {
+	if budget == nil || len(raw) > *budget { if budget != nil { *budget = 0 }; return nil, false }
+	*budget -= len(raw)
 	raw = strings.Trim(raw, " \t\r\n\f")
 	if raw == "" { return nil, false }
 	var parts []string
@@ -5691,6 +5698,13 @@ func appendCSSLayerPath(parent, segment string) string {
 }
 
 func splitCSSLayerNameList(raw string) ([]string, bool) {
+	budget := maxCSSHasTraversalNodes
+	return splitCSSLayerNameListWithinBudget(raw, &budget)
+}
+
+func splitCSSLayerNameListWithinBudget(raw string, budget *int) ([]string, bool) {
+	if budget == nil || len(raw) > *budget { if budget != nil { *budget = 0 }; return nil, false }
+	*budget -= len(raw)
 	var names []string
 	start := 0
 	for i := 0; i < len(raw); i++ {
@@ -5865,7 +5879,7 @@ func collectCSSRules(root *svgNode) []cssStyleRule {
 						fullName = appendCSSLayerPath(currentLayer, segment)
 						if ensureLayer(fullName, currentLayer) < 0 { *budget = 0; return }
 					} else {
-						parts, valid := parseCSSLayerName(layerName)
+						parts, valid := parseCSSLayerNameWithinBudget(layerName, budget)
 						if !valid {
 							raw = rest[close+1:]
 							continue
@@ -5881,11 +5895,11 @@ func collectCSSRules(root *svgNode) []cssStyleRule {
 					continue
 				}
 				if semi < 0 { return }
-				names, validList := splitCSSLayerNameList(stripCSSComments(rest[:semi]))
+				names, validList := splitCSSLayerNameListWithinBudget(stripCSSComments(rest[:semi]), budget)
 				parsedNames := make([][]string, 0, len(names))
 				if validList {
 					for _, rawName := range names {
-						parts, valid := parseCSSLayerName(rawName)
+						parts, valid := parseCSSLayerNameWithinBudget(rawName, budget)
 						if !valid { validList = false; break }
 						parsedNames = append(parsedNames, parts)
 					}
