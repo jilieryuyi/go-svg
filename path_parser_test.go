@@ -5036,6 +5036,7 @@ func TestParsePathCommaWSPSeparatorMatrix(t *testing.T) {
 		{name: "comma before signed number", data: "M0, +2 L-3, -4", expanded: "M0 2 L-3 -4"},
 		{name: "comma after decimal", data: "M1.,.5 L2.,3.", expanded: "M1 0.5 L2 3"},
 		{name: "comma in repeated groups", data: "M0,0 10,10 20,0", expanded: "M0 0 L10 10 L20 0"},
+		{name: "comma before arc flag", data: "M0 0 A5 5 0, 0 1 10 10", expanded: "M0 0 A5 5 0 0 1 10 10"},
 	}
 	for _, tc := range valid {
 		t.Run("valid/"+tc.name, func(t *testing.T) {
@@ -5062,7 +5063,6 @@ func TestParsePathCommaWSPSeparatorMatrix(t *testing.T) {
 		{name: "comma after command", data: "M0 0 L,1 1"},
 		{name: "comma before closepath", data: "M0 0 L1 1," + "Z"},
 		{name: "comma before exponent", data: "M0, e2"},
-		{name: "comma before flag", data: "M0 0 A5 5 0, 0 1 10 10"},
 	}
 	for _, tc := range invalid {
 		t.Run("invalid/"+tc.name, func(t *testing.T) {
