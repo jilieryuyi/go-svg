@@ -15394,3 +15394,10 @@ Added one consolidated marker-metadata regression covering open polyline start/m
 Source audit found that closepath copied the closing-segment direction into the initial vertex's incoming tangent but left the coincident final vertex's outgoing tangent empty. SVG 1.1 §11.6.3 treats the closed subpath's final vertex as the same position as its initial vertex. The parser now copies the first segment's outgoing direction to the repeated closing endpoint as well. The regression asserts both coincident endpoint records carry the first-segment outgoing tangent.
 
 **Status:** source fix and regression committed; runtime-unverified. Normative reference: https://www.w3.org/TR/SVG11/painting.html#MarkerProperties
+
+
+## 2026-12-18 — SVG Path conformance L1475
+
+Added a single grouped regression matrix for degenerate endpoint tangent fallback: cubic start/end derivatives fall through coincident control points, quadratic start/end derivatives fall through a coincident control point, zero-radius elliptical arcs use the endpoint chord, and a fully collapsed cubic retains zero derivative vectors.
+
+**Status:** test source authored; runtime-unverified. This step deliberately does not invent cross-segment marker orientation fallback semantics; those require a separate SVG 1.1 §11.6.3 audit and renderer comparison. Next: trace how marker consumers interpret zero incoming/outgoing vectors and compare zero-length line/curve cases against a standards-conformant renderer.
