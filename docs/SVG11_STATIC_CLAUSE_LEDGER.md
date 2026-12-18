@@ -2615,3 +2615,21 @@ Added tests in `marker_test.go`:
 
 - Status: **Authored / committed / runtime-unverified**. Go compilation and tests have not been run in this environment.
 - Scope: covers Marker geometry measurement and its conservative direct-child effect bounds; nested `<svg>` descendant viewport transitions and transformed Filter/Mask resource bounds remain separate audit items.
+
+
+## L1675 — VP-046: nested SVG viewport scoping in Marker geometry bounds
+
+Audited the Marker geometry-bounds traversal for nested `<svg>` descendants. The existing implementation:
+- resolves nested viewport width/height against the containing Marker content viewport;
+- maps descendant geometry through the nested SVG's viewBox and preserveAspectRatio transform;
+- resolves descendant percentage geometry against the nested viewBox dimensions;
+- intersects overflow clipping in the nested viewport's local coordinate space before the parent Marker mapping; and
+- restores nested and Marker viewport contexts on normal and error returns using deferred viewport-scope cleanup.
+
+Added two regressions to the existing `marker_test.go`:
+- `TestMarkerNestedSVGViewportPercentagesAndOverflowBounds` checks percentage geometry in a non-zero-origin nested viewBox and verifies the nested overflow clip bounds the transformed result.
+- `TestMarkerNestedSVGViewportErrorRestoresViewportContext` checks that malformed nested viewBox input returns an error without leaking the active Marker/nested viewport context.
+
+- Scope: Marker descendant geometry bounds and nested SVG viewport state; no production behavior change and no new test file.
+- Status: **Audit and regression source committed; runtime-unverified**. Go compilation, focused tests, full package tests, vet, race checks, and independent-renderer comparison remain outstanding.
+- Next: execute the focused tests when Go runtime access is available; then continue with transformed Marker Filter/Mask resource bounds and host-vertex placement parity. Keep unsupported combinations fail-closed until their bounds are modeled.
