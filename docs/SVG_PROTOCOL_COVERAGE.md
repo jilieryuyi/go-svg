@@ -8806,3 +8806,16 @@ Added grouped tests to the existing filter_test.go:
 No production change was required. Status: Authored — unverified; local Go execution and independent renderer comparison remain outstanding.
 
 Next L1301: compare SVG 1.1 DTD and Filter Effects Level 1 content models for descriptive children, ordering, and cardinality at Filter roots, primitive parents, and nested structured-child positions; document intentional static-renderer deviations.
+
+
+## L1301 — Filter resource-root content model (2026-12-18)
+
+Normative comparison: SVG 1.1 §15.3 permits any number of descriptive elements, Filter primitives, animate, and set at the filter root. Filter Effects Module Level 1 §7 additionally lists script. The implementation adopts the Level 1 list; embedded scripts remain inert and are never executed by this static renderer.
+
+Found and fixed an implementation gap in applySVGFilter: root-level animate, set, and script nodes were retained in the active filter child list and later rejected as unsupported primitives. Active-filter construction now accepts and excludes these non-primitive nodes from the primitive execution graph. Descriptive nodes are likewise excluded there. Unsupported direct children (for example feMergeNode) remain rejected by primitive validation.
+
+Added grouped tests in filter_test.go:
+- TestSVGFilterRootAnimationAndScriptChildrenAreInert checks animate/set/script/descriptive children in different positions and compares rendered pixels to a static reference.
+- TestSVGFilterRootRejectsUnsupportedDirectChildren ensures nested-only feMergeNode cannot appear directly under filter.
+
+Status: implementation and tests committed, execution unverified. Next L1302: audit conditional processing and resource/dependency behavior for Filter root non-primitive children and child ordering.
