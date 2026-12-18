@@ -12055,3 +12055,8 @@ Validate repeated var() substitution in one declaration and ensure commas inside
 ### L1753 — implement a conservative media-query subset
 
 Support only exact `all` and `screen` media types for the current SVG screen-rendering context. Preserve the enclosing layer when parsing conditional contents. Do not treat unknown features or compound queries as true without viewport/device data. Future work: parse comma-separated media query lists, evaluate media features from a defined rendering environment, and verify nested conditional/grouping at-rules. Do not count this subset as complete Media Queries conformance.
+
+
+### L1754 — extend the conservative media-query subset
+
+Support comma-separated query lists with OR semantics and the `not`/`only` modifiers for the recognized `all`, `screen`, and `print` media types. Continue rejecting unknown media types and unevaluated feature expressions. Remaining work includes media feature parsing against an explicit rendering environment, media range syntax, full grammar/error recovery, and broader nested conditional at-rules. This does not complete Media Queries conformance.
