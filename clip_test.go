@@ -10431,3 +10431,55 @@ func TestClipPathUnitsDefaultAndInvalidValue(t *testing.T) {
 		t.Fatal("invalid clipPathUnits must not be silently accepted")
 	}
 }
+
+
+// L1292: resource-level objectBoundingBox clipping is evaluated in the
+// ClipPath's local geometry space, then follows the ClipPath and target
+// transforms as one composed coordinate system.
+func TestClipPathResourceObjectBoundingBoxIntersectionFollowsRotationAndSkew(t *testing.T) {
+	tests := []struct {
+		name, resourceTransform string
+		inside, outside [2]int
+	}{
+		{
+			name: "rotated resource",
+			resourceTransform: "rotate(90 10 5)",
+			inside: [2]int{13, 2},
+			outside: [2]int{13, 10},
+		},
+		{
+			name: "skewed resource",
+			resourceTransform: "skewX(45)",
+			inside: [2]int{10, 7},
+			outside: [2]int{20, 7},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30" viewBox="0 0 40 30">
+				<defs>
+					<clipPath id="half" clipPathUnits="objectBoundingBox">
+						<rect width="0.5" height="1"/>
+					</clipPath>
+					<clipPath id="resource" transform="` + tc.resourceTransform + `" clip-path="url(#half)">
+						<rect width="20" height="10"/>
+					</clipPath>
+				</defs>
+				<rect width="20" height="10" transform="translate(3 2)"
+					fill="green" clip-path="url(#resource)"/>
+			</svg>`)
+			img, err := Render(src, Options{Width: 40, Height: 30})
+			if err != nil {
+				t.Fatalf("Render(transformed resource objectBoundingBox intersection): %v", err)
+			}
+			inside := color.NRGBAModel.Convert(img.At(tc.inside[0], tc.inside[1])).(color.NRGBA)
+			if inside.G < 180 || inside.A < 240 {
+				t.Errorf("inside probe %v = %#v, want opaque green", tc.inside, inside)
+			}
+			outside := color.NRGBAModel.Convert(img.At(tc.outside[0], tc.outside[1])).(color.NRGBA)
+			if outside.A != 0 {
+				t.Errorf("outside probe %v = %#v, want transparent", tc.outside, outside)
+			}
+		})
+	}
+}
