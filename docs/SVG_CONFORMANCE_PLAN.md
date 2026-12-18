@@ -11742,3 +11742,11 @@ Added rendered-pixel regressions for author stylesheet declarations overriding p
 - Regression remains in `engine_viewport_test.go`; no production code or new test file.
 - **Status: Implemented — unverified.** Confirm the expected mask displacement with focused Go tests and an independent SVG renderer before treating the coordinate-frame behavior as validated.
 - Follow-up: extend the same comparison to rotated/non-uniformly-scaled hosts and verify `userSpaceOnUse` behavior separately; do not infer complete ClipPath transform conformance from this case.
+
+## L1618 — preserveAspectRatio nine-way alignment matrix (2026-12-18)
+
+- Added a table-driven nested-SVG viewport regression for all nine x/y alignments (`xMinYMin` through `xMaxYMax`) under both `meet` and `slice`.
+- Two complementary viewport/viewBox aspect ratios expose horizontal and vertical alignment independently; each combination must paint non-empty content wholly within the nested viewport.
+- For `meet`, exact leading-edge offsets are asserted on the axis with spare space (minimum, midpoint, maximum alignment).
+- Tests remain grouped in `engine_viewport_test.go`; no production code or new test file.
+- **Status: Implemented — unverified.** Run focused/full Go tests and independent renderer comparisons. Slice alignment currently has viewport-containment/non-empty checks; add exact crop-boundary comparisons after confirming raster edge conventions.
