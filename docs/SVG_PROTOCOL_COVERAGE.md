@@ -10604,3 +10604,10 @@ No production correction was justified by source inspection. The regression test
 A closed subpath's first and final Marker vertices share coordinates but have distinct endpoint roles. Corrected markerOrientation so marker-start uses the outgoing first-segment tangent and marker-end uses the incoming closing-segment tangent; marker-mid continues to use the join bisector. Added a grouped closed-triangle regression covering start/end/mid and auto-start-reverse (expected 0°, -135°, 45°, and 180° respectively). Added a public Render raster comparison in the existing marker_test.go, verifying auto start/mid/end instances against explicit 0°/45°/-135° orientations.
 
 **Evidence: implementation committed / regression authored / source-reviewed / runtime-unverified.** Independent renderer comparison and Go test execution are still required. This follow-up is separate from L1478, whose status remains 3/5 (60%).
+
+
+### Marker conformance L1480 — SVG 1.1 clip CSS-wide keywords and rollback
+
+Added a grouped computed-style regression in the existing `marker_test.go` for the Marker `clip` property. Coverage includes explicit inheritance, the non-inherited `auto` initial behavior for `initial`/`unset` and absent declarations, author `revert` behavior, `revert-layer` to a lower named layer, and `revert-layer` fallback to the presentation attribute only after author candidates are exhausted.
+
+**Evidence: implementation/source reviewed / regression authored / runtime-unverified.** The focused test, full Go suites, and independent renderer validation remain outstanding. This increment does not establish 100% SVG protocol coverage.
