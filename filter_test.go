@@ -41878,3 +41878,58 @@ func TestSVGFilterCustomIdentEscapeAndAttributeNamespaceBoundaries(t *testing.T)
 		}
 	})
 }
+
+
+// L1326: result lookup is case-sensitive, uses CSS-decoded identifier
+// identity, resolves duplicate names to the closest preceding producer, and
+// gives built-in input keywords precedence over user result names.
+func TestSVGFilterResultNameIdentityRendering(t *testing.T) {
+	cases := []struct {
+		name string
+		primitives string
+		want color.RGBA
+	}{
+		{
+			name: "case-sensitive unresolved name falls back to current",
+			primitives: \`<feFlood flood-color="#00ff00" result="Layer"/><feFlood flood-color="#0000ff" result="other"/><feOffset in="layer" dx="0" dy="0"/>\`,
+			want: color.RGBA{B: 255, A: 255},
+		},
+		{
+			name: "exact-case result name resolves",
+			primitives: \`<feFlood flood-color="#00ff00" result="Layer"/><feFlood flood-color="#0000ff" result="other"/><feOffset in="Layer" dx="0" dy="0"/>\`,
+			want: color.RGBA{G: 255, A: 255},
+		},
+		{
+			name: "escaped equivalent result name resolves",
+			primitives: \`<feFlood flood-color="#00ff00" result="layer\\.name"/><feFlood flood-color="#0000ff" result="other"/><feOffset in="layer\\2e name" dx="0" dy="0"/>\`,
+			want: color.RGBA{G: 255, A: 255},
+		},
+		{
+			name: "duplicate result resolves closest preceding producer",
+			primitives: \`<feFlood flood-color="#00ff00" result="shared"/><feFlood flood-color="#0000ff" result="shared"/><feOffset in="shared" dx="0" dy="0"/>\`,
+			want: color.RGBA{B: 255, A: 255},
+		},
+		{
+			name: "built-in SourceGraphic takes precedence over result name",
+			primitives: \`<feFlood flood-color="#00ff00" result="SourceGraphic"/><feOffset in="SourceGraphic" dx="0" dy="0"/>\`,
+			want: color.RGBA{R: 255, A: 255},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			source := []byte(\`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+				<defs><filter id="f">\` + tc.primitives + \`</filter></defs>
+				<rect x="1" y="1" width="6" height="6" fill="red" filter="url(#f)"/>
+			</svg>\`)
+			opts := DefaultOptions()
+			opts.Width, opts.Height = 8, 8
+			img, err := Render(source, opts)
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			if got := img.RGBAAt(4, 4); got != tc.want {
+				t.Fatalf("rendered center pixel = %#v, want %#v", got, tc.want)
+			}
+		})
+	}
+}
