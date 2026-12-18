@@ -5365,8 +5365,8 @@ func TestParsePathMarkerVertexAndTangentMetadata(t *testing.T) {
 		if p.vertices[0] != (pathPoint{0, 0}) || p.vertices[3] != p.vertices[0] {
 			t.Fatalf("closed marker endpoints = %#v", p.vertices)
 		}
-		if p.incoming[0] != closing || p.incoming[3] != closing || p.outgoing[0] != first {
-			t.Fatalf("closed join tangents incoming=%#v outgoing=%#v", p.incoming, p.outgoing)
+		if p.incoming[0] != closing || p.incoming[3] != closing || p.outgoing[0] != first || p.outgoing[3] != first {
+			t.Fatalf("closed join tangents incoming=%#v outgoing=%#v, want first tangent %#v at both coincident endpoints", p.incoming, p.outgoing, first)
 		}
 	})
 	t.Run("explicit moveto keeps closed subpath tangent independent", func(t *testing.T) {
