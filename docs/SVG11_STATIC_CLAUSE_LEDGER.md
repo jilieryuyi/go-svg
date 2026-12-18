@@ -3197,4 +3197,4 @@ The XHTML style allowlist already accepted `display`, but layout classification 
 
 - **Classification:** source implementation and regression source present; runtime-unverified.
 - **Validation:** Go tests, gofmt, vet, and independent browser parity remain pending.
-- **No new test file.
+- **No new test file.**
