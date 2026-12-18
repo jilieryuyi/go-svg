@@ -11819,3 +11819,13 @@ All cases are in the existing engine_viewport_test.go.
 
 - **Status: regression source committed; runtime-unverified.**
 - **Next:** fractional viewport boundaries, transformed nested viewports, and root SVG overflow behavior.
+
+
+### L1698 — Fractional nested SVG viewport edges and translation (2026-12-19)
+
+Added Render-level tests for a nested viewport with fractional origin and extent, and for the same viewport translated by a fractional amount. The tests assert partial alpha at both viewport boundaries according to the renderer's 4×4 supersampling model, and verify that pixels well outside the viewport remain transparent.
+
+Cases are consolidated in the existing engine_viewport_test.go.
+
+- **Status: regression source committed; runtime-unverified.** Exact edge pixel expectations still require execution.
+- **Next:** scale/rotation and non-axis-aligned viewport edges; root SVG overflow.

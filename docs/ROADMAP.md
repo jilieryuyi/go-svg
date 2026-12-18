@@ -17557,3 +17557,12 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - No new test file created.
 - **Status:** regression source committed; Go runtime execution remains unverified.
 - **Next:** cover fractional viewport edges and transformed nested viewports, then audit root SVG overflow against the root canvas boundary and continue the SVG 1.1 static-clause gap audit.
+
+
+### Incremental checkpoint — fractional nested SVG viewport edges (2026-12-19)
+
+- Added L1698 Render regression cases to existing engine_viewport_test.go for fractional nested SVG viewport origin/extent and a fractional translate transform.
+- The cases assert deterministic 4x4 supersample edge alpha at both left and right boundaries, plus transparent pixels well outside the viewport.
+- No new test file created.
+- **Status:** regression source committed; runtime execution and expected pixel values remain unverified until Go tests run.
+- **Next:** extend transformed viewport coverage to scale/rotation and non-axis-aligned edges; then audit root SVG overflow against the root canvas boundary.

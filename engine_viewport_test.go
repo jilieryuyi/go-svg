@@ -19126,3 +19126,50 @@ func TestNestedSVGOverflowViewportClippingValues(t *testing.T) {
 		})
 	}
 }
+
+
+// L1698: fractional nested viewport edges use subpixel coverage. A pure
+// translation moves the same fractional viewport boundary without changing
+// its dimensions; both cases must preserve partial edge coverage.
+func TestNestedSVGViewportFractionalEdgesAndTranslation(t *testing.T) {
+	for _, tc := range []struct {
+		name, transform string
+		leftX, rightX int
+		wantLeft, wantRight uint8
+	}{
+		{name: "fractional origin and extent", leftX: 2, rightX: 12, wantLeft: 191, wantRight: 191},
+		{name: "translated fractional viewport", transform: "translate(0.5 0)", leftX: 2, rightX: 13, wantLeft: 64, wantRight: 64},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			transform := ""
+			if tc.transform != "" {
+				transform = ` transform="` + tc.transform + `"`
+			}
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12">
+				<svg x="2.25" y="1" width="10.5" height="9"` + transform + ` overflow="hidden">
+					<rect x="-2" y="0" width="30" height="9" fill="red"/>
+				</svg>
+			</svg>`)
+			img, err := Render(src, Options{Width: 20, Height: 12})
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			for _, edge := range []struct {
+				name string
+				x int
+				want uint8
+			}{
+				{name: "left", x: tc.leftX, want: tc.wantLeft},
+				{name: "right", x: tc.rightX, want: tc.wantRight},
+			} {
+				got := img.RGBAAt(edge.x, 5)
+				if got.A != edge.want || got.R != edge.want {
+					t.Errorf("%s edge pixel = %#v, want premultiplied red alpha %d", edge.name, got, edge.want)
+				}
+			}
+			if outside := img.RGBAAt(18, 5); outside != (color.RGBA{}) {
+				t.Errorf("far outside pixel = %#v, want transparent", outside)
+			}
+		})
+	}
+}

@@ -3059,3 +3059,10 @@ Corrected the L1696 clip rectangle fixture to ensure the outside-viewport sample
 Added regression cases for nested SVG overflow values: visible, hidden, auto, scroll, clip, default, invalid computed value, and inherit from visible/hidden ancestors. The test distinguishes the nested viewport boundary from the root output canvas and checks both outside and inside samples.
 
 Evidence state: **Authored — unverified**. Source committed in the existing engine_viewport_test.go; runtime execution and renderer comparison remain pending.
+
+
+## L1698 — Fractional nested SVG viewport edges and translation (2026-12-19)
+
+Added regression cases for fractional viewport origin/extent and fractional translation. The tests target partial edge coverage on both sides and transparency outside the clipped region, exercising the 4×4 supersampled viewport compositor.
+
+Evidence state: **Authored — unverified**. The exact expected edge alpha values require Go test execution; renderer comparison remains pending.
