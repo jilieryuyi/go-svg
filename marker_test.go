@@ -14862,3 +14862,65 @@ func TestNestedUseMarkerViewportClipsNonUniformScale(t *testing.T) {
 		}
 	}
 }
+
+
+// L1844 — rotation composed with non-uniform scaling must keep nested Use Marker clipping consistent.
+func TestNestedUseMarkerViewportClipsRotatedNonUniformScale(t *testing.T) {
+	defs := `<defs>
+		<marker id="nested-rotate-marker" markerUnits="userSpaceOnUse"
+			markerWidth="4" markerHeight="4" viewBox="0 0 4 4"
+			refX="0" refY="0" orient="0">
+			<rect x="-2" y="-2" width="8" height="8" fill="red"/>
+		</marker>
+		<path id="nested-rotate-path" d="M2 2 L8 2" fill="none" stroke="none"
+			marker-end="url(#nested-rotate-marker)"/>
+		<g id="nested-rotate-inner">
+			<use href="#nested-rotate-path" transform="translate(2 1)"/>
+		</g>
+	</defs>`
+	throughNestedUse := `<svg xmlns="http://www.w3.org/2000/svg" width="48" height="32">
+		` + defs + `
+		<use href="#nested-rotate-inner" transform="translate(15 6) rotate(25) scale(1.5 1.25)"/>
+	</svg>`
+	expanded := `<svg xmlns="http://www.w3.org/2000/svg" width="48" height="32">
+		<defs>
+			<marker id="nested-rotate-marker" markerUnits="userSpaceOnUse"
+				markerWidth="4" markerHeight="4" viewBox="0 0 4 4"
+				refX="0" refY="0" orient="0">
+				<rect x="-2" y="-2" width="8" height="8" fill="red"/>
+			</marker>
+		</defs>
+		<g transform="translate(15 6) rotate(25) scale(1.5 1.25)">
+			<g transform="translate(2 1)">
+				<path d="M2 2 L8 2" fill="none" stroke="none" marker-end="url(#nested-rotate-marker)"/>
+			</g>
+		</g>
+	</svg>`
+	got, err := Render([]byte(throughNestedUse), Options{Width: 48, Height: 32})
+	if err != nil {
+		t.Fatalf("Render(rotated non-uniform nested Use Marker): %v", err)
+	}
+	want, err := Render([]byte(expanded), Options{Width: 48, Height: 32})
+	if err != nil {
+		t.Fatalf("Render(expanded rotated non-uniform Marker): %v", err)
+	}
+	painted := false
+	for y := 0; y < 32; y++ {
+		for x := 0; x < 48; x++ {
+			gotPixel, wantPixel := got.RGBAAt(x, y), want.RGBAAt(x, y)
+			if gotPixel != wantPixel {
+				t.Fatalf("rotated non-uniform nested Use Marker raster differs from expanded geometry at (%d,%d): got %#v, want %#v",
+					x, y, gotPixel, wantPixel)
+			}
+			if gotPixel.A != 0 {
+				painted = true
+			}
+		}
+	}
+	if !painted {
+		t.Fatal("rotated non-uniform nested Use Marker produced no paint")
+	}
+	if pixel := got.RGBAAt(0, 0); pixel.A != 0 {
+		t.Fatalf("pixel outside rotated Marker instance = %#v, want transparent", pixel)
+	}
+}
