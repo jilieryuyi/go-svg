@@ -9339,3 +9339,19 @@ Evidence state: Implementation and regression authored — runtime unverified. G
 CI observation for L1356: the push-triggered Go workflow (run 50218927779) failed in both Test and Vet before compiling the package because cmd/svg2image/main.go imports github.com/jilieryuyi/svg2image, which go.mod does not provide. This is the repository's existing module/import configuration issue and does not establish whether the new code or tests compile. Per the current development instruction, it is recorded but does not block protocol work.
 
 Next L1357: audit nested rollback chains, custom-property invalid-at-computed-value semantics, and presentation-hint fallback; then validate the complete clip test group.
+
+## Active SVG protocol coverage — L1366 update (2026-12-18)
+
+Audited the boundary between CSS-wide keywords on custom-property declarations and keywords produced by `var()` substitution in the consuming `clip` property. Added `TestSVGClipDistinguishesCustomPropertyRollbackFromVarFallback` to the existing `clip_test.go`. The grouped cases distinguish stylesheet and inline custom-property `revert-layer`, no remaining custom-property value, invalid inline substitution computing as `unset`, and fallback-produced `revert-layer` rolling back the consuming `clip` declaration.
+
+The test source and focused design note are present. No runtime execution has been performed, so this is authored evidence only; it must not be counted as passing conformance coverage.
+
+## Active SVG protocol coverage — L1367 update (2026-12-18)
+
+Added `TestSVGCustomPropertyRollbackAcrossLayersAndComputedInvalidity` to the existing `clip_test.go`. It covers consecutive normal-layer rollback, consecutive important-layer rollback with reversed important layer ordering, inheritance after all local declarations are rolled back, and a winning custom property whose unresolved nested `var()` makes it invalid at computed-value time. The invalid custom property must not expose a lower-priority declaration; the consuming `var()` fallback is used.
+
+Static review of `cssCustomPropertyValue` shows candidate selection and `revert-layer` layer removal occur before custom-property substitution, while unresolved substitution is handled by the consuming `var()` fallback. No production change was made because no executed failure has demonstrated an implementation defect.
+
+Evidence state: **Authored — runtime unverified**. The GitHub file connector cannot run Go tests in this session. Focused tests, full `go test ./...`, `go vet ./...`, and independent browser comparison remain pending. Related tests remain consolidated in `clip_test.go`; no new test file was created.
+
+Next L1368: audit custom-property `revert`, `initial`, `inherit`, and `unset` with nested `var()` dependencies and inherited computed values; then verify invalid-at-computed-value behavior through additional SVG presentation properties.
