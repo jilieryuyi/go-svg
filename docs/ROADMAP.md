@@ -14940,3 +14940,12 @@ Added three rendering regressions to paint_test.go for repeated named layers acr
 **Validation status: authored / runtime-unverified.** No gofmt, focused/full Go tests, vet, race tests, or browser comparison were executed.
 
 Next L1424: validate nested layer-order statements, repeated nested names across style elements, and important revert-layer within nested layers; then run the focused test suite where a Go checkout and toolchain are available.
+
+
+## 2026-12-18 — SVG conformance L1424 checkpoint
+
+Added two rendering regressions in paint_test.go: a nested layer-order statement inside a parent layer controls precedence across later style elements; an important revert-layer declaration in a nested layer rolls back to the next important sublayer. Existing tests remain grouped in the same test function.
+
+**Validation status: authored / runtime-unverified.** No gofmt, focused/full Go tests, vet, race tests, or browser comparison were executed.
+
+Next L1425: audit dotted nested layer paths versus nested-block identity, repeated nested names across style sheets, and cascade candidate rollback boundaries; add regression coverage for any confirmed gap.
