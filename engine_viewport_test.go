@@ -20286,8 +20286,8 @@ func TestSVGMarkerContextPaintAndResourceInheritanceStaySeparate(t *testing.T) {
 	markerContext.contextFill = contextFill
 	markerContext.contextStroke = contextStroke
 	markerStyle := styleFor(marker, markerContext)
-	if got := color.NRGBAModel.Convert(markerStyle.fill).(color.NRGBA); got != (color.NRGBA{R: 0, G: 128, B: 0, A: 255}) && got != (color.NRGBA{R: 0, G: 180, B: 0, A: 255}) {
-		t.Fatalf("Marker own fill = %#v, want its own green fill", got)
+	if got := color.NRGBAModel.Convert(markerStyle.fill).(color.NRGBA); got != (color.NRGBA{R: 0, G: 128, B: 0, A: 255}) {
+		t.Fatalf("Marker own fill = %#v, want CSS green (0,128,0)", got)
 	}
 	child := &svgNode{name: "path", attrs: map[string]string{"fill": "context-fill", "stroke": "context-stroke"}}
 	childStyle := styleFor(child, markerStyle)
