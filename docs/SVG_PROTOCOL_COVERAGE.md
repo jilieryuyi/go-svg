@@ -12657,3 +12657,15 @@ Runtime and conformance acceptance remain pending.
 - [ ] Runtime tests and independent browser comparison.
 
 Runtime and protocol conformance acceptance remain pending.
+
+### Marker CSS URL tokenization boundaries (L1830)
+
+- [x] Case-insensitive `url()` function and surrounding whitespace.
+- [x] Six-digit hexadecimal escapes and optional post-escape whitespace.
+- [x] Quoted LF/CRLF continuation handling.
+- [x] Escaped quote and closing-parenthesis handling in quoted and unquoted URLs.
+- [x] Simple escaped characters.
+- [x] Reject malformed URL functions, invalid unquoted tokens, and trailing tokens.
+- [ ] Runtime tests and independent browser comparison.
+
+Runtime and protocol conformance acceptance remain pending.
