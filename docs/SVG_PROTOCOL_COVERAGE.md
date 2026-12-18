@@ -8973,4 +8973,15 @@ Next L1314: audit escaped whitespace and Unicode whitespace-like code points thr
 
 Status: regression authored and committed — **unverified**. A local checkout/test attempt could not start because the environment cannot resolve `github.com`; no Go test or CI pass is claimed.
 
-Next L1314: audit CSS identifier escape equivalence and edge cases across all supported filter input slots, especially escaped whitespace and non-ASCII whitespace-like code points. Ensure identifier storage and later name lookup do not trim valid escaped code points; keep any additional tests grouped in `filter_test.go`.
+Next L1315: audit all consumers of Filter input/result names for assumptions about their internal representation, add focused checks for escaped whitespace in `in2` and `feMergeNode`, and compare rendered results with equivalent ordinary identifiers where the mapping permits.
+
+
+## L1314 — preserve escaped whitespace in Filter identifier lookup (2026-12-18)
+
+- Audited the full path after CSS escape decoding and found a second-order mismatch: legacy `strings.TrimSpace` calls in dependency planning, result registration, input lookup, and region tracking could erase valid escaped leading/trailing whitespace, including NBSP.
+- Added `filterIdentStorageValue` at the XML normalization boundary. Identifiers containing Unicode whitespace at an edge are stored as an internal NUL-prefixed hexadecimal key, avoiding collisions with valid CSS identifiers and remaining stable through existing trimming call sites. The original CSS identifier value is decoded before this storage mapping; the key is internal to the renderer.
+- Added render regressions in `filter_test.go` for a leading escaped U+0020 in a named result/reference and trailing NBSP represented by an XML character reference.
+
+Status: implementation and tests committed — **unverified**. Local Go execution remains blocked by unavailable GitHub DNS; no test pass is claimed.
+
+Next L1315: audit all consumers of Filter input/result names for assumptions about their internal representation, add focused checks for escaped whitespace in `in2` and `feMergeNode`, and compare rendered results with equivalent ordinary identifiers where the mapping permits.
