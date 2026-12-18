@@ -16377,9 +16377,7 @@ func TestNestedSVGViewportOverflowWithUseSymbolInstances(t *testing.T) {
 			} else if got != (color.RGBA{}) {
 				t.Errorf("overflow sample (%d,10) = %#v, want transparent", tc.sampleX, got)
 			}
-			insideX := 12
-			if tc.outerOverflow != "" { insideX = 12 }
-			if inside := img.RGBAAt(insideX, 10); inside != (color.RGBA{R: 255, A: 255}) {
+			if inside := img.RGBAAt(12, 10); inside != (color.RGBA{R: 255, A: 255}) {
 				t.Errorf("inside instance pixel = %#v, want opaque red", inside)
 			}
 		})
