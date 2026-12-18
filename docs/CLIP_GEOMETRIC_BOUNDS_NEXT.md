@@ -1352,3 +1352,17 @@ The original L1279/L1280 proposal to implement nested `svg` and `switch` as Clip
 1. L1298b: add a compound transform case combining translation, rotation and skewY with independently derived pixel probes.
 2. L1299: compare transform outputs with an independent SVG renderer and run focused tests.
 3. L1300: continue auditing invalid IRI and unsupported units against normative SVG/CSS processing.
+
+
+## L1298b — compound resource transform
+
+- Added a compound case to the existing transform table: `translate(2 1) skewY(45)`.
+- The resource still intersects a half-width objectBoundingBox ClipPath, while the target carries its own translation. The selected inside/outside probes are intended to detect composition-order regressions rather than only isolated skew behavior.
+- The case remains grouped with rotation, skewX, and skewY in `clip_test.go`.
+- Evidence status: **Authored / runtime-unverified**. The probe coordinates and SVG transform-list composition still require execution and independent-renderer comparison.
+
+## Next sequence
+
+1. L1299: verify compound transform probes against a second SVG implementation and run focused Go tests.
+2. L1300: audit transform-list order, transform-origin/transform-box interactions, and nested viewport context.
+3. Continue invalid IRI and clipPathUnits normative classification separately from renderer-specific error policy.
