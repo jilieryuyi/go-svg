@@ -8471,3 +8471,12 @@ Added `TestSharedConsumersWithDifferentClipPathUnitsRemainIsolated` to `clip_tes
 Status: **Authored — unverified**; local Go execution remains pending.
 
 Next L1267: exercise both units modes with non-empty consumers so each coordinate system's actual mapping is independently verified.
+
+
+## L1267 — active mappings for both clipPathUnits modes (2026-12-18)
+
+Added `TestNonEmptySharedConsumersMapDifferentClipPathUnitsIndependently` to `clip_test.go`. Two non-empty uses of the same geometry are clipped independently: one by a half-width `objectBoundingBox` rectangle and one by a matching `userSpaceOnUse` rectangle in user coordinates. Interior and excluded-half probes verify both mappings are active and spatially distinct.
+
+Status: **Authored — unverified**; local Go execution remains pending.
+
+Next L1268: inspect the package's declared SVG target and parser support before adding coverage for any ClipPath transform attribute; do not attribute later-version syntax to SVG 1.1.
