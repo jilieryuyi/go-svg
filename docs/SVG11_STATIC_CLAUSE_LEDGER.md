@@ -2183,3 +2183,10 @@ Compatibility: all previous resolver call sites remain valid and retain the 0.5e
 | ID | SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-OBJECT-BBOX-009 | SVG 1.1 Clipping Paths; SVG Use Element; SVG coordinate transformations | objectBoundingBox mapping remains correct when referenced group and host use both transform geometry | `engine_viewport_test.go`: `TestObjectBoundingBoxClipPathMapsUseInstanceBounds` | Pixel regression authored/committed — runtime unverified | Verify runtime, then cover symbol/viewBox and degenerate geometry |
+
+
+## L1521 — symbol viewBox and degenerate object bounds
+
+| ID | SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-OBJECT-BBOX-010 | SVG 1.1 Clipping Paths; SVG Use Element; SVG coordinate systems | objectBoundingBox clipping maps a symbol viewBox through use viewport sizing; zero-width referenced geometry yields no valid object bounding box | `engine_viewport_test.go`: `TestObjectBoundingBoxClipPathMapsUseInstanceBounds` | Pixel regressions authored/committed — runtime unverified | Verify referenced svg viewport variants and nonzero-height degeneracy |
