@@ -17561,3 +17561,25 @@ func TestClipPathUseInstanceInheritanceIsIsolatedAcrossSiblings(t *testing.T) {
   if got != tc.want { t.Errorf("pixel x=%d visible=%v, want %v",tc.x,got,tc.want) }
  }
 }
+
+
+// L1594: inherited clip-path must propagate through nested use shadow trees
+// while remaining scoped to the outer instance that supplies the value.
+func TestClipPathInheritancePropagatesThroughNestedUseInstances(t *testing.T) {
+ src := `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="8"><defs>` +
+  `<clipPath id="left"><rect width="4" height="8"/></clipPath>` +
+  `<g id="leaf"><rect width="12" height="8" fill="teal" style="clip-path:inherit"/></g>` +
+  `<g id="middle"><use href="#leaf"/></g></defs>` +
+  `<use href="#middle" x="0" clip-path="url(#left)"/>` +
+  `<use href="#middle" x="16"/></svg>`
+ img, err := Render([]byte(src), Options{Width:32,Height:8})
+ if err != nil { t.Fatalf("Render() error = %v",err) }
+ cases := []struct { x int; want bool }{
+  {1,true},{3,true},{5,false},{10,false},
+  {17,true},{21,true},{26,true},{29,false},
+ }
+ for _, tc := range cases {
+  got := img.RGBAAt(tc.x,4).A != 0
+  if got != tc.want { t.Errorf("pixel x=%d visible=%v, want %v",tc.x,got,tc.want) }
+ }
+}
