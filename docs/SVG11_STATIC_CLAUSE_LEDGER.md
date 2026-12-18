@@ -1354,3 +1354,10 @@ Evidence remains **Authored — unverified**. This reconciliation narrows the cl
 | ID | SVG 1.1 clause area | Behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-DB-037 | §5._switch conditional processing and §14.3.2 ClipPath child graphics traversal | A `switch` child currently has no claimed conditional-selection implementation; a referenced ClipPath must return `ErrUnsupportedElement` rather than silently treating the container as empty geometry | `clip_test.go`: `TestClipPathSwitchChildReportsUnsupportedElement` | Authored — unverified; unsupported | Implement first-eligible-child selection for supported conditional attributes and define behavior for unsupported feature/extension predicates |
+
+
+## L1281 — switch conditional-processing selection
+
+| ID | SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-037 | §5.8 conditional processing and §14.3.2 ClipPath child graphics traversal | A switch renders only its first eligible child. `systemLanguage` uses caller preferences; non-empty `requiredFeatures` and `requiredExtensions` remain ineligible because no complete feature-group or extension capability is advertised | `clip_test.go`: `TestClipPathSwitchSelectsFirstEligibleChild` | Authored — unverified; partial conditional-processing behavior implemented | Verify requiredFeatures URI support only when complete feature groups are implemented; audit referenced `use` roots and nested switch |
