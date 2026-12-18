@@ -14201,3 +14201,14 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - Structural preflight and image-reference-cycle validation still inspect the full active Filter child list; this is intentionally recorded as an unresolved boundary, not claimed as complete non-primary isolation.
 - Status: implementation and tests committed; execution and independent browser/WPT comparison remain unverified. GitHub CI remains non-blocking as requested.
 - Next L1305: audit structural preflight, feImage cycle validation, resource-budget behavior, and error propagation for disconnected non-primary trees; distinguish document content-model validity from evaluation-only errors.
+
+
+## 2026-12-18 — SVG conformance L1305: isolate non-primary Filter preflight
+
+- Moved primary-tree resolution ahead of Filter semantic preflight. Non-primary ordinary primitives no longer fail the render due solely to evaluation-specific invalid parameters; unsupported primitive names and simple-child content-model checks remain active across the full active Filter.
+- Scoped same-document feImage cycle validation to a shallow Filter view containing only primary-tree primitives.
+- Scoped full feImage payload decoding for empty filter regions to primary-tree feImage nodes.
+- Preserved conservative validation for structured non-primary primitives pending a standards-based distinction between malformed nested content and irrelevant evaluation errors.
+- Added TestSVGFilterIgnoresDisconnectedFeImageReferenceCycle to the existing filter_test.go. Existing invalid non-primary blur integration coverage now exercises preflight as well as execution.
+- Status: implementation and tests committed; execution unverified. GitHub CI remains non-blocking.
+- Next L1306: audit nested content models and resource/decode handling in disconnected structured primitives (feMerge, feComponentTransfer, feDiffuseLighting, feSpecularLighting); retain grouped tests in filter_test.go.
