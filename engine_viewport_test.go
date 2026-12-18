@@ -18407,7 +18407,7 @@ func TestNestedSVGViewportSliceAlignmentCropsExactEdges(t *testing.T) {
 	yBottomAlignments := []struct { name string; want int }{
 		{"xMidYMin", 0}, {"xMidYMid", 1}, {"xMidYMax", 2},
 	}
-	render := func(width, height int, viewBox, alignment, rect string) image.Image {
+	render := func(t *testing.T, width, height int, viewBox, alignment, rect string) image.Image {
 		src := fmt.Sprintf(
 			`<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d"><svg x="0" y="0" width="%d" height="%d" viewBox="%s" preserveAspectRatio="%s slice">%s</svg></svg>`,
 			width, height, width, height, viewBox, alignment, rect,
@@ -18438,7 +18438,7 @@ func TestNestedSVGViewportSliceAlignmentCropsExactEdges(t *testing.T) {
 		t.Helper()
 		for _, alignment := range alignments {
 			t.Run(alignment.name, func(t *testing.T) {
-				img := render(width, height, viewBox, alignment.name, rect)
+				img := render(t, width, height, viewBox, alignment.name, rect)
 				assertCoverage(t, img, sampleX, sampleY, alignment.want)
 			})
 		}
