@@ -41572,3 +41572,47 @@ func TestSVGFilterDuplicateResultsResolveForSecondaryAndMergeInputs(t *testing.T
 		})
 	}
 }
+
+
+// L1320: unresolved and forward in2 references behave as an unspecified
+// input (the preceding primitive result); an omitted in2 uses SourceGraphic.
+func TestSVGFilterSecondaryInputFallbackMatchesUnspecifiedInput(t *testing.T) {
+	cases := []struct {
+		name string
+		primitives string
+		want color.RGBA
+	}{
+		{
+			name: "unresolved in2 falls back to current",
+			primitives: `<feFlood flood-color="#00ff00" result="prior"/><feBlend in="SourceGraphic" in2="missing" mode="screen" result="blend"/><feOffset in="blend" dx="0" dy="0"/>`,
+			want: color.RGBA{R: 255, G: 255, A: 255},
+		},
+		{
+			name: "forward in2 falls back to current",
+			primitives: `<feFlood flood-color="#00ff00" result="prior"/><feBlend in="SourceGraphic" in2="later" mode="screen" result="blend"/><feFlood flood-color="#0000ff" result="later"/><feOffset in="blend" dx="0" dy="0"/>`,
+			want: color.RGBA{R: 255, G: 255, A: 255},
+		},
+		{
+			name: "omitted in2 uses SourceGraphic",
+			primitives: `<feFlood flood-color="#00ff00" result="prior"/><feBlend in="SourceGraphic" mode="screen"/>`,
+			want: color.RGBA{R: 255, A: 255},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+				<defs><filter id="f">` + tc.primitives + `</filter></defs>
+				<rect x="1" y="1" width="6" height="6" fill="red" filter="url(#f)"/>
+			</svg>`)
+			opts := DefaultOptions()
+			opts.Width, opts.Height = 8, 8
+			img, err := Render(source, opts)
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			if got := img.RGBAAt(4, 4); got != tc.want {
+				t.Fatalf("rendered center pixel = %#v, want %#v", got, tc.want)
+			}
+		})
+	}
+}
