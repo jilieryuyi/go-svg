@@ -4222,3 +4222,56 @@ func TestCSSNthChildOfSelectorList(t *testing.T) {
 		t.Fatal("trailing empty selector-list member must be rejected")
 	}
 }
+
+
+// L1773: exercise relational :has() with relative selector combinators.
+func TestCSSHasRelationalPseudoClass(t *testing.T) {
+	root := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, attrs: map[string]string{}}
+	outside := &svgNode{name: "g", namespaceURI: svgNamespaceURI, attrs: map[string]string{"class": "outside"}, parent: root}
+	anchor := &svgNode{name: "g", namespaceURI: svgNamespaceURI, attrs: map[string]string{"class": "anchor"}, parent: root}
+	child := &svgNode{name: "rect", namespaceURI: svgNamespaceURI, attrs: map[string]string{"class": "target"}, parent: anchor}
+	deep := &svgNode{name: "circle", namespaceURI: svgNamespaceURI, attrs: map[string]string{"class": "deep"}, parent: child}
+	child.children = []*svgNode{deep}
+	anchor.children = []*svgNode{child}
+	next := &svgNode{name: "circle", namespaceURI: svgNamespaceURI, attrs: map[string]string{"class": "next"}, parent: root}
+	last := &svgNode{name: "path", namespaceURI: svgNamespaceURI, attrs: map[string]string{"class": "last"}, parent: root}
+	outside.children = []*svgNode{{name: "path", namespaceURI: svgNamespaceURI, attrs: map[string]string{"class": "target"}, parent: outside}}
+	root.children = []*svgNode{outside, anchor, next, last}
+
+	cases := []struct {
+		name string
+		node *svgNode
+		selector string
+		want bool
+	}{
+		{name: "descendant", node: anchor, selector: ".anchor:has(.target)", want: true},
+		{name: "deep descendant", node: anchor, selector: ":has(.deep)", want: true},
+		{name: "direct child", node: anchor, selector: ":has(> rect.target)", want: true},
+		{name: "direct child rejects deeper descendant", node: anchor, selector: ":has(> .deep)", want: false},
+		{name: "adjacent sibling", node: anchor, selector: ":has(+ circle.next)", want: true},
+		{name: "general sibling", node: anchor, selector: ":has(~ .last)", want: true},
+		{name: "no following sibling match", node: last, selector: ":has(+ .next)", want: false},
+		{name: "relative selector cannot escape its anchor subtree", node: anchor, selector: ":has(.outside .target)", want: false},
+		{name: "selector list alternatives", node: anchor, selector: ":has(> .missing, + .next)", want: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := matchCSSSelector(tc.node, tc.selector); got != tc.want {
+				t.Fatalf("matchCSSSelector(%q) = %v, want %v", tc.selector, got, tc.want)
+			}
+		})
+	}
+
+	ids, classes, types, ok := cssSpecificity(".anchor:has(> rect, #important)")
+	if !ok || ids != 1 || classes != 1 || types != 0 {
+		t.Fatalf(":has() specificity = (%d,%d,%d), %v; want (1,1,0), true", ids, classes, types, ok)
+	}
+	for _, invalid := range []string{":has()", ":has(> )", ":has(.target,)", ":has(:has(.nested))"} {
+		if _, _, _, ok := cssSpecificity(invalid); ok {
+			t.Errorf("cssSpecificity(%q) unexpectedly accepted invalid :has() syntax", invalid)
+		}
+	}
+	if matchCSSSelector(anchor, ":has(.target,)") {
+		t.Fatal(":has() must reject a relative selector list with an empty member")
+	}
+}
