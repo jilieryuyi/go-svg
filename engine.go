@@ -3869,7 +3869,7 @@ func decodeCSSPropertyName(raw string) (string, bool) {
 	if !utf8.ValidString(raw) {
 		return "", false
 	}
-	raw = strings.TrimSpace(raw)
+	raw = strings.Trim(raw, " \\t\\n\\r\\f")
 	if raw == "" || !cssIdentifierStartsValid(raw) { return "", false }
 	var out strings.Builder
 	first := true
@@ -6272,7 +6272,7 @@ func cssVarArguments(body string) (string, string, bool, bool) {
 				stack = stack[:len(stack)-1]
 			}
 		case ',':
-			if len(stack) == 0 { return strings.TrimSpace(body[:i]), strings.TrimSpace(body[i+1:]), true, true }
+			if len(stack) == 0 { return strings.Trim(body[:i], " \\t\\n\\r\\f"), strings.Trim(body[i+1:], " \\t\\n\\r\\f"), true, true }
 		}
 	}
 	if quote != 0 || len(stack) != 0 { return "", "", false, false }
