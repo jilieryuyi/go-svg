@@ -5525,3 +5525,31 @@ func TestSVGPathLengthDashFallbackMultipleClosedSubpaths(t *testing.T) {
 		})
 	}
 }
+
+// L1453: each SVG subpath starts its dash pattern at the subpath origin;
+// zero-length subpaths must not advance the next subpath's dash phase.
+func TestSVGStrokeDashPhaseRestartsForEachSubpath(t *testing.T) {
+	render := func(paths string) *image.RGBA {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="32">
+			<g fill="none" stroke="black" stroke-width="2" stroke-linecap="butt"
+			   stroke-dasharray="8 8" stroke-dashoffset="0">` + paths + `</g>
+		</svg>`)
+		img, err := Render(source, Options{Width:64, Height:32})
+		if err != nil { t.Fatalf("Render(%q): %v", paths, err) }
+		return img
+	}
+	compound := render(`<path d="M4 8 L52 8 M4 20 L52 20"/>`)
+	separate := render(`<path d="M4 8 L52 8"/><path d="M4 20 L52 20"/>`)
+	if !bytes.Equal(compound.Pix, separate.Pix) {
+		t.Fatal("dash phase did not restart at the second subpath origin")
+	}
+	withZeroLength := render(`<path d="M4 8 L52 8 M12 14 L12 14 M4 20 L52 20"/>`)
+	if !bytes.Equal(compound.Pix, withZeroLength.Pix) {
+		t.Fatal("zero-length subpath changed the dash phase or visible output of later subpaths")
+	}
+	// The first dash on the second subpath must begin at its own origin.
+	if got := compound.RGBAAt(4,20).A; got == 0 {
+		t.Fatalf("second subpath origin should be in the initial dash: alpha=%d", got)
+	}
+}
