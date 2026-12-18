@@ -16693,10 +16693,21 @@ Added `TestSVGNonScalingStrokeTransformAndPaintBoundsScope` to the existing view
 
 Added `TestSVGMarkerPropertiesResolveThroughPresentationAndCSSCascade` to the existing `engine_viewport_test.go`. It checks presentation-attribute `marker-start`, CSS `marker-mid` with a custom property, CSS `marker-end`, inherited marker values on a child, and an explicit `none` override.
 
-The source audit confirms that marker properties are computed and retained in `svgStyle`, and that stroke-bound estimation deliberately rejects marker-bearing geometry. It does **not** locate a marker resource painter/placement path: marker rendering, markerUnits, orient, refX/refY, viewBox, overflow clipping, and marker context paint remain open protocol work. This increment adds cascade regression coverage only; it does not claim marker rendering support.
+A follow-up source audit corrected the earlier assessment: the repository already has a substantial Marker renderer in `marker.go`, with 354 existing Marker test functions in `marker_test.go`. Existing coverage includes start/mid/end placement, orientation and path tangents, markerUnits, viewBox/preserveAspectRatio, reference coordinates, overflow/clip, context paint, nested references, transforms, and CSS cascade. The earlier statement that no Marker painter existed was incorrect and is superseded. L1631 remains a style-cascade regression increment; actual protocol completion must be assessed against the full existing suite, not inferred from that test alone.
 
 **Progress: 2/3 tasks complete (67%); focused/full Go test execution and independent-renderer comparison remain pending.**
 
 - [x] Audit marker property computation and confirm the renderer's marker-bound fallback.
 - [x] Add consolidated regression coverage for presentation attributes, CSS variables, inheritance, and `none`.
 - [ ] Implement and validate marker resource painting and placement (start/mid/end, orient, markerUnits, reference point, viewBox, clipping, and context paint); run Go tests and compare with an independent renderer.
+
+
+## 2026-12-18 — L1632: referenced Marker resources under display:none
+
+Added `TestReferencedMarkerRendersWhenMarkerOrAncestorIsDisplayNone` to the existing `marker_test.go`. It compares a normal referenced Marker against the same Marker with `display:none` and against a Marker under a `display:none` ancestor. SVG 2 requires Marker resources to remain available for reference even though Marker elements are not independently rendered in the source tree.
+
+**Progress: 2/3 tasks complete (67%); focused/full Go test execution and independent-renderer comparison remain pending.**
+
+- [x] Audit existing Marker renderer and test inventory; correct the inaccurate L1631 implementation-gap statement.
+- [x] Add consolidated rendering regression coverage for display suppression on the Marker and its ancestor.
+- [ ] Run focused Marker tests and full Go suite; compare the three fixtures against an independent SVG renderer.
