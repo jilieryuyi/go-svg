@@ -14306,3 +14306,11 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - Added render tests for whitespace-bearing identifiers through secondary `in2` and `feMergeNode` inputs.
 - Status: implementation/tests committed; no local Go execution pass claimed.
 - Next L1316: audit namespace-qualified attributes, duplicate result names, empty values, and disconnected filter primitive trees.
+
+
+## 2026-12-18 — SVG conformance L1316: namespace and result-name semantics
+
+- Added grouped render tests for foreign-namespace `f:result`/`f:in` isolation, duplicate result names resolving to the latest preceding primitive, and whitespace-only `in`/`result` behavior.
+- Reused existing disconnected-tree and foreign-child namespace coverage instead of creating additional test files.
+- Status: committed; runtime verification still outstanding.
+- Next L1317: verify duplicate/forward/unresolved result reference semantics against Filter Effects and cross-check region propagation for duplicate result producers.
