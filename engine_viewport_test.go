@@ -17224,3 +17224,52 @@ func TestClipPathResourceReferencesRejectSelfAndMutualCycles(t *testing.T) {
 		})
 	}
 }
+
+
+// L1585: a descendant failure while constructing a clipPath must unwind
+// the active reference scope and release every temporary surface without
+// publishing a partially rendered target to the destination.
+func TestClipPathDescendantFailureRestoresReferenceScopeAndBudget(t *testing.T) {
+	style := svgStyle{
+		fill: color.Black, currentColor: color.Black, visibility: "visible",
+		strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4, fontSize: 16,
+	}
+	clip := &svgNode{
+		name: "clipPath", namespaceURI: svgNamespaceURI,
+		attrs: map[string]string{"id": "clip", "clipPathUnits": "userSpaceOnUse"},
+		children: []*svgNode{{
+			name: "g", namespaceURI: svgNamespaceURI,
+			children: []*svgNode{{
+				name: "rect", namespaceURI: svgNamespaceURI,
+				attrs: map[string]string{"width": "10", "height": "10"},
+			}},
+		}},
+	}
+	target := &svgNode{
+		name: "rect", namespaceURI: svgNamespaceURI,
+		attrs: map[string]string{
+			"width": "10", "height": "10", "fill": "red",
+			"clip-path": "url(#clip)",
+		},
+	}
+	dst := image.NewRGBA(image.Rect(0, 0, 20, 20))
+	before := append([]byte(nil), dst.Pix...)
+	useStack, clipStack := map[string]bool{}, map[string]bool{}
+	budget := &temporarySurfaceBudget{viewportWidth: 20, viewportHeight: 20}
+
+	err := renderNode(dst, target, style, identity(), nil, nil,
+		map[string]*svgNode{"clip": clip}, useStack, clipStack, budget)
+	if !errors.Is(err, ErrUnsupportedElement) {
+		t.Fatalf("renderNode() error = %v, want %v", err, ErrUnsupportedElement)
+	}
+	if len(clipStack) != 0 || len(useStack) != 0 {
+		t.Fatalf("reference scope leaked after descendant failure: clip=%#v use=%#v", clipStack, useStack)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixel budget leaked after descendant failure: used=%d", budget.usedPixels)
+	}
+	if !bytes.Equal(dst.Pix, before) {
+		t.Fatal("destination changed after clipPath descendant failure")
+	}
+}
