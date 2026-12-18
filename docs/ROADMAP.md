@@ -16810,3 +16810,17 @@ The helpers are not yet wired into a resource-aware host paint-bounds estimator.
 - [x] Map viewport corners through placement into host coordinates.
 - [x] Add consolidated transform and invalid-input tests.
 - [ ] Integrate child subtree bounds with overflow and clip semantics and compare against raster output.
+
+
+## 2026-12-18 — L1640: composed Marker resource paint-bound mapping
+
+Added `markerResourcePaintBoundsInHostSpace` to compose the already shared Marker child-content transform and placement-only viewport transform. The helper derives the viewport clip rectangle from placement (never from viewBox/refX/refY), maps child paint bounds through the content matrix, and applies the viewport intersection only for clipping overflow. It validates the viewport even when overflow is visible, so malformed resource geometry cannot silently enter a future bounds estimator.
+
+Consolidated `marker_test.go` coverage checks distinct content/viewport matrices, rotated and non-uniform placement, visible overflow versus clipped bounds, and fail-closed invalid dimensions/transforms.
+
+**Progress: 3/4 tasks complete (75%); runtime validation pending.** This closes the reusable mapping composition only; style-aware Marker child traversal, nested resource bounds, clip-path integration, and actual use by the embedded-SVG bounds estimator remain open. No overall SVG protocol coverage percentage is inferred.
+
+- [x] Compose content mapping and placement-only viewport mapping in one bounds helper.
+- [x] Preserve overflow-visible bounds without viewport intersection.
+- [x] Intersect child paint bounds with the independently mapped viewport for clipping overflow.
+- [ ] Integrate style-aware Marker subtree traversal and clip-path/resource extents into the host paint-bounds estimator; validate against raster output and an independent renderer.
