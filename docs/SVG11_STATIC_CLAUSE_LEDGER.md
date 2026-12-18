@@ -1376,3 +1376,8 @@ Evidence remains **Authored — unverified**. This reconciliation narrows the cl
 | ID | SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-DB-038 | §5.8.5 `systemLanguage`; §5.8.1 `switch` | User-preferred language is matched against an equal or more specific `systemLanguage` tag using the specified hyphen-delimited prefix direction; nested switch chooses its own first eligible child | `clip_test.go`: `TestClipPathSwitchSelectsFirstEligibleChild` | Authored — unverified | Audit empty/malformed values and language-list edge cases |
+
+
+| ID | SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-039 | §5.8.3–§5.8.5 conditional test values | Empty test lists evaluate false; all required tokens must be supported; a preferred language equals or prefixes a listed language tag, not the reverse | `clip_test.go`: `TestConditionalProcessingTokenAndLanguageBoundaries`, `TestClipPathSwitchSelectsFirstEligibleChild` | Authored — unverified | Audit test-attribute applicability on referenced resource roots and descendants |
