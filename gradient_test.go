@@ -3351,3 +3351,38 @@ func TestCSSVarClosingParenInsideComponentBlockDoesNotEndFunction(t *testing.T) 
 	_, fallback, hasFallback, valid := cssVarArguments(raw[open+1:close])
 	if !valid || !hasFallback || fallback != "[a)b]" { t.Fatalf("fallback = %q, %v, %v", fallback, hasFallback, valid) }
 }
+
+
+// L1747: fallbacks inside a cyclic custom-property dependency graph do not
+// make the participating custom properties valid.
+func TestCSSVarCycleFallbackDoesNotBreakDependencyCycle(t *testing.T) {
+	n := &svgNode{attrs: map[string]string{
+		"style": "--cycle-a: var(--cycle-b, 10px); --cycle-b: var(--cycle-a, 20px)",
+	}}
+	got, err := resolveCSSVariables(n, "var(--cycle-a, 30px)")
+	if err != nil { t.Fatalf("resolveCSSVariables() error = %v", err) }
+	if got != "30px" { t.Fatalf("resolved value = %q, want use-site fallback 30px", got) }
+}
+
+func TestCSSVarCycleInFallbackDependencyInvalidatesProperty(t *testing.T) {
+	n := &svgNode{attrs: map[string]string{
+		"style": "--cycle: var(--cycle, 10px); --dependent: var(--missing, var(--cycle, 20px)); --stable: var(--missing, 40px)",
+	}}
+	for _, tc := range []struct{ raw, want string }{
+		{"var(--dependent, 30px)", "30px"},
+		{"var(--stable, 50px)", "50px"},
+	} {
+		got, err := resolveCSSVariables(n, tc.raw)
+		if err != nil { t.Fatalf("resolveCSSVariables(%q) error = %v", tc.raw, err) }
+		if got != tc.want { t.Errorf("resolveCSSVariables(%q) = %q, want %q", tc.raw, got, tc.want) }
+	}
+}
+
+func TestCSSVarAcyclicFallbackDependencyRemainsValid(t *testing.T) {
+	n := &svgNode{attrs: map[string]string{
+		"style": "--paint: var(--missing, #123456); --alias: var(--paint)",
+	}}
+	got, err := resolveCSSVariables(n, "var(--alias, #abcdef)")
+	if err != nil { t.Fatalf("resolveCSSVariables() error = %v", err) }
+	if got != "#123456" { t.Fatalf("resolved value = %q, want #123456", got) }
+}
