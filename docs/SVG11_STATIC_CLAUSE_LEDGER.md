@@ -2817,3 +2817,13 @@ Added `TestRoundedRectPathLengthPercentageDashComponents` to the existing `round
 - **Progress: 3/4 tasks complete (75%)** — percentage-only invariant, mixed percentage/absolute oracle, and documentation are committed; focused/full Go execution and independent-renderer comparison remain.
 - No new test file; related rounded-rectangle pathLength cases remain in `rounded_rect_test.go`.
 - Next: audit percentage `stroke-dashoffset` with `pathLength`, including mixed `calc()` length-percentage expressions and viewport changes.
+
+
+## L1447 — stroke-dashoffset length-percentage decomposition (2026-12-19)
+
+Added `TestStrokeDashOffsetPathLengthComponents` to the existing `stroke_test.go`. The focused helper-level regression verifies percentage-only offsets, absolute lengths, and mixed `calc()` expressions (addition and subtraction) are decomposed into the full used value and the viewport-relative contribution that must remain unscaled by `pathLength`. The fixture uses a normalized viewport diagonal of 20 user units.
+
+- **Status: regression source committed; runtime-unverified.**
+- **Progress: 3/4 tasks complete (75%)** — percentage/absolute decomposition cases, mixed calc arithmetic, and ledger/roadmap tracking; executed focused/full Go validation and rendered end-to-end comparison remain.
+- No new test file; dash parsing and offset regressions remain grouped in `stroke_test.go`.
+- Next: add end-to-end Render comparisons for percentage-only and mixed `calc()` dash offsets on rounded geometry, including nested viewport/viewBox inheritance.
