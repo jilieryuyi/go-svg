@@ -42084,3 +42084,57 @@ func TestSVGFilterBackdropAndPaintBuiltinsCannotBeShadowedByResults(t *testing.T
 		})
 	}
 }
+
+
+// L1331: without an enabled backdrop, both backdrop built-in inputs are
+// transparent; paint built-ins likewise remain transparent for none paints.
+func TestSVGFilterBackdropAndNonePaintInputsAreTransparentWhenUnavailable(t *testing.T) {
+	cases := []struct {
+		name string
+		svg string
+	}{
+		{
+			name: "BackgroundImage without enable-background",
+			svg: `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+				<defs><filter id="f"><feOffset in="BackgroundImage" dx="0"/></filter></defs>
+				<rect width="8" height="8" fill="blue" filter="url(#f)"/>
+			</svg>`,
+		},
+		{
+			name: "BackgroundAlpha without enable-background",
+			svg: `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+				<defs><filter id="f"><feOffset in="BackgroundAlpha" dx="0"/></filter></defs>
+				<rect width="8" height="8" fill="blue" filter="url(#f)"/>
+			</svg>`,
+		},
+		{
+			name: "FillPaint none",
+			svg: `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+				<defs><filter id="f"><feOffset in="FillPaint" dx="0"/></filter></defs>
+				<rect x="1" y="1" width="6" height="6" fill="none" stroke="none" filter="url(#f)"/>
+			</svg>`,
+		},
+		{
+			name: "StrokePaint none",
+			svg: `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+				<defs><filter id="f"><feOffset in="StrokePaint" dx="0"/></filter></defs>
+				<path d="M1 4H7" fill="none" stroke="none" filter="url(#f)"/>
+			</svg>`,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			img, err := Render([]byte(tc.svg), Options{Width: 8, Height: 8})
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			for y := 0; y < img.Bounds().Dy(); y++ {
+				for x := 0; x < img.Bounds().Dx(); x++ {
+					if got := img.RGBAAt(x, y); got.A != 0 {
+						t.Fatalf("pixel (%d,%d) = %#v, want transparent input surface", x, y, got)
+					}
+				}
+			}
+		})
+	}
+}
