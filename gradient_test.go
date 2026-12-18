@@ -3086,3 +3086,44 @@ func TestGradientCustomPropertiesAreIsolatedAcrossUseInstances(t *testing.T) {
 		})
 	}
 }
+
+
+// L1739: custom properties inherited by a nested Use host remain bound to
+// the outer Use instance when the nested instance renders its referenced paint.
+func TestGradientCustomPropertyFlowsThroughNestedUseInstances(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="8" viewBox="0 0 20 8">
+		<defs>
+			<g id="paint-leaf">
+				<linearGradient id="nested-instance-paint">
+					<stop offset="0" stop-color="var(--instance-paint)"/>
+					<stop offset="1" stop-color="var(--instance-paint)"/>
+				</linearGradient>
+				<rect width="10" height="8" fill="url(#nested-instance-paint)"/>
+			</g>
+			<g id="paint-wrapper">
+				<use href="#paint-leaf"/>
+			</g>
+		</defs>
+		<use href="#paint-wrapper" x="0" style="--instance-paint: #ff0000"/>
+		<use href="#paint-wrapper" x="10" style="--instance-paint: #0000ff"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 20, Height: 8})
+	if err != nil {
+		t.Fatalf("Render(gradient custom property through nested Use): %v", err)
+	}
+	for _, tc := range []struct {
+		name string
+		x int
+		want color.NRGBA
+	}{
+		{name: "nested instance inherits first outer host", x: 4, want: color.NRGBA{R: 255, A: 255}},
+		{name: "nested instance inherits second outer host", x: 15, want: color.NRGBA{B: 255, A: 255}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := color.NRGBAModel.Convert(img.At(tc.x, 4)).(color.NRGBA)
+			if got != tc.want {
+				t.Fatalf("nested gradient stop color = %#v, want %#v", got, tc.want)
+			}
+		})
+	}
+}
