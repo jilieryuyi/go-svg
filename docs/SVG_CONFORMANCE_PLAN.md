@@ -11010,6 +11010,8 @@ Extended the existing objectBoundingBox/use-instance matrix with portrait viewpo
 
 ## L1526 — slice alignment and nested use transforms
 
+**Progress: 4/5 tasks complete (80%); execution and independent comparison remain pending.**
+
 Extended the consolidated use-instance clipping matrix with `xMinYMin slice` and `xMaxYMax slice`, alongside the existing `xMidYMid slice` control. Added a nested-use case with an outer translate transform to verify that referenced placement and host transform are both reflected in the object bounds used by objectBoundingBox clipping.
 
 All additions remain in `engine_viewport_test.go`; no new test file was created.
