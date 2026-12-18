@@ -13807,3 +13807,13 @@ Next: L1232 overflow inheritance/reset combined with nested percentage viewports
 - Tests remain consolidated in `clip_test.go`; no additional test file was created.
 - Status: **Authored — unverified**; local Go tests and independent renderer checks have not been run.
 - Next L1265: review recent cases for redundancy and choose the next protocol-semantic gap.
+
+
+## 2026-12-18 — clip test audit and distinct clipPathUnits (L1265–L1266)
+
+- Audited L1258–L1264: retained tests that represent distinct geometry states or reference/resource-entry paths; noted shared full-raster assertion structure but did not remove cases without runtime evidence.
+- Selected a new protocol-semantic axis rather than another transform permutation: `clipPathUnits="objectBoundingBox"` versus `clipPathUnits="userSpaceOnUse"`.
+- Added `TestSharedConsumersWithDifferentClipPathUnitsRemainIsolated` to `clip_test.go`; a valid objectBoundingBox consumer is compared against scenes containing a zero-scale userSpaceOnUse consumer in both traversal orders.
+- Tests remain consolidated in `clip_test.go`.
+- Status: **Authored — unverified**; local Go tests and independent renderer checks have not been run.
+- Next L1267: verify independent coordinate mapping for two non-empty consumers using different `clipPathUnits`.
