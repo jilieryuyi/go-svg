@@ -8412,3 +8412,11 @@ Added `TestNestedUseEmptyConsumerDoesNotContaminateValidSharedConsumer` to `clip
 Status: **Authored — unverified**; local Go execution remains pending.
 
 Next L1260: characterize clipping for a referenced instance whose complete geometry is empty, without assuming an unspecified objectBoundingBox fallback.
+
+## L1260 — objectBoundingBox clipping for empty references (2026-12-18)
+
+Added `TestObjectBoundsClipOnCompletelyEmptyReferencedInstances` to `clip_test.go`. Cases cover an empty group/path, zero-area and zero-length geometry, and nested references to empty content, each used with an `objectBoundingBox` clip. Assertions are intentionally limited to successful rendering with no painted pixels; no unspecified fallback bounding-box mapping is presumed.
+
+Status: **Authored — unverified**; local Go execution remains pending.
+
+Next L1261: compare empty and valid-geometry consumers of shared referenced content for instance-local clipping and compositing.
