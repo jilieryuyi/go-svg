@@ -10562,3 +10562,8 @@ Added a grouped regression matrix for adjacent arc flags, coordinate adjacency, 
 ### Path conformance L1474 — marker vertices and tangent metadata
 
 Added a consolidated marker metadata regression for open polylines, closed joins, explicit moveto boundaries, and implicit drawing continuation after closepath. The tests check vertex/tangent array alignment and directional isolation across independent subpaths. This remains authored-only: runtime and independent SVG renderer validation are outstanding. The exact marker placement semantics of the repeated closepath start vertex remain an open standards audit item.
+
+
+#### L1474 implementation follow-up
+
+Fixed closepath tangent metadata: the repeated final vertex now receives the first segment's outgoing direction, while retaining the closing segment's incoming direction. This follows SVG 1.1 §11.6.3, which defines the closed subpath's final vertex as coincident with its initial vertex. Added an explicit assertion for both coincident endpoint tangent records. Source and regression are committed but remain runtime-unverified; renderer comparison is still required.
