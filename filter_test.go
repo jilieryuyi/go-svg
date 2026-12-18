@@ -535,19 +535,28 @@ func TestFilterPrimitiveDeviceRadiiCoordinateTransforms(t *testing.T) {
 }
 
 func TestInheritedObjectBoundingBoxUnitsScaleBlurAndMorphology(t *testing.T) {
-	for _, primitive := range []string{"<feGaussianBlur stdDeviation=\"0.125\"/>","<feMorphology radius=\"0.125\" operator=\"dilate\"/>"} {
-		src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
-			<defs>
-				<filter id="base" primitiveUnits="objectBoundingBox">`+primitive+`</filter>
-				<filter id="derived" href="#base"/>
-			</defs>
-			<rect x="3" y="3" width="8" height="4" fill="red" filter="url(#derived)"/>
-		</svg>`)
-		opts:=DefaultOptions()
-		opts.Width,opts.Height=16,12
-		img,err:=Render(src,opts)
-		if err!=nil { t.Fatalf("Render inherited primitive units for %s: %v",primitive,err) }
-		if img.RGBAAt(7,5).A==0 { t.Fatalf("center pixel unexpectedly transparent for %s",primitive) }
+	tests:=[]struct{name,primitive string; edgeX int}{
+		{name:"Gaussian blur",primitive:`<feGaussianBlur stdDeviation="0.125"/>`},
+		{name:"morphology dilation",primitive:`<feMorphology radius="0.25" operator="dilate"/>`,edgeX:1},
+	}
+	for _,tt:=range tests {
+		t.Run(tt.name,func(t *testing.T) {
+			src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+				<defs>
+					<filter id="base" primitiveUnits="objectBoundingBox" x="-100%" y="-100%" width="300%" height="300%">`+tt.primitive+`</filter>
+					<filter id="derived" href="#base"/>
+				</defs>
+				<rect x="3" y="3" width="8" height="4" fill="red" filter="url(#derived)"/>
+			</svg>`)
+			opts:=DefaultOptions()
+			opts.Width,opts.Height=16,12
+			img,err:=Render(src,opts)
+			if err!=nil { t.Fatalf("Render inherited primitive units for %s: %v",tt.name,err) }
+			if img.RGBAAt(7,5).A==0 { t.Fatal("center pixel unexpectedly transparent") }
+			if tt.edgeX>0 && img.RGBAAt(tt.edgeX,5).A==0 {
+				t.Fatalf("morphology dilation did not reach x=%d; inherited objectBoundingBox radius was not applied",tt.edgeX)
+			}
+		})
 	}
 }
 
