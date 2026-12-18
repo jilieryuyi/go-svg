@@ -9843,6 +9843,33 @@ func TestForeignObjectLayoutUsesFallbackSelectedFontXHeight(t *testing.T) {
 	if err:=budget.closeForeignFontFaces();err!=nil {t.Fatal(err)}
 }
 
+type lazyXHeightTestProvider struct {
+	face FontFace
+	calls map[string]int
+}
+func (p *lazyXHeightTestProvider) Resolve(family,weight,style string)(FontFace,bool,error) {
+	if p.calls==nil {p.calls=make(map[string]int)}
+	p.calls[family]++
+	if family=="Primary" {return p.face,true,nil}
+	if family=="Unused" {return nil,false,errors.New("unused fallback should not be resolved")}
+	return nil,false,nil
+}
+
+func TestForeignObjectXHeightDoesNotResolveUnusedFallback(t *testing.T) {
+	face:=&fallbackMetricsTestFontFace{supported:map[rune]bool{'x':true},xHeightRatio:0.38}
+	provider:=&lazyXHeightTestProvider{face:face}
+	budget:=&temporarySurfaceBudget{}
+	budget.fontProvider=foreignFontProviderAdapter{provider:provider,budget:budget}
+	got,err:=foreignLayoutSelectedXHeight(foreignLayoutMetrics{
+		fontSize:20,style:map[string]string{"font-family":"Primary, Unused"},
+	},budget)
+	if err!=nil {t.Fatalf("selected x-height lookup: %v",err)}
+	if math.Abs(got-7.6)>1e-9 {t.Fatalf("selected x-height=%v, want 7.6px",got)}
+	if provider.calls["Primary"]!=1 {t.Fatalf("primary resolves=%d, want 1",provider.calls["Primary"])}
+	if provider.calls["Unused"]!=0 {t.Fatalf("unused fallback resolved %d times",provider.calls["Unused"])}
+	if err:=budget.closeForeignFontFaces();err!=nil {t.Fatal(err)}
+}
+
 func TestForeignObjectLayoutSelectedXHeightFallbackAndErrors(t *testing.T) {
 	layout := func(face *fallbackMetricsTestFontFace) (*foreignLayoutBox, error, *temporarySurfaceBudget) {
 		budget := &temporarySurfaceBudget{}
