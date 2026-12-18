@@ -16257,3 +16257,16 @@ Added a pixel regression for a two-level use chain: an outer `<use>` instantiate
 - [ ] Execute focused/full Go tests and compare output with an independent SVG renderer.
 
 Source and tracking documents are committed on `main`; no global SVG coverage percentage is claimed.
+
+
+## 2026-12-18 — L1595: custom-property substitution in nested use ClipPath
+
+Corrected the render-time `clip-path` path to substitute CSS custom properties using the active node and inherited custom-property fallback context before parsing the local ClipPath reference. Invalid/cyclic substitution now computes to the property's initial `none` behavior instead of being mistaken for a missing local reference. Added a consolidated nested `<use>` regression with three sibling instances: a custom-property-supplied clip, an instance using the `none` fallback, and another independently clipped instance. Test remains in `engine_viewport_test.go`.
+
+**Progress: 2/3 tasks complete (67%); runtime validation remains pending.**
+
+- [x] Resolve `var()` in computed `clip-path` values with the active inherited custom-property context.
+- [x] Add pixel assertions for supplied, fallback, and sibling-isolated custom-property values through nested `<use>`.
+- [ ] Execute focused/full Go tests, `go vet ./...`, and independent SVG renderer comparison.
+
+Production change, regression, and tracking updates are committed directly on `main`. This increment does not establish 100% SVG protocol coverage.
