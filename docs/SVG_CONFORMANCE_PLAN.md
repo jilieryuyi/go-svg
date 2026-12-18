@@ -12399,3 +12399,10 @@ Check parser recovery after malformed dotted layer names and malformed layer-ord
 Exercise the maximum supported cascade-layer count and one-over-limit case. Verify stylesheet-level rollback and that a later stylesheet starts with a clean layer registry/order.
 
 **Progress:** regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Directly committed to `main`; not runtime-verified.
+
+
+## L1808 — anonymous layer count boundary
+
+Verify anonymous layers consume the same global layer-count budget as named layers. The test uses empty anonymous blocks to isolate the count limit from stylesheet scan-budget exhaustion, then verifies stylesheet rollback and clean registration in the next stylesheet.
+
+**Progress:** regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Directly committed to `main`; not runtime-verified.
