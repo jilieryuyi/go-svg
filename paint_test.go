@@ -3856,3 +3856,38 @@ func TestSVGPathLengthNestedUseHostsMatchDirectGeometry(t *testing.T) {
 		})
 	}
 }
+
+func TestSVGPathLengthNestedUseTransformMatchesDirectPath(t *testing.T) {
+	const width, height = 64, 48
+	transform := `matrix(1 0.25 0.5 1 4 1)`
+	render := func(source []byte) *image.RGBA {
+		t.Helper()
+		img, err := Render(source, Options{Width: width, Height: height})
+		if err != nil { t.Fatalf("Render transformed nested path-length fixture: %v", err) }
+		return img
+	}
+	for _, vectorEffect := range []string{"none", "non-scaling-stroke"} {
+		t.Run(vectorEffect, func(t *testing.T) {
+			attributes := ` fill="none" stroke="black" stroke-width="2" stroke-dasharray="1 1" vector-effect="` + vectorEffect + `"`
+			direct := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="48">
+				<path d="M 5 15 C 10 0 20 30 25 15" pathLength="4" transform="` + transform + `"` + attributes + `/>
+			</svg>`)
+			nested := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="48">
+				<defs>
+					<path id="target" d="M 5 15 C 10 0 20 30 25 15" style="path-length: var(--pl, 3px)"` + attributes + `/>
+					<g id="inner"><use href="#target" style="--pl: 4px" transform="` + transform + `"/></g>
+					<g id="outer"><use href="#inner" style="--pl: 6px"/></g>
+				</defs>
+				<use href="#outer"/>
+			</svg>`)
+			want, got := render(direct), render(nested)
+			for y := 0; y < height; y++ {
+				for x := 0; x < width; x++ {
+					if before, after := want.RGBAAt(x, y), got.RGBAAt(x, y); before != after {
+						t.Fatalf("pixel (%d,%d): nested=%#v, direct=%#v", x, y, after, before)
+					}
+				}
+			}
+		})
+	}
+}
