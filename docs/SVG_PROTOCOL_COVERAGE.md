@@ -12120,4 +12120,4 @@ The var() function-end scanner and fallback-comma parser now track nested CSS pa
 
 ## CSS Values protocol increment — custom-property dependency cycles (2026-12-19)
 
-Custom-property validity now includes a dependency-graph cycle preflight. References in fallback branches participate in the graph; an internal fallback cannot rescue a property whose dependency graph is cyclic. The invalidity is handled at the consuming var() reference, where its own fallback can be selected. Regression coverage is consolidated in gradient_test.go. Runtime and independent-renderer validation remain pending.
+Custom-property validity now includes a bounded dependency-graph cycle preflight. A graph that exceeds the resolver's supported traversal depth is conservatively treated as invalid rather than assumed acyclic. References in fallback branches participate in the graph; an internal fallback cannot rescue a property whose dependency graph is cyclic. The invalidity is handled at the consuming var() reference, where its own fallback can be selected. Regression coverage is consolidated in gradient_test.go. Runtime and independent-renderer validation remain pending.
