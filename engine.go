@@ -4409,6 +4409,7 @@ func cssHasMaxSpecificity(argument string) (ids, classes, types int, ok bool) {
 
 func cssHasMatches(anchor *svgNode, argument string) bool {
 	if anchor == nil { return false }
+	if _, _, _, valid := cssHasMaxSpecificity(argument); !valid { return false }
 	for _, raw := range splitCSSSelectorList(argument) {
 		combinator, selector, valid := cssHasRelativeParts(raw)
 		if !valid || strings.Contains(raw, ":has(") { continue }
@@ -4433,11 +4434,11 @@ func cssHasMatches(anchor *svgNode, argument string) bool {
 			visit(anchor)
 		}
 		for _, root := range roots {
-			if matchCSSSelector(root, selector) { return true }
+			if matchCSSSelectorWithin(root, selector, root) { return true }
 			var visit func(*svgNode) bool
 			visit = func(parent *svgNode) bool {
 				for _, child := range parent.children {
-					if matchCSSSelector(child, selector) || visit(child) { return true }
+					if matchCSSSelectorWithin(child, selector, root) || visit(child) { return true }
 				}
 				return false
 			}
@@ -4753,24 +4754,44 @@ func previousCSSSibling(n *svgNode) *svgNode {
 	for i,sibling:=range n.parent.children{if sibling==n&&i>0{return n.parent.children[i-1]}}
 	return nil
 }
-func matchCSSSelector(n *svgNode,selector string)bool{
-	parts,ok:=parseCSSSelector(selector);if !ok{return false}
-	var match func(*svgNode,int)bool
-	match=func(node *svgNode,index int)bool{
-		if node==nil||!matchCSSCompound(node,parts[index].compound){return false}
-		if index==0{return true}
+func matchCSSSelector(n *svgNode, selector string) bool {
+	return matchCSSSelectorWithin(n, selector, nil)
+}
+
+func matchCSSSelectorWithin(n *svgNode, selector string, boundary *svgNode) bool {
+	parts, ok := parseCSSSelector(selector)
+	if !ok { return false }
+	within := func(node *svgNode) bool {
+		if boundary == nil { return true }
+		for current := node; current != nil; current = current.parent {
+			if current == boundary { return true }
+		}
+		return false
+	}
+	var match func(*svgNode, int) bool
+	match = func(node *svgNode, index int) bool {
+		if node == nil || !within(node) || !matchCSSCompound(node, parts[index].compound) { return false }
+		if index == 0 { return true }
 		switch parts[index-1].combinator {
-		case '>': return match(node.parent,index-1)
-		case '+': return match(previousCSSSibling(node),index-1)
+		case '>':
+			return match(node.parent, index-1)
+		case '+':
+			return match(previousCSSSibling(node), index-1)
 		case '~':
-			for p:=previousCSSSibling(node);p!=nil;p=previousCSSSibling(p){if match(p,index-1){return true}}
+			for p := previousCSSSibling(node); p != nil; p = previousCSSSibling(p) {
+				if !within(p) { break }
+				if match(p, index-1) { return true }
+			}
 			return false
 		default:
-			for p:=node.parent;p!=nil;p=p.parent{if match(p,index-1){return true}}
+			for p := node.parent; p != nil; p = p.parent {
+				if !within(p) { break }
+				if match(p, index-1) { return true }
+			}
 			return false
 		}
 	}
-	return match(n,len(parts)-1)
+	return match(n, len(parts)-1)
 }
 func skipCSSAtRule(raw string) (string, bool) {
 	if len(raw) == 0 || raw[0] != '@' { return raw, false }
