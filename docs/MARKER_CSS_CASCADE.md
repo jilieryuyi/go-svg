@@ -403,3 +403,4 @@ Custom-property substitution remains a computed-value operation: a winning var()
 The Marker specified-value gate now accepts var() only when the function token occupies the complete value, its parentheses are balanced, and its first argument decodes to a custom-property name. Values such as an identifier ending in var(), a valid var() followed by extra tokens, or an empty var() function are rejected before cascade selection. URL forms with quoted fragment references and surrounding CSS whitespace are included in the grammar regressions.
 
 The shorthand's CSS-wide keywords are tested against all three longhands so that inherit, unset, initial, revert, and revert-layer have consistent expansion semantics. Runtime execution and independent-renderer comparison are still pending.
+- Additional boundary check: empty custom-property names such as `var(--)` are rejected; regression coverage includes this malformed reference.
