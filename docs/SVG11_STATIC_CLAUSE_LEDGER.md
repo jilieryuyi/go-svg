@@ -1644,3 +1644,6 @@ L1403 CSS grammar note: `validSVGPathLengthCSSValue` filters invalid CSS path-le
 
 
 L1403 CSS variable note: `svgComputedPathLength` now validates `var()` substitution results using the CSS `path-length` length grammar, not merely the numeric used-value parser.
+
+
+L1403 CSS cascade note: a selected `var()` declaration that becomes invalid at computed-value time does not re-run the cascade or revive the `pathLength` presentation hint; this is covered separately from pre-cascade invalid CSS fallback.
