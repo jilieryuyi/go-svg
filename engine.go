@@ -5788,19 +5788,63 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 	property := func(key string) (string, bool) { return styleProperty(n,key) }
 	if s.maskType == "" { s.maskType = "luminance" }
 	if value, ok := property("clip"); ok {
+		rawValue := value
 		if resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, parent.customPropertyFallback, value, 0); valid {
 			value = resolved
 		} else {
 			value = "unset"
 		}
-		switch strings.ToLower(strings.TrimSpace(value)) {
-		case "inherit":
-			s.clip = parent.clip
-			if s.clip == "" { s.clip = "auto" }
-		case "initial", "unset":
+		keyword := strings.ToLower(strings.TrimSpace(value))
+		if keyword == "revert" {
+			// There are no modeled user-origin declarations, so author-origin
+			// revert exposes the initial clip value.
 			s.clip = "auto"
-		default:
-			if _, _, valid := parseSVG11ClipValue(value); valid { s.clip = strings.TrimSpace(value) }
+		} else if keyword == "revert-layer" {
+			// var() is substituted after the declaration wins the cascade.
+			// Preserve that declaration's layer when applying the resulting
+			// CSS-wide rollback keyword.
+			_, sheetOK, sheetImportant, _, _, _, _, sheetLayerRank := stylesheetProperty(n, "clip")
+			inlineValue, inlineOK, inlineImportant := cssDeclarationValue(n.attrs["style"], "clip")
+			inlineWins := inlineOK && (!sheetImportant || inlineImportant && sheetLayerRank <= -1)
+			excluded := ""
+			if inlineWins && inlineValue == rawValue {
+				excluded = ""
+			} else if sheetOK {
+				excluded = stylesheetWinningLayer(n, "clip")
+			}
+			layered, layeredOK, _, _, _, _, _, _ := stylesheetPropertyExcludingLayers(n, "clip", map[string]bool{excluded: true})
+			if layeredOK {
+				if resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, parent.customPropertyFallback, layered, 0); valid {
+					layered = resolved
+				}
+				if strings.EqualFold(strings.TrimSpace(layered), "revert") ||
+					strings.EqualFold(strings.TrimSpace(layered), "revert-layer") ||
+					strings.EqualFold(strings.TrimSpace(layered), "initial") ||
+					strings.EqualFold(strings.TrimSpace(layered), "unset") {
+					s.clip = "auto"
+				} else if strings.EqualFold(strings.TrimSpace(layered), "inherit") {
+					s.clip = parent.clip
+					if s.clip == "" { s.clip = "auto" }
+				} else if _, _, valid := parseSVG11ClipValue(layered); valid {
+					s.clip = strings.TrimSpace(layered)
+				}
+			} else if !sheetOK || inlineWins {
+				// Once all author declarations in the relevant layer are
+				// removed, the presentation hint remains the lower origin.
+				if hint, exists := n.attrs["clip"]; exists && svgPresentationAttributeApplies(n, "clip") {
+					if _, _, valid := parseSVG11ClipValue(hint); valid { s.clip = strings.TrimSpace(hint) }
+				}
+			}
+		} else {
+			switch keyword {
+			case "inherit":
+				s.clip = parent.clip
+				if s.clip == "" { s.clip = "auto" }
+			case "initial", "unset":
+				s.clip = "auto"
+			default:
+				if _, _, valid := parseSVG11ClipValue(value); valid { s.clip = strings.TrimSpace(value) }
+			}
 		}
 	}
 	if value, ok := property("mask-type"); ok {
