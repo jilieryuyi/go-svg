@@ -15860,3 +15860,12 @@ Audit of all `nestedSVGLengthWithFont` consumers found two geometry/render consu
 - The user-space `clipPath` path for a `<use>` instance positioned its clip geometry with the 0.5em fallback, while actual instance rendering used the selected metric.
 
 Both now resolve the `<use>` computed font metric and pass it to x/y length conversion. Added `TestUseGeometryBoundsUseSelectedFontXHeight` and `TestUseClipPathOffsetUsesSelectedFontXHeight` to the existing `engine_viewport_test.go`. The Render fixture checks a pixel that would be clipped under 0.5em but visible under the selected 0.62em metric. **Progress: 3/4 tasks complete (75%); runtime execution and reference comparison remain pending.**
+
+
+## 2026-12-18 — L1507: style-aware legacy geometry bounds
+
+The older `nodeGeometryBounds` path was still resolving foreignObject/basic-shape and referenced-use lengths against a hard-coded 16px context. It is now backed by `nodeGeometryBoundsWithStyle`, which carries computed font style and selected x-height through groups and use references while preserving the old wrapper signature. Image bounds also reuse the computed style. Added foreignObject and inherited group font-family regressions in `engine_viewport_test.go`. **Progress: 3/4 tasks complete (75%); source committed, runtime-unverified.**
+
+## 2026-12-18 — L1508: stroke length x-height propagation
+
+`svgStrokeLength` now passes the computed style x-height into both viewport-aware and viewport-independent resolution. `svgStrokeLengthPathLengthParts` uses the same x-height when extracting the absolute part of a mixed `calc()` dash expression for `pathLength` calibration. Added `TestSVGStrokeLengthUsesSelectedFontXHeight` in the existing viewport test file. **Progress: 2/3 tasks complete (about 67%); runtime-unverified.**
