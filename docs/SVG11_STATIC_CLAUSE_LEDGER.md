@@ -2687,3 +2687,14 @@ Added two tests to the existing `marker_test.go`:
 - Scope: Filter output-region accounting and inherited-resource safety; no production change and no new test file.
 - Status: **Audit and regression source committed; runtime-unverified**. Focused tests, full Go tests, vet, race checks, and independent-renderer comparison remain outstanding.
 - Next: inspect valid Filter inheritance resolution and the primitive graph's effective inherited order before considering implementation changes.
+
+
+## L1680 — VP-051: Marker Filter href inheritance
+
+Compared Marker bounds estimation with the ordinary Filter renderer and Filter region calculation. The Marker estimator rejects direct `href` and `xlink:href` references because it does not resolve inherited region attributes or primitive children. The ordinary renderer/region path also currently operates on the selected Filter node rather than a shared effective inherited-resource view, so enabling only the bounds path would risk divergence between painted output and estimated bounds.
+
+Added `TestMarkerContentGeometryBoundsRejectsValidXLinkFilterInheritance` to the existing `marker_test.go`. It uses a non-cyclic derived Filter whose base supplies `filterUnits="userSpaceOnUse"`, explicit region geometry, and a GaussianBlur primitive; the estimator must continue to return `ErrUnsupportedTransform` rather than silently omit inherited behavior.
+
+- Scope: valid resource-inheritance gap identification and fail-closed regression; no production change and no new test file.
+- Status: **Audit and regression source committed; runtime-unverified**. Full effective-resource resolution is still required in both rendering and bounds paths.
+- Next: design one shared Filter inheritance resolver with cycle/depth checks, local-attribute precedence, inherited primitive selection, and use it consistently in filter region calculation, primitive graph validation, rendering, and Marker bounds.
