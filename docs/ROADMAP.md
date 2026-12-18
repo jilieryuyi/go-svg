@@ -14614,3 +14614,13 @@ Added consolidated coverage to the existing `clip_test.go` for stylesheet and in
 **Validation status: authored/runtime-unverified.** No local Go toolchain execution, formatting, focused/full tests, vet, race run, or independent renderer comparison was performed. Remote commits must not be described as passing tests.
 
 Next L1379: inspect `markerCascadeProperty` for a concrete mismatch that warrants using the shared resolver. Preserve marker shorthand semantics and avoid a broad mechanical migration; group any focused regressions in the existing marker/style test file. Continue the SVG protocol inventory without claiming user/UA origin support.
+
+## 2026-12-18 — SVG conformance L1379 implementation checkpoint
+
+Audited and migrated the active Marker reference cascade path. `markerCascadeProperty` was not dead code: `computedMarkerProperty` calls it for marker-start/mid/end. The old local candidate resolver included both the `marker` shorthand and XML presentation attributes, and those source semantics had to be preserved. It also applied `revert-layer` before custom-property substitution, so a `var()` fallback that produced `revert-layer` was not interpreted as a rollback keyword.
+
+The replacement builds marker candidates from the shared longhand and shorthand streams and appends explicit lower-priority presentation-hint candidates. `computedMarkerProperty` now uses the shared resolver with property-contextual custom-property substitution, then applies Marker-specific inherited/initial behavior. Added focused cases to the existing `marker_test.go` for stylesheet longhand, shorthand, inline, and presentation-hint rollback paths. No new test file was created.
+
+**Validation status: authored/runtime-unverified.** No local Go toolchain execution, gofmt, tests, vet, race validation, or independent renderer comparison was performed.
+
+Next L1380: audit another CSS consumer for a demonstrated difference in invalid-declaration filtering or computed-value behavior before migrating it. Keep the change narrow, preserve property-specific semantics, and continue grouping related tests in existing module files.
