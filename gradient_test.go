@@ -4741,3 +4741,30 @@ func TestCSSBudgetedAttributeEscapeBoundaries(t *testing.T) {
 		}
 	}
 }
+
+
+// L1788: attribute-selector boundary scanning shares the caller budget.
+func TestCSSAttributeSelectorScanBudget(t *testing.T) {
+	raw := `[data-x="a\\000062 c"]`
+	budget := 4
+	if _, ok := cssAttributeSelectorEndWithinBudget(raw, 0, &budget); ok {
+		t.Fatal("attribute pre-scan unexpectedly exceeded budget")
+	}
+	if budget != 0 {
+		t.Fatalf("pre-scan should exhaust budget, remaining=%d", budget)
+	}
+
+	budget = len(raw)
+	end, ok := cssAttributeSelectorEndWithinBudget(raw, 0, &budget)
+	if !ok || end != len(raw) {
+		t.Fatalf("valid escaped attribute boundary: end=%d ok=%v", end, ok)
+	}
+	if budget <= 0 {
+		t.Fatalf("valid boundary scan unexpectedly exhausted exact-size budget")
+	}
+
+	budget = len(raw) + 64
+	if _, _, value, _, ok := parseCSSAttributeFlagsWithinBudget(raw, &budget); !ok || value != "ab c" {
+		t.Fatalf("escaped attribute parse value=%q ok=%v", value, ok)
+	}
+}
