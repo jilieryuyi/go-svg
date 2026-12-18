@@ -11374,3 +11374,15 @@ Added a regression where an outer use instantiates a symbol containing a nested 
 - [ ] Run focused/full Go tests, `go vet ./...`, and independent renderer comparison; extend coverage for rotated and non-uniformly-scaled hosts.
 
 The regression remains grouped in `engine_viewport_test.go`. This is a targeted coordinate-frame check, not a claim of complete ClipPath transform conformance.
+
+## 2026-12-18 — L1618: preserveAspectRatio nine-way alignment matrix
+
+Added table-driven coverage for all nine x/y alignment combinations across both `meet` and `slice` on nested SVG viewports. Complementary aspect ratios expose horizontal and vertical spare space separately. The tests require non-empty paint inside the viewport and assert exact meet offsets on the active alignment axis.
+
+**Progress: 2/3 tasks complete (67%); runtime validation remains pending.**
+
+- [x] Cover all nine alignment values with `meet`.
+- [x] Cover all nine alignment values with `slice` and both horizontal/vertical crop orientations.
+- [ ] Run focused/full Go tests, `go vet ./...`, and independent renderer comparisons; refine exact slice crop-edge assertions using verified raster conventions.
+
+Tests remain in `engine_viewport_test.go`. Slice crop placement is not yet claimed fully validated.
