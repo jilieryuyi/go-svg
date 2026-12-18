@@ -2127,3 +2127,10 @@ Compatibility: all previous resolver call sites remain valid and retain the 0.5e
 | ID | SVG/CSS clause area | Behavior under review | Implementation path | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|---|
 | GEO-BOUNDS-DB-003 | CSS Cascade; Cascade Layers; CSS Display; SVG geometry bounds | Hidden-node exclusion follows winning stylesheet declaration, including normal layer order and reversed important layer order | `engine.go`: `svgNodeDisplayNone` → `styleProperty` → stylesheet cascade | `engine_viewport_test.go`: `TestHiddenGeometryUsesStylesheetDisplayCascade` | Authored — unverified | Execute test; add selector/specificity and nested-layer cases where supported; compare with independent browser renderer |
+
+
+## L1513 — display var() fallback and invalid-at-computed-value handling
+
+| ID | SVG/CSS clause area | Behavior under review | Implementation path | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|---|
+| GEO-BOUNDS-DB-004 | CSS Custom Properties; CSS Display; computed-value invalidation | Direct/nested `var()` fallbacks resolving to `none` exclude geometry; missing variables without fallback invalidate the declaration; `initial`/`unset` do not become `none` | `engine.go`: `svgNodeDisplayNone` and shared custom-property resolver | `engine_viewport_test.go`: `TestHiddenGeometryUsesStylesheetDisplayCascade` | Authored — unverified | Execute matrix; verify empty custom-property token streams, CSS-wide keywords, and cascade rollback |
