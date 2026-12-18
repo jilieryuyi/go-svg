@@ -18449,3 +18449,12 @@ Added a Marker cascade regression where important revert-layer declarations succ
 - Kept SVG 2 `auto` behavior explicitly separate from SVG 1.1 conformance accounting.
 - No production change; runtime verification remains pending.
 - L1849: audit CSS geometry declaration cascade versus XML presentation attributes for negative rx/ry and malformed computed values; add focused cascade regressions.
+
+
+## SVG protocol progress — rectangle geometry cascade (L1849)
+
+- Added one grouped render-level regression in the existing `svg2image_test.go`.
+- Covered CSS `rx/ry` geometry declarations overriding XML presentation attributes.
+- Covered malformed CSS geometry declarations being discarded while valid presentation-attribute values remain effective.
+- No production behavior changed in this increment; runtime execution and independent-browser comparison remain pending.
+- Next: audit computed-value invalidation for `var()`, CSS-wide keywords, and negative geometry values before extending the cascade matrix.
