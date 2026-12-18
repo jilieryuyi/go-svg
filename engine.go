@@ -9053,10 +9053,24 @@ func requiredExtensionsSupported(value string, supported map[string]struct{}) bo
 	return true
 }
 
+// requiredFeaturesSupported applies the SVG feature-string all-of test.
+// The renderer does not advertise complete SVG feature groups yet, so every
+// non-empty requiredFeatures list is rejected rather than guessed as supported.
+func requiredFeaturesSupported(value string, supported map[string]struct{}) bool {
+	tokens := strings.FieldsFunc(value, isSVGWhitespace)
+	if len(tokens) == 0 { return false }
+	for _, token := range tokens {
+		if _, ok := supported[token]; !ok { return false }
+	}
+	return true
+}
+
 // conditionalProcessingMatches applies the SVG conditional-processing tests
-// to any element. This renderer advertises no requiredExtensions URIs.
+// to any element. Unsupported feature and extension requirements make an
+// element ineligible; switch traversal then continues to its next child.
 func conditionalProcessingMatches(n *svgNode, preferred []string) bool {
 	if n == nil { return false }
+	if value, present := n.attrs["requiredFeatures"]; present && !requiredFeaturesSupported(value, nil) { return false }
 	if value, present := n.attrs["requiredExtensions"]; present && !requiredExtensionsSupported(value, nil) { return false }
 	if value, present := n.attrs["systemLanguage"]; present && !systemLanguageMatches(value, preferred) { return false }
 	return true
