@@ -1467,3 +1467,16 @@ These assertions are authored evidence only. They do not increase verified SVG p
 
 
 L1286 addendum: radialGradient root applicability is now **Authored — unverified**, evidenced by `gradient_test.go — TestRadialGradientConditionalAttributesDoNotDisableReference`. Execute and compare the center/edge interpolation before treating this slice as covered.
+
+
+## L1287 — conditional-processing attributes on referenced Marker and Filter roots
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Marker root ignores requiredFeatures/requiredExtensions/systemLanguage for reference applicability | Authored — unverified | marker_test.go — TestMarkerConditionalAttributesDoNotDisableReference | Execute and compare marker viewport/paint result |
+| Marker descendant graphics retain conditional processing | Authored — unverified | Same test: unsupported child path skipped, eligible rectangle painted | Execute and verify marker child traversal |
+| Filter root ignores requiredFeatures/requiredExtensions/systemLanguage for reference applicability | Authored — unverified | filter_test.go — TestFilterConditionalAttributesDoNotDisableReference | Execute and compare filter output |
+| Filter primitive conditional-processing attributes | Planned | L1287 source audit: filter primitives are consumed directly in applySVGFilter | Determine normative behavior and implement/test per primitive |
+| Structured Filter descendants conditional processing | Planned | L1287 source audit: feMergeNode and lighting/component-transfer child lists use specialized parsers | Audit nested child applicability and add grouped tests |
+
+These entries do not increase verified protocol coverage until the tests are executed and compared with a reference implementation.
