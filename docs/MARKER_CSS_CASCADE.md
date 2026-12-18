@@ -397,3 +397,9 @@ The source audit shows style elements are traversed in document order and share 
 Marker declarations now pass a shared specified-value grammar check before entering the cascade candidate stream. The accepted forms are none, CSS-wide keywords, var()-deferred values, and URL references without trailing tokens. Invalid static declarations are discarded before importance and layer precedence are compared. This prevents an invalid higher-priority declaration from suppressing a lower valid declaration.
 
 Custom-property substitution remains a computed-value operation: a winning var() that becomes invalid computes as unset and does not cause the cascade to retry a lower declaration. Regression tests cover shorthand/longhand, important, inline, URL, CSS-wide, and deferred-substitution cases. Runtime execution remains pending.
+
+## Increment: Marker var() token boundaries and shorthand CSS-wide expansion (L1827)
+
+The Marker specified-value gate now accepts var() only when the function token occupies the complete value, its parentheses are balanced, and its first argument decodes to a custom-property name. Values such as an identifier ending in var(), a valid var() followed by extra tokens, or an empty var() function are rejected before cascade selection. URL forms with quoted fragment references and surrounding CSS whitespace are included in the grammar regressions.
+
+The shorthand's CSS-wide keywords are tested against all three longhands so that inherit, unset, initial, revert, and revert-layer have consistent expansion semantics. Runtime execution and independent-renderer comparison are still pending.
