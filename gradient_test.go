@@ -3169,3 +3169,37 @@ func TestGradientHrefInheritedStopsUseConsumingNestedUseScope(t *testing.T) {
 		})
 	}
 }
+
+
+// L1741: a custom property declared on the inner Use host overrides the
+// inherited value from each outer Use host for href-inherited gradient stops.
+func TestGradientHrefInheritedStopNestedUseHostOverridesOuterProperty(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="8" viewBox="0 0 20 8">
+		<defs>
+			<linearGradient id="override-template">
+				<stop offset="0" stop-color="var(--instance-paint, #000000)"/>
+				<stop offset="1" stop-color="var(--instance-paint, #000000)"/>
+			</linearGradient>
+			<linearGradient id="override-derived" href="#override-template"/>
+			<g id="override-leaf">
+				<rect width="10" height="8" fill="url(#override-derived)"/>
+			</g>
+			<g id="override-wrapper">
+				<use href="#override-leaf" style="--instance-paint: #00ff00"/>
+			</g>
+		</defs>
+		<use href="#override-wrapper" x="0" style="--instance-paint: #ff0000"/>
+		<use href="#override-wrapper" x="10" style="--instance-paint: #0000ff"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 20, Height: 8})
+	if err != nil {
+		t.Fatalf("Render(inner Use custom-property override): %v", err)
+	}
+	for _, x := range []int{4, 15} {
+		got := color.NRGBAModel.Convert(img.At(x, 4)).(color.NRGBA)
+		want := color.NRGBA{G: 255, A: 255}
+		if got != want {
+			t.Errorf("inner Use override at x=%d = %#v, want %#v", x, got, want)
+		}
+	}
+}
