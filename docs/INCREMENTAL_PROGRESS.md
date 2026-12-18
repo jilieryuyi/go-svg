@@ -410,3 +410,14 @@ Audited selector matching used by SVG style rules, focusing on document-root det
 - Specificity-only recursive parsing still uses convenience paths and remains a follow-up item; this increment does not claim full specificity recursion accounting.
 
 **Progress:** source audit 100% for budgeted compound pseudo parsing; implementation authored 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
+
+
+## L1782 — CSS specificity recursion budget (2026-12-19)
+
+- Added `cssSpecificityWithinBudget`, `cssCompoundSpecificityWithinBudget`, and `cssMaxSpecificityWithinBudget`; selector parsing, compound scanning, selector-list splitting, and nested specificity calculations now debit one shared budget.
+- Routed nested `:is()`, `:not()`, `:where()`, and filtered `:nth-child(An+B of S)` specificity calculations through the budget-aware path.
+- Added `cssHasMaxSpecificityWithinBudget` so relative `:has()` specificity list parsing and nested selector specificity share the same budget; the budget-aware compound specificity path uses it.
+- Added grouped regressions in `gradient_test.go` for deep nested logical pseudo-classes, large selector lists, and valid specificity calculation. No new test file.
+- Remaining: audit helper work inside attribute parsing, nth-expression parsing and `:has()` pseudo detection; those helpers still have internal scans that are not individually debited. Runtime and renderer validation remain outstanding.
+
+**Progress:** source audit 100% for specificity entry points and recursive logical-pseudo paths addressed here; implementation authored 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
