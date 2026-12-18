@@ -6109,8 +6109,18 @@ func validMarkerPropertyValue(raw string) bool {
 	case "none", "inherit", "initial", "unset", "revert", "revert-layer":
 		return true
 	}
-	if strings.Contains(strings.ToLower(value), "var(") {
-		return true
+	// A var() reference must be the complete specified value for this
+	// property. Merely containing the substring "var(" is not sufficient:
+	// trailing tokens and identifier suffixes make the declaration invalid.
+	if open, ok := cssVarFunctionTokenAt(value, 0); ok {
+		end, balanced := cssVarFunctionEnd(value, open)
+		if !balanced || strings.TrimSpace(value[end+1:]) != "" {
+			return false
+		}
+		name, _, hasFallback, argsValid := cssVarArguments(value[open+1:end])
+		decoded, nameValid := decodeCSSPropertyName(name)
+		return argsValid && nameValid && strings.HasPrefix(decoded, "--") &&
+			(!hasFallback || strings.TrimSpace(value[open+1:end]) != "")
 	}
 	_, rest, ok := parseCSSURLFunction(value)
 	return ok && strings.TrimSpace(rest) == ""
