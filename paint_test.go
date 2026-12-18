@@ -2,10 +2,10 @@ package svg2image
 
 import (
 	"bytes"
-	"strings"
 	"image"
 	"image/color"
 	"math"
+	"strings"
 	"testing"
 )
 
@@ -1979,6 +1979,9 @@ func TestSVG11CorePaintPropertyInheritanceAndInitialValues(t *testing.T) {
 
 
 func TestSVGStrokeLengthPercentagesUseNormalizedViewportDiagonal(t *testing.T) {
+	if got := normalizedSVGViewportDiagonal(100, 100); math.Abs(got-100) > 1e-9 {
+		t.Fatalf("normalized viewport diagonal = %v, want 100", got)
+	}
 	parent := svgStyle{
 		strokeWidth: 3, dashArray: []float64{2, 4}, dashOffset: 1,
 		fontSize: 20, viewportDiagonal: 100,
