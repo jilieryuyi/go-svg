@@ -1995,3 +1995,70 @@ func TestCollectCSSRulesNestedMediaLayerRecoveryBoundaries(t *testing.T) {
 		t.Fatalf("unexpected layer state after nested media recovery: %#v", recovered)
 	}
 }
+
+
+// L1860: CSS custom-property dependency cycles include references inside
+// fallback branches, while escaped function/property identifiers remain valid.
+func TestCustomPropertyFallbackDependencyCyclesAndEscapedVarTokens(t *testing.T) {
+	render := func(style string) image.Image {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32">
+			<rect x="4" y="4" width="24" height="24" rx="2" ry="2" fill="red" style="` + style + `"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 32, Height: 32})
+		if err != nil {
+			t.Fatalf("Render(style=%q): %v", style, err)
+		}
+		return img
+	}
+	assertSame := func(name string, got, want image.Image) {
+		t.Helper()
+		for y := 0; y < 32; y++ {
+			for x := 0; x < 32; x++ {
+				gr, gg, gb, ga := got.At(x, y).RGBA()
+				wr, wg, wb, wa := want.At(x, y).RGBA()
+				if gr != wr || gg != wg || gb != wb || ga != wa {
+					t.Fatalf("%s differs at (%d,%d)", name, x, y)
+				}
+			}
+		}
+	}
+
+	rounded4 := render("rx: 4px; ry: 4px")
+	rounded6 := render("rx: 6px; ry: 6px")
+	for _, tc := range []struct {
+		name  string
+		style string
+		want  image.Image
+	}{
+		{
+			name: "cycle hidden in fallback invalidates primary despite available first choice",
+			style: "--known: 8px; --a: var(--known, var(--b)); --b: var(--a); rx: var(--a, 4px); ry: var(--a, 4px)",
+			want: rounded4,
+		},
+		{
+			name: "fallback-only dependency cycle uses declaration-site fallback",
+			style: "--a: var(--missing, var(--b)); --b: var(--a); rx: var(--a, 4px); ry: var(--a, 4px)",
+			want: rounded4,
+		},
+		{
+			name: "escaped var function identifier resolves",
+			style: "--corner: 6px; rx: v\\61 r(--corner); ry: v\\61 r(--corner)",
+			want: rounded6,
+		},
+		{
+			name: "escaped custom property identifier resolves",
+			style: "--corner: 6px; rx: var(--\\63 orner); ry: var(--\\63 orner)",
+			want: rounded6,
+		},
+		{
+			name: "comments around var arguments do not change tokenization",
+			style: "--corner: 6px; rx: var(/* before */ --corner /* after */, 4px); ry: var(/* before */ --corner /* after */, 4px)",
+			want: rounded6,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			assertSame(tc.name, render(tc.style), tc.want)
+		})
+	}
+}

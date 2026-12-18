@@ -13022,3 +13022,17 @@ Runtime and protocol conformance acceptance remain pending.
 - [ ] Resolve any demonstrated parser or computed-value divergence before acceptance.
 
 Runtime and protocol conformance acceptance remain pending.
+
+
+### Custom-property fallback dependency cycles and escaped tokens (L1860)
+
+- [x] A dependency referenced only from a `var()` fallback participates in cycle detection even when the primary reference is available.
+- [x] A cycle reachable only through fallback branches invalidates the custom property and permits the consuming declaration's outer fallback.
+- [x] Escaped CSS function identifier for `var()` is decoded and substituted.
+- [x] Escaped custom-property identifier is decoded and resolved.
+- [x] Comments around `var()` arguments do not alter argument parsing.
+- [ ] Execute focused L1858–L1860 Go regressions.
+- [ ] Compare fallback-branch cycle detection and escaped identifiers with an independent browser.
+- [ ] Resolve any demonstrated mismatch before marking this group accepted.
+
+Runtime and protocol conformance acceptance remain pending.

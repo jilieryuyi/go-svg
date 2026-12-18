@@ -18554,3 +18554,14 @@ Added a Marker cascade regression where important revert-layer declarations succ
 - Tests remain grouped in `svg2image_test.go`; no additional test file or production parser change was introduced in this test-first audit.
 - Runtime execution, browser comparison, and protocol conformance acceptance remain pending.
 - Next: execute L1858–L1859 focused regressions; compare nested custom-property computed values and CSS Syntax recovery cases in an independent browser; fix only demonstrated divergences.
+
+
+## SVG protocol progress — custom-property fallback dependency cycles and escaped tokens (L1860)
+
+- Added rendering coverage proving references inside a `var()` fallback participate in the custom-property dependency graph even when the primary reference currently exists.
+- Added a fallback-only dependency cycle case and verified the consuming declaration's outer fallback is selected after the cyclic custom property becomes invalid.
+- Added escaped CSS function-name and escaped custom-property-name cases to exercise CSS identifier decoding during `var()` substitution.
+- Added comments around `var()` arguments to ensure comments do not alter argument tokenization.
+- Tests remain grouped in `svg2image_test.go`; no new test file or production change was made in this test-first increment.
+- Runtime execution and independent-browser comparison remain pending.
+- Next: execute L1858–L1860 regressions, compare dependency-cycle and escaped-token computed values with a browser, and fix any demonstrated mismatch.

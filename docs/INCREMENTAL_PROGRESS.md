@@ -604,3 +604,15 @@ The Marker computed-value resolver already existed in `marker.go`; L1821 does no
 - Tests are consolidated in the existing `svg2image_test.go`; no new test file was added.
 
 **Progress:** source audit 100%; regression authoring 100%; implementation change 0% (no defect established yet); runtime execution 0%; independent-browser comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
+
+
+## L1860 — Custom-property fallback dependency cycles and escaped tokens
+
+- Added render-level regression for a dependency cycle hidden inside a fallback branch while the primary referenced property is available.
+- Added a fallback-only cycle regression to verify the consumer's outer fallback is used when the custom property becomes guaranteed-invalid.
+- Added escaped `var` function-name and escaped custom-property-name coverage.
+- Added comments around `var()` arguments to exercise comment removal and token boundaries.
+- No production change was made; the existing dependency-graph traversal and CSS identifier decoder are under conformance test.
+- Tests remain consolidated in `svg2image_test.go`.
+
+**Progress:** source audit 100%; regression authoring 100%; implementation change 0% (no defect established yet); runtime execution 0%; independent-browser comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
