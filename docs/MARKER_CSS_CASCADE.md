@@ -365,3 +365,16 @@ The expected ordering follows the important cascade: named layers reverse their 
 2. Check important declaration ordering across multiple stylesheet blocks and inline declaration order.
 3. Audit invalid shorthand values and CSS-wide keywords across the three longhands.
 4. Verify rendered Marker output and use-context/inheritance, then run focused and full Go test/vet suites.
+
+## Increment: nested and anonymous layer coverage
+
+L1824 adds Marker shorthand/longhand regressions for nested named layers and anonymous layers. The cases cover normal layer order, reversed important layer order, parent-versus-child ordering, and layered-versus-unlayered precedence.
+
+The parser constructs hierarchical names for nested layers and unique internal identities for anonymous layers. The tests exercise those identities through the existing Marker cascade candidate stream. No production code change was made; the new tests have not been executed.
+
+## Updated next steps
+
+1. Check layer ordering across multiple stylesheet blocks and repeated declarations of the same named layer.
+2. Audit invalid shorthand values and CSS-wide keywords across all three Marker longhands, including revert-layer interactions.
+3. Verify rendered Marker output and use-context/inheritance.
+4. Run focused and full Go test/vet suites, then compare representative cases with an independent browser renderer.
