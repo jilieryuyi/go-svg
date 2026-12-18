@@ -2446,3 +2446,8 @@ L1648 constraint: absolute-unit scalar lengths and polygon/polyline point-list g
 L1648 follow-up evidence: a focused test now checks clipPath transform composition before object-box mapping; implementation comments state the bounded userSpaceOnUse/objectBoundingBox support.
 
 L1648 follow-up evidence: polygon objectBoundingBox clip bounds are covered by a positive normalized-coordinate test; malformed point lists are explicitly rejected. The parser guard validates finite numeric pairs before geometry measurement.
+
+
+## L1653 — VP-024: Marker userSpaceOnUse Filter output-region bounds
+
+A direct Marker child Filter with `filterUnits="userSpaceOnUse"` now contributes a conservative output-region bound in Marker content coordinates. Explicit numeric coordinates are interpreted in that user space; percentages are resolved against the active Marker viewport; omitted values expand the source geometry bbox by ten percent per side. The region replaces (rather than intersects) source geometry bounds because Filter primitives can generate pixels outside their input. The referencing child's transform is applied once after region resolution. Regressions are colocated in `marker_test.go` and cover explicit coordinates with a rotated child, default expansion, and viewport-relative percentages. Evidence state: implementation and test authoring complete; runtime execution and independent renderer comparison pending. Filter href inheritance, combined Filter+Mask/clip-path, nested resource effects, and primitive-specific output extents remain unsupported and fail closed.
