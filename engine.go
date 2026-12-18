@@ -5308,7 +5308,20 @@ func validSVGGeometryLengthValue(key, raw string, presentationAttribute bool) bo
 	return true
 }
 
-func collectCSSRules(root *svgNode) []cssStyleRule {
+
+ // cssMediaQueryMatchesSVG intentionally evaluates only unconditional media
+ // types whose result is deterministic for this renderer's screen context.
+ // Feature queries and compound expressions are left inactive until the
+ // renderer exposes a viewport/device media environment.
+ func cssMediaQueryMatchesSVG(query string) bool {
+  switch strings.ToLower(strings.TrimSpace(query)) {
+  case "all", "screen":
+   return true
+  default:
+   return false
+  }
+ }
+\nfunc collectCSSRules(root *svgNode) []cssStyleRule {
 	var out []cssStyleRule
 	order := 0
 	layerOrder := make(map[string]int)
@@ -5330,6 +5343,17 @@ func collectCSSRules(root *svgNode) []cssStyleRule {
 				nameEnd := 1
 				for nameEnd < len(raw) && (raw[nameEnd] == '-' || raw[nameEnd] >= 'a' && raw[nameEnd] <= 'z' || raw[nameEnd] >= 'A' && raw[nameEnd] <= 'Z') { nameEnd++ }
 				atName := strings.ToLower(raw[1:nameEnd])
+				if atName == "media" {
+					rest := strings.TrimLeft(raw[nameEnd:], " \t\r\n\f")
+					open, close, blockOK := cssRuleBlockBounds(rest)
+					if !blockOK || open < 0 || close < 0 { return }
+					mediaQuery := strings.TrimSpace(stripCSSComments(rest[:open]))
+					if cssMediaQueryMatchesSVG(mediaQuery) {
+						parseSheet(rest[open+1:close], namespaces, currentLayer)
+					}
+					raw = rest[close+1:]
+					continue
+				}
 				if atName != "layer" {
 					remaining, ok := skipCSSAtRule(raw)
 					if !ok { return }
