@@ -8557,3 +8557,14 @@ Specification area: SVG 1.1 §14.3.2 nested clipping geometry.
 Status: **Authored — unverified**; local Go execution remains pending.
 
 Next L1275: audit `<use>` inside ClipPath geometry for clip-rule inheritance/override and instance-local nested clipping.
+
+
+## L1275 — clip-rule inheritance through use instances (2026-12-18)
+
+Added `TestClipPathUseInheritsAndOverridesClipRulePerInstance` to `clip_test.go`. A ClipPath contains two `<use>` instances referencing the same compound path. One inherits `evenodd` from the ClipPath and retains its hole; the other explicitly overrides to `nonzero` and fills its center. Exterior probes verify the instances do not expand beyond their geometry.
+
+Specification area: SVG 1.1 §14.3.2 ClipPath child graphics, referenced content, and inherited clipping rule.
+
+Status: **Authored — unverified**; local Go execution remains pending.
+
+Next L1276: audit remaining ClipPath child element categories and distinguish supported-but-untested behavior from intentionally unsupported content.
