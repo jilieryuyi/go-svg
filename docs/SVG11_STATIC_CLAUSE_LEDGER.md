@@ -2877,3 +2877,13 @@ Source audit found that `styleFor` converted a percentage dash-offset to a numer
 - **Progress: 3/4 tasks complete (75%)** — cascade raw-value preservation, nested viewport re-resolution, and ordinary/non-scaling Render regression plus documentation; focused/full Go execution and independent-renderer comparison remain.
 - Scope note: this change addresses `stroke-dashoffset`; inherited percentage `stroke-dasharray` needs a separate audit because its list components are stored independently.
 - Next: audit percentage-bearing dasharray inheritance across nested SVG viewports, then run focused/full Go validation and independent-renderer comparison.
+
+
+## L1453 — inherited percentage stroke-dasharray across nested SVG viewports (2026-12-19)
+
+Source audit found that computed style retained resolved dash-array numbers and pathLength metadata, but not the original percentage-bearing list. A list inherited through nested `<svg>` viewports could therefore keep values resolved against an ancestor diagonal. Added `svgStyle.dashArrayRaw` and `svgReResolveInheritedDashArray`; each nested SVG now reparses the retained list after establishing its descendant user-space viewport, refreshing per-entry pathLength metadata and preserving odd-list duplication. Added `TestRoundedRectInheritedPercentageDashArrayAcrossNestedViewBoxes` to `rounded_rect_test.go`; an inherited odd list (`10% 5% 2%`) is compared with its explicit numeric deepest-viewport equivalent for ordinary and `non-scaling-stroke` rendering, including a `pathLength` attribute to verify percentage entries remain uncalibrated.
+
+- **Status: production fix and regression source committed; runtime-unverified.**
+- **Progress: 3/4 tasks complete (75%)** — raw-list retention, nested viewport re-resolution, and odd-list Render oracle plus documentation; focused/full Go execution and independent-renderer comparison remain.
+- No new test file; related rounded-rectangle viewport/pathLength regressions remain grouped in `rounded_rect_test.go`.
+- Next: audit mixed `calc()` percentage/absolute dash-list entries and their pathLength metadata after nested viewport re-resolution; then run runtime validation.
