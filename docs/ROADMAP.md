@@ -17660,3 +17660,13 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - **Progress:** implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** implementation and regression source committed; Go runtime, vet, and independent-renderer validation pending.
 - **Next:** audit whitespace and inline line-box interactions.
+
+
+### Incremental implementation checkpoint — L1709 (2026-12-19)
+
+- Added bounded XHTML `white-space: pre-line` handling: horizontal whitespace collapses while explicit LF segment breaks remain line breaks.
+- Added `pre-line` to inline and inherited style validation; descendants can inherit it or override it with `pre`.
+- Added grouped regressions for whitespace collapse, repeated/trailing line breaks, inheritance, and descendant override in `engine_viewport_test.go`.
+- **Progress:** implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** source and regression changes committed; runtime validation pending.
+- **Next:** audit CRLF/CR segment-break normalization and wrapping boundaries across mixed inline runs.

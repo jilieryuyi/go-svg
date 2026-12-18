@@ -1334,7 +1334,7 @@ func foreignNodeMetrics(node *foreignLayoutNode, parent foreignLayoutMetrics, bu
 			m.lineHeight = v
 		}
 	}
-	if raw,ok:=node.style["white-space"];ok { if raw!="normal"&&raw!="nowrap"&&raw!="pre"&&raw!="pre-wrap" {return m,fmt.Errorf("unsupported foreignObject white-space %q",raw)};m.whiteSpace=raw }
+	if raw,ok:=node.style["white-space"];ok { if raw!="normal"&&raw!="nowrap"&&raw!="pre"&&raw!="pre-wrap"&&raw!="pre-line" {return m,fmt.Errorf("unsupported foreignObject white-space %q",raw)};m.whiteSpace=raw }
 	return m,nil
 }
 
@@ -1404,7 +1404,7 @@ func foreignObjectInheritedTextMetrics(root *svgNode, host svgStyle) (foreignLay
 			if property == "color" && parseColor(raw) == nil {
 				return foreignLayoutMetrics{}, fmt.Errorf("unsupported inherited foreignObject text color %q", raw)
 			}
-			if property == "white-space" && raw != "normal" && raw != "nowrap" && raw != "pre" && raw != "pre-wrap" {
+			if property == "white-space" && raw != "normal" && raw != "nowrap" && raw != "pre" && raw != "pre-wrap" && raw != "pre-line" {
 				return foreignLayoutMetrics{}, fmt.Errorf("unsupported inherited foreignObject white-space %q", raw)
 			}
 			metrics.style[property] = raw
@@ -1889,13 +1889,13 @@ func layoutForeignObjectWithMetricsAndBudget(root *foreignLayoutNode, width, hei
 		pendingCollapsedSpace := false
 		var appendTextWithMetrics func(string, foreignLayoutMetrics) error
 		appendTextWithMetrics=func(raw string, textMetrics foreignLayoutMetrics)error{
-			collapsesWhitespace := textMetrics.whiteSpace=="normal"||textMetrics.whiteSpace=="nowrap"
+			collapsesWhitespace := textMetrics.whiteSpace=="normal"||textMetrics.whiteSpace=="nowrap"||textMetrics.whiteSpace=="pre-line"
 				for _,r:=range raw {
 					if collapsesWhitespace && strings.ContainsRune(" \t\r\n\f",r) {
 						if line.text!="" { pendingCollapsedSpace=true }
 						continue
 					}
-					if r=='\n'&&(textMetrics.whiteSpace=="pre"||textMetrics.whiteSpace=="pre-wrap") {
+					if r=='\n'&&(textMetrics.whiteSpace=="pre"||textMetrics.whiteSpace=="pre-wrap"||textMetrics.whiteSpace=="pre-line") {
 						pendingCollapsedSpace=false
 						if err:=flush(true);err!=nil{return err}
 						lineAfterExplicitBreak=true

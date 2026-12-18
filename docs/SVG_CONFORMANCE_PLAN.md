@@ -11964,3 +11964,11 @@ The prior parser treated every `line-height` token as an absolute length. The bo
 - **Progress:** implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** implementation and regression source authored; runtime and independent-renderer validation pending.
 - **Scope:** `normal` is an approximation, not browser font-metric parity.
+
+
+## L1709 — foreignObject white-space: pre-line
+
+Added bounded `pre-line` support: collapses horizontal whitespace while preserving explicit LF segment breaks and empty lines. The value is accepted in inline declarations and inherited SVG/XHTML text style; descendant declarations can override inherited behavior. Grouped regression tests cover collapsing, repeated/trailing breaks, inheritance, and `pre` override.
+
+- **Progress:** implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** source committed; runtime and browser parity pending.

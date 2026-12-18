@@ -3208,3 +3208,12 @@ The bounded XHTML parser now treats unitless numbers as multipliers, percentages
 - **Classification:** implementation and regression source authored; runtime-unverified.
 - **Validation:** Go tests, gofmt, vet, and independent browser parity pending.
 - **No new test file.**
+
+
+## L1709 — foreignObject white-space: pre-line
+
+The bounded XHTML layout now accepts `white-space: pre-line`, collapsing horizontal whitespace while retaining explicit LF segment breaks and empty lines. The value is accepted in inline and inherited style paths; descendants can override inherited behavior. Grouped regression tests cover collapse, repeated/trailing breaks, inheritance, and a descendant `pre` override.
+
+- **Progress:** implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Classification:** implementation and regression source committed; runtime-unverified.
+- **No new test file.**

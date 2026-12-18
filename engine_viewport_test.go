@@ -19397,3 +19397,33 @@ func TestForeignLayoutRejectsInvalidLineHeightNumbers(t *testing.T) {
 		if _,err:=foreignNodeMetrics(&foreignLayoutNode{style:map[string]string{"line-height":raw}},base,nil);err==nil{t.Fatalf("invalid line-height %q accepted",raw)}
 	}) }
 }
+
+
+// L1709: pre-line collapses horizontal whitespace but preserves segment breaks.
+func TestForeignObjectPreLineCollapsesSpacesAndPreservesNewlines(t *testing.T) {
+	root := &foreignLayoutNode{kind:foreignLayoutBlock,tag:"root",children:[]*foreignLayoutNode{
+		{kind:foreignLayoutInline,tag:"span",style:map[string]string{"white-space":"pre-line"},children:[]*foreignLayoutNode{
+			{kind:foreignLayoutText,text:"  alpha   beta  \n   gamma\n\n"},
+		}},
+	}}
+	box,err:=layoutForeignObject(root,200,100)
+	if err!=nil { t.Fatalf("layoutForeignObject: %v",err) }
+	if got,want:=len(box.lines),4;got!=want { t.Fatalf("line count=%d, want %d: %#v",got,want,box.lines) }
+	for i,want:=range []string{"alpha beta","gamma","",""} {
+		if got:=box.lines[i].text;got!=want { t.Errorf("line %d=%q, want %q",i,got,want) }
+	}
+}
+
+// L1709: pre-line inherits from ancestors and can be overridden by a descendant.
+func TestForeignObjectPreLineInheritanceAndOverride(t *testing.T) {
+	root:=&foreignLayoutNode{kind:foreignLayoutBlock,tag:"root",style:map[string]string{"white-space":"pre-line"},children:[]*foreignLayoutNode{
+		{kind:foreignLayoutInline,tag:"span",children:[]*foreignLayoutNode{{kind:foreignLayoutText,text:"a  b\nc"}}},
+		{kind:foreignLayoutInline,tag:"span",style:map[string]string{"white-space":"pre"},children:[]*foreignLayoutNode{{kind:foreignLayoutText,text:"d  e\nf"}}},
+	}}
+	box,err:=layoutForeignObject(root,200,100)
+	if err!=nil { t.Fatalf("layoutForeignObject: %v",err) }
+	if got,want:=len(box.lines),3;got!=want { t.Fatalf("line count=%d, want %d: %#v",got,want,box.lines) }
+	if got,want:=box.lines[0].text,"a b";got!=want { t.Fatalf("inherited pre-line text=%q, want %q",got,want) }
+	if got,want:=box.lines[1].text,"c";got!=want { t.Fatalf("second line=%q, want %q",got,want) }
+	if got,want:=box.lines[2].text,"d  e";got!=want { t.Fatalf("pre override text=%q, want %q",got,want) }
+}

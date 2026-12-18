@@ -11949,3 +11949,8 @@ Added bounded `display` handling to the foreignObject XHTML layout tree. `displa
 ### L1708 — foreignObject line-height semantics
 
 Corrected XHTML line-height handling for unitless multipliers, percentages, absolute lengths, and the documented 1.2em `normal` approximation. Added grouped inheritance and invalid-value regressions in `engine_viewport_test.go`. **Source authored; runtime-unverified.**
+
+
+### L1709 — foreignObject white-space: pre-line
+
+Added bounded `pre-line` handling for collapsed horizontal whitespace and preserved explicit LF breaks, including empty lines. Added inherited/overridden inline style validation and grouped regression tests. **Source authored; runtime-unverified.**
