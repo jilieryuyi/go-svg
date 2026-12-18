@@ -2403,3 +2403,8 @@ The renderer's Marker extents depend on flattened path placement vertices, tange
 ## L1639 — VP-019: Marker viewport clip bounds in host space
 
 `markerViewportBoundsInHostSpace` maps the viewport rectangle through the placement matrix only. It intentionally does not apply viewBox/refX/refY, which belong to content mapping. Tests cover rotated/non-uniform placement and invalid dimensions/transforms. This is a reusable clip-bound primitive, not full Marker resource bounds; subtree traversal, overflow/clip-path integration, and raster validation remain pending.
+
+
+## L1640 — VP-020: composed Marker child and viewport paint bounds
+
+`markerResourcePaintBoundsInHostSpace` now composes child paint bounds through the shared viewBox/ref-adjusted content matrix with the separately mapped placement-only viewport rectangle. Overflow-visible retains the full transformed child AABB; clipping overflow intersects it with the viewport AABB. The helper validates viewport dimensions/transforms even for visible overflow. Consolidated regressions in `marker_test.go` use deliberately distinct content and viewport matrices and cover clipping, visible overflow, and fail-closed invalid input. Evidence state: implementation and regression authoring complete; runtime execution and independent renderer comparison pending. This does not yet traverse Marker child subtrees or enable Marker-aware host bounds.
