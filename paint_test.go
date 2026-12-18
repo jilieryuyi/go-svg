@@ -3091,3 +3091,58 @@ func TestSVGZeroLengthSubpathLineCapsAcrossStrokeModes(t *testing.T) {
 		}
 	}
 }
+
+
+// L1400: line and polyline use the shared zero-length stroke path for both
+// ordinary and non-scaling strokes, including the SVG linecap distinction.
+func TestSVGZeroLengthLineAndPolylineCapsAcrossStrokeModes(t *testing.T) {
+	for _, element := range []struct {
+		name string
+		markup string
+	}{
+		{name: "line", markup: `<line x1="3" y1="3" x2="3" y2="3"/>`},
+		{name: "polyline", markup: `<polyline points="3,3 3,3"/>`},
+	} {
+		for _, mode := range []string{"none", "non-scaling-stroke"} {
+			for _, capStyle := range []string{"round", "square", "butt"} {
+				t.Run(element.name+"/"+mode+"/"+capStyle, func(t *testing.T) {
+					source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="14" height="12">
+						` + element.markup + `
+						<g fill="none" stroke="black" stroke-width="2" stroke-linecap="` + capStyle + `"
+							vector-effect="` + mode + `" transform="scale(2)"/>
+					</svg>`)
+					img, err := Render(source, Options{Width: 14, Height: 12})
+					if err != nil {
+						t.Fatalf("Render zero-length %s (%s): %v", element.name, mode, err)
+					}
+					painted := color.NRGBAModel.Convert(img.At(6, 6)).(color.NRGBA).A > 0
+					if want := capStyle != "butt"; painted != want {
+						t.Errorf("center painted=%v, want %v for %s cap", painted, want, capStyle)
+					}
+				})
+			}
+		}
+	}
+}
+
+// A repeated polygon vertex contributes a zero-length edge only; it must not
+// change the closed outline's dash geometry or raster output.
+func TestSVGPolygonRepeatedVertexPreservesDashedStroke(t *testing.T) {
+	render := func(points string) *image.RGBA {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">
+			<polygon points="` + points + `" fill="none" stroke="black" stroke-width="2"
+				stroke-dasharray="3 2" stroke-linejoin="round"/>
+		</svg>`)
+		img, err := Render(source, Options{Width: 16, Height: 16})
+		if err != nil {
+			t.Fatalf("Render polygon points %q: %v", points, err)
+		}
+		return img
+	}
+	withRepeatedVertex := render("2,2 12,2 12,2 12,12 2,12")
+	withoutRepeatedVertex := render("2,2 12,2 12,12 2,12")
+	if !bytes.Equal(withRepeatedVertex.Pix, withoutRepeatedVertex.Pix) {
+		t.Fatal("repeated zero-length polygon edge changed dashed stroke raster")
+	}
+}
