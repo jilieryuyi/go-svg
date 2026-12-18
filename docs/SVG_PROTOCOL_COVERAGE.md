@@ -12775,3 +12775,15 @@ Runtime and protocol conformance acceptance remain pending.
 - [ ] Runtime tests and independent browser comparison.
 
 Runtime and protocol conformance acceptance remain pending.
+
+
+### Marker viewport clipping through nested Use transforms (L1842)
+
+- [x] Use an oversized Marker child extending beyond all four viewport edges.
+- [x] Instantiate the Marker-bearing path through nested `<use>` references.
+- [x] Apply translations at both Use levels.
+- [x] Compare every output pixel with equivalent explicit group expansion.
+- [x] Assert an inside-viewport pixel is painted and outside-edge pixels are transparent.
+- [ ] Runtime tests and independent browser comparison.
+
+Runtime and protocol conformance acceptance remain pending.
