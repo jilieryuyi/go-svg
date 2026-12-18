@@ -12154,3 +12154,10 @@ The CSS property/custom-property identifier decoder previously rejected whitespa
 Audited CSS declaration splitting, property/value boundary detection, and malformed-input recovery. Escaped punctuation is skipped as token content rather than treated as a declaration separator; an escaped colon in a custom-property name is decoded only after the declaration boundary is identified. Unterminated strings recover at a raw newline and the next declaration separator, while an unclosed component-value block at EOF is rejected by the balanced-value check. Added grouped regression coverage in the existing `gradient_test.go` for escaped semicolon/colon handling, preservation of following declarations, newline recovery, and EOF rejection. This checkpoint records verified parser behavior and test authoring; no additional parser change was warranted by this audit.
 
 **Progress:** source audit 100%; implementation change not required; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: tests committed directly to `main`; runtime-unverified.
+
+
+## L1765 — CSS comment token boundaries and EOF (2026-12-19)
+
+Audited comment removal in CSS declaration preprocessing. Added regression cases proving that comment-like text inside quoted strings is preserved, escaped slash/star delimiters do not begin comments, ordinary comments are removed without injecting whitespace between adjacent value tokens, and an unterminated comment consumes the remainder of the stylesheet while leaving preceding declarations intact. Tests are grouped in the existing `gradient_test.go`; no parser implementation change was required by this focused audit.
+
+**Progress:** source audit 100%; implementation change not required; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: tests committed directly to `main`; runtime-unverified.
