@@ -9763,7 +9763,7 @@ func TestForeignObjectLayoutWhitespaceAndLengthValidation(t *testing.T) {
 	box,err:=layoutForeignObject(tree,200,100);if err!=nil{t.Fatalf("layout: %v",err)}
 	line:=box.children[0].lines[0]
 	if line.text!="a b" {t.Fatalf("collapsed whitespace=%q, want %q",line.text,"a b")}
-	if _,ok:=parseForeignCSSLength("12em",false);ok {t.Fatal("legacy context-free parser unexpectedly accepted em")}
+	if got,ok:=parseForeignCSSLength("12em",false);!ok||got!=192 {t.Fatalf("default em length=(%v,%v), want 192px",got,ok)}
 	if _,ok:=parseForeignCSSLength("-2px",false);ok {t.Fatal("negative length unexpectedly accepted")}
 	if _,ok:=parseForeignCSSLength("12pt",false);!ok {t.Fatal("absolute point length rejected")}
 	for _,tc:=range []struct{raw string;want float64}{
@@ -9794,11 +9794,11 @@ func TestForeignObjectLayoutResolvesFontRelativeBoxLengths(t *testing.T) {
 	div:=box.children[0]
 	// 1.5em font-size inherits 20px => 30px. Until glyph-selected
 	// x-height is available during layout, 2ex uses the specified 0.5em fallback.
-	if math.Abs(div.width-60)>1e-9 {
+	if math.Abs(div.width-90)>1e-9 {
 		t.Fatalf("box width=%v, want 2ex (30px) plus horizontal 2em padding (60px)",div.width)
 	}
-	if math.Abs(div.height-60)>1e-9 {
-		t.Fatalf("box height=%v, want 2em vertical padding (60px)",div.height)
+	if math.Abs(div.height-96)>1e-9 {
+		t.Fatalf("box height=%v, want 36px line plus 2em vertical padding (60px)",div.height)
 	}
 }
 
