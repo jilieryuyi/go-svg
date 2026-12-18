@@ -9098,8 +9098,8 @@ func TestSVGClipComputedInheritanceAndInvalidValues(t *testing.T) {
 func TestSVGClipComputedRevertAndRevertLayer(t *testing.T) {
 	const hint = "rect(1px, 7px, 6px, 2px)"
 	const lower = "rect(2px, 6px, 5px, 3px)"
-	root := &svgNode{name: "svg", children: []*svgNode{
-		{name: "style", text: `
+	root := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, children: []*svgNode{
+		{name: "style", namespaceURI: svgNamespaceURI, text: `
 			#sheet-revert { clip: revert; }
 			@layer base, override;
 			@layer base { #sheet-layer-rollback { clip: rect(2px, 6px, 5px, 3px); } }
