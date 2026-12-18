@@ -965,3 +965,18 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 1. L1270: compare a non-square objectBoundingBox target with a non-uniform ClipPath transform against an equivalent explicit userSpaceOnUse geometry.
 2. L1271: audit transform grammar/error behavior on the ClipPath resource node (malformed, non-finite, and unsupported transform values) and verify failure is deterministic and does not leak temporary surfaces.
 3. Run focused clip tests, `go test ./...`, `go vet ./...`, and race validation when local Go execution is available.
+
+
+## L1270 — non-uniform objectBoundingBox ClipPath transform
+
+- Added `TestClipPathObjectBoundingBoxNonUniformTransformMatchesUserSpace` to `clip_test.go`.
+- Applies `scale(0.5 0.75)` to clip geometry in normalized objectBoundingBox coordinates on a non-square target.
+- Compares the complete raster with an equivalent explicit userSpaceOnUse rectangle, then anchors interior and exterior points.
+- This covers the coordinate-mode counterpart to the L1268–L1269 user-space transform cases.
+- Evidence status: **Authored — unverified**; local Go execution and independent SVG 2 renderer comparison remain pending.
+
+## Next sequence
+
+1. L1271: test malformed, non-finite, and unsupported ClipPath transform values at the public Render boundary; verify deterministic errors and no partial destination mutation where the API exposes it.
+2. L1272: review SVG 1.1 §14.3.2 ClipPath child geometry semantics (including nested clip-path and clip-rule) against the current inventory; choose a clause-specific gap.
+3. Run focused clip tests, `go test ./...`, `go vet ./...`, and race validation when local Go execution is available.
