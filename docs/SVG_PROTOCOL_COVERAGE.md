@@ -10251,3 +10251,12 @@ Existing tests already cover zero-length subpaths, line/polyline caps, closed ze
 No production change was made because the newly authored matrix has not yet been executed; a speculative fix would risk changing established zero-length cap behavior.
 
 **Evidence status: 21 render comparisons authored / runtime-unverified.** No Go tests, formatting, vet, race/fuzz checks, or browser-reference comparisons have been run.
+
+
+## Active SVG protocol coverage — L1434 closed-contour seam cap (2026-12-18)
+
+Added `TestSVGPathLengthZeroDashAtClosedSeam` to `paint_test.go`: closed path and polygon fixtures × three linecap styles, using `pathLength="0"` and a zero-length on-dash followed by an absolute gap. The test compares CSS `path-length: 0px` with the XML presentation mapping pixel-for-pixel and checks that the zero-length dash at the contour origin paints for round/square caps but not butt. This verifies the cap event independently from the closed contour's linejoin seam.
+
+Existing tests already cover zero-dash seam event deduplication and closed-vs-manually-closed seam behavior at the path segmentation level; L1434 covers their interaction with path-length zero calibration through public rendering.
+
+**Evidence status: 6 render cases authored / runtime-unverified.** No Go tests, formatting, vet, race/fuzz checks, or browser-reference comparisons have been run.
