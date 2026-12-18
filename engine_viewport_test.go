@@ -18161,3 +18161,47 @@ func TestRotatedScaledNestedUseSliceClipPathsAcrossVerticalAlignments(t *testing
   })
  }
 }
+
+
+// L1615: transforms attached at multiple levels of a nested use chain must
+// compose without detaching either instance ClipPath from its own user space.
+func TestNestedUseSliceClipPathsComposePerInstanceTransforms(t *testing.T) {
+ render := func(innerClip, outerClip bool) image.Image {
+  inner, outer := "", ""
+  if innerClip { inner = ` clip-path="url(#innerClip)"` }
+  if outerClip { outer = ` clip-path="url(#outerClip)"` }
+  src := `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="82"><defs>` +
+   `<clipPath id="innerClip" clipPathUnits="userSpaceOnUse"><rect x="1" y="1" width="12" height="8"/></clipPath>` +
+   `<clipPath id="outerClip" clipPathUnits="userSpaceOnUse"><rect x="3" y="0" width="15" height="11"/></clipPath>` +
+   `<svg id="sliceTarget" viewBox="0 0 10 10" preserveAspectRatio="xMidYMax slice" overflow="visible"><g transform="translate(1 2) scale(0.9 1.1)"><rect x="-3" y="-2" width="24" height="16" fill="orange"/></g></svg>` +
+   `<symbol id="innerSymbol" viewBox="0 0 20 10" overflow="visible"><use href="#sliceTarget" x="0" y="0" width="20" height="10" transform="translate(1 0) rotate(5)"` + inner + `/></symbol>` +
+   `<symbol id="outerSymbol" viewBox="0 0 22 12" overflow="visible"><use href="#innerSymbol" x="1" y="1" width="20" height="10" transform="scale(0.95 1.05)"/></symbol>` +
+   `</defs><g transform="translate(34 17) rotate(9)"><use href="#outerSymbol" x="0" y="0" width="22" height="12" transform="translate(2 1) scale(1.1 0.9)"` + outer + `/></g></svg>`
+  img, err := Render([]byte(src), Options{Width:96, Height:82})
+  if err != nil { t.Fatalf("Render(innerClip=%v, outerClip=%v): %v",innerClip,outerClip,err) }
+  return img
+ }
+ unrestricted:=render(false,false)
+ innerOnly:=render(true,false)
+ outerOnly:=render(false,true)
+ combined:=render(true,true)
+ alphaAt:=func(img image.Image,x,y int) uint8 { _,_,_,a:=img.At(x,y).RGBA(); return uint8(a>>8) }
+ var retained,innerExcluded,outerExcluded int
+ for y:=combined.Bounds().Min.Y;y<combined.Bounds().Max.Y;y++ {
+  for x:=combined.Bounds().Min.X;x<combined.Bounds().Max.X;x++ {
+   base:=alphaAt(unrestricted,x,y)
+   in:=alphaAt(innerOnly,x,y)
+   out:=alphaAt(outerOnly,x,y)
+   both:=alphaAt(combined,x,y)
+   if both>in || both>out {
+    t.Fatalf("composed transforms let combined clip escape at (%d,%d): both=%d inner=%d outer=%d",x,y,both,in,out)
+   }
+   if both>0 { retained++ }
+   if base>0 && in==0 { innerExcluded++ }
+   if base>0 && out==0 { outerExcluded++ }
+  }
+ }
+ if retained==0 || innerExcluded==0 || outerExcluded==0 {
+  t.Fatalf("transform composition did not exercise all clip regions: retained=%d innerExcluded=%d outerExcluded=%d",retained,innerExcluded,outerExcluded)
+ }
+}
