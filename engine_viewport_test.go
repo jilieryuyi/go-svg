@@ -18777,3 +18777,37 @@ func TestSVGNormalizedDiagonalAndEllipsePercentageLengthBases(t *testing.T) {
 		t.Fatal("test viewports must establish distinct normalized diagonals")
 	}
 }
+
+
+// L1628: stroke length percentages share the active viewport's normalized
+// diagonal; nested viewBox contexts must use their own diagonal.
+func TestSVGStrokeLengthPercentagesUseScopedNormalizedDiagonal(t *testing.T) {
+	width, height := 120.0, 60.0
+	diagonal := normalizedSVGViewportDiagonal(width, height)
+	parent := svgStyle{viewportDiagonal: diagonal, fontSize: 16, rootFontSize: 16}
+	assertClose := func(name string, got, want float64) {
+		t.Helper()
+		if !finiteMatrixValue(got) || math.Abs(got-want) > 1e-9 {
+			t.Fatalf("%s = %v, want %v", name, got, want)
+		}
+	}
+	assertClose("stroke-width percentage", svgStrokeLength("10%", math.NaN(), parent), diagonal*0.1)
+	assertClose("stroke-dashoffset percentage", svgStrokeLength("-5%", math.NaN(), parent), -diagonal*0.05)
+	assertClose("stroke calc percentage", svgStrokeLength("calc(10% + 2px)", math.NaN(), parent), diagonal*0.1+2)
+
+	dashes := parseDashArrayWithViewport("10% 5% calc(2% + 3px)", parent)
+	if len(dashes) != 3 {
+		t.Fatalf("dash array length = %d, want 3 (values %v)", len(dashes), dashes)
+	}
+	assertClose("first dash percentage", dashes[0], diagonal*0.1)
+	assertClose("second dash percentage", dashes[1], diagonal*0.05)
+	assertClose("third dash calc percentage", dashes[2], diagonal*0.02+3)
+
+	nested := parent
+	nested.viewportDiagonal = normalizedSVGViewportDiagonal(40, 20)
+	assertClose("nested stroke-width percentage", svgStrokeLength("10%", math.NaN(), nested), nested.viewportDiagonal*0.1)
+	assertClose("parent stroke-width after nested scope", svgStrokeLength("10%", math.NaN(), parent), diagonal*0.1)
+	if math.Abs(nested.viewportDiagonal-diagonal) < 1e-9 {
+		t.Fatal("nested and parent viewports must have distinct normalized diagonals")
+	}
+}

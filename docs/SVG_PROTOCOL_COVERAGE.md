@@ -11444,3 +11444,8 @@ The audit also records an outstanding assertion gap: L1618 checks slice output i
 ## L1627 — normalized diagonal and ellipse percentage references
 
 `engine_viewport_test.go`: `TestSVGNormalizedDiagonalAndEllipsePercentageLengthBases` verifies circle `r` percentages against `hypot(width,height)/sqrt(2)`, `calc()` integration, ellipse `rx` against viewport width and `ry` against viewport height, and a changed nested viewBox diagonal. Evidence state: authored regression only; execution and independent renderer comparison pending.
+
+
+## L1628 — stroke length-percentage references
+
+`engine_viewport_test.go`: `TestSVGStrokeLengthPercentagesUseScopedNormalizedDiagonal` covers stroke width, dash offset, dash array entries, `calc()` expressions, and distinct parent/nested normalized diagonals. CSS custom properties are resolved by the cascade before these helpers. Evidence state: authored regression only; execution and independent renderer comparison pending.

@@ -2344,3 +2344,8 @@ Source audit covered `rootComputedFontSize`, `styleFor` font-size inheritance, `
 ## L1627 — VP-010: normalized viewport diagonal and axis references
 
 Source audit: `svgCircleRadius` resolves `r` against `svgViewportNormalizedDiagonal`; `svgEllipseRadii` delegates to `svgCornerRadii`, which uses width for `rx` and height for `ry`; nested SVG rendering recomputes `viewportDiagonal` from viewBox extents and restores the prior viewport scope. Added `TestSVGNormalizedDiagonalAndEllipsePercentageLengthBases`. Evidence state: authored — unverified; no production fix is claimed.
+
+
+## L1628 — VP-011: stroke length-percentage normalized diagonal
+
+Source audit: `svgStrokeLength` uses `svgStyle.viewportDiagonal`; stroke width, dash array, and dash offset route through that resolver. `parseDashArrayWithViewportPathLength` resolves each dash component through the same basis. `resolveSVGStrokeCascade` / `styleFor` resolve custom properties before parsing. Nested SVG setup recomputes `containerStyle.viewportDiagonal` from the nested user-space viewport and scopes it with the viewport context. Added `TestSVGStrokeLengthPercentagesUseScopedNormalizedDiagonal`. Evidence state: authored — unverified; no production fix claimed.

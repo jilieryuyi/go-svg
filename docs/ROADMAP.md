@@ -16660,3 +16660,12 @@ Added `TestSVGNormalizedDiagonalAndEllipsePercentageLengthBases` to the existing
 - [x] Audit circle and ellipse percentage resolvers and nested viewport diagonal setup.
 - [x] Add normalized-diagonal and axis-specific percentage regression assertions.
 - [ ] Run focused/full Go tests, `go vet ./...`, and compare equivalent fixtures with an independent renderer.
+
+
+## 2026-12-18 — L1628: stroke length-percentage viewport references
+
+Added `TestSVGStrokeLengthPercentagesUseScopedNormalizedDiagonal` in `engine_viewport_test.go`. It checks `stroke-width`, negative `stroke-dashoffset`, `stroke-dasharray` entries, and `calc()` percentages against the active normalized viewport diagonal, then verifies a nested viewBox-sized context uses a distinct diagonal without mutating the parent style. The cascade audit confirms custom-property substitution occurs before the stroke-length resolvers; no production change was justified. **Progress: 2/3 tasks complete (67%); Go execution and independent-renderer comparison remain pending.**
+
+- [x] Audit stroke cascade, custom-property resolution, dash parsing, and nested viewport diagonal assignment.
+- [x] Add focused stroke length-percentage regression assertions.
+- [ ] Run focused/full Go tests, `go vet ./...`, and compare equivalent fixtures with an independent renderer.
