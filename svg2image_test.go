@@ -1713,6 +1713,19 @@ func TestCollectCSSRulesRepeatedOrderStatementsWithAnonymousParents(t *testing.T
 	}
 }
 
+func TestCollectCSSRulesInvalidGeometryDeclarationKeepsPreviousValue(t *testing.T) {
+	root := &svgNode{name: "svg", children: []*svgNode{
+		{name: "style", text: `rect { rx: 6px; rx: bogus; rx: 8px !important; rx: invalid !important; }`},
+	}}
+	rules := collectCSSRules(root)
+	if len(rules) != 1 {
+		t.Fatalf("got %d rules; want 1", len(rules))
+	}
+	if got := rules[0].declarations["rx"]; got != "8px" || !rules[0].important["rx"] {
+		t.Fatalf("invalid later declarations replaced valid cascade winner: rx=%q important=%v", got, rules[0].important["rx"])
+	}
+}
+
 func TestCollectCSSRulesLayerBudgetRollback(t *testing.T) {
 	root := &svgNode{name: "svg"}
 	style := &svgNode{name: "style", text: ""}
