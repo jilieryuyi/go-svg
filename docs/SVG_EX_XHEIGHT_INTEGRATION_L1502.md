@@ -24,8 +24,8 @@ Complete the L1501 resolver plumbing by connecting the selected font's actual x-
 | L1502-A | Trace all SVG/CSS `ex` consumers and classify which render paths have a selected font available (ordinary SVG text, foreignObject text, nested SVG, Pattern, Marker, clip, CSS math). | Complete | 100% |
 | L1502-B | Define selected-font semantics for fallback chains: use the actual face selected for the glyph/property; distinguish unsupported x-height from provider errors; use 0.5em only when measurement is unavailable/impractical. | Complete | 100% |
 | L1502-C | Thread x-height through the foreignObject style/layout length paths without changing existing public interfaces or causing a second font resolution/ownership transfer. | In progress | 70% |
-| L1502-D | Thread x-height into SVG geometry, nested viewport, Pattern/Marker clip, and other SVG length call sites only where the rendering context can identify the selected font; retain fallback elsewhere. | In progress | 25% |
-| L1502-E | Add provider-backed Render pixel tests using at least two distinct ratios (for example 0.62em and 0.38em), plus missing metric, invalid metric, fallback-chain selection, and provider-error cases. Keep tests in existing `engine_viewport_test.go` or the existing relevant module test file. | In progress | 55% |
+| L1502-D | Thread x-height into SVG geometry, nested viewport, Pattern/Marker clip, and other SVG length call sites only where the rendering context can identify the selected font; retain fallback elsewhere. | In progress | 30% |
+| L1502-E | Add provider-backed Render pixel tests using at least two distinct ratios (for example 0.62em and 0.38em), plus missing metric, invalid metric, fallback-chain selection, and provider-error cases. Keep tests in existing `engine_viewport_test.go` or the existing relevant module test file. | In progress | 60% |
 | L1502-F | Run gofmt, focused tests, `go test ./...`, and `go vet ./...` when a usable Go environment is available; compare representative output with an independent SVG renderer. Record exact commands and outcomes. | Pending | 0% |
 
 ## 2026-12-18 implementation update (commit `c586c9c`)
@@ -111,6 +111,14 @@ Complete the L1501 resolver plumbing by connecting the selected font's actual x-
 - Added `TestSVGShapeGeometryUsesSelectedFontXHeight` to the existing viewport test file. It exercises line endpoints, circle/ellipse radii, rounded-rectangle radii, and use offsets using a 0.62em x-height.
 - This advances the ordinary geometry slice but does not yet wire x-height into min/max geometry constraints, image geometry, path point-list attributes, Pattern/Marker, clip paths, or CSS math consumers.
 - The helper regression test is authored but unexecuted. No gofmt, compile, package test, or Render pixel result is claimed.
+
+## 2026-12-18 image geometry x-height integration (code commits `9880d6c`, `da72824`; test commit `783f7c8`)
+
+- Geometry-only bounds now compute the node's selected computed-font x-height from the render-scoped provider cache and attach it to the node style context. This allows image geometry consumers to use the same actual face selection rather than assuming 0.5em.
+- Threaded x-height through image x/y offsets, explicit width/height, negative-dimension checks (including CSS math), intrinsic/auto sizing entry points, and image min/max width/height constraints. The image replaced-element constraint table now resolves its font-relative limits with the same x-height.
+- Added `TestSVGImageSizingUsesSelectedFontXHeight` to `engine_viewport_test.go`, covering image offsets, explicit dimensions, min/max constraints, and a negative `calc()` expression with 0.62em.
+- The test is authored but not executed. No compile, gofmt, package test, or Render pixel result is claimed.
+- Remaining ordinary SVG consumers include further CSS math/geometry call sites, Pattern/Marker, clip-path bounds, and provider-backed end-to-end pixel tests.
 
 ## Guardrails
 
