@@ -15116,3 +15116,14 @@ No production change was made; source inspection and the new render oracle do no
 **Validation status: authored / runtime-unverified.** Go tests, gofmt, vet, race/fuzz checks, and browser-reference comparisons remain outstanding because the execution environment cannot resolve github.com for a local clone.
 
 Next L1441: extend multi-subpath tests to a nonzero dashoffset and a closed subpath followed by another subpath. Confirm per-subpath phase reset and ensure the closed contour's terminal seam does not leak phase into the following subpath. Then review any remaining pathLength consumers separately from stroke dash calibration.
+
+
+## 2026-12-18 — SVG conformance L1441 checkpoint
+
+Added `TestSVGPathLengthDashOffsetRestartsAfterClosedSubpath` in the existing `paint_test.go`. The single calibrated path contains a closed square (perimeter 40) followed by an open ten-unit subpath, for 50 units of aggregate drawable distance. With `pathLength="5"`, `stroke-dasharray="1 1"`, and `stroke-dashoffset="0.5"`, the independent reference uses `10 10` dashes and offset 5 on two separate path elements. Pixel equality checks both aggregate calibration and phase restart at the subpath boundary after a closed contour.
+
+This supplements the existing nonzero-offset same-path subpath-reset test and closed-seam dash-run tests. No production change was made: the implementation already segments dash runs per subpath, and the new fixture adds a cross-check for the interaction with pathLength calibration.
+
+**Validation status: authored / runtime-unverified.** Formatting, focused/full Go tests, vet, race/fuzz checks, and browser-reference comparisons remain outstanding; the environment cannot resolve github.com for a local clone.
+
+Next: perform a consolidated pathLength consumer audit (path, line, polyline, polygon, rect, circle, ellipse; dasharray/dashoffset; normal/non-scaling stroke; transforms; referenced instances). Mark each behavior as directly tested, indirectly tested, or unverified before declaring this feature complete.
