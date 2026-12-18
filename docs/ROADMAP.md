@@ -16514,3 +16514,15 @@ Added `xMidYMin slice` and `xMidYMax slice` regression cases under rotation and 
 - [ ] Run focused/full Go tests, `go vet ./...`, and independent SVG renderer comparison; correct mismatches.
 
 Tests remain grouped in `engine_viewport_test.go`; no production code or new test file was added. The full 3×3 alignment matrix and runtime validation remain open; no 100% conformance claim is made.
+
+## 2026-12-18 — L1615: nested use transform composition
+
+Added a regression distributing transforms across the ancestor group, outer use, inner use, and referenced SVG content. Inner and outer instance ClipPaths are checked independently and together around a slice-mapped target.
+
+**Progress: 2/3 tasks complete (67%); runtime validation remains pending.**
+
+- [x] Cover multi-level transform composition in a nested use chain.
+- [x] Check independent inner/outer ClipPath constraints after composition.
+- [ ] Validate focused/full tests, vet, independent renderer output, and SVG coordinate-space/matrix-order semantics.
+
+Tests remain grouped in `engine_viewport_test.go`; no production code or new test file was added. No 100% conformance claim is made.
