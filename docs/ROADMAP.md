@@ -16594,3 +16594,14 @@ Added pixel-level assertions for `slice` alignment at all four observable crop e
 - [x] Audit the one-pixel slice overflow and alignment offsets on both axes.
 - [x] Add exact edge-pixel regressions for left/right/top/bottom crop boundaries.
 - [ ] Run focused and full Go tests, `go vet ./...`, and compare canonical fixtures with an independent renderer.
+
+
+## 2026-12-18 — L1622: preserveAspectRatio none and non-zero viewBox origin
+
+Added root and nested viewport pixel-bound regressions for independent x/y scaling under `preserveAspectRatio="none"`, using a non-zero viewBox origin. The matrix also checks that the optional `meet`/`slice` token is ignored for `align=none`. No production change was made: the source mapping path already keeps separate scales and subtracts the viewBox origin; this increment adds direct raster evidence for those branches.
+
+**Progress: 2/3 tasks complete (67%); execution and independent-renderer comparison remain pending.**
+
+- [x] Audit root and nested `none` mapping paths and non-zero origin translation.
+- [x] Add pixel-bound cases for root/nested viewports and ignored meetOrSlice token.
+- [ ] Run focused/full Go tests, `go vet ./...`, and compare equivalent fixtures with an independent renderer.

@@ -18456,3 +18456,70 @@ func TestNestedSVGViewportSliceAlignmentCropsExactEdges(t *testing.T) {
 		run(t, 20, 24, "0 0 8 10", `<rect x="2" y="9.6" width="4" height="0.4" fill="red"/>`, 10, 23, yBottomAlignments)
 	})
 }
+
+
+// L1622: preserveAspectRatio="none" must retain independent x/y scales and
+// translate a non-zero viewBox origin on both root and nested SVG viewports.
+// The optional meetOrSlice token is accepted but ignored when align is none.
+func TestPreserveAspectRatioNoneUsesNonUniformScaleAndViewBoxOrigin(t *testing.T) {
+	tests := []struct {
+		name, source string
+		want image.Rectangle
+	}{
+		{
+			name: "root none",
+			source: `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="24" viewBox="10 20 10 8" preserveAspectRatio="none"><rect x="10" y="20" width="2" height="2" fill="red"/></svg>`,
+			want: image.Rect(0, 0, 4, 6),
+		},
+		{
+			name: "root none meet token ignored",
+			source: `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="24" viewBox="10 20 10 8" preserveAspectRatio="none meet"><rect x="10" y="20" width="2" height="2" fill="red"/></svg>`,
+			want: image.Rect(0, 0, 4, 6),
+		},
+		{
+			name: "root none slice token ignored",
+			source: `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="24" viewBox="10 20 10 8" preserveAspectRatio="none slice"><rect x="10" y="20" width="2" height="2" fill="red"/></svg>`,
+			want: image.Rect(0, 0, 4, 6),
+		},
+		{
+			name: "nested none",
+			source: `<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50"><svg x="7" y="9" width="20" height="24" viewBox="10 20 10 8" preserveAspectRatio="none"><rect x="10" y="20" width="2" height="2" fill="red"/></svg></svg>`,
+			want: image.Rect(7, 9, 11, 15),
+		},
+		{
+			name: "nested none slice token ignored",
+			source: `<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50"><svg x="7" y="9" width="20" height="24" viewBox="10 20 10 8" preserveAspectRatio="none slice"><rect x="10" y="20" width="2" height="2" fill="red"/></svg></svg>`,
+			want: image.Rect(7, 9, 11, 15),
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			img, err := Render([]byte(tt.source), Options{Width: 50, Height: 50})
+			if err != nil {
+				t.Fatalf("Render: %v", err)
+			}
+			bounds := image.Rectangle{}
+			found := false
+			for y := img.Bounds().Min.Y; y < img.Bounds().Max.Y; y++ {
+				for x := img.Bounds().Min.X; x < img.Bounds().Max.X; x++ {
+					_, _, _, alpha := img.At(x, y).RGBA()
+					if alpha == 0 {
+						continue
+					}
+					if !found {
+						bounds = image.Rect(x, y, x+1, y+1)
+						found = true
+					} else {
+						bounds = bounds.Union(image.Rect(x, y, x+1, y+1))
+					}
+				}
+			}
+			if !found {
+				t.Fatal("expected painted rectangle, got transparent image")
+			}
+			if bounds != tt.want {
+				t.Fatalf("painted bounds = %v, want %v", bounds, tt.want)
+			}
+		})
+	}
+}

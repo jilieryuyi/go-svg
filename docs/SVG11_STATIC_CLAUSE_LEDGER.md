@@ -2314,3 +2314,8 @@ Compatibility: all previous resolver call sites remain valid and retain the 0.5e
 | ID | SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-USE-OBJECT-BOUNDING-025 | SVG Viewports and `viewBox`; `preserveAspectRatio`; Use Element; Clipping Paths (`clipPathUnits`) | `meet` alignment slack (`xMinYMid` / `xMaxYMid`) contributes to the referenced SVG instance transform before objectBoundingBox clipping | `engine_viewport_test.go`: `TestUseObjectBoundingBoxClipPathRespectsReferencedSVGMeetAlignment` | Pixel regression authored/committed — runtime unverified | Add `xMid`, vertical alignment variants, `slice`, and independent renderer comparison |
+
+
+## L1622 — VP-003 / VP-005: non-uniform preserveAspectRatio mapping
+
+Targeted source audit: `parsePreserveAspectRatio` accepts `none` with the optional meetOrSlice token and leaves the mode irrelevant; both `renderTreeWithBudget` and `nestedSVGViewportMatrix` retain independent x/y scale factors and subtract the non-zero viewBox origin on each axis. Added `TestPreserveAspectRatioNoneUsesNonUniformScaleAndViewBoxOrigin` in `engine_viewport_test.go` to check exact root/nested raster bounds. Evidence state: authored — unverified. This is a focused branch regression, not acceptance of VP-003/VP-005.

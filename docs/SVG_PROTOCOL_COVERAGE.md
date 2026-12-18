@@ -11414,3 +11414,8 @@ The audit also records an outstanding assertion gap: L1618 checks slice output i
 ## L1621 — preserveAspectRatio slice crop-edge assertions
 
 `engine_viewport_test.go`: `TestNestedSVGViewportSliceAlignmentCropsExactEdges` now checks all nine alignment values at the horizontal and vertical slice crop boundaries. The assertions distinguish fully clipped, partially covered, and fully covered boundary pixels for both sides of each axis. Evidence state: authored regression only; local execution and independent-renderer comparison are still pending. This closes the exact crop-placement assertion gap identified by L1620, not the broader viewport conformance workstream.
+
+
+## L1622 — preserveAspectRatio none with non-zero viewBox origins
+
+`engine_viewport_test.go`: `TestPreserveAspectRatioNoneUsesNonUniformScaleAndViewBoxOrigin` covers root and nested SVG viewports, independent x/y scaling, non-zero viewBox origin translation, and ignored optional `meet`/`slice` token when alignment is `none`. Evidence state: authored regression only; test execution and independent-renderer comparison remain pending. No production fix is claimed.
