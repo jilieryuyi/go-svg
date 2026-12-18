@@ -24,6 +24,14 @@ Last updated: 2026-12-19
 
 ## Latest increments
 
+### L1722 — selected-font glyph advances in layout
+
+- Replaced fixed half-em advances for normal text and whitespace with explicit-size glyph advances from the render-scoped font fallback chain when configured.
+- Missing glyphs contribute zero advance consistently with the current painter omission behavior; half-em remains the no-provider fallback.
+- Tab remains a separate 2em approximation; shaping/kerning and CSS tab-size are not claimed.
+- Added a grouped regression using custom non-half-em advances for letters and space.
+- Implementation: 100% for scoped path; regression authoring: 100%; runtime execution: 0%; independent renderer comparison: 0%; acceptance: 0%.
+
 ### L1721 — pre-wrap whitespace across font-size boundaries
 
 - Added an adjacent-inline regression with a 16px preserved separator and 24px following text.
