@@ -17018,3 +17018,13 @@ Marker child bounds now accept a direct Filter whose `filterUnits` is `userSpace
 - [ ] Run focused Marker tests, full Go tests, vet, race checks, and compare rendered output with an independent SVG renderer.
 
 **Validation note:** A local clone/test attempt could not start because this execution environment could not resolve `github.com`; no Go test or vet result is claimed.
+
+
+## 2026-12-19 — L1654: affine filter-kernel input-bound audit
+
+Audited the existing reverse input-bound analysis for `feGaussianBlur` and `feMorphology`. Both already compute a conservative kernel-support rectangle and project anisotropic X/Y support through the full affine linear transform using absolute matrix coefficients. Added a consolidated regression to the existing `filter_test.go` covering anisotropic blur and fractional morphology radii under skew plus nonuniform scale. No implementation change was needed in this slice: the audit found the transform projection logic already present. Runtime Go tests remain unverified because the execution environment cannot resolve `github.com`.
+
+**Progress: 2/3 tasks complete (67%); runtime validation pending.**
+- [x] Audit Gaussian blur and morphology reverse-input support calculations under affine transforms.
+- [x] Add one colocated regression covering anisotropic blur and fractional morphology under skew/nonuniform scale.
+- [ ] Run focused filter tests, full Go tests, vet, race checks, and compare output with an independent renderer.
