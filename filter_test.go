@@ -43591,3 +43591,32 @@ func TestSVGFilterRequiredPrimitiveInputRegionsTileAndConvolveEdgeModes(t *testi
 		})
 	}
 }
+
+
+// L1658: a Filter reference is recursive only while its invocation is active.
+// Reusing the same resource from sequential sibling render operations must
+// release its recursion scope and every temporary surface after each call.
+func TestSVGFilterSameReferenceCanBeReusedSequentially(t *testing.T) {
+	bounds := image.Rect(0, 0, 3, 2)
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{"filterUnits":"userSpaceOnUse", "x":"0", "y":"0", "width":"3", "height":"2"},
+		children: []*svgNode{{name:"feFlood", attrs:map[string]string{"flood-color":"#4080c0"}}},
+	}
+	ids := map[string]*svgNode{"shared":filter}
+	target := &svgNode{name:"rect", attrs:map[string]string{"width":"3", "height":"2"}}
+	budget := &temporarySurfaceBudget{filterStack:make(map[string]bool)}
+	useStack, clipStack := make(map[string]bool), make(map[string]bool)
+	for i:=0; i<3; i++ {
+		dst := image.NewRGBA(bounds)
+		if err := applySVGFilter(dst,target,svgStyle{},identity(),nil,nil,ids,useStack,clipStack,budget,"shared"); err != nil {
+			t.Fatalf("sequential Filter invocation %d: %v",i,err)
+		}
+		if got,want:=dst.RGBAAt(1,1),(color.RGBA{R:64,G:128,B:192,A:255}); got!=want {
+			t.Fatalf("sequential Filter invocation %d pixel = %#v; want %#v",i,got,want)
+		}
+		if budget.usedPixels!=0 || len(budget.filterStack)!=0 || len(useStack)!=0 || len(clipStack)!=0 {
+			t.Fatalf("sequential Filter invocation %d leaked state: pixels=%d filter=%v use=%v clip=%v",i,budget.usedPixels,budget.filterStack,useStack,clipStack)
+		}
+	}
+}
