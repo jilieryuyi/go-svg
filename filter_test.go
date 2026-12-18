@@ -43792,3 +43792,49 @@ func TestSVGFilterArithmeticNamedResultFeedsBlendAndMergeAcrossColorSpaces(t *te
 		}
 	}
 }
+
+
+func TestResolveSVGFilterInheritanceAttributesAndPrimitiveSelection(t *testing.T) {
+	base := &svgNode{name:"filter", attrs:map[string]string{
+		"filterUnits":"userSpaceOnUse", "primitiveUnits":"objectBoundingBox",
+		"x":"-20", "width":"80", "color-interpolation-filters":"sRGB",
+	}, children:[]*svgNode{{name:"feGaussianBlur", attrs:map[string]string{"stdDeviation":"4"}}}}
+	middle := &svgNode{name:"filter", attrs:map[string]string{"x":"-5", "height":"60"}, children:[]*svgNode{{name:"title"}}}
+	localPrimitive := &svgNode{name:"feOffset", attrs:map[string]string{"dx":"2"}}
+	derived := &svgNode{name:"filter", attrs:map[string]string{"href":"#middle", "width":"120"}, children:[]*svgNode{localPrimitive}}
+	effective, err := resolveSVGFilterInheritance(derived, map[string]*svgNode{"middle":middle, "base":base})
+	if err != nil { t.Fatalf("resolve inherited Filter: %v", err) }
+	if effective.attrs["filterUnits"] != "userSpaceOnUse" || effective.attrs["primitiveUnits"] != "objectBoundingBox" ||
+		effective.attrs["x"] != "-5" || effective.attrs["width"] != "120" || effective.attrs["height"] != "60" ||
+		effective.attrs["color-interpolation-filters"] != "sRGB" {
+		t.Fatalf("effective Filter attributes = %#v", effective.attrs)
+	}
+	if len(effective.children) != 1 || effective.children[0] != localPrimitive {
+		t.Fatalf("local primitive list was not selected exclusively: %#v", effective.children)
+	}
+}
+
+func TestResolveSVGFilterInheritanceUsesBasePrimitiveListWhenLocalListAbsent(t *testing.T) {
+	basePrimitive := &svgNode{name:"feGaussianBlur"}
+	base := &svgNode{name:"filter", children:[]*svgNode{basePrimitive}}
+	derived := &svgNode{name:"filter", attrs:map[string]string{"xlink:href":"#base"}}
+	effective, err := resolveSVGFilterInheritance(derived, map[string]*svgNode{"base":base})
+	if err != nil { t.Fatalf("resolve xlink Filter: %v", err) }
+	if len(effective.children) != 1 || effective.children[0] != basePrimitive {
+		t.Fatalf("inherited primitive list = %#v, want base primitive", effective.children)
+	}
+}
+
+func TestResolveSVGFilterInheritanceRejectsInvalidTargetsAndCycles(t *testing.T) {
+	tests := []struct{name string; filter *svgNode; ids map[string]*svgNode}{
+		{name:"missing", filter:&svgNode{name:"filter", attrs:map[string]string{"href":"#missing"}}},
+		{name:"wrong element", filter:&svgNode{name:"filter", attrs:map[string]string{"href":"#not-filter"}}, ids:map[string]*svgNode{"not-filter":{name:"g"}}},
+		{name:"cycle", filter:&svgNode{name:"filter", attrs:map[string]string{"href":"#b"}}, ids:map[string]*svgNode{
+			"b":{name:"filter", attrs:map[string]string{"xlink:href":"#a"}},
+			"a":{name:"filter", attrs:map[string]string{"href":"#b"}},
+		}},
+	}
+	for _, tc := range tests { t.Run(tc.name,func(t *testing.T){
+		if _,err:=resolveSVGFilterInheritance(tc.filter,tc.ids); err==nil { t.Fatal("expected invalid Filter inheritance error") }
+	})}
+}
