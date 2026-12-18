@@ -11163,3 +11163,14 @@ The case remains in `TestObjectBoundingBoxClipPathMapsUseInstanceBounds` in `eng
 - [ ] Execute focused/full Go tests and vet; compare the transform-list and clip result against an independent SVG renderer.
 
 The regression is appended to the existing `engine_viewport_test.go`; no test file was added. It is a single matrix-order checkpoint, not complete affine-transform coverage. Continue with skewY, transform-origin/transform-box, nested instance transforms, and clip-boundary samples. The global SVG protocol denominator and 100% claim remain open.
+
+
+## 2026-12-18 — L1540: skewY transform-list and objectBoundingBox clipping
+
+**Status: regression source authored/committed; runtime-unverified (2/3 checklist items complete).**
+
+- [x] Add a skewY/rotation/translation/non-uniform-scale transform-list fixture with non-commuting operations.
+- [x] Verify a transformed interior sample and a negative sample at the untransformed location under objectBoundingBox clipping.
+- [ ] Execute focused/full Go tests and vet; compare transformed coordinates and clipping with an independent SVG renderer.
+
+The regression is appended to `engine_viewport_test.go`. It complements L1539's skewX case; neither single fixture alone establishes complete affine-transform conformance. Continue with skewX+skewY cross-combinations, transform-origin/transform-box, nested instance transforms, and clip-boundary samples.
