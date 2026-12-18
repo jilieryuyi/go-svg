@@ -1943,3 +1943,10 @@ SVG 1.1 §8.3 treats an elliptical arc with either radius equal to zero as a str
 |---|---|---|---|---|---|
 | PATH-MOVE-DB-001 | SVG 1.1 §8.3.4 moveto | Additional coordinate pairs after the first moveto pair are interpreted as lineto pairs; relative pairs are accumulated from the current point, including after closepath | `path_parser_test.go`: `TestParsePathMovetoAdditionalPairsBecomeLineto` | Authored — unverified | Execute tests; verify all parameter-group transitions and point-budget accounting |
 | PATH-SEP-DB-001 | SVG 1.1 §8.3.9 grammar, comma-wsp | Legal comma-wsp separators parse equivalently to whitespace; leading, trailing, doubled, and command-adjacent commas are rejected without partial geometry | `path_parser_test.go`: `TestParsePathCommaWSPSeparatorMatrix` | Authored — unverified | Confirm complete grammar across sign adjacency, decimal adjacency, exponents, and arc flags |
+
+
+## L1470 — SVG path number tokenization and adjacency
+
+| ID | SVG 1.1 clause area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| PATH-NUM-ADJ-001 | SVG 1.1 §8.3.9, number grammar | A sign or decimal point may delimit adjacent numbers; exponent signs remain part of the exponent; malformed exponent, sign, and decimal forms are rejected without partial geometry | `path_parser_test.go`: `TestParsePathAdjacentNumberGrammar` | Authored — unverified | Execute matrix; compare token boundaries with a conforming SVG parser and test all command arities |
