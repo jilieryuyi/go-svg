@@ -1323,3 +1323,18 @@ The original L1279/L1280 proposal to implement nested `svg` and `switch` as Clip
 1. L1297: audit invalid nested clip IRI and invalid clipPathUnits recovery, distinguishing explicit renderer errors from SVG fallback requirements.
 2. L1298: add skewY and compound transform coverage and compare with an independent SVG renderer.
 3. L1299: execute focused tests and full Go validation when a local Go runtime is available.
+
+
+## L1297 — invalid nested ClipPath IRI and units recovery
+
+- Added `TestClipPathResourceInvalidIRILeavesResourceGeometryUnclipped`: malformed URL syntax, unresolved local fragment, and external IRI values are tested on the ClipPath resource itself. The test expects the invalid/unresolved nested property not to synthesize an empty mask that erases otherwise valid resource geometry.
+- Added `TestClipPathNestedInvalidUnitsRestoresBudgetAndStack`: invalid nested `clipPathUnits` must surface the existing explicit unsupported-value error; all temporary pixels and ClipPath recursion markers must unwind; correcting the value must permit retry.
+- Source review: `parseGradientReference` accepts only a complete CSS URL function targeting a decoded local fragment. Unsupported `clipPathUnits` returns an explicit error before entering the nested ClipPath render path.
+- Important distinction: the explicit error for unsupported units is current renderer policy. It is not asserted to be the sole SVG 1.1-mandated recovery behavior. The malformed/external/unresolved IRI expectations require specification cross-check before marking normative.
+- Evidence status: **Authored / source-reviewed / runtime-unverified**.
+
+## Next sequence
+
+1. L1298: add skewY and compound resource/target transform cases with pixel probes.
+2. L1299: cross-check invalid IRI handling against SVG 1.1 and CSS value processing; run focused tests.
+3. L1300: inspect transform parsing and invalid transform recovery at nested ClipPath boundaries.
