@@ -3513,6 +3513,9 @@ func convolveMatrixRGBAWithUnitLength(dst, src *image.RGBA, kernel []float64, co
 // represent a general rotated/sheared footprint; reject those cases instead
 // of silently treating primitive-space lengths as device pixels.
 func filterPrimitiveDeviceRadii(m matrix, x, y float64, allowIsotropicRotation bool) (float64, float64, error) {
+	if x == 0 && y == 0 {
+		return 0, 0, nil
+	}
 	const epsilon = 1e-9
 	nearZero := func(v float64) bool { return math.Abs(v) <= epsilon }
 	if nearZero(m.b) && nearZero(m.c) {
