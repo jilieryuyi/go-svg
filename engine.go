@@ -4885,7 +4885,7 @@ func parseCSSNamespacePrelude(raw string) (map[string]string, string, bool) {
 			raw = trimmed[end+1:]
 			continue
 		}
-		declaration := strings.TrimSpace(trimmed[len("@namespace"):end])
+		declaration := cssTrimWhitespace(trimmed[len("@namespace"):end])
 		i := cssSkipWhitespace(declaration, 0)
 		prefix := ""
 		if i < len(declaration) && declaration[i] != '"' && declaration[i] != '\'' && !strings.HasPrefix(strings.ToLower(declaration[i:]), "url(") {
@@ -4916,7 +4916,7 @@ func resolveCSSNamespaceSelectorList(raw string, namespaces map[string]string, f
 	}
 	resolved := make([]string, 0, len(items))
 	for _, item := range items {
-		item = strings.TrimSpace(item)
+		item = cssTrimWhitespace(item)
 		if item == "" {
 			if forgiving {
 				continue
@@ -5329,7 +5329,7 @@ func validSVGGeometryLengthValue(key, raw string, presentationAttribute bool) bo
 	// A comma-separated media query list is an OR-list. Each member is
 	// intentionally limited to a media type with an optional CSS modifier.
 	for _, member := range splitCSSSelectorList(query) {
-		fields := strings.Fields(strings.ToLower(strings.TrimSpace(member)))
+		fields := cssWhitespaceFields(strings.ToLower(cssTrimWhitespace(member)))
 		if len(fields) == 0 || len(fields) > 2 {
 			continue
 		}
@@ -5374,7 +5374,7 @@ func validSVGGeometryLengthValue(key, raw string, presentationAttribute bool) bo
 					rest := strings.TrimLeft(raw[nameEnd:], " \t\r\n\f")
 					open, close, blockOK := cssRuleBlockBounds(rest)
 					if !blockOK || open < 0 || close < 0 { return }
-					mediaQuery := strings.TrimSpace(stripCSSComments(rest[:open]))
+					mediaQuery := cssTrimWhitespace(stripCSSComments(rest[:open]))
 					if cssMediaQueryMatchesSVG(mediaQuery) {
 						parseSheet(rest[open+1:close], namespaces, currentLayer)
 					}
@@ -5395,7 +5395,7 @@ func validSVGGeometryLengthValue(key, raw string, presentationAttribute bool) bo
 					continue
 				}
 				if blockOK && open >= 0 && (semi < 0 || open < semi) {
-					layerName := strings.TrimSpace(stripCSSComments(rest[:open]))
+					layerName := cssTrimWhitespace(stripCSSComments(rest[:open]))
 					fullName := currentLayer
 					if layerName == "" {
 						segment := fmt.Sprintf("\x00anonymous_%d", len(layerOrder))
