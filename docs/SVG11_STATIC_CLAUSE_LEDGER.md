@@ -1490,3 +1490,10 @@ The PATH-LENGTH-DB-001 regression inventory also includes `TestSVGPathLengthScal
 | ID | SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | PATH-LENGTH-DB-003 | SVG pathLength total path distance; closepath; multiple subpaths; element transforms | Calibration includes closed-segment distance and all subpaths, and is derived from local user-space path geometry before transformed rasterization | `path.go`: `svgPathLengthScale` and `renderPathElement`; `paint_test.go`: `TestSVGPathLengthIncludesClosedAndMultipleSubpaths`, `TestSVGPathLengthCalibrationUsesLocalUserSpaceGeometry`, `TestSVGPathLengthDashCalibrationPrecedesElementTransform` | Implemented — runtime unverified | Verify dash and offset behavior with `vector-effect="non-scaling-stroke"` and rotated/non-uniform transforms |
+
+
+## L1391 — pathLength with non-scaling-stroke
+
+| ID | SVG/CSS clause area | Behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| VECTOR-EFFECT-DB-001 | SVG vector-effect non-scaling-stroke; pathLength; stroke dasharray/dashoffset | Centerline is transformed to host space before dash segmentation; author pathLength ratio calibrates dash distances before host-space segmentation; stroke width remains unscaled | `engine.go`: `affineStrokePaintPolygon`; `path.go`: `renderPathElement`; `paint_test.go`: `TestSVGPathLengthWithNonScalingStrokeUsesHostSpaceDashDistances`, `TestSVGPathLengthDashOffsetWithNonScalingStroke` | Implemented — runtime unverified | Verify rotation and non-uniform transforms; compare dash boundaries and width against independent renderer |
