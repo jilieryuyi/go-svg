@@ -11185,3 +11185,14 @@ The regression is appended to `engine_viewport_test.go`. It complements L1539's 
 - [ ] Execute focused/full Go tests and vet; compare transform composition, origin resolution, and clipping with an independent SVG renderer.
 
 The case is kept in `engine_viewport_test.go`. The three affine increments L1539–L1541 are targeted interaction checkpoints, not exhaustive transform conformance.
+
+
+## 2026-12-18 — L1542: nested use instance transform composition
+
+**Status: regression source authored/committed; runtime-unverified (2/3 checklist items complete).**
+
+- [x] Add a two-level use chain whose individual instances each contribute x/y placement and a translate transform.
+- [x] Assert the composed nested-instance interior pixel and multiple negative samples at intermediate/incorrect locations.
+- [ ] Execute focused/full Go tests and vet; compare nested use transform ordering and placement with an independent SVG renderer.
+
+The regression is kept in `engine_viewport_test.go`. It isolates nested instance accumulation before extending the matrix to rotation, scaling, and clipping.
