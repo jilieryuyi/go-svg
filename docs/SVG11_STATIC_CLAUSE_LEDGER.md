@@ -2300,3 +2300,10 @@ Compatibility: all previous resolver call sites remain valid and retain the 0.5e
 | ID | SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-USE-OBJECT-BOUNDING-023 | SVG 1.1 Use Element; SVG Viewports and `viewBox`; Clipping Paths (`clipPathUnits`) | A `<symbol>` referenced by `<use>` establishes its instance viewport; viewBox mapping and use width/height determine the rendered geometry bounds used by objectBoundingBox clipping | `engine_viewport_test.go`: `TestUseObjectBoundingBoxClipPathUsesSymbolViewportGeometryBounds` | Pixel regression authored/committed — runtime unverified | Validate referenced `<svg>` viewport parity, preserveAspectRatio variants, nested viewports, and renderer interoperability |
+
+
+## L1601 — referenced SVG viewport geometry in use objectBoundingBox clips
+
+| ID | SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-USE-OBJECT-BOUNDING-024 | SVG 1.1 Use Element; SVG Viewports and `viewBox`; Clipping Paths (`clipPathUnits`) | A nested `<svg>` referenced by `<use>` establishes an instance viewport; use width/height and viewBox mapping determine geometry bounds for objectBoundingBox clipping | `engine_viewport_test.go`: `TestUseObjectBoundingBoxClipPathUsesReferencedSVGViewportGeometryBounds` | Pixel regression authored/committed — runtime unverified | Validate nested SVG x/y semantics, preserveAspectRatio variants, nested viewports, and renderer interoperability |
