@@ -11705,3 +11705,12 @@ Added rendered-pixel regressions for author stylesheet declarations overriding p
 - Existing L1612 remains the `xMaxYMid slice` counterpart; no new test file or production code was added.
 - **Status: Implemented — unverified.** Runtime Go tests, vet, and independent renderer comparison remain outstanding.
 - Follow-up: validate test assumptions, extend vertical alignment combinations, then compare clipping and transform composition against SVG 1.1/SVG 2.
+
+## L1614 — Rotated nested slice clipping across vertical alignments (2026-12-18)
+
+- Added table-driven `xMidYMin slice` and `xMidYMax slice` cases alongside the horizontal alignment matrix.
+- Both cases exercise nested `<use>`, independent inner/outer `userSpaceOnUse` ClipPaths, visible referenced-SVG overflow, and a rotated/non-uniformly scaled ancestor.
+- Four alpha masks (unrestricted, inner-only, outer-only, combined) are compared; combined output must remain within both individual masks and all retained/excluded regions must be non-empty.
+- Tests remain grouped in `engine_viewport_test.go`; no production code or additional test file.
+- **Status: Implemented — unverified.** Focused/full Go tests, vet, and independent SVG renderer comparison remain outstanding.
+- Follow-up: execute and correct expectations, then audit the complete 3×3 x/y alignment matrix and nested viewport/ClipPath transform order.
