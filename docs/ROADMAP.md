@@ -16159,3 +16159,11 @@ Added regressions in the existing `engine_viewport_test.go` for style declaratio
 ## 2026-12-18 — L1553: nested SVG overflow invalid values and var() resolution
 
 Added rendered-pixel regressions for invalid presentation/inline values, unresolved var() without fallback, var() fallback, and custom-property substitutions resolving to visible/hidden. Tests remain in the existing `engine_viewport_test.go`. Status: source committed; focused/full Go execution and reference-renderer comparison pending.
+
+## 2026-12-18 — L1555: nested SVG overflow important cascade
+
+Added pixel-output cases for stylesheet `!important` over presentation hints, stylesheet important over inline normal, and inline important over stylesheet important. The tests remain in the consolidated viewport test file. Status: source committed; Go execution and reference-renderer comparison pending.
+ 
+## 2026-12-18 — L1556: overflow with preserveAspectRatio meet/slice
+
+Added nested viewport cases using a non-square viewBox in a square viewport. Both meet and slice are exercised with hidden and visible overflow, sampling content beyond the viewport edge. Status: source committed; Go execution and independent SVG renderer comparison pending.
