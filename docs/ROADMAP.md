@@ -17862,3 +17862,10 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - `inherit`/`unset` restore the parent computed value (or the property default when absent); `initial` maps to `auto` for font-kerning and `normal` for both spacing properties.
 - Added one table-driven regression in the existing viewport test file.
 - **Progress:** scoped implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+
+
+### Incremental implementation checkpoint — L1734 (2026-12-19)
+
+- Added SVG 2 `font-kerning` to the presentation-attribute whitelist, so the XML presentation attribute is accepted as well as CSS declarations.
+- Updated the existing SVG host-chain regression to use the actual `font-kerning="none"` presentation attribute rather than relying only on a `style` declaration.
+- **Progress:** scoped implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.

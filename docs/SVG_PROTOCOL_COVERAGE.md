@@ -12029,3 +12029,10 @@ Adjacent foreignObject inline text runs now require matching effective `font-ker
 The foreignObject XHTML inline metrics resolver now computes `inherit`, `unset`, and `initial` for `font-kerning`, `letter-spacing`, and `word-spacing` before the layout consumers parse the values. Regression coverage groups the three properties and all three keywords in one table-driven test.
 
 **Evidence:** implementation and regression source authored; runtime execution and independent-renderer comparison pending.
+
+
+## L1734 — SVG 2 font-kerning presentation attribute
+
+The SVG 2 presentation-attribute mapping now includes `font-kerning`. The existing foreignObject host-chain regression supplies it as an XML presentation attribute and verifies that the inherited XHTML layout receives `none`.
+
+**Evidence:** implementation and regression source authored; runtime execution and independent-renderer comparison pending.

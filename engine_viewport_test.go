@@ -11270,7 +11270,7 @@ func TestPaintForeignLayoutTreeClipsToOuterViewportTransactionally(t *testing.T)
 }
 
 func TestForeignObjectInheritedTextMetricsResolveSVGHostChain(t *testing.T) {
- root:=&svgNode{name:"svg",namespaceURI:svgNamespaceURI,attrs:map[string]string{"font-family":"'Noto Sans', serif","font-weight":"bold","white-space":"pre-wrap","letter-spacing":"1.5px","word-spacing":"2px","style":"font-kerning:none"}}
+ root:=&svgNode{name:"svg",namespaceURI:svgNamespaceURI,attrs:map[string]string{"font-family":"'Noto Sans', serif","font-weight":"bold","white-space":"pre-wrap","letter-spacing":"1.5px","word-spacing":"2px","font-kerning":"none"}}
  group:=&svgNode{name:"g",namespaceURI:svgNamespaceURI,attrs:map[string]string{"font-style":"italic"},parent:root}
  foreign:=&svgNode{name:"foreignObject",namespaceURI:svgNamespaceURI,attrs:map[string]string{"color":"#123456"},parent:group}
  host:=styleFor(foreign,styleFor(group,styleFor(root,svgStyle{fontSize:16,currentColor:color.Black})))

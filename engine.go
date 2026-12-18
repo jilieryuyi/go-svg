@@ -5708,7 +5708,7 @@ func svgPresentationAttributeApplies(n *svgNode, key string) bool {
 	case "alignment-baseline", "baseline-shift", "clip-path", "clip-rule",
 		"color", "color-interpolation", "color-interpolation-filters", "cursor",
 		"direction", "display", "dominant-baseline", "fill-opacity", "fill-rule",
-		"filter", "flood-color", "flood-opacity", "font-family", "font-size",
+		"filter", "flood-color", "flood-opacity", "font-family", "font-kerning", "font-size",
 		"font-size-adjust", "font-stretch", "font-style", "font-variant",
 		"font-weight", "glyph-orientation-vertical", "image-rendering",
 		"letter-spacing", "lighting-color", "marker-end", "marker-mid",
