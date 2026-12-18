@@ -10821,15 +10821,15 @@ Updated `nodeGeometryBoundsWithViewport` to pass the computed x-height through r
 
 ## L1504 — selected-font x-height through SVG 1.1 clip consumers (2026-12-18)
 
-**Status: implementation and focused regressions authored; runtime-unverified. Progress: 6/8 tasks complete (75%); provider-backed Render fixtures and execution/reference validation remain open.**
+**Status: implementation and focused regressions authored; runtime-unverified. Progress: 7/9 tasks complete (about 78%); provider-backed Render fixtures and execution/reference validation remain open.**
 
 - [x] Reuse the render-computed container style for nested SVG clip and viewport mapping, passing its selected-font x-height into `clip:rect()` bounds resolution.
 - [x] Extend `foreignObjectViewportDeviceClip` with an optional x-height input and pass the element's computed metric into SVG 1.1 clip resolution.
 - [x] Resolve the Marker element's selected-font x-height before rendering its content, and use that metric for Marker `clip:rect()`.
 - [x] Extend Pattern clip masking to accept the Pattern content style's x-height; retain the existing bounded 0.5em fallback when no valid metric is available.
-- [x] Add a Pattern tile pixel regression and a foreignObject clip-polygon regression in existing module test files; no new test files.
+- [x] Add Pattern tile pixel, foreignObject clip-polygon, and Marker selected-font clip-bound regressions in existing module test files; no new test files.
 - [x] Resolve Pattern content style x-height from its own computed font family before tile creation; a provider/metric error fails the Pattern tile closed rather than silently reusing a stale inherited metric.
 - [ ] Add provider-backed Render pixel fixtures for nested SVG and Marker clipping with a non-half-em x-height.
 - [ ] Run gofmt, focused tests, `go test ./...`, `go vet ./...`, and independent-renderer comparisons when the Go module-path blocker is scheduled for repair.
 
-The nested SVG clip path now uses the same computed container style that established its viewport; Pattern tile creation resolves its own selected font metric before applying the clip. This is a consumer-propagation slice, not full `ex` conformance. Tests are authored but have not been executed. The known CI import/module-path issue remains deferred as requested; no CI workflow changes were made. Do not mark the x-height workstream accepted until the remaining font-chain audit, runtime validation, and reference comparison are complete.
+The nested SVG clip path now uses the same computed container style that established its viewport; Pattern tile creation resolves its own selected font metric before applying the clip. This is a consumer-propagation slice, not full `ex` conformance. Tests are authored but have not been executed. The known CI import/module-path issue remains deferred as requested; no CI workflow changes were made. Do not mark the x-height workstream accepted until provider-backed Render fixtures, runtime validation, and reference comparison are complete.
