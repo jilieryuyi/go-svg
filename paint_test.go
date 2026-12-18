@@ -3954,3 +3954,35 @@ func TestSVGPathLengthEllipseSamplingHonorsSegmentBudget(t *testing.T) {
 		t.Fatalf("ordinary ellipse segment count = %d, want [12,4096]", got)
 	}
 }
+
+func TestSVGPathLengthEllipseSamplingReportsCapApproximationLimit(t *testing.T) {
+	const radius, tolerance = 1e6, 0.01
+	segments := adaptiveEllipseSegmentsWithTolerance(radius, radius, identity(), tolerance)
+	if segments != 4096 {
+		t.Fatalf("ellipse segments = %d, want capped maximum 4096", segments)
+	}
+	sagitta := radius * (1 - math.Cos(math.Pi/float64(segments)))
+	if sagitta <= tolerance {
+		t.Fatalf("capped ellipse sagitta = %g, want to expose that tolerance %g cannot be met at the cap", sagitta, tolerance)
+	}
+}
+
+func TestSVGPathLengthEllipseSamplingHandlesAffineExtremes(t *testing.T) {
+	matrices := []struct {
+		name string
+		value matrix
+	}{
+		{name: "singular", value: matrix{}},
+		{name: "reflected", value: matrix{a: -1, d: 1}},
+		{name: "near singular", value: matrix{a: 1, d: 1e-12}},
+		{name: "strong shear", value: matrix{a: 1, c: 1e6, d: 1}},
+	}
+	for _, tc := range matrices {
+		t.Run(tc.name, func(t *testing.T) {
+			got := adaptiveEllipseSegmentsWithTolerance(80, 40, tc.value, 0.01)
+			if got < 12 || got > 4096 {
+				t.Fatalf("ellipse segment count = %d, want bounded range [12,4096]", got)
+			}
+		})
+	}
+}
