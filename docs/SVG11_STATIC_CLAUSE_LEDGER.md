@@ -3366,6 +3366,8 @@ CSS keyword values are ASCII case-insensitive and surrounding whitespace is insi
 
 ## L1723 — same-face kerning in foreignObject line width
 
+- Follow-up boundary hardening: collapsed whitespace and explicit line breaks reset the previous-glyph pair; spaces and tabs cannot carry kerning context into the next visible character. Added a regression with deliberately large `A ` and ` V` kerning values to prove no cross-space adjustment is applied.
+
 - Added layout-time pair kerning for adjacent characters in the same text node when the configured fallback chain resolves both characters to the same font face.
 - Kerning is included in the candidate width used for soft-wrap decisions and in the accumulated line width. Tab breaks the pair sequence; the first glyph on an empty line receives no preceding-pair adjustment.
 - Added a custom-font regression where `A` and `V` each advance 10px and the face supplies -4px kerning; the pair must fit a 16px line.
