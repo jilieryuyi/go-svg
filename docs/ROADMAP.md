@@ -17474,3 +17474,12 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - Updated protocol coverage and clause ledger as L1688.
 - **Status:** regression source committed; execution and reference-renderer checks remain unverified. Curve/arc pathLength coverage is not accepted yet.
 - **Next:** review arc and Bézier flattening error guarantees against SVG distance semantics; add end-to-end Render dash-pattern equivalence for curved paths, then inspect transformed geometry and non-scaling-stroke cases.
+
+
+### Incremental checkpoint — Render-level curved pathLength calibration (2026-12-19)
+
+- Added `TestRenderPathLengthCalibratesCurvedAndArcDashPatterns` to the existing `svg2image_test.go` (no new test file).
+- Cubic Bézier and elliptical-arc paths compare pixel-for-pixel output for equivalent pathLength/dasharray ratios.
+- Updated protocol coverage and clause ledger as L1689.
+- **Status:** integration regression source committed; runtime execution and external renderer comparison remain unverified.
+- **Next:** add transformed-curve and `vector-effect="non-scaling-stroke"` Render equivalence cases; audit the fallback when fine path measurement exceeds the point budget.
