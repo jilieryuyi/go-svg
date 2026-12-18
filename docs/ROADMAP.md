@@ -14749,3 +14749,11 @@ Added grouped pixel regressions in the existing `paint_test.go` for calibrated d
 **Validation status: authored / runtime-unverified.** No local gofmt, focused/full tests, vet, race run, or independent renderer comparison has been executed. Rotated and non-uniformly scaled paths remain open; this checkpoint does not claim complete vector-effect conformance.
 
 Next L1392: exercise non-scaling-stroke with rotation and non-uniform transforms, including dash phase and stroke width. Check transform-list order and the rasterizer's host-space geometry with pixel fixtures; compare representative output against an independent SVG renderer before closing this area.
+
+## 2026-12-18 — SVG conformance L1392 implementation checkpoint
+
+Extended the non-scaling-stroke/pathLength regression matrix beyond uniform scaling. Added a non-uniform scale fixture using a vertical centerline so the transformed dash-distance axis and fixed host-space stroke width are both observable. Added a translation-plus-rotation fixture to exercise orientation changes, calibrated dash phase, and width invariance. Both tests are grouped in the existing `paint_test.go`; no new test file was added.
+
+**Validation status: authored / runtime-unverified.** These new pixel coordinates have not been executed locally and must be treated as pending assertions, not passing evidence. No gofmt, focused/full tests, vet, race run, or independent renderer comparison has been performed. In particular, transform-list composition and exact dash-boundary rasterization still require executable confirmation.
+
+Next L1393: inspect and validate the transform-list multiplication convention and the exact output-space pixel coverage for the new rotation/non-uniform fixtures. Correct any incorrect expected coordinates based on actual rendered output, then add an independent-renderer comparison where available. Do not mark non-scaling-stroke complete until those checks pass.
