@@ -2424,3 +2424,7 @@ Marker child bounds and CSS `clip:rect()` bounds now share the viewBox/ref-adjus
 ## L1644 — VP-021: Marker user-space clipPath geometry bounds
 
 Added `markerClipPathBoundsInContentSpace` for `clipPathUnits="userSpaceOnUse"`. It measures supported direct geometry children, composes their transforms and the clipPath transform, and enforces the SVG 1.1 direct-geometry rule for `<use>`. objectBoundingBox and indirect/unsupported forms fail closed. Evidence state: implementation and focused regression authoring complete; runtime execution pending. This produces a conservative AABB, not exact clipping, and is not yet wired to Marker descendant clip-path references.
+
+## L1645 — VP-021: Marker child clip-path bounds integration
+
+Direct Marker child `clip-path:url(#...)` references now intersect the child-local paint bounds with the supported userSpaceOnUse clipPath AABB before child-transform mapping. Unsupported/missing/cyclic resources fail closed. Evidence state: implementation and focused regression authoring complete; runtime execution pending. This AABB is conservative rather than pixel-exact, and nested descendant clip propagation remains open.
