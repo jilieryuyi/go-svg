@@ -3869,7 +3869,7 @@ func decodeCSSPropertyName(raw string) (string, bool) {
 	if !utf8.ValidString(raw) {
 		return "", false
 	}
-	raw = strings.Trim(raw, " \\t\\n\\r\\f")
+	raw = strings.Trim(raw, " \t\n\r\f")
 	if raw == "" || !cssIdentifierStartsValid(raw) { return "", false }
 	var out strings.Builder
 	first := true
@@ -6272,11 +6272,11 @@ func cssVarArguments(body string) (string, string, bool, bool) {
 				stack = stack[:len(stack)-1]
 			}
 		case ',':
-			if len(stack) == 0 { return strings.Trim(body[:i], " \\t\\n\\r\\f"), strings.Trim(body[i+1:], " \\t\\n\\r\\f"), true, true }
+			if len(stack) == 0 { return strings.Trim(body[:i], " \t\n\r\f"), strings.Trim(body[i+1:], " \t\n\r\f"), true, true }
 		}
 	}
 	if quote != 0 || len(stack) != 0 { return "", "", false, false }
-	return strings.Trim(body, " \\t\\n\\r\\f"), "", false, true
+	return strings.Trim(body, " \t\n\r\f"), "", false, true
 }
 
 // cssVarFunctionHasIdentifierPrefix checks the preceding CSS token boundary.
