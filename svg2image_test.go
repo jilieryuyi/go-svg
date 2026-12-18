@@ -1012,14 +1012,18 @@ func TestRenderPathLengthCalibratesCurvedAndArcDashPatterns(t *testing.T) {
 	paths := []struct {
 		name string
 		d string
+		groupTransform string
+		vectorEffect string
 	}{
 		{name: "cubic curve", d: "M5 25 C5 5 35 5 35 25"},
 		{name: "elliptical arc", d: "M5 25 A15 10 25 0 1 35 25"},
+		{name: "transformed cubic curve", d: "M5 25 C5 5 35 5 35 25", groupTransform: "translate(3 1) scale(1.5 0.75)"},
+		{name: "transformed non-scaling elliptical arc", d: "M5 25 A15 10 25 0 1 35 25", groupTransform: "translate(3 1) scale(1.5 0.75)", vectorEffect: "non-scaling-stroke"},
 	}
 	for _, tc := range paths {
 		t.Run(tc.name, func(t *testing.T) {
 			render := func(pathLength, dash string) *image.RGBA {
-				svg := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 32"><path d="%s" fill="none" stroke="black" stroke-width="2" stroke-linecap="butt" pathLength="%s" stroke-dasharray="%s"/></svg>`, tc.d, pathLength, dash)
+				svg := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 40"><g transform="%s"><path d="%s" fill="none" stroke="black" stroke-width="2" stroke-linecap="butt" vector-effect="%s" pathLength="%s" stroke-dasharray="%s"/></g></svg>`, tc.groupTransform, tc.d, tc.vectorEffect, pathLength, dash)
 				img, err := Render([]byte(svg), Options{Width: 80, Height: 64})
 				if err != nil {
 					t.Fatalf("Render(pathLength=%s, dash=%s): %v", pathLength, dash, err)
