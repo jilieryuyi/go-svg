@@ -12414,3 +12414,8 @@ Layer path creation now charges the full encoded path-copy cost (parent path, le
 ## L1799 — rollback layer registrations from budget-rejected stylesheets (2026-12-19)
 
 When a style element exhausts its shared CSS traversal budget, its emitted rules and all layer-order/tree registrations are now rolled back together. This prevents partially parsed, rejected stylesheets from shifting cascade-layer order in later style elements. A grouped regression uses a deliberately oversized layer-order prelude followed by a valid stylesheet and asserts that the valid layer starts at the first global order. Runtime and browser validation remain pending.
+
+
+## L1800 — top-level and nested CSS layer-order statements (2026-12-19)
+
+Added grouped regression coverage for `@layer first, second;` and nested `@layer child-first, child-second;` statements. The test checks that first-declaration order, rather than later block encounter order, controls both top-level and nested layer ordering. The implementation path already registers statement names in source order; this increment locks the behavior with a regression. Runtime and browser validation remain pending.
