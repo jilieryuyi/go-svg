@@ -1979,10 +1979,12 @@ func layoutForeignObjectWithMetricsAndBudget(root *foreignLayoutNode, width, hei
 				previousRuneValid := false
 				for _,r:=range raw {
 					if collapsesWhitespace && strings.ContainsRune(" \t\r\n\f",r) && !(textMetrics.whiteSpace=="pre-line" && r=='\n') {
+						previousRuneValid=false
 						if line.text!="" && pendingCollapsedSpace==nil { pending:=textMetrics; pendingCollapsedSpace=&pending }
 						continue
 					}
 					if r=='\n'&&(textMetrics.whiteSpace=="pre"||textMetrics.whiteSpace=="pre-wrap"||textMetrics.whiteSpace=="pre-line") {
+						previousRuneValid=false
 						pendingCollapsedSpace=nil
 						if err:=flush(true);err!=nil{return err}
 						lineAfterExplicitBreak=true
@@ -2026,7 +2028,7 @@ func layoutForeignObjectWithMetricsAndBudget(root *foreignLayoutNode, width, hei
 				if err:=appendForeignTextRun(&line,string(r),textMetrics,&runCount);err!=nil{return err}
 				line.width+=advance+kern
 				previousRune=r
-				previousRuneValid=r!='\t'
+				previousRuneValid=r!='\t'&&r!=' '
 				lineAfterExplicitBreak=false
 			}
 			return nil
