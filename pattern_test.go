@@ -17875,3 +17875,38 @@ func TestPatternSVG11ClipAutoKeepsTileViewportBounds(t *testing.T) {
 		if got.G < 150 || got.A < 240 { t.Errorf("Pattern tile interior %v = %#v, want opaque green", point, got) }
 	}
 }
+
+
+// L1286: test attributes on a referenced Pattern root do not disable the
+// paint server, while conditional processing still filters its child graphics.
+func TestPatternConditionalAttributesDoNotDisableReference(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4"
+		viewBox="0 0 8 4">
+		<defs>
+			<pattern id="conditional-pattern" patternUnits="userSpaceOnUse"
+				width="4" height="4" requiredFeatures="urn:renderer:unsupported"
+				requiredExtensions="urn:renderer:unsupported" systemLanguage="fr">
+				<rect width="4" height="4" fill="red"
+					requiredFeatures="urn:renderer:unsupported"/>
+				<rect width="2" height="4" fill="blue"/>
+			</pattern>
+		</defs>
+		<rect width="8" height="4" fill="url(#conditional-pattern)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 4, Languages: []string{"en"}})
+	if err != nil {
+		t.Fatalf("Render(conditional Pattern resource root): %v", err)
+	}
+	for _, x := range []int{0, 4} {
+		got := img.RGBAAt(x, 2)
+		if got.B < 200 || got.R > 40 || got.A < 240 {
+			t.Errorf("eligible Pattern child at x=%d = %#v, want opaque blue", x, got)
+		}
+	}
+	for _, x := range []int{3, 7} {
+		got := img.RGBAAt(x, 2)
+		if got.A != 0 {
+			t.Errorf("ineligible Pattern child at x=%d = %#v, want transparent", x, got)
+		}
+	}
+}
