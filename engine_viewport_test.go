@@ -914,6 +914,51 @@ func TestNestedSVGViewportClipHonorsTransformAndOverflow(t *testing.T) {
 }
 
 
+// L1494: foreignObject establishes a viewport and applies the SVG 1.1
+// non-inherited clip rectangle in that viewport before device-space painting.
+func TestForeignObjectViewportClipIntersectsLegacyClipRect(t *testing.T) {
+ node := &svgNode{name: "foreignObject", namespaceURI: svgNamespaceURI, attrs: map[string]string{
+  "x": "10", "y": "20", "width": "40", "height": "30",
+ }}
+ transform := matrix{a: 1, d: 1, e: 3, f: 4}
+ got, err := foreignObjectViewportDeviceClip(node, 100, 100, 16, 16,
+  "rect(5, 30, 25, 10)", transform, image.Rect(0, 0, 100, 100))
+ if err != nil {
+  t.Fatalf("foreignObjectViewportDeviceClip() error = %v", err)
+ }
+ want := []foreignLayoutPoint{{23, 29}, {43, 29}, {43, 49}, {23, 49}}
+ if !reflect.DeepEqual(got, want) {
+  t.Fatalf("clipped polygon = %#v, want %#v", got, want)
+ }
+}
+
+func TestForeignObjectViewportClipEmptyAndInvalidValues(t *testing.T) {
+ node := &svgNode{name: "foreignObject", namespaceURI: svgNamespaceURI, attrs: map[string]string{
+  "x": "10", "y": "20", "width": "40", "height": "30",
+ }}
+ bounds := image.Rect(0, 0, 100, 100)
+ for _, tc := range []struct {
+  name string
+  clip string
+  wantCount int
+ }{
+  {name: "empty rectangle", clip: "rect(10, 10, 10, 10)", wantCount: 0},
+  {name: "auto leaves viewport", clip: "auto", wantCount: 4},
+  {name: "invalid percentage is ignored", clip: "rect(0%, 20, 20, 0)", wantCount: 4},
+ } {
+  t.Run(tc.name, func(t *testing.T) {
+   got, err := foreignObjectViewportDeviceClip(node, 100, 100, 16, 16,
+    tc.clip, identity(), bounds)
+   if err != nil {
+    t.Fatalf("foreignObjectViewportDeviceClip() error = %v", err)
+   }
+   if len(got) != tc.wantCount {
+    t.Fatalf("polygon vertex count = %d, want %d (%#v)", len(got), tc.wantCount, got)
+   }
+  })
+ }
+}
+
 // L411: use x/y are resolved against the active SVG viewport and accept
 // absolute CSS/SVG lengths, including when the use node is transformed.
 func TestUseCoordinatesResolveAgainstActiveViewport(t *testing.T) {
