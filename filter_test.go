@@ -43366,3 +43366,36 @@ func TestUseReferencedFilteredNestedSVGDefersViewportClipPerInstance(t *testing.
 		}
 	}
 }
+
+
+// L1358: inherited custom-property clip must remain in nested SVG user space
+// when a non-zero-origin viewBox is combined with an element transform.
+func TestNestedSVGTransformedNonZeroViewBoxInheritedVarClip(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="24">
+		<g style="--nested-clip:rect(-2px, 2px, 2px, -2px)">
+			<svg x="8" y="4" width="16" height="8" viewBox="-5 -5 10 10"
+				preserveAspectRatio="none" overflow="visible"
+				transform="translate(2 1)" style="clip:var(--nested-clip)">
+				<rect x="-5" y="-5" width="10" height="10" fill="#20c040"/>
+			</svg>
+		</g>
+	</svg>`
+	img, err := Render([]byte(svg), Options{Width: 32, Height: 24})
+	if err != nil { t.Fatalf("Render transformed nested SVG with inherited var clip: %v", err) }
+	minX, minY, maxX, maxY := 32, 24, -1, -1
+	for y := 0; y < 24; y++ {
+		for x := 0; x < 32; x++ {
+			p := img.RGBAAt(x, y)
+			if p.A == 0 { continue }
+			if p.G < 180 { t.Fatalf("unexpected painted color at (%d,%d): %#v", x, y, p) }
+			if x < 14 || x > 22 || y < 6 || y > 12 {
+				t.Fatalf("pixel (%d,%d) escaped transformed clip bounds: %#v", x, y, p)
+			}
+			if x < minX { minX = x }; if y < minY { minY = y }
+			if x > maxX { maxX = x }; if y > maxY { maxY = y }
+		}
+	}
+	if minX > 16 || maxX < 19 || minY > 8 || maxY < 9 {
+		t.Fatalf("painted bounds = (%d,%d)-(%d,%d), want substantial coverage of transformed clip", minX, minY, maxX, maxY)
+	}
+}
