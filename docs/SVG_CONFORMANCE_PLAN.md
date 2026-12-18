@@ -11080,3 +11080,15 @@ The case stays in `TestObjectBoundingBoxClipPathMapsUseInstanceBounds` in the ex
 - [ ] Execute focused/full Go tests and vet; compare the instance mapping and clip bounds against an independent SVG renderer.
 
 Both cases remain in `TestObjectBoundingBoxClipPathMapsUseInstanceBounds` in the existing `engine_viewport_test.go`. This is targeted coverage of non-zero viewBox origins plus meet alignment in nested symbol instances, not a claim of complete viewBox or symbol conformance.
+
+
+
+## L1533 — nested symbol slice alignment at nonzero viewBox origin (2026-12-18)
+
+**Progress: 2/3 tasks complete (about 67%); runtime execution and independent-renderer comparison remain pending.**
+
+- [x] Add nested symbol/use cases with a non-zero viewBox origin and matching non-zero geometry coordinates under `slice`.
+- [x] Exercise `xMinYMin slice` and `xMaxYMax slice` in a non-square instance viewport, preserving percentage inner-use offsets and outer objectBoundingBox clipping; assert interior/exterior pixels.
+- [ ] Execute focused/full Go tests and vet; compare viewport clipping and slice alignment against an independent SVG renderer.
+
+Both cases remain in `TestObjectBoundingBoxClipPathMapsUseInstanceBounds` in the existing `engine_viewport_test.go`. The increment complements L1532's `meet` cases; it is targeted regression coverage, not a claim of complete slice, viewBox, or symbol conformance.
