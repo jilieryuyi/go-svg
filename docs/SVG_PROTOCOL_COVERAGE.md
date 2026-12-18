@@ -8738,3 +8738,18 @@ Added TestSVGFilterMergeAllowsNoMergeNodes in the existing filter_test.go: expli
 Status: Implemented — unverified; focused Go execution and browser/WPT comparison are still pending.
 
 Next L1291: verify feComponentTransfer zero/partial function semantics and lighting primitive light-source cardinality/content-model rules. Avoid adding test files; extend filter_test.go.
+
+
+## L1291 — component-transfer optional and duplicate functions (2026-12-18)
+
+Normative source: Filter Effects Module Level 1 §9.7 states that feComponentTransfer accepts any number of channel transfer-function children; an unspecified channel is processed as identity, and the last occurrence of a duplicate channel function is used.
+
+Audited the existing parser/executor: zero functions naturally yields identity on all channels; omitted channels retain zero-value identity behavior; repeated functions are parsed in document order and overwrite the previous function. Because conditional processing builds the active child list before parsing, an ineligible later duplicate is omitted and the last eligible occurrence takes effect. No implementation change was needed for these semantics.
+
+Added TestSVGFilterComponentTransferOptionalAndDuplicateFunctions to filter_test.go, covering empty functions, partial functions, duplicate functions, and an ineligible later duplicate.
+
+Lighting cardinality was also reviewed: the parser requires exactly one effective light source and rejects multiple sources. This constraint remains after conditional child filtering; an ineligible source does not count toward the required content model.
+
+Status: Implemented — unverified; focused Go tests and independent browser/WPT comparison remain outstanding.
+
+Next L1292: audit descriptive children, animation/set descendants, and structured-child ordering/cardinality edge cases.
