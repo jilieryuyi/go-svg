@@ -14644,3 +14644,13 @@ Paint-specific behavior remains in `styleFor`: context-fill/context-stroke, curr
 **Validation status: authored/runtime-unverified.** No local gofmt, focused/full tests, vet, race run, or independent renderer comparison was performed because the repository could not be cloned in this environment.
 
 Next L1382: audit `color` and currentColor propagation for a concrete post-substitution rollback mismatch across gradient, Pattern, and Marker consumers. Preserve paint-server references and inherited context metadata; keep the change narrow and tests in existing paint/style files.
+
+## 2026-12-18 — SVG conformance L1382 implementation checkpoint
+
+Migrated the inherited SVG `color` property to shared post-substitution cascade resolution. The previous path did not interpret a `var()` fallback that produced `revert-layer`, so `currentColor` could incorrectly retain its inherited color instead of exposing the lower author layer. The new resolver filters invalid raw colors, includes presentation hints as lower-priority candidates, substitutes variables before rollback, and preserves inherited/initial behavior.
+
+The computed color remains resolved before fill/stroke, preserving the established `currentColor` dependency. Added grouped regressions to the existing `paint_test.go` for lower-layer rollback, presentation-hint recovery, fill consumption, and invalid computed-value inheritance. No new test file was created.
+
+**Validation status: authored/runtime-unverified.** No local gofmt, focused/full tests, vet, race run, or independent renderer comparison was performed; GitHub cannot be resolved for checkout from this environment.
+
+Next L1383: audit `vector-effect` and stroke-related properties for a concrete post-substitution rollback mismatch. Preserve inherited/non-inherited computed-value behavior and non-scaling stroke geometry; keep tests grouped in existing test files.
