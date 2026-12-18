@@ -18534,3 +18534,12 @@ Added a Marker cascade regression where important revert-layer declarations succ
 - Kept regressions in `svg2image_test.go`; no additional test file created.
 - Focused Go tests and browser comparison remain pending.
 - Next: exercise CSS-wide custom-property values (`inherit`, `initial`, `unset`) through nested `var()` substitution and verify malformed block recovery boundaries.
+
+
+## SVG protocol progress — custom-property inheritance and invalid declaration retention (L1858)
+
+- Added rendering coverage for custom properties on descendants using `inherit` and `unset`, plus `initial` producing an unavailable custom property and activating the `var()` fallback.
+- Added a parser/cascade regression proving later invalid geometry declarations do not erase earlier valid declarations, including preservation of a valid important winner against a later invalid important declaration.
+- Tests remain grouped in `svg2image_test.go`; no extra test file was introduced.
+- Focused Go test execution and browser comparison remain pending.
+- Next: inspect `@media`/nested `@layer` malformed-block recovery and exercise nested `var()` fallback chains under inherited custom-property values.
