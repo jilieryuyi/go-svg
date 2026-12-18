@@ -17454,15 +17454,15 @@ func TestClipPathImportantLayerOrderingAndInlinePriority(t *testing.T) {
 func TestClipPathImportantRevertLayerFallsThroughRemainingImportantLayers(t *testing.T) {
  src := `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12"><style>` +
   `@layer first, second, third;` +
-  `@layer first { #target { clip-path: url(#left) !important; } }` +
+  `@layer first { #target { clip-path: revert-layer !important; } }` +
   `@layer second { #target { clip-path: url(#right) !important; } }` +
-  `@layer third { #target { clip-path: revert-layer !important; } }` +
+  `@layer third { #target { clip-path: url(#left) !important; } }` +
   `</style><defs><clipPath id="left"><rect width="8" height="12"/></clipPath><clipPath id="right"><rect x="8" width="8" height="12"/></clipPath></defs>` +
   `<rect id="target" width="16" height="12" fill="teal"/></svg>`
  img, err := Render([]byte(src), Options{Width: 16, Height: 12})
  if err != nil { t.Fatalf("Render() error = %v", err) }
- if img.RGBAAt(3, 6).A != 255 || img.RGBAAt(12, 6).A != 0 {
-  t.Fatalf("revert-layer visible halves = (%d,%d), want left-only", img.RGBAAt(3,6).A, img.RGBAAt(12,6).A)
+ if img.RGBAAt(3, 6).A != 0 || img.RGBAAt(12, 6).A != 255 {
+  t.Fatalf("revert-layer visible halves = (%d,%d), want right-only", img.RGBAAt(3,6).A, img.RGBAAt(12,6).A)
  }
 }
 
