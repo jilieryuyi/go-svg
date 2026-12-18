@@ -12357,3 +12357,10 @@ Verify that comma-separated `@layer` order statements establish the order of nam
 Verify that normal unlayered author declarations outrank named-layer normal declarations, and that important declarations reverse named-layer order so the earliest named layer outranks later and unlayered important declarations, including inline important declarations.
 
 **Progress:** implementation review 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: regression committed directly to `main`; runtime-unverified.
+
+
+## L1802 — nested layer parent/child cascade order
+
+Verify that a parent layer's implicit sublayer follows its nested child layers in normal cascade order, and that important declarations reverse this ordering so the nested child layer wins over the parent's implicit sublayer.
+
+**Progress:** implementation review 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Existing iterative flattening is retained; regression committed directly to `main`; runtime-unverified.
