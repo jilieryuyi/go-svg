@@ -5855,6 +5855,49 @@ func rootComputedFontSize(n *svgNode) float64 {
 // cascade; values containing var() are validated after substitution. The
 // presentation attribute is deliberately handled by styleFor only after the
 // author candidate stream is exhausted.
+// resolveSVGOpacityCascade applies post-substitution cascade rollback to
+// opacity and its inherited fill/stroke variants. Syntactically invalid raw
+// declarations are discarded before cascade; invalid substituted values are
+// returned as unset by the shared resolver.
+func resolveSVGOpacityCascade(n *svgNode, key string, parent svgStyle) (string, bool) {
+	if n == nil || !svg11PropertyAppliesTo(n, key) {
+		return "", false
+	}
+	candidates := cssCascadeCandidates(n, key)
+	kept := candidates[:0]
+	for _, candidate := range candidates {
+		raw := strings.TrimSpace(candidate.value)
+		keyword := strings.ToLower(raw)
+		if keyword != "inherit" && keyword != "initial" && keyword != "unset" &&
+			keyword != "revert" && keyword != "revert-layer" &&
+			!strings.Contains(strings.ToLower(raw), "var(") &&
+			!finiteMatrixValue(parseOpacity(raw, math.NaN())) {
+			continue
+		}
+		kept = append(kept, candidate)
+	}
+	// Presentation attributes are CSS hints below every author declaration.
+	if hint, exists := n.attrs[key]; exists && svgPresentationAttributeApplies(n, key) {
+		raw := strings.TrimSpace(hint)
+		keyword := strings.ToLower(raw)
+		if keyword == "inherit" || keyword == "initial" || keyword == "unset" ||
+			keyword == "revert" || keyword == "revert-layer" ||
+			strings.Contains(strings.ToLower(raw), "var(") ||
+			finiteMatrixValue(parseOpacity(raw, math.NaN())) {
+			kept = append(kept, cssCascadeCandidate{
+				value: hint, layer: "\x00presentation", layerRank: -1,
+			})
+		}
+	}
+	winner, ok := resolveCSSCascadeCandidates(kept, func(value string) (string, bool) {
+		return resolveCSSCustomPropertiesWithFallbacks(n, parent.customPropertyFallback, value, 0)
+	})
+	if !ok {
+		return "", false
+	}
+	return winner.value, true
+}
+
 func resolveSVGClipCascade(n *svgNode, parent svgStyle) (string, bool) {
 	if n == nil || !svg11PropertyAppliesTo(n, "clip") {
 		return "", false
@@ -6052,28 +6095,34 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 			if finiteMatrixValue(parsed) && parsed >= 0 { s.strokeWidth = parsed } else { s.strokeWidth = parent.strokeWidth }
 		}
 	}
-	if v, ok := property("opacity"); ok {
-		if resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, parent.customPropertyFallback, v, 0); valid { v = resolved } else { v = "unset" }
+	if v, ok := resolveSVGOpacityCascade(n, "opacity", parent); ok {
 		switch strings.ToLower(strings.TrimSpace(v)) {
-		case "inherit": s.opacity = parent.opacity
-		case "initial", "unset", "revert", "revert-layer": s.opacity = 1
-		default: s.opacity = parseOpacity(v, 1)
+		case "inherit":
+			s.opacity = parent.opacity
+		case "initial", "unset", "revert":
+			s.opacity = 1
+		default:
+			s.opacity = parseOpacity(v, 1)
 		}
 	}
-	if v, ok := property("fill-opacity"); ok {
-		if resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, parent.customPropertyFallback, v, 0); valid { v = resolved } else { v = "unset" }
+	if v, ok := resolveSVGOpacityCascade(n, "fill-opacity", parent); ok {
 		switch strings.ToLower(strings.TrimSpace(v)) {
-		case "initial", "revert", "revert-layer": s.fillOpacity = 1
-		case "inherit", "unset": s.fillOpacity = parent.fillOpacity
-		default: s.fillOpacity = parseOpacity(v, parent.fillOpacity)
+		case "initial", "revert":
+			s.fillOpacity = 1
+		case "inherit", "unset":
+			s.fillOpacity = parent.fillOpacity
+		default:
+			s.fillOpacity = parseOpacity(v, parent.fillOpacity)
 		}
 	}
-	if v, ok := property("stroke-opacity"); ok {
-		if resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, parent.customPropertyFallback, v, 0); valid { v = resolved } else { v = "unset" }
+	if v, ok := resolveSVGOpacityCascade(n, "stroke-opacity", parent); ok {
 		switch strings.ToLower(strings.TrimSpace(v)) {
-		case "initial", "revert", "revert-layer": s.strokeOpacity = 1
-		case "inherit", "unset": s.strokeOpacity = parent.strokeOpacity
-		default: s.strokeOpacity = parseOpacity(v, parent.strokeOpacity)
+		case "initial", "revert":
+			s.strokeOpacity = 1
+		case "inherit", "unset":
+			s.strokeOpacity = parent.strokeOpacity
+		default:
+			s.strokeOpacity = parseOpacity(v, parent.strokeOpacity)
 		}
 	}
 	resolveProperty := func(raw string) string {
