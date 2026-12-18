@@ -11728,3 +11728,10 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 The renderer already rejects non-positive values in svgComputedPathLength; this follow-up closes the lower-level helper's inconsistent contract. svgPathLengthScale now rejects zero, negative, non-finite, and positive-but-unrepresentable author lengths and falls back to the uncalibrated scale instead of manufacturing an infinite dash interval. Added a consolidated helper regression to the existing stroke_test.go, including a valid 3-4-5 path calibration and zero-length geometry.
 
 - **Status: production change and regression source committed on main; Go execution, vet, and independent-renderer comparison remain pending.**
+
+
+### L1687 — Multi-subpath and closed-path length accounting (2026-12-19)
+
+Added focused helper regressions proving pathLength geometric measurement sums all open subpaths, includes the implicit closing segment for closed subpaths, does not double-count a closing point already present in the point sequence, and handles mixed open/closed subpaths. Tests are consolidated in stroke_test.go. This validates the helper's current polygonal measurement contract only; curve/arc approximation accuracy, runtime execution, and independent renderer comparison remain pending.
+
+- **Status: regression source committed; runtime-unverified.**
