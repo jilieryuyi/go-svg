@@ -225,3 +225,12 @@ Added `TestNestedSVGClipRectNonZeroViewBoxAndTransform` to the existing `filter_
 The expected bounds are intentionally tolerant by approximately one pixel to avoid asserting antialiasing implementation details. Runtime execution is still pending; if the test exposes a renderer defect, fix the implementation before marking this item verified.
 
 Next L1350: run focused Go tests where execution is available; add computed CSS custom-property/inherit cases for `clip:rect()`, plus singular-transform and all-`auto` edge coverage. Compare the resulting raster bounds against the geometry prepass and record actual test outcomes.
+
+
+## L1350 — clip:rect() unit resolution and singular-transform edges (2026-12-18)
+
+Added `TestSVG11ClipRectResolutionAndSingularTransformEdges` to the existing `filter_test.go`. It checks all-`auto` fallback against a non-zero-origin viewBox, invalid percentage rejection, and safe no-op behavior when either the physical viewport transform or user-space transform is singular.
+
+The em/ex case deliberately records the current implementation's resolved coordinates: with a viewBox origin of (-5,-7), `rect(1em, 2em, 3em, 4ex)` at 10px font size resolves to top=10, right=20, bottom=30, left=0. The test is intended to catch unit/origin regressions. Runtime execution is pending and must confirm these expectations before this item is marked verified.
+
+Next L1351: add end-to-end CSS `var()` and explicit `inherit` cases for `clip:rect()`; then reconcile computed-style resolution, geometry-prepass bounds, and final raster bounds. Review any failing expectation before changing implementation.
