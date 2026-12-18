@@ -14203,9 +14203,9 @@ func TestMarkerImportantLayerOrderAcrossShorthandAndLonghand(t *testing.T) {
 			property: "marker-mid", want: "url(#early)",
 		},
 		{
-			name: "unlayered important shorthand beats layered important longhand",
+			name: "layered important longhand beats unlayered important shorthand",
 			stylesheet: "@layer named { .shape { marker-end: url(#named) !important; } } .shape { marker: url(#unlayered) !important; }",
-			property: "marker-end", want: "url(#unlayered)",
+			property: "marker-end", want: "url(#named)",
 		},
 		{
 			name: "layered important shorthand beats unlayered important longhand",
