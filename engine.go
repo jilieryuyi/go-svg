@@ -8035,8 +8035,14 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 	if err != nil {
 		return bounds, err
 	}
-	useX := nestedSVGLengthWithFont(svgUseGeometryAttribute(n, "x"), 0, viewportWidth, fontSize, rootFontSize)
-	useY := nestedSVGLengthWithFont(svgUseGeometryAttribute(n, "y"), 0, viewportHeight, fontSize, rootFontSize)
+	useStyle := styleFor(n, boundsOptions.parentStyle)
+	selectedXHeight, xHeightErr := svgComputedFontXHeight(useStyle, budget)
+	if xHeightErr != nil {
+		return bounds, xHeightErr
+	}
+	useStyle.xHeight = selectedXHeight
+	useX := nestedSVGLengthWithFont(svgUseGeometryAttribute(n, "x"), 0, viewportWidth, useStyle.fontSize, rootFontSize, useStyle.xHeight)
+	useY := nestedSVGLengthWithFont(svgUseGeometryAttribute(n, "y"), 0, viewportHeight, useStyle.fontSize, rootFontSize, useStyle.xHeight)
 	instanceMatrix, err := multiplyFiniteMatrices(matrix{a: 1, d: 1, e: useX, f: useY}, targetTransform)
 	if err != nil {
 		return bounds, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err)
@@ -8781,8 +8787,13 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 				}
 				useStyle := styleFor(n, parent)
 				rootFontSize := rootComputedFontSize(n)
-				useX := nestedSVGLengthWithFont(svgUseGeometryAttribute(n, "x"), 0, parentViewportWidth, useStyle.fontSize, rootFontSize)
-				useY := nestedSVGLengthWithFont(svgUseGeometryAttribute(n, "y"), 0, parentViewportHeight, useStyle.fontSize, rootFontSize)
+				selectedXHeight, xHeightErr := svgComputedFontXHeight(useStyle, budget)
+				if xHeightErr != nil {
+					return xHeightErr
+				}
+				useStyle.xHeight = selectedXHeight
+				useX := nestedSVGLengthWithFont(svgUseGeometryAttribute(n, "x"), 0, parentViewportWidth, useStyle.fontSize, rootFontSize, useStyle.xHeight)
+				useY := nestedSVGLengthWithFont(svgUseGeometryAttribute(n, "y"), 0, parentViewportHeight, useStyle.fontSize, rootFontSize, useStyle.xHeight)
 				useOffset:=matrix{a:1,d:1,e:useX,f:useY}
 				clipBase,err=multiplyFiniteMatrices(clipBase,useOffset)
 				if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
