@@ -20439,3 +20439,34 @@ func TestSVGMarkerViewBoxPreserveAspectRatioControlsContentMapping(t *testing.T)
 		if redPixels == 0 { t.Errorf("%s Marker viewBox mapping produced no red content", name) }
 	}
 }
+
+// L1838: Marker descendants retain the normal SVG resource effects pipeline.
+// Clip paths, masks, and filters must each affect Marker paint without
+// suppressing the underlying referenced path.
+func TestSVGMarkerDescendantClipMaskAndFilterEffects(t *testing.T) {
+	const document = `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="20"><defs>
+		<clipPath id="half" clipPathUnits="userSpaceOnUse"><rect x="0" y="0" width="2" height="4"/></clipPath>
+		<mask id="fade" maskUnits="userSpaceOnUse" x="-2" y="-2" width="8" height="8"><rect x="-2" y="-2" width="8" height="8" fill="white"/><rect x="1" y="-2" width="5" height="8" fill="black"/></mask>
+		<filter id="blur" x="-4" y="-4" width="12" height="12"><feGaussianBlur stdDeviation="1"/></filter>
+		<marker id="plain" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4" refX="0" refY="2" overflow="visible"><rect x="-2" y="-2" width="8" height="4" fill="red"/></marker>
+		<marker id="clipped" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4" refX="0" refY="2" overflow="visible"><rect x="-2" y="-2" width="8" height="4" fill="red" clip-path="url(#half)"/></marker>
+		<marker id="masked" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4" refX="0" refY="2" overflow="visible"><rect x="-2" y="-2" width="8" height="4" fill="red" mask="url(#fade)"/></marker>
+		<marker id="filtered" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4" refX="0" refY="2" overflow="visible"><rect x="-2" y="-2" width="8" height="4" fill="red" filter="url(#blur)"/></marker>
+		</defs><path d="M4 10 L12 10" fill="none" stroke="black" marker-end="url(#%s)"/></svg>`
+	render := func(marker string) *image.RGBA {
+		t.Helper()
+		img, err := Render([]byte(fmt.Sprintf(document, marker)), Options{Width: 36, Height: 20})
+		if err != nil { t.Fatalf("Render(Marker %s): %v", marker, err) }
+		return img
+	}
+	plain := render("plain")
+	for _, name := range []string{"clipped", "masked", "filtered"} {
+		got := render(name)
+		if bytes.Equal(got.Pix, plain.Pix) { t.Errorf("Marker %s effect produced the same pixels as unmodified Marker paint", name) }
+		painted := false
+		for y := 0; y < got.Bounds().Dy() && !painted; y++ {
+			for x := 0; x < got.Bounds().Dx(); x++ { if got.RGBAAt(x, y).A != 0 { painted = true; break } }
+		}
+		if !painted { t.Errorf("Marker %s effect suppressed all Marker and path paint", name) }
+	}
+}
