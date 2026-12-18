@@ -15350,3 +15350,10 @@ Audited repeated `closepath` and a relative `moveto` following closepath. Added 
 Added grouped tests in `path_parser_test.go` for repeated moveto coordinate pairs (implicit lineto), including relative coordinates and a relative moveto after closepath. Added a comma-wsp acceptance/rejection matrix covering legal numeric separators and malformed leading/trailing/doubled/command-adjacent commas. Geometry is compared against explicitly expanded command forms, including exact bounds for the moveto cases.
 
 **Status:** test and plan authored; runtime-unverified. Source audit did not identify a confirmed implementation defect in these cases. Next: audit sign-adjacent numbers, decimal adjacency, exponent syntax, and arc-flag compact forms against SVG 1.1 §8.3. 
+
+
+## 2026-12-18 — SVG Path conformance L1470
+
+Added a consolidated lexical regression matrix for SVG number adjacency: signed coordinates, adjacent decimal numbers, leading decimals, exponent notation, exponent signs followed by a new coordinate, and adjacency inside repeated moveto groups. Malformed exponents, bare signs/decimal points, and repeated exponent/decimal markers must fail without partial geometry.
+
+**Status:** test and plan authored; runtime-unverified. No source change was made because the tokenizer's current lexical branches appear to implement these cases; execution is still required. Next: test aggregate point accounting across moveto-created subpaths and review command-parameter arity at truncation boundaries.
