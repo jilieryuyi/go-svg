@@ -15874,3 +15874,16 @@ The older `nodeGeometryBounds` path was still resolving foreignObject/basic-shap
 ## 2026-12-18 — L1509: foreignObject viewport geometry x-height
 
 A final call-site audit found `foreignObjectViewportGeometry` still resolved its own x/y/width/height and geometry constraints without the selected metric, even though the surrounding clip-polygon helper already accepted x-height. The helper now accepts and propagates the selected metric; render content passes `s.xHeight` through both geometry and clip paths. Added `TestForeignObjectRenderGeometryUsesSelectedFontXHeight` in `engine_viewport_test.go`, with a pixel that distinguishes 0.62em from the 0.5em fallback. **Progress: 2/3 tasks complete (about 67%); runtime-unverified.**
+
+
+## 2026-12-18 — L1522: referenced SVG viewport and degenerate object bounds
+
+**Status: focused regression authored/committed; runtime-unverified.**
+
+- [x] Extend the existing objectBoundingBox/use-instance test matrix with a referenced nested `svg` viewport using `viewBox` and explicit `preserveAspectRatio="none"`.
+- [x] Cover zero-height referenced geometry alongside the existing zero-width case, keeping both cases in `engine_viewport_test.go`.
+- [x] Record the clause-level item in the static ledger, conformance plan, and protocol coverage document.
+- [ ] Execute the focused test, `go test ./...`, and `go vet ./...`; compare the referenced viewport and degenerate-axis behavior with an independent SVG renderer.
+
+The test additions are source evidence only. Do not mark runtime validation or SVG conformance as passed. The known module/import-path issue and GitHub Actions runner problem remain deferred; do not alter workflows to conceal them.
+
