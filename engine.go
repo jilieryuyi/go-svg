@@ -4524,7 +4524,7 @@ func matchCSSRelativeCandidate(anchor *svgNode, leading byte, candidate *svgNode
 	var match func(*svgNode, int) bool
 	match = func(node *svgNode, index int) bool {
 		if budget == nil || *budget <= 0 { return false }
-		*budget--
+		*budget = *budget - 1
 		if node == nil || !withinOuter(node) || !matchCSSCompoundWithin(node, parts[index].compound, outerBoundary) { return false }
 		if index == 0 {
 			switch leading {
