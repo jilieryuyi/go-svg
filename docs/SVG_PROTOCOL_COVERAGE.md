@@ -8962,4 +8962,15 @@ Normative references: [Filter Effects Level 1 §9.2](https://www.w3.org/TR/filte
 
 Status: implementation and regression tests committed; execution is **unverified**. Do not claim runtime conformance until focused tests, `go test ./...`, `go vet ./...`, race checks, and independent browser/WPT comparisons run.
 
-Next L1313: add rendered-output equivalence for escaped named results and escaped references, including an escaped spelling of a reserved built-in input keyword; verify invalid `in`, `in2`, and `result` behavior at both first and later primitive positions.
+Next L1314: audit escaped whitespace and Unicode whitespace-like code points through the full identifier storage and lookup path; fix any trimming mismatch and keep tests grouped in `filter_test.go`.
+
+
+## L1313 — rendered Filter output for escaped identifiers (2026-12-18)
+
+- Added `TestSVGFilterCustomIdentEscapesAffectRenderedOutput` to the existing `filter_test.go`.
+- Render-level assertions cover a CSS-escaped named result shared by `result` and `in`, an escaped spelling of the reserved `SourceGraphic` input keyword, invalid `in2="default"` falling back to SourceGraphic, and invalid `in="initial"` falling back to the preceding primitive result.
+- The cases assert absolute center-pixel RGBA values, exercising XML parsing, identifier normalization, dependency resolution, and the filter renderer together.
+
+Status: regression authored and committed — **unverified**. A local checkout/test attempt could not start because the environment cannot resolve `github.com`; no Go test or CI pass is claimed.
+
+Next L1314: audit CSS identifier escape equivalence and edge cases across all supported filter input slots, especially escaped whitespace and non-ASCII whitespace-like code points. Ensure identifier storage and later name lookup do not trim valid escaped code points; keep any additional tests grouped in `filter_test.go`.
