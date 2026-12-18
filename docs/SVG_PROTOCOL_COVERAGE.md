@@ -12405,3 +12405,7 @@ Layer block names and comma-separated layer-order statements now use the active 
 ## L1797 — CSS cascade-layer flattening depth safety (2026-12-19)
 
 Layer tree flattening now uses an explicit post-order stack instead of recursive calls, preserving child-before-parent cascade order while avoiding input-controlled call-stack growth. A grouped regression test builds a 1024-segment named layer path and verifies that its CSS rule receives a flattened layer order. Total layer count remains capped at 4096. Runtime and browser validation remain pending.
+
+## L1798 — CSS Layer path allocation and identity safety (2026-12-19)
+
+Layer path creation now charges the full encoded path-copy cost (parent path, length prefix, separator, and segment) against the stylesheet's shared traversal budget. Named block layers, anonymous block layers, and layer-order statements use the budget-aware helper. Regression coverage checks exact/over-budget behavior, repeated named declarations sharing identity/order, and separate anonymous blocks retaining distinct identities. Runtime and browser validation remain pending.
