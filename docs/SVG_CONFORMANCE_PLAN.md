@@ -12140,3 +12140,10 @@ Fix CSS stylesheet recovery after malformed at-rule preludes. Treat a top-level 
 ## L1762 — CSS declaration component-value block correction (2026-12-19)
 
 The CSS declaration tokenizer must preserve nested simple blocks when parsing custom-property values. Curly-brace blocks now participate in matching-delimiter tracking alongside parentheses and square brackets in declaration splitting, property/value separation, and trailing priority detection. This is a targeted CSS Syntax correction; it does not establish full CSS Syntax or SVG conformance. Three grouped regressions are maintained in `gradient_test.go`. Runtime execution and reference-renderer validation remain acceptance gates.
+
+
+## L1763 — CSS identifier unescaped code-point validation (2026-12-19)
+
+The CSS property/custom-property identifier decoder previously rejected whitespace and selected delimiters but accepted several other punctuation characters directly. CSS identifier syntax permits name code points (hyphen, underscore, ASCII letters/digits, and non-ASCII code points) and requires punctuation to be escaped. The decoder now uses the existing `isCSSIdentByte` predicate for unescaped code points while retaining its CSS escape decoding path. Added grouped regressions to `gradient_test.go` for invalid unescaped punctuation and valid escaped exclamation/comma characters.
+
+**Progress:** source audit 100%; implementation authored 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
