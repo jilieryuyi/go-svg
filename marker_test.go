@@ -11932,3 +11932,35 @@ func TestRenderMarkerViewportNonFiniteValuesMatchDefaultDimensions(t *testing.T)
 		})
 	}
 }
+
+// L1485 — asymmetric percentages resolve against the active nested viewBox,
+// not the outer canvas or a transformed referencing path.
+func TestMarkerViewportPercentagesUseActiveViewBoxBeforeElementTransforms(t *testing.T) {
+	render := func(width, height string) image.Image {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="160" height="120">
+			<svg x="12" y="10" width="40" height="20" viewBox="10 20 80 40">
+				<defs><marker id="active-viewport" markerUnits="userSpaceOnUse"
+					markerWidth="` + width + `" markerHeight="` + height + `"
+					viewBox="0 0 20 30" preserveAspectRatio="none" refX="0" refY="15" orient="0">
+					<rect width="20" height="30" fill="red"/>
+				</marker></defs>
+				<g transform="translate(3 2) scale(1.7 0.6)">
+					<path d="M20 35 H30" fill="none" stroke="none"
+						marker-end="url(#active-viewport)"/>
+				</g>
+			</svg>
+		</svg>`)
+		img, err := Render(src, Options{Width: 160, Height: 120})
+		if err != nil {
+			t.Fatalf("Render(markerWidth=%q, markerHeight=%q): %v", width, height, err)
+		}
+		return img
+	}
+	// The nested SVG's active viewBox is 80×40, so 25%×75% is
+	// equivalent to 20×30 user units. The outer canvas is 160×120.
+	percent := render("25%", "75%")
+	absolute := render("20", "30")
+	assertMarkerImagesEqual(t, percent, absolute,
+		"marker percentages use the nested active viewBox and ignore path transforms")
+}
