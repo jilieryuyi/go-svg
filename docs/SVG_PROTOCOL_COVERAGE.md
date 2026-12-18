@@ -10812,3 +10812,10 @@ Added cases for `display:var(--missing, none)`, nested fallback substitution, mi
 Both subtree paint-bound capability gates now use the shared computed-display predicate, so CSS stylesheet cascade and custom-property substitution are applied consistently with analytical geometry bounds. Regression coverage checks stylesheet-selected `display:none`, direct fallback, and nested fallback on a subtree containing foreignObject.
 
 **Evidence: implementation and regression committed; runtime-unverified.** ObjectBoundingBox caller interactions, focused/full Go tests, vet, and independent renderer comparison remain open.
+
+
+## L1515 — raster traversal computed display
+
+The raster entry guard now shares `svgNodeDisplayNone` with geometry bounds and subtree paint-bound eligibility. Added a consolidated regression for inline `display:none`, direct custom-property fallback, and nested fallback; it asserts that hidden content is skipped before unsupported descendants, pixel writes, or temporary-surface allocations.
+
+**Evidence: implementation and regression committed; runtime-unverified.** ObjectBoundingBox and clip-resource traversal remain under audit; no global SVG coverage percentage is claimed.
