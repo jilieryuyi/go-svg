@@ -8971,7 +8971,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		// Every nested <svg> establishes a viewport, including the default
 		// 100%-by-100% viewport when width/height and viewBox are omitted.
 		clipViewport := n.name=="svg" && !n.deferNestedSVGViewportClip && viewportWidth > 0 && viewportHeight > 0 && nestedSVGViewportClipsOverflow(n)
-		clipRect, hasClipRect := svg11ClipBounds(groupStyle.clip, n, viewportWidth, viewportHeight, groupStyle.fontSize)
+		clipRect, hasClipRect := svg11ClipBounds(groupStyle.clip, n, viewportWidth, viewportHeight, groupStyle.fontSize, groupStyle.xHeight)
 		// SVG 1.1 clip:auto independently clips to the viewport, even when
 		// overflow is visible. Keep the two causes distinct for composition.
 		clipAuto := strings.EqualFold(strings.TrimSpace(groupStyle.clip), "auto")
@@ -10172,7 +10172,7 @@ func conditionalProcessingMatches(n *svgNode, preferred []string) bool {
 // device space, intersects its SVG 1.1 clip rectangle when present, and then
 // bounds the result to the destination surface. Ancestor clips remain enforced
 // by the surrounding renderNode layer.
-func foreignObjectViewportDeviceClip(n *svgNode, viewportWidth, viewportHeight, fontSize, rootFontSize float64, clipValue string, transform matrix, bounds image.Rectangle) ([]foreignLayoutPoint, error) {
+func foreignObjectViewportDeviceClip(n *svgNode, viewportWidth, viewportHeight, fontSize, rootFontSize float64, clipValue string, transform matrix, bounds image.Rectangle, xHeight ...float64) ([]foreignLayoutPoint, error) {
 	geometry, err := foreignObjectViewportGeometry(n, viewportWidth, viewportHeight, fontSize, rootFontSize)
 	if err != nil {
 		return nil, err
@@ -10190,7 +10190,7 @@ func foreignObjectViewportDeviceClip(n *svgNode, viewportWidth, viewportHeight, 
 	// established viewport, whose local origin is the element's x/y position.
 	// Resolve against the viewport's own width and height, then map the
 	// resulting rectangle through the same element transform as its content.
-	if clipBounds, applies := svg11ClipBounds(clipValue, nil, geometry.width, geometry.height, fontSize); applies {
+	if clipBounds, applies := svg11ClipBounds(clipValue, nil, geometry.width, geometry.height, fontSize, xHeight...); applies {
 		if !clipBounds.valid {
 			return nil, nil
 		}
@@ -10547,7 +10547,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		if err != nil { return err }
 		layout, err := layoutForeignObjectWithMetricsAndBudget(tree,geometry.width,geometry.height,inherited,budget)
 		if err != nil { return err }
-		viewportClip, err := foreignObjectViewportDeviceClip(n,viewportWidth,viewportHeight,s.fontSize,rootFontSize,s.clip,m,dst.Bounds())
+		viewportClip, err := foreignObjectViewportDeviceClip(n,viewportWidth,viewportHeight,s.fontSize,rootFontSize,s.clip,m,dst.Bounds(),s.xHeight)
 		if err != nil { return err }
 		if len(viewportClip)==0 { return nil }
 		offset, err := multiplyFiniteMatrices(m,matrix{a:1,d:1,e:geometry.x,f:geometry.y})
