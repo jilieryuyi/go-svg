@@ -11362,3 +11362,15 @@ Added a three-constraint regression combining the referenced SVG viewport's over
 - [ ] Run focused/full Go tests, `go vet ./...`, and independent SVG renderer comparison; investigate each boundary separately if masks differ.
 
 Regression remains in `engine_viewport_test.go`. It is a targeted interaction test, not proof that every SVG clipping-order case is conformant.
+
+## 2026-12-18 — L1617: objectBoundingBox transform frame across nested use instances
+
+Added a regression where an outer use instantiates a symbol containing a nested use, and an objectBoundingBox ClipPath is attached to the outer instance. Applying a quarter-width normalized translation to the ClipPath resource must shift its raster mask by one quarter of the instance's width. A translated ancestor checks composition with the host coordinate frame.
+
+**Progress: 2/3 tasks complete (67%); runtime validation remains pending.**
+
+- [x] Exercise objectBoundingBox mapping against nested-use instance geometry.
+- [x] Compare transformed and untransformed clip masks using the expected normalized displacement.
+- [ ] Run focused/full Go tests, `go vet ./...`, and independent renderer comparison; extend coverage for rotated and non-uniformly-scaled hosts.
+
+The regression remains grouped in `engine_viewport_test.go`. This is a targeted coordinate-frame check, not a claim of complete ClipPath transform conformance.
