@@ -15244,3 +15244,11 @@ Added `TestSVGStrokeDashPhaseRestartsForEachSubpath` to the existing `paint_test
 **Validation: authored / source-reviewed / runtime-unverified.** Go tests and browser comparison have not been run.
 
 Next L1454: extend the dash-phase reset oracle to pathLength-calibrated fallback geometry, and cover zero-length closed paths plus degenerate close commands; then run focused tests and review any implementation discrepancy.
+
+## 2026-12-18 — SVG conformance L1454 calibrated dash reset
+
+Added `TestSVGPathLengthDashPhaseRestartsAcrossDegenerateClosedSubpaths` to `paint_test.go`. It verifies pathLength-calibrated rendering is unchanged by inserted move-only, zero-length closed, and degenerate close-command subpaths, and asserts the next visible subpath starts with the initial dash phase.
+
+**Validation: authored / source-reviewed / runtime-unverified.** Tests have not been executed.
+
+Next L1455: combine the measurement-cap fallback fixture with a per-subpath dash-reset oracle, then inspect parser and renderer behavior for any discrepancy. Run focused Go tests and formatting checks when a runtime is available.
