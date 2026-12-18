@@ -12306,3 +12306,12 @@ Budget-aware identifier/string decoding now charges decoded source spans. Specif
 **Remaining:** attribute token decoding remains covered by the enclosing attribute-span charge rather than a fully shared budget pointer through every helper. Runtime execution and renderer comparison are outstanding.
 
 **Progress:** implementation 100%; regression authoring 100%; runtime execution 0%; renderer comparison 0%; acceptance 0%. Status: runtime-unverified.
+
+
+## L1785 — shared-budget CSS attribute decoding
+
+Added budget-aware namespace-name and identifier-token decoders, plus a budget-aware attribute parser for names, quoted values, and unquoted values. Specificity's attribute-selector path now uses the caller's shared budget pointer. Tests remain grouped in `gradient_test.go`.
+
+**Accounting note:** the parser charges its enclosing attribute source and then nested decoding spans, so the current accounting is conservative and can double-charge portions of the same source. This bounds work but is not yet an exact per-byte accounting model.
+
+**Progress:** implementation 100%; regression authoring 100%; runtime execution 0%; renderer comparison 0%; acceptance 0%. Status: runtime-unverified.
