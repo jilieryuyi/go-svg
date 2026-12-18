@@ -8533,9 +8533,6 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		if activeSVGReferenceDepth(useStack, clipStack, budget)>=maxSVGReferenceDepth { return ErrDocumentTooComplex }
 		clip:=ids[ref]
 		if clip==nil||clip.name!="clipPath" { return renderNodeContent(dst,n,parent,m,gradients,patterns,ids,useStack,clipStack,budget) }
-		if !conditionalProcessingMatches(clip, budget.preferredLanguages) {
-			return nil
-		}
 		units:=clip.attrs["clipPathUnits"]
 		clipBase:=m
 		parentViewportWidth, parentViewportHeight := budget.viewportWidth, budget.viewportHeight
