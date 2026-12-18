@@ -43251,3 +43251,74 @@ func TestNestedSVGAutoClipIsAppliedAfterFilterEffects(t *testing.T) {
 		t.Fatalf("filtered output escaped far viewport edge: %#v", got)
 	}
 }
+
+
+// L1356: CSS clip values resolved from custom properties and explicit inherit
+// must be applied after Filter primitives, just like presentation attributes.
+func TestNestedSVGFilterResolvesCSSClipAfterFilterEffects(t *testing.T) {
+	cases := []struct {
+		name string
+		wrapperOpen string
+		nestedStyle string
+	}{
+		{
+			name: "local custom property",
+			nestedStyle: `style="--clip-box: rect(-2px, 2px, 2px, -2px); clip: var(--clip-box)"`,
+		},
+		{
+			name: "inherited computed clip",
+			wrapperOpen: `<g style="clip: rect(-2px, 2px, 2px, -2px)">`,
+			nestedStyle: `style="clip: inherit"`,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			wrapperClose := ""
+			if tc.wrapperOpen != "" { wrapperClose = "</g>" }
+			svg := `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="24">
+				<defs><filter id="blur" filterUnits="objectBoundingBox" x="-0.5" y="-0.5" width="3" height="3">
+					<feGaussianBlur stdDeviation="1"/>
+				</filter></defs>` + tc.wrapperOpen + `
+				<svg x="8" y="4" width="16" height="8" viewBox="-5 -5 10 10"
+					preserveAspectRatio="none" overflow="visible" ` + tc.nestedStyle + `
+					filter="url(#blur)">
+					<rect x="-4" y="-1" width="2" height="2" fill="red"/>
+				</svg>` + wrapperClose + `
+			</svg>`
+			img, err := Render([]byte(svg), Options{Width: 32, Height: 24})
+			if err != nil { t.Fatalf("Render CSS clipped nested SVG: %v", err) }
+			inside := img.RGBAAt(13, 8)
+			if inside.A == 0 || inside.R < 180 || inside.A >= 250 {
+				t.Fatalf("CSS clip blocked post-filter blur contribution: %#v", inside)
+			}
+			for _, point := range []image.Point{{X: 11, Y: 8}, {X: 20, Y: 8}, {X: 15, Y: 5}, {X: 15, Y: 11}} {
+				if got := img.RGBAAt(point.X, point.Y); got.A != 0 {
+					t.Fatalf("CSS clip failed at %v: %#v", point, got)
+				}
+			}
+		})
+	}
+}
+
+// L1356: SourceGraphic outside a nested SVG's legacy clip can be translated
+// into the clip by feOffset; clipping the source before the primitive loses it.
+func TestNestedSVGClipIsAppliedAfterFilterOffset(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8">
+		<defs><filter id="offset" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="4">
+			<feOffset dx="-3" dy="0"/>
+		</filter></defs>
+		<svg x="4" y="2" width="8" height="4" viewBox="0 0 8 4"
+			preserveAspectRatio="none" overflow="visible" clip="rect(0px, 4px, 4px, 0px)"
+			filter="url(#offset)">
+			<rect x="5" y="1" width="1" height="2" fill="red"/>
+		</svg>
+	</svg>`
+	img, err := Render([]byte(svg), Options{Width: 16, Height: 8})
+	if err != nil { t.Fatalf("Render nested SVG with post-filter offset clip: %v", err) }
+	if got := img.RGBAAt(6, 3); got.R < 240 || got.A < 240 || got.G > 10 || got.B > 10 {
+		t.Fatalf("offset source contribution inside legacy clip = %#v, want opaque red", got)
+	}
+	if got := img.RGBAAt(9, 3); got.A != 0 {
+		t.Fatalf("source outside legacy clip remained visible after offset: %#v", got)
+	}
+}
