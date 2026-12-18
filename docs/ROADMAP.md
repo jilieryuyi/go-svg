@@ -13756,3 +13756,11 @@ Next: L1232 overflow inheritance/reset combined with nested percentage viewports
 - Performs a full pixel comparison and anchors the valid consumer's half-clip and group-opacity output.
 - Status: **Authored — unverified**; local Go execution remains pending.
 - Next L1260: characterize objectBoundingBox clipping on a wholly empty referenced instance, using only behavior supported by the renderer's actual contract.
+
+## 2026-12-18 — empty referenced geometry clipping (L1260)
+
+- Added `TestObjectBoundsClipOnCompletelyEmptyReferencedInstances` to `clip_test.go`.
+- Covers empty groups/paths, zero-area rectangle plus zero-length path, and a nested reference to empty content under an `objectBoundingBox` clip.
+- Records the renderer-facing contract conservatively: rendering must not error or produce paint; it does not assert a guessed fallback bounding-box transform.
+- Status: **Authored — unverified**; local Go execution remains pending.
+- Next L1261: place wholly empty and valid-geometry consumers side by side and verify instance isolation.
