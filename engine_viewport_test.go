@@ -16759,3 +16759,39 @@ func TestClipPathFractionalEdgesPreservePixelCoverage(t *testing.T) {
 		t.Errorf("outside clip pixel = %#v, want transparent", got)
 	}
 }
+
+
+// L1570: nested use instances may combine objectBoundingBox and userSpaceOnUse
+// clips; each clip must retain the coordinate system of its own target.
+func TestNestedUseClipPathsComposeMixedClipPathUnits(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="30" height="20">
+		<defs>
+			<clipPath id="innerObjectBoxClip" clipPathUnits="objectBoundingBox">
+				<rect width="0.5" height="1"/>
+			</clipPath>
+			<clipPath id="outerUserSpaceClip" clipPathUnits="userSpaceOnUse">
+				<rect x="2" y="0" width="6" height="10"/>
+			</clipPath>
+			<symbol id="mixedInnerSymbol" viewBox="0 0 10 10" overflow="visible">
+				<rect width="10" height="10" fill="teal"/>
+			</symbol>
+			<symbol id="mixedOuterSymbol" viewBox="0 0 10 10" overflow="visible">
+				<use href="#mixedInnerSymbol" width="10" height="10" clip-path="url(#innerObjectBoxClip)"/>
+			</symbol>
+		</defs>
+		<use href="#mixedOuterSymbol" x="10" y="5" width="10" height="10"
+			clip-path="url(#outerUserSpaceClip)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 30, Height: 20})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	if got := img.RGBAAt(13, 9); got != (color.RGBA{G: 128, B: 128, A: 255}) {
+		t.Errorf("mixed-unit clip intersection pixel = %#v, want opaque teal", got)
+	}
+	for _, point := range [][2]int{{11, 9}, {16, 9}} {
+		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{}) {
+			t.Errorf("mixed-unit clip exclusion at (%d,%d) = %#v, want transparent", point[0], point[1], got)
+		}
+	}
+}
