@@ -63,6 +63,15 @@ Existing tests already cover explicit `enable-background` regions, transformed a
 
 Status: test committed at `3ad3e04b7d99f252e5e955b17d35d0bf5a819b73`. Go execution and independent-renderer comparison remain unverified.
 
-## Next slice — L1332
 
-Review the semantics of `enable-background` scope transitions and filter snapshot timing with a small parent/child render matrix. Specifically verify whether a child scope with no declaration continues the parent's enabled backdrop, and whether an explicit child `enable-background="new"` starts an independent snapshot. Compare both `BackgroundImage` and `BackgroundAlpha`; avoid assuming CSS inheritance semantics without confirming the SVG property definition and current implementation.
+## L1332 — nested enable-background scope snapshots
+
+Source review in `engine.go` confirms the SVG 1.1 distinction: an omitted declaration computes to the initial `accumulate` value, while only the explicit `inherit` keyword copies the parent's computed value. A child `new` scope is a separate backdrop owner; `seedCurrentBackgroundScope` seeds nested scopes from the ancestor's accumulated surface plus the current destination.
+
+Added `TestSVGFilterNestedEnableBackgroundScopesPreserveBackdropInputs` to the consolidated `filter_test.go`. It renders the same nested backdrop fixture with the child declaration omitted, `inherit`, and `new`, and compares the resulting pixels. The fixture consumes both `BackgroundImage` and `BackgroundAlpha`, checking that all three paths begin with the same already-published ancestor backdrop.
+
+Status: test committed at `e9c06db9a4792fb8a01f47c69fc592608520dce3`. The Go test has not been executed; the pixel-equivalence assertion remains unverified. No production change was made.
+
+## Next slice — L1333
+
+Audit background snapshot publication timing around nested containers with filters: distinguish pixels painted before entering the child, earlier siblings inside the child, and the child's own filtered output. Verify both backdrop channels and confirm that a nested `new` scope is published to its parent only after successful completion. Add failure/retry coverage only where existing nested `feImage` cleanup tests do not already cover the same resource-restoration invariant.
