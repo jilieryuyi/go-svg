@@ -8118,3 +8118,39 @@ func TestClipPathTransformRejectsMalformedAndUnsupportedValues(t *testing.T) {
 		})
 	}
 }
+
+
+// L1272: clip-rule set on the ClipPath resource must inherit through nested
+// container elements to the actual graphics geometry that defines the clip.
+func TestClipPathClipRuleInheritsThroughNestedGroups(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36"
+		viewBox="0 0 36 36">
+		<defs>
+			<clipPath id="nested-ring" clip-rule="evenodd">
+				<g>
+					<g>
+						<path d="M2 2H34V34H2Z M11 11H25V25H11Z"/>
+					</g>
+				</g>
+			</clipPath>
+		</defs>
+		<rect width="36" height="36" fill="green"
+			clip-path="url(#nested-ring)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 36, Height: 36})
+	if err != nil {
+		t.Fatalf("Render(nested ClipPath clip-rule inheritance): %v", err)
+	}
+	ring := color.NRGBAModel.Convert(img.At(5, 5)).(color.NRGBA)
+	hole := color.NRGBAModel.Convert(img.At(18, 18)).(color.NRGBA)
+	outside := color.NRGBAModel.Convert(img.At(0, 0)).(color.NRGBA)
+	if ring.G < 100 || ring.A == 0 {
+		t.Errorf("nested evenodd ring should be painted: %#v", ring)
+	}
+	if hole.A != 0 {
+		t.Errorf("nested evenodd hole should remain transparent: %#v", hole)
+	}
+	if outside.A != 0 {
+		t.Errorf("outside nested ClipPath geometry should be transparent: %#v", outside)
+	}
+}
