@@ -2202,6 +2202,8 @@ Compatibility: all previous resolver call sites remain valid and retain the 0.5e
 
 ## L1523 — preserveAspectRatio meet/slice in use-instance object bounds
 
+**Progress: 3/4 tasks complete (75%); runtime and reference-renderer validation remain pending.**
+
 | ID | SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-OBJECT-BBOX-012 | SVG 1.1 Coordinate Systems; Use Element; Clipping Paths | objectBoundingBox clip mapping follows the painted local bounds of symbol viewBox instances using xMidYMid meet and slice, not merely the declared use viewport | `engine_viewport_test.go`: `TestObjectBoundingBoxClipPathMapsUseInstanceBounds` | Pixel regressions authored/committed — runtime unverified | Confirm meet letterboxing and slice viewport clipping against an independent renderer; add alignment variants if discrepancies are found |
