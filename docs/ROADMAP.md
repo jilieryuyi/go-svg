@@ -15878,6 +15878,8 @@ A final call-site audit found `foreignObjectViewportGeometry` still resolved its
 
 ## 2026-12-18 — L1522: referenced SVG viewport and degenerate object bounds
 
+**Progress: 3/4 checklist items complete (75%).** The remaining item is runtime execution plus independent-renderer comparison.
+
 **Status: focused regression authored/committed; runtime-unverified.**
 
 - [x] Extend the existing objectBoundingBox/use-instance test matrix with a referenced nested `svg` viewport using `viewBox` and explicit `preserveAspectRatio="none"`.
