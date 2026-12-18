@@ -19662,3 +19662,35 @@ func TestForeignObjectInheritedWhiteSpaceCSSWideKeywordsAcrossHostChain(t *testi
 		})
 	}
 }
+
+
+// L1715: nowrap still collapses horizontal whitespace but suppresses soft
+// wrapping; normal uses the same collapsed text with available wrap points.
+func TestForeignObjectNoWrapSuppressesSoftWrapping(t *testing.T) {
+	makeRoot := func(mode string) *foreignLayoutNode {
+		return &foreignLayoutNode{kind: foreignLayoutBlock, tag: "root", children: []*foreignLayoutNode{
+			{kind: foreignLayoutInline, tag: "span", style: map[string]string{"white-space": mode}, children: []*foreignLayoutNode{
+				{kind: foreignLayoutText, text: "ab   cd"},
+			}},
+		}}
+	}
+	for _, tc := range []struct {
+		name, mode string
+		wantLines int
+	}{
+		{name: "normal wraps", mode: "normal", wantLines: 2},
+		{name: "nowrap stays on one line", mode: "nowrap", wantLines: 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			box, err := layoutForeignObject(makeRoot(tc.mode), 24, 100)
+			if err != nil { t.Fatalf("layoutForeignObject: %v", err) }
+			if len(box.lines) != tc.wantLines { t.Fatalf("line count=%d, want %d: %#v", len(box.lines), tc.wantLines, box.lines) }
+			joined := ""
+			for i, line := range box.lines {
+				if i > 0 { joined += " " }
+				joined += line.text
+			}
+			if joined != "ab cd" { t.Errorf("collapsed content=%q, want %q", joined, "ab cd") }
+		})
+	}
+}
