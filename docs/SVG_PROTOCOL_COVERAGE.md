@@ -12131,3 +12131,8 @@ Custom-property lookup now retains the element that supplied the winning declara
 ## CSS Values protocol increment — custom-property CSS-wide keywords (2026-12-19)
 
 Focused regression coverage now exercises inherit, unset, initial, and revert on custom properties. Inherited values are resolved in the ancestor's computed-value scope; initial and author-origin revert yield the guaranteed-invalid custom-property value in the current author-only cascade model; unset inherits when possible and otherwise activates the consuming var() fallback. revert-layer remains pending stylesheet-layer integration validation. Tests are consolidated in gradient_test.go. Runtime and independent-renderer validation remain pending.
+
+
+### revert-layer stylesheet integration (2026-12-19)
+
+Added a layered stylesheet regression in which a later layer's custom-property `revert-layer` declaration rolls back to the prior layer's value. Test: TestCSSCustomPropertyRevertLayerUsesPreviousLayer in gradient_test.go. Runtime execution and broader important-layer interactions remain pending.
