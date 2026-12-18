@@ -14936,3 +14936,22 @@ func TestLegacyGeometryBoundsInheritSelectedFontXHeight(t *testing.T) {
 		t.Fatalf("inherited foreignObject bounds = %#v, want %#v", got, want)
 	}
 }
+
+
+// L1508: stroke lengths and pathLength calibration must share the selected
+// font x-height when calc() mixes ex units with viewport percentages.
+func TestSVGStrokeLengthUsesSelectedFontXHeight(t *testing.T) {
+	parent := svgStyle{
+		fontSize: 20,
+		rootFontSize: 16,
+		xHeight: 12.4,
+		viewportDiagonal: 100,
+	}
+	if got := svgStrokeLength("1ex", math.NaN(), parent); math.Abs(got-12.4) > 1e-9 {
+		t.Fatalf("svgStrokeLength(1ex) = %g, want 12.4", got)
+	}
+	value, unscaled, valid := svgStrokeLengthPathLengthParts("calc(1ex + 2%)", parent)
+	if !valid || math.Abs(value-14.4) > 1e-9 || math.Abs(unscaled-2) > 1e-9 {
+		t.Fatalf("stroke pathLength parts = (%g, %g, %v), want (14.4, 2, true)", value, unscaled, valid)
+	}
+}
