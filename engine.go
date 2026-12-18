@@ -7775,6 +7775,70 @@ func markerContentGeometryBounds(marker *svgNode, ids map[string]*svgNode, useSt
 	return bounds, nil
 }
 
+// markerClipPathBoundsInContentSpace measures the axis-aligned extent of a
+// supported SVG clipPath in Marker content coordinates. The returned bounds
+// are conservative: they may include gaps between disjoint clip children.
+// Only userSpaceOnUse and direct SVG geometry children are accepted here;
+// objectBoundingBox and unsupported child forms must be handled by a richer
+// resource model rather than guessed.
+func markerClipPathBoundsInContentSpace(clip *svgNode, ids map[string]*svgNode, useStack map[string]bool,
+	viewportWidth, viewportHeight, fontSize, rootFontSize float64, budget *temporarySurfaceBudget,
+	parentStyle svgStyle) (floatBounds, bool, error) {
+	var bounds floatBounds
+	if clip == nil || clip.name != "clipPath" || clip.namespaceURI != svgNamespaceURI {
+		return bounds, false, nil
+	}
+	units := strings.TrimSpace(clip.attrs["clipPathUnits"])
+	if units == "" {
+		units = "userSpaceOnUse"
+	}
+	if units != "userSpaceOnUse" {
+		return bounds, false, nil
+	}
+	clipStyle := styleFor(clip, parentStyle)
+	for _, child := range clip.children {
+		if !svgClipPathChildIsGeometry(child) {
+			return floatBounds{}, false, nil
+		}
+		if child.name == "use" && !svgClipPathUseHasDirectGeometryReference(child, ids) {
+			return floatBounds{}, false, nil
+		}
+		childBounds, err := nodeGeometryBoundsWithViewport(child, ids, useStack,
+			viewportWidth, viewportHeight, clipStyle.fontSize, rootFontSize, budget,
+			svgBoundsOptions{parentStyle: clipStyle})
+		if err != nil {
+			return floatBounds{}, false, err
+		}
+		childStyle := styleFor(child, clipStyle)
+		var childViewBox floatBounds
+		childHasViewBox := false
+		if child.name == "svg" || child.name == "symbol" {
+			vx, vy, vw, vh, present, viewErr := parseViewBox(child.attrs["viewBox"])
+			if viewErr != nil { return floatBounds{}, false, viewErr }
+			if present && vw >= 0 && vh >= 0 {
+				childViewBox = floatBounds{minX:vx, minY:vy, maxX:vx+vw, maxY:vy+vh, valid:true}
+				childHasViewBox = true
+			}
+		}
+		childTransform, err := nodeTransformWithContext(child, ids, useStack,
+			viewportWidth, viewportHeight, childStyle.fontSize, rootFontSize,
+			budget, clipStyle, childViewBox, childHasViewBox)
+		if err != nil { return floatBounds{}, false, err }
+		if err := bounds.addBoundsChecked(childBounds, childTransform); err != nil {
+			return floatBounds{}, false, err
+		}
+	}
+	clipTransform, err := nodeTransformWithContext(clip, ids, useStack,
+		viewportWidth, viewportHeight, clipStyle.fontSize, rootFontSize,
+		budget, parentStyle, floatBounds{}, false)
+	if err != nil { return floatBounds{}, false, err }
+	var transformed floatBounds
+	if err := transformed.addBoundsChecked(bounds, clipTransform); err != nil {
+		return floatBounds{}, false, err
+	}
+	return transformed, true, nil
+}
+
 func nodeLocalGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string]bool,
 	viewportWidth, viewportHeight, fontSize, rootFontSize float64,
 	budget *temporarySurfaceBudget, parentStyle svgStyle, includeStroke bool) (floatBounds, error) {
