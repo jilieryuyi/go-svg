@@ -16196,3 +16196,8 @@ Added use-level userSpaceOnUse clipPath cases around symbol instances: visible o
 ## 2026-12-18 — L1585: ClipPath descendant failure cleanup
 
 Added a failure-path regression for a referenced clipPath whose descendant is an unsupported group. It checks reference-stack unwind, temporary surface budget release, and transactional destination preservation after the render error. Test is grouped in `engine_viewport_test.go`. Status: source committed on `main`; Go execution and independent renderer comparison pending.
+
+
+## 2026-12-18 — L1586: `<use>` inside clipPath geometry
+
+Added a regression for a clipPath child `<use>` referencing a basic rectangle, asserting the instance x/y offset in the resulting clip mask. Test remains grouped in `engine_viewport_test.go`. Status: committed on `main`, pending Go execution and independent renderer comparison.
