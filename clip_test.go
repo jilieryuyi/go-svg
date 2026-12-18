@@ -10396,3 +10396,38 @@ func TestClipPathResourceClipPathCyclesTerminate(t *testing.T) {
 		})
 	}
 }
+
+
+// L1291: clipPathUnits defaults to userSpaceOnUse; unknown values are not
+// silently reinterpreted as either coordinate system by this renderer.
+func TestClipPathUnitsDefaultAndInvalidValue(t *testing.T) {
+	render := func(units string, includeUnits bool) *image.RGBA {
+		t.Helper()
+		attribute := ""
+		if includeUnits {
+			attribute = ` clipPathUnits="` + units + `"`
+		}
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10">
+			<defs><clipPath id="clip"` + attribute + `><rect x="2" width="5" height="10"/></clipPath></defs>
+			<rect width="20" height="10" fill="green" clip-path="url(#clip)"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 20, Height: 10})
+		if err != nil {
+			t.Fatalf("Render(clipPathUnits=%q, present=%v): %v", units, includeUnits, err)
+		}
+		return img
+	}
+	defaultUnits := render("", false)
+	explicitUserSpace := render("userSpaceOnUse", true)
+	if !bytes.Equal(defaultUnits.Pix, explicitUserSpace.Pix) {
+		t.Fatal("omitted clipPathUnits must behave exactly as userSpaceOnUse")
+	}
+
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10">
+		<defs><clipPath id="clip" clipPathUnits="invalid"><rect width="10" height="10"/></clipPath></defs>
+		<rect width="20" height="10" fill="green" clip-path="url(#clip)"/>
+	</svg>`)
+	if _, err := Render(src, Options{Width: 20, Height: 10}); err == nil {
+		t.Fatal("invalid clipPathUnits must not be silently accepted")
+	}
+}
