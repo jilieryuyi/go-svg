@@ -17233,3 +17233,12 @@ Tests added to the existing `filter_test.go`:
 - [x] Expand the displacement-map flood fixture region so the secondary map is available across the tested shifted footprint.
 - [ ] Execute focused tests and full Go validation; compare pixels and clipping with an independent SVG renderer.
 - **Progress: 4/5 tasks complete (80%); runtime validation remains outstanding.** Tests are grouped in the existing filter_test.go; no new test file.
+
+
+### VP-054 — feConvolveMatrix reverse dependency primitiveUnits parity
+
+- [x] Trace forward kernelUnitLength sampling and clipped reverse-input dependency paths.
+- [x] Fix clipped reverse dependency analysis to apply the same effective target/primitiveUnits affine matrix as forward convolution execution.
+- [x] Add a non-square objectBoundingBox regression proving independent X/Y kernel support expansion in the existing filter_test.go.
+- [ ] Add href inheritance/local override end-to-end coverage and run focused/full Go validation plus independent-renderer comparison.
+- **Progress: 3/4 tasks complete (75%); runtime validation remains outstanding.** No new test file.
