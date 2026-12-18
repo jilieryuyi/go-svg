@@ -4499,8 +4499,11 @@ func cssHasMatchesWithinBudget(anchor *svgNode, argument string, outerBoundary *
 		case '+', '~':
 			// The leftmost compound is constrained below; the rightmost
 			// candidate may be a later sibling in a chained selector.
-			for sibling := nextCSSSibling(anchor); sibling != nil && withinOuter(sibling); sibling = nextCSSSibling(sibling) {
-				if !appendRoot(sibling) { return false }
+			for current:=anchor; ; {
+				sibling,ok:=nextCSSSiblingBudget(current,budget)
+				if !ok{return false};if sibling==nil||!withinOuter(sibling){break}
+				if !appendRoot(sibling){return false}
+				current=sibling
 			}
 		default:
 			for _, child := range anchor.children { if !appendRoot(child) { return false } }
