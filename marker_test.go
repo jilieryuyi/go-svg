@@ -13633,3 +13633,68 @@ func TestMarkerContentGeometryBoundsRestoresViewportOrigin(t *testing.T) {
 			budget.viewportWidth, budget.viewportHeight, budget.viewportOriginX, budget.viewportOriginY)
 	}
 }
+
+
+// VP-046: nested SVG descendants inside Marker geometry bounds must resolve
+// percentages in the nested viewBox, apply the nested viewport transform, and
+// intersect the nested overflow clip in the correct coordinate space.
+func TestMarkerNestedSVGViewportPercentagesAndOverflowBounds(t *testing.T) {
+	marker := &svgNode{name:"marker", attrs:map[string]string{
+		"markerWidth":"4", "markerHeight":"2", "viewBox":"10 20 4 2", "overflow":"visible",
+	}}
+	marker.children = []*svgNode{{
+		name:"svg", attrs:map[string]string{
+			"x":"11", "y":"20", "width":"2", "height":"1",
+			"viewBox":"100 200 20 10", "preserveAspectRatio":"none", "overflow":"hidden",
+		},
+		children:[]*svgNode{{name:"rect", attrs:map[string]string{
+			"x":"50%", "y":"0", "width":"100%", "height":"100%",
+		}}},
+	}}
+	budget := &temporarySurfaceBudget{
+		viewportWidth:30, viewportHeight:40, viewportOriginX:7, viewportOriginY:8,
+	}
+	got, err := markerContentGeometryBounds(marker, nil, nil, 30, 40, 16, 16, budget,
+		svgStyle{fontSize:16, opacity:1})
+	if err != nil {
+		t.Fatalf("markerContentGeometryBounds() error = %v", err)
+	}
+	want := floatBounds{minX:12, minY:20, maxX:13, maxY:21, valid:true}
+	if got != want {
+		t.Fatalf("nested Marker SVG bounds = %#v, want %#v", got, want)
+	}
+	if budget.viewportWidth != 30 || budget.viewportHeight != 40 ||
+		budget.viewportOriginX != 7 || budget.viewportOriginY != 8 {
+		t.Fatalf("nested Marker SVG leaked viewport state: width=%v height=%v origin=(%v,%v)",
+			budget.viewportWidth, budget.viewportHeight, budget.viewportOriginX, budget.viewportOriginY)
+	}
+}
+
+// VP-046: a nested SVG failure must unwind both nested and Marker viewport
+// scopes, preserving the caller's percentage-coordinate context.
+func TestMarkerNestedSVGViewportErrorRestoresViewportContext(t *testing.T) {
+	marker := &svgNode{name:"marker", attrs:map[string]string{
+		"markerWidth":"4", "markerHeight":"2", "viewBox":"10 20 4 2",
+	}}
+	marker.children = []*svgNode{{
+		name:"svg", attrs:map[string]string{
+			"x":"11", "y":"20", "width":"2", "height":"1",
+			"viewBox":"100 200 0 10",
+		},
+		children:[]*svgNode{{name:"rect", attrs:map[string]string{
+			"x":"0", "y":"0", "width":"100%", "height":"100%",
+		}}},
+	}}
+	budget := &temporarySurfaceBudget{
+		viewportWidth:30, viewportHeight:40, viewportOriginX:7, viewportOriginY:8,
+	}
+	if _, err := markerContentGeometryBounds(marker, nil, nil, 30, 40, 16, 16, budget,
+		svgStyle{fontSize:16, opacity:1}); err == nil {
+		t.Fatal("expected zero nested viewBox extent to fail")
+	}
+	if budget.viewportWidth != 30 || budget.viewportHeight != 40 ||
+		budget.viewportOriginX != 7 || budget.viewportOriginY != 8 {
+		t.Fatalf("failed nested Marker SVG leaked viewport state: width=%v height=%v origin=(%v,%v)",
+			budget.viewportWidth, budget.viewportHeight, budget.viewportOriginX, budget.viewportOriginY)
+	}
+}
