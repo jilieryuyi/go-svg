@@ -11121,4 +11121,4 @@ Added grouped rendered/unit regression coverage for explicit `inherit` across ne
 
 Added a single grouped regression in engine_viewport_test.go for a referenced subtree with clip-path: inherit, instantiated three times with distinct inherited clip contexts: left clip, no clip, and right clip. Pixel assertions check both visible and excluded portions of all instances, detecting accidental style-context reuse or clip leakage between siblings. No new test file was added.
 
-**Status:** Test source committed on main (**implemented — unverified**). Focused/full Go execution, go vet ./..., and independent-renderer comparison remain outstanding. This is a targeted use/ClipPath inheritance case, not a claim of complete SVG protocol coverage.
+**Progress: 2/3 tasks complete (67%).** Regression source and tracking updates are committed on main; runtime validation is still outstanding. Focused/full Go execution, go vet ./..., and independent-renderer comparison remain required. This is a targeted use/ClipPath inheritance case, not a claim of complete SVG protocol coverage.
