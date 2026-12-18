@@ -565,3 +565,12 @@ The Marker computed-value resolver already existed in `marker.go`; L1821 does no
 - This increment changes production candidate filtering in engine.go. Runtime execution and independent-renderer comparison remain pending.
 
 **Progress:** source audit 100%; implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to main; runtime-unverified.
+
+## L1827 — Marker var() token boundaries and shorthand CSS-wide expansion
+
+- Tightened Marker value validation: var() is accepted only when it is a complete function value with a valid custom-property name and balanced arguments; arbitrary substrings, identifier suffixes, and trailing tokens are rejected.
+- Added URL grammar cases for quoted and whitespace-surrounded fragment references, plus malformed URL and trailing-token cases.
+- Added shorthand CSS-wide keyword coverage across marker-start, marker-mid, and marker-end for inherit, unset, initial, revert, and revert-layer.
+- Production validation and grouped regression tests are committed. Runtime execution and independent-renderer comparison remain pending.
+
+**Progress:** source audit 100%; implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to main; runtime-unverified.
