@@ -817,9 +817,6 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 					return ErrDocumentTooComplex
 				}
 			}
-			if mergeNodes == 0 {
-				return fmt.Errorf("SVG feMerge requires at least one feMergeNode")
-			}
 		}
         // Any non-keyword input string is a result reference. Forward and
         // unresolved references are not fatal: Filter Effects treats them
@@ -1532,7 +1529,6 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				}
 				mergeFilterSurface(out,input)
 			}
-			if mergeNodes==0{release();return fmt.Errorf("SVG feMerge requires at least one feMergeNode")}
 			if mergeInputScratch != nil {
 				convertFilterSurfaceColorSpace(out, out, false)
 			}
