@@ -3269,3 +3269,44 @@ func TestGradientStopRecognizesEscapedVarFunctionIdentifier(t *testing.T) {
 		t.Fatalf("escaped var() gradient stop color = %#v, want %#v", got, want)
 	}
 }
+
+
+// L1744: CSS comments are ignored while locating var() arguments and
+// substituting custom-property values, but comment-like text inside strings
+// remains ordinary string content.
+func TestGradientVarCommentsDoNotCorruptArgumentsOrValues(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8" viewBox="0 0 16 8">
+		<defs>
+			<linearGradient id="comment-value">
+				<stop offset="0" stop-color="var(--paint)"/>
+				<stop offset="1" stop-color="var(--paint)"/>
+			</linearGradient>
+			<linearGradient id="comment-fallback">
+				<stop offset="0" stop-color="var(--missing, /* ) , var(--ignored) */ #0000ff)"/>
+				<stop offset="1" stop-color="var(--missing, /* ) , var(--ignored) */ #0000ff)"/>
+			</linearGradient>
+		</defs>
+		<rect x="0" y="0" width="8" height="8" fill="url(#comment-value)" style="--paint: #ff0000/* trailing comment */"/>
+		<rect x="8" y="0" width="8" height="8" fill="url(#comment-fallback)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 16, Height: 8})
+	if err != nil {
+		t.Fatalf("Render(var() comments): %v", err)
+	}
+	cases := []struct {
+		name string
+		x int
+		want color.NRGBA
+	}{
+		{name: "comment in custom property value", x: 4, want: color.NRGBA{R: 255, A: 255}},
+		{name: "parentheses and comma inside fallback comment", x: 12, want: color.NRGBA{B: 255, A: 255}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := color.NRGBAModel.Convert(img.At(tc.x, 4)).(color.NRGBA)
+			if got != tc.want {
+				t.Fatalf("pixel at (%d, 4) = %#v, want %#v", tc.x, got, tc.want)
+			}
+		})
+	}
+}
