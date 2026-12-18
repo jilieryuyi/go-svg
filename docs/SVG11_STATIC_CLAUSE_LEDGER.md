@@ -2837,3 +2837,13 @@ Added `TestRoundedRectPathLengthDashOffsetRendering` to the existing `rounded_re
 - **Progress: 3/4 tasks complete (75%)** — percentage-offset raster oracle, mixed calc raster oracle, and ledger/roadmap tracking; focused/full Go execution and independent-renderer comparison remain.
 - No new test file; rendered rounded-rectangle pathLength cases remain in `rounded_rect_test.go`.
 - Next: extend to nested SVG viewBox transforms and inherited dash-offset declarations, then run runtime validation.
+
+
+## L1449 — nested viewBox inherited pathLength dash offset (2026-12-19)
+
+Added `TestRoundedRectNestedViewBoxInheritedPathLengthDashOffset` to the existing `rounded_rect_test.go`. The fixture places a rounded rectangle inside a nested SVG with a distinct viewBox and non-uniform viewport mapping. It compares inherited dash-array/dash-offset declarations under `pathLength="4"` against explicit numeric calibrated oracles, then verifies a child-level dash-offset declaration overrides the inherited value while retaining pathLength calibration. The oracle derives its scale from the rounded-outline perimeter in the nested user coordinate system.
+
+- **Status: regression source committed; runtime-unverified.**
+- **Progress: 3/4 tasks complete (75%)** — nested-viewBox inherited offset oracle, child override oracle, and ledger/roadmap tracking; focused/full Go execution and independent-renderer comparison remain.
+- No new test file; nested rounded-rectangle pathLength cases remain in `rounded_rect_test.go`.
+- Next: audit percentage-valued inherited offsets across nested viewport boundaries and the `non-scaling-stroke` variant; then run runtime validation.
