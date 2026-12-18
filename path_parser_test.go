@@ -5324,3 +5324,80 @@ func TestParsePathCompactArcFlagBoundaries(t *testing.T) {
 		})
 	}
 }
+
+
+// L1474: marker metadata is kept per subpath and records command vertices
+// separately from flattened stroke points. Closing and implicit post-close
+// continuation must preserve the direction information at the closed join.
+func TestParsePathMarkerVertexAndTangentMetadata(t *testing.T) {
+	t.Run("open polyline endpoints and mid vertex", func(t *testing.T) {
+		paths, err := parsePath("M0 0 L10 0 L10 10")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(paths) != 1 {
+			t.Fatalf("subpaths = %d, want 1", len(paths))
+		}
+		p := paths[0]
+		if len(p.vertices) != 3 || len(p.incoming) != 3 || len(p.outgoing) != 3 {
+			t.Fatalf("marker arrays must align: vertices=%v incoming=%v outgoing=%v", p.vertices, p.incoming, p.outgoing)
+		}
+		if p.vertices[0] != (pathPoint{0, 0}) || p.vertices[1] != (pathPoint{10, 0}) || p.vertices[2] != (pathPoint{10, 10}) {
+			t.Fatalf("marker vertices = %#v", p.vertices)
+		}
+		if p.incoming[0] != (pathPoint{}) || p.outgoing[0] != (pathPoint{10, 0}) ||
+			p.incoming[1] != (pathPoint{10, 0}) || p.outgoing[1] != (pathPoint{0, 10}) ||
+			p.incoming[2] != (pathPoint{0, 10}) || p.outgoing[2] != (pathPoint{}) {
+			t.Fatalf("open marker tangents incoming=%#v outgoing=%#v", p.incoming, p.outgoing)
+		}
+	})
+	t.Run("closed join records closing and first directions", func(t *testing.T) {
+		paths, err := parsePath("M0 0 L10 0 L10 10 Z")
+		if err != nil {
+			t.Fatal(err)
+		}
+		p := paths[0]
+		if !p.closed || len(p.vertices) != 4 || len(p.incoming) != 4 || len(p.outgoing) != 4 {
+			t.Fatalf("closed marker metadata shape: %#v", p)
+		}
+		closing := pathPoint{-10, -10}
+		first := pathPoint{10, 0}
+		if p.vertices[0] != (pathPoint{0, 0}) || p.vertices[3] != p.vertices[0] {
+			t.Fatalf("closed marker endpoints = %#v", p.vertices)
+		}
+		if p.incoming[0] != closing || p.incoming[3] != closing || p.outgoing[0] != first {
+			t.Fatalf("closed join tangents incoming=%#v outgoing=%#v", p.incoming, p.outgoing)
+		}
+	})
+	t.Run("explicit moveto keeps closed subpath tangent independent", func(t *testing.T) {
+		paths, err := parsePath("M0 0 L10 0 L10 10 Z M20 20 L20 30")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(paths) != 2 {
+			t.Fatalf("subpaths = %d, want 2", len(paths))
+		}
+		if paths[0].outgoing[0] != (pathPoint{10, 0}) {
+			t.Fatalf("explicit moveto leaked into closed outgoing tangent: %#v", paths[0].outgoing)
+		}
+		if paths[1].outgoing[0] != (pathPoint{0, 10}) {
+			t.Fatalf("second subpath start tangent = %#v", paths[1].outgoing[0])
+		}
+	})
+	t.Run("implicit post-close continuation shares closed boundary direction", func(t *testing.T) {
+		paths, err := parsePath("M0 0 L10 0 L10 10 Z L0 10")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(paths) != 2 || !paths[0].closed || paths[1].closed {
+			t.Fatalf("closed continuation subpaths = %#v", paths)
+		}
+		continuation := pathPoint{-10, 0}
+		if paths[0].outgoing[0] != continuation || paths[0].outgoing[len(paths[0].outgoing)-1] != continuation {
+			t.Fatalf("closed boundary outgoing tangents = %#v, want continuation %#v", paths[0].outgoing, continuation)
+		}
+		if paths[1].outgoing[0] != continuation {
+			t.Fatalf("continuation outgoing tangent = %#v, want %#v", paths[1].outgoing[0], continuation)
+		}
+	})
+}
