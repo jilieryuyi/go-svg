@@ -10747,6 +10747,47 @@ func (p testPublicFontProvider) Resolve(family,weight,style string)(FontFace,boo
 	return p.face,true,nil
 }
 
+type countingPublicFontProvider struct {
+	face FontFace
+	calls map[string]int
+}
+
+func (p *countingPublicFontProvider) Resolve(family, weight, style string) (FontFace, bool, error) {
+	if p.calls == nil { p.calls = make(map[string]int) }
+	key := family + "|" + weight + "|" + style
+	p.calls[key]++
+	if family != "Cached Sans" { return nil, false, nil }
+	return p.face, true, nil
+}
+
+func TestRenderScopedForeignFontProviderCachesFoundAndMissingFaces(t *testing.T) {
+	face := &closeTrackingFontFace{}
+	public := &countingPublicFontProvider{face: face}
+	budget := &temporarySurfaceBudget{}
+	provider := foreignFontProviderAdapter{provider: public, budget: budget}
+
+	first, found, err := provider.Resolve("Cached Sans", "400", "normal")
+	if err != nil || !found { t.Fatalf("first found-font resolution: found=%v err=%v", found, err) }
+	second, found, err := provider.Resolve("Cached Sans", "400", "normal")
+	if err != nil || !found { t.Fatalf("cached found-font resolution: found=%v err=%v", found, err) }
+	if first != second { t.Fatal("cached resolution returned a different face adapter") }
+	if got := public.calls["Cached Sans|400|normal"]; got != 1 {
+		t.Fatalf("found face provider calls=%d, want 1", got)
+	}
+	if len(budget.ownedFontFaces) != 1 { t.Fatalf("owned font faces=%d, want 1", len(budget.ownedFontFaces)) }
+
+	for i := 0; i < 2; i++ {
+		if _, found, err := provider.Resolve("Missing Sans", "400", "normal"); err != nil || found {
+			t.Fatalf("missing-font resolution %d: found=%v err=%v", i, found, err)
+		}
+	}
+	if got := public.calls["Missing Sans|400|normal"]; got != 1 {
+		t.Fatalf("missing family provider calls=%d, want 1", got)
+	}
+	if err := budget.closeForeignFontFaces(); err != nil { t.Fatal(err) }
+	if face.calls != 1 { t.Fatalf("cached face close calls=%d, want exactly 1", face.calls) }
+}
+
 func TestPublicFontProviderBridgeExposesSelectedFontXHeight(t *testing.T) {
 	publicFace := &testPublicFontFace{}
 	provider := foreignFontProviderAdapter{provider: testPublicFontProvider{face: publicFace}}
