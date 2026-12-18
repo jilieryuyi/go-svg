@@ -1386,3 +1386,9 @@ Evidence remains **Authored — unverified**. This reconciliation narrows the cl
 | ID | SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | REF-CP-014 | §5.8.1 and §5.8.6 conditional test applicability | Conditional attributes on a referenced target root do not suppress the referencing element; conditional attributes on a clipPath resource root do not disable clipping | `use_test.go`: `TestUseReferenceIgnoresTargetRootConditionalAttributes`; `clip_test.go`: `TestClipPathConditionalAttributesDoNotDisableReference` | Authored — unverified | Verify corresponding mask, pattern, and gradient resource-root behavior |
+
+## L1348 — transformed nested viewport and legacy clip intersection
+
+| ID | SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-040 | Nested SVG viewport clipping; legacy `clip: rect()`; affine transform and non-zero viewBox origin | A transformed nested SVG with a legacy clip rectangle must render identically to equivalent explicit child geometry, proving the clip rectangle intersects the physical viewport in the nested coordinate system before the composed affine mapping | `clip_test.go`: `TestNestedSVGTransformedViewportIntersectsLegacyClipRect` | Authored — unverified | Run focused/full tests; compare antialiased boundary pixels with an independent SVG renderer; extend cascade-source coverage without duplicating geometry fixtures |
