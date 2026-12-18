@@ -7815,3 +7815,75 @@ func TestNestedSharedConsumersKeepDistinctClipPathsIsolated(t *testing.T) {
 		t.Errorf("nested valid half-clip exterior at (18,7) = %#v, want transparent", outside)
 	}
 }
+
+
+// L1266: consumers sharing one referenced subtree may select ClipPaths with
+// different coordinate systems. The empty userSpaceOnUse consumer must not
+// disturb the valid object's objectBoundingBox mapping.
+func TestSharedConsumersWithDifferentClipPathUnitsRemainIsolated(t *testing.T) {
+	render := func(mode int) *image.RGBA {
+		t.Helper()
+		emptyUse := `<use href="#shared-content" transform="translate(30 1) scale(0)"
+			clip-path="url(#user-space-empty)"/>`
+		validUse := `<use href="#shared-content" transform="translate(2 1)"
+			clip-path="url(#object-half)"/>`
+		consumers := validUse
+		if mode == 1 {
+			consumers = emptyUse + validUse
+		} else if mode == 2 {
+			consumers = validUse + emptyUse
+		}
+		src := `<svg xmlns="http://www.w3.org/2000/svg" width="44" height="20"
+			viewBox="0 0 44 20" preserveAspectRatio="none">
+			<defs>
+				<clipPath id="object-half" clipPathUnits="objectBoundingBox">
+					<rect width="0.5" height="1"/>
+				</clipPath>
+				<clipPath id="user-space-empty" clipPathUnits="userSpaceOnUse">
+					<rect x="0" y="0" width="3" height="12"/>
+				</clipPath>
+				<g id="shared-content">
+					<g opacity="0.5">
+						<rect x="10" y="3" width="10" height="10" fill="yellow"/>
+						<rect x="10" y="3" width="10" height="10" fill="blue"/>
+					</g>
+				</g>
+			</defs>` + consumers + `
+		</svg>`
+		img, err := Render([]byte(src), Options{Width: 44, Height: 20})
+		if err != nil {
+			t.Fatalf("Render() mode=%d with different clipPathUnits: %v", mode, err)
+		}
+		return img
+	}
+
+	baseline := render(0)
+	for _, tc := range []struct {
+		name string
+		mode int
+	}{
+		{name: "userSpaceOnUse empty consumer first", mode: 1},
+		{name: "userSpaceOnUse empty consumer last", mode: 2},
+	} {
+		got := render(tc.mode)
+		for y := 0; y < baseline.Bounds().Dy(); y++ {
+			for x := 0; x < baseline.Bounds().Dx(); x++ {
+				want := color.NRGBAModel.Convert(baseline.At(x, y)).(color.NRGBA)
+				pixel := color.NRGBAModel.Convert(got.At(x, y)).(color.NRGBA)
+				if pixel != want {
+					t.Fatalf("%s changed objectBoundingBox consumer at (%d,%d): got %#v, want %#v",
+						tc.name, x, y, pixel, want)
+				}
+			}
+		}
+	}
+
+	inside := color.NRGBAModel.Convert(baseline.At(14, 7)).(color.NRGBA)
+	if inside.A < 110 || inside.A > 145 || inside.B <= inside.G {
+		t.Errorf("objectBoundingBox clip interior at (14,7) = %#v, want top blue at approximately 50%% alpha", inside)
+	}
+	outside := color.NRGBAModel.Convert(baseline.At(18, 7)).(color.NRGBA)
+	if outside.A != 0 {
+		t.Errorf("objectBoundingBox clip exterior at (18,7) = %#v, want transparent", outside)
+	}
+}
