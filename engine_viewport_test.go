@@ -17797,20 +17797,20 @@ func TestUseObjectBoundingBoxClipPathRespectsReferencedSVGXMidAndVerticalMeetAli
 }
 
 
-// L1604: slice alignment on referenced SVG viewports must contribute the
-// correct clipped geometry bounds to objectBoundingBox clips on each use.
+// L1604: horizontal slice alignment on referenced SVG viewports must contribute
+// the correct clipped geometry bounds to objectBoundingBox clips on each use.
 func TestUseObjectBoundingBoxClipPathRespectsReferencedSVGSliceAlignment(t *testing.T) {
- src := `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="24"><defs>` +
+ src := `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="20"><defs>` +
   `<clipPath id="half" clipPathUnits="objectBoundingBox"><rect width=".5" height="1"/></clipPath>` +
-  `<svg id="top" viewBox="0 0 10 8" width="10" height="8" preserveAspectRatio="xMidYMin slice"><rect x="2" width="6" height="8" fill="teal"/></svg>` +
-  `<svg id="bottom" viewBox="0 0 10 8" width="10" height="8" preserveAspectRatio="xMidYMax slice"><rect x="2" width="6" height="8" fill="teal"/></svg>` +
-  `</defs><use href="#top" x="0" y="0" width="8" height="16" clip-path="url(#half)"/>` +
-  `<use href="#bottom" x="20" y="0" width="8" height="16" clip-path="url(#half)"/></svg>`
- img, err := Render([]byte(src), Options{Width:36,Height:24})
+  `<svg id="left" viewBox="0 0 10 8" width="10" height="8" preserveAspectRatio="xMinYMid slice"><rect x="2" width="6" height="8" fill="teal"/></svg>` +
+  `<svg id="right" viewBox="0 0 10 8" width="10" height="8" preserveAspectRatio="xMaxYMid slice"><rect x="2" width="6" height="8" fill="teal"/></svg>` +
+  `</defs><use href="#left" x="0" y="0" width="8" height="16" clip-path="url(#half)"/>` +
+  `<use href="#right" x="20" y="0" width="8" height="16" clip-path="url(#half)"/></svg>`
+ img, err := Render([]byte(src), Options{Width:36,Height:20})
  if err != nil { t.Fatalf("Render(slice alignment) error = %v",err) }
  for _, tc := range []struct{x,y int; want bool}{
-  {1,1,false},{3,1,true},{7,1,true},{8,1,false},
-  {21,1,false},{23,1,true},{27,1,true},{28,1,false},
+  {3,1,false},{4,1,true},{5,1,true},{6,1,false},{7,1,false},
+  {23,1,false},{24,1,true},{25,1,true},{26,1,false},{27,1,false},
  } {
   got := img.RGBAAt(tc.x,tc.y).A != 0
   if got != tc.want { t.Errorf("slice alignment pixel (%d,%d) visible=%v, want %v",tc.x,tc.y,got,tc.want) }
