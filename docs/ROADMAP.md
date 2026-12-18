@@ -17306,3 +17306,12 @@ Tests added to the existing `filter_test.go`:
 - [x] Keep coverage in `rounded_rect_test.go` and record clause-ledger entry L1449.
 - [ ] Audit percentage-valued inherited offsets across nested viewport boundaries and `non-scaling-stroke`; run focused/full Go validation and independent-renderer comparison.
 - **Progress: 3/4 tasks complete (75%); runtime and independent-renderer validation remain outstanding.**
+
+
+### Nested viewport percentage dash-offset with pathLength (2026-12-19)
+
+- [x] Add inherited 10% dash-offset Render comparison using the nested viewBox normalized diagonal.
+- [x] Compare ordinary and `non-scaling-stroke` against explicit numeric dash/pathLength oracles.
+- [x] Keep tests in `rounded_rect_test.go` and record clause-ledger entry L1450.
+- [ ] Verify a second nested viewport with a different normalized diagonal and a child-level percentage override; run focused/full Go validation and independent-renderer comparison.
+- **Progress: 3/4 tasks complete (75%); runtime and independent-renderer validation remain outstanding.**
