@@ -3949,6 +3949,33 @@ func TestSVGPathLengthClosedSubpathIncludesClosingSegment(t *testing.T) {
 	}
 }
 
+
+ 
+// L1441: pathLength uses the aggregate closed-plus-open geometry, while
+// stroke dash phase restarts for the open subpath after the closed contour.
+func TestSVGPathLengthDashOffsetRestartsAfterClosedSubpath(t *testing.T) {
+	render := func(paths string) *image.RGBA {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="32">` + paths + `</svg>`)
+		img, err := Render(source, Options{Width: 40, Height: 32})
+		if err != nil { t.Fatalf("Render closed/open path dash fixture: %v", err) }
+		return img
+	}
+	const common = `fill="none" stroke="black" stroke-width="2" stroke-linecap="butt" stroke-linejoin="miter"`
+	calibrated := render(`<path d="M8 8 H18 V18 H8 Z M22 8 H32" pathLength="5"
+		stroke-dasharray="1 1" stroke-dashoffset="0.5" ` + common + `/>`)
+	// The closed contour has perimeter 40 and the open subpath has length 10:
+	// total actual length 50 / author length 5 = ten user units per dash unit.
+	// Splitting into two elements makes the per-subpath phase restart explicit.
+	explicit := render(`<path d="M8 8 H18 V18 H8 Z" stroke-dasharray="10 10"
+		stroke-dashoffset="5" ` + common + `/>
+		<path d="M22 8 H32" stroke-dasharray="10 10"
+		stroke-dashoffset="5" ` + common + `/>`)
+	if !bytes.Equal(calibrated.Pix, explicit.Pix) {
+		t.Fatal("pathLength dash calibration leaked phase across a closed-to-open subpath boundary")
+	}
+}
+
 func TestSVGPathLengthEllipseSamplingUsesTighterTolerance(t *testing.T) {
 	transform := matrix{a: 2, d: 1}
 	const tolerance = 0.01
