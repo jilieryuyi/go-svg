@@ -12598,3 +12598,16 @@ Runtime and conformance acceptance remain pending.
 - [ ] Runtime tests and independent-renderer comparison.
 
 Runtime and conformance acceptance remain pending.
+
+### Multiple stylesheet elements and repeated Marker layers (L1825)
+
+- [x] Later unlayered stylesheet declaration wins.
+- [x] Named-layer order is shared across style elements.
+- [x] Repeated named layers merge across style elements.
+- [x] First occurrence establishes named-layer order.
+- [x] Important named-layer precedence across style elements.
+- [x] Inline Important comparison across multiple style elements.
+- [x] Shorthand/longhand source order across style elements.
+- [ ] Runtime tests and independent-renderer comparison.
+
+Runtime and conformance acceptance remain pending.
