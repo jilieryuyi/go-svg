@@ -9307,3 +9307,18 @@ The expected behavior follows CSS Cascade Level 5 §§6.1, 6.4.3, 7.3.5: element
 Evidence state: **Authored — unverified**. Go tests, gofmt, and independent-renderer comparison remain pending.
 
 Next L1355: audit `revert-layer` when the current layer contains multiple declarations and when `revert` / `revert-layer` are produced by `var()`, including invalid-at-computed-value behavior.
+ 
+## L1355 — same-layer rollback and var() fallback keywords (2026-12-18)
+
+Added `TestNestedSVGClipRevertLayerSameLayerAndVarFallback` to `clip_test.go`:
+- Two matching rules in the same winning layer are both discarded by `revert-layer`, exposing the lower named layer.
+- A missing custom property with fallback `revert-layer` should produce the same lower-layer result.
+- A missing custom property with fallback `revert` should roll back to the initial value.
+
+Static implementation review confirms that stylesheet-level `revert-layer` excludes the entire winning layer. It also identifies a likely computed-value integration gap: `styleFor` resolves `var()` after `styleProperty` has already completed the cascade, then only handles `inherit`, `initial`, and `unset`; a fallback-produced `revert-layer` reaches the bounded `rect()/auto` parser and is not re-cascaded. The new fallback case is therefore a targeted regression test for a suspected defect, not a claimed passing test.
+
+CSS Variables Level 1 §3 permits a fallback containing a CSS-wide keyword and specifies that a value consisting only of that keyword is determined as if it had been specified directly. CSS Cascade Level 5 defines the resulting layer rollback.
+
+Evidence state: **Authored — unverified; suspected implementation gap recorded**. Go tests, gofmt, and independent-renderer comparison remain pending.
+
+Next L1356: implement computed-value cascade rollback for CSS-wide keywords produced by `var()` in `clip`, preserving winning-layer identity and inline-vs-stylesheet precedence; then add a regression for a fallback-produced `revert-layer` and re-run the complete clip test group.
