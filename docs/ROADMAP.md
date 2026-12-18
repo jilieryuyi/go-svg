@@ -18384,3 +18384,10 @@ Added regressions for rollback exhaustion falling through to an inherited custom
 Added a Marker cascade regression where important revert-layer declarations successively remove two named layers and expose an unlayered important author declaration before the SVG presentation attribute hint.
 
 **Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; formal acceptance 0%. Runtime-unverified.
+
+## SVG protocol progress — Marker URL references (L1830–L1831)
+
+- L1830 adds grouped CSS `url()` tokenization regressions for escaped strings, continuation lines, hexadecimal escapes, parentheses, and malformed tokens.
+- L1831 adds end-to-end pixel-equivalence coverage for literal versus percent-encoded Unicode Marker IDs across `marker-start`, `marker-mid`, and `marker-end`.
+- Both slices are committed directly to `main`. Runtime execution and independent-browser comparison remain pending; they are not counted as accepted conformance.
+- Continue auditing Marker resource reference semantics and CSS computed-value consumption, then return to other unaudited SVG 1.1 feature families. Do not publish a global percentage until the S0 feature denominator and exclusions are established.
