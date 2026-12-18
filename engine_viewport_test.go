@@ -18019,7 +18019,7 @@ func TestNestedUseSliceOverflowIntersectsInnerAndOuterClipPaths(t *testing.T) {
 // referenced SVG viewports. The combined result may never paint outside either
 // independently rendered clip, and each clip must remove some paint.
 func TestRotatedScaledNestedUseSliceClipPathsRemainIntersected(t *testing.T) {
- render := func(innerClip, outerClip bool) *image.RGBA {
+ render := func(innerClip, outerClip bool) image.Image {
   inner := ""
   outer := ""
   if innerClip { inner = ` clip-path="url(#innerClip)"` }
@@ -18032,13 +18032,7 @@ func TestRotatedScaledNestedUseSliceClipPathsRemainIntersected(t *testing.T) {
    `</defs><g transform="translate(30 12) rotate(17) scale(1.3 0.85)"><use href="#outerSymbol" x="0" y="0" width="20" height="10"` + outer + `/></g></svg>`
   img, err := Render([]byte(src), Options{Width:80, Height:70})
   if err != nil { t.Fatalf("Render(innerClip=%v, outerClip=%v): %v", innerClip, outerClip, err) }
-  rgba, ok := img.(*image.RGBA)
-  if !ok {
-   bounds := img.Bounds()
-   rgba = image.NewRGBA(bounds)
-   draw.Draw(rgba, bounds, img, bounds.Min, draw.Src)
-  }
-  return rgba
+  return img
  }
 
  unrestricted := render(false, false)
