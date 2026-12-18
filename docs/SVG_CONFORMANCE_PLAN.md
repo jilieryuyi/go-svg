@@ -10925,3 +10925,10 @@ Extended the same consolidated geometry regression matrix with direct and nested
 Unified `svgSubtreeHasGeometryOnlyPaintBounds` and `svgSubtreeHasSupportedPaintBounds` with `svgNodeDisplayNone`. These helpers previously inspected only the raw presentation attribute and could miss stylesheet-selected or custom-property-substituted `display:none`. Added one table-driven regression in `engine_viewport_test.go` covering stylesheet selectors, direct `var()` fallback, and nested fallback while the hidden subtree contains a foreignObject child.
 
 **Status: implementation and regression committed — runtime unverified.** Next verify callers that use these gates for objectBoundingBox and paint-bound selection; execute focused/full Go tests and vet before marking conformance evidence verified.
+
+
+## L1515 — computed display consistency at raster entry
+
+A further audit found that `renderNode` still used a raw `nodeProperty(display)` check before clip-path handling and descendant traversal. Replaced it with the shared `svgNodeDisplayNone(n, parent)` predicate, so raster traversal now applies stylesheet/cascade and custom-property substitution consistently with analytical geometry and subtree paint-bound gates. Added `TestRenderNodeSkipsComputedHiddenSubtree` in the existing `engine_viewport_test.go`; it checks direct `none`, a `var()` fallback, and nested fallback, asserting no errors, pixel changes, or temporary-surface allocations for hidden subtrees.
+
+**Status: implementation and regression committed — runtime unverified.** ObjectBoundingBox target bounds and clip resource traversal still require a separate audit; focused/full tests and vet remain outstanding.
