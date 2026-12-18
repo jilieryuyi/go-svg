@@ -16699,7 +16699,9 @@ A follow-up source audit corrected the earlier assessment: the repository alread
 
 - [x] Audit marker property computation and confirm the renderer's marker-bound fallback.
 - [x] Add consolidated regression coverage for presentation attributes, CSS variables, inheritance, and `none`.
-- [ ] Implement and validate marker resource painting and placement (start/mid/end, orient, markerUnits, reference point, viewBox, clipping, and context paint); run Go tests and compare with an independent renderer.
+- [x] Confirm existing Marker resource painting and placement implementation in `marker.go` and the consolidated `marker_test.go` suite.
+- [ ] Validate Marker rendering at runtime, including resource availability under `display:none`, and compare representative fixtures with an independent renderer.
+- [ ] Extend paint-bounds support for marker-bearing geometry or document the intentional conservative fallback with a dedicated bounds contract test.
 
 
 ## 2026-12-18 — L1632: referenced Marker resources under display:none
