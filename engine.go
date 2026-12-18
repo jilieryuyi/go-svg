@@ -1390,6 +1390,32 @@ func foreignLayoutGlyphAdvance(value rune, metrics foreignLayoutMetrics, budget 
 	return glyph.advance, nil
 }
 
+// foreignLayoutGlyphKerning resolves both characters through the configured
+// fallback chain and applies kerning only when the same face supplies them.
+func foreignLayoutGlyphKerning(left, right rune, metrics foreignLayoutMetrics, budget *temporarySurfaceBudget) (float64, error) {
+	if budget == nil || budget.fontProvider == nil || strings.TrimSpace(metrics.style["font-family"]) == "" { return 0, nil }
+	families, err := parseForeignFontFamilyList(metrics.style["font-family"])
+	if err != nil { return 0, err }
+	weight, style, err := normalizeForeignFontDescriptor(metrics.style["font-weight"], metrics.style["font-style"])
+	if err != nil { return 0, err }
+	faces := make([]foreignFontFace, 0, len(families))
+	for _, family := range families {
+		face, found, resolveErr := budget.fontProvider.Resolve(family, weight, style)
+		if resolveErr != nil { return 0, fmt.Errorf("resolve foreignObject kerning font family %q: %w", family, resolveErr) }
+		if found {
+			if face == nil { return 0, errors.New("foreignObject font provider returned a nil kerning face") }
+			faces = append(faces, face)
+		}
+	}
+	if len(faces) == 0 { return 0, nil }
+	_, leftFace, leftFound, err := lookupForeignGlyphWithFallbackAtSize(faces, left, metrics.fontSize)
+	if err != nil { return 0, err }
+	_, rightFace, rightFound, err := lookupForeignGlyphWithFallbackAtSize(faces, right, metrics.fontSize)
+	if err != nil { return 0, err }
+	if !leftFound || !rightFound || leftFace != rightFace { return 0, nil }
+	return foreignGlyphKerningAtSize(faces[leftFace], left, right, metrics.fontSize)
+}
+
 // foreignLayoutSelectedXHeight resolves the lowercase x glyph through the
 // render-scoped fallback chain. The face that supplies that glyph defines the
 // CSS ex metric for this layout context; absent optional metrics use 0.5em.
@@ -1949,6 +1975,8 @@ func layoutForeignObjectWithMetricsAndBudget(root *foreignLayoutNode, width, hei
 			raw = strings.ReplaceAll(raw, "\r", "\n")
 			raw = strings.ReplaceAll(raw, "\f", "\n")
 			collapsesWhitespace := textMetrics.whiteSpace=="normal"||textMetrics.whiteSpace=="nowrap"||textMetrics.whiteSpace=="pre-line"
+				var previousRune rune
+				previousRuneValid := false
 				for _,r:=range raw {
 					if collapsesWhitespace && strings.ContainsRune(" \t\r\n\f",r) && !(textMetrics.whiteSpace=="pre-line" && r=='\n') {
 						if line.text!="" && pendingCollapsedSpace==nil { pending:=textMetrics; pendingCollapsedSpace=&pending }
@@ -1970,12 +1998,17 @@ func layoutForeignObjectWithMetricsAndBudget(root *foreignLayoutNode, width, hei
 					pendingCollapsedSpace=nil
 				}
 				advance:=textMetrics.fontSize*2
+				kern:=float64(0)
 				if r!='\t' {
 					var advanceErr error
 					advance,advanceErr=foreignLayoutGlyphAdvance(r,textMetrics,budget)
 					if advanceErr!=nil{return advanceErr}
+					if previousRuneValid {
+						kern,advanceErr=foreignLayoutGlyphKerning(previousRune,r,textMetrics,budget)
+						if advanceErr!=nil{return advanceErr}
+					}
 				}
-				if line.width>0&&line.width+advance>contentWidth {
+				if line.width>0&&line.width+advance+kern>contentWidth {
 					if textMetrics.whiteSpace=="pre-wrap" {
 						// pre-wrap preserves spaces and only takes a soft wrap at an
 						// existing whitespace opportunity; an unbreakable word may overflow.
@@ -1989,8 +2022,11 @@ func layoutForeignObjectWithMetricsAndBudget(root *foreignLayoutNode, width, hei
 						if err:=flush(false);err!=nil{return err}
 					}
 				}
+				if line.width==0 { kern=0 }
 				if err:=appendForeignTextRun(&line,string(r),textMetrics,&runCount);err!=nil{return err}
-				line.width+=advance
+				line.width+=advance+kern
+				previousRune=r
+				previousRuneValid=r!='\t'
 				lineAfterExplicitBreak=false
 			}
 			return nil
