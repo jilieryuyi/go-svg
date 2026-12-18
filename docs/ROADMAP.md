@@ -14868,3 +14868,12 @@ Fixed the rounded-rectangle flattener call/signature mismatch by propagating the
 ## 2026-12-18 — SVG conformance L1415 checkpoint
 
 Centralized geometry sampling tolerance selection. Rounded rectangles and circles/ellipses now share the same computed-pathLength gate: valid path-length uses a 0.01 output-pixel target, while missing/invalid values retain the 0.25 ordinary raster target. Added tests for missing, valid, invalid, and unresolved variable values. Static call-site audit confirms the rounded-rectangle error return and cubic point-budget arguments are wired through; runtime verification is pending.
+
+
+## 2026-12-18 — SVG conformance L1416 checkpoint
+
+Extended the existing paint_test.go sampling-gate regressions to exercise the computed SVG 2 path-length value: XML pathLength presentation-hint mapping, inline CSS override, custom-property substitution, valid zero, and invalid negative/percentage values. The tests assert both the computed numeric value/validity and the resulting 0.01-versus-0.25 geometry sampling tolerance. No new test file was added.
+
+**Validation status: authored / runtime-unverified.** No gofmt, focused/full Go tests, vet, race checks, or independent renderer comparison has been executed. This checkpoint does not close stylesheet selector precedence, CSS-wide keyword rollback, inherited custom-property behavior, or path-length conformance as a whole.
+
+Next L1417: audit path-length CSS-wide keywords and declaration-source precedence, including invalid inline declaration recovery to lower-priority stylesheet/presentation values. Keep all regressions in paint_test.go and preserve the separate evidence states for source review, runtime execution, and browser parity.
