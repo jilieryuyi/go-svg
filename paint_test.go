@@ -3606,7 +3606,10 @@ func TestSVGPathLengthVariableMustResolveToCSSLength(t *testing.T) {
  img, err := Render(source, Options{Width:30,Height:10})
  if err != nil { t.Fatalf("Render invalid variable path-length: %v",err) }
  alpha := func(x int) uint8 { return color.NRGBAModel.Convert(img.At(x,5)).(color.NRGBA).A }
- if alpha(6)==0 || alpha(8)!=0 {
-  t.Fatal("invalid unitless custom-property result did not fall back to the pathLength presentation attribute")
+ // A syntactically valid var() declaration wins the cascade, then its
+ // invalid substituted length computes to the property's initial value.
+ // It must not revive the lower-priority pathLength presentation hint.
+ if alpha(4)!=0 {
+  t.Fatal("invalid-at-computed-value path-length unexpectedly applied the presentation attribute")
  }
 }
