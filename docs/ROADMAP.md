@@ -15515,3 +15515,18 @@ Next L1484: audit SVG markerUnits and marker viewport behavior for zero, negativ
 **Progress:** 3/6 tasks complete (50%). This is L1484 task progress, not an SVG protocol coverage percentage. Existing implementation appears to route non-finite/unparseable values to the initial value, but this remains unverified until tests run.
 
 Next L1485: audit marker viewport percentage reference dimensions under nested SVG viewports and viewBox transforms; compare width/height percentage resolution to the applicable SVG coordinate-system rules and add a compact render-level matrix in the existing Marker tests.
+
+## 2026-12-18 — SVG Marker conformance L1485: active nested viewport percentage reference
+
+**Status: regression committed; runtime-unverified.**
+
+- [x] Audit existing nested SVG marker percentage tests with and without a nested `viewBox`; reuse them rather than duplicating their baseline cases.
+- [x] Trace render-scoped viewport bookkeeping: nested `<svg>` updates the active viewport dimensions to its `viewBox` user-space width/height before descendants render, then restores the parent scope.
+- [x] Add an asymmetric 25% × 75% render comparison in the existing `marker_test.go`: nested active viewBox 80×40 must match absolute marker dimensions 20×30, despite a different outer canvas and a transformed referencing path.
+- [ ] Execute focused Marker tests and inspect pixel output for the new asymmetric case.
+- [ ] Run `go test ./...`, `go vet ./...`, and the existing independent Marker renderer harness; record exact outcomes/tool versions.
+- [ ] If execution or independent renderer comparison exposes a mismatch, fix viewport-scope handling and add a minimal regression.
+
+**Progress:** 3/6 tasks complete (50%). The current render flow appears to preserve the active nested viewBox scope for marker percentage resolution; this remains a code-path audit plus an unexecuted regression, not a verified conformance claim.
+
+Next L1486: audit marker viewport dimensions and overflow/clipping interactions when marker content uses `viewBox` plus `preserveAspectRatio` (`meet`, `slice`, `none`), including non-square viewport dimensions and markerUnits scaling; add only uncovered grouped cases.
