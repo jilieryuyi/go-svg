@@ -6992,14 +6992,6 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 			return bounds, err
 		}
 	}
-	// Legacy clip:rect() is expressed in the nested SVG's user space.
-	// Intersect it before mapping the subtree through the viewBox matrix so
-	// geometry-prepass consumers see the same clipped extent as raster output.
-	if n.name == "svg" {
-		if clipRect, present := svg11ClipBounds(style.clip, n, nestedPhysicalWidth, nestedPhysicalHeight, style.fontSize); present {
-			bounds = intersectFloatBounds(bounds, clipRect)
-		}
-	}
 	if hasNestedViewport {
 		var mapped floatBounds
 		if err := mapped.addBoundsChecked(bounds, nestedViewport); err != nil {
