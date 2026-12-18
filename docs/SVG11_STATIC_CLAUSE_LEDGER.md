@@ -2506,3 +2506,19 @@ Added `TestMarkerResourcePaintBoundsAffineContentClipAndViewportIntersection` to
 - Status: **Authored / source-reviewed / runtime-unverified**. The test has not been executed in this environment; focused Go tests, full package tests, and independent renderer comparison remain outstanding.
 - Plan status: Marker affine clip/viewport intersection regression authored; Marker resource bounds acceptance remains **in progress**, not complete.
 - Next: execute the focused Marker tests when Go runtime access is available; then audit Mask and Filter resource bounds separately, including combinations with ClipPath, before expanding support or retaining explicit fail-closed behavior.
+
+
+## L1664 — VP-035: independent Marker content and viewport transforms
+
+Added `TestMarkerResourcePaintBoundsUseIndependentContentAndViewportTransforms` to the existing `marker_test.go`. The test deliberately uses different scale factors and translations for content mapping and placement mapping. It verifies that the content clip is mapped with the viewBox/ref-adjusted transform, while the optional viewport intersection is mapped with placement only. This closes a gap left by fixtures that used the same transform for both spaces.
+
+- Scope: Marker resource bounds helper; no new test file and no production behavior change.
+- Status: **Authored / source-reviewed / runtime-unverified**. Go execution and independent renderer comparison remain pending.
+
+## L1665 — VP-036: Marker root-level resource effects audit
+
+Code-path audit found that `renderMarkers` currently renders each Marker child directly into its isolated layer, then applies Marker opacity and viewport/legacy clip composition. Unlike ordinary graphics/container nodes, the Marker root itself does not pass through `renderNode`. Consequently, root-level `mask`, `filter`, and `clip-path` declarations are not yet proven to be applied to the Marker as a single composited resource; child-level effects do pass through the normal node path.
+
+- Status: **Confirmed implementation gap / not implemented**. Do not count Marker root-level Mask, Filter, or ClipPath as covered by child-level tests.
+- Risk: applying the ordinary container path naively can double-apply viewBox transforms or group opacity, and can resolve percentage geometry against the host viewport instead of the Marker viewBox. The fix must preserve the Marker content and placement coordinate spaces and reference-budget/cycle handling.
+- Next: add a dedicated Marker-root rendering path that retains the original `marker` selector/style context, establishes the Marker content viewport for descendants, applies root ClipPath/Mask/Filter once to the complete child layer, then performs placement-only overflow clipping and one group-opacity composite. Add integrated raster tests in the existing `marker_test.go` for root Mask, Filter, and ClipPath, including a combined case.
