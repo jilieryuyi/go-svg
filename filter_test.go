@@ -43520,3 +43520,74 @@ func TestSVGFilterRequiredPrimitiveInputRegionsUnionsDisplacementMergeBlendFanIn
 		t.Errorf("merge output region = %v; want %v", got[3], requested)
 	}
 }
+
+
+// L1657: non-local Filter sampling must request the complete resolved source,
+// while local convolution modes must retain only their transformed kernel
+// support (then clip that support to the producer subregion).
+func TestSVGFilterRequiredPrimitiveInputRegionsTileAndConvolveEdgeModes(t *testing.T) {
+	filterRegion := image.Rect(0, 0, 40, 30)
+	sourceRegion := image.Rect(2, 3, 18, 19)
+	requested := image.Rect(10, 10, 12, 12)
+	cases := []struct {
+		name string
+		primitive *svgNode
+		want image.Rectangle
+	}{
+		{
+			name: "tile reads complete producer",
+			primitive: &svgNode{name:"feTile", attrs:map[string]string{"in":"source"}},
+			want: sourceRegion,
+		},
+		{
+			name: "convolution wrap reads complete producer",
+			primitive: &svgNode{name:"feConvolveMatrix", attrs:map[string]string{
+				"in":"source", "order":"3 1", "kernelMatrix":"1 0 0", "targetX":"0", "targetY":"0", "edgeMode":"wrap",
+			}},
+			want: sourceRegion,
+		},
+		{
+			name: "convolution duplicate uses local support",
+			primitive: &svgNode{name:"feConvolveMatrix", attrs:map[string]string{
+				"in":"source", "order":"3 1", "kernelMatrix":"1 0 0", "targetX":"0", "targetY":"0", "edgeMode":"duplicate",
+			}},
+			want: image.Rect(7, 7, 15, 15).Intersect(sourceRegion),
+		},
+		{
+			name: "convolution mirror uses local support",
+			primitive: &svgNode{name:"feConvolveMatrix", attrs:map[string]string{
+				"in":"source", "order":"3 1", "kernelMatrix":"1 0 0", "targetX":"0", "targetY":"0", "edgeMode":"mirror",
+			}},
+			want: image.Rect(7, 7, 15, 15).Intersect(sourceRegion),
+		},
+		{
+			name: "convolution none uses local support",
+			primitive: &svgNode{name:"feConvolveMatrix", attrs:map[string]string{
+				"in":"source", "order":"3 1", "kernelMatrix":"1 0 0", "targetX":"0", "targetY":"0", "edgeMode":"none",
+			}},
+			want: image.Rect(7, 7, 15, 15).Intersect(sourceRegion),
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			primitive := tc.primitive
+			primitive.attrs["result"] = "out"
+			filter := &svgNode{name:"filter", children:[]*svgNode{
+				{name:"feFlood", attrs:map[string]string{"result":"source"}},
+				primitive,
+			}}
+			regions := map[int]image.Rectangle{0:sourceRegion, 1:filterRegion}
+			got, ok, err := svgFilterRequiredPrimitiveInputRegionsWithSubregions(
+				filter, 1, requested, identity(), filterRegion, regions,
+			)
+			if err != nil { t.Fatal(err) }
+			if !ok { t.Fatal("sampling dependency should be analyzable") }
+			if got[0] != tc.want {
+				t.Fatalf("producer dependency = %v; want %v", got[0], tc.want)
+			}
+			if got[1] != requested {
+				t.Fatalf("primitive output dependency = %v; want %v", got[1], requested)
+			}
+		})
+	}
+}
