@@ -11469,3 +11469,8 @@ The audit also records an outstanding assertion gap: L1618 checks slice output i
 ## L1632 — referenced Marker resources and display suppression
 
 `marker_test.go`: `TestReferencedMarkerRendersWhenMarkerOrAncestorIsDisplayNone` compares normal rendering with a referenced Marker carrying `display:none` and a referenced Marker beneath a `display:none` ancestor. The regression protects the SVG 2 resource-reference behavior; execution and independent-renderer comparison pending.
+
+
+## L1634 — Marker painted-bounds safety boundary
+
+`engine_viewport_test.go`: `TestSVGMarkerPaintBoundsFailClosedAcrossPositionsAndUse` protects the current conservative boundary for marker-start/mid/end, inherited marker values, explicit `none`, group descendants, and `<use>` references to marker-bearing geometry. Resource-aware Marker extents are not yet included in embedded-SVG overflow bounds; these cases remain intentionally unsupported rather than risking clipped output. Evidence state: authored regression; runtime execution and independent-renderer comparison pending.
