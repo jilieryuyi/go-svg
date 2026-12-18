@@ -15263,3 +15263,34 @@ func TestRenderNodeSkipsComputedHiddenSubtree(t *testing.T) {
 		})
 	}
 }
+
+
+// L1516: a display:none clipPath is not an empty clip; it is absent from
+// the rendering tree, so the target must render without that clipping effect.
+func TestDisplayNoneClipPathDoesNotSuppressTarget(t *testing.T) {
+	cases := []struct {
+		name string
+		style string
+	}{
+		{name: "stylesheet display none", style: "#clip { display:none }"},
+		{name: "custom property fallback", style: "#clip { display:var(--missing, none) }"},
+		{name: "inherited custom property fallback", style: ":root { --clip-display:none } #clip { display:var(--clip-display) }"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12">
+				<style>` + tc.style + `</style>
+				<defs><clipPath id="clip"><rect width="2" height="2"/></clipPath></defs>
+				<rect width="20" height="12" fill="red" clip-path="url(#clip)"/>
+			</svg>`)
+			img, err := Render(src, Options{Width: 20, Height: 12})
+			if err != nil { t.Fatalf("Render() error = %v", err) }
+			for _, point := range [][2]int{{1,1},{10,6},{18,10}} {
+				got := color.NRGBAModel.Convert(img.At(point[0],point[1])).(color.NRGBA)
+				if got.R < 240 || got.G > 10 || got.B > 10 || got.A < 240 {
+					t.Errorf("target pixel %v = %#v, want opaque red because clipPath is display:none", point, got)
+				}
+			}
+		})
+	}
+}
