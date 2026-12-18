@@ -14624,3 +14624,13 @@ The replacement builds marker candidates from the shared longhand and shorthand 
 **Validation status: authored/runtime-unverified.** No local Go toolchain execution, gofmt, tests, vet, race validation, or independent renderer comparison was performed.
 
 Next L1380: audit another CSS consumer for a demonstrated difference in invalid-declaration filtering or computed-value behavior before migrating it. Keep the change narrow, preserve property-specific semantics, and continue grouping related tests in existing module files.
+
+## 2026-12-18 — SVG conformance L1380 implementation checkpoint
+
+Migrated `opacity`, `fill-opacity`, and `stroke-opacity` in `styleFor` to a shared-candidate resolver path. The prior flow selected a raw declaration before `var()` substitution, so a fallback-produced `revert-layer` could not roll back the correct layer. The new `resolveSVGOpacityCascade` filters invalid raw numeric declarations before cascade, resolves variables on the selected candidate, supports whole-layer rollback, and retains presentation-hint fallback as a lower-priority source.
+
+Property-specific semantics remain distinct: opacity uses its non-inherited initial value, while fill/stroke opacity use inherited values for `unset` and invalid computed values. Added grouped regressions in the existing `clip_test.go` for all three properties, raw invalid declarations, computed invalidation, and presentation-hint recovery.
+
+**Validation status: authored/runtime-unverified.** Go 1.23.2 is available in the execution environment, but the repository is not checked out and `git clone` could not resolve `github.com`. No gofmt, tests, vet, race run, or independent renderer comparison was executed.
+
+Next L1381: audit `fill` and `stroke` for a concrete post-substitution rollback mismatch. Preserve paint-server references, `currentColor`, paint opacity, and exact geometric context metadata; migrate only the demonstrated property path and keep tests grouped in existing paint/style test files.
