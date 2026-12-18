@@ -19470,4 +19470,11 @@ func TestForeignObjectCollapsedSpaceRetainsPrecedingInlineStyle(t *testing.T) {
 	if len(line.runs)!=2 { t.Fatalf("run count=%d, want 2: %#v",len(line.runs),line.runs) }
 	if line.runs[0].text!="A "||line.runs[0].fontSize!=20 { t.Errorf("preceding run=%#v, want 20px 'A '",line.runs[0]) }
 	if line.runs[1].text!="B"||line.runs[1].fontSize!=10 { t.Errorf("following run=%#v, want 10px 'B'",line.runs[1]) }
+
+	wrapped,err:=layoutForeignObject(root,22,100)
+	if err!=nil { t.Fatalf("wrapped layoutForeignObject: %v",err) }
+	if len(wrapped.lines)!=2 { t.Fatalf("wrapped line count=%d, want 2: %#v",len(wrapped.lines),wrapped.lines) }
+	if got:=wrapped.lines[0].text;got!="A" { t.Errorf("first wrapped line=%q, want %q",got,"A") }
+	if got,want:=wrapped.lines[0].width,10.0;got!=want { t.Errorf("first wrapped line width=%v, want %v (20px trailing space must be removed)",got,want) }
+	if got:=wrapped.lines[1].text;got!="B" { t.Errorf("second wrapped line=%q, want %q",got,"B") }
 }
