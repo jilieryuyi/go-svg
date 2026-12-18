@@ -14315,3 +14315,99 @@ func TestMarkerAnonymousLayerCascadeAcrossShorthandAndLonghand(t *testing.T) {
 		})
 	}
 }
+
+// L1825: stylesheet layer order is shared across style elements, while
+// repeated named layers contribute to the same layer rather than new layers.
+func TestMarkerCascadeAcrossMultipleStyleElements(t *testing.T) {
+	tests := []struct {
+		name, first, second, property, want string
+	}{
+		{
+			name: "later unlayered stylesheet declaration wins",
+			first: ".shape { marker: url(#first); }",
+			second: ".shape { marker-start: url(#second); }",
+			property: "marker-start", want: "url(#second)",
+		},
+		{
+			name: "later named layer wins normal cascade",
+			first: "@layer early { .shape { marker: url(#early); } }",
+			second: "@layer late { .shape { marker-start: url(#late); } }",
+			property: "marker-start", want: "url(#late)",
+		},
+		{
+			name: "earlier named layer wins important cascade across style elements",
+			first: "@layer early { .shape { marker: url(#early) !important; } }",
+			second: "@layer late { .shape { marker-start: url(#late) !important; } }",
+			property: "marker-start", want: "url(#early)",
+		},
+		{
+			name: "repeated named layer merges across style elements",
+			first: "@layer shared { .shape { marker: url(#first) !important; } }",
+			second: "@layer shared { .shape { marker-start: url(#second) !important; } }",
+			property: "marker-start", want: "url(#second)",
+		},
+		{
+			name: "first declaration fixes named layer order across style elements",
+			first: "@layer late { .shape { marker-start: url(#late) !important; } }",
+			second: "@layer early { .shape { marker: url(#early) !important; } }",
+			property: "marker-start", want: "url(#late)",
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			root := &svgNode{name: "svg", attrs: map[string]string{}}
+			first := &svgNode{name: "style", parent: root, text: tc.first}
+			second := &svgNode{name: "style", parent: root, text: tc.second}
+			root.children = []*svgNode{first, second}
+			node := &svgNode{name: "path", parent: root, attrs: map[string]string{"class": "shape"}}
+			if got := computedMarkerProperty(node, tc.property, "none", nil); got != tc.want {
+				t.Fatalf("%s = %q, want %q", tc.property, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestMarkerInlineImportantAgainstMultipleStyleElements(t *testing.T) {
+	root := &svgNode{name: "svg", attrs: map[string]string{}}
+	first := &svgNode{name: "style", parent: root, text: "@layer first { .shape { marker: url(#first) !important; } }"}
+	second := &svgNode{name: "style", parent: root, text: "@layer second { .shape { marker-start: url(#second) !important; } }"}
+	root.children = []*svgNode{first, second}
+	node := &svgNode{name: "path", parent: root, attrs: map[string]string{
+		"class": "shape", "style": "marker-start: url(#inline) !important",
+	}}
+	if got := computedMarkerProperty(node, "marker-start", "none", nil); got != "url(#first)" {
+		t.Fatalf("first named-layer important = %q, want url(#first)", got)
+	}
+}
+
+func TestMarkerShorthandLonghandDeclarationOrderAcrossStyleElements(t *testing.T) {
+	tests := []struct {
+		name, first, second, property, want string
+	}{
+		{
+			name: "later shorthand overrides earlier longhand",
+			first: ".shape { marker-start: url(#longhand); }",
+			second: ".shape { marker: url(#shorthand); }",
+			property: "marker-start", want: "url(#shorthand)",
+		},
+		{
+			name: "later longhand overrides earlier shorthand",
+			first: ".shape { marker: url(#shorthand); }",
+			second: ".shape { marker-start: url(#longhand); }",
+			property: "marker-start", want: "url(#longhand)",
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			root := &svgNode{name: "svg", attrs: map[string]string{}}
+			root.children = []*svgNode{
+				{name: "style", parent: root, text: tc.first},
+				{name: "style", parent: root, text: tc.second},
+			}
+			node := &svgNode{name: "path", parent: root, attrs: map[string]string{"class": "shape"}}
+			if got := computedMarkerProperty(node, tc.property, "none", nil); got != tc.want {
+				t.Fatalf("%s = %q, want %q", tc.property, got, tc.want)
+			}
+		})
+	}
+}
