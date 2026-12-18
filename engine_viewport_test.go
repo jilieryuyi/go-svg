@@ -15708,3 +15708,28 @@ func TestSVGTransformListSkewYRotationScaleWithObjectBoundingBoxClip(t *testing.
 		t.Errorf("untransformed location = %#v, want transparent", got)
 	}
 }
+
+// L1541: both skew axes compose around the fill-box center before the outer
+// translation. The center pivot remains at (50,30), including object-bbox clip.
+func TestSVGTransformListBothSkewsAroundFillBoxOriginWithObjectBoundingBoxClip(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80">
+		<defs><clipPath id="inner" clipPathUnits="objectBoundingBox">
+			<rect x="0.1" y="0.1" width="0.8" height="0.8"/>
+		</clipPath></defs>
+		<rect x="0" y="0" width="20" height="20" fill="green"
+			clip-path="url(#inner)"
+			transform="translate(40 20) rotate(30) skewX(15) skewY(20) scale(1.2 0.8)"
+			style="transform-origin: 50% 50%; transform-box: fill-box"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 100, Height: 80})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	pivot := color.NRGBAModel.Convert(img.At(50, 30)).(color.NRGBA)
+	if pivot.G < 100 || pivot.R > 40 || pivot.B > 40 || pivot.A < 240 {
+		t.Errorf("transformed fill-box pivot = %#v, want opaque green", pivot)
+	}
+	if got := img.RGBAAt(10, 10); got != (color.RGBA{}) {
+		t.Errorf("untransformed location = %#v, want transparent", got)
+	}
+}
