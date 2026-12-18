@@ -6944,13 +6944,9 @@ func splitDashRuns(pts []pathPoint,closed bool,pattern []float64,offset float64)
   }
  }
  if on&&len(current)>1{runs=append(runs,current)}
- if closed&&len(runs)>1{
-  first,last:=runs[0],runs[len(runs)-1]
-  if first[0] == last[len(last)-1]{
-   merged:=append(append([]pathPoint(nil),last...),first[1:]...)
-   runs[0]=merged;runs=runs[:len(runs)-1]
-  }
- }
+ // Keep dash intervals separate at the closed-path seam. SVG 2 computes
+ // each dash interval independently and applies its own start/end caps;
+ // coincident endpoints do not turn two intervals into one joined dash.
  return runs
 }
 
