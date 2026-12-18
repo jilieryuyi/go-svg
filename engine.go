@@ -7785,9 +7785,8 @@ func markerContentGeometryBounds(marker *svgNode, ids map[string]*svgNode, useSt
 // markerClipPathBoundsInContentSpace measures the axis-aligned extent of a
 // supported SVG clipPath in Marker content coordinates. The returned bounds
 // are conservative: they may include gaps between disjoint clip children.
-// Only userSpaceOnUse and direct SVG geometry children are accepted here;
-// objectBoundingBox and unsupported child forms must be handled by a richer
-// resource model rather than guessed.
+// It supports userSpaceOnUse and a constrained objectBoundingBox mapping for
+// direct geometry children; unsupported resource forms fail closed.
 func markerClipPathResourceHasNestedClipPath(clip *svgNode, ids map[string]*svgNode) bool {
 	if clip == nil { return false }
 	rootValue := strings.TrimSpace(nodeProperty(clip, "clip-path"))
