@@ -771,16 +771,18 @@ func arcToPoints(start, end pathPoint, rx, ry, rotation float64, largeArc, sweep
 }
 
 // svgPathLengthScale returns the author-to-user distance scale specified by
-// pathLength. The flattened path geometry is shared with stroke rendering, so
-// the adjustment is applied to dash distances without changing coordinates or
-// stroke width. Invalid/non-positive pathLength values are ignored.
+// the computed path-length property. A zero author length is valid and maps
+// positive distances to +Infinity while preserving zero distances.
 func svgPathLengthScale(raw string, paths []pathSubpath) float64 {
 	if strings.TrimSpace(raw) == "" {
 		return 1
 	}
 	authorLength, err := strconv.ParseFloat(strings.TrimSpace(raw), 64)
-	if err != nil || !finiteMatrixValue(authorLength) || authorLength <= 0 {
+	if err != nil || !finiteMatrixValue(authorLength) || authorLength < 0 {
 		return 1
+	}
+	if authorLength == 0 {
+		return math.Inf(1)
 	}
 	actualLength := 0.0
 	for _, subpath := range paths {
@@ -799,14 +801,38 @@ func svgPathLengthScale(raw string, paths []pathSubpath) float64 {
 		}
 	}
 	if actualLength <= 0 {
-		return 1
+		return 0
 	}
 	scale := actualLength / authorLength
-	if !finiteMatrixValue(scale) || scale <= 0 {
+	if math.IsNaN(scale) || scale < 0 {
 		return 1
 	}
 	return scale
 }
+
+
+ // svgComputedPathLength resolves the non-inherited SVG 2 path-length property.
+ // The XML pathLength presentation attribute is mapped to this property and
+ // therefore loses to author CSS declarations in the normal cascade.
+ func svgComputedPathLength(n *svgNode, style svgStyle) (float64, bool) {
+  if n == nil { return 0, false }
+  raw, ok := styleProperty(n, "path-length")
+  if !ok { return 0, false }
+  raw = strings.TrimSpace(raw)
+  switch strings.ToLower(raw) {
+  case "", "none", "initial", "unset", "revert", "revert-layer":
+   return 0, false
+  case "inherit":
+   return svgComputedPathLength(n.parent, style)
+  }
+  resolved, err := resolveCSSVariables(n, raw)
+  if err != nil { return 0, false }
+  resolved = strings.TrimSpace(resolved)
+  if strings.Contains(resolved, "%") { return 0, false }
+  value := svgStrokeLength(resolved, math.NaN(), style)
+  if !finiteMatrixValue(value) || value < 0 { return 0, false }
+  return value, true
+ }
 
 func renderPathElement(dst *image.RGBA,n *svgNode,s svgStyle,m matrix,gradients map[string]*svgGradient,patterns map[string]*svgPattern) error {
  scale:=matrixMaxScale(m)
@@ -833,7 +859,8 @@ func renderPathElement(dst *image.RGBA,n *svgNode,s svgStyle,m matrix,gradients 
  }
  strokeStyle := s
  lengthPaths := paths
- if scale > 0 && finiteMatrixValue(scale) && strings.TrimSpace(n.attrs["pathLength"]) != "" {
+ pathLength, hasPathLength := svgComputedPathLength(n, s)
+ if scale > 0 && finiteMatrixValue(scale) && hasPathLength {
   // Measure author distance more tightly than the display tessellation.
   // If the tighter pass exceeds the bounded path budget, retain the normal
   // render tessellation rather than rejecting an otherwise renderable path.
@@ -856,22 +883,27 @@ func renderPathElement(dst *image.RGBA,n *svgNode,s svgStyle,m matrix,gradients 
   }
   lengthPaths = hostLengthPaths
  }
- dashScale := svgPathLengthScale(n.attrs["pathLength"], lengthPaths)
+ dashScale := 1.0
+ if hasPathLength {
+  dashScale = svgPathLengthScale(strconv.FormatFloat(pathLength, 'g', -1, 64), lengthPaths)
+ }
  if dashScale != 1 {
   scaled := append([]float64(nil), s.dashArray...)
   validScale := true
   for i, value := range scaled {
-   if i < len(s.dashArrayPathLengthScale) && !s.dashArrayPathLengthScale[i] {
-    continue
-   }
-   scaled[i] = value * dashScale
-   if !finiteMatrixValue(scaled[i]) || scaled[i] < 0 { validScale = false; break }
+   if i < len(s.dashArrayPathLengthScale) && !s.dashArrayPathLengthScale[i] { continue }
+   if math.IsInf(dashScale, 1) {
+    if value == 0 { scaled[i] = 0 } else { scaled[i] = math.Inf(1) }
+   } else { scaled[i] = value * dashScale }
+   if math.IsNaN(scaled[i]) || scaled[i] < 0 { validScale = false; break }
   }
   scaledOffset := s.dashOffset
   if s.dashOffsetPathLengthScale {
-   scaledOffset *= dashScale
+   if math.IsInf(dashScale, 1) {
+    switch { case scaledOffset == 0: scaledOffset = 0; case scaledOffset > 0: scaledOffset = math.Inf(1); default: scaledOffset = math.Inf(-1) }
+   } else { scaledOffset *= dashScale }
   }
-  if validScale && finiteMatrixValue(scaledOffset) {
+  if validScale && !math.IsNaN(scaledOffset) {
    strokeStyle.dashArray = scaled
    strokeStyle.dashOffset = scaledOffset
   }
