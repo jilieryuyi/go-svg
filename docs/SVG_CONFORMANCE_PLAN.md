@@ -11784,3 +11784,11 @@ Added rendered-pixel regressions for author stylesheet declarations overriding p
 - Added clamp cases for lower-bound, percentage, and upper-bound branches.
 - Updated nested viewport Render equivalence oracles and nested calc(min/max()) cases.
 - **Status: implemented — unverified.** Focused/full Go tests, vet, and independent SVG renderer comparison remain outstanding; exact branch-transition points require additional review.
+
+
+## L1457 — exact CSS math branch decomposition (2026-12-19)
+
+- Removed finite-difference percentage extraction, which is ambiguous at branch transitions.
+- Added svgCSSMathLengthPercentagePart to obtain the selected branch's percentage contribution directly from the parsed CSS math value.
+- Added exact min/max/clamp equality-boundary cases and nested Render oracles.
+- **Status: implemented — unverified.** Runtime tests, vet, and independent SVG renderer comparison remain outstanding.

@@ -683,6 +683,11 @@ func TestStrokeDashOffsetPathLengthComponents(t *testing.T) {
 		{name: "clamp percentage branch", raw: "clamp(1px, 8%, 3px)", wantValue: 1.6, wantUnscaled: 1.6},
 		{name: "clamp upper absolute branch", raw: "clamp(1px, 20%, 3px)", wantValue: 3, wantUnscaled: 0},
 		{name: "clamp lower absolute branch", raw: "clamp(2px, 5%, 3px)", wantValue: 2, wantUnscaled: 0},
+		{name: "min exact transition keeps first branch", raw: "min(10%, 2px)", wantValue: 2, wantUnscaled: 2},
+		{name: "max exact transition keeps first branch", raw: "max(10%, 2px)", wantValue: 2, wantUnscaled: 2},
+		{name: "clamp exact lower transition keeps middle", raw: "clamp(2px, 10%, 3px)", wantValue: 2, wantUnscaled: 2},
+		{name: "clamp exact upper transition keeps middle", raw: "clamp(1px, 15%, 3px)", wantValue: 3, wantUnscaled: 3},
+		{name: "nested min in calc exact transition", raw: "calc(min(10%, 2px) + 1px)", wantValue: 3, wantUnscaled: 2},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

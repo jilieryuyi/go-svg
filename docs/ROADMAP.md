@@ -17384,3 +17384,13 @@ Tests added to the existing `filter_test.go`:
 - [x] Update nested viewport Render oracles, including nested calc(min/max()) expressions.
 - [ ] Run focused/full Go tests, vet, and independent SVG renderer comparisons; inspect exact transition-point behavior.
 - **Progress: 4/5 implementation and regression-source tasks complete (80%); runtime/reference validation remains outstanding.**
+
+
+### Exact CSS math branch decomposition for dasharray pathLength (2026-12-19)
+
+- [x] Remove finite-difference viewport sampling, which could average across a min/max/clamp branch transition.
+- [x] Read the selected parser branch's retained percentage coefficient directly.
+- [x] Add exact-transition tests for min(), max(), clamp() lower/upper bounds, and nested calc().
+- [x] Extend nested viewport Render oracles with exact-transition cases.
+- [ ] Run focused/full Go tests, vet, and independent SVG renderer comparisons.
+- **Progress: 4/5 implementation and regression-source tasks complete (80%); runtime/reference validation remains outstanding.**

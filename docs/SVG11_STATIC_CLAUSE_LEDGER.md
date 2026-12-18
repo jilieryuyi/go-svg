@@ -2923,3 +2923,11 @@ The L1455 implementation exposed a branch-selection flaw: evaluating min()/max()
 
 - **Status: production change and regression source committed; runtime-unverified.**
 - Exact function transition points and independent-renderer parity remain open validation items.
+
+
+## L1457 — exact CSS math branch decomposition
+
+The L1456 finite-difference approach could average two branches when the viewport basis sat exactly at a min()/max()/clamp() transition. The parser already preserves the selected branch's absolute and percentage coefficients; this change extracts the percentage contribution directly from that selected value, eliminating numerical sampling ambiguity. Added exact-transition helper and nested viewport Render regressions.
+
+- **Status: production change and regression source committed; runtime-unverified.**
+- Independent-renderer parity remains an open validation item.

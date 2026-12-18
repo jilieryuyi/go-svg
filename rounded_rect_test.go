@@ -764,6 +764,10 @@ func TestRoundedRectNestedViewportInheritedMathDashArrayPathLength(t *testing.T)
 		{name: "max percentage branch", expression: "max(20%, 2px)", value: 4, percentagePart: 4},
 		{name: "clamp percentage branch", expression: "clamp(1px, 8%, 3px)", value: 1.6, percentagePart: 1.6},
 		{name: "clamp upper absolute branch", expression: "clamp(1px, 20%, 3px)", value: 3, percentagePart: 0},
+		{name: "min exact transition", expression: "min(10%, 2px)", value: 2, percentagePart: 2},
+		{name: "max exact transition", expression: "max(10%, 2px)", value: 2, percentagePart: 2},
+		{name: "clamp exact lower transition", expression: "clamp(2px, 10%, 3px)", value: 2, percentagePart: 2},
+		{name: "clamp exact upper transition", expression: "clamp(1px, 15%, 3px)", value: 3, percentagePart: 3},
 		{name: "calc with nested min", expression: "calc(min(5%, 2px) + 1px)", value: 2, percentagePart: 1},
 		{name: "calc with nested max", expression: "calc(max(20%, 2px) - 1px)", value: 3, percentagePart: 4},
 	}

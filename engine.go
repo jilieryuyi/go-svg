@@ -7031,33 +7031,15 @@ func svgStrokeLengthPathLengthParts(raw string, parent svgStyle) (value, unscale
 	if rootFontSize <= 0 {
 		rootFontSize = 16
 	}
-	// CSS min()/max()/clamp() are piecewise functions: evaluating at a
-	// zero-percent basis can select a different branch from the one active
-	// at the actual viewport. Estimate the local percentage contribution at
-	// the used basis instead, where the active branch is stable away from a
-	// function's transition point. CSS length-percentage arithmetic is
-	// piecewise linear in its percentage basis.
 	reference := parent.viewportDiagonal
 	if !finiteMatrixValue(reference) || reference <= 0 {
 		return value, 0, true
 	}
-	step := math.Max(1e-5, math.Abs(reference)*1e-6)
-	lower, lowerOK := svgCSSMathLength(raw, math.Max(0, reference-step), fontSize, rootFontSize, parent.xHeight)
-	upper, upperOK := svgCSSMathLength(raw, reference+step, fontSize, rootFontSize, parent.xHeight)
-	if !lowerOK || !upperOK {
+	percentagePart, ok := svgCSSMathLengthPercentagePart(raw, reference, fontSize, rootFontSize, parent.xHeight)
+	if !ok || !finiteMatrixValue(percentagePart) {
 		return value, value, true
 	}
-	basis := math.Max(0, reference-step)
-	span := reference + step - basis
-	if span <= 0 || !finiteMatrixValue(span) {
-		return value, value, true
-	}
-	slope := (upper - lower) / span
-	unscaled = slope * reference
-	if !finiteMatrixValue(unscaled) {
-		return 0, 0, false
-	}
-	return value, unscaled, true
+	return value, percentagePart, true
 }
 
 func parseDashArrayWithViewport(raw string, parent svgStyle) []float64 {
@@ -10067,6 +10049,36 @@ func (p *svgCSSMathParser) primary() (svgCSSMathValue, bool) {
 	value := n * scale
 	if !finiteMatrixValue(value) { return svgCSSMathValue{}, false }
 	return svgCSSMathValue{value:value, dimension:svgCSSMathLength}, true
+}
+
+// svgCSSMathLengthPercentagePart returns the percentage-derived contribution
+// from the selected CSS math branch. The parser retains the selected branch's
+// absolute and percentage terms, so this remains exact even at min()/max()/clamp()
+// transition points where numerical differentiation is ambiguous.
+func svgCSSMathLengthPercentagePart(raw string, reference, fontSize, rootFontSize float64, xHeight ...float64) (float64, bool) {
+	raw = strings.ToLower(strings.TrimSpace(raw))
+	var commentsOK bool
+	raw, commentsOK = stripSVGMathComments(raw)
+	if !commentsOK {
+		return 0, false
+	}
+	raw = strings.TrimSpace(raw)
+	if !strings.HasPrefix(raw, "calc(") && !strings.HasPrefix(raw, "min(") &&
+		!strings.HasPrefix(raw, "max(") && !strings.HasPrefix(raw, "clamp(") {
+		return 0, false
+	}
+	usedXHeight := 0.0
+	if len(xHeight) > 0 && validateForeignFontXHeight(xHeight[0], fontSize) == nil {
+		usedXHeight = xHeight[0]
+	}
+	p := svgCSSMathParser{raw: raw, reference: reference, fontSize: fontSize, rootFontSize: rootFontSize, xHeight: usedXHeight}
+	v, ok := p.expression()
+	p.spaces()
+	if !ok || p.pos != len(p.raw) || v.dimension == svgCSSMathNumber || !finiteMatrixValue(v.value) || !finiteMatrixValue(v.percentage) {
+		return 0, false
+	}
+	part := v.percentage * reference / 100
+	return part, finiteMatrixValue(part)
 }
 
 // svgCSSMathLength evaluates CSS Values math functions for a length-valued

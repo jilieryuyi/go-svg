@@ -11676,3 +11676,8 @@ Added Render-level pixel-equivalence coverage for inherited `min()`, `max()`, an
 ## 2026-12-19 — L1456: CSS math dasharray active-branch pathLength decomposition
 
 Corrected the L1455 follow-up: zero-percent-basis evaluation can select a different min/max/clamp branch than the one active at the actual viewport. The percentage-derived contribution is now estimated from the local response to a small change in the actual viewport percentage basis, preserving the active branch for piecewise-linear CSS length-percentage math. Added helper cases for percentage-active and absolute-active min/max/clamp branches, and updated nested viewport Render pixel-equivalence oracles including nested calc(min/max()) expressions. Runtime and independent-renderer validation remain pending.
+
+
+## 2026-12-19 — L1457: exact CSS math branch decomposition
+
+Replaced local numerical differentiation with the parser's retained percentage coefficient from the actually selected min()/max()/clamp() branch. This avoids averaging across a branch transition and makes the percentage contribution exact at equality boundaries according to the parser's deterministic branch selection. Added helper and nested viewport Render cases for exact min/max/clamp transitions and nested calc(). Runtime and independent-renderer validation remain pending.
