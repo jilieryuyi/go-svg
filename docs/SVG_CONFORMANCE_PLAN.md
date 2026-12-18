@@ -11152,3 +11152,14 @@ The case remains in `TestObjectBoundingBoxClipPathMapsUseInstanceBounds` in `eng
 - [ ] Execute focused/full Go tests and vet; compare the arbitrary-angle transformed bounds and clip mapping with an independent SVG renderer.
 
 The case remains in `TestObjectBoundingBoxClipPathMapsUseInstanceBounds` in `engine_viewport_test.go`; the test canvas is enlarged to contain the rotated instance. This is one arbitrary-angle checkpoint, not exhaustive rotation coverage.
+
+
+## 2026-12-18 — L1539: non-commuting affine transform list with objectBoundingBox clipping
+
+**Status: regression source authored/committed; runtime-unverified (2/3 checklist items complete).**
+
+- [x] Add a combined translate/rotate/skewX/non-uniform-scale transform-list fixture; its non-commuting operations make matrix-order regressions observable.
+- [x] Apply objectBoundingBox clipping to the transformed geometry and assert an interior transformed sample plus an untransformed-location negative sample.
+- [ ] Execute focused/full Go tests and vet; compare the transform-list and clip result against an independent SVG renderer.
+
+The regression is appended to the existing `engine_viewport_test.go`; no test file was added. It is a single matrix-order checkpoint, not complete affine-transform coverage. Continue with skewY, transform-origin/transform-box, nested instance transforms, and clip-boundary samples. The global SVG protocol denominator and 100% claim remain open.
