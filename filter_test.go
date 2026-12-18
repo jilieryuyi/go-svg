@@ -42480,3 +42480,52 @@ func TestSVGFilterClipPathReuseAcrossBackdropReadingSiblings(t *testing.T) {
 		}
 	}
 }
+
+// L1340: a clipPath geometry child may itself reference another clipPath.
+// Reusing the outer resource across siblings must evaluate the nested clip
+// independently and release both active reference scopes after each target.
+func TestSVGFilterNestedClipPathReuseAcrossBackdropSiblings(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+		<defs>
+			<clipPath id="nested-clip">
+				<rect x="1" y="1" width="2" height="2"/>
+			</clipPath>
+			<clipPath id="shared-outer-clip">
+				<rect x="0" y="1" width="4" height="2" clip-path="url(#nested-clip)"/>
+			</clipPath>
+			<filter id="read-parent-alpha">
+				<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+			</filter>
+			<filter id="probe-parent-alpha">
+				<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+			</filter>
+		</defs>
+		<g enable-background="new">
+			<rect x="0" y="1" width="8" height="2" fill="#d02010" opacity="0.5"/>
+			<g transform="translate(1 0)" clip-path="url(#shared-outer-clip)">
+				<rect x="0" y="1" width="8" height="2" fill="#20c040" filter="url(#read-parent-alpha)"/>
+			</g>
+			<g transform="translate(5 0)" clip-path="url(#shared-outer-clip)">
+				<rect x="0" y="1" width="8" height="2" fill="#20c040" filter="url(#read-parent-alpha)"/>
+			</g>
+			<rect x="0" y="1" width="8" height="2" fill="#2040e0" filter="url(#probe-parent-alpha)"/>
+		</g>
+	</svg>`
+	img, err := Render([]byte(svg), Options{Width: 8, Height: 4})
+	if err != nil {
+		t.Fatalf("Render nested clipPath sibling backdrop fixture: %v", err)
+	}
+	for y := 1; y < 3; y++ {
+		for x := 0; x < 8; x++ {
+			got := img.RGBAAt(x, y)
+			insideNestedClip := (x >= 2 && x < 4) || (x >= 6 && x < 8)
+			if insideNestedClip {
+				if got.A < 238 || got.A > 242 || got.B == 0 {
+					t.Fatalf("inside nested reused clip at (%d,%d) = %#v; want both nested-clipped sibling contributions", x, y, got)
+				}
+			} else if got.A < 190 || got.A > 193 {
+				t.Fatalf("outside nested reused clips at (%d,%d) = %#v; nested clip contribution leaked or a sibling reference scope remained active", x, y, got)
+			}
+		}
+	}
+}

@@ -138,3 +138,11 @@ Code audit: clip-path evaluation allocates a per-target layer and mask, enters t
 Also corrected the L1338 raw-string delimiters in that test: the previous commit accidentally retained escape characters before Go raw-string backticks, making that test's source invalid.
 
 Status: source and docs committed; Go test execution remains unavailable in this pass, so pixel expectations are not yet verified. Next L1340: extend sibling reuse to a nested clip reference and ensure active-reference cleanup permits a later independent sibling to render.
+
+## L1340 — nested clipPath references reused across siblings
+
+Added `TestSVGFilterNestedClipPathReuseAcrossBackdropSiblings` to `filter_test.go`. The shared outer clipPath contains a geometry child with its own `clip-path` reference to a second clipPath. Two translated sibling targets reuse the outer resource, read the enclosing `BackgroundAlpha`, and are followed by a parent-backdrop probe. The expected contributions are restricted to the intersection of the outer and nested clip geometries at both sibling transforms. This exercises nested reference-stack entry/cleanup in the actual clip geometry traversal rather than only testing independent sibling references.
+
+Code-path review: `clipGeometryNode` preserves clip-path attributes on cloned geometry descendants, allowing nested clip evaluation; the outer and nested references each use scoped stack entry with deferred release. The regression is intended to detect a stale active reference suppressing the second sibling as well as clip leakage outside the nested intersection.
+
+Status: test and docs committed; Go test execution and pixel expectations remain unverified. Next L1341: cover cyclic clipPath references (including a cycle reached from a nested clip geometry) and assert deterministic fail-closed behavior without suppressing unrelated later siblings.

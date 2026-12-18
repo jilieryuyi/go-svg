@@ -9179,3 +9179,11 @@ Added `TestSVGFilterClipPathReuseAcrossBackdropReadingSiblings` to `filter_test.
 Corrected the invalid escaped raw-string delimiters in the L1338 test. The Go source now uses raw-string delimiters without the accidental escape characters. Go execution and pixel expectations remain unverified.
 
 Next L1340 checks nested clip references and confirms that active-reference stack cleanup does not suppress a later independent sibling using the same resource.
+
+## L1340 — nested clipPath reuse and reference-scope cleanup (2026-12-18)
+
+Added `TestSVGFilterNestedClipPathReuseAcrossBackdropSiblings` to the existing `filter_test.go`. A shared outer clipPath contains a rectangle clipped by a second clipPath; two translated groups reuse the outer resource and publish backdrop-reading descendants. The later sibling probes the enclosing background. Expected contributions are only the nested clip intersection at both transformed locations.
+
+Review confirms that cloned clip geometry retains nested clip-path attributes and that each clip reference is entered and released in a scoped render path. Test execution and pixel expectations are not yet verified.
+
+Next L1341: cyclic clipPath references, including a cycle reached through nested clip geometry, with fail-closed behavior and isolation of unrelated later siblings.
