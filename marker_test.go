@@ -14595,3 +14595,33 @@ func TestMarkerPercentEncodedUnicodeIDResolvesAtRenderTime(t *testing.T) {
 		t.Fatalf("percent-encoded Marker reference pixel = %#v, want opaque red", got)
 	}
 }
+
+ 
+// L1839 — the Marker viewport clips pixels produced by descendant filters,
+// not merely the unfiltered source geometry.
+func TestMarkerViewportClipsDescendantFilterOutput(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="6" viewBox="0 0 12 6">
+		<defs>
+			<filter id="expand" x="-100%" y="-100%" width="300%" height="300%">
+				<feOffset dx="1" dy="0"/>
+			</filter>
+			<marker id="bounded" markerUnits="userSpaceOnUse" markerWidth="2" markerHeight="2"
+				refX="0" refY="0" orient="0">
+				<rect x="0" y="0" width="2" height="2" fill="red" filter="url(#expand)"/>
+			</marker>
+		</defs>
+		<path d="M3 3 L3 3" fill="none" stroke="none" marker-end="url(#bounded)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 12, Height: 6})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	inside := color.NRGBAModel.Convert(img.At(4, 3)).(color.NRGBA)
+	if inside.R < 200 || inside.G > 30 || inside.B > 30 || inside.A < 240 {
+		t.Fatalf("filtered Marker pixel inside viewport = %#v, want opaque red", inside)
+	}
+	outside := color.NRGBAModel.Convert(img.At(5, 3)).(color.NRGBA)
+	if outside.A != 0 {
+		t.Fatalf("filtered Marker pixel outside viewport = %#v, want transparent", outside)
+	}
+}
