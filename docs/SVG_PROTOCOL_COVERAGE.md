@@ -10777,3 +10777,10 @@ Stroke length conversion and pathLength's absolute/percentage decomposition now 
 ### L1509 — foreignObject viewport geometry x-height
 
 The foreignObject viewport geometry resolver now uses the selected font x-height for x/y/width/height and min/max constraints. The render path passes the same metric to viewport geometry and device clipping. Added a public Render pixel regression in the existing viewport test file; source committed, runtime-unverified.
+
+
+## L1510 — hidden geometry and font metric lookup ordering
+
+The geometry-bounds traversal now returns immediately for nil or `display:none` nodes before computing style or resolving selected-font x-height. The consolidated `engine_viewport_test.go` regression covers presentation-attribute and inline-style `display:none`, with a closed font face to detect accidental provider access.
+
+**Evidence: implementation and regression authored/committed; runtime-unverified.** Do not count this as executed or accepted conformance. Focused/full Go tests, vet, and independent-renderer comparison remain outstanding.
