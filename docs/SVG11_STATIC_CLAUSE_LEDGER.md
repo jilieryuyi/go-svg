@@ -1880,3 +1880,10 @@ No production change; shared source dispatch was already present. Evidence statu
 | ID | SVG 1.1 clause area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-DB-052 | SVG implementation structural/reference processing limit | A resource-level ClipPath chain of exactly `maxSVGReferenceDepth` references is accepted; one additional active reference returns `ErrDocumentTooComplex` | `engine.go`: `activeSVGReferenceDepth`; `clip_test.go`: `TestClipPathResourceReferenceDepthBoundary` | Authored — unverified | Execute boundary cases; inspect deferred mask/layer release after over-limit failure and mixed-kind reference nesting |
+
+
+## L1295 — mixed use and ClipPath reference-depth budget
+
+| ID | SVG 1.1 clause area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-053 | SVG implementation structural/reference processing limit | Alternating active `use` instances and ClipPath resources consume one shared reference-depth budget; exact combined limit is accepted and one additional pair is rejected | `engine.go`: `activeSVGReferenceDepth`; `clip_test.go`: `TestClipPathMixedUseReferenceDepthBoundary` | Authored — unverified | Execute boundary cases and extend mixed-kind coverage to mask/filter/pattern scopes |
