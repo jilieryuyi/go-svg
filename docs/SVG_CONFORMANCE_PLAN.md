@@ -12364,3 +12364,10 @@ Verify that normal unlayered author declarations outrank named-layer normal decl
 Verify that a parent layer's implicit sublayer follows its nested child layers in normal cascade order, and that important declarations reverse this ordering so the nested child layer wins over the parent's implicit sublayer.
 
 **Progress:** implementation review 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Existing iterative flattening is retained; regression committed directly to `main`; runtime-unverified.
+
+
+## L1803 — nested layer identity and scoped rollback
+
+Verify equivalence between dotted nested layer paths and nested block declarations. Verify that `revert-layer` in a deeply nested layer rolls back only the winning layer and exposes the next eligible declaration in its parent layer, without skipping to an outer sibling.
+
+**Progress:** implementation review 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: tests committed directly to `main`; runtime-unverified.
