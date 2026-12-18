@@ -935,3 +935,18 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 1. L1268: audit and test the SVG `clipPath` element transform attribute only if it is part of the package's declared target specification and is actually parsed/supported; do not assume SVG 1.1 support for later-version syntax.
 2. L1269: verify interactions between the supported ClipPath transform mechanism and both units modes, including nested references where applicable.
 3. Run focused clip tests, `go test ./...`, `go vet ./...`, and race validation when local Go execution is available.
+
+
+## L1268 — SVG 2 userSpaceOnUse ClipPath transform composition
+
+- Confirmed from the renderer path in `engine.go` that the target transform is composed into the clip base and the ClipPath node's own transform is then applied to its geometry.
+- The existing L719 regression covers a ClipPath transform with `objectBoundingBox`; the new `TestClipPathUserSpaceTransformComposesWithTargetTransform` in `clip_test.go` adds the complementary `userSpaceOnUse` case.
+- The fixture applies separate translations to the target and ClipPath, then checks the translated clip interior, all four exterior edges, and that the target itself is not mistaken for the clip geometry.
+- Scope note: the `clipPath` element's `transform` attribute is treated as SVG 2 coverage, not silently counted as an SVG 1.1 requirement.
+- Evidence status: **Authored — unverified**; local Go execution and independent SVG 2 renderer comparison remain pending.
+
+## Next sequence
+
+1. L1269: test a non-commuting ClipPath/target transform combination (rotation plus translation) in `userSpaceOnUse`, using asymmetric geometry and absolute pixel probes to expose multiplication-order errors.
+2. L1270: test the SVG 2 ClipPath transform with `objectBoundingBox` on a non-square target and a non-uniform transform, compared with an explicitly mapped user-space control.
+3. Run focused clip tests, `go test ./...`, `go vet ./...`, and race validation when local Go execution is available.
