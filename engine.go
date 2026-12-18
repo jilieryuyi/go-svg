@@ -4379,6 +4379,82 @@ func cssNthFilteredPosition(n *svgNode, fromEnd bool, selector string) int {
 	if fromEnd{return total-position+1}
 	return position
 }
+
+func cssHasRelativeParts(raw string) (byte, string, bool) {
+	raw = cssTrimWhitespace(raw)
+	if raw == "" { return 0, "", false }
+	combinator := byte(' ')
+	if raw[0] == '>' || raw[0] == '+' || raw[0] == '~' {
+		combinator = raw[0]
+		raw = cssTrimWhitespace(raw[1:])
+	}
+	if raw == "" { return 0, "", false }
+	if _, ok := parseCSSSelector(raw); !ok { return 0, "", false }
+	return combinator, raw, true
+}
+
+func cssHasMaxSpecificity(argument string) (ids, classes, types int, ok bool) {
+	ok = false
+	for _, raw := range splitCSSSelectorList(argument) {
+		_, selector, valid := cssHasRelativeParts(raw)
+		if !valid || strings.Contains(raw, ":has(") { return 0, 0, 0, false }
+		a, b, c, valid := cssSpecificity(selector)
+		if !valid { return 0, 0, 0, false }
+		if !ok || a > ids || a == ids && (b > classes || b == classes && c > types) {
+			ids, classes, types, ok = a, b, c, true
+		}
+	}
+	return
+}
+
+func cssHasMatches(anchor *svgNode, argument string) bool {
+	if anchor == nil { return false }
+	for _, raw := range splitCSSSelectorList(argument) {
+		combinator, selector, valid := cssHasRelativeParts(raw)
+		if !valid || strings.Contains(raw, ":has(") { continue }
+		var roots []*svgNode
+		switch combinator {
+		case '>':
+			roots = append(roots, anchor.children...)
+		case '+':
+			if sibling := nextCSSSibling(anchor); sibling != nil { roots = append(roots, sibling) }
+		case '~':
+			for sibling := nextCSSSibling(anchor); sibling != nil; sibling = nextCSSSibling(sibling) {
+				roots = append(roots, sibling)
+			}
+		default:
+			var visit func(*svgNode)
+			visit = func(parent *svgNode) {
+				for _, child := range parent.children {
+					roots = append(roots, child)
+					visit(child)
+				}
+			}
+			visit(anchor)
+		}
+		for _, root := range roots {
+			if matchCSSSelector(root, selector) { return true }
+			var visit func(*svgNode) bool
+			visit = func(parent *svgNode) bool {
+				for _, child := range parent.children {
+					if matchCSSSelector(child, selector) || visit(child) { return true }
+				}
+				return false
+			}
+			if visit(root) { return true }
+		}
+	}
+	return false
+}
+
+func nextCSSSibling(n *svgNode) *svgNode {
+	if n == nil || n.parent == nil { return nil }
+	for i, sibling := range n.parent.children {
+		if sibling == n && i+1 < len(n.parent.children) { return n.parent.children[i+1] }
+	}
+	return nil
+}
+
 func cssPseudo(n *svgNode, name, argument string) bool {
 	if n == nil { return false }
 	switch name {
@@ -4519,7 +4595,7 @@ func parseCSSPseudoAt(s string, start int) (name, argument string, next int, ok 
 	switch name {
 	case "root","scope","first-child","last-child","only-child","first-of-type","last-of-type","empty":
 		if argument!=""{return "","",start,false}
-	case "nth-child","nth-last-child","nth-of-type","nth-last-of-type","not","is","where":
+	case "nth-child","nth-last-child","nth-of-type","nth-last-of-type","not","is","where","has":
 		if argument==""{return "","",start,false}
 	case "lang":
 		if !validCSSLangArgument(argument) { return "","",start,false }
@@ -4613,7 +4689,9 @@ func cssCompoundSpecificity(s string)(ids,classes,types int,ok bool){
 			case "not":
 				a,b,c,valid:=cssMaxSpecificityStrict(arg);if !valid{return 0,0,0,false};ids,valid=addCSSSpecificity(ids,a);if !valid{return 0,0,0,false};classes,valid=addCSSSpecificity(classes,b);if !valid{return 0,0,0,false};types,valid=addCSSSpecificity(types,c);if !valid{return 0,0,0,false}
 			case "is":
-				a,b,c,valid:=cssMaxSpecificity(arg);if !valid{return 0,0,0,false};ids,valid=addCSSSpecificity(ids,a);if !valid{return 0,0,0,false};classes,valid=addCSSSpecificity(classes,b);if !valid{return 0,0,0,false};types,valid=addCSSSpecificity(types,c);if !valid{return 0,0,0,false}
+				a,b,c,valid:=cssMaxSpecificity(arg);if !valid{return 0,0,0,false};ids,valid=addCSSSpecificity(ids,a);if !valid{return 0,0,0,false};classes,valid=addCSSpecificity(classes,b);if !valid{return 0,0,0,false};types,valid=addCSSSpecificity(types,c);if !valid{return 0,0,0,false}
+			case "has":
+				a,b,c,valid:=cssHasMaxSpecificity(arg);if !valid{return 0,0,0,false};ids,valid=addCSSSpecificity(ids,a);if !valid{return 0,0,0,false};classes,valid=addCSSSpecificity(classes,b);if !valid{return 0,0,0,false};types,valid=addCSSSpecificity(types,c);if !valid{return 0,0,0,false}
 			case "nth-child","nth-last-child":
 				formula,filter,hasOf,valid:=splitCSSNthOfClause(arg);if !valid{return 0,0,0,false};if _,_,valid:=parseCSSNthExpression(formula);!valid{return 0,0,0,false};classes++
 				if hasOf{a,b,c,valid:=cssMaxSpecificityStrict(filter);if !valid{return 0,0,0,false};ids,valid=addCSSSpecificity(ids,a);if !valid{return 0,0,0,false};classes,valid=addCSSSpecificity(classes,b);if !valid{return 0,0,0,false};types,valid=addCSSSpecificity(types,c);if !valid{return 0,0,0,false}}
@@ -4650,6 +4728,8 @@ func matchCSSCompound(n *svgNode,s string)bool{
 					if matchCSSSelector(n,candidate){matched=true}
 				}
 				if name=="not"&&matched||name!="not"&&!matched{return false}
+			case "has":
+				if !cssHasMatches(n,arg){return false}
 			default: if !cssPseudo(n,name,arg){return false}
 			};i=next
 		case '*':i++
