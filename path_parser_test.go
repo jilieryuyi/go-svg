@@ -4598,9 +4598,9 @@ func TestTokenizePathRejectsNonSVGAndNonFiniteNumericForms(t *testing.T) {
 }
 
 // L1449: arc flattening must honor both its fixed 4096-step ceiling and the
-// caller's remaining point budget. A looser pass remains usable when a
+// caller's remaining point budget. The ordinary display pass can remain usable when a tighter
 // pathLength-only precision pass exceeds the ceiling.
-func TestSVGArcSamplingBudgetBoundaryAndPathLengthFallback(t *testing.T) {
+func TestSVGArcSamplingBudgetBoundaryAndMeasurementTolerance(t *testing.T) {
 	const radius = 1e6
 	const halfCircle = math.Pi
 	const arc = "M-1000000 0 A1000000 1000000 0 0 1 1000000 0"
