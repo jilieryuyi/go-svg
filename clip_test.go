@@ -7521,3 +7521,72 @@ func TestObjectBoundsClipOnCompletelyEmptyReferencedInstances(t *testing.T) {
 		})
 	}
 }
+
+
+// L1261: a completely empty instance of shared referenced content must not
+// perturb a valid sibling's objectBoundingBox mapping, regardless of traversal
+// order. The same source subtree is instantiated once with zero scale and
+// once with ordinary geometry; the valid consumer must match its baseline.
+func TestEmptyAndValidSharedReferenceConsumersRemainIsolated(t *testing.T) {
+	render := func(emptyFirst bool) *image.RGBA {
+		t.Helper()
+		emptyUse := `<use href="#shared-content" transform="translate(30 1) scale(0)"
+			clip-path="url(#object-half)"/>`
+		validUse := `<use href="#shared-content" transform="translate(2 1)"
+			clip-path="url(#object-half)"/>`
+		consumers := validUse + emptyUse
+		if emptyFirst {
+			consumers = emptyUse + validUse
+		}
+		src := `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"
+			viewBox="0 0 40 20" preserveAspectRatio="none">
+			<defs>
+				<clipPath id="object-half" clipPathUnits="objectBoundingBox">
+					<rect width="0.5" height="1"/>
+				</clipPath>
+				<g id="shared-content">
+					<g opacity="0.5">
+						<rect x="10" y="3" width="10" height="10" fill="yellow"/>
+						<rect x="10" y="3" width="10" height="10" fill="blue"/>
+					</g>
+				</g>
+			</defs>` + consumers + `
+		</svg>`
+		img, err := Render([]byte(src), Options{Width: 40, Height: 20})
+		if err != nil {
+			t.Fatalf("Render() emptyFirst=%v: %v", emptyFirst, err)
+		}
+		return img
+	}
+
+	baseline := render(false)
+	emptyFirst := render(true)
+	emptyLast := render(false)
+	for _, tc := range []struct {
+		name string
+		img  *image.RGBA
+	}{
+		{name: "empty consumer first", img: emptyFirst},
+		{name: "empty consumer last", img: emptyLast},
+	} {
+		for y := 0; y < baseline.Bounds().Dy(); y++ {
+			for x := 0; x < baseline.Bounds().Dx(); x++ {
+				want := color.NRGBAModel.Convert(baseline.At(x, y)).(color.NRGBA)
+				got := color.NRGBAModel.Convert(tc.img.At(x, y)).(color.NRGBA)
+				if got != want {
+					t.Fatalf("%s changed valid baseline pixel (%d,%d): got %#v, want %#v",
+						tc.name, x, y, got, want)
+				}
+			}
+		}
+	}
+
+	inside := color.NRGBAModel.Convert(emptyFirst.At(14, 7)).(color.NRGBA)
+	if inside.A < 110 || inside.A > 145 || inside.B <= inside.G {
+		t.Errorf("valid shared consumer overlap at (14,7) = %#v, want top blue at approximately 50%% alpha", inside)
+	}
+	outside := color.NRGBAModel.Convert(emptyFirst.At(18, 7)).(color.NRGBA)
+	if outside.A != 0 {
+		t.Errorf("valid shared consumer outside half clip at (18,7) = %#v, want transparent", outside)
+	}
+}
