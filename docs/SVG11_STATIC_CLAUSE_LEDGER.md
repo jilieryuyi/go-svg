@@ -1916,3 +1916,15 @@ No production change; shared source dispatch was already present. Evidence statu
 | ID | SVG 1.1 clause area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-DB-058 | Ordered composition of transform-list operations on a ClipPath resource | Resource transform combines translation and skewY before objectBoundingBox intersection; inside/outside probes validate the composed result relative to a translated target | `clip_test.go`: `TestClipPathResourceObjectBoundingBoxIntersectionFollowsRotationAndSkew/translated_skewY_resource` | Authored — unverified | Confirm transform-list multiplication order and pixel coordinates with execution and an independent renderer |
+
+
+## L1467 — zero-radius arc after closepath and aggregate point budget (2026-12-18)
+
+SVG 1.1 §8.3 treats an elliptical arc with either radius equal to zero as a straight line. After `closepath`, a drawing command begins a new subpath at the restored subpath start; therefore this zero-radius arc contributes both the implicit start point and its endpoint.
+
+- Implementation path: `tokenizePath`, `parsePathWithTolerance`, and `arcToPoints` in `path.go`.
+- Consolidated regression: `path_parser_test.go`, `TestParsePathZeroRadiusArcAfterClosepathRespectsAggregatePointBudget`.
+- Exact boundary: the implicit start plus the line endpoint fill the remaining aggregate point budget exactly.
+- Failure boundary: one fewer available point returns `ErrDocumentTooComplex` and no partial geometry.
+- Evidence state: **Authored — unverified**. The source path already maps zero-radius arcs to a line; this increment adds missing post-closepath budget and geometry evidence. Local execution and independent-renderer comparison remain outstanding.
+- Next: repeated `closepath` and `moveto` aggregate-point accounting, followed by the broader SVG 1.1 §8.3 command/separator audit.
