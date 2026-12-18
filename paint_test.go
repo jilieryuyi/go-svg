@@ -3569,3 +3569,17 @@ func TestSVGPathLengthCalcScalesOnlyAbsoluteDashContribution(t *testing.T) {
  if alpha(7)==0 { t.Fatal("absolute component of calc() was not calibrated") }
  if alpha(9)!=0 { t.Fatal("mixed calc() percentage gap/dash boundary was incorrectly scaled") }
 }
+
+
+func TestSVGPathLengthDashOffsetCalcPreservesPercentagePart(t *testing.T) {
+ parent := svgStyle{viewportDiagonal:100,fontSize:16,rootFontSize:16}
+ value, unscaled, valid := svgStrokeLengthPathLengthParts("calc(10% + 2px)",parent)
+ if !valid || math.Abs(value-12)>1e-9 || math.Abs(unscaled-10)>1e-9 {
+  t.Fatalf("dashoffset calc parts = %v/%v valid=%v, want 12/10/true",value,unscaled,valid)
+ }
+ node := &svgNode{name:"path",namespaceURI:svgNamespaceURI,attrs:map[string]string{"stroke-dashoffset":"calc(10% + 2px)"}}
+ computed := styleFor(node,parent)
+ if math.Abs(computed.dashOffset-12)>1e-9 || math.Abs(computed.dashOffsetPathLengthUnscaled-10)>1e-9 || !computed.dashOffsetPathLengthScale {
+  t.Fatalf("computed dashoffset = %v unscaled=%v scale=%v, want 12/10/true",computed.dashOffset,computed.dashOffsetPathLengthUnscaled,computed.dashOffsetPathLengthScale)
+ }
+}
