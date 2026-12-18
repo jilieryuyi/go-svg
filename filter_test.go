@@ -43085,6 +43085,22 @@ func TestNestedSVGClipRectComputedValuesMatchRasterBounds(t *testing.T) {
 				t.Fatalf("painted bounds = (%d,%d)-(%d,%d), want substantial coverage of mapped clip rectangle",
 					minX, minY, maxX, maxY)
 			}
+
+			root, err := parseSVG(strings.NewReader(svg))
+			if err != nil { t.Fatalf("parse SVG for geometry prepass: %v", err) }
+			if len(root.children) != 1 || len(root.children[0].children) != 1 {
+				t.Fatal("unexpected fixture tree shape")
+			}
+			parentNode := root.children[0]
+			nestedNode := parentNode.children[0]
+			parentStyle := styleFor(parentNode, svgStyle{fontSize: 16})
+			prepass, err := nodeGeometryBoundsWithViewport(nestedNode, nil, nil, 32, 24, 16, 16, nil,
+				svgBoundsOptions{parentStyle: parentStyle})
+			if err != nil { t.Fatalf("nested SVG geometry prepass: %v", err) }
+			if !prepass.valid || math.Abs(prepass.minX-12.8) > 0.01 || math.Abs(prepass.minY-6.4) > 0.01 ||
+				math.Abs(prepass.maxX-19.2) > 0.01 || math.Abs(prepass.maxY-9.6) > 0.01 {
+				t.Fatalf("geometry-prepass bounds = %#v, want mapped clip rectangle (12.8,6.4)-(19.2,9.6)", prepass)
+			}
 		})
 	}
 }
