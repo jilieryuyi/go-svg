@@ -9560,3 +9560,52 @@ func TestSVGInlineCustomPropertyKeywordsAndInheritedVarReferences(t *testing.T) 
 		t.Fatalf("parent computed custom property = (%q, %t), want (%q, true)", parentValue, ok, "parent-value")
 	}
 }
+
+
+// L1370: opacity-family presentation properties must substitute custom
+// properties before parsing numeric values. Invalid computed values follow
+// each property's inherited/non-inherited unset behavior.
+func TestSVGOpacityPropertiesResolveCustomPropertiesAtComputedValueTime(t *testing.T) {
+	parent := svgStyle{opacity: 0.8, fillOpacity: 0.6, strokeOpacity: 0.7}
+	cases := []struct {
+		name, declarations string
+		wantOpacity, wantFillOpacity, wantStrokeOpacity float64
+	}{
+		{
+			name: "custom properties resolve for all opacity properties",
+			declarations: "--a: 25%; --b: 50%; --c: 75%; opacity: var(--a); fill-opacity: var(--b); stroke-opacity: var(--c)",
+			wantOpacity: 0.25, wantFillOpacity: 0.5, wantStrokeOpacity: 0.75,
+		},
+		{
+			name: "consumer fallback resolves before numeric parsing",
+			declarations: "opacity: var(--missing, 40%); fill-opacity: var(--missing, 30%); stroke-opacity: var(--missing, 20%)",
+			wantOpacity: 0.4, wantFillOpacity: 0.3, wantStrokeOpacity: 0.2,
+		},
+		{
+			name: "invalid opacity is initial while invalid inherited opacities inherit",
+			declarations: "opacity: var(--missing); fill-opacity: var(--missing); stroke-opacity: var(--missing)",
+			wantOpacity: 1, wantFillOpacity: 0.6, wantStrokeOpacity: 0.7,
+		},
+		{
+			name: "explicit CSS-wide keywords preserve inheritance rules",
+			declarations: "opacity: inherit; fill-opacity: unset; stroke-opacity: initial",
+			wantOpacity: 0.8, wantFillOpacity: 0.6, wantStrokeOpacity: 1,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			node := &svgNode{
+				name: "rect", namespaceURI: svgNamespaceURI,
+				attrs: map[string]string{"style": tc.declarations},
+			}
+			got := styleFor(node, parent)
+			if math.Abs(got.opacity-tc.wantOpacity) > 1e-9 ||
+				math.Abs(got.fillOpacity-tc.wantFillOpacity) > 1e-9 ||
+				math.Abs(got.strokeOpacity-tc.wantStrokeOpacity) > 1e-9 {
+				t.Fatalf("computed opacity tuple = (%v, %v, %v), want (%v, %v, %v)",
+					got.opacity, got.fillOpacity, got.strokeOpacity,
+					tc.wantOpacity, tc.wantFillOpacity, tc.wantStrokeOpacity)
+			}
+		})
+	}
+}
