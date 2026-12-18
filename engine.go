@@ -1946,7 +1946,7 @@ func layoutForeignObjectWithMetricsAndBudget(root *foreignLayoutNode, width, hei
 					if textMetrics.whiteSpace=="pre-wrap" {
 						// pre-wrap preserves spaces and only takes a soft wrap at an
 						// existing whitespace opportunity; an unbreakable word may overflow.
-						if strings.HasSuffix(line.text," ")||strings.HasSuffix(line.text,"\\t") {
+						if strings.HasSuffix(line.text," ")||strings.HasSuffix(line.text,"\t") {
 							if err:=flush(false);err!=nil{return err}
 						}
 					} else if textMetrics.whiteSpace!="nowrap"&&textMetrics.whiteSpace!="pre" {
