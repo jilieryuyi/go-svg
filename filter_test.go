@@ -41275,6 +41275,7 @@ func TestSVGFilterCustomIdentCSSSyntax(t *testing.T) {
 		{name: "hyphen followed by digit", raw: "-1layer", valid: false},
 		{name: "lone hyphen", raw: "-", valid: false},
 		{name: "CSS-wide initial", raw: "INITIAL", valid: false},
+		{name: "non-ASCII lookalike is not an ASCII keyword", raw: "ınitial", want: "ınitial", valid: true},
 		{name: "CSS-wide revert", raw: "ReVeRt", valid: false},
 		{name: "reserved default", raw: "default", valid: false},
 		{name: "trailing backslash", raw: `layer\`, valid: false},
