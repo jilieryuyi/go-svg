@@ -16622,3 +16622,39 @@ func TestNestedUseInstancesComposeClipPaths(t *testing.T) {
 		}
 	}
 }
+
+
+// L1566: nested use clip paths retain their independent coordinate systems
+// when the outer instance is translated; both clip regions transform with it.
+func TestNestedUseClipPathsComposeAfterOuterTransform(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="45" height="25">
+		<defs>
+			<clipPath id="innerTransformedClip" clipPathUnits="userSpaceOnUse">
+				<rect x="2" y="0" width="8" height="10"/>
+			</clipPath>
+			<clipPath id="outerTransformedClip" clipPathUnits="userSpaceOnUse">
+				<rect x="10" y="5" width="8" height="10"/>
+			</clipPath>
+			<symbol id="innerTransformedIcon" viewBox="0 0 10 10" overflow="visible">
+				<rect width="20" height="10" fill="olive"/>
+			</symbol>
+			<symbol id="outerTransformedIcon" viewBox="0 0 10 10" overflow="visible">
+				<use href="#innerTransformedIcon" width="10" height="10" clip-path="url(#innerTransformedClip)"/>
+			</symbol>
+		</defs>
+		<use href="#outerTransformedIcon" x="10" y="5" width="10" height="10"
+			transform="translate(5 0)" clip-path="url(#outerTransformedClip)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 45, Height: 25})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	if got := img.RGBAAt(18, 10); got != (color.RGBA{R: 128, G: 128, A: 255}) {
+		t.Errorf("transformed clip intersection pixel = %#v, want opaque olive", got)
+	}
+	for _, x := range []int{16, 24} {
+		if got := img.RGBAAt(x, 10); got != (color.RGBA{}) {
+			t.Errorf("transformed pixel outside nested clip intersection at (%d,10) = %#v, want transparent", x, got)
+		}
+	}
+}
