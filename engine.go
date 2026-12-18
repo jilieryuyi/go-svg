@@ -606,6 +606,7 @@ func (b *temporarySurfaceBudget) closeForeignFontFaces() error {
 		if err:=b.ownedFontFaces[i].Close();err!=nil { closeErrors=append(closeErrors,err) }
 	}
 	b.ownedFontFaces=nil
+	b.resolvedForeignFonts=nil
 	return errors.Join(closeErrors...)
 }
 
@@ -762,6 +763,7 @@ type foreignFontProviderAdapter struct { provider FontProvider; budget *temporar
 
 func (p foreignFontProviderAdapter) Resolve(family, weight, style string) (foreignFontFace, bool, error) {
 	if p.provider == nil { return nil, false, errors.New("nil public font provider") }
+	if p.budget != nil && p.budget.fontFacesClosed { return nil, false, errors.New("render-scoped font provider is closed") }
 	key := foreignFontCacheKey{family:family, weight:weight, style:style}
 	if p.budget != nil && p.budget.resolvedForeignFonts == nil { p.budget.resolvedForeignFonts = make(map[foreignFontCacheKey]foreignFontCacheEntry) }
 	if p.budget != nil {
