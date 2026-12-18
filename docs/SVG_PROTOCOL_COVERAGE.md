@@ -11042,3 +11042,8 @@ Added paired nested viewport fixtures for xMidYMid meet and xMidYMid slice. Asse
 ## 2026-12-18 — Nested SVG viewport clipping increment L1547
 
 Added an explicit overflow=hidden nested viewport with descendant geometry crossing right and bottom edges. Assertions check visible pixels within the viewport and transparent samples beyond it. The source is committed but runtime-unverified; default overflow and transformed viewport clipping are not covered here.
+
+
+## 2026-12-18 — Nested SVG alignment increment L1548
+
+Added xMinYMin meet and xMaxYMax meet cases to exercise opposite horizontal/vertical letterbox alignment extremes. Pixel assertions cover the expected mapped shape and empty regions. Source remains runtime-unverified; intermediate alignments and the full preserveAspectRatio matrix are not covered.
