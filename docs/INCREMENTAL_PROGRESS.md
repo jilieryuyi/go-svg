@@ -156,3 +156,12 @@ Progress for L1712:
 - No production change claimed; this increment adds targeted coverage for the existing use-instance style recomputation path.
 - **Progress:** protocol audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** committed to `main`; tests have not been executed in this environment.
+
+
+## 2026-12-19 — L1738 Gradient custom-property isolation across Use instances
+
+- Added an end-to-end regression in `gradient_test.go` for `var(--instance-paint)` used by gradient stops inside a referenced group.
+- Two `<use>` hosts provide distinct custom-property values; each rendered instance must retain its own value without leaking into the other.
+- Existing renderer state includes use-host custom-property fallback scopes; this increment adds observable regression coverage without asserting an unverified production fix.
+- **Progress:** protocol audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** committed to `main`; tests have not been executed in this environment.
