@@ -9078,3 +9078,12 @@ Next L1325: review CSS escape edge cases (including escaped reserved keywords, e
 
 
 L1324 clarification: invalid `in2` syntax is discarded and therefore follows the omitted secondary-input default (SourceGraphic). This differs from a syntactically valid but unresolved named `in2` reference, which follows the renderer's unresolved-reference fallback. The test expectation explicitly preserves this distinction.
+
+
+## L1325 — custom-ident escape and attribute namespace boundaries (2026-12-18)
+
+Added `TestSVGFilterCustomIdentEscapeAndAttributeNamespaceBoundaries` to `filter_test.go`. It checks escaped reserved keywords are rejected after decoding, escaped leading characters remain valid, malformed escapes are rejected, and a namespaced `ext:in` attribute does not alias the unqualified SVG `in` attribute. The namespace case checks both the expanded-name map key and the resulting implicit dependency edge.
+
+Implementation review found that XML attributes from unrelated namespaces are retained as `{namespaceURI}localName` keys; filter normalization only consumes unqualified attribute names. No production change was indicated. Test execution remains **unverified**.
+
+Next L1326: verify result-name case sensitivity, escape-equivalent names, duplicate result lookup, and collisions with built-in input names across graph planning and actual rendering.
