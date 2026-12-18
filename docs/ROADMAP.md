@@ -15915,3 +15915,15 @@ No new test file was added. The new cases are source-level regression evidence o
 
 This increment targets horizontal alignment of letterboxed meet content. It does not yet cover every alignment token or prove full preserveAspectRatio conformance. The known CI/module-path issue remains deferred.
 
+## 2026-12-18 — L1525: vertical preserveAspectRatio alignment
+
+**Status: focused regressions authored/committed; runtime-unverified.**
+
+- [x] Add a portrait use viewport with `xMinYMin meet` and verify content at the top edge.
+- [x] Add the corresponding `xMaxYMax meet` case and verify content at the bottom edge.
+- [x] Assert an outside-content sample for each alignment and keep tests in the existing viewport test file.
+- [x] Record the clause-level increment in the ledger, conformance plan, and protocol coverage.
+- [ ] Execute focused/full Go tests and vet; compare viewport clipping and bounds against an independent renderer.
+
+This covers vertical meet alignment only; it does not establish all preserveAspectRatio combinations or overall SVG conformance. The known CI/module-path issue remains deferred.
+
