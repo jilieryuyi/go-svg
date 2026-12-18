@@ -10784,3 +10784,10 @@ The foreignObject viewport geometry resolver now uses the selected font x-height
 The geometry-bounds traversal now returns immediately for nil or `display:none` nodes before computing style or resolving selected-font x-height. The consolidated `engine_viewport_test.go` regression covers presentation-attribute and inline-style `display:none`, with a closed font face to detect accidental provider access.
 
 **Evidence: implementation and regression authored/committed; runtime-unverified.** Do not count this as executed or accepted conformance. Focused/full Go tests, vet, and independent-renderer comparison remain outstanding.
+
+
+## L1511 — computed display values in geometry bounds
+
+Both analytical geometry-bounds entry points now resolve CSS custom properties in the winning `display` declaration before deciding whether a subtree is excluded by `display:none`. The shared helper carries the inherited custom-property fallback context; the existing viewport test file covers attribute, inline-style, and custom-property forms with a closed font provider to catch premature font lookup.
+
+**Evidence: implementation and regression committed; runtime-unverified.** CSS stylesheet/layer interactions, invalid-at-computed-value substitution, focused/full Go execution, vet, and independent-renderer comparison remain outstanding.
