@@ -3286,3 +3286,12 @@ CSS keyword values are ASCII case-insensitive and surrounding whitespace is insi
 - Verifies that an intermediate `initial` resets the inherited value and that descendant `inherit`/`unset` use the accumulated computed value.
 - Tests remain in `engine_viewport_test.go`; no new test file.
 - **Progress:** implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+
+
+## L1715 — foreignObject nowrap soft-wrapping behavior
+
+- Added a grouped behavioral comparison proving `normal` and `nowrap` both collapse horizontal whitespace to one space while differing in soft wrapping.
+- At a constrained width, `normal` wraps at the collapsed whitespace opportunity; `nowrap` keeps the text on one line.
+- Regression remains in `engine_viewport_test.go`; no new test file.
+- **Progress:** behavior implementation 100% (existing formatter path); regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** test committed to `main`; runtime-unverified.
