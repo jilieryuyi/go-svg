@@ -9531,3 +9531,20 @@ Added grouped regression coverage in the existing `paint_test.go` for stylesheet
 3. Migrate only a demonstrated mismatch; keep regressions in existing paint/style test files.
 4. Run gofmt, focused tests, `go test ./...`, `go vet ./...`, race validation, and independent renderer comparison when local source is available.
 5. Continue to mark the CSS implementation as a tested subset, not full CSS or SVG conformance.
+
+## Active SVG protocol coverage — L1382 implementation (2026-12-18)
+
+Audited `color` and confirmed a post-substitution rollback mismatch affecting `currentColor`: a winning `color: var(--missing, revert-layer)` was substituted only after cascade selection and then treated as an unrecognized color, retaining the inherited color rather than exposing the preceding author layer.
+
+Added `resolveSVGColorCascade` in `engine.go`. It filters invalid raw color declarations before cascade, includes lower-priority presentation hints, substitutes custom properties on the winning candidate, and applies whole-layer rollback through the shared resolver. `styleFor` retains the inherited-property behavior: `initial` / author `revert` resolve to black, `inherit` / `unset` and invalid computed values use the parent's computed color, and `currentColor` resolves to the inherited color value. The resolved color is computed before fill/stroke paint so existing `currentColor` consumption remains ordered correctly.
+
+Added grouped regressions to the existing `paint_test.go` for lower-layer restoration, presentation-hint recovery, currentColor consumption by fill, and invalid computed-value inheritance. No new test file was created.
+
+**Evidence status: authored / runtime-unverified.** Local Go formatting, focused/full tests, vet, race validation, and independent renderer comparison remain unexecuted because the repository cannot be cloned in this environment.
+
+### Next L1383 plan
+
+1. Audit `vector-effect` and stroke-related properties for remaining CSS-wide keywords produced by `var()`, distinguishing inherited from non-inherited computed-value behavior.
+2. Migrate only the property path with a concrete mismatch and preserve stroke geometry / non-scaling transform semantics.
+3. Add focused tests to existing `clip_test.go` or `paint_test.go`; do not add a new file for a small property group.
+4. Run gofmt, focused tests, `go test ./...`, `go vet ./...`, race validation, and independent renderer comparison when local source is available.
