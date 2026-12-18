@@ -10957,3 +10957,11 @@ Added two cases to the existing objectBoundingBox/use-instance test matrix. Both
 Added two cases to the existing objectBoundingBox/use-instance matrix. They use a symbol with non-zero viewBox origin and matching geometry coordinates, instantiated into a non-square viewport with `xMinYMin slice` and `xMaxYMax slice`. The nested inner use retains percentage offsets; the outer use applies placement and objectBoundingBox clipping, with inside/outside raster samples.
 
 **Evidence status: source/test committed; runtime-unverified.** No new test file was added. Focused/full Go tests, vet, and independent-renderer comparison remain outstanding. These cases complement L1532's meet alignment coverage but do not establish complete slice, viewport-clipping, or nested-use conformance.
+
+
+
+### L1534 — nested symbol none mapping with nonzero viewBox origin and transformed placement (2026-12-18)
+
+Added two cases to the existing objectBoundingBox/use-instance matrix. A symbol with non-zero viewBox origin and matching geometry is instantiated with `preserveAspectRatio="none"` in a non-square viewport. One case adds an outer translation; the other uses negative percentage x/y offsets on the inner use while retaining the outer translation. Both inspect interior/exterior pixels after outer objectBoundingBox clipping.
+
+**Evidence status: source/test committed; runtime-unverified.** No new test file was added. Focused/full Go tests, vet, and independent-renderer comparison remain outstanding. These cases do not establish complete non-uniform mapping, negative-coordinate, or nested-use conformance.
