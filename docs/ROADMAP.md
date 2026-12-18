@@ -14297,3 +14297,12 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - Added grouped render tests for leading escaped space and trailing NBSP in named result/reference pairs.
 - Status: implementation and tests committed; runtime verification remains unavailable because the local environment cannot resolve github.com. GitHub CI remains temporarily non-blocking.
 - Next L1315: audit all Filter input/result consumers for internal-key assumptions; add `in2` and `feMergeNode` whitespace cases and compare output against equivalent supported controls.
+
+
+## 2026-12-18 — SVG conformance L1315: audit Filter identifier storage consumers
+
+- Audited the graph planner, input collection, named-region maps, result registration, runtime lookup, and merge-node evaluation. The NUL-prefixed internal key survives standard trimming and is used consistently for producer/consumer matching.
+- Removed an invalid `func strings.TrimSpace` declaration; standard-library `strings.TrimSpace` is now used downstream, while CSS whitespace trimming stays isolated to raw XML attribute normalization.
+- Added render tests for whitespace-bearing identifiers through secondary `in2` and `feMergeNode` inputs.
+- Status: implementation/tests committed; no local Go execution pass claimed.
+- Next L1316: audit namespace-qualified attributes, duplicate result names, empty values, and disconnected filter primitive trees.
