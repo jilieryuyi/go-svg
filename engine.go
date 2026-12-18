@@ -542,6 +542,18 @@ type foreignFontFaceMetricsAtSize interface {
 	MetricsAtSize(fontSize float64) (FontMetrics, error)
 }
 
+type foreignFontFaceXHeightAtSize interface {
+	XHeightAtSize(fontSize float64) (float64, error)
+}
+
+func validateForeignFontXHeight(xHeight, fontSize float64) error {
+	if !finiteMatrixValue(fontSize) || fontSize <= 0 ||
+		!finiteMatrixValue(xHeight) || xHeight <= 0 || xHeight > fontSize {
+		return errors.New("invalid foreignObject font x-height")
+	}
+	return nil
+}
+
 func validateForeignFontMetrics(metrics FontMetrics) error {
 	if !finiteMatrixValue(metrics.Ascent) || !finiteMatrixValue(metrics.Descent) ||
 		!finiteMatrixValue(metrics.LineGap) || metrics.Ascent <= 0 ||
@@ -628,6 +640,31 @@ func (f foreignFontFaceAdapter) KernAtSize(left, right rune, fontSize float64) f
 	sized, ok := f.face.(FontFaceAtSize)
 	if !ok { return math.NaN() }
 	return sized.KernAtSize(left, right, fontSize)
+}
+
+func (f foreignFontFaceAdapter) XHeightAtSize(fontSize float64) (float64, error) {
+	if f.face == nil { return 0, errors.New("nil public font face") }
+	if !finiteMatrixValue(fontSize) || fontSize <= 0 || fontSize > maxForeignObjectLayoutExtent {
+		return 0, errors.New("invalid foreignObject CSS font size")
+	}
+	provider, ok := f.face.(FontFaceXHeightAtSize)
+	if !ok { return 0, fmt.Errorf("%w: font face does not provide selected-font x-height", ErrUnsupportedElement) }
+	xHeight, err := provider.XHeightAtSize(fontSize)
+	if err != nil { return 0, err }
+	if err := validateForeignFontXHeight(xHeight, fontSize); err != nil { return 0, err }
+	return xHeight, nil
+}
+
+func lookupForeignFontXHeightAtSize(face foreignFontFace, fontSize float64) (float64, error) {
+	if face == nil || !finiteMatrixValue(fontSize) || fontSize <= 0 || fontSize > maxForeignObjectLayoutExtent {
+		return 0, errors.New("invalid sized foreignObject x-height request")
+	}
+	provider, ok := face.(foreignFontFaceXHeightAtSize)
+	if !ok { return 0, fmt.Errorf("%w: font face has no selected-font x-height", ErrUnsupportedElement) }
+	xHeight, err := provider.XHeightAtSize(fontSize)
+	if err != nil { return 0, err }
+	if err := validateForeignFontXHeight(xHeight, fontSize); err != nil { return 0, err }
+	return xHeight, nil
 }
 
 func (f foreignFontFaceAdapter) MetricsAtSize(fontSize float64) (FontMetrics, error) {
