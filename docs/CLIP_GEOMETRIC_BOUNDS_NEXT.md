@@ -1070,19 +1070,18 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 4. Run focused clip tests, `go test ./...`, `go vet ./...`, and race validation when local Go execution is available.
 
 
-## L1277 — embedded image as ClipPath child geometry
+## L1277 — image child content-model correction
 
-- Audited the image dispatch: `image` is rendered through `drawSVGImage`, and the existing image test helpers provide a deterministic embedded PNG fixture without network access.
-- Added `TestClipPathEmbeddedImageUsesImageAlphaAsGeometry` to `clip_test.go`.
-- The test clips a green target with an embedded opaque PNG positioned inside the viewport; it checks an interior pixel and all four exterior edges.
-- This is positive support evidence for embedded raster image geometry. It does not imply support for external image URLs, which remain explicitly rejected by the image subsystem.
+- Replaced the earlier positive embedded-image ClipPath test because SVG 1.1 §14.3.5 does not list `image` among permitted ClipPath children.
+- Added `TestClipPathImageChildIsRejectedBySVG11ContentModel` to `clip_test.go`.
+- Embedded image rendering elsewhere in SVG remains supported; that does not make image a valid SVG 1.1 ClipPath child.
 - Evidence status: **Authored — unverified**; local Go execution remains pending.
 
 ## Next sequence
 
-1. L1278: audit `foreignObject` inside ClipPath. Confirm whether its HTML content is supported by the renderer and whether its rendered alpha is composited into the clip mask; add a positive or explicit unsupported test.
-2. L1279: audit nested `svg` and `switch` children for viewport clipping and conditional processing in ClipPath resources.
-3. Revisit text clipping as an implementation task only if text layout is prioritized; do not treat explicit unsupported behavior as conformance coverage.
+1. L1282: audit SVG 1.1 `use` direct-reference error handling, including missing fragments, external IRIs, text targets, and namespace boundaries.
+2. L1283: audit allowed descriptive and animation child elements; descriptions must not contribute geometry, and unsupported animation must not be mistaken for static geometry.
+3. Implement text clipping only as a separate rendering capability task; keep it outside implemented coverage until glyph geometry and clipping alpha are real.
 4. Run focused clip tests, `go test ./...`, `go vet ./...`, and race validation when local Go execution is available.
 
 
