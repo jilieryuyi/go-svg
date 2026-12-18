@@ -4226,10 +4226,10 @@ func cssAttributeSelectorEndWithinBudget(s string,start int,budget *int)(int,boo
 		if *budget<=0{return i,false};*budget--
 		c:=s[i]
 		if quote!=0{
-			if c=='\'{next,ok:=consumeCSSStringEscape(s,i);if !ok{return i,false};extra:=next-i-1;if extra>*budget{*budget=0;return i,false};*budget-=extra;i=next-1;continue}
+			if c==92{next,ok:=consumeCSSStringEscape(s,i);if !ok{return i,false};extra:=next-i-1;if extra>*budget{*budget=0;return i,false};*budget-=extra;i=next-1;continue}
 			if c==quote{quote=0};continue
 		}
-		if c=='\'{next,ok:=consumeCSSIdentifierEscape(s,i);if !ok{return i,false};extra:=next-i-1;if extra>*budget{*budget=0;return i,false};*budget-=extra;i=next-1;continue}
+		if c==92{next,ok:=consumeCSSIdentifierEscape(s,i);if !ok{return i,false};extra:=next-i-1;if extra>*budget{*budget=0;return i,false};*budget-=extra;i=next-1;continue}
 		if c=='"'||c=='\''{quote=c;continue}
 		if c==']'{return i+1,true}
 	}
