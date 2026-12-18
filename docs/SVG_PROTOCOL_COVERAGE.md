@@ -8910,7 +8910,7 @@ Next L1309: inspect duplicate `result` names, repeated references to one produce
 
 Audited duplicate `result` names and repeated/overlapping input edges. Runtime lookup stores each produced result under its name as primitives execute, so a later preceding producer replaces an earlier producer with the same name; forward and unresolved references fall back to the immediately preceding result. The dependency planner mirrors these rules.
 
-Added `TestSVGFilterDependencyPlanDuplicateResultsAndOverlappingInputs` and `TestSVGFilterDependencyPlanBuiltInNamesAndCaseSensitiveResults` to the existing `filter_test.go`. The additional cases assert built-in keyword precedence, case-sensitive result-name matching, and whitespace-only `result`/`in` normalization. The normative reference is [Filter Effects Module Level 1 §9.2](https://www.w3.org/TR/filter-effects-1/#CommonAttributes), which defines the six built-in input keywords and closest-preceding duplicate-result resolution. The grouped tests assert that:
+Added `TestSVGFilterDependencyPlanDuplicateResultsAndOverlappingInputs` to the existing `filter_test.go`. It asserts that:
 - a duplicate result name resolves to the closest preceding producer;
 - an explicit named input and a missing secondary input can point to the same preceding primitive;
 - repeated `feMergeNode` references remain distinct dependency edges rather than being collapsed;
@@ -8921,4 +8921,17 @@ No production change was indicated: the planner and runtime lookup agree on the 
 
 Status: regression authored and committed — execution unverified. Focused Go tests, full `go test ./...`, `go vet ./...`, and independent browser/WPT comparison remain outstanding.
 
-Next L1310: compare Filter input-name resolution and result registration against the SVG Filter Effects Level 1 normative rules, including built-in input name collisions, empty/whitespace result names, and exact case sensitivity. Keep related cases grouped in `filter_test.go`.
+Next L1310: audit built-in input keyword precedence, result-name case sensitivity, and whitespace normalization against the normative input-name rules.
+
+
+## L1310 — Filter input keywords and result-name matching (2026-12-18)
+
+Normative reference: [Filter Effects Module Level 1 §9.2](https://www.w3.org/TR/filter-effects-1/#CommonAttributes). The six built-in input names are reserved input keywords; duplicate result names resolve to the closest preceding primitive; forward and missing result references behave as if no result were specified.
+
+Added `TestSVGFilterDependencyPlanBuiltInNamesAndCaseSensitiveResults` to `filter_test.go`. It checks that the built-in `SourceGraphic` input takes precedence over a result with the same name, a case-mismatched result reference falls back to the immediately preceding primitive, an exact-case reference resolves to the named producer, and whitespace-only `result`/implicit `in` values follow the current implementation's normalization behavior.
+
+No production change was made. The test records planner behavior; parser-level XML attribute normalization and the precise `<custom-ident>` validity boundary remain separate questions for L1311.
+
+Status: regression authored and committed — execution unverified. Focused Go tests, full `go test ./...`, `go vet ./...`, and independent browser/WPT comparison remain outstanding.
+
+Next L1311: inspect XML attribute normalization and CSS custom-ident constraints for result names; distinguish parser normalization from Filter Effects input-resolution semantics before changing production behavior.
