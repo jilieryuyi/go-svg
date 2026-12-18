@@ -4745,7 +4745,7 @@ func TestCSSBudgetedAttributeEscapeBoundaries(t *testing.T) {
 
 // L1788: attribute-selector boundary scanning shares the caller budget.
 func TestCSSAttributeSelectorScanBudget(t *testing.T) {
-	raw := `[data-x="a\\000062 c"]`
+	raw := `[data-x="a\000062 c"]`
 	budget := 4
 	if _, ok := cssAttributeSelectorEndWithinBudget(raw, 0, &budget); ok {
 		t.Fatal("attribute pre-scan unexpectedly exceeded budget")
