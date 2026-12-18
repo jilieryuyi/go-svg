@@ -3384,3 +3384,15 @@ CSS keyword values are ASCII case-insensitive and surrounding whitespace is insi
 - **Progress:** implementation 100% for the scoped invariant; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** source and regression committed to `main`; runtime-unverified.
 - **Next:** audit text-node and inline-run boundaries, then consider reducing repeated font resolution/glyph lookup in per-character layout.
+
+
+## L1762 — CSS declaration curly-brace component values (2026-12-19)
+
+- Extended declaration component-value tracking to balanced curly-brace blocks, in addition to parentheses and square brackets.
+- Colons and semicolons inside a custom-property curly block no longer terminate the outer declaration or become its property/value separator.
+- The trailing `!important` scanner uses the same block matching rules, so priority-like text nested inside a block is not treated as declaration priority.
+- Mismatched curly delimiters invalidate the current declaration while preserving recovery at the next top-level semicolon.
+- Added three grouped regressions to `gradient_test.go`; no new test file.
+- **Progress:** source audit 100%; implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** committed directly to `main`; runtime-unverified. CI remains non-blocking as requested.
+- **Next:** audit escaped delimiters and EOF handling across declaration/component-value tokenization; run focused and full Go validation when a local Go runtime is available.
