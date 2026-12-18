@@ -1829,6 +1829,10 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		case "feMorphology":
 			radiusX, radiusY, e := parseFilterDeviation(p.attrs["radius"])
 			if e != nil { return e }
+			primitiveUnitsTransform, unitErr := convolvePrimitiveUnitMatrix(n, filter, filterMatrix, ids, budget)
+			if unitErr != nil { return unitErr }
+			radiusX, radiusY, e = filterPrimitiveDeviceRadii(primitiveUnitsTransform, radiusX, radiusY, false)
+			if e != nil { return e }
 			if radiusX > 32 || radiusY > 32 { return fmt.Errorf("SVG filter morphology radius exceeds limit") }
 			operator := strings.TrimSpace(p.attrs["operator"])
 			if operator == "" { operator = "erode" }
