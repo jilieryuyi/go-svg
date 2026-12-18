@@ -2444,3 +2444,5 @@ Implemented a constrained `objectBoundingBox` path for Marker child clips. The m
 L1648 constraint: absolute-unit scalar lengths and polygon/polyline point-list grammars are rejected in the constrained objectBoundingBox implementation; no unit conversion is guessed.
 
 L1648 follow-up evidence: a focused test now checks clipPath transform composition before object-box mapping; implementation comments state the bounded userSpaceOnUse/objectBoundingBox support.
+
+L1648 follow-up evidence: polygon objectBoundingBox clip bounds are covered by a positive normalized-coordinate test; malformed point lists are explicitly rejected. The parser guard validates finite numeric pairs before geometry measurement.
