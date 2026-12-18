@@ -12116,3 +12116,8 @@ The CSS variable substitution scanner now requires `var(` to be a complete CSS f
 ## CSS Values protocol increment — component-value blocks in var() (2026-12-19)
 
 The var() function-end scanner and fallback-comma parser now track nested CSS parentheses, square-bracket blocks, and curly-brace blocks. A closing token only closes a matching current block, preventing commas in nested blocks from being treated as the fallback separator and preventing a right parenthesis inside a square-bracket block from ending the surrounding var() function. Focused regressions live in the existing gradient_test.go. Runtime and independent-renderer validation remain pending.
+
+
+## CSS Values protocol increment — custom-property dependency cycles (2026-12-19)
+
+Custom-property validity now includes a dependency-graph cycle preflight. References in fallback branches participate in the graph; an internal fallback cannot rescue a property whose dependency graph is cyclic. The invalidity is handled at the consuming var() reference, where its own fallback can be selected. Regression coverage is consolidated in gradient_test.go. Runtime and independent-renderer validation remain pending.
