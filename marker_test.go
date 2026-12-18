@@ -14485,3 +14485,29 @@ func TestMarkerValueGrammarAndDeferredVarSubstitution(t *testing.T) {
 		t.Fatalf("invalid winning var() = %q, want inherited value; lower declaration must not reappear", got)
 	}
 }
+
+// L1827: Marker shorthand CSS-wide keywords must produce the same computed
+// result for each of its three longhand properties.
+func TestMarkerShorthandCSSWideKeywordsExpandConsistently(t *testing.T) {
+	tests := []struct {
+		keyword, want string
+	}{
+		{"inherit", "parent-marker"},
+		{"unset", "parent-marker"},
+		{"initial", "none"},
+		{"revert", "none"},
+		{"revert-layer", "parent-marker"},
+	}
+	for _, tc := range tests {
+		for _, property := range []string{"marker-start", "marker-mid", "marker-end"} {
+			t.Run(tc.keyword+"/"+property, func(t *testing.T) {
+				root := &svgNode{name: "svg", attrs: map[string]string{}}
+				root.children = []*svgNode{{name: "style", parent: root, text: ".shape { marker: " + tc.keyword + "; }"}}
+				node := &svgNode{name: "path", parent: root, attrs: map[string]string{"class": "shape"}}
+				if got := computedMarkerProperty(node, property, "parent-marker", nil); got != tc.want {
+					t.Fatalf("%s = %q, want %q", property, got, tc.want)
+				}
+			})
+		}
+	}
+}
