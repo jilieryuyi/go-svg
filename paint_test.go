@@ -5213,3 +5213,87 @@ func TestSVGPathLengthTransformedNonPathGeometryDashCoordinates(t *testing.T) {
 		})
 	}
 }
+
+
+// L1447: referenced geometry keeps its own pathLength/path-length semantics
+// inside use instances; the use host supplies only inherited custom properties
+// and transforms, while a declaration on the referenced geometry wins.
+func TestSVGPathLengthUseReferencedGeometryInstances(t *testing.T) {
+	const width, height = 72, 56
+	fixtures := []struct {
+		name, geometry, transform string
+	}{
+		{name: "circle", geometry: `<circle cx="20" cy="18" r="9"`, transform: `rotate(17 20 18) scale(1.2 0.8)`},
+		{name: "ellipse", geometry: `<ellipse cx="20" cy="18" rx="12" ry="7"`, transform: `rotate(17 20 18) scale(1.2 0.8)`},
+		{name: "rect", geometry: `<rect x="8" y="9" width="24" height="16"`, transform: `rotate(17 20 18) scale(1.2 0.8)`},
+		{name: "path", geometry: `<path d="M8 18 C12 2 28 34 32 18"`, transform: `rotate(17 20 18) scale(1.2 0.8)`},
+	}
+	render := func(source string) []byte {
+		t.Helper()
+		img, err := Render([]byte(source), Options{Width: width, Height: height})
+		if err != nil { t.Fatalf("Render use path-length fixture: %v", err) }
+		return append([]byte(nil), img.Pix...)
+	}
+	for _, fixture := range fixtures {
+		t.Run(fixture.name, func(t *testing.T) {
+			shape := fixture.geometry + ` fill="none" stroke="black" stroke-width="1.5" stroke-linecap="butt" stroke-dasharray="1 1"/>`
+			direct := `<svg xmlns="http://www.w3.org/2000/svg" width="72" height="56"><g transform="` + fixture.transform + `">` +
+				strings.TrimSuffix(shape, "/>") + ` pathLength="4"/></g></svg>`
+			instance := `<svg xmlns="http://www.w3.org/2000/svg" width="72" height="56"><defs><g id="target">` +
+				strings.TrimSuffix(shape, "/>") + ` style="path-length: var(--pl)"/></g></defs><use href="#target" style="--pl: 4px" transform="` +
+				fixture.transform + `"/></svg>`
+			if got, want := render(instance), render(direct); !bytes.Equal(got, want) {
+				t.Fatalf("referenced %s path-length instance differs from direct geometry", fixture.name)
+			}
+		})
+	}
+}
+
+// L1447: cascade on referenced geometry is evaluated in the instance tree:
+// path-length CSS overrides its pathLength presentation hint, and an
+// instance-local custom property/declaration outranks the use-host fallback.
+func TestSVGPathLengthUseReferencedGeometryCascadePriority(t *testing.T) {
+	const prefix = `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="28">`
+	const suffix = ` fill="none" stroke="black" stroke-width="2" stroke-dasharray="1 1"/>`
+	render := func(source string) []byte {
+		t.Helper()
+		img, err := Render([]byte(source), Options{Width: 40, Height: 28})
+		if err != nil { t.Fatalf("Render referenced path-length cascade: %v", err) }
+		return append([]byte(nil), img.Pix...)
+	}
+	geometry := `<path d="M4 14 H36"`
+	cases := []struct {
+		name, targetAttrs, hostStyle, directAttrs string
+	}{
+		{
+			name: "host variable supplies referenced CSS value",
+			targetAttrs: `style="path-length: var(--pl)"`,
+			hostStyle: `--pl: 4px`,
+			directAttrs: `pathLength="4"`,
+		},
+		{
+			name: "referenced CSS overrides presentation hint",
+			targetAttrs: `pathLength="4" style="path-length: var(--pl)"`,
+			hostStyle: `--pl: 2px`,
+			directAttrs: `style="path-length: 2px"`,
+		},
+		{
+			name: "referenced local variable overrides host",
+			targetAttrs: `style="--pl: 3px; path-length: var(--pl)"`,
+			hostStyle: `--pl: 2px`,
+			directAttrs: `style="path-length: 3px"`,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			target := geometry + ` ` + tc.targetAttrs + suffix + `/>`
+			instance := prefix + `<defs>` + target + `</defs><use href="#target" style="` + tc.hostStyle + `"/></svg>`
+			// Give the definition an ID without changing its geometry/style.
+			instance = strings.Replace(instance, `<path d="M4 14 H36"`, `<path id="target" d="M4 14 H36"`, 1)
+			direct := prefix + geometry + ` ` + tc.directAttrs + suffix + `/></svg>`
+			if got, want := render(instance), render(direct); !bytes.Equal(got, want) {
+				t.Fatalf("referenced geometry cascade differs from direct equivalent")
+			}
+		})
+	}
+}
