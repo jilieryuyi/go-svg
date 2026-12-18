@@ -12250,3 +12250,14 @@ Extended the shared selector-evaluation budget to structural pseudo-class siblin
 **Known limits:** parser/scanner byte work and ancestor-boundary checks are not yet metered per inspected byte/node; sibling lookup currently charges each inspected sibling and may revisit the parent list from its start, which is bounded but can consume budget faster on wide trees. Runtime execution, independent browser comparison, and full SVG protocol acceptance have not been performed.
 
 **Progress:** source audit 100% for this increment; implementation 100% for the listed structural and sibling traversal paths; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
+
+
+## L1779 — CSS selector parser and shadow-boundary budget accounting
+
+**Implemented slice:** selector parsing used by budgeted matching now consumes the caller's shared selector-evaluation budget per inspected byte, including escaped and quoted token bytes. Shadow-boundary ancestor checks also debit that same budget. Exhaustion is fail-closed. The convenience parser uses the established bounded default for non-nested callers.
+
+**Grouped regressions:** `gradient_test.go` covers long selector input, escaped identifier token accounting, boundary-walk exhaustion, and a successful match with sufficient budget.
+
+**Remaining gaps:** specificity-only selector parsing, selector-list splitting for filtered `:nth-child(An+B of S)`, and pseudo-argument pre-scans still require a dedicated audit for byte/token charging and repeated work. This increment is not a claim that every CSS parser path is budget-metered.
+
+**Progress:** source audit 100% for the addressed paths; implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
