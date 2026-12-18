@@ -10547,3 +10547,8 @@ Added `TestParsePathAdjacentNumberGrammar` to the consolidated Path parser suite
 ### Path conformance L1471 — parameter arity and moveto budget
 
 Added consolidated tests for truncated or command-interrupted parameter groups across M/L/H/V/C/S/Q/T/A. Added an aggregate-budget boundary fixture combining the established arc-point baseline with thousands of independent moveto subpaths: exact capacity must succeed; one additional moveto must return `ErrDocumentTooComplex` and no partial geometry. These tests are authored but not runtime-verified.
+
+
+### Path conformance L1472 — repeated groups and smooth-control resets
+
+Added equivalence tests comparing compact repeated parameter groups with explicitly repeated L/H/V/C/S/Q/T/A commands, including relative line groups and smooth curves. Added checks that line and arc commands reset the prior cubic/quadratic control reflection before a subsequent S/T command. Authored only; runtime and independent-renderer validation remain outstanding.
