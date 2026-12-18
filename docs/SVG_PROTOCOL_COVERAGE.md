@@ -10669,3 +10669,12 @@ Added a resolver regression for a Pattern that declares `href=""` and a valid `x
 Added a resolver regression for a fully specified Pattern (both units, tile position and dimensions, plus drawable children) whose optional href points into a cyclic Pattern chain. Since no template attributes or child content are needed, the local definition must remain valid and must not depend on resolving that cycle.
 
 **Evidence: resolver source-reviewed / regression-authored / runtime-unverified.** Test execution and independent renderer comparison remain pending.
+
+
+### SVG 1.1 clip applicability and render-path audit L1492
+
+Source review found that `svg11PropertyAppliesTo` accepts `clip` on `svg`, `symbol`, `image`, `foreignObject`, `pattern`, and `marker`. The current rendering code has dedicated clipping paths for Pattern and Marker and a viewport-aware composition path for nested `svg`. `svg11ClipBounds` resolves `auto` edges using the viewBox origin/extents when present, or the active viewport extents otherwise.
+
+The remaining audit is deliberately not marked as a defect yet: trace `symbol` when expanded by `use`, and inventory whether `image` / `foreignObject` have supported rendering paths before asserting that clipping is missing. Add tests only for reachable supported paths; unsupported elements must remain explicitly classified rather than receiving misleading tests.
+
+**Evidence: source inventory / no production change / runtime-unverified.** No Go tests, formatting, vet, or independent renderer comparison were executed. This checkpoint does not increase verified SVG protocol coverage.
