@@ -7808,6 +7808,23 @@ func markerClipPathResourceHasNestedClipPath(clip *svgNode, ids map[string]*svgN
 	return false
 }
 
+func markerObjectBoundingBoxClipChildLengthsSupported(child *svgNode) bool {
+	if child == nil { return false }
+	for _, key := range []string{"x", "y", "width", "height", "cx", "cy", "r", "rx", "ry", "x1", "y1", "x2", "y2"} {
+		raw, ok := child.attrs[key]
+		if !ok { continue }
+		raw = strings.TrimSpace(raw)
+		if strings.HasSuffix(raw, "%") { raw = strings.TrimSpace(strings.TrimSuffix(raw, "%")) }
+		value, err := strconv.ParseFloat(raw, 64)
+		if err != nil || !finiteMatrixValue(value) { return false }
+	}
+	// points and path data use their own SVG number grammars; this bounded
+	// implementation accepts path data but leaves polygon point parsing for
+	// the full geometry grammar rather than guessing at separators.
+	if child.name == "polygon" || child.name == "polyline" { return false }
+	return true
+}
+
 func markerClipPathBoundsInContentSpace(clip *svgNode, ids map[string]*svgNode, useStack map[string]bool,
 	viewportWidth, viewportHeight, fontSize, rootFontSize float64, budget *temporarySurfaceBudget,
 	parentStyle svgStyle, objectBounds ...floatBounds) (floatBounds, bool, error) {
@@ -7835,8 +7852,11 @@ func markerClipPathBoundsInContentSpace(clip *svgNode, ids map[string]*svgNode, 
 	if objectBoundingBox {
 		for _, child := range clip.children {
 			switch child.name {
-			case "path", "rect", "circle", "ellipse", "line", "polygon", "polyline":
+			case "path", "rect", "circle", "ellipse", "line":
 			default:
+				return bounds, false, nil
+			}
+			if !markerObjectBoundingBoxClipChildLengthsSupported(child) {
 				return bounds, false, nil
 			}
 		}
@@ -7961,9 +7981,14 @@ func markerChildClipPathBounds(child *svgNode, childBounds floatBounds, ids map[
 	var objectBounds []floatBounds
 	if strings.TrimSpace(clip.attrs["clipPathUnits"]) == "objectBoundingBox" {
 		switch child.name {
-		case "path", "rect", "circle", "ellipse", "line", "polygon", "polyline":
+		case "path", "rect", "circle", "ellipse", "line":
 		default:
 			return floatBounds{}, false, nil
+		}
+		for _, clipChild := range clip.children {
+			if !markerObjectBoundingBoxClipChildLengthsSupported(clipChild) {
+				return floatBounds{}, false, nil
+			}
 		}
 		fillBounds, boundsErr := nodeGeometryBoundsWithViewport(child, ids, useStack,
 			viewportWidth, viewportHeight, fontSize, rootFontSize, budget,
