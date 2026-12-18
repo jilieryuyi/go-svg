@@ -10648,3 +10648,10 @@ Extended the existing Pattern clip raster matrix with a non-square viewBox using
 Expanded the existing raster test matrix with `preserveAspectRatio="slice"` and `none`, covering overflow crop and non-uniform X/Y mapping. The fixture now also supports explicit Pattern tile/content unit combinations and includes a contextual Pattern (`objectBoundingBox` tile units with `userSpaceOnUse` content units) to exercise the deferred tile-render path.
 
 **Evidence: test authored / implementation paths reviewed / runtime-unverified.** Focused and full Go tests, vet, and independent renderer comparisons remain pending. In particular, contextual raster pixel expectations require execution before being treated as conformance evidence.
+
+
+### Pattern href inheritance — nearest geometry and transform values
+
+Audited `resolvePatternDefinition`: `viewBox`, `preserveAspectRatio`, and `patternTransform` are independently inherited template attributes. Extended the existing multi-level resolver regression to check a leaf viewBox together with middle-level aspect-ratio and transform overrides, while retaining the base values as fallback candidates.
+
+**Evidence: source-reviewed / regression-authored / runtime-unverified.** No claim of runtime pass is made; focused/full tests, formatting, and independent renderer comparison remain outstanding.
