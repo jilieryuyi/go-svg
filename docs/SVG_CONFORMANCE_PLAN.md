@@ -10345,3 +10345,18 @@ Status: tests committed — execution unverified. Next L1303: reconcile disconne
 Compared Filter execution with Filter Effects Level 1 §9.3. Found and fixed a real no-tree mismatch: an empty Filter or one whose primitives are all removed by conditional processing/display:none previously passed SourceGraphic through, but the specification says the target is not rendered when no primitive tree exists. The check now runs after structural and image-cycle validation to avoid hiding malformed children. Added TestSVGFilterWithoutEffectivePrimitiveTreeDoesNotRenderTarget to filter_test.go for empty, descriptive/inert-only, conditionally excluded, and display:none-only filters.
 
 Status: implementation and tests committed — execution unverified. Next L1304: audit disconnected primitive trees, primary-tree selection, and whether non-primary tree evaluation can affect observable errors or resource limits.
+
+
+## Active SVG protocol coverage — L1304 update (2026-12-18)
+
+Audited disconnected Filter primitive trees and primary-tree execution against Filter Effects Level 1 §9.3. Added primary-tree selection by walking dependencies backwards from the last effective primitive. The renderer now skips primitive evaluation for disconnected non-primary trees, and SourceGraphic materialization is determined from the primary tree rather than unrelated earlier trees.
+
+Added grouped regressions to the existing filter_test.go:
+- TestSVGFilterPrimaryPrimitiveTreeSelectsOnlyReachableDependencies checks a disconnected producer tree is excluded, then verifies a multi-input consumer makes both producer trees reachable.
+- TestSVGFilterDoesNotEvaluateDisconnectedNonPrimaryTree compares output with a primary-only reference while the non-primary tree contains an invalid blur parameter.
+
+The implementation currently leaves structural preflight and image-reference-cycle validation across all filter children intact. Whether malformed structures or cyclic image references in non-primary trees should still be rejected, and whether other non-primary preflight work can trigger observable resource failures, remains an explicit follow-up rather than an assumed conformance result.
+
+Status: implementation and tests committed — execution unverified. Local Go tests and independent browser/WPT comparison remain pending.
+
+Next L1305: audit Filter preflight, image-reference-cycle validation, and resource-budget behavior for disconnected non-primary trees; distinguish document/content-model validity from evaluation-only errors and ensure ignored trees cannot cause avoidable rendering failures.
