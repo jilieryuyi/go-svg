@@ -12634,3 +12634,4 @@ Runtime and conformance acceptance remain pending.
 - [ ] Runtime tests and independent-renderer comparison.
 
 Runtime and conformance acceptance remain pending.
+- Additional boundary check: empty custom-property names such as `var(--)` are rejected; regression coverage includes this malformed reference.
