@@ -40436,3 +40436,27 @@ func TestSVGFilterMetadataPreservesForeignFilterLikeDescendantsAsInertData(t *te
 	if err != nil { t.Fatalf("Render(reference): %v", err) }
 	if !bytes.Equal(got.Pix, want.Pix) { t.Fatal("foreign metadata descendants changed static Filter output") }
 }
+
+
+// L1293: Filter Effects explicitly permits script elements directly in
+// feMerge, feComponentTransfer, and lighting primitives. They remain inert.
+func TestSVGFilterPrimitiveDirectScriptChildrenAreInert(t *testing.T) {
+	cases := []struct { name, primitive, reference string }{
+		{name: "merge", primitive: `<feMerge><script>throw new Error('must remain inert')</script><feMergeNode in="SourceGraphic"/></feMerge>`, reference: `<feMerge><feMergeNode in="SourceGraphic"/></feMerge>`},
+		{name: "component transfer", primitive: `<feComponentTransfer><script>throw new Error('must remain inert')</script><feFuncR type="linear" slope="0.5"/></feComponentTransfer>`, reference: `<feComponentTransfer><feFuncR type="linear" slope="0.5"/></feComponentTransfer>`},
+		{name: "diffuse lighting", primitive: `<feDiffuseLighting><script>throw new Error('must remain inert')</script><fePointLight x="4" y="4" z="8"/></feDiffuseLighting>`, reference: `<feDiffuseLighting><fePointLight x="4" y="4" z="8"/></feDiffuseLighting>`},
+		{name: "specular lighting", primitive: `<feSpecularLighting><script>throw new Error('must remain inert')</script><fePointLight x="4" y="4" z="8"/></feSpecularLighting>`, reference: `<feSpecularLighting><fePointLight x="4" y="4" z="8"/></feSpecularLighting>`},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			build := func(primitive string) []byte {
+				return []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12"><defs><filter id="f">` + primitive + `</filter></defs><rect x="2" y="2" width="8" height="6" fill="#c08040" filter="url(#f)"/></svg>`)
+			}
+			got, err := Render(build(tc.primitive), Options{Width: 16, Height: 12})
+			if err != nil { t.Fatalf("Render(with direct inert script): %v", err) }
+			want, err := Render(build(tc.reference), Options{Width: 16, Height: 12})
+			if err != nil { t.Fatalf("Render(reference): %v", err) }
+			if !bytes.Equal(got.Pix, want.Pix) { t.Fatal("direct script child changed static Filter output") }
+		})
+	}
+}
