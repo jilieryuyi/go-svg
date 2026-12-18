@@ -4481,7 +4481,8 @@ func cssHasMatchesWithinBudget(anchor *svgNode, argument string, outerBoundary *
 		if !valid { return false }
 		roots := make([]*svgNode, 0)
 		appendRoot := func(node *svgNode) bool {
-			if *budget<=0 || len(roots) >= *budget { return false }
+			if *budget<=0 { return false }
+			*budget = *budget - 1
 			roots = append(roots, node)
 			return true
 		}
