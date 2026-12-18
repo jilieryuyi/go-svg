@@ -8714,3 +8714,14 @@ Implemented conditional selection for top-level SVG Filter primitives in `applyS
 Status: **Implemented — unverified**; focused Go execution, full test suite, vet/race checks, and independent Filter Effects reference comparison remain pending.
 
 Next L1289: audit conditional processing on structured Filter descendants, especially `feMergeNode`, `feFuncR/G/B/A`, and lighting source children; define each child's omission semantics before changing specialized parsers.
+
+
+## L1289 — conditional processing on structured Filter descendants (2026-12-18)
+
+Implemented conditional selection for feMergeNode, feFuncR/G/B/A, and feDistantLight/fePointLight/feSpotLight children of their corresponding structured Filter primitives. The same preferred-language context and conditionalProcessingMatches predicate used for top-level Filter primitives is applied. A shallow child-filtered primitive view ensures validation, dependency planning, and execution share one eligible child sequence without mutating parsed source nodes.
+
+Added TestSVGFilterStructuredChildrenConditionalProcessing in the existing filter_test.go, with subtests for merge-node omission, component-transfer identity fallback, and lighting-source fallback.
+
+Status: Implemented — unverified. Local focused Go execution and independent browser/WPT comparison remain pending.
+
+Next L1290: audit nested child content models and define empty eligible-child semantics for each structured primitive.
