@@ -10477,3 +10477,12 @@ L1399 source audit confirmed per-subpath dash reset and zero-length handling in 
 Added tests to the existing `paint_test.go` for zero-length line/polyline caps across ordinary and non-scaling stroke, plus exact raster equivalence for polygon outlines with and without a repeated zero-length edge. No production change was made.
 
 Status: Implemented — unverified. Tests are authored but not executed. Next L1401 audits zero-length closepath and closed-contour cap/join semantics, especially dash phase and seam behavior. Keep the SVG CI/module import issue deferred as requested; do not claim conformance or a global coverage percentage from source review alone.
+
+
+## Active SVG protocol coverage — L1401 update (2026-12-18)
+
+Reviewed SVG 2 closepath and stroke-linecap requirements. A closepath joins the final and initial segments using stroke-linejoin; manually returning to the initial coordinate leaves an open subpath whose endpoints are capped. A zero-length closepath segment is valid, and zero-length subpaths use the stroke-linecap shape whether open or closed. Normative references: SVG 2 Paths §9.3.4 and Painting §13.5.4.
+
+Added three consolidated tests to the existing `paint_test.go`: closed zero-length cap behavior in ordinary/non-scaling modes, linecap independence at a non-degenerate closed seam, and dashed raster equivalence for an explicit zero-length closepath. No production change was made pending execution and renderer comparison.
+
+Status: Implemented — unverified. Next L1402 audits zero-valued dash entries and exact dashoffset phase at closed-path seams, including first/last run merge behavior. Keep tests grouped in `paint_test.go`; no new test files.
