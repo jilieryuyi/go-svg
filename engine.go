@@ -8613,7 +8613,11 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 				return fmt.Errorf("%w: non-SVG child in SVG 1.1 clipPath", ErrUnsupportedElement)
 			}
 			switch child.name {
-			case "desc", "title", "metadata":
+			case "desc", "title", "metadata",
+				"animate", "animateColor", "animateMotion", "animateTransform", "set":
+				// Descriptive children do not define clip geometry. This
+				// renderer is static, so animation elements do not contribute
+				// independently painted silhouettes.
 				continue
 			}
 			if !svgClipPathChildIsGeometry(child) {
