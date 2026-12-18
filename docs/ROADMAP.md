@@ -15724,3 +15724,18 @@ Next L1490: audit SVG 1.1 `clip` property CSS-wide keywords and cascade rollback
 - [x] Assert the resolver keeps the local geometry attributes and content without traversing the unnecessary cyclic template chain.
 - [x] Extend the existing `pattern_test.go`; no new test file.
 - [ ] Execute focused Pattern href tests and full Go tests; compare behavior with an independent SVG renderer.
+
+
+## 2026-12-18 — SVG 1.1 clip applicability/render-path audit L1492
+
+**Status: source inventory complete; element-specific render-path verification pending.**
+
+- [x] Re-read `svg11PropertyAppliesTo`: the CSS property applicability set includes `svg`, `symbol`, `image`, `foreignObject`, `pattern`, and `marker`.
+- [x] Confirm Pattern and Marker each have dedicated post-content clip application paths, and nested `svg` has a viewport-aware clip composition path.
+- [x] Confirm `svg11ClipBounds` resolves `auto` edges from the current viewBox origin/extents when a viewBox is present, otherwise from the active viewport extents.
+- [ ] Trace `symbol` through `use` expansion and determine whether the symbol instance needs a clip surface in its mapped viewBox coordinates.
+- [ ] Inventory `image` and `foreignObject` rendering support; distinguish unsupported renderers from missing clip application rather than adding unreachable behavior.
+- [ ] Add grouped regressions only for supported, reachable element paths; keep them in existing clip/Pattern/Marker test files.
+- [ ] Run focused and full Go tests, then compare supported cases with an independent SVG renderer.
+
+**Next:** resolve the symbol/use clip path first, then classify image/foreignObject support. This is a scoped SVG 1.1 clip workstream, not an overall protocol-coverage percentage. All runtime and external-renderer checks remain pending.
