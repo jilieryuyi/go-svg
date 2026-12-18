@@ -1839,3 +1839,16 @@ No production change; shared source dispatch was already present. Evidence statu
 | ID | SVG 1.1 clause area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-DB-046 | §14.3.5 aggregate silhouette intersection | Resource-level clip-path intersects the OR-combined silhouettes of multiple children; CSS style declaration on clipPath is resolved | `clip_test.go`: `TestClipPathResourceClipPathIntersectsMultiChildUnion` | Authored — unverified | Execute pixel parity test; add transform and nested-cycle coverage after confirming expected reference error behavior |
+
+
+## L1289 — ClipPath transform ordering with resource-level intersection
+
+| ID | SVG 1.1 clause area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-047 | §7.14 transformable elements; §14.3.5 | The referenced clipPath transform is composed with the target coordinate context before child geometry and the resource-level clip-path intersection are evaluated; translation and non-uniform scaling are covered | `engine.go`; `clip_test.go`: `TestClipPathResourceClipPathTransformOrdering` | Authored — unverified | Add rotation/skew and objectBoundingBox interaction cases; compare matrix composition with reference browser output |
+
+## L1290 — resource-level ClipPath recursion
+
+| ID | SVG 1.1 clause area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-048 | §14.3.5; reference processing | Self-referential and mutually-referential resource-level clip-path references terminate deterministically without unbounded recursion or mask allocation | `engine.go`; `clip_test.go`: `TestClipPathResourceClipPathCyclesTerminate` | Authored — unverified | Confirm empty-result cycle behavior against SVG error processing; test mixed child/resource cycles and depth-limit boundaries |
