@@ -10003,3 +10003,20 @@ Added TestSVGPathLengthCalibrationAppliesToAllGeometryElements to paint_test.go.
 4. Keep unsupported or unverified geometry semantics explicitly marked; do not report 100% coverage from property parsing alone.
 
 L1405 validation environment note (2026-12-18): attempted a shallow local checkout to run focused Go tests, but the execution environment could not resolve github.com (DNS/network unavailable). No local Go tests, gofmt, or go vet result is claimed. The remote source changes are committed on main; runtime verification remains an explicit outstanding gate.
+
+## Active SVG protocol coverage — L1406 path-length custom properties in use instances (2026-12-18)
+
+Extended the path-length audit to referenced geometry. The computed path-length resolver previously used the ordinary node-ancestor custom-property lookup and did not consult the renderer's use-host fallback scopes. This could leave a valid var() path-length declaration unresolved when its custom property is inherited from the referencing use element rather than physically present in the referenced definition subtree.
+
+Updated svgComputedPathLength to resolve variables through resolveCSSCustomPropertiesWithFallbacks using the already-computed style's customPropertyFallback chain. This preserves instance-local custom-property precedence and falls back to nearest use-host scopes only when the referenced subtree has no local declaration.
+
+Added TestSVGPathLengthUsesUseHostCustomPropertyFallback to the existing paint_test.go. It checks both host fallback and the instance-local override. No new test file was created.
+
+**Evidence status: implementation + authored tests / runtime-unverified.** The focused test and all existing use-instance custom-property tests still require execution and independent-renderer confirmation.
+
+### Next L1407 plan
+
+1. Add an end-to-end use-instance rendering fixture with path-length supplied by a use-host custom property and compare it against a direct geometry equivalent.
+2. Verify nested use hosts resolve custom properties nearest-host-first for path-length, including invalid/cyclic var() values and fallback arguments.
+3. Check pathLength calibration for use instances under transforms and non-scaling-stroke.
+4. Keep the path-length feature marked unverified until the focused tests and full package suite execute.
