@@ -8608,3 +8608,12 @@ Reviewed the existing grouped regressions in `clip_test.go` rather than creating
 This entry records an inventory audit only. The existing tests remain **Authored — unverified** until local Go execution and independent-renderer comparison are completed.
 
 Next L1280: inspect `switch` conditional-processing traversal when used as ClipPath child content, then add a focused grouped regression or record the precise unsupported behavior.
+
+
+## L1280 — switch child in ClipPath (2026-12-18)
+
+Added `TestClipPathSwitchChildReportsUnsupportedElement` to `clip_test.go`. The test ensures a `switch` container inside a referenced ClipPath returns `ErrUnsupportedElement` instead of silently producing an empty mask. This is explicit unsupported-behavior evidence; conditional child selection via `requiredFeatures`, `requiredExtensions`, and `systemLanguage` is not counted as implemented coverage.
+
+Status: **Authored — unverified**; focused local Go execution remains pending.
+
+Next L1281: implement bounded SVG `switch` conditional child selection and grouped regression coverage, with deterministic handling for unsupported conditions.
