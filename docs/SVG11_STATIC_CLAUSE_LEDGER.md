@@ -1361,3 +1361,8 @@ Evidence remains **Authored — unverified**. This reconciliation narrows the cl
 | ID | SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-DB-037 | §5.8 conditional processing and §14.3.2 ClipPath child graphics traversal | A switch renders only its first eligible child. `systemLanguage` uses caller preferences; non-empty `requiredFeatures` and `requiredExtensions` remain ineligible because no complete feature-group or extension capability is advertised | `clip_test.go`: `TestClipPathSwitchSelectsFirstEligibleChild` | Authored — unverified; partial conditional-processing behavior implemented | Verify requiredFeatures URI support only when complete feature groups are implemented; audit referenced `use` roots and nested switch |
+
+
+| ID | SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| USE-CP-012 | SVG 2 conditional processing in `use` shadow trees | Conditional-processing attributes on the referenced target root do not block successful use instantiation; descendant tests remain active | `use_test.go`: `TestUseReferenceIgnoresTargetRootRequiredFeatures` | Authored — unverified | Verify all conditional attributes and nested referenced descendants against the exact SVG 2 clause |
