@@ -15441,3 +15441,18 @@ No production change was justified by the source audit. Tests have not been exec
 A follow-up audit of the Marker consumer found that markerOrientation bisected incoming and outgoing tangents whenever both existed. At the coincident first/last vertex of a closed subpath, this incorrectly gave marker-start and marker-end the join bisector instead of their respective endpoint-segment directions. Updated the orientation selection: marker-start uses the outgoing tangent, marker-end uses the incoming tangent, and marker-mid retains the normalized join bisector. auto-start-reverse remains limited to marker-start. Added a grouped regression in the existing path_parser_test.go for a triangular closed path, asserting 0° start, -135° end, 45° mid, and 180° auto-start-reverse. Added an end-to-end Render regression in marker_test.go comparing all three auto Marker instances against explicit 0°/45°/-135° orientations on the closed path.
 
 **Status:** production correction and regression source committed; runtime-unverified. Next: add/compare a rendered closed-path fixture against librsvg, then run focused Marker/Path and full Go tests. L1478 remains 3/5 (60%); this is a separate Marker conformance follow-up and does not change its acceptance status.
+
+
+## 2026-12-18 — SVG Marker conformance L1480: closed-path independent-renderer fixture
+
+**Status: fixture extended; source/test review complete; runtime and reference comparison pending.**
+
+- [x] Reuse the existing `testdata/marker-reference/elliptical-arc-orientation.svg` fixture and existing `scripts/compare-marker-arc-reference.sh`; do not create another test file or comparison script.
+- [x] Add a closed triangular subpath with automatic marker-start, marker-mid, and marker-end orientation, plus a separate explicit-angle oracle row (0°, 45°, and -135°). Distinct marker colors make each position independently inspectable in the reference and candidate PNGs.
+- [ ] Execute the existing librsvg comparison harness and retain its manifest, PNGs, and diff report; record exact renderer/toolchain versions and diff metrics.
+- [ ] If the comparison exposes a semantic mismatch, correct the implementation and add the smallest focused regression to the existing `marker_test.go` or `path_parser_test.go`.
+- [ ] Run focused Marker/Path tests, `go test ./...`, and `go vet ./...` in a working Go environment; record exact outcomes.
+
+**Progress:** 2/5 tasks complete (40%). This is task progress, not an SVG protocol coverage percentage. The fixture extension is committed, but no independent-renderer result or Go test pass is claimed.
+
+Next L1481: continue the Marker conformance audit with zero-length segments and marker-mid orientation fallback, keeping SVG 1.1 normative behavior separate from SVG 2 extensions and implementation-specific fallback policy.
