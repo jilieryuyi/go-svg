@@ -9924,3 +9924,10 @@ The existing closed-seam and zero-gap regressions now exercise the false-event c
 
 
 L1402 follow-up: corrected the existing `TestSVGStrokeDashZeroEntriesAdvanceSafely` expectation for the pattern `[0, 0, 2, 2]`. The normative dash-position sequence includes a second zero-length on interval at distance 4, between the two positive dashes. The earlier expected list omitted that interval; the updated assertion now expects all four dash positions. This correction was found while validating the revised state machine with a focused standalone Go harness.
+
+
+## L1403 — pathLength and percentage dash components (2026-12-18)
+
+Fixed a conformance issue in pathLength calibration. The renderer previously multiplied every computed dash-array value and dash offset by the author-to-user path scale, including percentages. SVG 2 explicitly states that pathLength does not affect percentage distance-along-a-path calculations. The computed style now retains per-entry calibration metadata and a separate offset flag: absolute number/length entries are scaled, percentage entries and percentage offsets are not. Odd-length dash lists duplicate their metadata along with their values. Added grouped regressions in `paint_test.go` for percentage-only arrays, percentage offsets, and mixed absolute/percentage arrays.
+
+Note: a `calc()` entry containing both percentage and absolute components is currently treated as percentage-bearing as a whole; component-wise decomposition remains an explicit follow-up rather than incorrectly scaling its percentage contribution. Runtime repository tests and browser comparison remain unverified.
