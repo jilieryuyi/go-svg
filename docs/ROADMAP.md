@@ -14241,3 +14241,12 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - Confirmed the graph planner and primary-tree selector use the same effective primitive ordering; no production change was indicated by this audit.
 - Status: regression authored; execution unverified. GitHub Actions remains non-blocking under the existing temporary infrastructure waiver.
 - Next L1309: audit duplicate result names and overlapping implicit-current/named-result reachability.
+
+
+## 2026-12-18 — SVG conformance L1309: duplicate Filter results and overlapping dependency edges
+
+- Added a grouped dependency-plan regression for duplicate result names, repeated merge references, and overlapping named/current-input edges.
+- Confirmed duplicate names resolve to the latest preceding producer and unresolved/forward names fall back to the current preceding primitive, matching runtime lookup.
+- Confirmed repeated merge references remain separate edges while primary reachability correctly deduplicates primitive indices.
+- Status: regression authored; execution unverified. GitHub Actions remains non-blocking under the temporary infrastructure waiver.
+- Next L1310: audit built-in input name collisions, empty/whitespace result names, and input/result case sensitivity against the normative Filter Effects rules.
