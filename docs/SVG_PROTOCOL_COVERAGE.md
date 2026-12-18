@@ -11211,3 +11211,16 @@ Added a grouped render regression for referenced SVG viewports using `xMinYMid s
 - [ ] Execute focused/full Go tests, `go vet ./...`, and compare against an independent SVG renderer; correct any mismatched pixel expectations.
 
 Regression remains grouped in `engine_viewport_test.go`; no new test file or production change was added. Horizontal slice alignment and broader viewport overflow interactions remain open.
+
+
+## 2026-12-18 — L1605: slice overflow intersects referenced use-instance ClipPath
+
+Added paired render cases for a referenced nested SVG with `preserveAspectRatio="xMidYMin slice"`, contrasting `overflow="hidden"` and `overflow="visible"`. Each instance is rendered through `<use>` with an outer userSpaceOnUse ClipPath. Pixel assertions distinguish viewport overflow from the outer instance clip and verify a pixel inside both regions.
+
+**Progress: 2/3 tasks complete (67%); runtime validation remains pending.**
+
+- [x] Cover hidden and visible overflow on a slice-mapped referenced SVG.
+- [x] Verify the outer `<use>` ClipPath still excludes paint outside its own region.
+- [ ] Execute focused/full Go tests, `go vet ./...`, and compare against an independent SVG renderer; correct any mismatched expectations.
+
+Regression remains grouped in `engine_viewport_test.go`; no new test file or production change was added. Additional slice alignments and nested transform combinations remain open.
