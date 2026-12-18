@@ -9297,3 +9297,13 @@ Implementation audit: the stylesheet parser recognizes `@layer`, tracks layer or
 Evidence state: **Authored — unverified**. Go tests, gofmt, and independent-renderer comparison remain pending.
 
 Next L1354: exercise `revert-layer` through inline style and presentation-hint fallback, and inspect important-layer ordering so tests match the resolver's supported cascade semantics.
+ 
+## L1354 — inline clip revert-layer and important layer ordering (2026-12-18)
+
+Added `TestNestedSVGClipInlineRevertLayerAndImportantLayerOrder` to `clip_test.go`. The matrix covers: inline normal `revert-layer` exposing a named normal layer; inline normal `revert-layer` retaining a presentation hint when no author stylesheet declaration remains; inline important `revert-layer` exposing a named author-important declaration; and important `revert-layer` in the first layer exposing the next layer under reversed important-layer order. Rendered output is compared pixel-for-pixel with explicit-value baselines and checked for non-empty paint.
+
+The expected behavior follows CSS Cascade Level 5 §§6.1, 6.4.3, 7.3.5: element-attached declarations precede selector-mapped declarations at equal importance; normal and important layer order is reversed; important element-attached `revert-layer` rolls back the element-attached declaration without discarding intervening author-important stylesheet rules. Presentation hints are below author CSS and remain available after layer rollback.
+
+Evidence state: **Authored — unverified**. Go tests, gofmt, and independent-renderer comparison remain pending.
+
+Next L1355: audit `revert-layer` when the current layer contains multiple declarations and when `revert` / `revert-layer` are produced by `var()`, including invalid-at-computed-value behavior.
