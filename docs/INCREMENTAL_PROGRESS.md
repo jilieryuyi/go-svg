@@ -1,0 +1,49 @@
+# Incremental Development Progress
+
+Last updated: 2026-12-19
+
+## Working rules
+
+- Work directly on `main`; do not create development branches or pull requests.
+- Prioritize SVG 1.1 / SVG 2 protocol semantics and observable rendering behavior.
+- Keep tests grouped by module in existing test files; avoid one-feature-per-file proliferation.
+- Track implementation, regression authoring, runtime execution, independent-renderer comparison, and acceptance separately.
+- GitHub Actions failures are temporarily waived as a development blocker by user request. Do not weaken workflows or describe skipped checks as passing.
+
+## Current plan status
+
+| Workstream | Status | Progress / acceptance |
+|---|---|---|
+| Pattern paint servers | Implementation and regression inventory substantially complete | Formal acceptance pending local tests, specification review, and reference-renderer comparison; see `PATTERN_ACCEPTANCE.md`. |
+| SVG 1.1 static clause audit | In progress through L1712 | Each clause must be reconciled against current source and tests; historical gaps must be marked superseded when later implementation exists. |
+| foreignObject bounded XHTML | Partial implementation | Not browser-equivalent HTML/CSS. Continue only with explicit, bounded semantics and fail-closed unsupported cases. |
+| Text layout and font abstraction | Planned major workstream | See `TEXT_LAYOUT_PLAN.md`; do not claim complete SVG text support. |
+| SVG protocol coverage goal | Ongoing; 100% remains the target, not a measured current result | Maintain clause-level evidence and explicit unsupported/partial status. |
+| Local Go validation | Not verified in this remote editing pass | Run focused tests, `go test ./...`, and `go vet ./...` when a working Go environment is available. |
+| GitHub Actions | Temporarily waived | Infrastructure/package-loading failures are not treated as successful validation. |
+
+## Latest increment — L1712: XHTML line breaks in foreignObject
+
+- Added a dedicated internal line-break node for XHTML `<br>`.
+- Forced breaks work in nested inline wrappers and preserve trailing empty lines.
+- The break's computed line-height contributes to the line box it terminates.
+- `display:none` suppresses the break; malformed non-empty `br` and unsupported non-inline display fail explicitly.
+- Production source: `engine.go`.
+- Grouped regression tests: `engine_viewport_test.go`.
+- Clause record: `SVG11_STATIC_CLAUSE_LEDGER.md`, L1712.
+
+Progress for L1712:
+- Implementation: 100% (source committed).
+- Regression authoring: 100% (tests committed).
+- Runtime execution: 0% (not run).
+- Independent renderer comparison: 0% (not run).
+- Acceptance: 0% (pending validation).
+
+## Next actions
+
+1. Audit whitespace ownership and line breaking across nested inline wrappers, including transitions among `normal`, `nowrap`, `pre`, `pre-wrap`, and `pre-line`.
+2. Reconcile the next apparent SVG 1.1 static-clause gaps against current source and later ledger entries before implementing anything.
+3. Prefer end-to-end Render oracles for observable semantics; retain helper tests for parser/math/geometry boundaries.
+4. Keep all related foreignObject layout tests in `engine_viewport_test.go`, and keep stroke/path tests in `stroke_test.go`.
+5. Revisit formal acceptance only after local Go tests, vet, and independent SVG renderer comparisons have actually run.
+
