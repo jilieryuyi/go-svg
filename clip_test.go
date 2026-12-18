@@ -6860,3 +6860,100 @@ func TestNestedUseObjectBoundingBoxClipSeparatesDescendantAndGroupOpacity(t *tes
 		}
 	}
 }
+
+
+// L1253: group opacity is applied once to the composited group, not once
+// per overlapping descendant; all descendant geometry still defines the
+// referenced subtree's objectBoundingBox.
+func TestNestedUseObjectBoundingBoxGroupOpacityCompositesOverlappingSiblingsOnce(t *testing.T) {
+	render := func(groupOpacity bool) *image.RGBA {
+		t.Helper()
+		overlap := `<g opacity="0.5">
+			<rect x="6" y="2" width="8" height="8" fill="yellow"/>
+			<rect x="10" y="2" width="8" height="8" fill="blue"/>
+		</g>`
+		if !groupOpacity {
+			overlap = `<rect x="6" y="2" width="8" height="8" fill="yellow" opacity="0.5"/>
+				<rect x="10" y="2" width="8" height="8" fill="blue" opacity="0.5"/>`
+		}
+		src := `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="24"
+			viewBox="0 0 32 24" preserveAspectRatio="none">
+			<defs>
+				<clipPath id="compound-half" clipPathUnits="objectBoundingBox">
+					<rect width="0.5" height="1"/>
+				</clipPath>
+				<clipPath id="sibling-half" clipPathUnits="objectBoundingBox">
+					<rect width="0.5" height="1"/>
+				</clipPath>
+				<g id="overlap-compound">
+					<rect x="2" y="2" width="4" height="8" fill="red"/>
+					` + overlap + `
+					<rect x="22" y="2" width="4" height="8" fill="purple"/>
+				</g>
+				<g id="overlap-nested"><use href="#overlap-compound"/></g>
+			</defs>
+			<use href="#overlap-nested" clip-path="url(#compound-half)"/>
+			<rect x="2" y="16" width="8" height="4" fill="orange"
+				clip-path="url(#sibling-half)"/>
+		</svg>`
+		img, err := Render([]byte(src), Options{Width: 32, Height: 24})
+		if err != nil {
+			t.Fatalf("Render() nested objectBoundingBox groupOpacity=%v: %v", groupOpacity, err)
+		}
+		return img
+	}
+
+	group := render(true)
+	perDescendant := render(false)
+
+	// The overlap at x=11 is inside the left half of the complete compound
+	// bounds [2,26]. Group opacity must leave one half-alpha composited pixel;
+	// applying the same opacity independently to both children stacks alpha.
+	groupOverlap := color.NRGBAModel.Convert(group.At(11, 6)).(color.NRGBA)
+	if groupOverlap.A < 110 || groupOverlap.A > 145 {
+		t.Errorf("group-opacity overlap at (11,6) = %#v, want approximately 50%% alpha", groupOverlap)
+	}
+	if groupOverlap.B <= groupOverlap.G {
+		t.Errorf("group-opacity overlap at (11,6) = %#v, want the top blue child after one group composite", groupOverlap)
+	}
+	descendantOverlap := color.NRGBAModel.Convert(perDescendant.At(11, 6)).(color.NRGBA)
+	if descendantOverlap.A < 175 || descendantOverlap.A > 205 {
+		t.Errorf("per-descendant-opacity overlap at (11,6) = %#v, want stacked alpha greater than group opacity", descendantOverlap)
+	}
+	if descendantOverlap == groupOverlap {
+		t.Errorf("overlap compositing unexpectedly matches: group=%#v per-descendant=%#v", groupOverlap, descendantOverlap)
+	}
+
+	// The purple descendant extends the geometric bounds to x=26, so the
+	// objectBoundingBox half-clip ends at x=14 even though purple does not
+	// paint inside the clipped region. The later sibling must remain isolated.
+	for _, tc := range []struct {
+		name string
+		img  *image.RGBA
+		x, y int
+		want string
+	}{
+		{name: "group-opacity overlap remains inside normalized half", img: group, x: 11, y: 6, want: "painted"},
+		{name: "group-opacity descendant beyond normalized half", img: group, x: 15, y: 6, want: "transparent"},
+		{name: "per-descendant overlap remains inside normalized half", img: perDescendant, x: 11, y: 6, want: "painted"},
+		{name: "per-descendant later descendant beyond normalized half", img: perDescendant, x: 15, y: 6, want: "transparent"},
+		{name: "later independent sibling interior", img: group, x: 4, y: 17, want: "orange"},
+		{name: "later independent sibling exterior", img: group, x: 8, y: 17, want: "transparent"},
+	} {
+		got := color.NRGBAModel.Convert(tc.img.At(tc.x, tc.y)).(color.NRGBA)
+		switch tc.want {
+		case "painted":
+			if got.A == 0 {
+				t.Errorf("%s at (%d,%d) = %#v, want painted", tc.name, tc.x, tc.y, got)
+			}
+		case "orange":
+			if got.R < 180 || got.G < 70 || got.B > 80 || got.A < 240 {
+				t.Errorf("%s at (%d,%d) = %#v, want opaque orange", tc.name, tc.x, tc.y, got)
+			}
+		case "transparent":
+			if got.A != 0 {
+				t.Errorf("%s at (%d,%d) = %#v, want transparent", tc.name, tc.x, tc.y, got)
+			}
+		}
+	}
+}
