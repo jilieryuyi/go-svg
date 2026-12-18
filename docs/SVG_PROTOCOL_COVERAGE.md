@@ -10675,9 +10675,7 @@ Added a resolver regression for a fully specified Pattern (both units, tile posi
 
 Source review found that `svg11PropertyAppliesTo` accepts `clip` on `svg`, `symbol`, `image`, `foreignObject`, `pattern`, and `marker`. The current rendering code has dedicated clipping paths for Pattern and Marker and a viewport-aware composition path for nested `svg`. `svg11ClipBounds` resolves `auto` edges using the viewBox origin/extents when present, or the active viewport extents otherwise.
 
-The remaining audit is deliberately not marked as a defect yet: trace `symbol` when expanded by `use`, and inventory whether `image` / `foreignObject` have supported rendering paths before asserting that clipping is missing. Add tests only for reachable supported paths; unsupported elements must remain explicitly classified rather than receiving misleading tests.
-
-**Evidence: source inventory / no production change / runtime-unverified.** No Go tests, formatting, vet, or independent renderer comparison were executed. This checkpoint does not increase verified SVG protocol coverage.
+This was an initial source-inventory checkpoint. The follow-up L1493 audit traced `symbol` through `use`, confirmed the image sampling clip path, and found a real positive-size `foreignObject` gap. That gap was addressed in source and helper regressions were authored under L1494. The fix remains runtime-unverified; see the active implementation update below.
 
 
 ## Clip applicability audit update (2026-12-18)
