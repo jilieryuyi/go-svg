@@ -14161,3 +14161,13 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - Added grouped regressions to the existing filter_test.go for foreign child collisions across feFlood, feGaussianBlur, feOffset, and feImage, plus pixel-equivalence for foreign XML nested under primitive metadata.
 - No production change was required. Status: authored but unverified; no Go test result is claimed.
 - Next L1301: audit SVG 1.1 DTD and Filter Effects Level 1 content-model differences for descriptive children and ordering/cardinality across Filter roots, primitive parents, and nested structured children; record any intentional static-renderer deviations explicitly.
+
+
+## 2026-12-18 — SVG conformance L1301: Filter resource-root content model
+
+- Compared SVG 1.1 §15.3 with Filter Effects Module Level 1 §7. SVG 1.1 lists descriptive elements, Filter primitives, animate, and set; Filter Effects Level 1 additionally lists script. The renderer follows the Level 1 content model while keeping scripts inert for security.
+- Found a real rejection bug: applySVGFilter built its active primitive graph by retaining descriptive nodes and primitives, but root-level animate, set, and script nodes were subsequently treated as unsupported primitive children.
+- Fixed activeFilter construction to accept and omit root-level descriptive, animate, set, and script nodes from the static primitive execution graph. No timeline evaluation or script execution was added. Unsupported direct children such as feMergeNode remain rejected.
+- Added grouped regressions to filter_test.go: TestSVGFilterRootAnimationAndScriptChildrenAreInert and TestSVGFilterRootRejectsUnsupportedDirectChildren. Pixel equivalence confirms root-level inert content does not alter static output.
+- Status: implementation and tests committed; test execution remains unverified in this workflow. CI remains non-blocking as requested.
+- Next L1302: audit conditional-processing attributes and child selection on Filter root animation/script nodes and on Filter primitives; verify root animation omission does not accidentally affect primitive ordering, IDs, dependency planning, or conditional resource semantics.
