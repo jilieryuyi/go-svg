@@ -13845,3 +13845,41 @@ func TestMarkerContentGeometryBoundsRejectsFilterCombinedWithMask(t *testing.T) 
 		t.Fatalf("combined Marker Filter and Mask error = %v, want ErrUnsupportedTransform", err)
 	}
 }
+
+
+// VP-050: the Marker bounds estimator uses the Filter output region, not an
+// individual primitive subregion. A later primitive may consume an earlier
+// named result, and the filter's final output remains clipped by filter region.
+func TestMarkerContentGeometryBoundsUsesFilterRegionAcrossPrimitiveChain(t *testing.T) {
+	marker := &svgNode{name:"marker", attrs:map[string]string{"markerWidth":"20", "markerHeight":"20"}}
+	marker.children = []*svgNode{{name:"rect", attrs:map[string]string{
+		"x":"2", "y":"3", "width":"6", "height":"4", "filter":"url(#f)",
+	}}}
+	filter := &svgNode{name:"filter", attrs:map[string]string{
+		"x":"-25%", "y":"-50%", "width":"200%", "height":"300%",
+	}, children:[]*svgNode{
+		{name:"feGaussianBlur", attrs:map[string]string{"in":"SourceGraphic", "stdDeviation":"2", "x":"0", "y":"0", "width":"1", "height":"1", "result":"blurred"}},
+		{name:"feOffset", attrs:map[string]string{"in":"blurred", "dx":"3", "dy":"-1"}},
+	}}
+	got, err := markerContentGeometryBounds(marker, map[string]*svgNode{"f":filter},
+		nil, 100, 100, 16, 16, nil, svgStyle{fontSize:16, opacity:1})
+	if err != nil { t.Fatalf("Marker bounds for chained Filter primitives: %v", err) }
+	want := floatBounds{minX:0.5, minY:1, maxX:12.5, maxY:13, valid:true}
+	if got != want { t.Fatalf("chained Filter output bounds = %#v, want filter region %#v", got, want) }
+}
+
+// VP-050: inherited Filter graphs cannot be approximated using only the
+// referencing element's Filter attributes; cyclic href chains fail closed.
+func TestMarkerContentGeometryBoundsRejectsCyclicFilterHrefInheritance(t *testing.T) {
+	marker := &svgNode{name:"marker", attrs:map[string]string{"markerWidth":"20", "markerHeight":"20"}}
+	marker.children = []*svgNode{{name:"rect", attrs:map[string]string{
+		"width":"10", "height":"10", "filter":"url(#a)",
+	}}}
+	a := &svgNode{name:"filter", attrs:map[string]string{"href":"#b"}}
+	b := &svgNode{name:"filter", attrs:map[string]string{"xlink:href":"#a"}}
+	_, err := markerContentGeometryBounds(marker, map[string]*svgNode{"a":a, "b":b},
+		nil, 100, 100, 16, 16, nil, svgStyle{fontSize:16, opacity:1})
+	if !errors.Is(err, ErrUnsupportedTransform) {
+		t.Fatalf("cyclic Filter href inheritance error = %v, want ErrUnsupportedTransform", err)
+	}
+}
