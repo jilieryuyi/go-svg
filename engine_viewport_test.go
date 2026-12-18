@@ -15041,3 +15041,87 @@ func TestHiddenGeometryDoesNotResolveUnavailableFont(t *testing.T) {
 		})
 	}
 }
+
+
+// L1512: geometry exclusion must use the winning stylesheet declaration,
+// including normal and important cascade-layer ordering.
+func TestHiddenGeometryUsesStylesheetDisplayCascade(t *testing.T) {
+	cases := []struct {
+		name string
+		style string
+		wantHidden bool
+	}{
+		{
+			name: "stylesheet display none",
+			style: "#target { display: none }",
+			wantHidden: true,
+		},
+		{
+			name: "unlayered normal declaration overrides named layer",
+			style: "@layer base { #target { display: none } } #target { display: block }",
+			wantHidden: false,
+		},
+		{
+			name: "later normal layer overrides earlier layer",
+			style: "@layer base { #target { display: block } } @layer top { #target { display: none } }",
+			wantHidden: true,
+		},
+		{
+			name: "earlier important layer overrides later important layer",
+			style: "@layer base { #target { display: none !important } } @layer top { #target { display: block !important } }",
+			wantHidden: true,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			markup := "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>" + tc.style + "</style>" +
+				"<g id=\"target\" font-family=\"Example Sans\" font-size=\"20px\">" +
+				"<rect width=\"10\" height=\"10\"/></g></svg>"
+			root, err := parseSVG(strings.NewReader(markup))
+			if err != nil {
+				t.Fatalf("parseSVG() error = %v", err)
+			}
+			var target *svgNode
+			var find func(*svgNode)
+			find = func(n *svgNode) {
+				if n == nil || target != nil {
+					return
+				}
+				if n.attrs["id"] == "target" {
+					target = n
+					return
+				}
+				for _, child := range n.children {
+					find(child)
+				}
+			}
+			find(root)
+			if target == nil {
+				t.Fatal("target group not found")
+			}
+			gotHidden := svgNodeDisplayNone(target, svgStyle{fontSize: 16})
+			if gotHidden != tc.wantHidden {
+				t.Fatalf("svgNodeDisplayNone() = %v, want %v", gotHidden, tc.wantHidden)
+			}
+			if !tc.wantHidden {
+				return
+			}
+			budget := &temporarySurfaceBudget{
+				fontProvider: foreignFontProviderAdapter{
+					provider: selectedXHeightRenderTestFontProvider{
+						face: &selectedXHeightRenderTestFontFace{
+							testPublicFontFace: testPublicFontFace{closed: true},
+						},
+					},
+				},
+			}
+			bounds, err := nodeGeometryBoundsWithStyle(target, nil, nil, budget, svgStyle{fontSize: 16})
+			if err != nil {
+				t.Fatalf("hidden stylesheet geometry resolved font metrics: %v", err)
+			}
+			if bounds.valid {
+				t.Fatalf("hidden stylesheet geometry bounds = %#v, want empty", bounds)
+			}
+		})
+	}
+}
