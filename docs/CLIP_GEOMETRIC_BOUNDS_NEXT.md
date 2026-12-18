@@ -1150,3 +1150,20 @@ The original L1279/L1280 proposal to implement nested `svg` and `switch` as Clip
 2. L1287: audit clipPath transform, clipPathUnits defaults, and inherited properties against the full SVG 1.1 property table.
 3. Keep text clipping and external use references as explicit gaps; do not count unsupported error tests as positive coverage.
 4. Run focused `go test`, `gofmt`, `go vet ./...`, and race validation when local Go execution is available.
+
+
+## L1286 — child-level nested clipping
+
+- Added `TestClipPathChildClipPathIntersectsBeforeSiblingUnion` to `clip_test.go`.
+- The fixture applies a secondary clip-path to one child of an outer ClipPath and compares the result with the equivalent explicit geometry.
+- This confirms the intended order: child intersection first, then logical OR with sibling child silhouettes.
+- Source path: the existing per-child `renderNode` call routes each cloned child through normal clip-path processing before compositing it into the shared mask.
+- The separate rule allowing `clip-path` on the ClipPath resource itself is not implemented by this change and remains an explicit gap.
+- Evidence status: **Authored / source-reviewed / runtime-unverified**.
+
+## Next sequence
+
+1. L1287: implement resource-level `clip-path` intersection for a ClipPath resource; preserve its coordinate system and reference-stack/budget restoration.
+2. Add resource-level intersection tests for both `userSpaceOnUse` and `objectBoundingBox` where applicable.
+3. Audit ClipPath transform and inherited presentation properties after nested clipping is complete.
+4. Run focused tests and full Go validation when execution is available.
