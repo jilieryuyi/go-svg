@@ -44240,3 +44240,21 @@ func TestSVGFilterLightingUsesPrimitiveUnitsForLightGeometry(t *testing.T) {
 		})
 	}
 }
+
+
+func TestSVGFilterLightingDistantDirectionUsesPrimitiveUnitsAffineTransform(t *testing.T) {
+	direction, err := svgFilterDistantLightDirection(30, 45)
+	if err != nil { t.Fatalf("parse distant-light direction: %v", err) }
+	transform := matrix{a: 8, b: 1, c: 2, d: 6}
+	got, err := svgFilterTransformDistantLightDirection(direction, transform)
+	if err != nil { t.Fatalf("transform distant-light direction: %v", err) }
+	want, ok := (svgFilterVector3{
+		x: transform.a*direction.x + transform.c*direction.y,
+		y: transform.b*direction.x + transform.d*direction.y,
+		z: direction.z,
+	}).normalized()
+	if !ok { t.Fatal("expected finite transformed reference direction") }
+	if math.Abs(got.x-want.x) > 1e-12 || math.Abs(got.y-want.y) > 1e-12 || math.Abs(got.z-want.z) > 1e-12 {
+		t.Fatalf("transformed distant direction = %#v; want %#v", got, want)
+	}
+}
