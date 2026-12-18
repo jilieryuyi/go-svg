@@ -10688,3 +10688,10 @@ Focused helper regressions were added to the existing `engine_viewport_test.go` 
 The SVG 1.1 `clip` applicability audit traced `svg`, referenced `symbol`, `image`, and `foreignObject` through their actual render paths. Referenced `symbol` is promoted to an `svg` instance and uses the nested-SVG clip wrapper; `image` applies `clip:rect()` during transformed pixel sampling. Positive-size `foreignObject` has a reachable HTML-layout paint path, but currently applies only its geometry viewport clip and does not intersect the SVG 1.1 `clip` property. This is an open protocol gap.
 
 Next implementation: intersect the foreignObject device-space geometry polygon with its transformed SVG 1.1 clip rectangle, retain the destination-surface bound, and add focused cascade/transform/empty-rectangle regressions in an existing foreignObject test file. The audit is source-reviewed only; no runtime validation was performed. See the latest CLIP-DB entry in `SVG11_STATIC_CLAUSE_LEDGER.md`.
+
+
+### foreignObject clip cascade integration regressions — L1495
+
+Extended the existing `engine_viewport_test.go` with `TestForeignObjectLegacyClipRectRenderCascade`. The table exercises SVG presentation attribute, inline style, stylesheet declaration, and stylesheet custom-property substitution, then verifies both an interior XHTML background pixel and pixels outside the legacy clip rectangle / foreignObject viewport. Existing helper tests that predated the added `clipValue` parameter were also updated to pass `auto`, keeping their original viewport-only intent.
+
+**Evidence: integration test source authored and committed; runtime-unverified.** The new cases have not yet been observed passing. A GitHub Actions Go workflow was observed running for the commit; its final result must be checked before claiming validation. This does not establish 100% SVG protocol coverage.
