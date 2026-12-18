@@ -16348,3 +16348,16 @@ Added a paired regression for a nested `<svg>` referenced by `<use>`. The refere
 - [ ] Execute focused/full Go tests, `go vet ./...`, and compare with an independent SVG renderer.
 
 Regression remains grouped in `engine_viewport_test.go`; no production code or new test file was added. Runtime behavior remains unverified; no 100% protocol coverage claim is made.
+
+
+## 2026-12-18 — L1602: preserveAspectRatio meet alignment in referenced SVG clipping bounds
+
+Added a pixel regression for referenced nested SVG viewports using `preserveAspectRatio="xMinYMid meet"` and `xMaxYMid meet`. The viewBox aspect ratio leaves horizontal slack in the wider `<use>` viewport; the geometry and its objectBoundingBox half-width clip must follow the selected alignment offset. Two instances are placed independently to catch incorrect alignment or instance-origin composition.
+
+**Progress: 2/3 tasks complete (67%); runtime validation remains pending.**
+
+- [x] Cover `meet` with `xMin` and `xMax` horizontal alignment.
+- [x] Assert alignment offsets are reflected in objectBoundingBox clip placement for two instances.
+- [ ] Execute focused/full Go tests, `go vet ./...`, and compare with an independent SVG renderer.
+
+Regression remains in `engine_viewport_test.go`; no production code or new test file was added. Runtime behavior remains unverified; no 100% protocol coverage claim is made.
