@@ -12292,3 +12292,12 @@ Extended the SVG stylesheet selector subset with the Selectors Level 4 `:scope` 
 Audited Selectors Level 4 filtered sibling positions for `:nth-child(An+B of S)` and `:nth-last-child(An+B of S)`. Added a grouped regression matrix in the existing `gradient_test.go` covering filtered forward/reverse positions, exclusion of non-matching siblings, selector-list membership, strict rejection of an empty trailing member, and specificity contribution from the maximum selector-list member. Source inspection found the existing filtered-position implementation and specificity path already provide the required behavior for these audited cases; no engine change was warranted. No new test file was created.
 
 **Progress:** source audit 100%; implementation change not required; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: tests and plan committed directly to `main`; runtime-unverified.
+
+
+## L1773 — CSS relational :has() pseudo-class (2026-12-19)
+
+Added first-pass Selectors Level 4 relational `:has()` support to SVG stylesheet selector matching. Relative selectors with implicit descendant, child (`>`), adjacent-sibling (`+`), and general-sibling (`~`) relationships are evaluated from the subject element; matching is constrained to the corresponding descendant/sibling subtree. The pseudo-class specificity is the maximum specificity of its relative selector list. Empty/invalid members and nested `:has()` are rejected. Traversal uses an explicit stack and a per-evaluation budget of 10,000 visited nodes to bound work. Added grouped tests in `gradient_test.go` for all four relations, selector-list alternatives, subtree-boundary behavior, specificity, and invalid/nested forms. No new test file was created.
+
+**Known limits:** nested logical selector functions inside a `:has()` argument currently use the existing selector matcher and do not yet propagate the relative-subtree boundary into their internal matching; full Selectors Level 4 grammar/case handling and independent browser-renderer comparison remain outstanding. The traversal budget fails closed (no match) when exhausted. This is an incremental implementation, not complete CSS/SVG conformance.
+
+**Progress:** source audit 100%; implementation 100% for the documented subset; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
