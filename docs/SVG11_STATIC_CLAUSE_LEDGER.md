@@ -1523,3 +1523,11 @@ The non-uniform fixture dash period and rotated fixture sample coordinates were 
 | ID | SVG/CSS clause area | Behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | VECTOR-EFFECT-DB-003 | SVG vector-effect non-scaling-stroke; affine transform; stroke-dasharray distance | Verifies that shear-transformed centerline geometry is dashed by host-space Euclidean distance, with exact dash-run endpoints | `paint_test.go`: `TestSVGNonScalingStrokeDashSegmentationUsesAffineHostDistance`; renderer path: `affineStrokePaintPolygon` | Implemented — runtime unverified | Execute geometry regression and audit reflection / closed-path seam behavior; independent renderer comparison remains open |
+
+
+## L1395 — reflection and closed-path dash seam for non-scaling-stroke
+
+| ID | SVG/CSS clause area | Behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| VECTOR-EFFECT-DB-004 | SVG vector-effect non-scaling-stroke; affine reflection; stroke-dasharray / stroke-dashoffset | Checks host-space dash run lengths and offset phase after a negative-determinant transform | `paint_test.go`: `TestSVGNonScalingStrokeDashSegmentationUnderReflection` | Implemented — runtime unverified | Execute test and compare reflected output with an independent renderer |
+| STROKE-DASH-DB-006 | SVG stroke dash pattern on closed subpaths | Checks final/initial on-runs merge across the closure seam without duplicating the seam vertex | `paint_test.go`: `TestSVGNonScalingStrokeClosedDashRunMergesAcrossSeam` | Implemented — runtime unverified | Execute test; audit zero-length edges and odd/zero dash entries |
