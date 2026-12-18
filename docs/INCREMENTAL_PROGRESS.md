@@ -525,3 +525,12 @@ The Marker computed-value resolver already existed in `marker.go`; L1821 does no
 - No production change was made: the existing candidate comparator and layer-rank construction already encode importance and reversed important-layer order.
 
 **Progress:** source audit 100%; regression authoring 100%; implementation change not indicated by source review; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to main; runtime-unverified.
+
+## L1823 — Important Marker shorthand/longhand cascade
+
+- Added grouped regressions in marker_test.go for important shorthand versus normal longhand, important longhand versus normal shorthand, and declaration-order ties between important declarations.
+- Added named-layer reversal checks: earlier named layers outrank later named layers for important declarations.
+- Added layered-important versus unlayered-important combinations across shorthand and longhand. Named-layer important declarations correctly outrank unlayered important declarations.
+- No production change was made: the existing candidate comparator and layer-rank construction already encode importance and reversed important-layer order.
+
+**Progress:** source audit 100%; regression authoring 100%; implementation change not indicated by source review; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to main; runtime-unverified.
