@@ -7136,3 +7136,99 @@ func TestNestedUseGroupOpacityIntersectsTargetAndReferencedContentClips(t *testi
 		}
 	}
 }
+
+
+// L1256: target and referenced-content objectBoundingBox clips use distinct
+// geometric frames even when the referenced subtree is instantiated through
+// differently transformed nested-use consumers.
+func TestNestedUseTargetAndContentObjectBoundsUseDistinctFrames(t *testing.T) {
+	render := func(targetClip, contentClip bool) *image.RGBA {
+		t.Helper()
+		targetAttr := ""
+		if targetClip {
+			targetAttr = ` clip-path="url(#target-half)"`
+		}
+		contentAttr := ""
+		if contentClip {
+			contentAttr = ` clip-path="url(#content-half)"`
+		}
+		src := `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="24"
+			viewBox="0 0 96 24" preserveAspectRatio="none">
+			<defs>
+				<clipPath id="target-half" clipPathUnits="objectBoundingBox">
+					<rect width="0.5" height="1"/>
+				</clipPath>
+				<clipPath id="content-half" clipPathUnits="objectBoundingBox">
+					<rect width="0.5" height="1"/>
+				</clipPath>
+				<g id="inner-content"` + contentAttr + `>
+					<g opacity="0.5">
+						<rect x="10" y="2" width="10" height="10" fill="yellow"/>
+						<rect x="10" y="2" width="10" height="10" fill="blue"/>
+					</g>
+				</g>
+				<g id="outer-content">
+					<use href="#inner-content"/>
+					<rect x="30" y="2" width="10" height="10" fill="purple"/>
+				</g>
+				<g id="nested-outer"><use href="#outer-content"/></g>
+			</defs>
+			<use href="#nested-outer" transform="translate(2 2)"` + targetAttr + `/>
+			<use href="#nested-outer" transform="translate(46 2) scale(0.8 1)"` + targetAttr + `/>
+		</svg>`
+		img, err := Render([]byte(src), Options{Width: 96, Height: 24})
+		if err != nil {
+			t.Fatalf("Render() targetClip=%v contentClip=%v: %v", targetClip, contentClip, err)
+		}
+		return img
+	}
+
+	targetOnly := render(true, false)
+	contentOnly := render(false, true)
+	both := render(true, true)
+
+	// The inner group's non-zero-origin bounds are [10,20], so its half clip
+	// ends at x=15. The outer referenced subtree also contains a sibling at
+	// [30,40], making the outer target's bounds [10,40] and its half clip end
+	// at x=25. Translation/scaling maps those separate frames per instance.
+	for _, p := range []struct {
+		name string
+		x, y int
+		want string
+	}{
+		{name: "first instance common-frame interior", x: 13, y: 7, want: "painted"},
+		{name: "first instance target-only remainder", x: 18, y: 7, want: "transparent"},
+		{name: "scaled instance common-frame interior", x: 57, y: 7, want: "painted"},
+		{name: "scaled instance target-only remainder", x: 63, y: 7, want: "transparent"},
+	} {
+		got := color.NRGBAModel.Convert(both.At(p.x, p.y)).(color.NRGBA)
+		if p.want == "painted" && (got.A < 110 || got.A > 145) {
+			t.Errorf("%s at (%d,%d) = %#v, want approximately 50%% group alpha", p.name, p.x, p.y, got)
+		}
+		if p.want == "transparent" && got.A != 0 {
+			t.Errorf("%s at (%d,%d) = %#v, want clipped", p.name, p.x, p.y, got)
+		}
+	}
+
+	// Each single-clip control must retain the portion excluded by the other
+	// frame: target-only reaches x=18/63, while content-only stops earlier.
+	for _, p := range []struct {
+		name string
+		img  *image.RGBA
+		x    int
+		want bool
+	}{
+		{name: "first target-only control", img: targetOnly, x: 18, want: true},
+		{name: "first content-only control", img: contentOnly, x: 18, want: false},
+		{name: "scaled target-only control", img: targetOnly, x: 63, want: true},
+		{name: "scaled content-only control", img: contentOnly, x: 63, want: false},
+	} {
+		got := color.NRGBAModel.Convert(p.img.At(p.x, 7)).(color.NRGBA)
+		if p.want && got.A == 0 {
+			t.Errorf("%s at x=%d = %#v, want painted", p.name, p.x, got)
+		}
+		if !p.want && got.A != 0 {
+			t.Errorf("%s at x=%d = %#v, want clipped", p.name, p.x, got)
+		}
+	}
+}
