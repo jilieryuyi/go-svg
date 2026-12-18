@@ -12288,3 +12288,12 @@ Introduced shared-budget variants for selector specificity, compound specificity
 **Remaining gaps:** attribute parser internals, nth-expression parsing, and `:has()` pseudo-detection still contain helper scans that are not individually metered. Runtime execution and browser comparison are outstanding.
 
 **Progress:** source audit 100% for addressed specificity entry points/recursive logical-pseudo paths; implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
+
+
+## L1783 — specificity helper scan budgets
+
+Specificity calculation now accounts for the full attribute-selector source span and nth-expression source bytes before invoking the existing parsers. Added budget-aware `:has()` pseudo detection for specificity analysis, with bounded source scanning and nesting checks. Regression cases are grouped in `gradient_test.go`.
+
+**Remaining:** legacy attribute and nth-clause helper internals are charged by their enclosing source spans, not individually instrumented byte by byte. Runtime tests and independent renderer comparison remain outstanding.
+
+**Progress:** implementation 100%; regression authoring 100%; runtime execution 0%; renderer comparison 0%; acceptance 0%. Status: runtime-unverified.
