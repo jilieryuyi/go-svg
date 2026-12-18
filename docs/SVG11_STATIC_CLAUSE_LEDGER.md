@@ -2226,6 +2226,8 @@ Compatibility: all previous resolver call sites remain valid and retain the 0.5e
 
 ## L1526 — slice alignment and nested use transform bounds
 
+**Progress: 4/5 tasks complete (80%); runtime and reference-renderer validation remain pending.**
+
 | ID | SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-OBJECT-BBOX-015 | SVG 1.1 Coordinate Systems; Use Element; Clipping Paths | xMinYMin/xMidYMid/xMaxYMax slice and an outer transform on nested use instances preserve viewport clipping and objectBoundingBox mapping | `engine_viewport_test.go`: `TestObjectBoundingBoxClipPathMapsUseInstanceBounds` | Pixel regressions authored/committed — runtime unverified | Verify slice overflow clipping and nested transform composition against an independent renderer |
