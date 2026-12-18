@@ -9134,3 +9134,10 @@ Reviewed `renderNodeWithBackgroundCapture`: nested accumulate containers with ba
 Added `TestSVGFilterNestedContainerPublishesCompletedBackdropContribution` to `filter_test.go`. It compares nested-container rendering with an equivalent flattened sibling sequence. A descendant consumes `BackgroundImage`, and a later parent-level sibling consumes `BackgroundAlpha`, covering both channels and the completed-container publication boundary.
 
 Status: committed; Go test execution and pixel equivalence remain unverified. Next L1334 tests a filter attached to the nested container itself and its visibility to later parent siblings.
+
+
+## L1334 — filtered nested-container backdrop publication (2026-12-18)
+
+Added `TestSVGFilterFilteredNestedContainerPublishesFilteredOutput` to `filter_test.go`. A filter attached directly to a nested group reads caller `BackgroundImage`, then produces transparent output. A later parent sibling consumes `BackgroundAlpha`; the assertion ensures unfiltered child `SourceGraphic` is not accidentally published into the parent backdrop.
+
+Source review confirms container filtering occurs in `renderNode` before the completed node layer is returned to the background-capture wrapper. Status: test committed; execution and pixel assertion remain unverified. Next L1335 checks the interaction with group opacity and viewport/clip isolation.
