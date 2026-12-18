@@ -1047,3 +1047,11 @@ This table maps the current implementation path to the relevant SVG 2 Pattern be
 - Extended the existing fixture with tile/content unit overrides and added a contextual Pattern clip case (`objectBoundingBox` / `userSpaceOnUse`).
 - All scenarios remain in `TestPatternSVG11ClipCascade` in `pattern_test.go`.
 - Runtime execution and independent SVG renderer comparison remain pending; the contextual and transform-phase pixel expectations are not yet verified.
+
+
+#### Pattern href geometry and transform inheritance (2026-12-18)
+
+- Confirmed the template attribute list contains `viewBox`, `preserveAspectRatio`, and `patternTransform`.
+- Extended the existing multi-level resolver test to assert nearest-definition selection across these properties in one chain.
+- Kept the test in `pattern_test.go`; no new test file added.
+- Execution, formatting, and independent SVG renderer comparison remain pending.
