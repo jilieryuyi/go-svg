@@ -1208,17 +1208,38 @@ type foreignLayoutMetrics struct {
 }
 
 func parseForeignCSSLength(raw string, allowAuto bool) (float64, bool) {
+	return parseForeignCSSLengthWithFont(raw, allowAuto, 16, 8, 16)
+}
+
+// parseForeignCSSLengthWithFont resolves font-relative units in the bounded
+// foreignObject layout context. Until the layout phase has a glyph-selected
+// face (font resolution currently occurs during painting), ex uses the CSS
+// 0.5em fallback. Callers with a known x-height may supply it explicitly.
+func parseForeignCSSLengthWithFont(raw string, allowAuto bool, fontSize, xHeight, rootFontSize float64) (float64, bool) {
 	v := strings.TrimSpace(strings.ToLower(raw))
 	if allowAuto && v == "auto" { return 0, true }
 	if v == "" { return 0, false }
 	unit := 1.0
-	for _, candidate := range []struct{ suffix string; scale float64 }{
-		{"px",1}, {"in",96}, {"cm",96/2.54}, {"mm",96/25.4}, {"pt",96/72}, {"pc",16},
-	} {
-		if strings.HasSuffix(v, candidate.suffix) {
-			unit = candidate.scale
-			v = strings.TrimSpace(strings.TrimSuffix(v,candidate.suffix))
-			break
+	switch {
+	case strings.HasSuffix(v, "rem"):
+		if !finiteMatrixValue(rootFontSize) || rootFontSize <= 0 { return 0, false }
+		unit, v = rootFontSize, strings.TrimSpace(strings.TrimSuffix(v, "rem"))
+	case strings.HasSuffix(v, "em"):
+		if !finiteMatrixValue(fontSize) || fontSize <= 0 { return 0, false }
+		unit, v = fontSize, strings.TrimSpace(strings.TrimSuffix(v, "em"))
+	case strings.HasSuffix(v, "ex"):
+		if !finiteMatrixValue(fontSize) || fontSize <= 0 { return 0, false }
+		if !finiteMatrixValue(xHeight) || xHeight <= 0 || xHeight > fontSize { xHeight = fontSize * 0.5 }
+		unit, v = xHeight, strings.TrimSpace(strings.TrimSuffix(v, "ex"))
+	default:
+		for _, candidate := range []struct{ suffix string; scale float64 }{
+			{"px",1}, {"in",96}, {"cm",96/2.54}, {"mm",96/25.4}, {"pt",96/72}, {"pc",16},
+		} {
+			if strings.HasSuffix(v, candidate.suffix) {
+				unit = candidate.scale
+				v = strings.TrimSpace(strings.TrimSuffix(v,candidate.suffix))
+				break
+			}
 		}
 	}
 	n, err := strconv.ParseFloat(v,64)
