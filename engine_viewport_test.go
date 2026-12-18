@@ -9907,6 +9907,30 @@ func TestForeignObjectLayoutSelectedXHeightFallbackAndErrors(t *testing.T) {
 	if closeErr:=budget.closeForeignFontFaces();closeErr!=nil {t.Fatal(closeErr)}
 }
 
+func TestNestedSVGViewportUsesSelectedFontXHeight(t *testing.T) {
+	face:=&fallbackMetricsTestFontFace{supported:map[rune]bool{'x':true},xHeightRatio:0.62}
+	budget:=&temporarySurfaceBudget{}
+	budget.fontProvider=foreignFontProviderAdapter{
+		provider:mappedForeignLayoutFontProvider{"ViewportFace":face},
+		budget:budget,
+	}
+	style:=svgStyle{fontSize:20,fontFamily:"ViewportFace",fontWeight:"normal",fontStyle:"normal"}
+	xHeight,err:=svgComputedFontXHeight(style,budget)
+	if err!=nil {t.Fatalf("resolve SVG x-height: %v",err)}
+	if math.Abs(xHeight-12.4)>1e-9 {t.Fatalf("selected x-height=%v, want 12.4px",xHeight)}
+	parent:=&svgNode{name:"svg"}
+	nested:=&svgNode{name:"svg",parent:parent,attrs:map[string]string{"x":"1ex","y":"1ex","width":"2ex","height":"2ex"}}
+	width,height:=nestedSVGViewportSizeInParent(nested,200,100,style.fontSize,20,xHeight)
+	if math.Abs(width-24.8)>1e-9||math.Abs(height-24.8)>1e-9 {
+		t.Fatalf("nested viewport=(%v,%v), want (24.8,24.8)",width,height)
+	}
+	x,y:=nestedSVGViewportOrigin(nested,200,100,style.fontSize,20,xHeight)
+	if math.Abs(x-12.4)>1e-9||math.Abs(y-12.4)>1e-9 {
+		t.Fatalf("nested viewport origin=(%v,%v), want (12.4,12.4)",x,y)
+	}
+	if err:=budget.closeForeignFontFaces();err!=nil {t.Fatal(err)}
+}
+
 func TestForeignObjectLayoutHeightRemUsesRootFontSize(t *testing.T) {
 	root := &foreignLayoutNode{kind:foreignLayoutBlock, tag:"root", children:[]*foreignLayoutNode{
 		{kind:foreignLayoutBlock, tag:"div", style:map[string]string{
