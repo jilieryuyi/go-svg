@@ -14776,7 +14776,7 @@ func (f *selectedXHeightRenderTestFontFace) GlyphAtSize(value rune, fontSize flo
 	if value == 'x' {
 		mask := image.NewAlpha(image.Rect(0, 0, 1, 1))
 		mask.SetAlpha(0, 0, color.Alpha{A: 255})
-		return Glyph{Mask: mask, Bounds: mask.Bounds(), Advance: 0}, true, nil
+		return Glyph{Mask: mask, Bounds: mask.Bounds(), Advance: fontSize}, true, nil
 	}
 	return f.testPublicFontFace.GlyphAtSize(value, fontSize)
 }
