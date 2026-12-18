@@ -16867,3 +16867,13 @@ Added `markerClipPathBoundsInContentSpace` for SVG `clipPathUnits="userSpaceOnUs
 - [x] Measure supported userSpaceOnUse clipPath geometry bounds.
 - [ ] Resolve and compose clip-path references on Marker child subtrees.
 - [ ] Model mask/filter/opacity and integrate actual host-vertex resource bounds.
+
+## 2026-12-18 — L1645: Marker child clip-path bounds integration
+
+Connected direct Marker-child `clip-path:url(#...)` references to the supported userSpaceOnUse clipPath AABB helper. The child geometry bounds are intersected in child-local coordinates before its transform is mapped into Marker content space. Missing, cyclic, non-local, objectBoundingBox, or otherwise unsupported clip references fail closed. This is a conservative AABB intersection, not pixel-exact clipping; nested descendant clip propagation remains open.
+
+**Progress: 3/4 tasks complete (75%); runtime validation pending.**
+- [x] Map and intersect Marker content-space clip:rect bounds.
+- [x] Measure supported userSpaceOnUse clipPath geometry bounds.
+- [x] Apply direct child clip-path references before child transform composition.
+- [ ] Add nested descendant/resource recursion and objectBoundingBox mapping; model mask/filter/opacity and host-vertex extents.
