@@ -11875,3 +11875,8 @@ The resource-level ClipPath `clip-path` limitation recorded in CLIP-DB-044/L1286
 ### L1704 — SVG 1.1 legacy `clip` property coverage reconciliation (2026-12-19)
 
 The legacy `clip` property was not left wholly unsupported: subsequent source and test additions after the L943–L944 audit checkpoints implement parsing/computed cascade and rendering for nested svg, Marker, Pattern tiles, Image viewports, and Symbol instances (L945–L951). These are **source-implemented / runtime-unverified**. Positive-sized foreignObject remains unsupported because its HTML layout and paint integration are incomplete; this is the remaining explicit gap in the six-context viewport inventory. Do not infer foreignObject support from the parser or from zero-sized non-rendering behavior.
+
+
+### L1705 — foreignObject support classification correction (2026-12-19)
+
+Positive-size foreignObject is **partially implemented**, not wholly unsupported: current source wires a bounded XHTML layout/painter, transformed viewport clipping, nested-SVG delegation, SVG effects, and transactional staging into `renderNode`. Existing Render regressions cover basic paint, clipPath, mask, opacity, `<use>`, nested SVG, references, cycles, and rollback. The implementation is intentionally not browser-equivalent: XHTML tags/styles/layout/units/text shaping and CSS cascade are restricted and unsupported cases fail closed. Evidence remains **source-implemented / runtime-unverified**; no Go test execution or independent browser parity is claimed.

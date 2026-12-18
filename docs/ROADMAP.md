@@ -17621,3 +17621,12 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - Kept positive-sized foreignObject HTML layout/painting/clipping as an active unsupported scope. Preparatory layout and paint metadata do not equal an enabled renderer.
 - No production change or test-file growth; existing module tests remain consolidated.
 - **Next:** inspect the foreignObject end-to-end painter boundary and decide whether the next increment can safely complete a narrow supported subset or whether explicit unsupported behavior must remain until text/layout/compositing are complete.
+
+
+### Incremental audit checkpoint — L1705 (2026-12-19)
+
+- Corrected L1704's stale claim that positive-size foreignObject is wholly unsupported. L984–L990 connect bounded XHTML painting and nested SVG delegation to ordinary SVG traversal; L1494 / CLIP-DB-060–061 cover its legacy viewport clip.
+- Classified foreignObject as partial/source-implemented/runtime-unverified. It is a restricted XHTML/layout subset, not browser-equivalent HTML/CSS; unsupported tags, namespaces, styles, font configurations, and sizing modes remain fail-closed.
+- Reconciled the historical L943–L968 checkpoints without treating their earlier implementation states as current gaps.
+- No production changes or test-file growth; tests remain grouped in engine_viewport_test.go.
+- **Next:** inspect the allowlisted XHTML tags/styles against normative foreign-content behavior and select a narrow end-to-end semantic gap.
