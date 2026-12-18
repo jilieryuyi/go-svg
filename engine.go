@@ -4719,8 +4719,9 @@ func cssRuleBlockBounds(raw string) (int, int, bool) {
 	return open, -1, false
 }
 
-// parseCSSLayerName validates the supported dotted CSS layer-name grammar.
-// Escaped dots are rejected because internal layer paths use literal dots.
+// parseCSSLayerName decodes the supported CSS layer-name grammar.
+// Escaped dots remain inside one identifier segment; appendCSSLayerPath uses
+// length-prefixed segments so they cannot alias nested-layer separators.
 func parseCSSLayerName(raw string) ([]string, bool) {
 	raw = strings.Trim(raw, " \t\r\n\f")
 	if raw == "" { return nil, false }
