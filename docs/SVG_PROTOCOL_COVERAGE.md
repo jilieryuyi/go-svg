@@ -8828,3 +8828,14 @@ Reviewed SVG 2 conditional processing and Filter Effects Level 1 §9.3 primitive
 Added TestSVGFilterRootInertChildrenPreservePrimitiveGraph to filter_test.go. It verifies pixel equivalence when root-level animate/script/set elements are interleaved between named-result primitives, and when a conditionally excluded primitive's result name is later referenced (the excluded primitive does not enter the active graph).
 
 No production change required. Status: authored and committed, test execution unverified. Next L1303: audit disconnected primitive trees, primary-tree selection, and empty/no-tree behavior against Filter Effects Level 1 §9.3.
+
+
+## L1303 — Filter with no effective primitive tree (2026-12-18)
+
+Normative source: Filter Effects Module Level 1 §9.3. A Filter can contain multiple primitive trees; the tree whose subsequent primitive is the final primitive child is primary and contributes to the filter process. Other disconnected trees may be ignored. If no primitive tree exists, the target element is not rendered.
+
+Found and fixed a pass-through bug in applySVGFilter: with no effective primitive, the initialized SourceGraphic remained current and was composited unchanged. This incorrectly rendered the target for an empty Filter, a Filter whose primitives were all excluded by conditional processing, and a Filter whose primitives all had display:none.
+
+The fix checks for an effective primitive after structural preflight and image-reference cycle validation, but before filter-region allocation and execution. This ordering ensures unsupported direct children still fail validation. Added TestSVGFilterWithoutEffectivePrimitiveTreeDoesNotRenderTarget to filter_test.go, covering empty, descriptive/inert-only, conditionally excluded, and display:none-only cases.
+
+Status: implementation and tests committed; execution unverified. Next L1304: audit disconnected primitive trees and primary-tree dependencies, including error/resource behavior of non-primary trees.
