@@ -8973,7 +8973,7 @@ Next L1314: audit escaped whitespace and Unicode whitespace-like code points thr
 
 Status: regression authored and committed — **unverified**. A local checkout/test attempt could not start because the environment cannot resolve `github.com`; no Go test or CI pass is claimed.
 
-Next L1315: audit all consumers of Filter input/result names for assumptions about their internal representation, add focused checks for escaped whitespace in `in2` and `feMergeNode`, and compare rendered results with equivalent ordinary identifiers where the mapping permits.
+Next L1316: run a complete static audit of SVG Filter identifier normalization for namespace-qualified attributes, duplicate result names, empty/whitespace-only values, and references across disconnected primitive trees. Add grouped regression tests before changing behavior.
 
 
 ## L1314 — preserve escaped whitespace in Filter identifier lookup (2026-12-18)
@@ -8985,3 +8985,14 @@ Next L1315: audit all consumers of Filter input/result names for assumptions abo
 Status: implementation and tests committed — **unverified**. Local Go execution remains blocked by unavailable GitHub DNS; no test pass is claimed.
 
 Next L1315: audit all consumers of Filter input/result names for assumptions about their internal representation, add focused checks for escaped whitespace in `in2` and `feMergeNode`, and compare rendered results with equivalent ordinary identifiers where the mapping permits.
+
+
+## L1315 — audit internal Filter identifier keys across all input slots (2026-12-18)
+
+- Audited dependency planning, primitive input collection, named-region lookup, result registration, runtime input lookup, and `feMergeNode` evaluation. The internal whitespace-bearing key is preserved by standard `strings.TrimSpace` because it begins with NUL; all maps use the same key for producer and consumer.
+- Removed an invalid package-qualified function declaration (`func strings.TrimSpace`) that had been introduced during the prior iteration. The code now uses the standard library implementation; CSS-specific raw attribute trimming remains in `trimCSSWhitespace` at the parser boundary.
+- Added rendered-output cases for a leading escaped space through `in2` and trailing NBSP through `feMergeNode`, in addition to the existing primary-input and named-result cases.
+
+Status: changes committed; runtime execution remains **unverified**. Continue to distinguish source-level inspection from passing Go tests.
+
+Next L1316: run a complete static audit of SVG Filter identifier normalization for namespace-qualified attributes, duplicate result names, empty/whitespace-only values, and references across disconnected primitive trees. Add grouped regression tests before changing behavior.
