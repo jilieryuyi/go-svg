@@ -213,3 +213,13 @@ Progress for L1712:
 - This increment includes a production parser change and a focused regression; no new files.
 - **Progress:** source audit 100%; implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** committed directly to `main`; test not executed.
+
+
+## 2026-12-19 — L1744 CSS comments in var() parsing
+
+- Updated balanced `var()` scanning to ignore parentheses inside CSS comments and argument parsing to remove comments before custom-property name/fallback parsing.
+- Reused the existing `stripCSSComments` helper; removed a temporary duplicate helper during source review.
+- Updated computed-value substitution to discard comments outside quoted strings in custom-property values.
+- Added `TestGradientVarCommentsDoNotCorruptArgumentsOrValues` in the existing `gradient_test.go`.
+- **Progress:** source audit 100%; implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** committed directly to `main`; Go tests not executed.
