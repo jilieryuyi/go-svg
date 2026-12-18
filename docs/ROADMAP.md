@@ -14106,3 +14106,12 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - No production-code change was required: the existing feImage branch already implements this distinction. The work closes a missing regression-coverage gap.
 - Status: tests added, not executed in this environment. GitHub CI remains non-blocking per project direction.
 - Next L1296: audit SVG namespace identity for Filter primitive descendants (especially foreign-namespace elements whose local names collide with animate, set, animateTransform, title, or desc), then check the SVG 1.1/2 compatibility boundary.
+
+
+## 2026-12-18 — SVG conformance L1296: Filter namespace identity
+
+- Audited XML tree construction in engine.go: foreign-namespace elements are represented with a namespace-qualified internal name, so local-name collisions do not alias SVG elements.
+- Added focused feImage negative tests for foreign animateTransform, foreign title, and a default-namespace foreign animate element. These must not inherit SVG's descriptive/animation exceptions.
+- No production change was needed; the parser already preserves namespace identity before Filter validation.
+- Status: regression coverage added, not executed in this environment.
+- Next L1297: review namespace boundaries consistently across feMergeNode, feFunc*, and lighting source descendants, and check namespace-less legacy SVG documents separately from explicitly foreign namespaces.
