@@ -14136,3 +14136,10 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - This is a production behavior correction, not just additional test coverage.
 - Status: changes committed; test execution remains pending in a local Go environment.
 - Next L1299: audit all remaining Filter primitive child models against the per-element W3C tables and identify any other shared-helper over-acceptance, especially feImage versus ordinary filter primitives and feMerge parent content.
+
+
+### L1298 follow-up
+
+- Clarified the shared validator's scope in code comments: it applies to feMergeNode, feFunc*, and lighting-source descendants.
+- Extended the feImage accepted-child regression to include a script element and verify it remains inert, matching the Filter Effects Level 1 content model while preserving the renderer's no-script-execution security rule.
+- Local execution attempt: unavailable because the environment cannot resolve github.com to obtain a checkout. No Go test result is claimed.
