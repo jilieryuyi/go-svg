@@ -19478,3 +19478,64 @@ func TestForeignObjectCollapsedSpaceRetainsPrecedingInlineStyle(t *testing.T) {
 	if got,want:=wrapped.lines[0].width,10.0;got!=want { t.Errorf("first wrapped line width=%v, want %v (20px trailing space must be removed)",got,want) }
 	if got:=wrapped.lines[1].text;got!="B" { t.Errorf("second wrapped line=%q, want %q",got,"B") }
 }
+
+
+// L1712: XHTML <br> inside foreignObject creates a forced line break,
+// including when nested inside inline wrappers. A trailing break preserves
+// the final empty line; display:none suppresses the break with its subtree.
+func TestForeignObjectBreakElementCreatesForcedLineBreaks(t *testing.T) {
+	makeRoot := func(brStyle map[string]string) *svgNode {
+		return &svgNode{
+			name: "foreignObject", namespaceURI: svgNamespaceURI,
+			content: []svgContentPart{{child: &svgNode{
+				name: "div", namespaceURI: xhtmlNamespaceURI,
+				content: []svgContentPart{
+					{text: "A"},
+					{child: &svgNode{
+						name: "span", namespaceURI: xhtmlNamespaceURI,
+						content: []svgContentPart{
+							{child: &svgNode{name: "br", namespaceURI: xhtmlNamespaceURI, attrs: map[string]string{"style": "line-height: 2"}}},
+							{text: "B"},
+						},
+					}},
+					{child: &svgNode{name: "br", namespaceURI: xhtmlNamespaceURI, attrs: brStyle}},
+				},
+			}}},
+		}
+	}
+
+	t.Run("nested and trailing breaks", func(t *testing.T) {
+		root, err := buildForeignLayoutTree(makeRoot(nil))
+		if err != nil { t.Fatalf("buildForeignLayoutTree: %v", err) }
+		box, err := layoutForeignObject(root, 100, 100)
+		if err != nil { t.Fatalf("layoutForeignObject: %v", err) }
+		if len(box.lines) != 3 { t.Fatalf("line count=%d, want 3: %#v", len(box.lines), box.lines) }
+		for i, want := range []string{"A", "B", ""} {
+			if got := box.lines[i].text; got != want { t.Errorf("line %d=%q, want %q", i, got, want) }
+		}
+		if got := box.lines[0].height; got != 32 { t.Errorf("first line height=%v, want 32 from nested br line-height", got) }
+	})
+
+	t.Run("display none suppresses break", func(t *testing.T) {
+		node := makeRoot(nil)
+		div := node.content[0].child
+		span := div.content[1].child
+		span.content[0].child.attrs["style"] = "display: none"
+		root, err := buildForeignLayoutTree(node)
+		if err != nil { t.Fatalf("buildForeignLayoutTree: %v", err) }
+		box, err := layoutForeignObject(root, 100, 100)
+		if err != nil { t.Fatalf("layoutForeignObject: %v", err) }
+		if len(box.lines) != 1 || box.lines[0].text != "AB" {
+			t.Fatalf("display:none br layout = %#v, want one joined line AB", box.lines)
+		}
+	})
+
+	t.Run("non-empty br rejected", func(t *testing.T) {
+		node := makeRoot(nil)
+		div := node.content[0].child
+		div.content[1].child.content[0].child.content = []svgContentPart{{text: "not empty"}}
+		if _, err := buildForeignLayoutTree(node); err == nil {
+			t.Fatal("non-empty br was accepted")
+		}
+	})
+}
