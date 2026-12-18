@@ -6930,16 +6930,13 @@ func splitDashRuns(pts []pathPoint,closed bool,pattern []float64,offset float64)
 		pos := 0.0
   for pos<length{
    if remain<=0{
-    if len(current)>1{runs=append(runs,current)}
-    current=nil
-    // Flush the preceding positive dash before deciding whether the current
-    // zero-length on-entry needs its own independent cap event.
-    zeroDash:=on&&remain==0&&len(current)==0
-    if zeroDash{
+    // Only a zero-length entry or an exact initial phase boundary reaches
+    // this branch. Positive entries are advanced immediately when consumed.
+    if on&&remain==0{
      at:=a
      if pos>0{t:=pos/length;at=pathPoint{a.x+dx*t,a.y+dy*t}}
-     // A zero-length dash is represented as a two-point zero-length
-     // subpath so the normal stroke pipeline can paint its linecaps.
+     // A zero-length dash is a separate cap event, even when adjacent to
+     // another dash through a zero-length gap.
      runs=append(runs,[]pathPoint{at,at})
     }
     advance()
@@ -6959,7 +6956,16 @@ func splitDashRuns(pts []pathPoint,closed bool,pattern []float64,offset float64)
    p1:=b
    if nextPos<length{p1=pathPoint{a.x+dx*t1,a.y+dy*t1}}
    if on{if len(current)==0{current=[]pathPoint{p0}} else if current[len(current)-1] != p0{current=append(current,p0)};current=append(current,p1)}
-   pos=nextPos;remain-=step
+   pos=nextPos
+   remain-=step
+   if remain<=0{
+    // End the current positive dash before moving to the next pattern entry.
+    // This prevents an exhausted on-entry from being mistaken for a new
+    // zero-length dash at the next path segment.
+    if on&&len(current)>1{runs=append(runs,current)}
+    if on{current=nil}
+    advance()
+   }
   }
  }
  if on&&len(current)>1{runs=append(runs,current)}
