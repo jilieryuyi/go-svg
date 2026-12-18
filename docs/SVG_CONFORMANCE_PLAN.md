@@ -11311,3 +11311,9 @@ Added rendered-pixel regressions for author stylesheet declarations overriding p
 - Added meet and slice cases with a 2:1 viewBox in a square nested viewport, each paired with hidden and visible overflow.
 - Samples are taken beyond the nested viewport but within the transformed child geometry.
 - Evidence: **Implemented — unverified**. Test source is committed; execution and external renderer comparison are outstanding.
+
+## L1557 — overflow with rotation and skew
+
+- Added rotated and skewed nested viewport cases.
+- The expected clip region is computed from the transformed viewport corners; pixel-center samples outside that polygon must remain transparent for hidden and may paint for visible.
+- Evidence: **Implemented — unverified**. Go execution and external renderer comparison remain outstanding.
