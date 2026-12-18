@@ -4644,3 +4644,39 @@ func TestCSSSpecificityHelperScanBudget(t *testing.T) {
 		t.Fatal("pseudo detection did not debit the shared budget")
 	}
 }
+
+
+// L1784: decoding and language/direction pseudo validation must stay bounded.
+func TestCSSDecodeAndPseudoValidationBudget(t *testing.T) {
+	budget := 7
+	if _, ok := decodeCSSIdentifierWithinBudget(`escaped\\000061`, &budget); ok {
+		t.Fatal("identifier decoding unexpectedly exceeded budget")
+	}
+	if budget != 0 {
+		t.Fatalf("identifier decoder should exhaust budget, remaining=%d", budget)
+	}
+
+	budget = 5
+	if _, ok := decodeCSSStringWithinBudget(`long string`, &budget); ok {
+		t.Fatal("string decoding unexpectedly exceeded budget")
+	}
+	if budget != 0 {
+		t.Fatalf("string decoder should exhaust budget, remaining=%d", budget)
+	}
+
+	budget = 12
+	if _, _, _, ok := cssSpecificityWithinBudget(":lang(en-US)", &budget); ok {
+		t.Fatal("lang pseudo validation unexpectedly exceeded budget")
+	}
+	if budget != 0 {
+		t.Fatalf("lang pseudo validation should exhaust budget, remaining=%d", budget)
+	}
+
+	budget = 12
+	if _, _, _, ok := cssSpecificityWithinBudget(":dir(rtl)", &budget); ok {
+		t.Fatal("dir pseudo validation unexpectedly exceeded budget")
+	}
+	if budget != 0 {
+		t.Fatalf("dir pseudo validation should exhaust budget, remaining=%d", budget)
+	}
+}
