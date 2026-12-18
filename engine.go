@@ -6119,7 +6119,7 @@ func validMarkerPropertyValue(raw string) bool {
 		}
 		name, _, hasFallback, argsValid := cssVarArguments(value[open+1:end])
 		decoded, nameValid := decodeCSSPropertyName(name)
-		return argsValid && nameValid && strings.HasPrefix(decoded, "--") &&
+		return argsValid && nameValid && strings.HasPrefix(decoded, "--") && len(decoded) > 2 &&
 			(!hasFallback || strings.TrimSpace(value[open+1:end]) != "")
 	}
 	_, rest, ok := parseCSSURLFunction(value)
