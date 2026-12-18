@@ -4533,4 +4533,19 @@ func TestCSSNestedSelectorListSplittingBudget(t *testing.T) {
 	if !matchCSSSelectorWithinBudget(node, ":is(.yes,.no)", nil, &budget) {
 		t.Fatal("nested :is() should match with sufficient shared parse/list/match budget")
 	}
+
+	anchor := &svgNode{name: "g", namespaceURI: svgNamespaceURI, attrs: map[string]string{}}
+	child := &svgNode{name: "rect", namespaceURI: svgNamespaceURI, attrs: map[string]string{"class": "target"}, parent: anchor}
+	anchor.children = []*svgNode{child}
+	budget = 30
+	if matchCSSSelectorWithinBudget(anchor, ":has(> .target)", nil, &budget) {
+		t.Fatal("nested :has() unexpectedly matched after relative selector parsing exhausted the shared budget")
+	}
+	if budget != 0 {
+		t.Fatalf("relative :has() selector parsing should exhaust shared budget, remaining=%d", budget)
+	}
+	budget = 128
+	if !matchCSSSelectorWithinBudget(anchor, ":has(> .target)", nil, &budget) {
+		t.Fatal("relative :has() should match with sufficient shared budget")
+	}
 }
