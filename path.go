@@ -841,6 +841,14 @@ func svgPathLengthScale(raw string, paths []pathSubpath) float64 {
   return value, true
  }
 
+// svgGeometrySamplingTolerance keeps the ordinary raster tessellation budget
+// unless path-length computes to a valid non-negative CSS length.
+func svgGeometrySamplingTolerance(n *svgNode, style svgStyle) float64 {
+	if _, ok := svgComputedPathLength(n, style); ok {
+		return 0.01
+	}
+	return 0.25
+}
 
 func svgStrokeStyleWithPathLength(n *svgNode, style svgStyle, lengthPaths []pathSubpath, transform matrix) svgStyle {
 	pathLength, hasPathLength := svgComputedPathLength(n, style)
