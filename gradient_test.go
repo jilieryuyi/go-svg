@@ -5343,3 +5343,22 @@ func TestCSSImportantRevertLayerNestedScopeAndAnonymousOrder(t *testing.T) {
 		}
 	})
 }
+
+
+// L1806: malformed layer names and order statements are skipped without
+// preventing subsequent valid layer rules from being collected.
+func TestCSSInvalidLayerSyntaxRecoversAtNextRule(t *testing.T) {
+	root := &svgNode{name: "svg", attrs: map[string]string{}}
+	style := &svgNode{name: "style", text: "@layer invalid..path { rect { fill: red; } } @layer valid { circle { fill: blue; } } @layer first,,second; @layer later { path { fill: green; } }", parent: root}
+	root.children = []*svgNode{style}
+	rules := collectCSSRules(root)
+	if len(rules) != 2 {
+		t.Fatalf("collectCSSRules() returned %d rules, want 2 valid rules after malformed layer syntax: %#v", len(rules), rules)
+	}
+	if rules[0].selector != "circle" || rules[0].layer == "" || !strings.Contains(rules[0].layer, "valid") {
+		t.Fatalf("first recovered rule = %#v, want circle in valid layer", rules[0])
+	}
+	if rules[1].selector != "path" || rules[1].layer == "" || !strings.Contains(rules[1].layer, "later") {
+		t.Fatalf("second recovered rule = %#v, want path in later layer", rules[1])
+	}
+}
