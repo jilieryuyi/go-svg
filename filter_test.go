@@ -41730,3 +41730,42 @@ func TestSVGFilterEmptyInputAttributesMatchOmittedAttributes(t *testing.T) {
 		})
 	}
 }
+
+
+// L1323: CSS escapes are decoded before filter result lookup, and escaped
+// whitespace remains part of the identifier rather than being trimmed.
+func TestSVGFilterEscapedWhitespaceCustomIdentAcrossDependencyAndRegion(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg">
+		<filter>
+			<feFlood result="layer\ bar"/>
+			<feOffset in="layer\20 bar"/>
+		</filter>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(source))
+	if err != nil {
+		t.Fatalf("parseSVG() error = %v", err)
+	}
+	filter := root.children[0]
+	decoded := "layer bar"
+	if got := filter.children[0].attrs["result"]; got != filterIdentStorageValue(decoded) {
+		t.Fatalf("stored result identifier = %q, want protected %q", got, filterIdentStorageValue(decoded))
+	}
+	if got := filter.children[1].attrs["in"]; got != filterIdentStorageValue(decoded) {
+		t.Fatalf("stored input identifier = %q, want protected %q", got, filterIdentStorageValue(decoded))
+	}
+	plan, err := svgFilterDependencyPlan(filter)
+	if err != nil {
+		t.Fatalf("svgFilterDependencyPlan() error = %v", err)
+	}
+	want := []svgFilterDependency{{PrimitiveIndex: 1, SourceIndex: 0, InputName: decoded, InputSlot: "in"}}
+	if !reflect.DeepEqual(plan, want) {
+		t.Fatalf("dependency plan = %#v, want %#v", plan, want)
+	}
+	region := image.Rect(2, 3, 5, 7)
+	got := filterPrimitiveInputRegion(filter.children[1], image.Rect(0, 0, 10, 10), image.Rect(0, 0, 10, 10), map[string]image.Rectangle{
+		filterIdentStorageValue(decoded): region,
+	})
+	if got != region {
+		t.Fatalf("input region = %#v, want named result region %#v", got, region)
+	}
+}
