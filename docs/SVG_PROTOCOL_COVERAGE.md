@@ -10224,3 +10224,12 @@ Traced `svgComputedPathLength`, `svgPathLengthScale`, `svgStrokeStyleWithPathLen
 The audit did not identify a justified production-code correction. TextPath positioning and motion animation are named by SVG 2 as additional path-distance consumers and remain separate coverage gaps pending a support inventory.
 
 **Evidence status: tests authored / runtime-unverified.** Formatting, Go tests, vet, race/fuzz checks, and browser-reference comparisons have not been run.
+
+
+## Active SVG protocol coverage — L1431 mixed dash calibration and consumer boundary (2026-12-18)
+
+Added `TestSVGPathLengthMixedDashComponentsAcrossGeometry` to `paint_test.go`. Seven geometry fixtures compare the CSS `path-length: 1px` declaration against the `pathLength="1"` presentation mapping while using mixed `calc()` length-percentage dasharray entries and a mixed dashoffset. The regression verifies that both declaration routes produce identical pixels and that the shared calibration path is exercised on every applicable geometry host.
+
+Capability inventory: `text` currently returns `ErrUnsupportedElement` in the renderer dispatch, so `textPath` is not currently renderable and cannot be counted as covered. `animateMotion` is a dynamic SMIL feature tracked in `docs/SVG_ANIMATION_PLAN.md`, not a static SVG 1.1 capability. Both remain explicit coverage gaps.
+
+**Evidence status: test authored / runtime-unverified.** No Go tests, formatting, vet, race/fuzz checks, or browser-reference comparisons have been run.
