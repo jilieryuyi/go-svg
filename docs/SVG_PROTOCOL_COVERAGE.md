@@ -8420,3 +8420,12 @@ Added `TestObjectBoundsClipOnCompletelyEmptyReferencedInstances` to `clip_test.g
 Status: **Authored — unverified**; local Go execution remains pending.
 
 Next L1261: compare empty and valid-geometry consumers of shared referenced content for instance-local clipping and compositing.
+
+
+## L1261 — empty and valid shared-reference consumers (2026-12-18)
+
+Added `TestEmptyAndValidSharedReferenceConsumersRemainIsolated` to `clip_test.go`. The same referenced subtree is instantiated as a valid consumer and a zero-scale empty consumer, each with an `objectBoundingBox` clip. The test compares the valid-only baseline with both traversal orders (empty first and empty last) using a full-raster comparison, then anchors the valid consumer's half-clip edge and group-opacity output.
+
+Status: **Authored — unverified**; local Go execution remains pending.
+
+Next L1262: vary zero-scale transform composition and nested-use placement only where it exercises a distinct instance-local bounds/state path.
