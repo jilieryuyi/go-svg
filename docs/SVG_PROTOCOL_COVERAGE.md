@@ -11326,3 +11326,15 @@ Added table-driven `xMinYMid slice` and `xMidYMid slice` cases under a rotated, 
 - [ ] Execute focused/full Go tests, `go vet ./...`, and independent renderer comparison; correct any failing expectations.
 
 Tests remain grouped in `engine_viewport_test.go`; no production code or new test file was added. Runtime behavior is not yet verified.
+
+## 2026-12-18 — L1614: vertical slice alignment matrix under transformed nested clipping
+
+Added `xMidYMin slice` and `xMidYMax slice` cases beneath rotation and non-uniform scaling. Both cases use nested `<use>` instances, independent inner/outer ClipPaths, and visible referenced-SVG overflow. Four render masks verify that the combined clip remains within both individual clips and that retained and excluded regions are exercised.
+
+**Progress: 2/3 tasks complete (67%); runtime validation remains pending.**
+
+- [x] Cover YMin and YMax slice alignment with horizontal centering.
+- [x] Check nested ClipPath intersection under transformed ancestors.
+- [ ] Execute focused/full Go tests, `go vet ./...`, and independent renderer comparison; reconcile any mismatched expectations.
+
+Together with L1612–L1613, targeted cases now cover xMin/xMid/xMax horizontal alignment and YMin/YMax vertical alignment. This is targeted regression coverage, not proof of complete SVG protocol conformance.
