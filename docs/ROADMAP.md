@@ -16216,3 +16216,8 @@ Strengthened the existing alternating `use`/ClipPath/Mask/Filter/Pattern chain b
 ## 2026-12-18 — L1589: ClipPath malformed IRI and CSS-wide fallback
 
 Added grouped regression cases for malformed/non-local target clip-path IRIs, empty fragments, and CSS-wide `initial`/`unset`. Pixel assertions ensure the target is not accidentally clipped away. Existing resource-level malformed IRI coverage remains separate. Status: committed on `main`, pending Go execution and independent renderer comparison.
+
+
+## 2026-12-18 — L1590: ClipPath inheritance and cascade
+
+Resolved explicit `clip-path: inherit` through the parent node and added rendered tests for stylesheet/presentation/inline precedence plus `revert` and `revert-layer` rollback. Status: committed on `main`; Go execution and independent renderer comparison remain pending.
