@@ -1314,19 +1314,23 @@ func foreignLayoutSelectedXHeight(metrics foreignLayoutMetrics, budget *temporar
 	if familyRaw==""{return fallback,nil}
 	families,err:=parseForeignFontFamilyList(familyRaw);if err!=nil{return 0,err}
 	weight,style,err:=normalizeForeignFontDescriptor(metrics.style["font-weight"],metrics.style["font-style"]);if err!=nil{return 0,err}
-	faces:=make([]foreignFontFace,0,len(families))
 	for _,family:=range families {
 		face,found,resolveErr:=budget.fontProvider.Resolve(family,weight,style)
 		if resolveErr!=nil{return 0,fmt.Errorf("resolve foreignObject x-height font family %q: %w",family,resolveErr)}
-		if found {if face==nil{return 0,errors.New("foreignObject font provider returned a nil x-height face")};faces=append(faces,face)}
+		if !found{continue}
+		if face==nil{return 0,errors.New("foreignObject font provider returned a nil x-height face")}
+		_,glyphFound,glyphErr:=lookupForeignGlyphAtSize(face,'x',metrics.fontSize)
+		if glyphErr!=nil{return 0,fmt.Errorf("foreignObject x-height glyph lookup for family %q: %w",family,glyphErr)}
+		if !glyphFound{continue}
+		xHeight,metricErr:=lookupForeignFontXHeightAtSize(face,metrics.fontSize)
+		if metricErr!=nil {
+			if errors.Is(metricErr,ErrUnsupportedElement){return fallback,nil}
+			return 0,fmt.Errorf("foreignObject x-height metric for family %q: %w",family,metricErr)
+		}
+		return xHeight,nil
 	}
-	if len(faces)==0{return fallback,nil}
-	xHeights,err:=foreignTextRunXHeightsAtSize("x",faces,metrics.fontSize)
-	if err!=nil{return 0,err}
-	for _,xHeight:=range xHeights {return xHeight,nil}
 	return fallback,nil
 }
-
 // foreignObjectInheritedTextMetrics transfers the supported inherited text
 // properties from the SVG host chain into the bounded XHTML layout context.
 // It intentionally excludes SVG paint/compositing properties; XHTML descendants
