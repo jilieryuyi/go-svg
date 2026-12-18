@@ -44086,3 +44086,41 @@ func TestDisplacementMapLocalPrimitiveUnitsOverrideBase(t *testing.T) {
 		t.Fatalf("interior pixel after local override alpha=%d, want opaque", got)
 	}
 }
+
+
+// L1684: reverse convolution dependencies must use the same effective
+// primitiveUnits matrix as the forward kernel sampler. ObjectBoundingBox
+// scales kernelUnitLength independently by the non-square target dimensions.
+func TestSVGFilterConvolveRequiredInputRegionsUseObjectBoundingBoxPrimitiveUnits(t *testing.T) {
+	viewport := image.Rect(0, 0, 40, 40)
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "5", "y": "7", "width": "10", "height": "6",
+	}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{
+		"filterUnits": "userSpaceOnUse",
+		"x": "0", "y": "0", "width": "40", "height": "40",
+		"primitiveUnits": "objectBoundingBox",
+	}, children: []*svgNode{
+		{name: "feConvolveMatrix", attrs: map[string]string{
+			"order": "3",
+			"kernelMatrix": "0 0 0 0 1 0 0 0 0",
+			"kernelUnitLength": "0.5",
+			"targetX": "1", "targetY": "1",
+			"edgeMode": "mirror",
+		}},
+	}}
+	got, ok, err := svgFilterRequiredPrimitiveInputRegionsClipped(
+		viewport, image.Rect(10, 10, 11, 11), target, filter, 0,
+		identity(), nil, 40, 40,
+	)
+	if err != nil { t.Fatalf("clipped convolution dependency: %v", err) }
+	if !ok { t.Fatal("finite objectBoundingBox convolution dependency should be analyzable") }
+	if got[0] != image.Rect(10, 10, 11, 11) {
+		t.Fatalf("convolution primitive output = %v; want requested output", got[0])
+	}
+	// The 0.5 kernel unit is scaled to 5px horizontally and 3px
+	// vertically by the 10x6 target bbox, plus the bilinear fringe.
+	if want := image.Rect(4, 6, 17, 15); got[-1] != want {
+		t.Fatalf("SourceGraphic dependency = %v; want transformed kernel support %v", got[-1], want)
+	}
+}
