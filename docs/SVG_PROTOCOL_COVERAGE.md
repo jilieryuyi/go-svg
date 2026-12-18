@@ -10941,3 +10941,11 @@ Added two cases to `TestObjectBoundingBoxClipPathMapsUseInstanceBounds`: an inne
 Added a nested-use regression in the existing objectBoundingBox/use-instance table: the inner use references a symbol with a viewBox and explicit instance viewport dimensions, while its x/y offsets use percentages of the host viewport. The outer use adds a second placement and applies the objectBoundingBox clip; inside/outside raster samples check the combined offset and instance bounds.
 
 **Evidence status: source/test committed; runtime-unverified.** No new test file was added. Focused/full Go tests, vet, and independent-renderer comparison remain outstanding; this targeted case does not establish complete percentage-coordinate or nested-use conformance.
+
+
+
+### L1532 — nested symbol nonzero viewBox origin and meet alignment (2026-12-18)
+
+Added two cases to the existing objectBoundingBox/use-instance test matrix. Both reference a symbol whose viewBox and rectangle geometry begin at a non-zero origin; the inner use places it with percentage x/y offsets into a non-square viewport. The cases exercise `xMinYMin meet` and `xMaxYMax meet`, then apply the outer use placement and objectBoundingBox clip and inspect inside/outside pixels.
+
+**Evidence status: source/test committed; runtime-unverified.** No new test file was added. Focused/full Go tests, vet, and independent-renderer comparison remain outstanding. These two cases do not imply complete SVG viewBox, preserveAspectRatio, or nested-use coverage.
