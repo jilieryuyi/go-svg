@@ -9412,20 +9412,22 @@ func TestSVGClipDistinguishesCustomPropertyRollbackFromVarFallback(t *testing.T)
 func TestSVGCustomPropertyRollbackAcrossLayersAndComputedInvalidity(t *testing.T) {
 	root := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, children: []*svgNode{
 		{name: "style", namespaceURI: svgNamespaceURI, text: `
-			@layer base, middle, top;
-			@layer base {
-				#normal-chain { --value: base-normal; }
-				#important-chain { --value: base-important !important; }
-				#invalid-chain { --value: lower-valid; }
-			}
-			@layer middle {
-				#normal-chain { --value: revert-layer; }
-				#important-chain { --value: revert-layer !important; }
-			}
-			@layer top {
-				#normal-chain { --value: revert-layer; }
-				#invalid-chain { --value: var(--missing); }
-			}
+			@layer normal-base, normal-middle, normal-top;
+			@layer normal-base { #normal-chain { --value: base-normal; } }
+			@layer normal-middle { #normal-chain { --value: revert-layer; } }
+			@layer normal-top { #normal-chain { --value: revert-layer; } }
+
+			@layer important-top, important-middle, important-base;
+			@layer important-top { #important-chain { --value: revert-layer !important; } }
+			@layer important-middle { #important-chain { --value: revert-layer !important; } }
+			@layer important-base { #important-chain { --value: base-important !important; } }
+
+			@layer invalid-base, invalid-top;
+			@layer invalid-base { #invalid-chain { --value: lower-valid; } }
+			@layer invalid-top { #invalid-chain { --value: var(--missing); } }
+
+			#inherited-parent { --inherited: parent-value; }
+			@layer normal-top { #inherited-child { --inherited: revert-layer; } }
 		`},
 	}}
 	for _, child := range root.children {
@@ -9451,12 +9453,6 @@ func TestSVGCustomPropertyRollbackAcrossLayersAndComputedInvalidity(t *testing.T
 
 	parent := &svgNode{name: "g", namespaceURI: svgNamespaceURI, attrs: map[string]string{"id": "inherited-parent"}, parent: root}
 	child := &svgNode{name: "rect", namespaceURI: svgNamespaceURI, attrs: map[string]string{"id": "inherited-child"}, parent: parent}
-	// The child has a local top-layer declaration that rolls back completely;
-	// the inherited computed custom-property value is then used.
-	root.children[0].text += `
-		#inherited-parent { --inherited: parent-value; }
-		@layer top { #inherited-child { --inherited: revert-layer; } }
-	`
 	got, ok := cssCustomPropertyValue(child, "--inherited")
 	if !ok || got != "parent-value" {
 		t.Fatalf("inherited custom property = (%q, %t), want (%q, true)", got, ok, "parent-value")
