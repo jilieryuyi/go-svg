@@ -42242,7 +42242,7 @@ func TestSVGFilterFilteredNestedContainerPublishesFilteredOutput(t *testing.T) {
 				<feComposite in="transparent" in2="transparent" operator="in"/>
 			</filter>
 			<filter id="read-parent-alpha">
-				<feOffset in="BackgroundAlpha" dx="0"/>
+				<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
 			</filter>
 		</defs>
 		<g enable-background="new">
@@ -42259,8 +42259,13 @@ func TestSVGFilterFilteredNestedContainerPublishesFilteredOutput(t *testing.T) {
 	}
 	for y := 1; y < 3; y++ {
 		for x := 1; x < 3; x++ {
-			if got := img.RGBAAt(x, y); got.A != 0 {
-				t.Fatalf("pixel (%d,%d) = %#v, want transparent: filtered child output must not publish unfiltered SourceGraphic", x, y, got)
+			got := img.RGBAAt(x, y)
+			// The earlier red sibling contributes alpha ~= 128. The later
+			// blue sibling is masked by that BackgroundAlpha and composites
+			// over it, yielding alpha ~= 192. If the unfiltered opaque green
+			// SourceGraphic leaked into the parent backdrop, this becomes 255.
+			if got.A < 190 || got.A > 193 || got.B == 0 {
+				t.Fatalf("pixel (%d,%d) = %#v, want blue over half-alpha red (alpha about 192), without leaked opaque child output", x, y, got)
 			}
 		}
 	}
