@@ -41095,3 +41095,32 @@ func TestSVGFilterStillValidatesDisconnectedStructuredTreeContentModels(t *testi
 		})
 	}
 }
+
+
+func TestSVGFilterSkipsRegionAndResourceWorkForDisconnectedTrees(t *testing.T) {
+	cases := []struct {
+		name, primitive string
+	}{
+		{
+			name: "primitive region numbers",
+			primitive: `<feOffset x="not-a-number" y="also-invalid" width="NaN" result="orphan"/>`,
+		},
+		{
+			name: "turbulence parameters",
+			primitive: `<feTurbulence baseFrequency="not-a-number" numOctaves="0" seed="invalid" result="orphan"/>`,
+		},
+		{
+			name: "embedded image payload",
+			primitive: `<feImage href="data:image/png;base64,%%%not-base64%%%" result="orphan"/>`,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10"><defs><filter id="f">` +
+				tc.primitive + `<feFlood flood-color="#20c040"/></filter></defs><rect x="2" y="2" width="6" height="5" fill="blue" filter="url(#f)"/></svg>`)
+			if _, err := Render(svg, Options{Width: 12, Height: 10}); err != nil {
+				t.Fatalf("Render(Filter with disconnected %s): %v", tc.name, err)
+			}
+		})
+	}
+}
