@@ -17108,3 +17108,15 @@ Audited the boundary between Filter primitives: `feComposite` converts its input
 - [x] Audit named-result storage and conversion boundaries across composite, blend, and merge.
 - [x] Add a rendered arithmetic → blend → merge color-space chain regression.
 - [ ] Run focused Filter tests, full Go tests, vet, race checks, and compare with an independent SVG renderer.
+
+
+## 2026-12-19 — L1675: nested SVG viewport scoping in Marker geometry bounds
+
+Audited nested `<svg>` descendants inside Marker content bounds. The existing traversal resolves nested viewport dimensions, applies the nested viewBox transform, scopes percentage-coordinate dimensions to the nested viewBox, intersects the nested overflow clip in the nested viewport coordinate space, and restores the prior viewport context with deferred cleanup. Added two regressions to the existing `marker_test.go`: one checks percentage geometry and overflow clipping through a non-zero nested viewBox origin; the other checks viewport restoration when a malformed nested viewBox aborts traversal.
+
+**Progress: 2/3 tasks complete (67%); runtime validation pending.**
+- [x] Audit nested SVG viewport sizing, viewBox mapping, percentage basis, overflow clipping, and viewport-scope restoration.
+- [x] Add consolidated success-path and error-path regressions in the existing Marker test module.
+- [ ] Run focused Marker tests, full Go tests, vet, race checks, and compare rendered output with an independent SVG renderer.
+
+**Validation note:** Tests are authored and committed but have not been compiled or executed. Do not treat this source-level audit as runtime or raster conformance evidence.
