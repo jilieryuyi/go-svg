@@ -14152,3 +14152,12 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - Added grouped regressions to the existing filter_test.go: pixel-equivalence for inert children across all supported simple primitives; rejection of animateMotion and non-permitted feMergeNode children; and rejection of direct animate/set on structured Filter parents.
 - No production change was required by this audit. Tests are authored but not executed; do not count them as verified conformance. GitHub Actions runner allocation remains waived as requested and is not a passing result.
 - Next L1300: audit expanded-name/namespace handling for ordinary simple-primitive children (including foreign title, script, animate, and set collisions), while preserving arbitrary foreign XML nested inside SVG metadata; add grouped tests to filter_test.go.
+
+
+## 2026-12-18 — SVG conformance L1300: namespace identity in simple Filter primitives
+
+- Audited ordinary simple-primitive child validation against the parser's namespace-qualified element names. Foreign-namespace title, script, animate, and set elements must not receive SVG's inert-child exceptions, including elements that use a default foreign namespace.
+- Confirmed that metadata is an opaque descriptive boundary: arbitrary foreign XML below an SVG metadata element remains inert and is not recursively interpreted as Filter instructions.
+- Added grouped regressions to the existing filter_test.go for foreign child collisions across feFlood, feGaussianBlur, feOffset, and feImage, plus pixel-equivalence for foreign XML nested under primitive metadata.
+- No production change was required. Status: authored but unverified; no Go test result is claimed.
+- Next L1301: audit SVG 1.1 DTD and Filter Effects Level 1 content-model differences for descriptive children and ordering/cardinality across Filter roots, primitive parents, and nested structured children; record any intentional static-renderer deviations explicitly.
