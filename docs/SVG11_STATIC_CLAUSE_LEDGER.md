@@ -2442,3 +2442,5 @@ Added a fail-closed guard for clip-path declarations on the clipPath resource it
 Implemented a constrained `objectBoundingBox` path for Marker child clips. The mapping uses target fill geometry bounds, normalized viewport dimensions, clipPath transform, and target-local bbox mapping. Unsupported node types or non-usable boxes are rejected. Evidence state: implementation and focused tests authored; runtime execution pending. Exact non-rectangular clipping and broader SVG 1.1 resource semantics remain open.
 
 L1648 constraint: absolute-unit scalar lengths and polygon/polyline point-list grammars are rejected in the constrained objectBoundingBox implementation; no unit conversion is guessed.
+
+L1648 follow-up evidence: a focused test now checks clipPath transform composition before object-box mapping; implementation comments state the bounded userSpaceOnUse/objectBoundingBox support.
