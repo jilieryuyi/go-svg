@@ -12126,3 +12126,8 @@ Custom-property validity now includes a bounded dependency-graph cycle preflight
 ### Custom-property inheritance scope correction (2026-12-19)
 
 Custom-property lookup now retains the element that supplied the winning declaration. Values inherited from an ancestor are substituted and cycle-checked in that ancestor's computed-value scope, preventing descendant custom properties from retroactively changing inherited values. Regression: TestCSSCustomPropertyInheritedValueKeepsDefinitionScope in gradient_test.go. Runtime and independent-renderer validation remain pending.
+
+
+## CSS Values protocol increment — custom-property CSS-wide keywords (2026-12-19)
+
+Focused regression coverage now exercises inherit, unset, initial, and revert on custom properties. Inherited values are resolved in the ancestor's computed-value scope; initial and author-origin revert yield the guaranteed-invalid custom-property value in the current author-only cascade model; unset inherits when possible and otherwise activates the consuming var() fallback. revert-layer remains pending stylesheet-layer integration validation. Tests are consolidated in gradient_test.go. Runtime and independent-renderer validation remain pending.
