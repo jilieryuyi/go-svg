@@ -15294,3 +15294,40 @@ func TestDisplayNoneClipPathDoesNotSuppressTarget(t *testing.T) {
 		})
 	}
 }
+
+
+// L1517: referenced geometry must honor display on the referenced root and
+// on nested use instances, not merely on the outer use element.
+func TestUseInstanceGeometrySkipsComputedHiddenReferencedRoots(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30">
+		<defs>
+			<g id="hidden" style="display:none"><rect width="20" height="10"/></g>
+			<use id="nested" href="#hidden"/>
+		</defs>
+		<use id="direct-instance" href="#hidden" x="5" y="4"/>
+		<use id="nested-instance" href="#nested" x="15" y="8"/>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(src))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	ids := map[string]*svgNode{
+		"hidden": root.children[0].children[0],
+		"nested": root.children[0].children[1],
+	}
+	for _, tc := range []struct{name string; node *svgNode}{
+		{name:"direct use", node:root.children[1]},
+		{name:"nested use", node:root.children[2]},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			bounds, boundsErr := nodeGeometryBoundsWithViewport(tc.node, ids, make(map[string]bool), 40, 30, 16, 16, nil)
+			if boundsErr != nil { t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", boundsErr) }
+			if bounds.valid { t.Fatalf("hidden referenced instance bounds = %#v, want empty", bounds) }
+		})
+	}
+	img, err := Render([]byte(src), Options{Width:40, Height:30})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	for _, point := range [][2]int{{7,6},{17,10},{25,15}} {
+		if got := color.NRGBAModel.Convert(img.At(point[0],point[1])).(color.NRGBA); got.A != 0 {
+			t.Errorf("hidden use pixel %v = %#v, want transparent", point, got)
+		}
+	}
+}
