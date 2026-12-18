@@ -8910,7 +8910,7 @@ Next L1309: inspect duplicate `result` names, repeated references to one produce
 
 Audited duplicate `result` names and repeated/overlapping input edges. Runtime lookup stores each produced result under its name as primitives execute, so a later preceding producer replaces an earlier producer with the same name; forward and unresolved references fall back to the immediately preceding result. The dependency planner mirrors these rules.
 
-Added `TestSVGFilterDependencyPlanDuplicateResultsAndOverlappingInputs` to the existing `filter_test.go`. It asserts that:
+Added `TestSVGFilterDependencyPlanDuplicateResultsAndOverlappingInputs` and `TestSVGFilterDependencyPlanBuiltInNamesAndCaseSensitiveResults` to the existing `filter_test.go`. The additional cases assert built-in keyword precedence, case-sensitive result-name matching, and whitespace-only `result`/`in` normalization. The normative reference is [Filter Effects Module Level 1 §9.2](https://www.w3.org/TR/filter-effects-1/#CommonAttributes), which defines the six built-in input keywords and closest-preceding duplicate-result resolution. The grouped tests assert that:
 - a duplicate result name resolves to the closest preceding producer;
 - an explicit named input and a missing secondary input can point to the same preceding primitive;
 - repeated `feMergeNode` references remain distinct dependency edges rather than being collapsed;
