@@ -1492,3 +1492,14 @@ These entries do not increase verified protocol coverage until the tests are exe
 | Structured Filter child conditional processing | Planned | L1289 | Audit feMergeNode, feFunc*, and lighting child semantics |
 
 Do not count this implementation as verified SVG protocol coverage until tests execute and reference behavior is confirmed.
+
+
+## L1279 — nested SVG viewport as ClipPath child
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Nested SVG establishes x/y/width/height viewport inside ClipPath | Authored — unverified | `clip_test.go` — `TestClipPathNestedSVGViewportMapsAndClipsChildGeometry` | Execute focused test and compare with a browser/WPT reference |
+| Nested SVG viewBox mapping with preserveAspectRatio=none | Authored — unverified | Same grouped Render equivalence fixture | Add meet/slice alignment and transformed-ancestor cases only where not already covered |
+| Nested SVG overflow clips child geometry before ClipPath mask composition | Authored — unverified | Same fixture compares overflowed child geometry with the explicit viewport rectangle | Execute and verify all edge probes against a reference renderer |
+
+The existing `TestClipPathSwitchSelectsFirstEligibleChild` also covers conditional child selection in ClipPath resources, but remains runtime-unverified. Text and positive-size foreignObject children remain unsupported and are not counted as implemented SVG 1.1 ClipPath coverage.
