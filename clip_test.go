@@ -10047,3 +10047,30 @@ func TestClipPathUseRequiresDirectGeometryReference(t *testing.T) {
 		})
 	}
 }
+
+
+// L1283: descriptive and animation children are permitted by the SVG 1.1
+// ClipPath content model but do not independently contribute silhouettes.
+func TestClipPathDescriptiveAndAnimationChildrenDoNotContributeGeometry(t *testing.T) {
+	render := func(children string) *image.RGBA {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+			<defs><clipPath id="clip">` + children + `</clipPath></defs>
+			<rect width="16" height="12" fill="green" clip-path="url(#clip)"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 16, Height: 12})
+		if err != nil {
+			t.Fatalf("Render(ClipPath children): %v", err)
+		}
+		return img
+	}
+	withNonGeometry := render(`<title>clip title</title><desc>clip description</desc>
+		<metadata>metadata payload</metadata>
+		<animate attributeName="opacity" from="0" to="1" dur="1s"/>
+		<animateColor attributeName="fill" from="red" to="blue" dur="1s"/>
+		<rect width="8" height="12"/>`)
+	geometryOnly := render(`<rect width="8" height="12"/>`)
+	if !bytes.Equal(withNonGeometry.Pix, geometryOnly.Pix) {
+		t.Fatal("descriptive/animation children changed the static ClipPath silhouette")
+	}
+}
