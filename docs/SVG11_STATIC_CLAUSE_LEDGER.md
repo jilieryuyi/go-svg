@@ -1622,3 +1622,6 @@ L1403 verification note: odd dash-list calibration metadata is duplicated in loc
 
 
 | PATHLENGTH-DASH-002 | pathLength with non-scaling-stroke | Calibrate dash distances against transformed host-space path length when the non-scaling-stroke pipeline computes dash positions in host coordinates; retain local-space measurement for ordinary strokes | `path.go`: `renderPathElement`; `paint_test.go`: `TestSVGPathLengthNonScalingStrokeUsesHostPathDistance` | Implemented — runtime unverified | Compare transformed dash positions against browser rendering, including rotation, shear, and nonuniform scale |
+
+
+L1403 verification note: `TestSVGPathLengthCalibrationMetadataInheritsWithDashStyle` verifies inherited dash values retain their original percentage-vs-absolute calibration metadata.
