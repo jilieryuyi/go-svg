@@ -4952,3 +4952,34 @@ func TestCSSNestedAtRuleSharedStylesheetBudget(t *testing.T) {
 		t.Fatalf("stylesheet exceeding cumulative nested scan budget published %d partial rules", len(rules))
 	}
 }
+
+// L1794: declaration and rule-boundary scanners consume caller-owned budgets.
+func TestCSSDeclarationAndRuleBoundaryBudgets(t *testing.T) {
+	declarations := "fill:red;stroke:blue"
+	budget := len(declarations) - 1
+	if _, ok := splitCSSDeclarationsWithinBudget(declarations, &budget); ok {
+		t.Fatal("declaration scan exceeded its budget")
+	}
+	if budget != 0 {
+		t.Fatalf("declaration scan should exhaust budget, remaining=%d", budget)
+	}
+	budget = len(declarations)
+	got, ok := splitCSSDeclarationsWithinBudget(declarations, &budget)
+	if !ok || len(got) != 2 || got[0] != "fill:red" || got[1] != "stroke:blue" || budget != 0 {
+		t.Fatalf("exact-budget declarations = %#v, ok=%v remaining=%d", got, ok, budget)
+	}
+
+	rule := "rect { fill: red; }"
+	budget = len(rule) - 1
+	if _, _, ok := cssRuleBlockBoundsWithinBudget(rule, &budget); ok {
+		t.Fatal("rule boundary scan exceeded its budget")
+	}
+	if budget != 0 {
+		t.Fatalf("rule boundary scan should exhaust budget, remaining=%d", budget)
+	}
+	budget = len(rule)
+	open, close, ok := cssRuleBlockBoundsWithinBudget(rule, &budget)
+	if !ok || open < 0 || close <= open || budget != 0 {
+		t.Fatalf("exact-budget rule bounds = (%d,%d), ok=%v remaining=%d", open, close, ok, budget)
+	}
+}
