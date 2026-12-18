@@ -206,3 +206,13 @@ Added `TestSVGObjectBoundingBoxClipOverflowCSSComputedValues` to the existing `f
 The raster path also has a separate intersection for physical viewport clipping and legacy `clip:rect()` in the mapped user coordinate system. This pass records that behavior for follow-up transformed intersection coverage; it does not claim a new implementation fix. Runtime tests remain unexecuted.
 
 Next L1348: add pixel coverage for transformed nested viewport clipping intersected with `clip:rect()`, including non-zero viewBox origins and rotation/skew.
+
+
+
+## L1348 — transformed nested viewport and legacy clip:rect() intersection (2026-12-18)
+
+Added `TestNestedSVGViewportClipIntersectsLegacyClipRectUnderTransforms` to the existing `filter_test.go`. The test exercises the actual `compositeNestedSVGClip` compositor with two independent coordinate transforms: a rotated viewport with a mapped user-space clip rectangle, and a skewed viewport with non-uniform user-space mapping. Every output pixel is checked against the intersection of the physical viewport and the user-space clip rectangle, using pixel-center sampling to avoid edge ambiguity.
+
+This is a focused compositor contract test, not a complete end-to-end SVG conformance claim. It adds no production-code change: static review found the compositor already inverts the viewport and user transforms independently before applying both predicates. Runtime execution and independent-renderer comparison remain outstanding.
+
+Next L1349: add end-to-end SVG fixtures combining nested SVG `viewBox` with a non-zero origin, `preserveAspectRatio`, `transform-origin`/rotation or skew, and CSS-computed `clip:rect()`; verify geometry-prepass bounds and raster output agree. Then audit invalid/singular transforms and `auto` edges in `clip:rect()`.
