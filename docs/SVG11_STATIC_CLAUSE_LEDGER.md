@@ -3198,3 +3198,12 @@ The XHTML style allowlist already accepted `display`, but layout classification 
 - **Classification:** source implementation and regression source present; runtime-unverified.
 - **Validation:** Go tests, gofmt, vet, and independent browser parity remain pending.
 - **No new test file.**
+
+
+## L1708 — foreignObject line-height value semantics
+
+The bounded XHTML parser now treats unitless numbers as multipliers, percentages as values computed against element font size, and lengths as absolute computed values. Unitless multipliers remain multipliers through descendant font-size changes; percentages and lengths inherit their computed absolute value. `normal` uses a documented 1.2em approximation. Regression coverage is grouped in `engine_viewport_test.go`.
+
+- **Classification:** implementation and regression source authored; runtime-unverified.
+- **Validation:** Go tests, gofmt, vet, and independent browser parity pending.
+- **No new test file.**

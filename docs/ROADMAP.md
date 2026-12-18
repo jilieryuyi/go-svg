@@ -17649,3 +17649,13 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - No new test file created.
 - **Status:** implementation and regression source committed; Go runtime execution, vet, and independent-renderer comparison remain unverified.
 - **Next:** continue the allowlisted XHTML style audit, prioritizing declarations that are accepted but have no observable layout/paint effect; keep tests grouped in `engine_viewport_test.go`.
+
+
+### Incremental implementation checkpoint — L1708 (2026-12-19)
+
+- Corrected foreignObject XHTML `line-height`: unitless numbers are multipliers, percentages compute against the element font size, and absolute lengths remain absolute computed values.
+- Preserved unitless multiplier inheritance across descendant font-size changes; percentage/length values inherit their computed absolute line height.
+- Added bounded `normal` handling using a documented 1.2em approximation, not font-metric-specific browser parity.
+- Added inheritance and invalid-number regressions to `engine_viewport_test.go`; no new test file.
+- **Status:** implementation and regression source committed; Go runtime, vet, and independent-renderer validation pending.
+- **Next:** audit whitespace and inline line-box interactions.

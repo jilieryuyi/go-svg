@@ -11944,3 +11944,8 @@ Gradient review: gradients are resolved as immutable definition objects (includi
 ### L1707 — foreignObject display:none and flow overrides
 
 Added bounded `display` handling to the foreignObject XHTML layout tree. `display:none` prunes the subtree before layout and paint; `display:block` and `display:inline` override the tag's default flow classification. Unsupported display values fail closed. A Render-level regression is grouped in `engine_viewport_test.go` and checks hidden-subtree pixel suppression plus zero flow-space consumption. **Source authored; runtime-unverified.**
+
+
+### L1708 — foreignObject line-height semantics
+
+Corrected XHTML line-height handling for unitless multipliers, percentages, absolute lengths, and the documented 1.2em `normal` approximation. Added grouped inheritance and invalid-value regressions in `engine_viewport_test.go`. **Source authored; runtime-unverified.**

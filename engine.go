@@ -1224,6 +1224,8 @@ type foreignLayoutMetrics struct {
 	rootFontSize float64
 	xHeight float64
 	lineHeight float64
+	// Positive values preserve unitless CSS line-height inheritance.
+	lineHeightScale float64
 	whiteSpace string
 	style map[string]string
 }
@@ -1289,6 +1291,12 @@ func foreignBoxEdges(style map[string]string, prefix string, fontSize, xHeight, 
 	return edges,nil
 }
 
+func numberOnlyCSSValue(value string) bool {
+	if value == "" { return false }
+	_, err := strconv.ParseFloat(value,64)
+	return err == nil
+}
+
 func foreignNodeMetrics(node *foreignLayoutNode, parent foreignLayoutMetrics, budget *temporarySurfaceBudget) (foreignLayoutMetrics,error) {
 	m:=parent
 	m.style=cloneForeignTextStyle(parent.style)
@@ -1299,8 +1307,30 @@ func foreignNodeMetrics(node *foreignLayoutNode, parent foreignLayoutMetrics, bu
 	xHeight,err:=foreignLayoutSelectedXHeight(m,budget)
 	if err!=nil{return m,err}
 	m.xHeight=xHeight
-	m.lineHeight=m.fontSize*1.2
-	if raw,ok:=node.style["line-height"];ok { v,valid:=parseForeignCSSLengthWithFont(raw,false,m.fontSize,m.xHeight,parent.rootFontSize);if !valid||v==0{return m,fmt.Errorf("unsupported foreignObject line-height %q",raw)};m.lineHeight=v }
+	if m.lineHeightScale > 0 { m.lineHeight = m.fontSize * m.lineHeightScale }
+	if raw,ok:=node.style["line-height"];ok {
+		value := strings.ToLower(strings.TrimSpace(raw))
+		switch {
+		case value == "normal":
+			m.lineHeightScale = 1.2
+			m.lineHeight = m.fontSize * m.lineHeightScale
+		case strings.HasSuffix(value,"%"):
+			n,err := strconv.ParseFloat(strings.TrimSpace(strings.TrimSuffix(value,"%")),64)
+			if err != nil || !finiteMatrixValue(n) || n <= 0 || n > maxForeignObjectLayoutExtent/100 { return m,fmt.Errorf("unsupported foreignObject line-height %q",raw) }
+			m.lineHeightScale = 0
+			m.lineHeight = m.fontSize * n / 100
+		case numberOnlyCSSValue(value):
+			n,err := strconv.ParseFloat(value,64)
+			if err != nil || !finiteMatrixValue(n) || n <= 0 || n > maxForeignObjectLayoutExtent/m.fontSize { return m,fmt.Errorf("unsupported foreignObject line-height %q",raw) }
+			m.lineHeightScale = n
+			m.lineHeight = m.fontSize * n
+		default:
+			v,valid := parseForeignCSSLengthWithFont(value,false,m.fontSize,m.xHeight,parent.rootFontSize)
+			if !valid || v == 0 { return m,fmt.Errorf("unsupported foreignObject line-height %q",raw) }
+			m.lineHeightScale = 0
+			m.lineHeight = v
+		}
+	}
 	if raw,ok:=node.style["white-space"];ok { if raw!="normal"&&raw!="nowrap"&&raw!="pre"&&raw!="pre-wrap" {return m,fmt.Errorf("unsupported foreignObject white-space %q",raw)};m.whiteSpace=raw }
 	return m,nil
 }
@@ -1341,7 +1371,7 @@ func foreignObjectInheritedTextMetrics(root *svgNode, host svgStyle) (foreignLay
 		return foreignLayoutMetrics{}, errors.New("foreignObject text context requires an SVG foreignObject")
 	}
 	metrics := foreignLayoutMetrics{
-		fontSize: host.fontSize, rootFontSize: host.fontSize, xHeight: host.fontSize*0.5, lineHeight: host.fontSize * 1.2,
+		fontSize: host.fontSize, rootFontSize: host.fontSize, xHeight: host.fontSize*0.5, lineHeight: host.fontSize * 1.2, lineHeightScale: 1.2,
 		whiteSpace: "normal", style: map[string]string{"color": "black"},
 	}
 	if !finiteMatrixValue(metrics.fontSize) || metrics.fontSize <= 0 {
@@ -1778,7 +1808,7 @@ func allocateForeignLayoutSurface(budget *temporarySurfaceBudget,bounds image.Re
 }
 
 func layoutForeignObject(root *foreignLayoutNode, width, height float64) (*foreignLayoutBox,error) {
-	return layoutForeignObjectWithMetrics(root,width,height,foreignLayoutMetrics{fontSize:16,rootFontSize:16,xHeight:8,lineHeight:19.2,whiteSpace:"normal"})
+	return layoutForeignObjectWithMetrics(root,width,height,foreignLayoutMetrics{fontSize:16,rootFontSize:16,xHeight:8,lineHeight:19.2,lineHeightScale:1.2,whiteSpace:"normal"})
 }
 
 func layoutForeignObjectWithMetrics(root *foreignLayoutNode, width, height float64, inherited foreignLayoutMetrics) (*foreignLayoutBox,error) {

@@ -19372,3 +19372,28 @@ func TestForeignObjectDisplayNoneSuppressesSubtree(t *testing.T) {
 		t.Fatalf("outside visible sibling = %#v, want transparent", got)
 	}
 }
+
+
+// L1708: unitless line-height remains a multiplier through font-size inheritance.
+func TestForeignLayoutLineHeightUnitlessAndPercentageSemantics(t *testing.T) {
+	cases := []struct{name string; parentStyle,childStyle map[string]string; wantParent,wantChild,wantScale float64}{
+		{"unitless multiplier",map[string]string{"font-size":"20px","line-height":"1.5"},map[string]string{"font-size":"10px"},30,15,1.5},
+		{"percentage computed length",map[string]string{"font-size":"20px","line-height":"150%"},map[string]string{"font-size":"10px"},30,30,0},
+		{"absolute length inherited",map[string]string{"font-size":"20px","line-height":"30px"},map[string]string{"font-size":"10px"},30,30,0},
+		{"normal fallback",map[string]string{"font-size":"20px","line-height":"normal"},map[string]string{"font-size":"10px"},24,12,1.2},
+	}
+	for _,tc:=range cases { t.Run(tc.name,func(t *testing.T) {
+		base:=foreignLayoutMetrics{fontSize:16,rootFontSize:16,xHeight:8,lineHeight:19.2,lineHeightScale:1.2,whiteSpace:"normal"}
+		parent,err:=foreignNodeMetrics(&foreignLayoutNode{style:tc.parentStyle},base,nil);if err!=nil{t.Fatal(err)}
+		child,err:=foreignNodeMetrics(&foreignLayoutNode{style:tc.childStyle},parent,nil);if err!=nil{t.Fatal(err)}
+		if parent.lineHeight!=tc.wantParent||child.lineHeight!=tc.wantChild { t.Fatalf("line heights %v/%v, want %v/%v",parent.lineHeight,child.lineHeight,tc.wantParent,tc.wantChild) }
+		if tc.wantScale>0&&(parent.lineHeightScale!=tc.wantScale||child.lineHeightScale!=tc.wantScale){t.Fatalf("line-height multiplier not inherited: %v/%v",parent.lineHeightScale,child.lineHeightScale)}
+	}) }
+}
+
+func TestForeignLayoutRejectsInvalidLineHeightNumbers(t *testing.T) {
+	base:=foreignLayoutMetrics{fontSize:16,rootFontSize:16,xHeight:8,lineHeight:19.2,lineHeightScale:1.2,whiteSpace:"normal"}
+	for _,raw:=range []string{"0","-1","NaN","Inf","150000000px","-10%"} { t.Run(raw,func(t *testing.T) {
+		if _,err:=foreignNodeMetrics(&foreignLayoutNode{style:map[string]string{"line-height":raw}},base,nil);err==nil{t.Fatalf("invalid line-height %q accepted",raw)}
+	}) }
+}

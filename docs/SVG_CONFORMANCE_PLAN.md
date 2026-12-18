@@ -11955,3 +11955,11 @@ The bounded XHTML layout previously accepted `display` but classified flow solel
 - **Status:** production implementation and regression source authored; Go runtime and independent renderer validation pending.
 - **Scope:** only the bounded block/inline display model is supported; this is not a complete CSS display implementation.
 - **Next:** continue the allowlisted XHTML style audit for accepted-but-ignored declarations.
+
+
+## L1708 — foreignObject line-height value semantics
+
+The prior parser treated every `line-height` token as an absolute length. The bounded layout now distinguishes unitless multipliers, percentages, absolute lengths, and `normal` (documented 1.2em approximation). Unitless multipliers remain multipliers through descendant font-size changes; percentages and lengths inherit their computed absolute value. Regression coverage is grouped in `engine_viewport_test.go`.
+
+- **Status:** implementation and regression source authored; runtime and independent-renderer validation pending.
+- **Scope:** `normal` is an approximation, not browser font-metric parity.
