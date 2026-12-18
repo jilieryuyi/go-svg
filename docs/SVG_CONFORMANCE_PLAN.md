@@ -12412,3 +12412,8 @@ Verify anonymous layers consume the same global layer-count budget as named laye
 Extended the existing consolidated viewport/protocol test file with quoted-string continuation, CRLF handling, six-digit and whitespace-terminated hexadecimal escapes, escaped quotes/parentheses, simple escapes, case-insensitive `url()`, and malformed token-boundary rejection. This is a parser-contract regression slice only; no production behavior change was justified by source inspection.
 
 **Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; acceptance 0%. Committed directly to `main`; runtime-unverified.
+## L1831 — Unicode Marker ID resolution across marker positions
+
+Added a public-render equivalence regression for `marker-start`, `marker-mid`, and `marker-end`. Each compares a literal UTF-8 fragment identifier with its percent-encoded UTF-8 form and checks every output pixel. This verifies the shared decoding path at all three rendering consumers without changing production code.
+
+**Progress:** implementation review 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; acceptance 0%. Committed directly to `main`; runtime-unverified.
