@@ -15038,3 +15038,14 @@ Added `TestSVGPathLengthZeroDashCapsAcrossGeometry` to the existing `paint_test.
 **Validation status: authored / runtime-unverified.** No `gofmt`, focused/full Go tests, `go vet`, race/fuzz checks, or browser comparison have been executed.
 
 Next L1434: inspect zero-length dash rendering for cap geometry (round disk vs square cap vs butt omission) at public render output, then test closed-contour seam behavior where a zero-length dash event lands exactly at the seam under pathLength calibration. Make a production fix only if a standards-backed mismatch is demonstrated.
+
+
+## 2026-12-18 — SVG conformance L1434 checkpoint
+
+Added `TestSVGPathLengthZeroDashAtClosedSeam` to `paint_test.go`. The matrix covers a closed `<path>` and `<polygon>` with `pathLength="0"`, `stroke-dasharray="0 4"`, round joins, and each of the three linecap values. It verifies CSS `path-length: 0px` and the presentation attribute produce identical pixels, while the zero-length dash at the contour origin paints for round/square caps and is omitted for butt. This specifically distinguishes the dash endpoint cap from the closed contour seam join.
+
+The existing suite already has lower-level tests for zero entries at a closed seam, suppression of duplicate terminal zero-dash events, closed-vs-manually-closed seam cap/join behavior, and zero-length closepath equivalence. This new case composes those semantics with path-length zero calibration rather than duplicating the lower-level tests.
+
+**Validation status: authored / runtime-unverified.** No `gofmt`, focused/full Go tests, `go vet`, race/fuzz checks, or browser comparison have been executed.
+
+Next L1435: inspect `pathLength=0` scaling with closed paths whose total actual length is nonzero and mixed percentage/absolute dash lists; verify only positive absolute components become infinite while percentage and zero components retain their semantics. Also inspect numeric overflow/saturation at the point where infinite calibrated distances reach dash segmentation.
