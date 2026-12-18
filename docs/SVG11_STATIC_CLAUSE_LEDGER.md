@@ -3305,3 +3305,13 @@ CSS keyword values are ASCII case-insensitive and surrounding whitespace is insi
 - **Progress:** implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** source and regression committed directly to `main`; runtime-unverified.
 - **Next:** verify whitespace opportunities across adjacent inline nodes and mixed `pre-wrap`/`normal` modes; check tabs and multiple preserved spaces at constrained widths.
+
+
+## L1717 — preserve pre-wrap whitespace across inline mode boundaries
+
+- Fixed a cross-inline regression where a following `normal` run could cause the line breaker to trim a trailing space emitted by a preceding `pre-wrap` run.
+- Trailing-space trimming now checks the owning final text run's computed `white-space` mode rather than assuming the current character's mode owns that separator.
+- Added a focused grouped test with adjacent `pre-wrap` and `normal` inline spans at a constrained width; it asserts the preserved separator, line width, following text, and run ownership.
+- **Progress:** implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** source and test committed to `main`; runtime-unverified.
+- **Next:** verify whitespace opportunities split across adjacent inline elements, including nested inheritance, multiple spaces, and tabs; then audit mixed `pre-wrap`/`normal` line ownership in the opposite direction.
