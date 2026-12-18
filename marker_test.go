@@ -11936,7 +11936,7 @@ func TestRenderMarkerViewportNonFiniteValuesMatchDefaultDimensions(t *testing.T)
 // L1485 — asymmetric percentages resolve against the active nested viewBox,
 // not the outer canvas or a transformed referencing path.
 func TestMarkerViewportPercentagesUseActiveViewBoxBeforeElementTransforms(t *testing.T) {
-	render := func(width, height string) image.Image {
+	render := func(width, height string) []byte {
 		t.Helper()
 		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="160" height="120">
 			<svg x="12" y="10" width="40" height="20" viewBox="10 20 80 40">
@@ -11955,12 +11955,45 @@ func TestMarkerViewportPercentagesUseActiveViewBoxBeforeElementTransforms(t *tes
 		if err != nil {
 			t.Fatalf("Render(markerWidth=%q, markerHeight=%q): %v", width, height, err)
 		}
-		return img
+		rgba, ok := img.(*image.RGBA)
+		if !ok { t.Fatalf("Render() returned %T, want *image.RGBA", img) }
+		return append([]byte(nil), rgba.Pix...)
 	}
 	// The nested SVG's active viewBox is 80×40, so 25%×75% is
 	// equivalent to 20×30 user units. The outer canvas is 160×120.
 	percent := render("25%", "75%")
 	absolute := render("20", "30")
-	assertMarkerImagesEqual(t, percent, absolute,
-		"marker percentages use the nested active viewBox and ignore path transforms")
+	if !bytes.Equal(percent, absolute) {
+		t.Fatal("marker percentages differ from absolute dimensions based on the active nested viewBox")
+	}
+}
+
+// L1486 — markerUnits strokeWidth scales the viewport as a whole, including
+// viewBox/preserveAspectRatio mapping and viewport clipping.
+func TestMarkerStrokeWidthScalingComposesWithViewBoxMeetAndClipping(t *testing.T) {
+	render := func(units, width, height string) []byte {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="24">
+			<defs><marker id="scaled-viewbox" markerUnits="` + units + `"
+				markerWidth="` + width + `" markerHeight="` + height + `"
+				viewBox="0 0 4 2" preserveAspectRatio="xMidYMid meet"
+				refX="0" refY="1" orient="0" overflow="hidden">
+				<rect x="-2" y="-1" width="8" height="4" fill="red"/>
+			</marker></defs>
+			<path d="M8 12 H12" fill="none" stroke="none" stroke-width="2"
+				marker-end="url(#scaled-viewbox)"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 40, Height: 24})
+		if err != nil { t.Fatalf("Render(units=%q width=%q height=%q): %v", units, width, height, err) }
+		rgba, ok := img.(*image.RGBA)
+		if !ok { t.Fatalf("Render() returned %T, want *image.RGBA", img) }
+		return append([]byte(nil), rgba.Pix...)
+	}
+	// A 4×4 marker viewport scaled by strokeWidth=2 must be raster-identical
+	// to an 8×8 userSpaceOnUse viewport with the same marker content.
+	got := render("strokeWidth", "4", "4")
+	want := render("userSpaceOnUse", "8", "8")
+	if !bytes.Equal(got, want) {
+		t.Fatal("strokeWidth scaling differs from equivalent userSpaceOnUse viewport after viewBox meet and clipping")
+	}
 }
