@@ -8429,3 +8429,12 @@ Added `TestEmptyAndValidSharedReferenceConsumersRemainIsolated` to `clip_test.go
 Status: **Authored — unverified**; local Go execution remains pending.
 
 Next L1262: vary zero-scale transform composition and nested-use placement only where it exercises a distinct instance-local bounds/state path.
+
+
+## L1262 — reordered and nested empty-consumer transforms (2026-12-18)
+
+Added `TestEmptySharedConsumersWithNestedAndReorderedTransformsRemainIsolated` to `clip_test.go`. It compares the valid-only baseline against four empty-consumer forms: zero scale after translation, reversed transform-list order, zero scale on an outer nested-use instance, and zero scale inherited from a transformed wrapper around a nested use. Every output pixel must remain unchanged in the valid consumer's scene.
+
+Status: **Authored — unverified**; local Go execution remains pending.
+
+Next L1263: share referenced geometry between an empty consumer and a valid consumer using distinct ClipPath definitions, checking per-consumer resource selection and objectBoundingBox mapping.
