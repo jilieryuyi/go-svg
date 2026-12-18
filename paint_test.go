@@ -2513,3 +2513,42 @@ func TestSVGPathLengthCurveMeasurementUsesTightTolerance(t *testing.T) {
 		})
 	}
 }
+
+
+// L1390: pathLength calibration includes the closing edge of closed
+// subpaths and accumulates distance across every subpath in the path element.
+func TestSVGPathLengthIncludesClosedAndMultipleSubpaths(t *testing.T) {
+	paths := []pathSubpath{
+		{points: []pathPoint{{x: 0, y: 0}, {x: 3, y: 0}, {x: 3, y: 4}}, closed: true},
+		{points: []pathPoint{{x: 10, y: 0}, {x: 10, y: 6}}},
+	}
+	// First subpath length is 3 + 4 + 5 (closing edge); second is 6.
+	if got := svgPathLengthScale("9", paths); math.Abs(got-2) > 1e-9 {
+		t.Fatalf("closed and multiple subpath scale = %v, want 2", got)
+	}
+}
+
+// pathLength is measured in the path's own user coordinate system; applying
+// an element transform must not change its author-to-user distance ratio.
+func TestSVGPathLengthScaleIsIndependentOfElementTransform(t *testing.T) {
+	paths := []pathSubpath{{
+		points: []pathPoint{{x: 0, y: 0}, {x: 3, y: 0}, {x: 3, y: 4}},
+	}}
+	before := svgPathLengthScale("7", paths)
+	transform := matrix{a: 4, b: 0, c: 0, d: 4, e: 100, f: -20}
+	transformed := make([]pathSubpath, len(paths))
+	for i, sub := range paths {
+		transformed[i].closed = sub.closed
+		for _, point := range sub.points {
+			x, y := transform.point(point.x, point.y)
+			transformed[i].points = append(transformed[i].points, pathPoint{x, y})
+		}
+	}
+	after := svgPathLengthScale("7", paths)
+	if math.Abs(before-after) > 1e-12 {
+		t.Fatalf("pathLength scale changed under transform: before=%v after=%v", before, after)
+	}
+	if got := svgPathLengthScale("7", transformed); math.Abs(got-before) < 1e-9 {
+		t.Fatalf("transformed geometry unexpectedly produced the same raw length scale %v", got)
+	}
+}
