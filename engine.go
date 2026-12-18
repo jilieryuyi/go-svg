@@ -6125,6 +6125,30 @@ func markerCascadeCandidates(n *svgNode, key string) []cssCascadeCandidate {
 	return candidates
 }
 
+
+// computedMarkerProperty resolves a Marker longhand at computed-value time.
+// The winning declaration's cascade metadata is retained through var()
+// substitution so a substituted revert-layer rolls back the declaration's
+// original layer, rather than the layer defining its custom property.
+func computedMarkerProperty(n *svgNode, key, inherited string) string {
+	candidates := markerCascadeCandidates(n, key)
+	winner, ok := resolveCSSCascadeCandidates(candidates, func(raw string) (string, bool) {
+		resolved, err := resolveCSSVariables(n, raw)
+		return resolved, err == nil
+	})
+	if !ok {
+		return inherited
+	}
+	switch strings.ToLower(strings.TrimSpace(winner.value)) {
+	case "inherit", "unset":
+		return inherited
+	case "initial", "revert":
+		return "none"
+	default:
+		return strings.TrimSpace(winner.value)
+	}
+}
+
 func markerCascadeProperty(n *svgNode, key, inherited string) string {
 	winner, ok := resolveCSSCascadeCandidates(markerCascadeCandidates(n, key), func(value string) (string, bool) {
 		return value, true
