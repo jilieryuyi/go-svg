@@ -10757,4 +10757,9 @@ L1504 progress: 7/8 tasks complete (87.5%). Remaining gaps: focused/full Go exec
 
 ### L1505 — provider-backed clip Render regressions
 
-Two public `Render()` pixel fixtures now exercise nested SVG and Marker placement with a registered face reporting a 0.62em x-height. The fixtures assert inside/outside clip pixels and are grouped in the existing test files. **Evidence: test source committed, runtime-unverified.** Go execution and independent renderer comparison remain required; this is not accepted conformance or a global coverage percentage.
+Two public `Render()` pixel fixtures now exercise nested SVG and Marker placement with a provider face that explicitly covers lowercase `x` and reports 0.62em x-height. The chosen pixels distinguish that metric from the 0.5em fallback. Tests remain grouped in existing files. **Evidence: test source committed, runtime-unverified.** Go execution and independent renderer comparison remain required; this is not accepted conformance or a global coverage percentage.
+
+
+### L1506 — selected-font `ex` on `use` instance offsets
+
+Closed two omitted-metric consumers: analytical bounds placement and user-space clipPath offset for `<use>`. Both now use the selected x-height from the computed `<use>` style. Added grouped geometry and public Render regressions in `engine_viewport_test.go`. Source committed; runtime-unverified. The tests deliberately distinguish 0.62em from the 0.5em fallback.
