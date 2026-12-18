@@ -2148,3 +2148,10 @@ Compatibility: all previous resolver call sites remain valid and retain the 0.5e
 | ID | SVG/CSS clause area | Behavior under review | Implementation path | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|---|
 | GEO-BOUNDS-DB-006 | CSS Display; CSS Cascade; CSS Custom Properties; SVG rendering tree | Raster traversal skips computed-hidden nodes before clip-path/resource processing and descendant rendering | `engine.go`: `renderNode` → `svgNodeDisplayNone` | `engine_viewport_test.go`: `TestRenderNodeSkipsComputedHiddenSubtree` | Implemented/test authored — unverified | Audit objectBoundingBox reference geometry and clip resource traversal; execute tests |
+
+
+## L1516 — display-none clipPath resource
+
+| ID | SVG/CSS clause area | Behavior under review | Implementation path | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|---|
+| CLIP-RESOURCE-DB-007 | SVG 1.1 Clipping Paths; CSS Display; CSS Cascade; CSS Custom Properties | A referenced clipPath with computed display:none is absent and must not suppress its target with an empty clip | `engine.go`: `renderNode` clip resource resolution → `svgNodeDisplayNone` | `engine_viewport_test.go`: `TestDisplayNoneClipPathDoesNotSuppressTarget` | Implemented/test authored — unverified | Audit objectBoundingBox with hidden and nested `use` targets; execute tests |
