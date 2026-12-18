@@ -13994,3 +13994,13 @@ Next: L1232 overflow inheritance/reset combined with nested percentage viewports
 - The previous L1283 statement describing the opposite direction is superseded by this correction; the earlier commit remains in history for auditability.
 - Status: **Authored — unverified**; local Go tests have not been run.
 - Next L1285: audit applicability of test attributes on referenced resource roots and ensure the SVG 1.1 exceptions for `clipPath`, `mask`, `pattern`, gradients, and non-render-tree elements remain distinct from their rendered descendants.
+
+
+## 2026-12-18 — referenced resource-root conditional applicability (L1285)
+
+- Audited SVG 1.1 §5.8.6: test attributes on a referenced element do not suppress the referencing element; test attributes on `clipPath` itself do not disable the clipping resource.
+- Expanded the existing `use_test.go` root-reference regression to carry all three SVG 1.1 test attributes (`requiredFeatures`, `requiredExtensions`, and `systemLanguage`), and renamed it `TestUseReferenceIgnoresTargetRootConditionalAttributes`.
+- Added `TestClipPathConditionalAttributesDoNotDisableReference` to `clip_test.go`, proving that conditional attributes on the `clipPath` resource root do not disable its referenced clipping geometry.
+- Child geometry continues through ordinary rendering/conditional checks; this is distinct from the resource-root exception.
+- Status: **Authored — unverified**. Local Go tests remain outstanding.
+- Next L1286: cover conditional attributes on other referenced resource roots (`mask`, `pattern`, and gradients) and distinguish resource-root applicability from rendered descendant behavior.
