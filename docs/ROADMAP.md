@@ -17929,3 +17929,14 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - **Progress:** scoped protocol audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** test source committed directly to `main`; runtime-unverified. CI remains non-blocking per project instruction.
 - **Next:** add targeted invalid/cyclic `var()` fallback cases for inherited stops and verify nested-host override precedence; if runtime becomes available, execute the three L1738–L1740 regressions together before claiming behavioral confirmation.
+
+
+### Incremental protocol checkpoint — L1741 (2026-12-19)
+
+- Added `TestGradientHrefInheritedStopNestedUseHostOverridesOuterProperty` to `gradient_test.go`.
+- A derived gradient inherits its stops from a template through `href`; the nested leaf `<use>` sets a green custom property while both outer hosts set conflicting red/blue values.
+- Both nested instances are expected to render green, covering nearest-host custom-property precedence across the href stop inheritance boundary.
+- Existing direct gradient-stop tests already cover missing-variable fallback and invalid-at-computed-value behavior; this checkpoint does not claim new cycle-resolution coverage.
+- **Progress:** protocol audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** committed directly to `main`; runtime-unverified. CI remains non-blocking per project instruction.
+- **Next:** inspect custom-property cycle detection and nested `var()` fallback resolution in the style resolver; add gradient-consumer regression only where current tests do not already establish the behavior.
