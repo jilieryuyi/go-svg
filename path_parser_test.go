@@ -5310,7 +5310,7 @@ func TestParsePathCompactArcFlagBoundaries(t *testing.T) {
 		{name: "negative flag", data: "M0 0 A5 5 0 -1 0 10 0"},
 		{name: "decimal flag", data: "M0 0 A5 5 0 0.0 1 10 0"},
 		{name: "exponent flag", data: "M0 0 A5 5 0 0 1e0 10 0"},
-		{name: "missing second flag", data: "M0 0 A5 5 0 0 10 0"},
+		{name: "missing second flag", data: "M0 0 A5 5 0 0 +10 0"},
 	}
 	for _, tc := range invalid {
 		t.Run("invalid/"+tc.name, func(t *testing.T) {
