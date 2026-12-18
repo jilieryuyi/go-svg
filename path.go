@@ -837,6 +837,75 @@ func svgPathLengthScale(raw string, paths []pathSubpath) float64 {
   return value, true
  }
 
+
+func svgStrokeStyleWithPathLength(n *svgNode, style svgStyle, lengthPaths []pathSubpath, transform matrix) svgStyle {
+	pathLength, hasPathLength := svgComputedPathLength(n, style)
+	if !hasPathLength {
+		return style
+	}
+	// non-scaling-stroke computes dash positions in host coordinates. Use the
+	// same transformed geometry for pathLength calibration.
+	if style.nonScalingStroke {
+		hostLengthPaths := make([]pathSubpath, len(lengthPaths))
+		for i, sub := range lengthPaths {
+			hostPoints := make([]pathPoint, len(sub.points))
+			for j, point := range sub.points {
+				x, y := transform.point(point.x, point.y)
+				hostPoints[j] = pathPoint{x, y}
+			}
+			hostLengthPaths[i] = pathSubpath{points: hostPoints, closed: sub.closed}
+		}
+		lengthPaths = hostLengthPaths
+	}
+	dashScale := svgPathLengthScale(strconv.FormatFloat(pathLength, 'g', -1, 64), lengthPaths)
+	if dashScale == 1 {
+		return style
+	}
+	scaled := append([]float64(nil), style.dashArray...)
+	validScale := true
+	for i, value := range scaled {
+		unscaledPart := 0.0
+		if i < len(style.dashArrayPathLengthUnscaled) {
+			unscaledPart = style.dashArrayPathLengthUnscaled[i]
+		}
+		if math.IsInf(dashScale, 1) {
+			if value == unscaledPart {
+				scaled[i] = unscaledPart
+			} else {
+				scaled[i] = math.Inf(1)
+			}
+		} else {
+			scaled[i] = (value-unscaledPart)*dashScale + unscaledPart
+		}
+		if math.IsNaN(scaled[i]) || scaled[i] < 0 {
+			validScale = false
+			break
+		}
+	}
+	scaledOffset := style.dashOffset
+	if style.dashOffsetPathLengthScale {
+		unscaledOffset := style.dashOffsetPathLengthUnscaled
+		if math.IsInf(dashScale, 1) {
+			absoluteOffset := scaledOffset - unscaledOffset
+			switch {
+			case absoluteOffset == 0:
+				scaledOffset = unscaledOffset
+			case absoluteOffset > 0:
+				scaledOffset = math.Inf(1)
+			default:
+				scaledOffset = math.Inf(-1)
+			}
+		} else {
+			scaledOffset = (scaledOffset-unscaledOffset)*dashScale + unscaledOffset
+		}
+	}
+	if validScale && !math.IsNaN(scaledOffset) {
+		style.dashArray = scaled
+		style.dashOffset = scaledOffset
+	}
+	return style
+}
+
 func renderPathElement(dst *image.RGBA,n *svgNode,s svgStyle,m matrix,gradients map[string]*svgGradient,patterns map[string]*svgPattern) error {
  scale:=matrixMaxScale(m)
  data,err:=svgPathData(n)
@@ -860,66 +929,12 @@ func renderPathElement(dst *image.RGBA,n *svgNode,s svgStyle,m matrix,gradients 
    })
   }
  }
- strokeStyle := s
- lengthPaths := paths
- pathLength, hasPathLength := svgComputedPathLength(n, s)
- if scale > 0 && finiteMatrixValue(scale) && hasPathLength {
-  // Measure author distance more tightly than the display tessellation.
-  // If the tighter pass exceeds the bounded path budget, retain the normal
-  // render tessellation rather than rejecting an otherwise renderable path.
-  if measured, measureErr := parsePathWithTolerance(data, 0.01/scale); measureErr == nil {
-   lengthPaths = measured
-  }
- }
- // non-scaling-stroke computes the stroke outline and dash positions in host
- // coordinates. Calibrate pathLength against that same geometry, not the
- // untransformed local path length.
- if s.nonScalingStroke {
-  hostLengthPaths := make([]pathSubpath, len(lengthPaths))
-  for i, sub := range lengthPaths {
-   hostPoints := make([]pathPoint, len(sub.points))
-   for j, point := range sub.points {
-    x, y := m.point(point.x, point.y)
-    hostPoints[j] = pathPoint{x, y}
-   }
-   hostLengthPaths[i] = pathSubpath{points: hostPoints, closed: sub.closed}
-  }
-  lengthPaths = hostLengthPaths
- }
- dashScale := 1.0
- if hasPathLength {
-  dashScale = svgPathLengthScale(strconv.FormatFloat(pathLength, 'g', -1, 64), lengthPaths)
- }
- if dashScale != 1 {
-  scaled := append([]float64(nil), s.dashArray...)
-  validScale := true
-  for i, value := range scaled {
-   unscaledPart := 0.0
-   if i < len(s.dashArrayPathLengthUnscaled) { unscaledPart = s.dashArrayPathLengthUnscaled[i] }
-   if math.IsInf(dashScale, 1) {
-    if value == unscaledPart { scaled[i] = unscaledPart } else { scaled[i] = math.Inf(1) }
-   } else {
-    scaled[i] = (value-unscaledPart)*dashScale + unscaledPart
-   }
-   if math.IsNaN(scaled[i]) || scaled[i] < 0 { validScale = false; break }
-  }
-  scaledOffset := s.dashOffset
-  if s.dashOffsetPathLengthScale {
-   unscaledOffset := s.dashOffsetPathLengthUnscaled
-   if math.IsInf(dashScale, 1) {
-    absoluteOffset := scaledOffset-unscaledOffset
-    switch { case absoluteOffset == 0: scaledOffset = unscaledOffset; case absoluteOffset > 0: scaledOffset = math.Inf(1); default: scaledOffset = math.Inf(-1) }
-   } else { scaledOffset = (scaledOffset-unscaledOffset)*dashScale + unscaledOffset }
-  }
-  if validScale && !math.IsNaN(scaledOffset) {
-   strokeStyle.dashArray = scaled
-   strokeStyle.dashOffset = scaledOffset
-  }
- }
+ strokeStyle := svgStrokeStyleWithPathLength(n, s, lengthPaths, m)
  for _,sub:=range paths {
   if len(sub.points)==0 {continue}
   renderStrokePaint(dst,sub.points,sub.closed,strokeStyle,m,gradients,patterns)
  }
+
  return nil
 }
 
