@@ -17170,13 +17170,15 @@ Reviewed how Marker child bounds consume Filter output regions. The Marker estim
 **Validation note:** No production behavior was changed. Tests are committed but have not been compiled or executed. Filter href inheritance, including valid non-cyclic inheritance, remains unsupported in Marker bounds until the effective inherited Filter graph can be resolved correctly.
 
 
-## 2026-12-19 — L1680: Marker Filter resource inheritance audit
+## 2026-12-19 — L1680: Marker Filter resource inheritance implementation
 
-Audited Marker Filter bounds against the ordinary Filter renderer. The renderer's Filter execution and region code currently consume the selected Filter node directly; the Marker estimator explicitly rejects any direct `href` or `xlink:href` because it does not resolve inherited region attributes and primitive children. A valid derived Filter can therefore be just as unsafe to approximate as a cyclic chain. Added a regression using a valid `xlink:href` base Filter that supplies userSpaceOnUse region attributes and a GaussianBlur primitive; Marker bounds must fail closed rather than ignore inherited content.
+Implemented a shared effective-Filter resolver and wired it into ordinary Filter execution, Filter-region calculation, and Marker Filter bounds. The resolver follows same-document `href` / `xlink:href` chains with modern `href` presence taking precedence, rejects malformed, missing, wrong-element, cyclic, and over-depth references, merges attributes from base to derived Filter (derived values win), and selects the first Filter in the chain that defines primitive nodes. Primitive lists are inherited as a whole and are not concatenated.
 
-**Progress: 2/3 tasks complete (67%); runtime validation pending.**
+Updated Marker regressions so valid `href` and `xlink:href` inheritance is now expected to produce the inherited userSpaceOnUse region; cyclic inheritance remains fail-closed. Added focused resolver tests for attribute precedence, primitive-list selection, invalid targets, cycles, and empty-`href` precedence.
+
+**Progress: 3/3 implementation tasks complete (100%); runtime validation pending.**
 - [x] Compare Marker bounds handling with Filter execution and region calculation.
-- [x] Add coverage for valid xlink:href inheritance with inherited region and primitive content.
-- [ ] Implement and validate effective Filter inheritance resolution across renderer and bounds paths, including href precedence, cycles, units, region attributes, and primitive child selection.
+- [x] Add coverage for valid href and xlink:href inheritance with inherited region and primitive content.
+- [x] Implement one shared effective-Filter resolver and use it in rendering, region calculation, and Marker bounds.
 
-**Validation note:** No production behavior was changed. The new regression is committed but not compiled or executed. Valid Filter inheritance remains unsupported in Marker bounds; this is an explicit implementation gap, not a claimed SVG protocol pass.
+**Validation note:** Production changes and tests are committed to `main`, but Go tests, vet, race checks, and independent-renderer comparisons have not been run. Do not count runtime conformance as verified until those checks complete.
