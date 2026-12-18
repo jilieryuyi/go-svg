@@ -3127,3 +3127,45 @@ func TestGradientCustomPropertyFlowsThroughNestedUseInstances(t *testing.T) {
 		})
 	}
 }
+
+
+// L1740: stops inherited through a gradient href chain resolve custom
+// properties in the consuming Use instance rather than the template's source scope.
+func TestGradientHrefInheritedStopsUseConsumingNestedUseScope(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="8" viewBox="0 0 20 8">
+		<defs>
+			<linearGradient id="template-paint">
+				<stop offset="0" stop-color="var(--instance-paint, #00ff00)"/>
+				<stop offset="1" stop-color="var(--instance-paint, #00ff00)"/>
+			</linearGradient>
+			<linearGradient id="derived-paint" href="#template-paint"/>
+			<g id="href-leaf">
+				<rect width="10" height="8" fill="url(#derived-paint)"/>
+			</g>
+			<g id="href-wrapper">
+				<use href="#href-leaf"/>
+			</g>
+		</defs>
+		<use href="#href-wrapper" x="0" style="--instance-paint: #ff0000"/>
+		<use href="#href-wrapper" x="10" style="--instance-paint: #0000ff"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 20, Height: 8})
+	if err != nil {
+		t.Fatalf("Render(inherited gradient stops in nested Use scope): %v", err)
+	}
+	for _, tc := range []struct {
+		name string
+		x int
+		want color.NRGBA
+	}{
+		{name: "first inherited template stop", x: 4, want: color.NRGBA{R: 255, A: 255}},
+		{name: "second inherited template stop", x: 15, want: color.NRGBA{B: 255, A: 255}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := color.NRGBAModel.Convert(img.At(tc.x, 4)).(color.NRGBA)
+			if got != tc.want {
+				t.Fatalf("href-inherited gradient stop color = %#v, want %#v", got, tc.want)
+			}
+		})
+	}
+}
