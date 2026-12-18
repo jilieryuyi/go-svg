@@ -2816,8 +2816,8 @@ func TestSVGStrokeDashZeroEntriesAdvanceSafely(t *testing.T) {
 		want [][2]float64
 	}{
 		{name: "zero gap", pattern: []float64{2, 0, 2, 2}, want: [][2]float64{{0, 2}, {2, 4}, {6, 8}}},
-		{name: "zero dash", pattern: []float64{0, 2, 2, 2}, want: [][2]float64{{2, 4}, {6, 8}}},
-		{name: "consecutive zero entries", pattern: []float64{0, 0, 2, 2}, want: [][2]float64{{0, 2}, {4, 6}}},
+		{name: "zero dash", pattern: []float64{0, 2, 2, 2}, want: [][2]float64{{0, 0}, {2, 4}, {6, 8}}},
+		{name: "consecutive zero entries", pattern: []float64{0, 0, 2, 2}, want: [][2]float64{{0, 0}, {0, 2}, {4, 6}}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -2888,5 +2888,45 @@ func TestSVGStrokeDashRepeatedVerticesDoNotConsumeDistance(t *testing.T) {
 			t.Errorf("repeated-vertex run %d = %.3f..%.3f, want %.3f..%.3f",
 				i, got[0].x, got[len(got)-1].x, pair[0], pair[1])
 		}
+	}
+}
+
+
+// SVG specifies an all-zero dash list as a solid stroke, not an empty stroke.
+func TestSVGStrokeDashAllZeroPatternFallsBackToSolidPath(t *testing.T) {
+	path := []pathPoint{{x: 1, y: 2}, {x: 8, y: 2}}
+	for _, pattern := range [][]float64{{0}, {0, 0}, {0, 0, 0}} {
+		runs := splitDashRuns(path, false, pattern, 0)
+		if len(runs) != 1 || len(runs[0]) != len(path) ||
+			runs[0][0] != path[0] || runs[0][1] != path[1] {
+			t.Errorf("all-zero pattern %v = %#v, want solid path %#v", pattern, runs, path)
+		}
+	}
+}
+
+// A zero-length dash remains a zero-length subpath so round and square
+// linecaps can paint the required dot/square.
+func TestSVGStrokeZeroLengthDashUsesLineCap(t *testing.T) {
+	for _, capStyle := range []string{"round", "square"} {
+		t.Run(capStyle, func(t *testing.T) {
+			img := image.NewRGBA(image.Rect(0, 0, 12, 12))
+			path := []pathPoint{{x: 6, y: 6}, {x: 6, y: 6}}
+			style := svgStyle{lineCap: capStyle}
+			affineStrokeSolid(img, path, false,
+				func(_, _ float64) color.Color { return color.Black },
+				4, style, identity())
+			alpha := func(x, y int) uint8 {
+				return color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA).A
+			}
+			if got := alpha(5, 5); got == 0 {
+				t.Fatalf("zero-length %s dash did not paint its cap", capStyle)
+			}
+			if capStyle == "round" && alpha(4, 4) != 0 {
+				t.Errorf("round zero-length dash painted square corner at (4,4)")
+			}
+			if capStyle == "square" && alpha(4, 4) == 0 {
+				t.Errorf("square zero-length dash omitted its corner at (4,4)")
+			}
+		})
 	}
 }
