@@ -10412,3 +10412,11 @@ Added `TestSVGPathLengthDashFallbackUsesRetainedGeometry` to the existing `paint
 The test is designed to catch accidental use of a failed/partial high-precision measurement and incorrect local-versus-host distance calibration. It does not yet cover multiple subpaths or closed-subpath closure in this fallback scenario.
 
 **Evidence: authored / source-reviewed / runtime-unverified.** No production code change was made.
+
+### L1452 — multi-subpath and closed-path fallback
+
+Added `TestSVGPathLengthDashFallbackMultipleClosedSubpaths` to the existing `paint_test.go`. The fixture contains a large arc that forces the optional tight measurement pass beyond the sampling cap, followed by a separate closed triangular subpath. The test independently totals the retained display geometry, explicitly includes the closed subpath's closing edge, and computes both local and non-uniformly transformed host-space lengths. It compares calibrated and explicit dash-array/offset rendering for ordinary strokes and `non-scaling-stroke`, and checks that the closed subpath produces visible pixels.
+
+This covers multi-subpath aggregation and closure distance in the fallback fixture. It does not yet isolate dash-phase restart at each subpath origin.
+
+**Evidence: authored / source-reviewed / runtime-unverified.** Go tests have not been executed.
