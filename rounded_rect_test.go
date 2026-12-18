@@ -197,6 +197,68 @@ func TestRoundedRectPathLengthRadiusResolutionEquivalence(t *testing.T) {
 // viewport-relative contribution when pathLength calibrates absolute lengths.
 // L1449: nested viewBox geometry uses its own pathLength calibration while
 // inherited dash declarations retain their computed pathLength metadata.
+// L1450: inherited percentage offsets use the active nested viewport
+// diagonal and remain unscaled in both ordinary and non-scaling stroke space.
+func TestRoundedRectNestedViewBoxPercentageDashOffsetPathLength(t *testing.T) {
+	points, err := roundedRectPath(0, 0, 20, 20, 6, 4, 0.01)
+	if err != nil {
+		t.Fatalf("roundedRectPath(reference): %v", err)
+	}
+	hostPoints := make([]pathPoint, len(points))
+	for i, point := range points {
+		hostPoints[i] = pathPoint{x: point.x * 1.5, y: point.y * 1.5}
+	}
+	cases := []struct {
+		name       string
+		vector     string
+		lengthPath []pathPoint
+	}{
+		{name: "ordinary stroke", lengthPath: points},
+		{name: "non-scaling stroke", vector: ` vector-effect="non-scaling-stroke"`, lengthPath: hostPoints},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			scale := svgPathLengthScale("4", []pathSubpath{{points: tc.lengthPath, closed: true}})
+			if !finiteMatrixValue(scale) || scale <= 0 {
+				t.Fatalf("pathLength dash scale = %v, want finite positive", scale)
+			}
+			render := func(pathLengthAttr, dashArray, dashOffset string) *image.RGBA {
+				t.Helper()
+				svg := `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40">
+					<svg x="5" y="5" width="30" height="30" viewBox="0 0 20 20" preserveAspectRatio="none">
+						<g fill="none" stroke="black" stroke-width="1.5" stroke-linecap="butt"
+							stroke-dasharray="` + dashArray + `" stroke-dashoffset="` + dashOffset + `">
+							<rect x="0" y="0" width="20" height="20" rx="6" ry="4" ` + pathLengthAttr + tc.vector + `/>
+						</g>
+					</svg>
+				</svg>`
+				opts := DefaultOptions()
+				opts.Width, opts.Height = 40, 40
+				img, renderErr := Render([]byte(svg), opts)
+				if renderErr != nil {
+					t.Fatalf("Render pathLength=%q dasharray=%q dashoffset=%q: %v", pathLengthAttr, dashArray, dashOffset, renderErr)
+				}
+				return img
+			}
+			assertSame := func(got, want *image.RGBA) {
+				t.Helper()
+				for i := range got.Pix {
+					if got.Pix[i] != want.Pix[i] {
+						t.Fatalf("pixel buffer differs at byte %d (got %d, want %d)", i, got.Pix[i], want.Pix[i])
+					}
+				}
+			}
+			scaledDash := strconv.FormatFloat(2*scale, 'g', 17, 64)
+			// The nested viewBox is 20×20, so its normalized diagonal is 20
+				// and the inherited 10% offset resolves to 2 user units.
+			assertSame(
+				render(`pathLength="4"`, "2 2", "10%"),
+				render("", scaledDash+" "+scaledDash, "2"),
+			)
+		})
+	}
+}
+
 func TestRoundedRectNestedViewBoxInheritedPathLengthDashOffset(t *testing.T) {
 	const width, height = 20.0, 20.0
 	points, err := roundedRectPath(0, 0, width, height, 6, 4, 0.01)
