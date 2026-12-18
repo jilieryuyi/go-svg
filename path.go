@@ -929,6 +929,16 @@ func renderPathElement(dst *image.RGBA,n *svgNode,s svgStyle,m matrix,gradients 
    })
   }
  }
+ lengthPaths := paths
+ pathLength, hasPathLength := svgComputedPathLength(n, s)
+ if scale > 0 && finiteMatrixValue(scale) && hasPathLength {
+  // Measure author distance more tightly than the display tessellation.
+  // If the tighter pass exceeds the bounded path budget, retain the normal
+  // render tessellation rather than rejecting an otherwise renderable path.
+  if measured, measureErr := parsePathWithTolerance(data, 0.01/scale); measureErr == nil {
+   lengthPaths = measured
+  }
+ }
  strokeStyle := svgStrokeStyleWithPathLength(n, s, lengthPaths, m)
  for _,sub:=range paths {
   if len(sub.points)==0 {continue}
