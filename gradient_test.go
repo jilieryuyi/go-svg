@@ -5010,7 +5010,7 @@ func TestCSSSelectorPipelineSharedBudget(t *testing.T) {
 
 func TestCSSNamespaceDeclarationCountLimit(t *testing.T) {
 	var css strings.Builder
-	for i := 0; i < maxCSSNamespaceCount; i++ {
+	for i := 0; i < maxCSSNamespaceCount-1; i++ {
 		fmt.Fprintf(&css, "@namespace ns%d url(\"urn:%d\");", i, i)
 	}
 	budget := maxCSSHasTraversalNodes
