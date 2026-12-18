@@ -1022,3 +1022,18 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 1. L1274: apply a nested `clip-path` to a group inside a ClipPath subtree and verify intersection across all descendants, not only a directly clipped leaf.
 2. L1275: audit `<use>` inside ClipPath with inherited and overridden clip-rule, if the clause inventory shows this path is not already adequately covered.
 3. Run focused clip tests, `go test ./...`, `go vet ./...`, and race validation when local Go execution is available.
+
+
+## L1274 — nested group clip-path inside a ClipPath subtree
+
+- Added `TestNestedGroupClipPathIntersectsOuterClipPathSubtree` to `clip_test.go`.
+- The outer ClipPath contains a `g` with its own nested `clip-path`; that group contains the outer clip's rectangle geometry.
+- The referencing target must show only the intersection of the outer rectangle and inner group clip, with probes on left, right, top, and bottom exterior regions.
+- This complements the existing leaf-level nested clip-path test by exercising a container-level clip inside the ClipPath resource subtree.
+- Evidence status: **Authored — unverified**; local Go execution remains pending.
+
+## Next sequence
+
+1. L1275: review `<use>` inside ClipPath geometry for inherited and overridden `clip-rule`, and verify instance-local nested clipping only where current tests do not already cover the same path.
+2. L1276: consolidate the clause ledger's clip-rule and nested-clip entries, then choose the next uncovered SVG 1.1 ClipPath child category.
+3. Run focused clip tests, `go test ./...`, `go vet ./...`, and race validation when local Go execution is available.
