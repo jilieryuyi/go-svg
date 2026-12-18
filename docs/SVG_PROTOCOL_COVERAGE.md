@@ -8753,3 +8753,18 @@ Lighting cardinality was also reviewed: the parser requires exactly one effectiv
 Status: Implemented — unverified; focused Go tests and independent browser/WPT comparison remain outstanding.
 
 Next L1292: audit descriptive children, animation/set descendants, and structured-child ordering/cardinality edge cases.
+
+
+## L1292 — structured Filter descriptive and animation descendants (2026-12-18)
+
+Audited the content-model boundaries for feMerge/feMergeNode, feComponentTransfer/feFunc*, and lighting primitives/light-source elements. Descriptive title, desc, and metadata content is inert; metadata may carry arbitrary nested XML. Applicable animation descendants animate and set are accepted for the static renderer but do not change rendered pixels. Unknown nested elements remain errors rather than being silently ignored.
+
+Added two grouped tests to filter_test.go:
+- TestSVGFilterStructuredDescriptiveAndAnimationChildrenAreInert compares output against equivalent static references for merge, component-transfer, and lighting structures, including nested metadata and animate/set descendants.
+- TestSVGFilterStructuredChildrenRejectUnknownNestedElements checks rejection of unsupported nested elements in feMergeNode, feFuncR, and fePointLight.
+
+No production-code change was required by this audit.
+
+Status: Implemented — unverified; focused Go tests and independent browser/WPT comparison remain outstanding.
+
+Next L1293: audit script descendants and namespace-sensitive foreign content in Filter descriptive/animation positions.
