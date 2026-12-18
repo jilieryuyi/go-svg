@@ -3565,3 +3565,12 @@ Added a regression in `marker_test.go` for an oversized Marker child rendered th
 **Progress:** source-path audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Direct main update; runtime-unverified.
 
 - **Next:** L1843 — test Marker viewport clipping when the outer Use transform includes non-uniform scaling, and compare against explicit expansion while checking transformed viewport boundaries. Then continue the remaining SVG 1.1 feature-family audit.
+
+
+## L1843 — non-uniform scaling of nested Use Marker viewports
+
+Added a regression in `marker_test.go` for a Marker-bearing path referenced through nested `<use>` elements where the outer Use applies translation plus non-uniform scaling and the inner Use applies a further translation. The Marker child deliberately overflows its viewBox viewport. The test compares the complete raster against equivalent explicit nested groups, then checks an interior painted pixel and transparent pixels beyond the transformed left, right, top, and bottom boundaries.
+
+**Progress:** source-path audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Direct main update; runtime-unverified.
+
+- **Next:** L1844 — exercise Marker viewport clipping when non-uniform scaling is combined with rotation across nested Use levels; then broaden the audit beyond Marker/Use interactions to the next SVG 1.1 clause family.
