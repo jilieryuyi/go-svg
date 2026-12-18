@@ -1656,6 +1656,28 @@ func TestCollectCSSRulesRecoversAfterStrayTopLevelClosingBrace(t *testing.T) {
 	}
 }
 
+func TestCollectCSSRulesRepeatedOrderStatementsWithAnonymousParents(t *testing.T) {
+	root := &svgNode{name: "svg", children: []*svgNode{
+		{name: "style", text: `@layer alpha, beta;
+			@layer { @layer child; rect { rx: 4px; } }`},
+		{name: "style", text: `@layer beta, alpha;
+			@layer { @layer child; rect { rx: 8px; } }`},
+	}}
+	rules := collectCSSRules(root)
+	if len(rules) != 2 {
+		t.Fatalf("got %d rules; want 2", len(rules))
+	}
+	if rules[0].layer == rules[1].layer {
+		t.Fatalf("anonymous parent identities unexpectedly merged: %q", rules[0].layer)
+	}
+	if rules[0].layerOrder >= rules[1].layerOrder {
+		t.Fatalf("later anonymous parent should retain later first-declaration order: %d >= %d", rules[0].layerOrder, rules[1].layerOrder)
+	}
+	if rules[0].declarations["rx"] != "4px" || rules[1].declarations["rx"] != "8px" {
+		t.Fatalf("unexpected declarations: %#v", rules)
+	}
+}
+
 func TestCollectCSSRulesLayerBudgetRollback(t *testing.T) {
 	root := &svgNode{name: "svg"}
 	style := &svgNode{name: "style", text: ""}
