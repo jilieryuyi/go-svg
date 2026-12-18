@@ -14860,3 +14860,7 @@ Refined pathLength centerline sampling for rounded rectangles and circles/ellips
 ## 2026-12-18 — SVG conformance L1413 checkpoint
 
 Hardened the adaptive ellipse sampler against integer overflow when extreme finite radii require more than the 4096-segment budget. The cap is now applied before integer conversion; infinite transformed radii also saturate at the cap. Added focused budget regressions. Runtime tests remain pending.
+
+## 2026-12-18 — SVG conformance L1414 checkpoint
+
+Fixed the rounded-rectangle flattener call/signature mismatch by propagating the shared maximum-point budget and returning geometry complexity errors. The cubic flattener now rejects depth-limit exits that have not met the requested tolerance. Added precision-convergence, unreachable-tolerance, cap-approximation, and affine-extreme regressions. Source-level work is committed; runtime verification remains outstanding.
