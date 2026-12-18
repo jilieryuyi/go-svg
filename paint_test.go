@@ -2445,3 +2445,39 @@ func TestSVGPathLengthScalesStrokeDashOffset(t *testing.T) {
 		t.Fatal("pathLength-scaled dash offset did not extend the first dash to x=5")
 	}
 }
+
+
+// L1388: stroke-relative font units use the computed element font size,
+// while rem uses the computed root font size (including root var() values).
+func TestSVGStrokeRelativeFontUnitsUseComputedFontBases(t *testing.T) {
+	t.Run("em and ex use the inherited computed font size", func(t *testing.T) {
+		root := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, attrs: map[string]string{"font-size": "20px"}}
+		group := &svgNode{name: "g", namespaceURI: svgNamespaceURI, attrs: map[string]string{"font-size": "10px"}, parent: root}
+		path := &svgNode{name: "path", namespaceURI: svgNamespaceURI, attrs: map[string]string{
+			"stroke-width": "1em", "stroke-dasharray": "1ex 1rem",
+		}, parent: group}
+		rootStyle := styleFor(root, svgStyle{fontSize: 16, rootFontSize: 16, strokeWidth: 1})
+		groupStyle := styleFor(group, rootStyle)
+		got := styleFor(path, groupStyle)
+		if got.strokeWidth != 10 {
+			t.Fatalf("stroke-width 1em = %v, want 10", got.strokeWidth)
+		}
+		if len(got.dashArray) != 2 || got.dashArray[0] != 5 || got.dashArray[1] != 20 {
+			t.Fatalf("stroke-dasharray 1ex 1rem = %v, want [5 20]", got.dashArray)
+		}
+	})
+
+	t.Run("root rem basis includes custom-property substitution", func(t *testing.T) {
+		root := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, attrs: map[string]string{
+			"style": "--root-size: 24px; font-size: var(--root-size)",
+		}}
+		path := &svgNode{name: "path", namespaceURI: svgNamespaceURI, attrs: map[string]string{
+			"stroke-width": "1rem",
+		}, parent: root}
+		rootStyle := styleFor(root, svgStyle{fontSize: 16, rootFontSize: 16, strokeWidth: 1})
+		got := styleFor(path, rootStyle)
+		if got.strokeWidth != 24 {
+			t.Fatalf("stroke-width 1rem with root var() font-size = %v, want 24", got.strokeWidth)
+		}
+	})
+}
