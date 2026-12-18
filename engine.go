@@ -6568,27 +6568,26 @@ case "path-length":
 		value = ""
 	}
  }
- sheet,sheetOK,sheetImportant,_,_,_,_,sheetLayerRank:=stylesheetProperty(n,key)
+ sheet,sheetOK,sheetImportant,_,_,_,_,_:=stylesheetProperty(n,key)
  inlineValue,inlineOK,inlineImportant:=cssDeclarationValue(n.attrs["style"],key)
  if key == "path-length" {
   if sheetOK && !validSVGPathLengthCSSValue(sheet) { sheetOK = false }
   if inlineOK && !validSVGPathLengthCSSValue(inlineValue) { inlineOK = false }
  }
- // Inline declarations are in the unlayered author layer. For normal
- // declarations that layer outranks named layers; for important declarations
- // layer order reverses, so every named important layer outranks inline.
- // Inline specificity wins only against an unlayered stylesheet declaration.
- inlineWins:=inlineOK&&(!sheetImportant||inlineImportant&&sheetLayerRank<=-1)
+ // Element-attached declarations are compared before cascade layers,
+  // separately for normal and important declarations. Inline therefore wins
+  // when both candidates have equal importance, regardless of stylesheet layer.
+  inlineWins:=inlineOK&&(!sheetOK||inlineImportant==sheetImportant)
  if inlineWins {
   switch strings.ToLower(strings.TrimSpace(inlineValue)) {
   case "revert":
    // Revert at the inline author origin exposes no modeled lower origin.
    return "",false
   case "revert-layer":
-   // Inline declarations are in the unlayered author layer. Roll back the
-   // entire unlayered layer (including unlayered stylesheet declarations),
-   // then allow the highest-priority remaining author layer to win.
-   layered,ok,_,_,_,_,_,_:=stylesheetPropertyExcludingLayers(n,key,map[string]bool{"":true})
+   // revert-layer on an element-attached declaration removes the
+    // element-attached declaration stream, not stylesheet declarations.
+    // Re-run the stylesheet cascade unchanged, including its unlayered layer.
+    layered,ok,_,_,_,_,_,_:=stylesheetProperty(n,key)
    if ok {
     if strings.EqualFold(strings.TrimSpace(layered),"revert") { return "",false }
     return resolveCSSWideInheritance(layered,true)
