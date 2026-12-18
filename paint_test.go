@@ -4038,3 +4038,48 @@ func TestSVGGeometrySamplingToleranceUsesComputedPathLengthCascade(t *testing.T)
 		})
 	}
 }
+
+
+func TestSVGComputedPathLengthCSSWideKeywords(t *testing.T) {
+	t.Run("initial and unset use initial none", func(t *testing.T) {
+		for _, keyword := range []string{"initial", "unset"} {
+			t.Run(keyword, func(t *testing.T) {
+				n := &svgNode{name: "path", namespaceURI: svgNamespaceURI, attrs: map[string]string{"style": "path-length: " + keyword}}
+				style := styleFor(n, svgStyle{})
+				if got, ok := svgComputedPathLength(n, style); ok {
+					t.Fatalf("computed path-length = %g, want initial none", got)
+				}
+			})
+		}
+	})
+	t.Run("revert keywords expose no modeled lower origin or layer", func(t *testing.T) {
+		for _, keyword := range []string{"revert", "revert-layer"} {
+			t.Run(keyword, func(t *testing.T) {
+				n := &svgNode{name: "path", namespaceURI: svgNamespaceURI, attrs: map[string]string{"style": "path-length: " + keyword}}
+				style := styleFor(n, svgStyle{})
+				if got, ok := svgComputedPathLength(n, style); ok {
+					t.Fatalf("computed path-length = %g, want no value after %s", got, keyword)
+				}
+			})
+		}
+	})
+	t.Run("explicit inherit reads parent computed value", func(t *testing.T) {
+		parent := &svgNode{name: "path", namespaceURI: svgNamespaceURI, attrs: map[string]string{"pathLength": "42"}}
+		child := &svgNode{name: "path", namespaceURI: svgNamespaceURI, parent: parent, attrs: map[string]string{"style": "path-length: inherit"}}
+		parentStyle := styleFor(parent, svgStyle{})
+		childStyle := styleFor(child, parentStyle)
+		got, ok := svgComputedPathLength(child, childStyle)
+		if !ok || got != 42 {
+			t.Fatalf("inherited computed path-length = (%g, %v), want (42, true)", got, ok)
+		}
+	})
+	t.Run("property remains non-inherited by default", func(t *testing.T) {
+		parent := &svgNode{name: "path", namespaceURI: svgNamespaceURI, attrs: map[string]string{"pathLength": "42"}}
+		child := &svgNode{name: "path", namespaceURI: svgNamespaceURI, parent: parent}
+		parentStyle := styleFor(parent, svgStyle{})
+		childStyle := styleFor(child, parentStyle)
+		if got, ok := svgComputedPathLength(child, childStyle); ok {
+			t.Fatalf("child inherited path-length = %g, want initial none", got)
+		}
+	})
+}
