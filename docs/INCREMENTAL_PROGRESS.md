@@ -293,3 +293,10 @@ A follow-up source audit found that dependency traversal must preserve the eleme
 - Added TestCSSVarFallbackDependencyCreatesCycleEvenWhenPrimaryExists: a self-reference inside an otherwise-unused fallback still participates in the custom-property dependency graph and invalidates the property.
 - Added TestCSSVarUnusedAcyclicFallbackDependencyDoesNotInvalidateProperty: an unused but acyclic fallback dependency does not invalidate the primary computed value.
 - Both cases are consolidated in gradient_test.go. Runtime execution remains pending.
+
+
+### L1752 — nested fallback component values and repeated substitution
+
+- Added TestCSSVarMultipleSubstitutionsPreserveNestedFallbackComponents: checks multiple var() substitutions in one value and preserves nested functional fallback content.
+- Added TestCSSVarFallbackCommaInsideNestedFunctionIsNotArgumentSeparator: checks commas inside nested functions are not mistaken for the top-level var() fallback separator.
+- Both regression cases stay in gradient_test.go. Runtime execution remains pending.
