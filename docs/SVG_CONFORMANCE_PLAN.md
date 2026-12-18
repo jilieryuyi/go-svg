@@ -10537,3 +10537,8 @@ Remaining L1403:
 
 
 L1403 follow-up: added a parser-level odd-list metadata test for `2 10% 3`, ensuring the duplicated list preserves the per-entry pathLength scaling flags. Corrected mixed-list pixel probes to sample inside the calibrated absolute dash and inside the unscaled percentage gap.
+
+
+L1403 follow-up — host-space pathLength calibration
+
+Aligned the pathLength measurement coordinate space with the dash-splitting coordinate space for `non-scaling-stroke`. Normal strokes calibrate against local path geometry and are transformed afterward; non-scaling strokes calibrate against host-space transformed geometry because dash splitting happens there. Added a scale(2) regression to compare expected dash extent under non-scaling-stroke. Runtime and browser verification remain outstanding.
