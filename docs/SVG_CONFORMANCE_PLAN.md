@@ -12080,3 +12080,14 @@ Add focused regression coverage for CSS identifier escape tokenization at code-p
 - **Status:** regression committed directly to main; runtime-unverified.
 - **Implementation:** no production change; inspected decoder already implements these rules.
 - **Next:** continue auditing escaped identifier boundaries and CSS token handling; avoid counting this focused regression as complete CSS Syntax conformance.
+
+
+
+## L1757 — preserve non-ASCII whitespace in CSS identifiers (2026-12-19)
+
+Fix the demonstrated mismatch caused by strings.TrimSpace: CSS Syntax whitespace is exactly U+0009, U+000A, U+000C, U+000D, and U+0020; non-ASCII whitespace code points remain valid name code points. Use CSS-whitespace-only trimming when decoding property identifiers and splitting var() arguments. Add a regression for U+00A0 in a custom-property name and verify declaration lookup plus var() substitution.
+
+- **Progress:** source audit 100%; implementation fix 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** production fix and regression committed directly to main; runtime-unverified.
+- **Files:** engine.go, gradient_test.go.
+- **Next:** audit other CSS token contexts for accidental Unicode-wide trimming, especially selectors, at-rule preludes, and attribute selectors.
