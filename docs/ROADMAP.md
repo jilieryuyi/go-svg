@@ -17483,3 +17483,12 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - Updated protocol coverage and clause ledger as L1689.
 - **Status:** integration regression source committed; runtime execution and external renderer comparison remain unverified.
 - **Next:** add transformed-curve and `vector-effect="non-scaling-stroke"` Render equivalence cases; audit the fallback when fine path measurement exceeds the point budget.
+
+
+### Incremental checkpoint — transformed pathLength curve calibration (2026-12-19)
+
+- Extended `TestRenderPathLengthCalibratesCurvedAndArcDashPatterns` with translated/non-uniformly scaled cubic geometry and transformed elliptical-arc geometry using `vector-effect="non-scaling-stroke"`.
+- The regression compares equivalent pathLength/dasharray pairs pixel-for-pixel in all four cases.
+- Updated protocol coverage and clause ledger as L1690.
+- **Status:** regression source committed; runtime and external renderer validation remain unverified.
+- **Next:** audit whether SVGGeometrySamplingTolerance is consistently applied by all render entry points; inspect path subdivision budget exhaustion and fallback behavior, then add transformed-curve assertions for actual dash phase/segment locations rather than ratio-only equivalence.
