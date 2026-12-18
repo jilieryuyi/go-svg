@@ -15664,3 +15664,16 @@ Next L1490: audit SVG 1.1 `clip` property CSS-wide keywords and cascade rollback
 - [ ] Validate viewBox and CSS-wide behavior against an independent SVG renderer.
 
 **Progress:** 8/10 source/test/documentation tasks complete (80%); runtime and external conformance checks remain pending. This is L1491 follow-up progress, not total SVG protocol coverage.
+
+
+## 2026-12-18 — L1491 follow-up: Pattern viewBox alignment and transformed tile phase
+
+**Status: grouped raster regressions authored; runtime-unverified.**
+
+- [x] Add a viewBox with a non-square aspect ratio and explicit xMinYMin meet alignment to exercise the letterboxed content mapping before clip masking.
+- [x] Add a translated patternTransform case to exercise tile placement independently from the Pattern content clip coordinate system.
+- [x] Keep both regressions in the existing TestPatternSVG11ClipCascade table in pattern_test.go.
+- [ ] Execute the focused matrix and confirm the transform-phase pixel oracle; adjust expectations if runtime evidence disagrees.
+- [ ] Compare meet alignment and transformed tile phase with an independent SVG renderer.
+
+**Progress:** 10/12 authored/source tasks complete (about 83%); execution and external comparison remain pending. This is the L1491 follow-up workstream only, not total SVG protocol coverage.
