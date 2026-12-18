@@ -9031,7 +9031,9 @@ func systemLanguageMatches(value string, preferred []string) bool {
 			language := strings.TrimSpace(rawLanguage)
 			if !validLanguageTag(language) { continue }
 			language = lowerASCII(language)
-			if tag == language || strings.HasPrefix(tag, language+"-") { return true }
+			// A systemLanguage tag matches an equal preferred language or
+			// a more specific preferred tag (for example, "en" matches "en-US").
+			if language == tag || strings.HasPrefix(language, tag+"-") { return true }
 		}
 	}
 	return false
