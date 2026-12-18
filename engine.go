@@ -8359,11 +8359,10 @@ func parseSVGPointList(raw string) ([]pathPoint, bool) {
 			return nil, false
 		}
 		points = append(points, pathPoint{x: x, y: y})
-		i = skipWhitespace(next)
-		if i == len(raw) {
+		if next == len(raw) {
 			return points, true
 		}
-		i, ok = consumeSeparator(i)
+		i, ok = consumeSeparator(next)
 		if !ok || i >= len(raw) {
 			return nil, false
 		}
