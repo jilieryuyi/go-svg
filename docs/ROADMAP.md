@@ -14922,3 +14922,12 @@ Cascade-layer audit found a call-site mismatch: ensureLayer accepts both a layer
 Attempted local clone/test execution, but the environment could not resolve github.com; therefore no Go formatting or tests were executed. Status remains **authored / runtime-unverified**, not passed.
 
 Next L1422: verify CSS layer rollback for nested and anonymous layers, repeated layer statements, and mixed important/normal declarations; then execute focused and full Go tests where a working checkout and toolchain are available.
+
+
+## 2026-12-18 — SVG conformance L1422 checkpoint
+
+Added two more rendering regressions to the existing path-length custom-property keyword test: nested parent-layer rollback and anonymous-layer rollback. The nested case expects the parent implicit sublayer's revert-layer to expose the last nested child layer; the anonymous case expects the second anonymous layer to roll back to the first. Re-read the resulting test function and checked that raw Go string delimiters are not escaped.
+
+**Validation status: authored / runtime-unverified.** No Go toolchain execution or browser reference comparison has occurred.
+
+Next L1423: test repeated named layers across style elements, named layer ordering statements, and mixed normal/important candidates; execute all focused regressions when a working Go checkout is available.
