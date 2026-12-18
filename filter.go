@@ -64,9 +64,7 @@ func parseSVGFilterCustomIdent(raw string) (string, bool) {
 		i += size
 	}
 	value := decoded.String()
-	if value == "" || strings.EqualFold(value, "initial") || strings.EqualFold(value, "inherit") ||
-		strings.EqualFold(value, "unset") || strings.EqualFold(value, "revert") ||
-		strings.EqualFold(value, "revert-layer") || strings.EqualFold(value, "default") {
+	if value == "" || isCSSReservedCustomIdent(value) {
 		return "", false
 	}
 	// CSS Syntax validates the start sequence before consuming escapes.
@@ -104,6 +102,34 @@ func cssStartsIdent(raw string) bool {
 
 func trimCSSWhitespace(value string) string {
 	return strings.Trim(value, " \\t\\n\\f\\r")
+}
+
+func isCSSReservedCustomIdent(value string) bool {
+	for _, reserved := range []string{"initial", "inherit", "unset", "revert", "revert-layer", "default"} {
+		if cssASCIIEqualFold(value, reserved) {
+			return true
+		}
+	}
+	return false
+}
+
+func cssASCIIEqualFold(a, b string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		x, y := a[i], b[i]
+		if x >= 'A' && x <= 'Z' {
+			x += 'a' - 'A'
+		}
+		if y >= 'A' && y <= 'Z' {
+			y += 'a' - 'A'
+		}
+		if x != y {
+			return false
+		}
+	}
+	return true
 }
 
 func isCSSHexDigit(b byte) bool {
