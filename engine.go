@@ -1947,8 +1947,10 @@ func layoutForeignObjectWithMetricsAndBudget(root *foreignLayoutNode, width, hei
 				case foreignLayoutNone:
 					continue
 				case foreignLayoutLineBreak:
+					breakMetrics, err := foreignNodeMetrics(part, inlineMetrics, budget)
+					if err != nil { return err }
 					pendingCollapsedSpace = nil
-					if inlineMetrics.lineHeight > line.height { line.height = inlineMetrics.lineHeight }
+					if breakMetrics.lineHeight > line.height { line.height = breakMetrics.lineHeight }
 					if err := flush(true); err != nil { return err }
 					lineAfterExplicitBreak = true
 				case foreignLayoutNestedSVG:
@@ -1977,8 +1979,10 @@ func layoutForeignObjectWithMetricsAndBudget(root *foreignLayoutNode, width, hei
 			case foreignLayoutNone:
 				continue
 			case foreignLayoutLineBreak:
+				breakMetrics, err := foreignNodeMetrics(child, metrics, budget)
+				if err != nil { return nil, err }
 				pendingCollapsedSpace = nil
-				if metrics.lineHeight > line.height { line.height = metrics.lineHeight }
+				if breakMetrics.lineHeight > line.height { line.height = breakMetrics.lineHeight }
 				if err := flush(true); err != nil { return nil, err }
 				lineAfterExplicitBreak = true
 			case foreignLayoutNestedSVG:
