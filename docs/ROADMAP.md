@@ -14353,3 +14353,12 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - Uses rendered center-pixel assertions to distinguish SourceGraphic from the current preceding primitive output.
 - Kept all cases in the existing filter test module; no new test file was created and no production change was indicated by the audit.
 - Status: committed; execution unverified. Next L1322: inspect empty-string versus absent attributes through XML parsing/normalization, then verify invalid custom-ident handling does not diverge between runtime input lookup and dependency/region analysis.
+
+
+## 2026-12-18 — SVG conformance L1322: absent versus explicitly empty input attributes
+
+- Added `TestSVGFilterEmptyInputAttributesMatchOmittedAttributes` to the existing `filter_test.go`.
+- Compares actual rendered center pixels for absent and explicitly empty `in`, `in2`, and `feMergeNode in` attributes.
+- The parser preserves XML attribute presence/value, while filter input normalization trims values and treats empty values as unspecified; the regression checks that this normalization remains consistent through rendering.
+- No production change was indicated. Test execution remains unverified.
+- Next L1323: audit input/result identifier token validity and whitespace normalization against the SVG Filter Effects grammar; distinguish invalid syntax from unresolved-but-valid custom identifiers and keep dependency planning, runtime lookup, and region inference aligned.
