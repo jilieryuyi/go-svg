@@ -12035,3 +12035,8 @@ Add a stylesheet-level regression proving that a winning custom-property `revert
 ### L1749 — nested and important layer rollback validation
 
 Validate revert-layer across nested sibling layers and important declarations. Important declarations reverse layer precedence; the regression should prove rollback exposes the next eligible important layer. Tests are in gradient_test.go. Runtime and independent-renderer validation remain pending.
+
+
+### L1750 — rollback across unlayered and anonymous layers; distinguish revert
+
+Validate that unlayered style-attribute `revert-layer` reveals the last named layer, anonymous layers remain distinct, and author-origin `revert` does not expose lower author layers when user/UA origins are absent from the model. Regression cases are consolidated in gradient_test.go. Runtime and independent-renderer checks remain pending.
