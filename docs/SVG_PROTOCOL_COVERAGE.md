@@ -9963,3 +9963,6 @@ L1403 applicability correction: centralized the SVG 2 `path-length` applies-to e
 
 
 L1403 CSS grammar follow-up: added pre-cascade validation for CSS `path-length` declarations. Positive unitless numbers, percentages, negative lengths, and malformed CSS math are rejected as CSS values; unitless zero and non-negative CSS lengths are accepted. Invalid inline/stylesheet declarations are discarded before cascade so a valid XML `pathLength` presentation hint can remain eligible. Added a regression for an invalid unitless positive CSS value falling back to the valid presentation attribute.
+
+
+L1403 CSS variable correction: validate the substituted result of a `var()` path-length declaration against the CSS length grammar. A variable that resolves to a positive unitless number is invalid at computed-value time and must not be accepted as a CSS length. Added a fallback regression with `path-length: var(--pl)` and a unitless custom-property value.
