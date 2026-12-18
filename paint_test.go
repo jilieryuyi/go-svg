@@ -5155,3 +5155,61 @@ func TestSVGPathLengthNestedTransformDashCoordinates(t *testing.T) {
 		})
 	}
 }
+
+
+// L1446: non-path geometry consumers use the same local/host pathLength
+// coordinate spaces as path elements under a composed affine transform.
+func TestSVGPathLengthTransformedNonPathGeometryDashCoordinates(t *testing.T) {
+	const width, height = 64, 48
+	angle := math.Pi / 6
+	transform := func(p pathPoint) pathPoint {
+		x := p.x*math.Cos(angle) - p.y*math.Sin(angle)
+		y := p.x*math.Sin(angle) + p.y*math.Cos(angle)
+		return pathPoint{x: 2*x, y: 0.75*y}
+	}
+	cases := []struct {
+		name, element string
+		points []pathPoint
+		closed bool
+	}{
+		{name: "line", element: `<line x1="2" y1="8" x2="14" y2="20"`, points: []pathPoint{{x:2,y:8},{x:14,y:20}}},
+		{name: "polyline", element: `<polyline points="2,8 14,20 22,8"`, points: []pathPoint{{x:2,y:8},{x:14,y:20},{x:22,y:8}}},
+		{name: "polygon", element: `<polygon points="2,8 14,20 22,8"`, points: []pathPoint{{x:2,y:8},{x:14,y:20},{x:22,y:8}}, closed:true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			localLength, hostLength := 0.0, 0.0
+			for i:=1;i<len(tc.points);i++ {
+				localLength += math.Hypot(tc.points[i].x-tc.points[i-1].x,tc.points[i].y-tc.points[i-1].y)
+				a,b:=transform(tc.points[i-1]),transform(tc.points[i])
+				hostLength += math.Hypot(b.x-a.x,b.y-a.y)
+			}
+			if tc.closed {
+				localLength += math.Hypot(tc.points[0].x-tc.points[len(tc.points)-1].x,tc.points[0].y-tc.points[len(tc.points)-1].y)
+				a,b:=transform(tc.points[0]),transform(tc.points[len(tc.points)-1])
+				hostLength += math.Hypot(b.x-a.x,b.y-a.y)
+			}
+			render := func(calibration, dash, vectorEffect string) *image.RGBA {
+				t.Helper()
+				element:=tc.element+` fill="none" stroke="black" stroke-width="1.25" stroke-linecap="butt" stroke-linejoin="miter" stroke-dasharray="`+dash+`" vector-effect="`+vectorEffect+`"`+calibration+`/>`
+				source:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="48"><g transform="translate(18 12)"><g transform="scale(2 0.75)"><g transform="rotate(30)">`+element+`</g></g></g></svg>`)
+				img,err:=Render(source,Options{Width:width,Height:height})
+				if err!=nil { t.Fatalf("Render %s: %v",tc.name,err) }
+				return img
+			}
+			for _,mode:=range []struct{name,vectorEffect string; length float64}{
+				{name:"ordinary local-space stroke",vectorEffect:"none",length:localLength},
+				{name:"non-scaling host-space stroke",vectorEffect:"non-scaling-stroke",length:hostLength},
+			}{
+				t.Run(mode.name,func(t *testing.T){
+					calibrated:=render(` pathLength="6"`,"1 1",mode.vectorEffect)
+					d:=strconv.FormatFloat(mode.length/6,'g',17,64)
+					explicit:=render("",d+" "+d,mode.vectorEffect)
+					if !bytes.Equal(calibrated.Pix,explicit.Pix){
+						t.Fatalf("pathLength dash coordinates differ from explicit %.12g-unit reference",mode.length/6)
+					}
+				})
+			}
+		})
+	}
+}
