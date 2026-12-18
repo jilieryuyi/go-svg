@@ -9954,3 +9954,6 @@ Also mapped the XML `pathLength` presentation attribute to the SVG 2 CSS `path-l
 L1403 follow-up — mixed calc() length-percentage dash decomposition (2026-12-18)
 
 Added component-aware metadata for dasharray and dashoffset. For linear `calc()` values, the expression is evaluated with a zero percentage basis to isolate its absolute-length contribution; the remaining viewport-derived contribution is retained unchanged by pathLength. Calibration now applies only to the absolute part of mixed expressions, including negative absolute contributions. Pure percentage values remain fully unscaled. Odd-list expansion and inherited style copy the decomposed metadata. Added parser and rendering regressions for `calc(10% + 2px)` mixed with a percentage gap. Complex nonlinear `min()`, `max()`, and `clamp()` expressions containing percentages remain conservative/unscaled pending a term-aware CSS math representation. Runtime and browser verification remain outstanding.
+
+
+L1403 verification correction: fixed the parser's three-result return paths and the legacy wrapper after introducing unscaled percentage metadata. Also ensured initial and invalid dash-offset branches reset or inherit the unscaled component consistently. Added a dedicated mixed calc() dashoffset metadata regression. Runtime compilation remains unverified.
