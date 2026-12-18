@@ -10556,3 +10556,8 @@ Remaining:
 2. CSS path-length grammar validation (unitless values, invalid computed values, CSS-wide keywords and inherited explicit values).
 3. Cross-check all affected SVG geometry elements (circle, ellipse, line, polygon, polyline, rect) rather than path only.
 4. Browser rendering comparison and full package test execution.
+
+
+L1403 follow-up — calc() component calibration
+
+Implemented absolute/percentage component separation for linear `calc()` dasharray and dashoffset expressions. The absolute contribution is calibrated while the percentage contribution remains viewport-relative. Metadata survives odd-list duplication and CSS inheritance. Added parser and rendered regression coverage for a mixed `calc(10% + 2px)` dash. Remaining: validate nonlinear CSS math functions with percentages, CSS path-length grammar and inheritance, all geometry hosts, and browser/package tests.
