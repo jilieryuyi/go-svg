@@ -18050,3 +18050,13 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - **Progress:** source audit 100%; implementation fix 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** committed directly to main; runtime-unverified.
 - **Next:** audit CSS escape consumption, unterminated comments/strings at EOF, and EOF declaration handling.
+
+
+### Incremental protocol checkpoint — L1762 (2026-12-19)
+
+- Fixed CSS declaration parsing for balanced curly-brace component-value blocks. The prior scanner recognized parentheses and square brackets but split custom-property values at semicolons/colons inside curly blocks.
+- Updated the declaration splitter, property/value separator scanner, and trailing priority scanner to match curly delimiters under the existing nesting limit.
+- Added three regressions to the existing `gradient_test.go`, covering nested separators, nested `!important` text, and mismatched-brace recovery.
+- **Progress:** protocol audit 100%; implementation authored 100%; regression authored 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** committed directly to `main`; runtime-unverified. GitHub Actions failures remain waived as requested.
+- **Next:** continue CSS tokenization audit for escaped delimiters and EOF recovery, then validate the accumulated CSS declaration cases together.
