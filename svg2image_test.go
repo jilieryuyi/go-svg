@@ -1707,6 +1707,36 @@ func TestRectangleCornerRadiusNestedAndRepeatedCascadeLayers(t *testing.T) {
 			want: rounded4,
 		},
 		{
+			name: "separate anonymous layers have unique identities and reverse important order",
+			styles: []string{`@layer { rect { rx: 4px !important; ry: 4px !important; } }
+				@layer { rect { rx: 8px !important; ry: 8px !important; } }`},
+			want: rounded4,
+		},
+		{
+			name: "same named child layer is shared within one anonymous parent",
+			styles: []string{`@layer {
+					@layer foo { rect { rx: 4px !important; ry: 4px !important; } }
+					@layer foo { rect { rx: 8px !important; ry: 8px !important; } }
+				}`},
+			want: rounded8,
+		},
+		{
+			name: "layer statement order is fixed by first declaration across style elements",
+			styles: []string{
+				`@layer alpha, beta;`,
+				`@layer beta, alpha;
+					@layer alpha { rect { rx: 4px !important; ry: 4px !important; } }
+					@layer beta { rect { rx: 8px !important; ry: 8px !important; } }`,
+			},
+			want: rounded4,
+		},
+		{
+			name: "inline important revert-layer preserves unlayered stylesheet important",
+			styles: []string{`rect { rx: 4px !important; ry: 4px !important; }`},
+			inline: "rx: revert-layer !important; ry: revert-layer !important",
+			want: rounded4,
+		},
+		{
 			name: "inline important revert-layer exposes stylesheet important declarations",
 			styles: []string{`@layer base { rect { rx: 4px !important; ry: 4px !important; } }`},
 			inline: "rx: revert-layer !important; ry: revert-layer !important",
