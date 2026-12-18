@@ -10251,3 +10251,14 @@ Status: **Authored — unverified**; local Go test execution remains outstanding
 Added regressions for SVG 1.1 §5.8.6 resource-root exceptions. A referenced `clipPath` carrying unsupported conditional attributes must still provide clipping geometry; the `use` target-root regression now exercises all three SVG 1.1 conditional attributes. Conditional processing remains applicable to independently rendered descendants.
 
 Status: **Authored — unverified**; local Go test execution remains outstanding. Next L1286: audit conditional attributes on mask, pattern, and gradient resource roots.
+
+
+## Active SVG protocol coverage — L1289 update (2026-12-18)
+
+Implemented conditional processing for structured Filter descendants. The Filter path now creates shallow filtered views for feMerge, feComponentTransfer, feDiffuseLighting, and feSpecularLighting, removing ineligible feMergeNode, feFuncR/G/B/A, and feDistantLight/fePointLight/feSpotLight children before validation, dependency planning, and execution. Parsed source nodes remain unmodified.
+
+Added TestSVGFilterStructuredChildrenConditionalProcessing to the existing filter_test.go, covering merge-node omission, component-transfer identity fallback, and lighting-source fallback.
+
+Status: Implemented — unverified. Focused Go execution and independent reference-renderer comparison remain outstanding.
+
+Next L1290: audit nested child content models and define no-eligible-child semantics for each structured primitive. Keep related regressions in filter_test.go.
