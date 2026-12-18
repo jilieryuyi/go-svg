@@ -5,8 +5,8 @@ import (
 	"image"
 	"image/color"
 	"math"
-	"strings"
 	"strconv"
+	"strings"
 	"testing"
 )
 
