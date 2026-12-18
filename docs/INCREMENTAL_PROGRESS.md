@@ -300,3 +300,11 @@ A follow-up source audit found that dependency traversal must preserve the eleme
 - Added TestCSSVarMultipleSubstitutionsPreserveNestedFallbackComponents: checks multiple var() substitutions in one value and preserves nested functional fallback content.
 - Added TestCSSVarFallbackCommaInsideNestedFunctionIsNotArgumentSeparator: checks commas inside nested functions are not mistaken for the top-level var() fallback separator.
 - Both regression cases stay in gradient_test.go. Runtime execution remains pending.
+
+
+### L1753 — initial SVG media-type evaluation
+
+- Implemented deterministic handling for exact `@media all` and `@media screen` blocks in the SVG screen-rendering context; matching blocks recurse through the existing stylesheet parser and preserve the active cascade layer.
+- Exact `@media print` and unsupported/compound feature queries remain inactive rather than being treated as matching.
+- Added four regression tests in gradient_test.go: screen/all activation, print exclusion, conservative feature-query handling without viewport data, and layer preservation through media nesting.
+- Runtime execution and browser comparison remain pending; this is partial media-query support, not full Media Queries conformance.
