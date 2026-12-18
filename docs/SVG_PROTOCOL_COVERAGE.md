@@ -10655,3 +10655,10 @@ Expanded the existing raster test matrix with `preserveAspectRatio="slice"` and 
 Audited `resolvePatternDefinition`: `viewBox`, `preserveAspectRatio`, and `patternTransform` are independently inherited template attributes. Extended the existing multi-level resolver regression to check a leaf viewBox together with middle-level aspect-ratio and transform overrides, while retaining the base values as fallback candidates.
 
 **Evidence: source-reviewed / regression-authored / runtime-unverified.** No claim of runtime pass is made; focused/full tests, formatting, and independent renderer comparison remain outstanding.
+
+
+### Pattern href precedence: empty SVG 2 href versus XLink
+
+Added a resolver regression for a Pattern that declares `href=""` and a valid `xlink:href` to another Pattern. The test asserts that the explicitly present SVG 2 attribute is authoritative (so no XLink template attributes or children are inherited), while the referencing Pattern's own drawable content remains intact.
+
+**Evidence: source-reviewed / regression-authored / runtime-unverified.** Focused and full test execution plus independent renderer comparison remain pending.
