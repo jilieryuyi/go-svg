@@ -11115,3 +11115,10 @@ Added grouped rendered tests in `engine_viewport_test.go` for reversed `!importa
 Added grouped rendered/unit regression coverage for explicit `inherit` across nested SVG parent chains, the non-inherited `clip-path` `unset` keyword (production resolver now maps it to the initial `none` value), inherited style context in `<use>` referenced descendants, same-layer `revert-layer` removing all declarations in that layer, and nested named-layer rollback preserving a sibling nested layer. Tests remain in `engine_viewport_test.go`; no new test files. These additions exercise existing behavior without changing production cascade code.
 
 **Status:** Implemented — unverified. Go tests, gofmt, vet, and independent renderer comparison have not been run.
+
+
+## 2026-12-18 — ClipPath use-instance inheritance isolation L1593
+
+Added a single grouped regression in engine_viewport_test.go for a referenced subtree with clip-path: inherit, instantiated three times with distinct inherited clip contexts: left clip, no clip, and right clip. Pixel assertions check both visible and excluded portions of all instances, detecting accidental style-context reuse or clip leakage between siblings. No new test file was added.
+
+**Status:** Test source committed on main (**implemented — unverified**). Focused/full Go execution, go vet ./..., and independent-renderer comparison remain outstanding. This is a targeted use/ClipPath inheritance case, not a claim of complete SVG protocol coverage.
