@@ -14958,3 +14958,12 @@ Added three render-equivalence subtests to paint_test.go for dotted/nested layer
 **Validation status: authored / runtime-unverified.** No gofmt, focused/full Go tests, vet, race tests, or browser comparison were executed.
 
 Next L1426: test repeated nested named layers across style elements, declaration ordering and selector specificity interactions, and normal/important revert-layer rollback boundaries. Change resolver code only for a confirmed conformance defect.
+
+
+## 2026-12-18 — SVG conformance L1426 checkpoint
+
+Audited CSS layer-name tokenization and identity encoding. The parser decodes escaped CSS identifier characters, while `appendCSSLayerPath` uses length-prefixed segments so an escaped dot inside one identifier cannot alias a nesting separator. Corrected the stale `parseCSSLayerName` comment and added four render-equivalence cases to the existing `paint_test.go`: escaped-dot versus nested layer identity under both normal and important declaration ordering. The tests use the existing SVG `path-length`/custom-property rendering path and direct `pathLength` baselines; no new test file was created. No speculative production cascade change was made.
+
+**Validation status: authored / runtime-unverified.** No `gofmt`, focused/full Go tests, `go vet`, race/fuzz checks, or independent browser comparison have been executed. Do not count this checkpoint as runtime conformance proof.
+
+Next L1427: audit same-layer rollback when a layer is reopened across multiple style elements, including declaration source order, specificity, duplicate selectors, and `revert-layer` within a reopened nested layer. Verify that layer identity remains stable without merging distinct escaped and nested paths; add only cases that expose a concrete discrepancy, then execute focused tests when a working Go checkout/toolchain is available.
