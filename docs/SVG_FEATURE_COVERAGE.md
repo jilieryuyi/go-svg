@@ -1541,3 +1541,11 @@ Text and positive-size foreignObject remain unsupported renderer capabilities. T
 |---|---|---|---|
 | clip-path on an individual ClipPath child | Covered (targeted) — unverified | `clip_test.go`: `TestClipPathChildClipPathIntersectsBeforeSiblingUnion` | Execute full-pixel parity test |
 | clip-path on the ClipPath resource itself | Unsupported gap — audited | No positive regression yet | Implement aggregate-silhouette intersection without changing the referenced coordinate system |
+
+
+## L1287 — resource-level ClipPath intersection
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Resource-level clip-path intersection with userSpaceOnUse | Implemented — unverified | `engine.go`; `clip_test.go`: `TestClipPathResourceClipPathIntersectsAggregateSilhouette` | Execute pixel parity test |
+| Resource-level clip-path intersection with objectBoundingBox | Implemented — unverified | Same grouped test | Execute and audit aggregate bounds with multiple child shapes |
