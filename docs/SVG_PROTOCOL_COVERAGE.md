@@ -10592,7 +10592,7 @@ The current T parser branch passed source inspection; no production change was j
 
 **Status: in progress; 3/5 tasks complete (60%).**
 
-Source tracing confirms that `parsePath` obtains analytic start/end directions from `arcEndpointTangents`, stores them as Marker metadata, and `markerOrientation` consumes those vectors. Grouped tests in the existing `path_parser_test.go` cover clockwise/counterclockwise sweeps, undersized-radii correction, rotation covariance, large-arc selection, and Marker start/end orientation.
+Source tracing confirms that `parsePath` obtains analytic start/end directions from `arcEndpointTangents`, stores them as Marker metadata, and `markerOrientation` consumes those vectors. Grouped tests in the existing `path_parser_test.go` cover clockwise/counterclockwise sweeps, undersized-radii correction, rotation covariance, large-arc selection, and Marker start/end orientation. The same focused test now verifies SVG 2 `auto-start-reverse` on an elliptical arc: the start Marker is reversed while the end Marker retains the analytic tangent.
 
 Public `Render` regressions in the existing `marker_test.go` compare `orient="auto"` against explicit analytic endpoint angles, check a parent-group-transformed arc against its local-space explicit tangent (90 degrees), and check zero-radius chord fallback. Source inspection corrected the transform oracle to avoid applying the group rotation twice. Existing coincident-endpoint parser behavior was reviewed and retained.
 
