@@ -538,6 +538,7 @@ func TestInheritedObjectBoundingBoxUnitsScaleBlurAndMorphology(t *testing.T) {
 	tests:=[]struct{name,primitive string; edgeX int}{
 		{name:"Gaussian blur",primitive:`<feGaussianBlur stdDeviation="0.125"/>`},
 		{name:"morphology dilation",primitive:`<feMorphology radius="0.25" operator="dilate"/>`,edgeX:1},
+		{name:"drop shadow",primitive:`<feDropShadow dx="0.25" dy="0" stdDeviation="0.125" flood-color="black"/>`,edgeX:12},
 	}
 	for _,tt:=range tests {
 		t.Run(tt.name,func(t *testing.T) {
