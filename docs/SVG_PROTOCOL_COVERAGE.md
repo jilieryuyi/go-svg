@@ -11860,3 +11860,8 @@ This extends L1699's scale and quarter-turn rotation cases to non-axis-aligned v
 
 - **Status: regression source committed; runtime-unverified.**
 - **Next:** reconcile the SVG 1.1 static clause ledger against current implementation paths and actual test evidence; distinguish superseded audit gaps from active gaps.
+
+
+### L1702 — Marker root paint-effect audit reconciliation (2026-12-19)
+
+The earlier L1665 statement that Marker root ClipPath/Mask/Filter were unimplemented is superseded by L1666–L1669. Current source routes the Marker child list through one synthetic effect group carrying root-level ClipPath, Mask, and Filter; the existing Marker tests cover individual effects, combined effects with single opacity compositing, stylesheet/custom-property cascade, CSS-wide keywords, and percentage viewport context. Classify this as **implemented in source / runtime-unverified**, not as an active missing renderer feature. Marker paint-bounds estimation remains a separate capability and must not inherit this coverage claim.

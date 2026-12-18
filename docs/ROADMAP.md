@@ -17595,3 +17595,12 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - No new test file created; production rendering code unchanged.
 - **Status:** regression source committed; Go runtime execution and pixel expectations remain unverified.
 - **Next:** reconcile the SVG 1.1 static clause ledger against current implementation paths and actual test evidence, distinguishing superseded audit gaps from active gaps.
+
+
+### Incremental audit checkpoint — L1702 (2026-12-19)
+
+- Reconciled the historical Marker root ClipPath/Mask/Filter gap at L1665 with the implementation and regression additions at L1666–L1669.
+- Corrected the current classification: historical gap superseded; source implementation and test cases present; runtime and independent-renderer validation pending.
+- Kept Marker paint-bounds estimation separate from actual Marker rendering effects. Bounds support still has explicit fail-closed combinations and is not covered by the root-effect rendering tests.
+- No production code change; no new test file.
+- **Next:** continue the clause-by-clause audit, checking every apparent open gap against later source changes before treating it as active.

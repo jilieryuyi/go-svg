@@ -2519,9 +2519,9 @@ Added `TestMarkerResourcePaintBoundsUseIndependentContentAndViewportTransforms` 
 
 Code-path audit found that `renderMarkers` currently renders each Marker child directly into its isolated layer, then applies Marker opacity and viewport/legacy clip composition. Unlike ordinary graphics/container nodes, the Marker root itself does not pass through `renderNode`. Consequently, root-level `mask`, `filter`, and `clip-path` declarations are not yet proven to be applied to the Marker as a single composited resource; child-level effects do pass through the normal node path.
 
-- Status: **Confirmed implementation gap / not implemented**. Do not count Marker root-level Mask, Filter, or ClipPath as covered by child-level tests.
-- Risk: applying the ordinary container path naively can double-apply viewBox transforms or group opacity, and can resolve percentage geometry against the host viewport instead of the Marker viewBox. The fix must preserve the Marker content and placement coordinate spaces and reference-budget/cycle handling.
-- Next: add a dedicated Marker-root rendering path that retains the original `marker` selector/style context, establishes the Marker content viewport for descendants, applies root ClipPath/Mask/Filter once to the complete child layer, then performs placement-only overflow clipping and one group-opacity composite. Add integrated raster tests in the existing `marker_test.go` for root Mask, Filter, and ClipPath, including a combined case.
+- Historical status at this checkpoint: **Confirmed implementation gap / not implemented**. This finding was superseded by L1666, which implemented a dedicated composited Marker content group, and by L1667–L1669, which added stylesheet/custom-property and CSS-wide cascade coverage.
+- Current classification: **Implementation and regression source present; runtime-unverified**. Do not count this historical gap as currently open, but do not promote it to runtime-verified until the Go tests and independent renderer checks execute.
+- The original risk remains relevant to regression review: a naive ordinary-container path can double-apply viewBox transforms/group opacity or resolve percentages against the host viewport. L1666 records the dedicated path and its coordinate-space separation.
 
 
 ## L1666 — VP-037: Marker root paint effects use one composited content group
@@ -3088,3 +3088,12 @@ Evidence state: **Authored — unverified**. This is evidence for output-surface
 Added `TestNestedSVGViewportClippingUnderObliqueAffineTransforms` in the existing `engine_viewport_test.go`. It covers a 30-degree rotation and a two-axis skew, asserting an opaque transformed interior, transparent exterior samples, and fractional edge coverage on non-axis-aligned boundaries.
 
 Evidence state: **Authored — unverified**. This extends the compositor's affine geometry matrix; it does not by itself establish full SVG transform conformance.
+
+
+## L1702 — SVG 1.1 ledger reconciliation: Marker root paint effects (2026-12-19)
+
+Reconciled the historical L1665 gap against current `marker.go` and the follow-up entries L1666–L1669. The current `renderMarkers` path constructs a synthetic composited content group carrying the Marker root's computed ClipPath, Mask, and Filter, renders the full child list through the ordinary node effect pipeline once, keeps Marker opacity at the outer compositing boundary, and retains separate content/placement viewport transforms. The existing `marker_test.go` includes root ClipPath, Mask, Filter, combined-effect/opacity, stylesheet/custom-property, CSS-wide keyword, and Marker viewport percentage cases.
+
+- **Audit correction:** L1665 is historical and superseded; it is not an active implementation gap.
+- **Evidence classification:** source and regression cases present; Go runtime execution and independent renderer parity remain unverified. The existence of test functions is not proof that their assertions pass.
+- **Remaining validation:** execute focused Marker tests, full package tests, and compare root effects/opacity/percentage behavior with an independent SVG renderer. Keep any unsupported Marker *paint-bounds estimator* combinations tracked separately; renderer paint support does not imply bounds-estimator support.
