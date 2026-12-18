@@ -8846,45 +8846,41 @@ func TestNestedSVGClipRevertLayerSameLayerAndVarFallback(t *testing.T) {
 		<svg id="nested" x="8" y="5" width="16" height="12"
 			viewBox="-4 -2 8 6" preserveAspectRatio="none"
 			transform="translate(1 0) rotate(7 0 0)"
-			clip="rect(1px, 6px, 5px, 2px)"
-			style="clip: ${INLINE_CLIP}">
+			clip="rect(1px, 6px, 5px, 2px)">
 			<rect x="-4" y="-2" width="8" height="6" fill="#20c040"/>
 		</svg>
 	</svg>`
-	render := func(stylesheet, inlineClip string) *image.RGBA {
+	render := func(stylesheet string) *image.RGBA {
 		t.Helper()
-		src := strings.NewReplacer("${STYLESHEET}", stylesheet,
-			"${INLINE_CLIP}", inlineClip).Replace(document)
+		src := strings.ReplaceAll(document, "${STYLESHEET}", stylesheet)
 		img, err := Render([]byte(src), Options{Width: 32, Height: 24})
-		if err != nil {
-			t.Fatalf("Render(stylesheet=%q, inline clip=%q): %v", stylesheet, inlineClip, err)
-		}
+		if err != nil { t.Fatalf("Render(stylesheet=%q): %v", stylesheet, err) }
 		return img
 	}
 	rect := "rect(1px, 6px, 5px, 2px)"
-	lowerLayer := render("@layer base { #nested { clip: "+rect+"; } }", "auto")
-	initialAuto := render("", "auto")
+	lowerLayer := render("@layer base { #nested { clip: "+rect+"; } }")
+	initialAuto := render("#nested { clip: auto; }")
 	cases := []struct {
-		name, stylesheet, inlineClip string
+		name, stylesheet string
 		want *image.RGBA
 	}{
 		{name: "revert-layer removes all declarations in winning layer",
 			stylesheet: "@layer base, override; "+
 				"@layer base { #nested { clip: "+rect+"; } } "+
 				"@layer override { #nested { clip: "+rect+"; } #nested { clip: revert-layer; } }",
-			inlineClip: "auto", want: lowerLayer},
+			want: lowerLayer},
 		{name: "var fallback revert-layer restores lower named layer",
 			stylesheet: "@layer base, override; "+
 				"@layer base { #nested { clip: "+rect+"; } } "+
 				"@layer override { #nested { clip: var(--missing-clip, revert-layer); } }",
-			inlineClip: "auto", want: lowerLayer},
+			want: lowerLayer},
 		{name: "var fallback revert returns to initial value",
 			stylesheet: "#nested { clip: var(--missing-clip, revert); }",
-			inlineClip: "auto", want: initialAuto},
+			want: initialAuto},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got := render(tc.stylesheet, tc.inlineClip)
+			got := render(tc.stylesheet)
 			painted := 0
 			for y := 0; y < 24; y++ {
 				for x := 0; x < 32; x++ {
