@@ -15829,3 +15829,16 @@ This stage exposes a backward-compatible parameter path only. Existing render ca
 - Commits: implementation `a4fe4f1`; regression `58ec51e`.
 - Remaining L1502 work: Pattern and Marker length/clip consumers, remaining clip-path/CSS math call sites, and provider-backed Render pixel tests. Continue to use the render-scoped font cache and preserve 0.5em fallback when x-height is unavailable.
 - Validation: tests have not been executed in this workflow. Do not infer a pass from committed test source. The existing CI/module-path issue remains waived; do not modify workflows to conceal it.
+
+
+## 2026-12-18 — L1504: selected-font x-height in SVG 1.1 clip consumers
+
+**Status: source changes and focused regressions committed; runtime-unverified.**
+
+- Nested SVG `clip:rect()` now receives the computed group x-height.
+- `foreignObjectViewportDeviceClip` accepts an optional x-height and its render call supplies the computed element metric.
+- Marker rendering resolves the Marker element's selected-font x-height and uses it for Marker `clip:rect()`.
+- Pattern clip masking accepts the Pattern content style x-height; its own font-family override still needs a dedicated selection audit.
+- Added `TestPatternSVG11ClipUsesSelectedFontXHeight` in `pattern_test.go` and `TestForeignObjectClipUsesSelectedFontXHeight` in `engine_viewport_test.go`. Existing `TestSVG11ClipBoundsUsesSelectedFontXHeight` continues to cover the shared resolver.
+
+**Progress:** source propagation and focused helper regressions are authored. Runtime execution and independent-renderer comparison remain pending. This is L1504 task progress only; no global SVG coverage percentage is claimed. Next close Pattern font-chain selection, then add provider-backed nested-SVG/Marker Render pixel checks.
