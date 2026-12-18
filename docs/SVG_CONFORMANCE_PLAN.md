@@ -10412,3 +10412,10 @@ Status: committed — execution unverified. Next L1320: establish the normative 
 Added render-level regressions in the existing `filter_test.go` for unresolved, forward, and omitted secondary `in2` values. Rendered pixels distinguish the fallback to the immediately preceding primitive output from the omitted-attribute built-in source input. The result-reference rules were checked against Filter Effects Level 1; no implementation mismatch was identified in this pass.
 
 Status: committed — test execution unverified. Next L1321: audit primary `in` and `feMergeNode in` fallback across omitted, empty, invalid, forward, and unresolved values, and verify dependency/region analysis matches runtime output.
+
+
+## Active SVG protocol coverage — L1321 update (2026-12-18)
+
+Added consolidated render-level coverage for primary filter input and nested `feMergeNode` fallback cases in the existing `filter_test.go`. The cases distinguish first primitive SourceGraphic defaults from subsequent current-result defaults, including unresolved and forward result references. No production change was identified in this audit.
+
+Status: committed — execution unverified. Next L1322: audit XML absent/empty attribute normalization and invalid custom-ident handling across parser, dependency planner, runtime lookup, and input-region propagation.
