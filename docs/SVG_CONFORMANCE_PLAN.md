@@ -11460,3 +11460,12 @@ Added rendered-pixel regressions for author stylesheet declarations overriding p
 - Test remains grouped in `engine_viewport_test.go`.
 - Evidence: **Implemented — unverified**. Go execution and independent SVG renderer comparison remain outstanding.
 - Next: continue the clipPath attribute/default audit (including clipPath child visibility and display behavior), then validate L1569–L1575 together.
+
+
+## L1576 — clipPath child display and visibility (2026-12-18)
+
+- Added paired cases where the sole clip geometry child is `display="none"` or `visibility="hidden"`.
+- Each case asserts that the hidden child contributes no clipping geometry and therefore produces no painted pixels in the clipped target.
+- Test remains grouped in `engine_viewport_test.go`.
+- Evidence: **Implemented — unverified**. Confirm the visibility behavior against the SVG specification and an independent renderer, then run the Go test before promoting the status.
+- Next: cover inherited visibility/display on nested clipPath children and validate L1569–L1576 as a focused group.
