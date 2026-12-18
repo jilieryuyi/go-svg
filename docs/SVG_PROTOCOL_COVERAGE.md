@@ -9408,3 +9408,12 @@ Added `TestSVGRemainingStylePropertiesResolveCustomProperties` to the existing `
 Evidence state: **Implementation and regression authored — runtime unverified**. No Go formatting, focused/full tests, vet, or browser comparison has been executed. Do not count L1372 as runtime-verified coverage.
 
 Next L1373: audit paint properties (`color`, `fill`, `stroke`), invalid computed values, inherited paint state, `currentColor` dependencies, and rollback keywords created by substitution.
+
+
+## Active SVG protocol coverage — L1373 update (2026-12-18)
+
+Audited `color`, `fill`, and `stroke` after custom-property substitution. Fixed a state-integrity defect: when a substituted fill/stroke token is invalid, the inherited paint color/reference and the complete context-paint metadata are now restored together, matching invalid-at-computed-value `unset` behavior for these inherited properties. The existing color path preserves inherited `currentColor` for invalid substituted colors.
+
+Added `TestSVGInvalidSubstitutedPaintPreservesInheritedState` and `TestSVGPaintCustomPropertyFallbackAndCurrentColor` to `clip_test.go`.
+
+Evidence state: **Implementation and regression authored — runtime unverified**. No Go formatting, tests, vet, or browser comparison has been executed. Paint grammar and paint-server fallback coverage remain incomplete; cascade-aware substituted `revert` / `revert-layer` remains a separate open item.
