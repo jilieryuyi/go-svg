@@ -15082,3 +15082,13 @@ No production change was made: this checkpoint adds integration coverage for tra
 **Validation status: authored / runtime-unverified.** Go tests, gofmt, vet, race/fuzz checks, and browser-reference comparisons have not been executed.
 
 Next L1438: add independent pixel-position assertions for transformed nested paths (not only CSS/attribute equivalence). Derive deterministic expected dash/gap samples for a simple non-uniformly transformed line and a rotated line, separately for ordinary and non-scaling strokes; only fix production code if those assertions expose a reproducible mismatch.
+
+
+## 2026-12-18 — SVG conformance L1438 checkpoint
+Added `TestSVGPathLengthNestedTransformDashCoordinates` to the existing `paint_test.go`. The test uses a nested non-uniform scale and a diagonal path so local-space and host-space path lengths differ. It independently derives the calibrated dash period for ordinary strokes from the local path length (`12*sqrt(2)/6`) and for non-scaling strokes from the transformed host length (`sqrt(24²+9²)/6`), then compares the calibrated render against explicit dash lengths in the corresponding coordinate space.
+
+No production change was made: the purpose is to add an independent coordinate-space oracle rather than another CSS-vs-presentation equivalence check.
+
+**Validation status: test authored / runtime-unverified.** No `gofmt`, focused/full Go tests, `go vet`, race/fuzz checks, or browser comparison have been executed.
+
+Next L1439: add a rotated nested-transform fixture with a non-axis-aligned path and explicit host-space dash-position assertions; then audit the same coordinate-space contract for closed subpaths and multiple subpaths before advancing beyond path-length dash behavior.
