@@ -10208,3 +10208,10 @@ Added three render-equivalence subtests to the existing `paint_test.go`: normal 
 Corrected pre-cascade validation for SVG 2 `path-length`: invalid raw stylesheet declarations are discarded during rule collection, and invalid inline declarations are discarded while selecting the winning style-attribute declaration. This prevents invalid higher-specificity or later duplicate declarations from suppressing valid lower candidates. Added five grouped render-equivalence cases to the existing `paint_test.go` for stylesheet specificity, duplicate normal/important declarations, duplicate inline declarations, and inline-to-stylesheet recovery. Computed-value invalidation after `var()` substitution remains intentionally separate and unchanged.
 
 **Evidence status: implementation and tests authored / runtime-unverified.** No Go tests, formatting, vet, race/fuzz checks, or browser parity checks have been executed.
+
+
+## Active SVG protocol coverage — L1429 path-length grammar and CSS-wide keywords (2026-12-18)
+
+Added two grouped tests to `paint_test.go`: a table-driven CSS value grammar matrix for SVG 2 `path-length`, and render-equivalence checks for CSS-wide keywords overriding the `pathLength` presentation attribute. The grammar matrix covers zero-only unitless numeric syntax, exponent notation, non-negative CSS lengths, font-relative units, unsupported units/dimensions, percentages, non-finite values, math functions, and deferred custom-property substitution. The keyword cases cover `none`, `initial`, `unset`, `revert`, and inline `revert-layer`. The SVG 2 property grammar is `none | <length [0,∞]>`; the unitless `pathLength` presentation-attribute number is interpreted as px.
+
+**Evidence status: tests authored / runtime-unverified.** No Go tests, formatting, vet, race/fuzz checks, or independent browser parity have been executed.
