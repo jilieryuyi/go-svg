@@ -10200,3 +10200,10 @@ Next L1253: contrast opacity on one descendant with opacity on a containing grou
 Audited nested SVG viewport content inside ClipPath resources. Existing grouped regressions in `clip_test.go` already cover viewBox/preserveAspectRatio composition, overflow inheritance and explicit overrides, percentage viewport geometry, degenerate viewports, shared consumers, and viewport/reference cleanup across failure and retry. No duplicate test file was added. Status remains **Authored — unverified**; local Go and independent-renderer execution are still required.
 
 Next: L1280 inspect SVG `switch` conditional child traversal inside ClipPath resources, add one grouped regression for supported selection semantics or record explicit unsupported behavior. Keep related tests in `clip_test.go`.
+
+
+## Active SVG protocol coverage — L1280 update (2026-12-18)
+
+Added `TestClipPathSwitchChildReportsUnsupportedElement` to `clip_test.go`. A `switch` child inside a referenced ClipPath is required to return `ErrUnsupportedElement` rather than silently yielding an empty mask. This records an explicit conditional-processing gap; no support for `requiredFeatures`, `requiredExtensions`, or `systemLanguage` is claimed. Status: **Authored — unverified**.
+
+Next: L1281 implement bounded SVG `switch` selection for supported conditional attributes, define deterministic unsupported-predicate behavior, and keep related tests grouped in `clip_test.go`.
