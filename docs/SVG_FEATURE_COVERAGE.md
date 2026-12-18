@@ -1549,3 +1549,11 @@ Text and positive-size foreignObject remain unsupported renderer capabilities. T
 |---|---|---|---|
 | Resource-level clip-path intersection with userSpaceOnUse | Implemented — unverified | `engine.go`; `clip_test.go`: `TestClipPathResourceClipPathIntersectsAggregateSilhouette` | Execute pixel parity test |
 | Resource-level clip-path intersection with objectBoundingBox | Implemented — unverified | Same grouped test | Execute and audit aggregate bounds with multiple child shapes |
+
+
+## L1288 — multi-child resource intersection and CSS
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Resource clip-path intersects aggregate multi-child union | Implemented — unverified | `clip_test.go`: `TestClipPathResourceClipPathIntersectsMultiChildUnion` | Execute pixel parity test |
+| CSS style declaration on clipPath resource | Implemented — unverified | Same grouped test | Execute and verify CSS-vs-presentation precedence |
