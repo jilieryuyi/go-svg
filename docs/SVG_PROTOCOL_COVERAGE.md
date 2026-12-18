@@ -11771,3 +11771,11 @@ Connected `svgGeometrySamplingTolerance` to the high-precision path-length measu
 
 - **Status: implementation and regression sources committed; runtime-unverified.**
 - Budget exhaustion still intentionally falls back to ordinary render geometry; explicit observability and dedicated fallback coverage remain open.
+
+
+### L1693 — Odd dasharray repetition under pathLength (2026-12-19)
+
+Added a Render-level regression test comparing an odd three-component dash array (`2 3 4`) with its explicit repeated six-component equivalent (`2 3 4 2 3 4`) under the same `pathLength` and dash offset. The complete raster buffers must match, covering sequence repetition together with calibration and phase.
+
+- **Status: regression source committed; runtime-unverified.**
+- Existing parser-level odd-list repetition and limit tests remain consolidated in `stroke_test.go`.
