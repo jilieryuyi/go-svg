@@ -4443,3 +4443,74 @@ func TestSVGComputedPathLengthCSSWideKeywords(t *testing.T) {
 		}
 	})
 }
+
+
+// SVG CSS Syntax: an escaped dot belongs to one identifier segment, while
+// an unescaped dot separates nested layer names. These identities must remain
+// distinct when layer order and revert-layer are evaluated.
+func TestSVGPathLengthEscapedLayerNameIdentity(t *testing.T) {
+	render := func(styles string) *image.RGBA {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="12">
+			<style>` + styles + `</style>
+			<g><path d="M2 6 H34" style="path-length: var(--pl, 3px)"
+			 fill="none" stroke="black" stroke-width="2" stroke-dasharray="2 2"/></g>
+		</svg>`)
+		img, err := Render(source, Options{Width: 36, Height: 12})
+		if err != nil { t.Fatalf("Render escaped layer fixture: %v", err) }
+		return img
+	}
+	direct := func(pathLength string) *image.RGBA {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="12">
+			<path d="M2 6 H34" pathLength="` + pathLength + `"
+			 fill="none" stroke="black" stroke-width="2" stroke-dasharray="2 2"/>
+		</svg>`)
+		img, err := Render(source, Options{Width: 36, Height: 12})
+		if err != nil { t.Fatalf("Render direct pathLength baseline: %v", err) }
+		return img
+	}
+	assertSame := func(name string, got, want *image.RGBA) {
+		t.Helper()
+		for y := 0; y < 12; y++ {
+			for x := 0; x < 36; x++ {
+				if a, b := got.RGBAAt(x, y), want.RGBAAt(x, y); a != b {
+					t.Fatalf("%s differs at (%d,%d): got %#v want %#v", name, x, y, a, b)
+				}
+			}
+		}
+	}
+	cases := []struct {
+		name, styles, want string
+	}{
+		{
+			name: "normal escaped identifier before nested layer",
+			styles: `@layer framework\.theme { g { --pl: 5px; } }
+				@layer framework { @layer theme { g { --pl: 7px; } } }`,
+			want: "7",
+		},
+		{
+			name: "normal nested layer before escaped identifier",
+			styles: `@layer framework { @layer theme { g { --pl: 7px; } } }
+				@layer framework\.theme { g { --pl: 5px; } }`,
+			want: "5",
+		},
+		{
+			name: "important earlier escaped identifier wins reverse order",
+			styles: `@layer framework\.theme { g { --pl: 5px !important; } }
+				@layer framework { @layer theme { g { --pl: 7px !important; } } }`,
+			want: "5",
+		},
+		{
+			name: "important earlier nested layer wins reverse order",
+			styles: `@layer framework { @layer theme { g { --pl: 7px !important; } } }
+				@layer framework\.theme { g { --pl: 5px !important; } }`,
+			want: "7",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			assertSame(tc.name, render(tc.styles), direct(tc.want))
+		})
+	}
+}
