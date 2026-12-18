@@ -4768,3 +4768,39 @@ func TestCSSAttributeSelectorScanBudget(t *testing.T) {
 		t.Fatalf("escaped attribute parse value=%q ok=%v", value, ok)
 	}
 }
+
+// L1789: :has() candidate-boundary and ancestor backtracking must share the traversal budget.
+func TestCSSHasAncestorBoundaryChecksShareBudget(t *testing.T) {
+	anchor := &svgNode{name: "svg"}
+	middle := &svgNode{name: "g", parent: anchor}
+	candidate := &svgNode{name: "g", parent: middle}
+	anchor.children = []*svgNode{middle}
+	middle.children = []*svgNode{candidate}
+	parts := []cssSelectorPart{{compound: "g"}}
+
+	budget := 4
+	if matchCSSRelativeCandidate(anchor, ' ', candidate, parts, anchor, &budget) {
+		t.Fatal("candidate boundary walk unexpectedly succeeded after exhausting the shared budget")
+	}
+	if budget != 0 {
+		t.Fatalf("candidate boundary walk should exhaust shared budget, remaining=%d", budget)
+	}
+
+	budget = 64
+	if !matchCSSRelativeCandidate(anchor, ' ', candidate, parts, anchor, &budget) {
+		t.Fatal("valid descendant-relative selector failed with sufficient budget")
+	}
+	if budget >= 64 {
+		t.Fatal("boundary and ancestor checks did not debit the shared budget")
+	}
+
+	// With no outer boundary, the descendant relationship walk still has to
+	// charge every ancestor it inspects, rather than bypassing the budget.
+	budget = 2
+	if matchCSSRelativeCandidate(anchor, ' ', candidate, parts, nil, &budget) {
+		t.Fatal("ancestor backtracking unexpectedly succeeded after budget exhaustion")
+	}
+	if budget != 0 {
+		t.Fatalf("ancestor backtracking should exhaust shared budget, remaining=%d", budget)
+	}
+}
