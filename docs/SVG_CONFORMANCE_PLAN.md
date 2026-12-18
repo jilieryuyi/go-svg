@@ -11990,3 +11990,12 @@ Pending collapsed whitespace now retains the computed metrics of the text node t
 - **Status:** source committed; runtime and independent-renderer validation pending.
 
 Follow-up: wrap-boundary trimming now subtracts the collapsed separator's own computed advance, including mixed-font inline boundaries; the regression verifies the resulting line width.
+
+
+## L1745 — CSS var() function-token boundary (2026-12-19)
+
+The variable substitution scanner now verifies that a candidate `var(` begins a complete CSS function identifier. This prevents false substitution of the suffix in longer identifiers such as `myvar(` and `-var(`. The boundary audit also skips immediately preceding CSS comments because comments are removed before tokenization; therefore `prefix/**/var(` remains part of the single identifier `prefixvar(` and is not substituted.
+
+Regression: `gradient_test.go`, `TestCSSVarFunctionRequiresIdentifierBoundary`.
+
+Progress: source audit 100%; implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed on `main`; Go execution remains pending. This is a targeted CSS parsing increment, not a claim of global SVG conformance or verified coverage.
