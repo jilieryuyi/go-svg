@@ -5758,3 +5758,38 @@ func TestSVGCurrentColorResourceContextsRestoreColorPresentationHint(t *testing.
 		})
 	}
 }
+
+ 
+// L1382: a referenced subtree inherits color from each use host, and nested
+// use instances must continue from the immediately enclosing instance style.
+func TestSVGUseShadowTreeInheritsHostCurrentColorPerInstance(t *testing.T) {
+	render := func(content string) []byte {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="18">
+			` + content + `
+		</svg>`)
+		img, err := Render(source, Options{Width: 20, Height: 18})
+		if err != nil { t.Fatalf("Render use shadow tree: %v", err) }
+		return append([]byte(nil), img.Pix...)
+	}
+	referenced := render(`
+		<defs>
+			<g id="shape"><rect width="6" height="6" fill="currentColor"/></g>
+			<g id="nested"><use href="#shape" x="9" y="1"/></g>
+		</defs>
+		<use href="#shape" x="1" y="1" color="#e03020"/>
+		<use href="#shape" x="9" y="1" color="#2040d0"/>
+		<use href="#nested" x="1" y="10" color="#20a050"/>`)
+	direct := render(`
+		<rect x="1" y="1" width="6" height="6" fill="#e03020"/>
+		<rect x="9" y="1" width="6" height="6" fill="#2040d0"/>
+		<rect x="10" y="11" width="6" height="6" fill="#20a050"/>`)
+	if !bytes.Equal(referenced, direct) {
+		t.Fatal("use shadow-tree currentColor did not inherit independently from each direct and nested use host")
+	}
+	painted := 0
+	for i := 3; i < len(referenced); i += 4 {
+		if referenced[i] != 0 { painted++ }
+	}
+	if painted == 0 { t.Fatal("use shadow-tree baseline produced no visible pixels") }
+}

@@ -11894,3 +11894,14 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - No production code change was made; the source audit did not establish a specific renderer defect.
 - **Validation:** source authored; gofmt, focused/full Go tests, vet and browser parity remain pending.
 - **Next:** audit color inheritance boundaries for nested resource references and use-shadow trees; reconcile any stale coverage claims before adding new cases.
+
+
+## L1382 — use shadow-tree color inheritance and instance isolation
+
+- **Status:** Regression test authored; runtime unverified.
+- Audited the `use` renderer: each instance starts from the computed use-host style; nested use constructs a new context from the current instance style. The referenced instance is cloned while retaining its subtree attributes, so inherited `currentColor` should be recomputed per instance.
+- Added one Render regression in existing `paint_test.go`: two instances of the same referenced group use distinct host colors, plus a nested use instance. Pixel output is compared with directly authored rectangles in the corresponding colors.
+- This specifically checks that a referenced subtree does not leak or reuse another instance's computed color.
+- No production change was made because the audited path already carries the computed host style into each instance; the test provides missing end-to-end evidence.
+- **Validation:** source authored; gofmt, focused/full Go tests, vet and independent browser parity remain pending.
+- **Next:** inspect use-host context-fill/context-stroke across nested use and paint-server boundaries, then reconcile stale coverage assertions.

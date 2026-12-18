@@ -11910,3 +11910,8 @@ Added a grouped Render regression in the existing `color_test.go`. The SVG root 
 ### L1381 — currentColor across Marker, Pattern, and Gradient resources
 
 Added a grouped Render regression to existing `paint_test.go`. Marker child paint, Pattern tile content, and Gradient stop colors each consume `currentColor` from the resource definition tree. The root XML `color` presentation hint is restored through both direct author-layer `revert-layer` and `var(--missing, revert-layer)`; output is compared pixel-for-pixel against the baseline and checked for nonempty paint. Source authored; runtime and independent renderer parity remain pending.
+
+
+### L1382 — currentColor inheritance across use shadow-tree instances
+
+Added a grouped Render regression in existing `paint_test.go`. Two instances of the same referenced group receive different `color` values from their respective `use` hosts; a nested `use` instance inherits from its enclosing referenced subtree. Their rendered pixels are compared with equivalent directly authored rectangles, ensuring per-instance color isolation and nested inheritance. Test source authored; runtime and browser parity pending.

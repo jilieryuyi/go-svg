@@ -3164,3 +3164,8 @@ The color cascade resolver retains the XML `color` attribute as a lowest-priorit
 ## L1381 — currentColor resource-context rollback evidence
 
 Added Render regressions for Marker child content, Pattern tile content, and Gradient stop colors consuming `currentColor` from the resource definition tree. Both author-layer `revert-layer` and `var()` fallback expose the root XML color presentation hint and must preserve baseline pixels. Existing tests continue to cover definition-ancestor inheritance and Gradient href stop binding. Evidence: **test source authored — runtime unverified**. No independent browser parity claim.
+
+
+## L1382 — use shadow-tree currentColor inheritance evidence
+
+The use renderer seeds each referenced instance with the computed use-host style, and nested use instances seed their own context from the enclosing instance style. Added a Render regression with two instances of one referenced group using different host colors and a nested use instance. Pixel output must equal directly authored geometry, evidencing per-instance inheritance rather than cross-instance color reuse. Evidence: **test source authored — runtime unverified**; no browser parity claim.
