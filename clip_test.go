@@ -8295,33 +8295,20 @@ func TestClipPathTextChildReportsUnsupportedElement(t *testing.T) {
 }
 
 
-// L1277: embedded raster images are valid ClipPath child graphics in the
-// current renderer; their alpha channel must define the clipping mask.
-func TestClipPathEmbeddedImageUsesImageAlphaAsGeometry(t *testing.T) {
+// L1277: SVG 1.1 §14.3.5 does not include image in the
+// clipPath content model. Reject it rather than counting SVG 2 or
+// implementation-specific behavior as SVG 1.1 conformance.
+func TestClipPathImageChildIsRejectedBySVG11ContentModel(t *testing.T) {
 	uri := embeddedPNG(t)
-	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12"
-		viewBox="0 0 16 12">
-		<defs>
-			<clipPath id="image-clip">
-				<image x="3" y="2" width="6" height="6" href="` + uri + `"/>
-			</clipPath>
-		</defs>
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+		<defs><clipPath id="image-clip">
+			<image x="3" y="2" width="6" height="6" href="` + uri + `"/>
+		</clipPath></defs>
 		<rect width="16" height="12" fill="green" clip-path="url(#image-clip)"/>
 	</svg>`)
-	img, err := Render(src, Options{Width: 16, Height: 12})
-	if err != nil {
-		t.Fatalf("Render(embedded image as ClipPath geometry): %v", err)
-	}
-	inside := color.NRGBAModel.Convert(img.At(5, 5)).(color.NRGBA)
-	if inside.G < 100 || inside.A == 0 {
-		t.Errorf("inside embedded image clip = %#v, want painted green", inside)
-	}
-	for _, point := range [][2]int{{2, 5}, {9, 5}, {5, 1}, {5, 8}} {
-		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
-		if got.A != 0 {
-			t.Errorf("outside embedded image clip at (%d,%d) = %#v, want transparent",
-				point[0], point[1], got)
-		}
+	_, err := Render(src, Options{Width: 16, Height: 12})
+	if !errors.Is(err, ErrUnsupportedElement) {
+		t.Fatalf("Render(image child in SVG 1.1 ClipPath) error = %v, want ErrUnsupportedElement", err)
 	}
 }
 
@@ -10057,42 +10044,65 @@ func TestSVGStrokeGeometryPropertiesUsePostSubstitutionCascadeResolver(t *testin
 }
 
 
-// L1279: a nested SVG child in a ClipPath establishes its own viewport,
-// applies viewBox mapping, and clips overflowing child geometry to that
-// viewport before the result is used as the clipping mask.
-func TestClipPathNestedSVGViewportMapsAndClipsChildGeometry(t *testing.T) {
-	render := func(clipChild string) *image.RGBA {
-		t.Helper()
-		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
-			<defs><clipPath id="nested-viewport">` + clipChild + `</clipPath></defs>
-			<rect width="16" height="12" fill="green"
-				clip-path="url(#nested-viewport)"/>
-		</svg>`)
-		img, err := Render(src, Options{Width: 16, Height: 12})
-		if err != nil {
-			t.Fatalf("Render(ClipPath child %q): %v", clipChild, err)
-		}
-		return img
-	}
 
-	nested := render(`<svg x="4" y="2" width="8" height="8"
-		viewBox="0 0 4 4" preserveAspectRatio="none" overflow="hidden">
-		<rect x="-2" y="0" width="8" height="4"/>
+ // L1279: nested svg is a container element, not an allowed SVG 1.1
+ // clipPath child. Keep this separate from SVG 2 or implementation extensions.
+func TestClipPathNestedSVGChildIsRejectedBySVG11ContentModel(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+		<defs><clipPath id="nested-viewport">
+			<svg x="4" y="2" width="8" height="8" viewBox="0 0 4 4">
+				<rect width="4" height="4"/>
+			</svg>
+		</clipPath></defs>
+		<rect width="16" height="12" fill="green" clip-path="url(#nested-viewport)"/>
 	</svg>`)
-	explicit := render(`<rect x="4" y="2" width="8" height="8"/>`)
-	if !bytes.Equal(nested.Pix, explicit.Pix) {
-		t.Fatal("nested SVG ClipPath child differs from its explicitly mapped viewport rectangle")
+	_, err := Render(src, Options{Width: 16, Height: 12})
+	if !errors.Is(err, ErrUnsupportedElement) {
+		t.Fatalf("Render(nested svg child in SVG 1.1 ClipPath) error = %v, want ErrUnsupportedElement", err)
 	}
+}
 
-	inside := color.NRGBAModel.Convert(nested.At(8, 5)).(color.NRGBA)
-	if inside.G < 150 || inside.A < 240 {
-		t.Fatalf("nested SVG clip interior = %#v, want opaque green", inside)
+// L1282: SVG 1.1 requires a use child of clipPath to reference a path,
+// text, or basic shape directly; group and use targets are indirect.
+func TestClipPathUseRequiresDirectGeometryReference(t *testing.T) {
+	cases := []struct {
+		name, definitions, href string
+		wantError bool
+	}{
+		{
+			name: "direct basic shape reference",
+			definitions: `<rect id="shape" width="8" height="8"/>`,
+			href: "#shape",
+		},
+		{
+			name: "group reference is indirect",
+			definitions: `<g id="group"><rect width="8" height="8"/></g>`,
+			href: "#group",
+			wantError: true,
+		},
+		{
+			name: "use reference is indirect",
+			definitions: `<rect id="shape" width="8" height="8"/><use id="alias" href="#shape"/>`,
+			href: "#alias",
+			wantError: true,
+		},
 	}
-	for _, point := range [][2]int{{3, 5}, {12, 5}, {8, 1}, {8, 10}} {
-		got := color.NRGBAModel.Convert(nested.At(point[0], point[1])).(color.NRGBA)
-		if got.A != 0 {
-			t.Errorf("nested SVG viewport exterior at (%d,%d) = %#v, want transparent",
-				point[0], point[1], got)
-		}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+				<defs>` + tc.definitions + `
+					<clipPath id="clip"><use href="` + tc.href + `"/></clipPath>
+				</defs>
+				<rect width="16" height="12" fill="green" clip-path="url(#clip)"/>
+			</svg>`)
+			_, err := Render(src, Options{Width: 16, Height: 12})
+			if tc.wantError {
+				if !errors.Is(err, ErrUnsupportedElement) {
+					t.Fatalf("Render(indirect clipPath use) error = %v, want ErrUnsupportedElement", err)
+				}
+			} else if err != nil {
+				t.Fatalf("Render(direct clipPath use) error = %v, want nil", err)
+			}
+		})
 	}
 }
