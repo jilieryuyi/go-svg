@@ -9192,3 +9192,59 @@ func TestSVGClipComputedVarRollbackKeywords(t *testing.T) {
 		})
 	}
 }
+
+// L1363: important declarations use reversed cascade-layer priority. A
+// var()-substituted revert-layer must roll back the actual winning layer,
+// including the unlayered inline layer, without disturbing higher-priority
+// named important layers.
+func TestSVGClipComputedImportantVarRevertLayer(t *testing.T) {
+	const hint = "rect(1px, 7px, 6px, 2px)"
+	const lower = "rect(2px, 6px, 5px, 3px)"
+	const unlayered = "rect(3px, 5px, 4px, 4px)"
+	root := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, children: []*svgNode{
+		{name: "style", namespaceURI: svgNamespaceURI, text: `
+			@layer important-top, important-base;
+			@layer important-base {
+				#sheet-important-var { clip: rect(2px, 6px, 5px, 3px) !important; }
+			}
+			@layer important-top {
+				#sheet-important-var { clip: var(--missing-clip, revert-layer) !important; }
+			}
+			#inline-important-var { clip: rect(3px, 5px, 4px, 4px) !important; }
+			#inline-important-unlayered-var { clip: rect(3px, 5px, 4px, 4px) !important; }
+		`},
+	}}
+	for _, child := range root.children {
+		child.parent = root
+	}
+	cases := []struct {
+		name, id, inline string
+		want string
+	}{
+		{name: "stylesheet important var rollback reaches lower important layer", id: "sheet-important-var", want: lower},
+		{name: "inline important var rollback removes unlayered inline layer", id: "plain", inline: "clip: var(--missing-inline, revert-layer) !important", want: hint},
+		{name: "inline important var rollback removes unlayered stylesheet declaration too", id: "inline-important-var", inline: "clip: var(--missing-inline, revert-layer) !important", want: hint},
+		{name: "inline important beats unlayered important stylesheet then rolls back", id: "inline-important-unlayered-var", inline: "clip: var(--missing-inline, revert-layer) !important", want: hint},
+		{name: "inline important var revert resets author value", id: "plain", inline: "clip: var(--missing-inline, revert) !important", want: "auto"},
+	}
+	parent := svgStyle{clip: "auto"}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			attrs := map[string]string{"id": tc.id, "clip": hint}
+			if tc.id == "inline-important-var" {
+				attrs["style"] = "clip: " + unlayered + " !important"
+			}
+			if tc.id == "inline-important-unlayered-var" {
+				attrs["style"] = "clip: " + unlayered + " !important"
+			}
+			if tc.inline != "" {
+				attrs["style"] = tc.inline
+			}
+			child := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, attrs: attrs, parent: root}
+			got := styleFor(child, parent).clip
+			if got != tc.want {
+				t.Fatalf("computed clip = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
