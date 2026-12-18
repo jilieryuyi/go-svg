@@ -10595,6 +10595,6 @@ The current T parser branch passed source inspection; no production change was j
 
 ### Path/Marker conformance L1478 — elliptical-arc tangent progress
 
-Source tracing confirms that `parsePath` obtains analytic start/end directions from `arcEndpointTangents`, stores them as Marker metadata, and `markerOrientation` consumes those vectors. Added grouped tests in the existing `path_parser_test.go` for clockwise/counterclockwise semicircles, undersized-radius correction, rotated semicircle tangents, large-arc selection, and Marker start/end orientation. Existing zero-radius chord and coincident-endpoint omission coverage was retained.
+Source tracing confirms that `parsePath` obtains analytic start/end directions from `arcEndpointTangents`, stores them as Marker metadata, and `markerOrientation` consumes those vectors. Added grouped tests in the existing `path_parser_test.go` for clockwise/counterclockwise semicircles, undersized-radius correction, rotation-covariant endpoint tangents, large-arc selection, and Marker start/end orientation. Existing zero-radius chord and coincident-endpoint omission coverage was retained.
 
 **Progress: 2/5 (40%) — source trace and regression authoring complete.** Public rendered Marker tests for degenerate/transformed arcs, independent renderer comparison, and Go test execution remain outstanding. All new tests are authored but runtime-unverified.
