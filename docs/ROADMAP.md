@@ -14546,3 +14546,15 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - No production change was made in this increment; tests target the existing post-cascade custom-property substitution and rollback implementation.
 - Runtime tests, gofmt, and independent browser comparison have not been run in this remote-edit pass. No test-pass claim is made.
 - Next L1363: review rollback selection for important declarations when `var()` reveals `revert-layer`, especially inline-important versus named/unlayered stylesheet-important ordering; add computed-value tests only after validating the implementation's cascade ordering, then run the consolidated clip tests.
+
+
+## 2026-12-18 — SVG conformance L1363: important var()-substituted clip rollback
+
+- Added `TestSVGClipComputedImportantVarRevertLayer` to the existing clip test group.
+- Covers important stylesheet declarations in named layers where `var()` fallback produces `revert-layer`, confirming rollback exposes the lower important layer under reversed important-layer ordering.
+- Covers inline-important `var()` rollback of the unlayered layer, including removal of an unlayered stylesheet-important declaration and fallback to the SVG presentation hint.
+- Confirms named-layer important stylesheet declarations outrank inline-important declarations, while inline-important `revert` resets the author value to `auto`.
+- Reused direct `styleFor` computed-value assertions and SVG-namespaced synthetic nodes to avoid raster/viewport masking.
+- No production code was changed. The implementation's layer ranking and inline-important precedence were inspected before adding the cases.
+- Runtime tests, gofmt, and independent browser comparison have not been run in this remote-edit pass; no test-pass claim is made.
+- Next L1364: audit the shared cascade rollback helpers for declaration-origin and layer identity consistency across `clip` and other properties; identify a narrowly scoped conformance gap before changing production code, then add regression coverage in the relevant existing module test file.
