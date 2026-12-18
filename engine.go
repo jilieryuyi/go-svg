@@ -8229,6 +8229,9 @@ func nodeGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string
 
 func nodeGeometryBoundsWithStyle(n *svgNode, ids map[string]*svgNode, useStack map[string]bool, budget *temporarySurfaceBudget, parentStyle svgStyle) (floatBounds,error) {
 	var b floatBounds
+	if n == nil || strings.EqualFold(nodeProperty(n, "display"), "none") {
+		return b, nil
+	}
 	computedStyle := styleFor(n, parentStyle)
 	selectedXHeight, xHeightErr := svgComputedFontXHeight(computedStyle, budget)
 	if xHeightErr != nil {
@@ -8239,9 +8242,6 @@ func nodeGeometryBoundsWithStyle(n *svgNode, ids map[string]*svgNode, useStack m
 	if useStack == nil {
 		useStack = make(map[string]bool)
 	}
-	// display:none removes this node and its entire subtree from rendering;
-	// hidden geometry must not enlarge objectBoundingBox clip calculations.
-	if strings.EqualFold(nodeProperty(n, "display"), "none") { return b, nil }
 	switch n.name {
 	case "image":
 		viewportWidth, viewportHeight := 0.0, 0.0
