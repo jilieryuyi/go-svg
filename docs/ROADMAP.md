@@ -14039,3 +14039,12 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - Added `TestSVGFilterConditionalPrimitiveIsSkipped` to the existing `filter_test.go` suite. It verifies an ineligible offset is skipped and the next eligible primitive receives the default input.
 - Status: **Implemented — unverified**. No local Go execution was available; run focused Filter tests and the complete validation suite when execution is available.
 - Next L1289: audit conditional-processing attributes on structured Filter descendants (`feMergeNode`, `feFuncR/G/B/A`, and lighting source children), then add grouped tests to `filter_test.go`.
+
+
+## 2026-12-18 — SVG conformance L1289: structured Filter conditional processing
+
+- Extended conditional processing beyond top-level Filter primitives to feMergeNode, feFuncR/G/B/A, and feDistantLight/fePointLight/feSpotLight children.
+- Filtered shallow structured-primitive views before preflight, dependency planning, and execution; parsed source nodes are not mutated.
+- Added grouped regressions to filter_test.go for merge-node omission, component-transfer identity fallback, and eligible lighting-source selection.
+- Status: implemented but unverified; focused Go tests and independent reference comparison remain outstanding. GitHub CI failures remain non-blocking per project direction.
+- Next: L1290 audit nested child content models and no-eligible-child behavior.
