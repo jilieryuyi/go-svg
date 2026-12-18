@@ -18017,3 +18017,14 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - **Progress:** source audit 100%; implementation fix 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** committed directly to main; runtime-unverified.
 - **Next:** audit at-rule preludes, media-query tokenization, and CSS declaration parsing.
+
+
+
+### Incremental protocol checkpoint — L1759 (2026-12-19)
+
+- Restricted @namespace, namespace selector-list, media-query, and @layer prelude trimming/token splitting to CSS Syntax whitespace.
+- Added NBSP boundary regressions and a positive TAB whitespace case.
+- Kept all related tests in gradient_test.go.
+- **Progress:** source audit 100%; implementation fix 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** committed directly to main; runtime-unverified.
+- **Next:** audit CSS declaration parsing, comment removal/token boundaries, and malformed at-rule recovery.
