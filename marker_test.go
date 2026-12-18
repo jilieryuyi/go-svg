@@ -13806,3 +13806,42 @@ func TestMarkerTransformedTangentsPreserveZeroLengthVertices(t *testing.T) {
 		}
 	}
 }
+
+
+// VP-049: directly attached Mask and ClipPath regions compose by intersection
+// in the same Marker child coordinate space.
+func TestMarkerContentGeometryBoundsComposesMaskAndClipPath(t *testing.T) {
+	marker := &svgNode{name:"marker", attrs:map[string]string{"markerWidth":"20", "markerHeight":"20"}}
+	marker.children = []*svgNode{{name:"rect", attrs:map[string]string{
+		"width":"10", "height":"10", "mask":"url(#m)", "clip-path":"url(#c)",
+	}}}
+	mask := &svgNode{name:"mask", attrs:map[string]string{
+		"maskUnits":"objectBoundingBox", "x":"25%", "y":"0%", "width":"50%", "height":"100%",
+	}}
+	clip := &svgNode{name:"clipPath", attrs:map[string]string{
+		"clipPathUnits":"userSpaceOnUse",
+	}, children:[]*svgNode{{name:"rect", attrs:map[string]string{
+		"x":"2", "y":"1", "width":"5", "height":"7",
+	}}}}
+	got, err := markerContentGeometryBounds(marker, map[string]*svgNode{"m":mask, "c":clip},
+		nil, 100, 100, 16, 16, nil, svgStyle{fontSize:16, opacity:1})
+	if err != nil { t.Fatalf("combined Marker Mask and ClipPath bounds: %v", err) }
+	want := floatBounds{minX:2.5, minY:1, maxX:7, maxY:8, valid:true}
+	if got != want { t.Fatalf("combined Mask ∩ ClipPath bounds = %#v, want %#v", got, want) }
+}
+
+// VP-049: combinations the bounds estimator cannot safely order must remain
+// explicitly unsupported rather than silently dropping one paint effect.
+func TestMarkerContentGeometryBoundsRejectsFilterCombinedWithMask(t *testing.T) {
+	marker := &svgNode{name:"marker", attrs:map[string]string{"markerWidth":"20", "markerHeight":"20"}}
+	marker.children = []*svgNode{{name:"rect", attrs:map[string]string{
+		"width":"10", "height":"10", "filter":"url(#f)", "mask":"url(#m)",
+	}}}
+	filter := &svgNode{name:"filter"}
+	mask := &svgNode{name:"mask"}
+	_, err := markerContentGeometryBounds(marker, map[string]*svgNode{"f":filter, "m":mask},
+		nil, 100, 100, 16, 16, nil, svgStyle{fontSize:16, opacity:1})
+	if !errors.Is(err, ErrUnsupportedTransform) {
+		t.Fatalf("combined Marker Filter and Mask error = %v, want ErrUnsupportedTransform", err)
+	}
+}
