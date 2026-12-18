@@ -42970,3 +42970,57 @@ func TestSVG11ClipRectResolutionAndSingularTransformEdges(t *testing.T) {
 		})
 	}
 }
+
+
+// L1351: clip is non-inherited, but explicit inherit must copy the parent's
+// computed value. var() substitution and fallback are resolved before the
+// SVG 1.1 clip grammar is interpreted.
+func TestSVG11ClipComputedCustomPropertiesAndExplicitInherit(t *testing.T) {
+	parent := &svgNode{name: "g", attrs: map[string]string{
+		"style": "clip:rect(1px, 18px, 17px, 2px)",
+	}}
+	parentStyle := styleFor(parent, svgStyle{})
+	if parentStyle.clip != "rect(1px, 18px, 17px, 2px)" {
+		t.Fatalf("parent computed clip = %q, want authored valid rect()", parentStyle.clip)
+	}
+
+	tests := []struct {
+		name string
+		attrs map[string]string
+		parent *svgNode
+		parentStyle svgStyle
+		want string
+	}{
+		{
+			name: "local custom property",
+			attrs: map[string]string{"style": "--clip-value:rect(2px, 16px, 15px, 3px); clip:var(--clip-value)"},
+			want: "rect(2px, 16px, 15px, 3px)",
+		},
+		{
+			name: "custom property fallback",
+			attrs: map[string]string{"style": "clip:var(--missing-clip, rect(3px, 15px, 14px, 4px))"},
+			want: "rect(3px, 15px, 14px, 4px)",
+		},
+		{
+			name: "explicit inherit",
+			attrs: map[string]string{"style": "clip:inherit"},
+			parent: parent,
+			parentStyle: parentStyle,
+			want: "rect(1px, 18px, 17px, 2px)",
+		},
+		{
+			name: "invalid at computed value resets to auto",
+			attrs: map[string]string{"style": "--bad-clip:unknown; clip:var(--bad-clip)"},
+			want: "auto",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			node := &svgNode{name: "svg", attrs: tt.attrs, parent: tt.parent}
+			got := styleFor(node, tt.parentStyle).clip
+			if got != tt.want {
+				t.Fatalf("computed clip = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
