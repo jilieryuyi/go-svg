@@ -6181,6 +6181,12 @@ func cssVarFunctionEnd(raw string, open int) (int, bool) {
    continue
   }
   if ch == '\\' { i++; continue }
+  if ch == '/' && i+1 < len(raw) && raw[i+1] == '*' {
+   end := strings.Index(raw[i+2:], "*/")
+   if end < 0 { return -1, false }
+   i += end + 3
+   continue
+  }
   if ch == '"' || ch == '\\'' { quote = ch; continue }
   if ch == '(' { depth++ }
   if ch == ')' {
@@ -6205,6 +6211,12 @@ func cssVarArguments(body string) (string, string, bool, bool) {
    continue
   }
   if ch == '\\' { i++; continue }
+  if ch == '/' && i+1 < len(body) && body[i+1] == '*' {
+   end := strings.Index(body[i+2:], "*/")
+   if end < 0 { return "", "", false, false }
+   i += end + 3
+   continue
+  }
   if ch == '"' || ch == '\\'' { quote = ch; continue }
   if ch == '(' { depth++ }
   if ch == ')' { depth--; if depth < 0 { return "", "", false, false } }
@@ -6295,6 +6307,12 @@ func resolveCSSVariablesWithStack(n *svgNode, raw string, stack map[string]bool,
    continue
   }
   if ch == '"' || ch == '\\'' { quote = ch; out.WriteByte(ch); i++; continue }
+  if ch == '/' && i+1 < len(raw) && raw[i+1] == '*' {
+   end := strings.Index(raw[i+2:], "*/")
+   if end < 0 { return "", fmt.Errorf("unterminated CSS comment") }
+   i += end + 4
+   continue
+  }
   if open, isVar := cssVarFunctionTokenAt(raw, i); isVar {
    close, ok := cssVarFunctionEnd(raw, open)
    if !ok { return "", fmt.Errorf("malformed CSS var() function") }
