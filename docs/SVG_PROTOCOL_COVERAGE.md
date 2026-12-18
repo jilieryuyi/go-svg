@@ -12078,3 +12078,10 @@ Added `TestGradientCustomPropertyFlowsThroughNestedUseInstances` to the existing
 Added `TestGradientHrefInheritedStopsUseConsumingNestedUseScope` to `gradient_test.go`. A derived gradient inherits its stops through SVG 2 `href`; those template stops use `var(--instance-paint, #00ff00)`. The paint is consumed from a leaf group rendered through two `<use>` levels, with sibling outer hosts providing different custom-property values. Expected red/blue samples distinguish correct consuming-instance scope from fallback to the template's green fallback or cross-instance leakage.
 
 **Evidence:** regression source committed; runtime execution and independent-renderer comparison pending.
+
+
+## L1741 — Nested Use host override for href-inherited gradient stops
+
+Added `TestGradientHrefInheritedStopNestedUseHostOverridesOuterProperty` to the existing `gradient_test.go`. The leaf's derived gradient inherits stops through `href`; an inner `<use>` sets `--instance-paint: #00ff00`, while its two outer `<use>` hosts set conflicting red and blue values. Both rendered instances must use the inner host's green value, verifying nearer custom-property declarations shadow inherited outer values through the gradient template chain.
+
+**Evidence:** regression source committed; runtime execution and independent-renderer comparison pending.
