@@ -8491,3 +8491,14 @@ Specification scope: the ClipPath element `transform` attribute is tracked as **
 Status: **Authored — unverified**; local Go execution and independent SVG 2 renderer comparison remain pending.
 
 Next L1269: exercise non-commuting target and ClipPath transforms with asymmetric geometry to verify composition order.
+
+
+## L1269 — non-commuting target and ClipPath transforms (2026-12-18)
+
+Added `TestClipPathRotationComposesWithTranslatedTargetInUserSpace` to `clip_test.go`. A 90-degree ClipPath rotation around an asymmetric rectangle is composed with an independent target translation. Its complete raster is compared against explicitly rotated user-space clip geometry under the same target transform, with absolute interior/exterior probes.
+
+Specification scope: SVG 2 ClipPath element transform behavior; not counted as an SVG 1.1 requirement.
+
+Status: **Authored — unverified**; local Go execution and independent SVG 2 renderer comparison remain pending.
+
+Next L1270: compare non-uniform ClipPath transformation under objectBoundingBox units with equivalent explicit userSpaceOnUse geometry.
