@@ -18406,3 +18406,6 @@ Added a Marker cascade regression where important revert-layer declarations succ
 
 
 - L1840 adds a full-raster equivalence regression for an auto-oriented Marker on geometry referenced through a translated, non-uniformly scaled `<use>` host, compared with explicit transformed-group expansion. Source/test authoring complete; runtime and independent browser verification remain pending.
+
+
+- L1841 adds a full-raster equivalence regression for Marker placement across nested `<use>` shadow trees, with translation and rotation composed across both Use levels and compared against explicit nested-group expansion. Source/test authoring complete; runtime and independent browser verification remain pending.
