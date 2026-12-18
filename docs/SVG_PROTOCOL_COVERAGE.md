@@ -10379,3 +10379,9 @@ No production change. The three geometry consumers were already routed through t
 | Independent geometry oracle | Path and non-path polygonal/line cases have explicit coordinate oracles in prior entries | Circle/ellipse independent transformed-distance oracle remains open |
 
 L1447 adds instance-level coverage but does not close the independent circle/ellipse distance-oracle or runtime-validation gaps. Do not treat this as 100% verified coverage.
+
+### SVG 2 path-length focused audit (L1448)
+
+Added `TestSVGPathLengthCircleEllipseTransformedDashCoordinates` to the existing `paint_test.go`. The grouped test covers circle and non-circular ellipse geometry under a composed rotation and non-uniform scale. Ordinary-stroke dash references use local-space perimeter; non-scaling-stroke references use a Simpson-integrated composed host-space perimeter. The calibrated `pathLength="6"` output is compared pixel-for-pixel with explicit dash lengths derived from those independent metrics.
+
+**Evidence: authored / source-reviewed / runtime-unverified.** The test is not execution evidence; formatting, focused/full Go tests, vet, race/fuzz checks, and independent browser comparison remain outstanding.
