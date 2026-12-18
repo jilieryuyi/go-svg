@@ -103,3 +103,13 @@ Status: test committed in `338f2bd1c301355a37e68f7da3787eeef6e82168`; execution 
 ## Next slice — L1336
 
 Inspect nested SVG viewport clipping and explicit clip-path isolation around backdrop-reading descendants. Add coverage only where the parent backdrop should receive the clipped final contribution, while visible painting and backdrop contribution remain correctly separated.
+
+## L1336 — nested SVG viewport clip and backdrop publication
+
+Added `TestSVGFilterNestedSVGViewportClipLimitsBackdropPublication` to `filter_test.go`. The nested SVG viewport spans a narrow horizontal interval while its filtered child extends beyond that viewport. The child filter reads the enclosing `BackgroundAlpha`; a later parent sibling probes the completed parent snapshot on both sides of and inside the viewport. Outside probes should retain only the preceding half-alpha red contribution, while inside probes should also include the clipped green contribution.
+
+This targets the distinction between visible nested-viewport clipping and the contribution accumulated into the parent backdrop. Status: test committed in `61fb5a513605404082d3a0c374c90fb0d5df095d`; Go execution and pixel expectations remain unverified.
+
+## Next slice — L1337
+
+Add a complementary explicit `clip-path` case around a backdrop-reading descendant, checking that clipped-out pixels do not enter the enclosing snapshot while in-clip pixels do. Keep the fixture independent from nested SVG viewport clipping so failures identify the responsible clipping boundary.
