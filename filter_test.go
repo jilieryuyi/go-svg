@@ -41387,7 +41387,7 @@ func TestSVGFilterCustomIdentEscapesAffectRenderedOutput(t *testing.T) {
 		},
 		{
 			name: "escaped leading whitespace in named result",
-			filter: `<feFlood flood-color="#00ff00" result="\\20 paint"/><feComposite in="\\20 paint" in2="SourceGraphic" operator="in"/>`,
+			filter: `<feFlood flood-color="#00ff00" result="\20 paint"/><feComposite in="\20 paint" in2="SourceGraphic" operator="in"/>`,
 			want: color.RGBA{G: 255, A: 255},
 		},
 		{
