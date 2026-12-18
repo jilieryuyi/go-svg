@@ -4204,10 +4204,15 @@ func decodeCSSStringWithinBudget(raw string,budget *int) (string,bool) {
 	return out.String(),true
 }
 func decodeCSSIdentifierToken(raw string)(string,bool){
+	budget:=maxCSSHasTraversalNodes
+	return decodeCSSIdentifierTokenWithinBudget(raw,&budget)
+}
+func decodeCSSIdentifierTokenWithinBudget(raw string,budget *int)(string,bool) {
+	if budget==nil{return "",false}
 	raw=cssTrimWhitespace(raw)
 	end,ok:=cssIdentifierEnd(raw,0)
 	if !ok||end!=len(raw){return "",false}
-	return decodeCSSIdentifier(raw)
+	return decodeCSSIdentifierWithinBudget(raw,budget)
 }
 func cssAttributeSelectorEnd(s string,start int)(int,bool){
 	if start>=len(s)||s[start]!='['{return start,false}
@@ -4222,17 +4227,27 @@ func cssAttributeSelectorEnd(s string,start int)(int,bool){
 	return len(s),false
 }
 func decodeCSSNamespaceName(raw string) (string, bool) {
-	if !strings.HasPrefix(raw, "{") { return decodeCSSIdentifierToken(raw) }
+	budget:=maxCSSHasTraversalNodes
+	return decodeCSSNamespaceNameWithinBudget(raw,&budget)
+}
+func decodeCSSNamespaceNameWithinBudget(raw string,budget *int) (string,bool) {
+	if budget==nil||len(raw)>*budget{if budget!=nil{*budget=0};return "",false};*budget-=len(raw)
+	if !strings.HasPrefix(raw, "{") { return decodeCSSIdentifierTokenWithinBudget(raw,budget) }
 	end := strings.IndexByte(raw, '}')
 	if end < 0 || end == len(raw)-1 { return "", false }
 	localRaw := raw[end+1:]
 	local := localRaw
-	if localRaw != "*" { var valid bool; local, valid = decodeCSSIdentifierToken(localRaw); if !valid { return "", false } }
+	if localRaw != "*" { var valid bool; local, valid = decodeCSSIdentifierTokenWithinBudget(localRaw,budget); if !valid { return "", false } }
 	if end == 1 { return local, true }
 	return raw[:end+1] + local, true
 }
 
-func parseCSSAttributeFlags(s string)(name,op,value,flag string,ok bool){
+func parseCSSAttributeFlags(s string)(name,op,value,flag string,ok bool) {
+	budget:=maxCSSHasTraversalNodes
+	return parseCSSAttributeFlagsWithinBudget(s,&budget)
+}
+func parseCSSAttributeFlagsWithinBudget(s string,budget *int)(name,op,value,flag string,ok bool) {
+	if budget==nil||len(s)>*budget{if budget!=nil{*budget=0};return "","","","",false};*budget-=len(s)
 	s=cssTrimWhitespace(s)
 	if !strings.HasPrefix(s,"[")||!strings.HasSuffix(s,"]"){return "","","","",false}
 	inner:=cssTrimWhitespace(s[1:len(s)-1])
@@ -4249,11 +4264,11 @@ func parseCSSAttributeFlags(s string)(name,op,value,flag string,ok bool){
 	if operator<0{
 		raw:=cssTrimWhitespace(inner)
 		if raw==""{return "","","","",false}
-		name,ok=decodeCSSNamespaceName(raw)
+		name,ok=decodeCSSNamespaceNameWithinBudget(raw,budget)
 		return name,"","","",ok
 	}
 	rawName:=cssTrimWhitespace(inner[:operator])
-	name,ok=decodeCSSNamespaceName(rawName);if !ok||name==""{return "","","","",false}
+	name,ok=decodeCSSNamespaceNameWithinBudget(rawName,budget);if !ok||name==""{return "","","","",false}
 	rest:=cssTrimWhitespace(inner[operator+len(operatorText):])
 	if rest==""{return "","","","",false}
 	if rest[0]=='"'||rest[0]=='\''{
@@ -4263,14 +4278,14 @@ func parseCSSAttributeFlags(s string)(name,op,value,flag string,ok bool){
 			if rest[i]==q{end=i;break}
 		}
 		if end<0{return "","","","",false}
-		value,ok=decodeCSSString(rest[1:end]);if !ok{return "","","","",false}
+		value,ok=decodeCSSStringWithinBudget(rest[1:end],budget);if !ok{return "","","","",false}
 		tail:=cssWhitespaceFields(rest[end+1:])
 		if len(tail)>1{return "","","","",false}
 		if len(tail)==1{flag=tail[0]}
 	}else{
 		fields:=cssWhitespaceFields(rest)
 		if len(fields)==0||len(fields)>2{return "","","","",false}
-		value,ok=decodeCSSIdentifierToken(fields[0]);if !ok{return "","","","",false}
+		value,ok=decodeCSSIdentifierTokenWithinBudget(fields[0],budget);if !ok{return "","","","",false}
 		if len(fields)==2{flag=fields[1]}
 	}
 	flag=lowerASCII(flag)
