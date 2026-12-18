@@ -10708,3 +10708,9 @@ Add grouped tests in the existing `path_parser_test.go` for the arc tessellator'
 Source review confirms `renderPathElement` retains the successful display tessellation when its optional tighter `0.01/scale` measurement pass fails. The new tests qualify the lower-level cap and the two tolerance passes; they do not claim to execute the renderer fallback branch.
 
 **Status: authored / source-reviewed / runtime-unverified.** Next: add a renderer-level regression for the optional measurement fallback, then compare dash distances against an independent renderer at ordinary and high magnification.
+
+## L1450 — renderer-level pathLength measurement fallback (2026-12-18)
+
+Add a renderer regression in the existing `paint_test.go` using a path that contains a visible ordinary subpath and a very large elliptical arc. Verify ordinary display tessellation succeeds at tolerance 0.25 while the tighter pathLength-only measurement pass at tolerance 0.01 reaches the bounded arc subdivision failure. Rendering with pathLength must still succeed, preserve visible solid-stroke output, and remain pixel-identical to the same path without pathLength when no dash pattern is present.
+
+**Status: authored / source-reviewed / runtime-unverified.** This checks the renderer fallback branch through the public Render entry point. Follow-up: add dashed-output oracle for fallback length selection and test the same behavior with non-scaling-stroke and transformed geometry.
