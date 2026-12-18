@@ -17772,3 +17772,11 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - **Progress:** implementation 100% for scoped path; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** source and test committed to `main`; runtime-unverified.
 - **Next:** audit pair reset at fallback-face changes, then evaluate safe continuity across adjacent inline text runs.
+
+
+### Incremental implementation checkpoint — L1724 (2026-12-19)
+
+- Added non-negative/finite validation for kerning-adjusted line advance.
+- Added regression coverage ensuring fallback face changes prevent pair kerning across faces.
+- Implementation and regression authoring are complete for this scoped invariant; runtime execution, independent renderer comparison, and acceptance remain pending.
+- Next: audit pair continuity across text-node/inline boundaries and font-resolution cost.
