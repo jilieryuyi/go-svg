@@ -8631,3 +8631,39 @@ func TestNestedSVGTransformedViewportClipCSSWideKeywordsAndVarFallback(t *testin
 		})
 	}
 }
+
+ 
+// L1351: explicit CSS inherit copies the parent's computed legacy clip value
+// onto a nested SVG viewport. The parent is a <g>, so it supplies the value
+// without introducing a second viewport clipping operation of its own.
+func TestNestedSVGClipRectExplicitInheritUsesParentComputedValue(t *testing.T) {
+	const document = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="24">
+		<g style="clip: rect(1px, 6px, 5px, 2px)">
+			<svg x="8" y="5" width="16" height="12" viewBox="-4 -2 8 6"
+				preserveAspectRatio="none" transform="translate(1 0) rotate(7 0 0)"
+				style="clip: ${CHILD_CLIP}">
+				<rect x="-4" y="-2" width="8" height="6" fill="#20c040"/>
+			</svg>
+		</g>
+	</svg>`
+	render := func(childClip string) *image.RGBA {
+		t.Helper()
+		src := strings.ReplaceAll(document, "${CHILD_CLIP}", childClip)
+		img, err := Render([]byte(src), Options{Width: 32, Height: 24})
+		if err != nil { t.Fatalf("Render(child clip %q): %v", childClip, err) }
+		return img
+	}
+	inherited := render("inherit")
+	explicit := render("rect(1px, 6px, 5px, 2px)")
+	painted := 0
+	for y := 0; y < 24; y++ {
+		for x := 0; x < 32; x++ {
+			got, want := inherited.RGBAAt(x, y), explicit.RGBAAt(x, y)
+			if got != want {
+				t.Fatalf("clip:inherit differs from the parent's explicit computed value at (%d,%d): got %#v, want %#v", x, y, got, want)
+			}
+			if got.A != 0 { painted++ }
+		}
+	}
+	if painted == 0 { t.Fatal("inherited clip produced no visible pixels; parity would be vacuous") }
+}
