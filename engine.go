@@ -6230,8 +6230,27 @@ func cssVarArguments(body string) (string, string, bool, bool) {
 }
 
 
+// cssVarFunctionHasIdentifierPrefix checks the preceding CSS token boundary.
+// Comments are removed before tokenization and do not create a boundary.
+func cssVarFunctionHasIdentifierPrefix(raw string, start int) bool {
+	boundary := start
+	for boundary >= 2 && raw[boundary-1] == '/' && raw[boundary-2] == '*' {
+		commentStart := strings.LastIndex(raw[:boundary-2], "/*")
+		if commentStart < 0 { break }
+		boundary = commentStart
+	}
+	if boundary == 0 { return false }
+	previous := raw[boundary-1]
+	return isCSSIdentByte(previous) || previous == '\\'
+}
+
 func cssVarFunctionTokenAt(raw string, start int) (int, bool) {
 	if start < 0 || start >= len(raw) {
+		return 0, false
+	}
+	// A var() function token must start at an identifier boundary.
+	// Otherwise the byte-wise scan can match the suffix of myvar().
+	if cssVarFunctionHasIdentifierPrefix(raw, start) {
 		return 0, false
 	}
 	i := start
