@@ -9068,12 +9068,28 @@ func compositeNestedSVGViewport(dst, layer *image.RGBA, transform matrix, x, y, 
 	// Surfaces normally share bounds, but keep compositing safe for callers
 	// that provide offset or partially overlapping image rectangles.
 	bounds := dst.Bounds().Intersect(layer.Bounds())
+	// Supersample the physical viewport boundary so fractional x/y/width/
+	// height and transformed edges contribute partial pixel coverage instead
+	// of a binary pixel-center decision.
+	const samplesPerAxis = 4
+	const sampleCount = samplesPerAxis * samplesPerAxis
 	for py:=bounds.Min.Y; py<bounds.Max.Y; py++ {
 		for px:=bounds.Min.X; px<bounds.Max.X; px++ {
-			ux, uy, ok := inverse.point(transform, float64(px)+0.5, float64(py)+0.5)
-			if !ok || ux < x || ux >= x+width || uy < y || uy >= y+height { continue }
+			covered := 0
+			for sy := 0; sy < samplesPerAxis; sy++ {
+				for sx := 0; sx < samplesPerAxis; sx++ {
+					deviceX := float64(px) + (float64(sx)+0.5)/samplesPerAxis
+					deviceY := float64(py) + (float64(sy)+0.5)/samplesPerAxis
+					ux, uy, valid := inverse.point(transform, deviceX, deviceY)
+					if valid && ux >= x && ux < x+width && uy >= y && uy < y+height {
+						covered++
+					}
+				}
+			}
+			if covered == 0 { continue }
 			i:=layer.PixOffset(px,py); a:=layer.Pix[i+3]; if a==0 { continue }
-			c:=color.NRGBA{R:uint8(min(255,uint32(layer.Pix[i])*255/uint32(a))),G:uint8(min(255,uint32(layer.Pix[i+1])*255/uint32(a))),B:uint8(min(255,uint32(layer.Pix[i+2])*255/uint32(a))),A:uint8(float64(a)*opacity+0.5)}
+			coverage := float64(covered) / float64(sampleCount)
+			c:=color.NRGBA{R:uint8(min(255,uint32(layer.Pix[i])*255/uint32(a))),G:uint8(min(255,uint32(layer.Pix[i+1])*255/uint32(a))),B:uint8(min(255,uint32(layer.Pix[i+2])*255/uint32(a))),A:uint8(float64(a)*opacity*coverage+0.5)}
 			blend(dst,px,py,c)
 		}
 	}
