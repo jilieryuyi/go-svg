@@ -17273,3 +17273,33 @@ func TestClipPathDescendantFailureRestoresReferenceScopeAndBudget(t *testing.T) 
 		t.Fatal("destination changed after clipPath descendant failure")
 	}
 }
+
+
+// L1586: a clipPath child <use> must resolve its directly referenced basic
+// shape as an instance, including the use element's x/y offset, while the
+// outer target's clip is being constructed and composited.
+func TestClipPathUseChildAppliesInstanceOffset(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12">
+		<defs>
+			<rect id="clipShape" width="6" height="6"/>
+			<clipPath id="useChildClip" clipPathUnits="userSpaceOnUse">
+				<use href="#clipShape" x="5" y="3"/>
+			</clipPath>
+		</defs>
+		<rect width="20" height="12" fill="teal" clip-path="url(#useChildClip)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 20, Height: 12})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for _, point := range [][2]int{{5, 3}, {7, 5}, {10, 8}} {
+		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{G: 128, B: 128, A: 255}) {
+			t.Errorf("use child clip interior at (%d,%d) = %#v, want opaque teal", point[0], point[1], got)
+		}
+	}
+	for _, point := range [][2]int{{3, 5}, {11, 5}, {7, 10}} {
+		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{}) {
+			t.Errorf("use child clip exterior at (%d,%d) = %#v, want transparent", point[0], point[1], got)
+		}
+	}
+}
