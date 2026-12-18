@@ -8982,3 +8982,51 @@ func TestNestedSVGClipVarFallbackRevertLayerChain(t *testing.T) {
 		})
 	}
 }
+
+// L1359: invalid-at-computed-value clip declarations become unset after
+// custom-property substitution. They must not expose a presentation hint.
+func TestNestedSVGClipInvalidCustomPropertyComputesAsUnset(t *testing.T) {
+	const document = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="24">
+		<style>${STYLESHEET}</style>
+		<svg id="nested" x="8" y="5" width="16" height="12"
+			viewBox="-4 -2 8 6" preserveAspectRatio="none"
+			clip="rect(1px, 6px, 5px, 2px)">
+			<rect x="-4" y="-2" width="8" height="6" fill="#20c040"/>
+		</svg>
+	</svg>`
+	render := func(stylesheet string) *image.RGBA {
+		t.Helper()
+		src := strings.Replace(document, "${STYLESHEET}", stylesheet, 1)
+		img, err := Render([]byte(src), Options{Width: 32, Height: 24})
+		if err != nil { t.Fatalf("Render(stylesheet=%q): %v", stylesheet, err) }
+		return img
+	}
+	// Explicit auto is the initial-value oracle. The SVG presentation hint
+	// deliberately differs, so invalid computed values cannot pass by falling
+	// back to the XML attribute.
+	want := render("#nested { clip: auto; }")
+	cases := []struct { name, stylesheet string }{
+		{name: "missing custom property without fallback",
+			stylesheet: "#nested { clip: var(--missing-clip); }"},
+		{name: "cyclic custom property without fallback",
+			stylesheet: "#nested { --clip-a: var(--clip-b); --clip-b: var(--clip-a); clip: var(--clip-a); }"},
+		{name: "cyclic custom property uses fallback",
+			stylesheet: "#nested { --clip-a: var(--clip-b); --clip-b: var(--clip-a); clip: var(--clip-a, auto); }"},
+		{name: "malformed value after substitution",
+			stylesheet: "#nested { --clip-value: not-a-clip; clip: var(--clip-value); }"},
+		{name: "malformed fallback after substitution",
+			stylesheet: "#nested { clip: var(--missing-clip, not-a-clip); }"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := render(tc.stylesheet)
+			for y := 0; y < 24; y++ {
+				for x := 0; x < 32; x++ {
+					if actual, expected := got.RGBAAt(x, y), want.RGBAAt(x, y); actual != expected {
+						t.Fatalf("invalid computed clip differs from unset/initial baseline at (%d,%d): got %#v, want %#v", x, y, actual, expected)
+					}
+				}
+			}
+		})
+	}
+}
