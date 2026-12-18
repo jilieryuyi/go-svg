@@ -11589,3 +11589,10 @@ Marker geometry bounds now omit the whole resource when its computed opacity is 
 Marker paint-bound traversal now optionally omits zero-opacity nodes at every nested level, including referenced use-instance geometry, without changing general geometry-only bounds callers. Added a nested transparent-group regression test. Mask/filter region and host-vertex integration remain outstanding.
 
 **Progress: 3/4 tasks complete (75%); runtime validation pending.**
+
+
+## 2026-12-18 — L1651: Marker viewport overflow clipping
+
+Marker content geometry bounds are now clipped to the Marker viewport when computed overflow is hidden, scroll, or clip. The clip is applied in Marker content coordinates, using the viewBox rectangle (including nonzero origin) or the markerWidth/markerHeight viewport at (0,0). Visible overflow remains unclipped. Raster parity and transformed Marker placement integration remain to be verified.
+
+**Progress: 2/3 tasks complete (67%); runtime validation pending.**

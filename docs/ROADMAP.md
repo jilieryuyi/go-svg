@@ -16950,3 +16950,13 @@ Extended the bounds traversal with an opt-in paint-bounds mode used by Marker me
 - [x] Omit zero-opacity groups at direct and nested Marker descendant levels.
 - [x] Propagate the opt-in opacity check through nested containers and use-instance bounds.
 - [ ] Integrate supported Marker mask/filter regions and host-vertex placement bounds.
+
+
+## 2026-12-18 — L1651: Marker viewport overflow clipping
+
+Marker content bounds now intersect with the Marker viewport when computed overflow requires clipping. The clip rectangle is expressed in Marker content coordinates and uses the viewBox origin/extent when a viewBox is present; without viewBox it uses the markerWidth/markerHeight viewport at the origin. The existing nested SVG overflow resolver is reused so CSS/presentation values and CSS-wide keywords follow established behavior.
+
+**Progress: 2/3 tasks complete (67%); runtime validation pending.**
+- [x] Clip Marker content bounds to the viewport for computed hidden/scroll/clip overflow.
+- [x] Use the viewBox rectangle, including nonzero viewBox origins, as the content-space clip.
+- [ ] Verify bounds against actual raster Marker viewport clipping and add transform/refX/refY integration cases.
