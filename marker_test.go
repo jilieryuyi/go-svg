@@ -12075,3 +12075,76 @@ func TestMarkerSVG11ClipRectEdgeCases(t *testing.T) {
 		})
 	}
 }
+
+// L1489 — Marker clip is a non-inherited SVG 1.1 property; author CSS
+// outranks presentation hints, and var() failures compute to unset.
+func TestMarkerClipCascadeAndCustomPropertySubstitution(t *testing.T) {
+	tests := []struct {
+		name, markerAttrs, stylesheet, inlineStyle string
+		wantOutside bool
+	}{
+		{
+			name: "stylesheet overrides presentation attribute",
+			markerAttrs: `clip="rect(0, 3, 4, 0)"`,
+			stylesheet: `marker { clip: rect(0, 8, 4, 0); }`,
+			wantOutside: true,
+		},
+		{
+			name: "higher specificity stylesheet wins",
+			markerAttrs: `class="wide" clip="rect(0, 3, 4, 0)"`,
+			stylesheet: `marker { clip: rect(0, 3, 4, 0); } #m { clip: rect(0, 8, 4, 0); }`,
+			wantOutside: true,
+		},
+		{
+			name: "inline style overrides normal stylesheet",
+			markerAttrs: `clip="rect(0, 3, 4, 0)"`,
+			stylesheet: `marker { clip: rect(0, 3, 4, 0); }`,
+			inlineStyle: `clip: rect(0, 8, 4, 0)`,
+			wantOutside: true,
+		},
+		{
+			name: "important stylesheet overrides normal inline style",
+			markerAttrs: `clip="rect(0, 3, 4, 0)"`,
+			stylesheet: `marker { clip: rect(0, 8, 4, 0) !important; }`,
+			inlineStyle: `clip: rect(0, 3, 4, 0)`,
+			wantOutside: true,
+		},
+		{
+			name: "invalid higher specificity declaration is discarded before cascade",
+			markerAttrs: `clip="rect(0, 8, 4, 0)"`,
+			stylesheet: `marker { clip: rect(0, 8, 4, 0); } #m { clip: rect(0, 1vw, 4, 0); }`,
+			wantOutside: true,
+		},
+		{
+			name: "valid custom property substitution",
+			markerAttrs: `clip="rect(0, 3, 4, 0)"`,
+			stylesheet: `:root { --marker-clip: rect(0, 8, 4, 0); } marker { clip: var(--marker-clip); }`,
+			wantOutside: true,
+		},
+		{
+			name: "invalid custom property substitution computes to auto not presentation hint",
+			markerAttrs: `clip="rect(0, 8, 4, 0)"`,
+			stylesheet: `marker { clip: var(--missing-marker-clip); }`,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8">
+				<style>` + tc.stylesheet + `</style>
+				<defs><marker id="m" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4"
+					refX="0" refY="0" orient="0" overflow="visible" ` + tc.markerAttrs + ` style="` + tc.inlineStyle + `">
+					<rect x="0" y="0" width="8" height="4" fill="red"/>
+				</marker></defs>
+				<path d="M2 3 L4 3" fill="none" stroke="none" marker-end="url(#m)"/>
+			</svg>`)
+			img, err := Render(src, Options{Width: 16, Height: 8})
+			if err != nil {
+				t.Fatalf("Render(Marker clip cascade): %v", err)
+			}
+			got := img.At(9, 3).RGBA().A != 0
+			if got != tc.wantOutside {
+				t.Errorf("outside viewport pixel painted = %v, want %v", got, tc.wantOutside)
+			}
+		})
+	}
+}
