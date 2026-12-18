@@ -10567,3 +10567,8 @@ Added a consolidated marker metadata regression for open polylines, closed joins
 #### L1474 implementation follow-up
 
 Fixed closepath tangent metadata: the repeated final vertex now receives the first segment's outgoing direction, while retaining the closing segment's incoming direction. This follows SVG 1.1 §11.6.3, which defines the closed subpath's final vertex as coincident with its initial vertex. Added an explicit assertion for both coincident endpoint tangent records. Source and regression are committed but remain runtime-unverified; renderer comparison is still required.
+
+
+### Path conformance L1475 — degenerate endpoint tangents
+
+Added grouped tests for cubic and quadratic derivative fallback at both endpoints, zero-radius arc chord direction, and fully collapsed cubic zero derivatives. Tests are authored only and have not been run. Cross-segment marker orientation for zero vectors remains open pending inspection of marker consumers and independent renderer comparison.
