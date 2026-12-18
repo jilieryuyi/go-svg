@@ -3029,3 +3029,10 @@ Evidence state: **Authored — unverified**. Source committed in path.go and svg
 Render-level coverage now compares an odd-length dash sequence with its explicitly repeated even-length sequence while `pathLength` calibration and `stroke-dashoffset` are active. Exact pixel equality verifies that repetition is preserved through the integrated rendering pipeline.
 
 Evidence state: **Authored — unverified**. Parser-level repetition/limit tests already exist in `stroke_test.go`; this entry adds integrated rendering evidence, not a new protocol implementation claim.
+
+
+## L1694 — Mixed percentage/absolute dash calibration (2026-12-19)
+
+Added an integration test for mixed percentage and absolute dash array/offset values expressed with CSS `calc()`. It compares calibrated rendering with the equivalent explicitly resolved absolute values, verifying that viewport-relative percentage portions are not multiplied by the pathLength scale.
+
+Evidence state: **Authored — unverified**. This validates renderer behavior for the supported CSS length-percentage extension; it is not counted as a separate SVG 1.1 core feature.
