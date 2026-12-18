@@ -14404,3 +14404,10 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - Named input-region lookup uses the same decoded map key; no production change was indicated.
 - Test execution remains unverified.
 - Next L1327: audit Filter result names containing CSS-escaped whitespace and non-ASCII code points through actual rendering and region propagation; inspect collision safety of the internal protected storage key.
+
+## 2026-12-18 — SVG conformance L1348: transformed nested viewport and legacy clip intersection
+
+- Added `TestNestedSVGTransformedViewportIntersectsLegacyClipRect` to the existing `clip_test.go` module.
+- The regression compares a nested SVG whose full viewport is clipped by `clip:rect()` against equivalent explicit child geometry, under a non-zero viewBox origin and composed translation/rotation. This checks the intersection in the nested SVG coordinate system without adding another test file.
+- Status: test committed; Go execution, pixel equivalence, and independent-renderer comparison remain unverified. GitHub CI remains non-blocking under the temporary waiver.
+- Next L1349: audit transformed nested viewport clip intersection across CSS cascade sources (presentation attribute, inline style, stylesheet, custom-property substitution, and inherited computed values), keeping the matrix grouped in `clip_test.go` unless an existing CSS-focused test module is more appropriate.
