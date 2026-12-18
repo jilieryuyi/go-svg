@@ -42625,3 +42625,48 @@ func TestSVGClipPathUseReferenceCycleAndDepthBoundary(t *testing.T) {
 		if !errors.Is(err, ErrDocumentTooComplex) { t.Fatalf("Render beyond clip/use reference limit = %v; want ErrDocumentTooComplex", err) }
 	})
 }
+
+// L1343: objectBoundingBox clip evaluation measures a <use> target before
+// entering the clipPath reference scope. The prepass must terminate cycles,
+// while the subsequent raster traversal must enforce the combined clip/use
+// depth budget and restore state for unrelated siblings.
+func TestSVGObjectBoundingBoxClipUseGeometryPrepass(t *testing.T) {
+	t.Run("cyclic use geometry fails closed", func(t *testing.T) {
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="6" height="3"><defs>
+			<clipPath id="object-clip" clipPathUnits="objectBoundingBox"><rect width="1" height="1"/></clipPath>
+			<g id="cycle-a"><use href="#cycle-b"/></g><g id="cycle-b"><use href="#cycle-a"/></g>
+			</defs>
+			<use href="#cycle-a" clip-path="url(#object-clip)"/>
+			<rect x="3" width="3" height="3" fill="#20c040"/>
+			</svg>`
+		img, err := Render([]byte(svg), Options{Width: 6, Height: 3})
+		if err != nil { t.Fatalf("Render objectBoundingBox clip with cyclic use geometry: %v", err) }
+		for y := 0; y < 3; y++ {
+			for x := 0; x < 3; x++ { if got := img.RGBAAt(x, y); got.A != 0 { t.Fatalf("cyclic use target pixel (%d,%d) = %#v; want transparent", x, y, got) } }
+			for x := 3; x < 6; x++ { if got := img.RGBAAt(x, y); got.G < 200 || got.A < 240 { t.Fatalf("unrelated sibling pixel (%d,%d) = %#v; want visible green", x, y, got) } }
+		}
+	})
+
+	buildTarget := func(useReferences int) string {
+		var b strings.Builder
+		b.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"><defs><clipPath id="object-clip" clipPathUnits="objectBoundingBox"><rect width="1" height="1"/></clipPath>`)
+		for i := 0; i < useReferences-1; i++ { fmt.Fprintf(&b, `<g id="u%d"><use href="#u%d"/></g>`, i, i+1) }
+		fmt.Fprintf(&b, `<rect id="u%d" width="2" height="2" fill="white"/></defs><use href="#u0" clip-path="url(#object-clip)"/></svg>`, useReferences-1)
+		return b.String()
+	}
+	t.Run("exact combined clip and use limit", func(t *testing.T) {
+		// The objectBoundingBox prepass measures max-1 use references; the
+		// actual clipped instance adds one clipPath reference to that chain.
+		svg := buildTarget(maxSVGReferenceDepth - 1)
+		img, err := Render([]byte(svg), Options{Width: 2, Height: 2})
+		if err != nil { t.Fatalf("Render at exact combined objectBoundingBox clip/use limit: %v", err) }
+		if got := img.RGBAAt(0, 0); got.A == 0 { t.Fatalf("exact-limit objectBoundingBox clip pixel = %#v; want visible output", got) }
+	})
+	t.Run("combined limit exceeded after geometry prepass", func(t *testing.T) {
+		// The geometry prepass alone can measure max use references, but the
+		// raster traversal must reject them once the active clipPath is counted.
+		svg := buildTarget(maxSVGReferenceDepth)
+		_, err := Render([]byte(svg), Options{Width: 2, Height: 2})
+		if !errors.Is(err, ErrDocumentTooComplex) { t.Fatalf("Render beyond combined objectBoundingBox clip/use limit = %v; want ErrDocumentTooComplex", err) }
+	})
+}

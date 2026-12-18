@@ -9203,3 +9203,11 @@ Added `TestSVGClipPathUseReferenceCycleAndDepthBoundary` in `filter_test.go`: a 
 Implementation review confirms clipPath and use references share the active reference-depth calculation. Tests are committed but have not been run; pixel and boundary expectations remain pending runtime verification.
 
 Next L1343: verify objectBoundingBox clip geometry prepasses for use cycles and excessive reference depth, before raster traversal begins.
+
+## L1343 — objectBoundingBox clip geometry prepass with use references (2026-12-18)
+
+Added `TestSVGObjectBoundingBoxClipUseGeometryPrepass` to cover use-cycle termination during geometry measurement, sibling isolation, the exact combined clipPath/use depth limit, and rejection when geometry measurement fits but clipped raster traversal exceeds the shared reference budget.
+
+Static review: objectBoundingBox geometry is measured before the current clipPath enters `clipStack`; raster traversal subsequently counts the clipPath and use references together. The new over-limit case verifies that the final operation still rejects the excessive combined chain. Runtime execution remains pending.
+
+Next L1344: verify nested SVG/symbol viewport and transform parity between use-instance objectBoundingBox geometry prepasses and raster traversal.

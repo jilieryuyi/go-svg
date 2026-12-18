@@ -162,3 +162,11 @@ Added `TestSVGClipPathUseReferenceCycleAndDepthBoundary` to `filter_test.go`. Th
 Static path review: clipPath references and `<use>` instances both contribute to `activeSVGReferenceDepth`; use traversal checks the combined depth before entering the next instance. The test therefore exercises the cross-kind budget, not only a use-only chain. Runtime execution and pixel expectations remain unverified.
 
 Next L1343: inspect whether clipPath geometry traversal and use-instance geometry-bound prepasses account for the same reference depth and cycle state; add regression coverage where objectBoundingBox clip evaluation encounters a use cycle or an over-depth chain before raster traversal.
+
+## L1343 — objectBoundingBox clip geometry prepass with `<use>`
+
+Added `TestSVGObjectBoundingBoxClipUseGeometryPrepass` in the existing `filter_test.go`. It covers a cyclic `<use>` geometry chain measured for an objectBoundingBox-clipped target (the target must fail closed without suppressing unrelated sibling paint), an exact combined clipPath-plus-use reference limit, and a chain whose geometry-only prepass fits but whose actual clipped raster traversal exceeds the combined budget and must return `ErrDocumentTooComplex`.
+
+Code-path finding: the objectBoundingBox branch calls `nodeGeometryBoundsWithViewport` before entering the clipPath into `clipStack`. Consequently, the geometry prepass counts the target's use references without the not-yet-active clipPath; the subsequent `renderNode` traversal checks the combined use/clip stacks and rejects the over-limit case. The regression test makes this sequencing explicit and guards the final render contract. Cycle handling in `nodeGeometryBoundsForUseInstance` returns empty geometry for an already-active use ID, which causes the objectBoundingBox target to contribute no paint.
+
+Runtime tests remain unexecuted in this pass. Next L1344: inspect transform and viewport-dependent geometry used by objectBoundingBox clip prepasses for `<use>` instances, especially nested SVG/symbol viewport overrides and transform parity with raster traversal.
