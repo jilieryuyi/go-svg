@@ -1748,3 +1748,10 @@ Source review confirms rounded rectangles pass their flattened closed outline in
 Added `TestRoundedRectPathLengthRadiusResolutionEquivalence` to `rounded_rect_test.go`. Four render comparisons cover `rx` inheriting `ry`, `ry` inheriting `rx`, percentage radii resolving against viewport width/height, and oversized radii clamping to half the rectangle box. All fixtures include `pathLength="1"` and a dash pattern, checking radius semantics in combination with stroke calibration.
 
 Source review traced geometry cascade resolution, `svgCornerRadii`, `svgRectCornerRadii`, rounded outline construction, and the rect pathLength stroke consumer. No production change was justified. **Status: authored / runtime-unverified**; Go formatting/execution and browser comparison remain outstanding. Next: transformed rounded rectangles in ordinary and non-scaling stroke modes.
+
+
+## L1444 — transformed rounded rectangle pathLength (2026-12-18)
+
+Added `TestRoundedRectPathLengthTransformedDashCalibration` to `rounded_rect_test.go`. Pixel comparisons cover nested non-uniform scaling and rotation followed by non-uniform scaling, each under ordinary and `non-scaling-stroke`. The explicit dash oracle uses local rounded-outline perimeter for ordinary stroke and the composed transformed perimeter for non-scaling stroke. This complements the existing path transform tests with direct `<rect rx ry>` coverage.
+
+No production change. **Status: authored / runtime-unverified**; the fixture's transform coordinate assumptions still require execution and browser-reference comparison. Next: consolidate pathLength evidence by geometry and style consumer.
